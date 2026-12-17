@@ -102,6 +102,8 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     if (Object.is(value, newValue)) return false;
     value = newValue;
 
+    if (subscribers.size === 0) return true;
+
     if (notificationDeferralDepth > 0) {
       for (const callback of subscribers) {
         pendingSignalCallbacks.add(callback);
