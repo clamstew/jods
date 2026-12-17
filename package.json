@@ -98,7 +98,7 @@
   "devDependencies": {
     "@remix-run/node": "^2.16.6",
     "@remix-run/testing": "^2.16.6",
-    "@size-limit/preset-small-lib": "^14.3.0",
+    "@size-limit/preset-small-lib": "^11.2.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/preact": "^3.2.4",
     "@testing-library/react": "^16.3.0",
@@ -115,7 +115,7 @@
     "preact": "^10.26.6",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "size-limit": "^14.3.0",
+    "size-limit": "^11.2.0",
     "terser": "^5.39.2",
     "typescript": "^5.3.3",
     "vite": "^5.4.19",

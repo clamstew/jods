@@ -49,6 +49,7 @@ jobs:
 
       - name: Bundle size job summary
         if: always() && (steps.size.outcome == 'success' || steps.size.outcome == 'failure')
+        continue-on-error: true
         run: |
           set +e
           pnpm exec size-limit --json > /tmp/size-limit.json
@@ -56,6 +57,7 @@ jobs:
 
       - name: Comment bundle size on PR
         if: >-
+          always() &&
           github.event_name == 'pull_request' &&
           (steps.size.outcome == 'success' || steps.size.outcome == 'failure')
         uses: andresz1/size-limit-action@v1

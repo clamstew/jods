@@ -15,7 +15,10 @@ function formatBytes(n) {
 
 function loadResults() {
   const arg = process.argv[2];
-  const raw = arg ? readFileSync(arg, "utf8") : readFileSync(0, "utf8");
+  const raw = (arg ? readFileSync(arg, "utf8") : readFileSync(0, "utf8")).trim();
+  if (!raw) {
+    throw new Error("size-limit produced no JSON output");
+  }
   return JSON.parse(raw);
 }
 
