@@ -36,6 +36,11 @@
       "import": "./dist/persist-adapters.js",
       "require": "./dist/persist-adapters.cjs",
       "types": "./dist/persist-adapters.d.ts"
+    },
+    "./stream": {
+      "types": "./dist/stream/index.d.ts",
+      "import": "./dist/stream.js",
+      "require": "./dist/stream.cjs"
     }
   },
   "files": [
@@ -57,6 +62,9 @@
       ],
       "persist/adapters": [
         "./dist/persist-adapters.d.ts"
+      ],
+      "stream": [
+        "./dist/stream/index.d.ts"
       ]
     }
   },

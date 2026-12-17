@@ -19,6 +19,7 @@ export type DebugCategory =
   | "persist"
   | "sync"
   | "batch"
+  | "stream"
   | "*";
 
 export interface DebugOptions {

@@ -440,6 +440,23 @@ if (isPersistAvailable()) {
 
 For more details on persistence options and patterns, see the [State Persistence](/state-persistence) page.
 
+### 📡 `stream(source, store, options?)` (`jods/stream`)
+
+One-way event streaming from async sources into a store. Import from the separate `jods/stream` entry so unused apps pay 0 bytes on the main bundle.
+
+```js
+import { store } from "jods";
+import { stream } from "jods/stream";
+
+const chat = store({ messages: [] });
+const stop = stream(new WebSocket("wss://chat.example.com"), chat, {
+  parseJson: true,
+  mapToPatch: (msg) => ({ op: "add", path: "/messages/-", value: msg.data }),
+});
+```
+
+See the [Streaming](/streaming) page for sources, pipeline options, and helpers (`fromLineStream`, `streamFromBroadcastChannel`).
+
 ## 🔌 Framework Integration
 
 ### ⚛️ React

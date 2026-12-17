@@ -94,6 +94,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
+      id: "streaming",
+      label: "📡 Streaming",
+    },
+    {
+      type: "doc",
       id: "guides/framework-integrations",
       label: "🔌 Framework Integrations",
     },

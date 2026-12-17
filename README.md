@@ -55,6 +55,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 - 🛡️ Type Safety: Full TypeScript and Zod schema support with `z`, `j`, or `jod`
 - ⚡ Optimistic Updates: Manage pending state with useJodsFetchers
 - 🌐 Real-time Synchronization: Bidirectional state syncing with WebSockets and BroadcastChannel
+- 📡 One-way Streaming: Inject events from WebSockets, streams, or async sources into a store (`jods/stream`)
 
 ## 📦 Installation
 
@@ -281,6 +282,23 @@ const stopSync = sync(socket, store, {
 });
 ```
 
+### 📡 `stream(source, store, options?)` (`jods/stream`)
+
+Streams events one-way from an async source (WebSocket, EventSource, BroadcastChannel, ReadableStream, AsyncIterable, EventEmitter, or a function) into a store. Shipped as a separate entry so unused apps pay 0 bytes — see the [Streaming](https://clamstew.github.io/jods/docs/streaming) docs.
+
+```js
+import { stream } from "jods/stream";
+
+const socket = new WebSocket("wss://chat.example.com");
+
+const stop = stream(socket, chatStore, {
+  parseJson: true,
+  mapToPatch: (msg) => ({ op: "add", path: "/messages/-", value: msg.data }),
+});
+
+// later: stop();
+```
+
 ### 🧩 <a name="zod-integration-detailed"></a>`j` & `jod` (Zod Integration)
 
 `j` and `jod` are aliases providing convenient access to a **curated subset** of Zod's `z` API. This allows for quick use of common Zod functionalities directly through jods, while maintaining the playful naming convention (j/jod is to jods as z is to zod).
@@ -361,7 +379,7 @@ It's just an object (kind of) with some helper methods 🤷
 - ~~Remote syncing (`jods.sync(socket)`)~~ ✅ Implemented!
 - Enhanced developer tools and visualization
 - Server-side rendering optimizations
-- Data streaming and real-time subscriptions
+- ~~Data streaming and real-time subscriptions~~ ✅ Implemented! (`jods/stream`)
 
 ## 📚 Documentation
 
