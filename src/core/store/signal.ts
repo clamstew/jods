@@ -3,6 +3,24 @@ import { Signal } from "../../types";
 // Track the current subscriber function
 let currentSubscriber: (() => void) | null = null;
 
+/**
+ * Depth of in-flight `computed()` recomputes. getTrap uses this to read
+ * dependency signals without the full proxy bookkeeping (#91).
+ */
+let computedReadDepth = 0;
+
+export function beginComputedRead(): void {
+  computedReadDepth++;
+}
+
+export function endComputedRead(): void {
+  if (computedReadDepth > 0) computedReadDepth--;
+}
+
+export function isComputedReadActive(): boolean {
+  return computedReadDepth > 0;
+}
+
 // When > 0, signal writes update values but defer calling subscribers.
 // Used by store.batch / beginBatch so N writes notify once at commit.
 let notificationDeferralDepth = 0;
