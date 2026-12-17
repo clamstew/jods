@@ -5,6 +5,7 @@ import { Store, StoreContextOptions, StoreState, ProxyContext } from "./types";
 import { initializeStateAndSignals } from "./state";
 import { SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
+import { checkStoreStateSerializable } from "./serializable";
 import {
   batch,
   beginBatch,
@@ -25,6 +26,11 @@ export function createStore<T extends StoreState>(
   initialState: T,
   _options: StoreContextOptions = {}
 ): T & Store<T> {
+  // Dev-only: warn about non-JSON-serializable initial state (stripped in prod builds)
+  if (process.env.NODE_ENV !== "production") {
+    checkStoreStateSerializable(initialState);
+  }
+
   // Signals for reactive state
   const signals = new Map<string, Signal<any>>();
   // Keys that are getters that return computed values

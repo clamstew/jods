@@ -16,6 +16,7 @@ import {
 } from "./traps";
 import { isComputed } from "../computed";
 import { registerComputedDefinition } from "../computed-registry";
+import { checkStoreStateSerializable } from "./serializable";
 
 /**
  * Creates the proxy handler for the store instance.
@@ -95,6 +96,24 @@ export function createProxyHandler<T extends StoreState>(
           return function (...args: any[]) {
             // Args to array mutators should also be raw if they are objects/proxies
             const rawArgs = args.map(getRawValue);
+            // Dev-only: warn about non-serializable values pushed/spliced into arrays
+            if (process.env.NODE_ENV !== "production") {
+              const parentPath = objectToPath.get(target) || "state";
+              for (let i = 0; i < rawArgs.length; i++) {
+                // Methods like splice pass index/deleteCount before items
+                if (
+                  prop === "splice" &&
+                  i < 2 &&
+                  typeof rawArgs[i] === "number"
+                ) {
+                  continue;
+                }
+                checkStoreStateSerializable(
+                  rawArgs[i],
+                  `${parentPath}[]`
+                );
+              }
+            }
             const result = originalMethod.apply(target, rawArgs);
             // After mutation, the array (target) has changed structurally.
             if (notifyParent) notifyParent();
@@ -140,13 +159,11 @@ export function createProxyHandler<T extends StoreState>(
       set(target, prop, newValue, _receiver) {
         // target is rawValue
         const key = String(prop);
+        const parentPath = objectToPath.get(target);
+        const nestedPath = parentPath ? `${parentPath}.${key}` : key;
 
         // Check if this is a computed value being assigned
         if (isComputed(newValue)) {
-          // Get the path for this object from the WeakMap (dynamically looked up)
-          const parentPath = objectToPath.get(target);
-          const nestedPath = parentPath ? `${parentPath}.${key}` : key;
-
           // Get the root store from context
           const rootStore = context.storeInstance;
           if (rootStore) {
@@ -159,6 +176,12 @@ export function createProxyHandler<T extends StoreState>(
         }
 
         const rawNewValue = getRawValue(newValue);
+
+        // Dev-only: warn about non-serializable nested assignments
+        if (process.env.NODE_ENV !== "production") {
+          checkStoreStateSerializable(rawNewValue, nestedPath);
+        }
+
         const localSignal = getSignalForProp(target, prop);
         const currentValue = localSignal[0]();
 

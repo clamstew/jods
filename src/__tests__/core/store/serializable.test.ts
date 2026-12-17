@@ -1,0 +1,147 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { store } from "../../../core/store";
+import { computed } from "../../../core/computed";
+import { defineStore } from "../../../frameworks/remix/defineStore";
+import { j } from "../../../utils/zod";
+import { debug } from "../../../utils/debug";
+
+describe("store serializability guards (dev)", () => {
+  let warnSpy: any;
+
+  beforeEach(() => {
+    debug.configure({ enabled: true, categories: ["store"] });
+    warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    warnSpy.mockRestore();
+  });
+
+  function expectWarnAt(pathFragment: string) {
+    expect(warnSpy).toHaveBeenCalled();
+    const messages = warnSpy.mock.calls.map((c: unknown[]) => String(c[0]));
+    expect(
+      messages.some(
+        (m: string) =>
+          m.includes("Non-serializable value") && m.includes(pathFragment)
+      )
+    ).toBe(true);
+  }
+
+  it("allows plain JSON-serializable initial state without warning", () => {
+    store({
+      count: 0,
+      name: "ok",
+      nested: { flag: true, list: [1, 2, null] },
+    });
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  it("allows computed() values in initial state and on assignment", () => {
+    const s = store<{ count: number; doubled?: number }>({
+      count: 2,
+      doubled: computed(function (this: { count: number }) {
+        return this.count * 2;
+      }) as any,
+    });
+    expect(warnSpy).not.toHaveBeenCalled();
+
+    s.doubled = computed(function (this: { count: number }) {
+      return this.count * 3;
+    }) as any;
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  it("warns about functions in initial state with property path", () => {
+    store({
+      name: "x",
+      onClick: () => {},
+    });
+    expectWarnAt('"onClick"');
+  });
+
+  it("warns about Map, Set, Date, Symbol, BigInt, and class instances", () => {
+    class Widget {
+      constructor(public id: number) {}
+    }
+
+    store({
+      map: new Map([["a", 1]]),
+      set: new Set([1]),
+      date: new Date(),
+      sym: Symbol("s"),
+      big: BigInt(1),
+      widget: new Widget(1),
+    } as any);
+
+    expectWarnAt('"map"');
+    expectWarnAt('"set"');
+    expectWarnAt('"date"');
+    expectWarnAt('"sym"');
+    expectWarnAt('"big"');
+    expectWarnAt('"widget"');
+  });
+
+  it("warns about undefined and non-finite numbers", () => {
+    store({
+      missing: undefined,
+      nan: NaN,
+      inf: Infinity,
+    } as any);
+
+    expectWarnAt('"missing"');
+    expectWarnAt('"nan"');
+    expectWarnAt('"inf"');
+  });
+
+  it("warns about circular references without throwing", () => {
+    const circular: any = { name: "root", nested: {} };
+    circular.nested.parent = circular;
+
+    expect(() => store(circular)).not.toThrow();
+    expectWarnAt("circular reference");
+  });
+
+  it("warns about nested non-serializable values with dotted paths", () => {
+    store({
+      user: {
+        profile: {
+          save: () => {},
+        },
+      },
+    });
+    expectWarnAt('"user.profile.save"');
+  });
+
+  it("warns when assigning non-serializable values through the proxy", () => {
+    const s = store<{ count: number; handler?: () => void; nested: { fn?: () => void } }>({
+      count: 0,
+      nested: {},
+    });
+    warnSpy.mockClear();
+
+    s.handler = () => {};
+    expectWarnAt('"handler"');
+
+    warnSpy.mockClear();
+    s.nested.fn = () => {};
+    expectWarnAt('"nested.fn"');
+  });
+
+  it("warns via defineStore defaults (through store())", () => {
+    defineStore({
+      name: "bad",
+      schema: j.object({}),
+      defaults: {
+        action: () => "nope",
+      } as any,
+    });
+    expectWarnAt('"action"');
+  });
+
+  it("does not throw — store still works with warned values", () => {
+    const s = store<{ fn?: () => string }>({ fn: () => "hi" });
+    expect(typeof s.fn).toBe("function");
+    expect(s.fn!()).toBe("hi");
+  });
+});
