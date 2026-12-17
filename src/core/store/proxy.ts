@@ -125,6 +125,7 @@ export function createProxyHandler<T extends StoreState>(
 
     // IMPORTANT: Create and cache the proxy FIRST to handle circular dependencies
     const nestedSignals = new Map<string | symbol, any>();
+    const cp = new Map<string | symbol, any>();
 
     const getSignalForProp = (
       target: any, // raw target
@@ -176,6 +177,7 @@ export function createProxyHandler<T extends StoreState>(
               }
             }
             const result = originalMethod.apply(target, rawArgs);
+            cp.clear();
             const arrayPath = objectToPath.get(target);
             const arrayRoot = rootKeyOf(target);
             const nestedContainer =
@@ -209,27 +211,19 @@ export function createProxyHandler<T extends StoreState>(
           }
         }
 
-        // Build the nested path for this property (use dynamically looked up parent path)
-        const parentPath = objectToPath.get(target);
-        const nestedPath = parentPath
-          ? parentPath + "." + String(prop)
-          : String(prop);
-
-        // Check if the value is a computed property - auto-invoke it
         if (isComputed(valueFromLocalSignal)) {
-          // Get the store instance for 'this' context
-          const inst = context.inst;
-          return (valueFromLocalSignal as any).call(inst);
+          return (valueFromLocalSignal as any).call(context.inst);
         }
-
-        // Recursively make the raw value reactive for return.
-        // The notifyParent for this level is a function that triggers the current signal
-        // indicating that the object ITSELF (valueFromLocalSignal) has changed internally.
-        return makeReactiveImpl(
+        const hit = cp.get(prop);
+        if (hit && hit.__raw === valueFromLocalSignal) return hit;
+        const parentPath = objectToPath.get(target);
+        const child = makeReactiveImpl(
           valueFromLocalSignal,
           () => ((localSignal[0] as any).N = 1, localSignal[1](localSignal[0]())),
-          nestedPath
+          parentPath ? parentPath + "." + String(prop) : String(prop)
         );
+        if (child && child.__raw) cp.set(prop, child);
+        return child;
       },
       set(target, prop, newValue, _receiver) {
         // target is rawValue
@@ -284,6 +278,7 @@ export function createProxyHandler<T extends StoreState>(
           )
             deferFlush(writeSignals);
           else writeSignals();
+          cp.delete(prop);
           notifyRootKeySubscribers(rootKeyOf(target, key));
         }
         return true;
@@ -297,6 +292,7 @@ export function createProxyHandler<T extends StoreState>(
           // own trackers that stay off signals. Skip leaf write on depth-1 so
           // foreign readers of `s.a.b` (also on the root signal) are not doubled.
           const existing = nestedSignals.get(prop);
+          cp.delete(prop);
           const parentPath = objectToPath.get(target);
           const rootKey = rootKeyOf(target);
           if (existing) existing[1](undefined);
