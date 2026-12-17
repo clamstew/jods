@@ -28,6 +28,9 @@ export default defineConfig(({ command }) => ({
         preact: resolve(__dirname, "src/preact-integration.ts"),
         remix: resolve(__dirname, "src/remix-integration.ts"),
         zod: resolve(__dirname, "src/zod.ts"),
+        // Separate entry so consumers who never import streaming pay 0 bytes
+        // on the main `jods` entry (see package.json "exports" → "./stream").
+        stream: resolve(__dirname, "src/stream/index.ts"),
       },
       formats: ["es", "cjs"],
     },
