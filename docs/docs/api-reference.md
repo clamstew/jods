@@ -466,6 +466,33 @@ const stop = stream(new WebSocket("wss://chat.example.com"), chat, {
 
 Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-arg apply handler, or omit `into` to shallow-merge. See the [Streaming](/streaming) page for sources, options, and helpers.
 
+### 🧱 `JodsElement` (`jods/element`)
+
+Optional Web Components base class. Subscribes on connect, unsubscribes on disconnect, and coalesces re-renders into one microtask. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
+
+```js
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  store = counter;
+  onconnect() {
+    if (this.built) return;
+    this.built = true;
+    this.innerHTML = `<button>+</button> <b></b>`;
+    this.onclick = () => counter.count++;
+  }
+  render() {
+    this.querySelector("b").textContent = counter.count;
+  }
+}
+define("x-counter", XCounter);
+```
+
+Set `store` or `stores` (array). Prefer `onconnect` / `ondisconnect` over overriding lifecycle callbacks. Read the **live** store in `render()` (not the snapshot args from `subscribe`). See [Using jods with Web Components](/guides/web-components).
+
 ## 🔌 Framework Integration
 
 ### ⚛️ React

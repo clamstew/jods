@@ -35,6 +35,7 @@ export default defineConfig(({ command }) => ({
         "persist-adapters": resolve(__dirname, "src/persist-adapters.ts"),
         sync: resolve(__dirname, "src/sync/index.ts"),
         stream: resolve(__dirname, "src/stream/index.ts"),
+        element: resolve(__dirname, "src/element/index.ts"),
       },
       formats: ["es", "cjs"],
     },

@@ -11,6 +11,7 @@
     "src/persist-adapters.ts",
     "src/sync/index.ts",
     "src/stream/index.ts",
+    "src/element/index.ts",
     "vite.config.ts"
   ],
   "project": [
