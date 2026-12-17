@@ -6,13 +6,7 @@ import { debug } from "../../utils/debug";
 import { setCurrentSubscriber } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
-import {
-  STORE_GEN,
-  STORE_SNAP,
-  STORE_NESTED,
-  STORE_QUIET,
-  STORE_QUIET0,
-} from "./store-meta";
+import { STORE_GEN, STORE_SNAP, STORE_QUIET } from "./store-meta";
 
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
@@ -26,20 +20,9 @@ export interface SubscriptionContext<T extends StoreState> {
   cbMap: Map<() => void, Subscriber<T>>;
   active: Set<Subscriber<T>>;
   [STORE_QUIET]?: boolean;
-  [STORE_QUIET0]?: boolean;
   [STORE_SNAP]?: { current: T; previous: T } | null;
   [STORE_GEN]?: number;
-  [STORE_NESTED]?: string | true;
-}
-
-function snapshotState<T extends StoreState>(
-  context: SubscriptionContext<T>
-): T {
-  return getState_impl(
-    context.signals,
-    context.ck,
-    context.proxy
-  );
+  [k: symbol]: any;
 }
 
 /**
@@ -72,13 +55,10 @@ export const subscribe_impl = <T extends StoreState>(
 
     context.busy.add(subscriber);
     try {
-      // Prefer the shared notify-wave snapshot (built once). Fall back to a
-      // cheap signal read — never spread the proxy (that re-registered every
-      // signal and dominated deep-write cost).
       let snap = context[STORE_SNAP];
       if (!snap) {
         snap = {
-          current: snapshotState(context),
+          current: getState_impl(context.signals, context.ck, context.proxy),
           previous: context.pb.value,
         };
         context[STORE_SNAP] = snap;
@@ -93,12 +73,8 @@ export const subscribe_impl = <T extends StoreState>(
   context.cbMap.set(trackingCallback, subscriber);
 
   if (!options?.skipInitialCall) {
-    // Snapshot via signals WITHOUT registering trackingCallback on them.
-    // Store subscribers are notified explicitly after writes (so computed
-    // markDirty runs first during signal.write). Deps come from getTrap if
-    // the subscriber reads the live proxy; getState snapshots stay raw.
     const previous = context.pb.value;
-    const current = snapshotState(context);
+    const current = getState_impl(context.signals, context.ck, context.proxy);
     context[STORE_SNAP] = { current, previous };
 
     setCurrentSubscriber(trackingCallback);
@@ -145,31 +121,36 @@ export const subscribe_impl = <T extends StoreState>(
 export const notifySubscribersForProxySet = <T extends StoreState>(
   context: SubscriptionContext<T>,
   changedKey: string,
-  currentState: T,
-  previousState: T
+  currentState?: T,
+  previousState?: T
 ) => {
-  if (
-    context[STORE_QUIET] === true ||
-    context.active.size === 0
-  ) {
+  if (context[STORE_QUIET] === true) return;
+
+  const previous = previousState ?? context.pb.value;
+  const lazy = currentState === undefined;
+  let current = currentState as T;
+  if (lazy) {
+    current =
+      context.ck.size > 0
+        ? getState_impl(context.signals, context.ck, context.proxy)
+        : ({
+            ...(previous as object),
+            [changedKey]: context.signals.get(changedKey)?.[0](),
+          } as T);
+  }
+
+  if (context.active.size === 0) {
+    if (lazy) context.pb.value = current;
     return;
   }
 
-  // Caller should have bumpStoreGen'd; ensure snapshot is present.
-  if (!context[STORE_SNAP]) {
-    context[STORE_SNAP] = {
-      current: currentState,
-      previous: previousState,
-    };
-  }
+  context[STORE_SNAP] = { current, previous };
 
-  const notifiedSubscribers = new Set<Subscriber<T>>();
-
-  const notifyOne = (sub: Subscriber<T>, isGlobal: boolean) => {
+  const notifyOne = (sub: Subscriber<T>, seen?: Set<Subscriber<T>>) => {
     if (
       !context.active.has(sub) ||
       context.busy.has(sub) ||
-      notifiedSubscribers.has(sub)
+      (seen && seen.has(sub))
     ) {
       return;
     }
@@ -182,9 +163,9 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
         sub,
         {
           key: changedKey,
-          currentState,
-          previousState,
-          isGlobal,
+          currentState: current,
+          previousState: previous,
+          isGlobal: context.globals.has(sub),
           deps: context.sd.get(sub),
         },
         {
@@ -199,28 +180,23 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       if (hookDecision.skip) return;
     }
 
-    notifiedSubscribers.add(sub);
+    if (seen) seen.add(sub);
     const callback = context.cbs.get(sub);
-    if (callback) {
-      // Do not pre-set busy — trackingCallback manages it.
-      callback();
-    } else if (typeof sub === "function") {
-      sub(currentState, previousState);
-    }
+    if (callback) callback();
+    else if (typeof sub === "function") sub(current, previous);
   };
 
-  context.sd.forEach((deps, sub) => {
-    if (deps.has(changedKey)) notifyOne(sub, false);
-  });
-
-  if (
-    !Object.is(
-      currentState[changedKey as keyof T],
-      previousState[changedKey as keyof T]
-    )
-  ) {
-    context.globals.forEach((sub) => notifyOne(sub, true));
+  // Whole-store-only listeners: skip sd scan + dedupe Set (#88).
+  if (context.globals.size === context.active.size) {
+    context.globals.forEach((sub) => notifyOne(sub));
+  } else {
+    const seen = new Set<Subscriber<T>>();
+    context.sd.forEach((deps, sub) => {
+      if (deps.has(changedKey)) notifyOne(sub, seen);
+    });
+    context.globals.forEach((sub) => notifyOne(sub, seen));
   }
 
+  if (lazy) context.pb.value = current;
   context[STORE_SNAP] = null;
 };
