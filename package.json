@@ -112,6 +112,9 @@
     "knip:src": "knip --include exports,types,files --include-entry-exports",
     "minify:core": "terser dist/core-*.js -o dist/core-*.js --compress --mangle",
     "minify:all": "find dist -name 'core-*.js' -exec terser {} -o {} --compress --mangle \\;",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "changeset publish --provenance",
     "prepublishOnly": "npm run build",
     "docs:dev": "cd docs && pnpm start",
     "docs:build": "cd docs && pnpm build",
@@ -128,6 +131,8 @@
   "license": "MIT",
   "packageManager": "pnpm@10.11.0",
   "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
     "@remix-run/node": "^2.16.6",
     "@remix-run/testing": "^2.16.6",
     "@size-limit/preset-small-lib": "^11.2.0",

@@ -45,19 +45,35 @@ We welcome suggestions for enhancements ✨. Please create an issue with:
    - Write unit tests for new functionality
    - Update existing tests if modifying behavior
    - Run `pnpm test` to verify all tests pass
-5. 📚 Update documentation
+5. 📝 **Add a changeset** when you change published package behavior or APIs:
+   ```bash
+   pnpm changeset
+   ```
+   Choose patch / minor / major and summarize the user-facing change. Docs-only, CI-only, or internal chore PRs can skip this. CI posts a non-blocking reminder comment when a changeset looks missing.
+6. 📚 Update documentation
    - Add/update relevant docs in the Docusaurus site under `/docs`
    - Include code examples and explanations
    - Run `pnpm docs:dev` to preview changes locally
-6. 🚀 Submit a pull request
+7. 🚀 Submit a pull request
 
 #### 📋 Pull Request Guidelines
 
 - 🎯 Keep your changes focused and related to a single issue
 - 📐 Follow the existing code style
 - ✅ Include tests if applicable
+- 📝 Include a changeset for publishable changes (see above)
 - 📚 Update documentation as needed
 - 💬 Provide a clear description of the changes in your PR
+
+### 📦 Releases (maintainers)
+
+Releases are automated with [Changesets](https://github.com/changesets/changesets):
+
+1. Merge PRs that include files under `.changeset/`.
+2. The **Release** workflow (`.github/workflows/release.yml`) opens or updates a **Version Packages** PR.
+3. Merging that PR runs the production build (`NODE_ENV=production` + `vite.strip-debug.js`), then `changeset publish --provenance` to npm, and creates a GitHub Release/tag.
+
+Publishing uses **npm trusted publishing (OIDC)** when configured on npmjs.com for this repo’s `release.yml`. Optionally set an `NPM_TOKEN` repository secret as a fallback. See the setup checklist in the PR that introduced Changesets (or ask the maintainer).
 
 ## 🚀 Development Setup
 

@@ -66,14 +66,19 @@ After making local changes to the documentation:
 
 2. The GitHub Action will automatically deploy the updated docs when changes are pushed to the main branch.
 
-## Version Bumping
+## Version Bumping / Releases
 
-When ready to release a new version:
+Releases are automated with Changesets — do **not** hand-edit `package.json` version or publish locally for normal releases.
 
-1. Update the version in `package.json`
-2. Update the CHANGELOG.md file
-3. Tag the release in git
-4. Publish to npm
+1. On each user-facing PR, add a changeset: `pnpm changeset` (patch / minor / major).
+2. After merge to `main`, the **Release** workflow opens or updates a **Version Packages** PR (changelog + version bump).
+3. Merge the Version Packages PR. CI runs lint, tests, production `pnpm build` (with `vite.strip-debug.js`), and `pnpm size`, then `changeset publish --provenance` to npm and creates a GitHub Release/tag.
+
+**One-time setup (npm + GitHub):**
+
+- Prefer [npm trusted publishing](https://docs.npmjs.com/trusted-publishers): on npmjs.com → package `jods` → Access → Trusted Publisher → GitHub Actions, with repository `clamstew/jods` and workflow filename `release.yml`.
+- Or add a classic automation `NPM_TOKEN` as a repository secret (fallback).
+- GitHub → Settings → Actions → General → Workflow permissions: allow read and write (so the action can open the Version Packages PR and create releases).
 
 # jods Feature Implementation Rule
 

@@ -72,6 +72,15 @@ jobs:
         run: >-
           pnpm exec vitest run --testNamePattern="^((?!Resilience: Subscription Memory Leaks).)*$"
 
+      # Non-blocking reminder: PRs that touch published source should include a
+      # changeset. Docs/CI-only PRs are skipped. Never fails the job.
+      - name: Changeset reminder
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-changeset.mjs
+
   slow-tests:
     runs-on: ubuntu-latest
     needs: build-and-test
