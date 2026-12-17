@@ -82,11 +82,14 @@ interface TodoStore extends StoreState {
   filter: string;
 }
 
+// Stable default so StrictMode / re-renders don't remount sync with a fresh `{}`
+const DEFAULT_SYNC_OPTIONS = {};
+
 // React component that uses the store with sync
 function TodoComponent({
   todoStore,
   socket,
-  syncOptions = {},
+  syncOptions = DEFAULT_SYNC_OPTIONS,
 }: {
   todoStore: TodoStore & Store<TodoStore>;
   socket: MockSocket;
@@ -285,10 +288,10 @@ describe("React integration with sync", () => {
     // Wait for sync setup
     await new Promise((resolve) => setTimeout(resolve, 10));
 
-    // Make a change to trigger a message being sent
+    // Nested write notifies store.subscribe (#72), which should sync out
     await act(async () => {
       screen.getByTestId("change-theme").click();
-      // Wait for sync
+      // Wait past sync throttle (default 100ms)
       await new Promise((resolve) => setTimeout(resolve, 150));
     });
 

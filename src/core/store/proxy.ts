@@ -3,6 +3,7 @@
 import { StoreState, ProxyContext } from "./types";
 import { createSignal } from "./signal";
 import { SubscriptionContext } from "./subscription";
+import { Subscriber } from "../../types";
 import {
   getRawValue,
   isPlainObject,
@@ -31,6 +32,61 @@ export function createProxyHandler<T extends StoreState>(
   // Track paths for nested objects (for computed registry)
   // Key: raw object, Value: path string
   const objectToPath = new WeakMap<object, string>();
+
+  /**
+   * After a nested mutation, notify store.subscribe() listeners that depend on
+   * the root key (or have no deps). Avoids cloning parent objects up the chain.
+   *
+   * Only store.subscribe tracking callbacks are notified here — not every
+   * listener on the root signal (e.g. computed `markDirty`), so computed
+   * fine-grained deps stay intact. `skip` avoids double-firing nested-path
+   * readers already notified by the local signal write.
+   */
+  function notifyRootKeySubscribers(
+    path: string,
+    skip?: Set<() => void>
+  ): void {
+    const subscriptionContext = context.subscriptionContext;
+    if (
+      !subscriptionContext ||
+      subscriptionContext.suppressNotifications
+    ) {
+      return;
+    }
+
+    const dot = path.indexOf(".");
+    const rootKey = dot === -1 ? path : path.slice(0, dot);
+    const seen = new Set<() => void>();
+
+    const runSubscriber = (subscriber: Subscriber<T>) => {
+      if (
+        !subscriptionContext.activeSubscriptions.has(subscriber) ||
+        subscriptionContext.trackingInProgress.has(subscriber)
+      ) {
+        return;
+      }
+      const callback =
+        subscriptionContext.subscriberCallbacks.get(subscriber);
+      if (!callback || seen.has(callback) || skip?.has(callback)) {
+        return;
+      }
+      seen.add(callback);
+      // Call like signal.write — trackingCallback manages trackingInProgress.
+      // Pre-setting it would make trackingCallback return early (no-op).
+      callback();
+    };
+
+    subscriptionContext.subscriberDeps.forEach((deps, subscriber) => {
+      if (deps.has(rootKey)) {
+        runSubscriber(subscriber);
+      }
+    });
+
+    // Global subscribers (no tracked deps) on any nested change.
+    for (const subscriber of subscriptionContext.allSubscribers) {
+      runSubscriber(subscriber);
+    }
+  }
 
   // Create the makeReactive function for nested objects
   // Now accepts optional path for computed property tracking
@@ -116,7 +172,14 @@ export function createProxyHandler<T extends StoreState>(
             }
             const result = originalMethod.apply(target, rawArgs);
             // After mutation, the array (target) has changed structurally.
-            if (notifyParent) notifyParent();
+            // Top-level arrays still use notifyParent (clone into root signal).
+            // Deeper arrays bubble to the root key without cloning (#72).
+            const arrayPath = objectToPath.get(target);
+            if (arrayPath && arrayPath.includes(".")) {
+              notifyRootKeySubscribers(arrayPath);
+            } else if (notifyParent) {
+              notifyParent();
+            }
             return result;
           };
         }
@@ -188,6 +251,12 @@ export function createProxyHandler<T extends StoreState>(
         if (!Object.is(currentValue, rawNewValue)) {
           localSignal[1](rawNewValue); // Update signal with new raw value
           Reflect.set(target, prop, rawNewValue); // Update raw target with raw value
+          // Whole-store / root-key subscribers must see nested writes (#72).
+          // Local signal write already notified nested-path readers.
+          const localSubscribers = (localSignal[0] as any).subscribers as
+            | Set<() => void>
+            | undefined;
+          notifyRootKeySubscribers(nestedPath, localSubscribers);
         } else {
           // If value is same, still ensure raw target is also up-to-date
           // (e.g. if it held a proxy before and now we're confirming raw value)
@@ -199,8 +268,11 @@ export function createProxyHandler<T extends StoreState>(
         // target is rawValue
         if (Reflect.deleteProperty(target, prop)) {
           nestedSignals.delete(prop);
-          if (notifyParent) {
-            notifyParent(); // Structural change
+          const parentPath = objectToPath.get(target);
+          if (parentPath && parentPath.includes(".")) {
+            notifyRootKeySubscribers(parentPath);
+          } else if (notifyParent) {
+            notifyParent(); // Structural change at/under a root key
           }
           return true;
         }

@@ -130,7 +130,7 @@ describe("useJodsStore", () => {
     expect(screen.getByTestId("name").textContent).toBe("Test User");
   });
 
-  it("should update only properties that are used in the component", async () => {
+  it("re-renders on nested writes because useJodsStore uses store.subscribe()", async () => {
     const testStore = mockDefineStore();
 
     // Create a spy to count renders
@@ -142,7 +142,7 @@ describe("useJodsStore", () => {
       // This will be called on each render
       renderSpy();
 
-      // Only use the name property
+      // Only use the name property in the UI
       return <div data-testid="selective-name">{userData.name}</div>;
     }
 
@@ -167,12 +167,15 @@ describe("useJodsStore", () => {
     // Reset the spy again
     renderSpy.mockClear();
 
-    // Update theme - should NOT trigger re-render since the component doesn't use it
+    // Nested writes notify store.subscribe() (#72), so the hook re-renders
+    // even when this component only displays `name`.
     await act(async () => {
       testStore.store.preferences.theme = "system";
     });
 
-    // There should be no additional renders
-    expect(renderSpy).toHaveBeenCalledTimes(0);
+    expect(renderSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("selective-name").textContent).toBe(
+      "Changed Name"
+    );
   });
 });
