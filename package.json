@@ -75,6 +75,7 @@
     "test:slow:quiet": "cross-env DEBUG=none vitest run --testNamePattern=\"Resilience: Subscription Memory Leaks\"",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "type-check": "tsc --noEmit",
+    "size": "size-limit",
     "knip": "knip",
     "knip:src": "knip --include exports,types,files --include-entry-exports",
     "minify:core": "terser dist/core-*.js -o dist/core-*.js --compress --mangle",
@@ -97,6 +98,7 @@
   "devDependencies": {
     "@remix-run/node": "^2.16.6",
     "@remix-run/testing": "^2.16.6",
+    "@size-limit/preset-small-lib": "^11.2.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/preact": "^3.2.4",
     "@testing-library/react": "^16.3.0",
@@ -113,6 +115,7 @@
     "preact": "^10.26.6",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "size-limit": "^11.2.0",
     "terser": "^5.39.2",
     "typescript": "^5.3.3",
     "vite": "^5.4.19",
