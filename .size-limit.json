@@ -1,0 +1,31 @@
+[
+  {
+    "name": "store import from main entry",
+    "path": "dist/index.js",
+    "import": "{ store }",
+    "gzip": true,
+    "limit": "6 kB"
+  },
+  {
+    "name": "full main entry",
+    "path": "dist/index.js",
+    "gzip": true,
+    "limit": "15 kB"
+  },
+  {
+    "name": "react entry",
+    "path": "dist/react.js",
+    "import": "*",
+    "gzip": true,
+    "ignore": ["react", "react-dom", "react/jsx-runtime"],
+    "limit": "12 kB"
+  },
+  {
+    "name": "preact entry",
+    "path": "dist/preact.js",
+    "import": "*",
+    "gzip": true,
+    "ignore": ["preact", "preact/hooks", "preact/jsx-runtime"],
+    "limit": "10 kB"
+  }
+]

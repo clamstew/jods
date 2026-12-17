@@ -6,8 +6,8 @@
  * computed functions.
  */
 
-import { describe, it, expect, beforeEach } from "vitest";
-import { store, computed, history, json } from "../index";
+import { describe, it, expect } from "vitest";
+import { store, computed, history } from "../index";
 import { ComputedValue } from "../core/computed";
 
 describe("Computed Properties + History Integration", () => {
