@@ -33,18 +33,19 @@ jobs:
         with:
           version: 10.11.0
 
-      # Node 20+ and a current npm CLI are required for npm trusted publishing
-      # (OIDC) and --provenance. CI stays on Node 18; release uses 20.
+      # npm trusted publishing (OIDC) and --provenance need npm >= 11.5.1.
+      # Pin the npm 11 line: npm 12 requires a newer Node than setup-node's
+      # current 22.x, and `npm@latest` on Node 20 fails with EBADENGINE.
       # Do NOT set registry-url here: setup-node would write an empty
       # NODE_AUTH_TOKEN into ~/.npmrc and break OIDC trusted publishing.
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: "pnpm"
 
       - name: Ensure npm supports trusted publishing
-        run: npm install -g npm@latest
+        run: npm install -g npm@11
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
