@@ -100,4 +100,106 @@ describe("json", () => {
       },
     });
   });
+
+  describe("structural sharing / snapshot cache", () => {
+    it("returns the same root object when called twice with no writes", () => {
+      const testStore = store({
+        count: 0,
+        nested: { keep: true, deep: { v: 1 } },
+      });
+
+      const a = json(testStore);
+      const b = json(testStore);
+      expect(a).toBe(b);
+    });
+
+    it("reuses unchanged nested object identity after a shallow write", () => {
+      const testStore = store({
+        count: 0,
+        flags: { active: true, dirty: false },
+        profile: { name: "Ada", prefs: { theme: "light" } },
+        items: [{ id: 1 }, { id: 2 }],
+      });
+
+      const before = json(testStore);
+      testStore.count = 1;
+      const after = json(testStore);
+
+      expect(after).not.toBe(before);
+      expect(after.count).toBe(1);
+      expect(after.flags).toBe(before.flags);
+      expect(after.profile).toBe(before.profile);
+      expect(after.profile.prefs).toBe(before.profile.prefs);
+      expect(after.items).toBe(before.items);
+      expect(after.items[0]).toBe(before.items[0]);
+    });
+
+    it("does not reuse identity for changed nested subtrees", () => {
+      const testStore = store({
+        count: 0,
+        flags: { active: true },
+        profile: {
+          name: "Ada",
+          prefs: { theme: "light", nested: { version: 1 } },
+        },
+      });
+
+      const before = json(testStore);
+      testStore.profile.prefs.nested.version = 2;
+      const after = json(testStore);
+
+      expect(after.flags).toBe(before.flags);
+      expect(after.profile).not.toBe(before.profile);
+      expect(after.profile.prefs).not.toBe(before.profile.prefs);
+      expect(after.profile.prefs.nested).not.toBe(before.profile.prefs.nested);
+      expect(after.profile.prefs.nested.version).toBe(2);
+      // Unrelated sibling on the changed parent can still be shared when it is a nested object
+      expect(after.profile.name).toBe(before.profile.name);
+    });
+
+    it("preserves deep equality with computeds after structural sharing", () => {
+      const testStore = store({
+        firstName: "Burt",
+        lastName: "Macklin",
+        meta: { role: "agent" },
+      });
+      // @ts-expect-error - dynamic computed for test
+      testStore.fullName = computed(
+        () => `${testStore.firstName} ${testStore.lastName}`
+      );
+
+      const before = json(testStore);
+      testStore.firstName = "Michael";
+      const after = json(testStore);
+
+      expect(after).toEqual({
+        firstName: "Michael",
+        lastName: "Macklin",
+        meta: { role: "agent" },
+        fullName: "Michael Macklin",
+      });
+      expect(after.meta).toBe(before.meta);
+    });
+
+    it("handles circular references with cached snapshots", () => {
+      const circular: any = { name: "root", nested: {} };
+      circular.nested.parent = circular;
+      const testStore = store(circular);
+
+      const a = json(testStore);
+      expect(a).toBeDefined();
+      expect(a.name).toBe("root");
+      expect(a.nested.parent).toBeDefined();
+      // Root circularity may not be identity-equal after getState() (shallow
+      // init copy); ensure we still produce a stable cached snapshot.
+      const a2 = json(testStore);
+      expect(a2).toBe(a);
+
+      testStore.name = "updated";
+      const b = json(testStore);
+      expect(b).not.toBe(a);
+      expect(b.name).toBe("updated");
+      expect(b.nested.parent).toBeDefined();
+    });
+  });
 });

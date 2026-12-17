@@ -9,6 +9,7 @@ import {
   setCurrentSubscriber,
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
+import { bumpVersion } from "./version";
 
 // Forward declaration for storeProxy to be used in getState_impl etc.
 // This will need to be passed in or accessed differently once core.ts is refactored.
@@ -108,6 +109,9 @@ export const setState_impl = <T extends StoreState>(
   }
 
   if (changedKeys.size === 0) return null;
+
+  // Invalidate json() cache before subscriber callbacks run (they may call json())
+  bumpVersion(storeProxy);
 
   const currentState = getState_impl(signals, definedComputedKeys, storeProxy);
 

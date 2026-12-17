@@ -1,6 +1,7 @@
 import { StoreState } from "../types";
 import { isComputed } from "../../computed-value";
 import { ExtendedProxyContext } from "./helpers";
+import { bumpVersion } from "../version";
 
 // The has trap implementation
 export function hasTrap<T extends StoreState>(
@@ -50,20 +51,25 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
       configurable: true,
       enumerable: true,
       writable: true, // All signal-backed properties are writable via proxy set
-      value: context.makeReactive(rawValue, () => {
-        // Return reactive wrapper for descriptor value
-        const topLevelSignal = signals.get(key);
-        if (topLevelSignal) {
-          const currentRawVal = topLevelSignal[0]();
-          topLevelSignal[1](
-            Array.isArray(currentRawVal)
-              ? [...currentRawVal]
-              : typeof currentRawVal === "object" && currentRawVal !== null
-              ? { ...currentRawVal }
-              : currentRawVal
-          );
-        }
-      }),
+      value: context.makeReactive(
+        rawValue,
+        () => {
+          // Return reactive wrapper for descriptor value
+          const topLevelSignal = signals.get(key);
+          if (topLevelSignal) {
+            const currentRawVal = topLevelSignal[0]();
+            topLevelSignal[1](
+              Array.isArray(currentRawVal)
+                ? [...currentRawVal]
+                : typeof currentRawVal === "object" && currentRawVal !== null
+                ? { ...currentRawVal }
+                : currentRawVal
+            );
+          }
+        },
+        key,
+        () => bumpVersion(storeInstance)
+      ),
     };
   }
 

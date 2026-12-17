@@ -4,6 +4,7 @@ import { getState_impl } from "../state";
 import { isBatchActive, recordBatchChange } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
+import { bumpVersion } from "../version";
 
 // The deleteProperty trap implementation
 export function deletePropertyTrap<T extends StoreState>(
@@ -43,6 +44,7 @@ export function deletePropertyTrap<T extends StoreState>(
       // Ignore errors deleting from target during batch
     }
 
+    bumpVersion(storeInstance);
     return true;
   }
 
@@ -61,6 +63,8 @@ export function deletePropertyTrap<T extends StoreState>(
     } catch {
       // Ignore errors deleting from raw target
     }
+
+    bumpVersion(storeInstance);
 
     if (!subscriptionContext.suppressNotifications) {
       const currentState = getState_impl(

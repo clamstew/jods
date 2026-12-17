@@ -6,6 +6,7 @@ import { initializeStateAndSignals } from "./state";
 import { SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
 import { checkStoreStateSerializable } from "./serializable";
+import { registerJodsStore } from "./version";
 import {
   batch,
   beginBatch,
@@ -137,6 +138,9 @@ export function createStore<T extends StoreState>(
     }
   }
   previousStateContainer.value = initialSnapshot;
+
+  // Enable cached / structurally shared json() for this proxy only
+  registerJodsStore(storeProxy);
 
   return storeProxy;
 }

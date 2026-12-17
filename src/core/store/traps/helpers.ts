@@ -9,7 +9,9 @@ export interface ExtendedProxyContext<T extends StoreState>
   makeReactive: (
     value: any,
     notifyParent?: () => void,
-    currentPath?: string
+    currentPath?: string,
+    /** Called when this nested object (or a descendant) is written. */
+    onBump?: () => void
   ) => any;
 }
 
