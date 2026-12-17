@@ -1,6 +1,6 @@
 # jods benchmarks
 
-Reproducible runtime and bundle-size comparisons of **jods** vs **Valtio**, with **Zustand** and **Preact signals** as reference points.
+Reproducible runtime and bundle-size comparisons of **jods** vs **Valtio**, with **Zustand**, **Preact signals**, and **valtio-reactive** `computed` as reference points.
 
 These files are **not** published (`package.json` `"files"` is only `dist`).
 

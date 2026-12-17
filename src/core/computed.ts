@@ -12,6 +12,18 @@ export const COMPUTED_SYMBOL = Symbol("computed");
 export const COMPUTED_IS_DIRTY = Symbol("computedIsDirty");
 
 /**
+ * Root global object used to detect unbound `this` in the computed getter.
+ * Resolved once at module load so hot paths avoid repeated `typeof window`
+ * checks (consistent with keeping production `computed` free of debug noise).
+ */
+const GLOBAL_ROOT: object | undefined =
+  typeof globalThis !== "undefined"
+    ? globalThis
+    : typeof window !== "undefined"
+      ? window
+      : undefined;
+
+/**
  * Brand symbol for computed values (compile-time identification)
  * @internal
  */
@@ -67,10 +79,6 @@ export function computed<T, S = any>(
 
   // Function to mark the computed as dirty when dependencies change
   const markDirty = () => {
-    // console.log(
-    //  `Marking computed ${(getter as any).__debugName || "unknown"} as dirty`
-    // );
-
     // Set the dirty flag to true to force reevaluation on next access
     isDirty = true;
 
@@ -88,14 +96,12 @@ export function computed<T, S = any>(
 
   // Create getter function
   const getter = function (this: any, storeInstance?: S) {
-    // Use 'this' as context if available, otherwise use provided storeInstance or stored reference
-    // Check for global objects safely (works in both browser and Node.js)
-    const isGlobalContext =
-      this === undefined ||
-      this === globalThis ||
-      (typeof window !== "undefined" && this === window);
-
-    const context = isGlobalContext ? storeInstance || storeRef : this;
+    // Prefer an explicit `this` (store property access). Unbound calls land on
+    // the global root — fall back to the passed instance or last known store.
+    const context =
+      this !== undefined && this !== GLOBAL_ROOT
+        ? this
+        : storeInstance || storeRef;
 
     // Store the context for future calls if it's an object
     if (context && typeof context === "object") {
@@ -115,14 +121,6 @@ export function computed<T, S = any>(
       subscribers.add(currentOuterSubscriber);
     }
 
-    // For debugging only
-    // console.log(
-    //   `Accessing computed ${
-    //     (getter as any).__debugName || "unknown"
-    //   }, isDirty: ${isDirty}, context:`,
-    //   context
-    // );
-
     // Recalculate value if dirty or first access
     if (isDirty) {
       let recomputeLoopCounter = 0;
@@ -132,11 +130,6 @@ export function computed<T, S = any>(
       // This handles cases where the computed function itself modifies its dependencies mid-execution
       while (isDirty && recomputeLoopCounter < MAX_RECOMPUTE_LOOPS) {
         recomputeLoopCounter++;
-        // console.log(
-        //   `Recomputing ${
-        //     (getter as any).__debugName || "unknown"
-        //   } (loop ${recomputeLoopCounter})`
-        // );
 
         // Assume we will successfully compute and clear dirty flag, unless fn() makes it dirty again
         // Temporarily set isDirty to false before calling fn, so we can detect if fn() itself causes it to become dirty again.
@@ -147,10 +140,6 @@ export function computed<T, S = any>(
 
         try {
           cachedValue = fn.call(context);
-          // console.log(
-          //   `Computed ${(getter as any).__debugName || "unknown"} result:`,
-          //   cachedValue
-          // );
           // If fn() changed a signal that this computed depends on (via markDirty),
           // 'isDirty' will now be true again. The loop will continue if so.
         } finally {
@@ -165,11 +154,6 @@ export function computed<T, S = any>(
         // In this state, isDirty might still be true, but we break the loop.
         // The currently cachedValue will be returned.
       }
-    } else {
-      // console.log(
-      //   `Using cached value for ${(getter as any).__debugName || "unknown"}:`,
-      //   cachedValue
-      // );
     }
 
     return cachedValue;
@@ -185,11 +169,6 @@ export function computed<T, S = any>(
   Object.defineProperty(getter, COMPUTED_IS_DIRTY, {
     get: () => isDirty,
     set: (value: boolean) => {
-      console.log(
-        `Setting isDirty to ${value} for ${
-          (getter as any).__debugName || "unknown"
-        }`
-      );
       isDirty = value;
     },
     enumerable: false,
@@ -223,12 +202,6 @@ export function isComputed(value: any): value is ComputedValue<any, any> {
  */
 export function markComputedDirty(computed: ComputedValue<any, any>): void {
   if (isComputed(computed)) {
-    // console.log(
-    //  `Marking computed ${
-    //    computed.__debugName || "unknown"
-    //  } dirty via markComputedDirty`
-    // );
-
     // First try to use the markDirty method if available
     if (typeof computed.markDirty === "function") {
       computed.markDirty();
@@ -259,12 +232,6 @@ export function markAllComputedDirty<T extends object>(
   storeProxy: T,
   definedComputedKeys: Set<string>
 ): void {
-  // console.log(
-  //   `Marking all computed properties dirty: ${Array.from(
-  //     definedComputedKeys
-  //   ).join(", ")}`
-  // );
-
   // First mark all computed properties as dirty
   for (const key of definedComputedKeys) {
     try {

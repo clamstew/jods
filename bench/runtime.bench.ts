@@ -15,13 +15,21 @@
  *   notifications — we measure the mutation loop with a sync subscriber to
  *   show notification cost honestly); Zustand uses one `setState` that applies
  *   all changes; Preact uses `batch()` from signals-core.
+ * - Computed: like-for-like suite compares jods / Preact / valtio-reactive
+ *   `computed` with and without a subscriber. Manual Valtio function + Zustand
+ *   selector are a separate "reference ceiling" suite, not peer computed engines.
  */
 
 import { bench, describe } from "vitest";
 import { store, json, computed } from "jods";
 import { proxy, subscribe as valtioSubscribe, snapshot } from "valtio";
+import { computed as valtioReactiveComputed } from "valtio-reactive";
 import { createStore } from "zustand/vanilla";
-import { signal, computed as preactComputed, batch as preactBatch } from "@preact/signals-core";
+import {
+  signal,
+  computed as preactComputed,
+  batch as preactBatch,
+} from "@preact/signals-core";
 import { createNestedState, type NestedState } from "./fixtures";
 
 function noop() {
@@ -243,53 +251,115 @@ describe("snapshot / json serialization", () => {
 /* 6. Computed / derived values                                               */
 /* -------------------------------------------------------------------------- */
 
-describe("computed / derived values", () => {
-  // jods: computed stored on the proxy, accessed as a property
-  const jodsStore = store({
+/**
+ * Like-for-like: first-class memoized computed engines only.
+ *
+ * - jods `computed`
+ * - Preact signals `computed`
+ * - valtio-reactive `computed` (Valtio's maintained computed helper;
+ *   vanilla Valtio has no built-in memoized compute)
+ *
+ * Each library is measured with and without a root subscriber so notify
+ * overhead is visible separately from recompute cost.
+ *
+ * Manual / selector derive (not memoized engines) live in the next suite and
+ * are labeled as ceilings, not peer comparisons.
+ */
+describe("computed engines (like-for-like)", () => {
+  // jods: computed stored on the proxy
+  const jodsWithSub = store({
     count: 1,
     double: undefined as unknown as number,
   });
-  jodsStore.double = computed(() => jodsStore.count * 2) as any;
-  jodsStore.subscribe(noop);
+  jodsWithSub.double = computed(() => jodsWithSub.count * 2) as any;
+  jodsWithSub.subscribe(noop);
 
-  // Valtio: no first-class computed; derive via snapshot read (common pattern)
-  // or use valtio/utils `derive`. Use derive from utils for fairness.
-  // Keeping it light: recompute on each access from live proxy fields.
+  const jodsNoSub = store({
+    count: 1,
+    double: undefined as unknown as number,
+  });
+  jodsNoSub.double = computed(() => jodsNoSub.count * 2) as any;
+
+  // Preact: first-class computed()
+  const preactCountWithSub = signal(1);
+  const preactDoubleWithSub = preactComputed(
+    () => preactCountWithSub.value * 2
+  );
+  preactCountWithSub.subscribe(noop);
+
+  const preactCountNoSub = signal(1);
+  const preactDoubleNoSub = preactComputed(() => preactCountNoSub.value * 2);
+
+  // Valtio via valtio-reactive: memoized computed proxy (not a plain function)
+  const valtioWithSub = proxy({ count: 1 });
+  const valtioDerivedWithSub = valtioReactiveComputed({
+    double: () => valtioWithSub.count * 2,
+  });
+  valtioSubscribe(valtioWithSub, noop, true);
+
+  const valtioNoSub = proxy({ count: 1 });
+  const valtioDerivedNoSub = valtioReactiveComputed({
+    double: () => valtioNoSub.count * 2,
+  });
+
+  let n = 0;
+
+  bench("jods computed read after write (1 subscriber)", () => {
+    jodsWithSub.count = ++n;
+    void jodsWithSub.double;
+  });
+
+  bench("jods computed read after write (no subscribers)", () => {
+    jodsNoSub.count = ++n;
+    void jodsNoSub.double;
+  });
+
+  bench("preact computed read after write (1 subscriber)", () => {
+    preactCountWithSub.value = ++n;
+    void preactDoubleWithSub.value;
+  });
+
+  bench("preact computed read after write (no subscribers)", () => {
+    preactCountNoSub.value = ++n;
+    void preactDoubleNoSub.value;
+  });
+
+  bench("valtio-reactive computed read after write (1 subscriber)", () => {
+    valtioWithSub.count = ++n;
+    void valtioDerivedWithSub.double;
+  });
+
+  bench("valtio-reactive computed read after write (no subscribers)", () => {
+    valtioNoSub.count = ++n;
+    void valtioDerivedNoSub.double;
+  });
+});
+
+/**
+ * Reference ceilings: plain function / selector reads. These are NOT memoized
+ * computed engines — keep them labeled so they are not compared head-to-head
+ * with jods `computed`.
+ */
+describe("manual derive (not like-for-like; reference ceiling)", () => {
   const valtioState = proxy({ count: 1 });
   valtioSubscribe(valtioState, noop, true);
   const valtioDouble = () => valtioState.count * 2;
 
-  // Zustand: selector-style derivation from getState
   const zustandStore = createStore<{ count: number }>(() => ({ count: 1 }));
   zustandStore.subscribe(noop);
   const zustandDouble = () => zustandStore.getState().count * 2;
 
-  // Preact: first-class computed()
-  const preactCount = signal(1);
-  const preactDouble = preactComputed(() => preactCount.value * 2);
-  preactCount.subscribe(noop);
-
   let n = 0;
 
-  bench("jods computed read after write", () => {
-    jodsStore.count = ++n;
-    void jodsStore.double;
-  });
-
-  bench("valtio manual derive after write", () => {
+  bench("valtio manual function after write", () => {
     valtioState.count = ++n;
     void valtioDouble();
   });
 
-  bench("zustand selector derive after write", () => {
+  bench("zustand selector after setState", () => {
     n += 1;
     zustandStore.setState({ count: n });
     void zustandDouble();
-  });
-
-  bench("preact computed read after write", () => {
-    preactCount.value = ++n;
-    void preactDouble.value;
   });
 });
 

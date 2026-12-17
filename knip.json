@@ -13,7 +13,9 @@
     "src/stream/index.ts",
     "vite.config.ts"
   ],
-  "project": ["src/**/*.{js,ts,tsx}"],
+  "project": [
+    "src/**/*.{js,ts,tsx}"
+  ],
   "ignore": [
     "src/**/*.spec.ts",
     "src/**/*.test.ts",
@@ -29,7 +31,8 @@
     "@playwright/test",
     "valtio",
     "zustand",
-    "@preact/signals-core"
+    "@preact/signals-core",
+    "valtio-reactive"
   ],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": [
