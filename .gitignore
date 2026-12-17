@@ -22,6 +22,9 @@ dist/
 build/
 coverage/
 
+# Benchmark size-measurement scratch dirs
+bench/.size-*/
+
 # Environment variables
 .env
 .env.local

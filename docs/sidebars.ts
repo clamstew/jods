@@ -27,6 +27,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
+      id: "benchmarks",
+      label: "📊 Benchmarks",
+    },
+    {
+      type: "doc",
       id: "migration-2.0",
       label: "📦 Migrating to 2.0",
     },

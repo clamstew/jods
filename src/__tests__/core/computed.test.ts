@@ -1,5 +1,11 @@
-import { describe, it, expect } from "vitest";
-import { computed, isComputed, ComputedValue } from "../../core/computed";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import {
+  computed,
+  isComputed,
+  ComputedValue,
+  COMPUTED_IS_DIRTY,
+  markComputedDirty,
+} from "../../core/computed";
 import { store } from "../../core/store";
 
 // Define an interface for the store state
@@ -77,5 +83,35 @@ describe("computed", () => {
     // Verify modifying the source property still updates the computed value
     testStore.count = 7;
     expect(testStore.doubleCount).toBe(14);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("does not console.log when COMPUTED_IS_DIRTY is set", () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const value = computed(() => 1);
+
+    value[COMPUTED_IS_DIRTY] = true;
+    markComputedDirty(value);
+    expect(value()).toBe(1);
+
+    expect(logSpy).not.toHaveBeenCalled();
+  });
+
+  it("recomputes after markComputedDirty without logging", () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    let calls = 0;
+    const value = computed(() => {
+      calls += 1;
+      return calls;
+    });
+
+    expect(value()).toBe(1);
+    expect(value()).toBe(1);
+    markComputedDirty(value);
+    expect(value()).toBe(2);
+    expect(logSpy).not.toHaveBeenCalled();
   });
 });
