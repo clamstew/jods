@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+# Trusted publishing (OIDC) needs id-token: write.
+# contents + pull-requests let changesets/action open the Version Packages PR,
+# push version commits/tags, and create GitHub Releases.
+permissions:
+  contents: write
+  id-token: write
+  pull-requests: write
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Fetch full history for accurate changelogs / tags
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.0
+
+      # Node 20+ and a current npm CLI are required for npm trusted publishing
+      # (OIDC) and --provenance. CI stays on Node 18; release uses 20.
+      # Do NOT set registry-url here: setup-node would write an empty
+      # NODE_AUTH_TOKEN into ~/.npmrc and break OIDC trusted publishing.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "pnpm"
+
+      - name: Ensure npm supports trusted publishing
+        run: npm install -g npm@latest
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type check
+        run: pnpm type-check
+
+      - name: Test
+        run: >-
+          pnpm exec vitest run
+          --testNamePattern="^((?!Resilience: Subscription Memory Leaks).)*$"
+
+      # Production library build: vite.config sets process.env.NODE_ENV to
+      # "production" and applies vite.strip-debug.js on `vite build`.
+      - name: Build
+        run: pnpm build
+        env:
+          NODE_ENV: production
+
+      - name: Bundle size
+        run: pnpm size
+
+      # Prefer npm trusted publishing (OIDC + provenance). If the NPM_TOKEN
+      # repo secret is set, write it as a classic automation-token fallback.
+      # Leave the secret unset to rely on OIDC alone.
+      - name: Configure npm auth fallback (NPM_TOKEN)
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "${NPM_TOKEN}" ]; then
+            echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" >> "$HOME/.npmrc"
+            echo "Configured NPM_TOKEN fallback for publish."
+          else
+            echo "No NPM_TOKEN secret — publish will use npm trusted publishing (OIDC) if configured on npmjs.com."
+          fi
+
+      - name: Create Release Pull Request or Publish
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          # Opens/updates the Version Packages PR when pending changesets exist.
+          # When that PR is merged, this publish script runs.
+          publish: pnpm release
+          title: "Version Packages"
+          commit: "chore: version packages"
+          createGithubReleases: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional fallback; empty/unset uses OIDC trusted publishing.
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"

@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history so the changeset reminder can diff against the PR base.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -58,6 +61,20 @@ jobs:
           pnpm exec size-limit --json > /tmp/size-limit.json
           node scripts/size-summary.mjs /tmp/size-limit.json
 
+      - name: Run main tests (excluding slow tests)
+        run: >-
+          pnpm exec vitest run --testNamePattern="^((?!Resilience: Subscription Memory Leaks).)*$"
+
+      # Non-blocking reminder: PRs that touch published source should include a
+      # changeset. Docs/CI-only PRs are skipped. Never fails the job.
+      - name: Changeset reminder
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-changeset.mjs
+
+      # Keep this last: size-limit-action checks out the base branch to comment.
       - name: Comment bundle size on PR
         if: >-
           always() &&
@@ -70,10 +87,6 @@ jobs:
           package_manager: pnpm
           skip_step: install
           script: pnpm exec size-limit --json
-
-      - name: Run main tests (excluding slow tests)
-        run: >-
-          pnpm exec vitest run --testNamePattern="^((?!Resilience: Subscription Memory Leaks).)*$"
 
   slow-tests:
     runs-on: ubuntu-latest
