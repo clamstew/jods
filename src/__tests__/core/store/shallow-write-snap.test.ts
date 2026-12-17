@@ -68,9 +68,11 @@ describe("shallow write snapshots (#88)", () => {
 
   it("still notifies dep-tracked subscribers once per write", () => {
     const s = store({ count: 0, name: "a" });
-    const sub = vi.fn((state) => {
-      void state.count;
-    });
+    const sub = vi.fn(
+      (state: { count: number; name: string }, _prev?: unknown) => {
+        void state.count;
+      }
+    );
     s.subscribe(sub);
     sub.mockClear();
 
@@ -97,7 +99,7 @@ describe("shallow write snapshots (#88)", () => {
   });
 
   it("notifies once when the store also has computed keys", () => {
-    const s = store({ count: 1 });
+    const s = store<{ count: number; double?: number }>({ count: 1 });
     s.double = computed(function (this: { count: number }) {
       return this.count * 2;
     }) as any;
