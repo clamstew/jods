@@ -1,6 +1,9 @@
 import { StoreState } from "../types";
-import { debug, DebugCategory } from "../../../utils/debug";
-import { createSignal, getCurrentSubscriber } from "../signal";
+import {
+  createSignal,
+  getCurrentSubscriber,
+  isComputedReadActive,
+} from "../signal";
 import { getState_impl } from "../state";
 import {
   isComputed,
@@ -40,9 +43,41 @@ export function getTrap<T extends StoreState>(
   }
 
   const { cbMap } = sc;
-
   const key = String(prop);
-  const currentSub = getCurrentSubscriber();
+
+  // #91: during computed recompute, plain deps read raw signals only.
+  // Nested computed keys still take the ck path below.
+  if (isComputedReadActive() && (ck.size === 0 || !ck.has(key))) {
+    const signal = signals.get(key);
+    if (signal) {
+      const valueFromSignal = signal[0]();
+      if (valueFromSignal === null || typeof valueFromSignal !== "object") {
+        return valueFromSignal;
+      }
+      return context.makeReactive(valueFromSignal, () => {
+        const sig = signals.get(key);
+        if (sig) sig[1](shallowClone(sig[0]()));
+      }, key);
+    }
+  }
+
+  // #91: computed keys before API method checks / signal / makeReactive.
+  if (ck.size > 0 && ck.has(key)) {
+    const computedFnDefinition = (target as any)[key];
+    if (isComputed(computedFnDefinition)) {
+      const currentSub = getCurrentSubscriber();
+      if (currentSub !== null) {
+        const actualSubscriber = cbMap.get(currentSub);
+        if (actualSubscriber) {
+          const deps = sd.get(actualSubscriber) || new Set<string>();
+          deps.add(key);
+          sd.set(actualSubscriber, deps);
+        }
+      }
+      return (computedFnDefinition as ComputedValue<any, any>)(inst);
+    }
+    return computedFnDefinition;
+  }
 
   if (key === "getState")
     return () => getState_impl(signals, ck, inst);
@@ -51,6 +86,7 @@ export function getTrap<T extends StoreState>(
     return (subscriber: any, options: any) =>
       subscribe_impl(subscriber, sc, options);
 
+  // #88 follow-up: own-key setState with dep-aware bulk notify (no-op silent).
   if (key === "setState")
     return (patch: any) => {
       if (!patch || typeof patch !== "object") return null;
@@ -85,32 +121,6 @@ export function getTrap<T extends StoreState>(
         )
       );
 
-  if (ck.has(key)) {
-    const computedFnDefinition = Reflect.get(target, prop, receiver);
-    if (isComputed(computedFnDefinition)) {
-      // Track dependency on the computed key itself for the current subscriber
-      if (currentSub !== null) {
-        const actualSubscriber = cbMap.get(currentSub!);
-        if (actualSubscriber) {
-          const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-          deps.add(key); // Add the computed property's key
-          sd.set(actualSubscriber, deps);
-          debug.log(
-            "store" as DebugCategory,
-            `Subscriber for ${key} (computed key) now tracking: YES`
-          );
-        }
-      }
-
-      // Call the computed function to get the actual value
-      return (computedFnDefinition as ComputedValue<any, any>)(inst);
-    } else {
-      // This implies ck has a key for something not actually a computed function.
-      return computedFnDefinition;
-    }
-  }
-
   let signal = signals.get(key);
   if (!signal) {
     if (key in target) {
@@ -131,41 +141,35 @@ export function getTrap<T extends StoreState>(
 
   // Special handling for computed values stored in signals
   if (isComputed(valueFromSignal)) {
-    // Track computed key dependency
+    const currentSub = getCurrentSubscriber();
     if (currentSub !== null) {
-      const actualSubscriber = cbMap.get(currentSub!);
+      const actualSubscriber = cbMap.get(currentSub);
       if (actualSubscriber) {
-        const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-        deps.add(key); // Add the computed property's key
+        const deps = sd.get(actualSubscriber) || new Set<string>();
+        deps.add(key);
         sd.set(actualSubscriber, deps);
       }
     }
-
-    // Call the computed function to get the actual value
     return (valueFromSignal as ComputedValue<any, any>)(inst);
   }
 
-  const currentActiveSubscriberForDeps = getCurrentSubscriber();
-  if (currentActiveSubscriberForDeps !== null) {
-    const actualSubscriber = cbMap.get(
-      currentActiveSubscriberForDeps
-    );
+  const currentSub = getCurrentSubscriber();
+  if (currentSub !== null) {
+    const actualSubscriber = cbMap.get(currentSub);
     if (actualSubscriber) {
-      const deps =
-            sd.get(actualSubscriber) || new Set<string>();
+      const deps = sd.get(actualSubscriber) || new Set<string>();
       deps.add(key);
       sd.set(actualSubscriber, deps);
-      debug.log(
-        "store" as DebugCategory,
-        `Subscriber for ${key} now tracking: YES (via proxy get signal)`
-      );
     }
+  }
+
+  // Primitives dominate computed dep reads — skip makeReactive (#91).
+  if (valueFromSignal === null || typeof valueFromSignal !== "object") {
+    return valueFromSignal;
   }
 
   // When a top-level property (which might be an object/array) is read,
   // return it wrapped in makeReactive.
-  // Pass the property key as the path so nested computed properties can be tracked correctly
   return context.makeReactive(valueFromSignal, () => {
     const sig = signals.get(key);
     if (sig) sig[1](shallowClone(sig[0]()));
