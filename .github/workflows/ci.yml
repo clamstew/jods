@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history so the changeset reminder can diff against the PR base.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -55,27 +58,6 @@ jobs:
           pnpm exec size-limit --json > /tmp/size-limit.json
           node scripts/size-summary.mjs /tmp/size-limit.json
 
-      - name: Comment bundle size on PR
-        if: >-
-          always() &&
-          github.event_name == 'pull_request' &&
-          (steps.size.outcome == 'success' || steps.size.outcome == 'failure')
-        uses: andresz1/size-limit-action@v1
-        continue-on-error: true
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          package_manager: pnpm
-          skip_step: install
-          script: pnpm exec size-limit --json
-
-      # size-limit-action checks out the base branch to comment on the PR.
-      # Restore the PR merge ref so later steps test this change, not main.
-      - name: Restore PR checkout
-        if: github.event_name == 'pull_request'
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
       - name: Run main tests (excluding slow tests)
         run: >-
           pnpm exec vitest run --testNamePattern="^((?!Resilience: Subscription Memory Leaks).)*$"
@@ -88,6 +70,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/check-changeset.mjs
+
+      # Keep this last: size-limit-action checks out the base branch to comment.
+      - name: Comment bundle size on PR
+        if: >-
+          always() &&
+          github.event_name == 'pull_request' &&
+          (steps.size.outcome == 'success' || steps.size.outcome == 'failure')
+        uses: andresz1/size-limit-action@v1
+        continue-on-error: true
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          package_manager: pnpm
+          skip_step: install
+          script: pnpm exec size-limit --json
 
   slow-tests:
     runs-on: ubuntu-latest
