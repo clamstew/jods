@@ -1,5 +1,9 @@
 import { ComputeFunction } from "../types";
-import { getCurrentSubscriber, setCurrentSubscriber } from "./store";
+import {
+  getCurrentSubscriber,
+  setCurrentSubscriber,
+  isSignalNotificationDeferred,
+} from "./store/signal";
 import {
   COMPUTED_SYMBOL,
   isComputed,
@@ -74,6 +78,12 @@ export function computed<T, S = any>(
 
   const markDirty = () => {
     isDirty = true;
+
+    // During store.batch, signal writes are deferred. Only flip dirty here —
+    // store subscribers are flushed once when the batch ends.
+    if (isSignalNotificationDeferred()) {
+      return;
+    }
 
     if (subscribers.size > 0) {
       subscribers.forEach((subscriber) => {

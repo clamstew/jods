@@ -2,6 +2,7 @@ import { StoreState } from "../types";
 import { notifySubscribersForProxySet } from "../subscription";
 import { getState_impl } from "../state";
 import { isBatchActive, recordBatchChange } from "../../batch";
+import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
 
 // The deleteProperty trap implementation
@@ -28,6 +29,8 @@ export function deletePropertyTrap<T extends StoreState>(
     // For immediate state consistency, remove from signals/computed and target
     // but don't trigger notifications (they'll happen after batch completes)
     if (signals.has(key)) {
+      const signal = signals.get(key)!;
+      queueSignalSubscribers(signal[0] as any);
       signals.delete(key);
     }
     if (definedComputedKeys.has(key)) {

@@ -1,8 +1,13 @@
 import type { Store, StoreState } from "./store";
 import { ProxyContext } from "./store/types";
 import { SubscriptionContext } from "./store/subscription";
-import { Subscriber } from "../types";
 import { isComputed, markAllComputedDirty } from "./computed-value";
+import {
+  beginSignalNotificationDeferral,
+  endSignalNotificationDeferral,
+  flushDeferredSignalNotifications,
+  resetSignalNotificationDeferral,
+} from "./store/signal";
 
 // Track active batches globally
 const batchStack: Array<{
@@ -23,6 +28,7 @@ export interface BatchStoreContext<T extends StoreState> {
  */
 export function resetBatchState(): void {
   batchStack.length = 0;
+  resetSignalNotificationDeferral();
 }
 
 /**
@@ -50,6 +56,26 @@ export function recordBatchChange(key: string, value: any): boolean {
 }
 
 /**
+ * Flush deferred signal notifications once and advance previousState.
+ * Must run while deferral is still active so computed markDirty does not cascade.
+ */
+function flushOuterBatchNotifications<T extends StoreState>(
+  storeCtx: BatchStoreContext<T>
+): void {
+  const { proxyContext, storeProxy } = storeCtx;
+
+  if (proxyContext.definedComputedKeys.size > 0) {
+    markAllComputedDirty(storeProxy, proxyContext.definedComputedKeys);
+  }
+
+  flushDeferredSignalNotifications();
+  endSignalNotificationDeferral();
+
+  // Batch API methods are non-enumerable, so spreads are already clean
+  proxyContext.previousStateContainer.value = { ...storeProxy } as T;
+}
+
+/**
  * Execute a function in a batched context, deferring subscriber notifications
  * until all changes are complete
  */
@@ -73,6 +99,10 @@ export function batch<T extends StoreState, R>(
   // Enable suppressNotifications during batch operation
   context.suppressNotifications = true;
 
+  if (isOuterBatch) {
+    beginSignalNotificationDeferral();
+  }
+
   let result!: R;
   let error: unknown;
 
@@ -92,26 +122,20 @@ export function batch<T extends StoreState, R>(
     if (batchStack.length > 0) {
       const currentBatch = batchStack.pop()!;
 
-      if (isOuterBatch && currentBatch.changes.size > 0) {
-        applyBatchedChanges(currentBatch.storeCtx, currentBatch.changes);
-      } else if (!isOuterBatch && currentBatch.changes.size > 0) {
+      if (isOuterBatch) {
+        if (currentBatch.changes.size > 0) {
+          applyBatchedChanges(currentBatch.storeCtx, currentBatch.changes);
+        } else {
+          // Nested-only writes: still flush deferred signal notifications once
+          flushOuterBatchNotifications(currentBatch.storeCtx);
+        }
+      } else if (currentBatch.changes.size > 0) {
         // Merge nested batch changes into the parent
         const parentBatch = batchStack[batchStack.length - 1];
         currentBatch.changes.forEach((value, key) => {
           parentBatch.changes.set(key, value);
         });
       }
-    }
-
-    // Outer batch: force computed refresh after applying changes
-    if (
-      isOuterBatch &&
-      storeCtx.proxyContext.definedComputedKeys.size > 0
-    ) {
-      markAllComputedDirty(
-        storeCtx.storeProxy,
-        storeCtx.proxyContext.definedComputedKeys
-      );
     }
 
     // Restore original suppressNotifications only on the outer batch
@@ -121,6 +145,7 @@ export function batch<T extends StoreState, R>(
 
     if (error !== undefined) {
       clearBatchStack();
+      resetSignalNotificationDeferral();
       context.suppressNotifications = originalSuppressNotifications;
       throw error;
     }
@@ -140,6 +165,7 @@ export function beginBatch<T extends StoreState>(
 
   if (batchStack.length === 0) {
     context.originalSuppressNotifications = context.suppressNotifications;
+    beginSignalNotificationDeferral();
   }
 
   context.suppressNotifications = true;
@@ -161,22 +187,32 @@ export function commitBatch(): void {
   const currentBatch = batchStack.pop()!;
   const ctx = currentBatch.storeCtx;
   const { subscriptionContext: context } = ctx.proxyContext;
+  const isOuter = batchStack.length === 0;
+
+  if (!isOuter && currentBatch.changes.size > 0) {
+    // Merge into the parent manual batch (same as nested store.batch)
+    const parentBatch = batchStack[batchStack.length - 1];
+    currentBatch.changes.forEach((value, key) => {
+      parentBatch.changes.set(key, value);
+    });
+    return;
+  }
 
   if (currentBatch.changes.size > 0) {
     applyBatchedChanges(ctx, currentBatch.changes);
+  } else if (isOuter) {
+    flushOuterBatchNotifications(ctx);
   }
 
-  if (
-    batchStack.length === 0 &&
-    context.originalSuppressNotifications !== undefined
-  ) {
+  if (isOuter && context.originalSuppressNotifications !== undefined) {
     context.suppressNotifications = context.originalSuppressNotifications;
     delete context.originalSuppressNotifications;
   }
 }
 
 /**
- * Apply all batched changes and notify subscribers once
+ * Finish a batch: apply deferred settable computeds, then notify once.
+ * Regular values and deletions were already applied during the batch for live reads.
  */
 function applyBatchedChanges<T extends StoreState>(
   storeCtx: BatchStoreContext<T>,
@@ -185,32 +221,11 @@ function applyBatchedChanges<T extends StoreState>(
   const { proxyContext, storeProxy } = storeCtx;
   const { subscriptionContext: context } = proxyContext;
 
-  // Capture state before any changes
-  const previousState = { ...proxyContext.previousStateContainer.value };
-
   const originalSuppressNotifications = context.suppressNotifications;
   context.suppressNotifications = true;
 
   try {
-    // Apply direct value changes (skip computed keys for the setter pass)
-    for (const [key, value] of changes.entries()) {
-      if (proxyContext.definedComputedKeys.has(key)) {
-        continue;
-      }
-
-      if (value === undefined) {
-        try {
-          delete (storeProxy as any)[key];
-        } catch {
-          proxyContext.signals.delete(key);
-          proxyContext.definedComputedKeys.delete(key);
-        }
-      } else {
-        (storeProxy as any)[key] = value;
-      }
-    }
-
-    // Apply settable computed properties
+    // Apply settable computed setters that were deferred during the batch.
     for (const [key, value] of changes.entries()) {
       if (!proxyContext.definedComputedKeys.has(key)) continue;
       const computedDefinition = Reflect.get(storeProxy, key);
@@ -222,76 +237,9 @@ function applyBatchedChanges<T extends StoreState>(
       }
     }
 
-    // markAllComputedDirty both dirties and force-evaluates
-    if (proxyContext.definedComputedKeys.size > 0) {
-      markAllComputedDirty(storeProxy, proxyContext.definedComputedKeys);
-    }
-
-    // Batch API methods are non-enumerable, so spreads are already clean
-    const currentState = { ...storeProxy };
-
     context.suppressNotifications = false;
-
-    notifyBatchSubscribers(
-      context,
-      currentState as T,
-      previousState as T,
-      Array.from(changes.keys())
-    );
+    flushOuterBatchNotifications(storeCtx);
   } finally {
     context.suppressNotifications = originalSuppressNotifications;
   }
-}
-
-/**
- * Notify subscribers after a batch update
- */
-function notifyBatchSubscribers<T extends StoreState>(
-  context: SubscriptionContext<T>,
-  currentState: T,
-  previousState: T,
-  changedKeys: string[]
-): void {
-  if (context.suppressNotifications) {
-    return;
-  }
-
-  const notifiedSubscribers = new Set<Subscriber<T>>();
-
-  changedKeys.forEach((key) => {
-    context.subscriberDeps.forEach((deps, sub) => {
-      if (
-        deps.has(key) &&
-        context.activeSubscriptions.has(sub) &&
-        !context.trackingInProgress.has(sub) &&
-        !notifiedSubscribers.has(sub)
-      ) {
-        notifiedSubscribers.add(sub);
-      }
-    });
-  });
-
-  context.allSubscribers.forEach((sub) => {
-    if (
-      context.activeSubscriptions.has(sub) &&
-      !context.trackingInProgress.has(sub) &&
-      !notifiedSubscribers.has(sub)
-    ) {
-      notifiedSubscribers.add(sub);
-    }
-  });
-
-  notifiedSubscribers.forEach((sub) => {
-    const callback = context.subscriberCallbacks.get(sub);
-    if (callback) {
-      try {
-        context.trackingInProgress.add(sub);
-        callback();
-      } finally {
-        context.trackingInProgress.delete(sub);
-      }
-    } else if (typeof sub === "function") {
-      sub(currentState, previousState);
-    }
-  });
 }

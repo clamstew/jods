@@ -30,8 +30,80 @@ describe("batch operations", () => {
       items: ["item1", "item2"],
     });
 
+    // One notification for the whole batch (not one per write)
+    expect(mockSubscriber).toHaveBeenCalledTimes(1);
+
     // Clean up
     unsubscribe();
+  });
+
+  it("should notify once for 1000 batched writes to the same key", () => {
+    const testStore = store({ count: 0 });
+    const mockSubscriber = vi.fn();
+    testStore.subscribe(mockSubscriber);
+    mockSubscriber.mockClear();
+
+    testStore.batch(() => {
+      for (let i = 0; i < 1000; i++) {
+        testStore.count = i;
+      }
+    });
+
+    expect(testStore.count).toBe(999);
+    expect(mockSubscriber).toHaveBeenCalledTimes(1);
+  });
+
+  it("should notify once for nested writes inside a batch", () => {
+    const testStore = store({
+      user: { name: "a", profile: { age: 1 } },
+    });
+    const mockSubscriber = vi.fn((state: any) => {
+      // Ensure the subscriber tracks nested reads
+      void state.user.profile.age;
+    });
+    testStore.subscribe(mockSubscriber);
+    mockSubscriber.mockClear();
+
+    testStore.batch(() => {
+      testStore.user.profile.age = 2;
+      testStore.user.profile.age = 3;
+      testStore.user.profile.age = 4;
+    });
+
+    expect(testStore.user.profile.age).toBe(4);
+    expect(mockSubscriber).toHaveBeenCalledTimes(1);
+  });
+
+  it("should notify once across nested batches", () => {
+    const testStore = store({ a: 0, b: 0, c: 0 });
+    const mockSubscriber = vi.fn();
+    testStore.subscribe(mockSubscriber);
+    mockSubscriber.mockClear();
+
+    testStore.batch(() => {
+      testStore.a = 1;
+      testStore.batch(() => {
+        testStore.b = 2;
+        testStore.c = 3;
+      });
+    });
+
+    expect(testStore.getState()).toEqual({ a: 1, b: 2, c: 3 });
+    expect(mockSubscriber).toHaveBeenCalledTimes(1);
+  });
+
+  it("should notify once for beginBatch/commitBatch", () => {
+    const testStore = store({ x: 0, y: 0 });
+    const mockSubscriber = vi.fn();
+    testStore.subscribe(mockSubscriber);
+    mockSubscriber.mockClear();
+
+    testStore.beginBatch();
+    testStore.x = 1;
+    testStore.y = 2;
+    testStore.commitBatch();
+
+    expect(mockSubscriber).toHaveBeenCalledTimes(1);
   });
 
   it("should handle nested batch operations", () => {
