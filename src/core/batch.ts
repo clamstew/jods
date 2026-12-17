@@ -5,13 +5,6 @@ import { debug, DebugCategory } from "../utils/debug";
 import { Subscriber } from "../types";
 import { isComputed, markAllComputedDirty } from "./computed";
 
-// We need to determine React context status, but can't directly import reactContextGlobal
-// as it would create a circular dependency. Use a function that checks the context instead.
-let isReactContext = false;
-export function setIsReactContext(value: boolean): void {
-  isReactContext = value;
-}
-
 // Track active batches globally
 const batchStack: Array<{
   changes: Map<string, any>;
@@ -433,11 +426,10 @@ function notifyBatchSubscribers<T extends StoreState>(
   // Get latest state before notifying subscribers
   const finalState = { ...currentState };
 
-  // First do a synchronous notification for non-React subscribers
+  // Notify subscribers synchronously
   notifiedSubscribers.forEach((sub) => {
     const callback = context.subscriberCallbacks.get(sub);
-    // For non-React contexts or direct function subscribers, notify synchronously
-    if (callback && !isReactContext) {
+    if (callback) {
       try {
         // Execute the callback with tracking temporarily disabled
         context.trackingInProgress.add(sub);
@@ -450,24 +442,4 @@ function notifyBatchSubscribers<T extends StoreState>(
       sub(finalState, previousState);
     }
   });
-
-  // For React contexts, use the microtask queue for batched updates
-  if (isReactContext) {
-    // Delay notification to ensure all state updates are complete
-    Promise.resolve().then(() => {
-      // Notify React subscribers through the microtask queue
-      notifiedSubscribers.forEach((sub) => {
-        const callback = context.subscriberCallbacks.get(sub);
-        if (callback) {
-          try {
-            // Execute the callback with tracking temporarily disabled
-            context.trackingInProgress.add(sub);
-            callback();
-          } finally {
-            context.trackingInProgress.delete(sub);
-          }
-        }
-      });
-    });
-  }
 }
