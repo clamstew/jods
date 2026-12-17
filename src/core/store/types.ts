@@ -58,9 +58,6 @@ export interface ProxyContext<T extends StoreState> {
   subscriberDeps: Map<Subscriber<T>, Set<string>>; // From SubscriptionContext, needed for dep tracking in get
   previousStateContainer: { value: T };
   storeInstance: T & Store<T>; // The proxy instance itself, for internal calls like getState
-  reactContext?: boolean;
-  pendingChanges?: Map<string, any>;
-  scheduleReactUpdate?: () => void;
   // Reference to the fuller subscription context for calling subscribe/unsubscribe on the main store instance
   // This creates a circular dependency if SubscriptionContext also holds ProxyContext.
   // Better: The main createStore function will have access to both contexts.

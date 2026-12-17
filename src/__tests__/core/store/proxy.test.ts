@@ -102,7 +102,6 @@ describe("Proxy Handler (proxy.ts)", () => {
       previousStateContainer,
       storeInstance: mockStoreInstance, // This will be the proxy itself, set later
       subscriptionContext: mockSubscriptionContext,
-      // reactContext, pendingChanges, scheduleReactUpdate (if needed for tests)
     };
 
     target = {}; // Start with an empty target object

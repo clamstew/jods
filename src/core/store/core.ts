@@ -1,7 +1,6 @@
 import { Signal, Subscriber } from "../../types";
 // import { isComputed, ComputedValue } from "../computed"; // Removed as no longer used
 import { Store, StoreContextOptions, StoreState, ProxyContext } from "./types";
-import { debug, DebugCategory } from "../../utils/debug";
 
 import { initializeStateAndSignals } from "./state";
 import { SubscriptionContext } from "./subscription";
@@ -11,37 +10,9 @@ import {
   beginBatch,
   commitBatch,
   BatchStoreContext,
-  setIsReactContext,
 } from "../batch";
 
 // Store type definitions
-
-// Framework context tracking
-let reactContextGlobal = false;
-const pendingChangesGlobal = new Map<string, any>();
-let updateScheduledGlobal = false;
-
-/**
- * Helper to trigger React-specific updates for useSyncExternalStore
- */
-function triggerReactUpdateGlobal(changes: Map<string, any>) {
-  for (const [key, value] of changes.entries()) {
-    debug.log("store" as DebugCategory, `Batched change: ${key} = ${value}`);
-  }
-  // Actual React update logic would be here, e.g., via a scheduler or an external callback
-}
-
-function scheduleReactUpdate() {
-  if (!updateScheduledGlobal && reactContextGlobal) {
-    updateScheduledGlobal = true;
-    Promise.resolve().then(() => {
-      const changes = new Map(pendingChangesGlobal);
-      pendingChangesGlobal.clear();
-      triggerReactUpdateGlobal(changes);
-      updateScheduledGlobal = false;
-    });
-  }
-}
 
 /**
  * Creates a reactive store with fine-grained updates via signals.
@@ -52,14 +23,8 @@ function scheduleReactUpdate() {
  */
 export function createStore<T extends StoreState>(
   initialState: T,
-  options: StoreContextOptions = {}
+  _options: StoreContextOptions = {}
 ): T & Store<T> {
-  reactContextGlobal =
-    options.context === "react" || options.context === "remix";
-
-  // Sync the React context status to the batch module
-  setIsReactContext(reactContextGlobal);
-
   // Signals for reactive state
   const signals = new Map<string, Signal<any>>();
   // Keys that are getters that return computed values
@@ -89,9 +54,6 @@ export function createStore<T extends StoreState>(
     definedComputedKeys,
     subscriberDeps,
     previousStateContainer,
-    reactContext: reactContextGlobal,
-    pendingChanges: pendingChangesGlobal,
-    scheduleReactUpdate,
     storeInstance: null as any, // Will be set to storeProxy later
     subscriptionContext: null as any, // Will be set later
   };
