@@ -7,7 +7,18 @@ import { dirname } from "path";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Bake production env into published builds so browser scripts don't
+  // reference process.env (which throws without a bundler) and so debug
+  // logging / history stay off by default for consumers.
+  define:
+    command === "build"
+      ? {
+          "process.env.NODE_ENV": JSON.stringify("production"),
+          "process.env.GITHUB_ACTIONS": "undefined",
+          "process.env.DEBUG": "undefined",
+        }
+      : undefined,
   build: {
     lib: {
       entry: {
@@ -49,4 +60,4 @@ export default defineConfig({
     testTimeout: 10000,
     includeSource: ["src/**/*.{js,ts}"],
   },
-});
+}));
