@@ -5,7 +5,6 @@ import { Store, StoreState } from "./types";
 import { debug } from "../../utils/debug";
 import { setCurrentSubscriber } from "./signal"; // Removed getCurrentSubscriber
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
-import { StoreTestMode } from "../../test/storeTestUtils";
 
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
@@ -51,30 +50,23 @@ export const subscribe_impl = <T extends StoreState>(
     deps.clear();
     const previousStateForCallback = context.previousStateContainer.value;
 
-    if (activeTestHooks?.onTrackingCallbackDependencies) {
+    if (
+      process.env.NODE_ENV !== "production" &&
+      activeTestHooks?.onTrackingCallbackDependencies
+    ) {
       activeTestHooks.onTrackingCallbackDependencies(subscriber, deps, {
         isTestSubscriber: () => false,
         getTestDependencies: (sub) => {
           const subDeps = context.subscriberDeps.get(sub);
           return subDeps ? Array.from(subDeps) : undefined;
         },
-        StoreTestModeEnum: StoreTestMode,
+        StoreTestModeEnum: null,
       });
-    } else {
-      // Production path
     }
 
-    // Create a clean copy of the state without batch methods
+    // Spreads omit non-enumerable store API methods (batch / beginBatch / commitBatch)
     const cleanStoreProxy = { ...context.storeProxy };
-    delete (cleanStoreProxy as any).batch;
-    delete (cleanStoreProxy as any).beginBatch;
-    delete (cleanStoreProxy as any).commitBatch;
-
-    // Clean the previous state as well
     const cleanPreviousState = { ...previousStateForCallback };
-    delete (cleanPreviousState as any).batch;
-    delete (cleanPreviousState as any).beginBatch;
-    delete (cleanPreviousState as any).commitBatch;
 
     setCurrentSubscriber(trackingCallback);
     // Pass the cleaned proxy and previous state to the subscriber
@@ -104,17 +96,9 @@ export const subscribe_impl = <T extends StoreState>(
     // For the very first call, previous state might be the same as current or an empty object.
     const previousStateSnapshot = { ...context.previousStateContainer.value }; // Ensure snapshot
 
-    // Create a clean copy for the initial call
+    // Spreads omit non-enumerable store API methods
     const cleanStoreProxy = { ...context.storeProxy };
-    delete (cleanStoreProxy as any).batch;
-    delete (cleanStoreProxy as any).beginBatch;
-    delete (cleanStoreProxy as any).commitBatch;
-
-    // Clean the previous state as well
     const cleanPreviousState = { ...previousStateSnapshot };
-    delete (cleanPreviousState as any).batch;
-    delete (cleanPreviousState as any).beginBatch;
-    delete (cleanPreviousState as any).commitBatch;
 
     subscriber(cleanStoreProxy, cleanPreviousState);
     setCurrentSubscriber(null);
@@ -169,17 +153,9 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     return;
   }
 
-  // Make clean copies of state without batch methods
-  const cleanCurrentState = { ...currentState };
-  const cleanPreviousState = { ...previousState };
-
-  // Remove batch methods
-  delete (cleanCurrentState as any).batch;
-  delete (cleanCurrentState as any).beginBatch;
-  delete (cleanCurrentState as any).commitBatch;
-  delete (cleanPreviousState as any).batch;
-  delete (cleanPreviousState as any).beginBatch;
-  delete (cleanPreviousState as any).commitBatch;
+  // Callers pass getState()/spread snapshots; batch API methods are non-enumerable
+  const cleanCurrentState = currentState;
+  const cleanPreviousState = previousState;
 
   const notifiedSubscribers = new Set<Subscriber<T>>();
 
@@ -193,13 +169,16 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     ) {
       const callback = context.subscriberCallbacks.get(sub);
       if (callback) {
-        if (activeTestHooks?.filterSubscriberNotification) {
+        if (
+          process.env.NODE_ENV !== "production" &&
+          activeTestHooks?.filterSubscriberNotification
+        ) {
           const hookDecision = activeTestHooks.filterSubscriberNotification(
             sub,
             {
               key: changedKey,
-              currentState: cleanCurrentState, // Use clean state
-              previousState: cleanPreviousState, // Use clean state
+              currentState: cleanCurrentState,
+              previousState: cleanPreviousState,
               isGlobal: false,
               deps: deps,
             },
@@ -209,17 +188,16 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
                 const subDeps = context.subscriberDeps.get(s);
                 return subDeps ? Array.from(subDeps) : undefined;
               },
-              StoreTestModeEnum: StoreTestMode,
+              StoreTestModeEnum: null,
             }
           );
-          if (hookDecision.skip) return; // continue to next subscriber if skipped
+          if (hookDecision.skip) return;
         }
-        notifiedSubscribers.add(sub); // Add to notified set before calling
+        notifiedSubscribers.add(sub);
 
-        // Execute with tracking disabled to avoid recursive notifications
         context.trackingInProgress.add(sub);
         try {
-          callback(); // Call the trackingCallback
+          callback();
         } finally {
           context.trackingInProgress.delete(sub);
         }
@@ -243,15 +221,18 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       ) {
         const callback = context.subscriberCallbacks.get(sub);
         if (callback) {
-          if (activeTestHooks?.filterSubscriberNotification) {
+          if (
+            process.env.NODE_ENV !== "production" &&
+            activeTestHooks?.filterSubscriberNotification
+          ) {
             const hookDecision = activeTestHooks.filterSubscriberNotification(
               sub,
               {
                 key: changedKey,
-                currentState: cleanCurrentState, // Use clean state
-                previousState: cleanPreviousState, // Use clean state
+                currentState: cleanCurrentState,
+                previousState: cleanPreviousState,
                 isGlobal: true,
-                deps: undefined, // Fixed null to undefined
+                deps: undefined,
               },
               {
                 isTestSubscriber: () => false,
@@ -259,14 +240,13 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
                   const subDeps = context.subscriberDeps.get(s);
                   return subDeps ? Array.from(subDeps) : undefined;
                 },
-                StoreTestModeEnum: StoreTestMode,
+                StoreTestModeEnum: null,
               }
             );
-            if (hookDecision.skip) return; // continue to next subscriber if skipped
+            if (hookDecision.skip) return;
           }
-          notifiedSubscribers.add(sub); // Add to notified set before calling
+          notifiedSubscribers.add(sub);
 
-          // Execute with tracking disabled to avoid recursive notifications
           context.trackingInProgress.add(sub);
           try {
             callback();
@@ -274,9 +254,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
             context.trackingInProgress.delete(sub);
           }
         } else if (typeof sub === "function") {
-          // For direct function subscribers (e.g. in tests), call with clean states
-          // This is especially important for the unit tests
-          notifiedSubscribers.add(sub); // Add to notified set before calling
+          notifiedSubscribers.add(sub);
           sub(cleanCurrentState, cleanPreviousState);
         }
       }

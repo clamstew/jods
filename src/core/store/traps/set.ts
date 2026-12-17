@@ -2,10 +2,10 @@ import { StoreState } from "../types";
 import { createSignal } from "../signal";
 import { notifySubscribersForProxySet } from "../subscription";
 import { getState_impl } from "../state";
-import { isComputed } from "../../computed";
+import { isComputed } from "../../computed-value";
 import { isBatchActive, recordBatchChange } from "../../batch";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
-import { registerComputedDefinition } from "../../computed-registry";
+import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
 
 // The set trap implementation
@@ -54,11 +54,8 @@ export function setTrap<T extends StoreState>(
         recordBatchChange(key, rawNewValue);
         return true;
       } else {
-        // Trying to set a non-settable computed or something misconfigured during batch
-        console.warn(
-          `Attempted to set non-settable computed property "${key}" or invalid property during batch operation.`
-        );
-        return false; // Indicate failure
+        // Non-settable computed (or misconfigured) during batch — reject the set
+        return false;
       }
     } else {
       // For regular properties, just record the change
@@ -125,11 +122,8 @@ export function setTrap<T extends StoreState>(
           valueActuallyChanged = true;
           previousStateContainer.value = stateBeforeComputedSet;
         } else {
-          // Trying to set a non-settable computed with a non-computed value
-          console.warn(
-            `Attempted to set non-settable computed property "${key}" with a non-computed value.`
-          );
-          return false; // Indicate failure
+          // Non-settable computed with a non-computed value — reject the set
+          return false;
         }
       }
     } else {

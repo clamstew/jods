@@ -2,7 +2,11 @@ import { StoreState } from "../types";
 import { debug, DebugCategory } from "../../../utils/debug";
 import { getCurrentSubscriber } from "../signal";
 import { getState_impl } from "../state";
-import { isComputed, COMPUTED_SYMBOL, ComputedValue } from "../../computed";
+import {
+  isComputed,
+  COMPUTED_SYMBOL,
+  type ComputedValue,
+} from "../../computed-value";
 import { subscribe_impl } from "../subscription";
 import { setState_impl } from "../state";
 import {

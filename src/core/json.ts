@@ -1,4 +1,4 @@
-import { isComputed } from "./computed";
+import { isComputed } from "./computed-value";
 import { Store, StoreState } from "./store";
 
 /**
@@ -63,15 +63,6 @@ export function json<T extends StoreState>(
   const state =
     "getState" in storeOrState ? storeOrState.getState() : storeOrState;
 
-  // Create a clone without batch-related methods
-  const cloned = deepClone(state);
-
-  // Remove batch-related methods from the result
-  if (cloned && typeof cloned === "object") {
-    delete (cloned as any).batch;
-    delete (cloned as any).beginBatch;
-    delete (cloned as any).commitBatch;
-  }
-
-  return cloned;
+  // deepClone only walks enumerable own keys; batch API methods are non-enumerable
+  return deepClone(state);
 }

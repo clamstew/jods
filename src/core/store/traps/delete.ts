@@ -34,19 +34,16 @@ export function deletePropertyTrap<T extends StoreState>(
       definedComputedKeys.delete(key);
     }
 
-    // Try to delete from the target, but don't fail if it doesn't work
     try {
       Reflect.deleteProperty(target, prop);
-    } catch (err) {
+    } catch {
       // Ignore errors deleting from target during batch
-      console.warn(`Non-critical error deleting property during batch: ${err}`);
     }
 
     return true;
   }
 
   if (signals.has(key) || definedComputedKeys.has(key)) {
-    // Check both
     const stateBeforeDelete = getState_impl(
       signals,
       definedComputedKeys,
@@ -54,16 +51,14 @@ export function deletePropertyTrap<T extends StoreState>(
     );
 
     signals.delete(key);
-    definedComputedKeys.delete(key); // Remove from computed if it was one
+    definedComputedKeys.delete(key);
 
-    // Delete from raw target, ignoring any errors
     try {
       Reflect.deleteProperty(target, prop);
-    } catch (err) {
-      console.warn(`Error deleting property from target: ${err}`);
+    } catch {
+      // Ignore errors deleting from raw target
     }
 
-    // Only notify if suppressNotifications is not enabled
     if (!subscriptionContext.suppressNotifications) {
       const currentState = getState_impl(
         signals,
@@ -81,11 +76,9 @@ export function deletePropertyTrap<T extends StoreState>(
     return true;
   }
 
-  // If not in signals or definedComputedKeys, just try to delete from target
   try {
     return Reflect.deleteProperty(target, prop);
-  } catch (err) {
-    console.warn(`Error deleting property: ${err}`);
+  } catch {
     return false;
   }
 }

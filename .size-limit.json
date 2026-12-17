@@ -4,13 +4,13 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "6 kB"
+    "limit": "4.5 kB"
   },
   {
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "8 kB"
+    "limit": "6.5 kB"
   },
   {
     "name": "history entry",

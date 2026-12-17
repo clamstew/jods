@@ -1,15 +1,13 @@
 import type { Store, StoreState } from "./store";
 import { ProxyContext } from "./store/types";
 import { SubscriptionContext } from "./store/subscription";
-import { debug, DebugCategory } from "../utils/debug";
 import { Subscriber } from "../types";
-import { isComputed, markAllComputedDirty } from "./computed";
+import { isComputed, markAllComputedDirty } from "./computed-value";
 
 // Track active batches globally
 const batchStack: Array<{
   changes: Map<string, any>;
-  storeName?: string;
-  storeCtx: WeakRef<BatchStoreContext<any>>;
+  storeCtx: BatchStoreContext<any>;
 }> = [];
 
 // Type for the store context with batching
@@ -45,23 +43,10 @@ export function clearBatchStack(): void {
  * Records a change to the current batch if batching is active
  */
 export function recordBatchChange(key: string, value: any): boolean {
-  if (!isBatchActive()) return false;
+  if (batchStack.length === 0) return false;
 
-  const currentBatch = batchStack[batchStack.length - 1];
-  currentBatch.changes.set(key, value);
+  batchStack[batchStack.length - 1].changes.set(key, value);
   return true;
-}
-
-/**
- * Gets the current batch store context if batching is active
- */
-export function getCurrentBatchStoreContext<
-  T extends StoreState
->(): BatchStoreContext<T> | null {
-  if (!isBatchActive()) return null;
-
-  const ctx = batchStack[batchStack.length - 1].storeCtx.deref();
-  return ctx || null;
 }
 
 /**
@@ -71,9 +56,9 @@ export function getCurrentBatchStoreContext<
 export function batch<T extends StoreState, R>(
   storeCtx: BatchStoreContext<T>,
   fn: () => R,
-  batchName?: string
+  _batchName?: string
 ): R {
-  const isOuterBatch = !isBatchActive();
+  const isOuterBatch = batchStack.length === 0;
   const { subscriptionContext: context } = storeCtx.proxyContext;
 
   // Store the original suppressNotifications state
@@ -82,63 +67,35 @@ export function batch<T extends StoreState, R>(
   // Start a new batch
   batchStack.push({
     changes: new Map(),
-    storeName: batchName,
-    storeCtx: new WeakRef(storeCtx),
+    storeCtx,
   });
 
   // Enable suppressNotifications during batch operation
   context.suppressNotifications = true;
 
-  let result!: R; // Use definite assignment assertion
+  let result!: R;
   let error: unknown;
 
   try {
-    // Execute the function that will make changes
     result = fn();
 
-    // Ensure changes are applied immediately for inner batches for easier debugging
-    if (!isOuterBatch && batchStack.length > 1) {
-      // Force recomputing any computed properties that might depend on changed properties
-      if (storeCtx.proxyContext.definedComputedKeys.size > 0) {
-        markAllComputedDirty(
-          storeCtx.storeProxy,
-          storeCtx.proxyContext.definedComputedKeys
-        );
-
-        // Access all computed properties to force reevaluation
-        for (const computedKey of storeCtx.proxyContext.definedComputedKeys) {
-          try {
-            // Force evaluation by accessing the property
-            void (storeCtx.storeProxy as any)[computedKey];
-          } catch (err) {
-            console.error(
-              `Error evaluating computed property ${computedKey}:`,
-              err
-            );
-          }
-        }
-      }
+    // Inner batches: refresh computed values so subsequent reads see updates
+    if (!isOuterBatch && storeCtx.proxyContext.definedComputedKeys.size > 0) {
+      markAllComputedDirty(
+        storeCtx.storeProxy,
+        storeCtx.proxyContext.definedComputedKeys
+      );
     }
   } catch (e) {
     error = e;
   } finally {
-    // Always handle the batch, even if an error occurs
     if (batchStack.length > 0) {
       const currentBatch = batchStack.pop()!;
 
-      // If this is the outer batch or we're not in a nested batch context
       if (isOuterBatch && currentBatch.changes.size > 0) {
-        const ctx = currentBatch.storeCtx.deref();
-        if (ctx) {
-          // Apply changes with suppressNotifications still true
-          applyBatchedChanges(
-            ctx,
-            currentBatch.changes,
-            currentBatch.storeName
-          );
-        }
+        applyBatchedChanges(currentBatch.storeCtx, currentBatch.changes);
       } else if (!isOuterBatch && currentBatch.changes.size > 0) {
-        // For nested batches, merge changes into parent batch
+        // Merge nested batch changes into the parent
         const parentBatch = batchStack[batchStack.length - 1];
         currentBatch.changes.forEach((value, key) => {
           parentBatch.changes.set(key, value);
@@ -146,39 +103,15 @@ export function batch<T extends StoreState, R>(
       }
     }
 
-    // Force computation of all computed values after batch complete
-    if (isOuterBatch) {
-      try {
-        if (storeCtx.proxyContext.definedComputedKeys.size > 0) {
-          // Force dirty status on all computed properties
-          markAllComputedDirty(
-            storeCtx.storeProxy,
-            storeCtx.proxyContext.definedComputedKeys
-          );
-
-          // Now access each computed property to trigger recalculation with current values
-          for (const computedKey of storeCtx.proxyContext.definedComputedKeys) {
-            try {
-              // Force evaluation with a direct access
-              const computedValue = (storeCtx.storeProxy as any)[computedKey];
-              if (
-                typeof computedValue === "function" &&
-                isComputed(computedValue)
-              ) {
-                // If the computed property is a function, execute it directly
-                computedValue.call(storeCtx.storeProxy);
-              }
-            } catch (err) {
-              console.error(
-                `Error evaluating computed property ${computedKey}:`,
-                err
-              );
-            }
-          }
-        }
-      } catch (err) {
-        console.error("Error recomputing computed properties:", err);
-      }
+    // Outer batch: force computed refresh after applying changes
+    if (
+      isOuterBatch &&
+      storeCtx.proxyContext.definedComputedKeys.size > 0
+    ) {
+      markAllComputedDirty(
+        storeCtx.storeProxy,
+        storeCtx.proxyContext.definedComputedKeys
+      );
     }
 
     // Restore original suppressNotifications only on the outer batch
@@ -186,13 +119,9 @@ export function batch<T extends StoreState, R>(
       context.suppressNotifications = originalSuppressNotifications;
     }
 
-    // Make sure to clear the batch stack in case of error
     if (error !== undefined) {
       clearBatchStack();
-
-      // Important: Restore original suppressNotifications on error
       context.suppressNotifications = originalSuppressNotifications;
-
       throw error;
     }
   }
@@ -205,23 +134,19 @@ export function batch<T extends StoreState, R>(
  */
 export function beginBatch<T extends StoreState>(
   storeCtx: BatchStoreContext<T>,
-  batchName?: string
+  _batchName?: string
 ): void {
   const { subscriptionContext: context } = storeCtx.proxyContext;
 
-  // Store the original suppressNotifications state
   if (batchStack.length === 0) {
-    // Only store original value for outermost batch
     context.originalSuppressNotifications = context.suppressNotifications;
   }
 
-  // Enable suppressNotifications during batch
   context.suppressNotifications = true;
 
   batchStack.push({
     changes: new Map(),
-    storeName: batchName,
-    storeCtx: new WeakRef(storeCtx),
+    storeCtx,
   });
 }
 
@@ -229,30 +154,24 @@ export function beginBatch<T extends StoreState>(
  * Commit changes from a manual batch update
  */
 export function commitBatch(): void {
-  if (!isBatchActive()) {
-    console.warn("commitBatch called without an active batch");
+  if (batchStack.length === 0) {
     return;
   }
 
   const currentBatch = batchStack.pop()!;
-  const ctx = currentBatch.storeCtx.deref();
+  const ctx = currentBatch.storeCtx;
+  const { subscriptionContext: context } = ctx.proxyContext;
 
-  if (ctx) {
-    const { subscriptionContext: context } = ctx.proxyContext;
+  if (currentBatch.changes.size > 0) {
+    applyBatchedChanges(ctx, currentBatch.changes);
+  }
 
-    // Apply changes with suppressNotifications handled inside
-    if (currentBatch.changes.size > 0) {
-      applyBatchedChanges(ctx, currentBatch.changes, currentBatch.storeName);
-    }
-
-    // Restore original suppressNotifications value if this is the last batch
-    if (
-      batchStack.length === 0 &&
-      context.originalSuppressNotifications !== undefined
-    ) {
-      context.suppressNotifications = context.originalSuppressNotifications;
-      delete context.originalSuppressNotifications;
-    }
+  if (
+    batchStack.length === 0 &&
+    context.originalSuppressNotifications !== undefined
+  ) {
+    context.suppressNotifications = context.originalSuppressNotifications;
+    delete context.originalSuppressNotifications;
   }
 }
 
@@ -261,120 +180,65 @@ export function commitBatch(): void {
  */
 function applyBatchedChanges<T extends StoreState>(
   storeCtx: BatchStoreContext<T>,
-  changes: Map<string, any>,
-  batchName?: string
+  changes: Map<string, any>
 ): void {
   const { proxyContext, storeProxy } = storeCtx;
   const { subscriptionContext: context } = proxyContext;
 
-  debug.log(
-    "batch" as DebugCategory,
-    `Applying batch${batchName ? ` '${batchName}'` : ""} with ${
-      changes.size
-    } changes: ${Array.from(changes.keys()).join(", ")}`
-  );
-
   // Capture state before any changes
   const previousState = { ...proxyContext.previousStateContainer.value };
 
-  // Make sure notifications are suppressed during changes
   const originalSuppressNotifications = context.suppressNotifications;
   context.suppressNotifications = true;
 
   try {
-    // Step 1: Apply all direct value changes
+    // Apply direct value changes (skip computed keys for the setter pass)
     for (const [key, value] of changes.entries()) {
-      // Skip computed properties for now - we'll handle them in the next step
       if (proxyContext.definedComputedKeys.has(key)) {
         continue;
       }
 
       if (value === undefined) {
-        // Handle property deletion (marked by undefined value)
         try {
           delete (storeProxy as any)[key];
-        } catch (err) {
-          // If delete operation failed, try an alternative approach
-          console.warn(
-            `Error deleting property ${key}, trying alternative approach:`,
-            err
-          );
-          // Remove from signals and definedComputedKeys directly
-          if (proxyContext.signals.has(key)) {
-            proxyContext.signals.delete(key);
-          }
-          if (proxyContext.definedComputedKeys.has(key)) {
-            proxyContext.definedComputedKeys.delete(key);
-          }
+        } catch {
+          proxyContext.signals.delete(key);
+          proxyContext.definedComputedKeys.delete(key);
         }
       } else {
-        // Regular property
         (storeProxy as any)[key] = value;
       }
     }
 
-    // Step 2: Now handle computed properties
+    // Apply settable computed properties
     for (const [key, value] of changes.entries()) {
-      if (proxyContext.definedComputedKeys.has(key)) {
-        // It's a settable computed property
-        const computedDefinition = Reflect.get(storeProxy, key);
-        if (
-          isComputed(computedDefinition) &&
-          typeof (computedDefinition as any).set === "function"
-        ) {
-          (computedDefinition as any).set.call(storeProxy, value);
-        }
+      if (!proxyContext.definedComputedKeys.has(key)) continue;
+      const computedDefinition = Reflect.get(storeProxy, key);
+      if (
+        isComputed(computedDefinition) &&
+        typeof (computedDefinition as any).set === "function"
+      ) {
+        (computedDefinition as any).set.call(storeProxy, value);
       }
     }
 
-    // Step 3: Mark all computed properties as dirty to force recalculation
+    // markAllComputedDirty both dirties and force-evaluates
     if (proxyContext.definedComputedKeys.size > 0) {
       markAllComputedDirty(storeProxy, proxyContext.definedComputedKeys);
     }
 
-    // Step 4: Ensure all computed properties are up-to-date by accessing them
-    for (const computedKey of proxyContext.definedComputedKeys) {
-      try {
-        // Force direct access to the computed property to trigger evaluation
-        const computedValue = (storeProxy as any)[computedKey];
-        if (typeof computedValue === "function" && isComputed(computedValue)) {
-          computedValue.call(storeProxy); // Execute the computed function directly
-        }
-      } catch (err) {
-        console.error(
-          `Error evaluating computed property ${computedKey}:`,
-          err
-        );
-      }
-    }
-
-    // Capture the final state after all changes and computed reevaluations
+    // Batch API methods are non-enumerable, so spreads are already clean
     const currentState = { ...storeProxy };
 
-    // Clean state objects for subscriber notifications
-    const cleanCurrentState = { ...currentState };
-    const cleanPreviousState = { ...previousState };
-
-    // Remove batch methods from state objects
-    delete (cleanCurrentState as any).batch;
-    delete (cleanCurrentState as any).beginBatch;
-    delete (cleanCurrentState as any).commitBatch;
-    delete (cleanPreviousState as any).batch;
-    delete (cleanPreviousState as any).beginBatch;
-    delete (cleanPreviousState as any).commitBatch;
-
-    // Temporarily restore suppressNotifications to allow notification
     context.suppressNotifications = false;
 
-    // Notify subscribers of all changes at once
     notifyBatchSubscribers(
       context,
-      cleanCurrentState as T,
-      cleanPreviousState as T,
+      currentState as T,
+      previousState as T,
       Array.from(changes.keys())
     );
   } finally {
-    // Restore the original suppressNotifications state
     context.suppressNotifications = originalSuppressNotifications;
   }
 }
@@ -388,17 +252,12 @@ function notifyBatchSubscribers<T extends StoreState>(
   previousState: T,
   changedKeys: string[]
 ): void {
-  // Skip if notifications are still suppressed
   if (context.suppressNotifications) {
-    console.warn(
-      "Attempted to notify subscribers while notifications are suppressed"
-    );
     return;
   }
 
   const notifiedSubscribers = new Set<Subscriber<T>>();
 
-  // Track subscribers to notify based on dependencies
   changedKeys.forEach((key) => {
     context.subscriberDeps.forEach((deps, sub) => {
       if (
@@ -412,7 +271,6 @@ function notifyBatchSubscribers<T extends StoreState>(
     });
   });
 
-  // Add global subscribers that haven't been marked for notification yet
   context.allSubscribers.forEach((sub) => {
     if (
       context.activeSubscriptions.has(sub) &&
@@ -423,23 +281,17 @@ function notifyBatchSubscribers<T extends StoreState>(
     }
   });
 
-  // Get latest state before notifying subscribers
-  const finalState = { ...currentState };
-
-  // Notify subscribers synchronously
   notifiedSubscribers.forEach((sub) => {
     const callback = context.subscriberCallbacks.get(sub);
     if (callback) {
       try {
-        // Execute the callback with tracking temporarily disabled
         context.trackingInProgress.add(sub);
         callback();
       } finally {
         context.trackingInProgress.delete(sub);
       }
     } else if (typeof sub === "function") {
-      // Direct call for function subscribers (common in tests)
-      sub(finalState, previousState);
+      sub(currentState, previousState);
     }
   });
 }

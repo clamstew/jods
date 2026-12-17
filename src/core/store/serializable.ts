@@ -1,4 +1,4 @@
-import { isComputed } from "../computed";
+import { isComputed } from "../computed-value";
 import { debug } from "../../utils/debug";
 import { getRawValue, isPlainObject } from "./traps/helpers";
 

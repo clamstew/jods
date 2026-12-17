@@ -1,6 +1,7 @@
 import { Store, StoreState } from "../store";
 import { History } from "./core";
 import { HistoryOptions, HistoryEntry, IHistory } from "./types";
+import { ensureComputedRegistryInstalled } from "../computed-registry";
 
 /**
  * Creates a history tracker for a store
@@ -12,6 +13,8 @@ export function history<T extends StoreState>(
   store: T & Store<T>,
   options?: HistoryOptions
 ): History<T> {
+  // Install registry hook before tracking so later computed assignments are recorded.
+  ensureComputedRegistryInstalled();
   return new History<T>(store, options);
 }
 

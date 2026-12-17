@@ -90,27 +90,53 @@ export function createStore<T extends StoreState>(
   liveProxyHandlerContext.storeInstance = storeProxy;
   subscriptionCtx.storeProxy = storeProxy;
 
-  // Initialize previousStateContainer with initial state
-  previousStateContainer.value = { ...storeProxy };
-
   // Create the batch store context
   const batchStoreContext: BatchStoreContext<T> = {
     proxyContext: liveProxyHandlerContext,
     storeProxy,
   };
 
-  // Add batch methods to store
-  (storeProxy as any).batch = function <R>(fn: () => R, batchName?: string): R {
-    return batch(batchStoreContext, fn, batchName);
-  };
+  // Attach batch API as non-enumerable own properties on the proxy target.
+  // That keeps them off Object.keys / object spreads / json() snapshots, so
+  // subscribers and snapshots no longer need delete-cleanup of these methods.
+  // Defining on the target (not via the set trap) also avoids creating signals.
+  Object.defineProperties(proxyTarget, {
+    batch: {
+      value: function <R>(fn: () => R, batchName?: string): R {
+        return batch(batchStoreContext, fn, batchName);
+      },
+      writable: true,
+      enumerable: false,
+      configurable: true,
+    },
+    beginBatch: {
+      value: function (batchName?: string): void {
+        beginBatch(batchStoreContext, batchName);
+      },
+      writable: true,
+      enumerable: false,
+      configurable: true,
+    },
+    commitBatch: {
+      value: function (): void {
+        commitBatch();
+      },
+      writable: true,
+      enumerable: false,
+      configurable: true,
+    },
+  });
 
-  (storeProxy as any).beginBatch = function (batchName?: string): void {
-    beginBatch(batchStoreContext, batchName);
-  };
-
-  (storeProxy as any).commitBatch = function (): void {
-    commitBatch();
-  };
+  // Snapshot initial state without going through the proxy. Spreading the
+  // proxy would eagerly evaluate every computed key (via [[Get]]); keeping
+  // creation lazy preserves memoization until the first real read.
+  const initialSnapshot = {} as T;
+  for (const [key, signal] of signals.entries()) {
+    if (!definedComputedKeys.has(key)) {
+      (initialSnapshot as any)[key] = signal[0]();
+    }
+  }
+  previousStateContainer.value = initialSnapshot;
 
   return storeProxy;
 }

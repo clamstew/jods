@@ -3,7 +3,6 @@ export {
   getRawValue,
   isPlainObject,
   arrayMutatorMethods,
-  createComputedWrapper,
 } from "./helpers";
 
 export { getTrap, makeReactive } from "./get";

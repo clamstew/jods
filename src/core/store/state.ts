@@ -1,6 +1,6 @@
 // This file will contain state-related logic from core.ts
 
-import { isComputed } from "../computed";
+import { isComputed } from "../computed-value";
 import { Store, StoreState } from "./types";
 import { Signal } from "../../types";
 import {
@@ -66,11 +66,6 @@ export const getState_impl = <T extends StoreState>(
     }
   }
 
-  // Exclude batch-related methods from the state
-  delete state.batch;
-  delete state.beginBatch;
-  delete state.commitBatch;
-
   return state as T;
 };
 
@@ -115,15 +110,6 @@ export const setState_impl = <T extends StoreState>(
   if (changedKeys.size === 0) return null;
 
   const currentState = getState_impl(signals, definedComputedKeys, storeProxy);
-
-  // Ensure batch methods are excluded from state objects passed to subscribers
-  if ("batch" in prevState) delete (prevState as any).batch;
-  if ("beginBatch" in prevState) delete (prevState as any).beginBatch;
-  if ("commitBatch" in prevState) delete (prevState as any).commitBatch;
-
-  if ("batch" in currentState) delete (currentState as any).batch;
-  if ("beginBatch" in currentState) delete (currentState as any).beginBatch;
-  if ("commitBatch" in currentState) delete (currentState as any).commitBatch;
 
   // Process subscribers carefully to avoid duplicate notifications
   // We only want to notify each subscriber once, even if multiple keys changed
@@ -198,7 +184,10 @@ export function initializeStateAndSignals<T extends StoreState>(
       // Create a signal for this computed property to store its value
       signals.set(key, createSignal(undefined));
 
-      if (activeTestHooks?.onComputedPropertyAdded) {
+      if (
+        process.env.NODE_ENV !== "production" &&
+        activeTestHooks?.onComputedPropertyAdded
+      ) {
         activeTestHooks.onComputedPropertyAdded(key, descriptor.get, {
           getCurrentSubscriber,
           setCurrentSubscriber,
@@ -214,7 +203,10 @@ export function initializeStateAndSignals<T extends StoreState>(
         // This ensures it's available for lookup by key later
         signals.set(key, createSignal(initialValue));
 
-        if (activeTestHooks?.onComputedPropertyAdded) {
+        if (
+          process.env.NODE_ENV !== "production" &&
+          activeTestHooks?.onComputedPropertyAdded
+        ) {
           activeTestHooks.onComputedPropertyAdded(key, initialValue, {
             getCurrentSubscriber,
             setCurrentSubscriber,
