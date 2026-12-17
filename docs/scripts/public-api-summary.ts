@@ -1,0 +1,182 @@
+/**
+ * Build a compact public-API section for llms.txt from package.json exports
+ * and the corresponding TypeScript entry files. Keeps the LLM index current
+ * without a heavy llm-min.txt pipeline.
+ *
+ * Imported by docusaurus.config.ts at build time.
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+const REPO_ROOT = path.resolve(__dirname, "../..");
+const SRC_ROOT = path.join(REPO_ROOT, "src");
+
+/** Map package export subpaths to source entry files. */
+const ENTRY_FILES: Record<string, string> = {
+  ".": "index.ts",
+  "./react": "react-integration.ts",
+  "./preact": "preact-integration.ts",
+  "./remix": "remix-integration.ts",
+  "./zod": "zod.ts",
+  "./history": "history/index.ts",
+  "./persist": "persist/index.ts",
+  "./persist/adapters": "persist-adapters.ts",
+  "./sync": "sync/index.ts",
+  "./stream": "stream/index.ts",
+};
+
+const SKIP_EXPORT_NAMES = new Set([
+  "default",
+  "_INTERNAL_PERSIST_SYMBOL_DO_NOT_USE_DIRECTLY",
+  "COMPUTED_SYMBOL",
+  "COMPUTED_IS_DIRTY",
+  "JodsCore",
+]);
+
+function toImportPath(exportKey: string): string {
+  return exportKey === "." ? "jods" : `jods/${exportKey.slice(2)}`;
+}
+
+function stripComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+
+function splitExportNames(raw: string, { includeTypes = false } = {}): string[] {
+  return raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .flatMap((part) => {
+      const isTypeOnly = /^type\s+/.test(part) || /^typeof\s+/.test(part);
+      if (isTypeOnly && !includeTypes) return [];
+      const cleaned = part
+        .replace(/^type\s+/, "")
+        .replace(/^typeof\s+/, "")
+        .trim();
+      const asMatch = cleaned.match(/\bas\s+([A-Za-z0-9_$]+)$/);
+      const name = asMatch ? asMatch[1] : cleaned.split(/\s+/)[0];
+      if (!name || SKIP_EXPORT_NAMES.has(name)) return [];
+      return [name];
+    });
+}
+
+/**
+ * Collect public value export names from an entry, following `export *`
+ * through local barrels so the list stays accurate as APIs move.
+ */
+function collectExports(
+  entryRelPath: string,
+  visited: Set<string> = new Set()
+): Set<string> {
+  const absPath = path.join(SRC_ROOT, entryRelPath);
+  if (visited.has(absPath) || !fs.existsSync(absPath)) {
+    return new Set();
+  }
+  visited.add(absPath);
+
+  const source = stripComments(fs.readFileSync(absPath, "utf8"));
+  const names = new Set<string>();
+  const dir = path.dirname(absPath);
+
+  const starRe = /export\s+\*\s+from\s+["']([^"']+)["']/g;
+  let match: RegExpExecArray | null;
+  while ((match = starRe.exec(source))) {
+    const target = resolveLocalModule(dir, match[1]);
+    if (!target) continue;
+    const rel = path.relative(SRC_ROOT, target);
+    for (const name of collectExports(rel, visited)) {
+      names.add(name);
+    }
+  }
+
+  const namedFromRe =
+    /export\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["']([^"']+)["']/g;
+  while ((match = namedFromRe.exec(source))) {
+    // Skip pure type re-exports for a compact runtime-focused list.
+    if (/^export\s+type\s+\{/.test(match[0])) continue;
+    for (const name of splitExportNames(match[1])) {
+      names.add(name);
+    }
+  }
+
+  const namedLocalRe = /export\s+(?:type\s+)?\{([^}]+)\}(?!\s*from)/g;
+  while ((match = namedLocalRe.exec(source))) {
+    if (/^export\s+type\s+\{/.test(match[0])) continue;
+    for (const name of splitExportNames(match[1])) {
+      names.add(name);
+    }
+  }
+
+  const declRe =
+    /export\s+(?:async\s+)?(?:function|class|const|let|var|enum)\s+([A-Za-z0-9_$]+)/g;
+  while ((match = declRe.exec(source))) {
+    if (!SKIP_EXPORT_NAMES.has(match[1])) {
+      names.add(match[1]);
+    }
+  }
+
+  const destructureRe = /export\s+const\s+\{([^}]+)\}\s*=/g;
+  while ((match = destructureRe.exec(source))) {
+    for (const name of splitExportNames(match[1])) {
+      names.add(name);
+    }
+  }
+
+  return names;
+}
+
+function isFile(candidate: string): boolean {
+  try {
+    return fs.statSync(candidate).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function resolveLocalModule(fromDir: string, spec: string): string | null {
+  if (!spec.startsWith(".")) return null;
+  const base = path.resolve(fromDir, spec);
+  const candidates = [
+    `${base}.ts`,
+    `${base}.tsx`,
+    `${base}.js`,
+    path.join(base, "index.ts"),
+    path.join(base, "index.tsx"),
+    path.join(base, "index.js"),
+    base, // only if it is already a file
+  ];
+  return candidates.find((candidate) => isFile(candidate)) ?? null;
+}
+
+export function buildPublicApiRootContent(): string {
+  const pkg = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")
+  ) as { exports?: Record<string, unknown> };
+  const exportKeys = Object.keys(pkg.exports || {});
+
+  const lines = [
+    "Optional modules are separate import paths so unused features add 0 bytes.",
+    "Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/",
+    "",
+    "### Public API (import paths)",
+    "",
+  ];
+
+  for (const exportKey of exportKeys) {
+    const entry = ENTRY_FILES[exportKey];
+    if (!entry) continue;
+    const importPath = toImportPath(exportKey);
+    const names = [...collectExports(entry)].sort((a, b) =>
+      a.localeCompare(b)
+    );
+    if (names.length === 0) continue;
+    lines.push(
+      `- \`${importPath}\`: ${names.map((n) => `\`${n}\``).join(", ")}`
+    );
+  }
+
+  lines.push("");
+  return lines.join("\n");
+}

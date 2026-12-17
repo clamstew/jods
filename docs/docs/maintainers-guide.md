@@ -64,7 +64,9 @@ After making local changes to the documentation:
    pnpm run docs:dev
    ```
 
-2. The GitHub Action will automatically deploy the updated docs when changes are pushed to the main branch.
+2. Production builds (`pnpm run docs:build`) regenerate `llms.txt` and `llms-full.txt` via `docusaurus-plugin-llms`, including a compact public-API import map from package exports. No hand-editing of those files.
+
+3. The GitHub Action will automatically deploy the updated docs when changes are pushed to the main branch.
 
 ## Version Bumping
 
