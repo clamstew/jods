@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      # So workflow-only fixes (e.g. pnpm version) still deploy.
+      - ".github/workflows/deploy-docs.yml"
   workflow_dispatch:
 
 permissions:
@@ -23,12 +25,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 18
+          # docusaurus-plugin-llms >= 0.7 requires Node 20+
+          node-version: 20
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v2
+        # Read packageManager from docs/ (not repo root, which pins a different pnpm).
+        uses: pnpm/action-setup@v4
         with:
-          version: 8
+          package_json_file: docs/package.json
           run_install: false
 
       - name: Get pnpm store directory
@@ -40,9 +44,10 @@ jobs:
         uses: actions/cache@v3
         with:
           path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          # Docs install only uses docs/pnpm-lock.yaml (root lockfile is separate).
+          key: ${{ runner.os }}-docs-pnpm-store-${{ hashFiles('docs/pnpm-lock.yaml') }}
           restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+            ${{ runner.os }}-docs-pnpm-store-
 
       - name: Install dependencies
         run: |

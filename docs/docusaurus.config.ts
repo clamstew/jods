@@ -1,6 +1,7 @@
 import { themes as prismThemes } from "prism-react-renderer";
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
+import { buildPublicApiRootContent } from "./scripts/public-api-summary";
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
@@ -10,8 +11,8 @@ const config: Config = {
     "JavaScript Object Dynamics System - A fun, intuitive reactive state library",
   favicon: "img/favicon/light/favicon-light-32.png", // Default favicon, will be replaced by JS
 
-  // Set the production url of your site here
-  url: "https://clamstew.github.io",
+  // Custom domain for GitHub Pages (also used for absolute links in llms.txt)
+  url: "https://jods.run",
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
   baseUrl: "/",
@@ -133,6 +134,58 @@ const config: Config = {
       src: "/jods/js/favicon-switch.js",
       async: true,
     },
+  ],
+
+  plugins: [
+    [
+      "docusaurus-plugin-llms",
+      {
+        // Docs are served at the site root (routeBasePath: "/").
+        docsDir: [
+          {
+            path: "docs",
+            routeBasePath: "/",
+            label: "Docs",
+          },
+        ],
+        // Skip drafts / internal notes that are not useful agent context.
+        ignoreFiles: [
+          "time-travel-debugging-old.md",
+          "future-improvements/**",
+          "emoji-standards.md",
+          "**/examples/**",
+        ],
+        includeBlog: false,
+        generateLLMsTxt: true,
+        generateLLMsFullTxt: true,
+        // llmstxt.org recommends linking to clean Markdown copies.
+        generateMarkdownFiles: true,
+        excludeImports: true,
+        removeDuplicateHeadings: true,
+        title: "jods",
+        description:
+          "Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, and stream — plus React/Preact/Remix integrations.",
+        rootContent: buildPublicApiRootContent(),
+        // Patterns with a slash match full paths (plugin uses matchBase: true,
+        // so bare "api-reference.md" would also match remix/ and sync/ copies).
+        includeOrder: [
+          "intro.md",
+          "about.md",
+          "docs/api-reference.md",
+          "examples.md",
+          "streaming.md",
+          "time-travel-debugging.md",
+          "state-persistence.md",
+          "storage-adapters.md",
+          "docs/sync/**",
+          "batch.md",
+          "fine-grained-reactivity.md",
+          "docs/guides/**",
+          "docs/remix/**",
+          "zod-integration.md",
+        ],
+      },
+    ],
   ],
 
   presets: [
