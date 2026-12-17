@@ -9,7 +9,7 @@ import {
   setCurrentSubscriber,
 } from "../../../core/store/signal";
 import { computed } from "../../../core/computed";
-import { getState_impl, setState_impl } from "../../../core/store/state";
+import { getState_impl } from "../../../core/store/state";
 import {
   notifySubscribersForProxySet,
   subscribe_impl,
@@ -24,7 +24,6 @@ vi.mock("../../../core/store/state", async (importOriginal) => {
   return {
     ...actual,
     getState_impl: vi.fn(),
-    setState_impl: vi.fn(),
   };
 });
 
@@ -114,7 +113,6 @@ describe("Proxy Handler (proxy.ts)", () => {
 
     // Reset mocks
     vi.mocked(getState_impl).mockReset();
-    vi.mocked(setState_impl).mockReset();
     vi.mocked(notifySubscribersForProxySet).mockReset();
     vi.mocked(subscribe_impl).mockReset();
     vi.mocked(getCurrentSubscriber).mockReset();
@@ -287,14 +285,10 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(countSignal[0]()).toBe(1); // Signal value itself should be updated
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
 
-      const expectedCurrentState = { count: 1 };
-      const expectedPreviousState = { count: initialSignalValue }; // This should be { count: 0 }
-
+      // Fast path (#88): notify owns lazy/COW snapshots — only key is passed.
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "count",
-        expectedCurrentState, // Current state: { count: 1 }
-        expectedPreviousState // Previous state: { count: 0 }
+        "count"
       );
     });
 
@@ -305,14 +299,12 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(signals.has("newProp")).toBe(true);
       expect(signals.get("newProp")![0]()).toBe("hello");
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
-      const expectedCurrentState = { newProp: "hello" };
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "newProp",
-        expect.objectContaining(expectedCurrentState),
-        {}
+        "newProp"
       );
-      expect(pb.value).toEqual(expectedCurrentState);
+      // pb is advanced inside notifySubscribersForProxySet (mocked here) — with the
+      // mock, setTrap does not update pb itself on the fast path.
     });
 
     it("should not notify if value is same (Object.is comparison)", () => {
@@ -413,8 +405,8 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
         "toBeDeleted",
-        {}, // Current state after deletion
-        { toBeDeleted: "value" } // Previous state
+        {}, // Current state after deletion (full getState)
+        { toBeDeleted: "value" } // Previous from pb
       );
       expect(pb.value).toEqual({});
     });
