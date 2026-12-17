@@ -27,7 +27,8 @@ This is particularly valuable for:
 ### 📝 Creating a History Tracker
 
 ```js
-import { store, history } from "jods";
+import { store } from "jods";
+import { history } from "jods/history";
 
 // Create a store
 const counter = store({ count: 0 });
@@ -105,7 +106,8 @@ interface HistoryTracker<T> {
 For performance reasons, you might want to limit the number of states stored:
 
 ```js
-import { store, history } from "jods";
+import { store } from "jods";
+import { history } from "jods/history";
 
 const bigStore = store({
   /* lots of data */
@@ -120,7 +122,8 @@ const limitedHistory = history(bigStore, { maxSize: 50 });
 By default, all changes are recorded automatically. For more control, you can disable auto-recording:
 
 ```js
-import { store, history } from "jods";
+import { store } from "jods";
+import { history } from "jods/history";
 
 const userStore = store({ name: "", email: "" });
 const userHistory = history(userStore, { autoRecord: false });
@@ -138,7 +141,8 @@ userHistory.record(); // Now this state is recorded
 ### ↩️ Creating an Undo/Redo Feature
 
 ```js
-import { store, history } from "jods";
+import { store } from "jods";
+import { history } from "jods/history";
 import { useState } from "react";
 
 // Set up store and history
@@ -212,7 +216,8 @@ Because history keeps a complete copy of the store for each state, it can consum
 For stores with computed values or nested structures, time-travel works seamlessly:
 
 ```js
-import { store, computed, history, json } from "jods";
+import { store, computed, json } from "jods";
+import { history } from "jods/history";
 
 const userData = store({
   firstName: "Ada",
@@ -242,7 +247,8 @@ console.log(json(userData));
 Time-travel debugging works with any framework integration:
 
 ```jsx
-import { store, history } from "jods";
+import { store } from "jods";
+import { history } from "jods/history";
 import { useJods } from "jods/react";
 
 const counterStore = store({ count: 0 });

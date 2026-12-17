@@ -1,4 +1,5 @@
-import { store, json, onUpdate, computed, history } from "../src/index";
+import { store, json, onUpdate, computed } from "../src/index";
+import { history } from "../src/history";
 
 // Create a counter store
 const counter = store({

@@ -2,10 +2,15 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": [
     "src/index.ts",
-    "src/react.ts",
-    "src/preact.ts",
-    "src/remix.ts",
+    "src/react-integration.ts",
+    "src/preact-integration.ts",
+    "src/remix-integration.ts",
     "src/zod.ts",
+    "src/history/index.ts",
+    "src/persist/index.ts",
+    "src/persist-adapters.ts",
+    "src/sync/index.ts",
+    "src/stream/index.ts",
     "vite.config.ts"
   ],
   "project": ["src/**/*.{js,ts,tsx}"],

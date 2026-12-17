@@ -162,9 +162,9 @@ console.log(changes);
 // { age: { __old: 30, __new: 31 } }
 ```
 
-### 🕰️ `history(store, options?)`
+### 🕰️ `history(store, options?)` (`jods/history`)
 
-Creates a history tracker with time-travel capabilities for a store.
+Creates a history tracker with time-travel capabilities for a store. Import from the separate `jods/history` entry so unused apps pay 0 bytes on the main bundle.
 
 **Parameters:**
 
@@ -185,7 +185,8 @@ Creates a history tracker with time-travel capabilities for a store.
 **Example:**
 
 ```js
-import { store, history, json } from "jods";
+import { store, json } from "jods";
+import { history } from "jods/history";
 
 const counter = store({ count: 0 });
 const counterHistory = history(counter);
@@ -262,9 +263,9 @@ cart.total = 30;
 cart.commitBatch();
 ```
 
-### 💾 `persist(storage, store, options?)`
+### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store state across page reloads using the specified storage mechanism.
+Persists store state across page reloads using the specified storage mechanism. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters`.
 
 **Parameters:**
 
@@ -287,7 +288,8 @@ Persists store state across page reloads using the specified storage mechanism.
 **Example:**
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 
 // Create a store
 const settings = store({
@@ -394,7 +396,7 @@ persist(asyncStorage, settings, {
 Gets persisted data without affecting any store.
 
 ```js
-import { getPersisted } from "jods";
+import { getPersisted } from "jods/persist";
 
 // Get persisted data
 const savedSettings = getPersisted(localStorage, "app-settings");
@@ -406,7 +408,7 @@ console.log(savedSettings); // { theme: "dark", fontSize: 16 }
 Clears persisted data for a specific key.
 
 ```js
-import { clearPersisted } from "jods";
+import { clearPersisted } from "jods/persist";
 
 // Clear persisted data
 clearPersisted(localStorage, "app-settings");
@@ -417,7 +419,7 @@ clearPersisted(localStorage, "app-settings");
 Checks if a store is currently being persisted.
 
 ```js
-import { isPersisted } from "jods";
+import { isPersisted } from "jods/persist";
 
 // Check if the store is persisted
 if (isPersisted(settings)) {
@@ -430,7 +432,7 @@ if (isPersisted(settings)) {
 Checks if persistence is available in the current environment.
 
 ```js
-import { isPersistAvailable } from "jods";
+import { isPersistAvailable } from "jods/persist";
 
 // Check if persistence is available
 if (isPersistAvailable()) {

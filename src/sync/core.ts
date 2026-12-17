@@ -18,17 +18,13 @@ import {
  *
  * @example
  * ```ts
- * // Create a store
- * const store = { count: 0, user: { name: 'John' } };
+ * import { store } from "jods";
+ * import { sync } from "jods/sync";
  *
- * // Connect to WebSocket
- * const socket = new WebSocket('wss://example.com');
- *
- * // Set up sync with default options
- * const unsubscribe = sync(socket, store);
- *
- * // Later, clean up when done
- * unsubscribe();
+ * const s = store({ count: 0, user: { name: "John" } });
+ * const socket = new WebSocket("wss://example.com");
+ * const unsubscribe = sync(socket, s);
+ * // later: unsubscribe();
  * ```
  *
  * @param socket - Socket-like object with send() and onmessage

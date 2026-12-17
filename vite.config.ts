@@ -28,8 +28,12 @@ export default defineConfig(({ command }) => ({
         preact: resolve(__dirname, "src/preact-integration.ts"),
         remix: resolve(__dirname, "src/remix-integration.ts"),
         zod: resolve(__dirname, "src/zod.ts"),
-        // Separate entry so consumers who never import streaming pay 0 bytes
-        // on the main `jods` entry (see package.json "exports" → "./stream").
+        // Optional extras as separate entries so unused apps pay 0 bytes on
+        // the main `jods` entry (see package.json "exports").
+        history: resolve(__dirname, "src/history/index.ts"),
+        persist: resolve(__dirname, "src/persist/index.ts"),
+        "persist-adapters": resolve(__dirname, "src/persist-adapters.ts"),
+        sync: resolve(__dirname, "src/sync/index.ts"),
         stream: resolve(__dirname, "src/stream/index.ts"),
       },
       formats: ["es", "cjs"],

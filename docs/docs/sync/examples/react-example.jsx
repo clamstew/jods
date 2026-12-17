@@ -7,7 +7,8 @@
  */
 
 import React, { useEffect, useState, useCallback } from "react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
 // Create a store for the chat application

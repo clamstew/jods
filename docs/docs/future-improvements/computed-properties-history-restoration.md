@@ -48,7 +48,8 @@ When using `history()` for time-travel debugging, computed properties become `un
 ## Reproduction
 
 ```typescript
-import { store, computed, history, json } from "jods";
+import { store, computed, json } from "jods";
+import { history } from "jods/history";
 
 interface AppState {
   count: number;

@@ -10,7 +10,8 @@ import type { PersistStorage } from "../types";
  *
  * @example
  * ```js
- * import { store, persist } from "jods";
+ * import { store } from "jods";
+import { persist } from "jods/persist";
  * import { createAPIStorage } from "jods/persist/adapters/api";
  *
  * const userStore = store({ name: "User", preferences: {} });

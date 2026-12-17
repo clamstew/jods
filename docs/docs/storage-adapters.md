@@ -27,7 +27,8 @@ The storage interface supports both synchronous and asynchronous implementations
 Persists data indefinitely until explicitly cleared:
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 const settings = store({
   theme: "light",
   fontSize: 16,
@@ -42,7 +43,8 @@ persist(localStorage, settings, { key: "app-settings" });
 Persists data for the duration of the page session (until the tab is closed):
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 
 const temporaryState = store({
   currentStep: 1,
@@ -60,7 +62,8 @@ persist(sessionStorage, temporaryState, { key: "wizard-state" });
 You can use the built-in adapter:
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 import { createIndexedDBStorage } from "jods/persist/adapters";
 
 const userStore = store({ name: "User", preferences: {} });
@@ -149,7 +152,8 @@ persist(indexedDBStorage, myStore, { key: "state" });
 You can use the built-in adapter:
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 import { createAPIStorage } from "jods/persist/adapters";
 
 const settingsStore = store({ theme: "dark", fontSize: 16 });
@@ -247,7 +251,8 @@ Useful for testing or temporary storage:
 You can use the built-in adapter:
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 import { createMemoryStorage } from "jods/persist/adapters";
 
 const tempStore = store({ value: "temporary" });
@@ -361,7 +366,8 @@ Combine multiple storage mechanisms:
 You can use the built-in adapter:
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 import {
   createFallbackStorage,
   createMemoryStorage,
@@ -473,7 +479,8 @@ Add encryption for sensitive data:
 You can use the built-in adapter (note that the built-in encryption is basic and for demonstration purposes only):
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 import { createEncryptedStorage } from "jods/persist/adapters";
 
 // Basic usage with built-in encryption (for non-sensitive data only)

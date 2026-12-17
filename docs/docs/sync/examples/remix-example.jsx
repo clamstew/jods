@@ -13,7 +13,7 @@ import { json } from "@remix-run/node";
 import { useLoaderData, useParams } from "@remix-run/react";
 import { defineStore } from "jods/remix";
 import { useJodsStore, useJodsForm } from "jods/remix";
-import { sync } from "jods";
+import { sync } from "jods/sync";
 import { z } from "zod"; // Or import { j } from 'jods';
 
 // Mock database functions (would be actual database calls in real app)
