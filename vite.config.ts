@@ -3,6 +3,7 @@ import dts from "vite-plugin-dts";
 import { resolve } from "path";
 import { fileURLToPath } from "url";
 import { dirname } from "path";
+import { stripDebugCalls } from "./vite.strip-debug.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -44,6 +45,9 @@ export default defineConfig(({ command }) => ({
     jsxImportSource: "react",
   },
   plugins: [
+    // One-place production strip of debug.* call sites (see vite.strip-debug.js).
+    // Vitest/dev keep full logging; only `vite build` applies this.
+    ...(command === "build" ? [stripDebugCalls()] : []),
     // Removed vite-plugin-dts - using tsc directly for type declarations
     // Run: pnpm build:types after vite build
   ],
