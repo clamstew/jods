@@ -796,14 +796,15 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   store = counter;
-  onconnect() {
-    if (this.built) return;
-    this.built = true;
-    this.innerHTML = `<button>+</button> <b></b>`;
-    this.onclick = () => counter.count++;
+  build(root) {
+    const btn = document.createElement("button");
+    btn.textContent = "+";
+    btn.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(btn, this.b);
   }
   render() {
-    this.querySelector("b").textContent = counter.count;
+    this.b.textContent = counter.count;
   }
 }
 define("x-counter", XCounter);
@@ -921,7 +922,7 @@ jods is organized into distinct modules for better tree-shaking and bundle optim
 
 - **Element**: `import { JodsElement, define } from 'jods/element'`
 
-  - Optional Web Components base class (subscribe / unsubscribe / microtask batching)
+  - Optional Web Components base class (`build` once, subscribe / unsubscribe, microtask batching, optional `static shadow`)
 
 - **Zod Integration**: `import { j, jod } from 'jods/zod'`
 

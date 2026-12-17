@@ -1,13 +1,11 @@
 /**
  * Optional Web Components helper (`jods/element`).
  *
- * Sugar over the plain `store.subscribe` + `queueMicrotask` pattern:
- * subscribe on connect, unsubscribe on disconnect, coalesce renders into
- * one microtask. No templating, no diffing, no shadow DOM requirement.
+ * build-once + subscribe on connect + unsubscribe on disconnect + microtask
+ * batching. Optional shadow via subclass `static shadow`. No core import.
  *
- * Does not import jods core — keep `{ store }` bundle size unchanged.
- *
- * Keep this file tiny: `declare` fields + no `#` privates (avoids esbuild helpers).
+ * `declare` fields only — no class-field initializers / `#` privates / static
+ * field initializers — so the entry stays ≤ 0.5 kB gzip.
  */
 
 /** Minimal store shape: anything with `subscribe` that returns unsubscribe. */
@@ -15,46 +13,57 @@ export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
 };
 
+type ShadowOpt = boolean | ShadowRootInit;
+
 /**
- * Base class for light-DOM custom elements backed by one or more jods stores.
+ * Base class for custom elements backed by one or more jods stores.
  *
- * Subclasses set `store` (or `stores`) and implement `render()`, reading the
- * **live** store (not the snapshot args from `subscribe`). Prefer `onconnect`
- * / `ondisconnect` over overriding the lifecycle callbacks so you never have
- * to remember `super`.
+ * Subclasses set `store` / `stores`, optionally `static shadow`, implement
+ * `build(root)` (once) and `render()` (reads the **live** store). Prefer
+ * `onconnect` / `ondisconnect` for outside resources.
+ *
+ * Set `static shadow = true` (open) or a `ShadowRootInit` on the subclass —
+ * not declared as a field here (avoids esbuild helper bloat).
  */
 export class JodsElement extends HTMLElement {
-  /** Single store to subscribe to. Ignored when `stores` is set. */
   declare store?: JodsStoreLike;
-  /** Multiple stores; a change in any of them schedules one re-render. */
   declare stores?: JodsStoreLike[];
-  /** @internal active unsubscribers; null when detached */
   declare _subs?: Array<() => void> | null;
-  /** @internal microtask coalesce flag */
   declare _queued?: boolean;
+  declare _root?: ParentNode;
+  declare _built?: boolean;
 
-  /** Called from `connectedCallback` (including reconnect). Guard with `this.built` for one-time DOM setup. */
+  build?(root: ParentNode): void;
   onconnect?(): void;
-  /** Called from `disconnectedCallback` after unsubscribing. */
   ondisconnect?(): void;
-  /** Patch the DOM from the live store. Called sync on connect, then coalesced via microtask. */
   render?(): void;
 
+  /** Shadow root when shadowed, otherwise the host. */
+  get root(): ParentNode {
+    return this._root || this;
+  }
+
   connectedCallback(): void {
-    // Guard connect-without-disconnect (custom elements don't do this normally).
     if (this._subs) return;
+
+    if (!this._built) {
+      this._built = true;
+      const opt = (this.constructor as { shadow?: ShadowOpt }).shadow;
+      this._root = opt
+        ? this.shadowRoot ||
+          this.attachShadow(opt === true ? { mode: "open" } : opt)
+        : this;
+      this.build?.(this._root);
+    }
 
     this.onconnect?.();
 
-    const stores = this.stores ?? (this.store ? [this.store] : []);
-    // subscribe() fires immediately: keep `first` true for the whole map so
-    // each store's initial callback can track deps via render().
+    const stores = this.stores || (this.store ? [this.store] : []);
     let first = true;
     this._subs = stores.map((s) =>
       s.subscribe(() => (first ? this.render?.() : this._schedule()))
     );
     first = false;
-
     if (!stores.length) this.render?.();
   }
 
@@ -69,19 +78,14 @@ export class JodsElement extends HTMLElement {
     if (this._queued || !this._subs) return;
     this._queued = true;
     queueMicrotask(() => {
-      if (!this._queued) return; // disconnected meanwhile
+      if (!this._queued) return;
       this._queued = false;
       this.render?.();
     });
   }
 }
 
-/**
- * `customElements.define` that no-ops when the name is already registered
- * (handy for HMR / repeated define in tests).
- */
+/** `customElements.define` that no-ops when already registered. */
 export function define(name: string, ctor: CustomElementConstructor): void {
-  if (!customElements.get(name)) {
-    customElements.define(name, ctor);
-  }
+  if (!customElements.get(name)) customElements.define(name, ctor);
 }

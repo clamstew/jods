@@ -1,215 +1,145 @@
 ---
 title: Using jods with Web Components
-description: Plain custom elements with jods stores — zero helper, or the optional jods/element base class
+description: Plain custom elements with a jods store — zero helper, JodsElement, or shadow
 ---
 
 # Using jods with Web Components
 
-jods is plain object mutation. A web component is a plain class. Connect them with `store.subscribe()`, and mutate the store directly from events. No hooks, no template compiler.
+A jods store is a plain object you mutate (`counter.count++`). A custom element is a plain class. Connect them with `subscribe` — no hooks, no compiler.
 
-## The idea
-
-1. Build the DOM once when the element connects.
-2. Subscribe to the store; `subscribe()` calls back immediately, so the first render is synchronous.
-3. Coalesce later updates into one microtask so several sync mutations (or `count++`) render once.
-4. Unsubscribe on disconnect. Guard one-time setup — moving a node disconnects and reconnects it.
-
-## Counter (zero helper)
+One shared store for the examples below:
 
 ```js
-import { store, computed } from "jods";
-
+import { store } from "jods";
 const counter = store({ count: 0 });
-counter.double = computed(() => counter.count * 2);
+```
 
+## 1. Plain `HTMLElement`
+
+Minimal recipe (~15 lines). You own the build guard and batching.
+
+```js
 class XCounter extends HTMLElement {
   connectedCallback() {
     if (!this.built) {
       this.built = true;
-      this.innerHTML = `
-        <button data-dec>-</button> <b></b> <button data-inc>+</button>
-        <small></small>`;
-      this.onclick = (e) => {
-        if ("inc" in e.target.dataset) counter.count++;
-        if ("dec" in e.target.dataset) counter.count--;
-      };
+      this.innerHTML = `<button id="dec">-</button><b></b><button id="inc">+</button>`;
+      this.querySelector("#inc").onclick = () => counter.count++;
+      this.querySelector("#dec").onclick = () => counter.count--;
     }
-    // subscribe() calls back right away, so the first render is synchronous
-    let first = true;
-    this.stop = counter.subscribe(() =>
-      first ? this.render() : this.schedule()
-    );
-    first = false;
+    this.stop = counter.subscribe(() => this.render());
   }
-
   disconnectedCallback() {
     this.stop?.();
-    this.stop = null;
-    this.queued = false;
   }
-
-  schedule() {
-    if (this.queued) return;
-    this.queued = true;
-    queueMicrotask(() => {
-      if (!this.queued) return; // disconnected meanwhile
-      this.queued = false;
-      this.render();
-    });
-  }
-
   render() {
     this.querySelector("b").textContent = counter.count;
-    this.querySelector("small").textContent = `double: ${counter.double}`;
   }
 }
-
 customElements.define("x-counter", XCounter);
 ```
 
-The lifecycle boilerplate is about 15 lines and identical in every component. Everything else is plain class code.
+`subscribe()` calls back immediately, so the first render is sync. Batching (coalescing several mutations into one render) is something you'd add yourself with `queueMicrotask`.
 
-## Todo list
+## 2. `JodsElement`
 
-Lists, inputs, delegated events on the host, and `store.batch()`:
-
-```js
-import { store, computed } from "jods";
-
-const todos = store({
-  items: [{ text: "Try jods", done: false }],
-  draft: "",
-});
-todos.left = computed(() => todos.items.filter((t) => !t.done).length);
-
-class TodoList extends HTMLElement {
-  connectedCallback() {
-    if (!this.built) {
-      this.built = true;
-      this.innerHTML = `<form><input name="draft"></form><ul></ul><p></p>`;
-      this.oninput = (e) => (todos.draft = e.target.value);
-      this.onsubmit = (e) => {
-        e.preventDefault();
-        if (!todos.draft.trim()) return;
-        todos.batch(() => {
-          todos.items.push({ text: todos.draft, done: false });
-          todos.draft = "";
-        });
-      };
-      this.onclick = (e) => {
-        const li = e.target.closest("li");
-        if (li) {
-          const t = todos.items[li.dataset.i];
-          t.done = !t.done;
-        }
-      };
-    }
-    let first = true;
-    this.stop = todos.subscribe(() =>
-      first ? this.render() : this.schedule()
-    );
-    first = false;
-  }
-
-  disconnectedCallback() {
-    this.stop?.();
-    this.stop = null;
-    this.queued = false;
-  }
-
-  schedule() {
-    if (this.queued) return;
-    this.queued = true;
-    queueMicrotask(() => {
-      if (!this.queued) return;
-      this.queued = false;
-      this.render();
-    });
-  }
-
-  render() {
-    const input = this.querySelector("input");
-    // Only write when the value differs — keeps focus and caret
-    if (input.value !== todos.draft) input.value = todos.draft;
-    this.querySelector("ul").replaceChildren(
-      ...todos.items.map((t, i) => {
-        const li = document.createElement("li");
-        li.dataset.i = i;
-        li.textContent = t.text; // textContent — user text is never parsed as HTML
-        li.classList.toggle("done", t.done);
-        return li;
-      })
-    );
-    this.querySelector("p").textContent = `${todos.left} left`;
-  }
-}
-
-customElements.define("todo-list", TodoList);
-```
-
-## Gotchas
-
-- **Read the live store in `render()`.** In `store.subscribe((state) => ...)`, `state` is a snapshot. Reading it does not track dependencies, so the callback runs on every change. Read `s.count` (the live store) inside `render()`, and the element only re-renders when something it read changes.
-- **Don't replace `innerHTML` on every render** if the component has inputs. Patch the nodes that changed.
-- **Put listeners on the host** (delegation) so re-rendering children does not drop them.
-- **Always unsubscribe** in `disconnectedCallback`. Guard one-time DOM setup with `this.built`, because moving a node reconnects it.
-- **`subscribe()` calls back immediately**, so the initial render happens on connect.
-- On current jods, `s.count++` notifies subscribers twice (`++s.count` and `s.count += 1` notify once). Microtask coalescing makes that a single render.
-
-## Several elements, one store
-
-Shared state needs nothing extra — subscribe each element to the same store:
+Same counter. `build(root)` runs **once** per instance; listeners live on the buttons; cache the `<b>`.
 
 ```js
-class Summary extends HTMLElement {
-  connectedCallback() {
-    this.stop = counter.subscribe(() => {
-      this.textContent = String(counter.count);
-    });
-  }
-  disconnectedCallback() {
-    this.stop?.();
-  }
-}
-```
-
-## Computed values
-
-`computed()` works the same way. Read `counter.double` (or `todos.left`) in `render()`; the element re-renders when the underlying inputs change.
-
-## Optional: `jods/element`
-
-If you prefer the boilerplate in a base class, import `JodsElement` from the separate `jods/element` entry (tree-shaken; does not grow `{ store }`):
-
-```js
-import { store } from "jods";
 import { JodsElement, define } from "jods/element";
-
-const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   store = counter;
-
-  onconnect() {
-    if (this.built) return;
-    this.built = true;
-    this.innerHTML =
-      '<button data-dec>-</button> <b></b> <button data-inc>+</button>';
-    this.onclick = (e) => {
-      if ("inc" in e.target.dataset) counter.count++;
-      if ("dec" in e.target.dataset) counter.count--;
-    };
+  build(root) {
+    const dec = document.createElement("button");
+    const inc = document.createElement("button");
+    dec.textContent = "-";
+    inc.textContent = "+";
+    dec.onclick = () => counter.count--;
+    inc.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(dec, this.b, inc);
   }
-
   render() {
-    this.querySelector("b").textContent = counter.count;
+    this.b.textContent = counter.count;
   }
 }
-
 define("x-counter", XCounter);
 ```
 
-Prefer `onconnect` / `ondisconnect` over overriding `connectedCallback` so you never need `super`. For several stores:
+What the base class does for you:
+
+- **build-once** — `build(root)` on first connect only (moves / reconnects skip it)
+- **subscribe / unsubscribe** — wired in `connectedCallback` / `disconnectedCallback`
+- **batching** — several sync mutations (and `count++`) coalesce into one microtask render
+
+Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers) — not for DOM setup.
+
+## 3. `JodsElement` + shadow
+
+Only one line changes: `static shadow = true`. Scoped styles stay inside.
+
+```js
+class XCounter extends JodsElement {
+  static shadow = true;
+  store = counter;
+  build(root) {
+    root.innerHTML = `<style>b{font:600 1.2rem system-ui}</style>`;
+    const dec = document.createElement("button");
+    const inc = document.createElement("button");
+    dec.textContent = "-";
+    inc.textContent = "+";
+    dec.onclick = () => counter.count--;
+    inc.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(dec, this.b, inc);
+  }
+  render() {
+    this.b.textContent = counter.count;
+  }
+}
+```
+
+`true` means `{ mode: "open" }`. Pass a full `ShadowRootInit` for closed mode. An existing `shadowRoot` (declarative shadow DOM) is reused.
+
+## When to use which
+
+| Choice | Use when |
+| --- | --- |
+| Plain `HTMLElement` | You want zero dependency on `jods/element` |
+| `JodsElement` | You want build-once + subscribe + batching for free |
+| `+ static shadow` | You want style / DOM encapsulation |
+| Already on Lit | Call `store.subscribe(() => this.requestUpdate())` — skip `JodsElement` |
+
+## What gets encapsulated
+
+| | Light DOM | Shadow DOM |
+| --- | --- | --- |
+| Page CSS reaches in | yes | no (unless `::part` / `::slotted`) |
+| Your styles leak out | yes | no |
+| `document.querySelector` finds children | yes | no |
+| Existing children / slots | easy | use `<slot>` |
+| Event `target` retargeting | no | yes — listen on nodes inside `root`, not the host |
+
+`JodsElement` encapsulates the **lifecycle** only — not state, not styles. A module-level `const counter = store(...)` is shared by every instance. For per-instance state:
+
+```js
+class XCounter extends JodsElement {
+  store = store({ count: 0 }); // one store per element
+  // ...
+}
+```
+
+## Lifecycle
+
+```
+first connect:  build(root) → onconnect → subscribe → render (sync)
+store change:   schedule → render (one microtask)
+disconnect:     unsubscribe → ondisconnect
+reconnect:      onconnect → subscribe → render (sync)   // build skipped
+```
+
+## Several stores
 
 ```js
 class Summary extends JodsElement {
@@ -220,19 +150,59 @@ class Summary extends JodsElement {
 }
 ```
 
-## Shadow DOM vs light DOM
+A change in either store schedules one re-render per microtask.
 
-Both work. The examples use **light DOM** by default — page CSS applies, and the component can reuse server-rendered children. Shadow DOM is unchanged if a component wants encapsulation; call `this.attachShadow({ mode: "open" })` in `onconnect` and query inside the shadow root in `render()`.
+## Lists and inputs
 
-## Using Lit (or another WC library)
+Compact todo: rebuild the list with `replaceChildren`, put user text in `textContent`, write the input only when the value changed, one listener on the `<ul>`.
 
-A Lit element can call `store.subscribe()` and `this.requestUpdate()` the same way:
+```js
+const todos = store({
+  items: [{ text: "Try jods", done: false }],
+  draft: "",
+});
+
+class TodoList extends JodsElement {
+  store = todos;
+  build(root) {
+    this.form = document.createElement("form");
+    this.input = document.createElement("input");
+    this.ul = document.createElement("ul");
+    this.form.append(this.input);
+    this.form.onsubmit = (e) => {
+      e.preventDefault();
+      if (!todos.draft.trim()) return;
+      todos.batch(() => {
+        todos.items.push({ text: todos.draft, done: false });
+        todos.draft = "";
+      });
+    };
+    this.input.oninput = () => (todos.draft = this.input.value);
+    this.ul.onclick = (e) => {
+      const li = e.target.closest("li");
+      if (li) todos.items[+li.dataset.i].done = !todos.items[+li.dataset.i].done;
+    };
+    root.append(this.form, this.ul);
+  }
+  render() {
+    if (this.input.value !== todos.draft) this.input.value = todos.draft;
+    this.ul.replaceChildren(
+      ...todos.items.map((t, i) => {
+        const li = document.createElement("li");
+        li.dataset.i = i;
+        li.textContent = t.text;
+        li.classList.toggle("done", t.done);
+        return li;
+      })
+    );
+  }
+}
+```
+
+## Lit interop
 
 ```js
 import { LitElement, html } from "lit";
-import { store } from "jods";
-
-const counter = store({ count: 0 });
 
 class LitCounter extends LitElement {
   connectedCallback() {
@@ -244,16 +214,22 @@ class LitCounter extends LitElement {
     super.disconnectedCallback();
   }
   render() {
-    return html`
-      <button @click=${() => counter.count++}>${counter.count}</button>
-    `;
+    return html`<button @click=${() => counter.count++}>${counter.count}</button>`;
   }
 }
 ```
+
+## Still your job
+
+- Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading the snapshot tracks nothing, so you re-render on every change.
+- Dependencies are recorded on the **first** subscribe call. Keys you only start reading after a condition flips later are not tracked.
+- Patch nodes in `render()` — don't reassign `innerHTML` (loses focus / input state).
+- Put user text in `textContent`, never as HTML.
+- In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 
 ## See also
 
 - [Framework Integrations](./framework-integrations) — React, Preact, Remix
 - [Fine-Grained Reactivity](../fine-grained-reactivity) — what `subscribe` tracks
 - [Batch Updates](../batch) — `store.batch()`
-- [Comparison](../comparison) — where web components fit in the ecosystem
+- [Comparison](../comparison)

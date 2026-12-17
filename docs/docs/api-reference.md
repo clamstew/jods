@@ -468,7 +468,7 @@ Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-a
 
 ### 🧱 `JodsElement` (`jods/element`)
 
-Optional Web Components base class. Subscribes on connect, unsubscribes on disconnect, and coalesces re-renders into one microtask. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
+Optional Web Components base class. Calls `build(root)` once on first connect, subscribes on connect, unsubscribes on disconnect, and coalesces re-renders into one microtask. Optional `static shadow`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
 
 ```js
 import { store } from "jods";
@@ -477,21 +477,33 @@ import { JodsElement, define } from "jods/element";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
+  // static shadow = true; // optional — open shadow root
   store = counter;
-  onconnect() {
-    if (this.built) return;
-    this.built = true;
-    this.innerHTML = `<button>+</button> <b></b>`;
-    this.onclick = () => counter.count++;
+  build(root) {
+    const btn = document.createElement("button");
+    btn.textContent = "+";
+    btn.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(btn, this.b);
   }
   render() {
-    this.querySelector("b").textContent = counter.count;
+    this.b.textContent = counter.count;
   }
 }
 define("x-counter", XCounter);
 ```
 
-Set `store` or `stores` (array). Prefer `onconnect` / `ondisconnect` over overriding lifecycle callbacks. Read the **live** store in `render()` (not the snapshot args from `subscribe`). See [Using jods with Web Components](/guides/web-components).
+| Member | Role |
+| --- | --- |
+| `store` / `stores` | One store, or several |
+| `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit` |
+| `root` | Shadow root when shadowed, otherwise the host |
+| `build(root)` | One-time DOM setup (never on reconnect) |
+| `render()` | Patch from the **live** store |
+| `onconnect` / `ondisconnect` | Outside resources (window listeners, timers) |
+| `define(name, Class)` | `customElements.define` that no-ops if already registered |
+
+See [Using jods with Web Components](/guides/web-components).
 
 ## 🔌 Framework Integration
 
