@@ -10,14 +10,10 @@ import { StreamOptions, StreamTeardown } from "./types";
  * ```ts
  * import { streamFromBroadcastChannel } from "jods/stream";
  * const stop = streamFromBroadcastChannel(sharedStore, "tabs", {
- *   mapToPatch: (event) => ({ op: "replace", path: "/tabState", value: event.data }),
+ *   into: "tabState",
+ *   transform: (event) => event.data,
  * });
  * ```
- *
- * @param store - the jods store to stream into
- * @param channelName - the BroadcastChannel name
- * @param options - standard {@link StreamOptions}
- * @returns a teardown that stops the stream and closes the channel
  */
 export function streamFromBroadcastChannel<T extends StoreState>(
   store: T & Partial<Store<T>>,
@@ -35,15 +31,12 @@ export function streamFromBroadcastChannel<T extends StoreState>(
 /**
  * Adapt a `fetch` response body (or any byte `ReadableStream`) into an async
  * generator of decoded JSON values, one per newline-delimited line (NDJSON).
- * Useful for consuming streaming HTTP/edge endpoints with {@link stream}.
  *
  * @example
  * ```ts
  * import { stream, fromLineStream } from "jods/stream";
  * const res = await fetch("/api/events");
- * stream(fromLineStream(res.body!), store, {
- *   mapToPatch: (line) => ({ op: "add", path: "/events/-", value: line }),
- * });
+ * stream(fromLineStream(res.body!), store, { into: "events" });
  * ```
  */
 export async function* fromLineStream(

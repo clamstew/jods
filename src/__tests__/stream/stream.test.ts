@@ -2,12 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { store } from "../../core/store";
 import { json } from "../../core";
 import { isBatchActive } from "../../core/batch";
-import {
-  stream,
-  fromLineStream,
-  applyStreamPatch,
-  isJsonPatchOperation,
-} from "../../stream";
+import { stream, fromLineStream } from "../../stream";
 
 /**
  * A minimal WebSocket/EventSource-like source for tests: dispatches
@@ -25,9 +20,6 @@ function createTestSource() {
     }),
     emit(data: unknown) {
       const event = { data };
-      (listeners["message"] || []).forEach((l) => l(event));
-    },
-    emitRaw(event: any) {
       (listeners["message"] || []).forEach((l) => l(event));
     },
     error(err: any) {
@@ -52,9 +44,6 @@ function createEmitter() {
     emit(type: string, ...args: any[]) {
       (listeners[type] || []).forEach((l) => l(...args));
     },
-    count(type: string) {
-      return (listeners[type] || []).length;
-    },
   };
 }
 
@@ -65,16 +54,13 @@ afterEach(() => {
 });
 
 describe("stream", () => {
-  describe("JSON Patch application", () => {
-    it("appends to an array with the `-` token", () => {
+  describe("into / apply", () => {
+    it("pushes into an array property via `into: \"messages\"`", () => {
       const s = store({ messages: [] as any[] });
       const src = createTestSource();
       stream(src, s, {
-        mapToPatch: (msg) => ({
-          op: "add",
-          path: "/messages/-",
-          value: msg.data,
-        }),
+        into: "messages",
+        transform: (e) => e.data,
       });
 
       src.emit("hello");
@@ -83,66 +69,79 @@ describe("stream", () => {
       expect(json(s).messages).toEqual(["hello", "world"]);
     });
 
-    it("replaces a nested path", () => {
+    it("assigns into a non-array property", () => {
       const s = store({ tabState: { active: false } as any });
       const src = createTestSource();
       stream(src, s, {
-        mapToPatch: (event) => ({
-          op: "replace",
-          path: "/tabState",
-          value: event.data,
-        }),
+        into: "tabState",
+        transform: (e) => e.data,
       });
 
       src.emit({ active: true });
       expect(json(s).tabState).toEqual({ active: true });
     });
 
-    it("removes an object key and an array index", () => {
-      const s = store({ users: { a: 1, b: 2 } as any, list: [1, 2, 3] });
+    it("resolves dotted paths and key arrays", () => {
+      const s = store({ chat: { messages: [] as any[] } });
       const src = createTestSource();
-      const stop = stream(src, s, { mapToPatch: (e) => e.data });
+      stream(src, s, {
+        into: "chat.messages",
+        transform: (e) => e.data,
+      });
+      src.emit("via-dot");
+      expect(json(s).chat.messages).toEqual(["via-dot"]);
 
-      src.emit({ op: "remove", path: "/users/a" });
-      expect(json(s).users).toEqual({ b: 2 });
-
-      src.emit({ op: "remove", path: "/list/1" });
-      expect(json(s).list).toEqual([1, 3]);
-      stop();
+      const s2 = store({ chat: { messages: [] as any[] } });
+      const src2 = createTestSource();
+      stream(src2, s2, {
+        into: ["chat", "messages"],
+        transform: (e) => e.data,
+      });
+      src2.emit("via-array");
+      expect(json(s2).chat.messages).toEqual(["via-array"]);
     });
 
-    it("applies an array of operations", () => {
-      const s = store({ messages: [] as any[], count: 0 });
+    it("accepts `into` as a mutate handler", () => {
+      const s = store({ messages: [] as any[], lastAt: 0 });
       const src = createTestSource();
-      stream(src, s, { mapToPatch: (e) => e.data });
+      stream(src, s, {
+        into: (msg, store) => {
+          store.messages!.push(msg);
+          store.lastAt = 42;
+        },
+        transform: (e) => e.data,
+      });
 
-      src.emit([
-        { op: "add", path: "/messages/-", value: "x" },
-        { op: "replace", path: "/count", value: 5 },
-      ]);
-
-      expect(json(s).messages).toEqual(["x"]);
-      expect(s.count).toBe(5);
+      src.emit("hi");
+      expect(json(s).messages).toEqual(["hi"]);
+      expect(s.lastAt).toBe(42);
     });
 
-    it("merges a partial object when the patch is not a JSON Patch op", () => {
+    it("accepts an apply handler as the 3rd argument", () => {
+      const s = store({ messages: [] as any[] });
+      const src = createTestSource();
+      stream(
+        src,
+        s,
+        (msg, store) => {
+          store.messages!.push(msg);
+        },
+        { transform: (e) => e.data }
+      );
+
+      src.emit("handler");
+      expect(json(s).messages).toEqual(["handler"]);
+    });
+
+    it("shallow-merges the event into the store by default", () => {
       const s = store({ a: 1, b: 2 });
       const src = createTestSource();
-      stream(src, s, { mapToPatch: (e) => e.data });
+      stream(src, s, { transform: (e) => e.data });
 
-      src.emit({ b: 20, c: 30 } as any);
+      src.emit({ b: 20, c: 30 });
       expect(s.a).toBe(1);
       expect(s.b).toBe(20);
       expect((json(s) as any).c).toBe(30);
-    });
-
-    it("treats the raw event as a patch when no mapToPatch is set", () => {
-      const s = store({ value: 0 });
-      const src = createEmitter();
-      stream(src as any, s, { eventName: "data" });
-
-      src.emit("data", { op: "replace", path: "/value", value: 42 });
-      expect(s.value).toBe(42);
     });
   });
 
@@ -151,8 +150,9 @@ describe("stream", () => {
       const s = store({ messages: [] as any[] });
       const src = createTestSource();
       stream(src, s, {
+        into: "messages",
         filter: (e) => e.data?.type !== "heartbeat",
-        mapToPatch: (e) => ({ op: "add", path: "/messages/-", value: e.data }),
+        transform: (e) => e.data,
       });
 
       src.emit({ type: "heartbeat" });
@@ -166,11 +166,9 @@ describe("stream", () => {
       const src = createTestSource();
       stream(src, s, {
         transform: (e) => ({ id: e.data.userId, value: e.data.payload }),
-        mapToPatch: (d) => ({
-          op: "add",
-          path: `/users/${d.id}`,
-          value: d.value,
-        }),
+        into: (d, store) => {
+          store.users![d.id] = d.value;
+        },
       });
 
       src.emit({ userId: "7", payload: "online" });
@@ -181,8 +179,8 @@ describe("stream", () => {
       const s = store({ messages: [] as any[] });
       const src = createTestSource();
       stream(src, s, {
+        into: "messages",
         parseJson: true,
-        mapToPatch: (msg) => ({ op: "add", path: "/messages/-", value: msg }),
       });
 
       src.emit(JSON.stringify({ text: "parsed" }));
@@ -195,11 +193,13 @@ describe("stream", () => {
       const seen = vi.fn();
       stream(src, s, {
         onMessage: seen,
-        mapToPatch: (e) => ({ op: "replace", path: "/v", value: e.data }),
+        into: "v",
+        transform: (e) => e.data,
       });
 
       src.emit(1);
-      expect(seen).toHaveBeenCalledWith({ data: 1 });
+      expect(seen).toHaveBeenCalledWith(1);
+      expect(s.v).toBe(1);
     });
   });
 
@@ -215,10 +215,10 @@ describe("stream", () => {
       };
       const onError = vi.fn();
       stream(src, s, {
+        into: "items",
         schema,
         onError,
         transform: (e) => e.data,
-        mapToPatch: (d) => ({ op: "add", path: "/items/-", value: d }),
       });
 
       src.emit({ id: "ok" });
@@ -229,15 +229,15 @@ describe("stream", () => {
     });
 
     it("uses the coerced value from safeParse", () => {
-      const s = store({ v: 0 });
+      const s = store({ v: 0 as any });
       const src = createTestSource();
       const schema = {
         safeParse: () => ({ success: true, data: { coerced: true } }),
       };
       stream(src, s, {
+        into: "v",
         schema,
         transform: (e) => e.data,
-        mapToPatch: (d) => ({ op: "replace", path: "/v", value: d }),
       });
 
       src.emit({ anything: 1 });
@@ -248,8 +248,10 @@ describe("stream", () => {
       const s = store({ items: [] as any[] });
       const src = createTestSource();
       stream(src, s, {
-        schema: (e) => e.data > 0,
-        mapToPatch: (e) => ({ op: "add", path: "/items/-", value: e.data }),
+        into: "items",
+        // Schema runs after transform, so it sees the unwrapped value.
+        transform: (e) => e.data,
+        schema: (v) => v > 0,
       });
 
       src.emit(5);
@@ -264,9 +266,9 @@ describe("stream", () => {
       const src = createTestSource();
       const onError = vi.fn();
       stream(src, s, {
+        into: "messages",
         parseJson: true,
         onError,
-        mapToPatch: (msg) => ({ op: "add", path: "/messages/-", value: msg }),
       });
 
       src.emit("{not valid json");
@@ -276,34 +278,27 @@ describe("stream", () => {
       expect(json(s).messages).toEqual([{ ok: 1 }]);
     });
 
-    it("keeps running when mapToPatch throws", () => {
+    it("keeps running when the apply handler throws", () => {
       const s = store({ count: 0 });
       const src = createTestSource();
       const onError = vi.fn();
       let first = true;
       stream(src, s, {
         onError,
-        mapToPatch: (e) => {
+        into: (v, store) => {
           if (first) {
             first = false;
             throw new Error("boom");
           }
-          return { op: "replace", path: "/count", value: e.data };
+          store.count = v;
         },
+        transform: (e) => e.data,
       });
 
       src.emit(1);
       src.emit(2);
       expect(onError).toHaveBeenCalledTimes(1);
       expect(s.count).toBe(2);
-    });
-
-    it("skips when mapToPatch returns null/undefined", () => {
-      const s = store({ count: 0 });
-      const src = createTestSource();
-      stream(src, s, { mapToPatch: () => null });
-      src.emit(1);
-      expect(s.count).toBe(0);
     });
   });
 
@@ -312,40 +307,40 @@ describe("stream", () => {
       const s = store({ items: [] as any[] });
       const src = createTestSource();
       stream(src, s, {
+        into: "items",
         throttle: 50,
-        mapToPatch: (e) => ({ op: "add", path: "/items/-", value: e.data }),
+        transform: (e) => e.data,
       });
 
       src.emit(1);
       src.emit(2);
-      // Still queued — not yet applied.
       expect(json(s).items).toEqual([]);
 
       await tick(70);
       expect(json(s).items).toEqual([1, 2]);
     });
 
-    it("applies a coalesced flush and still lands every patch when batch is true", async () => {
+    it("runs a throttled flush inside store.batch()", async () => {
       const s = store({ items: [] as any[] });
+      let sawActiveBatch = false;
+      s.subscribe(() => {
+        if (isBatchActive()) sawActiveBatch = true;
+      });
       const src = createTestSource();
       stream(src, s, {
+        into: "items",
         throttle: 30,
-        batch: true,
-        mapToPatch: (e) => ({ op: "add", path: "/items/-", value: e.data }),
+        transform: (e) => e.data,
       });
 
       src.emit("a");
       src.emit("b");
-      src.emit("c");
-
-      // Still queued during the throttle window.
-      expect(json(s).items).toEqual([]);
-
       await tick(50);
-      expect(json(s).items).toEqual(["a", "b", "c"]);
+      expect(json(s).items).toEqual(["a", "b"]);
+      expect(sawActiveBatch).toBe(true);
     });
 
-    it("runs the flush inside an active batch transaction when batch is true", async () => {
+    it("runs a batch:true flush inside store.batch()", async () => {
       const s = store({ a: 0, b: 0 });
       let sawActiveBatch = false;
       s.subscribe(() => {
@@ -353,35 +348,28 @@ describe("stream", () => {
       });
       const src = createTestSource();
       stream(src, s, {
-        throttle: 30,
         batch: true,
-        mapToPatch: (e) => e.data,
+        transform: (e) => e.data,
       });
 
-      src.emit({ op: "replace", path: "/a", value: 1 });
-      src.emit({ op: "replace", path: "/b", value: 2 });
+      src.emit({ a: 1 });
+      src.emit({ b: 2 });
 
-      await tick(50);
+      await tick(20);
       expect(json(s)).toMatchObject({ a: 1, b: 2 });
       expect(sawActiveBatch).toBe(true);
     });
 
-    it("does not wrap the flush in a batch when batch is false", async () => {
+    it("does not wrap immediate applies in a batch", () => {
       const s = store({ a: 0 });
       let sawActiveBatch = false;
       s.subscribe(() => {
         if (isBatchActive()) sawActiveBatch = true;
       });
       const src = createTestSource();
-      stream(src, s, {
-        throttle: 30,
-        batch: false,
-        mapToPatch: (e) => e.data,
-      });
+      stream(src, s, { transform: (e) => e.data });
 
-      src.emit({ op: "replace", path: "/a", value: 1 });
-
-      await tick(50);
+      src.emit({ a: 1 });
       expect(json(s).a).toBe(1);
       expect(sawActiveBatch).toBe(false);
     });
@@ -395,9 +383,7 @@ describe("stream", () => {
         yield 2;
         yield 3;
       }
-      stream(gen(), s, {
-        mapToPatch: (v) => ({ op: "add", path: "/items/-", value: v }),
-      });
+      stream(gen(), s, { into: "items" });
 
       await tick(10);
       expect(json(s).items).toEqual([1, 2, 3]);
@@ -412,9 +398,7 @@ describe("stream", () => {
           controller.close();
         },
       });
-      stream(rs, s, {
-        mapToPatch: (v) => ({ op: "add", path: "/items/-", value: v }),
-      });
+      stream(rs, s, { into: "items" });
 
       await tick(10);
       expect(json(s).items).toEqual(["x", "y"]);
@@ -430,7 +414,7 @@ describe("stream", () => {
           return teardown;
         }) as any,
         s,
-        { mapToPatch: (v) => ({ op: "replace", path: "/v", value: v }) }
+        { into: "v" }
       );
 
       emitFn!(99);
@@ -445,7 +429,7 @@ describe("stream", () => {
       const ee = createEmitter();
       stream(ee as any, s, {
         eventName: "tick",
-        mapToPatch: (v) => ({ op: "replace", path: "/v", value: v }),
+        into: "v",
       });
 
       ee.emit("tick", 7);
@@ -465,7 +449,8 @@ describe("stream", () => {
       const s = store({ items: [] as any[] });
       const src = createTestSource();
       const stop = stream(src, s, {
-        mapToPatch: (e) => ({ op: "add", path: "/items/-", value: e.data }),
+        into: "items",
+        transform: (e) => e.data,
       });
 
       src.emit(1);
@@ -474,7 +459,6 @@ describe("stream", () => {
       stop();
       expect(src.listenerCount("message")).toBe(0);
 
-      // Late events are ignored even if a stray reference fires.
       src.emit(2);
       expect(json(s).items).toEqual([1]);
     });
@@ -482,7 +466,7 @@ describe("stream", () => {
     it("is safe to call multiple times", () => {
       const s = store({ v: 0 });
       const src = createTestSource();
-      const stop = stream(src, s, { mapToPatch: (e) => e.data });
+      const stop = stream(src, s, { into: "v" });
       expect(() => {
         stop();
         stop();
@@ -493,8 +477,9 @@ describe("stream", () => {
       const s = store({ items: [] as any[] });
       const src = createTestSource();
       const stop = stream(src, s, {
+        into: "items",
         throttle: 50,
-        mapToPatch: (e) => ({ op: "add", path: "/items/-", value: e.data }),
+        transform: (e) => e.data,
       });
 
       src.emit(1);
@@ -509,10 +494,13 @@ describe("stream", () => {
       vi.stubGlobal("window", undefined);
       const s = store({ v: 0 });
       const src = createTestSource();
-      const stop = stream(src, s, { mapToPatch: (e) => e.data });
+      const stop = stream(src, s, {
+        into: "v",
+        transform: (e) => e.data,
+      });
 
       expect(src.addEventListener).not.toHaveBeenCalled();
-      src.emit({ op: "replace", path: "/v", value: 1 });
+      src.emit(1);
       expect(s.v).toBe(0);
       expect(typeof stop).toBe("function");
     });
@@ -523,28 +511,13 @@ describe("stream", () => {
       async function* gen() {
         yield 1;
       }
-      stream(gen(), s, {
-        mapToPatch: (v) => ({ op: "add", path: "/items/-", value: v }),
-      });
+      stream(gen(), s, { into: "items" });
       await tick(10);
       expect(json(s).items).toEqual([1]);
     });
   });
 
   describe("helpers", () => {
-    it("isJsonPatchOperation identifies ops", () => {
-      expect(isJsonPatchOperation({ op: "add", path: "/x", value: 1 })).toBe(
-        true
-      );
-      expect(isJsonPatchOperation({ x: 1 })).toBe(false);
-    });
-
-    it("applyStreamPatch can be used directly", () => {
-      const s = store({ list: [] as any[] });
-      applyStreamPatch(s, { op: "add", path: "/list/-", value: "z" });
-      expect(json(s).list).toEqual(["z"]);
-    });
-
     it("fromLineStream yields NDJSON values", async () => {
       const encoder = new TextEncoder();
       const rs = new ReadableStream<Uint8Array>({

@@ -284,7 +284,7 @@ const stopSync = sync(socket, store, {
 
 ### 📡 `stream(source, store, options?)` (`jods/stream`)
 
-Streams events one-way from an async source (WebSocket, EventSource, BroadcastChannel, ReadableStream, AsyncIterable, EventEmitter, or a function) into a store. Shipped as a separate entry so unused apps pay 0 bytes — see the [Streaming](https://clamstew.github.io/jods/docs/streaming) docs.
+Streams events one-way from an async source into a store by mutating the proxy directly (`into` path / apply handler, or a shallow merge). Shipped as a separate entry so unused apps pay 0 bytes — see the [Streaming](https://clamstew.github.io/jods/docs/streaming) docs.
 
 ```js
 import { stream } from "jods/stream";
@@ -292,8 +292,8 @@ import { stream } from "jods/stream";
 const socket = new WebSocket("wss://chat.example.com");
 
 const stop = stream(socket, chatStore, {
-  parseJson: true,
-  mapToPatch: (msg) => ({ op: "add", path: "/messages/-", value: msg.data }),
+  into: "messages",
+  transform: (m) => JSON.parse(m.data),
 });
 
 // later: stop();

@@ -1,8 +1,12 @@
 import { Store, StoreState } from "../core/store";
 import { debug } from "../utils/debug";
-import { applyStreamPatch } from "./patch";
+import { applyEvent } from "./apply";
 import { attachSource, isBrowserOnlySource } from "./source";
-import { StreamOptions, StreamPatch, StreamTeardown } from "./types";
+import {
+  StreamApply,
+  StreamOptions,
+  StreamTeardown,
+} from "./types";
 
 /**
  * Run a value through a {@link StreamSchema}. Returns the (possibly coerced)
@@ -12,18 +16,15 @@ function validate(
   schema: NonNullable<StreamOptions<any>["schema"]>,
   event: any
 ): { valid: boolean; value?: any; message?: string } {
-  // Predicate function form.
   if (typeof schema === "function") {
     return { valid: schema(event), value: event };
   }
-  // Zod-like safeParse (preferred — never throws).
   if (typeof schema.safeParse === "function") {
     const result = schema.safeParse(event);
     return result.success
       ? { valid: true, value: result.data ?? event }
       : { valid: false, message: "schema validation failed" };
   }
-  // Zod-like parse (throws on failure).
   if (typeof schema.parse === "function") {
     try {
       return { valid: true, value: schema.parse(event) };
@@ -34,58 +35,68 @@ function validate(
       };
     }
   }
-  // Unknown schema shape — let it through rather than silently dropping data.
   return { valid: true, value: event };
 }
 
 /**
  * Stream events from an async source into a jods store.
  *
- * `stream()` is a one-way, append-only transport primitive. Unlike
- * {@link sync} (bidirectional) or `persist` (snapshot/restore), it only
- * *receives*: it injects remote events into a store in real time and never
- * sends local state back. Each event flows through an optional pipeline —
- * `parseJson` → `filter` → `transform` → `schema` → `mapToPatch` — before
- * being applied to the store as a JSON Patch or partial merge.
+ * `stream()` is a one-way, append-only transport. Unlike {@link sync}
+ * (bidirectional) or `persist` (snapshot/restore), it only *receives*: it
+ * injects remote events by mutating the store proxy directly — never via
+ * JSON Patch. Each event flows through an optional pipeline —
+ * `parseJson` → `filter` → `transform` → `schema` — then lands via `into`
+ * (path / handler) or a shallow merge.
  *
- * It is transport-agnostic and works with `WebSocket`, `EventSource`,
- * `BroadcastChannel`, DOM `EventTarget`s, Node `EventEmitter`s,
- * `ReadableStream`s, any `AsyncIterable`, or a plain function source.
- *
- * @example WebSocket chat feed
+ * @example Push into an array property
  * ```ts
  * import { stream } from "jods/stream";
- * const socket = new WebSocket("wss://chat.example.com");
- * const stop = stream(socket, chatStore, {
- *   parseJson: true,
- *   mapToPatch: (msg) => ({ op: "add", path: "/messages/-", value: msg.data }),
+ * stream(socket, chat, {
+ *   into: "messages",
+ *   transform: (m) => JSON.parse(m.data),
  * });
- * // later: stop();
  * ```
  *
- * @example Multi-tab sync via BroadcastChannel
+ * @example Custom apply handler
  * ```ts
- * import { stream } from "jods/stream";
- * const channel = new BroadcastChannel("tabs");
- * stream(channel, sharedStore, {
- *   mapToPatch: (event) => ({ op: "replace", path: "/tabState", value: event.data }),
+ * stream(socket, chat, (msg, store) => {
+ *   store.messages.push(msg);
+ *   store.lastAt = Date.now();
  * });
  * ```
  *
  * @param source - any supported streaming source
  * @param store - the jods store to stream into
- * @param options - pipeline and backpressure configuration
+ * @param optionsOrApply - pipeline options, or an apply handler
+ * @param maybeOptions - options when the 3rd argument is an apply handler
  * @returns a teardown function that stops the stream and releases resources
  */
 export function stream<T extends StoreState>(
   source: any,
   store: T & Partial<Store<T>>,
-  options: StreamOptions<T> = {}
+  options?: StreamOptions<T>
+): StreamTeardown;
+export function stream<T extends StoreState>(
+  source: any,
+  store: T & Partial<Store<T>>,
+  apply: StreamApply<T>,
+  options?: Omit<StreamOptions<T>, "into">
+): StreamTeardown;
+export function stream<T extends StoreState>(
+  source: any,
+  store: T & Partial<Store<T>>,
+  optionsOrApply?: StreamOptions<T> | StreamApply<T>,
+  maybeOptions?: Omit<StreamOptions<T>, "into">
 ): StreamTeardown {
+  const options: StreamOptions<T> =
+    typeof optionsOrApply === "function"
+      ? { ...maybeOptions, into: optionsOrApply }
+      : optionsOrApply ?? {};
+
   const {
+    into,
     filter,
     transform,
-    mapToPatch,
     schema,
     throttle = 0,
     batch = false,
@@ -97,7 +108,6 @@ export function stream<T extends StoreState>(
     onError,
   } = options;
 
-  // SSR safety: skip browser-only transports on the server.
   const isServer = typeof window === "undefined";
   if (ssrSafe && isServer && isBrowserOnlySource(source)) {
     debug.warn(
@@ -123,10 +133,13 @@ export function stream<T extends StoreState>(
 
   // ---- Backpressure: queue + scheduled flush ------------------------------
 
-  let queue: Array<StreamPatch<T>> = [];
+  let queue: any[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
   let rafId: number | null = null;
   const canRAF = useRAF && typeof requestAnimationFrame === "function";
+  // Any coalesced flush (throttle window or batch mode) goes through
+  // store.batch() so subscribers fire once per flush.
+  const coalesce = throttle > 0 || batch;
 
   const flush = () => {
     timer = null;
@@ -137,17 +150,16 @@ export function stream<T extends StoreState>(
     queue = [];
 
     const applyAll = () => {
-      for (const p of pending) {
+      for (const event of pending) {
         try {
-          applyStreamPatch(store, p);
+          applyEvent(store, event, into);
         } catch (err) {
           reportError(err instanceof Error ? err : new Error(String(err)));
         }
       }
     };
 
-    if (batch && typeof store.batch === "function") {
-      // Coalesce the whole flush into one notification.
+    if (coalesce && typeof store.batch === "function") {
       store.batch(applyAll, "jods-stream-flush");
     } else {
       applyAll();
@@ -161,16 +173,14 @@ export function stream<T extends StoreState>(
     } else if (canRAF) {
       rafId = requestAnimationFrame(() => flush());
     } else if (batch) {
-      // No throttle but batching requested: coalesce within a microtask.
       timer = setTimeout(flush, 0);
     } else {
-      // No throttle, no batch: apply immediately.
       flush();
     }
   };
 
-  const enqueue = (patch: StreamPatch<T>) => {
-    queue.push(patch);
+  const enqueue = (event: any) => {
+    queue.push(event);
     scheduleFlush();
   };
 
@@ -182,7 +192,6 @@ export function stream<T extends StoreState>(
     try {
       let event = raw;
 
-      // Optional convenience JSON parsing of `event.data` string payloads.
       if (parseJson) {
         const payload =
           event && typeof event === "object" && "data" in event
@@ -200,7 +209,7 @@ export function stream<T extends StoreState>(
               ),
               raw
             );
-            return; // Skip malformed message; keep the stream alive.
+            return;
           }
         }
       }
@@ -221,7 +230,7 @@ export function stream<T extends StoreState>(
             new Error(result.message ?? "Event failed schema validation"),
             event
           );
-          return; // Skip invalid event.
+          return;
         }
         event = result.value;
       }
@@ -234,22 +243,11 @@ export function stream<T extends StoreState>(
         }
       }
 
-      const patch: StreamPatch<T> | null | undefined = mapToPatch
-        ? mapToPatch(event)
-        : (event as StreamPatch<T>);
-
-      if (patch === null || patch === undefined) {
-        debug.log("stream", "mapToPatch produced no patch; skipping");
-        return;
-      }
-
-      enqueue(patch);
+      enqueue(event);
     } catch (err) {
       reportError(err instanceof Error ? err : new Error(String(err)), raw);
     }
   };
-
-  // ---- Attach to the source ----------------------------------------------
 
   const detach = attachSource(
     source,
@@ -259,8 +257,6 @@ export function stream<T extends StoreState>(
   );
 
   debug.log("stream", "Stream started");
-
-  // ---- Teardown -----------------------------------------------------------
 
   return () => {
     if (!isActive) return;

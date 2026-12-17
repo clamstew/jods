@@ -442,7 +442,7 @@ For more details on persistence options and patterns, see the [State Persistence
 
 ### 📡 `stream(source, store, options?)` (`jods/stream`)
 
-One-way event streaming from async sources into a store. Import from the separate `jods/stream` entry so unused apps pay 0 bytes on the main bundle.
+One-way event streaming from async sources into a store by mutating the proxy directly. Import from the separate `jods/stream` entry so unused apps pay 0 bytes on the main bundle.
 
 ```js
 import { store } from "jods";
@@ -450,12 +450,12 @@ import { stream } from "jods/stream";
 
 const chat = store({ messages: [] });
 const stop = stream(new WebSocket("wss://chat.example.com"), chat, {
-  parseJson: true,
-  mapToPatch: (msg) => ({ op: "add", path: "/messages/-", value: msg.data }),
+  into: "messages",
+  transform: (m) => JSON.parse(m.data),
 });
 ```
 
-See the [Streaming](/streaming) page for sources, pipeline options, and helpers (`fromLineStream`, `streamFromBroadcastChannel`).
+Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-arg apply handler, or omit `into` to shallow-merge. See the [Streaming](/streaming) page for sources, options, and helpers.
 
 ## 🔌 Framework Integration
 

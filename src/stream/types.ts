@@ -1,42 +1,11 @@
-import { StoreState } from "../core/store";
-import { Changes } from "../sync/patch";
-
-/**
- * A single RFC 6902-style JSON Patch operation.
- *
- * Only the `add`, `replace`, and `remove` operations are supported, which
- * covers the common append/update/delete cases for streaming. Paths use
- * JSON Pointer syntax (e.g. `/messages/-`, `/users/42`). The special `-`
- * token appends to an array.
- */
-export interface JSONPatchOperation {
-  op: "add" | "replace" | "remove";
-  /** JSON Pointer path, e.g. `/messages/-` or `/users/42`. */
-  path: string;
-  /** Value for `add` / `replace` operations. Ignored for `remove`. */
-  value?: any;
-}
-
-/**
- * The result of `mapToPatch` (or a raw stream message when no mapper is set).
- *
- * It can be:
- * - a single {@link JSONPatchOperation}
- * - an array of {@link JSONPatchOperation}
- * - a `Changes<T>` / `Partial<T>` object that is merged into the store
- */
-export type StreamPatch<T extends StoreState> =
-  | JSONPatchOperation
-  | JSONPatchOperation[]
-  | Changes<T>
-  | Partial<T>;
+import { Store, StoreState } from "../core/store";
 
 /**
  * Minimal Zod-like schema shape used for per-event validation.
  *
  * `stream()` accepts anything exposing `safeParse` (preferred) or `parse`,
- * so Zod schemas work out of the box, but you can supply any compatible
- * validator. A plain predicate function is also accepted as a `schema`.
+ * so Zod schemas work out of the box without a zod import. A plain
+ * predicate function is also accepted as a `schema`.
  */
 export interface SchemaLike {
   safeParse?: (
@@ -93,9 +62,47 @@ export type StreamSource =
   | StreamFunctionSource;
 
 /**
+ * Apply an event by mutating the store directly — the jods-native way.
+ *
+ * @example
+ * ```ts
+ * stream(socket, chat, (msg, store) => {
+ *   store.messages.push(msg);
+ * });
+ * ```
+ */
+export type StreamApply<T extends StoreState> = (
+  event: any,
+  store: T & Partial<Store<T>>
+) => void;
+
+/**
+ * Where each event should land in the store.
+ *
+ * - A dotted path string (`"messages"`, `"chat.messages"`) or key array
+ *   (`["chat", "messages"]`): if the target is an array, the event is
+ *   **pushed**; otherwise it is **assigned**.
+ * - A function: mutate the store yourself (same as a 3rd-arg handler).
+ */
+export type StreamInto<T extends StoreState> =
+  | string
+  | string[]
+  | StreamApply<T>;
+
+/**
  * Configuration options for {@link stream}.
  */
 export interface StreamOptions<T extends StoreState> {
+  /**
+   * Where each event goes. See {@link StreamInto}.
+   * When omitted, the event object is shallow-merged into the store.
+   *
+   * @example into: "messages"
+   * @example into: "chat.messages"
+   * @example into: (msg, store) => { store.messages.push(msg) }
+   */
+  into?: StreamInto<T>;
+
   /**
    * Return `false` to drop an event before any further processing.
    * @example filter: (event) => event.type !== "heartbeat"
@@ -103,36 +110,29 @@ export interface StreamOptions<T extends StoreState> {
   filter?: (event: any) => boolean;
 
   /**
-   * Reshape or coerce an event before validation and patching.
-   * @example transform: (event) => ({ id: event.userId, value: event.payload })
+   * Reshape or coerce an event before validation and apply.
+   * @example transform: (event) => JSON.parse(event.data)
    */
   transform?: (event: any) => any;
 
   /**
-   * Convert an event into one or more patches applied to the store.
-   * If omitted, the (transformed) event is treated as a `Changes<T>` /
-   * `Partial<T>` object and merged into the store.
-   * @example mapToPatch: (msg) => ({ op: "add", path: "/messages/-", value: msg })
-   */
-  mapToPatch?: (event: any) => StreamPatch<T> | null | undefined;
-
-  /**
    * Validate each event. Invalid events are skipped (and reported via
-   * `onError`) rather than crashing the stream. Zod schemas are supported.
+   * `onError`) rather than crashing the stream. Duck-typed Zod schemas
+   * (`safeParse` / `parse`) work without importing zod.
    */
   schema?: StreamSchema;
 
   /**
-   * Minimum time (ms) between applying batches of events. Acts as
-   * backpressure: events that arrive within the window are queued and
-   * applied together on the next tick rather than dropped. `0` (default)
-   * applies synchronously.
+   * Minimum time (ms) between applying batches of events. Events that
+   * arrive within the window are queued and applied together on the next
+   * flush (wrapped in `store.batch()`). `0` (default) applies immediately.
    */
   throttle?: number;
 
   /**
-   * Coalesce all queued patches into a single store notification when they
-   * are flushed (wrapped in `store.batch()` when available).
+   * Coalesce queued applies into a single store notification when they
+   * are flushed (wrapped in `store.batch()`). With no `throttle`, events
+   * are coalesced within a microtask.
    * @default false
    */
   batch?: boolean;
@@ -147,39 +147,33 @@ export interface StreamOptions<T extends StoreState> {
 
   /**
    * Event name to listen for on `EventTarget` / `EventEmitter` sources.
-   * Defaults to `"message"`. Ignored for sockets that already dispatch
-   * `message` events, readable streams, async iterables, and functions.
+   * Defaults to `"message"`.
    */
   eventName?: string;
 
   /**
-   * When `true` (default), browser-only transports (those that rely on
-   * `addEventListener` with no async-iterator/reader/`on` interface) are
-   * skipped during server-side rendering, returning a no-op teardown.
-   * Async iterables, readable streams, Node `EventEmitter`s, and function
-   * sources always run, since they are valid on the server.
+   * When `true` (default), browser-only transports are skipped during
+   * server-side rendering, returning a no-op teardown. Async iterables,
+   * readable streams, Node `EventEmitter`s, and function sources always run.
    * @default true
    */
   ssrSafe?: boolean;
 
   /**
    * Use `requestAnimationFrame` (when available) instead of `setTimeout`
-   * to schedule throttled flushes. Falls back to `setTimeout` on the
-   * server or when unsupported.
+   * to schedule throttled flushes.
    * @default false
    */
   useRAF?: boolean;
 
   /**
    * Observability hook called with every event that survives parsing,
-   * filtering, and transformation (before it is turned into a patch).
+   * filtering, and transformation (before it is applied).
    */
   onMessage?: (event: any) => void;
 
   /**
-   * Called whenever an event fails to process (parse error, schema
-   * rejection, throwing transform/mapToPatch, source error, ...). The
-   * stream keeps running.
+   * Called whenever an event fails to process. The stream keeps running.
    */
   onError?: (err: Error, event?: any) => void;
 }
