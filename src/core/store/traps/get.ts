@@ -1,6 +1,6 @@
 import { StoreState } from "../types";
 import { debug, DebugCategory } from "../../../utils/debug";
-import { getCurrentSubscriber } from "../signal";
+import { getCurrentSubscriber, isComputedReadActive } from "../signal";
 import { getState_impl } from "../state";
 import {
   isComputed,
@@ -50,6 +50,35 @@ export function getTrap<T extends StoreState>(
     return true;
   };
 
+  // #91: during computed recompute, plain deps read raw signals only.
+  // Nested computed keys still take the ck path below.
+  if (isComputedReadActive() && (ck.size === 0 || !ck.has(key))) {
+    const signal = signals.get(key);
+    if (signal && !(signal[0] as any).__del) {
+      const valueFromSignal = signal[0]();
+      if (valueFromSignal === null || typeof valueFromSignal !== "object") {
+        return valueFromSignal;
+      }
+      return context.makeReactive(valueFromSignal, () => {
+        const sig = signals.get(key);
+        if (sig) {
+          (sig[0] as any).N = 1;
+          sig[1](sig[0]());
+        }
+      }, key);
+    }
+  }
+
+  // #91: computed keys before API method checks / signal / makeReactive.
+  if (ck.size > 0 && ck.has(key)) {
+    const computedFnDefinition = (target as any)[key];
+    if (isComputed(computedFnDefinition)) {
+      trackOwn(currentSub);
+      return (computedFnDefinition as ComputedValue<any, any>)(inst);
+    }
+    return computedFnDefinition;
+  }
+
   if (key === "getState")
     return () => {
       // Accessing getState during a subscriber run means the callback depends
@@ -64,6 +93,7 @@ export function getTrap<T extends StoreState>(
     return (subscriber: any, options: any) =>
       subscribe_impl(subscriber, sc, options);
 
+  // #88 follow-up: own-key setState with dep-aware bulk notify (no-op silent).
   if (key === "setState")
     return (partialState: any) => {
       try {
@@ -83,25 +113,6 @@ export function getTrap<T extends StoreState>(
 
   if (key === "toJSON")
     return () => JSON.parse(JSON.stringify(inst.getState()));
-
-  if (ck.has(key)) {
-    const computedFnDefinition = Reflect.get(target, prop, receiver);
-    if (isComputed(computedFnDefinition)) {
-      // Track dependency on the computed key itself for the current subscriber
-      if (trackOwn(currentSub)) {
-        debug.log(
-          "store" as DebugCategory,
-          `Subscriber for ${key} (computed key) now tracking: YES`
-        );
-      }
-
-      // Call the computed function to get the actual value
-      return (computedFnDefinition as ComputedValue<any, any>)(inst);
-    } else {
-      // This implies ck has a key for something not actually a computed function.
-      return computedFnDefinition;
-    }
-  }
 
   let signal = signals.get(key);
   if (!signal) {
@@ -150,9 +161,13 @@ export function getTrap<T extends StoreState>(
     }
   }
 
+  // Primitives dominate computed dep reads — skip makeReactive (#91).
+  if (valueFromSignal === null || typeof valueFromSignal !== "object") {
+    return valueFromSignal;
+  }
+
   // When a top-level property (which might be an object/array) is read,
   // return it wrapped in makeReactive.
-  // Pass the property key as the path so nested computed properties can be tracked correctly
   return context.makeReactive(valueFromSignal, () => {
     const sig = signals.get(key);
     if (sig) {
