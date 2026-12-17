@@ -162,8 +162,14 @@ export function batch<T extends StoreState, R>(
       const currentBatch = batchStack.pop()!;
 
       if (isOuterBatch) {
-        applyBatchedChanges(currentBatch.sx, currentBatch.changes);
-      } else if (currentBatch.changes.size) {
+        if (currentBatch.changes.size > 0) {
+          applyBatchedChanges(currentBatch.sx, currentBatch.changes);
+        } else {
+          // Plain / nested-only writes apply live and skip the changes Map (#90).
+          // Still flush deferred signal notifications once.
+          flushOuterBatchNotifications(currentBatch.sx);
+        }
+      } else if (currentBatch.changes.size > 0) {
         // Merge nested batch changes into the parent
         currentBatch.changes.forEach((value, key) =>
           recordBatchChange(key, value)
@@ -225,14 +231,16 @@ export function commitBatch(): void {
   const { sc: context } = ctx.pc;
   const isOuter = batchStack.length === 0;
 
-  if (!isOuter && currentBatch.changes.size) {
+  if (!isOuter && currentBatch.changes.size > 0) {
     // Merge into the parent manual batch (same as nested store.batch)
     currentBatch.changes.forEach((value, key) => recordBatchChange(key, value));
     return;
   }
 
-  if (isOuter) {
+  if (currentBatch.changes.size > 0) {
     applyBatchedChanges(ctx, currentBatch.changes);
+  } else if (isOuter) {
+    flushOuterBatchNotifications(ctx);
   }
 
   if (isOuter && context[STORE_QUIET0] !== undefined) {
@@ -257,8 +265,11 @@ function applyBatchedChanges<T extends StoreState>(
 
   try {
     // Apply settable computed setters that were deferred during the batch.
-    for (const [key, value] of changes) {
-      const computedDefinition = Reflect.get(proxy, key);
+    // Read the definition from the signal — Reflect.get on the proxy would
+    // evaluate the computed and return a plain value.
+    for (const [key, value] of changes.entries()) {
+      if (!pc.ck.has(key)) continue;
+      const computedDefinition = pc.signals.get(key)?.[0]();
       if (
         isComputed(computedDefinition) &&
         typeof (computedDefinition as any).set === "function"
