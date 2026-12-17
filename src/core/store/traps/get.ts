@@ -7,9 +7,7 @@ import {
   type ComputedValue,
 } from "../../computed-value";
 import { subscribe_impl } from "../subscription";
-import { setState_impl } from "../state";
 import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
-import { bumpStoreGen } from "../store-meta";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -22,20 +20,9 @@ export function getTrap<T extends StoreState>(
     return Reflect.get(target, prop, receiver);
   }
 
-  const {
-    signals,
-    ck,
-    sd,
-    pb,
-    inst,
-    sc,
-  } = context;
+  const { signals, ck, sd, inst, sc } = context;
 
-  // Ensure inst is set
   if (!inst) {
-    // This check should only happen during initialization
-    // For standard property access that's not one of our special methods
-    // we return the value from the target directly
     const key = String(prop);
     if (
       key === "getState" ||
@@ -43,19 +30,12 @@ export function getTrap<T extends StoreState>(
       key === "setState" ||
       key === "toJSON"
     ) {
-      // These will be called once inst is properly set
       return () => undefined;
     }
     return Reflect.get(target, prop, receiver);
   }
 
-  const {
-    globals,
-    busy,
-    cbs,
-    active,
-    cbMap,
-  } = sc;
+  const { cbMap } = sc;
 
   const key = String(prop);
   const currentSub = getCurrentSubscriber();
@@ -69,20 +49,13 @@ export function getTrap<T extends StoreState>(
 
   if (key === "setState")
     return (partialState: any) => {
-      const result = setState_impl(
-        partialState,
-        signals,
-        ck,
-        inst,
-        pb,
-        sd,
-        globals,
-        busy,
-        active,
-        cbs
-      );
-      if (result) bumpStoreGen(sc);
-      return result;
+      const patch =
+        typeof partialState === "function"
+          ? partialState(getState_impl(signals, ck, inst))
+          : partialState;
+      return inst.batch(() => {
+        for (const k in patch) (inst as any)[k] = patch[k];
+      });
     };
 
   if (key === "toJSON")

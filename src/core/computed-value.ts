@@ -8,7 +8,7 @@
 /**
  * Symbol for identifying computed properties
  */
-export const COMPUTED_SYMBOL = Symbol("computed");
+export const COMPUTED_SYMBOL = /*#__PURE__*/ Symbol();
 
 /**
  * Brand symbol for computed values (compile-time identification)
