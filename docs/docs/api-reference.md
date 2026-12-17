@@ -499,7 +499,9 @@ define("x-counter", XCounter);
 | `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit` |
 | `root` | Shadow root when shadowed, otherwise the host |
 | `build(root)` | One-time DOM setup (never on reconnect) |
-| `render()` | Patch from the **live** store |
+| `render()` | Patch from the **live** store (try/catch + spin cap of 8) |
+| `update()` | Schedule a coalesced re-render; call from property setters |
+| `attributeChangedCallback` | Calls `update()` when an observed attribute changes |
 | `onconnect` / `ondisconnect` | Outside resources (window listeners, timers) |
 | `define(name, Class)` | `customElements.define` that no-ops if already registered |
 

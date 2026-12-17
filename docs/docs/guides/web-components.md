@@ -154,16 +154,18 @@ A change in either store schedules one re-render per microtask.
 
 ## Lists and inputs
 
-Compact todo: rebuild the list with `replaceChildren`, put user text in `textContent`, write the input only when the value changed, one listener on the `<ul>`.
+Keyed list: reuse `<li>` nodes by id so an `<input>` inside a row keeps focus. Put user text in `textContent`. Write the draft input only when the value changed.
 
 ```js
 const todos = store({
-  items: [{ text: "Try jods", done: false }],
+  items: [{ id: 1, text: "Try jods", done: false }],
   draft: "",
+  nextId: 2,
 });
 
 class TodoList extends JodsElement {
   store = todos;
+  rows = new Map(); // id → <li>
   build(root) {
     this.form = document.createElement("form");
     this.input = document.createElement("input");
@@ -173,31 +175,137 @@ class TodoList extends JodsElement {
       e.preventDefault();
       if (!todos.draft.trim()) return;
       todos.batch(() => {
-        todos.items.push({ text: todos.draft, done: false });
+        todos.items.push({
+          id: todos.nextId++,
+          text: todos.draft,
+          done: false,
+        });
         todos.draft = "";
       });
     };
     this.input.oninput = () => (todos.draft = this.input.value);
     this.ul.onclick = (e) => {
       const li = e.target.closest("li");
-      if (li) todos.items[+li.dataset.i].done = !todos.items[+li.dataset.i].done;
+      if (!li) return;
+      const t = todos.items.find((i) => i.id === +li.dataset.id);
+      if (t) t.done = !t.done;
     };
     root.append(this.form, this.ul);
   }
   render() {
     if (this.input.value !== todos.draft) this.input.value = todos.draft;
-    this.ul.replaceChildren(
-      ...todos.items.map((t, i) => {
-        const li = document.createElement("li");
-        li.dataset.i = i;
-        li.textContent = t.text;
-        li.classList.toggle("done", t.done);
-        return li;
-      })
-    );
+    const seen = new Set();
+    for (const t of todos.items) {
+      seen.add(t.id);
+      let li = this.rows.get(t.id);
+      if (!li) {
+        li = document.createElement("li");
+        li.dataset.id = t.id;
+        this.rows.set(t.id, li);
+        this.ul.append(li);
+      }
+      if (li.firstChild?.nodeValue !== t.text) li.textContent = t.text;
+      li.classList.toggle("done", t.done);
+    }
+    for (const [id, li] of this.rows) {
+      if (!seen.has(id)) {
+        li.remove();
+        this.rows.delete(id);
+      }
+    }
   }
 }
 ```
+
+## Recipes
+
+These stay in your component — not in `jods/element`.
+
+### `requestAnimationFrame` scheduling
+
+Microtask batching is the default. Prefer rAF when you want to align with paint (e.g. scroll-linked UI):
+
+```js
+// in a subclass — replace update's microtask with rAF
+update() {
+  if (this._queued || !this._subs) return;
+  this._queued = true;
+  requestAnimationFrame(() => {
+    if (!this._queued) return;
+    this._queued = false;
+    this._paint();
+  });
+}
+```
+
+### `AbortSignal` cleanup
+
+```js
+onconnect() {
+  this.ac = new AbortController();
+  window.addEventListener("resize", () => this.update(), {
+    signal: this.ac.signal,
+  });
+  fetch("/api", { signal: this.ac.signal });
+}
+ondisconnect() {
+  this.ac.abort();
+}
+```
+
+### `adoptedStyleSheets`
+
+```js
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(`b { font-weight: 600 }`);
+
+class XCounter extends JodsElement {
+  static shadow = true;
+  build(root) {
+    root.adoptedStyleSheets = [sheet];
+    // ...
+  }
+}
+```
+
+### `ElementInternals` (form-associated)
+
+```js
+class XScore extends JodsElement {
+  static formAssociated = true;
+  build() {
+    this.internals = this.attachInternals();
+  }
+  render() {
+    this.internals.setFormValue(String(counter.count));
+  }
+}
+```
+
+### Props via getters / setters
+
+`attributeChangedCallback` already calls `update()`. Mirror attributes with setters:
+
+```js
+class XLabel extends JodsElement {
+  static observedAttributes = ["caption"];
+  get caption() {
+    return this.getAttribute("caption") || "";
+  }
+  set caption(v) {
+    this.setAttribute("caption", v); // → attributeChangedCallback → update()
+  }
+  render() {
+    this.textContent = this.caption;
+  }
+}
+```
+
+For non-attribute props, call `this.update()` from the setter yourself.
+
+### Declarative Shadow DOM (DSD)
+
+If the host already has a `shadowRoot` (from SSR / `<template shadowrootmode="open">`), `JodsElement` reuses it — it does not call `attachShadow` again. Put markup in that template; `build(root)` still runs once to wire listeners and cache nodes.
 
 ## Lit interop
 
@@ -223,9 +331,11 @@ class LitCounter extends LitElement {
 
 - Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading the snapshot tracks nothing, so you re-render on every change.
 - Dependencies are recorded on the **first** subscribe call. Keys you only start reading after a condition flips later are not tracked.
-- Patch nodes in `render()` — don't reassign `innerHTML` (loses focus / input state).
+- Patch nodes in `render()` — don't reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
+- Call `this.update()` from custom property setters; observed attributes are already wired.
+- A `render()` that throws is caught (`console.error`); fix the bug — the element keeps working. A `render()` that writes a store it reads is spin-capped (8) so it cannot freeze the tab.
 
 ## See also
 

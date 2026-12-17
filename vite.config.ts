@@ -21,6 +21,9 @@ export default defineConfig(({ command }) => ({
         }
       : undefined,
   build: {
+    // Keep optional chaining / nullish coalescing native so entries (esp.
+    // jods/element) stay small — no esbuild downlevel helpers for `?.`.
+    target: "es2020",
     lib: {
       entry: {
         index: resolve(__dirname, "src/index.ts"),
@@ -49,6 +52,7 @@ export default defineConfig(({ command }) => ({
     minify: "terser",
   },
   esbuild: {
+    target: "es2020",
     jsx: "automatic",
     jsxImportSource: "react",
   },

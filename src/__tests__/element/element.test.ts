@@ -720,4 +720,110 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.span.textContent).toBe("1");
     expect(el.root).toBe(el._root);
   });
+
+  it("update() and attributeChangedCallback schedule a re-render", async () => {
+    const s = store({ label: "a" });
+    class El extends JodsElement {
+      static observedAttributes = ["label"];
+      store = s;
+      get label() {
+        return this.getAttribute("label") || "";
+      }
+      set label(v: string) {
+        this.setAttribute("label", v);
+      }
+      render() {
+        this.textContent = `${s.label}:${this.label}`;
+      }
+    }
+    define(uniqueName("je-attr"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("a:");
+    el.setAttribute("label", "x");
+    await tick();
+    expect(el.textContent).toBe("a:x");
+    el.label = "y"; // setter → attributeChangedCallback → update()
+    await tick();
+    expect(el.textContent).toBe("a:y");
+    s.label = "b";
+    await tick();
+    expect(el.textContent).toBe("b:y");
+  });
+
+  it("throwing render is caught; later updates still work", async () => {
+    const s = store({ n: 0, boom: true });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    class El extends JodsElement {
+      store = s;
+      render() {
+        if (s.boom) throw new Error("boom");
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-throw"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(err).toHaveBeenCalled();
+    s.boom = false;
+    s.n = 3;
+    await tick();
+    expect(el.textContent).toBe("3");
+    err.mockRestore();
+  });
+
+  it("spin cap stops a render that keeps writing a store it reads", async () => {
+    // Mutations during the *initial* sync subscribe callback are suppressed
+    // (subscriber busy). Kick a scheduled paint, then loop from there.
+    const s = store({ n: 0 });
+    let paints = 0;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        void s.n; // track
+        if (paints >= 2) s.n++; // loop only on scheduled paints
+      }
+    }
+    define(uniqueName("je-spin"), El);
+    document.body.appendChild(new El());
+    expect(paints).toBe(1);
+    s.n = 1; // schedule paint #2, which then keeps writing
+    for (let i = 0; i < 20; i++) await tick();
+    expect(paints).toBeLessThanOrEqual(9); // #1 sync + up to 8 scheduled
+    expect(paints).toBeGreaterThan(2);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("child JodsElement created in build() connects without breaking the parent", async () => {
+    const s = store({ n: 1 });
+    class Child extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = `c:${s.n}`;
+      }
+    }
+    define(uniqueName("je-child"), Child);
+    class Parent extends JodsElement {
+      store = s;
+      declare child: InstanceType<typeof Child>;
+      build(root: ParentNode) {
+        this.child = new Child();
+        root.append(this.child);
+      }
+      render() {
+        this.setAttribute("data-n", String(s.n));
+      }
+    }
+    define(uniqueName("je-parent"), Parent);
+    const p = new Parent();
+    document.body.appendChild(p);
+    expect(p.child.textContent).toBe("c:1");
+    s.n = 2;
+    await tick();
+    expect(p.getAttribute("data-n")).toBe("2");
+    expect(p.child.textContent).toBe("c:2");
+  });
 });
