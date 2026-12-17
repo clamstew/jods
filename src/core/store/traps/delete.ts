@@ -6,76 +6,44 @@ import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
 import { bumpStoreGen, STORE_QUIET } from "../store-meta";
 
-// The deleteProperty trap implementation
 export function deletePropertyTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
   target: T,
   prop: string | symbol
 ): boolean {
-  const {
-    signals,
-    ck,
-    pb,
-    inst,
-    sc,
-  } = context;
-
+  const { signals, ck, pb, inst, sc } = context;
   const key = String(prop);
 
-  // Check if we're in a batch operation
   if (isBatchActive()) {
     recordBatchChange(key, undefined);
-
     if (signals.has(key)) {
-      const signal = signals.get(key)!;
-      queueSignalSubscribers(signal[0] as any);
+      queueSignalSubscribers(signals.get(key)![0] as any);
       signals.delete(key);
     }
-    if (ck.has(key)) {
-      ck.delete(key);
-    }
-
+    ck.delete(key);
     try {
       Reflect.deleteProperty(target, prop);
     } catch {
-      // Ignore errors deleting from target during batch
+      /* ignore */
     }
-
     bumpStoreGen(sc);
     return true;
   }
 
   if (signals.has(key) || ck.has(key)) {
-    const stateBeforeDelete = getState_impl(
-      signals,
-      ck,
-      inst
-    );
-
+    const prev = pb.value;
     signals.delete(key);
     ck.delete(key);
-
     try {
       Reflect.deleteProperty(target, prop);
     } catch {
-      // Ignore errors deleting from raw target
+      /* ignore */
     }
-
     bumpStoreGen(sc);
-
     if (!sc[STORE_QUIET]) {
-      const currentState = getState_impl(
-        signals,
-        ck,
-        inst
-      );
-      notifySubscribersForProxySet(
-        sc,
-        key,
-        currentState,
-        stateBeforeDelete
-      );
-      pb.value = { ...currentState };
+      const cur = getState_impl(signals, ck, inst);
+      notifySubscribersForProxySet(sc, key, cur, prev);
+      pb.value = cur;
     }
     return true;
   }

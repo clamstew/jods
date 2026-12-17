@@ -1,5 +1,3 @@
-// This file will contain state-related logic from core.ts
-
 import { isComputed } from "../computed-value";
 import { Store, StoreState } from "./types";
 import { Signal } from "../../types";
@@ -10,37 +8,18 @@ import {
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 
-// Forward declaration for proxy to be used in getState_impl etc.
-// This will need to be passed in or accessed differently once core.ts is refactored.
-// For now, we'll assume it's available in the scope where these functions are called.
-// let proxy: T & Store<T>; // This line will be problematic and needs to be addressed.
-
-/**
- * Get the current state by reading all signals, with computed values unwrapped
- */
 export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
   signals: Map<string, Signal<any>>,
   ck: Set<string>,
-  proxy: T & Store<T> // Pass proxy as an argument
+  proxy: T & Store<T>
 ): T => {
   const state: Record<string, any> = {};
-  // Process signals
-  for (const [key, signal] of signals.entries()) {
-    const valueFromSignal = signal[0]();
-    // Unwrap computed values stored in signals (e.g., from initialState)
-    if (isComputed(valueFromSignal)) {
-      state[key] = valueFromSignal();
-    } else {
-      state[key] = valueFromSignal;
-    }
+  for (const [key, signal] of signals) {
+    const v = signal[0]();
+    state[key] = isComputed(v) ? v() : v;
   }
-  // Process directly defined computed properties (which are getters on proxyTargetInstance)
   for (const key of ck) {
-    // Ensure it wasn't already processed if it somehow got into signals too (defensive)
-    if (!Object.prototype.hasOwnProperty.call(state, key)) {
-      // Access the getter via the proxy to ensure full get trap logic (like dep tracking) runs
-      state[key] = proxy[key as keyof T];
-    }
+    if (!(key in state)) state[key] = proxy[key as keyof T];
   }
   return state as T;
 };
@@ -51,21 +30,15 @@ export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
 export const getState_impl = <T extends StoreState>(
   signals: Map<string, Signal<any>>,
   ck: Set<string>,
-  proxy: T & Store<T> // Pass proxy as an argument
+  proxy: T & Store<T>
 ): T => {
   const state: Record<string, any> = {};
-  // Process signals
-  for (const [key, signal] of signals.entries()) {
-    state[key] = signal[0](); // Call read function, gets raw value from signal
+  for (const [key, signal] of signals) {
+    state[key] = signal[0]();
   }
-  // Process directly defined computed properties (getters provide evaluated value)
   for (const key of ck) {
-    if (!Object.prototype.hasOwnProperty.call(state, key)) {
-      // Access the getter via the proxy
-      state[key] = proxy[key as keyof T];
-    }
+    if (!(key in state)) state[key] = proxy[key as keyof T];
   }
-
   return state as T;
 };
 
