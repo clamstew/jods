@@ -47,6 +47,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
+      id: "comparison",
+      label: "🧠 Comparison",
+    },
+    {
+      type: "doc",
       id: "time-travel-debugging",
       label: "🕰️ Time-Travel Debugging",
     },
