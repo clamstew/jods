@@ -33,6 +33,8 @@ export type ComputedValue<T = any, S = any> = T & {
   __debugName?: string;
   /** @internal Brand for type identification */
   readonly [ComputedBrand]?: true;
+  /** Allow internal symbol keys (e.g. COMPUTED_IS_DIRTY on the factory) */
+  [key: symbol]: unknown;
 };
 
 /**
