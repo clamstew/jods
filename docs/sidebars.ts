@@ -27,6 +27,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
+      id: "benchmarks",
+      label: "📊 Benchmarks",
+    },
+    {
+      type: "doc",
       id: "api-reference",
       label: "📚 API Reference",
     },

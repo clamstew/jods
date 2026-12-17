@@ -19,13 +19,17 @@
     "src/**/*.test.ts",
     "examples/**/*",
     "docs/**/*",
-    "scripts/**/*"
+    "scripts/**/*",
+    "bench/**/*"
   ],
   "ignoreDependencies": [
     "@testing-library/*",
     "jsdom",
     "vitest",
-    "@playwright/test"
+    "@playwright/test",
+    "valtio",
+    "zustand",
+    "@preact/signals-core"
   ],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": [
