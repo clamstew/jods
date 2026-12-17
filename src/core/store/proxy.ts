@@ -6,7 +6,12 @@ import {
   SubscriptionContext,
   notifySubscribersForProxySet,
 } from "./subscription";
-import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
+import {
+  STORE_NESTED,
+  bumpStoreGen,
+  markStoreDirty,
+  STORE_QUIET,
+} from "./store-meta";
 import {
   getRawValue,
   shallowClone,
@@ -22,7 +27,7 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
-import { isBatchActive, recordBatchChange } from "../batch";
+import { isBatchActive } from "../batch";
 
 /**
  * Creates the proxy handler for the store instance.
@@ -54,15 +59,17 @@ export function createProxyHandler<T extends StoreState>(
     const sc = context.sc;
     if (!sc) return;
 
-    // Bump gen + record nested root key for json() (0-subscriber safe).
-    bumpStoreGen(sc);
+    // Nested root for json() structural sharing. During batch, defer STORE_GEN
+    // bumps to the single flush and skip the changes Map (plain root keys are
+    // already live; only settable computeds need recordBatchChange) (#90).
     sc[STORE_NESTED] = rootKey;
 
     if (sc[STORE_QUIET] || isBatchActive()) {
-      const rootSignal = context.signals.get(rootKey);
-      if (rootSignal) recordBatchChange(rootKey, rootSignal[0]());
+      markStoreDirty(sc);
       return;
     }
+
+    bumpStoreGen(sc);
 
     const prev = sc.pb.value;
     const rootVal = context.signals.get(rootKey)?.[0]();

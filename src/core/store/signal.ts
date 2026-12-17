@@ -6,6 +6,8 @@ let currentSubscriber: (() => void) | null = null;
 // When > 0, signal writes update values but defer calling subscribers.
 // Used by store.batch / beginBatch so N writes notify once at commit.
 let notificationDeferralDepth = 0;
+/** Bumped each time an outer deferral begins; signals queue subscribers once per epoch. */
+let deferralEpoch = 0;
 const pendingSignalCallbacks = new Set<() => void>();
 
 /**
@@ -31,6 +33,9 @@ export function isSignalNotificationDeferred(): boolean {
  * Begin deferring signal subscriber notifications (nestable).
  */
 export function beginSignalNotificationDeferral(): void {
+  if (notificationDeferralDepth === 0) {
+    deferralEpoch++;
+  }
   notificationDeferralDepth++;
 }
 
@@ -104,9 +109,14 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
     if (subscribers.size === 0) return true;
 
+    // During store.batch, queue each signal's subscribers once per deferral
+    // epoch instead of on every write (#90).
     if (notificationDeferralDepth > 0) {
-      for (const callback of subscribers) {
-        pendingSignalCallbacks.add(callback);
+      if ((read as any)._de !== deferralEpoch) {
+        (read as any)._de = deferralEpoch;
+        for (const callback of subscribers) {
+          pendingSignalCallbacks.add(callback);
+        }
       }
       return true;
     }

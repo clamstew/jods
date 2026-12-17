@@ -6,7 +6,7 @@ import { debug } from "../../utils/debug";
 import { setCurrentSubscriber } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
-import { STORE_GEN, STORE_SNAP, STORE_QUIET } from "./store-meta";
+import { STORE_DIRTY, STORE_GEN, STORE_SNAP, STORE_QUIET } from "./store-meta";
 import { shallowClone } from "./traps/helpers";
 
 export interface SubscriptionContext<T extends StoreState> {
@@ -23,6 +23,7 @@ export interface SubscriptionContext<T extends StoreState> {
   [STORE_QUIET]?: boolean;
   [STORE_SNAP]?: { current: T; previous: T } | null;
   [STORE_GEN]?: number;
+  [STORE_DIRTY]?: boolean;
   [k: symbol]: any;
 }
 
