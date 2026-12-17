@@ -23,7 +23,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 18
+          # docusaurus-plugin-llms >= 0.7 requires Node 20+
+          node-version: 20
 
       - name: Install pnpm
         uses: pnpm/action-setup@v2
