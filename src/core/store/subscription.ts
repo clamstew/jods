@@ -136,16 +136,18 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   const previous = previousState ?? context.pb.value;
   let current = currentState as T;
   if (currentState === undefined) {
-    current =
-      context.ck.size > 0
-        ? getState_impl(context.signals, context.ck, context.proxy)
-        : ({
-            ...(previous as object),
-            [changedKey]: context.signals.get(changedKey)?.[0](),
-          } as T);
+    // Full getState only when the changed key is itself a computed (#91).
+    // Plain-key writes COW-patch even if the store has other computeds —
+    // snapshots store computed fn refs from signals, not evaluated values.
+    current = context.ck.has(changedKey)
+      ? getState_impl(context.signals, context.ck, context.proxy)
+      : ({
+          ...(previous as object),
+          [changedKey]: context.signals.get(changedKey)?.[0](),
+        } as T);
   }
 
-  // Advance pb before delivery; keep stored base private from subscribers.
+  // Advance pb before delivery; keep stored base private from subscribers (#88).
   context.pb.value = current;
   if (context.active.size === 0) return;
 
@@ -153,11 +155,26 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   context[STORE_SNAP] = { current: delivered, previous };
 
   try {
-    const notifyOne = (sub: Subscriber<T>, seen?: Set<Subscriber<T>>) => {
+    // Whole-store-only listeners: call subscribers directly with the shared
+    // snap (#91). Skips trackingCallback indirection / gen dedupe.
+    if (context.globals.size === context.active.size) {
+      for (const sub of context.globals) {
+        if (!context.active.has(sub) || context.busy.has(sub)) continue;
+        context.busy.add(sub);
+        try {
+          sub(delivered, previous);
+        } finally {
+          context.busy.delete(sub);
+        }
+      }
+      return;
+    }
+
+    const notifyOne = (sub: Subscriber<T>, seen: Set<Subscriber<T>>) => {
       if (
         !context.active.has(sub) ||
         context.busy.has(sub) ||
-        (seen && seen.has(sub))
+        seen.has(sub)
       ) {
         return;
       }
@@ -187,22 +204,17 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
         if (hookDecision.skip) return;
       }
 
-      if (seen) seen.add(sub);
+      seen.add(sub);
       const callback = context.cbs.get(sub);
       if (callback) callback();
       else if (typeof sub === "function") sub(delivered, previous);
     };
 
-    // Whole-store-only listeners: skip sd scan + dedupe Set (#88).
-    if (context.globals.size === context.active.size) {
-      context.globals.forEach((sub) => notifyOne(sub));
-    } else {
-      const seen = new Set<Subscriber<T>>();
-      context.sd.forEach((deps, sub) => {
-        if (deps.has(changedKey)) notifyOne(sub, seen);
-      });
-      context.globals.forEach((sub) => notifyOne(sub, seen));
-    }
+    const seen = new Set<Subscriber<T>>();
+    context.sd.forEach((deps, sub) => {
+      if (deps.has(changedKey)) notifyOne(sub, seen);
+    });
+    context.globals.forEach((sub) => notifyOne(sub, seen));
   } finally {
     context[STORE_SNAP] = null;
   }
