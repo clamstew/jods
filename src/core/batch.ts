@@ -172,7 +172,8 @@ export function batch<T extends StoreState, R>(
         if (currentBatch.changes.size > 0) {
           applyBatchedChanges(currentBatch.sx, currentBatch.changes);
         } else {
-          // Nested-only writes: still flush deferred signal notifications once
+          // Plain / nested-only writes apply live and skip the changes Map (#90).
+          // Still flush deferred signal notifications once.
           flushOuterBatchNotifications(currentBatch.sx);
         }
       } else if (currentBatch.changes.size > 0) {
@@ -272,9 +273,11 @@ function applyBatchedChanges<T extends StoreState>(
 
   try {
     // Apply settable computed setters that were deferred during the batch.
+    // Read the definition from the signal — Reflect.get on the proxy would
+    // evaluate the computed and return a plain value.
     for (const [key, value] of changes.entries()) {
       if (!pc.ck.has(key)) continue;
-      const computedDefinition = Reflect.get(proxy, key);
+      const computedDefinition = pc.signals.get(key)?.[0]();
       if (
         isComputed(computedDefinition) &&
         typeof (computedDefinition as any).set === "function"

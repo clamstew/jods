@@ -7,7 +7,7 @@ import { isBatchActive, recordBatchChange } from "../../batch";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
-import { STORE_QUIET, bumpStoreGen } from "../store-meta";
+import { STORE_QUIET, bumpStoreGen, markStoreDirty } from "../store-meta";
 
 export function setTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -17,8 +17,10 @@ export function setTrap<T extends StoreState>(
   _receiver: any
 ): boolean {
   const { signals, ck, pb, inst, sc } = context;
-  const key = String(prop);
-  const raw = getRawValue(value);
+  const key = typeof prop === "string" ? prop : String(prop);
+  // Primitives dominate write benches — skip proxy unwrap.
+  const raw =
+    value !== null && typeof value === "object" ? getRawValue(value) : value;
 
   if (
     process.env.NODE_ENV !== "production" &&
@@ -31,7 +33,9 @@ export function setTrap<T extends StoreState>(
   }
 
   if (isBatchActive()) {
-    if (ck.has(key)) {
+    // Computed keys: only settable computeds are deferred into the changes Map.
+    // Plain keys apply live — skip recordBatchChange + per-write STORE_GEN (#90).
+    if (ck.size > 0 && ck.has(key)) {
       const def = Reflect.get(target, prop, _receiver);
       if (isComputed(def) && typeof (def as any).set === "function") {
         recordBatchChange(key, raw);
@@ -39,15 +43,16 @@ export function setTrap<T extends StoreState>(
       }
       return false;
     }
-    recordBatchChange(key, raw);
     let signal = signals.get(key);
     if (!signal) {
-      bumpStoreGen(sc);
+      markStoreDirty(sc);
       signals.set(key, createSignal(raw));
       Reflect.set(target, prop, raw);
-    } else if (!Object.is(signal[0](), raw)) {
-      bumpStoreGen(sc);
-      signal[1](raw);
+      return true;
+    }
+    // signal.write already Object.is-checks; avoid a duplicate signal read.
+    if ((signal[1] as (v: unknown) => boolean)(raw)) {
+      markStoreDirty(sc);
       Reflect.set(target, prop, raw);
     }
     return true;
