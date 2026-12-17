@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   createSignal,
   getCurrentSubscriber,
   setCurrentSubscriber,
+  beginSignalNotificationDeferral,
+  endSignalNotificationDeferral,
+  flushDeferredSignalNotifications,
+  resetSignalNotificationDeferral,
+  isSignalNotificationDeferred,
 } from "../../../core/store/signal";
 
 describe("Signal Management (signal.ts)", () => {
@@ -87,6 +92,51 @@ describe("Signal Management (signal.ts)", () => {
       write(0); // Write same value
 
       expect(mockCb).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("signal notification deferral", () => {
+    afterEach(() => {
+      resetSignalNotificationDeferral();
+    });
+
+    it("should defer subscriber callbacks until flush", () => {
+      const [read, write] = createSignal(0);
+      const mockCb = vi.fn();
+      setCurrentSubscriber(mockCb);
+      read();
+      setCurrentSubscriber(null);
+
+      beginSignalNotificationDeferral();
+      expect(isSignalNotificationDeferred()).toBe(true);
+      write(1);
+      write(2);
+      write(3);
+      expect(mockCb).not.toHaveBeenCalled();
+
+      flushDeferredSignalNotifications();
+      expect(mockCb).toHaveBeenCalledTimes(1);
+
+      endSignalNotificationDeferral();
+      expect(isSignalNotificationDeferred()).toBe(false);
+    });
+
+    it("should coalesce callbacks across multiple signals into one flush", () => {
+      const [readA, writeA] = createSignal(0);
+      const [readB, writeB] = createSignal(0);
+      const mockCb = vi.fn();
+      setCurrentSubscriber(mockCb);
+      readA();
+      readB();
+      setCurrentSubscriber(null);
+
+      beginSignalNotificationDeferral();
+      writeA(1);
+      writeB(2);
+      flushDeferredSignalNotifications();
+      endSignalNotificationDeferral();
+
+      expect(mockCb).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -320,12 +320,11 @@ describe("stream", () => {
       expect(json(s).items).toEqual([1, 2]);
     });
 
-    it("runs a throttled flush inside store.batch()", async () => {
+    it("runs a throttled flush inside store.batch() (one notify)", async () => {
       const s = store({ items: [] as any[] });
-      let sawActiveBatch = false;
-      s.subscribe(() => {
-        if (isBatchActive()) sawActiveBatch = true;
-      });
+      const mockSubscriber = vi.fn();
+      s.subscribe(mockSubscriber);
+      mockSubscriber.mockClear();
       const src = createTestSource();
       stream(src, s, {
         into: "items",
@@ -337,15 +336,15 @@ describe("stream", () => {
       src.emit("b");
       await tick(50);
       expect(json(s).items).toEqual(["a", "b"]);
-      expect(sawActiveBatch).toBe(true);
+      // Throttled flush is wrapped in store.batch → one subscriber call
+      expect(mockSubscriber).toHaveBeenCalledTimes(1);
     });
 
-    it("runs a batch:true flush inside store.batch()", async () => {
+    it("runs a batch:true flush inside store.batch() (one notify)", async () => {
       const s = store({ a: 0, b: 0 });
-      let sawActiveBatch = false;
-      s.subscribe(() => {
-        if (isBatchActive()) sawActiveBatch = true;
-      });
+      const mockSubscriber = vi.fn();
+      s.subscribe(mockSubscriber);
+      mockSubscriber.mockClear();
       const src = createTestSource();
       stream(src, s, {
         batch: true,
@@ -357,21 +356,23 @@ describe("stream", () => {
 
       await tick(20);
       expect(json(s)).toMatchObject({ a: 1, b: 2 });
-      expect(sawActiveBatch).toBe(true);
+      // Both events flush in one store.batch → one subscriber call
+      expect(mockSubscriber).toHaveBeenCalledTimes(1);
     });
 
     it("does not wrap immediate applies in a batch", () => {
       const s = store({ a: 0 });
-      let sawActiveBatch = false;
-      s.subscribe(() => {
-        if (isBatchActive()) sawActiveBatch = true;
-      });
+      const mockSubscriber = vi.fn();
+      s.subscribe(mockSubscriber);
+      mockSubscriber.mockClear();
       const src = createTestSource();
       stream(src, s, { transform: (e) => e.data });
 
       src.emit({ a: 1 });
       expect(json(s).a).toBe(1);
-      expect(sawActiveBatch).toBe(false);
+      // Immediate apply notifies once without batching
+      expect(mockSubscriber).toHaveBeenCalledTimes(1);
+      expect(isBatchActive()).toBe(false);
     });
   });
 
