@@ -187,9 +187,6 @@ export function initializeStateAndSignals<T extends StoreState>(
   signals: Map<string, Signal<any>>,
   definedComputedKeys: Set<string>
 ) {
-  // For debugging
-  console.log("Initializing state with keys:", Object.keys(initialState));
-
   for (const key of Object.keys(initialState)) {
     const descriptor = Object.getOwnPropertyDescriptor(initialState, key);
 
@@ -197,7 +194,6 @@ export function initializeStateAndSignals<T extends StoreState>(
     if (descriptor && descriptor.get) {
       // Register as a computed property
       definedComputedKeys.add(key);
-      console.log(`Added computed key (via getter): ${key}`);
 
       // Create a signal for this computed property to store its value
       signals.set(key, createSignal(undefined));
@@ -213,7 +209,6 @@ export function initializeStateAndSignals<T extends StoreState>(
       if (isComputed(initialValue)) {
         // Mark as a computed property
         definedComputedKeys.add(key);
-        console.log(`Added computed key (via computed function): ${key}`);
 
         // Store the computed function directly in the signal
         // This ensures it's available for lookup by key later
@@ -231,8 +226,4 @@ export function initializeStateAndSignals<T extends StoreState>(
       }
     }
   }
-
-  // For debugging
-  console.log("Initialized computedKeys:", Array.from(definedComputedKeys));
-  console.log("Initialized signals:", Array.from(signals.keys()));
 }
