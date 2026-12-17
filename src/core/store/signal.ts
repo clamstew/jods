@@ -6,6 +6,8 @@ let currentSubscriber: (() => void) | null = null;
 // When > 0, signal writes update values but defer calling subscribers.
 // Used by store.batch / beginBatch so N writes notify once at commit.
 let notificationDeferralDepth = 0;
+/** Bumped each time an outer deferral begins; signals queue subscribers once per epoch. */
+let deferralEpoch = 0;
 const pendingSignalCallbacks = new Set<() => void>();
 
 // Store trackers (`._j`) flagged by computed.markDirty. Flushed from every
@@ -36,6 +38,9 @@ export function isSignalNotificationDeferred(): boolean {
  * Begin deferring signal subscriber notifications (nestable).
  */
 export function beginSignalNotificationDeferral(): void {
+  if (notificationDeferralDepth === 0) {
+    deferralEpoch++;
+  }
   notificationDeferralDepth++;
 }
 
@@ -165,12 +170,16 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
     if (subscribers.size === 0) return true;
 
+    // During store.batch, queue each signal's subscribers once per deferral
+    // epoch instead of on every write (#90).
     if (notificationDeferralDepth > 0) {
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
-      // Compatible with #121's atomic array syncSignals deferral.
+      // Queue each signal's non-markDirty subscribers once per deferral epoch (#90).
+      const firstInEpoch = (read as any)._de !== deferralEpoch;
+      if (firstInEpoch) (read as any)._de = deferralEpoch;
       for (const callback of subscribers) {
         if ((callback as any).__m) callback();
-        else pendingSignalCallbacks.add(callback);
+        else if (firstInEpoch) pendingSignalCallbacks.add(callback);
       }
       return true;
     }
