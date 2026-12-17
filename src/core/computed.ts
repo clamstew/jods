@@ -20,7 +20,7 @@ export {
 /**
  * Symbol for accessing isDirty flag on computed
  */
-export const COMPUTED_IS_DIRTY = Symbol("computedIsDirty");
+export const COMPUTED_IS_DIRTY = Symbol();
 
 /**
  * Root global object used to detect unbound `this` in the computed getter.

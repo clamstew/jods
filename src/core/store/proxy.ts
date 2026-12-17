@@ -85,7 +85,7 @@ export function createProxyHandler<T extends StoreState>(
     if (
       typeof rawValue !== "object" ||
       rawValue === null ||
-      (rawValue as any).__isProxy === true
+      (rawValue as any)._p === true
     ) {
       return rawValue;
     }
@@ -124,8 +124,8 @@ export function createProxyHandler<T extends StoreState>(
     const handler: ProxyHandler<any> = {
       get(target, prop, _receiver) {
         // target is rawValue
-        if (prop === "__isProxy") return true;
-        if (prop === "__raw") return target;
+        if (prop === "_p") return true;
+        if (prop === "_r") return target;
 
         if (
           Array.isArray(target) &&
@@ -250,7 +250,7 @@ export function createProxyHandler<T extends StoreState>(
         return false;
       },
       has(target, prop) {
-        if (prop === "__isProxy" || prop === "__raw") return true;
+        if (prop === "_p" || prop === "_r") return true;
         return prop in target;
       },
       ownKeys(target) {
