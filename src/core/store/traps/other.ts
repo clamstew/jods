@@ -9,6 +9,9 @@ export function hasTrap<T extends StoreState>(
   target: T,
   prop: string | symbol
 ): boolean {
+  if (typeof prop === "symbol") {
+    return Reflect.has(target, prop);
+  }
   const { signals, definedComputedKeys } = context;
   const key = String(prop);
 
@@ -68,7 +71,7 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
           }
         },
         key,
-        () => bumpVersion(storeInstance)
+        () => bumpVersion(storeInstance, key)
       ),
     };
   }

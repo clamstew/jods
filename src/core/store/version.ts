@@ -1,31 +1,38 @@
 /**
- * Per-object version counters for structural-sharing snapshots.
+ * Tiny per-object version counters for structural-sharing snapshots.
  *
- * Write paths bump versions so `json()` can reuse unchanged subtree snapshots.
- * Kept tiny and dependency-free so `{ store }` import cost stays minimal.
+ * Write paths only bump a counter (optional top-level key hint). Snapshot
+ * caches live in `json.ts`. `setBumpHook` lets json track dirty keys when
+ * loaded; `{ store }` importers that never import json pay only this WeakMap.
  */
 
 const versions = new WeakMap<object, number>();
 
-/** Real jods store proxies created by `createStore` (not lookalikes with getState). */
-const jodsStores = new WeakSet<object>();
+/**
+ * Non-enumerable bag on the store target: `{ signals, computed }`.
+ * Presence also brands the proxy as a real jods store for `json()`.
+ */
+export const STORE_BAG = /*#__PURE__*/ Symbol();
 
-/** Register a store proxy so `json()` can safely enable snapshot caching. */
-export function registerJodsStore(store: object): void {
-  jodsStores.add(store);
+let bumpHook: ((obj: object, key?: string) => void) | undefined;
+
+/** @internal Called from json.ts so dirty tracking tree-shakes with json. */
+export function setBumpHook(
+  hook: ((obj: object, key?: string) => void) | undefined
+): void {
+  bumpHook = hook;
 }
 
 /** True only for stores created by jods `store()` / `createStore()`. */
 export function isJodsStore(value: unknown): value is object {
-  return !!value && typeof value === "object" && jodsStores.has(value);
+  return !!value && typeof value === "object" && STORE_BAG in (value as object);
 }
 
-/** Bump the version for `obj` (and optionally an ancestor chain via `parentBump`). */
-export function bumpVersion(obj: object): void {
+export function bumpVersion(obj: object, key?: string): void {
   versions.set(obj, (versions.get(obj) ?? 0) + 1);
+  bumpHook?.(obj, key);
 }
 
-/** Current version for `obj` (0 if never written). */
 export function getVersion(obj: object): number {
   return versions.get(obj) ?? 0;
 }

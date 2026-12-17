@@ -6,7 +6,7 @@ import { initializeStateAndSignals } from "./state";
 import { SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
 import { checkStoreStateSerializable } from "./serializable";
-import { registerJodsStore } from "./version";
+import { STORE_BAG } from "./version";
 import {
   batch,
   beginBatch,
@@ -139,8 +139,12 @@ export function createStore<T extends StoreState>(
   }
   previousStateContainer.value = initialSnapshot;
 
-  // Enable cached / structurally shared json() for this proxy only
-  registerJodsStore(storeProxy);
+  // Hidden signal bag brands the store + feeds json() without proxy gets
+  Object.defineProperty(proxyTarget, STORE_BAG, {
+    value: { signals, computed: definedComputedKeys },
+    enumerable: false,
+    configurable: true,
+  });
 
   return storeProxy;
 }

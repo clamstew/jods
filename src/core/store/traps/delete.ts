@@ -44,7 +44,7 @@ export function deletePropertyTrap<T extends StoreState>(
       // Ignore errors deleting from target during batch
     }
 
-    bumpVersion(storeInstance);
+    bumpVersion(storeInstance, key);
     return true;
   }
 
@@ -64,7 +64,7 @@ export function deletePropertyTrap<T extends StoreState>(
       // Ignore errors deleting from raw target
     }
 
-    bumpVersion(storeInstance);
+    bumpVersion(storeInstance, key);
 
     if (!subscriptionContext.suppressNotifications) {
       const currentState = getState_impl(
