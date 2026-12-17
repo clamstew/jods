@@ -43,6 +43,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Verify debug calls stripped from dist
+        run: pnpm check:debug-stripped
+
       - name: Check bundle size
         id: size
         run: pnpm size
