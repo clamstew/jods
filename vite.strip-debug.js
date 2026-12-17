@@ -92,42 +92,54 @@ function collectRemovals(ast) {
   return removals;
 }
 
+/**
+ * Strip matching debug.* call statements from a JS string.
+ * Returns null when nothing changed (same contract as renderChunk).
+ * Exported for unit tests.
+ */
+export function stripDebugFromCode(code) {
+  if (
+    !/\bdebug\s*\.\s*(log|warn|error|configure|isEnabled)\s*\(/.test(code)
+  ) {
+    return null;
+  }
+
+  let ast;
+  try {
+    ast = acorn.parse(code, {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      allowReturnOutsideFunction: true,
+    });
+  } catch {
+    return null;
+  }
+
+  const removals = collectRemovals(ast);
+  if (removals.length === 0) return null;
+
+  const s = new MagicString(code);
+  // Remove from the end so earlier offsets stay valid
+  removals.sort((a, b) => b.start - a.start);
+  for (const node of removals) {
+    s.remove(node.start, node.end);
+  }
+
+  return {
+    code: s.toString(),
+    map: s.generateMap({ hires: true }),
+  };
+}
+
 export function stripDebugCalls() {
   return {
     name: "strip-jods-debug-calls",
     apply: "build",
     renderChunk(code) {
-      if (
-        !/\bdebug\s*\.\s*(log|warn|error|configure|isEnabled)\s*\(/.test(code)
-      ) {
-        return null;
-      }
-
-      let ast;
-      try {
-        ast = acorn.parse(code, {
-          ecmaVersion: "latest",
-          sourceType: "module",
-          allowReturnOutsideFunction: true,
-        });
-      } catch {
-        return null;
-      }
-
-      const removals = collectRemovals(ast);
-      if (removals.length === 0) return null;
-
-      const s = new MagicString(code);
-      // Remove from the end so earlier offsets stay valid
-      removals.sort((a, b) => b.start - a.start);
-      for (const node of removals) {
-        s.remove(node.start, node.end);
-      }
-
-      return {
-        code: s.toString(),
-        map: s.generateMap({ hires: true }),
-      };
+      return stripDebugFromCode(code);
     },
   };
 }
+
+/** @internal Exported for unit tests */
+export { isDebugCall, collectRemovals, DEBUG_METHODS };
