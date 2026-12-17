@@ -274,12 +274,14 @@ function applyBatchedChanges<T extends StoreState>(
   const { proxyContext, storeProxy } = storeCtx;
   const { subscriptionContext: context } = proxyContext;
 
-  debug.log(
-    "batch" as DebugCategory,
-    `Applying batch${batchName ? ` '${batchName}'` : ""} with ${
-      changes.size
-    } changes: ${Array.from(changes.keys()).join(", ")}`
-  );
+  if (process.env.NODE_ENV !== "production") {
+    debug.log(
+      "batch" as DebugCategory,
+      `Applying batch${batchName ? ` '${batchName}'` : ""} with ${
+        changes.size
+      } changes: ${Array.from(changes.keys()).join(", ")}`
+    );
+  }
 
   // Capture state before any changes
   const previousState = { ...proxyContext.previousStateContainer.value };

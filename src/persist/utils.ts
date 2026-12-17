@@ -28,7 +28,9 @@ export function defaultErrorHandler(
   error: Error,
   operation: PersistOperation
 ): void {
-  debug.error("persist", `Error during ${operation} operation:`, error);
+  if (process.env.NODE_ENV !== "production") {
+    debug.error("persist", `Error during ${operation} operation:`, error);
+  }
 }
 
 /**
@@ -56,7 +58,9 @@ function applyDataToSingleStore<T>(
           ];
         }
       } catch (err) {
-        debug.warn("persist", `Error assigning property ${key}:`, err);
+        if (process.env.NODE_ENV !== "production") {
+          debug.warn("persist", `Error assigning property ${key}:`, err);
+        }
         // Fall back to direct assignment if structured clone fails
         (store as Record<string, any>)[key] = (data as Record<string, any>)[
           key
@@ -101,7 +105,9 @@ function applyDataToMultipleStores<T>(
           }
           appliedProps.add(key);
         } catch (err) {
-          debug.warn("persist", `Error assigning property ${key}:`, err);
+          if (process.env.NODE_ENV !== "production") {
+            debug.warn("persist", `Error assigning property ${key}:`, err);
+          }
           // Fall back to direct assignment if structured clone fails
           (store as Record<string, any>)[key] = (data as Record<string, any>)[
             key
@@ -167,10 +173,12 @@ export function getCombinedState<T>(stores: Store<any>[]): T {
     // Check for property name collisions
     for (const key in storeState) {
       if (Object.prototype.hasOwnProperty.call(combinedState, key)) {
-        debug.warn(
-          "persist",
-          `Property "${key}" exists in multiple stores and may be overwritten`
-        );
+        if (process.env.NODE_ENV !== "production") {
+          debug.warn(
+            "persist",
+            `Property "${key}" exists in multiple stores and may be overwritten`
+          );
+        }
       }
     }
     Object.assign(combinedState, storeState);

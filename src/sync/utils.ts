@@ -45,7 +45,9 @@ export function syncWithBroadcastChannel<T extends StoreState>(
     send: (msg: string) => {
       // Don't send if in receiveOnly mode
       if (options.receiveOnly) {
-        debug.log("sync", "Not sending message due to receiveOnly mode");
+        if (process.env.NODE_ENV !== "production") {
+          debug.log("sync", "Not sending message due to receiveOnly mode");
+        }
         return;
       }
       channel.postMessage(msg);

@@ -80,12 +80,16 @@ export function createCookieStorage(
   const maxBytes = options.limits?.maxBytes ?? 4000;
   let pendingValue: string | null = null;
 
-  debug.log("persist", "Creating Remix cookie storage adapter");
+  if (process.env.NODE_ENV !== "production") {
+    debug.log("persist", "Creating Remix cookie storage adapter");
+  }
 
   return {
     async getItem(key: string): Promise<string | null> {
       if (!request) {
-        debug.warn("persist", "No request provided to cookie storage adapter");
+        if (process.env.NODE_ENV !== "production") {
+          debug.warn("persist", "No request provided to cookie storage adapter");
+        }
         return null;
       }
 
@@ -96,7 +100,9 @@ export function createCookieStorage(
         return null;
       }
 
-      debug.log("persist", `Retrieved value from cookie for key: ${key}`);
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("persist", `Retrieved value from cookie for key: ${key}`);
+      }
       return typeof parsedCookie === "string"
         ? parsedCookie
         : JSON.stringify(parsedCookie);
@@ -104,19 +110,25 @@ export function createCookieStorage(
 
     async setItem(key: string, value: string): Promise<void> {
       if (value.length > maxBytes) {
-        debug.warn(
-          "persist",
-          `Cookie value exceeds size limit of ${maxBytes} bytes (${value.length} bytes). Data may be truncated.`
-        );
+        if (process.env.NODE_ENV !== "production") {
+          debug.warn(
+            "persist",
+            `Cookie value exceeds size limit of ${maxBytes} bytes (${value.length} bytes). Data may be truncated.`
+          );
+        }
       }
 
       pendingValue = value;
-      debug.log("persist", `Set pending cookie value for key: ${key}`);
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("persist", `Set pending cookie value for key: ${key}`);
+      }
     },
 
     async removeItem(key: string): Promise<void> {
       pendingValue = null;
-      debug.log("persist", `Removed pending cookie value for key: ${key}`);
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("persist", `Removed pending cookie value for key: ${key}`);
+      }
     },
 
     async commitToHeaders(headers: Headers): Promise<void> {
@@ -126,7 +138,9 @@ export function createCookieStorage(
           : await cookie.serialize(pendingValue);
 
       headers.append("Set-Cookie", cookieHeader);
-      debug.log("persist", "Committed cookie value to headers");
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("persist", "Committed cookie value to headers");
+      }
     },
 
     async commitToResponse(response: Response): Promise<Response> {
@@ -138,7 +152,9 @@ export function createCookieStorage(
       const newResponse = new Response(response.body, response);
       newResponse.headers.append("Set-Cookie", cookieHeader);
 
-      debug.log("persist", "Committed cookie value to response");
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("persist", "Committed cookie value to response");
+      }
       return newResponse;
     },
   };

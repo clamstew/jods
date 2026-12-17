@@ -21,7 +21,9 @@ export function saveStateToStorage<T>(
   let serialized: string;
   try {
     serialized = serialize(state);
-    debug.log("persist", `Saving data to key: ${key}`);
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("persist", `Saving data to key: ${key}`);
+    }
   } catch (err) {
     handleError(err as Error, "save");
     return;
@@ -49,7 +51,9 @@ export async function loadDataAsync<T>(
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void
 ): Promise<void> {
-  debug.log("persist", `Loading data from key: ${key} (async)`);
+  if (process.env.NODE_ENV !== "production") {
+    debug.log("persist", `Loading data from key: ${key} (async)`);
+  }
 
   try {
     const storedValue = await storage.getItem(key);
@@ -70,10 +74,12 @@ export async function loadDataAsync<T>(
         state.version !== options.version
       ) {
         try {
-          debug.log(
-            "persist",
-            `Migrating from version ${state.version} to ${options.version}`
-          );
+          if (process.env.NODE_ENV !== "production") {
+            debug.log(
+              "persist",
+              `Migrating from version ${state.version} to ${options.version}`
+            );
+          }
           state = options.migrate(state);
         } catch (err) {
           handleError(err as Error, "load");
@@ -124,7 +130,9 @@ export function loadDataSync<T>(
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void
 ): void {
-  debug.log("persist", `Loading data from key: ${key} (sync)`);
+  if (process.env.NODE_ENV !== "production") {
+    debug.log("persist", `Loading data from key: ${key} (sync)`);
+  }
 
   try {
     const storedValue = storage.getItem(key) as string | null;
@@ -145,10 +153,12 @@ export function loadDataSync<T>(
         state.version !== options.version
       ) {
         try {
-          debug.log(
-            "persist",
-            `Migrating from version ${state.version} to ${options.version}`
-          );
+          if (process.env.NODE_ENV !== "production") {
+            debug.log(
+              "persist",
+              `Migrating from version ${state.version} to ${options.version}`
+            );
+          }
           state = options.migrate(state);
         } catch (err) {
           handleError(err as Error, "load");
@@ -196,7 +206,9 @@ export function clearPersisted(
   storage: PersistStorage,
   key: string = "jods"
 ): void | Promise<void> {
-  debug.log("persist", `Clearing persisted data for key: ${key}`);
+  if (process.env.NODE_ENV !== "production") {
+    debug.log("persist", `Clearing persisted data for key: ${key}`);
+  }
 
   if (storage.removeItem) {
     return storage.removeItem(key);
@@ -212,7 +224,9 @@ export function getPersisted<T>(
   storage: PersistStorage,
   key: string = "jods"
 ): T | null | Promise<T | null> {
-  debug.log("persist", `Getting persisted data for key: ${key}`);
+  if (process.env.NODE_ENV !== "production") {
+    debug.log("persist", `Getting persisted data for key: ${key}`);
+  }
 
   const result = storage.getItem(key);
 
@@ -242,7 +256,9 @@ export function isPersistAvailable(
   storage: PersistStorage
 ): boolean | Promise<boolean> {
   const testKey = "jods-test-" + Math.random().toString(36).substring(2, 9);
-  debug.log("persist", "Testing storage availability");
+  if (process.env.NODE_ENV !== "production") {
+    debug.log("persist", "Testing storage availability");
+  }
 
   try {
     // Try to write to storage
@@ -264,20 +280,28 @@ export function isPersistAvailable(
       return result
         .then(() => {
           cleanup();
-          debug.log("persist", "Async storage is available");
+          if (process.env.NODE_ENV !== "production") {
+            debug.log("persist", "Async storage is available");
+          }
           return true;
         })
         .catch(() => {
-          debug.log("persist", "Async storage is NOT available");
+          if (process.env.NODE_ENV !== "production") {
+            debug.log("persist", "Async storage is NOT available");
+          }
           return false;
         });
     } else {
       cleanup();
-      debug.log("persist", "Sync storage is available");
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("persist", "Sync storage is available");
+      }
       return true;
     }
   } catch {
-    debug.log("persist", "Storage is NOT available");
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("persist", "Storage is NOT available");
+    }
     return false;
   }
 }

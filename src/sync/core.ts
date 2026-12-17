@@ -69,16 +69,20 @@ export function sync<T extends StoreState>(
     if (connectionStatus === status) return;
 
     connectionStatus = status;
-    debug.log("sync", `Connection status changed to: ${status}`);
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("sync", `Connection status changed to: ${status}`);
+    }
 
     if (options.onConnectionStatusChange) {
       try {
         options.onConnectionStatusChange(status);
       } catch (err) {
-        debug.error(
-          "sync",
-          `Error in onConnectionStatusChange callback: ${err}`
-        );
+        if (process.env.NODE_ENV !== "production") {
+          debug.error(
+            "sync",
+            `Error in onConnectionStatusChange callback: ${err}`
+          );
+        }
       }
     }
   };
@@ -113,10 +117,12 @@ export function sync<T extends StoreState>(
     const delay = reconnectDelay * Math.pow(2, reconnectAttempts);
     reconnectAttempts++;
 
-    debug.log(
-      "sync",
-      `Attempting reconnection ${reconnectAttempts}/${maxReconnectAttempts} in ${delay}ms`
-    );
+    if (process.env.NODE_ENV !== "production") {
+      debug.log(
+        "sync",
+        `Attempting reconnection ${reconnectAttempts}/${maxReconnectAttempts} in ${delay}ms`
+      );
+    }
 
     if (reconnectTimeout) {
       clearTimeout(reconnectTimeout);
@@ -133,7 +139,9 @@ export function sync<T extends StoreState>(
         try {
           (socket as any).reconnect();
         } catch (err) {
-          debug.error("sync", `Error reconnecting: ${err}`);
+          if (process.env.NODE_ENV !== "production") {
+            debug.error("sync", `Error reconnecting: ${err}`);
+          }
           attemptReconnect();
         }
       } else if (isSocketOpen()) {
@@ -154,7 +162,9 @@ export function sync<T extends StoreState>(
     try {
       const rawData = event.data;
       if (!rawData) {
-        debug.warn("sync", "Received empty message, ignoring");
+        if (process.env.NODE_ENV !== "production") {
+          debug.warn("sync", "Received empty message, ignoring");
+        }
         return;
       }
 
@@ -163,7 +173,9 @@ export function sync<T extends StoreState>(
       try {
         data = JSON.parse(rawData);
       } catch (err) {
-        debug.error("sync", `Error parsing message: ${err}`);
+        if (process.env.NODE_ENV !== "production") {
+          debug.error("sync", `Error parsing message: ${err}`);
+        }
         return;
       }
 
@@ -173,22 +185,28 @@ export function sync<T extends StoreState>(
 
       // Ignore if no data or not a sync message
       if (!data || !data.changes) {
-        debug.log("sync", "Received non-sync message, ignoring");
+        if (process.env.NODE_ENV !== "production") {
+          debug.log("sync", "Received non-sync message, ignoring");
+        }
         return;
       }
 
       // Check prefix
       if (prefix && data.prefix && data.prefix !== prefix) {
-        debug.log(
-          "sync",
-          `Ignoring message with different prefix: ${data.prefix} (expected ${prefix})`
-        );
+        if (process.env.NODE_ENV !== "production") {
+          debug.log(
+            "sync",
+            `Ignoring message with different prefix: ${data.prefix} (expected ${prefix})`
+          );
+        }
         return;
       }
 
       // Ignore own messages via clientId
       if (data.clientId === clientId) {
-        debug.log("sync", "Ignoring own message");
+        if (process.env.NODE_ENV !== "production") {
+          debug.log("sync", "Ignoring own message");
+        }
         return;
       }
 
@@ -198,7 +216,9 @@ export function sync<T extends StoreState>(
       // Apply security filtering
       const filteredChanges = applySecurityFiltering(changes);
       if (!filteredChanges || Object.keys(filteredChanges).length === 0) {
-        debug.log("sync", `No changes left after security filtering, ignoring`);
+        if (process.env.NODE_ENV !== "production") {
+          debug.log("sync", `No changes left after security filtering, ignoring`);
+        }
         return;
       }
 
@@ -208,7 +228,9 @@ export function sync<T extends StoreState>(
         try {
           finalChanges = options.mapFromPatch(filteredChanges);
         } catch (e) {
-          debug.error("sync", `Error in mapFromPatch callback: ${e}`);
+          if (process.env.NODE_ENV !== "production") {
+            debug.error("sync", `Error in mapFromPatch callback: ${e}`);
+          }
         }
       }
 
@@ -225,18 +247,22 @@ export function sync<T extends StoreState>(
             timestamp: data.timestamp,
           });
         } catch (e) {
-          debug.error("sync", `Error in onPatchReceive callback: ${e}`);
+          if (process.env.NODE_ENV !== "production") {
+            debug.error("sync", `Error in onPatchReceive callback: ${e}`);
+          }
         }
       }
 
       // Apply changes to store
-      debug.log(
-        "sync",
-        `Applying remote changes: ${JSON.stringify(finalChanges).substring(
-          0,
-          100
-        )}`
-      );
+      if (process.env.NODE_ENV !== "production") {
+        debug.log(
+          "sync",
+          `Applying remote changes: ${JSON.stringify(finalChanges).substring(
+            0,
+            100
+          )}`
+        );
+      }
 
       // Check if the store has a patchState method which knows how to handle our change format
       if (typeof (store as any).patchState === "function") {
@@ -249,7 +275,9 @@ export function sync<T extends StoreState>(
       // Update lastSnapshot to avoid re-sending the changes we just received
       lastSnapshot = json(store);
     } catch (err) {
-      debug.error("sync", `Error handling message: ${err}`);
+      if (process.env.NODE_ENV !== "production") {
+        debug.error("sync", `Error handling message: ${err}`);
+      }
       if (options.onError) {
         options.onError(err instanceof Error ? err : new Error(String(err)));
       }
@@ -351,7 +379,9 @@ export function sync<T extends StoreState>(
     try {
       return options.sanitize(changes);
     } catch (err) {
-      debug.error("sync", `Error in sanitize function: ${err}`);
+      if (process.env.NODE_ENV !== "production") {
+        debug.error("sync", `Error in sanitize function: ${err}`);
+      }
       return changes; // Return original if sanitization fails
     }
   };
@@ -374,7 +404,9 @@ export function sync<T extends StoreState>(
       try {
         options.onDiffSend(message);
       } catch (e) {
-        debug.error("sync", `Error in onDiffSend callback: ${e}`);
+        if (process.env.NODE_ENV !== "production") {
+          debug.error("sync", `Error in onDiffSend callback: ${e}`);
+        }
       }
     }
 
@@ -387,7 +419,9 @@ export function sync<T extends StoreState>(
         const error = new Error(
           `Message size (${estimatedSize} bytes) exceeds maximum allowed size (${maxMessageSize} bytes)`
         );
-        debug.error("sync", error.message);
+        if (process.env.NODE_ENV !== "production") {
+          debug.error("sync", error.message);
+        }
         if (options.onError) {
           options.onError(error);
         }
@@ -395,15 +429,19 @@ export function sync<T extends StoreState>(
       }
 
       socket.send(payload);
-      debug.log(
-        "sync",
-        `Sent batched changes: ${payload.substring(0, 100)}${
-          payload.length > 100 ? "..." : ""
-        }`
-      );
+      if (process.env.NODE_ENV !== "production") {
+        debug.log(
+          "sync",
+          `Sent batched changes: ${payload.substring(0, 100)}${
+            payload.length > 100 ? "..." : ""
+          }`
+        );
+      }
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
-      debug.error("sync", `Error sending sync message: ${error.message}`);
+      if (process.env.NODE_ENV !== "production") {
+        debug.error("sync", `Error sending sync message: ${error.message}`);
+      }
 
       if (
         error.message.includes("closed") ||
@@ -429,7 +467,9 @@ export function sync<T extends StoreState>(
   const processChanges = (changes: Changes<T>) => {
     // Don't send any changes if in receiveOnly mode
     if (!shouldSendChanges()) {
-      debug.log("sync", "Not sending changes: inactive or receiveOnly mode");
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("sync", "Not sending changes: inactive or receiveOnly mode");
+      }
       return;
     }
 
@@ -461,7 +501,9 @@ export function sync<T extends StoreState>(
         try {
           options.onDiffSend(message);
         } catch (e) {
-          debug.error("sync", `Error in onDiffSend callback: ${e}`);
+          if (process.env.NODE_ENV !== "production") {
+            debug.error("sync", `Error in onDiffSend callback: ${e}`);
+          }
         }
       }
 
@@ -474,7 +516,9 @@ export function sync<T extends StoreState>(
           const error = new Error(
             `Message size (${estimatedSize} bytes) exceeds maximum allowed size (${maxMessageSize} bytes)`
           );
-          debug.error("sync", error.message);
+          if (process.env.NODE_ENV !== "production") {
+            debug.error("sync", error.message);
+          }
           if (options.onError) {
             options.onError(error);
           }
@@ -482,15 +526,19 @@ export function sync<T extends StoreState>(
         }
 
         socket.send(payload);
-        debug.log(
-          "sync",
-          `Sent diff: ${payload.substring(0, 100)}${
-            payload.length > 100 ? "..." : ""
-          }`
-        );
+        if (process.env.NODE_ENV !== "production") {
+          debug.log(
+            "sync",
+            `Sent diff: ${payload.substring(0, 100)}${
+              payload.length > 100 ? "..." : ""
+            }`
+          );
+        }
       } catch (err) {
         const error = err instanceof Error ? err : new Error(String(err));
-        debug.error("sync", `Error sending sync message: ${error.message}`);
+        if (process.env.NODE_ENV !== "production") {
+          debug.error("sync", `Error sending sync message: ${error.message}`);
+        }
 
         if (
           error.message.includes("closed") ||
@@ -510,12 +558,16 @@ export function sync<T extends StoreState>(
   // Throttled send of patch
   const sendDiff = () => {
     if (!shouldSendChanges()) {
-      debug.log("sync", "Not sending diff: inactive or receiveOnly mode");
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("sync", "Not sending diff: inactive or receiveOnly mode");
+      }
       return;
     }
 
     if (!isSocketOpen()) {
-      debug.warn("sync", `Cannot send diff: socket is not open`);
+      if (process.env.NODE_ENV !== "production") {
+        debug.warn("sync", `Cannot send diff: socket is not open`);
+      }
       return;
     }
 
@@ -523,7 +575,9 @@ export function sync<T extends StoreState>(
     const rawChanges = diff(lastSnapshot, next);
 
     if (!rawChanges || Object.keys(rawChanges).length === 0) {
-      debug.log("sync", `No changes detected, skipping diff send`);
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("sync", `No changes detected, skipping diff send`);
+      }
       return;
     }
 
@@ -535,10 +589,12 @@ export function sync<T extends StoreState>(
 
     // Only proceed if we have changes to send after filtering
     if (!filteredChanges || Object.keys(filteredChanges).length === 0) {
-      debug.log(
-        "sync",
-        `No changes left after security filtering, skipping diff send`
-      );
+      if (process.env.NODE_ENV !== "production") {
+        debug.log(
+          "sync",
+          `No changes left after security filtering, skipping diff send`
+        );
+      }
       return;
     }
 
@@ -546,7 +602,9 @@ export function sync<T extends StoreState>(
 
     // Apply custom filter if provided
     if (options.filter && !options.filter(changes)) {
-      debug.log("sync", `Custom filter rejected changes, skipping diff send`);
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("sync", `Custom filter rejected changes, skipping diff send`);
+      }
       return;
     }
 
@@ -554,9 +612,13 @@ export function sync<T extends StoreState>(
     if (options.mapToPatch) {
       try {
         changes = options.mapToPatch(changes);
-        debug.log("sync", `Applied custom mapToPatch transform`);
+        if (process.env.NODE_ENV !== "production") {
+          debug.log("sync", `Applied custom mapToPatch transform`);
+        }
       } catch (e) {
-        debug.error("sync", `Error in mapToPatch callback: ${e}`);
+        if (process.env.NODE_ENV !== "production") {
+          debug.error("sync", `Error in mapToPatch callback: ${e}`);
+        }
       }
     }
 
@@ -651,7 +713,9 @@ export function sync<T extends StoreState>(
         };
       }
     } else {
-      debug.error("sync", "Socket must have addEventListener or onmessage");
+      if (process.env.NODE_ENV !== "production") {
+        debug.error("sync", "Socket must have addEventListener or onmessage");
+      }
       return () => {};
     }
 
@@ -659,7 +723,9 @@ export function sync<T extends StoreState>(
     if (options.receiveOnly) {
       // No-op function for cleanup if receiveOnly
       unobserve = () => {};
-      debug.log("sync", "In receiveOnly mode, not observing store changes");
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("sync", "In receiveOnly mode, not observing store changes");
+      }
     } else {
       // Normal case - observe store changes for sending
       unobserve = onUpdate(store, schedule);
@@ -709,7 +775,9 @@ export function sync<T extends StoreState>(
         }
       }
 
-      debug.log("sync", "Sync stopped and cleaned up");
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("sync", "Sync stopped and cleaned up");
+      }
     };
   };
 

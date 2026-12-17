@@ -237,10 +237,12 @@ export function getTrap<T extends StoreState>(
             subscriberDeps.get(actualSubscriber) || new Set<string>();
           deps.add(key); // Add the computed property's key
           subscriberDeps.set(actualSubscriber, deps);
-          debug.log(
-            "store" as DebugCategory,
-            `Subscriber for ${key} (computed key) now tracking: YES`
-          );
+          if (process.env.NODE_ENV !== "production") {
+            debug.log(
+              "store" as DebugCategory,
+              `Subscriber for ${key} (computed key) now tracking: YES`
+            );
+          }
         }
       }
 
@@ -295,10 +297,12 @@ export function getTrap<T extends StoreState>(
       const deps = subscriberDeps.get(actualSubscriber) || new Set<string>();
       deps.add(key);
       subscriberDeps.set(actualSubscriber, deps);
-      debug.log(
-        "store" as DebugCategory,
-        `Subscriber for ${key} now tracking: YES (via proxy get signal)`
-      );
+      if (process.env.NODE_ENV !== "production") {
+        debug.log(
+          "store" as DebugCategory,
+          `Subscriber for ${key} now tracking: YES (via proxy get signal)`
+        );
+      }
     }
   }
 

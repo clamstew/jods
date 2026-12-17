@@ -67,11 +67,15 @@ export function createPersistedStore<T extends Record<string, any>>(
   // Create store with initial state
   const jodsStore = store<T>(options.initialState);
 
-  debug.log("persist", `Created persistable Remix store with key: ${key}`);
+  if (process.env.NODE_ENV !== "production") {
+    debug.log("persist", `Created persistable Remix store with key: ${key}`);
+  }
 
   // Function to get state from request
   const getState = async (request: Request): Promise<T> => {
-    debug.log("persist", `Getting Remix store state from request`);
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("persist", `Getting Remix store state from request`);
+    }
 
     // Use custom storage handler if provided
     if (options.storage?.getState) {
@@ -82,7 +86,9 @@ export function createPersistedStore<T extends Record<string, any>>(
           Object.assign(jodsStore, storedState);
         }
       } catch (err) {
-        debug.error("persist", "Error getting state from request:", err);
+        if (process.env.NODE_ENV !== "production") {
+          debug.error("persist", "Error getting state from request:", err);
+        }
       }
     }
 
@@ -94,14 +100,18 @@ export function createPersistedStore<T extends Record<string, any>>(
     response: Response,
     state: T
   ): Promise<Response> => {
-    debug.log("persist", `Persisting Remix store state to response`);
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("persist", `Persisting Remix store state to response`);
+    }
 
     // Use custom storage handler if provided
     if (options.storage?.setState) {
       try {
         return await options.storage.setState(response, state);
       } catch (err) {
-        debug.error("persist", "Error persisting state to response:", err);
+        if (process.env.NODE_ENV !== "production") {
+          debug.error("persist", "Error persisting state to response:", err);
+        }
       }
     }
 

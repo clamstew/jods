@@ -81,10 +81,12 @@ export const subscribe_impl = <T extends StoreState>(
     subscriber(cleanStoreProxy, cleanPreviousState);
     setCurrentSubscriber(null);
 
-    debug.log(
-      "store",
-      `Subscriber deps after update: [${[...deps].join(", ")}] `
-    );
+    if (process.env.NODE_ENV !== "production") {
+      debug.log(
+        "store",
+        `Subscriber deps after update: [${[...deps].join(", ")}] `
+      );
+    }
 
     // After tracking dependencies, add to allSubscribers if no dependencies
     if (deps.size === 0) {
@@ -118,12 +120,14 @@ export const subscribe_impl = <T extends StoreState>(
 
     subscriber(cleanStoreProxy, cleanPreviousState);
     setCurrentSubscriber(null);
-    debug.log(
-      "store",
-      `Initial subscriber deps: [${[
-        ...(context.subscriberDeps.get(subscriber) || []),
-      ].join(", ")}] `
-    );
+    if (process.env.NODE_ENV !== "production") {
+      debug.log(
+        "store",
+        `Initial subscriber deps: [${[
+          ...(context.subscriberDeps.get(subscriber) || []),
+        ].join(", ")}] `
+      );
+    }
     // After initial call, if no deps, add to allSubscribers
     if ((context.subscriberDeps.get(subscriber)?.size || 0) === 0) {
       context.allSubscribers.add(subscriber);
@@ -132,7 +136,9 @@ export const subscribe_impl = <T extends StoreState>(
   context.trackingInProgress.delete(subscriber);
 
   return () => {
-    debug.log("store", "Unsubscribing subscriber");
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("store", "Unsubscribing subscriber");
+    }
     context.activeSubscriptions.delete(subscriber);
     context.allSubscribers.delete(subscriber); // Ensure cleaned from global list too
 
@@ -165,7 +171,9 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
 ) => {
   // Skip notification if suppressNotifications is true
   if (context.suppressNotifications === true) {
-    debug.log("store", `Suppressing notifications for ${changedKey} change`);
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("store", `Suppressing notifications for ${changedKey} change`);
+    }
     return;
   }
 

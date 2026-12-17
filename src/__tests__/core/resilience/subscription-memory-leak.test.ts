@@ -60,7 +60,9 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
     const countingUnsubscribe = testStore.subscribe(
       (state: any) => {
         // Access a property to ensure dependency tracking
-        debug.log("store", `Current count: ${state.count}`);
+        if (process.env.NODE_ENV !== "production") {
+          debug.log("store", `Current count: ${state.count}`);
+        }
       },
       { skipInitialCall: true }
     );
@@ -95,7 +97,9 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
     const unsubscribe = testStore.subscribe(
       (state: any) => {
         // Explicitly access a property to track it as a dependency
-        debug.log("store", `Value changed to: ${state.value}`);
+        if (process.env.NODE_ENV !== "production") {
+          debug.log("store", `Value changed to: ${state.value}`);
+        }
       },
       { skipInitialCall: true }
     );
@@ -164,10 +168,12 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
     const firstUnsubscribe = testStore.subscribe(
       (state: any) => {
         // Use the value to ensure dependency tracking
-        debug.log(
-          "store",
-          `Main subscription called with value: ${state.value}`
-        );
+        if (process.env.NODE_ENV !== "production") {
+          debug.log(
+            "store",
+            `Main subscription called with value: ${state.value}`
+          );
+        }
         results.push(1);
 
         // Add new subscribers directly instead of in setTimeout
@@ -175,7 +181,9 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
         const newUnsubscribe = testStore.subscribe(
           (s: any) => {
             // Access the value to track dependencies
-            debug.log("store", `Nested subscription sees value: ${s.value}`);
+            if (process.env.NODE_ENV !== "production") {
+              debug.log("store", `Nested subscription sees value: ${s.value}`);
+            }
             results.push(2);
           },
           { skipInitialCall: true }

@@ -11,16 +11,18 @@ import {
 } from "./utils";
 import { loadDataAsync, loadDataSync } from "./storage";
 
-// Initialize the persist debug category
-// Safely add 'persist' to debug categories if needed
-const existingCategories =
-  Array.isArray((debug as any).categories) &&
-  (debug as any).categories !== undefined
-    ? (debug as any).categories
-    : [];
-debug.configure({
-  categories: [...existingCategories, "persist"],
-});
+// Initialize the persist debug category (dev/test only)
+if (process.env.NODE_ENV !== "production") {
+  // Safely add 'persist' to debug categories if needed
+  const existingCategories =
+    Array.isArray((debug as any).categories) &&
+    (debug as any).categories !== undefined
+      ? (debug as any).categories
+      : [];
+  debug.configure({
+    categories: [...existingCategories, "persist"],
+  });
+}
 
 /**
  * Persists a JODS store's state to the given storage backend. On initialization,
@@ -50,7 +52,9 @@ export function persist<T extends Record<string, any>>(
   storeOrStores: Store<any> | Store<any>[],
   options: PersistOptions<T> = {}
 ): (() => void) | Promise<() => void> {
-  debug.log("persist", "Initializing persistence");
+  if (process.env.NODE_ENV !== "production") {
+    debug.log("persist", "Initializing persistence");
+  }
 
   // Normalize options with defaults
   const key = options.key ?? "jods";
@@ -74,7 +78,9 @@ export function persist<T extends Record<string, any>>(
   // Create cleanup function
   let unsubscribes: Array<() => void> = [];
   const cleanup = (): void => {
-    debug.log("persist", `Cleaning up persistence for key: ${key}`);
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("persist", `Cleaning up persistence for key: ${key}`);
+    }
 
     // Clean up any pending saves
     // Accessing private properties like saveTimer is not ideal. Consider refactoring createDebouncedSave to return a cleanup method.
@@ -103,10 +109,12 @@ export function persist<T extends Record<string, any>>(
         // If loadOnlyMode is true, don't subscribe to changes
         if (!options.loadOnlyMode) {
           unsubscribes = setupSubscriptions(stores, scheduleSave);
-          debug.log(
-            "persist",
-            `Set up subscriptions for ${stores.length} store(s)`
-          );
+          if (process.env.NODE_ENV !== "production") {
+            debug.log(
+              "persist",
+              `Set up subscriptions for ${stores.length} store(s)`
+            );
+          }
         }
 
         return cleanup;
@@ -119,10 +127,12 @@ export function persist<T extends Record<string, any>>(
     // If loadOnlyMode is true, don't subscribe to changes
     if (!options.loadOnlyMode) {
       unsubscribes = setupSubscriptions(stores, scheduleSave);
-      debug.log(
-        "persist",
-        `Set up subscriptions for ${stores.length} store(s) (sync)`
-      );
+      if (process.env.NODE_ENV !== "production") {
+        debug.log(
+          "persist",
+          `Set up subscriptions for ${stores.length} store(s) (sync)`
+        );
+      }
     }
 
     return cleanup;

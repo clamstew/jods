@@ -26,7 +26,9 @@ let updateScheduledGlobal = false;
  */
 function triggerReactUpdateGlobal(changes: Map<string, any>) {
   for (const [key, value] of changes.entries()) {
-    debug.log("store" as DebugCategory, `Batched change: ${key} = ${value}`);
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("store" as DebugCategory, `Batched change: ${key} = ${value}`);
+    }
   }
   // Actual React update logic would be here, e.g., via a scheduler or an external callback
 }

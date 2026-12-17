@@ -35,10 +35,12 @@ export function shouldPersistProperty<T>(
           fullPath.startsWith(`${neverPersistPath}.`) ||
           (path.length === 0 && key.startsWith(`${neverPersistPath}.`))
         ) {
-          debug.log(
-            "persist",
-            `Excluding property marked as never persist: ${fullPath}`
-          );
+          if (process.env.NODE_ENV !== "production") {
+            debug.log(
+              "persist",
+              `Excluding property marked as never persist: ${fullPath}`
+            );
+          }
           return false;
         }
       }
@@ -56,7 +58,9 @@ export function shouldPersistProperty<T>(
           fullPath.startsWith(`${alwaysPersistPath}.`) ||
           (path.length === 0 && key.startsWith(`${alwaysPersistPath}.`))
         ) {
-          debug.log("persist", `Always persisting property: ${fullPath}`);
+          if (process.env.NODE_ENV !== "production") {
+            debug.log("persist", `Always persisting property: ${fullPath}`);
+          }
           return true;
         }
       }
@@ -68,7 +72,9 @@ export function shouldPersistProperty<T>(
     options.sensitiveKeys?.includes(fullPath) ||
     options.sensitiveKeys?.includes(key)
   ) {
-    debug.log("persist", `Excluding sensitive key: ${fullPath}`);
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("persist", `Excluding sensitive key: ${fullPath}`);
+    }
     return false;
   }
 
@@ -81,10 +87,12 @@ export function shouldPersistProperty<T>(
     );
 
     if (!isAllowed) {
-      debug.log(
-        "persist",
-        `Excluding key not in allowList (or not an ancestor of an allowed item): ${fullPath}`
-      );
+      if (process.env.NODE_ENV !== "production") {
+        debug.log(
+          "persist",
+          `Excluding key not in allowList (or not an ancestor of an allowed item): ${fullPath}`
+        );
+      }
       return false;
     }
   }
@@ -99,7 +107,9 @@ export function shouldPersistProperty<T>(
         (path.length === 0 && key.startsWith(`${denied}.`))
     )
   ) {
-    debug.log("persist", `Excluding denied key: ${fullPath}`);
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("persist", `Excluding denied key: ${fullPath}`);
+    }
     return false;
   }
 
@@ -107,7 +117,9 @@ export function shouldPersistProperty<T>(
   if (options.persistenceFilter) {
     const shouldPersist = options.persistenceFilter(key, value, path);
     if (!shouldPersist) {
-      debug.log("persist", `Custom filter excluded key: ${fullPath}`);
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("persist", `Custom filter excluded key: ${fullPath}`);
+      }
     }
     return shouldPersist;
   }

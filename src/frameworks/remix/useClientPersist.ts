@@ -50,22 +50,28 @@ export function useClientPersist<T extends StoreState>(
   useEffect(() => {
     // Immediately mark as not loading in SSR or if we've already hydrated
     if (typeof window === "undefined" || typeof document === "undefined") {
-      debug.log("persist", "Skipping persistence setup on server");
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("persist", "Skipping persistence setup on server");
+      }
       setIsLoading(false);
       return () => {};
     }
 
     // Basic re-hydration guard. More sophisticated logic might be needed if options.key changes.
     if (isHydrated.current) {
-      debug.log(
-        "persist",
-        "Already hydrated, skipping second hydration unless key forced a re-run"
-      );
+      if (process.env.NODE_ENV !== "production") {
+        debug.log(
+          "persist",
+          "Already hydrated, skipping second hydration unless key forced a re-run"
+        );
+      }
       setIsLoading(false); // Ensure loading is false if we skip
       return () => {};
     }
 
-    debug.log("persist", "Setting up client-side persistence in Remix");
+    if (process.env.NODE_ENV !== "production") {
+      debug.log("persist", "Setting up client-side persistence in Remix");
+    }
     setIsLoading(true);
     setError(null); // Clear previous errors on new attempt
 
@@ -102,7 +108,9 @@ export function useClientPersist<T extends StoreState>(
     }
 
     return () => {
-      debug.log("persist", "Cleaning up client-side persistence in Remix");
+      if (process.env.NODE_ENV !== "production") {
+        debug.log("persist", "Cleaning up client-side persistence in Remix");
+      }
       cleanupRef.current?.();
       cleanupRef.current = null;
     };
