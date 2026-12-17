@@ -6,7 +6,7 @@ import {
 import { isBatchActive, recordBatchChange } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
-import { bumpStoreGen, STORE_QUIET } from "../store-meta";
+import { bumpStoreGen, markStoreDirty, STORE_QUIET } from "../store-meta";
 
 // The deleteProperty trap implementation
 export function deletePropertyTrap<T extends StoreState>(
@@ -20,8 +20,10 @@ export function deletePropertyTrap<T extends StoreState>(
 
   // Check if we're in a batch operation
   if (isBatchActive()) {
-    recordBatchChange(key, undefined);
-
+    // Only settable-computed deletions need the changes Map; plain keys apply live.
+    if (ck.size > 0 && ck.has(key)) {
+      recordBatchChange(key, undefined);
+    }
     if (signals.has(key)) {
       const signal = signals.get(key)!;
       // Keep the signal (tombstoned) so computed markDirty stays bound across
@@ -39,8 +41,7 @@ export function deletePropertyTrap<T extends StoreState>(
     } catch {
       // Ignore errors deleting from target during batch
     }
-
-    bumpStoreGen(sc);
+    markStoreDirty(sc);
     // Own `._j` stay off signals; queue them for the outer batch flush
     // (peer-store top-level delete inside another store's batch).
     queueStoreTrackersForKey(sc, key);

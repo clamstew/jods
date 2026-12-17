@@ -13,7 +13,12 @@ import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
 } from "./subscription";
-import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
+import {
+  STORE_NESTED,
+  bumpStoreGen,
+  markStoreDirty,
+  STORE_QUIET,
+} from "./store-meta";
 import {
   getRawValue,
   isPlainObject,
@@ -28,7 +33,7 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
-import { isBatchActive, recordBatchChange } from "../batch";
+import { isBatchActive } from "../batch";
 
 /**
  * Creates the proxy handler for the store instance.
@@ -65,22 +70,22 @@ export function createProxyHandler<T extends StoreState>(
     const sc = context.sc;
     if (!sc) return;
 
-    // Bump gen + mark nested writes for json() (0-subscriber safe).
-    // A single root key would drop earlier nested writes to other keys.
-    bumpStoreGen(sc);
-    sc[STORE_NESTED] = true;
+    // Accumulate nested roots so json() rebuilds every dirtied key.
+    const prevNested = sc[STORE_NESTED];
+    sc[STORE_NESTED] =
+      prevNested && prevNested !== rootKey ? true : rootKey;
 
     if (sc[STORE_QUIET] || isBatchActive()) {
-      if (rootSignal) recordBatchChange(rootKey, rootSignal[0]());
+      // Defer STORE_GEN; json() uses STORE_DIRTY until the outer flush (#90).
+      markStoreDirty(sc);
       // Own `._j` trackers stay off nested/root signals; queue them so a
-      // foreign store's batch flush still notifies this store's subscribers
-      // (nested writes/deletes/array mutators — top-level set already queues).
+      // foreign store's batch flush still notifies this store's subscribers.
       queueStoreTrackersForKey(sc, rootKey);
       return;
     }
 
+    bumpStoreGen(sc);
     // COW from pb so later shallow notifies see nested writes.
-    // notify advances pb. Always notify so cross-store `.__pc` trackers flush.
     notifySubscribersForProxySet(sc, rootKey);
   }
 
