@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      # So workflow-only fixes (e.g. pnpm version) still deploy.
+      - ".github/workflows/deploy-docs.yml"
   workflow_dispatch:
 
 permissions:
@@ -27,9 +29,10 @@ jobs:
           node-version: 20
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v2
+        # Must match docs/package.json packageManager / lockfileVersion 9.0
+        uses: pnpm/action-setup@v4
         with:
-          version: 8
+          version: 10.8.0
           run_install: false
 
       - name: Get pnpm store directory
