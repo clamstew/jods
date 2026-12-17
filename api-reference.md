@@ -30,7 +30,9 @@ console.log(counter.count); // 1
 
 ### 📷 `json(store)`
 
-Returns a deep-cloned plain JSON snapshot of the store, evaluating all computed properties.
+Returns a plain JSON snapshot of the store, evaluating all computed properties.
+
+Snapshots are **cached** and use **structural sharing**: after a write, unchanged nested objects keep the same identity as in the previous snapshot, and repeated `json(store)` with no writes returns the same root object. Treat snapshots as read-only — mutating a shared subtree can affect later snapshots.
 
 **Parameters:**
 
@@ -48,6 +50,7 @@ import { store, json, computed } from "jods";
 const user = store({
   firstName: "Burt",
   lastName: "Macklin",
+  meta: { role: "agent" },
 });
 
 // Add a computed property
@@ -56,7 +59,11 @@ user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 // Get a JSON snapshot
 const snapshot = json(user);
 console.log(snapshot);
-// { firstName: 'Burt', lastName: 'Macklin', fullName: 'Burt Macklin' }
+// { firstName: 'Burt', lastName: 'Macklin', meta: { role: 'agent' }, fullName: 'Burt Macklin' }
+
+user.firstName = "Michael";
+const next = json(user);
+// next.meta === snapshot.meta (unchanged subtree reused)
 ```
 
 ### 👂 `onUpdate(store, callback)`
