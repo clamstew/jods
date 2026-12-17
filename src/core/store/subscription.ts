@@ -3,8 +3,9 @@
 import { Subscriber, Unsubscribe, Signal } from "../../types";
 import { Store, StoreState } from "./types";
 import { debug } from "../../utils/debug";
-import { setCurrentSubscriber } from "./signal"; // Removed getCurrentSubscriber
+import { setCurrentSubscriber } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
+import { getState_impl } from "./state";
 
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
@@ -19,8 +20,20 @@ export interface SubscriptionContext<T extends StoreState> {
   activeSubscriptions: Set<Subscriber<T>>;
   suppressNotifications?: boolean;
   originalSuppressNotifications?: boolean;
-  // Function to get the current state, potentially needs to be passed or imported
-  // getState_impl: () => T; // This might be complex due to storeProxy dependency
+  /** One shared (current, previous) pair per notify wave — avoids per-subscriber copies. */
+  notificationSnapshot?: { current: T; previous: T } | null;
+  /** Bumped once per notify wave so trackingCallback self-dedupes. */
+  notifyGeneration?: number;
+}
+
+function snapshotState<T extends StoreState>(
+  context: SubscriptionContext<T>
+): T {
+  return getState_impl(
+    context.signals,
+    context.definedComputedKeys,
+    context.storeProxy
+  );
 }
 
 /**
@@ -44,71 +57,55 @@ export const subscribe_impl = <T extends StoreState>(
     ) {
       return;
     }
+    // Self-dedupe when both signal.write and notifySubscribersForProxySet fire.
+    const gen = context.notifyGeneration ?? 0;
+    if ((trackingCallback as any).__gen === gen && gen !== 0) {
+      return;
+    }
+    (trackingCallback as any).__gen = gen;
+
     context.trackingInProgress.add(subscriber);
-    const deps = context.subscriberDeps.get(subscriber) || new Set<string>();
-    // Clear dependencies before tracking new ones
-    deps.clear();
-    const previousStateForCallback = context.previousStateContainer.value;
-
-    if (
-      process.env.NODE_ENV !== "production" &&
-      activeTestHooks?.onTrackingCallbackDependencies
-    ) {
-      activeTestHooks.onTrackingCallbackDependencies(subscriber, deps, {
-        isTestSubscriber: () => false,
-        getTestDependencies: (sub) => {
-          const subDeps = context.subscriberDeps.get(sub);
-          return subDeps ? Array.from(subDeps) : undefined;
-        },
-        StoreTestModeEnum: null,
-      });
+    try {
+      // Prefer the shared notify-wave snapshot (built once). Fall back to a
+      // cheap signal read — never spread the proxy (that re-registered every
+      // signal and dominated deep-write cost).
+      let snap = context.notificationSnapshot;
+      if (!snap) {
+        snap = {
+          current: snapshotState(context),
+          previous: context.previousStateContainer.value,
+        };
+        context.notificationSnapshot = snap;
+      }
+      subscriber(snap.current, snap.previous);
+    } finally {
+      context.trackingInProgress.delete(subscriber);
     }
-
-    // Spreads omit non-enumerable store API methods (batch / beginBatch / commitBatch)
-    const cleanStoreProxy = { ...context.storeProxy };
-    const cleanPreviousState = { ...previousStateForCallback };
-
-    setCurrentSubscriber(trackingCallback);
-    // Pass the cleaned proxy and previous state to the subscriber
-    subscriber(cleanStoreProxy, cleanPreviousState);
-    setCurrentSubscriber(null);
-
-    debug.log(
-      "store",
-      `Subscriber deps after update: [${[...deps].join(", ")}] `
-    );
-
-    // After tracking dependencies, add to allSubscribers if no dependencies
-    if (deps.size === 0) {
-      context.allSubscribers.add(subscriber);
-    } else {
-      context.allSubscribers.delete(subscriber);
-    }
-    context.trackingInProgress.delete(subscriber);
   };
 
   context.subscriberCallbacks.set(subscriber, trackingCallback);
   context.callbackToSubscriber.set(trackingCallback, subscriber);
 
   if (!options?.skipInitialCall) {
-    // Perform initial tracking call
+    // Snapshot via signals WITHOUT registering trackingCallback on them.
+    // Store subscribers are notified explicitly after writes (so computed
+    // markDirty runs first during signal.write). Deps come from getTrap if
+    // the subscriber reads the live proxy; getState snapshots stay raw.
+    const previous = context.previousStateContainer.value;
+    const current = snapshotState(context);
+    context.notificationSnapshot = { current, previous };
+
     setCurrentSubscriber(trackingCallback);
-    // For the very first call, previous state might be the same as current or an empty object.
-    const previousStateSnapshot = { ...context.previousStateContainer.value }; // Ensure snapshot
-
-    // Spreads omit non-enumerable store API methods
-    const cleanStoreProxy = { ...context.storeProxy };
-    const cleanPreviousState = { ...previousStateSnapshot };
-
-    subscriber(cleanStoreProxy, cleanPreviousState);
+    subscriber(current, previous);
     setCurrentSubscriber(null);
+    context.notificationSnapshot = null;
+
     debug.log(
       "store",
       `Initial subscriber deps: [${[
         ...(context.subscriberDeps.get(subscriber) || []),
       ].join(", ")}] `
     );
-    // After initial call, if no deps, add to allSubscribers
     if ((context.subscriberDeps.get(subscriber)?.size || 0) === 0) {
       context.allSubscribers.add(subscriber);
     }
@@ -118,19 +115,17 @@ export const subscribe_impl = <T extends StoreState>(
   return () => {
     debug.log("store", "Unsubscribing subscriber");
     context.activeSubscriptions.delete(subscriber);
-    context.allSubscribers.delete(subscriber); // Ensure cleaned from global list too
+    context.allSubscribers.delete(subscriber);
 
-    // Clean up from tracking callback mappings
     const callback = context.subscriberCallbacks.get(subscriber);
     if (callback) {
       context.callbackToSubscriber.delete(callback);
 
-      // Clean up signal subscriptions
       context.signals.forEach((signal) => {
         const signalSubscribers = (signal[0] as any).subscribers as
           | Set<() => void>
           | undefined;
-        if (signalSubscribers && callback) {
+        if (signalSubscribers) {
           signalSubscribers.delete(callback);
         }
       });
@@ -144,120 +139,145 @@ export const subscribe_impl = <T extends StoreState>(
 export const notifySubscribersForProxySet = <T extends StoreState>(
   context: SubscriptionContext<T>,
   changedKey: string,
-  currentState: T, // Pass current state
-  previousState: T // Pass previous state
+  currentState: T,
+  previousState: T
 ) => {
-  // Skip notification if suppressNotifications is true
   if (context.suppressNotifications === true) {
     debug.log("store", `Suppressing notifications for ${changedKey} change`);
     return;
   }
 
-  // Callers pass getState()/spread snapshots; batch API methods are non-enumerable
-  const cleanCurrentState = currentState;
-  const cleanPreviousState = previousState;
+  if (context.activeSubscriptions.size === 0) {
+    return;
+  }
+
+  // Caller may already have bumped notifyGeneration / set the snapshot
+  // (e.g. setTrap before signal.write). Ensure snapshot is present.
+  if (!context.notificationSnapshot) {
+    context.notifyGeneration = (context.notifyGeneration ?? 0) + 1;
+    context.notificationSnapshot = {
+      current: currentState,
+      previous: previousState,
+    };
+  }
 
   const notifiedSubscribers = new Set<Subscriber<T>>();
 
-  // First, notify subscribers that specifically depend on the changed key
-  context.subscriberDeps.forEach((deps, sub) => {
+  const notifyOne = (sub: Subscriber<T>, isGlobal: boolean) => {
     if (
-      deps.has(changedKey) &&
-      context.activeSubscriptions.has(sub) &&
-      !context.trackingInProgress.has(sub) &&
-      !notifiedSubscribers.has(sub)
+      !context.activeSubscriptions.has(sub) ||
+      context.trackingInProgress.has(sub) ||
+      notifiedSubscribers.has(sub)
     ) {
-      const callback = context.subscriberCallbacks.get(sub);
-      if (callback) {
-        if (
-          process.env.NODE_ENV !== "production" &&
-          activeTestHooks?.filterSubscriberNotification
-        ) {
-          const hookDecision = activeTestHooks.filterSubscriberNotification(
-            sub,
-            {
-              key: changedKey,
-              currentState: cleanCurrentState,
-              previousState: cleanPreviousState,
-              isGlobal: false,
-              deps: deps,
-            },
-            {
-              isTestSubscriber: () => false,
-              getTestDependencies: (s) => {
-                const subDeps = context.subscriberDeps.get(s);
-                return subDeps ? Array.from(subDeps) : undefined;
-              },
-              StoreTestModeEnum: null,
-            }
-          );
-          if (hookDecision.skip) return;
-        }
-        notifiedSubscribers.add(sub);
-
-        context.trackingInProgress.add(sub);
-        try {
-          callback();
-        } finally {
-          context.trackingInProgress.delete(sub);
-        }
-      }
+      return;
     }
+
+    if (
+      process.env.NODE_ENV !== "production" &&
+      activeTestHooks?.filterSubscriberNotification
+    ) {
+      const hookDecision = activeTestHooks.filterSubscriberNotification(
+        sub,
+        {
+          key: changedKey,
+          currentState,
+          previousState,
+          isGlobal,
+          deps: context.subscriberDeps.get(sub),
+        },
+        {
+          isTestSubscriber: () => false,
+          getTestDependencies: (s) => {
+            const subDeps = context.subscriberDeps.get(s);
+            return subDeps ? Array.from(subDeps) : undefined;
+          },
+          StoreTestModeEnum: null,
+        }
+      );
+      if (hookDecision.skip) return;
+    }
+
+    notifiedSubscribers.add(sub);
+    const callback = context.subscriberCallbacks.get(sub);
+    if (callback) {
+      // Do not pre-set trackingInProgress — trackingCallback manages it.
+      callback();
+    } else if (typeof sub === "function") {
+      sub(currentState, previousState);
+    }
+  };
+
+  context.subscriberDeps.forEach((deps, sub) => {
+    if (deps.has(changedKey)) notifyOne(sub, false);
   });
 
-  // Then notify global subscribers that haven't been notified yet
-  // Only if the value for the changed key has actually changed
   if (
     !Object.is(
       currentState[changedKey as keyof T],
       previousState[changedKey as keyof T]
     )
   ) {
-    context.allSubscribers.forEach((sub) => {
-      if (
-        context.activeSubscriptions.has(sub) &&
-        !context.trackingInProgress.has(sub) &&
-        !notifiedSubscribers.has(sub)
-      ) {
-        const callback = context.subscriberCallbacks.get(sub);
-        if (callback) {
-          if (
-            process.env.NODE_ENV !== "production" &&
-            activeTestHooks?.filterSubscriberNotification
-          ) {
-            const hookDecision = activeTestHooks.filterSubscriberNotification(
-              sub,
-              {
-                key: changedKey,
-                currentState: cleanCurrentState,
-                previousState: cleanPreviousState,
-                isGlobal: true,
-                deps: undefined,
-              },
-              {
-                isTestSubscriber: () => false,
-                getTestDependencies: (s) => {
-                  const subDeps = context.subscriberDeps.get(s);
-                  return subDeps ? Array.from(subDeps) : undefined;
-                },
-                StoreTestModeEnum: null,
-              }
-            );
-            if (hookDecision.skip) return;
-          }
-          notifiedSubscribers.add(sub);
-
-          context.trackingInProgress.add(sub);
-          try {
-            callback();
-          } finally {
-            context.trackingInProgress.delete(sub);
-          }
-        } else if (typeof sub === "function") {
-          notifiedSubscribers.add(sub);
-          sub(cleanCurrentState, cleanPreviousState);
-        }
-      }
-    });
+    context.allSubscribers.forEach((sub) => notifyOne(sub, true));
   }
+
+  context.notificationSnapshot = null;
+};
+
+/**
+ * Notify store.subscribe listeners after a nested mutation (no parent cloning).
+ * Builds one shared snapshot and delivers it to root-key + global subscribers.
+ */
+export const notifyNestedWriteSubscribers = <T extends StoreState>(
+  context: SubscriptionContext<T>,
+  rootKey: string,
+  skipCallbacks?: Set<() => void>
+): void => {
+  if (
+    context.suppressNotifications === true ||
+    context.activeSubscriptions.size === 0
+  ) {
+    return;
+  }
+
+  context.notifyGeneration = (context.notifyGeneration ?? 0) + 1;
+  const previous = context.previousStateContainer.value;
+  // Pass the live proxy — no getState_impl allocation. Subscribers that need a
+  // plain snapshot can call getState(); noops (bench) pay almost nothing.
+  const current = context.storeProxy;
+  context.notificationSnapshot = { current, previous };
+
+  const notified = new Set<Subscriber<T>>();
+
+  const run = (sub: Subscriber<T>) => {
+    if (
+      notified.has(sub) ||
+      !context.activeSubscriptions.has(sub) ||
+      context.trackingInProgress.has(sub)
+    ) {
+      return;
+    }
+    const callback = context.subscriberCallbacks.get(sub);
+    if (callback && skipCallbacks?.has(callback)) {
+      notified.add(sub);
+      return;
+    }
+    notified.add(sub);
+    // Direct deliver — avoids trackingCallback bookkeeping on the hot path.
+    context.trackingInProgress.add(sub);
+    try {
+      sub(current, previous);
+    } finally {
+      context.trackingInProgress.delete(sub);
+    }
+  };
+
+  context.subscriberDeps.forEach((deps, sub) => {
+    if (deps.has(rootKey)) run(sub);
+  });
+  for (const sub of context.allSubscribers) {
+    run(sub);
+  }
+
+  // Nested writes don't change top-level identities; keep previous as-is.
+  context.notificationSnapshot = null;
 };

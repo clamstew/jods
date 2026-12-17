@@ -146,7 +146,7 @@ export function setTrap<T extends StoreState>(
         // Existing property
         const currentSignalValue = signal[0](); // This is raw
         if (!Object.is(currentSignalValue, rawNewValue)) {
-          signal[1](rawNewValue); // Update signal with raw value
+          signal[1](rawNewValue); // Updates value + computed markDirty first
           Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
           valueActuallyChanged = true;
         } else {
@@ -169,7 +169,7 @@ export function setTrap<T extends StoreState>(
       }
     }
 
-    // Only notify if in non-batch mode and suppressNotifications is not enabled
+    // Notify store subscribers AFTER signal.write so computed markDirty has run.
     if (
       valueActuallyChanged &&
       !subscriptionContext.suppressNotifications &&
@@ -181,16 +181,15 @@ export function setTrap<T extends StoreState>(
         storeInstance
       );
 
-      // Use notifySubscribersForProxySet directly from context.subscriptionContext
       notifySubscribersForProxySet(
         subscriptionContext,
         key,
-        currentState, // This is the new current state
-        previousStateContainer.value // This was state before this specific key's change
+        currentState,
+        previousStateContainer.value
       );
 
-      // Update the global previousStateContainer *after* notification for this key.
-      previousStateContainer.value = { ...currentState };
+      previousStateContainer.value = currentState;
+      subscriptionContext.notificationSnapshot = null;
     }
 
     return true; // Indicate success

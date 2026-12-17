@@ -1,6 +1,7 @@
 import type { Store, StoreState } from "./store";
 import { ProxyContext } from "./store/types";
 import { SubscriptionContext } from "./store/subscription";
+import { getState_impl } from "./store/state";
 import { isComputed, markAllComputedDirty } from "./computed-value";
 import {
   beginSignalNotificationDeferral,
@@ -8,6 +9,7 @@ import {
   flushDeferredSignalNotifications,
   resetSignalNotificationDeferral,
 } from "./store/signal";
+import type { Subscriber } from "../types";
 
 // Track active batches globally
 const batchStack: Array<{
@@ -58,21 +60,65 @@ export function recordBatchChange(key: string, value: any): boolean {
 /**
  * Flush deferred signal notifications once and advance previousState.
  * Must run while deferral is still active so computed markDirty does not cascade.
+ * Also delivers one shared snapshot to whole-store subscribers that nested-only
+ * writes would otherwise miss (they are not registered on nested signals).
  */
 function flushOuterBatchNotifications<T extends StoreState>(
   storeCtx: BatchStoreContext<T>
 ): void {
   const { proxyContext, storeProxy } = storeCtx;
+  const { subscriptionContext, signals, definedComputedKeys } = proxyContext;
 
   if (proxyContext.definedComputedKeys.size > 0) {
     markAllComputedDirty(storeProxy, proxyContext.definedComputedKeys);
   }
 
+  // One notify wave for signal-deferred callbacks + whole-store catch-up.
+  subscriptionContext.notifyGeneration =
+    (subscriptionContext.notifyGeneration ?? 0) + 1;
+  const previous = proxyContext.previousStateContainer.value;
+  const current = getState_impl(signals, definedComputedKeys, storeProxy);
+  subscriptionContext.notificationSnapshot = { current, previous };
+
   flushDeferredSignalNotifications();
+
+  // Nested-only mutations never queued store trackingCallbacks on root signals.
+  // Deliver once to global / remaining subscribers, deduped by notifyGeneration.
+  if (subscriptionContext.activeSubscriptions.size > 0) {
+    const notified = new Set<Subscriber<T>>();
+    const run = (sub: Subscriber<T>) => {
+      if (
+        notified.has(sub) ||
+        !subscriptionContext.activeSubscriptions.has(sub) ||
+        subscriptionContext.trackingInProgress.has(sub)
+      ) {
+        return;
+      }
+      const callback = subscriptionContext.subscriberCallbacks.get(sub);
+      if (
+        callback &&
+        (callback as any).__gen === subscriptionContext.notifyGeneration
+      ) {
+        notified.add(sub);
+        return;
+      }
+      notified.add(sub);
+      if (callback) {
+        callback();
+      } else if (typeof sub === "function") {
+        sub(current, previous);
+      }
+    };
+    subscriptionContext.subscriberDeps.forEach((_deps, sub) => run(sub));
+    for (const sub of subscriptionContext.allSubscribers) {
+      run(sub);
+    }
+  }
+
+  subscriptionContext.notificationSnapshot = null;
   endSignalNotificationDeferral();
 
-  // Batch API methods are non-enumerable, so spreads are already clean
-  proxyContext.previousStateContainer.value = { ...storeProxy } as T;
+  proxyContext.previousStateContainer.value = current;
 }
 
 /**

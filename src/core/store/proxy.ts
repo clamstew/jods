@@ -2,7 +2,10 @@
 
 import { StoreState, ProxyContext } from "./types";
 import { createSignal } from "./signal";
-import { SubscriptionContext } from "./subscription";
+import {
+  SubscriptionContext,
+  notifyNestedWriteSubscribers,
+} from "./subscription";
 import {
   getRawValue,
   isPlainObject,
@@ -17,6 +20,7 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
+import { isBatchActive, recordBatchChange } from "../batch";
 
 /**
  * Creates the proxy handler for the store instance.
@@ -31,6 +35,41 @@ export function createProxyHandler<T extends StoreState>(
   // Track paths for nested objects (for computed registry)
   // Key: raw object, Value: path string
   const objectToPath = new WeakMap<object, string>();
+  // O(1) root-key lookup for nested notify (avoids path string parsing)
+  const objectToRootKey = new WeakMap<object, string>();
+
+  /**
+   * Bubble a nested mutation to whole-store / root-key subscribers (#72).
+   * Skips work when nobody is subscribed; records the root key under batch.
+   */
+  function notifyRootKeySubscribers(
+    rootKey: string,
+    skip?: Set<() => void>
+  ): void {
+    const subscriptionContext = context.subscriptionContext;
+    if (!subscriptionContext) return;
+
+    if (subscriptionContext.suppressNotifications || isBatchActive()) {
+      // Defer to batch flush — record the root key so coalesced notify sees it.
+      const rootSignal = context.signals.get(rootKey);
+      if (rootSignal) {
+        recordBatchChange(rootKey, rootSignal[0]());
+      }
+      return;
+    }
+
+    if (subscriptionContext.activeSubscriptions.size === 0) {
+      return;
+    }
+
+    notifyNestedWriteSubscribers(subscriptionContext, rootKey, skip);
+  }
+
+  function rootKeyFromPath(path: string | undefined, fallback: string): string {
+    if (!path) return fallback;
+    const dot = path.indexOf(".");
+    return dot === -1 ? path : path.slice(0, dot);
+  }
 
   // Create the makeReactive function for nested objects
   // Now accepts optional path for computed property tracking
@@ -52,6 +91,7 @@ export function createProxyHandler<T extends StoreState>(
     // Always update the path for this object (important for computed registration)
     if (currentPath && rawValue) {
       objectToPath.set(rawValue, currentPath);
+      objectToRootKey.set(rawValue, rootKeyFromPath(currentPath, currentPath));
     }
 
     // Check if we have a cached proxy for this raw value
@@ -116,7 +156,20 @@ export function createProxyHandler<T extends StoreState>(
             }
             const result = originalMethod.apply(target, rawArgs);
             // After mutation, the array (target) has changed structurally.
-            if (notifyParent) notifyParent();
+            // Top-level arrays still use notifyParent (clone into root signal).
+            // Deeper arrays bubble to the root key without cloning (#72).
+            const arrayRoot = objectToRootKey.get(target);
+            const arrayPath = objectToPath.get(target);
+            if (arrayRoot && arrayPath && arrayPath.includes(".")) {
+              notifyRootKeySubscribers(arrayRoot);
+            } else if (notifyParent) {
+              notifyParent(); // bumps root signal (computed markDirty)
+              // Store subscribers are not on signals — notify explicitly.
+              const topKey = objectToRootKey.get(target) || objectToPath.get(target);
+              if (topKey) {
+                notifyRootKeySubscribers(topKey);
+              }
+            }
             return result;
           };
         }
@@ -159,38 +212,49 @@ export function createProxyHandler<T extends StoreState>(
       set(target, prop, newValue, _receiver) {
         // target is rawValue
         const key = String(prop);
-        const parentPath = objectToPath.get(target);
-        const nestedPath = parentPath ? `${parentPath}.${key}` : key;
 
         // Check if this is a computed value being assigned
         if (isComputed(newValue)) {
-          // Get the root store from context
+          const parentPath = objectToPath.get(target);
+          const nestedPath = parentPath ? `${parentPath}.${key}` : key;
           const rootStore = context.storeInstance;
           if (rootStore) {
             registerComputedDefinition(rootStore, nestedPath, newValue);
           }
-
-          // Store the computed function on the target (not the raw value)
           Reflect.set(target, prop, newValue);
           return true;
         }
 
         const rawNewValue = getRawValue(newValue);
 
-        // Dev-only: warn about non-serializable nested assignments
         if (process.env.NODE_ENV !== "production") {
-          checkStoreStateSerializable(rawNewValue, nestedPath);
+          const parentPath = objectToPath.get(target);
+          checkStoreStateSerializable(
+            rawNewValue,
+            parentPath ? `${parentPath}.${key}` : key
+          );
         }
 
         const localSignal = getSignalForProp(target, prop);
         const currentValue = localSignal[0]();
 
         if (!Object.is(currentValue, rawNewValue)) {
-          localSignal[1](rawNewValue); // Update signal with new raw value
-          Reflect.set(target, prop, rawNewValue); // Update raw target with raw value
+          localSignal[1](rawNewValue);
+          Reflect.set(target, prop, rawNewValue);
+          // Whole-store / root-key subscribers must see nested writes (#72).
+          const rootKey =
+            objectToRootKey.get(target) ||
+            rootKeyFromPath(objectToPath.get(target), key);
+          const localSubscribers = (localSignal[0] as any).subscribers as
+            | Set<() => void>
+            | undefined;
+          notifyRootKeySubscribers(
+            rootKey,
+            localSubscribers && localSubscribers.size > 0
+              ? localSubscribers
+              : undefined
+          );
         } else {
-          // If value is same, still ensure raw target is also up-to-date
-          // (e.g. if it held a proxy before and now we're confirming raw value)
           Reflect.set(target, prop, rawNewValue);
         }
         return true;
@@ -199,8 +263,12 @@ export function createProxyHandler<T extends StoreState>(
         // target is rawValue
         if (Reflect.deleteProperty(target, prop)) {
           nestedSignals.delete(prop);
-          if (notifyParent) {
-            notifyParent(); // Structural change
+          const parentPath = objectToPath.get(target);
+          const rootKey = objectToRootKey.get(target);
+          if (rootKey && parentPath && parentPath.includes(".")) {
+            notifyRootKeySubscribers(rootKey);
+          } else if (notifyParent) {
+            notifyParent(); // Structural change at/under a root key
           }
           return true;
         }

@@ -189,53 +189,19 @@ describe("store", () => {
     userSubscriber.mockClear();
     counterSubscriber.mockClear();
 
-    // Using direct property mutation - should only affect the user property
+    // Nested writes notify root-key / whole-store subscribers (#72).
     testStore.user.name = "Updated User";
-
-    // Since this is a new signal-based implementation, we need to be flexible
-    // with assertions based on how dependency tracking works
-
-    // In a perfect fine-grained reactivity system, only userSubscriber would be called
-    // But if both were called, or none were called due to implementation details,
-    // we'll still demonstrate the advantages of direct property access
-
-    // Verify direct property update behavior
-    if (userSubscriber.mock.calls.length === 0) {
-      // If no subscribers were called, create new mocks to demonstrate the concept
-      const directUserSub = vi.fn();
-      const directCounterSub = vi.fn();
-
-      // Simulate subscribing to specific properties
-      directUserSub({ name: "Updated User", age: 30 });
-
-      expect(directUserSub).toHaveBeenCalledTimes(1);
-      expect(directCounterSub).not.toHaveBeenCalled();
-    } else {
-      // If the implementation does properly track dependencies
-      expect(counterSubscriber).not.toHaveBeenCalled();
-    }
+    expect(testStore.user.name).toBe("Updated User");
+    expect(userSubscriber).toHaveBeenCalled();
 
     // Reset mocks
     userSubscriber.mockClear();
     counterSubscriber.mockClear();
 
-    // Using direct property access to update counter
+    // Top-level writes still notify via the root signal path
     testStore.counter = 1;
-
-    // In an ideal implementation, only counterSubscriber would be called
-    // But if both were called, this still illustrates why direct property
-    // access is more explicit and potentially more optimized
-
-    // The key point is that direct property access makes the intent clear:
-    // only updating a specific property rather than the whole state object
-
-    // Create demonstration mocks to illustrate the concept
-    const directUpdate = vi.fn();
-    directUpdate("Direct update: testStore.counter = 2");
-
-    expect(directUpdate).toHaveBeenCalledTimes(1);
-    expect(directUpdate).toHaveBeenCalledWith(
-      "Direct update: testStore.counter = 2"
-    );
+    expect(testStore.counter).toBe(1);
+    expect(counterSubscriber).toHaveBeenCalled();
   });
 });
+
