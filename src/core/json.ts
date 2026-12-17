@@ -1,68 +1,107 @@
 import { isComputed } from "./computed-value";
 import { Store, StoreState } from "./store";
+import { STORE_CTX, STORE_GEN, STORE_NESTED } from "./store/store-meta";
 
-/**
- * Creates a deep clone of an object with computed values resolved
- * @param obj - The object to clone
- * @param visited - WeakMap to track already visited objects (for circular references)
- * @returns A deep clone of the object
- */
-function deepClone<T>(obj: T, visited = new WeakMap<object, any>()): T {
-  if (obj === null || typeof obj !== "object") {
-    return obj;
-  }
+type Ctx = {
+  [STORE_GEN]?: number;
+  [STORE_NESTED]?: string | true;
+  signals: Map<string, { 0: () => any }>;
+  ck: Set<string>;
+  proxy: any;
+};
 
-  // Handle circular references
-  if (visited.has(obj as object)) {
-    return visited.get(obj as object);
-  }
+/** Cached root snapshot per store. */
+const storeSnapshots = new WeakMap<object, { gen: number; snap: any }>();
 
-  // Create result based on object type
+/** Last raw top-level values (reference-equality structural sharing). */
+const lastRaws = new WeakMap<object, Map<string, any>>();
+
+function deepClone(obj: any, visited = new WeakMap<object, any>()): any {
+  if (obj === null || typeof obj !== "object") return obj;
+  if (visited.has(obj)) return visited.get(obj);
+
   const result: any = Array.isArray(obj) ? [] : {};
-
-  // Add to visited objects map before recursing to handle circular refs
-  visited.set(obj as object, result);
+  visited.set(obj, result);
 
   if (Array.isArray(obj)) {
-    for (let i = 0; i < obj.length; i++) {
-      result[i] = deepClone(obj[i], visited);
-    }
-    return result as unknown as T;
+    for (let i = 0; i < obj.length; i++) result[i] = deepClone(obj[i], visited);
+    return result;
   }
 
   for (const key in obj) {
-    if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      const value = (obj as Record<string, any>)[key];
+    const value = obj[key];
+    if (isComputed(value)) result[key] = value();
+    else if (value !== null && typeof value === "object")
+      result[key] = deepClone(value, visited);
+    else result[key] = value;
+  }
+  return result;
+}
 
-      if (isComputed(value)) {
-        // If the value is computed, get its current value
-        result[key] = value();
-      } else if (typeof value === "object" && value !== null) {
-        // Recursively clone nested objects with the same visited map
-        result[key] = deepClone(value, visited);
-      } else {
-        // Use the value as is for primitives
-        result[key] = value;
-      }
-    }
+function buildStoreSnapshot(ctx: Ctx, prev: any): any {
+  const { signals, ck, proxy } = ctx;
+  const nested = ctx[STORE_NESTED];
+  ctx[STORE_NESTED] = undefined;
+
+  let raws = lastRaws.get(proxy);
+  if (!raws) {
+    raws = new Map();
+    lastRaws.set(proxy, raws);
   }
 
-  return result as T;
+  const next: any = {};
+  for (const [key, signal] of signals) {
+    if (ck.has(key)) continue;
+    const raw = signal[0]();
+    if (raw !== null && typeof raw === "object") {
+      const rebuild = nested === true || nested === key || raws.get(key) !== raw;
+      next[key] = prev && !rebuild ? prev[key] : deepClone(raw);
+    } else {
+      next[key] = raw;
+    }
+    raws.set(key, raw);
+  }
+  for (const key of ck) {
+    next[key] = proxy[key];
+  }
+  for (const key of [...raws.keys()]) {
+    if (!(key in next) && !ck.has(key)) raws.delete(key);
+  }
+  return next;
 }
 
 /**
- * Transforms a store into a plain JSON object with computed values resolved
- * Handles circular references by creating references to already visited objects
- * @param storeOrState - The store or state object to transform
- * @returns A plain JSON object
+ * Transforms a store into a plain JSON object with computed values resolved.
+ *
+ * jods stores (branded with STORE_CTX) cache against STORE_GEN and reuse
+ * unchanged nested identity after shallow writes. Nested writes mark their root
+ * key so only that subtree rebuilds. Treat snapshots as read-only.
  */
 export function json<T extends StoreState>(
   storeOrState: T | (T & Store<T>)
 ): T {
-  // Check if it's a store or a plain object
-  const state =
-    "getState" in storeOrState ? storeOrState.getState() : storeOrState;
+  const ctx =
+    storeOrState && typeof storeOrState === "object"
+      ? ((storeOrState as any)[STORE_CTX] as Ctx | undefined)
+      : undefined;
 
-  // deepClone only walks enumerable own keys; batch API methods are non-enumerable
-  return deepClone(state);
+  if (ctx && ctx.signals) {
+    const storeRef = storeOrState as object;
+    const gen = ctx[STORE_GEN] ?? 0;
+    const cached = storeSnapshots.get(storeRef);
+    if (cached && cached.gen === gen) return cached.snap as T;
+
+    const snap = buildStoreSnapshot(ctx, cached?.snap);
+    storeSnapshots.set(storeRef, { gen, snap });
+    return snap as T;
+  }
+
+  const source =
+    storeOrState &&
+    typeof storeOrState === "object" &&
+    typeof (storeOrState as Store<T>).getState === "function"
+      ? (storeOrState as Store<T>).getState()
+      : storeOrState;
+
+  return deepClone(source) as T;
 }

@@ -7,6 +7,7 @@ import { isBatchActive, recordBatchChange } from "../../batch";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
+import { STORE_SNAP, STORE_QUIET, bumpStoreGen } from "../store-meta";
 
 // The set trap implementation
 export function setTrap<T extends StoreState>(
@@ -18,10 +19,10 @@ export function setTrap<T extends StoreState>(
 ): boolean {
   const {
     signals,
-    definedComputedKeys,
-    previousStateContainer,
-    storeInstance,
-    subscriptionContext,
+    ck,
+    pb,
+    inst,
+    sc,
   } = context;
 
   const key = String(prop);
@@ -43,7 +44,7 @@ export function setTrap<T extends StoreState>(
   // Check if we're in a batch operation
   if (isBatchActive()) {
     // For computed properties, we need to remember that this was a set operation on a computed
-    if (definedComputedKeys.has(key)) {
+    if (ck.has(key)) {
       // If it's a settable computed, record it for the batch
       const computedDefinition = Reflect.get(target, prop, _receiver);
       if (
@@ -65,6 +66,7 @@ export function setTrap<T extends StoreState>(
       let signal = signals.get(key);
       if (!signal) {
         // New property being added to the store
+        bumpStoreGen(sc);
         signal = createSignal(rawNewValue);
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue);
@@ -72,6 +74,7 @@ export function setTrap<T extends StoreState>(
         // Existing property - update the signal but suppress notification
         const currentValue = signal[0]();
         if (!Object.is(currentValue, rawNewValue)) {
+          bumpStoreGen(sc);
           signal[1](rawNewValue); // Update signal with raw value
           Reflect.set(target, prop, rawNewValue); // Update target with raw value
         }
@@ -81,25 +84,22 @@ export function setTrap<T extends StoreState>(
     }
   }
 
-  // Save original suppressNotifications value
-  const originalSuppressNotifications =
-    subscriptionContext.suppressNotifications;
+  const prevQuiet = sc[STORE_QUIET];
 
   try {
-    // Turn on suppressNotifications for this individual operation
     if (isBatchActive()) {
-      subscriptionContext.suppressNotifications = true;
+      sc[STORE_QUIET] = true;
     }
 
     // Normal (non-batch) property setting logic
-    if (definedComputedKeys.has(key)) {
+    if (ck.has(key)) {
       // If the new value is also a computed function, allow replacement
       // This supports history restoration and user re-defining computed properties
       if (isComputed(value)) {
         // Replace the computed definition
         Reflect.set(target, prop, value);
         // Re-register the computed definition for history
-        registerComputedDefinition(storeInstance, key, value);
+        registerComputedDefinition(inst, key, value);
         valueActuallyChanged = true;
       } else {
         // Try to use as settable computed
@@ -111,16 +111,16 @@ export function setTrap<T extends StoreState>(
           const stateBeforeComputedSet = getState_impl(
             // Get raw state
             signals,
-            definedComputedKeys,
-            storeInstance
+            ck,
+            inst
           );
           // Pass rawNewValue to the setter
-          (computedDefinition as any).set.call(storeInstance, rawNewValue); // Settable computed handles its own reactivity propagation.
+          (computedDefinition as any).set.call(inst, rawNewValue); // Settable computed handles its own reactivity propagation.
           // It might change multiple underlying signals.
 
           // No stateAfterComputedSet variable needed here, valueActuallyChanged handles notification trigger
           valueActuallyChanged = true;
-          previousStateContainer.value = stateBeforeComputedSet;
+          pb.value = stateBeforeComputedSet;
         } else {
           // Non-settable computed with a non-computed value — reject the set
           return false;
@@ -130,10 +130,10 @@ export function setTrap<T extends StoreState>(
       // Not a computed property (or not a settable one)
       const stateBeforeUpdate = getState_impl(
         signals,
-        definedComputedKeys,
-        storeInstance
+        ck,
+        inst
       );
-      previousStateContainer.value = stateBeforeUpdate; // Capture state before this potential change for this key
+      pb.value = stateBeforeUpdate; // Capture state before this potential change for this key
 
       let signal = signals.get(key);
       if (!signal) {
@@ -160,43 +160,45 @@ export function setTrap<T extends StoreState>(
       // If the assigned value was a computed function, track it.
       if (isComputed(value)) {
         // original value, not rawNewValue
-        definedComputedKeys.add(key);
+        ck.add(key);
         Reflect.set(target, prop, value); // Store the computed function itself on the target
         
         // Register the computed value for history restoration
         // Store the entire ComputedValue so it can be re-applied after time-travel
-        registerComputedDefinition(storeInstance, key, value);
+        registerComputedDefinition(inst, key, value);
       }
     }
+
+    // Invalidate json() even when nobody is subscribed.
+    if (valueActuallyChanged) bumpStoreGen(sc);
 
     // Notify store subscribers AFTER signal.write so computed markDirty has run.
     if (
       valueActuallyChanged &&
-      !subscriptionContext.suppressNotifications &&
+      !sc[STORE_QUIET] &&
       !isBatchActive()
     ) {
       const currentState = getState_impl(
         signals,
-        definedComputedKeys,
-        storeInstance
+        ck,
+        inst
       );
 
       notifySubscribersForProxySet(
-        subscriptionContext,
+        sc,
         key,
         currentState,
-        previousStateContainer.value
+        pb.value
       );
 
-      previousStateContainer.value = currentState;
-      subscriptionContext.notificationSnapshot = null;
+      pb.value = currentState;
+      sc[STORE_SNAP] = null;
     }
 
     return true; // Indicate success
   } finally {
-    // Restore original suppressNotifications value
     if (isBatchActive()) {
-      subscriptionContext.suppressNotifications = originalSuppressNotifications;
+      sc[STORE_QUIET] = prevQuiet;
     }
   }
 }

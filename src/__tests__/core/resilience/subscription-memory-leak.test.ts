@@ -114,7 +114,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
   it("should prevent memory growth during long-running subscription usage", () => {
     const testStore = store({ counter: 0 });
     const UPDATES = 10000;
-    const activeSubscriptions = new Set<() => void>();
+    const active = new Set<() => void>();
 
     // Create a monitoring function to track active subscription count
     let maxActiveSubscriptions = 0;
@@ -123,15 +123,15 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
       // Every 10 iterations, add a new subscription
       if (i % 10 === 0) {
         const unsubscribe = testStore.subscribe(() => {});
-        activeSubscriptions.add(unsubscribe);
+        active.add(unsubscribe);
       }
 
       // Every 25 iterations, remove an old subscription if any exist
-      if (i % 25 === 0 && activeSubscriptions.size > 0) {
-        const firstUnsubscribe = activeSubscriptions.values().next()
+      if (i % 25 === 0 && active.size > 0) {
+        const firstUnsubscribe = active.values().next()
           .value as () => void;
         firstUnsubscribe();
-        activeSubscriptions.delete(firstUnsubscribe);
+        active.delete(firstUnsubscribe);
       }
 
       // Update the store
@@ -140,7 +140,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
       // Track the maximum number of active subscriptions
       maxActiveSubscriptions = Math.max(
         maxActiveSubscriptions,
-        activeSubscriptions.size
+        active.size
       );
     }
 
@@ -148,7 +148,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
     expect(maxActiveSubscriptions).toBeLessThan(UPDATES / 8);
 
     // Clean up any remaining subscriptions
-    for (const unsubscribe of activeSubscriptions) {
+    for (const unsubscribe of active) {
       unsubscribe();
     }
   });

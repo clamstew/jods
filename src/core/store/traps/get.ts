@@ -8,7 +8,8 @@ import {
 } from "../../computed-value";
 import { subscribe_impl } from "../subscription";
 import { setState_impl } from "../state";
-import { ExtendedProxyContext, getRawValue } from "./helpers";
+import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
+import { bumpStoreGen } from "../store-meta";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -16,17 +17,22 @@ export function getTrap<T extends StoreState>(
   prop: string | symbol,
   receiver: any
 ): any {
+  // Pass through symbol keys (STORE_CTX) without creating signals
+  if (typeof prop === "symbol") {
+    return Reflect.get(target, prop, receiver);
+  }
+
   const {
     signals,
-    definedComputedKeys,
-    subscriberDeps,
-    previousStateContainer,
-    storeInstance,
-    subscriptionContext,
+    ck,
+    sd,
+    pb,
+    inst,
+    sc,
   } = context;
 
-  // Ensure storeInstance is set
-  if (!storeInstance) {
+  // Ensure inst is set
+  if (!inst) {
     // This check should only happen during initialization
     // For standard property access that's not one of our special methods
     // we return the value from the target directly
@@ -37,64 +43,67 @@ export function getTrap<T extends StoreState>(
       key === "setState" ||
       key === "toJSON"
     ) {
-      // These will be called once storeInstance is properly set
+      // These will be called once inst is properly set
       return () => undefined;
     }
     return Reflect.get(target, prop, receiver);
   }
 
   const {
-    allSubscribers,
-    trackingInProgress,
-    subscriberCallbacks,
-    activeSubscriptions,
-    callbackToSubscriber,
-  } = subscriptionContext;
+    globals,
+    busy,
+    cbs,
+    active,
+    cbMap,
+  } = sc;
 
   const key = String(prop);
   const currentSub = getCurrentSubscriber();
 
   if (key === "getState")
-    return () => getState_impl(signals, definedComputedKeys, storeInstance);
+    return () => getState_impl(signals, ck, inst);
 
   if (key === "subscribe")
     return (subscriber: any, options: any) =>
-      subscribe_impl(subscriber, subscriptionContext, options);
+      subscribe_impl(subscriber, sc, options);
 
   if (key === "setState")
-    return (partialState: any) =>
-      setState_impl(
+    return (partialState: any) => {
+      const result = setState_impl(
         partialState,
         signals,
-        definedComputedKeys,
-        storeInstance,
-        previousStateContainer,
-        subscriberDeps,
-        allSubscribers,
-        trackingInProgress,
-        activeSubscriptions,
-        subscriberCallbacks
+        ck,
+        inst,
+        pb,
+        sd,
+        globals,
+        busy,
+        active,
+        cbs
       );
+      if (result) bumpStoreGen(sc);
+      return result;
+    };
 
   if (key === "toJSON")
     return () =>
       JSON.parse(
         JSON.stringify(
-          getState_impl(signals, definedComputedKeys, storeInstance)
+          getState_impl(signals, ck, inst)
         )
       );
 
-  if (definedComputedKeys.has(key)) {
+  if (ck.has(key)) {
     const computedFnDefinition = Reflect.get(target, prop, receiver);
     if (isComputed(computedFnDefinition)) {
       // Track dependency on the computed key itself for the current subscriber
       if (currentSub !== null) {
-        const actualSubscriber = callbackToSubscriber.get(currentSub!);
+        const actualSubscriber = cbMap.get(currentSub!);
         if (actualSubscriber) {
           const deps =
-            subscriberDeps.get(actualSubscriber) || new Set<string>();
+            sd.get(actualSubscriber) || new Set<string>();
           deps.add(key); // Add the computed property's key
-          subscriberDeps.set(actualSubscriber, deps);
+          sd.set(actualSubscriber, deps);
           debug.log(
             "store" as DebugCategory,
             `Subscriber for ${key} (computed key) now tracking: YES`
@@ -103,9 +112,9 @@ export function getTrap<T extends StoreState>(
       }
 
       // Call the computed function to get the actual value
-      return (computedFnDefinition as ComputedValue<any, any>)(storeInstance);
+      return (computedFnDefinition as ComputedValue<any, any>)(inst);
     } else {
-      // This implies definedComputedKeys has a key for something not actually a computed function.
+      // This implies ck has a key for something not actually a computed function.
       return computedFnDefinition;
     }
   }
@@ -132,27 +141,29 @@ export function getTrap<T extends StoreState>(
   if (isComputed(valueFromSignal)) {
     // Track computed key dependency
     if (currentSub !== null) {
-      const actualSubscriber = callbackToSubscriber.get(currentSub!);
+      const actualSubscriber = cbMap.get(currentSub!);
       if (actualSubscriber) {
-        const deps = subscriberDeps.get(actualSubscriber) || new Set<string>();
+        const deps =
+            sd.get(actualSubscriber) || new Set<string>();
         deps.add(key); // Add the computed property's key
-        subscriberDeps.set(actualSubscriber, deps);
+        sd.set(actualSubscriber, deps);
       }
     }
 
     // Call the computed function to get the actual value
-    return (valueFromSignal as ComputedValue<any, any>)(storeInstance);
+    return (valueFromSignal as ComputedValue<any, any>)(inst);
   }
 
   const currentActiveSubscriberForDeps = getCurrentSubscriber();
   if (currentActiveSubscriberForDeps !== null) {
-    const actualSubscriber = callbackToSubscriber.get(
+    const actualSubscriber = cbMap.get(
       currentActiveSubscriberForDeps
     );
     if (actualSubscriber) {
-      const deps = subscriberDeps.get(actualSubscriber) || new Set<string>();
+      const deps =
+            sd.get(actualSubscriber) || new Set<string>();
       deps.add(key);
-      subscriberDeps.set(actualSubscriber, deps);
+      sd.set(actualSubscriber, deps);
       debug.log(
         "store" as DebugCategory,
         `Subscriber for ${key} now tracking: YES (via proxy get signal)`
@@ -164,17 +175,7 @@ export function getTrap<T extends StoreState>(
   // return it wrapped in makeReactive.
   // Pass the property key as the path so nested computed properties can be tracked correctly
   return context.makeReactive(valueFromSignal, () => {
-    const topLevelSignal = signals.get(key);
-    if (topLevelSignal) {
-      const rawCurrentVal = topLevelSignal[0](); // Get current raw value from signal
-      // Create a new shallow clone to trigger reactivity for dependents of this top-level signal
-      topLevelSignal[1](
-        Array.isArray(rawCurrentVal)
-          ? [...rawCurrentVal]
-          : typeof rawCurrentVal === "object" && rawCurrentVal !== null
-          ? { ...rawCurrentVal }
-          : rawCurrentVal
-      );
-    }
-  }, key); // Pass the property key as the starting path for nested computed tracking
+    const sig = signals.get(key);
+    if (sig) sig[1](shallowClone(sig[0]()));
+  }, key);
 }

@@ -4,10 +4,12 @@ import { StoreState, ProxyContext } from "./types";
 import { createSignal } from "./signal";
 import {
   SubscriptionContext,
-  notifyNestedWriteSubscribers,
+  notifySubscribersForProxySet,
 } from "./subscription";
+import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
 import {
   getRawValue,
+  shallowClone,
   isPlainObject,
   arrayMutatorMethods,
   getTrap,
@@ -27,48 +29,48 @@ import { isBatchActive, recordBatchChange } from "../batch";
  * The handler delegates to specialized trap functions for each proxy trap.
  */
 export function createProxyHandler<T extends StoreState>(
-  context: ProxyContext<T> & { subscriptionContext: SubscriptionContext<T> }
+  context: ProxyContext<T> & { sc: SubscriptionContext<T> }
 ) {
   // Create a proxiedCache WeakMap to store references to already proxied objects
   const proxiedCache = new WeakMap<object, any>();
 
-  // Track paths for nested objects (for computed registry)
-  // Key: raw object, Value: path string
+  // Track paths for nested objects (for computed registry + root-key notify)
   const objectToPath = new WeakMap<object, string>();
-  // O(1) root-key lookup for nested notify (avoids path string parsing)
-  const objectToRootKey = new WeakMap<object, string>();
+
+  function rootKeyOf(target: object, fallback = ""): string {
+    const path = objectToPath.get(target);
+    if (!path) return fallback;
+    const dot = path.indexOf(".");
+    return dot === -1 ? path : path.slice(0, dot);
+  }
 
   /**
    * Bubble a nested mutation to whole-store / root-key subscribers (#72).
    * Skips work when nobody is subscribed; records the root key under batch.
    */
-  function notifyRootKeySubscribers(
-    rootKey: string,
-    skip?: Set<() => void>
-  ): void {
-    const subscriptionContext = context.subscriptionContext;
-    if (!subscriptionContext) return;
+  function notifyRootKeySubscribers(rootKey: string): void {
+    const sc = context.sc;
+    if (!sc) return;
 
-    if (subscriptionContext.suppressNotifications || isBatchActive()) {
-      // Defer to batch flush — record the root key so coalesced notify sees it.
+    // Bump gen + record nested root key for json() (0-subscriber safe).
+    bumpStoreGen(sc);
+    sc[STORE_NESTED] = rootKey;
+
+    if (sc[STORE_QUIET] || isBatchActive()) {
       const rootSignal = context.signals.get(rootKey);
-      if (rootSignal) {
-        recordBatchChange(rootKey, rootSignal[0]());
-      }
+      if (rootSignal) recordBatchChange(rootKey, rootSignal[0]());
       return;
     }
 
-    if (subscriptionContext.activeSubscriptions.size === 0) {
-      return;
-    }
+    if (sc.active.size === 0) return;
 
-    notifyNestedWriteSubscribers(subscriptionContext, rootKey, skip);
-  }
-
-  function rootKeyFromPath(path: string | undefined, fallback: string): string {
-    if (!path) return fallback;
-    const dot = path.indexOf(".");
-    return dot === -1 ? path : path.slice(0, dot);
+    // Reuse shared-snapshot notify path (#80) — live proxy as current (no getState).
+    notifySubscribersForProxySet(
+      sc,
+      rootKey,
+      sc.proxy,
+      sc.pb.value
+    );
   }
 
   // Create the makeReactive function for nested objects
@@ -88,10 +90,8 @@ export function createProxyHandler<T extends StoreState>(
       return rawValue;
     }
 
-    // Always update the path for this object (important for computed registration)
     if (currentPath && rawValue) {
       objectToPath.set(rawValue, currentPath);
-      objectToRootKey.set(rawValue, rootKeyFromPath(currentPath, currentPath));
     }
 
     // Check if we have a cached proxy for this raw value
@@ -158,17 +158,13 @@ export function createProxyHandler<T extends StoreState>(
             // After mutation, the array (target) has changed structurally.
             // Top-level arrays still use notifyParent (clone into root signal).
             // Deeper arrays bubble to the root key without cloning (#72).
-            const arrayRoot = objectToRootKey.get(target);
             const arrayPath = objectToPath.get(target);
+            const arrayRoot = rootKeyOf(target);
             if (arrayRoot && arrayPath && arrayPath.includes(".")) {
               notifyRootKeySubscribers(arrayRoot);
             } else if (notifyParent) {
               notifyParent(); // bumps root signal (computed markDirty)
-              // Store subscribers are not on signals — notify explicitly.
-              const topKey = objectToRootKey.get(target) || objectToPath.get(target);
-              if (topKey) {
-                notifyRootKeySubscribers(topKey);
-              }
+              if (arrayRoot) notifyRootKeySubscribers(arrayRoot);
             }
             return result;
           };
@@ -186,8 +182,8 @@ export function createProxyHandler<T extends StoreState>(
         // Check if the value is a computed property - auto-invoke it
         if (isComputed(valueFromLocalSignal)) {
           // Get the store instance for 'this' context
-          const storeInstance = context.storeInstance;
-          return (valueFromLocalSignal as any).call(storeInstance);
+          const inst = context.inst;
+          return (valueFromLocalSignal as any).call(inst);
         }
 
         // Recursively make the raw value reactive for return.
@@ -195,17 +191,7 @@ export function createProxyHandler<T extends StoreState>(
         // indicating that the object ITSELF (valueFromLocalSignal) has changed internally.
         return makeReactiveImpl(
           valueFromLocalSignal,
-          () => {
-            const currentVal = localSignal[0](); // Get current raw value
-            // Create a new shallow clone to trigger reactivity for dependents of this signal
-            localSignal[1](
-              Array.isArray(currentVal)
-                ? [...currentVal]
-                : typeof currentVal === "object" && currentVal !== null
-                ? { ...currentVal }
-                : currentVal
-            );
-          },
+          () => localSignal[1](shallowClone(localSignal[0]())),
           nestedPath
         );
       },
@@ -217,7 +203,7 @@ export function createProxyHandler<T extends StoreState>(
         if (isComputed(newValue)) {
           const parentPath = objectToPath.get(target);
           const nestedPath = parentPath ? `${parentPath}.${key}` : key;
-          const rootStore = context.storeInstance;
+          const rootStore = context.inst;
           if (rootStore) {
             registerComputedDefinition(rootStore, nestedPath, newValue);
           }
@@ -242,18 +228,7 @@ export function createProxyHandler<T extends StoreState>(
           localSignal[1](rawNewValue);
           Reflect.set(target, prop, rawNewValue);
           // Whole-store / root-key subscribers must see nested writes (#72).
-          const rootKey =
-            objectToRootKey.get(target) ||
-            rootKeyFromPath(objectToPath.get(target), key);
-          const localSubscribers = (localSignal[0] as any).subscribers as
-            | Set<() => void>
-            | undefined;
-          notifyRootKeySubscribers(
-            rootKey,
-            localSubscribers && localSubscribers.size > 0
-              ? localSubscribers
-              : undefined
-          );
+          notifyRootKeySubscribers(rootKeyOf(target, key));
         } else {
           Reflect.set(target, prop, rawNewValue);
         }
@@ -264,11 +239,11 @@ export function createProxyHandler<T extends StoreState>(
         if (Reflect.deleteProperty(target, prop)) {
           nestedSignals.delete(prop);
           const parentPath = objectToPath.get(target);
-          const rootKey = objectToRootKey.get(target);
+          const rootKey = rootKeyOf(target);
           if (rootKey && parentPath && parentPath.includes(".")) {
             notifyRootKeySubscribers(rootKey);
           } else if (notifyParent) {
-            notifyParent(); // Structural change at/under a root key
+            notifyParent();
           }
           return true;
         }
@@ -310,21 +285,21 @@ export function createProxyHandler<T extends StoreState>(
     ...context,
     proxiedCache,
     makeReactive: makeReactiveImpl,
-    storeInstance: context.storeInstance || {},
+    inst: context.inst || {},
   };
 
   // Return the proxy handler with all traps delegating to specialized functions
   return {
     get: (target: T, prop: string | symbol, receiver: any) => {
-      // Always bind the live proxy as storeInstance. Batch API methods are
+      // Always bind the live proxy as inst. Batch API methods are
       // attached via defineProperty (non-enumerable) and no longer go through
       // the set trap, so we can't rely on a prior set to populate this.
-      extendedContext.storeInstance = receiver;
+      extendedContext.inst = receiver;
       return getTrap(extendedContext, target, prop, receiver);
     },
 
     set: (target: T, prop: string | symbol, value: any, receiver: any) => {
-      extendedContext.storeInstance = receiver;
+      extendedContext.inst = receiver;
       return setTrap(extendedContext, target, prop, value, receiver);
     },
 

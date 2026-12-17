@@ -96,13 +96,13 @@ export function computed<T, S = any>(
     }
   };
 
-  const getter = function (this: any, storeInstance?: S) {
+  const getter = function (this: any, inst?: S) {
     // Prefer an explicit `this` (store property access). Unbound calls land on
     // the global root — fall back to the passed instance or last known store.
     const context =
       this !== undefined && this !== GLOBAL_ROOT
         ? this
-        : storeInstance || storeRef;
+        : inst || storeRef;
 
     if (context && typeof context === "object") {
       storeRef = context;

@@ -31,7 +31,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 - ☁️ Zero dependencies
 - 🧠 Computed values are built-in
 - ⚡ Works with React/Preact via useSyncExternalStore
-- 📷 Built-in deep cloning with json()
+- 📷 Built-in JSON snapshots with json() (cached, structural sharing)
 - 🧬 Minimal API, no boilerplate actions or reducers
 - 🔍 Diff detection baked in
 - 🧩 Framework agnostic, but integrates well with React/Preact
@@ -202,7 +202,7 @@ Creates a reactive store object. Direct mutations are tracked.
 
 ### 📷 `json(store)`
 
-Returns a deep-cloned plain JSON snapshot of the store.
+Returns a plain JSON snapshot of the store (cached; unchanged nested objects keep identity across calls — treat as read-only).
 
 ### 👂 `onUpdate(store, callback)`
 

@@ -16,20 +16,20 @@ describe("State Management (state.ts)", () => {
     it("should initialize signals for all properties in initialState", () => {
       const initialState = { count: 0, name: "test" };
       const signals = new Map<string, Signal<any>>();
-      const definedComputedKeys = new Set<string>();
+      const ck = new Set<string>();
 
-      initializeStateAndSignals(initialState, signals, definedComputedKeys);
+      initializeStateAndSignals(initialState, signals, ck);
 
       expect(signals.has("count")).toBe(true);
       expect(signals.has("name")).toBe(true);
       expect(signals.get("count")![0]()).toBe(0);
       expect(signals.get("name")![0]()).toBe("test");
-      expect(definedComputedKeys.size).toBe(0);
+      expect(ck.size).toBe(0);
     });
 
     it("should identify and initialize computed properties", () => {
       const signals = new Map<string, Signal<any>>();
-      const definedComputedKeys = new Set<string>();
+      const ck = new Set<string>();
 
       interface TestState {
         a: number;
@@ -40,9 +40,9 @@ describe("State Management (state.ts)", () => {
         a: 1,
         b: computed<number>(() => initialState.a + 1),
       };
-      initializeStateAndSignals(initialState, signals, definedComputedKeys);
+      initializeStateAndSignals(initialState, signals, ck);
 
-      expect(definedComputedKeys.has("b")).toBe(true);
+      expect(ck.has("b")).toBe(true);
       expect(signals.has("b")).toBe(true);
 
       const computedSignalContent = signals.get("b")![0]();
@@ -61,17 +61,17 @@ describe("State Management (state.ts)", () => {
       const signals = new Map<string, Signal<any>>();
       signals.set("count", createSignal(10));
       signals.set("name", createSignal("example"));
-      const definedComputedKeys = new Set<string>();
+      const ck = new Set<string>();
       const mockStoreProxy = {} as Store<StoreState>;
 
-      const state = getState_impl(signals, definedComputedKeys, mockStoreProxy);
+      const state = getState_impl(signals, ck, mockStoreProxy);
       expect(state).toEqual({ count: 10, name: "example" });
     });
 
-    it("should return evaluated computed values if they are accessed via storeProxy", () => {
+    it("should return evaluated computed values if they are accessed via proxy", () => {
       const signals = new Map<string, Signal<any>>();
       signals.set("a", createSignal(5));
-      const definedComputedKeys = new Set<string>(["b"]);
+      const ck = new Set<string>(["b"]);
 
       const mockStoreInstance = {
         a: 5,
@@ -88,7 +88,7 @@ describe("State Management (state.ts)", () => {
 
       const state = getState_impl(
         signals,
-        definedComputedKeys,
+        ck,
         mockStoreInstance
       );
       expect(state.a).toBe(5);
@@ -105,13 +105,13 @@ describe("State Management (state.ts)", () => {
         "b",
         createSignal(computed(() => signals.get("a")![0]() * 3))
       ); // b depends on a
-      const definedComputedKeys = new Set<string>(); // b is in signals here
+      const ck = new Set<string>(); // b is in signals here
 
       const mockStoreProxy = {} as Store<StoreState>; // Simpler mock
 
       const state = getStateWithComputedUnwrapped_impl(
         signals,
-        definedComputedKeys,
+        ck,
         mockStoreProxy
       );
       expect(state).toEqual({ a: 3, b: 9 });
@@ -120,7 +120,7 @@ describe("State Management (state.ts)", () => {
     it("should return state with computed values from proxy getters unwrapped", () => {
       const signals = new Map<string, Signal<any>>();
       signals.set("a", createSignal(4));
-      const definedComputedKeys = new Set<string>(["b"]);
+      const ck = new Set<string>(["b"]);
 
       const mockStoreInstance = {
         a: 4,
@@ -137,7 +137,7 @@ describe("State Management (state.ts)", () => {
 
       const state = getStateWithComputedUnwrapped_impl(
         signals,
-        definedComputedKeys,
+        ck,
         mockStoreInstance
       );
       expect(state).toEqual({ a: 4, b: 8 });
@@ -146,48 +146,48 @@ describe("State Management (state.ts)", () => {
 
   describe("setState_impl", () => {
     let signals: Map<string, Signal<any>>;
-    let definedComputedKeys: Set<string>;
+    let ck: Set<string>;
     let mockStoreProxy: Store<any>;
-    let previousStateContainer: { value: any };
-    let subscriberDeps: Map<any, Set<string>>;
-    let allSubscribers: Set<any>;
-    let trackingInProgress: Set<any>;
-    let activeSubscriptions: Set<any>;
-    let subscriberCallbacks: Map<any, () => void>;
+    let pb: { value: any };
+    let sd: Map<any, Set<string>>;
+    let globals: Set<any>;
+    let busy: Set<any>;
+    let active: Set<any>;
+    let cbs: Map<any, () => void>;
 
     beforeEach(() => {
       signals = new Map<string, Signal<any>>();
       signals.set("count", createSignal(0));
       signals.set("name", createSignal("initial"));
-      definedComputedKeys = new Set<string>();
+      ck = new Set<string>();
       mockStoreProxy = {
         getState: () =>
-          getState_impl(signals, definedComputedKeys, mockStoreProxy as any),
+          getState_impl(signals, ck, mockStoreProxy as any),
       } as Store<any>;
       for (const [key, signal] of signals.entries()) {
         (mockStoreProxy as any)[key] = signal[0]();
       }
-      previousStateContainer = { value: { count: 0, name: "initial" } };
-      subscriberDeps = new Map();
-      allSubscribers = new Set();
-      trackingInProgress = new Set();
-      activeSubscriptions = new Set();
-      subscriberCallbacks = new Map();
+      pb = { value: { count: 0, name: "initial" } };
+      sd = new Map();
+      globals = new Set();
+      busy = new Set();
+      active = new Set();
+      cbs = new Map();
     });
 
-    it("should update existing properties and return changedKeys, prevState, and currentState", () => {
+    it("should update existing properties and return changedKeys, pb, and currentState", () => {
       const partialUpdate = { count: 1 };
       const result = setState_impl(
         partialUpdate,
         signals,
-        definedComputedKeys,
+        ck,
         mockStoreProxy,
-        previousStateContainer,
-        subscriberDeps,
-        allSubscribers,
-        trackingInProgress,
-        activeSubscriptions,
-        subscriberCallbacks
+        pb,
+        sd,
+        globals,
+        busy,
+        active,
+        cbs
       );
 
       expect(result).not.toBeNull();
@@ -195,7 +195,7 @@ describe("State Management (state.ts)", () => {
       expect(result!.prevState).toEqual({ count: 0, name: "initial" });
       expect(result!.currentState).toEqual({ count: 1, name: "initial" });
       expect(signals.get("count")![0]()).toBe(1);
-      expect(previousStateContainer.value).toEqual({
+      expect(pb.value).toEqual({
         count: 0,
         name: "initial",
       });
@@ -206,14 +206,14 @@ describe("State Management (state.ts)", () => {
       const result = setState_impl(
         partialUpdate as any,
         signals,
-        definedComputedKeys,
+        ck,
         mockStoreProxy,
-        previousStateContainer,
-        subscriberDeps,
-        allSubscribers,
-        trackingInProgress,
-        activeSubscriptions,
-        subscriberCallbacks
+        pb,
+        sd,
+        globals,
+        busy,
+        active,
+        cbs
       );
 
       expect(result).not.toBeNull();
@@ -233,14 +233,14 @@ describe("State Management (state.ts)", () => {
       const result = setState_impl(
         partialUpdate,
         signals,
-        definedComputedKeys,
+        ck,
         mockStoreProxy,
-        previousStateContainer,
-        subscriberDeps,
-        allSubscribers,
-        trackingInProgress,
-        activeSubscriptions,
-        subscriberCallbacks
+        pb,
+        sd,
+        globals,
+        busy,
+        active,
+        cbs
       );
       expect(result).toBeNull();
       expect(signals.get("count")![0]()).toBe(0);
@@ -248,21 +248,21 @@ describe("State Management (state.ts)", () => {
 
     it("should notify global subscribers if state changes", () => {
       const mockSubscriber = vi.fn();
-      allSubscribers.add(mockSubscriber);
-      activeSubscriptions.add(mockSubscriber);
+      globals.add(mockSubscriber);
+      active.add(mockSubscriber);
 
       const partialUpdate = { count: 5 };
       setState_impl(
         partialUpdate,
         signals,
-        definedComputedKeys,
+        ck,
         mockStoreProxy,
-        previousStateContainer,
-        subscriberDeps,
-        allSubscribers,
-        trackingInProgress,
-        activeSubscriptions,
-        subscriberCallbacks
+        pb,
+        sd,
+        globals,
+        busy,
+        active,
+        cbs
       );
       expect(mockSubscriber).toHaveBeenCalledTimes(1);
       expect(mockSubscriber).toHaveBeenCalledWith(
@@ -271,25 +271,25 @@ describe("State Management (state.ts)", () => {
       );
     });
 
-    it("should use subscriberCallbacks if available for global subscribers", () => {
+    it("should use cbs if available for global subscribers", () => {
       const mockCallback = vi.fn();
       const mockSubscriber = () => {};
-      allSubscribers.add(mockSubscriber);
-      activeSubscriptions.add(mockSubscriber);
-      subscriberCallbacks.set(mockSubscriber, mockCallback);
+      globals.add(mockSubscriber);
+      active.add(mockSubscriber);
+      cbs.set(mockSubscriber, mockCallback);
 
       const partialUpdate = { name: "updated" };
       setState_impl(
         partialUpdate,
         signals,
-        definedComputedKeys,
+        ck,
         mockStoreProxy,
-        previousStateContainer,
-        subscriberDeps,
-        allSubscribers,
-        trackingInProgress,
-        activeSubscriptions,
-        subscriberCallbacks
+        pb,
+        sd,
+        globals,
+        busy,
+        active,
+        cbs
       );
 
       expect(mockCallback).toHaveBeenCalledTimes(1);
@@ -297,20 +297,20 @@ describe("State Management (state.ts)", () => {
 
     it("should not notify inactive global subscribers", () => {
       const mockSubscriber = vi.fn();
-      allSubscribers.add(mockSubscriber);
+      globals.add(mockSubscriber);
 
       const partialUpdate = { count: 10 };
       setState_impl(
         partialUpdate,
         signals,
-        definedComputedKeys,
+        ck,
         mockStoreProxy,
-        previousStateContainer,
-        subscriberDeps,
-        allSubscribers,
-        trackingInProgress,
-        activeSubscriptions,
-        subscriberCallbacks
+        pb,
+        sd,
+        globals,
+        busy,
+        active,
+        cbs
       );
       expect(mockSubscriber).not.toHaveBeenCalled();
     });

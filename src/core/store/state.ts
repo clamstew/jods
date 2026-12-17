@@ -10,18 +10,18 @@ import {
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 
-// Forward declaration for storeProxy to be used in getState_impl etc.
+// Forward declaration for proxy to be used in getState_impl etc.
 // This will need to be passed in or accessed differently once core.ts is refactored.
 // For now, we'll assume it's available in the scope where these functions are called.
-// let storeProxy: T & Store<T>; // This line will be problematic and needs to be addressed.
+// let proxy: T & Store<T>; // This line will be problematic and needs to be addressed.
 
 /**
  * Get the current state by reading all signals, with computed values unwrapped
  */
 export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
   signals: Map<string, Signal<any>>,
-  definedComputedKeys: Set<string>,
-  storeProxy: T & Store<T> // Pass storeProxy as an argument
+  ck: Set<string>,
+  proxy: T & Store<T> // Pass proxy as an argument
 ): T => {
   const state: Record<string, any> = {};
   // Process signals
@@ -35,11 +35,11 @@ export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
     }
   }
   // Process directly defined computed properties (which are getters on proxyTargetInstance)
-  for (const key of definedComputedKeys) {
+  for (const key of ck) {
     // Ensure it wasn't already processed if it somehow got into signals too (defensive)
     if (!Object.prototype.hasOwnProperty.call(state, key)) {
       // Access the getter via the proxy to ensure full get trap logic (like dep tracking) runs
-      state[key] = storeProxy[key as keyof T];
+      state[key] = proxy[key as keyof T];
     }
   }
   return state as T;
@@ -50,8 +50,8 @@ export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
  */
 export const getState_impl = <T extends StoreState>(
   signals: Map<string, Signal<any>>,
-  definedComputedKeys: Set<string>,
-  storeProxy: T & Store<T> // Pass storeProxy as an argument
+  ck: Set<string>,
+  proxy: T & Store<T> // Pass proxy as an argument
 ): T => {
   const state: Record<string, any> = {};
   // Process signals
@@ -59,10 +59,10 @@ export const getState_impl = <T extends StoreState>(
     state[key] = signal[0](); // Call read function, gets raw value from signal
   }
   // Process directly defined computed properties (getters provide evaluated value)
-  for (const key of definedComputedKeys) {
+  for (const key of ck) {
     if (!Object.prototype.hasOwnProperty.call(state, key)) {
       // Access the getter via the proxy
-      state[key] = storeProxy[key as keyof T];
+      state[key] = proxy[key as keyof T];
     }
   }
 
@@ -75,17 +75,17 @@ export const getState_impl = <T extends StoreState>(
 export const setState_impl = <T extends StoreState>(
   partial: Partial<T>,
   signals: Map<string, Signal<any>>,
-  definedComputedKeys: Set<string>,
-  storeProxy: T & Store<T>, // Pass storeProxy
-  previousStateContainer: { value: T }, // Use a container for previousState
-  subscriberDeps: Map<any, Set<string>>, // For allSubscribers, trackingInProgress, activeSubscriptions
-  allSubscribers: Set<any>,
-  trackingInProgress: Set<any>,
-  activeSubscriptions: Set<any>,
-  subscriberCallbacks: Map<any, () => void>
+  ck: Set<string>,
+  proxy: T & Store<T>, // Pass proxy
+  pb: { value: T }, // Use a container for previousState
+  sd: Map<any, Set<string>>, // For globals, busy, active
+  globals: Set<any>,
+  busy: Set<any>,
+  active: Set<any>,
+  cbs: Map<any, () => void>
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
-  const prevState = getState_impl(signals, definedComputedKeys, storeProxy);
-  previousStateContainer.value = { ...prevState };
+  const prevState = getState_impl(signals, ck, proxy);
+  pb.value = { ...prevState };
 
   const changedKeys = new Set<string>();
 
@@ -109,18 +109,18 @@ export const setState_impl = <T extends StoreState>(
 
   if (changedKeys.size === 0) return null;
 
-  const currentState = getState_impl(signals, definedComputedKeys, storeProxy);
+  const currentState = getState_impl(signals, ck, proxy);
 
   // Process subscribers carefully to avoid duplicate notifications
   // We only want to notify each subscriber once, even if multiple keys changed
   const notifiedSubscribers = new Set();
 
   // First notify subscribers with specific dependencies
-  for (const [subscriber, deps] of subscriberDeps.entries()) {
+  for (const [subscriber, deps] of sd.entries()) {
     // Skip if not active or already processing
     if (
-      !activeSubscriptions.has(subscriber) ||
-      trackingInProgress.has(subscriber) ||
+      !active.has(subscriber) ||
+      busy.has(subscriber) ||
       notifiedSubscribers.has(subscriber)
     ) {
       continue;
@@ -136,7 +136,7 @@ export const setState_impl = <T extends StoreState>(
     }
 
     if (shouldNotify) {
-      const callback = subscriberCallbacks.get(subscriber);
+      const callback = cbs.get(subscriber);
       if (callback) {
         notifiedSubscribers.add(subscriber);
         callback();
@@ -145,16 +145,16 @@ export const setState_impl = <T extends StoreState>(
   }
 
   // Then notify global subscribers that weren't already notified
-  for (const subscriber of allSubscribers) {
+  for (const subscriber of globals) {
     if (
-      !activeSubscriptions.has(subscriber) ||
-      trackingInProgress.has(subscriber) ||
+      !active.has(subscriber) ||
+      busy.has(subscriber) ||
       notifiedSubscribers.has(subscriber)
     ) {
       continue;
     }
 
-    const callback = subscriberCallbacks.get(subscriber);
+    const callback = cbs.get(subscriber);
     if (callback) {
       notifiedSubscribers.add(subscriber);
       callback();
@@ -171,7 +171,7 @@ export const setState_impl = <T extends StoreState>(
 export function initializeStateAndSignals<T extends StoreState>(
   initialState: T,
   signals: Map<string, Signal<any>>,
-  definedComputedKeys: Set<string>
+  ck: Set<string>
 ) {
   for (const key of Object.keys(initialState)) {
     const descriptor = Object.getOwnPropertyDescriptor(initialState, key);
@@ -179,7 +179,7 @@ export function initializeStateAndSignals<T extends StoreState>(
     // Check if this is a getter/computed property
     if (descriptor && descriptor.get) {
       // Register as a computed property
-      definedComputedKeys.add(key);
+      ck.add(key);
 
       // Create a signal for this computed property to store its value
       signals.set(key, createSignal(undefined));
@@ -197,7 +197,7 @@ export function initializeStateAndSignals<T extends StoreState>(
       const initialValue = initialState[key as keyof T];
       if (isComputed(initialValue)) {
         // Mark as a computed property
-        definedComputedKeys.add(key);
+        ck.add(key);
 
         // Store the computed function directly in the signal
         // This ensures it's available for lookup by key later
