@@ -21,6 +21,9 @@ export default defineConfig(({ command }) => ({
         }
       : undefined,
   build: {
+    // Native class fields / ?. / ?? — avoids __publicField helpers (es2020 still downlevels fields).
+    // #87 sets es2020 for the same reason on ?. ; prefer es2022 once that lands.
+    target: "es2022",
     lib: {
       entry: {
         index: resolve(__dirname, "src/index.ts"),
@@ -42,12 +45,21 @@ export default defineConfig(({ command }) => ({
       output: {
         exports: "named",
       },
-      external: ["react", "preact", "preact/hooks"],
+      external: [
+        "react",
+        "preact",
+        "preact/hooks",
+        "zod",
+        "@remix-run/react",
+        "@remix-run/node",
+      ],
     },
     sourcemap: true,
-    minify: "terser",
+    // Vite skips terser for ESM lib builds; esbuild minify actually runs on ESM.
+    minify: "esbuild",
   },
   esbuild: {
+    target: "es2022",
     jsx: "automatic",
     jsxImportSource: "react",
   },

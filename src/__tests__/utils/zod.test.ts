@@ -88,18 +88,14 @@ describe("Zod wrapper (j and jod aliases)", () => {
       it(`j.${methodName} should throw an error`, () => {
         const jProxy = j as any;
         expect(() => jProxy[methodName]).toThrowError(
-          new RegExp(
-            `Error: Property or method '${methodName}' is not directly exposed via jods' j/jod alias.`
-          )
+          new RegExp(`jods j/jod: '${methodName}' is not exposed`)
         );
       });
 
       it(`jod.${methodName} should throw an error`, () => {
         const jodProxy = jod as any;
         expect(() => jodProxy[methodName]).toThrowError(
-          new RegExp(
-            `Error: Property or method '${methodName}' is not directly exposed via jods' j/jod alias.`
-          )
+          new RegExp(`jods j/jod: '${methodName}' is not exposed`)
         );
       });
     });
@@ -153,7 +149,7 @@ describe("Zod wrapper (j and jod aliases)", () => {
           // _def might not trigger a warning if it's just a property access on the proxy itself.
           // And it doesn't make sense to call _def()
           expect(consoleWarnSpy).toHaveBeenCalledWith(
-            expect.stringContaining("You're using jods")
+            expect.stringContaining("Zod not installed")
           );
         }
       });
@@ -174,7 +170,7 @@ describe("Zod wrapper (j and jod aliases)", () => {
         expect(result._zodMissing).toBe(true);
         if (methodName !== "_def") {
           expect(consoleWarnSpy).toHaveBeenCalledWith(
-            expect.stringContaining("You're using jods")
+            expect.stringContaining("Zod not installed")
           );
         }
       });
@@ -184,9 +180,7 @@ describe("Zod wrapper (j and jod aliases)", () => {
       it(`j.${methodName} should throw an error`, () => {
         const jProxy = j as any;
         expect(() => jProxy[methodName]).toThrowError(
-          new RegExp(
-            `Error: Property or method '${methodName}' is not directly exposed via jods' j/jod alias.`
-          )
+          new RegExp(`jods j/jod: '${methodName}' is not exposed`)
         );
         expect(consoleWarnSpy).not.toHaveBeenCalled(); // No warning if it throws immediately
       });
@@ -194,9 +188,7 @@ describe("Zod wrapper (j and jod aliases)", () => {
       it(`jod.${methodName} should throw an error`, () => {
         const jodProxy = jod as any;
         expect(() => jodProxy[methodName]).toThrowError(
-          new RegExp(
-            `Error: Property or method '${methodName}' is not directly exposed via jods' j/jod alias.`
-          )
+          new RegExp(`jods j/jod: '${methodName}' is not exposed`)
         );
         expect(consoleWarnSpy).not.toHaveBeenCalled();
       });
@@ -208,7 +200,7 @@ describe("Zod wrapper (j and jod aliases)", () => {
       expect(fallbackString._zodMissing).toBe(true);
       expect(consoleWarnSpy).toHaveBeenCalledTimes(1);
       expect(consoleWarnSpy).toHaveBeenCalledWith(
-        expect.stringContaining("jods string() without Zod installed")
+        expect.stringContaining("jods string(): Zod not installed")
       );
 
       consoleWarnSpy.mockClear(); // Clear for the next assertion in this specific test
@@ -236,7 +228,7 @@ describe("Zod wrapper (j and jod aliases)", () => {
         fallbackString.nonExistentMethodOnFallbackChain()
       ).toThrowError(
         new RegExp(
-          `Error: Property or method 'nonExistentMethodOnFallbackChain' is not directly exposed`
+          `jods j/jod: 'nonExistentMethodOnFallbackChain' is not exposed`
         )
       );
       expect(consoleWarnSpy).not.toHaveBeenCalled(); // No new warning if it throws
