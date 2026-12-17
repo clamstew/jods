@@ -11,7 +11,8 @@ The `sync` API enables bidirectional state synchronization between jods stores o
 ## Basic Usage
 
 ```javascript
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 
 // Create a store
 const myStore = store({
@@ -379,7 +380,8 @@ const stopSync = sync(socket, store, {
 ## Example: Secure Chat Application
 
 ```javascript
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 
 // Create chat store
 const chatStore = store({

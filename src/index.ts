@@ -1,7 +1,16 @@
-// Import and re-export core functionality only
+/**
+ * Main jods entry — core reactive APIs only.
+ *
+ * Optional features are separate subpath entries so unused apps pay 0 bytes:
+ * - `jods/history` — time-travel debugging
+ * - `jods/persist` — state persistence
+ * - `jods/persist/adapters` — storage adapters
+ * - `jods/sync` — bidirectional socket/BroadcastChannel sync
+ * - `jods/stream` — one-way event streaming
+ * - `jods/react` / `jods/preact` / `jods/remix` — framework integrations
+ * - `jods/zod` — Zod schema helpers
+ */
 export * from "./core";
-export * from "./persist";
-export * from "./sync";
 
 // Export hooks
 export { onUpdate } from "./core/life-cycle/on-update";

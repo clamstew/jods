@@ -9,7 +9,8 @@ import type { PersistStorage } from "../types";
  *
  * @example
  * ```js
- * import { store, persist } from "jods";
+ * import { store } from "jods";
+import { persist } from "jods/persist";
  * import { createIndexedDBStorage } from "jods/persist/adapters/indexeddb";
  *
  * const userStore = store({ name: "User", preferences: {} });

@@ -7,7 +7,8 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { store, computed, history } from "../index";
+import { store, computed } from "../index";
+import { history } from "../history";
 import { ComputedValue } from "../core/computed";
 
 describe("Computed Properties + History Integration", () => {

@@ -88,7 +88,8 @@ const defaultDecrypt = (
  *
  * @example
  * ```js
- * import { store, persist } from "jods";
+ * import { store } from "jods";
+import { persist } from "jods/persist";
  * import { createEncryptedStorage } from "jods/persist/adapters/secure";
  *
  * // Using with localStorage (with built-in simple encryption)

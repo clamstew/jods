@@ -11,7 +11,8 @@ jods includes built-in persistence capabilities, allowing state to be saved and 
 The `persist` function connects a jods store to a storage backend:
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 
 // Create a store
 const counter = store({ count: 0 });
@@ -358,7 +359,7 @@ jods provides additional utility functions for working with persisted state.
 ### Getting Persisted Data
 
 ```js
-import { getPersisted } from "jods";
+import { getPersisted } from "jods/persist";
 
 // Get persisted data without affecting any store
 const savedState = getPersisted(localStorage, "app-state");
@@ -377,7 +378,7 @@ const migratedState = getPersisted(localStorage, "app-state", {
 ### Clearing Persisted Data
 
 ```js
-import { clearPersisted } from "jods";
+import { clearPersisted } from "jods/persist";
 
 // Clear persisted data
 clearPersisted(localStorage, "app-state");
@@ -386,7 +387,7 @@ clearPersisted(localStorage, "app-state");
 ### Checking Persistence Status
 
 ```js
-import { isPersisted, isPersistAvailable } from "jods";
+import { isPersisted, isPersistAvailable } from "jods/persist";
 
 // Check if a store is being persisted
 if (isPersisted(myStore)) {

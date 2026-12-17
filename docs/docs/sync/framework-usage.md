@@ -16,7 +16,8 @@ React applications can leverage the jods sync API to create real-time collaborat
 
 ```jsx
 import { useEffect, useState } from "react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
 // Create a store
@@ -146,7 +147,8 @@ The Preact integration is very similar to React, with minor differences in impor
 
 ```jsx
 import { useEffect, useState } from "preact/hooks";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
 // Create a store
@@ -242,7 +244,7 @@ import { json } from "@remix-run/node";
 import { useLoaderData } from "@remix-run/react";
 import { defineStore } from "jods/remix";
 import { useJodsStore } from "jods/remix";
-import { sync } from "jods";
+import { sync } from "jods/sync";
 
 // Define a jods store for Remix
 export const chatStore = defineStore({

@@ -10,7 +10,8 @@ In a React application, you typically want to set up the sync connection when yo
 
 ```tsx
 import React, { useEffect, useState } from "react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
 // Create your store
@@ -84,7 +85,8 @@ For reusable sync functionality across components, create a custom hook:
 
 ```tsx
 import { useEffect, useState } from "react";
-import { sync, Store } from "jods";
+import { Store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
 // Custom hook for syncing a store with a WebSocket
@@ -170,7 +172,8 @@ Sync state across multiple tabs in the same browser using BroadcastChannel:
 
 ```tsx
 import { useEffect } from "react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
 // Create a store with initial data
@@ -248,7 +251,8 @@ The Preact integration follows the same patterns as React but uses Preact's hook
 ```tsx
 import { h } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
 // Create store
@@ -367,7 +371,8 @@ Similar to the React custom hook, but using Preact's hooks:
 
 ```tsx
 import { useEffect, useState } from "preact/hooks";
-import { sync, Store } from "jods";
+import { Store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
 // Custom hook for syncing a store with a WebSocket in Preact
@@ -420,7 +425,8 @@ Remix requires special handling due to its server-side rendering (SSR) and hydra
 import { useEffect, useState } from "react";
 import { json } from "@remix-run/node";
 import { useLoaderData } from "@remix-run/react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/remix";
 
 // Server-side loader
@@ -558,7 +564,8 @@ For a more complete Remix integration with form actions:
 import { useEffect, useState } from "react";
 import { json, redirect } from "@remix-run/node";
 import { useLoaderData, useActionData, Form } from "@remix-run/react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/remix";
 
 // Server-side loader

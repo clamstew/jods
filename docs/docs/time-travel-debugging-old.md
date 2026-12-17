@@ -12,7 +12,8 @@ jods includes powerful time-travel debugging capabilities that allow you to trac
 The `history()` function creates a history tracker for a store, which records all state changes and provides methods to travel between them:
 
 ```js
-import { store, history, json } from "jods";
+import { store, json } from "jods";
+import { history } from "jods/history";
 
 // Create a store
 const counter = store({ count: 0 });
@@ -145,7 +146,8 @@ The debugger component is development-only and doesn't add any overhead in produ
 Here's a more complete example of using history for debugging:
 
 ```js
-import { store, json, onUpdate, computed, history } from "jods";
+import { store, json, onUpdate, computed } from "jods";
+import { history } from "jods/history";
 
 // Create a todo list store
 const todos = store({

@@ -10,7 +10,8 @@ import { createMemoryStorage } from "./memory";
  *
  * @example
  * ```js
- * import { store, persist } from "jods";
+ * import { store } from "jods";
+import { persist } from "jods/persist";
  * import { createFallbackStorage, createMemoryStorage } from "jods/persist/adapters";
  *
  * // Create a storage that tries localStorage first, falls back to sessionStorage,

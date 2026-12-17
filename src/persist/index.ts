@@ -29,5 +29,5 @@ export type {
   PersistMeta,
 } from "./types";
 
-// Export all storage adapters
-export * from "./adapters";
+// Storage adapters live at `jods/persist/adapters` so the persist entry
+// stays lean for consumers that only need localStorage/sessionStorage.

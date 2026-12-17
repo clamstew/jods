@@ -10,7 +10,42 @@
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "15 kB"
+    "limit": "8 kB"
+  },
+  {
+    "name": "history entry",
+    "path": "dist/history.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "4 kB"
+  },
+  {
+    "name": "persist entry",
+    "path": "dist/persist.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "5 kB"
+  },
+  {
+    "name": "persist/adapters entry",
+    "path": "dist/persist-adapters.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "3 kB"
+  },
+  {
+    "name": "sync entry",
+    "path": "dist/sync.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "5 kB"
+  },
+  {
+    "name": "stream entry",
+    "path": "dist/stream.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "4 kB"
   },
   {
     "name": "react entry",

@@ -46,15 +46,16 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 - 🪝 Middleware-like hooks (`onUpdate`)
 - 🔋 Batched updates for atomic state changes (`store.batch()`)
 - 🧩 Zod integration: `j` and `jod` aliases for a curated subset of Zod's API (or use Zod directly for full functionality). See [Zod Integration](#zod-integration-detailed) for details.
-- 💾 State persistence across page reloads (`jods.persist()`)
+- 💾 State persistence across page reloads (`jods/persist`)
 - 🗄️ Pre-built storage adapters for various persistence backends (`jods/persist/adapters`)
+- 🕰️ Time-travel debugging (`jods/history`)
 - 🪶 Zero-dependency, ES module + CJS support
 - 🛡️ Fully type-safe with complete TypeScript definitions
 - 🔄 Server-Client Synchronization: State is automatically hydrated from server to client
 - 📝 Form Handling: Built-in form utilities with validation
 - 🛡️ Type Safety: Full TypeScript and Zod schema support with `z`, `j`, or `jod`
 - ⚡ Optimistic Updates: Manage pending state with useJodsFetchers
-- 🌐 Real-time Synchronization: Bidirectional state syncing with WebSockets and BroadcastChannel
+- 🌐 Real-time Synchronization: Bidirectional state syncing via `jods/sync`
 - 📡 One-way Streaming: Inject events from WebSockets, streams, or async sources into a store (`jods/stream`)
 
 ## 📦 Installation
@@ -257,19 +258,21 @@ Batch operations are optimized to:
 
 Returns a deep diff object of changes between two snapshots.
 
-### 🕰️ `history(store, options?)`
+### 🕰️ `history(store, options?)` (`jods/history`)
 
-Creates a history tracker with time-travel capabilities. See the [Time-Travel Debugging](#time-travel-debugging) section for details.
+Creates a history tracker with time-travel capabilities. Import from `jods/history` so unused apps pay 0 bytes on the main bundle. See the [Time-Travel Debugging](#time-travel-debugging) section for details.
 
-### 💾 `persist(storage, store, options?)`
+### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store state across page reloads using the specified storage. See the [State Persistence](#state-persistence) section for details.
+Persists store state across page reloads using the specified storage. Import from `jods/persist` (adapters from `jods/persist/adapters`). See the [State Persistence](#state-persistence) section for details.
 
-### 🔄 `sync(socket, store, options?)`
+### 🔄 `sync(socket, store, options?)` (`jods/sync`)
 
-Enables bidirectional state synchronization between stores over socket-like connections (WebSockets, BroadcastChannel, etc.). See the [Real-Time Synchronization](#real-time-synchronization) section for details.
+Enables bidirectional state synchronization between stores over socket-like connections (WebSockets, BroadcastChannel, etc.). Import from `jods/sync`. See the [Real-Time Synchronization](#real-time-synchronization) section for details.
 
 ```js
+import { sync } from "jods/sync";
+
 // Basic usage with WebSocket
 const socket = new WebSocket("wss://example.com");
 const stopSync = sync(socket, store);
@@ -374,9 +377,9 @@ It's just an object (kind of) with some helper methods 🤷
 
 ## 🗺️ Roadmap
 
-- ~~Add time-travel debugging (`jods.history()`)~~ ✅ Implemented!
-- ~~Built-in persistence (`jods.persist(localStorage)`)~~ ✅ Implemented!
-- ~~Remote syncing (`jods.sync(socket)`)~~ ✅ Implemented!
+- ~~Add time-travel debugging (`jods/history`)~~ ✅ Implemented!
+- ~~Built-in persistence (`jods/persist`)~~ ✅ Implemented!
+- ~~Remote syncing (`jods/sync`)~~ ✅ Implemented!
 - Enhanced developer tools and visualization
 - Server-side rendering optimizations
 - ~~Data streaming and real-time subscriptions~~ ✅ Implemented! (`jods/stream`)
@@ -443,7 +446,8 @@ For more details, check out our [Contributing Guide](./CONTRIBUTING.md).
 JODS includes time-travel debugging capability, allowing you to track state changes and jump back to previous states:
 
 ```js
-import { store, history, json } from "jods";
+import { store, json } from "jods";
+import { history } from "jods/history";
 
 // Create a store
 const counter = store({ count: 0 });
@@ -570,7 +574,8 @@ Use the optional batch name parameter for easier debugging.
 JODS includes a powerful sync API for bidirectional state synchronization over WebSockets, BroadcastChannel, or any socket-like interface:
 
 ```js
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 
 // Create a store
 const chatStore = store({
@@ -619,7 +624,8 @@ For React applications:
 
 ```jsx
 import { useEffect, useState } from "react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
 // Create a store
@@ -687,7 +693,8 @@ For cross-tab synchronization, use BroadcastChannel:
 
 ```js
 // In each tab
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 
 const sharedStore = store({
   theme: "light",
@@ -858,11 +865,30 @@ For detailed documentation, see [Remix Integration Guide](./docs/remix-integrati
 
 jods is organized into distinct modules for better tree-shaking and bundle optimization:
 
-- **Core**: `import { store, computed, json, diff } from 'jods'`
+- **Core**: `import { store, computed, json, diff, onUpdate } from 'jods'`
 
-  - Contains the core reactive state functionality
+  - Reactive store, computed values, snapshots, diff, batching
   - Zero framework dependencies
   - Minimal bundle size
+
+- **History**: `import { history } from 'jods/history'`
+
+  - Time-travel debugging for stores
+  - Opt-in; not included in the main entry
+
+- **Persist**: `import { persist } from 'jods/persist'`
+
+  - State persistence helpers
+  - Storage adapters: `import { createIndexedDBStorage } from 'jods/persist/adapters'`
+
+- **Sync**: `import { sync } from 'jods/sync'`
+
+  - Bidirectional WebSocket / BroadcastChannel sync
+  - Opt-in; not included in the main entry
+
+- **Stream**: `import { stream } from 'jods/stream'`
+
+  - One-way event streaming into a store
 
 - **Zod Integration**: `import { j, jod } from 'jods/zod'`
 
@@ -895,7 +921,8 @@ Each integration is tree-shakable and only includes what you need. Always import
 jods includes built-in persistence capabilities, allowing you to save and restore state across page reloads:
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 
 // Create a store
 const counter = store({ count: 0 });
@@ -915,7 +942,8 @@ cleanup();
 For async storage like IndexedDB or custom APIs:
 
 ```js
-import { store, persist } from "jods";
+import { store } from "jods";
+import { persist } from "jods/persist";
 
 // Create a store
 const userPrefs = store({ theme: "light", fontSize: 16 });

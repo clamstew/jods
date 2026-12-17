@@ -10,7 +10,8 @@ This example shows how to build a simple real-time chat application using React 
 
 ```tsx
 import React, { useState, useEffect, useRef } from "react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
 // Define our chat store structure
@@ -204,7 +205,8 @@ This example demonstrates a collaborative todo application where multiple users 
 
 ```tsx
 import React, { useEffect, useState } from "react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
 // Define todo types
@@ -398,7 +400,8 @@ This example demonstrates how to synchronize data between different browser tabs
 ```tsx
 import { h } from "preact";
 import { useState, useEffect } from "preact/hooks";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
 // Define the store structure
@@ -532,7 +535,8 @@ This example shows a real-time kanban board with Preact and the sync API:
 ```tsx
 import { h } from "preact";
 import { useState, useEffect } from "preact/hooks";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
 // Define types
@@ -720,7 +724,8 @@ This example demonstrates a collaborative document editor in Remix that syncs ch
 import { json } from "@remix-run/node";
 import { useLoaderData, Form } from "@remix-run/react";
 import { useEffect, useState } from "react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/remix";
 
 // Define our document structure
@@ -980,7 +985,8 @@ This example shows how to build a dashboard in Remix that receives real-time upd
 import { json } from "@remix-run/node";
 import { useLoaderData, useFetcher } from "@remix-run/react";
 import { useEffect, useState } from "react";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/remix";
 
 // Define dashboard data types

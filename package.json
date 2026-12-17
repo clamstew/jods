@@ -8,34 +8,49 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
-      "require": "./dist/index.cjs",
-      "types": "./dist/index.d.ts"
+      "require": "./dist/index.cjs"
     },
     "./react": {
+      "types": "./dist/react-integration.d.ts",
       "import": "./dist/react.js",
-      "require": "./dist/react.cjs",
-      "types": "./dist/react-integration.d.ts"
+      "require": "./dist/react.cjs"
     },
     "./preact": {
+      "types": "./dist/preact-integration.d.ts",
       "import": "./dist/preact.js",
-      "require": "./dist/preact.cjs",
-      "types": "./dist/preact-integration.d.ts"
+      "require": "./dist/preact.cjs"
     },
     "./remix": {
+      "types": "./dist/remix-integration.d.ts",
       "import": "./dist/remix.js",
-      "require": "./dist/remix.cjs",
-      "types": "./dist/remix-integration.d.ts"
+      "require": "./dist/remix.cjs"
     },
     "./zod": {
+      "types": "./dist/zod.d.ts",
       "import": "./dist/zod.js",
-      "require": "./dist/zod.cjs",
-      "types": "./dist/zod.d.ts"
+      "require": "./dist/zod.cjs"
+    },
+    "./history": {
+      "types": "./dist/history/index.d.ts",
+      "import": "./dist/history.js",
+      "require": "./dist/history.cjs"
+    },
+    "./persist": {
+      "types": "./dist/persist/index.d.ts",
+      "import": "./dist/persist.js",
+      "require": "./dist/persist.cjs"
     },
     "./persist/adapters": {
+      "types": "./dist/persist-adapters.d.ts",
       "import": "./dist/persist-adapters.js",
-      "require": "./dist/persist-adapters.cjs",
-      "types": "./dist/persist-adapters.d.ts"
+      "require": "./dist/persist-adapters.cjs"
+    },
+    "./sync": {
+      "types": "./dist/sync/index.d.ts",
+      "import": "./dist/sync.js",
+      "require": "./dist/sync.cjs"
     },
     "./stream": {
       "types": "./dist/stream/index.d.ts",
@@ -60,8 +75,17 @@
       "zod": [
         "./dist/zod.d.ts"
       ],
+      "history": [
+        "./dist/history/index.d.ts"
+      ],
+      "persist": [
+        "./dist/persist/index.d.ts"
+      ],
       "persist/adapters": [
         "./dist/persist-adapters.d.ts"
+      ],
+      "sync": [
+        "./dist/sync/index.d.ts"
       ],
       "stream": [
         "./dist/stream/index.d.ts"

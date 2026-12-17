@@ -7,7 +7,8 @@
 
 import { h } from "preact";
 import { useEffect, useState, useCallback } from "preact/hooks";
-import { store, sync } from "jods";
+import { store } from "jods";
+import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
 // Create a store for the todo application
