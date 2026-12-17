@@ -4,6 +4,8 @@ import {
   setCurrentSubscriber,
   isSignalNotificationDeferred,
   queuePendingSignalCallback,
+  beginComputedRead,
+  endComputedRead,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -110,36 +112,40 @@ export function computed<T, S = any>(
         ? this
         : inst || storeRef;
 
-    if (context && typeof context === "object") {
-      storeRef = context;
-    }
-
-    if (lastThisContext !== context) {
+    if (context !== lastThisContext) {
+      if (context && typeof context === "object") {
+        storeRef = context;
+      }
       isDirty = true;
       lastThisContext = context;
     }
 
     const currentOuterSubscriber = getCurrentSubscriber();
-    if (currentOuterSubscriber) {
+    if (currentOuterSubscriber !== null) {
       subscribers.add(currentOuterSubscriber);
     }
 
-    if (isDirty) {
-      let recomputeLoopCounter = 0;
-      const MAX_RECOMPUTE_LOOPS = 5;
+    // Hot path: cached hit (#91).
+    if (!isDirty) {
+      return cachedValue;
+    }
 
-      while (isDirty && recomputeLoopCounter < MAX_RECOMPUTE_LOOPS) {
-        recomputeLoopCounter++;
-        isDirty = false;
+    let recomputeLoopCounter = 0;
+    const MAX_RECOMPUTE_LOOPS = 5;
 
-        const prevInnerSubscriber = getCurrentSubscriber();
-        setCurrentSubscriber(markDirty);
+    while (isDirty && recomputeLoopCounter < MAX_RECOMPUTE_LOOPS) {
+      recomputeLoopCounter++;
+      isDirty = false;
 
-        try {
-          cachedValue = fn.call(context);
-        } finally {
-          setCurrentSubscriber(prevInnerSubscriber);
-        }
+      const prevInnerSubscriber = currentOuterSubscriber;
+      setCurrentSubscriber(markDirty);
+      beginComputedRead();
+
+      try {
+        cachedValue = fn.call(context);
+      } finally {
+        endComputedRead();
+        setCurrentSubscriber(prevInnerSubscriber);
       }
     }
 
