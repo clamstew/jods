@@ -23,20 +23,43 @@ function run(cmd) {
 
 function changedFiles(base) {
   try {
-    run(`git fetch origin ${base} --depth=1 2>/dev/null || true`);
+    // Unshallow enough history for a three-dot diff against the PR base.
+    run(`git fetch --no-tags --deepen=50 origin ${base} 2>/dev/null || git fetch --no-tags origin ${base} 2>/dev/null || true`);
   } catch {
     // ignore fetch failures; local compare may still work
   }
-  const ref = `origin/${base}`;
-  try {
-    return run(`git diff --name-only ${ref}...HEAD`).split("\n").filter(Boolean);
-  } catch {
+
+  const candidates = [`origin/${base}`, base, `refs/remotes/origin/${base}`];
+  for (const ref of candidates) {
     try {
-      return run(`git diff --name-only ${base}...HEAD`).split("\n").filter(Boolean);
+      run(`git rev-parse --verify ${ref}`);
+      return run(`git diff --name-only ${ref}...HEAD`).split("\n").filter(Boolean);
     } catch {
-      return [];
+      // try next ref
     }
   }
+
+  // Last resort: compare against the merge-base if GitHub provided SHAs.
+  const baseSha = process.env.GITHUB_EVENT_PATH
+    ? (() => {
+        try {
+          const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+          return event.pull_request?.base?.sha;
+        } catch {
+          return null;
+        }
+      })()
+    : null;
+  if (baseSha) {
+    try {
+      run(`git fetch --no-tags origin ${baseSha} 2>/dev/null || true`);
+      return run(`git diff --name-only ${baseSha}...HEAD`).split("\n").filter(Boolean);
+    } catch {
+      // fall through
+    }
+  }
+
+  return [];
 }
 
 function needsChangeset(files) {
@@ -65,9 +88,7 @@ function needsChangeset(files) {
   const relevant = files.filter((f) => {
     if (skipExact.has(f)) return false;
     if (skipPrefixes.some((p) => f.startsWith(p))) return false;
-    // Allow markdown anywhere as docs-only
     if (skipSuffixes.some((s) => f.endsWith(s))) return false;
-    // Published package surface
     if (f.startsWith("src/") || f === "package.json" || f.startsWith("vite.")) {
       return true;
     }
@@ -116,7 +137,7 @@ ${sample || "- (none listed)"}
 ${MARKER_END}`;
 }
 
-function maybeComment(body) {
+async function maybeComment(body) {
   const token = process.env.GITHUB_TOKEN;
   const repo = process.env.GITHUB_REPOSITORY;
   const pr = process.env.GITHUB_EVENT_PATH
@@ -144,40 +165,40 @@ function maybeComment(body) {
     "User-Agent": "jods-changeset-check",
   };
 
-  const listUrl = `https://api.github.com/repos/${owner}/${name}/issues/${pr}/comments?per_page=100`;
-
-  fetch(listUrl, { headers })
-    .then((r) => r.json())
-    .then(async (comments) => {
-      if (!Array.isArray(comments)) {
-        console.warn("Could not list comments", comments);
-        return;
-      }
-      const existing = comments.find(
-        (c) => typeof c.body === "string" && c.body.includes(MARKER_START)
-      );
-      if (existing) {
-        const res = await fetch(existing.url, {
-          method: "PATCH",
+  try {
+    const listRes = await fetch(
+      `https://api.github.com/repos/${owner}/${name}/issues/${pr}/comments?per_page=100`,
+      { headers }
+    );
+    const comments = await listRes.json();
+    if (!Array.isArray(comments)) {
+      console.warn("Could not list comments", comments);
+      return;
+    }
+    const existing = comments.find(
+      (c) => typeof c.body === "string" && c.body.includes(MARKER_START)
+    );
+    if (existing) {
+      const res = await fetch(existing.url, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ body }),
+      });
+      console.log(res.ok ? `Updated comment ${existing.id}` : `Update failed: ${res.status}`);
+    } else {
+      const res = await fetch(
+        `https://api.github.com/repos/${owner}/${name}/issues/${pr}/comments`,
+        {
+          method: "POST",
           headers: { ...headers, "Content-Type": "application/json" },
           body: JSON.stringify({ body }),
-        });
-        console.log(res.ok ? `Updated comment ${existing.id}` : `Update failed: ${res.status}`);
-      } else {
-        const res = await fetch(
-          `https://api.github.com/repos/${owner}/${name}/issues/${pr}/comments`,
-          {
-            method: "POST",
-            headers: { ...headers, "Content-Type": "application/json" },
-            body: JSON.stringify({ body }),
-          }
-        );
-        console.log(res.ok ? "Posted reminder comment" : `Post failed: ${res.status}`);
-      }
-    })
-    .catch((err) => {
-      console.warn("Comment step failed (non-blocking):", err.message);
-    });
+        }
+      );
+      console.log(res.ok ? "Posted reminder comment" : `Post failed: ${res.status}`);
+    }
+  } catch (err) {
+    console.warn("Comment step failed (non-blocking):", err.message);
+  }
 }
 
 const base = process.env.CHANGESET_CHECK_BASE || process.env.GITHUB_BASE_REF || "main";
@@ -196,7 +217,12 @@ if (summaryPath) {
 }
 
 console.log(summary);
-maybeComment(buildComment({ missing, files: files.filter((f) => f.startsWith("src/") || f === "package.json") }));
+await maybeComment(
+  buildComment({
+    missing,
+    files: files.filter((f) => f.startsWith("src/") || f === "package.json" || f.startsWith(".changeset/")),
+  })
+);
 
 // Always succeed — reminder only.
 process.exit(0);
