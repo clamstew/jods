@@ -246,6 +246,10 @@ describe("Proxy Handler (proxy.ts)", () => {
 
   describe("set trap", () => {
     beforeEach(() => {
+      // Notify is skipped when there are no active subscribers (#69). Register one
+      // so these unit tests still exercise the notifySubscribersForProxySet path.
+      mockSubscriptionContext.activeSubscriptions.add(mockSubscriberFn);
+
       // Ensure getState_impl returns a consistent object for prev/current state checks
       vi.mocked(getState_impl).mockImplementation((s, d, p) => {
         const state: Record<string, any> = {};
@@ -371,6 +375,8 @@ describe("Proxy Handler (proxy.ts)", () => {
 
   describe("deleteProperty trap", () => {
     beforeEach(() => {
+      mockSubscriptionContext.activeSubscriptions.add(mockSubscriberFn);
+
       // Copied from "set trap" describe block to ensure getState_impl is properly mocked
       vi.mocked(getState_impl).mockImplementation((s, d, p) => {
         const state: Record<string, any> = {};
