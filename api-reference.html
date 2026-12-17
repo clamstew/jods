@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/jods/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/jods/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/jods/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.a99602ce.css">
-<script src="/assets/js/runtime~main.4dd6a730.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.f2691afb.js" defer="defer"></script>
 <script src="/assets/js/main.25719c50.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -196,7 +196,7 @@
 <li>Tracks which properties are accessed during the subscriber function</li>
 <li>Only notifies your subscriber when those specific properties change</li>
 <li>Re-tracks dependencies each time your function runs (for dynamic dependencies)</li>
-<li>Treats subscribers that don&#x27;t access any properties as global subscribers</li>
+<li>Treats subscribers that don&#x27;t access any properties as global subscribers (notified on any change, including in-place nested writes)</li>
 </ol>
 <p>When calling <code>unsubscribe()</code>:</p>
 <ol>

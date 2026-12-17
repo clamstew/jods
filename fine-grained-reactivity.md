@@ -28,7 +28,7 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 
 1. JODS runs your subscriber function once immediately to track which properties are accessed
 2. It remembers which properties were accessed and only notifies the subscriber when those specific properties change
-3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change
+3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change — including **in-place nested writes** (for example `store.user.profile.theme = "dark"`). Subscribers that depend on a root key are also notified when nested data under that key changes.
 
 ### 🎯 Dynamic Dependencies
 
@@ -213,3 +213,5 @@ store.subscribe((state) => console.log(state.nested.deeply.value));
 // This only tracks items as a dependency
 store.subscribe((state) => console.log(state.items.length));
 ```
+
+A plain `store.subscribe(fn)` that does not read a specific nested path (a whole-store / global subscriber) is still notified when nested data changes in place. jods bubbles nested writes to the root key's subscribers without cloning parent objects on every write.

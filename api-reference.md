@@ -884,7 +884,7 @@ The `subscribe` function automatically:
 1. Tracks which properties are accessed during the subscriber function
 2. Only notifies your subscriber when those specific properties change
 3. Re-tracks dependencies each time your function runs (for dynamic dependencies)
-4. Treats subscribers that don't access any properties as global subscribers
+4. Treats subscribers that don't access any properties as global subscribers (notified on any change, including in-place nested writes)
 
 When calling `unsubscribe()`:
 
