@@ -4,14 +4,12 @@ import { SubscriptionContext } from "../subscription";
 // Extended context with shared state and functionality
 export interface ExtendedProxyContext<T extends StoreState>
   extends ProxyContext<T> {
-  subscriptionContext: SubscriptionContext<T>;
+  sc: SubscriptionContext<T>;
   proxiedCache: WeakMap<object, any>;
   makeReactive: (
     value: any,
     notifyParent?: () => void,
-    currentPath?: string,
-    /** Called when this nested object (or a descendant) is written. */
-    onBump?: () => void
+    currentPath?: string
   ) => any;
 }
 
@@ -20,6 +18,15 @@ export function getRawValue(value: any): any {
   return value && typeof value === "object" && value.__isProxy === true
     ? value.__raw
     : value;
+}
+
+/** Shallow clone so nested/in-place writes bump parent signal identity. */
+export function shallowClone(v: any) {
+  return Array.isArray(v)
+    ? [...v]
+    : v !== null && typeof v === "object"
+    ? { ...v }
+    : v;
 }
 
 // Helper to check if a value is a plain object (not array/date/class instance)

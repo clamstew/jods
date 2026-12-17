@@ -4,7 +4,7 @@ import { getState_impl } from "../state";
 import { isBatchActive, recordBatchChange } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
-import { bumpVersion } from "../version";
+import { bumpStoreGen, STORE_QUIET } from "../store-meta";
 
 // The deleteProperty trap implementation
 export function deletePropertyTrap<T extends StoreState>(
@@ -14,28 +14,25 @@ export function deletePropertyTrap<T extends StoreState>(
 ): boolean {
   const {
     signals,
-    definedComputedKeys,
-    previousStateContainer,
-    storeInstance,
-    subscriptionContext,
+    ck,
+    pb,
+    inst,
+    sc,
   } = context;
 
   const key = String(prop);
 
   // Check if we're in a batch operation
   if (isBatchActive()) {
-    // Record deletion in the batch - use undefined to indicate deletion
     recordBatchChange(key, undefined);
 
-    // For immediate state consistency, remove from signals/computed and target
-    // but don't trigger notifications (they'll happen after batch completes)
     if (signals.has(key)) {
       const signal = signals.get(key)!;
       queueSignalSubscribers(signal[0] as any);
       signals.delete(key);
     }
-    if (definedComputedKeys.has(key)) {
-      definedComputedKeys.delete(key);
+    if (ck.has(key)) {
+      ck.delete(key);
     }
 
     try {
@@ -44,19 +41,19 @@ export function deletePropertyTrap<T extends StoreState>(
       // Ignore errors deleting from target during batch
     }
 
-    bumpVersion(storeInstance, key);
+    bumpStoreGen(sc);
     return true;
   }
 
-  if (signals.has(key) || definedComputedKeys.has(key)) {
+  if (signals.has(key) || ck.has(key)) {
     const stateBeforeDelete = getState_impl(
       signals,
-      definedComputedKeys,
-      storeInstance
+      ck,
+      inst
     );
 
     signals.delete(key);
-    definedComputedKeys.delete(key);
+    ck.delete(key);
 
     try {
       Reflect.deleteProperty(target, prop);
@@ -64,21 +61,21 @@ export function deletePropertyTrap<T extends StoreState>(
       // Ignore errors deleting from raw target
     }
 
-    bumpVersion(storeInstance, key);
+    bumpStoreGen(sc);
 
-    if (!subscriptionContext.suppressNotifications) {
+    if (!sc[STORE_QUIET]) {
       const currentState = getState_impl(
         signals,
-        definedComputedKeys,
-        storeInstance
+        ck,
+        inst
       );
       notifySubscribersForProxySet(
-        subscriptionContext,
+        sc,
         key,
         currentState,
         stateBeforeDelete
       );
-      previousStateContainer.value = { ...currentState };
+      pb.value = { ...currentState };
     }
     return true;
   }

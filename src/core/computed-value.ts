@@ -24,7 +24,7 @@ declare const ComputedBrand: unique symbol;
  */
 export type ComputedValue<T = any, S = any> = T & {
   /** Call signature - computed values are callable */
-  (storeInstance?: S): T;
+  (inst?: S): T;
   /** @internal Runtime symbol for identifying computed properties */
   [COMPUTED_SYMBOL]?: true;
   /** @internal Method to mark the computed as needing recalculation */
@@ -52,12 +52,12 @@ export function isComputed(value: any): value is ComputedValue<any, any> {
  * Dependency signal writes already call each computed's markDirty during the batch.
  */
 export function markAllComputedDirty<T extends object>(
-  storeProxy: T,
-  definedComputedKeys: Set<string>
+  proxy: T,
+  ck: Set<string>
 ): void {
-  for (const key of definedComputedKeys) {
+  for (const key of ck) {
     try {
-      void (storeProxy as any)[key];
+      void (proxy as any)[key];
     } catch {
       // Ignore evaluation errors for individual computed keys
     }

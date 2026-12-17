@@ -6,7 +6,7 @@ import { initializeStateAndSignals } from "./state";
 import { SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
 import { checkStoreStateSerializable } from "./serializable";
-import { STORE_BAG } from "./version";
+import { STORE_CTX, STORE_QUIET } from "./store-meta";
 import {
   batch,
   beginBatch,
@@ -35,78 +35,78 @@ export function createStore<T extends StoreState>(
   // Signals for reactive state
   const signals = new Map<string, Signal<any>>();
   // Keys that are getters that return computed values
-  const definedComputedKeys = new Set<string>();
+  const ck = new Set<string>();
 
   // Initialize signals and computed properties
-  initializeStateAndSignals(initialState, signals, definedComputedKeys);
+  initializeStateAndSignals(initialState, signals, ck);
 
   // Subscriber tracking
-  const subscriberDeps = new Map<Subscriber<T>, Set<string>>();
-  const allSubscribers = new Set<Subscriber<T>>();
-  const trackingInProgress = new Set<Subscriber<T>>();
-  const subscriberCallbacks = new Map<Subscriber<T>, () => void>();
-  const callbackToSubscriber = new Map<() => void, Subscriber<T>>();
-  const activeSubscriptions = new Set<Subscriber<T>>();
-  const previousStateContainer = { value: {} as T };
+  const sd = new Map<Subscriber<T>, Set<string>>();
+  const globals = new Set<Subscriber<T>>();
+  const busy = new Set<Subscriber<T>>();
+  const cbs = new Map<Subscriber<T>, () => void>();
+  const cbMap = new Map<() => void, Subscriber<T>>();
+  const active = new Set<Subscriber<T>>();
+  const pb = { value: {} as T };
 
   // Placeholder for the store proxy, which will be created below
-  let storeProxy: T & Store<T>;
+  let proxy: T & Store<T>;
 
   // This context will be passed to the proxy handler.
-  // It needs storeInstance, which is the proxy itself. We set it after the proxy is created.
+  // It needs inst, which is the proxy itself. We set it after the proxy is created.
   const liveProxyHandlerContext: ProxyContext<T> & {
-    subscriptionContext: SubscriptionContext<T>;
+    sc: SubscriptionContext<T>;
   } = {
     signals,
-    definedComputedKeys,
-    subscriberDeps,
-    previousStateContainer,
-    storeInstance: null as any, // Will be set to storeProxy later
-    subscriptionContext: null as any, // Will be set later
+    ck,
+    sd,
+    pb,
+    inst: null as any, // Will be set to proxy later
+    sc: null as any, // Will be set later
   };
 
   const subscriptionCtx: SubscriptionContext<T> = {
     signals,
-    definedComputedKeys,
-    storeProxy: null as any, // Will be set to storeProxy later
-    previousStateContainer,
-    subscriberDeps,
-    allSubscribers,
-    trackingInProgress,
-    subscriberCallbacks,
-    callbackToSubscriber,
-    activeSubscriptions,
-    suppressNotifications: false, // Initialize explicitly
+    ck,
+    proxy: null as any, // Will be set to proxy later
+    pb,
+    sd,
+    globals,
+    busy,
+    cbs,
+    cbMap,
+    active,
+    [STORE_QUIET]: false, // Initialize explicitly
   };
 
-  // Assign subscriptionContext to the liveProxyHandlerContext
-  liveProxyHandlerContext.subscriptionContext = subscriptionCtx;
+  // Assign sc to the liveProxyHandlerContext
+  liveProxyHandlerContext.sc = subscriptionCtx;
 
   const handler = createProxyHandler<T>(liveProxyHandlerContext);
   const proxyTarget = { ...initialState } as T;
 
-  storeProxy = new Proxy(proxyTarget, handler) as T & Store<T>;
+  proxy = new Proxy(proxyTarget, handler) as T & Store<T>;
 
-  // Now that storeProxy is created, set it in the contexts that need it.
-  liveProxyHandlerContext.storeInstance = storeProxy;
-  subscriptionCtx.storeProxy = storeProxy;
+  // Now that proxy is created, set it in the contexts that need it.
+  liveProxyHandlerContext.inst = proxy;
+  subscriptionCtx.proxy = proxy;
 
   // Create the batch store context
   const batchStoreContext: BatchStoreContext<T> = {
-    proxyContext: liveProxyHandlerContext,
-    storeProxy,
+    pc: liveProxyHandlerContext,
+    proxy,
   };
 
   // Attach batch API as non-enumerable own properties on the proxy target.
   // That keeps them off Object.keys / object spreads / json() snapshots, so
   // subscribers and snapshots no longer need delete-cleanup of these methods.
   // Defining on the target (not via the set trap) also avoids creating signals.
-  Object.defineProperties(proxyTarget, {
+  // configurable:true required — proxy getOwnPropertyDescriptor must match target
+  const batchProps: PropertyDescriptorMap = {
     batch: {
       value: function <R>(fn: () => R, batchName?: string): R {
         return batch(batchStoreContext, fn, batchName);
       },
-      writable: true,
       enumerable: false,
       configurable: true,
     },
@@ -114,7 +114,6 @@ export function createStore<T extends StoreState>(
       value: function (batchName?: string): void {
         beginBatch(batchStoreContext, batchName);
       },
-      writable: true,
       enumerable: false,
       configurable: true,
     },
@@ -122,29 +121,28 @@ export function createStore<T extends StoreState>(
       value: function (): void {
         commitBatch();
       },
-      writable: true,
       enumerable: false,
       configurable: true,
     },
-  });
+  };
+  Object.defineProperties(proxyTarget, batchProps);
 
   // Snapshot initial state without going through the proxy. Spreading the
   // proxy would eagerly evaluate every computed key (via [[Get]]); keeping
   // creation lazy preserves memoization until the first real read.
   const initialSnapshot = {} as T;
   for (const [key, signal] of signals.entries()) {
-    if (!definedComputedKeys.has(key)) {
+    if (!ck.has(key)) {
       (initialSnapshot as any)[key] = signal[0]();
     }
   }
-  previousStateContainer.value = initialSnapshot;
+  pb.value = initialSnapshot;
 
-  // Hidden signal bag brands the store + feeds json() without proxy gets
-  Object.defineProperty(proxyTarget, STORE_BAG, {
-    value: { signals, computed: definedComputedKeys },
+  // Hidden context brand for tree-shakeable json() (symbol get passthrough)
+  Object.defineProperty(proxyTarget, STORE_CTX, {
+    value: subscriptionCtx,
     enumerable: false,
-    configurable: true,
   });
 
-  return storeProxy;
+  return proxy;
 }

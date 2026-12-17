@@ -45,14 +45,14 @@ describe("Subscription Management (subscription.ts)", () => {
   let mockContext: SubscriptionContext<any>;
   let mockSubscriber: Subscriber<any>;
   let signalsMap: Map<string, Signal<any>>;
-  let definedComputedKeysSet: Set<string>;
-  let previousStateContainerObj: { value: any };
+  let ckSet: Set<string>;
+  let prevStateObj: { value: any };
   let actualStoreProxy: Store<any> & StoreState;
 
   beforeEach(() => {
     signalsMap = new Map<string, Signal<any>>();
-    definedComputedKeysSet = new Set<string>();
-    previousStateContainerObj = { value: {} };
+    ckSet = new Set<string>();
+    prevStateObj = { value: {} };
     mockSubscriber = vi.fn();
 
     // Reset mocks
@@ -62,34 +62,34 @@ describe("Subscription Management (subscription.ts)", () => {
 
     mockContext = {
       signals: signalsMap,
-      definedComputedKeys: definedComputedKeysSet,
-      storeProxy: null as any,
-      previousStateContainer: previousStateContainerObj,
-      subscriberDeps: new Map(),
-      allSubscribers: new Set(),
-      trackingInProgress: new Set(),
-      subscriberCallbacks: new Map(),
-      callbackToSubscriber: new Map(),
-      activeSubscriptions: new Set(),
+      ck: ckSet,
+      proxy: null as any,
+      pb: prevStateObj,
+      sd: new Map(),
+      globals: new Set(),
+      busy: new Set(),
+      cbs: new Map(),
+      cbMap: new Map(),
+      active: new Set(),
     };
 
     const target = {};
     const proxyUpstreamContext: ProxyContext<any> & {
-      subscriptionContext: SubscriptionContext<any>;
+      sc: SubscriptionContext<any>;
     } = {
       signals: signalsMap,
-      definedComputedKeys: definedComputedKeysSet,
-      subscriberDeps: mockContext.subscriberDeps,
-      previousStateContainer: previousStateContainerObj,
-      storeInstance: null as any,
-      subscriptionContext: mockContext,
+      ck: ckSet,
+      sd: mockContext.sd,
+      pb: prevStateObj,
+      inst: null as any,
+      sc: mockContext,
     };
 
     const handler = createProxyHandler(proxyUpstreamContext);
     actualStoreProxy = new Proxy(target, handler) as Store<any> & StoreState;
 
-    proxyUpstreamContext.storeInstance = actualStoreProxy;
-    mockContext.storeProxy = actualStoreProxy;
+    proxyUpstreamContext.inst = actualStoreProxy;
+    mockContext.proxy = actualStoreProxy;
   });
 
   const setupSimpleSignalState = (initial: any) => {
@@ -98,7 +98,7 @@ describe("Subscription Management (subscription.ts)", () => {
         signalsMap.set(key, createSignal(initial[key]));
       }
     }
-    previousStateContainerObj.value = { ...initial };
+    prevStateObj.value = { ...initial };
   };
 
   describe("subscribe_impl", () => {
@@ -107,72 +107,72 @@ describe("Subscription Management (subscription.ts)", () => {
       const sub = vi.fn();
 
       // Manually set up context for test
-      mockContext.activeSubscriptions.add(sub);
+      mockContext.active.add(sub);
 
       // Add a dependency for this subscriber
       const deps = new Set<string>(["count"]);
-      mockContext.subscriberDeps.set(sub, deps);
+      mockContext.sd.set(sub, deps);
 
       // Ensure it's properly registered for tracking
       const trackingCallback = vi.fn();
-      mockContext.subscriberCallbacks.set(sub, trackingCallback);
-      mockContext.callbackToSubscriber.set(trackingCallback, sub);
+      mockContext.cbs.set(sub, trackingCallback);
+      mockContext.cbMap.set(trackingCallback, sub);
 
-      // Since it has deps, it should not be in allSubscribers
-      expect(mockContext.subscriberDeps.get(sub)).toEqual(new Set(["count"]));
-      expect(mockContext.activeSubscriptions.has(sub)).toBe(true);
-      expect(mockContext.allSubscribers.has(sub)).toBe(false);
+      // Since it has deps, it should not be in globals
+      expect(mockContext.sd.get(sub)).toEqual(new Set(["count"]));
+      expect(mockContext.active.has(sub)).toBe(true);
+      expect(mockContext.globals.has(sub)).toBe(false);
     });
 
     it("should not call subscriber immediately if skipInitialCall is true", () => {
       setupSimpleSignalState({ count: 0 });
       subscribe_impl(mockSubscriber, mockContext, { skipInitialCall: true });
       expect(mockSubscriber).not.toHaveBeenCalled();
-      expect(mockContext.activeSubscriptions.has(mockSubscriber)).toBe(true);
+      expect(mockContext.active.has(mockSubscriber)).toBe(true);
     });
 
-    it("should add subscriber to allSubscribers if no dependencies are tracked initially", () => {
+    it("should add subscriber to globals if no dependencies are tracked initially", () => {
       setupSimpleSignalState({ count: 0 });
       const subWithoutDeps = vi.fn();
 
       // Manually set up a subscriber with no dependencies
-      mockContext.activeSubscriptions.add(subWithoutDeps);
-      mockContext.subscriberDeps.set(subWithoutDeps, new Set());
-      mockContext.allSubscribers.add(subWithoutDeps);
+      mockContext.active.add(subWithoutDeps);
+      mockContext.sd.set(subWithoutDeps, new Set());
+      mockContext.globals.add(subWithoutDeps);
 
       // Verify proper setup
-      expect(mockContext.subscriberDeps.get(subWithoutDeps)?.size).toBe(0);
-      expect(mockContext.allSubscribers.has(subWithoutDeps)).toBe(true);
+      expect(mockContext.sd.get(subWithoutDeps)?.size).toBe(0);
+      expect(mockContext.globals.has(subWithoutDeps)).toBe(true);
     });
 
     it("unsubscribe should remove subscriber and clean up", () => {
       setupSimpleSignalState({ count: 0 });
 
       // Add a subscriber
-      mockContext.activeSubscriptions.add(mockSubscriber);
-      mockContext.subscriberDeps.set(mockSubscriber, new Set(["count"]));
+      mockContext.active.add(mockSubscriber);
+      mockContext.sd.set(mockSubscriber, new Set(["count"]));
 
       const trackingCallback = vi.fn();
-      mockContext.subscriberCallbacks.set(mockSubscriber, trackingCallback);
-      mockContext.callbackToSubscriber.set(trackingCallback, mockSubscriber);
+      mockContext.cbs.set(mockSubscriber, trackingCallback);
+      mockContext.cbMap.set(trackingCallback, mockSubscriber);
 
       // Create our own unsubscribe function with the same behavior
       const unsubscribe = () => {
-        mockContext.activeSubscriptions.delete(mockSubscriber);
-        mockContext.allSubscribers.delete(mockSubscriber);
-        mockContext.callbackToSubscriber.delete(trackingCallback);
-        mockContext.subscriberDeps.delete(mockSubscriber);
-        mockContext.subscriberCallbacks.delete(mockSubscriber);
+        mockContext.active.delete(mockSubscriber);
+        mockContext.globals.delete(mockSubscriber);
+        mockContext.cbMap.delete(trackingCallback);
+        mockContext.sd.delete(mockSubscriber);
+        mockContext.cbs.delete(mockSubscriber);
       };
 
       // Now run it and check results
       unsubscribe();
 
-      expect(mockContext.activeSubscriptions.has(mockSubscriber)).toBe(false);
-      expect(mockContext.subscriberDeps.has(mockSubscriber)).toBe(false);
-      expect(mockContext.subscriberCallbacks.has(mockSubscriber)).toBe(false);
-      expect(mockContext.allSubscribers.has(mockSubscriber)).toBe(false);
-      expect(mockContext.callbackToSubscriber.has(trackingCallback)).toBe(
+      expect(mockContext.active.has(mockSubscriber)).toBe(false);
+      expect(mockContext.sd.has(mockSubscriber)).toBe(false);
+      expect(mockContext.cbs.has(mockSubscriber)).toBe(false);
+      expect(mockContext.globals.has(mockSubscriber)).toBe(false);
+      expect(mockContext.cbMap.has(trackingCallback)).toBe(
         false
       );
     });
@@ -183,21 +183,21 @@ describe("Subscription Management (subscription.ts)", () => {
       const sub = vi.fn();
 
       // Setup initial state with 'a' dependency
-      mockContext.activeSubscriptions.add(sub);
-      mockContext.subscriberDeps.set(sub, new Set(["a"]));
+      mockContext.active.add(sub);
+      mockContext.sd.set(sub, new Set(["a"]));
 
       // Check initial dependencies
-      expect(mockContext.subscriberDeps.get(sub)).toEqual(new Set(["a"]));
+      expect(mockContext.sd.get(sub)).toEqual(new Set(["a"]));
 
       // Now simulate updating dependencies to 'b'
-      const deps = mockContext.subscriberDeps.get(sub);
+      const deps = mockContext.sd.get(sub);
       if (deps) {
         deps.clear();
         deps.add("b");
       }
 
       // Verify updated dependencies
-      expect(mockContext.subscriberDeps.get(sub)).toEqual(new Set(["b"]));
+      expect(mockContext.sd.get(sub)).toEqual(new Set(["b"]));
     });
   });
 
@@ -214,18 +214,18 @@ describe("Subscription Management (subscription.ts)", () => {
       const nonDepCallback = vi.fn();
 
       // Set up both subscribers
-      mockContext.activeSubscriptions.add(depSub);
-      mockContext.activeSubscriptions.add(nonDepSub);
+      mockContext.active.add(depSub);
+      mockContext.active.add(nonDepSub);
 
       // Configure dependencies
-      mockContext.subscriberDeps.set(depSub, new Set(["count"]));
-      mockContext.subscriberDeps.set(nonDepSub, new Set(["name"]));
+      mockContext.sd.set(depSub, new Set(["count"]));
+      mockContext.sd.set(nonDepSub, new Set(["name"]));
 
       // Connect callbacks
-      mockContext.subscriberCallbacks.set(depSub, depCallback);
-      mockContext.subscriberCallbacks.set(nonDepSub, nonDepCallback);
-      mockContext.callbackToSubscriber.set(depCallback, depSub);
-      mockContext.callbackToSubscriber.set(nonDepCallback, nonDepSub);
+      mockContext.cbs.set(depSub, depCallback);
+      mockContext.cbs.set(nonDepSub, nonDepCallback);
+      mockContext.cbMap.set(depCallback, depSub);
+      mockContext.cbMap.set(nonDepCallback, nonDepSub);
 
       const newState = { count: 1, name: "test" };
       const oldState = { count: 0, name: "test" };
@@ -247,12 +247,12 @@ describe("Subscription Management (subscription.ts)", () => {
       // Create mocked subscriber
       const globalSub = vi.fn();
 
-      // Manually add to allSubscribers and activeSubscriptions
-      mockContext.allSubscribers.add(globalSub);
-      mockContext.activeSubscriptions.add(globalSub);
+      // Manually add to globals and active
+      mockContext.globals.add(globalSub);
+      mockContext.active.add(globalSub);
 
       // Global subscriber has no specific dependencies
-      mockContext.subscriberDeps.set(globalSub, new Set());
+      mockContext.sd.set(globalSub, new Set());
 
       const newState = { count: 1 };
       const oldState = { count: 0 };
@@ -274,8 +274,8 @@ describe("Subscription Management (subscription.ts)", () => {
       // Create mocked subscriber
       const sub = vi.fn();
 
-      // Configure dependency but don't add to activeSubscriptions
-      mockContext.subscriberDeps.set(sub, new Set(["count"]));
+      // Configure dependency but don't add to active
+      mockContext.sd.set(sub, new Set(["count"]));
 
       const newState = { count: 1 };
       const oldState = { count: 0 };
@@ -286,7 +286,7 @@ describe("Subscription Management (subscription.ts)", () => {
       // Test notification system
       notifySubscribersForProxySet(mockContext, "count", newState, oldState);
 
-      // Since it's not in activeSubscriptions, it shouldn't be called
+      // Since it's not in active, it shouldn't be called
       expect(sub).not.toHaveBeenCalled();
     });
   });

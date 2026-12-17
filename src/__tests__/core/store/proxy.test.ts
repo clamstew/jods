@@ -53,13 +53,13 @@ vi.mock("../../../core/store/signal", async (importOriginal) => {
 
 describe("Proxy Handler (proxy.ts)", () => {
   let signals: Map<string, Signal<any>>;
-  let definedComputedKeys: Set<string>;
-  let subscriberDeps: Map<Subscriber<any>, Set<string>>;
-  let previousStateContainer: { value: any };
+  let ck: Set<string>;
+  let sd: Map<Subscriber<any>, Set<string>>;
+  let pb: { value: any };
   let mockStoreInstance: Store<any> & StoreState;
   let mockSubscriptionContext: SubscriptionContext<any>;
-  let proxyContext: ProxyContext<any> & {
-    subscriptionContext: SubscriptionContext<any>;
+  let pc: ProxyContext<any> & {
+    sc: SubscriptionContext<any>;
   };
   let handler: ProxyHandler<any>;
   let target: any;
@@ -69,9 +69,9 @@ describe("Proxy Handler (proxy.ts)", () => {
 
   beforeEach(() => {
     signals = new Map<string, Signal<any>>();
-    definedComputedKeys = new Set<string>();
-    subscriberDeps = new Map<Subscriber<any>, Set<string>>();
-    previousStateContainer = { value: {} };
+    ck = new Set<string>();
+    sd = new Map<Subscriber<any>, Set<string>>();
+    pb = { value: {} };
 
     // Mock the store instance that the proxy handler might interact with
     mockStoreInstance = {
@@ -84,33 +84,33 @@ describe("Proxy Handler (proxy.ts)", () => {
 
     mockSubscriptionContext = {
       signals,
-      definedComputedKeys,
-      storeProxy: mockStoreInstance, // This will be the proxy itself, set later
-      previousStateContainer,
-      subscriberDeps,
-      allSubscribers: new Set(),
-      trackingInProgress: new Set(),
-      subscriberCallbacks: new Map(),
-      callbackToSubscriber: new Map(),
-      activeSubscriptions: new Set(),
+      ck,
+      proxy: mockStoreInstance, // This will be the proxy itself, set later
+      pb,
+      sd,
+      globals: new Set(),
+      busy: new Set(),
+      cbs: new Map(),
+      cbMap: new Map(),
+      active: new Set(),
     };
 
-    proxyContext = {
+    pc = {
       signals,
-      definedComputedKeys,
-      subscriberDeps,
-      previousStateContainer,
-      storeInstance: mockStoreInstance, // This will be the proxy itself, set later
-      subscriptionContext: mockSubscriptionContext,
+      ck,
+      sd,
+      pb,
+      inst: mockStoreInstance, // This will be the proxy itself, set later
+      sc: mockSubscriptionContext,
     };
 
     target = {}; // Start with an empty target object
-    handler = createProxyHandler(proxyContext);
+    handler = createProxyHandler(pc);
     proxy = new Proxy(target, handler);
 
-    // After creating proxy, assign it to contexts where storeInstance/storeProxy is needed
-    proxyContext.storeInstance = proxy;
-    mockSubscriptionContext.storeProxy = proxy;
+    // After creating proxy, assign it to contexts where inst/proxy is needed
+    pc.inst = proxy;
+    mockSubscriptionContext.proxy = proxy;
 
     // Reset mocks
     vi.mocked(getState_impl).mockReset();
@@ -132,11 +132,11 @@ describe("Proxy Handler (proxy.ts)", () => {
     it("should return evaluated computed value if property is a defined computed key", () => {
       const computedFn = computed(() => 20);
       target.doubled = computedFn; // Computed defined on target
-      definedComputedKeys.add("doubled");
+      ck.add("doubled");
       expect(proxy.doubled).toBe(20);
     });
 
-    it("should return methods like getState, setState, subscribe, toJSON from storeInstance", () => {
+    it("should return methods like getState, setState, subscribe, toJSON from inst", () => {
       expect(typeof proxy.getState).toBe("function");
       expect(typeof proxy.setState).toBe("function");
       expect(typeof proxy.subscribe).toBe("function");
@@ -148,8 +148,8 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(proxy.getState()).toBe(mockGetStateResult);
       expect(getState_impl).toHaveBeenCalledWith(
         signals,
-        definedComputedKeys,
-        proxyContext.storeInstance
+        ck,
+        pc.inst
       );
 
       const testPayload = { b: 2 };
@@ -157,14 +157,14 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(setState_impl).toHaveBeenCalledWith(
         testPayload,
         signals,
-        definedComputedKeys,
-        proxyContext.storeInstance,
-        previousStateContainer,
-        subscriberDeps,
-        mockSubscriptionContext.allSubscribers,
-        mockSubscriptionContext.trackingInProgress,
-        mockSubscriptionContext.activeSubscriptions,
-        mockSubscriptionContext.subscriberCallbacks
+        ck,
+        pc.inst,
+        pb,
+        sd,
+        mockSubscriptionContext.globals,
+        mockSubscriptionContext.busy,
+        mockSubscriptionContext.active,
+        mockSubscriptionContext.cbs
       );
 
       const subFn = vi.fn();
@@ -172,7 +172,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       proxy.subscribe(subFn, subOptions);
       expect(subscribe_impl).toHaveBeenCalledWith(
         subFn,
-        proxyContext.subscriptionContext,
+        pc.sc,
         subOptions
       );
 
@@ -186,8 +186,8 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(jsonResult).not.toBe(stateForToJSON); // Ensure it's a clone
       expect(getState_impl).toHaveBeenCalledWith(
         signals,
-        definedComputedKeys,
-        proxyContext.storeInstance
+        ck,
+        pc.inst
       );
     });
 
@@ -196,31 +196,31 @@ describe("Proxy Handler (proxy.ts)", () => {
       signals.set("count", countSignal);
       const mockSubCallback = vi.fn();
       vi.mocked(getCurrentSubscriber).mockReturnValue(mockSubCallback);
-      mockSubscriptionContext.callbackToSubscriber.set(
+      mockSubscriptionContext.cbMap.set(
         mockSubCallback,
         mockSubscriberFn
       );
 
       void proxy.count; // Access to track
 
-      expect(subscriberDeps.has(mockSubscriberFn)).toBe(true);
-      expect(subscriberDeps.get(mockSubscriberFn)).toContain("count");
+      expect(sd.has(mockSubscriberFn)).toBe(true);
+      expect(sd.get(mockSubscriberFn)).toContain("count");
     });
 
     it("should track dependency for computed property if a subscriber is active", () => {
       target.myComputed = computed(() => 100);
-      definedComputedKeys.add("myComputed");
+      ck.add("myComputed");
       const mockSubCallback = vi.fn();
       vi.mocked(getCurrentSubscriber).mockReturnValue(mockSubCallback);
-      mockSubscriptionContext.callbackToSubscriber.set(
+      mockSubscriptionContext.cbMap.set(
         mockSubCallback,
         mockSubscriberFn
       );
 
       void proxy.myComputed; // Access to track
 
-      expect(subscriberDeps.has(mockSubscriberFn)).toBe(true);
-      expect(subscriberDeps.get(mockSubscriberFn)).toContain("myComputed");
+      expect(sd.has(mockSubscriberFn)).toBe(true);
+      expect(sd.get(mockSubscriberFn)).toContain("myComputed");
     });
 
     it("should return undefined for non-existent properties", () => {
@@ -234,10 +234,10 @@ describe("Proxy Handler (proxy.ts)", () => {
         }
       }
       target = new TestTarget();
-      handler = createProxyHandler(proxyContext); // Recreate with new target
+      handler = createProxyHandler(pc); // Recreate with new target
       proxy = new Proxy(target, handler);
-      proxyContext.storeInstance = proxy; // Update contexts
-      mockSubscriptionContext.storeProxy = proxy;
+      pc.inst = proxy; // Update contexts
+      mockSubscriptionContext.proxy = proxy;
 
       expect(typeof proxy.protoMethod).toBe("function");
       expect(proxy.protoMethod()).toBe("from proto");
@@ -248,13 +248,13 @@ describe("Proxy Handler (proxy.ts)", () => {
     beforeEach(() => {
       // Notify is skipped when there are no active subscribers (#69). Register one
       // so these unit tests still exercise the notifySubscribersForProxySet path.
-      mockSubscriptionContext.activeSubscriptions.add(mockSubscriberFn);
+      mockSubscriptionContext.active.add(mockSubscriberFn);
 
       // Ensure getState_impl returns a consistent object for prev/current state checks
       vi.mocked(getState_impl).mockImplementation((s, d, p) => {
         const state: Record<string, any> = {};
         s.forEach((sig, key) => (state[key] = sig[0]()));
-        // For computed keys in definedComputedKeys (d), try to get from proxy (p)
+        // For computed keys in ck (d), try to get from proxy (p)
         // This simulates how getState_impl would access them via the proxy.
         d.forEach((key) => {
           if (p && typeof p[key] !== "undefined") {
@@ -279,9 +279,9 @@ describe("Proxy Handler (proxy.ts)", () => {
       signals.set("count", countSignal);
       // target.count = initialSignalValue; // Not strictly needed if getState_impl reads from signals
 
-      // Set previousStateContainer.value explicitly for this test, as it's used by some internal logic
+      // Set pb.value explicitly for this test, as it's used by some internal logic
       // though for notifySubscribersForProxySet, the relevant previous state is what getState_impl returns before modification.
-      previousStateContainer.value = { count: initialSignalValue };
+      pb.value = { count: initialSignalValue };
 
       proxy.count = 1; // Update from 0 to 1
 
@@ -300,7 +300,7 @@ describe("Proxy Handler (proxy.ts)", () => {
     });
 
     it("should create a new signal if property does not exist and notify", () => {
-      previousStateContainer.value = {}; // Empty initial
+      pb.value = {}; // Empty initial
       proxy.newProp = "hello";
 
       expect(signals.has("newProp")).toBe(true);
@@ -313,7 +313,7 @@ describe("Proxy Handler (proxy.ts)", () => {
         expect.objectContaining(expectedCurrentState),
         {}
       );
-      expect(previousStateContainer.value).toEqual(expectedCurrentState);
+      expect(pb.value).toEqual(expectedCurrentState);
     });
 
     it("should not notify if value is same (Object.is comparison)", () => {
@@ -333,7 +333,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       (computedFn as any).set = setter;
 
       target.mySettableComputed = computedFn;
-      definedComputedKeys.add("mySettableComputed");
+      ck.add("mySettableComputed");
 
       // Mock initial state: getState_impl will be called by proxy to get previous and current state
       // Call 1 (before set): Previous state
@@ -342,8 +342,8 @@ describe("Proxy Handler (proxy.ts)", () => {
       // This mock should reflect the state *after* the setter has conceptually run
       vi.mocked(getState_impl).mockReturnValueOnce({ mySettableComputed: 35 });
 
-      // Set previousStateContainer explicitly for this test case, as it's used by the proxy handler.
-      previousStateContainer.value = { mySettableComputed: 30 };
+      // Set prevState explicitly for this test case, as it's used by the proxy handler.
+      pb.value = { mySettableComputed: 30 };
 
       proxy.mySettableComputed = 35;
 
@@ -354,11 +354,11 @@ describe("Proxy Handler (proxy.ts)", () => {
       // Assuming setter updates some underlying signal that getState_impl would pick up.
       const expectedCurrentStateAfterSet = { mySettableComputed: 35 }; // Idealized state
       vi.mocked(getState_impl)
-        .mockReturnValueOnce(previousStateContainer.value) // Before set call internal to proxy
+        .mockReturnValueOnce(pb.value) // Before set call internal to proxy
         .mockReturnValueOnce(expectedCurrentStateAfterSet); // After set call internal to proxy
 
       // Re-trigger for assertion with updated mock
-      previousStateContainer.value = { mySettableComputed: 30 }; // Reset for this call path if necessary
+      pb.value = { mySettableComputed: 30 }; // Reset for this call path if necessary
       proxy.mySettableComputed = 35;
 
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
@@ -367,7 +367,7 @@ describe("Proxy Handler (proxy.ts)", () => {
         expectedCurrentStateAfterSet, // State after computed set
         { mySettableComputed: 30 } // State before computed set
       );
-      expect(previousStateContainer.value).toEqual(
+      expect(pb.value).toEqual(
         expectedCurrentStateAfterSet
       );
     });
@@ -375,7 +375,7 @@ describe("Proxy Handler (proxy.ts)", () => {
 
   describe("deleteProperty trap", () => {
     beforeEach(() => {
-      mockSubscriptionContext.activeSubscriptions.add(mockSubscriberFn);
+      mockSubscriptionContext.active.add(mockSubscriberFn);
 
       // Copied from "set trap" describe block to ensure getState_impl is properly mocked
       vi.mocked(getState_impl).mockImplementation((s, d, p) => {
@@ -399,13 +399,13 @@ describe("Proxy Handler (proxy.ts)", () => {
 
     it("should delete signal and notify subscribers", () => {
       signals.set("toBeDeleted", createSignal("value"));
-      previousStateContainer.value = { toBeDeleted: "value" };
+      pb.value = { toBeDeleted: "value" };
 
       const success = delete proxy.toBeDeleted;
 
       expect(success).toBe(true);
       expect(signals.has("toBeDeleted")).toBe(false);
-      expect(definedComputedKeys.has("toBeDeleted")).toBe(false); // Ensure also removed from defined keys if it was
+      expect(ck.has("toBeDeleted")).toBe(false); // Ensure also removed from defined keys if it was
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
@@ -413,7 +413,7 @@ describe("Proxy Handler (proxy.ts)", () => {
         {}, // Current state after deletion
         { toBeDeleted: "value" } // Previous state
       );
-      expect(previousStateContainer.value).toEqual({});
+      expect(pb.value).toEqual({});
     });
 
     it("should return Reflect.deleteProperty result for non-signal properties", () => {
@@ -431,8 +431,8 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect("propInSignal" in proxy).toBe(true);
     });
 
-    it("should return true if property is in definedComputedKeys", () => {
-      definedComputedKeys.add("propIsComputed");
+    it("should return true if property is in ck", () => {
+      ck.add("propIsComputed");
       target.propIsComputed = computed(() => 2);
       expect("propIsComputed" in proxy).toBe(true);
     });
@@ -445,10 +445,10 @@ describe("Proxy Handler (proxy.ts)", () => {
   });
 
   describe("ownKeys trap", () => {
-    it("should return a unique set of keys from signals, target, and definedComputedKeys", () => {
+    it("should return a unique set of keys from signals, target, and ck", () => {
       signals.set("signalKey", createSignal("s"));
       target.targetKey = "t";
-      definedComputedKeys.add("computedKey");
+      ck.add("computedKey");
       target.computedKey = computed(() => "c");
 
       // Add a key that exists in multiple places to test uniqueness

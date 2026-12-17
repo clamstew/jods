@@ -109,12 +109,12 @@ Ops per second (hz) from `pnpm bench:runtime`. Highest in each row is bolded.
 
 | Library | API | ops/sec (hz) |
 | --- | --- | ---: |
-| jods | `json(store)` after write | **503,582** |
-| valtio | `snapshot(state)` after write | 196,527 |
-| zustand | `structuredClone(getState())` after write | 26,635 |
-| preact | `structuredClone(signal.peek())` after write | 27,417 |
+| jods | `json(store)` after write | **431,473** |
+| valtio | `snapshot(state)` after write | 164,494 |
+| zustand | `structuredClone(getState())` after write | 20,964 |
+| preact | `structuredClone(signal.peek())` after write | 23,726 |
 
-**Takeaway:** **jods wins** here (~**2.6×** Valtio on this machine) — cached roots plus dirty-path rebuild with nested structural sharing. Treat snapshots as read-only.
+**Takeaway:** **jods wins** here (~**2.6×** Valtio on this machine) — cached roots plus reference-equality structural sharing under the hard `{ store }` ≤ 4.0 kB budget. Treat snapshots as read-only.
 
 ### Computed engines (like-for-like)
 
