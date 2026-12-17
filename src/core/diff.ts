@@ -2,9 +2,6 @@ import { DiffResult } from "../types";
 import { json } from "./json";
 import { Store, StoreState } from "./store";
 
-// Batch-related method names to exclude from diff
-const EXCLUDED_METHODS = ["batch", "beginBatch", "commitBatch"];
-
 /**
  * Compares two objects and returns their differences
  * @param a - The first object
@@ -250,11 +247,6 @@ function createObjectDiff(
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
 
   for (const key of keys) {
-    // Skip batch-related methods
-    if (EXCLUDED_METHODS.includes(key)) {
-      continue;
-    }
-
     if (!(key in a)) {
       diff[key] = { __added: b[key] };
     } else if (!(key in b)) {

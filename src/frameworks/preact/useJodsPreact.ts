@@ -1,6 +1,6 @@
 import { useState, useEffect } from "preact/hooks";
 import { Store, StoreState } from "../../core/store";
-import { isComputed } from "../../core/computed";
+import { isComputed } from "../../core/computed-value";
 
 /**
  * Creates a proxy that automatically resolves computed properties

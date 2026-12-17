@@ -1,5 +1,5 @@
 import { StoreState } from "../types";
-import { isComputed } from "../../computed";
+import { isComputed } from "../../computed-value";
 import { ExtendedProxyContext } from "./helpers";
 
 // The has trap implementation
@@ -25,6 +25,8 @@ export function ownKeysTrap<T extends StoreState>(
 ): Array<string | symbol> {
   const { signals, definedComputedKeys } = context;
 
+  // Batch API methods are non-enumerable on the target; Object.keys / spreads
+  // already skip them via getOwnPropertyDescriptor.enumerable === false.
   const signalKeys = Array.from(signals.keys());
   const targetKeys: Array<string | symbol> = Reflect.ownKeys(target);
   const definedKeys = Array.from(definedComputedKeys);

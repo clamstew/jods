@@ -1,5 +1,5 @@
 import { Store, StoreState } from "../../core/store";
-import { isComputed } from "../../core/computed";
+import { isComputed } from "../../core/computed-value";
 import { getBasicHooks } from "../../utils/reactUtils";
 
 /**

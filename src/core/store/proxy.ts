@@ -14,8 +14,8 @@ import {
   ownKeysTrap,
   getOwnPropertyDescriptorTrap,
 } from "./traps";
-import { isComputed } from "../computed";
-import { registerComputedDefinition } from "../computed-registry";
+import { isComputed } from "../computed-value";
+import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
 
 /**
@@ -248,16 +248,10 @@ export function createProxyHandler<T extends StoreState>(
   // Return the proxy handler with all traps delegating to specialized functions
   return {
     get: (target: T, prop: string | symbol, receiver: any) => {
-      // For any methods that need storeInstance, we need to resolve the circularity
-      if (
-        prop === "getState" ||
-        prop === "setState" ||
-        prop === "subscribe" ||
-        prop === "toJSON"
-      ) {
-        const storeInstance = receiver; // Use the receiver (the proxy itself) as storeInstance
-        extendedContext.storeInstance = storeInstance;
-      }
+      // Always bind the live proxy as storeInstance. Batch API methods are
+      // attached via defineProperty (non-enumerable) and no longer go through
+      // the set trap, so we can't rely on a prior set to populate this.
+      extendedContext.storeInstance = receiver;
       return getTrap(extendedContext, target, prop, receiver);
     },
 
