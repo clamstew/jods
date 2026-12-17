@@ -6,6 +6,7 @@ import { isComputed } from "../../computed";
 import { isBatchActive, recordBatchChange } from "../../batch";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-registry";
+import { checkStoreStateSerializable } from "../serializable";
 
 // The set trap implementation
 export function setTrap<T extends StoreState>(
@@ -26,6 +27,18 @@ export function setTrap<T extends StoreState>(
   const key = String(prop);
   let valueActuallyChanged = false;
   const rawNewValue = getRawValue(value);
+
+  // Dev-only: warn about non-serializable assignments (computed() is allowed).
+  // Skip reserved store API methods attached onto the proxy after creation.
+  if (
+    process.env.NODE_ENV !== "production" &&
+    !isComputed(value) &&
+    key !== "batch" &&
+    key !== "beginBatch" &&
+    key !== "commitBatch"
+  ) {
+    checkStoreStateSerializable(rawNewValue, key);
+  }
 
   // Check if we're in a batch operation
   if (isBatchActive()) {

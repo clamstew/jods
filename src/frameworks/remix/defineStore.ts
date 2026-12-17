@@ -18,7 +18,9 @@ type StoreConfig<T extends StoreState> = {
 };
 
 export function defineStore<T extends StoreState>(config: StoreConfig<T>) {
-  // Create a jods store with signals instead of simple state variable
+  // Create a jods store with signals instead of simple state variable.
+  // Dev-only serializability checks run inside store() for defaults and
+  // again on later proxy assignments (see checkStoreStateSerializable).
   const jodsStore = store(config.defaults);
 
   return {
