@@ -155,6 +155,12 @@ export function createProxyHandler<T extends StoreState>(
               }
             }
             const result = originalMethod.apply(target, rawArgs);
+            // Length may be observed via a nested signal (computed(() => arr.length)).
+            // Mutators change length without going through the set trap — update it.
+            const lengthSignal = nestedSignals.get("length");
+            if (lengthSignal) {
+              lengthSignal[1](target.length);
+            }
             // After mutation, the array (target) has changed structurally.
             // Top-level arrays still use notifyParent (clone into root signal).
             // Deeper arrays bubble to the root key without cloning (#72).
@@ -199,7 +205,8 @@ export function createProxyHandler<T extends StoreState>(
         // target is rawValue
         const key = String(prop);
 
-        // Check if this is a computed value being assigned
+        // Nested computed assignment (supported for history / nested paths).
+        // Must update the nested signal so readers/markDirty see the new definition.
         if (isComputed(newValue)) {
           const parentPath = objectToPath.get(target);
           const nestedPath = parentPath ? `${parentPath}.${key}` : key;
@@ -208,6 +215,11 @@ export function createProxyHandler<T extends StoreState>(
             registerComputedDefinition(rootStore, nestedPath, newValue);
           }
           Reflect.set(target, prop, newValue);
+          const localSignal = getSignalForProp(target, prop);
+          if (!Object.is(localSignal[0](), newValue)) {
+            localSignal[1](newValue);
+            notifyRootKeySubscribers(rootKeyOf(target, key));
+          }
           return true;
         }
 
