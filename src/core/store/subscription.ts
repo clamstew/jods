@@ -9,6 +9,7 @@ import {
   flushPendingComputedSubscribers,
   queuePendingCallback,
 } from "./signal";
+import { subscriberBag, deferBagBusyRelease } from "./subscriber-bag";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import {
@@ -289,6 +290,15 @@ export const subscribe_impl = <T extends StoreState>(
     context.sd.delete(subscriber);
     context.cbs.delete(subscriber);
   };
+
+  // Multi-store connect wave: register for a later shared paint; skip sync initial.
+  // Keep busy until the bag wave ends so connect-paint writes cannot re-enter.
+  // Empty deps after the shared paint stay non-global (unread store → no notifies).
+  if (subscriberBag) {
+    subscriberBag.push(trackingCallback);
+    deferBagBusyRelease(() => context.busy.delete(subscriber));
+    return unsubscribe;
+  }
 
   try {
     if (!options?.skipInitialCall) {
