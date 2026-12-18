@@ -8,7 +8,7 @@ This document provides detailed API documentation for all exports from the `jods
 
 ## 🧩 Core Functions
 
-### 🏗️ `defineStore(options)`
+### 🏗️ `defineStore(options)` {#definestoreoptions}
 
 Creates a reactive store with server-side handlers and loaders.
 
@@ -65,7 +65,7 @@ export const user = defineStore({
 
 ## 🪝 React Hooks
 
-### 🔌 `useJodsStore(store)`
+### 🔌 `useJodsStore(store)` {#usejodsstorestore}
 
 React hook for subscribing to a jods store. This is the primary way to access jods data reactively in your components.
 
@@ -99,7 +99,7 @@ function ProfilePage() {
 }
 ```
 
-### 📋 `useJodsForm(actionHandler)`
+### 📋 `useJodsForm(actionHandler)` {#usejodsformactionhandler}
 
 Creates form bindings for a jods store action.
 
@@ -135,7 +135,7 @@ function ProfileForm() {
 }
 ```
 
-### 📡 `useJodsFetchers(actionId)`
+### 📡 `useJodsFetchers(actionId)` {#usejodsfetchersactionid}
 
 Hook to track the state of all fetchers for a specific jods store action.
 
@@ -168,7 +168,7 @@ function SubmitButton() {
 }
 ```
 
-### 🔄 `useJodsTransition(actionId?)`
+### 🔄 `useJodsTransition(actionId?)` {#usejodstransitionactionid}
 
 Hook to track transition state for jods action submissions.
 
@@ -196,7 +196,7 @@ function FormStatus() {
 }
 ```
 
-### ⚡ `useOptimisticUpdate(store, actionName, optimisticDataFn)`
+### ⚡ `useOptimisticUpdate(store, actionName, optimisticDataFn)` {#useoptimisticupdatestore-actionname-optimisticdatafn}
 
 Hook for implementing optimistic UI updates with jods stores.
 
@@ -350,7 +350,7 @@ export default function TodosRoute() {
 
 ## 🔄 Integration with Remix
 
-### 🔗 `withJods(stores, loaderFn?)`
+### 🔗 `withJods(stores, loaderFn?)` {#withjodsstores-loaderfn}
 
 Creates a Remix loader that integrates jods stores with Remix's data loading system. This enables server-loaded data to be available reactively on the client through `useJodsStore`.
 
@@ -443,7 +443,7 @@ export default function MyComponent() {
 
 ## 🖥️ Server Components
 
-### 🔁 `rehydrateClient(jodsSnapshot, stores)`
+### 🔁 `rehydrateClient(jodsSnapshot, stores)` {#rehydrateclientjodssnapshot-stores}
 
 A crucial client-side function to rehydrate jods stores from server-generated snapshots. This function should be called in your app's entry client file to ensure that server-rendered state is properly synchronized with client-side jods stores.
 

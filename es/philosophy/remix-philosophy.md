@@ -72,5 +72,5 @@ The result is a development experience that feels both familiar to those who rem
 If you're ready to experience this unified approach:
 
 - [Remix Integration Guide](/remix)
-- [Active Record Pattern in jods](/concepts/active-record)
-- [Migration Guide for Rails Developers](/guides/rails-to-jods)
+- [Remix Integration Overview](/remix)
+- [Remix Common Patterns](/remix/common-patterns)

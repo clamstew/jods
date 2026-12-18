@@ -23,10 +23,13 @@ jods is a tiny state management library designed to be simple, flexible, and pow
 - ☁️ Zero dependencies
 - 🧠 Computed values are built-in
 - ⚡ Works with React/Preact via useSyncExternalStore
+- 🧱 Optional `jods/element` helper for plain Web Components (no React hooks)
 - 📷 Built-in deep cloning with json()
 - 🧬 Minimal API, no boilerplate actions or reducers
 - 🧪 Diff detection baked in
-- 🧩 Framework agnostic, but integrates well with React/Preact
+- 🧩 Framework agnostic, but integrates well with React/Preact/Remix
+
+Optional subpaths keep unused features out of your bundle: `jods/history`, `jods/persist`, `jods/element`, and more.
 
 ### 📦 Installation
 
@@ -127,7 +130,7 @@ With so many state management options available, you might wonder why jods neede
 
 For Remix users in particular, jods provides a model-oriented approach that combines schema validation, server-side data loading, form handling, and client-side reactivity in a cohesive package.
 
-[See how jods compares to other state management libraries →](/#compare)
+[See how jods compares to other state management libraries →](/comparison)
 
 ### 🤝 Contributing
 
@@ -371,23 +374,28 @@ console.log(changes);
 
 #### 🕰️ `history(store, options?)` (`jods/history`)
 
-Creates a history tracker with time-travel capabilities for a store. Import from the separate `jods/history` entry so unused apps pay 0 bytes on the main bundle.
+Creates a history tracker with time-travel capabilities for a store. Import from the separate `jods/history` entry so unused apps pay 0 bytes on the main bundle. Recording is **active by default** (`active: true`); pass `{ active: false }` to opt out.
 
 **Parameters:**
 
-| Name              | Type     | Description                                              |
-| ----------------- | -------- | -------------------------------------------------------- |
-| `store`           | `Object` | A jods store created with `store()`                      |
-| `options`         | `Object` | Optional configuration options                           |
-| `options.maxSize` | `number` | Maximum number of history entries to keep (default: 100) |
+| Name                 | Type      | Description                                              |
+| -------------------- | --------- | -------------------------------------------------------- |
+| `store`              | `Object`  | A jods store created with `store()`                      |
+| `options`            | `Object`  | Optional configuration options                           |
+| `options.maxEntries` | `number`  | Maximum number of history entries to keep (default: 50)  |
+| `options.active`     | `boolean` | Whether to record changes (default: `true`)              |
+| `options.throttleMs` | `number`  | Accepted option; throttling is not applied today         |
+| `options.debug`      | `boolean` | Extra history debug logs (default: `false`)              |
 
-**Returns:** A history controller object with the following methods:
+**Returns:** An `IHistory<T>` controller:
 
-- ⏮️ `back()`: Move back one step in history
-- ⏭️ `forward()`: Move forward one step in history
-- 🔢 `travelTo(index)`: Jump to a specific point in history
-- 📜 `getHistory()`: Get the full history array
-- 🧹 `clear()`: Clear the history
+- ⏮️ `back()`: Move back one step (no-op at the start)
+- ⏭️ `forward()`: Move forward one step (no-op at the end)
+- 🔢 `travelTo(index)`: Jump to a specific index
+- 📜 `getEntries()`: History entries (`{ state, timestamp, diff? }`)
+- 📍 `getCurrentIndex()`: Current index in the entry list
+- 🧹 `clear()`: Reset history to the current state
+- 🗑️ `destroy()`: Unsubscribe and release
 
 **Example:**
 
@@ -398,15 +406,12 @@ import { history } from "jods/history";
 const counter = store({ count: 0 });
 const counterHistory = history(counter);
 
-// Make some changes
 counter.count = 1;
 counter.count = 2;
 
-// Travel back in time
 counterHistory.travelTo(0);
 console.log(json(counter)); // { count: 0 }
 
-// Move forward
 counterHistory.forward();
 console.log(json(counter)); // { count: 1 }
 ```
@@ -1712,21 +1717,21 @@ stop();
 
 ## 🕰️ Time-Travel Debugging with jods
 
-jods provides a powerful time-travel debugging capability through the `history()` function, allowing you to track changes to your store and move back and forth through its state history.
+jods provides time-travel debugging through the optional `jods/history` entry. Importing `history()` opts into recording so you can move back and forth through store snapshots (including undo/redo in production builds).
 
 ### 🔍 Understanding Time-Travel Debugging
 
 Time-travel debugging lets you:
 
-1. Record all state changes over time
-2. View a complete state history
-3. Jump backward or forward to any recorded state
-4. Understand what changed between states
+1. Record state changes over time
+2. Inspect a list of history entries
+3. Jump backward or forward to any recorded index
+4. See what changed between states (optional `diff` on each entry)
 
 This is particularly valuable for:
 
 - Debugging complex state transitions
-- Implementing undo/redo functionality
+- Implementing undo/redo
 - Tracking user interactions
 - Understanding the sequence of events in your application
 
@@ -1738,80 +1743,78 @@ This is particularly valuable for:
 import { store } from "jods";
 import { history } from "jods/history";
 
-// Create a store
 const counter = store({ count: 0 });
+const counterHistory = history(counter); // active by default
 
-// Add history tracking
-const counterHistory = history(counter);
-
-// Make some changes
 counter.count = 1;
 counter.count = 2;
 counter.count = 3;
 
-// View current history state
-console.log(counterHistory.currentIndex); // 3 (after three changes)
-console.log(counterHistory.states.length); // 4 (initial + 3 changes)
+console.log(counterHistory.getCurrentIndex()); // 3
+console.log(counterHistory.getEntries().length); // 4 (initial + 3 changes)
 ```
 
 #### ⏳ Traveling Through Time
 
 ```js
-// Jump back to initial state
 counterHistory.travelTo(0);
 console.log(counter.count); // 0
 
-// Move forward one step
 counterHistory.forward();
 console.log(counter.count); // 1
 
-// Jump to the latest state
-counterHistory.latest();
-console.log(counter.count); // 3
-
-// Go back one step
 counterHistory.back();
-console.log(counter.count); // 2
+console.log(counter.count); // 0
+
+// Jump to the latest recorded entry
+const last = counterHistory.getEntries().length - 1;
+counterHistory.travelTo(last);
 ```
 
 ### 🌐 API Reference
 
-For the complete jods API documentation, see the [📚 API Reference](/api/overview).
+For the complete jods API documentation, see the [📚 API Reference](/api-reference).
 
 #### 🔄 `history(store, options?)`
 
-Creates a history tracker for the given store.
+Creates a history tracker for the given store (`jods/history`).
 
 ##### ⚙️ Options
 
 ```typescript
 interface HistoryOptions {
-  maxSize?: number; // Maximum number of states to keep (default: Infinity)
-  autoRecord?: boolean; // Whether to automatically record state changes (default: true)
+  maxEntries?: number; // Max entries to keep (default: 50)
+  active?: boolean; // Record changes (default: true). Pass false to disable.
+  throttleMs?: number; // Reserved / accepted; not applied as throttling today
+  debug?: boolean; // Extra history debug logs (default: false)
 }
 ```
 
-##### 📊 Return Value
+`active` defaults to **`true`**. Importing `jods/history` opts into recording in development and production. Pass `{ active: false }` if you want a no-op tracker.
+
+##### 📊 Return Value (`IHistory<T>`)
 
 ```typescript
-interface HistoryTracker<T> {
-  states: T[]; // Array of recorded states
-  currentIndex: number; // Current position in history
+interface HistoryEntry<T> {
+  state: T;
+  timestamp: number;
+  diff?: DiffResult;
+}
 
-  record(): void; // Record current state
-  latest(): void; // Go to most recent state
-  travelTo(index: number): void; // Jump to specific index
-  back(): boolean; // Go back one step (returns false if at beginning)
-  forward(): boolean; // Go forward one step (returns false if at end)
-  clear(): void; // Clear history
+interface IHistory<T> {
+  getEntries(): HistoryEntry<T>[];
+  getCurrentIndex(): number;
+  travelTo(index: number): void;
+  back(): void; // no-op at the start of history
+  forward(): void; // no-op at the end of history
+  clear(): void;
+  destroy(): void; // unsubscribe and release
 }
 ```
 
 ### 💡 Advanced Examples
 
 #### 📏 Limiting History Size
-
-For performance reasons, you might want to limit the number of states stored:
 
 ```js
 import { store } from "jods";
@@ -1820,40 +1823,27 @@ import { history } from "jods/history";
 const bigStore = store({
   /* lots of data */
 });
-const limitedHistory = history(bigStore, { maxSize: 50 });
-
-// Only the last 50 states will be kept
+const limitedHistory = history(bigStore, { maxEntries: 50 });
 ```
 
-#### 🖊️ Manual Recording
-
-By default, all changes are recorded automatically. For more control, you can disable auto-recording:
+#### ⏸️ Opting Out of Recording
 
 ```js
 import { store } from "jods";
 import { history } from "jods/history";
 
 const userStore = store({ name: "", email: "" });
-const userHistory = history(userStore, { autoRecord: false });
-
-// Make some temporary changes
-userStore.name = "typing...";
-userStore.email = "still...";
-
-// Only record when you want
-userStore.name = "Final Name";
-userStore.email = "final@email.com";
-userHistory.record(); // Now this state is recorded
+const userHistory = history(userStore, { active: false });
+// Mutations are not recorded until you create an active history instance
 ```
 
 #### ↩️ Creating an Undo/Redo Feature
 
 ```js
-import { store } from "jods";
+import { store, onUpdate } from "jods";
 import { history } from "jods/history";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-// Set up store and history
 const documentStore = store({ text: "" });
 const docHistory = history(documentStore);
 
@@ -1861,17 +1851,17 @@ function TextEditor() {
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
 
-  // Update UI controls when history changes
+  const syncButtons = () => {
+    const index = docHistory.getCurrentIndex();
+    const len = docHistory.getEntries().length;
+    setCanUndo(index > 0);
+    setCanRedo(index < len - 1);
+  };
+
   useEffect(() => {
-    const updateButtons = () => {
-      setCanUndo(docHistory.currentIndex > 0);
-      setCanRedo(docHistory.currentIndex < docHistory.states.length - 1);
-    };
-
-    // Subscribe to store changes
-    const unsubscribe = onUpdate(documentStore, updateButtons);
-    updateButtons();
-
+    // Store mutations (typing) update the buttons; also refresh after travel.
+    const unsubscribe = onUpdate(documentStore, syncButtons);
+    syncButtons();
     return unsubscribe;
   }, []);
 
@@ -1884,10 +1874,22 @@ function TextEditor() {
         }}
       />
       <div>
-        <button disabled={!canUndo} onClick={() => docHistory.back()}>
+        <button
+          disabled={!canUndo}
+          onClick={() => {
+            docHistory.back();
+            syncButtons();
+          }}
+        >
           Undo
         </button>
-        <button disabled={!canRedo} onClick={() => docHistory.forward()}>
+        <button
+          disabled={!canRedo}
+          onClick={() => {
+            docHistory.forward();
+            syncButtons();
+          }}
+        >
           Redo
         </button>
       </div>
@@ -1898,30 +1900,28 @@ function TextEditor() {
 
 ### 🔄 How It Works
 
-The `history()` function creates a wrapper around your store that:
+The `history()` helper:
 
-1. Captures the initial state of the store
-2. Subscribes to store changes through `onUpdate()`
-3. Creates a deep clone of each state when a change occurs
-4. Maintains an array of these state snapshots
-5. Updates the store with the appropriate state when time-traveling
+1. Captures the initial store state when `active` is true
+2. Subscribes to store changes
+3. Stores snapshots (with optional diffs) up to `maxEntries`
+4. Restores snapshots (including computed definitions) when time-traveling
 
-This approach ensures that you always have accurate snapshots without modifying how you interact with your store normally.
+You keep mutating the proxy store as usual; history observes those updates.
 
 ### 🧠 Best Practices
 
 #### 💾 Memory Considerations
 
-Because history keeps a complete copy of the store for each state, it can consume significant memory for large stores or many changes. Consider:
+History keeps snapshots of store state. For large stores or chatty updates:
 
-- Using the `maxSize` option to limit history length
-- Applying history selectively to smaller, focused stores
-- Using manual recording for precise control
-- Clearing history when no longer needed with `historyTracker.clear()`
+- Use `maxEntries` to cap length
+- Apply history to focused stores rather than the entire app tree
+- Call `clear()` or `destroy()` when finished
 
 #### 🧩 Complex State
 
-For stores with computed values or nested structures, time-travel works seamlessly:
+Computed values are restored across time travel:
 
 ```js
 import { store, computed, json } from "jods";
@@ -1933,26 +1933,21 @@ const userData = store({
   visits: 0,
 });
 
-// Add a computed property
 userData.fullName = computed(
   () => `${userData.firstName} ${userData.lastName}`
 );
 
 const userHistory = history(userData);
 
-// Make changes
 userData.visits = 1;
 userData.lastName = "Byron";
 
-// Travel back to original state
 userHistory.travelTo(0);
 console.log(json(userData));
 // { firstName: "Ada", lastName: "Lovelace", visits: 0, fullName: "Ada Lovelace" }
 ```
 
 #### 🧰 Framework Integration
-
-Time-travel debugging works with any framework integration:
 
 ```jsx
 import { store } from "jods";
@@ -1980,8 +1975,6 @@ function Counter() {
   );
 }
 ```
-
-Embrace the power of time-travel debugging with jods, and experience a new level of control and understanding over your application state! 🕰️ 🐿️ 🦆
 
 ---
 
@@ -2491,7 +2484,7 @@ export default function Page({ initialData }) {
 }
 ```
 
-For Remix-specific persistence patterns, see the [Remix Integration Guide](/remix-integration).
+For Remix-specific persistence patterns, see the [Remix Integration Guide](/remix).
 
 ### Security Considerations
 
@@ -6294,8 +6287,8 @@ debug.configure({
 ### Next Steps
 
 - Check the [Sync API Reference](https://jods.run/sync/api-reference.md) for all available options
-- See [Socket Adapters](./socket-adapters.md) for integrating with different transport libraries
-- Learn about [Security Best Practices](./security.md) when using sync with remote servers
+- See the [sync API reference](https://jods.run/sync/api-reference.md) for transport options and configuration
+- Prefer authenticated channels and least-privilege tokens when syncing with remote servers
 
 ---
 
@@ -9099,7 +9092,9 @@ These stay in your component — not in `jods/element`.
 
 #### `requestAnimationFrame` scheduling
 
-Microtask batching is the default. Prefer rAF when you want to align with paint (e.g. scroll-linked UI):
+Microtask batching is the default. Prefer rAF when you want to align with paint (e.g. scroll-linked UI).
+`update()` is the supported override point; the fields below are implementation details of `JodsElement`
+and may change — prefer copying this recipe carefully or opening an issue if you need a public scheduler hook:
 
 ```js
 // in a subclass — replace update's microtask with rAF
@@ -9230,7 +9225,7 @@ This document provides detailed API documentation for all exports from the `jods
 
 ### 🧩 Core Functions
 
-#### 🏗️ `defineStore(options)`
+#### 🏗️ `defineStore(options)` {#definestoreoptions}
 
 Creates a reactive store with server-side handlers and loaders.
 
@@ -9287,7 +9282,7 @@ export const user = defineStore({
 
 ### 🪝 React Hooks
 
-#### 🔌 `useJodsStore(store)`
+#### 🔌 `useJodsStore(store)` {#usejodsstorestore}
 
 React hook for subscribing to a jods store. This is the primary way to access jods data reactively in your components.
 
@@ -9321,7 +9316,7 @@ function ProfilePage() {
 }
 ```
 
-#### 📋 `useJodsForm(actionHandler)`
+#### 📋 `useJodsForm(actionHandler)` {#usejodsformactionhandler}
 
 Creates form bindings for a jods store action.
 
@@ -9357,7 +9352,7 @@ function ProfileForm() {
 }
 ```
 
-#### 📡 `useJodsFetchers(actionId)`
+#### 📡 `useJodsFetchers(actionId)` {#usejodsfetchersactionid}
 
 Hook to track the state of all fetchers for a specific jods store action.
 
@@ -9390,7 +9385,7 @@ function SubmitButton() {
 }
 ```
 
-#### 🔄 `useJodsTransition(actionId?)`
+#### 🔄 `useJodsTransition(actionId?)` {#usejodstransitionactionid}
 
 Hook to track transition state for jods action submissions.
 
@@ -9418,7 +9413,7 @@ function FormStatus() {
 }
 ```
 
-#### ⚡ `useOptimisticUpdate(store, actionName, optimisticDataFn)`
+#### ⚡ `useOptimisticUpdate(store, actionName, optimisticDataFn)` {#useoptimisticupdatestore-actionname-optimisticdatafn}
 
 Hook for implementing optimistic UI updates with jods stores.
 
@@ -9572,7 +9567,7 @@ export default function TodosRoute() {
 
 ### 🔄 Integration with Remix
 
-#### 🔗 `withJods(stores, loaderFn?)`
+#### 🔗 `withJods(stores, loaderFn?)` {#withjodsstores-loaderfn}
 
 Creates a Remix loader that integrates jods stores with Remix's data loading system. This enables server-loaded data to be available reactively on the client through `useJodsStore`.
 
@@ -9665,7 +9660,7 @@ export default function MyComponent() {
 
 ### 🖥️ Server Components
 
-#### 🔁 `rehydrateClient(jodsSnapshot, stores)`
+#### 🔁 `rehydrateClient(jodsSnapshot, stores)` {#rehydrateclientjodssnapshot-stores}
 
 A crucial client-side function to rehydrate jods stores from server-generated snapshots. This function should be called in your app's entry client file to ensure that server-rendered state is properly synchronized with client-side jods stores.
 
@@ -10572,39 +10567,39 @@ loader: async ({ request }) => {
 
 #### 🔌 `useJods`
 
-The recommended unified hook for accessing both store data and actions. [Read more](/jods/remix/useJods)
+The recommended unified hook for accessing both store data and actions. [Read more](/remix/useJods)
 
 #### 📦 `defineStore`
 
-Creates a jods store with server-side handlers and loaders. [Read more](/jods/remix/api-reference#definestoreoptions)
+Creates a jods store with server-side handlers and loaders. [Read more](/remix/api-reference#definestoreoptions)
 
 #### 🔗 `withJods`
 
-Higher-order function to integrate jods with Remix 💿 loaders and actions. [Read more](/jods/remix/api-reference#withjodsstores-loaderfn)
+Higher-order function to integrate jods with Remix 💿 loaders and actions. [Read more](/remix/api-reference#withjodsstores-loaderfn)
 
 #### 💧 `rehydrateClient`
 
-Component to rehydrate jods stores on the client from server state. [Read more](/jods/remix/api-reference#rehydrateclientoptions)
+Component to rehydrate jods stores on the client from server state. [Read more](/remix/api-reference#rehydrateclientjodssnapshot-stores)
 
 #### 🏪 `useJodsStore`
 
-React hook to access the current state of a jods store. [Read more](/jods/remix/api-reference#usejodsstorestore)
+React hook to access the current state of a jods store. [Read more](/remix/api-reference#usejodsstorestore)
 
 #### 📋 `useJodsForm`
 
-React hook to create form bindings for a jods store action. [Read more](/jods/remix/api-reference#usejodsformactionhandler)
+React hook to create form bindings for a jods store action. [Read more](/remix/api-reference#usejodsformactionhandler)
 
 #### 🔍 `useJodsFetchers`
 
-React hook to track the state of all fetchers for a specific jods store action. [Read more](/jods/remix/api-reference#usejodsfetchersactionid)
+React hook to track the state of all fetchers for a specific jods store action. [Read more](/remix/api-reference#usejodsfetchersactionid)
 
 #### 🚦 `useJodsTransition`
 
-React hook to track transition state for jods action submissions. [Read more](/jods/remix/api-reference#usejodstransitionactionid)
+React hook to track transition state for jods action submissions. [Read more](/remix/api-reference#usejodstransitionactionid)
 
 #### 🚀 `useOptimisticUpdate`
 
-React hook for implementing optimistic UI updates with jods stores. [Read more](/jods/remix/api-reference#useoptimisticupdatestore-actionname-optimisticdatafn)
+React hook for implementing optimistic UI updates with jods stores. [Read more](/remix/api-reference#useoptimisticupdatestore-actionname-optimisticdatafn)
 
 ---
 
@@ -12637,5 +12632,5 @@ The result is a development experience that feels both familiar to those who rem
 If you're ready to experience this unified approach:
 
 - [Remix Integration Guide](/remix)
-- [Active Record Pattern in jods](/concepts/active-record)
-- [Migration Guide for Rails Developers](/guides/rails-to-jods)
+- [Remix Integration Overview](/remix)
+- [Remix Common Patterns](/remix/common-patterns)

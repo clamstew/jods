@@ -896,5 +896,5 @@ debug.configure({
 ## Next Steps
 
 - Check the [Sync API Reference](https://jods.run/sync/api-reference.md) for all available options
-- See [Socket Adapters](./socket-adapters.md) for integrating with different transport libraries
-- Learn about [Security Best Practices](./security.md) when using sync with remote servers
+- See the [sync API reference](https://jods.run/sync/api-reference.md) for transport options and configuration
+- Prefer authenticated channels and least-privilege tokens when syncing with remote servers
