@@ -162,14 +162,43 @@ function isControlBodySlot(parent, parentKey) {
 }
 
 /**
+ * Removing a braceless inner `else` would steal an ancestor if's `else`
+ * (classic dangling-else). Keep a no-op `else ;` so the outer else stays put.
+ */
+function danglingElseNeedsPlaceholder(parent, grandparent, grandparentKey) {
+  return (
+    grandparent?.type === "IfStatement" &&
+    grandparentKey === "consequent" &&
+    !!grandparent.alternate &&
+    parent.consequent.type !== "BlockStatement"
+  );
+}
+
+/**
  * Schedule a statement-node removal that preserves valid JS.
  * - Statement lists: delete outright
  * - `else` / `else if`: drop from end of consequent through alternate (incl. `else`)
  * - Braceless control-flow body: replace with `;`
  */
-function scheduleStatementRemoval(node, parent, parentKey, removals) {
+function scheduleStatementRemoval(
+  node,
+  parent,
+  parentKey,
+  removals,
+  grandparent = null,
+  grandparentKey = null
+) {
   if (parent?.type === "IfStatement" && parentKey === "alternate") {
-    removals.push({ start: parent.consequent.end, end: node.end });
+    if (danglingElseNeedsPlaceholder(parent, grandparent, grandparentKey)) {
+      // Preserve `else` binding for the outer if: `else debug...` → `else ;`
+      removals.push({
+        start: parent.consequent.end,
+        end: node.end,
+        replace: " else ;",
+      });
+    } else {
+      removals.push({ start: parent.consequent.end, end: node.end });
+    }
     return;
   }
 
@@ -207,7 +236,7 @@ function collectRemovals(ast) {
   /** IfStatements we fully scheduled for removal in pass 1 (skip husk re-add). */
   const fullyRemovedIfs = new Set();
 
-  function visit(node, parent = null, parentKey = null) {
+  function visit(node, parent = null, parentKey = null, grandparent = null, grandparentKey = null) {
     if (!node || typeof node !== "object") return;
 
     // Entire `if (pure) { debug... }` / `if (pure) debug...` — drop guard too
@@ -217,13 +246,27 @@ function collectRemovals(ast) {
       !node.alternate &&
       isPureExpression(node.test)
     ) {
-      scheduleStatementRemoval(node, parent, parentKey, removals);
+      scheduleStatementRemoval(
+        node,
+        parent,
+        parentKey,
+        removals,
+        grandparent,
+        grandparentKey
+      );
       fullyRemovedIfs.add(node);
       return;
     }
 
     if (isDebugExpressionStatement(node)) {
-      scheduleStatementRemoval(node, parent, parentKey, removals);
+      scheduleStatementRemoval(
+        node,
+        parent,
+        parentKey,
+        removals,
+        grandparent,
+        grandparentKey
+      );
       return;
     }
 
@@ -231,9 +274,9 @@ function collectRemovals(ast) {
       if (key === "start" || key === "end" || key === "loc") continue;
       const value = node[key];
       if (Array.isArray(value)) {
-        for (const child of value) visit(child, node, key);
+        for (const child of value) visit(child, node, key, parent, parentKey);
       } else if (value && typeof value === "object" && value.type) {
-        visit(value, node, key);
+        visit(value, node, key, parent, parentKey);
       }
     }
   }
@@ -241,7 +284,13 @@ function collectRemovals(ast) {
   visit(ast);
 
   // Pass 2 (same AST + MagicString): drop empty pure if-husks created by pass 1
-  function visitHusks(node, parent = null, parentKey = null) {
+  function visitHusks(
+    node,
+    parent = null,
+    parentKey = null,
+    grandparent = null,
+    grandparentKey = null
+  ) {
     if (!node || typeof node !== "object") return;
 
     if (
@@ -251,7 +300,14 @@ function collectRemovals(ast) {
       isPureExpression(node.test) &&
       consequentEmptiedByRemovals(node, removals)
     ) {
-      scheduleStatementRemoval(node, parent, parentKey, removals);
+      scheduleStatementRemoval(
+        node,
+        parent,
+        parentKey,
+        removals,
+        grandparent,
+        grandparentKey
+      );
       fullyRemovedIfs.add(node);
       return;
     }
@@ -260,9 +316,10 @@ function collectRemovals(ast) {
       if (key === "start" || key === "end" || key === "loc") continue;
       const value = node[key];
       if (Array.isArray(value)) {
-        for (const child of value) visitHusks(child, node, key);
+        for (const child of value)
+          visitHusks(child, node, key, parent, parentKey);
       } else if (value && typeof value === "object" && value.type) {
-        visitHusks(value, node, key);
+        visitHusks(value, node, key, parent, parentKey);
       }
     }
   }
