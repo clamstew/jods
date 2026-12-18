@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { store, computed } from "../../core";
 import { JodsElement, define } from "../../element";
+import { STORE_CTX } from "../../core/store/store-meta";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -603,6 +604,32 @@ describe("JodsElement helper (jods/element)", () => {
     document.body.appendChild(el);
     expect(el.textContent).toBe("42");
     expect(renders).toBe(2);
+  });
+
+  it("cleans store subscriptions when render() removes the element", () => {
+    const s1 = store({ a: 1 });
+    const s2 = store({ b: 2 });
+    class El extends JodsElement {
+      stores = [s1, s2];
+      render() {
+        void s1.a;
+        void s2.b;
+        this.remove();
+      }
+    }
+    define(uniqueName("je-self-rm"), El);
+    document.body.appendChild(new El());
+
+    for (const s of [s1, s2]) {
+      const sc = (s as any)[STORE_CTX];
+      expect(sc.active.size).toBe(0);
+      expect(sc.globals.size).toBe(0);
+      expect(sc.cbs.size).toBe(0);
+      expect(sc.sd.size).toBe(0);
+      for (const signal of sc.signals.values()) {
+        expect((signal[0] as any).subscribers?.size ?? 0).toBe(0);
+      }
+    }
   });
 
   it("moving a node ends up subscribed exactly once", async () => {
