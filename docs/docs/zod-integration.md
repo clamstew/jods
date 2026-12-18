@@ -16,12 +16,9 @@ pnpm add zod
 
 ### Supported Zod versions
 
-`jods` declares an optional peer dependency of **`zod >= 3.0.0`**. That range is intentional:
+This package develops and tests against **Zod 4**. `jods` declares an optional peer dependency of **`zod >= 3.0.0`**.
 
-- **Zod 3** continues to work for existing apps.
-- **Zod 4** is supported for new installs (this package develops and tests against Zod 4).
-
-`j` / `jod` always forward through Zod's `z` export, which both majors provide. Prefer importing Zod's own `z` for APIs that differ between majors.
+`j` / `jod` forward through Zod's `z` export. Prefer importing Zod's own `z` for APIs that jods does not re-export.
 
 Notable Zod 4 differences that affect schemas used with jods:
 
