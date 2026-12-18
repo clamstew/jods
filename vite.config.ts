@@ -22,9 +22,9 @@ export default defineConfig(({ command }) => ({
         }
       : undefined,
   build: {
-    // Native class fields / ?. / ?? — avoids __publicField helpers (es2020
-    // still downlevels fields). Keeps jods/element and other entries small.
-    target: "es2022",
+    // Keep optional chaining / nullish coalescing native so entries (esp.
+    // jods/element) stay small — no esbuild downlevel helpers for `?.`.
+    target: "es2020",
     lib: {
       entry: {
         index: resolve(__dirname, "src/index.ts"),
@@ -63,7 +63,7 @@ export default defineConfig(({ command }) => ({
     minify: "esbuild",
   },
   esbuild: {
-    target: "es2022",
+    target: "es2020",
     jsx: "automatic",
     jsxImportSource: "react",
   },

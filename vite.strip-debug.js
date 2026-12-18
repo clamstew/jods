@@ -153,16 +153,72 @@ export function stripDebugFromCode(code) {
     s.remove(node.start, node.end);
   }
 
-  // Second pass: drop empty `if (...) ;` / `if (...) {}` husks left when the
-  // only statement inside was a stripped debug.* call (common in History).
+  // Second pass (AST, not regex): drop empty `if (...) ;` / `if (...) {}`
+  // husks left when the only statement inside was a stripped debug.* call.
+  // Regex husk cleanup is unsafe — it can match inside string literals.
   let next = s.toString();
-  next = next.replace(/\bif\s*\([^)]*\)\s*;/g, "");
-  next = next.replace(/\bif\s*\([^)]*\)\s*\{\s*\}/g, "");
+  next = removeEmptyIfHusks(next) ?? next;
 
   return {
     code: next,
     map: s.generateMap({ hires: true }),
   };
+}
+
+/** True when consequent is `;` or `{ }` (optionally with empty statements). */
+function isEmptyConsequent(consequent) {
+  if (!consequent) return false;
+  if (consequent.type === "EmptyStatement") return true;
+  if (consequent.type !== "BlockStatement") return false;
+  return consequent.body.every((stmt) => stmt.type === "EmptyStatement");
+}
+
+/**
+ * Remove empty if-husks via AST so string literals are never touched.
+ * Returns null when nothing changed.
+ */
+function removeEmptyIfHusks(code) {
+  let ast;
+  try {
+    ast = acorn.parse(code, {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      allowReturnOutsideFunction: true,
+    });
+  } catch {
+    return null;
+  }
+
+  const husks = [];
+  function visit(node) {
+    if (!node || typeof node !== "object") return;
+    if (
+      node.type === "IfStatement" &&
+      !node.alternate &&
+      isEmptyConsequent(node.consequent)
+    ) {
+      husks.push(node);
+      return;
+    }
+    for (const key of Object.keys(node)) {
+      if (key === "start" || key === "end" || key === "loc") continue;
+      const value = node[key];
+      if (Array.isArray(value)) {
+        for (const child of value) visit(child);
+      } else if (value && typeof value === "object" && value.type) {
+        visit(value);
+      }
+    }
+  }
+  visit(ast);
+  if (husks.length === 0) return null;
+
+  const s = new MagicString(code);
+  husks.sort((a, b) => b.start - a.start);
+  for (const node of husks) {
+    s.remove(node.start, node.end);
+  }
+  return s.toString();
 }
 
 export function stripDebugCalls() {
