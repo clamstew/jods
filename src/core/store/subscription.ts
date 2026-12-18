@@ -229,12 +229,9 @@ export const subscribe_impl = <T extends StoreState>(
       });
     } finally {
       if (ownedSnap) context[STORE_SNAP] = null;
-      // Nested writes during the subscriber (e.g. render assigning store
-      // fields) bump STORE_GEN; cover those gens so the trailing
-      // notifySubscribersForProxySet of the outer write is `__gen`-deduped.
-      (trackingCallback as any).__gen = context[STORE_GEN] ?? gen;
       context.busy.delete(subscriber);
-      // Drain one nested requeue (cap recursion via __rd).
+      // Drain nested requeues before covering gens so the follow-up is not
+      // `__gen`-deduped against the write that queued it. Cap via __rd.
       if (
         (trackingCallback as any).__rq &&
         context.active.has(subscriber) &&
@@ -243,14 +240,18 @@ export const subscribe_impl = <T extends StoreState>(
         (trackingCallback as any).__rq = 0;
         (trackingCallback as any).__rd =
           ((trackingCallback as any).__rd || 0) + 1;
+        const prevSnap = context[STORE_SNAP];
+        context[STORE_SNAP] = null;
         try {
           trackingCallback();
         } finally {
+          context[STORE_SNAP] = prevSnap;
           (trackingCallback as any).__rd--;
         }
       } else {
         (trackingCallback as any).__rq = 0;
       }
+      (trackingCallback as any).__gen = context[STORE_GEN] ?? gen;
     }
   };
   (trackingCallback as any)._j = 1; // skip signal.subscribers (see signal.read)
@@ -332,6 +333,12 @@ export const subscribe_impl = <T extends StoreState>(
     context.busy.delete(subscriber);
   }
 
+  // Nested writes during the initial call queue `__rq` on trackingCallback.
+  if (initialError === undefined && (trackingCallback as any).__rq) {
+    (trackingCallback as any).__rq = 0;
+    trackingCallback();
+  }
+
   if (initialError !== undefined) {
     unsubscribe();
     throw initialError;
@@ -370,11 +377,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     const notifiedSubscribers = new Set<Subscriber<T>>();
 
     const notifyOne = (sub: Subscriber<T>, isGlobal: boolean) => {
-      if (
-        !context.active.has(sub) ||
-        context.busy.has(sub) ||
-        notifiedSubscribers.has(sub)
-      ) {
+      if (!context.active.has(sub) || notifiedSubscribers.has(sub)) {
         return;
       }
 

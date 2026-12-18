@@ -82,7 +82,7 @@ export const setState_impl = <T extends StoreState>(
   pb: { value: T }, // Use a container for previousState
   sd: Map<any, Set<string>>, // For globals, busy, active
   globals: Set<any>,
-  busy: Set<any>,
+  _busy: Set<any>,
   active: Set<any>,
   cbs: Map<any, () => void>
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
@@ -129,7 +129,6 @@ export const setState_impl = <T extends StoreState>(
     // Skip if not active or already processing
     if (
       !active.has(subscriber) ||
-      busy.has(subscriber) ||
       notifiedSubscribers.has(subscriber)
     ) {
       continue;
@@ -161,7 +160,6 @@ export const setState_impl = <T extends StoreState>(
   for (const subscriber of globals) {
     if (
       !active.has(subscriber) ||
-      busy.has(subscriber) ||
       notifiedSubscribers.has(subscriber)
     ) {
       continue;

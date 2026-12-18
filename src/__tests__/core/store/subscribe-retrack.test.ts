@@ -804,6 +804,61 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(c()).toBeUndefined();
   });
 
+  it("re-notifies after a subscriber clamps a write", () => {
+    const s = store({ x: 0 });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.x);
+      if (s.x > 10) s.x = 10;
+    });
+    seen.length = 0;
+    s.x = 20;
+    expect(seen).toEqual([20, 10]);
+    expect(s.x).toBe(10);
+  });
+
+  it("re-notifies after a subscriber clamps with setState", () => {
+    const s = store({ x: 0 });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.x);
+      if (s.x > 10) (s as any).setState({ x: 10 });
+    });
+    seen.length = 0;
+    s.x = 20;
+    expect(seen.at(-1)).toBe(10);
+    expect(s.x).toBe(10);
+  });
+
+  it("re-notifies after a subscriber clamps inside batch", () => {
+    const s = store({ x: 0 });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.x);
+      if (s.x > 10) s.x = 10;
+    });
+    seen.length = 0;
+    s.batch(() => {
+      s.x = 20;
+    });
+    expect(seen.at(-1)).toBe(10);
+    expect(s.x).toBe(10);
+  });
+
+  it("re-notifies after a subscriber increments its own key", () => {
+    const s = store({ x: 0 });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.x);
+      if (s.x > 0 && s.x < 3) s.x = s.x + 1;
+    });
+    seen.length = 0;
+    s.x = 1;
+    expect(seen).toContain(2);
+    expect(seen.at(-1)).toBe(s.x);
+    expect(s.x).toBe(3);
+  });
+
   it("notifies skipInitialCall subscribers on later writes", () => {
     const s = store({ n: 1 });
     let calls = 0;

@@ -873,27 +873,23 @@ describe("JodsElement helper (jods/element)", () => {
     err.mockRestore();
   });
 
-  it("store writes during a tracked paint are busy-suppressed (no render loop)", async () => {
-    // Paints run inside subscribe/retrack with the subscriber marked busy, so
-    // writing a tracked key from render cannot re-enter. (Spin cap still
-    // applies to update()-scheduled paints outside that busy window.)
+  it("render that clamps a store write shows the clamped value", async () => {
     const s = store({ n: 0 });
-    let paints = 0;
     class El extends JodsElement {
       store = s;
       render() {
-        paints++;
-        void s.n;
-        s.n++; // assignment applies; re-notify is busy-suppressed
+        this.textContent = String(s.n);
+        if (s.n > 10) s.n = 10;
       }
     }
-    define(uniqueName("je-spin"), El);
-    document.body.appendChild(new El());
-    expect(paints).toBe(1);
-    expect(s.n).toBe(1); // incremented during connect paint
-    s.n = 99;
+    define(uniqueName("je-clamp"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    s.n = 20;
+    expect(s.n).toBe(10);
+    expect(el.textContent).toBe("10");
     await tick();
-    expect(paints).toBe(2);
+    expect(el.textContent).toBe("10");
   });
 
   it("spin cap stops update()-scheduled render loops", async () => {
