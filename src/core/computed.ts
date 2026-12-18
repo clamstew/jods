@@ -36,6 +36,10 @@ const GLOBAL_ROOT: object | undefined =
       ? window
       : undefined;
 
+/** Guard synchronous mid-batch markDirty cascades against A↔B cycles. */
+let dirtyCascadeDepth = 0;
+const dirtyCascadeSeen = new Set<object>();
+
 /**
  * Marks a computed property as dirty to force reevaluation on next access
  */
@@ -84,28 +88,36 @@ export function computed<T, S = any>(
   (subscribers as any)._c = 1;
 
   const markDirty = () => {
-    isDirty = true;
+    if (dirtyCascadeSeen.has(markDirty)) return;
+    dirtyCascadeSeen.add(markDirty);
+    dirtyCascadeDepth++;
+    try {
+      isDirty = true;
 
-    if (subscribers.size === 0) return;
+      if (subscribers.size === 0) return;
 
-    // Mid-batch / array syncSignals deferral: cascade only branded markDirty
-    // (`__m`). Store trackers (`._j`) are always flagged onto the shared
-    // pending set so every notify wave / deferred flush can paint them —
-    // including cross-store subscribers the writing store's cbs map misses.
-    const deferred = isSignalNotificationDeferred();
-    // Snapshot: retrack during a sync cascade must not re-queue the same
-    // entry into a live Set.forEach (infinite loop).
-    for (const subscriber of [...subscribers]) {
-      if ((subscriber as any)._j) {
-        flagPendingComputedSubscriber(subscriber);
-        continue;
+      // Mid-batch / array syncSignals deferral: cascade only branded markDirty
+      // (`__m`). Store trackers (`._j`) are always flagged onto the shared
+      // pending set so every notify wave / deferred flush can paint them —
+      // including cross-store subscribers the writing store's cbs map misses.
+      const deferred = isSignalNotificationDeferred();
+      // Snapshot: retrack during a sync cascade must not re-queue the same
+      // entry into a live Set.forEach (infinite loop).
+      for (const subscriber of [...subscribers]) {
+        if ((subscriber as any)._j) {
+          flagPendingComputedSubscriber(subscriber);
+          continue;
+        }
+        if (deferred && !(subscriber as any).__m) continue;
+        try {
+          subscriber();
+        } catch {
+          // Ignore subscriber errors
+        }
       }
-      if (deferred && !(subscriber as any).__m) continue;
-      try {
-        subscriber();
-      } catch {
-        // Ignore subscriber errors
-      }
+    } finally {
+      dirtyCascadeDepth--;
+      if (dirtyCascadeDepth === 0) dirtyCascadeSeen.clear();
     }
   };
   (markDirty as any).__m = 1;

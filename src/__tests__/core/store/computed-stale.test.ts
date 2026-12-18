@@ -344,4 +344,61 @@ describe("computed stale / freshness", () => {
     expect(snaps[0]).toBe(20);
     expect(s.obj.val).toBe(20);
   });
+
+  it("computed on nested index stays fresh after shift/reverse/sort", () => {
+    const s = store({ box: { items: [1, 2, 3] as number[] } });
+    const first = computed(() => s.box.items[0]);
+    expect(first()).toBe(1);
+
+    s.box.items.shift();
+    expect(first()).toBe(2);
+
+    s.box.items.reverse();
+    expect(first()).toBe(3);
+
+    s.box.items.sort((a, b) => a - b);
+    expect(first()).toBe(2);
+  });
+
+  it("computed on index stays fresh after push then index assign", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const first = computed(() => s.items[0]);
+    expect(first()).toBe(1);
+
+    s.items.push(9);
+    expect(first()).toBe(1);
+
+    s.items[0] = 7;
+    expect(first()).toBe(7);
+  });
+
+  it("computed on saved array ref index stays fresh after shift", () => {
+    const s = store({ items: [1, 2, 3] as number[] });
+    const ref = s.items;
+    const first = computed(() => ref[0]);
+    expect(first()).toBe(1);
+
+    ref.shift();
+    expect(first()).toBe(2);
+  });
+
+  it("store-path length computed stays fresh across repeated pushes with a subscriber", () => {
+    const s = store({ box: { items: [1] as number[] } });
+    const len = computed(() => s.box.items.length);
+    expect(len()).toBe(1);
+
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(len() as number);
+    });
+    seen.length = 0;
+
+    s.box.items.push(2);
+    expect(seen).toEqual([2]);
+    expect(len()).toBe(2);
+
+    s.box.items.push(3);
+    expect(seen.at(-1)).toBe(3);
+    expect(len()).toBe(3);
+  });
 });
