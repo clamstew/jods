@@ -159,6 +159,8 @@ export function createProxyHandler<T extends StoreState>(
               }
             }
             const result = fn.apply(target, rawArgs);
+            // Mutators skip the set trap — refresh observed length before wipe.
+            ns?.get("length")?.[1](target.length);
             ns = undefined;
             const sc = context.sc;
             const meta = om.get(target);
@@ -211,14 +213,14 @@ export function createProxyHandler<T extends StoreState>(
       set(target, prop, newValue, _receiver) {
         const key = String(prop);
 
+        // Nested computed: register, then fall through so the nested signal
+        // is written (readers/markDirty see the new definition) (#120).
         if (isComputed(newValue)) {
           const parentPath = om.get(target)?.path;
           const nestedPath = parentPath ? `${parentPath}.${key}` : key;
           if (context.inst) {
             registerComputedDefinition(context.inst, nestedPath, newValue);
           }
-          Reflect.set(target, prop, newValue);
-          return true;
         }
 
         const nv = getRawValue(newValue);

@@ -118,6 +118,11 @@ export function computed<T, S = any>(
       subscribers.add(currentOuterSubscriber);
     }
 
+    // Mid-batch signal writes defer markDirty — force recompute on read (#120).
+    if (isSignalNotificationDeferred()) {
+      isDirty = true;
+    }
+
     // Hot path: cached hit (#91).
     if (!isDirty) {
       return cachedValue;
