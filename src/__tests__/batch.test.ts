@@ -267,6 +267,39 @@ describe("batch operations", () => {
     expect(testStore.sum).toBe(30);
   });
 
+  it("batches state that contains a BigInt", () => {
+    const batched = store({ b: 1n, n: 1 });
+    batched.batch(() => {
+      batched.n = 2;
+    });
+    expect(batched.n).toBe(2);
+    expect(batched.b).toBe(1n);
+
+    const manual = store({ b: 1n, n: 1 });
+    manual.beginBatch();
+    manual.n = 2;
+    manual.commitBatch();
+    expect(manual.n).toBe(2);
+    expect(manual.b).toBe(1n);
+
+    const afterRead = store({ b: 1n, n: 1 });
+    afterRead.getState();
+    afterRead.beginBatch();
+    afterRead.n = 2;
+    afterRead.commitBatch();
+    expect(afterRead.n).toBe(2);
+    expect(afterRead.getState().b).toBe(1n);
+
+    const cyclic: { n: number; self?: unknown } = { n: 1 };
+    cyclic.self = cyclic;
+    const cycleStore = store({ cyclic, n: 1 });
+    cycleStore.batch(() => {
+      cycleStore.n = 2;
+    });
+    expect(cycleStore.n).toBe(2);
+    expect(cycleStore.getState().cyclic.self).toBe(cycleStore.getState().cyclic);
+  });
+
   it("should support named batches for debugging", () => {
     // This is more for debugging support but we can verify it doesn't break
     const testStore = store({ count: 0 });

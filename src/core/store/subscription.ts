@@ -37,16 +37,6 @@ export interface SubscriptionContext<T extends StoreState> {
   [STORE_NESTED]?: string | true;
 }
 
-function snapshotState<T extends StoreState>(
-  context: SubscriptionContext<T>
-): T {
-  return getState_impl(
-    context.signals,
-    context.ck,
-    context.proxy
-  );
-}
-
 /** Snapshot intent comes only from the formal parameter list. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
   return fn.length > 0 || /^[^(]*\([^)]*(?:\.\.\.|=)/.test("" + fn);
@@ -219,7 +209,7 @@ export const subscribe_impl = <T extends StoreState>(
       let snap = context[STORE_SNAP];
       if (!snap) {
         snap = {
-          current: snapshotState(context),
+          current: getState_impl(context.signals, context.ck, context.proxy),
           previous: context.pb.value,
         };
         context[STORE_SNAP] = snap;
@@ -306,7 +296,7 @@ export const subscribe_impl = <T extends StoreState>(
       // markDirty runs first during signal.write). Deps come from getTrap if
       // the subscriber reads the live proxy; getState snapshots stay raw.
       const previous = context.pb.value;
-      const current = snapshotState(context);
+      const current = getState_impl(context.signals, context.ck, context.proxy);
       context[STORE_SNAP] = { current, previous };
 
       try {

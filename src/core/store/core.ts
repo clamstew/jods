@@ -1,6 +1,6 @@
 import { Signal, Subscriber } from "../../types";
 // import { isComputed, ComputedValue } from "../computed"; // Removed as no longer used
-import { Store, StoreContextOptions, StoreState, ProxyContext } from "./types";
+import { Store, StoreState, ProxyContext } from "./types";
 
 import { initializeStateAndSignals } from "./state";
 import { SubscriptionContext } from "./subscription";
@@ -24,8 +24,7 @@ import {
  * @returns Mutable proxy object with Store interface
  */
 export function createStore<T extends StoreState>(
-  initialState: T,
-  _options: StoreContextOptions = {}
+  initialState: T
 ): T & Store<T> {
   // Dev-only: warn about non-JSON-serializable initial state (stripped in prod builds)
   if (process.env.NODE_ENV !== "production") {
@@ -61,14 +60,14 @@ export function createStore<T extends StoreState>(
     ck,
     sd,
     pb,
-    inst: null as any, // Will be set to proxy later
-    sc: null as any, // Will be set later
+    inst: null as any,
+    sc: null as any,
   };
 
   const subscriptionCtx: SubscriptionContext<T> = {
     signals,
     ck,
-    proxy: null as any, // Will be set to proxy later
+    proxy: null as any,
     pb,
     sd,
     globals,
@@ -76,7 +75,7 @@ export function createStore<T extends StoreState>(
     cbs,
     cbMap,
     active,
-    [STORE_QUIET]: false, // Initialize explicitly
+    [STORE_QUIET]: false,
   };
 
   // Assign sc to the liveProxyHandlerContext
