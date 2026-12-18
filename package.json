@@ -126,7 +126,7 @@
     "release": "changeset publish --provenance",
     "prepare": "node scripts/prepare.mjs",
     "check:github-install": "node scripts/check-github-install.mjs",
-    "prepublishOnly": "npm run build",
+    "prepublishOnly": "pnpm run build",
     "docs:dev": "cd docs && pnpm start",
     "docs:build": "cd docs && pnpm build",
     "docs:deploy": "cd docs && GIT_USER=clamstew pnpm deploy",
