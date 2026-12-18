@@ -28,7 +28,7 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
-import { isBatchActive } from "../batch";
+import { isBatchingStore } from "../batch";
 
 /**
  * Creates the proxy handler for the store instance.
@@ -70,7 +70,7 @@ export function createProxyHandler<T extends StoreState>(
     sc[STORE_NESTED] =
       prevNested && prevNested !== rootKey ? true : rootKey;
 
-    if (isBatchActive()) {
+    if (isBatchingStore(sc)) {
       // Own `._j` trackers stay off nested/root signals; queue them so a
       // foreign store's batch flush still notifies this store's subscribers.
       queueStoreTrackersForKey(sc, rootKey);
