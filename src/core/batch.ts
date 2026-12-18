@@ -11,6 +11,7 @@ import {
 } from "./store/signal";
 import type { Subscriber } from "../types";
 import { STORE_GEN, STORE_SNAP, bumpStoreGen, STORE_QUIET, STORE_QUIET0 } from "./store/store-meta";
+import { isPlainObject } from "./store/traps/helpers";
 
 // Track active batches globally
 const batchStack: Array<{
@@ -41,11 +42,17 @@ export function isBatchActive(): boolean {
   return batchStack.length > 0;
 }
 
-/**
- * Clear batch stack - used for testing and error recovery
- */
-export function clearBatchStack(): void {
-  batchStack.length = 0;
+function detachBatchState(value: any, seen?: WeakSet<object>): any {
+  if (
+    (!Array.isArray(value) && !isPlainObject(value)) ||
+    (seen ??= new WeakSet()).has(value)
+  )
+    return value;
+  seen.add(value);
+  if (Array.isArray(value)) return value.map((item) => detachBatchState(item, seen));
+  const copy: any = {};
+  for (const key in value) copy[key] = detachBatchState(value[key], seen);
+  return copy;
 }
 
 /**
@@ -129,8 +136,7 @@ export function batch<T extends StoreState, R>(
 
   if (isOuterBatch) {
     beginSignalNotificationDeferral();
-    // Detach pre-batch snapshot: in-place mutations rewrite aliased containers.
-    sx.pc.pb.value = JSON.parse(JSON.stringify(sx.pc.pb.value));
+    sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
   }
 
   let result!: R;
@@ -174,7 +180,7 @@ export function batch<T extends StoreState, R>(
     }
 
     if (error !== undefined) {
-      clearBatchStack();
+      batchStack.length = 0;
       resetSignalNotificationDeferral();
       context[STORE_QUIET] = prevQuiet;
       throw error;
@@ -196,7 +202,7 @@ export function beginBatch<T extends StoreState>(
   if (batchStack.length === 0) {
     context[STORE_QUIET0] = context[STORE_QUIET];
     beginSignalNotificationDeferral();
-    sx.pc.pb.value = JSON.parse(JSON.stringify(sx.pc.pb.value));
+    sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
   }
 
   context[STORE_QUIET] = true;

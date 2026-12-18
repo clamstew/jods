@@ -10,7 +10,7 @@ import { isBatchActive, recordBatchChange } from "../../batch";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
-import { STORE_SNAP, STORE_QUIET, bumpStoreGen } from "../store-meta";
+import { STORE_QUIET, bumpStoreGen } from "../store-meta";
 
 // The set trap implementation
 export function setTrap<T extends StoreState>(
@@ -100,13 +100,6 @@ export function setTrap<T extends StoreState>(
     }
   }
 
-  const prevQuiet = sc[STORE_QUIET];
-
-  try {
-    if (isBatchActive()) {
-      sc[STORE_QUIET] = true;
-    }
-
     // Normal (non-batch) property setting logic
     if (ck.has(key)) {
       // If the new value is also a computed function, allow replacement
@@ -124,12 +117,7 @@ export function setTrap<T extends StoreState>(
           isComputed(computedDefinition) &&
           typeof (computedDefinition as any).set === "function"
         ) {
-          const stateBeforeComputedSet = getState_impl(
-            // Get raw state
-            signals,
-            ck,
-            inst
-          );
+          const stateBeforeComputedSet = getState_impl(signals, ck, inst);
           // Pass rawNewValue to the setter
           (computedDefinition as any).set.call(inst, rawNewValue); // Settable computed handles its own reactivity propagation.
           // It might change multiple underlying signals.
@@ -216,13 +204,7 @@ export function setTrap<T extends StoreState>(
       );
 
       pb.value = currentState;
-      sc[STORE_SNAP] = null;
     }
 
-    return true; // Indicate success
-  } finally {
-    if (isBatchActive()) {
-      sc[STORE_QUIET] = prevQuiet;
-    }
-  }
+  return true;
 }

@@ -219,10 +219,6 @@ export function initializeStateAndSignals<T extends StoreState>(
         // Mark as a computed property
         ck.add(key);
 
-        // Store the computed function directly in the signal
-        // This ensures it's available for lookup by key later
-        signals.set(key, createSignal(initialValue));
-
         if (
           process.env.NODE_ENV !== "production" &&
           activeTestHooks?.onComputedPropertyAdded
@@ -232,10 +228,9 @@ export function initializeStateAndSignals<T extends StoreState>(
             setCurrentSubscriber,
           });
         }
-      } else {
-        // Cast to any to handle complex type inference with ComputedValue<T> extending T
-        signals.set(key, createSignal(initialValue as any));
       }
+      // Cast to any to handle complex type inference with ComputedValue<T> extending T
+      signals.set(key, createSignal(initialValue as any));
     }
   }
 }

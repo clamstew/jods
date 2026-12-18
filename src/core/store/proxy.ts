@@ -70,7 +70,6 @@ export function createProxyHandler<T extends StoreState>(
     sc[STORE_NESTED] = true;
 
     if (sc[STORE_QUIET] || isBatchActive()) {
-      const rootSignal = context.signals.get(rootKey);
       if (rootSignal) recordBatchChange(rootKey, rootSignal[0]());
       // Own `._j` trackers stay off nested/root signals; queue them so a
       // foreign store's batch flush still notifies this store's subscribers

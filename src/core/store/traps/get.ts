@@ -60,6 +60,13 @@ export function getTrap<T extends StoreState>(
 
   const key = String(prop);
   const currentSub = getCurrentSubscriber();
+  const trackKey = (sub: typeof currentSub) => {
+    const actualSubscriber = sub && cbMap.get(sub);
+    if (!actualSubscriber) return;
+    const deps = sd.get(actualSubscriber) || new Set<string>();
+    deps.add(key);
+    sd.set(actualSubscriber, deps);
+  };
 
   if (key === "getState")
     return () => {
@@ -111,17 +118,11 @@ export function getTrap<T extends StoreState>(
     if (isComputed(computedFnDefinition)) {
       // Track dependency on the computed key itself for the current subscriber
       if (currentSub !== null) {
-        const actualSubscriber = cbMap.get(currentSub!);
-        if (actualSubscriber) {
-          const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-          deps.add(key); // Add the computed property's key
-          sd.set(actualSubscriber, deps);
-          debug.log(
-            "store" as DebugCategory,
-            `Subscriber for ${key} (computed key) now tracking: YES`
-          );
-        }
+        trackKey(currentSub);
+        debug.log(
+          "store" as DebugCategory,
+          `Subscriber for ${key} (computed key) now tracking: YES`
+        );
       }
 
       // Call the computed function to get the actual value
@@ -157,15 +158,7 @@ export function getTrap<T extends StoreState>(
   // Special handling for computed values stored in signals
   if (isComputed(valueFromSignal)) {
     // Track computed key dependency
-    if (currentSub !== null) {
-      const actualSubscriber = cbMap.get(currentSub!);
-      if (actualSubscriber) {
-        const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-        deps.add(key); // Add the computed property's key
-        sd.set(actualSubscriber, deps);
-      }
-    }
+    if (currentSub !== null) trackKey(currentSub);
 
     // Call the computed function to get the actual value
     return (valueFromSignal as ComputedValue<any, any>)(inst);
@@ -178,10 +171,7 @@ export function getTrap<T extends StoreState>(
       currentActiveSubscriberForDeps
     );
     if (actualSubscriber) {
-      const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-      deps.add(key);
-      sd.set(actualSubscriber, deps);
+      trackKey(currentActiveSubscriberForDeps);
       debug.log(
         "store" as DebugCategory,
         `Subscriber for ${key} now tracking: YES (via proxy get signal)`
