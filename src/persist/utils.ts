@@ -19,7 +19,7 @@ import { saveStateToStorage } from "./storage"; // Import from local storage.ts
 /**
  * Symbol used to track which stores are being persisted
  */
-const PERSIST_SYMBOL = Symbol("jods.persisted");
+const PERSIST_SYMBOL = Symbol();
 
 /**
  * Default error handler that logs to debug

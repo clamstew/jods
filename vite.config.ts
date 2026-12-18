@@ -47,10 +47,20 @@ export default defineConfig(({ command }) => ({
       output: {
         exports: "named",
       },
-      external: ["react", "preact", "preact/hooks"],
+      // Peers/optionals: leave for the host app (Remix/Zod already declared
+      // as optional peerDependencies in package.json).
+      external: [
+        "react",
+        "preact",
+        "preact/hooks",
+        "zod",
+        "@remix-run/react",
+        "@remix-run/node",
+      ],
     },
     sourcemap: true,
-    minify: "terser",
+    // Vite skips terser for ESM lib builds; esbuild minify actually runs on ESM.
+    minify: "esbuild",
   },
   esbuild: {
     target: "es2020",

@@ -35,9 +35,11 @@ export class History<T extends StoreState> implements IHistory<T> {
     // Default active: importing jods/history opts into recording (undo/redo in
     // production too). Pass `{ active: false }` to disable. Do not key off
     // NODE_ENV — the library build replaces it with "production", which would
-    // silently disable history in every consumer bundle.
+    // silently disable history in every consumer bundle. (#106)
     this.active = options.active ?? true;
-    this.debugEnabled = options.debug ?? false;
+    // Gate debug so production builds can DCE debug.log paths. (#103)
+    this.debugEnabled =
+      process.env.NODE_ENV !== "production" && (options.debug ?? false);
 
     if (this.active) {
       // Record initial state immediately
@@ -45,7 +47,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       this.lastProcessedState = JSON.stringify(initialState);
 
       // Debug log
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "Initial state:", initialState);
       }
 
@@ -55,7 +57,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       // Subscribe to store changes - global subscriber to catch all signal changes
       this.unsubscribe = store.subscribe((newState, prevState) => {
         if (this.isTimeTraveling) {
-          if (this.debugEnabled) {
+          if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
             debug.log("history", "Ignoring update during time travel");
           }
           return;
@@ -67,13 +69,13 @@ export class History<T extends StoreState> implements IHistory<T> {
 
         // Check if we've already processed this exact state to avoid duplicate entries
         if (currentStateJson === this.lastProcessedState) {
-          if (this.debugEnabled) {
+          if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
             debug.log("history", "Duplicate state detected, skipping");
           }
           return;
         }
 
-        if (this.debugEnabled) {
+        if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
           debug.log(
             "history",
             "Store updated:",
@@ -97,7 +99,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     // Get current state
     const currentState = this.store.getState();
 
-    if (this.debugEnabled) {
+    if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
       debug.log("history", "Capturing state:", currentState);
     }
 
@@ -109,7 +111,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       prevState || (previousEntry ? previousEntry.state : null);
 
     if (!previousState) {
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "No previous state, adding entry directly");
       }
       this.addEntry(currentState, null);
@@ -121,7 +123,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     const prevJson = JSON.stringify(previousState);
 
     if (currentJson === prevJson) {
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "State unchanged, skipping");
       }
       return;
@@ -130,7 +132,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     // Calculate diff
     const diffResult = diff(previousState, currentState);
 
-    if (this.debugEnabled) {
+    if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
       debug.log("history", "Adding entry with diff:", diffResult);
     }
 
@@ -164,7 +166,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     // This allows computed definitions to be versioned with history
     setStoreHistoryIndex(this.store, this.currentIndex);
 
-    if (this.debugEnabled) {
+    if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
       debug.log("history", `Added entry ${this.currentIndex}:`, entry);
       debug.log("history", `Total entries: ${this.entries.length}`);
     }
@@ -175,7 +177,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       this.entries = this.entries.slice(overflow);
       this.currentIndex = this.entries.length - 1;
 
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", `Removed ${overflow} oldest entries`);
       }
     }
@@ -191,7 +193,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       index === this.currentIndex ||
       !this.active
     ) {
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", `Invalid travel to ${index}`);
       }
       return;
@@ -202,7 +204,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     try {
       const targetEntry = this.entries[index];
 
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", `Traveling to index ${index}:`, targetEntry.state);
       }
 
@@ -227,7 +229,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       // Use setTimeout to ensure this happens after any state updates
       setTimeout(() => {
         this.isTimeTraveling = false;
-        if (this.debugEnabled) {
+        if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
           debug.log("history", "Time travel complete");
         }
       }, 10);
@@ -268,7 +270,7 @@ export class History<T extends StoreState> implements IHistory<T> {
           (this.store as any)[path] = computedValue;
         }
 
-        if (this.debugEnabled) {
+        if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
           debug.log("history", `Restored computed property: ${path}`);
         }
       }
@@ -280,7 +282,7 @@ export class History<T extends StoreState> implements IHistory<T> {
    */
   back(): void {
     if (this.currentIndex > 0) {
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log(
           "history",
           `Going back from ${this.currentIndex} to ${this.currentIndex - 1}`
@@ -295,7 +297,7 @@ export class History<T extends StoreState> implements IHistory<T> {
    */
   forward(): void {
     if (this.currentIndex < this.entries.length - 1) {
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log(
           "history",
           `Going forward from ${this.currentIndex} to ${this.currentIndex + 1}`
@@ -328,14 +330,14 @@ export class History<T extends StoreState> implements IHistory<T> {
       this.entries = [currentEntry];
       this.currentIndex = 0;
 
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "Cleared all entries except current");
       }
     } else {
       this.entries = [];
       this.currentIndex = -1;
 
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "Cleared all entries");
       }
     }
@@ -349,7 +351,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       this.unsubscribe();
       this.unsubscribe = null;
 
-      if (this.debugEnabled) {
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "Destroyed");
       }
     }
