@@ -21,6 +21,21 @@ export const setCurrentSubscriber = (fn: (() => void) | null) => {
 };
 
 /**
+ * Read a signal (or any fn) without registering the active subscriber.
+ * Used by set traps for equality checks so writes inside a tracked
+ * subscriber do not subscribe that writer to the key being written.
+ */
+export function untracked<T>(fn: () => T): T {
+  const prev = currentSubscriber;
+  currentSubscriber = null;
+  try {
+    return fn();
+  } finally {
+    currentSubscriber = prev;
+  }
+}
+
+/**
  * True while signal writes should queue subscribers instead of calling them.
  */
 export function isSignalNotificationDeferred(): boolean {

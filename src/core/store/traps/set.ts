@@ -1,5 +1,5 @@
 import { StoreState } from "../types";
-import { createSignal } from "../signal";
+import { createSignal, untracked } from "../signal";
 import { notifySubscribersForProxySet } from "../subscription";
 import { getState_impl } from "../state";
 import { isComputed } from "../../computed-value";
@@ -80,10 +80,11 @@ export function setTrap<T extends StoreState>(
         rebindLostSubs(sc, key, signal[0] as any);
       } else {
         // Existing property - update the signal but suppress notification
-        const currentValue = signal[0]();
+        const existing = signal;
+        const currentValue = untracked(() => existing[0]());
         if (!Object.is(currentValue, rawNewValue)) {
           bumpStoreGen(sc);
-          signal[1](rawNewValue); // Update signal with raw value
+          existing[1](rawNewValue); // Update signal with raw value
           Reflect.set(target, prop, rawNewValue); // Update target with raw value
         }
       }
@@ -156,13 +157,14 @@ export function setTrap<T extends StoreState>(
         rebindLostSubs(sc, key, signal[0] as any);
       } else {
         // Existing property
-        const currentSignalValue = signal[0](); // This is raw
+        const existing = signal;
+        const currentSignalValue = untracked(() => existing[0]());
         if (!Object.is(currentSignalValue, rawNewValue)) {
           // Bump before signal.write so trackingCallbacks delivered from the
           // write share STORE_GEN with notifySubscribersForProxySet (one notify).
           bumpStoreGen(sc);
           genBumped = true;
-          signal[1](rawNewValue); // Updates value + computed markDirty first
+          existing[1](rawNewValue); // Updates value + computed markDirty first
           Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
           valueActuallyChanged = true;
         } else {

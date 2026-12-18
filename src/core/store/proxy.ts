@@ -6,6 +6,7 @@ import {
   beginSignalNotificationDeferral,
   endSignalNotificationDeferral,
   flushDeferredSignalNotifications,
+  untracked,
 } from "./signal";
 import {
   SubscriptionContext,
@@ -281,7 +282,7 @@ export function createProxyHandler<T extends StoreState>(
         }
 
         const localSignal = getSignalForProp(target, prop);
-        const currentValue = localSignal[0]();
+        const currentValue = untracked(() => localSignal[0]());
         const isArr = Array.isArray(target);
         const prevLen = isArr ? target.length : 0;
 
