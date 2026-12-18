@@ -1,4 +1,6 @@
 /** Multi-store connect bag — fine-grained deps on every store in one paint. */
+import { getCurrentSubscriber, setCurrentSubscriber } from "./signal";
+
 export let subscriberBag: (() => void)[] | null = null;
 /** True only while `withSubscriberBag` collects connect-time subscribe()s. */
 export let bagCollecting = false;
@@ -46,6 +48,13 @@ function restoreBagTracker(cb: () => void, s: DepSnap | null): void {
   if (typeof restore === "function") restore(s);
 }
 
+function mergeBagTracker(cb: () => void, s: DepSnap | null): void {
+  if (!s) return;
+  const merge = (cb as any)._merge;
+  if (typeof merge === "function") merge(s);
+  else restoreBagTracker(cb, s);
+}
+
 function bagHasDeps(bag: (() => void)[]): boolean {
   for (let i = 0; i < bag.length; i++) {
     const has = (bag[i] as any)._hasDeps;
@@ -64,8 +73,13 @@ function snapHasDeps(snaps: (DepSnap | null)[]): boolean {
 
 /**
  * Paint-time dependency tracking (not connect-time collection).
- * Snapshots deps, clears via `._clr` when prior deps exist, runs `fn`,
- * restores on throw or empty deps. `fn` should return `false` when render threw.
+ * Snapshots deps, clears when prior deps exist, runs `fn`.
+ * - Throw: merge prior + newly-read keys (keep the key that caused the throw).
+ * - Empty successful paint: restore prior or become global.
+ * Nested calls save/restore the outer bag so child elements track independently.
+ * Clears `currentSubscriber` so mounting inside an outer subscribe() does not
+ * register child reads on the outer tracker.
+ * `fn` should return `false` when render threw.
  */
 export function runWithSubscriberBag(
   bag: (() => void)[],
@@ -73,8 +87,10 @@ export function runWithSubscriberBag(
 ): void {
   const p = subscriberBag;
   const prevCollecting = bagCollecting;
+  const prevSub = getCurrentSubscriber();
   subscriberBag = bag;
   bagCollecting = false;
+  setCurrentSubscriber(null);
 
   const snaps: (DepSnap | null)[] = [];
   for (let i = 0; i < bag.length; i++) {
@@ -92,14 +108,32 @@ export function runWithSubscriberBag(
   try {
     ok = fn() !== false;
   } finally {
-    if (!ok || !bagHasDeps(bag)) {
+    if (!ok) {
+      if (hadPrior) {
+        // Keep keys read before the throw; re-add anything from the prior snap.
+        for (let i = 0; i < bag.length; i++) {
+          mergeBagTracker(bag[i], snaps[i]);
+        }
+      } else if (!bagHasDeps(bag)) {
+        for (let i = 0; i < bag.length; i++) {
+          const g = (bag[i] as any)._ensureGlobal;
+          if (typeof g === "function") g();
+        }
+      }
+    } else if (!bagHasDeps(bag)) {
       if (hadPrior) {
         for (let i = 0; i < bag.length; i++) {
           restoreBagTracker(bag[i], snaps[i]);
+        }
+      } else {
+        for (let i = 0; i < bag.length; i++) {
+          const g = (bag[i] as any)._ensureGlobal;
+          if (typeof g === "function") g();
         }
       }
     }
     subscriberBag = p;
     bagCollecting = prevCollecting;
+    setCurrentSubscriber(prevSub);
   }
 }
