@@ -80,6 +80,14 @@ keep();
     expect(out).toContain("keep()");
   });
 
+  it("keeps \`f() && debug.log(...)\` so f()'s side effects are preserved", () => {
+    const input = `f() && debug.log("store", "side-effect-guard-unique");\nkeep();`;
+    const out = stripped(input);
+    expect(out).toContain("f()");
+    expect(out).toContain("side-effect-guard-unique");
+    expect(out).toContain("keep()");
+  });
+
   it("strips entire if (cond) { debug.log(...) } including the guard", () => {
     const input = `if (this.debugEnabled) { debug.log("history", "guarded-if-unique"); }\nkeep();`;
     const out = stripped(input);
