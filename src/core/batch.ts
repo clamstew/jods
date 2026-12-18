@@ -17,6 +17,8 @@ import { shallowClone } from "./store/traps/helpers";
 const batchStack: Array<{
   changes: Map<string, any>;
   sx: BatchStoreContext<any>;
+  /** Root keys dirtied by nested writes during this batch (#90 review). */
+  nestedRoots?: Set<string>;
 }> = [];
 
 // Type for the store context with batching
@@ -55,6 +57,17 @@ export function isBatchingStore(sc: object): boolean {
   return false;
 }
 
+/** Record a nested-write root key on the open batch for this store (if any). */
+export function recordBatchNestedRoot(sc: object, rootKey: string): void {
+  for (let i = batchStack.length - 1; i >= 0; i--) {
+    if (batchStack[i].sx.pc.sc === sc) {
+      const entry = batchStack[i];
+      (entry.nestedRoots || (entry.nestedRoots = new Set())).add(rootKey);
+      return;
+    }
+  }
+}
+
 /**
  * Clear batch stack - used for testing and error recovery
  */
@@ -79,7 +92,8 @@ export function recordBatchChange(key: string, value: any): boolean {
  * writes would otherwise miss (they are not registered on nested signals).
  */
 function flushOuterBatchNotifications<T extends StoreState>(
-  sx: BatchStoreContext<T>
+  sx: BatchStoreContext<T>,
+  nestedRoots?: Set<string>
 ): void {
   const { pc, proxy } = sx;
   const { sc, signals, ck } = pc;
@@ -101,7 +115,9 @@ function flushOuterBatchNotifications<T extends StoreState>(
     flushDeferredSignalNotifications();
 
     // Nested-only mutations never queued store trackingCallbacks on root signals.
-    // Deliver once to global / remaining subscribers, deduped by STORE_GEN.
+    // Notify globals + dep-tracked subscribers whose deps intersect nested roots
+    // dirtied during the batch — not every sd entry (that re-notified unrelated
+    // key trackers after plain batched writes).
     if (sc.active.size > 0) {
       const notified = new Set<Subscriber<T>>();
       const gen = sc[STORE_GEN];
@@ -125,7 +141,16 @@ function flushOuterBatchNotifications<T extends StoreState>(
           sub(delivered, previous);
         }
       };
-      sc.sd.forEach((_deps, sub) => run(sub));
+      if (nestedRoots && nestedRoots.size > 0) {
+        sc.sd.forEach((deps, sub) => {
+          for (const k of nestedRoots) {
+            if (deps.has(k)) {
+              run(sub);
+              break;
+            }
+          }
+        });
+      }
       for (const sub of sc.globals) {
         run(sub);
       }
@@ -183,18 +208,33 @@ export function batch<T extends StoreState, R>(
 
       if (isOuterBatch) {
         if (currentBatch.changes.size > 0) {
-          applyBatchedChanges(currentBatch.sx, currentBatch.changes);
+          applyBatchedChanges(
+            currentBatch.sx,
+            currentBatch.changes,
+            currentBatch.nestedRoots
+          );
         } else {
           // Plain / nested-only writes apply live and skip the changes Map (#90).
           // Still flush deferred signal notifications once.
-          flushOuterBatchNotifications(currentBatch.sx);
+          flushOuterBatchNotifications(
+            currentBatch.sx,
+            currentBatch.nestedRoots
+          );
         }
-      } else if (currentBatch.changes.size > 0) {
-        // Merge nested batch changes into the parent
+      } else {
+        // Merge nested batch into the parent
         const parentBatch = batchStack[batchStack.length - 1];
-        currentBatch.changes.forEach((value, key) => {
-          parentBatch.changes.set(key, value);
-        });
+        if (currentBatch.changes.size > 0) {
+          currentBatch.changes.forEach((value, key) => {
+            parentBatch.changes.set(key, value);
+          });
+        }
+        if (currentBatch.nestedRoots) {
+          const roots =
+            parentBatch.nestedRoots ||
+            (parentBatch.nestedRoots = new Set());
+          currentBatch.nestedRoots.forEach((k) => roots.add(k));
+        }
       }
     }
 
@@ -249,19 +289,26 @@ export function commitBatch(): void {
   const { sc: context } = ctx.pc;
   const isOuter = batchStack.length === 0;
 
-  if (!isOuter && currentBatch.changes.size > 0) {
+  if (!isOuter) {
     // Merge into the parent manual batch (same as nested store.batch)
     const parentBatch = batchStack[batchStack.length - 1];
-    currentBatch.changes.forEach((value, key) => {
-      parentBatch.changes.set(key, value);
-    });
+    if (currentBatch.changes.size > 0) {
+      currentBatch.changes.forEach((value, key) => {
+        parentBatch.changes.set(key, value);
+      });
+    }
+    if (currentBatch.nestedRoots) {
+      const roots =
+        parentBatch.nestedRoots || (parentBatch.nestedRoots = new Set());
+      currentBatch.nestedRoots.forEach((k) => roots.add(k));
+    }
     return;
   }
 
   if (currentBatch.changes.size > 0) {
-    applyBatchedChanges(ctx, currentBatch.changes);
-  } else if (isOuter) {
-    flushOuterBatchNotifications(ctx);
+    applyBatchedChanges(ctx, currentBatch.changes, currentBatch.nestedRoots);
+  } else {
+    flushOuterBatchNotifications(ctx, currentBatch.nestedRoots);
   }
 
   if (isOuter && context[STORE_QUIET0] !== undefined) {
@@ -276,7 +323,8 @@ export function commitBatch(): void {
  */
 function applyBatchedChanges<T extends StoreState>(
   sx: BatchStoreContext<T>,
-  changes: Map<string, any>
+  changes: Map<string, any>,
+  nestedRoots?: Set<string>
 ): void {
   const { pc, proxy } = sx;
   const { sc: context } = pc;
@@ -300,7 +348,7 @@ function applyBatchedChanges<T extends StoreState>(
     }
 
     context[STORE_QUIET] = false;
-    flushOuterBatchNotifications(sx);
+    flushOuterBatchNotifications(sx, nestedRoots);
   } finally {
     context[STORE_QUIET] = prevQuiet;
   }

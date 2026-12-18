@@ -95,16 +95,20 @@ export function setTrap<T extends StoreState>(
   }
 
   // Plain key (#88): no pre/post getState — notify COWs from pb.
+  // Bump STORE_GEN before signal.write so trackingCallback (seeded with __gen
+  // at subscribe) fires once on the signal path and the store notify dedupes.
   let signal = signals.get(key);
   let changed = false;
+  let writeSignal = false;
   if (!signal) {
-    signals.set(key, createSignal(raw));
+    signal = createSignal(raw);
+    signals.set(key, signal);
     Reflect.set(target, prop, raw);
     changed = true;
   } else if (!Object.is(signal[0](), raw)) {
-    signal[1](raw);
     Reflect.set(target, prop, raw);
     changed = true;
+    writeSignal = true;
   } else {
     Reflect.set(target, prop, raw);
   }
@@ -114,10 +118,12 @@ export function setTrap<T extends StoreState>(
     Reflect.set(target, prop, value);
     registerComputedDefinition(inst, key, value);
     changed = true;
+    writeSignal = false;
   }
 
   if (changed) {
     bumpStoreGen(sc);
+    if (writeSignal) signal![1](raw);
     if (!sc[STORE_QUIET]) {
       // Newly-added computed needs a full snapshot; else lazy COW in notify.
       if (ck.has(key)) {
