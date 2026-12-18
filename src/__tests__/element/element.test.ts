@@ -1785,6 +1785,140 @@ describe("JodsElement helper (jods/element)", () => {
     expect(document.body.lastElementChild!.textContent).toBe("v2");
   });
 
+  it("documented rAF update recipe paints once on connect", async () => {
+    const wait = () => new Promise<void>((r) => setTimeout(r, 60));
+    const recipe = {
+      update(this: JodsElement) {
+        if (this._queued || !this._subs || (this._subs as any).k) return;
+        this._queued = true;
+        requestAnimationFrame(() => {
+          if (!this._queued) return;
+          this._queued = false;
+          this._paint();
+        });
+      },
+    };
+
+    const attrStore = store({ n: 1 });
+    let attrPaints = 0;
+    class AttrEl extends JodsElement {
+      static observedAttributes = ["data-n"];
+      store = attrStore;
+      update = recipe.update;
+      render() {
+        attrPaints++;
+        this.setAttribute("data-n", String(attrStore.n));
+        this.textContent = String(attrStore.n);
+      }
+    }
+    define(uniqueName("je-raf-attr"), AttrEl);
+    const attrEl = new AttrEl();
+    document.body.appendChild(attrEl);
+    await wait();
+    expect(attrPaints).toBe(1);
+    attrStore.n = 2;
+    await wait();
+    expect(attrEl.textContent).toBe("2");
+
+    const onceStore = store({ n: 1 });
+    let oncePaints = 0;
+    class OnceEl extends JodsElement {
+      store = onceStore;
+      update = recipe.update;
+      render() {
+        oncePaints++;
+        this.textContent = String(onceStore.n);
+        if (oncePaints === 1) this.update();
+      }
+    }
+    define(uniqueName("je-raf-once"), OnceEl);
+    const onceEl = new OnceEl();
+    document.body.appendChild(onceEl);
+    await wait();
+    expect(oncePaints).toBe(1);
+    onceStore.n = 2;
+    await wait();
+    expect(onceEl.textContent).toBe("2");
+
+    const alwaysStore = store({ n: 1 });
+    let alwaysPaints = 0;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    class AlwaysEl extends JodsElement {
+      store = alwaysStore;
+      update = recipe.update;
+      render() {
+        alwaysPaints++;
+        this.textContent = String(alwaysStore.n);
+        this.update();
+      }
+    }
+    define(uniqueName("je-raf-always"), AlwaysEl);
+    const alwaysEl = new AlwaysEl();
+    document.body.appendChild(alwaysEl);
+    await wait();
+    expect(alwaysPaints).toBe(1);
+    expect(warn).not.toHaveBeenCalled();
+    alwaysStore.n = 2;
+    await wait();
+    expect(alwaysEl.textContent).toBe("2");
+    warn.mockRestore();
+  });
+
+  it("keeps painting after a later store subscribe() throws", async () => {
+    const s = store({ n: 0 });
+    let paints = 0;
+    const bad = {
+      subscribe() {
+        throw new Error("subscribe boom");
+      },
+    };
+    class El extends JodsElement {
+      stores = [s, bad];
+      render() {
+        paints++;
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-throw-sub"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.isConnected).toBe(true);
+    expect(el.textContent).toBe("0");
+    expect(paints).toBe(1);
+    s.n = 2;
+    await tick();
+    expect(el.textContent).toBe("2");
+    expect(paints).toBe(2);
+    el.remove();
+  });
+
+  it("store updates still paint when a subclass stores a node in _queued", async () => {
+    const s = store({ t: "hello" });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      span!: HTMLSpanElement;
+      build(root: ParentNode) {
+        this.span = document.createElement("span");
+        (this as any)._queued = this.span;
+        root.appendChild(this.span);
+      }
+      render() {
+        paints++;
+        this.span.textContent = s.t;
+      }
+    }
+    define(uniqueName("je-queued-node"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("hello");
+    expect(paints).toBe(1);
+    s.t = "world";
+    await tick();
+    expect(el.textContent).toBe("world");
+    expect(paints).toBe(2);
+  });
+
   it("mounting inside store.subscribe keeps the child reactive without polluting outer", async () => {
     const s = store({ show: false, n: 1 });
     let outerCalls = 0;

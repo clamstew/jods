@@ -71,6 +71,9 @@ export class JodsElement extends HTMLElement {
     this.onconnect?.();
     const ss = this.stores || (this.store ? [this.store] : []);
     const slot = (this._subs = []) as any;
+    // Paint flags live on the subscription list: h holds the first connect
+    // paint, k blocks update() during that paint, b is the subscriber bag,
+    // p marks an in-progress paint, and d records a store write during it.
     slot.h = first;
     slot.k = 1;
     slot.b = withSubscriberBag(() => {
@@ -80,7 +83,10 @@ export class JodsElement extends HTMLElement {
           else if (slot.p) slot.d = 1;
           else {
             slot.h = 0;
-            this.update();
+            // `true` / `1` are scheduler flags. Any other truthy `_queued` is
+            // subclass state, so paint instead of dropping the notification.
+            if (this._queued && this._queued != true) this._paint();
+            else this.update();
           }
         });
         if (this._subs === slot) slot.push(u);
@@ -122,8 +128,7 @@ export class JodsElement extends HTMLElement {
         this.update();
       } else if (!this._queued) this._spins = 0;
     };
-    if (!slot.b?.length) run();
-    else runWithSubscriberBag(slot.b, run);
+    runWithSubscriberBag(slot.b || [], run);
   }
 }
 
