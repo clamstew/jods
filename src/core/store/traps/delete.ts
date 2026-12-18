@@ -27,7 +27,7 @@ export function deletePropertyTrap<T extends StoreState>(
 
   // Check if we're in a batch operation
   if (isBatchActive()) {
-    recordBatchChange(key, undefined);
+    recordBatchChange(key, undefined, sc);
 
     if (signals.has(key)) {
       const signal = signals.get(key)!;
