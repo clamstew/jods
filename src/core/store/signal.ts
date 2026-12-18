@@ -1,7 +1,9 @@
 import { Signal } from "../../types";
-
-// Track the current subscriber function
-let currentSubscriber: (() => void) | null = null;
+import {
+  getCurrentSubscriber,
+  setCurrentSubscriber,
+} from "./current-subscriber";
+export { getCurrentSubscriber, setCurrentSubscriber };
 
 // When > 0, signal writes update values but defer calling subscribers.
 // Used by store.batch / beginBatch so N writes notify once at commit.
@@ -12,18 +14,6 @@ const pendingSignalCallbacks = new Set<() => void>();
 // store notify wave and from flushDeferredSignalNotifications so cross-store
 // computed subscribers are not stuck waiting on the writing store's cbs map.
 const pendingComputedStoreTrackers = new Set<() => void>();
-
-/**
- * Gets the currently active subscriber
- */
-export const getCurrentSubscriber = () => currentSubscriber;
-
-/**
- * Sets the current active subscriber
- */
-export const setCurrentSubscriber = (fn: (() => void) | null) => {
-  currentSubscriber = fn;
-};
 
 /**
  * True while signal writes should queue subscribers instead of calling them.
@@ -142,8 +132,9 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     // Register computed markDirty (etc). Store trackers tagged `._j` notify
     // only via notifySubscribersForProxySet (one paint per write). Bag
     // connect also uses sd + notifySubscribers (not signal.subscribers).
-    if (currentSubscriber !== null && !(currentSubscriber as any)._j) {
-      subscribers.add(currentSubscriber);
+    const sub = getCurrentSubscriber();
+    if (sub !== null && !(sub as any)._j) {
+      subscribers.add(sub);
     }
     // Expose subscribers set for cleanup during unsubscribe
     (read as any).subscribers = subscribers;
