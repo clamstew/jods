@@ -38,7 +38,7 @@ export class JodsElement extends HTMLElement {
       if (!this._queued) return;
       this._queued = false;
       const t = this._t;
-      if (t && t.length) runWithSubscriberBag(t, () => this._paint());
+      if (t?.length) runWithSubscriberBag(t, () => this._paint());
       else this._paint();
     });
   }
