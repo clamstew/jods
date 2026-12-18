@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.a99602ce.css">
-<script src="/fr/assets/js/runtime~main.f81b0807.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.e0dc35c9.js" defer="defer"></script>
 <script src="/fr/assets/js/main.38dc09f0.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -96,7 +96,7 @@
 <ol>
 <li>On each user-facing PR, add a changeset: <code>pnpm changeset</code> (patch / minor / major).</li>
 <li>After merge to <code>main</code>, the <strong>Release</strong> workflow opens or updates a <strong>Version Packages</strong> PR (changelog + version bump).</li>
-<li>Merge the Version Packages PR. CI runs lint, tests, production <code>pnpm build</code> (with <code>vite.strip-debug.js</code>), and <code>pnpm size</code>, then <code>changeset publish --provenance</code> to npm and creates a GitHub Release/tag.</li>
+<li>Merge the Version Packages PR. CI runs lint, tests, production <code>pnpm build</code> (with <code>vite.strip-debug.js</code>), and <code>pnpm size</code>, then <code>changeset publish</code> to npm and creates a GitHub Release/tag.</li>
 </ol>
 <p><strong>One-time setup (npm + GitHub):</strong></p>
 <ul>

@@ -12448,7 +12448,7 @@ Releases are automated with Changesets — do **not** hand-edit `package.json` v
 
 1. On each user-facing PR, add a changeset: `pnpm changeset` (patch / minor / major).
 2. After merge to `main`, the **Release** workflow opens or updates a **Version Packages** PR (changelog + version bump).
-3. Merge the Version Packages PR. CI runs lint, tests, production `pnpm build` (with `vite.strip-debug.js`), and `pnpm size`, then `changeset publish --provenance` to npm and creates a GitHub Release/tag.
+3. Merge the Version Packages PR. CI runs lint, tests, production `pnpm build` (with `vite.strip-debug.js`), and `pnpm size`, then `changeset publish` to npm and creates a GitHub Release/tag.
 
 **One-time setup (npm + GitHub):**
 
