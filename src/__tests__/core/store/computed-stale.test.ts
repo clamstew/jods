@@ -502,4 +502,108 @@ describe("computed stale / freshness", () => {
     expect(c()).toBe(20);
     expect(s.count).toBe(2);
   });
+
+  it("subscriber reading in-store computed sees nested index assign (no drop under deferral)", () => {
+    const s = store({
+      items: [1, 2] as number[],
+      first: computed(function (this: { items: number[] }) {
+        return this.items[0];
+      }),
+    });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.first as number);
+    });
+    seen.length = 0;
+
+    s.items[0] = 99;
+    expect(seen).toEqual([99]);
+    expect(s.first).toBe(99);
+  });
+
+  it("standalone length computed updates when assigning undefined grows the array", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const c = computed(() => s.items.length);
+    expect(c()).toBe(2);
+
+    s.items[5] = undefined as unknown as number;
+    expect(s.items.length).toBe(6);
+    expect(c()).toBe(6);
+  });
+
+  it("length signal stores numeric length when assigned a numeric string", () => {
+    const s = store({ items: [1, 2, 3] as number[] });
+    const c = computed(() => s.items.length);
+    expect(c()).toBe(3);
+
+    (s.items as any).length = "1";
+    expect(s.items.length).toBe(1);
+    expect(c()).toBe(1);
+  });
+
+  it("standalone length computed tracks length assignment under deferred notify", () => {
+    const s = store({ items: [1, 2, 3] as number[] });
+    const c = computed(() => s.items.length);
+    const seen: number[] = [];
+    // Prime, then subscribe a reader of the standalone computed.
+    expect(c()).toBe(3);
+    const wrap = computed(() => {
+      seen.push(c());
+      return c();
+    });
+    expect(wrap()).toBe(3);
+    seen.length = 0;
+
+    s.items.length = 1;
+    expect(wrap()).toBe(1);
+    expect(seen.at(-1)).toBe(1);
+  });
+
+  it("subscriber reading in-store computed sees nested push under deferred notify", () => {
+    const s = store({
+      box: { items: [1, 2] as number[] },
+      len: computed(function (this: { box: { items: number[] } }) {
+        return this.box.items.length;
+      }),
+    });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.len as number);
+    });
+    seen.length = 0;
+
+    s.box.items.push(3);
+    expect(seen).toEqual([3]);
+    expect(s.len).toBe(3);
+  });
+
+  it("cross-store batch: peer subscriber reading only computed is notified", () => {
+    const s1 = store({ x: 0 });
+    const s2 = store({
+      b: 1,
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    const seen: number[] = [];
+    s2.subscribe(() => {
+      seen.push(s2.dbl as number);
+    });
+    seen.length = 0;
+
+    s1.batch(() => {
+      s2.b = 5;
+    });
+    expect(seen).toEqual([10]);
+    expect(s2.dbl).toBe(10);
+  });
+
+  it("delete of nested path dirties a computed that read it", () => {
+    const s = store({ a: { b: { c: 1 } } });
+    const c = computed(() => (s.a.b as { c?: number }).c);
+    expect(c()).toBe(1);
+
+    delete (s.a.b as { c?: number }).c;
+    expect(c()).toBeUndefined();
+  });
 });
