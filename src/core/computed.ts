@@ -141,13 +141,6 @@ export function computed<T, S = any>(
       }
     }
 
-    // Mid-batch signal writes defer markDirty. Recompute on read so cross-store
-    // (and same-store) batch readers see current deps without branding markDirty
-    // into the `{ store }` bundle.
-    if (isSignalNotificationDeferred()) {
-      isDirty = true;
-    }
-
     if (isDirty) {
       let recomputeLoopCounter = 0;
       const MAX_RECOMPUTE_LOOPS = 5;
