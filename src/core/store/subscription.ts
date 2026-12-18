@@ -73,8 +73,12 @@ export const subscribe_impl = <T extends StoreState>(
     fx: Set<Set<() => void>>,
     prevFx: Set<() => void>[] | null
   ) => {
-    if (prev) {
-      for (const k of prev) deps.add(k);
+    // Foreign-only subscribers have prev=null but prevFx set — must restore
+    // foreign regs without promoting to global.
+    if (prev || prevFx) {
+      if (prev) {
+        for (const k of prev) deps.add(k);
+      }
       if (prevFx) {
         for (const subs of prevFx) {
           subs.add(trackingCallback);
@@ -259,81 +263,84 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     };
   }
 
-  const notifiedSubscribers = new Set<Subscriber<T>>();
+  try {
+    const notifiedSubscribers = new Set<Subscriber<T>>();
 
-  const notifyOne = (sub: Subscriber<T>, isGlobal: boolean) => {
-    if (
-      !context.active.has(sub) ||
-      context.busy.has(sub) ||
-      notifiedSubscribers.has(sub)
-    ) {
-      return;
-    }
-
-    if (
-      process.env.NODE_ENV !== "production" &&
-      activeTestHooks?.filterSubscriberNotification
-    ) {
-      const hookDecision = activeTestHooks.filterSubscriberNotification(
-        sub,
-        {
-          key: changedKey,
-          currentState,
-          previousState,
-          isGlobal,
-          deps: context.sd.get(sub),
-        },
-        {
-          isTestSubscriber: () => false,
-          getTestDependencies: (s) => {
-            const sd = context.sd.get(s);
-            return sd ? Array.from(sd) : undefined;
-          },
-          StoreTestModeEnum: null,
-        }
-      );
-      if (hookDecision.skip) return;
-    }
-
-    notifiedSubscribers.add(sub);
-    const callback = context.cbs.get(sub);
-    if (callback) {
-      // Do not pre-set busy — trackingCallback manages it.
-      callback();
-    } else if (typeof sub === "function") {
-      sub(currentState, previousState);
-    }
-  };
-
-  context.sd.forEach((deps, sub) => {
-    if (deps.has(changedKey)) notifyOne(sub, false);
-  });
-
-  if (
-    !Object.is(
-      currentState[changedKey as keyof T],
-      previousState[changedKey as keyof T]
-    )
-  ) {
-    context.globals.forEach((sub) => notifyOne(sub, true));
-  }
-
-  // Flush store trackers flagged by computed.markDirty (shared pending set) —
-  // covers same-store computed-only readers and cross-store subscribers the
-  // writing store's cbs map does not own.
-  flushPendingComputedSubscribers((callback) => {
-    const sub = context.cbMap.get(callback);
-    if (sub) notifyOne(sub, false);
-    else {
-      try {
-        callback();
-      } catch {
-        // Ignore foreign tracker errors
+    const notifyOne = (sub: Subscriber<T>, isGlobal: boolean) => {
+      if (
+        !context.active.has(sub) ||
+        context.busy.has(sub) ||
+        notifiedSubscribers.has(sub)
+      ) {
+        return;
       }
-    }
-  });
 
-  context[STORE_SNAP] = null;
+      if (
+        process.env.NODE_ENV !== "production" &&
+        activeTestHooks?.filterSubscriberNotification
+      ) {
+        const hookDecision = activeTestHooks.filterSubscriberNotification(
+          sub,
+          {
+            key: changedKey,
+            currentState,
+            previousState,
+            isGlobal,
+            deps: context.sd.get(sub),
+          },
+          {
+            isTestSubscriber: () => false,
+            getTestDependencies: (s) => {
+              const sd = context.sd.get(s);
+              return sd ? Array.from(sd) : undefined;
+            },
+            StoreTestModeEnum: null,
+          }
+        );
+        if (hookDecision.skip) return;
+      }
+
+      notifiedSubscribers.add(sub);
+      const callback = context.cbs.get(sub);
+      if (callback) {
+        // Do not pre-set busy — trackingCallback manages it.
+        callback();
+      } else if (typeof sub === "function") {
+        sub(currentState, previousState);
+      }
+    };
+
+    context.sd.forEach((deps, sub) => {
+      if (deps.has(changedKey)) notifyOne(sub, false);
+    });
+
+    if (
+      !Object.is(
+        currentState[changedKey as keyof T],
+        previousState[changedKey as keyof T]
+      )
+    ) {
+      context.globals.forEach((sub) => notifyOne(sub, true));
+    }
+
+    // Flush store trackers flagged by computed.markDirty (shared pending set) —
+    // covers same-store computed-only readers and cross-store subscribers the
+    // writing store's cbs map does not own.
+    flushPendingComputedSubscribers((callback) => {
+      const sub = context.cbMap.get(callback);
+      if (sub) notifyOne(sub, false);
+      else {
+        try {
+          callback();
+        } catch {
+          // Ignore foreign tracker errors
+        }
+      }
+    });
+  } finally {
+    // Always clear — a throwing subscriber must not leak a stale snapshot.
+    context[STORE_SNAP] = null;
+  }
 };
 
 /**
