@@ -1,7 +1,7 @@
 // This file will contain proxy-related logic from core.ts
 
 import { StoreState, ProxyContext } from "./types";
-import { createSignal } from "./signal";
+import { createSignal, cs } from "./signal";
 import {
   SubscriptionContext,
   notifySubscribersForProxySet,
@@ -10,7 +10,6 @@ import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
 import {
   getRawValue,
   shallowClone,
-  isPlainObject,
   arrayMutatorMethods,
   getTrap,
   setTrap,
@@ -24,6 +23,10 @@ import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
 import { isBatchingStore, recordBatchNestedRoot } from "../batch";
 
+/** Per-object version + parent + path (#92). Path is updated on cache hits
+ * so moved/shared subtrees attribute nested writes to the current root (#89). */
+type OM = { v: number; p: object | null; path: string };
+
 /**
  * Creates the proxy handler for the store instance.
  * The handler delegates to specialized trap functions for each proxy trap.
@@ -31,18 +34,29 @@ import { isBatchingStore, recordBatchNestedRoot } from "../batch";
 export function createProxyHandler<T extends StoreState>(
   context: ProxyContext<T> & { sc: SubscriptionContext<T> }
 ) {
-  // Create a proxiedCache WeakMap to store references to already proxied objects
-  const proxiedCache = new WeakMap<object, any>();
+  const pc = new WeakMap<object, any>();
+  const om = new WeakMap<object, OM>();
 
-  // Track paths for nested objects (for computed registry + root-key notify)
-  const objectToPath = new WeakMap<object, string>();
+  const bump = (obj: object) => {
+    for (let m = om.get(obj); m; m = m.p ? om.get(m.p) : undefined) m.v++;
+  };
 
-  function rootKeyOf(target: object, fallback = ""): string {
-    const path = objectToPath.get(target);
+  const setPath = (raw: object, path: string, parent: object | null) => {
+    const m = om.get(raw);
+    if (m) {
+      m.path = path;
+      m.p = parent;
+    } else {
+      om.set(raw, { v: 0, p: parent, path });
+    }
+  };
+
+  const rootKey = (obj: object, fallback = ""): string => {
+    const path = om.get(obj)?.path;
     if (!path) return fallback;
     const dot = path.indexOf(".");
     return dot === -1 ? path : path.slice(0, dot);
-  }
+  };
 
   /**
    * Bubble a nested mutation to whole-store / root-key subscribers (#72).
@@ -50,7 +64,7 @@ export function createProxyHandler<T extends StoreState>(
    * replace the root signal via notifyParent) so later shallow COW notifies
    * see the nested change even with zero subscribers.
    */
-  function notifyRootKeySubscribers(rootKey: string): void {
+  function nrk(rk: string): void {
     const sc = context.sc;
     if (!sc) return;
 
@@ -58,85 +72,66 @@ export function createProxyHandler<T extends StoreState>(
     // roots are dirtied so a later json() rebuilds each (not only the last).
     const prevNested = sc[STORE_NESTED];
     sc[STORE_NESTED] =
-      prevNested && prevNested !== rootKey ? true : rootKey;
+      prevNested && prevNested !== rk ? true : rk;
 
     // During batch, defer STORE_GEN bumps to the single flush (#90).
     if (isBatchingStore(sc)) {
-      recordBatchNestedRoot(sc, rootKey);
+      recordBatchNestedRoot(sc, rk);
       return;
     }
-    if (sc[STORE_QUIET]) { bumpStoreGen(sc); return; }
+    if (sc[STORE_QUIET]) {
+      bumpStoreGen(sc);
+      return;
+    }
 
     bumpStoreGen(sc);
 
     const prev = sc.pb.value;
-    const rootVal = context.signals.get(rootKey)?.[0]();
-    const current = {
+    const cur = {
       ...(prev as object),
-      [rootKey]: rootVal,
+      [rk]: context.signals.get(rk)?.[0](),
     } as T;
 
     // 0-sub: still advance pb so a later subscriber / shallow write is correct.
     if (sc.active.size === 0) {
-      sc.pb.value = current;
+      sc.pb.value = cur;
       return;
     }
 
-    notifySubscribersForProxySet(sc, rootKey, current, prev);
+    notifySubscribersForProxySet(sc, rk, cur, prev);
   }
 
-  // Create the makeReactive function for nested objects
-  // Now accepts optional path for computed property tracking
-  function makeReactiveImpl(
+  function mr(
     value: any,
-    notifyParent?: () => void,
-    currentPath?: string
+    np?: () => void,
+    path?: string,
+    pr?: object | null
   ): any {
-    const rawValue = getRawValue(value);
+    const raw = getRawValue(value);
 
     if (
-      typeof rawValue !== "object" ||
-      rawValue === null ||
-      (rawValue as any).__isProxy === true
+      typeof raw !== "object" ||
+      raw === null ||
+      (raw as any).__isProxy === true
     ) {
-      return rawValue;
+      return raw;
     }
 
-    if (currentPath && rawValue) {
-      objectToPath.set(rawValue, currentPath);
+    if (path && raw) setPath(raw, path, pr ?? null);
+
+    if (pc.has(raw)) return pc.get(raw);
+
+    if (!Array.isArray(raw)) {
+      const proto = Object.getPrototypeOf(raw);
+      if (proto && proto !== Object.prototype) return raw;
     }
 
-    // Check if we have a cached proxy for this raw value
-    if (proxiedCache.has(rawValue)) {
-      return proxiedCache.get(rawValue);
-    }
-
-    if (!isPlainObject(rawValue) && !Array.isArray(rawValue)) {
-      return rawValue;
-    }
-
-    // IMPORTANT: Create and cache the proxy FIRST to handle circular dependencies
-    const nestedSignals = new Map<string | symbol, any>();
+    // Nested signals are lazy (#92): Map allocated on first tracked read only.
+    let ns: Map<string | symbol, any> | undefined;
     const cp = new Map<string | symbol, any>();
-
-    const getSignalForProp = (
-      target: any, // raw target
-      prop: string | symbol
-    ): any => {
-      let signal = nestedSignals.get(prop);
-      if (!signal) {
-        const initialPropValue =
-          prop in target ? target[prop as any] : undefined;
-        // Signal stores raw value
-        signal = createSignal(getRawValue(initialPropValue));
-        nestedSignals.set(prop, signal);
-      }
-      return signal;
-    };
 
     const handler: ProxyHandler<any> = {
       get(target, prop, _receiver) {
-        // target is rawValue
         if (prop === "__isProxy") return true;
         if (prop === "__raw") return target;
 
@@ -145,15 +140,12 @@ export function createProxyHandler<T extends StoreState>(
           typeof prop === "string" &&
           arrayMutatorMethods.includes(prop)
         ) {
-          const originalMethod = target[prop as any];
+          const fn = target[prop as any];
           return function (...args: any[]) {
-            // Args to array mutators should also be raw if they are objects/proxies
             const rawArgs = args.map(getRawValue);
-            // Dev-only: warn about non-serializable values pushed/spliced into arrays
             if (process.env.NODE_ENV !== "production") {
-              const parentPath = objectToPath.get(target) || "state";
+              const parentPath = om.get(target)?.path || "state";
               for (let i = 0; i < rawArgs.length; i++) {
-                // Methods like splice pass index/deleteCount before items
                 if (
                   prop === "splice" &&
                   i < 2 &&
@@ -167,101 +159,103 @@ export function createProxyHandler<T extends StoreState>(
                 );
               }
             }
-            const result = originalMethod.apply(target, rawArgs);
-            // After mutation, the array (target) has changed structurally.
-            // Top-level arrays still use notifyParent (clone into root signal).
-            // Deeper arrays bubble to the root key without cloning (#72).
+            const result = fn.apply(target, rawArgs);
             cp.clear();
-            const arrayPath = objectToPath.get(target);
-            const arrayRoot = rootKeyOf(target);
-            if (arrayRoot && arrayPath && arrayPath.includes(".")) {
-              notifyRootKeySubscribers(arrayRoot);
-            } else if (notifyParent) {
-              notifyParent(); // bumps root signal (computed markDirty)
-              if (arrayRoot) notifyRootKeySubscribers(arrayRoot);
+            ns = undefined;
+            bump(target);
+            const meta = om.get(target);
+            const rk = rootKey(target);
+            if (rk && meta?.path.includes(".")) nrk(rk);
+            else if (np) {
+              np();
+              if (rk) nrk(rk);
             }
             return result;
           };
         }
 
-        const localSignal = getSignalForProp(target, prop);
-        const valueFromLocalSignal = localSignal[0](); // This is a raw value
+        // #92: untracked reads skip signal allocation (deep-write hot path).
+        let sig = ns?.get(prop);
+        let val: any;
+        if (sig) val = sig[0]();
+        else if (cs !== null) {
+          sig = createSignal(
+            prop in target ? getRawValue(target[prop as any]) : undefined
+          );
+          (ns || (ns = new Map())).set(prop, sig);
+          val = sig[0]();
+        } else val = target[prop as any];
 
-        if (isComputed(valueFromLocalSignal)) {
-          return (valueFromLocalSignal as any).call(context.inst);
-        }
-        // Cache by prop + raw identity. On hit, still refresh objectToPath —
-        // a moved/shared subtree keeps the same proxy but may live under a
-        // new root key; nested writes attribute via objectToPath (#89 review).
-        const parentPath = objectToPath.get(target);
+        if (isComputed(val)) return (val as any).call(context.inst);
+
+        const parentPath = om.get(target)?.path;
         const childPath = parentPath
           ? `${parentPath}.${String(prop)}`
           : String(prop);
+        // Cache hit: still refresh path for moved/shared subtrees (#89 review).
         const hit = cp.get(prop);
-        if (hit && hit.__raw === valueFromLocalSignal) {
-          if (valueFromLocalSignal && typeof valueFromLocalSignal === "object") {
-            objectToPath.set(valueFromLocalSignal, childPath);
-          }
+        if (hit && hit.__raw === val) {
+          if (val && typeof val === "object") setPath(val, childPath, target);
           return hit;
         }
-        const child = makeReactiveImpl(
-          valueFromLocalSignal,
-          () => localSignal[1](shallowClone(localSignal[0]())),
-          childPath
+        const child = mr(
+          val,
+          () => {
+            const s = ns?.get(prop);
+            if (s) s[1](shallowClone(s[0]()));
+          },
+          childPath,
+          target
         );
         if (child && child.__raw) cp.set(prop, child);
         return child;
       },
       set(target, prop, newValue, _receiver) {
-        // target is rawValue
         const key = String(prop);
 
-        // Check if this is a computed value being assigned
         if (isComputed(newValue)) {
-          const parentPath = objectToPath.get(target);
+          const parentPath = om.get(target)?.path;
           const nestedPath = parentPath ? `${parentPath}.${key}` : key;
-          const rootStore = context.inst;
-          if (rootStore) {
-            registerComputedDefinition(rootStore, nestedPath, newValue);
+          if (context.inst) {
+            registerComputedDefinition(context.inst, nestedPath, newValue);
           }
           Reflect.set(target, prop, newValue);
           return true;
         }
 
-        const rawNewValue = getRawValue(newValue);
+        const nv = getRawValue(newValue);
 
         if (process.env.NODE_ENV !== "production") {
-          const parentPath = objectToPath.get(target);
+          const parentPath = om.get(target)?.path;
           checkStoreStateSerializable(
-            rawNewValue,
+            nv,
             parentPath ? `${parentPath}.${key}` : key
           );
         }
 
-        const localSignal = getSignalForProp(target, prop);
-        const currentValue = localSignal[0]();
-
-        Reflect.set(target, prop, rawNewValue);
-        if (!Object.is(currentValue, rawNewValue)) {
-          localSignal[1](rawNewValue);
+        // #92: never allocate signals on write; update only if observed.
+        const ex = ns?.get(prop);
+        const cur = ex ? ex[0]() : target[prop as any];
+        Reflect.set(target, prop, nv);
+        if (!Object.is(cur, nv)) {
+          if (ex) ex[1](nv);
           cp.delete(prop);
-          notifyRootKeySubscribers(rootKeyOf(target, key));
+          bump(target);
+          nrk(rootKey(target, key));
         }
         return true;
       },
       deleteProperty(target, prop) {
-        // target is rawValue
         if (Reflect.deleteProperty(target, prop)) {
-          nestedSignals.delete(prop);
+          ns?.delete(prop);
           cp.delete(prop);
-          const parentPath = objectToPath.get(target);
-          const rootKey = rootKeyOf(target);
-          if (rootKey && parentPath && parentPath.includes(".")) {
-            notifyRootKeySubscribers(rootKey);
-          } else if (notifyParent) {
-            // Depth-1: clone into root signal, then refresh pb / notify (#88).
-            notifyParent();
-            if (rootKey) notifyRootKeySubscribers(rootKey);
+          bump(target);
+          const meta = om.get(target);
+          const rk = rootKey(target);
+          if (rk && meta?.path.includes(".")) nrk(rk);
+          else if (np) {
+            np();
+            if (rk) nrk(rk);
           }
           return true;
         }
@@ -274,48 +268,43 @@ export function createProxyHandler<T extends StoreState>(
       },
     };
 
-    const thisProxy = new Proxy(rawValue, handler);
-    proxiedCache.set(rawValue, thisProxy);
-    return thisProxy;
+    const proxy = new Proxy(raw, handler);
+    pc.set(raw, proxy);
+    return proxy;
   }
 
-  // Create extended context to include makeReactive and proxiedCache
-  const extendedContext = {
+  const xc = {
     ...context,
-    proxiedCache,
-    makeReactive: makeReactiveImpl,
+    proxiedCache: pc,
+    makeReactive: mr,
     inst: context.inst || {},
   };
 
-  // Return the proxy handler with all traps delegating to specialized functions
   return {
     get: (target: T, prop: string | symbol, receiver: any) => {
-      // Always bind the live proxy as inst. Batch API methods are
-      // attached via defineProperty (non-enumerable) and no longer go through
-      // the set trap, so we can't rely on a prior set to populate this.
-      extendedContext.inst = receiver;
-      return getTrap(extendedContext, target, prop, receiver);
+      xc.inst = receiver;
+      return getTrap(xc, target, prop, receiver);
     },
 
     set: (target: T, prop: string | symbol, value: any, receiver: any) => {
-      extendedContext.inst = receiver;
-      return setTrap(extendedContext, target, prop, value, receiver);
+      xc.inst = receiver;
+      return setTrap(xc, target, prop, value, receiver);
     },
 
     deleteProperty: (target: T, prop: string | symbol) => {
-      return deletePropertyTrap(extendedContext, target, prop);
+      return deletePropertyTrap(xc, target, prop);
     },
 
     has: (target: T, prop: string | symbol) => {
-      return hasTrap(extendedContext, target, prop);
+      return hasTrap(xc, target, prop);
     },
 
     ownKeys: (target: T) => {
-      return ownKeysTrap(extendedContext, target);
+      return ownKeysTrap(xc, target);
     },
 
     getOwnPropertyDescriptor: (target: T, prop: string | symbol) => {
-      return getOwnPropertyDescriptorTrap(extendedContext, target, prop);
+      return getOwnPropertyDescriptorTrap(xc, target, prop);
     },
   };
 }
