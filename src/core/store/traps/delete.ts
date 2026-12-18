@@ -63,9 +63,14 @@ export function deletePropertyTrap<T extends StoreState>(
 
     // Write undefined but keep the signal (tombstoned) so computed markDirty
     // stays bound and a later re-add notifies (not stuck on a stale cache).
+    // Bump before the write so markDirty-delivered trackers share STORE_GEN
+    // with notifySubscribersForProxySet (one notify for path + computed readers).
     if (signals.has(key)) {
       const signal = signals.get(key)!;
-      signal[1](undefined);
+      bumpStoreGen(sc);
+      if (!sc[STORE_QUIET]) {
+        signal[1](undefined);
+      }
       (signal[0] as any).__del = 1;
     }
     ck.delete(key);
@@ -75,8 +80,6 @@ export function deletePropertyTrap<T extends StoreState>(
     } catch {
       // Ignore errors deleting from raw target
     }
-
-    bumpStoreGen(sc);
 
     if (!sc[STORE_QUIET]) {
       const currentState = getState_impl(
