@@ -64,15 +64,15 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
   for (let i = 0; i < list.length; i++) {
     let v = list[i].b();
     snaps[i] = v;
-    if (v[0].length | v[1].length | v[2]) had = 1;
+    had |= v[0].length | v[1].length | v[2];
   }
-  if (had) list.forEach((t: any) => t.a());
+  if (had) for (let t of list) t.a();
   try {
     fn();
   } finally {
     if (!list.some((t: any) => t.d())) {
-      if (had) list.forEach((t: any, i: number) => t.c(snaps[i]));
-      else list.forEach((t: any) => t.c([[], [], 1]));
+      if (had) for (let i = 0; i < list.length; i++) list[i].c(snaps[i]);
+      else for (let t of list) t.c([[], [], 1]);
     }
     subscriberBag = p;
     bagCollecting = c;

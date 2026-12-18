@@ -23,20 +23,15 @@ function addOwnDep(
 ): boolean {
   const actual = cbMap.get(cb);
   if (!actual) return false;
-  let deps = sd.get(actual);
-  if (!deps) sd.set(actual, (deps = new Set()));
-  deps.add(key);
+  (sd.get(actual) || sd.set(actual, new Set()).get(actual)!).add(key);
   return true;
 }
 
-function addForeignDep(cb: () => void, signalSubs?: Set<() => void>): void {
-  if (!signalSubs || !(cb as any)._j) return;
+function addForeignDep(cb: any, signalSubs?: Set<() => void>): void {
+  if (!signalSubs || !cb._j) return;
   // Prefer `__fw` so mid-wave cascades bypass own-store __gen dedupe.
-  const wrap = ((cb as any).__fw as (() => void) | undefined) || cb;
-  signalSubs.add(wrap);
-  const fx = ((cb as any)._fx ||
-    ((cb as any)._fx = new Set())) as Set<Set<() => void>>;
-  fx.add(signalSubs);
+  signalSubs.add(cb.__fw || cb);
+  (cb._fx || (cb._fx = new Set())).add(signalSubs);
 }
 
 function recordDep(
@@ -59,17 +54,10 @@ function recordDep(
   }
 
   if (bag) {
-    let anyOwn = false;
-    for (let i = 0; i < bag.length; i++) {
-      if (addOwnDep(cbMap, sd, bag[i], key)) anyOwn = true;
-    }
-    // Sibling multi-store bag: never register other stores' trackers as foreign
-    // on this signal (O(k²) corruption). True foreign attach only when no bag
-    // entry belongs to this store — then use bag[0] only.
-    if (!anyOwn && bag.length && signalSubs) {
-      addForeignDep(bag[0], signalSubs);
-    }
-    return;
+    let anyOwn = 0;
+    for (let i = 0; i < bag.length; i++)
+      if (addOwnDep(cbMap, sd, bag[i], key)) anyOwn = 1;
+    if (!anyOwn && bag.length && signalSubs) addForeignDep(bag[0], signalSubs);
   }
 }
 
@@ -113,7 +101,6 @@ export function getTrap<T extends StoreState>(
 
   const {
     globals,
-    busy,
     cbs,
     active,
     cbMap,
@@ -125,6 +112,7 @@ export function getTrap<T extends StoreState>(
     return () => {
       const c: any = getCurrentSubscriber();
       if (c) c.__g = 1;
+      else subscriberBag?.forEach((t: any) => globals.add(cbMap.get(t)!));
       return getState_impl(signals, ck, inst);
     };
 
@@ -143,7 +131,6 @@ export function getTrap<T extends StoreState>(
           pb,
           sd,
           globals,
-          busy,
           active,
           cbs
         );
@@ -161,12 +148,7 @@ export function getTrap<T extends StoreState>(
     };
 
   if (key === "toJSON")
-    return () =>
-      JSON.parse(
-        JSON.stringify(
-          getState_impl(signals, ck, inst)
-        )
-      );
+    return () => JSON.parse(JSON.stringify(getState_impl(signals, ck, inst)));
 
   if (ck.has(key)) {
     const computedFnDefinition = Reflect.get(target, prop, receiver);

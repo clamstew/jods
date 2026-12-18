@@ -43,15 +43,8 @@ export interface SubscriptionContext<T extends StoreState> {
   [STORE_NESTED]?: string | true;
 }
 
-function snapshotState<T extends StoreState>(
-  context: SubscriptionContext<T>
-): T {
-  return getState_impl(
-    context.signals,
-    context.ck,
-    context.proxy
-  );
-}
+const snapshotState = <T extends StoreState>(context: SubscriptionContext<T>): T =>
+  getState_impl(context.signals, context.ck, context.proxy);
 
 /** Snapshot-style (arity/rest/default/arguments); bare `() => c()` is not. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
@@ -344,9 +337,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   currentState: T,
   previousState: T
 ) => {
-  if (context[STORE_QUIET] === true) {
-    return;
-  }
+  if (context[STORE_QUIET]) return;
 
   // No local subscribers — still flush cross-store computed trackers flagged
   // during this write (shared pending set).
@@ -416,14 +407,8 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       if (deps.has(changedKey)) notifyOne(sub, false);
     });
 
-    if (
-      !Object.is(
-        currentState[changedKey as keyof T],
-        previousState[changedKey as keyof T]
-      )
-    ) {
+    if (!Object.is(currentState[changedKey as keyof T], previousState[changedKey as keyof T]))
       context.globals.forEach((sub) => notifyOne(sub, true));
-    }
 
     // Flush store trackers flagged by computed.markDirty (shared pending set) —
     // covers same-store computed-only readers and cross-store subscribers the
@@ -461,8 +446,8 @@ export function queueStoreTrackersForKey<T extends StoreState>(
     const cb = context.cbs.get(sub);
     if (cb) queuePendingCallback(cb);
   });
-  for (const sub of context.globals) {
+  context.globals.forEach((sub) => {
     const cb = context.cbs.get(sub);
     if (cb) queuePendingCallback(cb);
-  }
+  });
 }

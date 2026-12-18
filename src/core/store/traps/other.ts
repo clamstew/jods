@@ -14,7 +14,7 @@ export function hasTrap<T extends StoreState>(
   if (ck.has(key) || Reflect.has(target, prop)) return true;
   const signal = signals.get(key);
   // Tombstoned signals (deleted but kept for computed rebind) are absent.
-  return (signal && !(signal[0] as any).D) as boolean;
+  return !!(signal && !(signal[0] as any).D);
 }
 
 // The ownKeys trap implementation

@@ -88,25 +88,18 @@ function flushOuterBatchNotifications<T extends StoreState>(
     const notified = new Set<Subscriber<T>>();
     const gen = sc[STORE_GEN];
     const run = (sub: Subscriber<T>) => {
-      if (notified.has(sub) || !sc.active.has(sub)) {
-        return;
-      }
+      if (notified.has(sub) || !sc.active.has(sub)) return;
       const callback = sc.cbs.get(sub);
       if (callback && (callback as any).__gen === gen) {
         notified.add(sub);
         return;
       }
       notified.add(sub);
-      if (callback) {
-        callback();
-      } else if (typeof sub === "function") {
-        sub(current, previous);
-      }
+      if (callback) callback();
+      else if (typeof sub === "function") sub(current, previous);
     };
     sc.sd.forEach((_deps, sub) => run(sub));
-    for (const sub of sc.globals) {
-      run(sub);
-    }
+    sc.globals.forEach(run);
   }
 
   sc[STORE_SNAP] = null;

@@ -162,7 +162,6 @@ describe("Proxy Handler (proxy.ts)", () => {
         pb,
         sd,
         mockSubscriptionContext.globals,
-        mockSubscriptionContext.busy,
         mockSubscriptionContext.active,
         mockSubscriptionContext.cbs
       );
@@ -445,6 +444,13 @@ describe("Proxy Handler (proxy.ts)", () => {
       target.regularProp = 3;
       expect("regularProp" in proxy).toBe(true);
       expect("nonExistentProp" in proxy).toBe(false);
+    });
+
+    it("has trap returns false for a missing key", async () => {
+      const { hasTrap } = await import("../../../core/store/traps/other");
+      expect(hasTrap({ signals, ck } as any, target, "nonExistentProp")).toBe(
+        false
+      );
     });
   });
 
