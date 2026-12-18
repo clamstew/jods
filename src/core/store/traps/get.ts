@@ -168,6 +168,16 @@ export function getTrap<T extends StoreState>(
         "store" as DebugCategory,
         `Subscriber for ${key} now tracking: YES (via proxy get signal)`
       );
+    } else if ((currentActiveSubscriberForDeps as any)._j) {
+      // Foreign store tracker (another store's subscribe retrack). Register on
+      // this signal so writes notify; `._fx` is cleared on the next retrack.
+      const subs = (signal[0] as any).subscribers as Set<() => void>;
+      subs.add(currentActiveSubscriberForDeps);
+      const fx = ((currentActiveSubscriberForDeps as any)._fx ||
+        ((currentActiveSubscriberForDeps as any)._fx = new Set())) as Set<
+        Set<() => void>
+      >;
+      fx.add(subs);
     }
   }
 

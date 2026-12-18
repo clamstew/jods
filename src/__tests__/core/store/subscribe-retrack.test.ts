@@ -100,4 +100,31 @@ describe("subscribe dynamic dependency re-tracking", () => {
     await new Promise<void>((r) => setTimeout(r));
     expect(paints).toBe(2);
   });
+
+  it("does not keep notifying after switching away from a branch that read another store", () => {
+    const nav = store({ tab: "home" as "home" | "users" });
+    const users = store({ search: "" });
+    let calls = 0;
+    nav.subscribe(() => {
+      calls++;
+      if (nav.tab === "users") void users.search;
+    });
+
+    calls = 0;
+    nav.tab = "users";
+    expect(calls).toBeGreaterThan(0);
+
+    calls = 0;
+    users.search = "q";
+    expect(calls).toBeGreaterThan(0); // still on users tab
+
+    calls = 0;
+    nav.tab = "home";
+    expect(calls).toBeGreaterThan(0);
+
+    calls = 0;
+    users.search = "q2";
+    expect(calls).toBe(0); // switched away — users must not drive nav
+  });
+
 });
