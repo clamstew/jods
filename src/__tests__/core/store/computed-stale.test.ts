@@ -1067,6 +1067,78 @@ describe("computed stale / freshness", () => {
     expect(seenArgs).toEqual([[1, 2]]);
   });
 
+  it("variadic/arguments length and key-inspection snapshot forms notify with computed", () => {
+    const s = store({ a: 1, q: 0 });
+    const c = computed(() => s.a * 2);
+    const seenLen: Array<[number, number]> = [];
+    const seenArgsLen: Array<[number, number]> = [];
+    const seenKeys: Array<[string, number]> = [];
+    const seenIn: Array<[boolean, number]> = [];
+
+    s.subscribe((...args) => {
+      seenLen.push([args.length, c() as number]);
+    });
+    s.subscribe(function (this: void) {
+      seenArgsLen.push([arguments.length, c() as number]);
+    });
+    s.subscribe((...args) => {
+      seenKeys.push([Object.keys(args[0] as object).sort().join(","), c() as number]);
+    });
+    s.subscribe((...args) => {
+      seenIn.push(["q" in (args[0] as object), c() as number]);
+    });
+    seenLen.length = 0;
+    seenArgsLen.length = 0;
+    seenKeys.length = 0;
+    seenIn.length = 0;
+
+    s.q = 1;
+    expect(seenLen).toEqual([[2, 2]]);
+    expect(seenArgsLen).toEqual([[2, 2]]);
+    expect(seenKeys).toEqual([["a,q", 2]]);
+    expect(seenIn).toEqual([[true, 2]]);
+  });
+
+  it("initial subscribe snapshots are structuredClone-safe", () => {
+    const s = store({ a: 1, q: 0 });
+    let cloned: { a: number; q: number } | null = null;
+    let prevCloned: Record<string, unknown> | null = null;
+    let cloneError: unknown = null;
+
+    s.subscribe((cur, prev) => {
+      try {
+        cloned = structuredClone(cur) as { a: number; q: number };
+        prevCloned = structuredClone(prev) as Record<string, unknown>;
+      } catch (e) {
+        cloneError = e;
+      }
+    });
+
+    expect(cloneError).toBeNull();
+    expect(cloned).toEqual({ a: 1, q: 0 });
+    expect(prevCloned).not.toBeNull();
+    expect(typeof prevCloned).toBe("object");
+  });
+
+  it("in-check computed returns fallback after top-level delete", () => {
+    const s = store({ a: 1 as number | undefined });
+    const c = computed(() => (("a" in s) ? s.a : -1));
+    const seen: Array<number | undefined> = [];
+    s.subscribe(() => {
+      seen.push(c() as number | undefined);
+    });
+    seen.length = 0;
+
+    delete s.a;
+    expect("a" in s).toBe(false);
+    expect(c()).toBe(-1);
+    expect(seen).toEqual([-1]);
+
+    s.a = 4;
+    expect(c()).toBe(4);
+    expect(seen).toEqual([-1, 4]);
+  });
+
   it("computed retracks after top-level dependency delete then re-add", () => {
     const s = store({ a: 1 as number | undefined });
     const c = computed(() =>
