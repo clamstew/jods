@@ -62,7 +62,12 @@ export const subscribe_impl = <T extends StoreState>(
       const subs = (context.signals.get(key)?.[0] as any)?.subscribers as
         | Set<() => void>
         | undefined;
-      if (subs) add ? subs.add(trackingCallback) : subs.delete(trackingCallback);
+      if (!subs) continue;
+      if (add) {
+        subs.add(trackingCallback);
+      } else {
+        subs.delete(trackingCallback);
+      }
     }
   };
 
