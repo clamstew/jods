@@ -92,4 +92,122 @@ describe("computed read performance semantics (#91)", () => {
     expect(s.double).toBe(8);
     expect(calls).toBe(2);
   });
+
+  it("dedupes notify when subscriber reads getState (no double fire)", () => {
+    const s = store({ n: 0 });
+    const perWrite: number[] = [];
+    let total = 0;
+    s.subscribe(() => {
+      total++;
+      void s.getState();
+    });
+    for (let i = 1; i <= 3; i++) {
+      const before = total;
+      s.n = i;
+      perWrite.push(total - before);
+    }
+    // Broken global-only fast path gave [2,2,2]. Correct is [2,1,1]: first
+    // write can notify via signal (pre-bump) and again after STORE_GEN bump;
+    // later writes dedupe on __gen so only the post-bump store notify runs.
+    expect(perWrite).toEqual([2, 1, 1]);
+  });
+
+  it("COW snapshots include computed keys", () => {
+    const s = store({
+      count: 1,
+      double: computed(function (this: { count: number }) {
+        return this.count * 2;
+      }),
+    });
+    let snapKeys: string[] = [];
+    s.subscribe((st) => {
+      snapKeys = Object.keys(st as object);
+    });
+    s.count = 2;
+    expect(snapKeys).toContain("count");
+    expect(snapKeys).toContain("double");
+  });
+
+  it("subscriber mutating delivered state does not leak into later snaps", () => {
+    const s = store({
+      count: 1,
+      double: computed(function (this: { count: number }) {
+        return this.count * 2;
+      }),
+    });
+    let first: any;
+    let second: any;
+    s.subscribe((st) => {
+      if (!first) {
+        first = st;
+        (st as any).count = 999;
+      } else {
+        second = st;
+      }
+    });
+    s.count = 2;
+    s.count = 3;
+    expect(first.count).toBe(999);
+    expect(second.count).toBe(3);
+  });
+
+  it("setState-assigned computed is invoked during another computed recompute", () => {
+    const s = store({
+      a: 2,
+      quad: computed(function (this: { dbl: number }) {
+        return this.dbl * 2;
+      }),
+    });
+    s.setState({
+      dbl: computed(function (this: { a: number }) {
+        return this.a * 2;
+      }),
+    } as any);
+    expect(s.quad).toBe(8);
+  });
+
+  it("write inside subscriber then another write stays coherent with computeds", () => {
+    const s = store({
+      count: 1,
+      double: computed(function (this: { count: number }) {
+        return this.count * 2;
+      }),
+    });
+    s.subscribe((st) => {
+      if ((st as any).count === 2) {
+        s.count = 5;
+      }
+    });
+    s.count = 2;
+    // Nested write during busy may defer nested notify (#94), but state must
+    // land correctly for stores that also have computeds.
+    expect(s.count).toBe(5);
+    expect(s.double).toBe(10);
+  });
+
+  it("throwing subscriber does not break later notifies with computeds", () => {
+    const s = store({
+      count: 1,
+      double: computed(function (this: { count: number }) {
+        return this.count * 2;
+      }),
+    });
+    const good = vi.fn(() => {
+      void s.double;
+    });
+    let shouldThrow = false;
+    s.subscribe(() => {
+      if (shouldThrow) throw new Error("boom");
+    });
+    s.subscribe(good);
+    good.mockClear();
+    shouldThrow = true;
+    expect(() => {
+      s.count = 2;
+    }).toThrow("boom");
+    shouldThrow = false;
+    s.count = 3;
+    expect(good).toHaveBeenCalled();
+    expect(s.double).toBe(6);
+  });
 });
