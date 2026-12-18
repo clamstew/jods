@@ -462,6 +462,47 @@ const stop = stream(new WebSocket("wss://chat.example.com"), chat, {
 
 Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-arg apply handler, or omit `into` to shallow-merge. See the [Streaming](/streaming) page for sources, options, and helpers.
 
+### 🧱 `JodsElement` (`jods/element`)
+
+Optional Web Components base class. Calls `build(root)` once on first connect, subscribes on connect, unsubscribes on disconnect, and coalesces re-renders into one microtask. Optional `static shadow`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
+
+```js
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  // static shadow = true; // optional — open shadow root
+  store = counter;
+  build(root) {
+    const btn = document.createElement("button");
+    btn.textContent = "+";
+    btn.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(btn, this.b);
+  }
+  render() {
+    this.b.textContent = counter.count;
+  }
+}
+define("x-counter", XCounter);
+```
+
+| Member | Role |
+| --- | --- |
+| `store` / `stores` | One store, or several |
+| `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit` |
+| `root` | Shadow root when shadowed, otherwise the host |
+| `build(root)` | One-time DOM setup (never on reconnect) |
+| `render()` | Patch from the **live** store (try/catch + spin cap of 8) |
+| `update()` | Schedule a coalesced re-render; call from property setters |
+| `attributeChangedCallback` | Calls `update()` when an observed attribute changes |
+| `onconnect` / `ondisconnect` | Outside resources (window listeners, timers) |
+| `define(name, Class)` | `customElements.define` that no-ops if already registered |
+
+See [Using jods with Web Components](/guides/web-components).
+
 ## 🔌 Framework Integration
 
 ### ⚛️ React

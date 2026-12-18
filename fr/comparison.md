@@ -226,7 +226,7 @@ jods lives in a sweet spot:
 - Declarative, mutable stores (`store`, `computed`, `batch`)
 - First-class snapshots and change tools (`json`, `diff`, `history`)
 - Transport primitives (`jods/stream`, plus sync/persist)
-- A small core you can drive from React, Preact, Remix, or web components
+- A small core you can drive from React, Preact, Remix, or [web components](https://jods.run/fr/guides/web-components.md)
 
 No other library combines all of these in quite the same way. Others do parts well. jods aims to do them together, intuitively.
 

@@ -39,6 +39,7 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 - [Framework Integrations Guide](https://jods.run/es/guides/framework-integrations.md): This guide documents how jods integrates with popular frontend frameworks and provides best practices for using these integrations.
 - [Performance Best Practices](https://jods.run/es/guides/performance-best-practices.md): Optimize your jods implementation for maximum performance
 - [State Update Flow](https://jods.run/es/guides/state-update-flow.md): Visual guide to understanding how jods handles state updates
+- [Using jods with Web Components](https://jods.run/es/guides/web-components.md): Plain custom elements with a jods store — zero helper, JodsElement, or shadow
 - [API Reference](https://jods.run/es/remix/api-reference.md): Complete API documentation for jods/remix
 - [Common Patterns](https://jods.run/es/remix/common-patterns.md): Best practices and common patterns for using jods with Remix
 - [Remix Integration Overview](https://jods.run/es/remix.md): Complete guide to using jods with Remix

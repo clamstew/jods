@@ -30,17 +30,19 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 2. It remembers which properties were accessed and only notifies the subscriber when those specific properties change
 3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change — including **in-place nested writes** (for example `store.user.profile.theme = "dark"`). Subscribers that depend on a root key are also notified when nested data under that key changes.
 
-### 🎯 Dynamic Dependencies
+### 🎯 Dependency tracking scope
 
-Dependencies are re-tracked each time your subscriber function runs. This means if your subscriber accesses different properties based on the current state, JODS will update the tracked dependencies automatically.
+For `store.subscribe()`, dependencies are recorded on the **initial** call (when `subscribe` first runs your function with the tracking subscriber active). Later notifications invoke your callback without re-registering deps.
+
+That means keys you only start reading after a condition flips are **not** auto-subscribed. Read every key you might need on the first run, or re-subscribe when the set of keys changes. (`computed()` is different — it re-tracks on each recompute.)
 
 ```js
-// This subscriber's dependencies change based on the value of showDetails
-store.subscribe((state) => {
-  console.log("Always shows:", state.title);
-
-  if (state.showDetails) {
-    console.log("Only when details shown:", state.description);
+// On the first call this tracks `title` and, if showDetails is already true, `description`.
+// If showDetails flips from false → true later, `description` was never tracked.
+store.subscribe(() => {
+  console.log("Always shows:", store.title);
+  if (store.showDetails) {
+    console.log("Only when details shown:", store.description);
   }
 });
 ```
