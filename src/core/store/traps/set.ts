@@ -17,13 +17,7 @@ function wakeMissWaiters(sc: SubscriptionContext<any>, key: string): void {
   const wait = sc.pm?.get(key);
   if (!wait) return;
   sc.pm!.delete(key);
-  for (const md of wait) {
-    try {
-      md();
-    } catch {
-      /* ignore */
-    }
-  }
+  for (const md of wait) try { md(); } catch { /* ignore */ }
 }
 
 // The set trap implementation
