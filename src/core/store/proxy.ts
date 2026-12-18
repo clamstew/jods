@@ -230,13 +230,11 @@ export function createProxyHandler<T extends StoreState>(
         const localSignal = getSignalForProp(target, prop);
         const currentValue = localSignal[0]();
 
+        Reflect.set(target, prop, rawNewValue);
         if (!Object.is(currentValue, rawNewValue)) {
           localSignal[1](rawNewValue);
-          Reflect.set(target, prop, rawNewValue);
           cp.delete(prop);
           notifyRootKeySubscribers(rootKeyOf(target, key));
-        } else {
-          Reflect.set(target, prop, rawNewValue);
         }
         return true;
       },
@@ -258,34 +256,15 @@ export function createProxyHandler<T extends StoreState>(
         }
         return false;
       },
-      has(target, prop) {
-        if (prop === "__isProxy" || prop === "__raw") return true;
-        return prop in target;
-      },
-      ownKeys(target) {
-        return Reflect.ownKeys(target);
-      },
       getOwnPropertyDescriptor(target, prop) {
-        const descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
-        if (descriptor) {
-          descriptor.configurable = true; // Ensure properties can be reconfigured for reactivity
-        }
-        return descriptor;
+        const d = Reflect.getOwnPropertyDescriptor(target, prop);
+        if (d) d.configurable = true;
+        return d;
       },
     };
 
     const thisProxy = new Proxy(rawValue, handler);
     proxiedCache.set(rawValue, thisProxy);
-
-    // Initialize signals for existing properties AFTER caching the proxy
-    if (isPlainObject(rawValue)) {
-      for (const key in rawValue) {
-        if (Object.prototype.hasOwnProperty.call(rawValue, key)) {
-          getSignalForProp(rawValue, key);
-        }
-      }
-    }
-
     return thisProxy;
   }
 
