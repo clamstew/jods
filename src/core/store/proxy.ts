@@ -5,6 +5,7 @@ import { createSignal, getCurrentSubscriber } from "./signal";
 import {
   SubscriptionContext,
   notifySubscribersForProxySet,
+  queueStoreTrackersForKey,
 } from "./subscription";
 import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
 import {
@@ -59,6 +60,10 @@ export function createProxyHandler<T extends StoreState>(
     if (sc[STORE_QUIET] || isBatchActive()) {
       const rootSignal = context.signals.get(rootKey);
       if (rootSignal) recordBatchChange(rootKey, rootSignal[0]());
+      // Own `._j` trackers stay off nested/root signals; queue them so a
+      // foreign store's batch flush still notifies this store's subscribers
+      // (nested writes/deletes/array mutators — top-level set already queues).
+      queueStoreTrackersForKey(sc, rootKey);
       return;
     }
 
@@ -257,17 +262,24 @@ export function createProxyHandler<T extends StoreState>(
       deleteProperty(target, prop) {
         // target is rawValue
         if (Reflect.deleteProperty(target, prop)) {
-          // Match nested `set`: write the leaf signal (computed markDirty) then
-          // notify store subscribers via the root key. Depth-1 used to only call
-          // notifyParent (container signal write), which skips `._j` trackers.
+          // Deep nested: leaf write (markDirty) + root-key notify (own `._j`).
+          // Depth-1: notifyParent writes the container signal so foreign `._j`
+          // attached via `s.a` still paint (main parity); root-key notify covers
+          // own trackers that stay off signals. Skip leaf write on depth-1 so
+          // foreign readers of `s.a.b` (also on the root signal) are not doubled.
           const existing = nestedSignals.get(prop);
-          if (existing) existing[1](undefined);
-          nestedSignals.delete(prop);
+          const parentPath = objectToPath.get(target);
           const rootKey = rootKeyOf(target);
-          if (rootKey) {
-            notifyRootKeySubscribers(rootKey);
-          } else if (notifyParent) {
-            notifyParent();
+          const deep =
+            !!(rootKey && parentPath && parentPath.includes("."));
+          if (deep) {
+            if (existing) existing[1](undefined);
+            nestedSignals.delete(prop);
+            notifyRootKeySubscribers(rootKey!);
+          } else {
+            nestedSignals.delete(prop);
+            if (notifyParent) notifyParent();
+            if (rootKey) notifyRootKeySubscribers(rootKey);
           }
           return true;
         }
