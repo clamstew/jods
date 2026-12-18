@@ -11,6 +11,20 @@ import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
 import { STORE_SNAP, STORE_QUIET, bumpStoreGen } from "../store-meta";
+import type { SubscriptionContext } from "../subscription";
+
+function wakeMissWaiters(sc: SubscriptionContext<any>, key: string): void {
+  const wait = sc.pm?.get(key);
+  if (!wait) return;
+  sc.pm!.delete(key);
+  for (const md of wait) {
+    try {
+      md();
+    } catch {
+      /* ignore */
+    }
+  }
+}
 
 // The set trap implementation
 export function setTrap<T extends StoreState>(
@@ -75,12 +89,11 @@ export function setTrap<T extends StoreState>(
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue);
         wrote = true;
+        wakeMissWaiters(sc, key);
       } else {
-        // Existing / tombstoned property — revive and update without notify
-        const wasDeleted = !!(signal[0] as any).__del;
-        if (wasDeleted) delete (signal[0] as any).__del;
+        // Existing property - update the signal but suppress notification
         const currentValue = signal[0]();
-        if (wasDeleted || !Object.is(currentValue, rawNewValue)) {
+        if (!Object.is(currentValue, rawNewValue)) {
           bumpStoreGen(sc);
           signal[1](rawNewValue); // Update signal with raw value
           Reflect.set(target, prop, rawNewValue); // Update target with raw value
@@ -154,12 +167,11 @@ export function setTrap<T extends StoreState>(
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue); // Set raw value on target (initialState clone)
         valueActuallyChanged = true;
+        wakeMissWaiters(sc, key);
       } else {
-        // Existing property (including tombstoned-after-delete — revive it)
-        const wasDeleted = !!(signal[0] as any).__del;
-        if (wasDeleted) delete (signal[0] as any).__del;
+        // Existing property
         const currentSignalValue = signal[0](); // This is raw
-        if (wasDeleted || !Object.is(currentSignalValue, rawNewValue)) {
+        if (!Object.is(currentSignalValue, rawNewValue)) {
           signal[1](rawNewValue); // Updates value + computed markDirty first
           Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
           valueActuallyChanged = true;
