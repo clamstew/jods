@@ -18,6 +18,7 @@ export class JodsElement extends HTMLElement {
   declare _t?: (() => void)[] | null;
   declare _queued?: boolean;
   declare _painting?: boolean;
+  declare _dirty?: boolean;
   declare _root?: ParentNode;
   declare _built?: boolean;
   declare _spins?: number;
@@ -60,14 +61,21 @@ export class JodsElement extends HTMLElement {
     }
     this.onconnect?.();
     const stores = this.stores || (this.store ? [this.store] : []);
+    // Collect subscribe()s under bagCollecting; paint outside so plain
+    // subscribe() inside render() is not hijacked.
     this._t = withSubscriberBag(() => {
       this._subs = stores.map((s) =>
         s.subscribe(() => {
-          if (!this._painting) this.update();
+          // Mid-render writes: schedule one follow-up paint after `_painting`.
+          if (this._painting) {
+            this._dirty = true;
+            return;
+          }
+          this.update();
         })
       );
-      this._paint();
     });
+    runWithSubscriberBag(this._t, () => this._paint());
   }
 
   disconnectedCallback(): void {
@@ -76,27 +84,39 @@ export class JodsElement extends HTMLElement {
     this._t = null;
     this._queued = false;
     this._painting = false;
+    this._dirty = false;
     this._spins = 0;
     this.ondisconnect?.();
   }
 
-  _paint(): void {
+  /** @returns false when render threw (bag restores prior deps). */
+  _paint(): boolean {
     if ((this._spins = (this._spins || 0) + 1) > 8) {
       this._spins = 0;
+      this._dirty = false;
       if (process.env.NODE_ENV !== "production") {
         console.warn("[jods/element] render spin cap");
       }
-      return;
+      return true;
     }
     this._painting = true;
+    this._dirty = false;
+    let ok = true;
     try {
       this.render?.();
     } catch (e) {
       console.error(e);
+      ok = false;
     } finally {
       this._painting = false;
     }
-    if (!this._queued) this._spins = 0;
+    if (this._dirty) {
+      this._dirty = false;
+      this.update();
+    } else if (!this._queued) {
+      this._spins = 0;
+    }
+    return ok;
   }
 }
 

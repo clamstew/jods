@@ -9,7 +9,11 @@ import {
   flushPendingComputedSubscribers,
   queuePendingCallback,
 } from "./signal";
-import { subscriberBag, deferBagBusyRelease } from "./subscriber-bag";
+import {
+  subscriberBag,
+  bagCollecting,
+  deferBagBusyRelease,
+} from "./subscriber-bag";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import {
@@ -275,6 +279,40 @@ export const subscribe_impl = <T extends StoreState>(
       (trackingCallback as any)._fx as Set<Set<() => void>> | undefined
     );
   };
+  (trackingCallback as any)._snap = () => {
+    const deps = context.sd.get(subscriber);
+    const fx = (trackingCallback as any)._fx as Set<Set<() => void>> | undefined;
+    return {
+      deps: deps ? [...deps] : [],
+      fx: fx ? [...fx] : [],
+      global: context.globals.has(subscriber),
+    };
+  };
+  (trackingCallback as any)._restore = (snap: {
+    deps: string[];
+    fx: Set<() => void>[];
+    global: boolean;
+  }) => {
+    const deps = context.sd.get(subscriber) || new Set<string>();
+    context.sd.set(subscriber, deps);
+    deps.clear();
+    for (const k of snap.deps) deps.add(k);
+    const fx = ((trackingCallback as any)._fx ||
+      ((trackingCallback as any)._fx = new Set())) as Set<Set<() => void>>;
+    for (const subs of fx) subs.delete(trackingCallback);
+    fx.clear();
+    for (const subs of snap.fx) {
+      subs.add(trackingCallback);
+      fx.add(subs);
+    }
+    if (snap.global) context.globals.add(subscriber);
+    else context.globals.delete(subscriber);
+  };
+  (trackingCallback as any)._hasDeps = () => {
+    const deps = context.sd.get(subscriber);
+    const fx = (trackingCallback as any)._fx as Set<Set<() => void>> | undefined;
+    return !!(deps && deps.size) || !!(fx && fx.size);
+  };
 
   context.cbs.set(subscriber, trackingCallback);
   context.cbMap.set(trackingCallback, subscriber);
@@ -309,10 +347,9 @@ export const subscribe_impl = <T extends StoreState>(
     context.cbs.delete(subscriber);
   };
 
-  // Multi-store connect wave: register for a later shared paint; skip sync initial.
-  // Keep busy until the bag wave ends so connect-paint writes cannot re-enter.
-  // Empty deps after the shared paint stay non-global (unread store → no notifies).
-  if (subscriberBag) {
+  // Connect-time bag only (`withSubscriberBag`). Paint-time bags must not
+  // hijack plain `store.subscribe()` calls inside `render()`.
+  if (subscriberBag && bagCollecting) {
     subscriberBag.push(trackingCallback);
     deferBagBusyRelease(() => context.busy.delete(subscriber));
     return unsubscribe;
