@@ -134,6 +134,49 @@ describe("json", () => {
       expect(after.items[0]).toBe(before.items[0]);
     });
 
+    it("rebuilds every top-level key after nested writes to more than one key", () => {
+      const testStore = store({
+        items: [1, 2] as number[],
+        user: { name: "a" },
+      });
+
+      json(testStore);
+      testStore.items.push(3);
+      testStore.user.name = "b";
+      expect(json(testStore)).toEqual({
+        items: [1, 2, 3],
+        user: { name: "b" },
+      });
+      expect(testStore.getState()).toEqual({
+        items: [1, 2, 3],
+        user: { name: "b" },
+      });
+
+      const batched = store({
+        items: [1, 2] as number[],
+        user: { name: "a" },
+      });
+      json(batched);
+      batched.batch(() => {
+        batched.items.push(3);
+        batched.user.name = "b";
+      });
+      expect(json(batched)).toEqual({
+        items: [1, 2, 3],
+        user: { name: "b" },
+      });
+
+      const snap = computed(() => JSON.stringify(json(testStore)));
+      expect(snap()).toBe(
+        JSON.stringify({ items: [1, 2, 3], user: { name: "b" } })
+      );
+      testStore.items.push(4);
+      testStore.user.name = "c";
+      expect(snap()).toBe(
+        JSON.stringify({ items: [1, 2, 3, 4], user: { name: "c" } })
+      );
+    });
+
     it("does not reuse identity for changed nested subtrees", () => {
       const testStore = store({
         count: 0,

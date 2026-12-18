@@ -39,6 +39,19 @@ function deepClone(obj: any, visited = new WeakMap<object, any>()): any {
   return result;
 }
 
+function sameSnapshot(a: any, b: any, seen?: WeakMap<object, any>): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  seen ??= new WeakMap();
+  if (seen.get(a) === b) return true;
+  seen.set(a, b);
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  for (const k of ka) if (!sameSnapshot(a[k], b[k], seen)) return false;
+  return true;
+}
+
 function buildStoreSnapshot(ctx: Ctx, prev: any): any {
   const { signals, ck, proxy } = ctx;
   const nested = ctx[STORE_NESTED];
@@ -55,8 +68,13 @@ function buildStoreSnapshot(ctx: Ctx, prev: any): any {
     if (ck.has(key)) continue;
     const raw = signal[0]();
     if (raw !== null && typeof raw === "object") {
-      const rebuild = nested === true || nested === key || raws.get(key) !== raw;
-      next[key] = prev && !rebuild ? prev[key] : deepClone(raw);
+      if (nested === true) {
+        const cloned = deepClone(raw);
+        next[key] = prev && sameSnapshot(prev[key], cloned) ? prev[key] : cloned;
+      } else {
+        const rebuild = nested === key || raws.get(key) !== raw;
+        next[key] = prev && !rebuild ? prev[key] : deepClone(raw);
+      }
     } else {
       next[key] = raw;
     }
