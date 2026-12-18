@@ -1,10 +1,10 @@
 /**
  * Compile-time + runtime checks that computed() assigns onto typed stores
- * without `as any` (#105).
+ * without `as any`, and that a single ComputedValue definition is used.
  */
 import { describe, it, expect } from "vitest";
 import { store, computed } from "../../core";
-import type { ComputedValue } from "../../core/computed";
+import type { ComputedValue } from "../../core/computed-value";
 
 describe("computed assignability on typed stores", () => {
   it("assigns computed onto a property typed as the result type", () => {
@@ -25,9 +25,15 @@ describe("computed assignability on typed stores", () => {
       count: number;
       doubled: number;
     }
-    const s = store<State>({ count: 2, doubled: 0 });
-    s.doubled = computed(() => s.count * 2);
+    const s = store<State>({
+      count: 2,
+      doubled: computed(function (this: State) {
+        return this.count * 2;
+      }),
+    });
     expect(s.doubled).toBe(4);
+    s.count = 5;
+    expect(s.doubled).toBe(10);
   });
 
   it("still supports ComputedValue-branded property types", () => {
