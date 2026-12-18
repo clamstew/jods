@@ -1,5 +1,8 @@
 import { StoreState } from "../types";
-import { notifySubscribersForProxySet } from "../subscription";
+import {
+  notifySubscribersForProxySet,
+  queueStoreTrackersForKey,
+} from "../subscription";
 import { getState_impl } from "../state";
 import { isBatchActive, recordBatchChange } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
@@ -42,6 +45,9 @@ export function deletePropertyTrap<T extends StoreState>(
     }
 
     bumpStoreGen(sc);
+    // Own `._j` stay off signals; queue them for the outer batch flush
+    // (peer-store top-level delete inside another store's batch).
+    queueStoreTrackersForKey(sc, key);
     return true;
   }
 

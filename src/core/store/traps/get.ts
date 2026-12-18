@@ -70,26 +70,30 @@ export function getTrap<T extends StoreState>(
 
   if (key === "setState")
     return (partialState: any) => {
-      const result = setState_impl(
-        partialState,
-        signals,
-        ck,
-        inst,
-        pb,
-        sd,
-        globals,
-        busy,
-        active,
-        cbs
-      );
-      if (result) {
-        bumpStoreGen(sc);
+      try {
+        const result = setState_impl(
+          partialState,
+          signals,
+          ck,
+          inst,
+          pb,
+          sd,
+          globals,
+          busy,
+          active,
+          cbs
+        );
+        if (result) {
+          bumpStoreGen(sc);
+        }
+        return result;
+      } finally {
         // setState writes signals (markDirty may flag `.__pc`) but notifies via
-        // its own sd/globals loop — flush pending computed store trackers here
-        // so computed-only subscribers are not left for a later unrelated write.
+        // its own sd/globals loop. Always flush — including when a subscriber
+        // throws mid-notify — so pending computed trackers are not delivered on
+        // a later unrelated write.
         flushPendingComputedSubscribers();
       }
-      return result;
     };
 
   if (key === "toJSON")
