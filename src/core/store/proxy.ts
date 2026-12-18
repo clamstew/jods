@@ -1,7 +1,7 @@
 // This file will contain proxy-related logic from core.ts
 
 import { StoreState, ProxyContext } from "./types";
-import { createSignal } from "./signal";
+import { createSignal, getCurrentSubscriber } from "./signal";
 import {
   SubscriptionContext,
   notifySubscribersForProxySet,
@@ -172,6 +172,27 @@ export function createProxyHandler<T extends StoreState>(
 
         const localSignal = getSignalForProp(target, prop);
         const valueFromLocalSignal = localSignal[0](); // This is a raw value
+
+        // Foreign store tracker (`._j` not in this store's cbMap): register on
+        // the nested signal so leaf writes notify, and record in `._fx` for
+        // retrack cleanup (mirrors top-level getTrap).
+        const currentSub = getCurrentSubscriber();
+        if (currentSub && (currentSub as any)._j) {
+          const own = context.sc?.cbMap?.get(currentSub);
+          if (!own) {
+            const subs = (localSignal[0] as any).subscribers as
+              | Set<() => void>
+              | undefined;
+            if (subs) {
+              subs.add(currentSub);
+              const fx = ((currentSub as any)._fx ||
+                ((currentSub as any)._fx = new Set())) as Set<
+                Set<() => void>
+              >;
+              fx.add(subs);
+            }
+          }
+        }
 
         // Build the nested path for this property (use dynamically looked up parent path)
         const parentPath = objectToPath.get(target);

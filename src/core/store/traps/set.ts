@@ -170,9 +170,8 @@ export function setTrap<T extends StoreState>(
     }
 
     // Invalidate json() even when nobody is subscribed.
-    // Bump AFTER signal.write so markDirty runs first; then notifySubscribers
-    // sees a new STORE_GEN and is not `__gen`-deduped against the early
-    // signal-path callback (fresh computed reads).
+    // Bump AFTER signal.write so markDirty runs first; store `._j` trackers are
+    // deferred via `.__pc` (see computed.ts) and flushed once in notify below.
     if (valueActuallyChanged) bumpStoreGen(sc);
 
     // Notify store subscribers AFTER signal.write so computed markDirty has run.
