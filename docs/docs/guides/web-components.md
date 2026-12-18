@@ -150,7 +150,9 @@ class Summary extends JodsElement {
 }
 ```
 
-A change in either store schedules one re-render per microtask.
+Connect paints once across all bound stores. Each store tracks fine-grained
+dependencies from that paint (and later renders), so unread keys do not
+repaint. A change in a read key on either store schedules one re-render.
 
 ## Lists and inputs
 

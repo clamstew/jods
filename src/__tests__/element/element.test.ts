@@ -380,9 +380,11 @@ describe("JodsElement helper (jods/element)", () => {
 
   it("does not drop later writes in the same turn (unbatched burst)", async () => {
     const s = store({ count: 0, a: 0, b: 0 });
+    let renders = 0;
     class El extends JodsElement {
       store = s;
       render() {
+        renders++;
         this.textContent = `${s.a}:${s.b}${s.count}`;
       }
     }
@@ -390,20 +392,25 @@ describe("JodsElement helper (jods/element)", () => {
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("0:00");
+    expect(renders).toBe(1);
     s.a = 1;
     s.b = 2;
     s.count++;
     await tick();
     expect(el.textContent).toBe("1:21");
+    // Same-turn writes coalesce to one paint via update() microtask.
+    expect(renders).toBe(2);
   });
 
   it("does not drop same-turn writes across several stores", async () => {
     const a = store({ n: 1 });
     const b = store({ n: 1 });
     const c = store({ n: 1 });
+    let renders = 0;
     class El extends JodsElement {
       stores = [a, b, c];
       render() {
+        renders++;
         this.textContent = `${a.n} ${b.n} ${c.n}`;
       }
     }
@@ -411,11 +418,13 @@ describe("JodsElement helper (jods/element)", () => {
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1 1 1");
+    expect(renders).toBe(1); // single connect paint
     a.n = 2;
     b.n = 3;
     c.n = 4;
     await tick();
     expect(el.textContent).toBe("2 3 4");
+    expect(renders).toBe(2); // one coalesced paint for the burst
   });
 
   it("re-tracks conditional reads inside render (one store)", async () => {
@@ -717,15 +726,78 @@ describe("JodsElement helper (jods/element)", () => {
     define(uniqueName("je-multi"), El);
     const el = new El();
     document.body.appendChild(el);
-    // Connect may paint once per store until #108; accept >= 1.
-    expect(renders).toBeGreaterThanOrEqual(1);
+    expect(renders).toBe(1); // single initial paint across all bound stores
     const after = renders;
     a.n = 1;
-    await tick();
     b.n = 2;
     await tick();
-    expect(renders).toBeGreaterThan(after);
+    expect(renders - after).toBe(1); // same-turn writes coalesce to one paint
     expect(el.textContent).toBe("1/2");
+  });
+
+  it("several stores: one connect paint, fine-grained per store, reconnect", async () => {
+    const a = store({ n: 0, other: 0 });
+    const b = store({ n: 0, other: 0 });
+    const c = store({ n: 0, other: 0 });
+    let renders = 0;
+    class El extends JodsElement {
+      stores = [a, b, c];
+      render() {
+        renders++;
+        this.textContent = `${a.n}/${b.n}/${c.n}`;
+      }
+    }
+    define(uniqueName("je-multi-fg"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(renders).toBe(1);
+
+    // Unread keys on every store must not repaint
+    let after = renders;
+    a.other = 1;
+    await tick();
+    expect(renders).toBe(after);
+    b.other = 1;
+    await tick();
+    expect(renders).toBe(after);
+    c.other = 1;
+    await tick();
+    expect(renders).toBe(after);
+
+    // Read keys on each store must update
+    a.n = 1;
+    await tick();
+    expect(renders).toBe(after + 1);
+    expect(el.textContent).toBe("1/0/0");
+    after = renders;
+    b.n = 2;
+    await tick();
+    expect(renders).toBe(after + 1);
+    expect(el.textContent).toBe("1/2/0");
+    after = renders;
+    c.n = 3;
+    await tick();
+    expect(renders).toBe(after + 1);
+    expect(el.textContent).toBe("1/2/3");
+
+    // Disconnect / reconnect
+    after = renders;
+    el.remove();
+    a.n = 9;
+    b.n = 9;
+    await tick();
+    expect(renders).toBe(after);
+    document.body.appendChild(el);
+    expect(renders).toBe(after + 1);
+    expect(el.textContent).toBe("9/9/3");
+    after = renders;
+    b.other = 2;
+    await tick();
+    expect(renders).toBe(after);
+    b.n = 4;
+    await tick();
+    expect(renders).toBe(after + 1);
+    expect(el.textContent).toBe("9/4/3");
   });
 
   it("events on nodes from build survive re-render", async () => {
