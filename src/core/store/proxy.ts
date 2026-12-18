@@ -6,12 +6,7 @@ import {
   SubscriptionContext,
   notifySubscribersForProxySet,
 } from "./subscription";
-import {
-  STORE_NESTED,
-  bumpStoreGen,
-  markStoreDirty,
-  STORE_QUIET,
-} from "./store-meta";
+import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
 import {
   getRawValue,
   shallowClone,
@@ -64,10 +59,8 @@ export function createProxyHandler<T extends StoreState>(
     // already live; only settable computeds need recordBatchChange) (#90).
     sc[STORE_NESTED] = rootKey;
 
-    if (sc[STORE_QUIET] || isBatchActive()) {
-      markStoreDirty(sc);
-      return;
-    }
+    if (isBatchActive()) return;
+    if (sc[STORE_QUIET]) { bumpStoreGen(sc); return; }
 
     bumpStoreGen(sc);
 
