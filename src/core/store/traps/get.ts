@@ -60,6 +60,14 @@ export function getTrap<T extends StoreState>(
 
   const key = String(prop);
   const currentSub = getCurrentSubscriber();
+  const track = () => {
+    if (currentSub === null) return;
+    const actualSubscriber = cbMap.get(currentSub);
+    if (!actualSubscriber) return;
+    const deps = sd.get(actualSubscriber) || new Set<string>();
+    deps.add(key);
+    sd.set(actualSubscriber, deps);
+  };
 
   if (key === "getState")
     return () => {
@@ -115,20 +123,11 @@ export function getTrap<T extends StoreState>(
   if (ck.has(key)) {
     const computedFnDefinition = Reflect.get(target, prop, receiver);
     if (isComputed(computedFnDefinition)) {
-      // Track dependency on the computed key itself for the current subscriber
-      if (currentSub !== null) {
-        const actualSubscriber = cbMap.get(currentSub!);
-        if (actualSubscriber) {
-          const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-          deps.add(key); // Add the computed property's key
-          sd.set(actualSubscriber, deps);
-          debug.log(
-            "store" as DebugCategory,
-            `Subscriber for ${key} (computed key) now tracking: YES`
-          );
-        }
-      }
+      track();
+      debug.log(
+        "store" as DebugCategory,
+        `Subscriber for ${key} (computed key) now tracking: YES`
+      );
 
       // Call the computed function to get the actual value
       return (computedFnDefinition as ComputedValue<any, any>)(inst);
@@ -162,18 +161,7 @@ export function getTrap<T extends StoreState>(
 
   // Special handling for computed values stored in signals
   if (isComputed(valueFromSignal)) {
-    // Track computed key dependency
-    if (currentSub !== null) {
-      const actualSubscriber = cbMap.get(currentSub!);
-      if (actualSubscriber) {
-        const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-        deps.add(key); // Add the computed property's key
-        sd.set(actualSubscriber, deps);
-      }
-    }
-
-    // Call the computed function to get the actual value
+    track();
     return (valueFromSignal as ComputedValue<any, any>)(inst);
   }
 

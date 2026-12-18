@@ -253,7 +253,7 @@ setTimeout(() => {
 Batch operations are optimized to:
 
 - Support nested batches that properly merge changes up to parent batches
-- Correctly evaluate computed properties only once after all changes are applied
+- Keep `computed()` reads fresh during the batch, including mid-batch reads
 - Efficiently track and apply changes with minimal overhead
 - Notify subscribers only once with all changes consolidated
 
