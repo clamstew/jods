@@ -112,10 +112,14 @@ export function createSignal<T>(initialValue: T): Signal<T> {
       return true;
     }
 
-    // Notify all direct subscribers for this signal (e.g., computed's markDirty)
+    // Computed markDirty (no __gen) before store trackingCallbacks so
+    // subscribers that read computeds see fresh values in the same wave.
     const callbacksToRun = [...subscribers];
     for (const callback of callbacksToRun) {
-      callback();
+      if ((callback as any).__gen === undefined) callback();
+    }
+    for (const callback of callbacksToRun) {
+      if ((callback as any).__gen !== undefined) callback();
     }
     return true;
   }
