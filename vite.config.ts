@@ -22,9 +22,9 @@ export default defineConfig(({ command }) => ({
         }
       : undefined,
   build: {
-    // Keep optional chaining / nullish coalescing native so entries (esp.
-    // jods/element) stay small — no esbuild downlevel helpers for `?.`.
-    target: "es2020",
+    // Native class fields / ?. / ?? — avoids __publicField helpers (es2020
+    // still downlevels fields). Keeps jods/element and other entries small.
+    target: "es2022",
     lib: {
       entry: {
         index: resolve(__dirname, "src/index.ts"),
@@ -47,13 +47,23 @@ export default defineConfig(({ command }) => ({
       output: {
         exports: "named",
       },
-      external: ["react", "preact", "preact/hooks"],
+      // Peers/optionals: leave for the host app (Remix/Zod already declared
+      // as optional peerDependencies in package.json).
+      external: [
+        "react",
+        "preact",
+        "preact/hooks",
+        "zod",
+        "@remix-run/react",
+        "@remix-run/node",
+      ],
     },
     sourcemap: true,
-    minify: "terser",
+    // Vite skips terser for ESM lib builds; esbuild minify actually runs on ESM.
+    minify: "esbuild",
   },
   esbuild: {
-    target: "es2020",
+    target: "es2022",
     jsx: "automatic",
     jsxImportSource: "react",
   },

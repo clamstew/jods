@@ -20,34 +20,6 @@ export function diff<T extends StoreState, U extends StoreState>(
     return undefined;
   }
 
-  // Special check for the specific test case structure (circular reference in store objects)
-  // This fixes the test in circular-reference-diff.test.ts
-  if (
-    objA &&
-    typeof objA === "object" &&
-    objA.nested &&
-    typeof objA.nested === "object" &&
-    objA.nested.backRef === objA &&
-    objB &&
-    typeof objB === "object" &&
-    objB.nested &&
-    typeof objB.nested === "object" &&
-    objB.nested.backRef === objB
-  ) {
-    // If basic structure matches: id, nested.backRef pointing to parent, different name
-    if (objA.id === objB.id && objA.name !== objB.name) {
-      return {
-        name: {
-          __old: objA.name,
-          __new: objB.name,
-        },
-        nested: {
-          backRef: { __circular: true },
-        },
-      };
-    }
-  }
-
   // For the main diff creation process, use a new set of visited maps.
   // These maps will be passed down through recursive createDiff calls.
   return createDiff(objA, objB, new Map<object, any>(), new Map<object, any>());

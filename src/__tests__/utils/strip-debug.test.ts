@@ -80,6 +80,14 @@ keep();
     expect(out).toContain("keep()");
   });
 
+  it("strips entire if (cond) { debug.log(...) } including the guard", () => {
+    const input = `if (this.debugEnabled) { debug.log("history", "guarded-if-unique"); }\nkeep();`;
+    const out = stripped(input);
+    expect(out).not.toContain("guarded-if-unique");
+    expect(out).not.toContain("debugEnabled");
+    expect(out).toContain("keep()");
+  });
+
   it("strips ns.debug.log (CJS interop shape)", () => {
     const input = `ns.debug.log("store", "ns-debug-unique");\nkeep();`;
     const out = stripped(input);
