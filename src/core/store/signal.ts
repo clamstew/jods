@@ -62,21 +62,38 @@ export function queuePendingSignalCallback(cb: () => void): void {
 }
 
 /**
+ * Store contexts tagged on pending trackingCallbacks (`__sc`), if any.
+ * Used to close foreign-store notify waves after a cross-store batch flush.
+ */
+export function pendingSignalStoreContexts(): Set<object> {
+  const stores = new Set<object>();
+  for (const callback of pendingSignalCallbacks) {
+    const sc = (callback as any).__sc;
+    if (sc) stores.add(sc);
+  }
+  return stores;
+}
+
+/**
  * Run each deferred signal callback once. Call while deferral is still active
  * so computed `markDirty` only flips dirty bits and does not cascade notifies;
  * store tracking callbacks in the pending set still run exactly once.
+ * Subscriber errors are isolated so later callbacks still run; the first error
+ * is rethrown after the flush so callers still see the failure (as on main).
  */
 export function flushDeferredSignalNotifications(): void {
   if (pendingSignalCallbacks.size === 0) return;
   const callbacks = [...pendingSignalCallbacks];
   pendingSignalCallbacks.clear();
+  let firstError: unknown;
   for (const callback of callbacks) {
     try {
       callback();
-    } catch {
-      // Isolate subscriber errors so one throw does not skip the rest.
+    } catch (e) {
+      if (firstError === undefined) firstError = e;
     }
   }
+  if (firstError !== undefined) throw firstError;
 }
 
 /**

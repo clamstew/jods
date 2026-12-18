@@ -184,15 +184,21 @@ export function setTrap<T extends StoreState>(
         inst
       );
 
-      notifySubscribersForProxySet(
-        sc,
-        key,
-        currentState,
-        pb.value
-      );
+      try {
+        notifySubscribersForProxySet(
+          sc,
+          key,
+          currentState,
+          pb.value
+        );
+      } finally {
+        // Close the notify wave so a follow-up write's pre-bump markDirty
+        // cascade is not __gen-deduped against this delivery.
+        bumpStoreGen(sc);
+        sc[STORE_SNAP] = null;
+      }
 
       pb.value = currentState;
-      sc[STORE_SNAP] = null;
     }
 
     return true; // Indicate success
