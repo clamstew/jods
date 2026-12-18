@@ -11,6 +11,7 @@ import {
 } from "../subscription";
 import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
 import { bumpStoreGen } from "../store-meta";
+import { registerComputedDefinition } from "../../computed-hooks";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -54,10 +55,15 @@ export function getTrap<T extends StoreState>(
     }, key);
 
   // #91: during computed recompute, plain deps read raw signals only.
+  // Still invoke computed values (e.g. assigned via setState before ck catches up).
   if (cr.d && !ck.has(key)) {
     const signal = signals.get(key);
     if (signal) {
       const v = signal[0]();
+      if (isComputed(v)) {
+        track();
+        return (v as ComputedValue<any, any>)(inst);
+      }
       return v === null || typeof v !== "object" ? v : wrap(v);
     }
   }
@@ -82,14 +88,26 @@ export function getTrap<T extends StoreState>(
       const prev = pb.value;
       const changed = new Set<string>();
       for (const k of Object.keys(patch)) {
-        if (ck.has(k)) continue;
         const v = patch[k];
+        if (isComputed(v)) {
+          Reflect.set(target, k, v);
+          const sig = signals.get(k);
+          if (sig) sig[1](v);
+          else signals.set(k, createSignal(v as any));
+          ck.add(k);
+          registerComputedDefinition(inst, k, v);
+          changed.add(k);
+          continue;
+        }
+        if (ck.has(k)) continue;
         const sig = signals.get(k);
         if (!sig) {
-          signals.set(k, createSignal(v));
+          signals.set(k, createSignal(v as any));
+          Reflect.set(target, k, v);
           changed.add(k);
         } else if (!Object.is(sig[0](), v)) {
           sig[1](v);
+          Reflect.set(target, k, v);
           changed.add(k);
         }
       }
