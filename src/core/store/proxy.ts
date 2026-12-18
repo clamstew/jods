@@ -75,7 +75,7 @@ export function createProxyHandler<T extends StoreState>(
     sc[STORE_NESTED] = rootKey;
     if (sc[STORE_QUIET] || isBatchActive()) {
       const rootSignal = context.signals.get(rootKey);
-      if (rootSignal) recordBatchChange(rootKey, rootSignal[0]());
+      if (rootSignal) recordBatchChange(rootKey, rootSignal[0](), sc);
       return;
     }
     try {

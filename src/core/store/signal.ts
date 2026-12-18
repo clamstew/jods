@@ -138,7 +138,15 @@ export function createSignal<T>(initialValue: T): Signal<T> {
       }
       return true;
     }
-    for (const cb of [...subscribers]) cb();
+    // Eager path: run branded markDirty before store trackers so computeds are
+    // dirty before any subscriber reads them (Set order is insertion order).
+    const list = [...subscribers];
+    for (const cb of list) {
+      if ((cb as any).__m) cb();
+    }
+    for (const cb of list) {
+      if (!(cb as any).__m) cb();
+    }
     return true;
   }
 
