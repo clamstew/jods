@@ -3,6 +3,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store";
+import { computed } from "../../../core/computed";
 import { getCurrentSubscriber } from "../../../core/store/signal";
 
 describe("subscribe dynamic dependency re-tracking", () => {
@@ -125,6 +126,169 @@ describe("subscribe dynamic dependency re-tracking", () => {
     calls = 0;
     users.search = "q2";
     expect(calls).toBe(0); // switched away — users must not drive nav
+  });
+
+  it("notifies on every foreign-store write (STORE_SNAP must not leak)", () => {
+    const nav = store({ tab: "users" as "home" | "users" });
+    const users = store({ search: "" });
+    const seen: string[] = [];
+    nav.subscribe(() => {
+      if (nav.tab === "users") seen.push(users.search);
+    });
+
+    users.search = "q1";
+    users.search = "q2";
+    users.search = "q3";
+    expect(seen.filter((s) => s.startsWith("q"))).toEqual(["q1", "q2", "q3"]);
+  });
+
+  it("notifies when a nested foreign path changes", () => {
+    const nav = store({ tab: "users" as "home" | "users" });
+    const users = store({ profile: { name: "a" } });
+    let calls = 0;
+    nav.subscribe(() => {
+      calls++;
+      if (nav.tab === "users") void users.profile.name;
+    });
+
+    calls = 0;
+    users.profile.name = "b";
+    expect(calls).toBeGreaterThan(0);
+
+    calls = 0;
+    users.profile.name = "c";
+    expect(calls).toBeGreaterThan(0);
+  });
+
+  it("keeps outer deps when a nested subscribe runs inside the callback", () => {
+    const outer = store({ a: 1 });
+    const inner = store({ n: 0 });
+    let outerCalls = 0;
+    outer.subscribe(() => {
+      outerCalls++;
+      void outer.a;
+      // Nested subscribe must restore currentSubscriber so outer.a still tracks.
+      inner.subscribe(() => {
+        void inner.n;
+      });
+    });
+
+    outerCalls = 0;
+    outer.a = 2;
+    expect(outerCalls).toBe(1);
+    expect(getCurrentSubscriber()).toBeNull();
+  });
+
+  it("restores prior deps when retrack throws before reading anything", () => {
+    const s = store({ a: 1 });
+    let calls = 0;
+    let shouldThrow = false;
+    s.subscribe(() => {
+      calls++;
+      if (shouldThrow) throw new Error("boom");
+      void s.a;
+    });
+
+    shouldThrow = true;
+    calls = 0;
+    expect(() => {
+      s.a = 2;
+    }).toThrow("boom");
+    expect(getCurrentSubscriber()).toBeNull();
+
+    // Prior dep on `a` restored — subscription still live.
+    shouldThrow = false;
+    calls = 0;
+    s.a = 3;
+    expect(calls).toBe(1);
+  });
+
+  it("does not restore stale own deps when retrack is foreign-only", () => {
+    const s = store({ a: 1 });
+    const other = store({ n: 0 });
+    let calls = 0;
+    let phase: "own" | "foreign" = "own";
+    s.subscribe(() => {
+      calls++;
+      if (phase === "own") void s.a;
+      else void other.n;
+    });
+
+    phase = "foreign";
+    calls = 0;
+    s.a = 2; // still subscribed to a → retracks as foreign-only
+    expect(calls).toBe(1);
+
+    calls = 0;
+    s.a = 3;
+    expect(calls).toBe(0); // stale own dep must be gone
+
+    calls = 0;
+    other.n = 1;
+    expect(calls).toBe(1);
+  });
+
+  it("notifies once when subscriber reads both a dep and its computed", () => {
+    const s = store({
+      a: 1,
+      dbl: computed(function (this: { a: number }) {
+        return this.a * 2;
+      }),
+    });
+    let calls = 0;
+    s.subscribe(() => {
+      calls++;
+      void s.a;
+      void s.dbl;
+    });
+
+    calls = 0;
+    s.a = 2;
+    expect(calls).toBe(1);
+  });
+
+  it("notifies once when subscriber only reads a computed of the changed dep", () => {
+    const s = store({
+      a: 1,
+      dbl: computed(function (this: { a: number }) {
+        return this.a * 2;
+      }),
+    });
+    let calls = 0;
+    let last = 0;
+    s.subscribe(() => {
+      calls++;
+      last = s.dbl as unknown as number;
+    });
+
+    calls = 0;
+    s.a = 2;
+    expect(calls).toBe(1);
+    expect(last).toBe(4);
+  });
+
+  it("drops stale computed.subscribers when branch stops reading the computed", () => {
+    const s = store({
+      mode: "on" as "on" | "off",
+      a: 1,
+      dbl: computed(function (this: { a: number }) {
+        return this.a * 2;
+      }),
+    });
+    let calls = 0;
+    s.subscribe(() => {
+      calls++;
+      if (s.mode === "on") void s.dbl;
+      else void s.mode;
+    });
+
+    calls = 0;
+    s.mode = "off";
+    expect(calls).toBeGreaterThan(0);
+
+    calls = 0;
+    s.a = 99;
+    expect(calls).toBe(0);
   });
 
 });
