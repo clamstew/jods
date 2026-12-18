@@ -107,10 +107,10 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
     if (subscribers.size === 0) return true;
 
-    // Mid-batch: branded markDirty now; store trackingCallbacks stay queued.
+    // Mid-batch: markDirty (no __gen) now; store trackingCallbacks stay queued.
     if (notificationDeferralDepth > 0) {
       for (const cb of subscribers) {
-        if ((cb as any).__m) cb();
+        if ((cb as any).__gen === undefined) cb();
         else pendingSignalCallbacks.add(cb);
       }
       return true;

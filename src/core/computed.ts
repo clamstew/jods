@@ -82,11 +82,10 @@ export function computed<T, S = any>(
 
     if (subscribers.size === 0) return;
 
-    // Mid-batch: cascade only to other branded markDirty; store tracking
-    // callbacks (no brand) stay deferred until flush.
+    // Mid-batch: cascade only to other markDirty (no __gen).
     const deferred = isSignalNotificationDeferred();
     subscribers.forEach((subscriber) => {
-      if (deferred && !(subscriber as any).__m) return;
+      if (deferred && (subscriber as any).__gen !== undefined) return;
       try {
         subscriber();
       } catch {
@@ -94,7 +93,6 @@ export function computed<T, S = any>(
       }
     });
   };
-  (markDirty as any).__m = 1;
 
   const getter = function (this: any, inst?: S) {
     // Prefer an explicit `this` (store property access). Unbound calls land on

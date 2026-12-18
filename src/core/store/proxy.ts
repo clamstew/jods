@@ -23,8 +23,6 @@ import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
 import { isBatchingStore, recordBatchNestedRoot } from "../batch";
 
-/** Per-object path + cached nested proxy (#89/#92). Path updates on reuse so
- * moved/shared subtrees attribute nested writes to the current root. */
 type OM = { path: string; px?: any };
 
 /**
@@ -49,26 +47,12 @@ export function createProxyHandler<T extends StoreState>(
     return dot === -1 ? path : path.slice(0, dot);
   };
 
-  /**
-   * Bubble a nested mutation to whole-store / root-key subscribers (#72).
-   * Always refreshes `pb` for the root key (array mutators / depth-1 deletes
-   * replace the root signal via notifyParent) so later shallow COW notifies
-   * see the nested change even with zero subscribers.
-   *
-   * When `alreadyBumped` is set, the caller bumped STORE_GEN before a nested
-   * signal.write so trackingCallbacks dedupe against this notify wave.
-   */
+  /** Nested notify (#72). `alreadyBumped` = caller already bumpStoreGen'd. */
   function nrk(rk: string, alreadyBumped = false): void {
     const sc = context.sc;
     if (!sc) return;
-
-    // Nested root for json() structural sharing. Accumulate when multiple
-    // roots are dirtied so a later json() rebuilds each (not only the last).
     const prevNested = sc[STORE_NESTED];
-    sc[STORE_NESTED] =
-      prevNested && prevNested !== rk ? true : rk;
-
-    // During batch, defer STORE_GEN bumps to the single flush (#90).
+    sc[STORE_NESTED] = prevNested && prevNested !== rk ? true : rk;
     if (isBatchingStore(sc)) {
       recordBatchNestedRoot(sc, rk);
       return;
@@ -77,21 +61,13 @@ export function createProxyHandler<T extends StoreState>(
       if (!alreadyBumped) bumpStoreGen(sc);
       return;
     }
-
     if (!alreadyBumped) bumpStoreGen(sc);
-
     const prev = sc.pb.value;
-    const cur = {
-      ...(prev as object),
-      [rk]: context.signals.get(rk)?.[0](),
-    } as T;
-
-    // 0-sub: still advance pb so a later subscriber / shallow write is correct.
+    const cur = { ...(prev as object), [rk]: context.signals.get(rk)?.[0]() } as T;
     if (sc.active.size === 0) {
       sc.pb.value = cur;
       return;
     }
-
     notifySubscribersForProxySet(sc, rk, cur, prev);
   }
 
@@ -119,7 +95,6 @@ export function createProxyHandler<T extends StoreState>(
       if (proto && proto !== Object.prototype) return raw;
     }
 
-    // Nested signals are lazy (#92): Map allocated on first tracked read only.
     let ns: Map<string | symbol, any> | undefined;
 
     const handler: ProxyHandler<any> = {
@@ -156,10 +131,8 @@ export function createProxyHandler<T extends StoreState>(
             const sc = context.sc;
             const meta = om.get(target);
             const rk = rootKey(target);
-            // Bump before length/root writes so __gen dedupes the notify wave.
             const canNotify = !!(sc && !isBatchingStore(sc) && !sc[STORE_QUIET]);
             if (canNotify) bumpStoreGen(sc!);
-            // Mutators skip the set trap — refresh observed length before wipe.
             ns?.get("length")?.[1](target.length);
             ns = undefined;
             if (rk && meta?.path.includes(".")) nrk(rk, canNotify);
@@ -171,7 +144,6 @@ export function createProxyHandler<T extends StoreState>(
           };
         }
 
-        // #92: untracked reads skip signal allocation (deep-write hot path).
         let sig = ns?.get(prop);
         let val: any;
         if (sig) val = sig[0]();
@@ -201,8 +173,6 @@ export function createProxyHandler<T extends StoreState>(
       set(target, prop, newValue, _receiver) {
         const key = String(prop);
 
-        // Nested computed: register, then fall through so the nested signal
-        // is written (readers/markDirty see the new definition) (#120).
         if (isComputed(newValue)) {
           const parentPath = om.get(target)?.path;
           const nestedPath = parentPath ? `${parentPath}.${key}` : key;
@@ -221,7 +191,6 @@ export function createProxyHandler<T extends StoreState>(
           );
         }
 
-        // #92: never allocate signals on write; update only if observed.
         const ex = ns?.get(prop);
         const cur = ex ? ex[0]() : target[prop as any];
         Reflect.set(target, prop, nv);
@@ -229,7 +198,6 @@ export function createProxyHandler<T extends StoreState>(
           const sc = context.sc;
           const rk = rootKey(target, key);
           const canNotify = !!(sc && !isBatchingStore(sc) && !sc[STORE_QUIET]);
-          // Bump before nested signal.write so __gen dedupes the nrk wave.
           if (canNotify) bumpStoreGen(sc!);
           if (ex) ex[1](nv);
           if (Array.isArray(target)) ns?.get("length")?.[1](target.length);
