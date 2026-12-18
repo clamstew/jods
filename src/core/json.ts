@@ -1,16 +1,11 @@
 import { isComputed } from "./computed-value";
 import { Store, StoreState } from "./store";
-import {
-  STORE_CTX,
-  STORE_DIRTY,
-  STORE_GEN,
-  STORE_NESTED,
-} from "./store/store-meta";
+import { STORE_CTX, STORE_GEN, STORE_NESTED } from "./store/store-meta";
+import { isBatchActive } from "./batch";
 
 type Ctx = {
   [STORE_GEN]?: number;
   [STORE_NESTED]?: string | true;
-  [STORE_DIRTY]?: boolean;
   signals: Map<string, { 0: () => any }>;
   ck: Set<string>;
   proxy: any;
@@ -95,13 +90,9 @@ export function json<T extends StoreState>(
     const storeRef = storeOrState as object;
     const gen = ctx[STORE_GEN] ?? 0;
     const cached = storeSnapshots.get(storeRef);
-    // STORE_DIRTY covers mid-batch writes that defer STORE_GEN bumps (#90).
-    if (!ctx[STORE_DIRTY] && cached && cached.gen === gen) {
-      return cached.snap as T;
-    }
+    if (!isBatchActive() && cached && cached.gen === gen) return cached.snap as T;
 
     const snap = buildStoreSnapshot(ctx, cached?.snap);
-    ctx[STORE_DIRTY] = false;
     storeSnapshots.set(storeRef, { gen, snap });
     return snap as T;
   }
