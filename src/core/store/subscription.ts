@@ -56,6 +56,39 @@ export const subscribe_impl = <T extends StoreState>(
   }
   context.busy.add(subscriber);
 
+  // Toggle trackingCallback membership on root signals for the given keys.
+  const rootSubs = (keys: Iterable<string>, add: boolean) => {
+    for (const key of keys) {
+      const subs = (context.signals.get(key)?.[0] as any)?.subscribers as
+        | Set<() => void>
+        | undefined;
+      if (subs) add ? subs.add(trackingCallback) : subs.delete(trackingCallback);
+    }
+  };
+
+  // Re-track deps around `run`. If it reads nothing but had prior deps (deferred
+  // UI paints that only read later), keep the previous set.
+  const retrack = (run: () => void) => {
+    const deps = context.sd.get(subscriber) || new Set<string>();
+    context.sd.set(subscriber, deps);
+    const prev = deps.size ? [...deps] : null;
+    rootSubs(deps, false);
+    deps.clear();
+    context.globals.delete(subscriber);
+    setCurrentSubscriber(trackingCallback);
+    try {
+      run();
+    } finally {
+      setCurrentSubscriber(null);
+    }
+    if (deps.size === 0 && prev) {
+      for (const k of prev) deps.add(k);
+      rootSubs(deps, true);
+    } else if (deps.size === 0) {
+      context.globals.add(subscriber);
+    }
+  };
+
   const trackingCallback = () => {
     if (
       context.busy.has(subscriber) ||
@@ -83,7 +116,9 @@ export const subscribe_impl = <T extends StoreState>(
         };
         context[STORE_SNAP] = snap;
       }
-      subscriber(snap.current, snap.previous);
+      retrack(() => {
+        subscriber(snap!.current, snap!.previous);
+      });
     } finally {
       context.busy.delete(subscriber);
     }
@@ -92,33 +127,7 @@ export const subscribe_impl = <T extends StoreState>(
   context.cbs.set(subscriber, trackingCallback);
   context.cbMap.set(trackingCallback, subscriber);
 
-  if (!options?.skipInitialCall) {
-    // Snapshot via signals WITHOUT registering trackingCallback on them.
-    // Store subscribers are notified explicitly after writes (so computed
-    // markDirty runs first during signal.write). Deps come from getTrap if
-    // the subscriber reads the live proxy; getState snapshots stay raw.
-    const previous = context.pb.value;
-    const current = snapshotState(context);
-    context[STORE_SNAP] = { current, previous };
-
-    setCurrentSubscriber(trackingCallback);
-    subscriber(current, previous);
-    setCurrentSubscriber(null);
-    context[STORE_SNAP] = null;
-
-    debug.log(
-      "store",
-      `Initial subscriber deps: [${[
-        ...(context.sd.get(subscriber) || []),
-      ].join(", ")}] `
-    );
-    if ((context.sd.get(subscriber)?.size || 0) === 0) {
-      context.globals.add(subscriber);
-    }
-  }
-  context.busy.delete(subscriber);
-
-  return () => {
+  const unsubscribe: Unsubscribe = () => {
     debug.log("store", "Unsubscribing subscriber");
     context.active.delete(subscriber);
     context.globals.delete(subscriber);
@@ -140,6 +149,45 @@ export const subscribe_impl = <T extends StoreState>(
     context.sd.delete(subscriber);
     context.cbs.delete(subscriber);
   };
+
+  let initialError: unknown;
+  try {
+    if (!options?.skipInitialCall) {
+      // Snapshot via signals WITHOUT registering trackingCallback on them.
+      // Store subscribers are notified explicitly after writes (so computed
+      // markDirty runs first during signal.write). Deps come from getTrap if
+      // the subscriber reads the live proxy; getState snapshots stay raw.
+      const previous = context.pb.value;
+      const current = snapshotState(context);
+      context[STORE_SNAP] = { current, previous };
+
+      try {
+        retrack(() => {
+          subscriber(current, previous);
+        });
+      } finally {
+        context[STORE_SNAP] = null;
+      }
+
+      debug.log(
+        "store",
+        `Initial subscriber deps: [${[
+          ...(context.sd.get(subscriber) || []),
+        ].join(", ")}] `
+      );
+    }
+  } catch (err) {
+    initialError = err;
+  } finally {
+    context.busy.delete(subscriber);
+  }
+
+  if (initialError !== undefined) {
+    unsubscribe();
+    throw initialError;
+  }
+
+  return unsubscribe;
 };
 
 export const notifySubscribersForProxySet = <T extends StoreState>(
