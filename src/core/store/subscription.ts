@@ -122,8 +122,7 @@ export const subscribe_impl = <T extends StoreState>(
   };
 
   const retrack = (run: () => void) => {
-    const deps = context.sd.get(subscriber) || new Set<string>();
-    context.sd.set(subscriber, deps);
+    const deps = context.sd.get(subscriber)!;
     const prev = deps.size ? [...deps] : null;
     const fx = ((trackingCallback as any)._fx ||
       ((trackingCallback as any)._fx = new Set())) as Set<Set<() => void>>;
@@ -312,7 +311,6 @@ export const subscribe_impl = <T extends StoreState>(
     return unsubscribe;
   }
 
-  let initialError: unknown;
   try {
     if (!options?.skipInitialCall) {
       // Snapshot via signals WITHOUT registering trackingCallback on them.
@@ -322,7 +320,6 @@ export const subscribe_impl = <T extends StoreState>(
       const previous = context.pb.value;
       const current = snapshotState(context);
       context[STORE_SNAP] = { current, previous };
-
       try {
         retrack(() => {
           subscriber(current, previous);
@@ -330,25 +327,17 @@ export const subscribe_impl = <T extends StoreState>(
       } finally {
         context[STORE_SNAP] = null;
       }
-
       debug.log(
         "store",
-        `Initial subscriber deps: [${[
-          ...(context.sd.get(subscriber) || []),
-        ].join(", ")}] `
+        `Initial subscriber deps: [${[...(context.sd.get(subscriber) || [])].join(", ")}] `
       );
     }
   } catch (err) {
-    initialError = err;
-  } finally {
     context.busy.delete(subscriber);
-  }
-
-  if (initialError !== undefined) {
     unsubscribe();
-    throw initialError;
+    throw err;
   }
-
+  context.busy.delete(subscriber);
   return unsubscribe;
 };
 
