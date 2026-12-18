@@ -92,7 +92,10 @@ export function json<T extends StoreState>(
     const storeRef = storeOrState as object;
     const gen = ctx[STORE_GEN] ?? 0;
     const cached = storeSnapshots.get(storeRef);
-    if (cached && cached.gen === gen) return cached.snap as T;
+    if (cached && cached.gen === gen) {
+      if (c) for (const signal of ctx.signals.values()) signal[0]();
+      return cached.snap as T;
+    }
 
     const snap = buildStoreSnapshot(ctx, cached?.snap);
     storeSnapshots.set(storeRef, { gen, snap });

@@ -16,3 +16,4 @@ Fix stale `computed()` values and duplicate or missing store notifications.
 - If a subscriber throws, the error is rethrown to the code that made the change, and later subscribers still run.
 - `computed()` values that read `store.getState()` or `JSON.stringify(store)` stay fresh after later writes, including nested writes. Store subscribers that call `getState()` are notified on unrelated key changes.
 - A saved reference to a top-level array stays attached to the store after mutators, so later changes through that reference update `store`, `json()`, and `getState()`.
+- `history()` records repeated in-place array mutations such as `push`, `pop`, and `splice`, so `back()` can restore the earlier array.
