@@ -48,9 +48,22 @@ function snapshotState<T extends StoreState>(
   );
 }
 
-/** Snapshot-style (arity/rest/default/arguments); bare `() => c()` is not. */
+/** Snapshot-style from the formal parameter list only; body `!=` / `"loading..."` is not. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
-  return fn.length > 0 || /\.\.\.|arguments|\(\s*\w+\s*=/.test("" + fn);
+  if (fn.length) return true;
+  try {
+    const src = Function.prototype.toString.call(fn);
+    const arrow = src.indexOf("=>");
+    const head = arrow < 0 ? src : src.slice(0, arrow);
+    const open = head.indexOf("(");
+    const params =
+      open < 0
+        ? head
+        : head.slice(open + 1, head.indexOf(")", open));
+    return params.includes("...") || params.includes("=");
+  } catch {
+    return false;
+  }
 }
 
 /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
@@ -422,14 +435,9 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       if (deps.has(changedKey)) notifyOne(sub, false);
     });
 
-    if (
-      !Object.is(
-        currentState[changedKey as keyof T],
-        previousState[changedKey as keyof T]
-      )
-    ) {
-      context.globals.forEach((sub) => notifyOne(sub, true));
-    }
+    // Nested in-place writes keep the same root object identity, so always
+    // deliver to globals; trackingCallback __gen still dedupes repeats.
+    context.globals.forEach((sub) => notifyOne(sub, true));
 
     // Flush store trackers flagged by computed.markDirty (shared pending set) —
     // covers same-store computed-only readers and cross-store subscribers the

@@ -1046,40 +1046,77 @@ describe("computed stale / freshness", () => {
     const c = computed(() => s.a * 2);
     const seenRest: Array<[number, number]> = [];
     const seenDefault: Array<[number, number]> = [];
-    const seenArgs: Array<[number, number]> = [];
-
     s.subscribe((...args) => {
       seenRest.push([args[0].q, c() as number]);
     });
     s.subscribe((cur = null as any) => {
       seenDefault.push([cur.q, c() as number]);
     });
-    s.subscribe(function (this: void) {
-      seenArgs.push([(arguments[0] as { q: number }).q, c() as number]);
-    });
     seenRest.length = 0;
     seenDefault.length = 0;
-    seenArgs.length = 0;
 
     s.q = 1;
     expect(seenRest).toEqual([[1, 2]]);
     expect(seenDefault).toEqual([[1, 2]]);
-    expect(seenArgs).toEqual([[1, 2]]);
   });
 
-  it("variadic/arguments length and key-inspection snapshot forms notify with computed", () => {
+  it("computed-only subscribers are not treated as snapshot readers from body text", () => {
+    const bodies: Array<(c: () => number, seen: number[]) => () => void> = [
+      (c, seen) => () => {
+        const v = c();
+        if (v != 0) seen.push(v);
+      },
+      (c, seen) => () => {
+        const v = c();
+        const xs = [...[v]];
+        seen.push(xs[0]);
+      },
+      (c, seen) => () => {
+        const x = "arguments";
+        seen.push(c());
+        void x;
+      },
+      (c, seen) => () => {
+        const label = "loading...";
+        seen.push(c());
+        void label;
+      },
+      (c, seen) => () => {
+        /* arguments */
+        seen.push(c());
+      },
+      (c, seen) => () => {
+        const f = (x = 1) => x;
+        seen.push(c() + f() - 1);
+      },
+      (c, seen) => () => {
+        const f = (...xs: number[]) => xs.length;
+        seen.push(c() + f(1) - 1);
+      },
+    ];
+
+    for (const makeSub of bodies) {
+      const s = store({ a: 1, q: 0 });
+      const c = computed(() => s.a * 2);
+      const seen: number[] = [];
+      s.subscribe(makeSub(() => c() as number, seen));
+      seen.length = 0;
+      s.q = 1;
+      expect(seen).toEqual([]);
+      s.a = 2;
+      expect(seen).toEqual([4]);
+    }
+  });
+
+  it("variadic length and key-inspection snapshot forms notify with computed", () => {
     const s = store({ a: 1, q: 0 });
     const c = computed(() => s.a * 2);
     const seenLen: Array<[number, number]> = [];
-    const seenArgsLen: Array<[number, number]> = [];
     const seenKeys: Array<[string, number]> = [];
     const seenIn: Array<[boolean, number]> = [];
 
     s.subscribe((...args) => {
       seenLen.push([args.length, c() as number]);
-    });
-    s.subscribe(function (this: void) {
-      seenArgsLen.push([arguments.length, c() as number]);
     });
     s.subscribe((...args) => {
       seenKeys.push([Object.keys(args[0] as object).sort().join(","), c() as number]);
@@ -1088,15 +1125,32 @@ describe("computed stale / freshness", () => {
       seenIn.push(["q" in (args[0] as object), c() as number]);
     });
     seenLen.length = 0;
-    seenArgsLen.length = 0;
     seenKeys.length = 0;
     seenIn.length = 0;
 
     s.q = 1;
     expect(seenLen).toEqual([[2, 2]]);
-    expect(seenArgsLen).toEqual([[2, 2]]);
     expect(seenKeys).toEqual([["a,q", 2]]);
     expect(seenIn).toEqual([[true, 2]]);
+  });
+
+  it("nested push and index assignment deliver structuredClone-safe snapshots", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const clones: number[][] = [];
+    s.subscribe((cur) => {
+      expect((cur.items as any).__isProxy).toBeUndefined();
+      clones.push(structuredClone(cur).items);
+    });
+    clones.length = 0;
+
+    s.items.push(3);
+    expect(clones).toEqual([[1, 2, 3]]);
+
+    s.items[0] = 9;
+    expect(clones).toEqual([
+      [1, 2, 3],
+      [9, 2, 3],
+    ]);
   });
 
   it("initial subscribe snapshots are structuredClone-safe", () => {
@@ -1368,6 +1422,57 @@ describe("computed stale / freshness", () => {
 
     b.y = 50;
     expect(b.y).toBe(50);
+  });
+
+  it("cross-store nested assignment inside a subscriber is visible to earlier subscribers", () => {
+    const a = store({ x: 0 });
+    const b = store({ nest: { y: 0 } });
+    const seen: string[] = [];
+    a.subscribe(() => {
+      seen.push(`${a.x}/${b.nest.y}`);
+    });
+    a.subscribe(() => {
+      if (a.x) b.nest.y = a.x * 10;
+    });
+    seen.length = 0;
+
+    a.x = 1;
+    expect(b.nest.y).toBe(10);
+    expect(seen).toContain("1/10");
+  });
+
+  it("cross-store nested delete inside a subscriber is visible to earlier subscribers", () => {
+    const a = store({ x: 0 });
+    const b = store({ nest: { y: 1 as number | undefined, z: 2 } });
+    const seen: string[] = [];
+    a.subscribe(() => {
+      seen.push(`${a.x}/${"y" in b.nest}/${b.nest.z}`);
+    });
+    a.subscribe(() => {
+      if (a.x) delete b.nest.y;
+    });
+    seen.length = 0;
+
+    a.x = 1;
+    expect("y" in b.nest).toBe(false);
+    expect(seen).toContain("1/false/2");
+  });
+
+  it("cross-store array mutator inside a subscriber is visible to earlier subscribers", () => {
+    const a = store({ x: 0 });
+    const b = store({ items: [1] });
+    const seen: string[] = [];
+    a.subscribe(() => {
+      seen.push(`${a.x}/${b.items.length}`);
+    });
+    a.subscribe(() => {
+      if (a.x) b.items.push(2);
+    });
+    seen.length = 0;
+
+    a.x = 1;
+    expect(b.items.length).toBe(2);
+    expect(seen).toContain("1/2");
   });
 
   it("peer whole-store subscriber is notified for write inside foreign batch", () => {

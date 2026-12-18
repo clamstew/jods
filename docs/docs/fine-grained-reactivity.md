@@ -33,6 +33,7 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 1. JODS runs your subscriber function once immediately to track which properties are accessed
 2. It remembers which properties were accessed and only notifies the subscriber when those specific properties change
 3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change — including **in-place nested writes** (for example `store.user.profile.theme = "dark"`). Subscribers that depend on a root key are also notified when nested data under that key changes.
+4. A parameter list with a named parameter, rest parameter, or default value marks a snapshot reader. Those subscribers receive a plain structuredClone-safe snapshot, including after nested writes.
 
 ### 🎯 Dependency tracking scope
 
