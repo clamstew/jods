@@ -93,18 +93,20 @@ export function computed<T, S = any>(
     // pending set so every notify wave / deferred flush can paint them —
     // including cross-store subscribers the writing store's cbs map misses.
     const deferred = isSignalNotificationDeferred();
-    subscribers.forEach((subscriber) => {
+    // Snapshot: retrack during a sync cascade must not re-queue the same
+    // entry into a live Set.forEach (infinite loop).
+    for (const subscriber of [...subscribers]) {
       if ((subscriber as any)._j) {
         flagPendingComputedSubscriber(subscriber);
-        return;
+        continue;
       }
-      if (deferred && !(subscriber as any).__m) return;
+      if (deferred && !(subscriber as any).__m) continue;
       try {
         subscriber();
       } catch {
         // Ignore subscriber errors
       }
-    });
+    }
   };
   (markDirty as any).__m = 1;
 
