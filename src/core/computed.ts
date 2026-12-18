@@ -79,22 +79,21 @@ export function computed<T, S = any>(
   const markDirty = () => {
     isDirty = true;
 
-    // During store.batch, signal writes are deferred. Only flip dirty here —
-    // store subscribers are flushed once when the batch ends.
-    if (isSignalNotificationDeferred()) {
-      return;
-    }
+    if (subscribers.size === 0) return;
 
-    if (subscribers.size > 0) {
-      subscribers.forEach((subscriber) => {
-        try {
-          subscriber();
-        } catch {
-          // Ignore subscriber errors
-        }
-      });
-    }
+    // Mid-batch: cascade only to other branded markDirty; store tracking
+    // callbacks (no brand) stay deferred until flush.
+    const deferred = isSignalNotificationDeferred();
+    subscribers.forEach((subscriber) => {
+      if (deferred && !(subscriber as any).__m) return;
+      try {
+        subscriber();
+      } catch {
+        // Ignore subscriber errors
+      }
+    });
   };
+  (markDirty as any).__m = 1;
 
   const getter = function (this: any, inst?: S) {
     // Prefer an explicit `this` (store property access). Unbound calls land on
@@ -116,13 +115,6 @@ export function computed<T, S = any>(
     const currentOuterSubscriber = getCurrentSubscriber();
     if (currentOuterSubscriber) {
       subscribers.add(currentOuterSubscriber);
-    }
-
-    // Mid-batch signal writes defer markDirty. Recompute on read so cross-store
-    // (and same-store) batch readers see current deps without branding markDirty
-    // into the `{ store }` bundle.
-    if (isSignalNotificationDeferred()) {
-      isDirty = true;
     }
 
     if (isDirty) {
