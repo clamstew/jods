@@ -748,6 +748,27 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(n).toBe(0);
   });
 
+  it("notifies no-arg getState()+computed subscribers on unrelated writes", () => {
+    const s = store({ a: 1, q: 0 }) as {
+      a: number;
+      q: number;
+      c?: number;
+      getState: () => { a: number; q: number; c?: number };
+      subscribe: (fn: () => void) => () => void;
+    };
+    s.c = computed(() => s.a * 2);
+    let n = 0;
+    s.subscribe(() => {
+      n++;
+      const st = s.getState();
+      void st.a;
+      void s.c; // live computed via proxy registers ._c fx
+    });
+    n = 0;
+    s.q = 1;
+    expect(n).toBe(1);
+  });
+
   it("notifies computed-only readers on delete, re-add, and update", () => {
     const s = store({ a: 1 } as { a?: number });
     const c = computed(() => (s.a ?? 0) * 2);
@@ -770,6 +791,22 @@ describe("subscribe dynamic dependency re-tracking", () => {
     s.a = 5;
     expect(seen).toEqual([10]);
     expect(c()).toBe(10);
+  });
+
+  it("updates in-check computed after delete and re-add", () => {
+    const s = store({ a: 1 } as { a?: number }) as {
+      a?: number;
+      c?: number;
+    };
+    s.c = computed(() => ("a" in s ? s.a! : -1));
+    expect(s.c).toBe(1);
+    delete s.a;
+    expect(s.c).toBe(-1);
+    expect("a" in s).toBe(false);
+    s.a = 3;
+    expect(s.c).toBe(3);
+    s.a = 5;
+    expect(s.c).toBe(5);
   });
 
   it("notifies cross-store subscriber reading parent object on nested delete", () => {
