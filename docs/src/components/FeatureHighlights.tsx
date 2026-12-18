@@ -341,9 +341,8 @@ export default function FeatureHighlights(): React.ReactElement {
                 </div>
               </>
             }
-            link="#framework-showcase"
+            link="/guides/framework-integrations"
             isWide={false}
-            smoothScroll={true}
             customClass={styles.frameworkCard}
           />
           <div
@@ -440,7 +439,7 @@ export default function FeatureHighlights(): React.ReactElement {
                 and time-travel debugging capabilities.
               </Translate>
             }
-            link="/jods/time-travel-debugging"
+            link="/time-travel-debugging"
           />
         </div>
       </div>

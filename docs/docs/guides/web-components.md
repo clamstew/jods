@@ -223,7 +223,9 @@ These stay in your component — not in `jods/element`.
 
 ### `requestAnimationFrame` scheduling
 
-Microtask batching is the default. Prefer rAF when you want to align with paint (e.g. scroll-linked UI):
+Microtask batching is the default. Prefer rAF when you want to align with paint (e.g. scroll-linked UI).
+`update()` is the supported override point; the fields below are implementation details of `JodsElement`
+and may change — prefer copying this recipe carefully or opening an issue if you need a public scheduler hook:
 
 ```js
 // in a subclass — replace update's microtask with rAF
@@ -237,6 +239,10 @@ update() {
   });
 }
 ```
+
+### Multiple stores
+
+`stores = [a, b, …]` paints **once** on connect. The first store’s initial subscribe records fine-grained deps; additional stores in the connect wave subscribe as globals so every bound store can still trigger `update()`.
 
 ### `AbortSignal` cleanup
 

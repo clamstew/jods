@@ -12,29 +12,29 @@
   const iconMapping = [
     {
       query: 'link[rel="icon"][sizes="16x16"]',
-      dark: "/jods/img/favicon/dark/favicon-dark-16.png",
-      light: "/jods/img/favicon/light/favicon-light-16.png",
+      dark: "/img/favicon/dark/favicon-dark-16.png",
+      light: "/img/favicon/light/favicon-light-16.png",
     },
     {
       query: 'link[rel="icon"][sizes="32x32"]',
-      dark: "/jods/img/favicon/dark/favicon-dark-32.png",
-      light: "/jods/img/favicon/light/favicon-light-32.png",
+      dark: "/img/favicon/dark/favicon-dark-32.png",
+      light: "/img/favicon/light/favicon-light-32.png",
     },
     {
       query: 'link[rel="icon"][type="image/svg+xml"]',
-      dark: "/jods/img/favicon/dark/favicon-dark.svg",
-      light: "/jods/img/favicon/light/favicon-light.svg",
+      dark: "/img/favicon/dark/favicon-dark.svg",
+      light: "/img/favicon/light/favicon-light.svg",
     },
     {
       query: 'link[rel="apple-touch-icon"]',
-      dark: "/jods/img/favicon/dark/favicon-dark-180.png",
-      light: "/jods/img/favicon/light/favicon-light-180.png",
+      dark: "/img/favicon/dark/favicon-dark-180.png",
+      light: "/img/favicon/light/favicon-light-180.png",
     },
     // Add a catch-all for React Helmet added icons
     {
       query: 'link[rel="icon"][data-rh="true"]',
-      dark: "/jods/img/favicon/dark/favicon-dark-32.png", // Default to 32px
-      light: "/jods/img/favicon/light/favicon-light-32.png",
+      dark: "/img/favicon/dark/favicon-dark-32.png", // Default to 32px
+      light: "/img/favicon/light/favicon-light-32.png",
     },
   ];
 
@@ -65,17 +65,17 @@
 
           if (size === "16x16") {
             newPath = isDarkMode
-              ? "/jods/img/favicon/dark/favicon-dark-16.png"
-              : "/jods/img/favicon/light/favicon-light-16.png";
+              ? "/img/favicon/dark/favicon-dark-16.png"
+              : "/img/favicon/light/favicon-light-16.png";
           } else if (element.getAttribute("type") === "image/svg+xml") {
             newPath = isDarkMode
-              ? "/jods/img/favicon/dark/favicon-dark.svg"
-              : "/jods/img/favicon/light/favicon-light.svg";
+              ? "/img/favicon/dark/favicon-dark.svg"
+              : "/img/favicon/light/favicon-light.svg";
           } else {
             // Default to 32px
             newPath = isDarkMode
-              ? "/jods/img/favicon/dark/favicon-dark-32.png"
-              : "/jods/img/favicon/light/favicon-light-32.png";
+              ? "/img/favicon/dark/favicon-dark-32.png"
+              : "/img/favicon/light/favicon-light-32.png";
           }
 
           if (element.getAttribute("href") !== newPath) {

@@ -508,7 +508,7 @@ export default function Page({ initialData }) {
 }
 ```
 
-For Remix-specific persistence patterns, see the [Remix Integration Guide](/remix-integration).
+For Remix-specific persistence patterns, see the [Remix Integration Guide](/remix).
 
 ## Security Considerations
 

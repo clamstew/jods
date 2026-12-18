@@ -520,7 +520,7 @@ export default function TodosPage() {
       </div>
 
       <div className={styles.footer}>
-        <a href="/jods/remix" className={styles.remixButton}>
+        <a href="/remix" className={styles.remixButton}>
           <span className={styles.remixButtonIcon}>💿</span>
           <span className={styles.buttonTextDesktop}>
             <Translate

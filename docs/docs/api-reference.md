@@ -171,23 +171,28 @@ console.log(changes);
 
 ### 🕰️ `history(store, options?)` (`jods/history`)
 
-Creates a history tracker with time-travel capabilities for a store. Import from the separate `jods/history` entry so unused apps pay 0 bytes on the main bundle.
+Creates a history tracker with time-travel capabilities for a store. Import from the separate `jods/history` entry so unused apps pay 0 bytes on the main bundle. Recording is **active by default** (`active: true`); pass `{ active: false }` to opt out.
 
 **Parameters:**
 
-| Name              | Type     | Description                                              |
-| ----------------- | -------- | -------------------------------------------------------- |
-| `store`           | `Object` | A jods store created with `store()`                      |
-| `options`         | `Object` | Optional configuration options                           |
-| `options.maxSize` | `number` | Maximum number of history entries to keep (default: 100) |
+| Name                 | Type      | Description                                              |
+| -------------------- | --------- | -------------------------------------------------------- |
+| `store`              | `Object`  | A jods store created with `store()`                      |
+| `options`            | `Object`  | Optional configuration options                           |
+| `options.maxEntries` | `number`  | Maximum number of history entries to keep (default: 50)  |
+| `options.active`     | `boolean` | Whether to record changes (default: `true`)              |
+| `options.throttleMs` | `number`  | Accepted option; throttling is not applied today         |
+| `options.debug`      | `boolean` | Extra history debug logs (default: `false`)              |
 
-**Returns:** A history controller object with the following methods:
+**Returns:** An `IHistory<T>` controller:
 
-- ⏮️ `back()`: Move back one step in history
-- ⏭️ `forward()`: Move forward one step in history
-- 🔢 `travelTo(index)`: Jump to a specific point in history
-- 📜 `getHistory()`: Get the full history array
-- 🧹 `clear()`: Clear the history
+- ⏮️ `back()`: Move back one step (no-op at the start)
+- ⏭️ `forward()`: Move forward one step (no-op at the end)
+- 🔢 `travelTo(index)`: Jump to a specific index
+- 📜 `getEntries()`: History entries (`{ state, timestamp, diff? }`)
+- 📍 `getCurrentIndex()`: Current index in the entry list
+- 🧹 `clear()`: Reset history to the current state
+- 🗑️ `destroy()`: Unsubscribe and release
 
 **Example:**
 
@@ -198,15 +203,12 @@ import { history } from "jods/history";
 const counter = store({ count: 0 });
 const counterHistory = history(counter);
 
-// Make some changes
 counter.count = 1;
 counter.count = 2;
 
-// Travel back in time
 counterHistory.travelTo(0);
 console.log(json(counter)); // { count: 0 }
 
-// Move forward
 counterHistory.forward();
 console.log(json(counter)); // { count: 1 }
 ```
