@@ -5,6 +5,7 @@ import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store";
 import { computed, markComputedDirty } from "../../../core/computed";
 import { getCurrentSubscriber } from "../../../core/store/signal";
+import { STORE_CTX } from "../../../core/store/store-meta";
 
 describe("subscribe dynamic dependency re-tracking", () => {
   it("picks up conditional reads after a branch flips", () => {
@@ -612,6 +613,163 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const n = seenC.length;
     s.unrelated = 1;
     expect(seenC.length).toBe(n);
+  });
+
+  it("runs later computed subscriber when an earlier assign subscriber throws", () => {
+    const s = store({ a: 1, unrelated: 0 });
+    const c = computed(() => s.a * 2);
+    const seenC: number[] = [];
+    let boom = false;
+    s.subscribe(() => {
+      void s.a;
+      if (boom) throw new Error("sub1");
+    });
+    s.subscribe(() => {
+      seenC.push(c());
+    });
+    seenC.length = 0;
+    boom = true;
+    expect(() => {
+      s.a = 2;
+    }).toThrow("sub1");
+    boom = false;
+    expect(seenC).toEqual([4]);
+    const n = seenC.length;
+    s.unrelated = 1;
+    expect(seenC.length).toBe(n);
+  });
+
+  it("re-runs a busy cross-store reader when a peer write cascades", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0 });
+    const seen: string[] = [];
+    a.subscribe(() => {
+      seen.push(`${a.x}/${b.y}`);
+    });
+    a.subscribe(() => {
+      b.y = a.x * 10;
+    });
+    seen.length = 0;
+    a.x = 1;
+    expect(seen).toContain("1/10");
+    expect(seen[0]).toBe("1/0");
+  });
+
+  it("removes a self-unsubscribing subscriber from globals", () => {
+    const s = store({ a: 1 });
+    let unsub = () => {};
+    let armed = false;
+    unsub = s.subscribe(() => {
+      // Initial subscribe assigns `unsub` only after the first run returns,
+      // so self-unsub on the next notify (once armed).
+      if (armed) unsub();
+    });
+    armed = true;
+    s.a = 2; // unsubscribes during this notify
+    const sc = (s as any)[STORE_CTX];
+    expect(sc.globals.size).toBe(0);
+    expect(sc.active.size).toBe(0);
+    expect(sc.sd.size).toBe(0);
+    expect(sc.cbs.size).toBe(0);
+
+    let n = 0;
+    s.subscribe(() => {
+      n++;
+    });
+    n = 0;
+    s.a = 3;
+    expect(n).toBe(1);
+  });
+
+  it("notifies snapshot-style subscribers that also read computed on unrelated writes", () => {
+    // Use the snapshot args so esbuild cannot DCE them (void-only is stripped).
+    const forms: Array<[string, (s: any, c: () => number, n: { v: number }) => void]> = [
+      [
+        "(cur)",
+        (s, c, n) =>
+          s.subscribe((cur: unknown) => {
+            n.v += cur ? 1 : 1;
+            void c();
+          }),
+      ],
+      [
+        "(cur,prev)",
+        (s, c, n) =>
+          s.subscribe((cur: unknown, prev: unknown) => {
+            n.v += cur || prev ? 1 : 1;
+            void c();
+          }),
+      ],
+      [
+        "(...args)",
+        (s, c, n) =>
+          s.subscribe((...args: unknown[]) => {
+            n.v += args.length >= 0 ? 1 : 0;
+            void c();
+          }),
+      ],
+      [
+        "(cur=null)",
+        (s, c, n) =>
+          s.subscribe((cur: unknown = null) => {
+            n.v += cur !== undefined ? 1 : 1;
+            void c();
+          }),
+      ],
+      [
+        "fn arguments",
+        (s, c, n) =>
+          s.subscribe(function (this: void) {
+            n.v += arguments.length >= 0 ? 1 : 0;
+            void c();
+          }),
+      ],
+    ];
+    for (const [label, setup] of forms) {
+      const s = store({ p: 1, q: 0 });
+      const c = computed(() => s.p * 2);
+      const n = { v: 0 };
+      setup(s, c, n);
+      n.v = 0;
+      s.q = 1;
+      expect(n.v, label).toBe(1);
+    }
+
+    // Bare computed-only stays on __pc — unrelated must not re-fire.
+    const s = store({ p: 1, q: 0 });
+    const c = computed(() => s.p * 2);
+    let n = 0;
+    s.subscribe(() => {
+      n++;
+      void c();
+    });
+    n = 0;
+    s.q = 1;
+    expect(n).toBe(0);
+  });
+
+  it("notifies computed-only readers on delete, re-add, and update", () => {
+    const s = store({ a: 1 } as { a?: number });
+    const c = computed(() => (s.a ?? 0) * 2);
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(c());
+    });
+    seen.length = 0;
+    delete s.a;
+    expect(seen).toEqual([0]);
+    expect(c()).toBe(0);
+    expect("a" in s).toBe(false);
+
+    seen.length = 0;
+    s.a = 4;
+    expect(seen).toEqual([8]);
+    expect(c()).toBe(8);
+
+    seen.length = 0;
+    s.a = 5;
+    expect(seen).toEqual([10]);
+    expect(c()).toBe(10);
   });
 
   it("notifies cross-store subscriber reading parent object on nested delete", () => {
