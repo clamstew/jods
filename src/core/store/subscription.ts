@@ -110,7 +110,12 @@ export const subscribe_impl = <T extends StoreState>(
         ...(context.sd.get(subscriber) || []),
       ].join(", ")}] `
     );
-    if ((context.sd.get(subscriber)?.size || 0) === 0) {
+    // Empty deps normally means whole-store (global). Skip when the tracker
+    // only linked through computed() (`._c`) — those notify via markDirty.
+    if (
+      (context.sd.get(subscriber)?.size || 0) === 0 &&
+      !(trackingCallback as any)._c
+    ) {
       context.globals.add(subscriber);
     }
   }
