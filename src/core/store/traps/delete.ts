@@ -4,7 +4,14 @@ import { getState_impl } from "../state";
 import { isBatchActive, recordBatchChange } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
-import { bumpStoreGen, STORE_QUIET, STORE_SNAP } from "../store-meta";
+import {
+  bumpStoreGen,
+  STORE_QUIET,
+  STORE_SNAP,
+  enterStoreWrite,
+  exitStoreWrite,
+  stashLostSubs,
+} from "../store-meta";
 
 // The deleteProperty trap implementation
 export function deletePropertyTrap<T extends StoreState>(
@@ -29,6 +36,7 @@ export function deletePropertyTrap<T extends StoreState>(
     if (signals.has(key)) {
       const signal = signals.get(key)!;
       queueSignalSubscribers(signal[0] as any);
+      stashLostSubs(sc, key, signal[0] as any);
       signals.delete(key);
     }
     if (ck.has(key)) {
@@ -53,44 +61,51 @@ export function deletePropertyTrap<T extends StoreState>(
     );
 
     const signal = signals.get(key);
-    // Bump before signal write so markDirty-delivered trackers share STORE_GEN
-    // with notifySubscribersForProxySet (one notify for path + computed readers).
-    bumpStoreGen(sc);
-    // Write undefined before dropping the signal so computed markDirty runs
-    // (computed-only subscribers are not globals and would otherwise miss delete).
-    // Skip the write while quiet — batch uses queueSignalSubscribers instead.
-    if (signal) {
-      if (!sc[STORE_QUIET]) {
-        signal[1](undefined);
-      }
-      signals.delete(key);
-    }
-    ck.delete(key);
-
+    const prevWrite = enterStoreWrite(sc);
     try {
-      Reflect.deleteProperty(target, prop);
-    } catch {
-      // Ignore errors deleting from raw target
-    }
-
-    if (!sc[STORE_QUIET]) {
-      const currentState = getState_impl(
-        signals,
-        ck,
-        inst
-      );
-      try {
-        notifySubscribersForProxySet(
-          sc,
-          key,
-          currentState,
-          stateBeforeDelete
-        );
-      } finally {
-        bumpStoreGen(sc);
-        sc[STORE_SNAP] = null;
+      // Bump before signal write so markDirty-delivered trackers share STORE_GEN
+      // with notifySubscribersForProxySet (one notify for path + computed readers).
+      bumpStoreGen(sc);
+      // Write undefined before dropping the signal so computed markDirty runs
+      // (computed-only subscribers are not globals and would otherwise miss delete).
+      // Skip the write while quiet — batch uses queueSignalSubscribers instead.
+      if (signal) {
+        if (!sc[STORE_QUIET]) {
+          signal[1](undefined);
+        }
+        // Keep markDirty listeners so a later re-add rebinds the same computeds.
+        stashLostSubs(sc, key, signal[0] as any);
+        signals.delete(key);
       }
-      pb.value = { ...currentState };
+      ck.delete(key);
+
+      try {
+        Reflect.deleteProperty(target, prop);
+      } catch {
+        // Ignore errors deleting from raw target
+      }
+
+      if (!sc[STORE_QUIET]) {
+        const currentState = getState_impl(
+          signals,
+          ck,
+          inst
+        );
+        try {
+          notifySubscribersForProxySet(
+            sc,
+            key,
+            currentState,
+            stateBeforeDelete
+          );
+        } finally {
+          bumpStoreGen(sc);
+          sc[STORE_SNAP] = null;
+        }
+        pb.value = { ...currentState };
+      }
+    } finally {
+      exitStoreWrite(prevWrite);
     }
     return true;
   }
