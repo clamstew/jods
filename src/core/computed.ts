@@ -145,17 +145,30 @@ export function computed<T, S = any>(
       trackComputedSub(currentOuterSubscriber);
     }
 
-    // Bag paint leaves currentSubscriber null — attach this store's bag tracker
-    // so warm/cached computeds still notify the element on markDirty.
-    if (subscriberBag && storeRef) {
-      const sc = (storeRef as any)[STORE_CTX] as
-        | { cbMap?: Map<() => void, unknown> }
-        | undefined;
-      const cbMap = sc?.cbMap;
-      if (cbMap) {
+    // Bag paint leaves currentSubscriber null — attach bag trackers so
+    // warm/cached computeds (including standalone / other-store) still notify.
+    if (subscriberBag) {
+      let anyOwn = false;
+      if (storeRef) {
+        const sc = (storeRef as any)[STORE_CTX] as
+          | { cbMap?: Map<() => void, unknown> }
+          | undefined;
+        const cbMap = sc?.cbMap;
+        if (cbMap) {
+          for (let i = 0; i < subscriberBag.length; i++) {
+            const cb = subscriberBag[i];
+            if (cbMap.get(cb)) {
+              trackComputedSub(cb);
+              anyOwn = true;
+            }
+          }
+        }
+      }
+      // Standalone computed, or element reading another store's computed while
+      // only declaring this store — attach every bag tracker.
+      if (!anyOwn) {
         for (let i = 0; i < subscriberBag.length; i++) {
-          const cb = subscriberBag[i];
-          if (cbMap.get(cb)) trackComputedSub(cb);
+          trackComputedSub(subscriberBag[i]);
         }
       }
     }

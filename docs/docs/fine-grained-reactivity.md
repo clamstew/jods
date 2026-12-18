@@ -38,7 +38,7 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 
 For `store.subscribe()`, dependencies are **re-tracked on every notification** (and on the initial call): the callback runs under the tracking subscriber, previous root deps are cleared, and newly read keys are registered. Conditional branches that start reading a key later will receive updates for that key. (`computed()` also re-tracks on each recompute.)
 
-If a subscriber schedules work (for example with `queueMicrotask`) and does **not** read the proxy during the notify callback itself, jods keeps the previous dep set so deferred UI paints stay fine-grained. `JodsElement` re-opens a paint-time subscriber bag (not a synchronous paint inside each store's subscribe callback) so conditional reads in `render()` re-track across one or more bound stores.
+If a subscriber schedules work (for example with `queueMicrotask`) and does **not** read the proxy during the notify callback itself, jods keeps the previous dep set so deferred UI paints stay fine-grained. `JodsElement` re-tracks dependencies on every paint (including when you override `update()` to use `requestAnimationFrame` and still call `_paint()`), so conditional reads in `render()` stay fine-grained across one or more bound stores.
 
 ```js
 // After showDetails flips to true, the next notification also tracks `description`.
