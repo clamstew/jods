@@ -1,8 +1,13 @@
-# Description
+## What changed
 
-Please include a summary of the changes and which issue is fixed. Please also include relevant motivation and context.
+<!-- Summarize the change in a few sentences. Motivation and context welcome. -->
 
-Fixes # (issue)
+## Linked issue
+
+<!-- One concern per PR. -->
+
+- Closes #
+- Part of #
 
 ## Type of change
 
@@ -10,23 +15,30 @@ Fixes # (issue)
 - [ ] New feature (non-breaking change which adds functionality)
 - [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
 - [ ] Documentation update
+- [ ] CI / chore (no published behavior change)
 
-## AI Optimization Checklist
+## Stacking
 
-- [ ] I've run `pnpm run ai:sync` to verify AI-optimized files are in sync
-- [ ] I've generated AI-optimized versions for any new complex files
-- [ ] I've reviewed all generated AI-optimized files for accuracy
+<!-- Related PRs form a linear stack. Each PR is based on the previous branch. -->
 
-## How Has This Been Tested?
+- [ ] Standalone (based on `main`)
+- [ ] Stacked on #<parent> — merge order: #… → #… → this PR
 
-Please describe the tests that you ran to verify your changes. Provide instructions so we can reproduce.
+## Checks
 
-## Checklist:
+<!-- Results for the current head SHA. -->
 
-- [ ] My code follows the style guidelines of this project
-- [ ] I have performed a self-review of my code
-- [ ] I have commented my code, particularly in hard-to-understand areas
-- [ ] I have made corresponding changes to the documentation
-- [ ] My changes generate no new warnings
-- [ ] I have added tests that prove my fix is effective or that my feature works
-- [ ] New and existing unit tests pass locally with my changes
+- Head SHA:
+- [ ] `pnpm lint`
+- [ ] `pnpm type-check`
+- [ ] `pnpm build`
+- [ ] `pnpm check:debug-stripped`
+- [ ] Tests (`pnpm test` / `pnpm test:slow` as needed)
+- [ ] `pnpm size` — `{ store }` gzip bytes (and delta from base):
+- [ ] Changeset added (or N/A: docs/CI/chore only)
+- [ ] Docs updated / `pnpm docs:build` (or N/A)
+- [ ] Browser check when UI/docs rendering changed (what you verified):
+
+## Notes for reviewers
+
+<!-- Blocking vs follow-up findings should name this head SHA. -->
