@@ -3,11 +3,11 @@ export let subscriberBag: (() => void)[] | null = null;
 let bagReleases: (() => void)[] | null = null;
 
 export function withSubscriberBag(fn: () => void): (() => void)[] {
-  subscriberBag = [];
+  const bag: (() => void)[] = (subscriberBag = []);
   bagReleases = [];
   try {
     fn();
-    return subscriberBag.slice();
+    return bag;
   } finally {
     subscriberBag = null;
     const r = bagReleases;
@@ -17,7 +17,8 @@ export function withSubscriberBag(fn: () => void): (() => void)[] {
 }
 
 export function deferBagBusyRelease(release: () => void): void {
-  bagReleases ? bagReleases.push(release) : release();
+  if (bagReleases) bagReleases.push(release);
+  else release();
 }
 
 export function runWithSubscriberBag(
