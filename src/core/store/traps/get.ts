@@ -9,7 +9,6 @@ import {
 import { subscribe_impl } from "../subscription";
 import { setState_impl } from "../state";
 import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
-import { bumpStoreGen } from "../store-meta";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -68,22 +67,8 @@ export function getTrap<T extends StoreState>(
       subscribe_impl(subscriber, sc, options);
 
   if (key === "setState")
-    return (partialState: any) => {
-      const result = setState_impl(
-        partialState,
-        signals,
-        ck,
-        inst,
-        pb,
-        sd,
-        globals,
-        busy,
-        active,
-        cbs
-      );
-      if (result) bumpStoreGen(sc);
-      return result;
-    };
+    return (partialState: any) =>
+      setState_impl(partialState, signals, ck, inst, pb, sc);
 
   if (key === "toJSON")
     return () =>

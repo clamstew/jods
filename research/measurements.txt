@@ -1,0 +1,5 @@
+=== BASELINE size-audit-on-main ===
+baseline_sizeaudit 3951
+A_remove_getStateUnwrapped 3951
+B_share_setState_notify 3863
+B_share_setState_notify_fixed 3896

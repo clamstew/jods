@@ -183,11 +183,7 @@ describe("State Management (state.ts)", () => {
         ck,
         mockStoreProxy,
         pb,
-        sd,
-        globals,
-        busy,
-        active,
-        cbs
+        { signals, ck, proxy: mockStoreProxy, pb, sd, globals, busy, cbs, cbMap: new Map(), active } as any
       );
 
       expect(result).not.toBeNull();
@@ -209,11 +205,7 @@ describe("State Management (state.ts)", () => {
         ck,
         mockStoreProxy,
         pb,
-        sd,
-        globals,
-        busy,
-        active,
-        cbs
+        { signals, ck, proxy: mockStoreProxy, pb, sd, globals, busy, cbs, cbMap: new Map(), active } as any
       );
 
       expect(result).not.toBeNull();
@@ -236,11 +228,7 @@ describe("State Management (state.ts)", () => {
         ck,
         mockStoreProxy,
         pb,
-        sd,
-        globals,
-        busy,
-        active,
-        cbs
+        { signals, ck, proxy: mockStoreProxy, pb, sd, globals, busy, cbs, cbMap: new Map(), active } as any
       );
       expect(result).toBeNull();
       expect(signals.get("count")![0]()).toBe(0);
@@ -258,11 +246,7 @@ describe("State Management (state.ts)", () => {
         ck,
         mockStoreProxy,
         pb,
-        sd,
-        globals,
-        busy,
-        active,
-        cbs
+        { signals, ck, proxy: mockStoreProxy, pb, sd, globals, busy, cbs, cbMap: new Map(), active } as any
       );
       expect(mockSubscriber).toHaveBeenCalledTimes(1);
       expect(mockSubscriber).toHaveBeenCalledWith(
@@ -285,11 +269,7 @@ describe("State Management (state.ts)", () => {
         ck,
         mockStoreProxy,
         pb,
-        sd,
-        globals,
-        busy,
-        active,
-        cbs
+        { signals, ck, proxy: mockStoreProxy, pb, sd, globals, busy, cbs, cbMap: new Map(), active } as any
       );
 
       expect(mockCallback).toHaveBeenCalledTimes(1);
@@ -306,11 +286,7 @@ describe("State Management (state.ts)", () => {
         ck,
         mockStoreProxy,
         pb,
-        sd,
-        globals,
-        busy,
-        active,
-        cbs
+        { signals, ck, proxy: mockStoreProxy, pb, sd, globals, busy, cbs, cbMap: new Map(), active } as any
       );
       expect(mockSubscriber).not.toHaveBeenCalled();
     });

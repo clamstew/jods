@@ -9,6 +9,11 @@ import {
   setCurrentSubscriber,
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
+import {
+  notifySubscribersForProxySet,
+  type SubscriptionContext,
+} from "./subscription";
+import { bumpStoreGen, STORE_SNAP } from "./store-meta";
 
 // Forward declaration for proxy to be used in getState_impl etc.
 // This will need to be passed in or accessed differently once core.ts is refactored.
@@ -76,32 +81,25 @@ export const setState_impl = <T extends StoreState>(
   partial: Partial<T>,
   signals: Map<string, Signal<any>>,
   ck: Set<string>,
-  proxy: T & Store<T>, // Pass proxy
-  pb: { value: T }, // Use a container for previousState
-  sd: Map<any, Set<string>>, // For globals, busy, active
-  globals: Set<any>,
-  busy: Set<any>,
-  active: Set<any>,
-  cbs: Map<any, () => void>
+  proxy: T & Store<T>,
+  pb: { value: T },
+  sc: SubscriptionContext<T>
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
   const prevState = getState_impl(signals, ck, proxy);
   pb.value = { ...prevState };
 
   const changedKeys = new Set<string>();
 
-  // First, collect all changed keys but don't notify yet
   for (const [key, value] of Object.entries(partial)) {
     let signal = signals.get(key);
     if (!signal) {
-      // New property
       signal = createSignal(value);
       signals.set(key, signal);
-      changedKeys.add(key); // Add to changedKeys because it's a new property
+      changedKeys.add(key);
     } else {
-      // Existing property
       const currentValue = signal[0]();
       if (!Object.is(currentValue, value)) {
-        signal[1](value); // write(value)
+        signal[1](value);
         changedKeys.add(key);
       }
     }
@@ -110,60 +108,8 @@ export const setState_impl = <T extends StoreState>(
   if (changedKeys.size === 0) return null;
 
   const currentState = getState_impl(signals, ck, proxy);
-
-  // Process subscribers carefully to avoid duplicate notifications
-  // We only want to notify each subscriber once, even if multiple keys changed
-  const notifiedSubscribers = new Set();
-
-  // First notify subscribers with specific dependencies
-  for (const [subscriber, deps] of sd.entries()) {
-    // Skip if not active or already processing
-    if (
-      !active.has(subscriber) ||
-      busy.has(subscriber) ||
-      notifiedSubscribers.has(subscriber)
-    ) {
-      continue;
-    }
-
-    // Check if any of its dependencies changed
-    let shouldNotify = false;
-    for (const changedKey of changedKeys) {
-      if (deps.has(changedKey)) {
-        shouldNotify = true;
-        break;
-      }
-    }
-
-    if (shouldNotify) {
-      const callback = cbs.get(subscriber);
-      if (callback) {
-        notifiedSubscribers.add(subscriber);
-        callback();
-      }
-    }
-  }
-
-  // Then notify global subscribers that weren't already notified
-  for (const subscriber of globals) {
-    if (
-      !active.has(subscriber) ||
-      busy.has(subscriber) ||
-      notifiedSubscribers.has(subscriber)
-    ) {
-      continue;
-    }
-
-    const callback = cbs.get(subscriber);
-    if (callback) {
-      notifiedSubscribers.add(subscriber);
-      callback();
-    } else if (typeof subscriber === "function") {
-      // Direct call for the test case
-      notifiedSubscribers.add(subscriber);
-      subscriber(currentState, prevState);
-    }
-  }
+  bumpStoreGen(sc);
+  notifySubscribersForProxySet(sc, changedKeys, currentState, prevState);
 
   return { changedKeys, prevState, currentState };
 };

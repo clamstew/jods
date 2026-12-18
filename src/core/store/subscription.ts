@@ -144,7 +144,7 @@ export const subscribe_impl = <T extends StoreState>(
 
 export const notifySubscribersForProxySet = <T extends StoreState>(
   context: SubscriptionContext<T>,
-  changedKey: string,
+  changedKey: string | Iterable<string>,
   currentState: T,
   previousState: T
 ) => {
@@ -155,7 +155,6 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     return;
   }
 
-  // Caller should have bumpStoreGen'd; ensure snapshot is present.
   if (!context[STORE_SNAP]) {
     context[STORE_SNAP] = {
       current: currentState,
@@ -163,9 +162,10 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     };
   }
 
+  const keys = typeof changedKey === "string" ? [changedKey] : [...changedKey];
   const notifiedSubscribers = new Set<Subscriber<T>>();
 
-  const notifyOne = (sub: Subscriber<T>, isGlobal: boolean) => {
+  const notifyOne = (sub: Subscriber<T>, isGlobal: boolean, key: string) => {
     if (
       !context.active.has(sub) ||
       context.busy.has(sub) ||
@@ -181,7 +181,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       const hookDecision = activeTestHooks.filterSubscriberNotification(
         sub,
         {
-          key: changedKey,
+          key,
           currentState,
           previousState,
           isGlobal,
@@ -202,7 +202,6 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     notifiedSubscribers.add(sub);
     const callback = context.cbs.get(sub);
     if (callback) {
-      // Do not pre-set busy — trackingCallback manages it.
       callback();
     } else if (typeof sub === "function") {
       sub(currentState, previousState);
@@ -210,16 +209,28 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   };
 
   context.sd.forEach((deps, sub) => {
-    if (deps.has(changedKey)) notifyOne(sub, false);
+    for (const key of keys) {
+      if (deps.has(key)) {
+        notifyOne(sub, false, key);
+        break;
+      }
+    }
   });
 
-  if (
-    !Object.is(
-      currentState[changedKey as keyof T],
-      previousState[changedKey as keyof T]
-    )
-  ) {
-    context.globals.forEach((sub) => notifyOne(sub, true));
+  let globalsNeedNotify = false;
+  for (const key of keys) {
+    if (
+      !Object.is(
+        currentState[key as keyof T],
+        previousState[key as keyof T]
+      )
+    ) {
+      globalsNeedNotify = true;
+      break;
+    }
+  }
+  if (globalsNeedNotify) {
+    context.globals.forEach((sub) => notifyOne(sub, true, keys[0]));
   }
 
   context[STORE_SNAP] = null;
