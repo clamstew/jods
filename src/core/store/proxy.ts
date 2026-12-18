@@ -64,9 +64,10 @@ export function createProxyHandler<T extends StoreState>(
     const sc = context.sc;
     if (!sc) return;
 
-    // Bump gen + record nested root key for json() (0-subscriber safe).
+    // Bump gen + mark nested writes for json() (0-subscriber safe).
+    // A single root key would drop earlier nested writes to other keys.
     bumpStoreGen(sc);
-    sc[STORE_NESTED] = rootKey;
+    sc[STORE_NESTED] = true;
 
     if (sc[STORE_QUIET] || isBatchActive()) {
       const rootSignal = context.signals.get(rootKey);
