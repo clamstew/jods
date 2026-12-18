@@ -826,7 +826,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     seen.length = 0;
     s.x = 20;
-    expect(seen.at(-1)).toBe(10);
+    expect(seen).toEqual([20, 10]);
     expect(s.x).toBe(10);
   });
 
@@ -841,7 +841,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     s.batch(() => {
       s.x = 20;
     });
-    expect(seen.at(-1)).toBe(10);
+    expect(seen).toEqual([20, 10]);
     expect(s.x).toBe(10);
   });
 
@@ -854,9 +854,50 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     seen.length = 0;
     s.x = 1;
-    expect(seen).toContain(2);
-    expect(seen.at(-1)).toBe(s.x);
+    expect(seen).toEqual([1, 2]);
     expect(s.x).toBe(3);
+  });
+
+  it("appends from a subscriber twice after a write", () => {
+    const s = store({ x: 0, items: [1] as number[] });
+    let runs = 0;
+    s.subscribe(() => {
+      runs++;
+      void s.x;
+      s.items.push(2);
+    });
+    runs = 0;
+    const before = s.items.length;
+    s.x = 1;
+    expect(runs).toBe(2);
+    expect(s.items.length).toBe(before + 2);
+  });
+
+  it("increments a counter from a subscriber twice after a write", () => {
+    const s = store({ x: 0, count: 0 });
+    s.subscribe(() => {
+      void s.x;
+      s.count = s.count + 1;
+    });
+    const before = s.count;
+    s.x = 1;
+    expect(s.count - before).toBe(2);
+  });
+
+  it("re-runs a cross-store push subscriber twice after a write", () => {
+    const a = store({ x: 0 });
+    const b = store({ items: [1] as number[] });
+    let runs = 0;
+    a.subscribe(() => {
+      runs++;
+      void a.x;
+      b.items.push(2);
+    });
+    runs = 0;
+    const before = b.items.length;
+    a.x = 1;
+    expect(runs).toBe(2);
+    expect(b.items.length).toBe(before + 2);
   });
 
   it("notifies skipInitialCall subscribers on later writes", () => {

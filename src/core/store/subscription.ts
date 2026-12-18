@@ -230,12 +230,12 @@ export const subscribe_impl = <T extends StoreState>(
     } finally {
       if (ownedSnap) context[STORE_SNAP] = null;
       context.busy.delete(subscriber);
-      // Drain nested requeues before covering gens so the follow-up is not
-      // `__gen`-deduped against the write that queued it. Cap via __rd.
+      // One follow-up so a nested write is observed, matching main's single
+      // re-notify. A further self-write must not cascade.
       if (
         (trackingCallback as any).__rq &&
         context.active.has(subscriber) &&
-        ((trackingCallback as any).__rd || 0) < 3
+        !((trackingCallback as any).__rd)
       ) {
         (trackingCallback as any).__rq = 0;
         (trackingCallback as any).__rd =
@@ -333,11 +333,8 @@ export const subscribe_impl = <T extends StoreState>(
     context.busy.delete(subscriber);
   }
 
-  // Nested writes during the initial call queue `__rq` on trackingCallback.
-  if (initialError === undefined && (trackingCallback as any).__rq) {
-    (trackingCallback as any).__rq = 0;
-    trackingCallback();
-  }
+  // A write during the initial subscribe call does not re-enter, matching main.
+  (trackingCallback as any).__rq = 0;
 
   if (initialError !== undefined) {
     unsubscribe();
