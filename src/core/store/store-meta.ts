@@ -39,6 +39,19 @@ export function exitStoreWrite(prev: object | null): void {
   writingSc = prev;
 }
 
+/** Run `fn` while `sc` is the active writer, then restore the previous writer. */
+export function withStoreWrite<R>(
+  sc: object | null | undefined,
+  fn: () => R
+): R {
+  const prev = sc ? enterStoreWrite(sc) : null;
+  try {
+    return fn();
+  } finally {
+    if (sc) exitStoreWrite(prev);
+  }
+}
+
 /** True when another store's set/delete trap is the active writer. */
 export function isForeignStoreWrite(sc: object): boolean {
   return writingSc !== null && writingSc !== sc;
@@ -54,17 +67,11 @@ export function stashLostSubs(
   read: { subscribers?: Set<() => void> }
 ): void {
   const subs = read.subscribers;
-  if (!subs || subs.size === 0) return;
+  if (!subs?.size) return;
   let byKey = lostSubs.get(sc);
-  if (!byKey) {
-    byKey = new Map();
-    lostSubs.set(sc, byKey);
-  }
+  if (!byKey) lostSubs.set(sc, (byKey = new Map()));
   let bag = byKey.get(key);
-  if (!bag) {
-    bag = new Set();
-    byKey.set(key, bag);
-  }
+  if (!bag) byKey.set(key, (bag = new Set()));
   for (const cb of subs) bag.add(cb);
 }
 
@@ -77,7 +84,7 @@ export function rebindLostSubs(
   const byKey = lostSubs.get(sc);
   const bag = byKey?.get(key);
   if (!bag) return;
-  byKey!.delete(key);
+  byKey?.delete(key);
   const subs = read.subscribers;
   if (!subs) return;
   for (const cb of bag) {

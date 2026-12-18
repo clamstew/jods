@@ -30,20 +30,18 @@ This approach provides several advantages:
 
 When you subscribe to a store, JODS uses an automatic dependency tracking mechanism:
 
-1. JODS runs your subscriber function once immediately to track which properties are accessed
-2. It remembers which properties were accessed and only notifies the subscriber when those specific properties change
+1. JODS runs your subscriber function immediately, and again on each notification, to track which properties are accessed
+2. It notifies the subscriber when those currently tracked properties change
 3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change — including **in-place nested writes** (for example `store.user.profile.theme = "dark"`). Subscribers that depend on a root key are also notified when nested data under that key changes.
 4. A parameter list with a named parameter, rest parameter, or default value marks a snapshot reader. Those subscribers receive a plain structuredClone-safe snapshot, including after nested writes.
 
 ### 🎯 Dependency tracking scope
 
-For `store.subscribe()`, dependencies are recorded on the **initial** call (when `subscribe` first runs your function with the tracking subscriber active). Later notifications invoke your callback without re-registering deps.
-
-That means keys you only start reading after a condition flips are **not** auto-subscribed. Read every key you might need on the first run, or re-subscribe when the set of keys changes. (`computed()` is different — it re-tracks on each recompute.)
+For `store.subscribe()`, dependencies are **re-tracked on every notification** (and on the initial call). The callback runs under the tracking subscriber, previous signal and computed subscriptions are detached, and only the keys and computeds read on that run are registered again. Keys you start reading after a condition flips receive later updates, and keys you stop reading no longer notify that subscriber. (`computed()` also re-tracks on each recompute.)
 
 ```js
-// On the first call this tracks `title` and, if showDetails is already true, `description`.
-// If showDetails flips from false → true later, `description` was never tracked.
+// Tracks `title` on every run. After showDetails flips to true, `description` is also tracked.
+// If showDetails flips back to false, later `description` writes no longer notify this subscriber.
 store.subscribe(() => {
   console.log("Always shows:", store.title);
   if (store.showDetails) {
@@ -177,9 +175,9 @@ function TodoList() {
 
 Under the hood, JODS implements this optimization using a combination of JavaScript's Proxy and a dependency tracking system:
 
-1. When a subscriber runs for the first time, JODS tracks which properties are accessed
-2. These dependencies are stored in a map for that specific subscriber
-3. When properties are updated, JODS only notifies subscribers that depend on those properties
+1. When a subscriber runs, on the initial call and on every later notification, JODS tracks which properties are accessed
+2. These dependencies are stored in a map for that specific subscriber and replaced on each run
+3. When properties are updated, JODS only notifies subscribers that currently depend on those properties
 
 This approach is similar to the reactivity systems in modern frameworks like Vue 3 and SolidJS, but it's packaged in a framework-agnostic way that feels like working with plain JavaScript objects.
 

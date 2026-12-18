@@ -64,9 +64,9 @@ function buildStoreSnapshot(ctx: Ctx, prev: any): any {
   for (const key of ck) {
     next[key] = proxy[key];
   }
-  for (const key of [...raws.keys()]) {
+  raws.forEach((_, key) => {
     if (!(key in next) && !ck.has(key)) raws.delete(key);
-  }
+  });
   return next;
 }
 

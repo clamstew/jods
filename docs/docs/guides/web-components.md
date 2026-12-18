@@ -332,7 +332,7 @@ class LitCounter extends LitElement {
 ## Still your job
 
 - Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading the snapshot tracks nothing, so you re-render on every change.
-- Dependencies are recorded on the **first** subscribe call. Keys you only start reading after a condition flips later are not tracked.
+- Dependencies are **re-tracked on every notification** (and on the initial subscribe call). Keys you start reading after a condition flips later are tracked on that run, and keys you stop reading no longer notify that subscriber.
 - Patch nodes in `render()` — don't reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).

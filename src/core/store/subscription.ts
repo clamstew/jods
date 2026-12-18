@@ -33,32 +33,20 @@ export interface SubscriptionContext<T extends StoreState> {
   [STORE_NESTED]?: string | true;
 }
 
-function snapshotState<T extends StoreState>(
-  context: SubscriptionContext<T>
-): T {
-  return getState_impl(
-    context.signals,
-    context.ck,
-    context.proxy
+/** Drop this tracker from every signal/computed set recorded on the last run. */
+function detachTracked(callback: () => void): void {
+  (callback as any)._fx?.forEach((subs: Set<() => void>) =>
+    subs.delete(callback)
   );
+  (callback as any)._fx?.clear();
 }
 
 /** True when the formal parameter list declares snapshot intent. */
 function subscriberWantsSnap(fn: { length: number }): boolean {
   if (fn.length) return true;
-  try {
-    const src = Function.prototype.toString.call(fn);
-    const arrow = src.indexOf("=>");
-    const head = arrow < 0 ? src : src.slice(0, arrow);
-    const open = head.indexOf("(");
-    const params =
-      open < 0
-        ? head
-        : head.slice(open + 1, head.indexOf(")", open));
-    return params.includes("...") || params.includes("=");
-  } catch {
-    return false;
-  }
+  const head = (fn + "").split("=>")[0];
+  const match = /\(([^)]*)\)/.exec(head);
+  return !!match && (match[1].includes("...") || match[1].includes("="));
 }
 
 /**
@@ -76,10 +64,13 @@ export const subscribe_impl = <T extends StoreState>(
   context.busy.add(subscriber);
 
   const trackingCallback = () => {
-    if (
-      context.busy.has(subscriber) ||
-      !context.active.has(subscriber)
-    ) {
+    if (!context.active.has(subscriber)) {
+      return;
+    }
+    // A write during this run (own or foreign) needs one follow-up so the
+    // subscriber can observe the value it just wrote, matching main.
+    if (context.busy.has(subscriber)) {
+      (trackingCallback as any).__rq = 1;
       return;
     }
     // Self-dedupe when both signal.write and notifySubscribersForProxySet fire.
@@ -101,13 +92,14 @@ export const subscribe_impl = <T extends StoreState>(
       // local snapshot only — do not publish to context[STORE_SNAP], or a
       // cross-store batch flush can leak a stale cur into later notifies.
       const snap = context[STORE_SNAP] ?? {
-        current: snapshotState(context),
+        current: getState_impl(context.signals, context.ck, context.proxy),
         previous: context.pb.value,
       };
-      // Re-track deps each delivery so conditional branches (e.g. flag→b)
-      // pick up newly read keys after switching off a computed.
+      // Re-track deps each delivery so conditional branches pick up newly
+      // read keys and drop keys/computeds the subscriber stopped reading.
       const deps = context.sd.get(subscriber);
       if (deps) deps.clear();
+      detachTracked(trackingCallback);
       delete (trackingCallback as any)._c;
       const prevSub = getCurrentSubscriber();
       setCurrentSubscriber(trackingCallback);
@@ -130,6 +122,18 @@ export const subscribe_impl = <T extends StoreState>(
       }
     } finally {
       context.busy.delete(subscriber);
+      const tc = trackingCallback as any;
+      if (tc.__rq && !tc.__rd) {
+        tc.__rq = 0;
+        tc.__rd = 1;
+        tc.__gen = 0;
+        try {
+          trackingCallback();
+        } finally {
+          tc.__rd = 0;
+        }
+      } else tc.__rq = 0;
+      tc.__gen = context[STORE_GEN] ?? gen;
     }
   };
 
@@ -144,7 +148,7 @@ export const subscribe_impl = <T extends StoreState>(
     // markDirty runs first during signal.write). Deps come from getTrap if
     // the subscriber reads the live proxy; getState snapshots stay raw.
     const previous = context.pb.value;
-    const current = snapshotState(context);
+    const current = getState_impl(context.signals, context.ck, context.proxy);
     context[STORE_SNAP] = { current, previous };
 
     // Pass raw snapshots (structuredClone-safe). Do not wrap in Proxy.
@@ -178,14 +182,7 @@ export const subscribe_impl = <T extends StoreState>(
     if (callback) {
       context.cbMap.delete(callback);
 
-      context.signals.forEach((signal) => {
-        const signalSubscribers = (signal[0] as any).subscribers as
-          | Set<() => void>
-          | undefined;
-        if (signalSubscribers) {
-          signalSubscribers.delete(callback);
-        }
-      });
+      detachTracked(callback);
     }
 
     context.sd.delete(subscriber);
@@ -218,11 +215,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   let firstError: unknown;
 
   const notifyOne = (sub: Subscriber<T>) => {
-    if (
-      !context.active.has(sub) ||
-      context.busy.has(sub) ||
-      notifiedSubscribers.has(sub)
-    ) {
+    if (!context.active.has(sub) || notifiedSubscribers.has(sub)) {
       return;
     }
 

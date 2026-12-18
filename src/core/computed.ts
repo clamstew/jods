@@ -53,7 +53,7 @@ export function markComputedDirty(computed: ComputedValue<any, any>): void {
   (computed as any)[COMPUTED_IS_DIRTY] = true;
   const subs = (computed as any).subscribers as Set<() => void> | undefined;
   if (subs && subs.size > 0) {
-    subs.forEach((subscriber) => {
+    [...subs].forEach((subscriber) => {
       try {
         subscriber();
       } catch {
@@ -95,7 +95,7 @@ export function computed<T, S = any>(
       // Mid-batch: cascade branded markDirty now; queue store tracking
       // callbacks (no brand) for the deferred flush — do not drop them.
       const deferred = isSignalNotificationDeferred();
-      subscribers.forEach((subscriber) => {
+      [...subscribers].forEach((subscriber) => {
         if (deferred && !(subscriber as any).__m) {
           queuePendingSignalCallback(subscriber);
           return;
@@ -133,6 +133,7 @@ export function computed<T, S = any>(
     const currentOuterSubscriber = getCurrentSubscriber();
     if (currentOuterSubscriber) {
       subscribers.add(currentOuterSubscriber);
+      ((currentOuterSubscriber as any)._fx ??= new Set()).add(subscribers);
       // Store trackers that only read via computed() get no proxy deps; mark
       // them so subscribe() does not promote them to globals (unrelated writes).
       (currentOuterSubscriber as any)._c = 1;

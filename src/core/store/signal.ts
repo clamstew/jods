@@ -119,6 +119,7 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     // Track the current subscriber if one is active
     if (currentSubscriber !== null) {
       subscribers.add(currentSubscriber);
+      ((currentSubscriber as any)._fx ??= new Set()).add(subscribers);
     }
     return value;
   }
