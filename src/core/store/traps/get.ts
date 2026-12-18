@@ -10,7 +10,8 @@ import { subscribe_impl } from "../subscription";
 import { setState_impl } from "../state";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { bumpStoreGen } from "../store-meta";
-import { flushPendingComputedSubscribers } from "../signal";
+import { flushPendingComputedSubscribers, createSignal } from "../signal";
+import { registerComputedDefinition } from "../../computed-hooks";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -60,11 +61,23 @@ export function getTrap<T extends StoreState>(
     }, key);
 
   // #91: during computed recompute, plain deps read raw signals only.
-  // Nested computed keys still take the ck path below.
+  // Still invoke computed values (e.g. assigned via setState before ck catches up).
   if (cr.d && !ck.has(key)) {
     const signal = signals.get(key);
     if (signal && !(signal[0] as any).__del) {
       const v = signal[0]();
+      if (isComputed(v)) {
+        const currentSub = getCurrentSubscriber();
+        if (currentSub) {
+          const actualSubscriber = cbMap.get(currentSub);
+          if (actualSubscriber) {
+            const deps = sd.get(actualSubscriber) || new Set<string>();
+            deps.add(key);
+            sd.set(actualSubscriber, deps);
+          }
+        }
+        return (v as ComputedValue<any, any>)(inst);
+      }
       return v === null || typeof v !== "object" ? v : wrap(v);
     }
   }
@@ -96,6 +109,18 @@ export function getTrap<T extends StoreState>(
   if (key === "setState")
     return (partialState: any) => {
       try {
+        if (partialState && typeof partialState === "object") {
+          for (const k of Object.keys(partialState)) {
+            const v = partialState[k];
+            if (!isComputed(v)) continue;
+            Reflect.set(target, k, v);
+            const sig = signals.get(k);
+            if (sig) sig[1](v);
+            else signals.set(k, createSignal(v));
+            ck.add(k);
+            registerComputedDefinition(inst, k, v);
+          }
+        }
         const result = setState_impl(
           partialState, signals, ck, inst, pb, sd, globals, active, cbs
         );
