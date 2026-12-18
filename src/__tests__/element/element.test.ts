@@ -1073,6 +1073,198 @@ describe("JodsElement helper (jods/element)", () => {
     expect(paints).toBe(3);
   });
 
+  it("multi-store getState does not leave undefined in globals", async () => {
+    const a = store({ n: 1, extra: 0 });
+    const b = store({ m: 2 });
+    let paints = 0;
+    class El extends JodsElement {
+      stores = [a, b];
+      render() {
+        paints++;
+        const snap = a.getState();
+        this.textContent = `${snap.n}:${b.m}`;
+      }
+    }
+    define(uniqueName("je-gs-multi"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    const ga = (a as any)[STORE_CTX].globals as Set<unknown>;
+    const gb = (b as any)[STORE_CTX].globals as Set<unknown>;
+    expect(ga.has(undefined)).toBe(false);
+    expect(gb.has(undefined)).toBe(false);
+    expect(ga.size).toBe(1);
+    a.extra = 1;
+    await tick();
+    expect(paints).toBe(2);
+    expect(el.textContent).toBe("1:2");
+    el.remove();
+    expect(ga.size).toBe(0);
+    expect(gb.size).toBe(0);
+    expect(ga.has(undefined)).toBe(false);
+  });
+
+  it("connect write resets the spin counter", async () => {
+    const s = store({ x: 0 });
+    class El extends JodsElement {
+      store = s;
+      render() {
+        void s.x;
+        if (s.x === 0) s.x = 1;
+      }
+    }
+    define(uniqueName("je-spin-reset"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    await tick();
+    expect(s.x).toBe(1);
+    expect(el._spins).toBe(0);
+
+    let paints = 0;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    el.render = () => {
+      paints++;
+      el.update();
+    };
+    el.update();
+    for (let i = 0; i < 16; i++) await tick();
+    expect(paints).toBe(8);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("async write between follow-up paints leaves the display matching the store", async () => {
+    const s = store({ a: 0, n: 0 });
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = `${s.a}:${s.n}`;
+        if (s.a === 1) {
+          s.a = 2;
+          queueMicrotask(() => {
+            s.n = 20;
+          });
+        }
+        if (s.n > 10) s.n = 10;
+      }
+    }
+    define(uniqueName("je-async-clamp"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    await tick();
+    s.a = 1;
+    await tick();
+    await tick();
+    await tick();
+    expect(s.n).toBe(10);
+    expect(el.textContent).toBe("2:10");
+  });
+
+  it("gated paint restores the foreign wrapper, not the bare tracker", async () => {
+    const s1 = store({ n: 0 });
+    const s2 = store({ x: 1 });
+    let allow = true;
+    let paints = 0;
+    class El extends JodsElement {
+      store = s1;
+      render() {
+        paints++;
+        if (!allow) {
+          this.textContent = "gate";
+          return;
+        }
+        void s1.n;
+        this.textContent = String(s2.x);
+      }
+    }
+    define(uniqueName("je-fw-restore"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    allow = false;
+    s1.n = 1;
+    await tick();
+    expect(el.textContent).toBe("gate");
+
+    const sig = (s2 as any)[STORE_CTX].signals.get("x");
+    const subs = [...((sig[0] as any).subscribers || [])] as Array<{
+      _j?: number;
+      __fw?: unknown;
+    }>;
+    expect(subs).toHaveLength(1);
+    expect(subs[0]._j ?? 0).toBe(0);
+    expect(subs[0].__fw).toBeUndefined();
+
+    const own = (s1 as any)[STORE_CTX];
+    expect([...own.sd.values()][0].has("n")).toBe(true);
+    const ownSig = own.signals.get("n");
+    expect(
+      [...((ownSig[0] as any).subscribers || [])].some(
+        (cb: { _j?: number }) => cb._j
+      )
+    ).toBe(false);
+
+    const beforeForeign = paints;
+    s2.x = 2;
+    await tick();
+    expect(paints).toBe(beforeForeign + 1);
+    expect(el.textContent).toBe("gate");
+
+    allow = true;
+    s1.n = 2;
+    await tick();
+    expect(el.textContent).toBe("2");
+
+    el.remove();
+    expect((sig[0] as any).subscribers?.size ?? 0).toBe(0);
+  });
+
+  it("gated paint restores a foreign computed tracker on the computed set", async () => {
+    const s1 = store({ n: 0 });
+    const s2 = store({ x: 1 }) as { x: number; dbl?: number } & ReturnType<
+      typeof store
+    >;
+    const dbl = computed(() => s2.x * 2);
+    s2.dbl = dbl as unknown as number;
+    expect(s2.dbl).toBe(2);
+    let allow = true;
+    class El extends JodsElement {
+      store = s1;
+      render() {
+        if (!allow) {
+          this.textContent = "gate";
+          return;
+        }
+        void s1.n;
+        this.textContent = String(s2.dbl);
+      }
+    }
+    define(uniqueName("je-fw-comp"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("2");
+    allow = false;
+    s1.n = 1;
+    await tick();
+
+    const csubs = [...((dbl as any).subscribers || [])] as Array<{
+      _j?: number;
+      __fw?: unknown;
+    }>;
+    expect(csubs).toHaveLength(1);
+    expect(csubs[0]._j).toBe(1);
+    expect(csubs[0].__fw).toBeTypeOf("function");
+
+    allow = true;
+    s1.n = 2;
+    await tick();
+    expect(el.textContent).toBe("2");
+    s2.x = 3;
+    await tick();
+    expect(el.textContent).toBe("6");
+
+    el.remove();
+    expect((dbl as any).subscribers?.size ?? 0).toBe(0);
+  });
+
   it("spin cap stops update()-scheduled render loops", async () => {
     let paints = 0;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -1473,6 +1665,34 @@ describe("JodsElement helper (jods/element)", () => {
     s1.a = 3;
     await tick();
     expect(single.textContent).toBe("6");
+  });
+
+  it("store notifications call an overridden update(), not _paint()", async () => {
+    const s = store({ n: 0 });
+    let updates = 0;
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      update() {
+        updates++;
+        super.update();
+      }
+      render() {
+        paints++;
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-upd-hook"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(paints).toBe(1);
+    expect(updates).toBe(0);
+    s.n = 1;
+    expect(updates).toBe(1);
+    expect(paints).toBe(1);
+    await tick();
+    expect(paints).toBe(2);
+    expect(el.textContent).toBe("1");
   });
 
   it("overridden update() with rAF still re-tracks conditional reads", async () => {

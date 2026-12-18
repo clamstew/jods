@@ -112,7 +112,11 @@ export function getTrap<T extends StoreState>(
     return () => {
       const c: any = getCurrentSubscriber();
       if (c) c.__g = 1;
-      else subscriberBag?.forEach((t: any) => globals.add(cbMap.get(t)!));
+      else
+        subscriberBag?.forEach((t: any) => {
+          const sub = cbMap.get(t);
+          if (sub) globals.add(sub);
+        });
       return getState_impl(signals, ck, inst);
     };
 
