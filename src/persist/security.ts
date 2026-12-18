@@ -5,12 +5,12 @@ import type { PersistOptions, VersionedState } from "./types"; // Import from lo
 /**
  * Symbol to mark properties that should never be persisted
  */
-export const NEVER_PERSIST = Symbol();
+export const NEVER_PERSIST = Symbol("jods.neverPersist");
 
 /**
  * Symbol to mark properties that should always be persisted
  */
-export const ALWAYS_PERSIST = Symbol();
+export const ALWAYS_PERSIST = Symbol("jods.alwaysPersist");
 
 /**
  * Checks if a property should be persisted based on security options
