@@ -55,11 +55,39 @@ function isDebugCall(node) {
   return false;
 }
 
+function bodyOnlyDebugCalls(body) {
+  if (!body) return false;
+  if (body.type === "ExpressionStatement") {
+    return (
+      isDebugCall(body.expression) ||
+      (body.expression.type === "LogicalExpression" &&
+        body.expression.operator === "&&" &&
+        isDebugCall(body.expression.right))
+    );
+  }
+  if (body.type !== "BlockStatement") return false;
+  if (body.body.length === 0) return false;
+  return body.body.every(
+    (stmt) =>
+      stmt.type === "ExpressionStatement" &&
+      (isDebugCall(stmt.expression) ||
+        (stmt.expression.type === "LogicalExpression" &&
+          stmt.expression.operator === "&&" &&
+          isDebugCall(stmt.expression.right)))
+  );
+}
+
 function collectRemovals(ast) {
   const removals = [];
 
   function visit(node) {
     if (!node || typeof node !== "object") return;
+
+    // Entire `if (cond) { debug.log(...) }` — drop the guard too
+    if (node.type === "IfStatement" && bodyOnlyDebugCalls(node.consequent) && !node.alternate) {
+      removals.push(node);
+      return;
+    }
 
     if (node.type === "ExpressionStatement" && isDebugCall(node.expression)) {
       removals.push(node);
@@ -125,8 +153,14 @@ export function stripDebugFromCode(code) {
     s.remove(node.start, node.end);
   }
 
+  // Second pass: drop empty `if (...) ;` / `if (...) {}` husks left when the
+  // only statement inside was a stripped debug.* call (common in History).
+  let next = s.toString();
+  next = next.replace(/\bif\s*\([^)]*\)\s*;/g, "");
+  next = next.replace(/\bif\s*\([^)]*\)\s*\{\s*\}/g, "");
+
   return {
-    code: s.toString(),
+    code: next,
     map: s.generateMap({ hires: true }),
   };
 }
