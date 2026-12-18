@@ -46,7 +46,7 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
       value: context.makeReactive(rawValue, () => {
         const sig = signals.get(key);
         if (sig) sig[1](shallowClone(sig[0]()));
-      }),
+      }, key),
     };
   }
 

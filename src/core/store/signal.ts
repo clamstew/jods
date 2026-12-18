@@ -1,7 +1,7 @@
 import { Signal } from "../../types";
 
-// Track the current subscriber function
-let currentSubscriber: (() => void) | null = null;
+/** Active tracking callback (null when untracked). Exported for hot-path reads (#92). */
+export let cs: (() => void) | null = null;
 
 /** In-flight computed() recompute depth (#91). */
 export const cr = { d: 0 };
@@ -14,13 +14,13 @@ const pendingSignalCallbacks = new Set<() => void>();
 /**
  * Gets the currently active subscriber
  */
-export const getCurrentSubscriber = () => currentSubscriber;
+export const getCurrentSubscriber = () => cs;
 
 /**
  * Sets the current active subscriber
  */
 export const setCurrentSubscriber = (fn: (() => void) | null) => {
-  currentSubscriber = fn;
+  cs = fn;
 };
 
 /**
@@ -127,8 +127,8 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
   function read(): T {
     // Track the current subscriber if one is active
-    if (currentSubscriber !== null) {
-      subscribers.add(currentSubscriber);
+    if (cs !== null) {
+      subscribers.add(cs);
     }
     // Expose subscribers set for cleanup during unsubscribe
     (read as any).subscribers = subscribers;
