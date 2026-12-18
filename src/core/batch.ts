@@ -25,6 +25,9 @@ const batchStack: Array<{
   sx: BatchStoreContext<any>;
 }> = [];
 
+/** Stores that mutated during the active outer batch (for peer catch-up). */
+const storesMutatedInBatch = new Set<object>();
+
 // Type for the store context with batching
 export interface BatchStoreContext<T extends StoreState> {
   pc: ProxyContext<T> & {
@@ -38,6 +41,7 @@ export interface BatchStoreContext<T extends StoreState> {
  */
 export function resetBatchState(): void {
   batchStack.length = 0;
+  storesMutatedInBatch.clear();
   resetSignalNotificationDeferral();
 }
 
@@ -56,12 +60,19 @@ export function clearBatchStack(): void {
 }
 
 /**
- * Records a change to the current batch if batching is active
+ * Records a change to the current batch if batching is active.
+ * Pass `sc` when the mutation is on a known store so peer catch-up can
+ * distinguish "peer was written" from "peer subscriber only read a foreign key".
  */
-export function recordBatchChange(key: string, value: any): boolean {
+export function recordBatchChange(
+  key: string,
+  value: any,
+  sc?: object
+): boolean {
   if (batchStack.length === 0) return false;
 
   batchStack[batchStack.length - 1].changes.set(key, value);
+  if (sc) storesMutatedInBatch.add(sc);
   return true;
 }
 
@@ -142,7 +153,10 @@ function flushOuterBatchNotifications<T extends StoreState>(
     if (other === sc) continue;
     const peer = other as SubscriptionContext<any>;
     peer[STORE_SNAP] = null;
-    if (peer.active.size > 0) {
+    // Only catch up peer globals when that peer was actually written during
+    // the batch. A peer subscriber that merely read a foreign key still lands
+    // in pendingStores via __sc — notifying its globals would be spurious.
+    if (storesMutatedInBatch.has(other) && peer.active.size > 0) {
       const peerPrev = peer.pb.value;
       const peerCur = getState_impl(peer.signals, peer.ck, peer.proxy);
       peer[STORE_SNAP] = { current: peerCur, previous: peerPrev };
@@ -167,6 +181,7 @@ function flushOuterBatchNotifications<T extends StoreState>(
     }
     bumpStoreGen(peer);
   }
+  storesMutatedInBatch.clear();
   endSignalNotificationDeferral();
 
   pc.pb.value = current;
