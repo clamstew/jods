@@ -28,7 +28,7 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
-import { isBatchingStore } from "../batch";
+import { isBatchingStore, recordBatchNestedRoot } from "../batch";
 
 /**
  * Creates the proxy handler for the store instance.
@@ -65,12 +65,15 @@ export function createProxyHandler<T extends StoreState>(
     const sc = context.sc;
     if (!sc) return;
 
-    // Accumulate nested roots so json() rebuilds every dirtied key.
+    // Nested root for json() structural sharing. Accumulate when multiple
+    // roots are dirtied so a later json() rebuilds each (not only the last).
     const prevNested = sc[STORE_NESTED];
     sc[STORE_NESTED] =
       prevNested && prevNested !== rootKey ? true : rootKey;
 
+    // During batch, defer STORE_GEN bumps to the single flush (#90).
     if (isBatchingStore(sc)) {
+      recordBatchNestedRoot(sc, rootKey);
       // Own `._j` trackers stay off nested/root signals; queue them so a
       // foreign store's batch flush still notifies this store's subscribers.
       queueStoreTrackersForKey(sc, rootKey);
