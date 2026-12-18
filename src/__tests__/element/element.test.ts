@@ -378,6 +378,46 @@ describe("JodsElement helper (jods/element)", () => {
     expect(document.body.firstElementChild!.textContent).toBe("1:12");
   });
 
+  it("does not drop later writes in the same turn (unbatched burst)", async () => {
+    const s = store({ count: 0, a: 0, b: 0 });
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = `${s.a}:${s.b}${s.count}`;
+      }
+    }
+    define(uniqueName("je-burst-sync"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("0:00");
+    s.a = 1;
+    s.b = 2;
+    s.count++;
+    await tick();
+    expect(el.textContent).toBe("1:21");
+  });
+
+  it("does not drop same-turn writes across several stores", async () => {
+    const a = store({ n: 1 });
+    const b = store({ n: 1 });
+    const c = store({ n: 1 });
+    class El extends JodsElement {
+      stores = [a, b, c];
+      render() {
+        this.textContent = `${a.n} ${b.n} ${c.n}`;
+      }
+    }
+    define(uniqueName("je-multi-burst"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("1 1 1");
+    a.n = 2;
+    b.n = 3;
+    c.n = 4;
+    await tick();
+    expect(el.textContent).toBe("2 3 4");
+  });
+
   it("re-tracks conditional reads inside render (one store)", async () => {
     const b = store({ show: false, secret: "v1" });
     let renders = 0;
