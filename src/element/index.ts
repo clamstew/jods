@@ -17,14 +17,6 @@ export type JodsStoreLike = {
 
 type ShadowOpt = boolean | ShadowRootInit;
 
-/** Paint-tracking slots kept off the public declaration. */
-interface ElPaint {
-  _t?: (() => void)[] | null;
-  _p?: boolean;
-  _d?: boolean;
-  _h?: boolean;
-}
-
 /**
  * Base class for custom elements backed by one or more jods stores.
  *
@@ -67,8 +59,7 @@ export class JodsElement extends HTMLElement {
 
   connectedCallback(): void {
     if (this._subs) return;
-    const self = this as JodsElement & ElPaint;
-    self._h = !this._built;
+    const first = !this._built;
     if (!this._built) {
       this._built = true;
       const o = (this.constructor as { shadow?: ShadowOpt }).shadow;
@@ -79,61 +70,61 @@ export class JodsElement extends HTMLElement {
     }
     this.onconnect?.();
     const ss = this.stores || (this.store ? [this.store] : []);
-    self._t = withSubscriberBag(() => {
+    const bag = withSubscriberBag(() => {
       this._subs = ss.map((s) =>
         s.subscribe(() => {
-          if (self._p) self._d = true;
+          const slot = this._subs as any;
+          if (slot.p) slot.d = 1;
           else {
-            self._h = false;
+            slot.h = 0;
             this.update();
           }
         })
       );
     });
+    const slot = this._subs as any;
+    slot.g = bag;
+    slot.h = first;
     this._paint();
   }
 
   disconnectedCallback(): void {
-    const self = this as JodsElement & ElPaint;
     this._subs?.forEach((u) => u());
-    this._subs = self._t = null;
-    this._queued = self._p = self._d = false;
+    this._subs = null;
+    this._queued = false;
     this._spins = 0;
     this.ondisconnect?.();
   }
 
   /** try/catch + spin cap (8) so a throwing/looping render cannot brick the element. */
   _paint(): void {
-    const self = this as JodsElement & ElPaint;
+    const slot = this._subs as any;
     if ((this._spins = (this._spins || 0) + 1) > 8) {
       this._spins = 0;
-      self._d = false;
+      slot.d = 0;
       if (process.env.NODE_ENV !== "production")
         console.warn("[jods/element] render spin cap");
       return;
     }
     const run = () => {
-      const hold = self._h;
-      self._h = false;
-      self._p = true;
-      self._d = false;
+      const hold = slot.h;
+      slot.h = slot.d = !(slot.p = 1);
       try {
         this.render?.();
       } catch (e) {
         console.error(e);
       }
-      self._p = false;
-      if (self._d && !hold) {
-        self._h = true;
+      slot.p = 0;
+      if (slot.d && !hold) {
+        slot.h = 1;
         this.update();
       } else {
-        self._d = false;
+        slot.d = 0;
         if (!this._queued) this._spins = 0;
       }
     };
-    const t = self._t;
-    if (!t?.length) run();
-    else runWithSubscriberBag(t, run);
+    if (!slot.g?.length) run();
+    else runWithSubscriberBag(slot.g, run);
   }
 }
 
