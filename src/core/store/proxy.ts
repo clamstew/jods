@@ -19,8 +19,7 @@ import {
   STORE_NESTED,
   bumpStoreGen,
   STORE_QUIET,
-  enterStoreWrite,
-  exitStoreWrite,
+  withStoreWrite,
 } from "./store-meta";
 import {
   getRawValue,
@@ -53,10 +52,9 @@ export function createProxyHandler<T extends StoreState>(
   const objectToPath = new WeakMap<object, string>();
 
   function rootKeyOf(target: object, fallback = ""): string {
-    const path = objectToPath.get(target);
-    if (!path) return fallback;
+    const path = objectToPath.get(target) || fallback;
     const dot = path.indexOf(".");
-    return dot === -1 ? path : path.slice(0, dot);
+    return dot < 0 ? path : path.slice(0, dot);
   }
 
   /** Mark which root key json() must rebuild; set before any subscriber flush. */
@@ -183,7 +181,7 @@ export function createProxyHandler<T extends StoreState>(
         if (
           Array.isArray(target) &&
           typeof prop === "string" &&
-          arrayMutatorMethods.includes(prop)
+          arrayMutatorMethods[prop]
         ) {
           const originalMethod = target[prop as any];
           return function (...args: any[]) {
@@ -225,8 +223,7 @@ export function createProxyHandler<T extends StoreState>(
             const arrayRoot = rootKeyOf(target);
             const nestedContainer =
               !!(arrayRoot && arrayPath && arrayPath.includes("."));
-            const prevWrite = sc ? enterStoreWrite(sc) : null;
-            try {
+            withStoreWrite(sc, () => {
               if (n) {
                 if (arrayRoot) markNestedRoot(arrayRoot);
                 deferFlush(
@@ -249,9 +246,7 @@ export function createProxyHandler<T extends StoreState>(
                   if (arrayRoot) notifyRootKeySubscribers(arrayRoot, false);
                 }
               }
-            } finally {
-              if (sc) exitStoreWrite(prevWrite);
-            }
+            });
             return result;
           };
         }
@@ -355,8 +350,7 @@ export function createProxyHandler<T extends StoreState>(
               if (isArr) nestedSignals.get("length")?.[1](target.length);
             }
           };
-          const prevWrite = sc ? enterStoreWrite(sc) : null;
-          try {
+          withStoreWrite(sc, () => {
             if (isArr && n) {
               if (rk) markNestedRoot(rk);
               deferFlush(
@@ -373,9 +367,7 @@ export function createProxyHandler<T extends StoreState>(
               writeSignals();
               notifyRootKeySubscribers(rk, n);
             }
-          } finally {
-            if (sc) exitStoreWrite(prevWrite);
-          }
+          });
         }
         return true;
       },
@@ -395,8 +387,7 @@ export function createProxyHandler<T extends StoreState>(
           const n = !!(sc && !sc[STORE_QUIET] && !isBatchActive());
           const nestedContainer =
             !!(rootKey && parentPath && parentPath.includes("."));
-          const prevWrite = sc ? enterStoreWrite(sc) : null;
-          try {
+          withStoreWrite(sc, () => {
             if (n) {
               if (rootKey) markNestedRoot(rootKey);
               deferFlush(
@@ -424,9 +415,7 @@ export function createProxyHandler<T extends StoreState>(
                 if (rootKey) notifyRootKeySubscribers(rootKey);
               }
             }
-          } finally {
-            if (sc) exitStoreWrite(prevWrite);
-          }
+          });
           return true;
         }
         return false;

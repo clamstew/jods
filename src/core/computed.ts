@@ -58,7 +58,7 @@ export function markComputedDirty(computed: ComputedValue<any, any>): void {
   (computed as any)[COMPUTED_IS_DIRTY] = true;
   const subs = (computed as any).subscribers as Set<() => void> | undefined;
   if (subs && subs.size > 0) {
-    subs.forEach((subscriber) => {
+    [...subs].forEach((subscriber) => {
       try {
         subscriber();
       } catch {
