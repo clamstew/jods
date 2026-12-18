@@ -124,6 +124,8 @@
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "changeset publish --provenance",
+    "prepare": "node scripts/prepare.mjs",
+    "check:github-install": "node scripts/check-github-install.mjs",
     "prepublishOnly": "npm run build",
     "docs:dev": "cd docs && pnpm start",
     "docs:build": "cd docs && pnpm build",

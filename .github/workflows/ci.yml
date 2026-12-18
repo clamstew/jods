@@ -49,6 +49,9 @@ jobs:
       - name: Verify debug calls stripped from dist
         run: pnpm check:debug-stripped
 
+      - name: Verify GitHub-style install builds dist entry points
+        run: pnpm check:github-install
+
       - name: Check bundle size
         id: size
         run: pnpm size
