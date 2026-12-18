@@ -2,6 +2,7 @@
 
 import { StoreState, ProxyContext } from "./types";
 import { createSignal, getCurrentSubscriber } from "./signal";
+import { subscriberBag } from "./subscriber-bag";
 import {
   SubscriptionContext,
   notifySubscribersForProxySet,
@@ -177,25 +178,35 @@ export function createProxyHandler<T extends StoreState>(
         const localSignal = getSignalForProp(target, prop);
         const valueFromLocalSignal = localSignal[0](); // This is a raw value
 
-        // Foreign store tracker (`._j` not in this store's cbMap): register the
-        // `__fw` wrapper on the nested signal (mirrors top-level getTrap).
+        // Foreign / bag tracking for nested leaves (mirrors recordDep).
+        const attachFx = (cb: () => void) => {
+          const subs = (localSignal[0] as any).subscribers as
+            | Set<() => void>
+            | undefined;
+          if (!subs || !(cb as any)._j) return;
+          const wrap = ((cb as any).__fw as (() => void) | undefined) || cb;
+          subs.add(wrap);
+          const fx = ((cb as any)._fx ||
+            ((cb as any)._fx = new Set())) as Set<Set<() => void>>;
+          fx.add(subs);
+        };
         const currentSub = getCurrentSubscriber();
-        if (currentSub && (currentSub as any)._j) {
-          const own = context.sc?.cbMap?.get(currentSub);
-          if (!own) {
-            const subs = (localSignal[0] as any).subscribers as
-              | Set<() => void>
-              | undefined;
-            if (subs) {
-              const sub = currentSub as any;
-              const wrap = (sub.__fw as (() => void) | undefined) || sub;
-              subs.add(wrap);
-              const fx = (sub._fx || (sub._fx = new Set())) as Set<
-                Set<() => void>
-              >;
-              fx.add(subs);
+        const cbMap = context.sc?.cbMap;
+        if (currentSub) {
+          if (cbMap?.get(currentSub)) {
+            /* own nested reads notify via root key; no signal attach for ._j */
+          } else if ((currentSub as any)._j) {
+            attachFx(currentSub);
+          }
+        } else if (subscriberBag && cbMap) {
+          let anyOwn = false;
+          for (let i = 0; i < subscriberBag.length; i++) {
+            if (cbMap.get(subscriberBag[i])) {
+              anyOwn = true;
+              break;
             }
           }
+          if (!anyOwn && subscriberBag.length) attachFx(subscriberBag[0]);
         }
 
         // Build the nested path for this property (use dynamically looked up parent path)

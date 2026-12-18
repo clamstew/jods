@@ -2,4 +2,4 @@
 "jods": patch
 ---
 
-`JodsElement.connectedCallback` now performs a single initial paint when bound to multiple stores (previously one synchronous paint per store).
+`JodsElement` multi-store connect uses one initial paint, microtask paint coalescing, fine-grained deps on every bound store, and stale-dep pruning (`._clr`) when conditional branches stop being read.

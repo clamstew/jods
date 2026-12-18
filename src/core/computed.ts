@@ -6,6 +6,8 @@ import {
   flagPendingComputedSubscriber,
   flushPendingComputedSubscribers,
 } from "./store/signal";
+import { subscriberBag } from "./store/subscriber-bag";
+import { STORE_CTX } from "./store/store-meta";
 import {
   COMPUTED_SYMBOL,
   isComputed,
@@ -127,17 +129,34 @@ export function computed<T, S = any>(
       lastThisContext = context;
     }
 
+    const trackComputedSub = (cb: () => void) => {
+      subscribers.add(cb);
+      // Store trackers (`._j`) also land in `._fx` so retrack/unsubscribe/_clr
+      // detach when the subscriber stops reading this computed.
+      if ((cb as any)._j) {
+        const fx = ((cb as any)._fx ||
+          ((cb as any)._fx = new Set())) as Set<Set<() => void>>;
+        fx.add(subscribers);
+      }
+    };
+
     const currentOuterSubscriber = getCurrentSubscriber();
     if (currentOuterSubscriber) {
-      subscribers.add(currentOuterSubscriber);
-      // Store trackers (`._j`) also land in `._fx` so retrack/unsubscribe
-      // detach when the subscriber stops reading this computed.
-      if ((currentOuterSubscriber as any)._j) {
-        const fx = ((currentOuterSubscriber as any)._fx ||
-          ((currentOuterSubscriber as any)._fx = new Set())) as Set<
-          Set<() => void>
-        >;
-        fx.add(subscribers);
+      trackComputedSub(currentOuterSubscriber);
+    }
+
+    // Bag paint leaves currentSubscriber null — attach this store's bag tracker
+    // so warm/cached computeds still notify the element on markDirty.
+    if (subscriberBag && storeRef) {
+      const sc = (storeRef as any)[STORE_CTX] as
+        | { cbMap?: Map<() => void, unknown> }
+        | undefined;
+      const cbMap = sc?.cbMap;
+      if (cbMap) {
+        for (let i = 0; i < subscriberBag.length; i++) {
+          const cb = subscriberBag[i];
+          if (cbMap.get(cb)) trackComputedSub(cb);
+        }
       }
     }
 

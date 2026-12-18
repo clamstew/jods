@@ -14,6 +14,30 @@ import { bumpStoreGen } from "../store-meta";
 import { flushPendingComputedSubscribers } from "../signal";
 import { Subscriber } from "../../../types";
 
+function addOwnDep(
+  cbMap: Map<() => void, Subscriber<any>>,
+  sd: Map<Subscriber<any>, Set<string>>,
+  cb: () => void,
+  key: string
+): boolean {
+  const actual = cbMap.get(cb);
+  if (!actual) return false;
+  let deps = sd.get(actual);
+  if (!deps) sd.set(actual, (deps = new Set()));
+  deps.add(key);
+  return true;
+}
+
+function addForeignDep(cb: () => void, signalSubs?: Set<() => void>): void {
+  if (!signalSubs || !(cb as any)._j) return;
+  // Prefer `__fw` so mid-wave cascades bypass own-store __gen dedupe.
+  const wrap = ((cb as any).__fw as (() => void) | undefined) || cb;
+  signalSubs.add(wrap);
+  const fx = ((cb as any)._fx ||
+    ((cb as any)._fx = new Set())) as Set<Set<() => void>>;
+  fx.add(signalSubs);
+}
+
 function recordDep(
   cbMap: Map<() => void, Subscriber<any>>,
   sd: Map<Subscriber<any>, Set<string>>,
@@ -22,25 +46,29 @@ function recordDep(
 ): void {
   const bag = subscriberBag;
   const one = getCurrentSubscriber();
-  const n = bag ? bag.length : one ? 1 : 0;
-  for (let i = 0; i < n; i++) {
-    const cb = bag ? bag[i] : one!;
-    const actual = cbMap.get(cb);
-    if (actual) {
-      let deps = sd.get(actual);
-      if (!deps) sd.set(actual, (deps = new Set()));
-      deps.add(key);
-      continue;
+
+  // Nested subscribe() during paint: prefer the live tracker over the bag.
+  if (one) {
+    if (addOwnDep(cbMap, sd, one, key)) return;
+    if ((one as any)._j) {
+      addForeignDep(one, signalSubs);
+      return;
     }
-    // Foreign store tracker reading this store during retrack / bag paint.
-    // Prefer `__fw` so mid-wave cascades bypass own-store __gen dedupe.
-    if (signalSubs && (cb as any)._j) {
-      const wrap = ((cb as any).__fw as (() => void) | undefined) || cb;
-      signalSubs.add(wrap);
-      const fx = ((cb as any)._fx ||
-        ((cb as any)._fx = new Set())) as Set<Set<() => void>>;
-      fx.add(signalSubs);
+    // Non-store subscriber (e.g. computed markDirty) — fall through to bag.
+  }
+
+  if (bag) {
+    let anyOwn = false;
+    for (let i = 0; i < bag.length; i++) {
+      if (addOwnDep(cbMap, sd, bag[i], key)) anyOwn = true;
     }
+    // Sibling multi-store bag: never register other stores' trackers as foreign
+    // on this signal (O(k²) corruption). True foreign attach only when no bag
+    // entry belongs to this store — then use bag[0] only.
+    if (!anyOwn && bag.length && signalSubs) {
+      addForeignDep(bag[0], signalSubs);
+    }
+    return;
   }
 }
 
