@@ -43,6 +43,25 @@ function snapshotState<T extends StoreState>(
   );
 }
 
+/** True when the subscriber declares snapshot intent (params/rest/arguments/defaults). */
+function subscriberWantsSnap(fn: {
+  length: number;
+  toString?: () => string;
+}): boolean {
+  if (fn.length >= 1) return true;
+  let src: string;
+  try {
+    src = Function.prototype.toString.call(fn);
+  } catch {
+    return false;
+  }
+  return (
+    src.includes("...") ||
+    src.includes("arguments") ||
+    /\([^)=]*=/.test(src)
+  );
+}
+
 /**
  * Subscribe to store changes with automatic dependency tracking
  */
@@ -106,25 +125,9 @@ export const subscribe_impl = <T extends StoreState>(
     const current = snapshotState(context);
     context[STORE_SNAP] = { current, previous };
 
-    // Detect snapshot use (incl. rest/default/arguments forms with length 0).
-    let usedSnap = 0;
-    const snapHandler: ProxyHandler<object> = {
-      get(t, p, r) {
-        usedSnap = 1;
-        return Reflect.get(t, p, r);
-      },
-    };
-    const curSnap =
-      current !== null && typeof current === "object"
-        ? new Proxy(current as object, snapHandler)
-        : current;
-    const prevSnap =
-      previous !== null && typeof previous === "object"
-        ? new Proxy(previous as object, snapHandler)
-        : previous;
-
+    // Pass raw snapshots (structuredClone-safe). Do not wrap in Proxy.
     setCurrentSubscriber(trackingCallback);
-    subscriber(curSnap as T, prevSnap as T);
+    subscriber(current, previous);
     setCurrentSubscriber(null);
     context[STORE_SNAP] = null;
 
@@ -134,15 +137,10 @@ export const subscribe_impl = <T extends StoreState>(
         ...(context.sd.get(subscriber) || []),
       ].join(", ")}] `
     );
-    // Empty deps → whole-store (global), except computed-only trackers that
-    // never read the snapshot (`._c` + no snap access + length 0): those
-    // notify via markDirty. Snapshot readers (any arity) stay global.
+    // Empty deps → whole-store (global), except pure computed-only trackers
+    // (`._c` + no snapshot-arg form): those notify via markDirty.
     if ((context.sd.get(subscriber)?.size || 0) === 0) {
-      if (
-        !(trackingCallback as any)._c ||
-        usedSnap ||
-        subscriber.length >= 1
-      ) {
+      if (!(trackingCallback as any)._c || subscriberWantsSnap(subscriber)) {
         context.globals.add(subscriber);
       }
     }
