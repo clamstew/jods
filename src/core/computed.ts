@@ -87,6 +87,13 @@ export function computed<T, S = any>(
 
     if (subscribers.size > 0) {
       subscribers.forEach((subscriber) => {
+        // Store trackers (`._j`) are painted once via notifySubscribersForProxySet.
+        // Calling them here as well double-fires when the subscriber also read the
+        // underlying dep. Flag for a single flush in the store notify wave.
+        if ((subscriber as any)._j) {
+          (subscriber as any).__pc = 1;
+          return;
+        }
         try {
           subscriber();
         } catch {
@@ -116,6 +123,15 @@ export function computed<T, S = any>(
     const currentOuterSubscriber = getCurrentSubscriber();
     if (currentOuterSubscriber) {
       subscribers.add(currentOuterSubscriber);
+      // Store trackers (`._j`) also land in `._fx` so retrack/unsubscribe
+      // detach when the subscriber stops reading this computed.
+      if ((currentOuterSubscriber as any)._j) {
+        const fx = ((currentOuterSubscriber as any)._fx ||
+          ((currentOuterSubscriber as any)._fx = new Set())) as Set<
+          Set<() => void>
+        >;
+        fx.add(subscribers);
+      }
     }
 
     if (isDirty) {

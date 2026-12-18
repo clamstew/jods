@@ -3,7 +3,7 @@
 import { Subscriber, Unsubscribe, Signal } from "../../types";
 import { Store, StoreState } from "./types";
 import { debug } from "../../utils/debug";
-import { setCurrentSubscriber } from "./signal";
+import { getCurrentSubscriber, setCurrentSubscriber } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import {
@@ -62,6 +62,25 @@ export const subscribe_impl = <T extends StoreState>(
   // reads register on the other store's signal.subscribers via `._fx` and are
   // cleared here so switching away from that branch stops foreign notifies.
   // Own-store trackers stay off signal.subscribers (`._j`) to avoid double paint.
+  const restorePrev = (
+    deps: Set<string>,
+    prev: string[] | null,
+    fx: Set<Set<() => void>>,
+    prevFx: Set<() => void>[] | null
+  ) => {
+    if (prev) {
+      for (const k of prev) deps.add(k);
+      if (prevFx) {
+        for (const subs of prevFx) {
+          subs.add(trackingCallback);
+          fx.add(subs);
+        }
+      }
+    } else {
+      context.globals.add(subscriber);
+    }
+  };
+
   const retrack = (run: () => void) => {
     const deps = context.sd.get(subscriber)!;
     const prev = deps.size ? [...deps] : null;
@@ -72,22 +91,24 @@ export const subscribe_impl = <T extends StoreState>(
     context.globals.delete(subscriber);
     for (const subs of fx) subs.delete(trackingCallback);
     fx.clear();
+    // Nest-safe: a subscribe() inside `run` must not clobber the outer tracker.
+    const prevSub = getCurrentSubscriber();
     setCurrentSubscriber(trackingCallback);
     try {
       run();
+    } catch (err) {
+      // Throw before any reads — restore prior own + foreign deps.
+      if (!deps.size && !fx.size) {
+        restorePrev(deps, prev, fx, prevFx);
+      }
+      throw err;
     } finally {
-      setCurrentSubscriber(null);
+      setCurrentSubscriber(prevSub);
     }
-    if (!deps.size) {
-      if (prev) {
-        for (const k of prev) deps.add(k);
-        if (prevFx) {
-          for (const subs of prevFx) {
-            subs.add(trackingCallback);
-            fx.add(subs);
-          }
-        }
-      } else context.globals.add(subscriber);
+    // Empty own+foreign → keep prior deps (deferred UI) or become global.
+    // Foreign-only reads leave fx non-empty so we must not restore/globalize.
+    if (!deps.size && !fx.size) {
+      restorePrev(deps, prev, fx, prevFx);
     }
   };
 
@@ -112,6 +133,10 @@ export const subscribe_impl = <T extends StoreState>(
     (trackingCallback as any).__gen = gen;
 
     context.busy.add(subscriber);
+    // Foreign `._fx` notifies arrive with STORE_SNAP null. Own the snap only
+    // then, and clear it in finally — otherwise a leaked snap silently drops
+    // later foreign writes and feeds a stale snapshot on the next own write.
+    const ownedSnap = !context[STORE_SNAP];
     try {
       // Prefer the shared notify-wave snapshot (built once). Fall back to a
       // cheap signal read — never spread the proxy (that re-registered every
@@ -128,14 +153,14 @@ export const subscribe_impl = <T extends StoreState>(
         subscriber(snap!.current, snap!.previous);
       });
     } finally {
+      if (ownedSnap) context[STORE_SNAP] = null;
       // Nested writes during the subscriber (e.g. render assigning store
       // fields) bump STORE_GEN; cover those gens so the trailing
       // notifySubscribersForProxySet of the outer write is `__gen`-deduped.
       (trackingCallback as any).__gen = context[STORE_GEN] ?? gen;
       context.busy.delete(subscriber);
     }
-  };
-  (trackingCallback as any)._j = 1; // skip signal.subscribers (see signal.read)
+  };  (trackingCallback as any)._j = 1; // skip signal.subscribers (see signal.read)
 
   context.cbs.set(subscriber, trackingCallback);
   context.cbMap.set(trackingCallback, subscriber);
@@ -278,6 +303,15 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   ) {
     context.globals.forEach((sub) => notifyOne(sub, true));
   }
+
+  // Flush store trackers flagged by computed.markDirty (`.__pc`) — covers
+  // subscribers that only read the computed key (not the underlying dep).
+  context.cbs.forEach((callback, sub) => {
+    if ((callback as any).__pc) {
+      (callback as any).__pc = 0;
+      notifyOne(sub, false);
+    }
+  });
 
   context[STORE_SNAP] = null;
 };
