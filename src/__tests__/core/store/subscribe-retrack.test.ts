@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store";
-import { computed } from "../../../core/computed";
+import { computed, markComputedDirty } from "../../../core/computed";
 import { getCurrentSubscriber } from "../../../core/store/signal";
 
 describe("subscribe dynamic dependency re-tracking", () => {
@@ -444,6 +444,88 @@ describe("subscribe dynamic dependency re-tracking", () => {
     calls = 0;
     s.b = 3;
     expect(calls).toBe(1);
+  });
+
+  it("notifies computed-only subscriber via setState and does not leak __pc", () => {
+    const s = store({
+      a: 1,
+      unrelated: 0,
+      dbl: computed(function (this: { a: number }) {
+        return this.a * 2;
+      }),
+    });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.dbl as unknown as number);
+    });
+    seen.length = 0;
+    (s as any).setState({ a: 5 });
+    expect(seen).toEqual([10]);
+    const after = seen.length;
+    s.unrelated = 1;
+    expect(seen.length).toBe(after); // no leftover __pc fire
+  });
+
+  it("notifies via markComputedDirty and does not leak __pc to later writes", () => {
+    const s = store({ a: 1, unrelated: 0 });
+    const c = computed(() => s.a * 2);
+    expect(c()).toBe(2);
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(c());
+    });
+    seen.length = 0;
+    markComputedDirty(c);
+    expect(seen).toEqual([2]);
+    const n = seen.length;
+    s.unrelated = 1;
+    expect(seen.length).toBe(n); // no leftover pending computed notify
+  });
+
+  it("restores foreign-only deps when notify throws before any own-store read", () => {
+    const s1 = store({ x: 0 });
+    const s2 = store({ b: 1 });
+    const seen: number[] = [];
+    let shouldThrow = false;
+    s1.subscribe(() => {
+      if (shouldThrow) throw new Error("boom");
+      seen.push(s2.b);
+    });
+    expect(seen).toEqual([1]);
+
+    shouldThrow = true;
+    expect(() => {
+      s2.b = 2;
+    }).toThrow("boom");
+
+    shouldThrow = false;
+    seen.length = 0;
+    s2.b = 3;
+    expect(seen).toEqual([3]); // foreign dep restored
+
+    const n = seen.length;
+    s1.x = 1;
+    expect(seen.length).toBe(n); // must not have become a global on s1
+  });
+
+  it("clears STORE_SNAP when a notify subscriber throws", () => {
+    const s = store({ a: 1, b: 1 });
+    let shouldThrow = false;
+    let lastA = 0;
+    s.subscribe(() => {
+      lastA = s.a;
+      if (shouldThrow) throw new Error("boom");
+      void s.b;
+    });
+
+    shouldThrow = true;
+    expect(() => {
+      s.a = 2;
+    }).toThrow("boom");
+
+    shouldThrow = false;
+    s.a = 3;
+    expect(lastA).toBe(3); // fresh snapshot, not stale a=2
   });
 
 });

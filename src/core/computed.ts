@@ -4,6 +4,7 @@ import {
   setCurrentSubscriber,
   isSignalNotificationDeferred,
   flagPendingComputedSubscriber,
+  flushPendingComputedSubscribers,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -43,6 +44,9 @@ export function markComputedDirty(computed: ComputedValue<any, any>): void {
 
   if (typeof computed.markDirty === "function") {
     computed.markDirty();
+    // Direct API call is outside a store notify wave — flush store trackers
+    // flagged via `.__pc` so they are not left for a later unrelated write.
+    flushPendingComputedSubscribers();
     return;
   }
 
