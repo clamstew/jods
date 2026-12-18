@@ -3,18 +3,39 @@ import {
   runWithSubscriberBag,
 } from "../core/store/subscriber-bag";
 
+/**
+ * Optional Web Components helper (`jods/element`).
+ *
+ * build-once + subscribe/unsubscribe + microtask batching + optional shadow.
+ * No core import. `declare` fields only (no `#` / field initializers).
+ */
+
+/** Minimal store shape: anything with `subscribe` that returns unsubscribe. */
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
 };
 
+type ShadowOpt = boolean | ShadowRootInit;
+
+/** Paint-tracking slots kept off the public declaration. */
+interface ElPaint {
+  _t?: (() => void)[] | null;
+  _painting?: boolean;
+  _dirty?: boolean;
+}
+
+/**
+ * Base class for custom elements backed by one or more jods stores.
+ *
+ * Subclasses set `store` / `stores`, optionally `static shadow`, implement
+ * `build(root)` (once) and `render()` (live store). Call `update()` from
+ * property setters; observed attributes go through `attributeChangedCallback`.
+ */
 export class JodsElement extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
   declare _subs?: (() => void)[] | null;
-  declare _t?: (() => void)[] | null;
   declare _queued?: boolean;
-  declare _painting?: boolean;
-  declare _dirty?: boolean;
   declare _root?: ParentNode;
   declare _built?: boolean;
   declare _spins?: number;
@@ -28,6 +49,7 @@ export class JodsElement extends HTMLElement {
     return this._root || this;
   }
 
+  /** Schedule a coalesced re-render (no-op while detached). */
   update(): void {
     if (this._queued || !this._subs) return;
     this._queued = true;
@@ -46,19 +68,19 @@ export class JodsElement extends HTMLElement {
     if (this._subs) return;
     if (!this._built) {
       this._built = true;
-      const o = (this.constructor as { shadow?: boolean | ShadowRootInit })
-        .shadow;
+      const o = (this.constructor as { shadow?: ShadowOpt }).shadow;
       this._root = o
         ? this.shadowRoot || this.attachShadow(o === true ? { mode: "open" } : o)
         : this;
       this.build?.(this._root);
     }
     this.onconnect?.();
+    const self = this as JodsElement & ElPaint;
     const ss = this.stores || (this.store ? [this.store] : []);
-    this._t = withSubscriberBag(() => {
+    self._t = withSubscriberBag(() => {
       this._subs = ss.map((s) =>
         s.subscribe(() => {
-          if (this._painting) this._dirty = true;
+          if (self._painting) self._dirty = true;
           else this.update();
         })
       );
@@ -68,48 +90,45 @@ export class JodsElement extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    const self = this as JodsElement & ElPaint;
     this._subs?.forEach((u) => u());
-    this._subs = this._t = null;
-    this._queued = this._painting = this._dirty = false;
+    this._subs = self._t = null;
+    this._queued = self._painting = self._dirty = false;
     this._spins = 0;
     this.ondisconnect?.();
   }
 
-  _paint(): boolean {
+  /** try/catch + spin cap (8) so a throwing/looping render cannot brick the element. */
+  _paint(): void {
+    const self = this as JodsElement & ElPaint;
     if ((this._spins = (this._spins || 0) + 1) > 8) {
       this._spins = 0;
-      this._dirty = false;
+      self._dirty = false;
       if (process.env.NODE_ENV !== "production")
         console.warn("[jods/element] render spin cap");
-      return true;
+      return;
     }
     const run = () => {
-      this._painting = true;
-      this._dirty = false;
-      let ok = true;
+      self._painting = true;
+      self._dirty = false;
       try {
         this.render?.();
       } catch (e) {
         console.error(e);
-        ok = false;
       }
-      this._painting = false;
-      if (this._dirty) {
-        this._dirty = false;
+      self._painting = false;
+      if (self._dirty) {
+        self._dirty = false;
         this.update();
       } else if (!this._queued) this._spins = 0;
-      return ok;
     };
-    const t = this._t;
-    if (!t?.length) return run();
-    let ok = true;
-    runWithSubscriberBag(t, () => {
-      ok = run();
-    });
-    return ok;
+    const t = self._t;
+    if (!t?.length) run();
+    else runWithSubscriberBag(t, run);
   }
 }
 
+/** `customElements.define` that no-ops when already registered. */
 export function define(n: string, c: CustomElementConstructor) {
   if (!customElements.get(n)) customElements.define(n, c);
 }

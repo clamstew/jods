@@ -129,15 +129,9 @@ export function computed<T, S = any>(
       lastThisContext = context;
     }
 
-    const trackComputedSub = (cb: () => void) => {
+    const trackComputedSub = (cb: any) => {
       subscribers.add(cb);
-      // Store trackers (`._j`) also land in `._fx` so retrack/unsubscribe/_clr
-      // detach when the subscriber stops reading this computed.
-      if ((cb as any)._j) {
-        const fx = ((cb as any)._fx ||
-          ((cb as any)._fx = new Set())) as Set<Set<() => void>>;
-        fx.add(subscribers);
-      }
+      if (cb._j) (cb._fx || (cb._fx = new Set())).add(subscribers);
     };
 
     const currentOuterSubscriber = getCurrentSubscriber();
@@ -148,29 +142,18 @@ export function computed<T, S = any>(
     // Bag paint leaves currentSubscriber null — attach bag trackers so
     // warm/cached computeds (including standalone / other-store) still notify.
     if (subscriberBag) {
-      let anyOwn = false;
-      if (storeRef) {
-        const sc = (storeRef as any)[STORE_CTX] as
-          | { cbMap?: Map<() => void, unknown> }
-          | undefined;
-        const cbMap = sc?.cbMap;
-        if (cbMap) {
-          for (let i = 0; i < subscriberBag.length; i++) {
-            const cb = subscriberBag[i];
-            if (cbMap.get(cb)) {
-              trackComputedSub(cb);
-              anyOwn = true;
-            }
-          }
+      const cbMap = (storeRef as any)?.[STORE_CTX]?.cbMap;
+      let anyOwn = 0;
+      for (let i = 0; i < subscriberBag.length; i++) {
+        const cb = subscriberBag[i];
+        if (!cbMap || cbMap.get(cb)) {
+          trackComputedSub(cb);
+          if (cbMap) anyOwn = 1;
         }
       }
-      // Standalone computed, or element reading another store's computed while
-      // only declaring this store — attach every bag tracker.
-      if (!anyOwn) {
-        for (let i = 0; i < subscriberBag.length; i++) {
+      if (!anyOwn)
+        for (let i = 0; i < subscriberBag.length; i++)
           trackComputedSub(subscriberBag[i]);
-        }
-      }
     }
 
     if (isDirty) {

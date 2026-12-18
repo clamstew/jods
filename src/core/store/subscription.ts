@@ -43,15 +43,8 @@ export interface SubscriptionContext<T extends StoreState> {
   [STORE_NESTED]?: string | true;
 }
 
-function snapshotState<T extends StoreState>(
-  context: SubscriptionContext<T>
-): T {
-  return getState_impl(
-    context.signals,
-    context.ck,
-    context.proxy
-  );
-}
+const snapshotState = <T extends StoreState>(context: SubscriptionContext<T>): T =>
+  getState_impl(context.signals, context.ck, context.proxy);
 
 /** Snapshot-style (arity/rest/default/arguments); bare `() => c()` is not. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
@@ -235,27 +228,18 @@ export const subscribe_impl = <T extends StoreState>(
       if (ownedSnap) context[STORE_SNAP] = null;
       context.busy.delete(subscriber);
       // Drain nested requeues before covering gens so the follow-up is not
-      // `__gen`-deduped against the write that queued it. Cap via __rd.
-      if (
-        (trackingCallback as any).__rq &&
-        context.active.has(subscriber) &&
-        ((trackingCallback as any).__rd || 0) < 3
-      ) {
-        (trackingCallback as any).__rq = 0;
-        (trackingCallback as any).__rd =
-          ((trackingCallback as any).__rd || 0) + 1;
-        const prevSnap = context[STORE_SNAP];
-        context[STORE_SNAP] = null;
+      // `__gen`-deduped. Nested notify already cleared STORE_SNAP.
+      const tc: any = trackingCallback;
+      if (tc.__rq && (tc.__rd || 0) < 3) {
+        tc.__rq = 0;
+        tc.__rd = (tc.__rd || 0) + 1;
         try {
           trackingCallback();
         } finally {
-          context[STORE_SNAP] = prevSnap;
-          (trackingCallback as any).__rd--;
+          tc.__rd--;
         }
-      } else {
-        (trackingCallback as any).__rq = 0;
-      }
-      (trackingCallback as any).__gen = context[STORE_GEN] ?? gen;
+      } else tc.__rq = 0;
+      tc.__gen = context[STORE_GEN] ?? gen;
     }
   };
   (trackingCallback as any)._j = 1; // skip signal.subscribers (see signal.read)
@@ -342,7 +326,6 @@ export const subscribe_impl = <T extends StoreState>(
     throw err;
   }
   context.busy.delete(subscriber);
-  // Nested writes during the initial call queue `__rq` on trackingCallback.
   if ((trackingCallback as any).__rq) {
     (trackingCallback as any).__rq = 0;
     trackingCallback();
@@ -356,9 +339,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   currentState: T,
   previousState: T
 ) => {
-  if (context[STORE_QUIET] === true) {
-    return;
-  }
+  if (context[STORE_QUIET]) return;
 
   // No local subscribers — still flush cross-store computed trackers flagged
   // during this write (shared pending set).
@@ -428,14 +409,8 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       if (deps.has(changedKey)) notifyOne(sub, false);
     });
 
-    if (
-      !Object.is(
-        currentState[changedKey as keyof T],
-        previousState[changedKey as keyof T]
-      )
-    ) {
+    if (!Object.is(currentState[changedKey as keyof T], previousState[changedKey as keyof T]))
       context.globals.forEach((sub) => notifyOne(sub, true));
-    }
 
     // Flush store trackers flagged by computed.markDirty (shared pending set) —
     // covers same-store computed-only readers and cross-store subscribers the
@@ -473,8 +448,8 @@ export function queueStoreTrackersForKey<T extends StoreState>(
     const cb = context.cbs.get(sub);
     if (cb) queuePendingCallback(cb);
   });
-  for (const sub of context.globals) {
+  context.globals.forEach((sub) => {
     const cb = context.cbs.get(sub);
     if (cb) queuePendingCallback(cb);
-  }
+  });
 }

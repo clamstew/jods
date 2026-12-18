@@ -654,6 +654,37 @@ describe("subscribe dynamic dependency re-tracking", () => {
     a.x = 1;
     expect(seen).toContain("1/10");
     expect(seen[0]).toBe("1/0");
+    expect(seen.at(-1)).toBe(`${a.x}/${b.y}`);
+    seen.length = 0;
+    b.y = 11;
+    expect(seen.at(-1)).toBe("1/11");
+  });
+
+  it("lets a reader observe a value written by another subscriber", () => {
+    for (const order of ["reader-first", "writer-first"] as const) {
+      const s = store({ a: 0, b: 0 });
+      const seen: number[] = [];
+      const reader = () => {
+        seen.push(s.b);
+      };
+      const writer = () => {
+        if (s.a === 1) s.b = 8;
+      };
+      if (order === "reader-first") {
+        s.subscribe(reader);
+        s.subscribe(writer);
+      } else {
+        s.subscribe(writer);
+        s.subscribe(reader);
+      }
+      seen.length = 0;
+      s.a = 1;
+      expect(s.b).toBe(8);
+      expect(seen.at(-1)).toBe(8);
+      seen.length = 0;
+      s.b = 9;
+      expect(seen.at(-1)).toBe(9);
+    }
   });
 
   it("removes a self-unsubscribing subscriber from globals", () => {

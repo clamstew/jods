@@ -74,22 +74,19 @@ export function flagPendingComputedSubscriber(cb: () => void): void {
 export function flushPendingComputedSubscribers(
   run?: (cb: () => void) => void
 ): void {
-  if (pendingComputedStoreTrackers.size === 0) return;
+  if (!pendingComputedStoreTrackers.size) return;
   const callbacks = [...pendingComputedStoreTrackers];
   pendingComputedStoreTrackers.clear();
   for (const callback of callbacks) {
-    // Skip if the tracker already ran (cleared __pc) e.g. via foreign signal.write.
     if (!(callback as any).__pc) continue;
     (callback as any).__pc = 0;
-    if (run) {
-      run(callback);
-    } else {
+    if (run) run(callback);
+    else
       try {
         callback();
       } catch {
         // Ignore subscriber errors
       }
-    }
   }
 }
 
@@ -100,12 +97,10 @@ export function flushPendingComputedSubscribers(
  * Then flush any `.__pc` trackers markDirty flagged during that pass.
  */
 export function flushDeferredSignalNotifications(): void {
-  if (pendingSignalCallbacks.size > 0) {
+  if (pendingSignalCallbacks.size) {
     const callbacks = [...pendingSignalCallbacks];
     pendingSignalCallbacks.clear();
-    for (const callback of callbacks) {
-      callback();
-    }
+    for (const callback of callbacks) callback();
   }
   flushPendingComputedSubscribers();
 }
