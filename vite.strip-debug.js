@@ -62,7 +62,9 @@ function isDebugExpressionStatement(stmt) {
     isDebugCall(expr) ||
     (expr.type === "LogicalExpression" &&
       expr.operator === "&&" &&
-      isDebugCall(expr.right))
+      isDebugCall(expr.right) &&
+      // Keep `f() && debug.log(...)` — stripping would drop `f()`'s side effects.
+      isPureExpression(expr.left))
   );
 }
 
