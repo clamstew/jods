@@ -300,15 +300,26 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
 
   const previous = previousState ?? context.pb.value;
   const read = context.signals.get(changedKey)?.[0] as any;
-  // Full getState only when the changed key is itself a computed (#91).
-  // Plain-key writes COW-patch even if the store has other computeds.
-  const current =
-    currentState ??
-    (context.ck.has(changedKey)
-      ? getState_impl(context.signals, context.ck, context.proxy)
-      : ({ ...(previous as object), [changedKey]: read?.() } as T));
-  if (currentState === undefined && !context.ck.has(changedKey) && read?.__del)
-    delete (current as any)[changedKey];
+  let current = currentState as T;
+  if (currentState === undefined) {
+    if (context.ck.has(changedKey)) {
+      current = getState_impl(context.signals, context.ck, context.proxy);
+    } else {
+      current = {
+        ...(previous as object),
+        [changedKey]: read?.(),
+      } as T;
+      if (read?.__del) delete (current as any)[changedKey];
+      if (context.ck.size) {
+        for (const k of context.ck) {
+          if (!(k in (current as object))) {
+            const sig = context.signals.get(k);
+            (current as any)[k] = sig ? sig[0]() : (context.proxy as any)[k];
+          }
+        }
+      }
+    }
+  }
 
   // Advance pb before delivery; keep stored base private from subscribers (#88).
   context.pb.value = current;
