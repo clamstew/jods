@@ -21,6 +21,30 @@ describe("history", () => {
     expect(historyTracker.getCurrentIndex()).toBe(0);
   });
 
+  it("records by default even when NODE_ENV is production", () => {
+    process.env.NODE_ENV = "production";
+    const testStore = store({ count: 0 });
+    const historyTracker = history(testStore);
+
+    testStore.count = 1;
+    testStore.count = 2;
+
+    expect(historyTracker.getEntries().length).toBe(3);
+    historyTracker.back();
+    expect(testStore.count).toBe(1);
+  });
+
+  it("stays inactive when active: false is passed", () => {
+    const testStore = store({ count: 0 });
+    const historyTracker = history(testStore, { active: false });
+
+    testStore.count = 1;
+
+    expect(historyTracker.getEntries().length).toBe(0);
+    historyTracker.back();
+    expect(testStore.count).toBe(1);
+  });
+
   it("should track store changes", () => {
     const testStore = store({ count: 0 });
     const historyTracker = history(testStore);
