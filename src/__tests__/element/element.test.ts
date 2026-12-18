@@ -2063,4 +2063,156 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("3");
     expect(listeners.size).toBe(1);
   });
+
+  it("drops the listener when subscribe removes the element, then reconnects cleanly", async () => {
+    let val = 1;
+    const listeners = new Set<() => void>();
+    let first = true;
+    let el: JodsElement;
+    const customStore = {
+      subscribe(fn: () => void) {
+        listeners.add(fn);
+        fn();
+        if (first) {
+          first = false;
+          el.remove();
+        }
+        return () => listeners.delete(fn);
+      },
+      set(v: number) {
+        val = v;
+        for (const fn of [...listeners]) fn();
+      },
+    };
+    class El extends JodsElement {
+      store = customStore;
+      render() {
+        this.textContent = String(val);
+      }
+    }
+    define(uniqueName("je-custom-leak"), El);
+    el = new El();
+    document.body.appendChild(el);
+    await tick();
+    expect(el.isConnected).toBe(false);
+    expect(listeners.size).toBe(0);
+
+    val = 4;
+    document.body.appendChild(el);
+    await tick();
+    expect(el.textContent).toBe("4");
+    expect(listeners.size).toBe(1);
+
+    customStore.set(5);
+    await tick();
+    expect(el.textContent).toBe("5");
+
+    el.remove();
+    await tick();
+    expect(listeners.size).toBe(0);
+  });
+
+  it("keeps one listener per store after removal during the first store subscribe", async () => {
+    const aListeners = new Set<() => void>();
+    const bListeners = new Set<() => void>();
+    let el: JodsElement;
+    let removed = false;
+    const a = {
+      subscribe(fn: () => void) {
+        aListeners.add(fn);
+        fn();
+        if (!removed) {
+          removed = true;
+          el.remove();
+        }
+        return () => aListeners.delete(fn);
+      },
+    };
+    const b = {
+      subscribe(fn: () => void) {
+        bListeners.add(fn);
+        fn();
+        return () => bListeners.delete(fn);
+      },
+    };
+    class El extends JodsElement {
+      stores = [a, b];
+      render() {
+        this.textContent = "ab";
+      }
+    }
+    define(uniqueName("je-custom-multi-leak"), El);
+    el = new El();
+    document.body.appendChild(el);
+    await tick();
+    expect(aListeners.size).toBe(0);
+    expect(bListeners.size).toBe(0);
+
+    document.body.appendChild(el);
+    await tick();
+    expect(el.textContent).toBe("ab");
+    expect(aListeners.size).toBe(1);
+    expect(bListeners.size).toBe(1);
+
+    el.remove();
+    await tick();
+    expect(aListeners.size).toBe(0);
+    expect(bListeners.size).toBe(0);
+  });
+
+  it("keeps a single listener when subscribe reconnects the element", async () => {
+    const listeners = new Set<() => void>();
+    let el: JodsElement;
+    let calls = 0;
+    const customStore = {
+      subscribe(fn: () => void) {
+        listeners.add(fn);
+        fn();
+        calls++;
+        if (calls === 1) {
+          el.remove();
+          document.body.appendChild(el);
+        }
+        return () => listeners.delete(fn);
+      },
+    };
+    class El extends JodsElement {
+      store = customStore;
+      render() {
+        this.textContent = "re";
+      }
+    }
+    define(uniqueName("je-custom-reenter"), El);
+    el = new El();
+    document.body.appendChild(el);
+    await tick();
+    expect(el.isConnected).toBe(true);
+    expect(el.textContent).toBe("re");
+    expect(listeners.size).toBe(1);
+
+    el.remove();
+    await tick();
+    expect(listeners.size).toBe(0);
+  });
+
+  it("drops the listener when the first render removes the element", async () => {
+    const listeners = new Set<() => void>();
+    const customStore = {
+      subscribe(fn: () => void) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    };
+    class El extends JodsElement {
+      store = customStore;
+      render() {
+        this.remove();
+      }
+    }
+    define(uniqueName("je-custom-render-rm"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    await tick();
+    expect(listeners.size).toBe(0);
+  });
 });
