@@ -12,6 +12,7 @@ import {
   STORE_NESTED,
   STORE_QUIET,
   STORE_QUIET0,
+  isForeignStoreWrite,
 } from "./store-meta";
 
 export interface SubscriptionContext<T extends StoreState> {
@@ -64,8 +65,14 @@ export const subscribe_impl = <T extends StoreState>(
       return;
     }
     // Self-dedupe when both signal.write and notifySubscribersForProxySet fire.
+    // Allow re-entry when a *foreign* store write notifies mid-wave so
+    // cross-store readers still see the nested update.
     const gen = context[STORE_GEN] ?? 0;
-    if ((trackingCallback as any).__gen === gen && gen !== 0) {
+    if (
+      (trackingCallback as any).__gen === gen &&
+      gen !== 0 &&
+      !isForeignStoreWrite(context)
+    ) {
       return;
     }
     (trackingCallback as any).__gen = gen;
@@ -99,8 +106,25 @@ export const subscribe_impl = <T extends StoreState>(
     const current = snapshotState(context);
     context[STORE_SNAP] = { current, previous };
 
+    // Detect snapshot use (incl. rest/default/arguments forms with length 0).
+    let usedSnap = 0;
+    const snapHandler: ProxyHandler<object> = {
+      get(t, p, r) {
+        usedSnap = 1;
+        return Reflect.get(t, p, r);
+      },
+    };
+    const curSnap =
+      current !== null && typeof current === "object"
+        ? new Proxy(current as object, snapHandler)
+        : current;
+    const prevSnap =
+      previous !== null && typeof previous === "object"
+        ? new Proxy(previous as object, snapHandler)
+        : previous;
+
     setCurrentSubscriber(trackingCallback);
-    subscriber(current, previous);
+    subscriber(curSnap as T, prevSnap as T);
     setCurrentSubscriber(null);
     context[STORE_SNAP] = null;
 
@@ -111,11 +135,14 @@ export const subscribe_impl = <T extends StoreState>(
       ].join(", ")}] `
     );
     // Empty deps → whole-store (global), except computed-only trackers that
-    // take no snapshot args (`._c` + length 0): those notify via markDirty.
-    // Snapshot-arg subscribers (`(cur) => …`) stay global even if they also
-    // read a computed, so unrelated writes still reach them.
+    // never read the snapshot (`._c` + no snap access + length 0): those
+    // notify via markDirty. Snapshot readers (any arity) stay global.
     if ((context.sd.get(subscriber)?.size || 0) === 0) {
-      if (!(trackingCallback as any)._c || subscriber.length >= 1) {
+      if (
+        !(trackingCallback as any)._c ||
+        usedSnap ||
+        subscriber.length >= 1
+      ) {
         context.globals.add(subscriber);
       }
     }

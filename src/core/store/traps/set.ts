@@ -7,7 +7,14 @@ import { isBatchActive, recordBatchChange } from "../../batch";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
-import { STORE_SNAP, STORE_QUIET, bumpStoreGen } from "../store-meta";
+import {
+  STORE_SNAP,
+  STORE_QUIET,
+  bumpStoreGen,
+  enterStoreWrite,
+  exitStoreWrite,
+  rebindLostSubs,
+} from "../store-meta";
 
 // The set trap implementation
 export function setTrap<T extends StoreState>(
@@ -70,6 +77,7 @@ export function setTrap<T extends StoreState>(
         signal = createSignal(rawNewValue);
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue);
+        rebindLostSubs(sc, key, signal[0] as any);
       } else {
         // Existing property - update the signal but suppress notification
         const currentValue = signal[0]();
@@ -86,6 +94,7 @@ export function setTrap<T extends StoreState>(
 
   const prevQuiet = sc[STORE_QUIET];
   let genBumped = false;
+  const prevWrite = enterStoreWrite(sc);
 
   try {
     if (isBatchActive()) {
@@ -143,6 +152,8 @@ export function setTrap<T extends StoreState>(
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue); // Set raw value on target (initialState clone)
         valueActuallyChanged = true;
+        // Rebind computeds that tracked this key before it was deleted.
+        rebindLostSubs(sc, key, signal[0] as any);
       } else {
         // Existing property
         const currentSignalValue = signal[0](); // This is raw
@@ -208,6 +219,7 @@ export function setTrap<T extends StoreState>(
 
     return true; // Indicate success
   } finally {
+    exitStoreWrite(prevWrite);
     if (isBatchActive()) {
       sc[STORE_QUIET] = prevQuiet;
     }

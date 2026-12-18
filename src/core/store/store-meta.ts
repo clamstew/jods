@@ -21,3 +21,67 @@ export function bumpStoreGen(ctx: {
 }): void {
   ctx[STORE_GEN] = (ctx[STORE_GEN] ?? 0) + 1;
 }
+
+/**
+ * Store whose set/delete trap is currently delivering notifications.
+ * Used so __gen self-dedupe only applies to the home store's own write
+ * (signal.write + notifySubscribers pair), not cross-store mid-wave deliveries.
+ */
+let writingSc: object | null = null;
+
+export function enterStoreWrite(sc: object): object | null {
+  const prev = writingSc;
+  writingSc = sc;
+  return prev;
+}
+
+export function exitStoreWrite(prev: object | null): void {
+  writingSc = prev;
+}
+
+/** True when another store's set/delete trap is the active writer. */
+export function isForeignStoreWrite(sc: object): boolean {
+  return writingSc !== null && writingSc !== sc;
+}
+
+/** markDirty / trackers from a deleted top-level signal, awaiting re-add. */
+const lostSubs = new WeakMap<object, Map<string, Set<() => void>>>();
+
+/** Stash signal subscribers when a top-level key is deleted so re-add rebinds. */
+export function stashLostSubs(
+  sc: object,
+  key: string,
+  read: { subscribers?: Set<() => void> }
+): void {
+  const subs = read.subscribers;
+  if (!subs || subs.size === 0) return;
+  let byKey = lostSubs.get(sc);
+  if (!byKey) {
+    byKey = new Map();
+    lostSubs.set(sc, byKey);
+  }
+  let bag = byKey.get(key);
+  if (!bag) {
+    bag = new Set();
+    byKey.set(key, bag);
+  }
+  for (const cb of subs) bag.add(cb);
+}
+
+/** Rebind stashed listeners onto a re-created signal; run branded markDirty. */
+export function rebindLostSubs(
+  sc: object,
+  key: string,
+  read: { subscribers?: Set<() => void> }
+): void {
+  const byKey = lostSubs.get(sc);
+  const bag = byKey?.get(key);
+  if (!bag) return;
+  byKey!.delete(key);
+  const subs = read.subscribers;
+  if (!subs) return;
+  for (const cb of bag) {
+    subs.add(cb);
+    if ((cb as any).__m) cb();
+  }
+}

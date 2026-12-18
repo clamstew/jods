@@ -1041,6 +1041,81 @@ describe("computed stale / freshness", () => {
     expect(c()).toBeUndefined();
   });
 
+  it("zero-arity snapshot readers that also read computed are notified on unrelated writes", () => {
+    const s = store({ a: 1, q: 0 });
+    const c = computed(() => s.a * 2);
+    const seenRest: Array<[number, number]> = [];
+    const seenDefault: Array<[number, number]> = [];
+    const seenArgs: Array<[number, number]> = [];
+
+    s.subscribe((...args) => {
+      seenRest.push([args[0].q, c() as number]);
+    });
+    s.subscribe((cur = null as any) => {
+      seenDefault.push([cur.q, c() as number]);
+    });
+    s.subscribe(function (this: void) {
+      seenArgs.push([(arguments[0] as { q: number }).q, c() as number]);
+    });
+    seenRest.length = 0;
+    seenDefault.length = 0;
+    seenArgs.length = 0;
+
+    s.q = 1;
+    expect(seenRest).toEqual([[1, 2]]);
+    expect(seenDefault).toEqual([[1, 2]]);
+    expect(seenArgs).toEqual([[1, 2]]);
+  });
+
+  it("computed retracks after top-level dependency delete then re-add", () => {
+    const s = store({ a: 1 as number | undefined });
+    const c = computed(() =>
+      s.a == null ? undefined : (s.a as number) * 2
+    );
+    const seen: Array<number | undefined> = [];
+    s.subscribe(() => {
+      seen.push(c() as number | undefined);
+    });
+    const direct: Array<number | undefined> = [];
+    s.subscribe(() => {
+      direct.push(s.a);
+    });
+    seen.length = 0;
+    direct.length = 0;
+
+    delete s.a;
+    expect(c()).toBeUndefined();
+    expect(seen).toEqual([undefined]);
+
+    s.a = 4;
+    expect(c()).toBe(8);
+    expect(seen).toEqual([undefined, 8]);
+    expect(direct).toContain(4);
+
+    s.a = 5;
+    expect(c()).toBe(10);
+    expect(seen).toEqual([undefined, 8, 10]);
+    expect(direct[direct.length - 1]).toBe(5);
+  });
+
+  it("cross-store write inside a subscriber is visible to earlier subscribers", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0 });
+    const seen: string[] = [];
+
+    a.subscribe(() => {
+      seen.push(`${a.x}/${b.y}`);
+    });
+    a.subscribe(() => {
+      b.y = a.x * 10;
+    });
+    seen.length = 0;
+
+    a.x = 1;
+    expect(seen).toContain("1/10");
+    expect(b.y).toBe(10);
+  });
+
   it("nested then top-level write notifies once each", () => {
     const s = store({ top: 1, a: { b: 10 } });
     const c = computed(() => s.top + s.a.b);
