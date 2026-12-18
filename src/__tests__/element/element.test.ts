@@ -1918,4 +1918,91 @@ describe("JodsElement helper (jods/element)", () => {
       expect(span.textContent).toBe("world");
     }
   );
+
+  it("_paint() renders before the element is connected", () => {
+    const s = store({ n: 1 });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-paint-pre"), El);
+    const el = new El();
+    expect(() => el._paint()).not.toThrow();
+    expect(paints).toBe(1);
+    expect(el.textContent).toBe("1");
+  });
+
+  it("_paint() renders again after the element is removed", () => {
+    const s = store({ n: 1 });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-paint-removed"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(paints).toBe(1);
+    el.remove();
+    expect(() => el._paint()).not.toThrow();
+    expect(paints).toBe(2);
+  });
+
+  it("rAF update() can call _paint() after the element is removed", async () => {
+    const s = store({ n: 1 });
+    let paints = 0;
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.error ?? event.message);
+    };
+    window.addEventListener("error", onError);
+    class El extends JodsElement {
+      store = s;
+      update() {
+        if (this._queued || !this._subs) return;
+        this._queued = true;
+        requestAnimationFrame(() => {
+          this._paint();
+        });
+      }
+      render() {
+        paints++;
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-paint-raf"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    s.n = 2;
+    el.remove();
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    window.removeEventListener("error", onError);
+    expect(errors).toEqual([]);
+    expect(paints).toBe(2);
+    expect(el.textContent).toBe("2");
+  });
+
+  it("subclass method can call _paint() before connect", () => {
+    const s = store({ n: 5 });
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = String(s.n);
+      }
+      paintNow() {
+        this._paint();
+      }
+    }
+    define(uniqueName("je-paint-method"), El);
+    const el = new El();
+    expect(() => el.paintNow()).not.toThrow();
+    expect(el.textContent).toBe("5");
+  });
 });

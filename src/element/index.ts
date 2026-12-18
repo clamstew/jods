@@ -83,13 +83,13 @@ export class JodsElement extends HTMLElement {
       );
     });
     const slot = this._subs as any;
-    slot.g = bag;
+    slot.b = bag;
     slot.h = first;
     this._paint();
   }
 
   disconnectedCallback(): void {
-    this._subs?.forEach((u) => u());
+    if (this._subs) for (const u of this._subs) u();
     this._subs = null;
     this._queued = false;
     this._spins = 0;
@@ -98,7 +98,7 @@ export class JodsElement extends HTMLElement {
 
   /** try/catch + spin cap (8) so a throwing/looping render cannot brick the element. */
   _paint(): void {
-    const slot = this._subs as any;
+    const slot = (this._subs || []) as any;
     if ((this._spins = (this._spins || 0) + 1) > 8) {
       this._spins = 0;
       slot.d = 0;
@@ -123,8 +123,8 @@ export class JodsElement extends HTMLElement {
         if (!this._queued) this._spins = 0;
       }
     };
-    if (!slot.g?.length) run();
-    else runWithSubscriberBag(slot.g, run);
+    if (!slot.b?.length) run();
+    else runWithSubscriberBag(slot.b, run);
   }
 }
 
