@@ -3,6 +3,7 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
   isSignalNotificationDeferred,
+  queuePendingSignalCallback,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -91,11 +92,14 @@ export function computed<T, S = any>(
 
       if (subscribers.size === 0) return;
 
-      // Mid-batch: cascade only to other branded markDirty; store tracking
-      // callbacks (no brand) stay deferred until flush.
+      // Mid-batch: cascade branded markDirty now; queue store tracking
+      // callbacks (no brand) for the deferred flush — do not drop them.
       const deferred = isSignalNotificationDeferred();
       subscribers.forEach((subscriber) => {
-        if (deferred && !(subscriber as any).__m) return;
+        if (deferred && !(subscriber as any).__m) {
+          queuePendingSignalCallback(subscriber);
+          return;
+        }
         try {
           subscriber();
         } catch {
