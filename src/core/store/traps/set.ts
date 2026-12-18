@@ -11,7 +11,6 @@ import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
 import { STORE_SNAP, STORE_QUIET, bumpStoreGen } from "../store-meta";
-import { wakeMiss } from "./get";
 // The set trap implementation
 export function setTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -75,12 +74,11 @@ export function setTrap<T extends StoreState>(
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue);
         wrote = true;
-        wakeMiss();
       } else {
         // Existing / tombstoned property — revive and update without notify
-        const wasDeleted = !!(signal[0] as any).__del;
+        const wasDeleted = !!(signal[0] as any).__d;
         if (wasDeleted) {
-          delete (signal[0] as any).__del;
+          delete (signal[0] as any).__d;
           (signal[0] as any).N = 1;
         }
         const currentValue = signal[0]();
@@ -158,12 +156,11 @@ export function setTrap<T extends StoreState>(
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue); // Set raw value on target (initialState clone)
         valueActuallyChanged = true;
-        wakeMiss();
       } else {
         // Existing property (including tombstoned-after-delete — revive it)
-        const wasDeleted = !!(signal[0] as any).__del;
+        const wasDeleted = !!(signal[0] as any).__d;
         if (wasDeleted) {
-          delete (signal[0] as any).__del;
+          delete (signal[0] as any).__d;
           (signal[0] as any).N = 1;
         }
         const currentSignalValue = signal[0](); // This is raw

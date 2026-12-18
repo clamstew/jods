@@ -1164,6 +1164,34 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("8");
   });
 
+  it("element modulo computed + outer subscriber does not hang", async () => {
+    const s = store({ n: 1 }) as {
+      n: number;
+      parity?: number;
+      subscribe: (fn: () => void) => () => void;
+    } & ReturnType<typeof store>;
+    s.parity = computed(() => s.n % 2);
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = String(s.parity);
+      }
+    }
+    define(uniqueName("je-parity-sub"), El);
+    document.body.appendChild(new El());
+    expect(document.body.lastElementChild!.textContent).toBe("1");
+
+    let calls = 0;
+    s.subscribe(() => {
+      calls++;
+      void s.parity;
+    });
+    s.n = 2;
+    await tick();
+    expect(calls).toBeGreaterThan(0);
+    expect(document.body.lastElementChild!.textContent).toBe("0");
+  });
+
   it("multi-store bag does not cross-register sibling trackers as foreign", async () => {
     const a = store({ n: 0 });
     const b = store({ n: 0 });
