@@ -32,10 +32,10 @@ export function deletePropertyTrap<T extends StoreState>(
     if (signals.has(key)) {
       const signal = signals.get(key)!;
       // Keep the signal (tombstoned) so computed markDirty stays bound across
-      // delete→re-add; ownKeys/has/getState skip `__d` entries.
+      // delete→re-add; ownKeys/has/getState skip `D` entries.
       queueSignalSubscribers(signal[0] as any);
       signal[1](undefined);
-      (signal[0] as any).__d = 1;
+      (signal[0] as any).D = 1;
     }
     if (ck.has(key)) {
       ck.delete(key);
@@ -66,7 +66,7 @@ export function deletePropertyTrap<T extends StoreState>(
     if (signals.has(key)) {
       const signal = signals.get(key)!;
       signal[1](undefined);
-      (signal[0] as any).__d = 1;
+      (signal[0] as any).D = 1;
     }
     ck.delete(key);
 

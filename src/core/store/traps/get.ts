@@ -123,9 +123,6 @@ export function getTrap<T extends StoreState>(
 
   if (key === "getState")
     return () => {
-      // Accessing getState during a subscriber run means the callback depends
-      // on the whole snapshot — promote to global even if it also read a
-      // computed (which alone would stay fine-grained / `__pc`-only).
       const c: any = getCurrentSubscriber();
       if (c) c.__g = 1;
       return getState_impl(signals, ck, inst);
