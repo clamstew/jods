@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
- * Non-blocking reminder: PRs that touch published source should include a
- * changeset. Docs/CI/chore-only PRs are skipped. Always exits 0.
+ * PR check: changes that touch published package code must include a changeset.
+ * Docs/CI/test/internal-only PRs are skipped.
+ *
+ * Exits 1 when a changeset is required and missing (blocking in CI).
+ * Exits 0 when a changeset is present or not required.
  *
  * Usage (CI):
  *   node scripts/check-changeset.mjs
@@ -62,6 +65,11 @@ function changedFiles(base) {
   return [];
 }
 
+function isTestOnlyPath(f) {
+  if (f.startsWith("src/__tests__/") || f.startsWith("bench/")) return true;
+  return /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/.test(f);
+}
+
 function needsChangeset(files) {
   if (files.length === 0) return false;
 
@@ -89,6 +97,7 @@ function needsChangeset(files) {
     if (skipExact.has(f)) return false;
     if (skipPrefixes.some((p) => f.startsWith(p))) return false;
     if (skipSuffixes.some((s) => f.endsWith(s))) return false;
+    if (isTestOnlyPath(f)) return false;
     if (f.startsWith("src/") || f === "package.json" || f.startsWith("vite.")) {
       return true;
     }
@@ -114,15 +123,15 @@ function buildComment({ missing, files }) {
     return `${MARKER_START}
 ### Changeset check
 
-Looks good — this PR includes a changeset (or only touches docs/CI/chore paths that do not require one).
+Looks good — this PR includes a changeset (or only touches docs/CI/test/internal paths that do not require one).
 ${MARKER_END}`;
   }
 
   const sample = files.slice(0, 12).map((f) => `- \`${f}\``).join("\n");
   return `${MARKER_START}
-### Changeset reminder
+### Changeset required
 
-This PR looks like it changes published package code, but no changeset file was found under \`.changeset/\`.
+This PR changes published package code, but no changeset file was found under \`.changeset/\`.
 
 Please run:
 
@@ -130,7 +139,7 @@ Please run:
 pnpm changeset
 \`\`\`
 
-Docs-only / CI-only PRs can ignore this. This check is **non-blocking**.
+Docs-only, CI-only, test-only, and internal chore PRs can skip a changeset. This check **fails** when published package code changes without one.
 
 Touched paths (sample):
 ${sample || "- (none listed)"}
@@ -197,7 +206,7 @@ async function maybeComment(body) {
       console.log(res.ok ? "Posted reminder comment" : `Post failed: ${res.status}`);
     }
   } catch (err) {
-    console.warn("Comment step failed (non-blocking):", err.message);
+    console.warn("Comment step failed:", err.message);
   }
 }
 
@@ -209,7 +218,7 @@ const missing = required && !present;
 
 const summaryPath = process.env.GITHUB_STEP_SUMMARY;
 const summary = missing
-  ? `## Changeset reminder\n\nNo changeset found for published-code changes. Please run \`pnpm changeset\`. (Non-blocking.)\n`
+  ? `## Changeset check\n\n**Failed** — no changeset found for published-code changes. Run \`pnpm changeset\`.\n`
   : `## Changeset check\n\nOK — changeset present or not required for this diff.\n`;
 
 if (summaryPath) {
@@ -224,5 +233,4 @@ await maybeComment(
   })
 );
 
-// Always succeed — reminder only.
-process.exit(0);
+process.exit(missing ? 1 : 0);

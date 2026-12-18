@@ -21,7 +21,12 @@
 // Re-export core functionality
 export { store, computed, isComputed, json, diff } from "./core";
 export { onUpdate } from "./core/life-cycle/on-update";
-export type { Subscriber, Unsubscribe, ComputedValue } from "./types";
+export type {
+  Subscriber,
+  Unsubscribe,
+  ComputedValue,
+  UnwrapComputedValue,
+} from "./types";
 export type { Store, StoreState } from "./core";
 export { persist, clearPersisted, getPersisted, isPersisted } from "./persist";
 export type {
