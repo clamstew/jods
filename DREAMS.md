@@ -38,6 +38,7 @@ This file lives ONLY on the `cursor/dreams` scratch branch — never merge it to
 
 - **Direction:** Close the biggest 95%-case gap in `jods/element` — reactive host props/attributes — without decorators, without a `{ type: Number }` schema DSL, and without importing core (keep the entry well under 1 kB gzipped).
 - **Scratch branch:** `cursor/dream-wc-reactive-props` (commit `1c6bbff27331151e849e2d14c009b6e2f4e42031`, off `main` @ `08e30b4`).
+- **GitHub issue:** #133 (https://github.com/clamstew/jods/issues/133)
 - **Related:** #84 (WC target API shape), #119 (`jods/html`), PR #108 (single initial paint / auto-tracked stores — still open).
 
 #### Ecosystem comparison (taste + agent writeability)
