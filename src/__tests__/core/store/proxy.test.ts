@@ -280,10 +280,13 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(countSignal[0]()).toBe(1); // Signal value itself should be updated
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
 
-      // Fast path (#88): notify owns lazy/COW snapshots — only key is passed.
+      // pb/SNAP advance before signal.write so in-subscriber writes see current
+      // state — notify receives the prepared current/previous wave.
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "count"
+        "count",
+        { count: 1 },
+        { count: 0 }
       );
     });
 
@@ -296,10 +299,10 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "newProp"
+        "newProp",
+        { newProp: "hello" },
+        {}
       );
-      // pb is advanced inside notifySubscribersForProxySet (mocked here) — with the
-      // mock, setTrap does not update pb itself on the fast path.
     });
 
     it("should not notify if value is same (Object.is comparison)", () => {
