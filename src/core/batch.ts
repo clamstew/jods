@@ -146,31 +146,22 @@ function flushOuterBatchNotifications<T extends StoreState>(
       const peerPrev = peer.pb.value;
       const peerCur = getState_impl(peer.signals, peer.ck, peer.proxy);
       peer[STORE_SNAP] = { current: peerCur, previous: peerPrev };
-      const peerGen = peer[STORE_GEN];
-      const peerNotified = new Set<Subscriber<any>>();
-      const runPeer = (sub: Subscriber<any>) => {
-        if (
-          peerNotified.has(sub) ||
-          !peer.active.has(sub) ||
-          peer.busy.has(sub)
-        ) {
-          return;
-        }
+      // Dep-tracked peer subscribers already ran in the signal flush. Only
+      // catch up globals, and skip any that were delivered this wave.
+      const peerGen = peer[STORE_GEN] ?? 0;
+      for (const sub of peer.globals) {
+        if (!peer.active.has(sub) || peer.busy.has(sub)) continue;
         const callback = peer.cbs.get(sub);
         if (callback && (callback as any).__gen === peerGen) {
-          peerNotified.add(sub);
-          return;
+          continue;
         }
-        peerNotified.add(sub);
         try {
           if (callback) callback();
           else if (typeof sub === "function") sub(peerCur, peerPrev);
         } catch (e) {
           if (notifyError === undefined) notifyError = e;
         }
-      };
-      peer.sd.forEach((_deps, sub) => runPeer(sub));
-      for (const sub of peer.globals) runPeer(sub);
+      }
       peer[STORE_SNAP] = null;
       peer.pb.value = peerCur;
     }

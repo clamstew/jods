@@ -921,6 +921,58 @@ describe("computed stale / freshness", () => {
     expect(seenAgain).toEqual([5, 9]);
   });
 
+  it("cross-store subscriber reading peer direct value notifies once during batch", () => {
+    const s1 = store({ a: 1 });
+    const s2 = store({ dummy: 0 });
+    const seen: number[] = [];
+    s2.subscribe(() => {
+      seen.push(s1.a);
+    });
+    seen.length = 0;
+
+    s1.batch(() => {
+      s1.a = 5;
+    });
+    expect(seen).toEqual([5]);
+  });
+
+  it("cross-store subscriber reading standalone computed notifies once during batch", () => {
+    const s1 = store({ a: 1 });
+    const c = computed(() => s1.a * 2);
+    void c();
+    const s2 = store({ dummy: 0 });
+    const seen: number[] = [];
+    s2.subscribe(() => {
+      seen.push(c() as number);
+    });
+    seen.length = 0;
+
+    s1.batch(() => {
+      s1.a = 5;
+    });
+    expect(seen).toEqual([10]);
+  });
+
+  it("cross-store subscriber reading store computed notifies once during batch", () => {
+    const s1 = store({
+      a: 1,
+      dbl: computed(function (this: { a: number }) {
+        return this.a * 2;
+      }),
+    });
+    const s2 = store({ dummy: 0 });
+    const seen: number[] = [];
+    s2.subscribe(() => {
+      seen.push(s1.dbl as number);
+    });
+    seen.length = 0;
+
+    s1.batch(() => {
+      s1.a = 5;
+    });
+    expect(seen).toEqual([10]);
+  });
+
   it("deep delete notifies once with fresh json()", () => {
     const s = store({ a: { b: { c: 1 as number | undefined } } });
     json(s);
