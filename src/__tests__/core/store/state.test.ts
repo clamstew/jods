@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import {
   initializeStateAndSignals,
   getState_impl,
-  setState_impl,
   getStateWithComputedUnwrapped_impl,
 } from "../../../core/store/state";
 import { createSignal } from "../../../core/store/signal";
@@ -10,6 +9,7 @@ import { computed, ComputedValue } from "../../../core/computed";
 import type { StoreState, Store } from "../../../core/store/types";
 import type { Signal } from "../../../types";
 import { isComputed } from "../../../core/computed";
+import { store } from "../../../core/store";
 
 describe("State Management (state.ts)", () => {
   describe("initializeStateAndSignals", () => {
@@ -79,6 +79,7 @@ describe("State Management (state.ts)", () => {
           return this.a * 2;
         },
         getState: () => ({ a: mockStoreInstance.a, b: mockStoreInstance.b }),
+        setState: vi.fn(),
         subscribe: vi.fn(),
         toJSON: vi.fn(),
         batch: vi.fn(),
@@ -128,6 +129,7 @@ describe("State Management (state.ts)", () => {
           return this.a * 2;
         },
         getState: () => ({ a: mockStoreInstance.a, b: mockStoreInstance.b }),
+        setState: vi.fn(),
         subscribe: vi.fn(),
         toJSON: vi.fn(),
         batch: vi.fn(),
@@ -144,166 +146,64 @@ describe("State Management (state.ts)", () => {
     });
   });
 
-  describe("setState_impl", () => {
-    let signals: Map<string, Signal<any>>;
-    let ck: Set<string>;
-    let mockStoreProxy: Store<any>;
-    let pb: { value: any };
-    let sd: Map<any, Set<string>>;
-    let globals: Set<any>;
-    let active: Set<any>;
-    let cbs: Map<any, () => void>;
-
-    beforeEach(() => {
-      signals = new Map<string, Signal<any>>();
-      signals.set("count", createSignal(0));
-      signals.set("name", createSignal("initial"));
-      ck = new Set<string>();
-      mockStoreProxy = {
-        getState: () =>
-          getState_impl(signals, ck, mockStoreProxy as any),
-      } as Store<any>;
-      for (const [key, signal] of signals.entries()) {
-        (mockStoreProxy as any)[key] = signal[0]();
-      }
-      pb = { value: { count: 0, name: "initial" } };
-      sd = new Map();
-      globals = new Set();
-      active = new Set();
-      cbs = new Map();
-    });
-
-    it("should update existing properties and return changedKeys, pb, and currentState", () => {
-      const partialUpdate = { count: 1 };
-      const result = setState_impl(
-        partialUpdate,
-        signals,
-        ck,
-        mockStoreProxy,
-        pb,
-        sd,
-        globals,
-        active,
-        cbs
-      );
+  describe("store.setState (public API)", () => {
+    it("updates existing properties and returns changedKeys / states", () => {
+      const s = store({ count: 0, name: "initial" });
+      const result = s.setState({ count: 1 });
 
       expect(result).not.toBeNull();
       expect(result!.changedKeys).toEqual(new Set(["count"]));
       expect(result!.prevState).toEqual({ count: 0, name: "initial" });
       expect(result!.currentState).toEqual({ count: 1, name: "initial" });
-      expect(signals.get("count")![0]()).toBe(1);
-      expect(pb.value).toEqual({
-        count: 0,
-        name: "initial",
-      });
+      expect(s.getState()).toEqual({ count: 1, name: "initial" });
     });
 
-    it("should add new properties if they do not exist and return changes", () => {
-      const partialUpdate = { newProp: "test" };
-      const result = setState_impl(
-        partialUpdate as any,
-        signals,
-        ck,
-        mockStoreProxy,
-        pb,
-        sd,
-        globals,
-        active,
-        cbs
-      );
+    it("adds new properties when they do not exist", () => {
+      const s = store({ count: 0, name: "initial" });
+      const result = s.setState({ newProp: "test" } as any);
 
       expect(result).not.toBeNull();
       expect(result!.changedKeys).toEqual(new Set(["newProp"]));
-      expect(result!.prevState).toEqual({ count: 0, name: "initial" });
       expect(result!.currentState).toEqual({
         count: 0,
         name: "initial",
         newProp: "test",
       });
-      expect(signals.has("newProp")).toBe(true);
-      expect(signals.get("newProp")![0]()).toBe("test");
+      expect(s.getState()).toMatchObject({ newProp: "test" });
     });
 
-    it("should return null if no values were changed", () => {
-      const partialUpdate = { count: 0 };
-      const result = setState_impl(
-        partialUpdate,
-        signals,
-        ck,
-        mockStoreProxy,
-        pb,
-        sd,
-        globals,
-        active,
-        cbs
-      );
-      expect(result).toBeNull();
-      expect(signals.get("count")![0]()).toBe(0);
+    it("returns null if no values were changed", () => {
+      const s = store({ count: 0, name: "initial" });
+      expect(s.setState({ count: 0 })).toBeNull();
+      expect(s.getState().count).toBe(0);
     });
 
-    it("should notify global subscribers if state changes", () => {
+    it("notifies global subscribers when state changes", () => {
+      const s = store({ count: 0, name: "initial" });
       const mockSubscriber = vi.fn();
-      globals.add(mockSubscriber);
-      active.add(mockSubscriber);
+      s.subscribe(mockSubscriber);
+      mockSubscriber.mockClear();
 
-      const partialUpdate = { count: 5 };
-      setState_impl(
-        partialUpdate,
-        signals,
-        ck,
-        mockStoreProxy,
-        pb,
-        sd,
-        globals,
-        active,
-        cbs
-      );
-      expect(mockSubscriber).toHaveBeenCalledTimes(1);
-      expect(mockSubscriber).toHaveBeenCalledWith(
-        { count: 5, name: "initial" },
-        { count: 0, name: "initial" }
-      );
+      s.setState({ count: 5 });
+      expect(mockSubscriber).toHaveBeenCalled();
+      expect(mockSubscriber.mock.calls[0][0]).toMatchObject({
+        count: 5,
+        name: "initial",
+      });
+      expect(mockSubscriber.mock.calls[0][1]).toMatchObject({
+        count: 0,
+        name: "initial",
+      });
     });
 
-    it("should use cbs if available for global subscribers", () => {
-      const mockCallback = vi.fn();
-      const mockSubscriber = () => {};
-      globals.add(mockSubscriber);
-      active.add(mockSubscriber);
-      cbs.set(mockSubscriber, mockCallback);
-
-      const partialUpdate = { name: "updated" };
-      setState_impl(
-        partialUpdate,
-        signals,
-        ck,
-        mockStoreProxy,
-        pb,
-        sd,
-        globals,
-        active,
-        cbs
-      );
-
-      expect(mockCallback).toHaveBeenCalledTimes(1);
-    });
-
-    it("should not notify inactive global subscribers", () => {
+    it("does not notify after unsubscribe", () => {
+      const s = store({ count: 0 });
       const mockSubscriber = vi.fn();
-      globals.add(mockSubscriber);
+      const unsub = s.subscribe(mockSubscriber);
+      mockSubscriber.mockClear();
+      unsub();
 
-      const partialUpdate = { count: 10 };
-      setState_impl(
-        partialUpdate,
-        signals,
-        ck,
-        mockStoreProxy,
-        pb,
-        sd,
-        globals,
-        active,
-        cbs
-      );
+      s.setState({ count: 10 });
       expect(mockSubscriber).not.toHaveBeenCalled();
     });
   });

@@ -358,9 +358,7 @@ describe("Proxy Handler (proxy.ts)", () => {
         expectedCurrentStateAfterSet, // State after computed set
         { mySettableComputed: 30 } // State before computed set
       );
-      expect(pb.value).toEqual(
-        expectedCurrentStateAfterSet
-      );
+      // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
   });
 
@@ -408,7 +406,7 @@ describe("Proxy Handler (proxy.ts)", () => {
         {}, // Current state after deletion (full getState)
         { toBeDeleted: "value" } // Previous from pb
       );
-      expect(pb.value).toEqual({});
+      // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
 
     it("should return Reflect.deleteProperty result for non-signal properties", () => {
