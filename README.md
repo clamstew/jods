@@ -34,7 +34,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 - 📷 Built-in JSON snapshots with json() (cached, structural sharing)
 - 🧬 Minimal API, no boilerplate actions or reducers
 - 🔍 Diff detection baked in
-- 🧩 Framework agnostic — React/Preact/Remix hooks, or plain Web Components (`jods/element`)
+- 🧩 Framework agnostic — React/Preact/Remix/React Router hooks, or plain Web Components (`jods/element`)
 - 🧬 Cheeky name relation to Zod (jods/j as zod/z)
 
 ## ✨ Features
@@ -947,6 +947,11 @@ jods is organized into distinct modules for better tree-shaking and bundle optim
   - Includes form handling, loaders, actions
   - Conveniently re-exports `j`/`jod` for schema validation
   - Also re-exports common core utilities: `import { store, computed } from 'jods/remix'`
+
+- **React Router**: `import { defineStore, useJods, withJods, rehydrateClient } from 'jods/react-router'`
+  - Same loader/action/hydration model as Remix, against `react-router` ≥ 7 (tested on 8)
+  - Optional peer; does not pull into the core `jods` entry
+  - Docs: [React Router Integration](./docs/docs/react-router/index.md)
 
 Each integration is tree-shakable and only includes what you need. Always import from the specific module path rather than relying on nested imports to ensure proper bundling.
 
