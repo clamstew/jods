@@ -51,6 +51,24 @@ export function createProxyHandler<T extends StoreState>(
     return dot === -1 ? path : path.slice(0, dot);
   }
 
+  /** Mark which root key json() must rebuild; set before any subscriber flush. */
+  function markNestedRoot(rootKey: string): void {
+    const sc = context.sc;
+    if (sc) sc[STORE_NESTED] = rootKey;
+  }
+
+  /**
+   * End a notify wave: advance STORE_GEN so the next write is not __gen-deduped,
+   * and re-assert STORE_NESTED so a later json() at the new gen still rebuilds
+   * (subscribers may have cleared the marker while caching under the prior gen).
+   */
+  function closeNotifyWave(rootKey?: string): void {
+    const sc = context.sc;
+    if (!sc) return;
+    bumpStoreGen(sc);
+    if (rootKey) sc[STORE_NESTED] = rootKey;
+  }
+
   /** Nested mutate notify (#72). `bumped` = caller already bumpStoreGen'd. */
   function notifyRootKeySubscribers(rootKey: string, bumped = false): void {
     const sc = context.sc;
@@ -66,15 +84,18 @@ export function createProxyHandler<T extends StoreState>(
       queueStoreTrackersForKey(sc, rootKey);
       return;
     }
-
-    // active.size === 0 still goes through notify so cross-store `.__pc`
-    // trackers flagged during nested writes are flushed.
-    notifySubscribersForProxySet(
-      sc,
-      rootKey,
-      sc.proxy,
-      sc.pb.value
-    );
+    try {
+      // active.size === 0 still goes through notify so cross-store `.__pc`
+      // trackers flagged during nested writes are flushed.
+      notifySubscribersForProxySet(
+        sc,
+        rootKey,
+        sc.proxy,
+        sc.pb.value
+      );
+    } finally {
+      closeNotifyWave(rootKey);
+    }
   }
 
   // Create the makeReactive function for nested objects
@@ -177,6 +198,7 @@ export function createProxyHandler<T extends StoreState>(
             const nestedContainer =
               !!(arrayRoot && arrayPath && arrayPath.includes("."));
             if (n) {
+              if (arrayRoot) markNestedRoot(arrayRoot);
               beginSignalNotificationDeferral();
               try {
                 syncSignals();
@@ -185,8 +207,15 @@ export function createProxyHandler<T extends StoreState>(
                 endSignalNotificationDeferral();
               }
               bumpStoreGen(sc!);
-              flushDeferredSignalNotifications();
+              let flushError: unknown;
+              try {
+                flushDeferredSignalNotifications();
+              } catch (e) {
+                flushError = e;
+              }
               if (arrayRoot) notifyRootKeySubscribers(arrayRoot, true);
+              else closeNotifyWave();
+              if (flushError !== undefined) throw flushError;
             } else {
               syncSignals();
               if (nestedContainer) {
@@ -288,16 +317,10 @@ export function createProxyHandler<T extends StoreState>(
             // Array length assignment coerces ("1" → 1); publish the live length.
             if (isArr && prop === "length") {
               localSignal[1](target.length);
-              const len = target.length;
               for (const [p, sig] of nestedSignals) {
-                // Only canonical array indices (not "" / " ").
-                if (
-                  typeof p === "string" &&
-                  p !== "length" &&
-                  /^(0|[1-9]\d*)$/.test(p)
-                ) {
-                  const idx = +p;
-                  if (idx >= len) sig[1](undefined);
+                // Clear observed slots no longer present (incl. non-index keys).
+                if (typeof p === "string" && p !== "length" && !(p in target)) {
+                  sig[1](undefined);
                 }
               }
             } else {
@@ -306,6 +329,7 @@ export function createProxyHandler<T extends StoreState>(
             }
           };
           if (isArr && n) {
+            if (rk) markNestedRoot(rk);
             beginSignalNotificationDeferral();
             try {
               writeSignals();
@@ -313,12 +337,21 @@ export function createProxyHandler<T extends StoreState>(
               endSignalNotificationDeferral();
             }
             bumpStoreGen(sc!);
-            flushDeferredSignalNotifications();
+            let flushError: unknown;
+            try {
+              flushDeferredSignalNotifications();
+            } catch (e) {
+              flushError = e;
+            }
+            if (rk) notifyRootKeySubscribers(rk, true);
+            else closeNotifyWave();
+            if (flushError !== undefined) throw flushError;
           } else {
+            if (rk) markNestedRoot(rk);
             if (n) bumpStoreGen(sc!);
             writeSignals();
+            notifyRootKeySubscribers(rk, n);
           }
-          notifyRootKeySubscribers(rk, n);
         }
         return true;
       },
@@ -339,6 +372,7 @@ export function createProxyHandler<T extends StoreState>(
           const nestedContainer =
             !!(rootKey && parentPath && parentPath.includes("."));
           if (n) {
+            if (rootKey) markNestedRoot(rootKey);
             beginSignalNotificationDeferral();
             try {
               if (existing) existing[1](undefined);
@@ -348,9 +382,18 @@ export function createProxyHandler<T extends StoreState>(
               endSignalNotificationDeferral();
             }
             bumpStoreGen(sc!);
-            flushDeferredSignalNotifications();
+            let flushError: unknown;
+            try {
+              flushDeferredSignalNotifications();
+            } catch (e) {
+              flushError = e;
+            }
+            // Deep nested: nrk delivers + closes. Depth-1: flush already
+            // delivered via notifyParent; just close the wave.
             if (nestedContainer) notifyRootKeySubscribers(rootKey!, true);
             else if (rootKey) notifyRootKeySubscribers(rootKey, true);
+            else closeNotifyWave(rootKey);
+            if (flushError !== undefined) throw flushError;
           } else {
             if (existing) existing[1](undefined);
             nestedSignals.delete(prop);
