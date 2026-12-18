@@ -88,25 +88,15 @@ function flushOuterBatchNotifications<T extends StoreState>(
     const notified = new Set<Subscriber<T>>();
     const gen = sc[STORE_GEN];
     const run = (sub: Subscriber<T>) => {
-      if (notified.has(sub) || !sc.active.has(sub)) {
-        return;
-      }
-      const callback = sc.cbs.get(sub);
-      if (callback && (callback as any).__gen === gen) {
-        notified.add(sub);
-        return;
-      }
+      if (notified.has(sub) || !sc.active.has(sub)) return;
       notified.add(sub);
+      const callback = sc.cbs.get(sub);
       if (callback) {
-        callback();
-      } else if (typeof sub === "function") {
-        sub(current, previous);
-      }
+        if ((callback as any).__gen !== gen) callback();
+      } else sub(current, previous);
     };
-    sc.sd.forEach((_deps, sub) => run(sub));
-    for (const sub of sc.globals) {
-      run(sub);
-    }
+    sc.sd.forEach((_d, sub) => run(sub));
+    sc.globals.forEach(run);
   }
 
   sc[STORE_SNAP] = null;
@@ -139,6 +129,8 @@ export function batch<T extends StoreState, R>(
 
   if (isOuterBatch) {
     beginSignalNotificationDeferral();
+    // Detach pre-batch snapshot: in-place mutations rewrite aliased containers.
+    sx.pc.pb.value = JSON.parse(JSON.stringify(sx.pc.pb.value));
   }
 
   let result!: R;
@@ -204,6 +196,7 @@ export function beginBatch<T extends StoreState>(
   if (batchStack.length === 0) {
     context[STORE_QUIET0] = context[STORE_QUIET];
     beginSignalNotificationDeferral();
+    sx.pc.pb.value = JSON.parse(JSON.stringify(sx.pc.pb.value));
   }
 
   context[STORE_QUIET] = true;

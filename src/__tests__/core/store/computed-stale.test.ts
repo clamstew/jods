@@ -1632,14 +1632,20 @@ describe("computed stale / freshness", () => {
     const fromGetState = computed(() => s.getState().user.name);
     const fromStringify = computed(() => JSON.stringify(s));
     const fromJson = computed(() => JSON.stringify(json(s)));
+    const fromJsonUser = computed(() => JSON.stringify(json(s).user));
+    const fromJsonName = computed(() => json(s).user.name);
     expect(fromGetState()).toBe("a");
     expect(fromStringify()).toBe(JSON.stringify({ user: { name: "a" } }));
     expect(fromJson()).toBe(JSON.stringify({ user: { name: "a" } }));
+    expect(fromJsonUser()).toBe(JSON.stringify({ name: "a" }));
+    expect(fromJsonName()).toBe("a");
 
     s.user.name = "b";
     expect(fromGetState()).toBe("b");
     expect(fromStringify()).toBe(JSON.stringify({ user: { name: "b" } }));
     expect(fromJson()).toBe(JSON.stringify({ user: { name: "b" } }));
+    expect(fromJsonUser()).toBe(JSON.stringify({ name: "b" }));
+    expect(fromJsonName()).toBe("b");
     expect(JSON.stringify(json(s))).toBe(JSON.stringify({ user: { name: "b" } }));
   });
 

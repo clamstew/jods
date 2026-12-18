@@ -78,6 +78,58 @@ describe("history", () => {
     expect(testStore.count).toBe(1);
   });
 
+  it("undoes repeated top-level array mutations", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const h = history(s);
+
+    s.items.push(3);
+    s.items.push(3);
+    expect(h.getEntries().map((entry) => entry.state)).toEqual([
+      { items: [1, 2] },
+      { items: [1, 2, 3, 3] },
+    ]);
+    h.back();
+    expect(s.getState()).toEqual({ items: [1, 2] });
+    h.forward();
+    expect(s.getState()).toEqual({ items: [1, 2, 3, 3] });
+
+    const popped = store({ items: [1, 2] as number[] });
+    const poppedHistory = history(popped);
+    popped.items.pop();
+    popped.items.pop();
+    poppedHistory.back();
+    expect(popped.getState()).toEqual({ items: [1, 2] });
+
+    const spliced = store({ items: [1, 2, 3] as number[] });
+    const splicedHistory = history(spliced);
+    spliced.items.splice(1, 1);
+    spliced.items.splice(1, 1);
+    splicedHistory.back();
+    expect(spliced.getState()).toEqual({ items: [1, 2, 3] });
+
+    const roundTrip = store({ items: [1, 2] as number[] });
+    const roundTripHistory = history(roundTrip);
+    roundTrip.items.push(3);
+    roundTrip.items.pop();
+    expect(roundTripHistory.getEntries().map((entry) => entry.state)).toEqual([
+      { items: [1, 2] },
+      { items: [1, 2] },
+    ]);
+
+    const batched = store({ items: [1, 2] as number[] });
+    const batchedHistory = history(batched);
+    batched.batch(() => {
+      batched.items.push(3);
+      batched.items.push(3);
+    });
+    expect(batchedHistory.getEntries().map((entry) => entry.state)).toEqual([
+      { items: [1, 2] },
+      { items: [1, 2, 3, 3] },
+    ]);
+    batchedHistory.back();
+    expect(batched.getState()).toEqual({ items: [1, 2] });
+  });
+
   it("should allow going backward in history", () => {
     const testStore = store({ count: 0 });
     const historyTracker = history(testStore);
