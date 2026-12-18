@@ -73,22 +73,20 @@ export const subscribe_impl = <T extends StoreState>(
     context.busy.add(subscriber);
     try {
       // Prefer the shared notify-wave snapshot (built once). Fall back to a
-      // cheap signal read — never spread the proxy (that re-registered every
-      // signal and dominated deep-write cost).
-      let snap = context[STORE_SNAP];
-      if (!snap) {
-        snap = {
-          current: snapshotState(context),
-          previous: context.pb.value,
-        };
-        context[STORE_SNAP] = snap;
-      }
+      // local snapshot only — do not publish to context[STORE_SNAP], or a
+      // cross-store batch flush can leak a stale cur into later notifies.
+      const snap = context[STORE_SNAP] ?? {
+        current: snapshotState(context),
+        previous: context.pb.value,
+      };
       subscriber(snap.current, snap.previous);
     } finally {
       context.busy.delete(subscriber);
     }
   };
 
+  // Tag for cross-store batch flush: close that store's notify wave after delivery.
+  (trackingCallback as any).__sc = context;
   context.cbs.set(subscriber, trackingCallback);
   context.cbMap.set(trackingCallback, subscriber);
 
@@ -164,6 +162,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   }
 
   const notifiedSubscribers = new Set<Subscriber<T>>();
+  let firstError: unknown;
 
   const notifyOne = (sub: Subscriber<T>, isGlobal: boolean) => {
     if (
@@ -201,11 +200,15 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
 
     notifiedSubscribers.add(sub);
     const callback = context.cbs.get(sub);
-    if (callback) {
-      // Do not pre-set busy — trackingCallback manages it.
-      callback();
-    } else if (typeof sub === "function") {
-      sub(currentState, previousState);
+    try {
+      if (callback) {
+        // Do not pre-set busy — trackingCallback manages it.
+        callback();
+      } else if (typeof sub === "function") {
+        sub(currentState, previousState);
+      }
+    } catch (e) {
+      if (firstError === undefined) firstError = e;
     }
   };
 
@@ -223,4 +226,5 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   }
 
   context[STORE_SNAP] = null;
+  if (firstError !== undefined) throw firstError;
 };

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../core/computed";
+import { json } from "../../../core/json";
 
 /**
  * Computed freshness: mid-batch reads, array length deps, nested computed replace.
@@ -651,5 +652,299 @@ describe("computed stale / freshness", () => {
     delete s.items[0];
     expect(seen).toEqual([undefined]);
     expect(c()).toBeUndefined();
+  });
+
+  it("push: throwing subscriber still lets later subscribers run, then rethrows", () => {
+    const s = store({ items: [1, 2] as number[] });
+    let later = 0;
+    let ready = false;
+    s.subscribe(() => {
+      void s.items.length;
+      if (!ready) return;
+      throw new Error("sub");
+    });
+    s.subscribe(() => {
+      void s.items.length;
+      if (!ready) return;
+      later++;
+    });
+    ready = true;
+
+    expect(() => {
+      s.items.push(3);
+    }).toThrow("sub");
+    expect(later).toBe(1);
+    expect(s.items.length).toBe(3);
+  });
+
+  it("index assign: throwing subscriber still lets later subscribers run, then rethrows", () => {
+    const s = store({ items: [1, 2] as number[] });
+    let later = 0;
+    let ready = false;
+    s.subscribe(() => {
+      void s.items[0];
+      if (!ready) return;
+      throw new Error("sub");
+    });
+    s.subscribe(() => {
+      void s.items[0];
+      if (!ready) return;
+      later++;
+    });
+    ready = true;
+
+    expect(() => {
+      s.items[0] = 9;
+    }).toThrow("sub");
+    expect(later).toBe(1);
+    expect(s.items[0]).toBe(9);
+  });
+
+  it("length assign: throwing subscriber still lets later subscribers run, then rethrows", () => {
+    const s = store({ items: [1, 2, 3] as number[] });
+    let later = 0;
+    let ready = false;
+    s.subscribe(() => {
+      void s.items.length;
+      if (!ready) return;
+      throw new Error("sub");
+    });
+    s.subscribe(() => {
+      void s.items.length;
+      if (!ready) return;
+      later++;
+    });
+    ready = true;
+
+    expect(() => {
+      s.items.length = 1;
+    }).toThrow("sub");
+    expect(later).toBe(1);
+    expect(s.items.length).toBe(1);
+  });
+
+  it("follow-up top-level write notifies after nested write", () => {
+    const s = store({
+      b: 1,
+      o: { x: 1 },
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      void s.o.x;
+      seen.push(s.dbl as number);
+    });
+    seen.length = 0;
+
+    s.o.x = 2;
+    expect(seen).toEqual([2]);
+    s.b = 6;
+    expect(seen).toEqual([2, 12]);
+  });
+
+  it("follow-up top-level write notifies after array push", () => {
+    const s = store({
+      b: 1,
+      items: [1] as number[],
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      void s.items.length;
+      seen.push(s.dbl as number);
+    });
+    seen.length = 0;
+
+    s.items.push(2);
+    expect(seen).toEqual([2]);
+    s.b = 6;
+    expect(seen).toEqual([2, 12]);
+  });
+
+  it("follow-up top-level write notifies after same-store batch", () => {
+    const s = store({
+      b: 1,
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.dbl as number);
+    });
+    seen.length = 0;
+
+    s.batch(() => {
+      s.b = 5;
+    });
+    expect(seen).toEqual([10]);
+    s.b = 6;
+    expect(seen).toEqual([10, 12]);
+  });
+
+  it("follow-up write notifies after cross-store batch", () => {
+    const s1 = store({ x: 0 });
+    const s2 = store({
+      b: 1,
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    const seen: number[] = [];
+    s2.subscribe(() => {
+      seen.push(s2.dbl as number);
+    });
+    seen.length = 0;
+
+    s1.batch(() => {
+      s2.b = 5;
+    });
+    expect(seen).toEqual([10]);
+    s2.b = 6;
+    expect(seen).toEqual([10, 12]);
+  });
+
+  it("json() inside subscriber sees nested write", () => {
+    const s = store({ obj: { a: 1 } });
+    json(s);
+    const seenInSub: number[] = [];
+    s.subscribe(() => {
+      void s.obj.a;
+      seenInSub.push(json(s).obj.a);
+    });
+    seenInSub.length = 0;
+
+    s.obj.a = 99;
+    expect(seenInSub).toEqual([99]);
+    expect(json(s).obj.a).toBe(99);
+  });
+
+  it("json() inside subscriber sees nested array push", () => {
+    const s = store({ box: { items: [1, 2] as number[] } });
+    json(s);
+    const seenInSub: number[] = [];
+    s.subscribe(() => {
+      void s.box.items.length;
+      seenInSub.push(json(s).box.items.length);
+    });
+    seenInSub.length = 0;
+
+    s.box.items.push(3);
+    expect(seenInSub).toEqual([3]);
+    expect(json(s).box.items.length).toBe(3);
+  });
+
+  it("json() inside subscriber sees index assign", () => {
+    const s = store({ items: [1, 2] as number[] });
+    json(s);
+    const seenInSub: number[] = [];
+    s.subscribe(() => {
+      void s.items[0];
+      seenInSub.push(json(s).items[0] as number);
+    });
+    seenInSub.length = 0;
+
+    s.items[0] = 99;
+    expect(seenInSub).toEqual([99]);
+    expect(json(s).items[0]).toBe(99);
+  });
+
+  it("follow-up after index assign notifies computed of items+b", () => {
+    const s = store({
+      items: [1, 2] as number[],
+      b: 1,
+      total: computed(function (this: { items: number[]; b: number }) {
+        return this.items[0] + this.b;
+      }),
+    });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.total as number);
+    });
+    seen.length = 0;
+
+    s.items[0] = 99;
+    s.b = 10;
+    expect(seen).toEqual([100, 109]);
+  });
+
+  it("cross-store batch does not leak stale cur snapshots", () => {
+    const s1 = store({ x: 0 });
+    const s2 = store({
+      b: 1,
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    const seenGlobal: number[] = [];
+    s2.subscribe(() => {
+      void s2.dbl;
+    });
+    s2.subscribe((cur) => {
+      seenGlobal.push(cur.b);
+    });
+    seenGlobal.length = 0;
+
+    s1.batch(() => {
+      s2.b = 5;
+    });
+    s2.b = 9;
+    // Follow-up must see b=9 (not a leaked batch snapshot of 5).
+    expect(seenGlobal.at(-1)).toBe(9);
+    expect(seenGlobal).toContain(5);
+
+    const seenAgain: number[] = [];
+    const a = store({ x: 0 });
+    const b = store({
+      b: 1,
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    b.subscribe(() => {
+      void b.dbl;
+    });
+    b.subscribe((cur) => {
+      seenAgain.push(cur.b);
+    });
+    seenAgain.length = 0;
+    a.batch(() => {
+      b.b = 5;
+    });
+    a.batch(() => {
+      b.b = 9;
+    });
+    expect(seenAgain).toEqual([5, 9]);
+  });
+
+  it("deep delete notifies once with fresh json()", () => {
+    const s = store({ a: { b: { c: 1 as number | undefined } } });
+    json(s);
+    const seen: Array<number | undefined> = [];
+    s.subscribe(() => {
+      void s.a.b.c;
+      seen.push(json(s).a.b.c);
+    });
+    seen.length = 0;
+
+    delete s.a.b.c;
+    expect(seen).toEqual([undefined]);
+  });
+
+  it("depth-1 delete notifies after a prior nested write", () => {
+    const s = store({ a: { b: 1 as number | undefined } });
+    const seen: Array<number | undefined> = [];
+    s.subscribe(() => {
+      seen.push(s.a.b);
+    });
+    seen.length = 0;
+
+    s.a.b = 2;
+    delete s.a.b;
+    expect(seen).toEqual([2, undefined]);
   });
 });
