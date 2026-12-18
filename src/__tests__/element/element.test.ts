@@ -2005,4 +2005,62 @@ describe("JodsElement helper (jods/element)", () => {
     expect(() => el.paintNow()).not.toThrow();
     expect(el.textContent).toBe("5");
   });
+
+  it("renders a custom store that calls its listener during subscribe", async () => {
+    let val = 1;
+    const listeners = new Set<() => void>();
+    const customStore = {
+      subscribe(fn: () => void) {
+        listeners.add(fn);
+        fn();
+        return () => listeners.delete(fn);
+      },
+      set(v: number) {
+        val = v;
+        for (const fn of listeners) fn();
+      },
+    };
+    class El extends JodsElement {
+      store = customStore;
+      render() {
+        this.textContent = String(val);
+      }
+    }
+    define(uniqueName("je-custom-sync"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("1");
+    customStore.set(2);
+    await tick();
+    expect(el.textContent).toBe("2");
+    expect(listeners.size).toBe(1);
+  });
+
+  it("reconnects a custom store that calls its listener during subscribe", () => {
+    let val = 1;
+    const listeners = new Set<() => void>();
+    const customStore = {
+      subscribe(fn: () => void) {
+        listeners.add(fn);
+        fn();
+        return () => listeners.delete(fn);
+      },
+    };
+    class El extends JodsElement {
+      store = customStore;
+      render() {
+        this.textContent = String(val);
+      }
+    }
+    define(uniqueName("je-custom-re"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("1");
+    el.remove();
+    expect(listeners.size).toBe(0);
+    val = 3;
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("3");
+    expect(listeners.size).toBe(1);
+  });
 });
