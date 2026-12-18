@@ -528,4 +528,103 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(lastA).toBe(3); // fresh snapshot, not stale a=2
   });
 
+  it("notifies peer nested write inside another store's batch", () => {
+    const s1 = store({ a: 1 });
+    const s2 = store({ nested: { x: 1 } });
+    const seen: number[] = [];
+    s2.subscribe(() => {
+      seen.push(s2.nested.x);
+    });
+    seen.length = 0;
+    s1.batch(() => {
+      s1.a = 2;
+      s2.nested.x = 10;
+    });
+    expect(seen).toEqual([10]);
+  });
+
+  it("notifies peer top-level delete inside another store's batch", () => {
+    const s1 = store({ a: 1 });
+    const s3 = store({ x: 1 } as { x?: number });
+    const seen: unknown[] = [];
+    s3.subscribe(() => {
+      seen.push(s3.x);
+    });
+    seen.length = 0;
+    s1.batch(() => {
+      s1.a = 2;
+      delete s3.x;
+    });
+    expect(seen).toEqual([undefined]);
+  });
+
+  it("notifies peer array mutator inside another store's batch", () => {
+    const s1 = store({ a: 1 });
+    const s2 = store({ items: [1] });
+    const seen: number[] = [];
+    s2.subscribe(() => {
+      seen.push(s2.items.length);
+    });
+    seen.length = 0;
+    s1.batch(() => {
+      s1.a = 2;
+      s2.items.push(2);
+    });
+    expect(seen).toEqual([2]);
+  });
+
+  it("notifies peer nested delete inside another store's batch", () => {
+    const s1 = store({ a: 1 });
+    const s2 = store({ nested: { x: 1 } as { x?: number } });
+    const seen: unknown[] = [];
+    s2.subscribe(() => {
+      seen.push(s2.nested.x);
+    });
+    seen.length = 0;
+    s1.batch(() => {
+      s1.a = 2;
+      delete s2.nested.x;
+    });
+    expect(seen).toEqual([undefined]);
+  });
+
+  it("flushes pending computed on setState even when a subscriber throws", () => {
+    const s = store({ a: 1, unrelated: 0 });
+    const c = computed(() => s.a * 2);
+    const seenC: number[] = [];
+    let boom = false;
+    s.subscribe(() => {
+      void s.a;
+      if (boom) throw new Error("sub1 fail");
+    });
+    s.subscribe(() => {
+      seenC.push(c());
+    });
+    seenC.length = 0;
+    boom = true;
+    expect(() => {
+      (s as any).setState({ a: 2 });
+    }).toThrow("sub1 fail");
+    boom = false;
+    // Delivered in setState's finally (a=2 → c=4), not leaked to a later write.
+    // (main can leave c stale at 2; we keep the computed fresh.)
+    expect(seenC).toEqual([4]);
+    const n = seenC.length;
+    s.unrelated = 1;
+    expect(seenC.length).toBe(n);
+  });
+
+  it("notifies cross-store subscriber reading parent object on nested delete", () => {
+    const s1 = store({ a: { b: 1 } as { b?: number } });
+    const s2 = store({ z: 0 });
+    let n = 0;
+    s2.subscribe(() => {
+      n++;
+      void s1.a;
+    });
+    n = 0;
+    delete s1.a.b;
+    expect(n).toBe(1);
+  });
+
 });
