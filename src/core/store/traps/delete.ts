@@ -1,5 +1,8 @@
 import { StoreState } from "../types";
-import { notifySubscribersForProxySet } from "../subscription";
+import {
+  notifySubscribersForProxySet,
+  queueStoreTrackersForKey,
+} from "../subscription";
 import { getState_impl } from "../state";
 import { isBatchActive, recordBatchChange } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
@@ -28,8 +31,11 @@ export function deletePropertyTrap<T extends StoreState>(
 
     if (signals.has(key)) {
       const signal = signals.get(key)!;
+      // Keep the signal (tombstoned) so computed markDirty stays bound across
+      // delete→re-add; ownKeys/has/getState skip `__del` entries.
       queueSignalSubscribers(signal[0] as any);
-      signals.delete(key);
+      signal[1](undefined);
+      (signal[0] as any).__del = 1;
     }
     if (ck.has(key)) {
       ck.delete(key);
@@ -42,6 +48,9 @@ export function deletePropertyTrap<T extends StoreState>(
     }
 
     bumpStoreGen(sc);
+    // Own `._j` stay off signals; queue them for the outer batch flush
+    // (peer-store top-level delete inside another store's batch).
+    queueStoreTrackersForKey(sc, key);
     return true;
   }
 
@@ -52,7 +61,13 @@ export function deletePropertyTrap<T extends StoreState>(
       inst
     );
 
-    signals.delete(key);
+    // Write undefined but keep the signal (tombstoned) so computed markDirty
+    // stays bound and a later re-add notifies (not stuck on a stale cache).
+    if (signals.has(key)) {
+      const signal = signals.get(key)!;
+      signal[1](undefined);
+      (signal[0] as any).__del = 1;
+    }
     ck.delete(key);
 
     try {

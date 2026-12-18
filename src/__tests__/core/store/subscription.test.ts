@@ -35,6 +35,9 @@ vi.mock("../../../core/store/signal", () => ({
   }),
   getCurrentSubscriber: vi.fn(),
   setCurrentSubscriber: vi.fn(),
+  flushPendingComputedSubscribers: vi.fn(),
+  queuePendingCallback: vi.fn(),
+  flagPendingComputedSubscriber: vi.fn(),
 }));
 
 // Create a direct reference to the mocked function for easier access

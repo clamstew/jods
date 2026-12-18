@@ -24,8 +24,9 @@ export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
   proxy: T & Store<T> // Pass proxy as an argument
 ): T => {
   const state: Record<string, any> = {};
-  // Process signals
+  // Process signals (skip tombstoned keys kept for computed rebind after delete)
   for (const [key, signal] of signals.entries()) {
+    if ((signal[0] as any).__del) continue;
     const valueFromSignal = signal[0]();
     // Unwrap computed values stored in signals (e.g., from initialState)
     if (isComputed(valueFromSignal)) {
@@ -54,8 +55,9 @@ export const getState_impl = <T extends StoreState>(
   proxy: T & Store<T> // Pass proxy as an argument
 ): T => {
   const state: Record<string, any> = {};
-  // Process signals
+  // Process signals (skip tombstoned keys kept for computed rebind after delete)
   for (const [key, signal] of signals.entries()) {
+    if ((signal[0] as any).__del) continue;
     state[key] = signal[0](); // Call read function, gets raw value from signal
   }
   // Process directly defined computed properties (getters provide evaluated value)
@@ -80,7 +82,7 @@ export const setState_impl = <T extends StoreState>(
   pb: { value: T }, // Use a container for previousState
   sd: Map<any, Set<string>>, // For globals, busy, active
   globals: Set<any>,
-  busy: Set<any>,
+  _busy: Set<any>,
   active: Set<any>,
   cbs: Map<any, () => void>
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
@@ -98,9 +100,15 @@ export const setState_impl = <T extends StoreState>(
       signals.set(key, signal);
       changedKeys.add(key); // Add to changedKeys because it's a new property
     } else {
-      // Existing property
+      // Existing / tombstoned-after-delete — revive like setTrap so
+      // `"key" in store` and in-check computeds update after setState/history.
+      const wasDeleted = !!(signal[0] as any).__del;
+      if (wasDeleted) {
+        delete (signal[0] as any).__del;
+        (signal[0] as any).N = 1;
+      }
       const currentValue = signal[0]();
-      if (!Object.is(currentValue, value)) {
+      if (wasDeleted || !Object.is(currentValue, value)) {
         signal[1](value); // write(value)
         changedKeys.add(key);
       }
@@ -114,13 +122,13 @@ export const setState_impl = <T extends StoreState>(
   // Process subscribers carefully to avoid duplicate notifications
   // We only want to notify each subscriber once, even if multiple keys changed
   const notifiedSubscribers = new Set();
+  let firstError: unknown;
 
   // First notify subscribers with specific dependencies
   for (const [subscriber, deps] of sd.entries()) {
     // Skip if not active or already processing
     if (
       !active.has(subscriber) ||
-      busy.has(subscriber) ||
       notifiedSubscribers.has(subscriber)
     ) {
       continue;
@@ -139,7 +147,11 @@ export const setState_impl = <T extends StoreState>(
       const callback = cbs.get(subscriber);
       if (callback) {
         notifiedSubscribers.add(subscriber);
-        callback();
+        try {
+          callback();
+        } catch (e) {
+          if (firstError === undefined) firstError = e;
+        }
       }
     }
   }
@@ -148,7 +160,6 @@ export const setState_impl = <T extends StoreState>(
   for (const subscriber of globals) {
     if (
       !active.has(subscriber) ||
-      busy.has(subscriber) ||
       notifiedSubscribers.has(subscriber)
     ) {
       continue;
@@ -157,14 +168,23 @@ export const setState_impl = <T extends StoreState>(
     const callback = cbs.get(subscriber);
     if (callback) {
       notifiedSubscribers.add(subscriber);
-      callback();
+      try {
+        callback();
+      } catch (e) {
+        if (firstError === undefined) firstError = e;
+      }
     } else if (typeof subscriber === "function") {
       // Direct call for the test case
       notifiedSubscribers.add(subscriber);
-      subscriber(currentState, prevState);
+      try {
+        subscriber(currentState, prevState);
+      } catch (e) {
+        if (firstError === undefined) firstError = e;
+      }
     }
   }
 
+  if (firstError !== undefined) throw firstError;
   return { changedKeys, prevState, currentState };
 };
 

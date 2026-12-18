@@ -1,10 +1,11 @@
 // This file will contain proxy-related logic from core.ts
 
 import { StoreState, ProxyContext } from "./types";
-import { createSignal } from "./signal";
+import { createSignal, getCurrentSubscriber } from "./signal";
 import {
   SubscriptionContext,
   notifySubscribersForProxySet,
+  queueStoreTrackersForKey,
 } from "./subscription";
 import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
 import {
@@ -59,12 +60,15 @@ export function createProxyHandler<T extends StoreState>(
     if (sc[STORE_QUIET] || isBatchActive()) {
       const rootSignal = context.signals.get(rootKey);
       if (rootSignal) recordBatchChange(rootKey, rootSignal[0]());
+      // Own `._j` trackers stay off nested/root signals; queue them so a
+      // foreign store's batch flush still notifies this store's subscribers
+      // (nested writes/deletes/array mutators — top-level set already queues).
+      queueStoreTrackersForKey(sc, rootKey);
       return;
     }
 
-    if (sc.active.size === 0) return;
-
-    // Reuse shared-snapshot notify path (#80) — live proxy as current (no getState).
+    // active.size === 0 still goes through notify so cross-store `.__pc`
+    // trackers flagged during nested writes are flushed.
     notifySubscribersForProxySet(
       sc,
       rootKey,
@@ -173,6 +177,27 @@ export function createProxyHandler<T extends StoreState>(
         const localSignal = getSignalForProp(target, prop);
         const valueFromLocalSignal = localSignal[0](); // This is a raw value
 
+        // Foreign store tracker (`._j` not in this store's cbMap): register the
+        // `__fw` wrapper on the nested signal (mirrors top-level getTrap).
+        const currentSub = getCurrentSubscriber();
+        if (currentSub && (currentSub as any)._j) {
+          const own = context.sc?.cbMap?.get(currentSub);
+          if (!own) {
+            const subs = (localSignal[0] as any).subscribers as
+              | Set<() => void>
+              | undefined;
+            if (subs) {
+              const sub = currentSub as any;
+              const wrap = (sub.__fw as (() => void) | undefined) || sub;
+              subs.add(wrap);
+              const fx = (sub._fx || (sub._fx = new Set())) as Set<
+                Set<() => void>
+              >;
+              fx.add(subs);
+            }
+          }
+        }
+
         // Build the nested path for this property (use dynamically looked up parent path)
         const parentPath = objectToPath.get(target);
         const nestedPath = parentPath
@@ -237,13 +262,24 @@ export function createProxyHandler<T extends StoreState>(
       deleteProperty(target, prop) {
         // target is rawValue
         if (Reflect.deleteProperty(target, prop)) {
-          nestedSignals.delete(prop);
+          // Deep nested: leaf write (markDirty) + root-key notify (own `._j`).
+          // Depth-1: notifyParent writes the container signal so foreign `._j`
+          // attached via `s.a` still paint (main parity); root-key notify covers
+          // own trackers that stay off signals. Skip leaf write on depth-1 so
+          // foreign readers of `s.a.b` (also on the root signal) are not doubled.
+          const existing = nestedSignals.get(prop);
           const parentPath = objectToPath.get(target);
           const rootKey = rootKeyOf(target);
-          if (rootKey && parentPath && parentPath.includes(".")) {
-            notifyRootKeySubscribers(rootKey);
-          } else if (notifyParent) {
-            notifyParent();
+          const deep =
+            !!(rootKey && parentPath && parentPath.includes("."));
+          if (deep) {
+            if (existing) existing[1](undefined);
+            nestedSignals.delete(prop);
+            notifyRootKeySubscribers(rootKey!);
+          } else {
+            nestedSignals.delete(prop);
+            if (notifyParent) notifyParent();
+            if (rootKey) notifyRootKeySubscribers(rootKey);
           }
           return true;
         }

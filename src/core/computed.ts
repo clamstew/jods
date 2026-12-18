@@ -3,6 +3,8 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
   isSignalNotificationDeferred,
+  flagPendingComputedSubscriber,
+  flushPendingComputedSubscribers,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -42,6 +44,9 @@ export function markComputedDirty(computed: ComputedValue<any, any>): void {
 
   if (typeof computed.markDirty === "function") {
     computed.markDirty();
+    // Direct API call is outside a store notify wave — flush store trackers
+    // flagged via `.__pc` so they are not left for a later unrelated write.
+    flushPendingComputedSubscribers();
     return;
   }
 
@@ -75,26 +80,35 @@ export function computed<T, S = any>(
   let storeRef: any = undefined;
 
   const subscribers = new Set<() => void>();
+  // Tag so subscribe retrack can tell computed fx apart from foreign-store fx.
+  (subscribers as any)._c = 1;
 
   const markDirty = () => {
     isDirty = true;
 
-    // During store.batch, signal writes are deferred. Only flip dirty here —
-    // store subscribers are flushed once when the batch ends.
-    if (isSignalNotificationDeferred()) {
-      return;
-    }
+    if (subscribers.size === 0) return;
 
-    if (subscribers.size > 0) {
-      subscribers.forEach((subscriber) => {
-        try {
-          subscriber();
-        } catch {
-          // Ignore subscriber errors
-        }
-      });
+    // Mid-batch / array syncSignals deferral: cascade only branded markDirty
+    // (`__m`). Store trackers (`._j`) are always flagged onto the shared
+    // pending set so every notify wave / deferred flush can paint them —
+    // including cross-store subscribers the writing store's cbs map misses.
+    const deferred = isSignalNotificationDeferred();
+    // Snapshot: retrack during a sync cascade must not re-queue the same
+    // entry into a live Set.forEach (infinite loop).
+    for (const subscriber of [...subscribers]) {
+      if ((subscriber as any)._j) {
+        flagPendingComputedSubscriber(subscriber);
+        continue;
+      }
+      if (deferred && !(subscriber as any).__m) continue;
+      try {
+        subscriber();
+      } catch {
+        // Ignore subscriber errors
+      }
     }
   };
+  (markDirty as any).__m = 1;
 
   const getter = function (this: any, inst?: S) {
     // Prefer an explicit `this` (store property access). Unbound calls land on
@@ -116,6 +130,15 @@ export function computed<T, S = any>(
     const currentOuterSubscriber = getCurrentSubscriber();
     if (currentOuterSubscriber) {
       subscribers.add(currentOuterSubscriber);
+      // Store trackers (`._j`) also land in `._fx` so retrack/unsubscribe
+      // detach when the subscriber stops reading this computed.
+      if ((currentOuterSubscriber as any)._j) {
+        const fx = ((currentOuterSubscriber as any)._fx ||
+          ((currentOuterSubscriber as any)._fx = new Set())) as Set<
+          Set<() => void>
+        >;
+        fx.add(subscribers);
+      }
     }
 
     if (isDirty) {
@@ -134,6 +157,13 @@ export function computed<T, S = any>(
         } finally {
           setCurrentSubscriber(prevInnerSubscriber);
         }
+      }
+      // Reading an absent store key during recompute sets `__miss` on markDirty
+      // (see getTrap). Stay dirty so a later re-add of that key re-pulls and
+      // re-subscribes markDirty to the new signal.
+      if ((markDirty as any).__miss) {
+        (markDirty as any).__miss = 0;
+        isDirty = true;
       }
     }
 

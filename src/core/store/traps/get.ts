@@ -10,6 +10,7 @@ import { subscribe_impl } from "../subscription";
 import { setState_impl } from "../state";
 import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
 import { bumpStoreGen } from "../store-meta";
+import { flushPendingComputedSubscribers } from "../signal";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -61,7 +62,14 @@ export function getTrap<T extends StoreState>(
   const currentSub = getCurrentSubscriber();
 
   if (key === "getState")
-    return () => getState_impl(signals, ck, inst);
+    return () => {
+      // Accessing getState during a subscriber run means the callback depends
+      // on the whole snapshot — promote to global even if it also read a
+      // computed (which alone would stay fine-grained / `__pc`-only).
+      const c: any = getCurrentSubscriber();
+      if (c) c.__g = 1;
+      return getState_impl(signals, ck, inst);
+    };
 
   if (key === "subscribe")
     return (subscriber: any, options: any) =>
@@ -69,20 +77,30 @@ export function getTrap<T extends StoreState>(
 
   if (key === "setState")
     return (partialState: any) => {
-      const result = setState_impl(
-        partialState,
-        signals,
-        ck,
-        inst,
-        pb,
-        sd,
-        globals,
-        busy,
-        active,
-        cbs
-      );
-      if (result) bumpStoreGen(sc);
-      return result;
+      try {
+        const result = setState_impl(
+          partialState,
+          signals,
+          ck,
+          inst,
+          pb,
+          sd,
+          globals,
+          busy,
+          active,
+          cbs
+        );
+        if (result) {
+          bumpStoreGen(sc);
+        }
+        return result;
+      } finally {
+        // setState writes signals (markDirty may flag `.__pc`) but notifies via
+        // its own sd/globals loop. Always flush — including when a subscriber
+        // throws mid-notify — so pending computed trackers are not delivered on
+        // a later unrelated write.
+        flushPendingComputedSubscribers();
+      }
     };
 
   if (key === "toJSON")
@@ -121,6 +139,10 @@ export function getTrap<T extends StoreState>(
 
   let signal = signals.get(key);
   if (!signal) {
+    // Computed recompute reading a deleted/missing key — stay dirty so a
+    // later re-add re-subscribes markDirty to the new signal.
+    const missSub = getCurrentSubscriber();
+    if (missSub && (missSub as any).__m) (missSub as any).__miss = 1;
     if (key in target) {
       if (
         typeof target[key as keyof T] === "function" &&
@@ -155,7 +177,8 @@ export function getTrap<T extends StoreState>(
   }
 
   const currentActiveSubscriberForDeps = getCurrentSubscriber();
-  if (currentActiveSubscriberForDeps !== null) {
+  // Truthy check: tests may mock getCurrentSubscriber() as undefined.
+  if (currentActiveSubscriberForDeps) {
     const actualSubscriber = cbMap.get(
       currentActiveSubscriberForDeps
     );
@@ -168,6 +191,15 @@ export function getTrap<T extends StoreState>(
         "store" as DebugCategory,
         `Subscriber for ${key} now tracking: YES (via proxy get signal)`
       );
+    } else if ((currentActiveSubscriberForDeps as any)._j) {
+      // Foreign store tracker (another store's subscribe retrack). Register the
+      // `__fw` wrapper so mid-wave cascades bypass own-store __gen dedupe.
+      const sub = currentActiveSubscriberForDeps as any;
+      const wrap = (sub.__fw as (() => void) | undefined) || sub;
+      const subs = (signal[0] as any).subscribers as Set<() => void>;
+      subs.add(wrap);
+      const fx = (sub._fx || (sub._fx = new Set())) as Set<Set<() => void>>;
+      fx.add(subs);
     }
   }
 

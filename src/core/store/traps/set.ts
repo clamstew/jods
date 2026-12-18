@@ -1,6 +1,9 @@
 import { StoreState } from "../types";
 import { createSignal } from "../signal";
-import { notifySubscribersForProxySet } from "../subscription";
+import {
+  notifySubscribersForProxySet,
+  queueStoreTrackersForKey,
+} from "../subscription";
 import { getState_impl } from "../state";
 import { isComputed } from "../../computed-value";
 import { isBatchActive, recordBatchChange } from "../../batch";
@@ -64,21 +67,33 @@ export function setTrap<T extends StoreState>(
 
       // Update the signal and target for accurate reads during the batch, but don't notify
       let signal = signals.get(key);
+      let wrote = false;
       if (!signal) {
         // New property being added to the store
         bumpStoreGen(sc);
         signal = createSignal(rawNewValue);
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue);
+        wrote = true;
       } else {
-        // Existing property - update the signal but suppress notification
+        // Existing / tombstoned property — revive and update without notify
+        const wasDeleted = !!(signal[0] as any).__del;
+        if (wasDeleted) {
+          delete (signal[0] as any).__del;
+          (signal[0] as any).N = 1;
+        }
         const currentValue = signal[0]();
-        if (!Object.is(currentValue, rawNewValue)) {
+        if (wasDeleted || !Object.is(currentValue, rawNewValue)) {
           bumpStoreGen(sc);
           signal[1](rawNewValue); // Update signal with raw value
           Reflect.set(target, prop, rawNewValue); // Update target with raw value
+          wrote = true;
         }
       }
+
+      // Own-store `._j` trackers stay off signal.subscribers; queue them so a
+      // foreign store's batch flush still notifies this store's subscribers.
+      if (wrote) queueStoreTrackersForKey(sc, key);
 
       return true;
     }
@@ -143,9 +158,14 @@ export function setTrap<T extends StoreState>(
         Reflect.set(target, prop, rawNewValue); // Set raw value on target (initialState clone)
         valueActuallyChanged = true;
       } else {
-        // Existing property
+        // Existing property (including tombstoned-after-delete — revive it)
+        const wasDeleted = !!(signal[0] as any).__del;
+        if (wasDeleted) {
+          delete (signal[0] as any).__del;
+          (signal[0] as any).N = 1;
+        }
         const currentSignalValue = signal[0](); // This is raw
-        if (!Object.is(currentSignalValue, rawNewValue)) {
+        if (wasDeleted || !Object.is(currentSignalValue, rawNewValue)) {
           signal[1](rawNewValue); // Updates value + computed markDirty first
           Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
           valueActuallyChanged = true;
@@ -170,6 +190,8 @@ export function setTrap<T extends StoreState>(
     }
 
     // Invalidate json() even when nobody is subscribed.
+    // Bump AFTER signal.write so markDirty runs first; store `._j` trackers are
+    // deferred via `.__pc` (see computed.ts) and flushed once in notify below.
     if (valueActuallyChanged) bumpStoreGen(sc);
 
     // Notify store subscribers AFTER signal.write so computed markDirty has run.

@@ -68,11 +68,12 @@ export class JodsElement extends HTMLElement {
     this.onconnect?.();
 
     const stores = this.stores || (this.store ? [this.store] : []);
-    let first = true;
-    this._subs = stores.map((s) =>
-      s.subscribe(() => (first ? this._paint() : this.update()))
-    );
-    first = false;
+    // Paint inside subscribe so dependency re-tracking wraps `render()`.
+    // Do not gate on a turn-local flag — later writes in the same turn must
+    // still paint (same-write double-notify is deduped in subscribe `__gen`).
+    // Use `store.batch` / `update()` for coalescing; multi-store connect
+    // coalescing is #108.
+    this._subs = stores.map((s) => s.subscribe(() => this._paint()));
     if (!stores.length) this._paint();
   }
 
