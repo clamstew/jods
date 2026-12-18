@@ -1,6 +1,7 @@
 import { StoreState } from "../types";
 import { debug, DebugCategory } from "../../../utils/debug";
 import { getCurrentSubscriber } from "../signal";
+import { subscriberBag } from "../subscriber-bag";
 import { getState_impl } from "../state";
 import {
   isComputed,
@@ -11,6 +12,37 @@ import { setState_impl } from "../state";
 import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
 import { bumpStoreGen } from "../store-meta";
 import { flushPendingComputedSubscribers } from "../signal";
+import { Subscriber } from "../../../types";
+
+function recordDep(
+  cbMap: Map<() => void, Subscriber<any>>,
+  sd: Map<Subscriber<any>, Set<string>>,
+  key: string,
+  signalSubs?: Set<() => void>
+): void {
+  const bag = subscriberBag;
+  const one = getCurrentSubscriber();
+  const n = bag ? bag.length : one ? 1 : 0;
+  for (let i = 0; i < n; i++) {
+    const cb = bag ? bag[i] : one!;
+    const actual = cbMap.get(cb);
+    if (actual) {
+      let deps = sd.get(actual);
+      if (!deps) sd.set(actual, (deps = new Set()));
+      deps.add(key);
+      continue;
+    }
+    // Foreign store tracker reading this store during retrack / bag paint.
+    // Prefer `__fw` so mid-wave cascades bypass own-store __gen dedupe.
+    if (signalSubs && (cb as any)._j) {
+      const wrap = ((cb as any).__fw as (() => void) | undefined) || cb;
+      signalSubs.add(wrap);
+      const fx = ((cb as any)._fx ||
+        ((cb as any)._fx = new Set())) as Set<Set<() => void>>;
+      fx.add(signalSubs);
+    }
+  }
+}
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -59,7 +91,6 @@ export function getTrap<T extends StoreState>(
   } = sc;
 
   const key = String(prop);
-  const currentSub = getCurrentSubscriber();
 
   if (key === "getState")
     return () => {
@@ -114,21 +145,11 @@ export function getTrap<T extends StoreState>(
   if (ck.has(key)) {
     const computedFnDefinition = Reflect.get(target, prop, receiver);
     if (isComputed(computedFnDefinition)) {
-      // Track dependency on the computed key itself for the current subscriber
-      if (currentSub !== null) {
-        const actualSubscriber = cbMap.get(currentSub!);
-        if (actualSubscriber) {
-          const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-          deps.add(key); // Add the computed property's key
-          sd.set(actualSubscriber, deps);
-          debug.log(
-            "store" as DebugCategory,
-            `Subscriber for ${key} (computed key) now tracking: YES`
-          );
-        }
-      }
-
+      recordDep(cbMap, sd, key);
+      debug.log(
+        "store" as DebugCategory,
+        `Subscriber for ${key} (computed key) now tracking: YES`
+      );
       // Call the computed function to get the actual value
       return (computedFnDefinition as ComputedValue<any, any>)(inst);
     } else {
@@ -159,48 +180,24 @@ export function getTrap<T extends StoreState>(
 
   const valueFromSignal = signal[0](); // This is a raw value
 
+  const signalSubs = (signal[0] as any).subscribers as
+    | Set<() => void>
+    | undefined;
+
   // Special handling for computed values stored in signals
   if (isComputed(valueFromSignal)) {
-    // Track computed key dependency
-    if (currentSub !== null) {
-      const actualSubscriber = cbMap.get(currentSub!);
-      if (actualSubscriber) {
-        const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-        deps.add(key); // Add the computed property's key
-        sd.set(actualSubscriber, deps);
-      }
-    }
-
+    recordDep(cbMap, sd, key, signalSubs);
     // Call the computed function to get the actual value
     return (valueFromSignal as ComputedValue<any, any>)(inst);
   }
 
-  const currentActiveSubscriberForDeps = getCurrentSubscriber();
-  // Truthy check: tests may mock getCurrentSubscriber() as undefined.
-  if (currentActiveSubscriberForDeps) {
-    const actualSubscriber = cbMap.get(
-      currentActiveSubscriberForDeps
+  recordDep(cbMap, sd, key, signalSubs);
+  // Truthy: tests may mock getCurrentSubscriber() as undefined.
+  if (getCurrentSubscriber() || subscriberBag) {
+    debug.log(
+      "store" as DebugCategory,
+      `Subscriber for ${key} now tracking: YES (via proxy get signal)`
     );
-    if (actualSubscriber) {
-      const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-      deps.add(key);
-      sd.set(actualSubscriber, deps);
-      debug.log(
-        "store" as DebugCategory,
-        `Subscriber for ${key} now tracking: YES (via proxy get signal)`
-      );
-    } else if ((currentActiveSubscriberForDeps as any)._j) {
-      // Foreign store tracker (another store's subscribe retrack). Register the
-      // `__fw` wrapper so mid-wave cascades bypass own-store __gen dedupe.
-      const sub = currentActiveSubscriberForDeps as any;
-      const wrap = (sub.__fw as (() => void) | undefined) || sub;
-      const subs = (signal[0] as any).subscribers as Set<() => void>;
-      subs.add(wrap);
-      const fx = (sub._fx || (sub._fx = new Set())) as Set<Set<() => void>>;
-      fx.add(subs);
-    }
   }
 
   // When a top-level property (which might be an object/array) is read,
