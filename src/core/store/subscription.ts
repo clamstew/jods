@@ -136,15 +136,25 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   const previous = previousState ?? context.pb.value;
   let current = currentState as T;
   if (currentState === undefined) {
-    // Full getState only when the changed key is itself a computed (#91).
-    // Plain-key writes COW-patch even if the store has other computeds —
-    // snapshots store computed fn refs from signals, not evaluated values.
-    current = context.ck.has(changedKey)
-      ? getState_impl(context.signals, context.ck, context.proxy)
-      : ({
-          ...(previous as object),
-          [changedKey]: context.signals.get(changedKey)?.[0](),
-        } as T);
+    // Full getState when the changed key is itself a computed (#91).
+    // Plain-key COW must still carry computed keys so subscribers see the
+    // same key set as getState (initial pb may omit ck until first full snap).
+    if (context.ck.has(changedKey)) {
+      current = getState_impl(context.signals, context.ck, context.proxy);
+    } else {
+      current = {
+        ...(previous as object),
+        [changedKey]: context.signals.get(changedKey)?.[0](),
+      } as T;
+      if (context.ck.size > 0) {
+        for (const k of context.ck) {
+          if (!(k in (current as object))) {
+            const sig = context.signals.get(k);
+            (current as any)[k] = sig ? sig[0]() : (context.proxy as any)[k];
+          }
+        }
+      }
+    }
   }
 
   // Advance pb before delivery; keep stored base private from subscribers (#88).
@@ -155,21 +165,9 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   context[STORE_SNAP] = { current: delivered, previous };
 
   try {
-    // Whole-store-only listeners: call subscribers directly with the shared
-    // snap (#91). Skips trackingCallback indirection / gen dedupe.
-    if (context.globals.size === context.active.size) {
-      for (const sub of context.globals) {
-        if (!context.active.has(sub) || context.busy.has(sub)) continue;
-        context.busy.add(sub);
-        try {
-          sub(delivered, previous);
-        } finally {
-          context.busy.delete(sub);
-        }
-      }
-      return;
-    }
-
+    // Always go through trackingCallback so __gen dedupes against signal.write
+    // (global-only fast path skipped trackingCallback and double-notified
+    // subscribers that read getState/json during subscribe — React/Preact/etc.).
     const notifyOne = (sub: Subscriber<T>, seen: Set<Subscriber<T>>) => {
       if (
         !context.active.has(sub) ||
