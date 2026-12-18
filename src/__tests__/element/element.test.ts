@@ -367,8 +367,7 @@ describe("JodsElement helper (jods/element)", () => {
     define(uniqueName("je-burst"), El);
     document.body.appendChild(new El());
     expect(renders).toBe(1);
-    // JodsElement paints inside subscribe (for dep re-tracking), so unbatched
-    // writes each notify once. Batch coalesces to a single paint.
+    // Same-turn writes coalesce through update(); batch also yields one paint.
     s.batch(() => {
       s.a = 1;
       s.b = 2;
@@ -1500,5 +1499,69 @@ describe("JodsElement helper (jods/element)", () => {
     s2.b = 10;
     await tick();
     expect(el.textContent).toBe("11");
+  });
+
+  it("getState() during render tracks the whole store", async () => {
+    const s = store({ count: 1, other: 0 });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        void s.getState();
+        this.textContent = String(s.count);
+      }
+    }
+    define(uniqueName("je-getstate-bag"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(paints).toBe(1);
+    s.other = 1;
+    await tick();
+    expect(paints).toBe(2);
+    expect(el.textContent).toBe("1");
+  });
+
+  it("getState() after a mode switch keeps the element global", async () => {
+    const s = store({ mode: "k", count: 1 });
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent =
+          s.mode === "k" ? String(s.count) : String(s.getState().count);
+      }
+    }
+    define(uniqueName("je-getstate-mode"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("1");
+    s.mode = "g";
+    await tick();
+    expect(el.textContent).toBe("1");
+    s.count = 8;
+    await tick();
+    expect(el.textContent).toBe("8");
+  });
+
+  it("in-check computed updates after delete and revive with undefined", async () => {
+    const s = store({ a: 1 } as { a?: number });
+    const label = computed(() => ("a" in s ? s.a : "missing"));
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = String(label());
+      }
+    }
+    define(uniqueName("je-undef-revive"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("1");
+    delete s.a;
+    await tick();
+    expect(el.textContent).toBe("missing");
+    s.a = undefined;
+    await tick();
+    expect("a" in s).toBe(true);
+    expect(el.textContent).toBe("undefined");
   });
 });

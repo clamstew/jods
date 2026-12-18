@@ -71,7 +71,7 @@ What the base class does for you:
 
 - **build-once** — `build(root)` on first connect only (moves / reconnects skip it)
 - **subscribe / unsubscribe** — wired in `connectedCallback` / `disconnectedCallback`
-- **updates** — store writes paint so dependency re-tracking wraps `render()`. `update()` still coalesces attribute and property schedules. Same-turn store-write coalescing is restored by the stacked element change.
+- **batching** — several sync mutations (and `count++`) coalesce into one microtask render
 
 Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers) — not for DOM setup.
 
@@ -227,7 +227,8 @@ These stay in your component — not in `jods/element`.
 
 Microtask batching is the default. Prefer rAF when you want to align with paint (e.g. scroll-linked UI).
 `update()` is the supported override point; the fields below are implementation details of `JodsElement`
-and may change — prefer copying this recipe carefully or opening an issue if you need a public scheduler hook:
+and may change — prefer copying this recipe carefully or opening an issue if you need a public scheduler hook.
+An overridden `update()` must call `this._paint()` (not `this.render()`) so conditional reads in `render()` are re-tracked:
 
 ```js
 // in a subclass — replace update's microtask with rAF

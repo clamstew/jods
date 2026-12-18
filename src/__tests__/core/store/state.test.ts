@@ -151,7 +151,6 @@ describe("State Management (state.ts)", () => {
     let pb: { value: any };
     let sd: Map<any, Set<string>>;
     let globals: Set<any>;
-    let busy: Set<any>;
     let active: Set<any>;
     let cbs: Map<any, () => void>;
 
@@ -170,7 +169,6 @@ describe("State Management (state.ts)", () => {
       pb = { value: { count: 0, name: "initial" } };
       sd = new Map();
       globals = new Set();
-      busy = new Set();
       active = new Set();
       cbs = new Map();
     });
@@ -185,7 +183,6 @@ describe("State Management (state.ts)", () => {
         pb,
         sd,
         globals,
-        busy,
         active,
         cbs
       );
@@ -211,7 +208,6 @@ describe("State Management (state.ts)", () => {
         pb,
         sd,
         globals,
-        busy,
         active,
         cbs
       );
@@ -238,7 +234,6 @@ describe("State Management (state.ts)", () => {
         pb,
         sd,
         globals,
-        busy,
         active,
         cbs
       );
@@ -260,7 +255,6 @@ describe("State Management (state.ts)", () => {
         pb,
         sd,
         globals,
-        busy,
         active,
         cbs
       );
@@ -287,7 +281,6 @@ describe("State Management (state.ts)", () => {
         pb,
         sd,
         globals,
-        busy,
         active,
         cbs
       );
@@ -308,7 +301,6 @@ describe("State Management (state.ts)", () => {
         pb,
         sd,
         globals,
-        busy,
         active,
         cbs
       );
