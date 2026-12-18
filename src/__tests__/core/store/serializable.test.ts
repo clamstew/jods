@@ -40,16 +40,15 @@ describe("store serializability guards (dev)", () => {
   it("allows computed() values in initial state and on assignment", () => {
     const s = store<{ count: number; doubled?: number }>({
       count: 2,
-      doubled: computed(function (this: { count: number }) {
-        return this.count * 2;
-      }) as any,
     });
     expect(warnSpy).not.toHaveBeenCalled();
 
+    // ComputedValue<number> is assignable to number — no `as any`.
     s.doubled = computed(function (this: { count: number }) {
       return this.count * 3;
-    }) as any;
+    });
     expect(warnSpy).not.toHaveBeenCalled();
+    expect(s.doubled).toBe(6);
   });
 
   it("warns about functions in initial state with property path", () => {
