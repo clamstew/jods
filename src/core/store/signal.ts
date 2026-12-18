@@ -8,6 +8,11 @@ let currentSubscriber: (() => void) | null = null;
 let notificationDeferralDepth = 0;
 const pendingSignalCallbacks = new Set<() => void>();
 
+// Store trackers (`._j`) flagged by computed.markDirty. Flushed from every
+// store notify wave and from flushDeferredSignalNotifications so cross-store
+// computed subscribers are not stuck waiting on the writing store's cbs map.
+const pendingComputedStoreTrackers = new Set<() => void>();
+
 /**
  * Gets the currently active subscriber
  */
@@ -57,17 +62,62 @@ export function queueSignalSubscribers(
 }
 
 /**
+ * Queue a store tracking callback for the deferred flush (batch peer writes).
+ */
+export function queuePendingCallback(cb: () => void): void {
+  pendingSignalCallbacks.add(cb);
+}
+
+/**
+ * Flag a store tracker for a single paint after computed.markDirty.
+ * Shared across stores — flushed from every notify wave / deferred flush.
+ */
+export function flagPendingComputedSubscriber(cb: () => void): void {
+  (cb as any).__pc = 1;
+  pendingComputedStoreTrackers.add(cb);
+}
+
+/**
+ * Run pending `.__pc` store trackers once. Optional `run` lets the writing
+ * store dedupe against its own notify wave via notifyOne.
+ */
+export function flushPendingComputedSubscribers(
+  run?: (cb: () => void) => void
+): void {
+  if (pendingComputedStoreTrackers.size === 0) return;
+  const callbacks = [...pendingComputedStoreTrackers];
+  pendingComputedStoreTrackers.clear();
+  for (const callback of callbacks) {
+    // Skip if the tracker already ran (cleared __pc) e.g. via foreign signal.write.
+    if (!(callback as any).__pc) continue;
+    (callback as any).__pc = 0;
+    if (run) {
+      run(callback);
+    } else {
+      try {
+        callback();
+      } catch {
+        // Ignore subscriber errors
+      }
+    }
+  }
+}
+
+/**
  * Run each deferred signal callback once. Call while deferral is still active
  * so computed `markDirty` only flips dirty bits and does not cascade notifies;
  * store tracking callbacks in the pending set still run exactly once.
+ * Then flush any `.__pc` trackers markDirty flagged during that pass.
  */
 export function flushDeferredSignalNotifications(): void {
-  if (pendingSignalCallbacks.size === 0) return;
-  const callbacks = [...pendingSignalCallbacks];
-  pendingSignalCallbacks.clear();
-  for (const callback of callbacks) {
-    callback();
+  if (pendingSignalCallbacks.size > 0) {
+    const callbacks = [...pendingSignalCallbacks];
+    pendingSignalCallbacks.clear();
+    for (const callback of callbacks) {
+      callback();
+    }
   }
+  flushPendingComputedSubscribers();
 }
 
 /**
@@ -76,6 +126,7 @@ export function flushDeferredSignalNotifications(): void {
 export function resetSignalNotificationDeferral(): void {
   notificationDeferralDepth = 0;
   pendingSignalCallbacks.clear();
+  pendingComputedStoreTrackers.clear();
 }
 
 /**
@@ -106,8 +157,11 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     if (subscribers.size === 0) return true;
 
     if (notificationDeferralDepth > 0) {
+      // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
+      // Compatible with #121's atomic array syncSignals deferral.
       for (const callback of subscribers) {
-        pendingSignalCallbacks.add(callback);
+        if ((callback as any).__m) callback();
+        else pendingSignalCallbacks.add(callback);
       }
       return true;
     }

@@ -1,6 +1,9 @@
 import { StoreState } from "../types";
 import { createSignal } from "../signal";
-import { notifySubscribersForProxySet } from "../subscription";
+import {
+  notifySubscribersForProxySet,
+  queueStoreTrackersForKey,
+} from "../subscription";
 import { getState_impl } from "../state";
 import { isComputed } from "../../computed-value";
 import { isBatchActive, recordBatchChange } from "../../batch";
@@ -64,12 +67,14 @@ export function setTrap<T extends StoreState>(
 
       // Update the signal and target for accurate reads during the batch, but don't notify
       let signal = signals.get(key);
+      let wrote = false;
       if (!signal) {
         // New property being added to the store
         bumpStoreGen(sc);
         signal = createSignal(rawNewValue);
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue);
+        wrote = true;
       } else {
         // Existing property - update the signal but suppress notification
         const currentValue = signal[0]();
@@ -77,8 +82,13 @@ export function setTrap<T extends StoreState>(
           bumpStoreGen(sc);
           signal[1](rawNewValue); // Update signal with raw value
           Reflect.set(target, prop, rawNewValue); // Update target with raw value
+          wrote = true;
         }
       }
+
+      // Own-store `._j` trackers stay off signal.subscribers; queue them so a
+      // foreign store's batch flush still notifies this store's subscribers.
+      if (wrote) queueStoreTrackersForKey(sc, key);
 
       return true;
     }
