@@ -1,5 +1,5 @@
 import { createStore } from "./core";
-import { Store, StoreState, StoreContextOptions } from "./types";
+import { Store, StoreState } from "./types";
 
 export {
   createSignal,
@@ -25,13 +25,8 @@ export {
  * Initial state may include `computed()` values alongside plain data.
  *
  * @param initialState Initial store state
- * @param options Configuration options
  * @returns Mutable proxy object with Store interface
  */
-export function store<T extends StoreState>(
-  initialState: T,
-  options?: StoreContextOptions
-): T & Store<T>;
 export function store<T extends StoreState>(
   initialState: T
 ): T & Store<T> {

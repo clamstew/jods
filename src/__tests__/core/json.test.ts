@@ -166,6 +166,18 @@ describe("json", () => {
         user: { name: "b" },
       });
 
+      const swapped = store({
+        obj: { x: undefined as undefined | number } as {
+          x?: undefined | number;
+          y?: undefined | number;
+        },
+      });
+      json(swapped);
+      delete swapped.obj.x;
+      swapped.obj.y = undefined;
+      expect(Object.keys(json(swapped).obj)).toEqual(["y"]);
+      expect(Object.keys(swapped.obj)).toEqual(["y"]);
+
       const snap = computed(() => JSON.stringify(json(testStore)));
       expect(snap()).toBe(
         JSON.stringify({ items: [1, 2, 3], user: { name: "b" } })

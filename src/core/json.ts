@@ -48,7 +48,8 @@ function sameSnapshot(a: any, b: any, seen?: WeakMap<object, any>): boolean {
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   const ka = Object.keys(a);
   if (ka.length !== Object.keys(b).length) return false;
-  for (const k of ka) if (!sameSnapshot(a[k], b[k], seen)) return false;
+  for (const k of ka)
+    if (!(k in b) || !sameSnapshot(a[k], b[k], seen)) return false;
   return true;
 }
 
@@ -93,8 +94,9 @@ function buildStoreSnapshot(ctx: Ctx, prev: any): any {
  * Transforms a store into a plain JSON object with computed values resolved.
  *
  * jods stores (branded with STORE_CTX) cache against STORE_GEN and reuse
- * unchanged nested identity after shallow writes. Nested writes mark their root
- * key so only that subtree rebuilds. Treat snapshots as read-only.
+ * unchanged nested snapshots after shallow writes. Nested writes mark all
+ * nested keys. json() rebuilds each top-level key that had a nested change
+ * and reuses unchanged snapshots. Treat snapshots as read-only.
  */
 export function json<T extends StoreState>(
   storeOrState: T | (T & Store<T>)

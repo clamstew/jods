@@ -90,7 +90,7 @@ export class History<T extends StoreState> implements IHistory<T> {
           this.lastProcessedState = currentStateJson;
           return;
         }
-        this.aliasArmed = false;
+        if (!prevOverwritten) this.aliasArmed = false;
 
         // Check if we've already processed this exact state to avoid duplicate entries
         if (currentStateJson === this.lastProcessedState) {
