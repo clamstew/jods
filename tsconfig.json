@@ -3,7 +3,10 @@
     "target": "ESNext",
     "module": "ESNext",
     "lib": ["DOM", "ESNext"],
-    "moduleResolution": "node",
+    // Vite + React Router 8 package exports need modern resolution.
+    // Published dist/*.d.ts extensionless imports under node16/nodenext are
+    // tracked separately in #118 and are not addressed here.
+    "moduleResolution": "bundler",
     "strict": true,
     "declaration": true,
     "declarationDir": "./dist",

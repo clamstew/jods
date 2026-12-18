@@ -5,6 +5,7 @@
     "src/react-integration.ts",
     "src/preact-integration.ts",
     "src/remix-integration.ts",
+    "src/react-router-integration.ts",
     "src/zod.ts",
     "src/history/index.ts",
     "src/persist/index.ts",
