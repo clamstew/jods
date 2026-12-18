@@ -279,36 +279,36 @@ loader: async ({ request }) => {
 
 ### 🔌 `useJods`
 
-The recommended unified hook for accessing both store data and actions. [Read more](/jods/remix/useJods)
+The recommended unified hook for accessing both store data and actions. [Read more](/remix/useJods)
 
 ### 📦 `defineStore`
 
-Creates a jods store with server-side handlers and loaders. [Read more](/jods/remix/api-reference#definestoreoptions)
+Creates a jods store with server-side handlers and loaders. [Read more](/remix/api-reference#definestoreoptions)
 
 ### 🔗 `withJods`
 
-Higher-order function to integrate jods with Remix 💿 loaders and actions. [Read more](/jods/remix/api-reference#withjodsstores-loaderfn)
+Higher-order function to integrate jods with Remix 💿 loaders and actions. [Read more](/remix/api-reference#withjodsstores-loaderfn)
 
 ### 💧 `rehydrateClient`
 
-Component to rehydrate jods stores on the client from server state. [Read more](/jods/remix/api-reference#rehydrateclientoptions)
+Component to rehydrate jods stores on the client from server state. [Read more](/remix/api-reference#rehydrateclientjodssnapshot-stores)
 
 ### 🏪 `useJodsStore`
 
-React hook to access the current state of a jods store. [Read more](/jods/remix/api-reference#usejodsstorestore)
+React hook to access the current state of a jods store. [Read more](/remix/api-reference#usejodsstorestore)
 
 ### 📋 `useJodsForm`
 
-React hook to create form bindings for a jods store action. [Read more](/jods/remix/api-reference#usejodsformactionhandler)
+React hook to create form bindings for a jods store action. [Read more](/remix/api-reference#usejodsformactionhandler)
 
 ### 🔍 `useJodsFetchers`
 
-React hook to track the state of all fetchers for a specific jods store action. [Read more](/jods/remix/api-reference#usejodsfetchersactionid)
+React hook to track the state of all fetchers for a specific jods store action. [Read more](/remix/api-reference#usejodsfetchersactionid)
 
 ### 🚦 `useJodsTransition`
 
-React hook to track transition state for jods action submissions. [Read more](/jods/remix/api-reference#usejodstransitionactionid)
+React hook to track transition state for jods action submissions. [Read more](/remix/api-reference#usejodstransitionactionid)
 
 ### 🚀 `useOptimisticUpdate`
 
-React hook for implementing optimistic UI updates with jods stores. [Read more](/jods/remix/api-reference#useoptimisticupdatestore-actionname-optimisticdatafn)
+React hook for implementing optimistic UI updates with jods stores. [Read more](/remix/api-reference#useoptimisticupdatestore-actionname-optimisticdatafn)

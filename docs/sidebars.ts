@@ -13,7 +13,6 @@ import type { SidebarsConfig } from "@docusaurus/plugin-content-docs";
  Create as many sidebars as you want.
  */
 const sidebars: SidebarsConfig = {
-  // Define a manual sidebar structure
   jodsSidebar: [
     {
       type: "doc",
@@ -27,16 +26,6 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
-      id: "benchmarks",
-      label: "📊 Benchmarks",
-    },
-    {
-      type: "doc",
-      id: "migration-2.0",
-      label: "📦 Migrating to 2.0",
-    },
-    {
-      type: "doc",
       id: "api-reference",
       label: "📚 API Reference",
     },
@@ -46,19 +35,56 @@ const sidebars: SidebarsConfig = {
       label: "💡 Examples",
     },
     {
+      type: "category",
+      label: "📖 Guides",
+      collapsed: false,
+      items: [
+        {
+          type: "doc",
+          id: "guides/web-components",
+          label: "🧱 Web Components",
+        },
+        {
+          type: "doc",
+          id: "guides/framework-integrations",
+          label: "🔌 Framework Integrations",
+        },
+        {
+          type: "doc",
+          id: "guides/complex-state-patterns",
+          label: "🧩 Complex State Patterns",
+        },
+        {
+          type: "doc",
+          id: "guides/performance-best-practices",
+          label: "⚡ Performance Best Practices",
+        },
+        {
+          type: "doc",
+          id: "guides/state-update-flow",
+          label: "🔁 State Update Flow",
+        },
+      ],
+    },
+    {
       type: "doc",
-      id: "comparison",
-      label: "🧠 Comparison",
+      id: "fine-grained-reactivity",
+      label: "🧬 Fine-Grained Reactivity",
+    },
+    {
+      type: "doc",
+      id: "batch",
+      label: "🔋 Batch Updates",
+    },
+    {
+      type: "doc",
+      id: "dynamics-system",
+      label: "🌀 Dynamics System",
     },
     {
       type: "doc",
       id: "time-travel-debugging",
       label: "🕰️ Time-Travel Debugging",
-    },
-    {
-      type: "doc",
-      id: "time-travel-debugging-old",
-      label: "🕰️ Time-Travel Debugging (Old)",
     },
     {
       type: "doc",
@@ -72,18 +98,13 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
-      id: "fine-grained-reactivity",
-      label: "🧬 Fine-Grained Reactivity",
-    },
-    {
-      type: "doc",
-      id: "batch",
-      label: "🔋 Batch Updates",
+      id: "zod-integration",
+      label: "🧪 Zod Integration",
     },
     {
       type: "category",
       label: "🔄 sync",
-      collapsed: false,
+      collapsed: true,
       items: [
         {
           type: "doc",
@@ -113,24 +134,19 @@ const sidebars: SidebarsConfig = {
       label: "📡 Streaming",
     },
     {
-      type: "doc",
-      id: "guides/framework-integrations",
-      label: "🔌 Framework Integrations",
-    },
-    {
-      type: "doc",
-      id: "guides/web-components",
-      label: "🧱 Web Components",
-    },
-    {
       type: "category",
       label: "💿 Remix Integration",
-      collapsed: false,
+      collapsed: true,
       items: [
         {
           type: "doc",
           id: "remix/index",
           label: "🌐 Overview",
+        },
+        {
+          type: "doc",
+          id: "philosophy/remix-philosophy",
+          label: "💭 Remix Philosophy",
         },
         {
           type: "doc",
@@ -158,6 +174,21 @@ const sidebars: SidebarsConfig = {
           label: "📚 API Reference",
         },
       ],
+    },
+    {
+      type: "doc",
+      id: "comparison",
+      label: "🧠 Comparison",
+    },
+    {
+      type: "doc",
+      id: "benchmarks",
+      label: "📊 Benchmarks",
+    },
+    {
+      type: "doc",
+      id: "migration-2.0",
+      label: "📦 Migrating to 2.0",
     },
   ],
 };

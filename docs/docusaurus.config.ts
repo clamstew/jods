@@ -43,7 +43,7 @@ const config: Config = {
       attributes: {
         rel: "icon",
         type: "image/svg+xml",
-        href: "/jods/img/favicon/light/favicon-light.svg",
+        href: "/img/favicon/light/favicon-light.svg",
       },
     },
     // Dark mode SVG with media query
@@ -52,7 +52,7 @@ const config: Config = {
       attributes: {
         rel: "icon",
         type: "image/svg+xml",
-        href: "/jods/img/favicon/dark/favicon-dark.svg",
+        href: "/img/favicon/dark/favicon-dark.svg",
         media: "(prefers-color-scheme: dark)",
       },
     },
@@ -62,7 +62,7 @@ const config: Config = {
       attributes: {
         rel: "icon",
         type: "image/svg+xml",
-        href: "/jods/img/favicon/light/favicon-light.svg",
+        href: "/img/favicon/light/favicon-light.svg",
         media: "(prefers-color-scheme: light)",
       },
     },
@@ -71,7 +71,7 @@ const config: Config = {
       tagName: "link",
       attributes: {
         rel: "apple-touch-icon",
-        href: "/jods/img/favicon/light/favicon-light-180.png",
+        href: "/img/favicon/light/favicon-light-180.png",
         media: "(prefers-color-scheme: light)",
       },
     },
@@ -79,7 +79,7 @@ const config: Config = {
       tagName: "link",
       attributes: {
         rel: "apple-touch-icon",
-        href: "/jods/img/favicon/dark/favicon-dark-180.png",
+        href: "/img/favicon/dark/favicon-dark-180.png",
         media: "(prefers-color-scheme: dark)",
       },
     },
@@ -91,7 +91,7 @@ const config: Config = {
         rel: "icon",
         type: "image/png",
         sizes: "16x16",
-        href: "/jods/img/favicon/light/favicon-light-16.png",
+        href: "/img/favicon/light/favicon-light-16.png",
         media: "(prefers-color-scheme: light)",
       },
     },
@@ -101,7 +101,7 @@ const config: Config = {
         rel: "icon",
         type: "image/png",
         sizes: "16x16",
-        href: "/jods/img/favicon/dark/favicon-dark-16.png",
+        href: "/img/favicon/dark/favicon-dark-16.png",
         media: "(prefers-color-scheme: dark)",
       },
     },
@@ -112,7 +112,7 @@ const config: Config = {
         rel: "icon",
         type: "image/png",
         sizes: "32x32",
-        href: "/jods/img/favicon/light/favicon-light-32.png",
+        href: "/img/favicon/light/favicon-light-32.png",
         media: "(prefers-color-scheme: light)",
       },
     },
@@ -122,7 +122,7 @@ const config: Config = {
         rel: "icon",
         type: "image/png",
         sizes: "32x32",
-        href: "/jods/img/favicon/dark/favicon-dark-32.png",
+        href: "/img/favicon/dark/favicon-dark-32.png",
         media: "(prefers-color-scheme: dark)",
       },
     },
@@ -131,7 +131,7 @@ const config: Config = {
   // Add script for dynamic favicon switching
   scripts: [
     {
-      src: "/jods/js/favicon-switch.js",
+      src: "/js/favicon-switch.js",
       async: true,
     },
   ],
@@ -197,6 +197,8 @@ const config: Config = {
           routeBasePath: "/", // Serve docs at the site's root
           path: "docs",
           editUrl: "https://github.com/clamstew/jods/tree/main/docs/",
+          // Draft / superseded — keep file for reference but do not publish a route.
+          exclude: ["**/time-travel-debugging-old.md"],
         },
         blog: {
           showReadingTime: true,

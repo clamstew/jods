@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
 import Link from "@docusaurus/Link";
 import Translate from "@docusaurus/Translate";
+import useIsBrowser from "@docusaurus/useIsBrowser";
 import styles from "./HeroContent.module.css";
 import { useColorMode } from "@docusaurus/theme-common/internal";
 
@@ -8,8 +9,10 @@ export default function HeroContent(): React.ReactElement {
   const heroContentRef = useRef<HTMLDivElement>(null);
   const jodsLogoRef = useRef<HTMLSpanElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const isBrowser = useIsBrowser();
   const { colorMode } = useColorMode();
-  const isDarkTheme = colorMode === "dark";
+  // SSR and the first client paint must match — only apply colorMode after hydrate.
+  const isDarkTheme = isBrowser && colorMode === "dark";
   const [isFlashMobActive, setIsFlashMobActive] = useState(false);
 
   useEffect(() => {

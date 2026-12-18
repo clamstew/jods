@@ -7,6 +7,7 @@
  * - `jods/persist/adapters` — storage adapters
  * - `jods/sync` — bidirectional socket/BroadcastChannel sync
  * - `jods/stream` — one-way event streaming
+ * - `jods/element` — minimal Web Components helper (`JodsElement`)
  * - `jods/react` / `jods/preact` / `jods/remix` — framework integrations
  * - `jods/zod` — Zod schema helpers
  */
