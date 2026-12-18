@@ -7283,13 +7283,12 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 
 #### 🎯 Dependency tracking scope
 
-For `store.subscribe()`, dependencies are recorded on the **initial** call (when `subscribe` first runs your function with the tracking subscriber active). Later notifications invoke your callback without re-registering deps.
+For `store.subscribe()`, dependencies are **re-tracked on every notification** (and on the initial call): the callback runs under the tracking subscriber, previous root deps are cleared, and newly read keys are registered. Conditional branches that start reading a key later will receive updates for that key. (`computed()` also re-tracks on each recompute.)
 
-That means keys you only start reading after a condition flips are **not** auto-subscribed. Read every key you might need on the first run, or re-subscribe when the set of keys changes. (`computed()` is different — it re-tracks on each recompute.)
+If a subscriber schedules work (for example with `queueMicrotask`) and does **not** read the proxy during the notify callback itself, jods keeps the previous dep set so deferred UI paints stay fine-grained. `JodsElement` paints inside its subscribe callback so conditional reads in `render()` re-track correctly.
 
 ```js
-// On the first call this tracks `title` and, if showDetails is already true, `description`.
-// If showDetails flips from false → true later, `description` was never tracked.
+// After showDetails flips to true, the next notification also tracks `description`.
 store.subscribe(() => {
   console.log("Always shows:", store.title);
   if (store.showDetails) {
@@ -8940,7 +8939,7 @@ What the base class does for you:
 
 - **build-once** — `build(root)` on first connect only (moves / reconnects skip it)
 - **subscribe / unsubscribe** — wired in `connectedCallback` / `disconnectedCallback`
-- **batching** — several sync mutations (and `count++`) coalesce into one microtask render
+- **updates** — store writes paint so dependency re-tracking wraps `render()`. `update()` still coalesces attribute and property schedules. Same-turn store-write coalescing is restored by the stacked element change.
 
 Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers) — not for DOM setup.
 
@@ -9200,8 +9199,8 @@ class LitCounter extends LitElement {
 
 ### Still your job
 
-- Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading the snapshot tracks nothing, so you re-render on every change.
-- Dependencies are recorded on the **first** subscribe call. Keys you only start reading after a condition flips later are not tracked.
+- Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading a snapshot (or reading no keys) tracks nothing, so you re-render on every change until a paint records fine-grained deps.
+- Dependencies are **re-tracked on every notification** (and on each `JodsElement` paint). Conditional branches that start reading a key later will receive updates for that key.
 - Patch nodes in `render()` — don't reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
