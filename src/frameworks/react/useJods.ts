@@ -5,12 +5,15 @@ import {
   getUseSyncExternalStore,
 } from "../../utils/reactUtils";
 import {
+  clearTrackNode,
   createTrackNode,
   createTrackingProxy,
   hasTrackedChange,
   refreshTrackedValues,
   shallowResolvedEqual,
+  type TrackerRef,
   type TrackNode,
+  type ViewCache,
 } from "./tracking";
 
 /**
@@ -20,6 +23,14 @@ import {
  * returned proxy so components only re-render when accessed paths change.
  * Compatible with React 16.8+ (with a useSyncExternalStore fallback) and
  * concurrent features / SSR via `getServerSnapshot`.
+ *
+ * Reads always resolve against the live store, so event handlers and other
+ * callbacks kept from an earlier render see current values even when a
+ * notification was skipped as unrelated to render-tracked paths.
+ *
+ * Tracking uses two generations (prev + curr) so reads performed in
+ * `useEffect` / `useLayoutEffect` survive the next render's track reset —
+ * those effect reads are not re-collected until the following effect pass.
  *
  * @param store - The JODS store to subscribe to
  * @returns The current state of the store with computed properties automatically resolved when accessed
@@ -50,28 +61,56 @@ export function useJods<T extends StoreState>(store: T & Store<T>): T {
 
   const storeRef = useRef(store);
   const snapshotRef = useRef<T>(store.getState());
-  // Tracking from the most recently completed render — used by subscribe.
-  const trackedRef = useRef<TrackNode>(createTrackNode());
+  // Two generations: subscribe consults both so effect-only reads from the
+  // previous pass still invalidate after the next render clears `curr`.
+  const currTrackedRef = useRef<TrackNode>(createTrackNode());
+  const prevTrackedRef = useRef<TrackNode>(createTrackNode());
   const hasReadsRef = useRef(false);
+  const viewCacheRef = useRef<ViewCache>(new WeakMap());
 
-  // Store identity switched — reset cached snapshot / tracking.
+  const trackerRef = useRef({
+    root: currTrackedRef.current,
+    markRead: () => {
+      hasReadsRef.current = true;
+    },
+    store,
+  }) as TrackerRef;
+  trackerRef.current.root = currTrackedRef.current;
+  trackerRef.current.store = store;
+  trackerRef.current.markRead = () => {
+    hasReadsRef.current = true;
+  };
+
+  // Store identity switched — reset cached snapshot / tracking / views.
   if (storeRef.current !== store) {
     storeRef.current = store;
     snapshotRef.current = store.getState();
-    trackedRef.current = createTrackNode();
+    clearTrackNode(currTrackedRef.current);
+    clearTrackNode(prevTrackedRef.current);
     hasReadsRef.current = false;
+    viewCacheRef.current = new WeakMap();
   }
 
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
       const applyIfChanged = (fromNotification: boolean): boolean => {
         const next = store.getState();
-        const hasReads = hasReadsRef.current;
-        const tracked = trackedRef.current;
+        const curr = currTrackedRef.current;
+        const prev = prevTrackedRef.current;
+        const hasReads =
+          hasReadsRef.current ||
+          curr.gets.size > 0 ||
+          prev.gets.size > 0 ||
+          !!curr.ownKeys ||
+          !!prev.ownKeys ||
+          (curr.has?.size ?? 0) > 0 ||
+          (prev.has?.size ?? 0) > 0;
 
         let changed: boolean;
         if (hasReads) {
-          changed = hasTrackedChange(next, tracked, store);
+          changed =
+            hasTrackedChange(next, curr, store) ||
+            hasTrackedChange(next, prev, store);
         } else if (fromNotification) {
           // Zero-read fallback: any store notification is dirty.
           changed = true;
@@ -80,14 +119,16 @@ export function useJods<T extends StoreState>(store: T & Store<T>): T {
           changed = !shallowResolvedEqual(snapshotRef.current, next, store);
         }
 
-        if (changed) {
-          snapshotRef.current = next;
-          if (hasReads) {
-            refreshTrackedValues(next, tracked, store);
-          }
-          return true;
+        // Always keep the cached snapshot current so anything still reading
+        // it (and getSnapshot after a forced notify) is not stale. Re-renders
+        // are gated solely by `changed` / onStoreChange.
+        snapshotRef.current = next;
+        if (hasReads) {
+          refreshTrackedValues(next, curr, store);
+          refreshTrackedValues(next, prev, store);
         }
-        return false;
+
+        return changed;
       };
 
       // Catch mutations that landed after render's getSnapshot but before
@@ -118,15 +159,20 @@ export function useJods<T extends StoreState>(store: T & Store<T>): T {
     getServerSnapshot
   );
 
-  // Re-track on every render (StrictMode-safe). Previous render's node remains
-  // readable until we replace it — subscribe already closed over the ref.
-  const tracked = createTrackNode();
-  trackedRef.current = tracked;
+  // Swap generations: last pass (render + effects) becomes `prev`, and a
+  // fresh `curr` collects this pass. Effect-only deps remain visible via
+  // `prev` until the following render swaps again.
+  const swapped = prevTrackedRef.current;
+  prevTrackedRef.current = currTrackedRef.current;
+  currTrackedRef.current = swapped;
+  clearTrackNode(currTrackedRef.current);
   hasReadsRef.current = false;
+  trackerRef.current.root = currTrackedRef.current;
 
-  const markRead = () => {
-    hasReadsRef.current = true;
-  };
-
-  return createTrackingProxy(state, store, tracked, markRead);
+  return createTrackingProxy(
+    state,
+    store,
+    trackerRef,
+    viewCacheRef.current
+  );
 }
