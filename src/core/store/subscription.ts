@@ -309,9 +309,30 @@ export const subscribe_impl = <T extends StoreState>(
     else context.globals.delete(subscriber);
   };
   (trackingCallback as any)._hasDeps = () => {
+    if (context.globals.has(subscriber)) return true;
     const deps = context.sd.get(subscriber);
     const fx = (trackingCallback as any)._fx as Set<Set<() => void>> | undefined;
     return !!(deps && deps.size) || !!(fx && fx.size);
+  };
+  (trackingCallback as any)._ensureGlobal = () => {
+    context.globals.add(subscriber);
+  };
+  // Union prior snap into whatever the failed paint already recorded.
+  (trackingCallback as any)._merge = (snap: {
+    deps: string[];
+    fx: Set<() => void>[];
+    global: boolean;
+  }) => {
+    const deps = context.sd.get(subscriber) || new Set<string>();
+    context.sd.set(subscriber, deps);
+    for (const k of snap.deps) deps.add(k);
+    const fx = ((trackingCallback as any)._fx ||
+      ((trackingCallback as any)._fx = new Set())) as Set<Set<() => void>>;
+    for (const subs of snap.fx) {
+      subs.add(trackingCallback);
+      fx.add(subs);
+    }
+    if (snap.global) context.globals.add(subscriber);
   };
 
   context.cbs.set(subscriber, trackingCallback);
