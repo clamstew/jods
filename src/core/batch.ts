@@ -49,12 +49,10 @@ function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
   const isArr = Array.isArray(value);
   if (!isArr && !isPlainObject(value)) return value;
   seen ??= new WeakMap();
-  const copy: any = isArr ? [] : {};
+  const copy: any = isArr ? [] : Object.create(Object.getPrototypeOf(value));
   seen.set(value, copy);
-  if (isArr)
-    for (let i = 0; i < value.length; i++)
-      copy[i] = detachBatchState(value[i], seen);
-  else for (const key in value) copy[key] = detachBatchState(value[key], seen);
+  for (const key of Reflect.ownKeys(value))
+    copy[key] = detachBatchState((value as any)[key], seen);
   return copy;
 }
 
@@ -156,21 +154,23 @@ export function batch<T extends StoreState, R>(
   } catch (e) {
     error = e;
   } finally {
-    const currentBatch = batchStack.pop()!;
+    if (batchStack.length > 0) {
+      const currentBatch = batchStack.pop()!;
 
-    if (isOuterBatch) {
-      if (currentBatch.changes.size > 0) {
-        applyBatchedChanges(currentBatch.sx, currentBatch.changes);
-      } else {
-        // Nested-only writes: still flush deferred signal notifications once
-        flushOuterBatchNotifications(currentBatch.sx);
+      if (isOuterBatch) {
+        if (currentBatch.changes.size > 0) {
+          applyBatchedChanges(currentBatch.sx, currentBatch.changes);
+        } else {
+          // Nested-only writes: still flush deferred signal notifications once
+          flushOuterBatchNotifications(currentBatch.sx);
+        }
+      } else if (currentBatch.changes.size > 0) {
+        // Merge nested batch changes into the parent
+        const parentBatch = batchStack[batchStack.length - 1];
+        currentBatch.changes.forEach((value, key) => {
+          parentBatch.changes.set(key, value);
+        });
       }
-    } else if (currentBatch.changes.size > 0) {
-      // Merge nested batch changes into the parent
-      const parentBatch = batchStack[batchStack.length - 1];
-      currentBatch.changes.forEach((value, key) => {
-        parentBatch.changes.set(key, value);
-      });
     }
 
     // Restore quiet flag only on the outer batch
