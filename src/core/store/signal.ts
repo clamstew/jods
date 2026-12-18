@@ -150,8 +150,11 @@ export function createSignal<T>(initialValue: T): Signal<T> {
   }
 
   function write(newValue: T): boolean {
-    // Use Object.is for proper equality check
-    if (Object.is(value, newValue)) return false;
+    // Revive-after-delete may rewrite the tombstone value (`undefined`).
+    // Object.is would skip markDirty and leave in-check computeds stale.
+    const force = (read as any).N;
+    if (force) (read as any).N = 0;
+    else if (Object.is(value, newValue)) return false;
     value = newValue;
 
     if (subscribers.size === 0) return true;

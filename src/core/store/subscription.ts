@@ -322,6 +322,9 @@ export const subscribe_impl = <T extends StoreState>(
           ...(context.sd.get(subscriber) || []),
         ].join(", ")}] `
       );
+    } else {
+      // No tracking run yet — treat as global so later writes notify.
+      context.globals.add(subscriber);
     }
   } catch (err) {
     initialError = err;

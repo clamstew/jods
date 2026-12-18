@@ -71,7 +71,7 @@ What the base class does for you:
 
 - **build-once** — `build(root)` on first connect only (moves / reconnects skip it)
 - **subscribe / unsubscribe** — wired in `connectedCallback` / `disconnectedCallback`
-- **batching** — several sync mutations (and `count++`) coalesce into one microtask render
+- **updates** — store writes paint so dependency re-tracking wraps `render()`. `update()` still coalesces attribute and property schedules. Same-turn store-write coalescing is restored by the stacked element change.
 
 Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers) — not for DOM setup.
 

@@ -782,6 +782,39 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(s.c).toBe(5);
   });
 
+  it("updates in-check computed after delete and revive with undefined", () => {
+    const s = store({ a: 1 } as { a?: number });
+    const c = computed(() => ("a" in s ? s.a : -1));
+    expect(c()).toBe(1);
+    delete s.a;
+    expect(c()).toBe(-1);
+    s.a = undefined;
+    expect("a" in s).toBe(true);
+    expect(c()).toBeUndefined();
+  });
+
+  it("updates in-check computed after delete and setState undefined", () => {
+    const s = store({ a: 1 } as { a?: number });
+    const c = computed(() => ("a" in s ? s.a : -1));
+    expect(c()).toBe(1);
+    delete s.a;
+    expect(c()).toBe(-1);
+    (s as any).setState({ a: undefined });
+    expect("a" in s).toBe(true);
+    expect(c()).toBeUndefined();
+  });
+
+  it("notifies skipInitialCall subscribers on later writes", () => {
+    const s = store({ n: 1 });
+    let calls = 0;
+    s.subscribe(() => {
+      calls++;
+    }, { skipInitialCall: true });
+    expect(calls).toBe(0);
+    s.n = 2;
+    expect(calls).toBe(1);
+  });
+
   it("updates in-check computed after delete and setState restore", () => {
     const s = store({ a: 1, q: 0 } as { a?: number; q: number });
     const c = computed(() => ("a" in s ? s.a! : -1));

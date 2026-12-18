@@ -103,7 +103,10 @@ export const setState_impl = <T extends StoreState>(
       // Existing / tombstoned-after-delete — revive like setTrap so
       // `"key" in store` and in-check computeds update after setState/history.
       const wasDeleted = !!(signal[0] as any).__del;
-      if (wasDeleted) delete (signal[0] as any).__del;
+      if (wasDeleted) {
+        delete (signal[0] as any).__del;
+        (signal[0] as any).N = 1;
+      }
       const currentValue = signal[0]();
       if (wasDeleted || !Object.is(currentValue, value)) {
         signal[1](value); // write(value)

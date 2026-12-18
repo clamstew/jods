@@ -78,7 +78,10 @@ export function setTrap<T extends StoreState>(
       } else {
         // Existing / tombstoned property — revive and update without notify
         const wasDeleted = !!(signal[0] as any).__del;
-        if (wasDeleted) delete (signal[0] as any).__del;
+        if (wasDeleted) {
+          delete (signal[0] as any).__del;
+          (signal[0] as any).N = 1;
+        }
         const currentValue = signal[0]();
         if (wasDeleted || !Object.is(currentValue, rawNewValue)) {
           bumpStoreGen(sc);
@@ -157,7 +160,10 @@ export function setTrap<T extends StoreState>(
       } else {
         // Existing property (including tombstoned-after-delete — revive it)
         const wasDeleted = !!(signal[0] as any).__del;
-        if (wasDeleted) delete (signal[0] as any).__del;
+        if (wasDeleted) {
+          delete (signal[0] as any).__del;
+          (signal[0] as any).N = 1;
+        }
         const currentSignalValue = signal[0](); // This is raw
         if (wasDeleted || !Object.is(currentSignalValue, rawNewValue)) {
           signal[1](rawNewValue); // Updates value + computed markDirty first

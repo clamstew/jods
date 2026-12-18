@@ -2,4 +2,4 @@
 "jods": patch
 ---
 
-Re-track `store.subscribe` dependencies on every notification so conditional reads (and newly accessed keys) notify correctly. Throwing during the initial subscribe call cleans up and no longer leaves a stuck busy/tracking state.
+Re-track `store.subscribe` dependencies on every notification so conditional reads (and newly accessed keys) notify correctly. Throwing during the initial subscribe call cleans up and no longer leaves a stuck busy/tracking state. `getState()` during a subscriber run marks that subscriber global. Deleted keys stay tombstoned so in-check computeds update after re-add, including revive with `undefined` and `setState`. `subscribe(fn, { skipInitialCall: true })` notifies on later writes.
