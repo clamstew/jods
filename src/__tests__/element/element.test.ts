@@ -1028,6 +1028,62 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("1");
   });
 
+  it("connect paint that writes an observed attribute paints once", async () => {
+    const s = store({ n: 1 });
+    let paints = 0;
+    class El extends JodsElement {
+      static observedAttributes = ["data-n"];
+      store = s;
+      render() {
+        paints++;
+        this.setAttribute("data-n", String(s.n));
+      }
+    }
+    define(uniqueName("je-connect-attr"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    await tick();
+    await tick();
+    expect(paints).toBe(1);
+    expect(el.getAttribute("data-n")).toBe("1");
+  });
+
+  it("connect paint that calls update() paints once", async () => {
+    const s = store({ n: 1 });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        this.textContent = String(s.n);
+        this.update();
+      }
+    }
+    define(uniqueName("je-connect-upd"), El);
+    document.body.appendChild(new El());
+    await tick();
+    await tick();
+    expect(paints).toBe(1);
+  });
+
+  it("connect paint that calls update() once still paints once", async () => {
+    const s = store({ n: 1 });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        this.textContent = String(s.n);
+        if (paints === 1) this.update();
+      }
+    }
+    define(uniqueName("je-connect-upd-once"), El);
+    document.body.appendChild(new El());
+    await tick();
+    await tick();
+    expect(paints).toBe(1);
+  });
+
   it("later paint writes a newly read key once and follows up once", async () => {
     const s = store({ status: "idle", log: [] as string[] });
     let paints = 0;
@@ -2214,5 +2270,41 @@ describe("JodsElement helper (jods/element)", () => {
     document.body.appendChild(el);
     await tick();
     expect(listeners.size).toBe(0);
+  });
+
+  it("custom store write during the first connect paint catches up", async () => {
+    let val = 1;
+    let paints = 0;
+    const listeners = new Set<() => void>();
+    const customStore = {
+      subscribe(fn: () => void) {
+        listeners.add(fn);
+        fn();
+        return () => listeners.delete(fn);
+      },
+      set(v: number) {
+        val = v;
+        for (const fn of listeners) fn();
+      },
+    };
+    class El extends JodsElement {
+      store = customStore;
+      render() {
+        paints++;
+        this.textContent = String(val);
+        if (val === 1) customStore.set(2);
+      }
+    }
+    define(uniqueName("je-custom-connect-write"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    await tick();
+    expect(val).toBe(2);
+    expect(el.textContent).toBe("2");
+    expect(paints).toBe(2);
+
+    customStore.set(3);
+    await tick();
+    expect(el.textContent).toBe("3");
   });
 });

@@ -340,7 +340,7 @@ class LitCounter extends LitElement {
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters; observed attributes are already wired.
-- A `render()` that throws is caught (`console.error`); fix the bug — the element keeps working. A write during the connect paint does not repaint. A later paint that writes a store it reads follows up once. Writing a store inside `render()` can leave the displayed content behind the store; prefer writing from event handlers. The spin cap (8) still stops a `render()` that keeps calling `update()`. Paint tracking does not use fields on the element, so a subclass can store its own values on `_p`, `_d`, `_h`, and `_t`.
+- A `render()` that throws is caught (`console.error`); fix the bug — the element keeps working. `update()` and observed attributes during the connect paint do not schedule another paint. A jods store write during the first connect paint does not repaint, so the display can stay behind that store. A custom store that notifies during `subscribe()` and is written during the first connect paint follows up, so the display matches. A reconnect or later paint that writes a store it reads follows up once. Prefer writing from event handlers. The spin cap (8) still stops a later `render()` that keeps calling `update()`. Paint tracking does not use fields on the element, so a subclass can store its own values on `_p`, `_d`, `_h`, and `_t`.
 
 ## See also
 
