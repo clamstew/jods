@@ -99,11 +99,15 @@ export const subscribe_impl = <T extends StoreState>(
         for (const k of prev) deps.add(k);
       }
       if (prevFx) {
-        const wrap =
+        // Computed fx (`._c`) must re-add the branded tracker (`._j`) so
+        // markDirty defers via __pc. `__fw` is only for foreign *signal*
+        // sets (own-wave __gen bypass). Putting `__fw` on `._c` makes
+        // markDirty sync-call retrack while forEach-ing that set → hang.
+        const fw =
           ((trackingCallback as any).__fw as (() => void) | undefined) ||
           trackingCallback;
         for (const subs of prevFx) {
-          subs.add(wrap);
+          subs.add((subs as any)._c ? trackingCallback : fw);
           fx.add(subs);
         }
       }
