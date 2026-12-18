@@ -57,6 +57,41 @@ export function queueSignalSubscribers(
 }
 
 /**
+ * Queue a callback for the deferred notify flush (e.g. computed.subscribers
+ * reached via markDirty during a batch).
+ */
+export function queuePendingSignalCallback(callback: () => void): void {
+  pendingSignalCallbacks.add(callback);
+}
+
+/**
+ * Phase 1 of batch flush: run deferred markDirty callbacks (no `__gen`) so
+ * computeds flip dirty before the snapshot is built. Leaves store
+ * trackingCallbacks (`__gen` set) in the pending set for phase 2 once
+ * STORE_SNAP is ready. While still deferred, markDirty queues its
+ * computed.subscribers into the pending set (see computed.ts).
+ */
+export function flushDeferredMarkDirtyCallbacks(): void {
+  if (pendingSignalCallbacks.size === 0) return;
+  const markDirtyCallbacks: Array<() => void> = [];
+  const rest: Array<() => void> = [];
+  for (const callback of pendingSignalCallbacks) {
+    if ((callback as any).__gen === undefined) {
+      markDirtyCallbacks.push(callback);
+    } else {
+      rest.push(callback);
+    }
+  }
+  pendingSignalCallbacks.clear();
+  for (const callback of rest) {
+    pendingSignalCallbacks.add(callback);
+  }
+  for (const callback of markDirtyCallbacks) {
+    callback();
+  }
+}
+
+/**
  * Run each deferred signal callback once. Call while deferral is still active
  * so computed `markDirty` only flips dirty bits and does not cascade notifies;
  * store tracking callbacks in the pending set still run exactly once.
