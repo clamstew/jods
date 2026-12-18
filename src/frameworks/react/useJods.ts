@@ -1,32 +1,25 @@
 import { Store, StoreState } from "../../core/store";
-import { isComputed } from "../../core/computed-value";
-import { getBasicHooks } from "../../utils/reactUtils";
+import {
+  getUseCallback,
+  getUseRef,
+  getUseSyncExternalStore,
+} from "../../utils/reactUtils";
+import {
+  createTrackNode,
+  createTrackingProxy,
+  hasTrackedChange,
+  refreshTrackedValues,
+  shallowResolvedEqual,
+  type TrackNode,
+} from "./tracking";
 
 /**
- * Creates a proxy that automatically resolves computed properties
- * when accessed, without calling them directly.
- */
-function createComputedProxy<T extends object>(
-  target: T,
-  store: T & Store<T>
-): T {
-  return new Proxy(target, {
-    get(obj, prop) {
-      const value = Reflect.get(obj, prop);
-      // If the property is a computed value, automatically invoke it with store as 'this' context
-      if (isComputed(value)) {
-        // Call the computed property with the store as the this context
-        // Cast needed because ComputedValue<T> extends T for DX, but is still callable
-        return (value as unknown as (this: typeof store) => unknown).call(store);
-      }
-      return value;
-    },
-  });
-}
-
-/**
- * React hook to use JODS stores in components
- * Compatible with React 16.8+ and Preact
+ * React hook to use JODS stores in components.
+ *
+ * Subscribes via `useSyncExternalStore` and tracks property reads on the
+ * returned proxy so components only re-render when accessed paths change.
+ * Compatible with React 16.8+ (with a useSyncExternalStore fallback) and
+ * concurrent features / SSR via `getServerSnapshot`.
  *
  * @param store - The JODS store to subscribe to
  * @returns The current state of the store with computed properties automatically resolved when accessed
@@ -51,35 +44,89 @@ function createComputedProxy<T extends object>(
  * ```
  */
 export function useJods<T extends StoreState>(store: T & Store<T>): T {
-  // Get necessary React hooks
-  const { useState, useEffect, useMemo } = getBasicHooks();
+  const useSyncExternalStore = getUseSyncExternalStore();
+  const useRef = getUseRef();
+  const useCallback = getUseCallback();
 
-  // Set the React context flag on the store
-  useMemo(() => {
-    // Set the React context flag using a less-than-ideal approach
-    // In future versions, we'll use the proper API
-    (store as any)._reactContext = true;
-    return store;
-  }, [store]);
+  const storeRef = useRef(store);
+  const snapshotRef = useRef<T>(store.getState());
+  // Tracking from the most recently completed render — used by subscribe.
+  const trackedRef = useRef<TrackNode>(createTrackNode());
+  const hasReadsRef = useRef(false);
 
-  // Use React's useState to manage the component state
-  const [state, setState] = useState<T>(() => store.getState());
+  // Store identity switched — reset cached snapshot / tracking.
+  if (storeRef.current !== store) {
+    storeRef.current = store;
+    snapshotRef.current = store.getState();
+    trackedRef.current = createTrackNode();
+    hasReadsRef.current = false;
+  }
 
-  // Setup subscription to store changes
-  useEffect(() => {
-    // Create subscription to store changes
-    const unsubscribe = store.subscribe((_receivedState, _prevState) => {
-      setState(store.getState());
-    });
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      const applyIfChanged = (fromNotification: boolean): boolean => {
+        const next = store.getState();
+        const hasReads = hasReadsRef.current;
+        const tracked = trackedRef.current;
 
-    // Clean up subscription when component unmounts
-    return unsubscribe;
-  }, [store]); // Only re-run effect if store reference changes
+        let changed: boolean;
+        if (hasReads) {
+          changed = hasTrackedChange(next, tracked, store);
+        } else if (fromNotification) {
+          // Zero-read fallback: any store notification is dirty.
+          changed = true;
+        } else {
+          // Mount-time catch-up for mutations between render and subscribe.
+          changed = !shallowResolvedEqual(snapshotRef.current, next, store);
+        }
 
-  // Create and memoize the computed proxy to prevent unnecessary re-renders
-  const proxiedState = useMemo(() => {
-    return createComputedProxy(state, store);
-  }, [state, store]);
+        if (changed) {
+          snapshotRef.current = next;
+          if (hasReads) {
+            refreshTrackedValues(next, tracked, store);
+          }
+          return true;
+        }
+        return false;
+      };
 
-  return proxiedState;
+      // Catch mutations that landed after render's getSnapshot but before
+      // this subscription was attached (useSyncExternalStore then re-reads
+      // getSnapshot and schedules an update if identity changed).
+      if (applyIfChanged(false)) {
+        onStoreChange();
+      }
+
+      return store.subscribe(() => {
+        if (applyIfChanged(true)) {
+          onStoreChange();
+        }
+      });
+    },
+    [store]
+  );
+
+  // Must be referentially stable whenever the store contents (for this
+  // subscriber) have not changed — React DEV warns / loops otherwise.
+  const getSnapshot = useCallback(() => snapshotRef.current, [store]);
+
+  const getServerSnapshot = useCallback(() => snapshotRef.current, [store]);
+
+  const state = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot
+  );
+
+  // Re-track on every render (StrictMode-safe). Previous render's node remains
+  // readable until we replace it — subscribe already closed over the ref.
+  const tracked = createTrackNode();
+  trackedRef.current = tracked;
+  hasReadsRef.current = false;
+
+  const markRead = () => {
+    hasReadsRef.current = true;
+  };
+
+  return createTrackingProxy(state, store, tracked, markRead);
 }
