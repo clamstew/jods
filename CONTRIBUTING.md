@@ -125,7 +125,7 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
 
 1. Merge PRs that include files under `.changeset/`.
 2. The **Release** workflow (`.github/workflows/release.yml`) opens or updates a **Version Packages** PR.
-3. Merging that PR runs the production build (`NODE_ENV=production` + `vite.strip-debug.js`), then `changeset publish --provenance` to npm, and creates a GitHub Release/tag.
+3. Merging that PR runs the production build (`NODE_ENV=production` + `vite.strip-debug.js`), then `changeset publish` to npm, and creates a GitHub Release/tag.
 
 Publishing uses **npm trusted publishing (OIDC)** when configured on npmjs.com for this repo’s `release.yml`. Optionally set an `NPM_TOKEN` repository secret as a fallback.
 

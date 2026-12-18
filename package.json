@@ -2,6 +2,10 @@
   "name": "jods",
   "version": "2.0.0",
   "description": "A minimal, reactive JSON state layer for Node.js and the browser",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clamstew/jods"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -123,7 +127,7 @@
     "minify:all": "find dist -name 'core-*.js' -exec terser {} -o {} --compress --mangle \\;",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "changeset publish --provenance",
+    "release": "changeset publish",
     "prepare": "node scripts/prepare.mjs",
     "check:github-install": "node scripts/check-github-install.mjs",
     "prepublishOnly": "pnpm run build",
