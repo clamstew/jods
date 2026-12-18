@@ -143,4 +143,20 @@ keep();
   it("returns null when there is nothing to strip", () => {
     expect(stripDebugFromCode("const x = 1;")).toBeNull();
   });
+
+  it("does not corrupt string literals that look like empty if husks", () => {
+    // Regression: a prior regex husk pass matched `\bif\s*\([^)]*\)\s*;`
+    // inside strings. Keep the literal intact while still stripping real calls.
+    const input = `
+const msg = "if (ready) ; keep this text";
+const msg2 = 'if (x) { } also keep';
+debug.log("store", "strip-me-unique");
+keep();
+`;
+    const out = stripped(input);
+    expect(out).toContain('if (ready) ; keep this text');
+    expect(out).toContain("if (x) { } also keep");
+    expect(out).not.toContain("strip-me-unique");
+    expect(out).toContain("keep()");
+  });
 });
