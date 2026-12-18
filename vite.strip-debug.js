@@ -162,43 +162,33 @@ function isControlBodySlot(parent, parentKey) {
 }
 
 /**
- * Removing a braceless inner `else` would steal an ancestor if's `else`
- * (classic dangling-else). Keep a no-op `else ;` so the outer else stays put.
- */
-function danglingElseNeedsPlaceholder(parent, grandparent, grandparentKey) {
-  return (
-    grandparent?.type === "IfStatement" &&
-    grandparentKey === "consequent" &&
-    !!grandparent.alternate &&
-    parent.consequent.type !== "BlockStatement"
-  );
-}
-
-/**
  * Schedule a statement-node removal that preserves valid JS.
  * - Statement lists: delete outright
- * - `else` / `else if`: drop from end of consequent through alternate (incl. `else`)
+ * - `else` / `else if`: replace with no-op `else ;` (never drop `else` outright —
+ *   a narrow dangling-else check misses `else if` chains, labels, and block
+ *   consequents; the minifier removes the empty `else ;`)
  * - Braceless control-flow body: replace with `;`
+ *
+ * `grandparent` / `grandparentKey` are accepted for call-site stability (husk
+ * pass threads the same ancestor chain as pass 1).
  */
 function scheduleStatementRemoval(
   node,
   parent,
   parentKey,
   removals,
-  grandparent = null,
-  grandparentKey = null
+  _grandparent = null,
+  _grandparentKey = null
 ) {
   if (parent?.type === "IfStatement" && parentKey === "alternate") {
-    if (danglingElseNeedsPlaceholder(parent, grandparent, grandparentKey)) {
-      // Preserve `else` binding for the outer if: `else debug...` → `else ;`
-      removals.push({
-        start: parent.consequent.end,
-        end: node.end,
-        replace: " else ;",
-      });
-    } else {
-      removals.push({ start: parent.consequent.end, end: node.end });
-    }
+    // Always keep `else ;` so an ancestor if's alternate cannot rebind to an
+    // inner if (classic dangling-else), including through labels / else-if /
+    // braced consequents.
+    removals.push({
+      start: parent.consequent.end,
+      end: node.end,
+      replace: " else ;",
+    });
     return;
   }
 

@@ -110,6 +110,70 @@ keep();
     expect(fn(true, true)).toBe("ab");
   });
 
+  it("preserves dangling-else through else-if debug chains", () => {
+    const input = `function run(a, b, c) {
+  let out = "none";
+  if (a)
+    if (b) out = "ab";
+    else if (c) debug.log("store", "c-branch");
+    else debug.log("store", "fallback");
+  else out = "na";
+  return out;
+}`;
+    const out = stripped(input);
+    expect(out).not.toContain("c-branch");
+    expect(out).not.toContain("fallback");
+    const fn = new Function(`${out}; return run;`)() as (
+      a: number,
+      b: number,
+      c: number
+    ) => string;
+    expect(fn(1, 0, 0)).toBe("none");
+    expect(fn(0, 0, 0)).toBe("na");
+    expect(fn(1, 1, 0)).toBe("ab");
+    expect(fn(1, 0, 1)).toBe("none");
+  });
+
+  it("preserves dangling-else through a labeled inner if", () => {
+    const input = `function run(a, b) {
+  let out = "none";
+  if (a)
+    label: if (b) out = "ab";
+    else debug.log("store", "labeled-else");
+  else out = "na";
+  return out;
+}`;
+    const out = stripped(input);
+    expect(out).not.toContain("labeled-else");
+    const fn = new Function(`${out}; return run;`)() as (
+      a: number,
+      b: number
+    ) => string;
+    expect(fn(1, 0)).toBe("none");
+    expect(fn(0, 0)).toBe("na");
+    expect(fn(1, 1)).toBe("ab");
+  });
+
+  it("preserves dangling-else when the inner consequent is a block", () => {
+    const input = `function run(a, b) {
+  let out = "none";
+  if (a)
+    if (b) { out = "ab"; }
+    else debug.log("store", "block-consequent-else");
+  else out = "na";
+  return out;
+}`;
+    const out = stripped(input);
+    expect(out).not.toContain("block-consequent-else");
+    const fn = new Function(`${out}; return run;`)() as (
+      a: number,
+      b: number
+    ) => string;
+    expect(fn(1, 0)).toBe("none");
+    expect(fn(0, 0)).toBe("na");
+    expect(fn(1, 1)).toBe("ab");
+  });
+
   it("strips entire if (cond) { debug.log(...) } including the guard", () => {
     const input = `if (this.debugEnabled) { debug.log("history", "guarded-if-unique"); }\nkeep();`;
     const out = stripped(input);
@@ -190,7 +254,7 @@ keep();
     expect(out).toContain("keep()");
   });
 
-  it("strips else-if debug branch without leaving a dangling else", () => {
+  it("strips else-if debug branch to a no-op else (minifier drops it)", () => {
     const input = `
 if (ready) {
   keep();
@@ -201,7 +265,10 @@ done();
 `;
     const out = stripped(input);
     expect(out).not.toContain("elseif-unique");
-    expect(out).not.toMatch(/\belse\b/);
+    // Alternate is replaced with `else ;` so dangling-else stays safe in all
+    // nestings; empty else is dead code the minifier removes.
+    expect(out).toMatch(/\belse\s*;/);
+    expect(out).not.toContain("other");
     expect(out).toContain("keep()");
     expect(out).toContain("done()");
   });
