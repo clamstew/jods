@@ -93,4 +93,39 @@ describe("nested write notifications (#72)", () => {
     expect(noop).toHaveBeenCalledTimes(1);
     expect(s.profile.prefs.nested.meta).not.toHaveProperty("tag");
   });
+
+  it("notifies on depth-1 nested delete (first delete)", () => {
+    const s = store({ a: { b: 1 } as { b?: number } });
+    const seen: unknown[] = [];
+    s.subscribe(() => {
+      seen.push(s.a.b);
+    });
+    seen.length = 0;
+    delete s.a.b;
+    expect(seen).toEqual([undefined]);
+  });
+
+  it("notifies on depth-1 nested delete after a prior nested write", () => {
+    const s = store({ a: { b: 1 } as { b?: number } });
+    const seen: unknown[] = [];
+    s.subscribe(() => {
+      seen.push(s.a.b);
+    });
+    seen.length = 0;
+    s.a.b = 2;
+    delete s.a.b;
+    expect(seen).toEqual([2, undefined]);
+  });
+
+  it("increments call count on depth-1 nested delete", () => {
+    const s = store({ a: { c: 1 } as { c?: number } });
+    let n = 0;
+    s.subscribe(() => {
+      n++;
+      void s.a.c;
+    });
+    n = 0;
+    delete s.a.c;
+    expect(n).toBe(1);
+  });
 });
