@@ -407,7 +407,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(success).toBe(true);
       // Signal is kept (tombstoned) so computed markDirty can rebind on re-add.
       expect(signals.has("toBeDeleted")).toBe(true);
-      expect((signals.get("toBeDeleted")![0] as any).__d).toBe(1);
+      expect((signals.get("toBeDeleted")![0] as any).D).toBe(1);
       expect("toBeDeleted" in proxy).toBe(false);
       expect(ck.has("toBeDeleted")).toBe(false); // Ensure also removed from defined keys if it was
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
