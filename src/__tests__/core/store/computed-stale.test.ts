@@ -1692,6 +1692,62 @@ describe("computed stale / freshness", () => {
     expect(log).toEqual(["a:1", "a:undefined", "a:2", "a:3", "b:10"]);
   });
 
+  it("top-level assignment still notifies later path and snapshot subscribers when the first throws", () => {
+    const s = store({ n: 0 });
+    let later = 0;
+    let snap = 0;
+    let boom = false;
+    s.subscribe(() => {
+      void s.n;
+      if (boom) throw new Error("boom");
+    });
+    s.subscribe(() => {
+      later++;
+      void s.n;
+    });
+    s.subscribe((state) => {
+      snap++;
+      void state.n;
+    });
+    later = 0;
+    snap = 0;
+    boom = true;
+    expect(() => {
+      s.n = 1;
+    }).toThrow("boom");
+    expect(later).toBe(1);
+    expect(snap).toBe(1);
+  });
+
+  it("setState still notifies later path and snapshot subscribers when the first throws", () => {
+    const s = store({ n: 0 });
+    let later = 0;
+    let snap = 0;
+    let boom = false;
+    s.subscribe(() => {
+      void s.n;
+      if (boom) throw new Error("boom");
+    });
+    s.subscribe(() => {
+      later++;
+      void s.n;
+    });
+    s.subscribe((state) => {
+      snap++;
+      void state.n;
+    });
+    later = 0;
+    snap = 0;
+    boom = true;
+    expect(() => {
+      (s as typeof s & { setState: (partial: { n: number }) => void }).setState({
+        n: 1,
+      });
+    }).toThrow("boom");
+    expect(later).toBe(1);
+    expect(snap).toBe(1);
+  });
+
   it("nested delete still notifies later path, parent, and global subscribers when the first throws", () => {
     const s = store({ user: { name: "a" as string | undefined, age: 1 } });
     const path: Array<string | undefined> = [];

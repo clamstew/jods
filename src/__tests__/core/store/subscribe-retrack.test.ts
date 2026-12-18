@@ -742,6 +742,85 @@ describe("subscribe dynamic dependency re-tracking", () => {
       expect(n).toBe(0);
     }
 
+    // Classic function bodies with `=` or `...` are not snapshot intent.
+    {
+      const s = store({ p: 1, q: 0 });
+      const c = computed(() => s.p * 2);
+      let n = 0;
+      s.subscribe(function () {
+        const f = function (x = 1) {
+          return x;
+        };
+        void f;
+        n++;
+        void c();
+      });
+      n = 0;
+      s.q = 1;
+      expect(n).toBe(0);
+    }
+    {
+      const s = store({ p: 1, q: 0 });
+      const c = computed(() => s.p * 2);
+      let n = 0;
+      s.subscribe(function () {
+        const xs = [1];
+        const f = function (...ys: number[]) {
+          return ys;
+        };
+        void f(...xs);
+        n++;
+        void c();
+      });
+      n = 0;
+      s.q = 1;
+      expect(n).toBe(0);
+    }
+    {
+      const s = store({ p: 1, q: 0 });
+      const c = computed(() => s.p * 2);
+      let n = 0;
+      s.subscribe(() => {
+        const f = function (x = 1) {
+          return x;
+        };
+        void f;
+        n++;
+        void c();
+      });
+      n = 0;
+      s.q = 1;
+      expect(n).toBe(0);
+    }
+
+    // Named, rest, and default parameters stay snapshot intent for classic functions.
+    {
+      const s = store({ p: 1, q: 0 });
+      const c = computed(() => s.p * 2);
+      let n = 0;
+      s.subscribe(function (state: { p: number; q: number }) {
+        n++;
+        void c();
+        void state;
+      });
+      n = 0;
+      s.q = 1;
+      expect(n).toBe(1);
+    }
+    {
+      const s = store({ p: 1, q: 0 });
+      const c = computed(() => s.p * 2);
+      let n = 0;
+      s.subscribe(function (state: { p: number; q: number } = { p: 1, q: 0 }) {
+        n++;
+        void c();
+        void state;
+      });
+      n = 0;
+      s.q = 1;
+      expect(n).toBe(1);
+    }
+
     // Bare computed-only stays on __pc — unrelated must not re-fire.
     const s = store({ p: 1, q: 0 });
     const c = computed(() => s.p * 2);
