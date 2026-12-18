@@ -159,10 +159,15 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
     if (subscribers.size === 0) return true;
 
+    const callbacksToRun = [...subscribers];
+
+    // Mid-batch: flip computed dirty bits immediately so live reads stay fresh
+    // (cross-store batch + prior evaluation). Store trackingCallbacks still
+    // queue for a single flush. Brand is set on computed markDirty.
     if (notificationDeferralDepth > 0) {
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
       // Compatible with #121's atomic array syncSignals deferral.
-      for (const callback of subscribers) {
+      for (const callback of callbacksToRun) {
         if ((callback as any).__m) callback();
         else pendingSignalCallbacks.add(callback);
       }
@@ -170,7 +175,6 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     }
 
     // Notify all direct subscribers for this signal (e.g., computed's markDirty)
-    const callbacksToRun = [...subscribers];
     for (const callback of callbacksToRun) {
       callback();
     }
