@@ -27,7 +27,17 @@ export function getZod() {
  * Gets Zod's z object
  * @returns The z object from Zod
  * @public
+ *
+ * Supports Zod 3 and Zod 4. Both expose a `z` export on the package root;
+ * Zod 4 also re-exports many helpers on the module itself, but `j`/`jod`
+ * always forward through `z` so the curated alias stays stable.
  */
 export function getZ() {
-  return getZod().z;
+  const zod = getZod();
+  // Prefer the canonical `z` namespace (Zod 3 + Zod 4). Fall back to the
+  // module itself only if a bundler flattens the export unexpectedly.
+  if (zod?.z) {
+    return zod.z;
+  }
+  return zod;
 }
