@@ -158,6 +158,9 @@ export function computed<T, S = any>(
         >;
         fx.add(subscribers);
       }
+      // Store trackers that only read via computed() get no proxy deps; mark
+      // them so subscribe() does not promote them to globals (unrelated writes).
+      (currentOuterSubscriber as any)._c = 1;
     }
 
     if (isDirty) {
