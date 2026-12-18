@@ -125,6 +125,10 @@ export const subscribe_impl = <T extends StoreState>(
         subscriber(snap!.current, snap!.previous);
       });
     } finally {
+      // Nested writes during the subscriber (e.g. render assigning store
+      // fields) bump STORE_GEN; cover those gens so the trailing
+      // notifySubscribersForProxySet of the outer write is `__gen`-deduped.
+      (trackingCallback as any).__gen = context[STORE_GEN] ?? gen;
       context.busy.delete(subscriber);
     }
   };

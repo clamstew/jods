@@ -85,6 +85,7 @@ export function setTrap<T extends StoreState>(
   }
 
   const prevQuiet = sc[STORE_QUIET];
+  let genBumped = false;
 
   try {
     if (isBatchActive()) {
@@ -138,6 +139,8 @@ export function setTrap<T extends StoreState>(
       let signal = signals.get(key);
       if (!signal) {
         // New property being added to the store
+        bumpStoreGen(sc);
+        genBumped = true;
         signal = createSignal(rawNewValue);
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue); // Set raw value on target (initialState clone)
@@ -146,6 +149,10 @@ export function setTrap<T extends StoreState>(
         // Existing property
         const currentSignalValue = signal[0](); // This is raw
         if (!Object.is(currentSignalValue, rawNewValue)) {
+          // Bump before signal.write so trackingCallback `__gen` matches the
+          // later notifySubscribersForProxySet (same-write double-path dedupe).
+          bumpStoreGen(sc);
+          genBumped = true;
           signal[1](rawNewValue); // Updates value + computed markDirty first
           Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
           valueActuallyChanged = true;
@@ -169,8 +176,9 @@ export function setTrap<T extends StoreState>(
       }
     }
 
-    // Invalidate json() even when nobody is subscribed.
-    if (valueActuallyChanged) bumpStoreGen(sc);
+    // Invalidate json() for paths that did not bump before signal.write
+    // (computed replace / settable computed).
+    if (valueActuallyChanged && !genBumped) bumpStoreGen(sc);
 
     // Notify store subscribers AFTER signal.write so computed markDirty has run.
     if (
