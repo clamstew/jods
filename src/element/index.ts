@@ -70,21 +70,21 @@ export class JodsElement extends HTMLElement {
     }
     this.onconnect?.();
     const ss = this.stores || (this.store ? [this.store] : []);
-    const bag = withSubscriberBag(() => {
-      this._subs = ss.map((s) =>
-        s.subscribe(() => {
-          const slot = this._subs as any;
-          if (slot.p) slot.d = 1;
-          else {
-            slot.h = 0;
-            this.update();
-          }
-        })
-      );
-    });
-    const slot = this._subs as any;
-    slot.b = bag;
+    const slot = (this._subs = []) as any;
     slot.h = first;
+    slot.b = withSubscriberBag(() => {
+      for (const s of ss)
+        slot.push(
+          s.subscribe(() => {
+            if (!slot.b) return;
+            if (slot.p) slot.d = 1;
+            else {
+              slot.h = 0;
+              this.update();
+            }
+          })
+        );
+    });
     this._paint();
   }
 
