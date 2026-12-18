@@ -515,7 +515,7 @@ See [Using jods with Web Components](/guides/web-components).
 
 **`useJods(store)`**
 
-React hook for subscribing to a jods store.
+React hook for subscribing to a jods store. Nested writes keep the same array or object identity, so a `React.memo` child that compares `state.items` by reference can skip an update after an in-place mutation such as `push`.
 
 **Parameters:**
 
@@ -968,7 +968,7 @@ interface Store<T> {
 
 | Method              | Description                                                                 |
 | ------------------- | --------------------------------------------------------------------------- |
-| `getState()`        | Returns the current state object                                            |
+| `getState()`        | Returns the current state object. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. |
 | `setState(partial)` | Updates multiple properties at once (direct property mutation is preferred) |
 | `subscribe(fn)`     | Subscribes to state changes with automatic dependency tracking              |
 
