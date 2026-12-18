@@ -60,7 +60,7 @@ export class JodsElement extends HTMLElement {
   connectedCallback(): void {
     if (this._subs) return;
     const first = !this._built;
-    if (!this._built) {
+    if (first) {
       this._built = true;
       const o = (this.constructor as { shadow?: ShadowOpt }).shadow;
       this._root = o
@@ -73,17 +73,18 @@ export class JodsElement extends HTMLElement {
     const slot = (this._subs = []) as any;
     slot.h = first;
     slot.b = withSubscriberBag(() => {
-      for (const s of ss)
-        slot.push(
-          s.subscribe(() => {
-            if (!slot.b) return;
-            if (slot.p) slot.d = 1;
-            else {
-              slot.h = 0;
-              this.update();
-            }
-          })
-        );
+      for (const s of ss) {
+        const u = s.subscribe(() => {
+          if (!slot.b) return;
+          if (slot.p) slot.d = 1;
+          else {
+            slot.h = 0;
+            this.update();
+          }
+        });
+        if (this._subs === slot) slot.push(u);
+        else u();
+      }
     });
     this._paint();
   }

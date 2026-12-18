@@ -61,9 +61,9 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
   subscriberBag = list;
   bagCollecting = false;
   cur = null;
-  for (let i = 0; i < list.length; i++) {
-    let v = list[i].b();
-    snaps[i] = v;
+  for (let t of list) {
+    let v = t.b();
+    snaps.push(v);
     had |= v[0].length | v[1].length | v[2];
   }
   if (had) for (let t of list) t.a();
@@ -71,8 +71,7 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
     fn();
   } finally {
     if (!list.some((t: any) => t.d())) {
-      if (had) for (let i = 0; i < list.length; i++) list[i].c(snaps[i]);
-      else for (let t of list) t.c([[], [], 1]);
+      for (let i = 0; i < list.length; i++) list[i].c(had ? snaps[i] : [[], [], 1]);
     }
     subscriberBag = p;
     bagCollecting = c;
