@@ -1,125 +1,81 @@
-/** Multi-store connect bag — fine-grained deps on every store in one paint. */
-import {
-  getCurrentSubscriber,
-  setCurrentSubscriber,
-} from "./current-subscriber";
+let cur: (() => void) | null = null;
+export const getCurrentSubscriber = () => cur;
+export const setCurrentSubscriber = (fn: (() => void) | null) => {
+  cur = fn;
+};
 
-export let subscriberBag: (() => void)[] | null = null;
-/** True only while `withSubscriberBag` collects connect-time subscribe()s. */
+export let subscriberBag: any = null;
 export let bagCollecting = false;
-let bagReleases: (() => void)[] | null = null;
+export let installBag: any = null;
 
-export function withSubscriberBag(fn: () => void): (() => void)[] {
-  const prevBag = subscriberBag;
-  const prevRel = bagReleases;
-  const prevCollecting = bagCollecting;
-  const bag: (() => void)[] = (subscriberBag = []);
-  bagReleases = [];
+const install = (t: any, c: any, s: any, d: any) => {
+  t.a = () => (c.sd.get(s)?.clear(), c.globals.delete(s), d(t, t._fx));
+  t.b = () => [[...(c.sd.get(s) || [])], [...(t._fx || [])], c.globals.has(s)];
+  t.c = (p: any) => {
+    if (!c.active.has(s)) return;
+    let e = c.sd.get(s) || new Set(),
+      f = t._fx || (t._fx = new Set());
+    c.sd.set(s, e);
+    e.clear();
+    for (let k of p[0]) e.add(k);
+    for (let x of f) x.delete(t);
+    f.clear();
+    for (let x of p[1]) {
+      x.add(t);
+      f.add(x);
+    }
+    if (p[2]) c.globals.add(s);
+    else c.globals.delete(s);
+  };
+  t.d = () => c.globals.has(s) | c.sd.get(s)?.size | t._fx?.size;
+};
+
+export function withSubscriberBag(fn: () => void) {
+  installBag = install;
+  let p = subscriberBag,
+    c = bagCollecting,
+    bag: any = (subscriberBag = []);
+  bag.r = [];
   bagCollecting = true;
   try {
     fn();
     return bag;
   } finally {
-    subscriberBag = prevBag;
-    bagCollecting = prevCollecting;
-    const r = bagReleases;
-    bagReleases = prevRel;
-    if (r) for (const x of r) x();
+    subscriberBag = p;
+    bagCollecting = c;
+    for (let f of bag.r) f();
   }
 }
 
-export function deferBagBusyRelease(release: () => void): void {
-  if (bagReleases) bagReleases.push(release);
+export function deferBagBusyRelease(release: () => void) {
+  if (bagCollecting) subscriberBag.r.push(release);
   else release();
 }
 
-type DepSnap = {
-  deps: string[];
-  fx: Set<() => void>[];
-  global: boolean;
-};
-
-function snapBagTracker(cb: () => void): DepSnap | null {
-  const snap = (cb as any)._snap;
-  return typeof snap === "function" ? snap() : null;
-}
-
-function restoreBagTracker(cb: () => void, s: DepSnap | null): void {
-  if (!s) return;
-  const restore = (cb as any)._restore;
-  if (typeof restore === "function") restore(s);
-}
-
-function mergeBagTracker(cb: () => void, s: DepSnap | null): void {
-  if (!s) return;
-  const merge = (cb as any)._merge;
-  if (typeof merge === "function") merge(s);
-  else restoreBagTracker(cb, s);
-}
-
-function bagHasDeps(bag: (() => void)[]): boolean {
-  for (let i = 0; i < bag.length; i++) {
-    const has = (bag[i] as any)._hasDeps;
-    if (typeof has === "function" ? has() : false) return true;
-  }
-  return false;
-}
-
-function snapHasDeps(snaps: (DepSnap | null)[]): boolean {
-  for (let i = 0; i < snaps.length; i++) {
-    const s = snaps[i];
-    if (s && (s.deps.length || s.fx.length || s.global)) return true;
-  }
-  return false;
-}
-
-function globalize(bag: (() => void)[]): void {
-  for (let i = 0; i < bag.length; i++) {
-    const g = (bag[i] as any)._ensureGlobal;
-    if (typeof g === "function") g();
-  }
-}
-
-/**
- * Paint-time dep tracking used by `jods/element` (tree-shaken from `{ store }`).
- * Clears currentSubscriber so mount-inside-subscribe does not pollute outer.
- */
-export function runWithSubscriberBag(
-  bag: (() => void)[],
-  fn: () => boolean | void
-): void {
-  const p = subscriberBag;
-  const prevCollecting = bagCollecting;
-  const prevSub = getCurrentSubscriber();
-  subscriberBag = bag;
+export function runWithSubscriberBag(list: any[], fn: () => any) {
+  let p = subscriberBag,
+    c = bagCollecting,
+    s = cur,
+    snaps: any[] = [],
+    had = 0;
+  subscriberBag = list;
   bagCollecting = false;
-  setCurrentSubscriber(null);
-
-  const snaps: (DepSnap | null)[] = [];
-  for (let i = 0; i < bag.length; i++) snaps.push(snapBagTracker(bag[i]));
-  const hadPrior = snapHasDeps(snaps);
-  if (hadPrior) {
-    for (let i = 0; i < bag.length; i++) {
-      const clr = (bag[i] as any)._clr;
-      if (typeof clr === "function") clr();
-    }
+  cur = null;
+  for (let i = 0; i < list.length; i++) {
+    let v = list[i].b();
+    snaps[i] = v;
+    if (v[0].length | v[1].length | v[2]) had = 1;
   }
-
-  let ok = false;
+  if (had) list.forEach((t: any) => t.a());
   try {
-    ok = fn() !== false;
+    fn();
   } finally {
-    if (!ok) {
-      if (hadPrior) {
-        for (let i = 0; i < bag.length; i++) mergeBagTracker(bag[i], snaps[i]);
-      } else if (!bagHasDeps(bag)) globalize(bag);
-    } else if (!bagHasDeps(bag)) {
-      if (hadPrior) {
-        for (let i = 0; i < bag.length; i++) restoreBagTracker(bag[i], snaps[i]);
-      } else globalize(bag);
+    if (!list.some((t: any) => t.d())) {
+      if (had) list.forEach((t: any, i: number) => t.c(snaps[i]));
+      else list.forEach((t: any) => t.c([[], [], 1]));
     }
     subscriberBag = p;
-    bagCollecting = prevCollecting;
-    setCurrentSubscriber(prevSub);
+    bagCollecting = c;
+    cur = s;
   }
 }
