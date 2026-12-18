@@ -155,7 +155,8 @@ export function getTrap<T extends StoreState>(
   }
 
   const currentActiveSubscriberForDeps = getCurrentSubscriber();
-  if (currentActiveSubscriberForDeps !== null) {
+  // Truthy check: tests may mock getCurrentSubscriber() as undefined.
+  if (currentActiveSubscriberForDeps) {
     const actualSubscriber = cbMap.get(
       currentActiveSubscriberForDeps
     );
