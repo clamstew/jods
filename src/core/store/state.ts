@@ -9,6 +9,7 @@ import {
   setCurrentSubscriber,
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
+import { _d } from "./store-meta";
 
 // Forward declaration for proxy to be used in getState_impl etc.
 // This will need to be passed in or accessed differently once core.ts is refactored.
@@ -26,7 +27,7 @@ export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
   const state: Record<string, any> = {};
   // Process signals (skip tombstoned keys kept for computed rebind after delete)
   for (const [key, signal] of signals.entries()) {
-    if ((signal[0] as any).__d) continue;
+    if ((signal[0] as any).D) continue;
     const valueFromSignal = signal[0]();
     // Unwrap computed values stored in signals (e.g., from initialState)
     if (isComputed(valueFromSignal)) {
@@ -57,7 +58,7 @@ export const getState_impl = <T extends StoreState>(
   const state: Record<string, any> = {};
   // Process signals (skip tombstoned keys kept for computed rebind after delete)
   for (const [key, signal] of signals.entries()) {
-    if ((signal[0] as any).__d) continue;
+    if ((signal[0] as any).D) continue;
     state[key] = signal[0](); // Call read function, gets raw value from signal
   }
   // Process directly defined computed properties (getters provide evaluated value)
@@ -100,16 +101,9 @@ export const setState_impl = <T extends StoreState>(
       signals.set(key, signal);
       changedKeys.add(key); // Add to changedKeys because it's a new property
     } else {
-      // Existing / tombstoned-after-delete — revive like setTrap so
-      // `"key" in store` and in-check computeds update after setState/history.
-      const wasDeleted = !!(signal[0] as any).__d;
-      if (wasDeleted) {
-        delete (signal[0] as any).__d;
-        (signal[0] as any).N = 1;
-      }
-      const currentValue = signal[0]();
-      if (wasDeleted || !Object.is(currentValue, value)) {
-        signal[1](value); // write(value)
+      const r: any = signal[0];
+      if (_d(r) || !Object.is(r(), value)) {
+        signal[1](value);
         changedKeys.add(key);
       }
     }

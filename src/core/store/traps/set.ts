@@ -10,7 +10,7 @@ import { isBatchActive, recordBatchChange } from "../../batch";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
-import { STORE_SNAP, STORE_QUIET, bumpStoreGen } from "../store-meta";
+import { STORE_SNAP, STORE_QUIET, bumpStoreGen, _d } from "../store-meta";
 // The set trap implementation
 export function setTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -75,17 +75,11 @@ export function setTrap<T extends StoreState>(
         Reflect.set(target, prop, rawNewValue);
         wrote = true;
       } else {
-        // Existing / tombstoned property — revive and update without notify
-        const wasDeleted = !!(signal[0] as any).__d;
-        if (wasDeleted) {
-          delete (signal[0] as any).__d;
-          (signal[0] as any).N = 1;
-        }
-        const currentValue = signal[0]();
-        if (wasDeleted || !Object.is(currentValue, rawNewValue)) {
+        const r: any = signal[0];
+        if (_d(r) || !Object.is(r(), rawNewValue)) {
           bumpStoreGen(sc);
-          signal[1](rawNewValue); // Update signal with raw value
-          Reflect.set(target, prop, rawNewValue); // Update target with raw value
+          signal[1](rawNewValue);
+          Reflect.set(target, prop, rawNewValue);
           wrote = true;
         }
       }
@@ -157,22 +151,13 @@ export function setTrap<T extends StoreState>(
         Reflect.set(target, prop, rawNewValue); // Set raw value on target (initialState clone)
         valueActuallyChanged = true;
       } else {
-        // Existing property (including tombstoned-after-delete — revive it)
-        const wasDeleted = !!(signal[0] as any).__d;
-        if (wasDeleted) {
-          delete (signal[0] as any).__d;
-          (signal[0] as any).N = 1;
-        }
-        const currentSignalValue = signal[0](); // This is raw
-        if (wasDeleted || !Object.is(currentSignalValue, rawNewValue)) {
-          signal[1](rawNewValue); // Updates value + computed markDirty first
-          Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
+        const r: any = signal[0];
+        if (_d(r) || !Object.is(r(), rawNewValue)) {
+          signal[1](rawNewValue);
+          Reflect.set(target, prop, rawNewValue);
           valueActuallyChanged = true;
         } else {
-          // Value is the same, but ensure raw target is also up-to-date
-          // (e.g. if it held a proxy before due to direct initialState modification)
           Reflect.set(target, prop, rawNewValue);
-          // valueActuallyChanged remains false
         }
       }
 
