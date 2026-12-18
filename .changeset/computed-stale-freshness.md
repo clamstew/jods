@@ -2,4 +2,4 @@
 "jods": patch
 ---
 
-Keep computeds fresh mid-batch (recompute on read while signal notify is deferred), update nested array length signals on mutators, and write nested computed assignments through the nested signal so readers and dependents see the new definition.
+Keep computeds fresh mid-batch via branded `markDirty` (write-time dirty propagation without breaking memoization), preserve nested array signal identities across mutators, defer store subscriber notifies until index/`length` signals match the mutated array, and keep nested `computed()` replacements notifying once with a fresh value.
