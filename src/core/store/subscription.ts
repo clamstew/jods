@@ -17,6 +17,7 @@ import {
   STORE_NESTED,
   STORE_QUIET,
   STORE_QUIET0,
+  isForeignStoreWrite,
 } from "./store-meta";
 
 export interface SubscriptionContext<T extends StoreState> {
@@ -199,6 +200,7 @@ export const subscribe_impl = <T extends StoreState>(
     const gen = context[STORE_GEN] ?? 0;
     if (
       !(trackingCallback as any).__fxn &&
+      !isForeignStoreWrite(context) &&
       context[STORE_SNAP] &&
       (trackingCallback as any).__gen === gen &&
       gen !== 0
