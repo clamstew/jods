@@ -257,10 +257,14 @@ export function createProxyHandler<T extends StoreState>(
       deleteProperty(target, prop) {
         // target is rawValue
         if (Reflect.deleteProperty(target, prop)) {
+          // Match nested `set`: write the leaf signal (computed markDirty) then
+          // notify store subscribers via the root key. Depth-1 used to only call
+          // notifyParent (container signal write), which skips `._j` trackers.
+          const existing = nestedSignals.get(prop);
+          if (existing) existing[1](undefined);
           nestedSignals.delete(prop);
-          const parentPath = objectToPath.get(target);
           const rootKey = rootKeyOf(target);
-          if (rootKey && parentPath && parentPath.includes(".")) {
+          if (rootKey) {
             notifyRootKeySubscribers(rootKey);
           } else if (notifyParent) {
             notifyParent();
