@@ -109,11 +109,7 @@ const ALLOWED_ZOD_PROPS: Set<string> = new Set([
 
 // New: Helper function for disallowed property error
 function getDisallowedPropError(propName: string): string {
-  const availableProps = Array.from(ALLOWED_ZOD_PROPS).join(", ");
-  return `Error: Property or method '${propName}' is not directly exposed via jods' j/jod alias.
-For this functionality, please import and use Zod directly: \`import { z } from 'zod';\`
-Available properties and methods via j/jod are: [${availableProps}].
-If you believe '${propName}' should be exposed, please open an issue with the jods project.`;
+  return `jods j/jod: '${propName}' is not exposed; import { z } from 'zod' instead.`;
 }
 
 // This interface mirrors the core Zod schema methods without importing Zod directly
@@ -137,11 +133,7 @@ const createZodMissingFallback = (methodName: string) => {
   // methodName has already been validated against ALLOWED_ZOD_PROPS by the caller (createZodProxyHandler)
   const warning = () => {
     console.warn(
-      `Warning: You're using jods ${methodName}() without Zod installed.\n` +
-        `To use validation with jods:\n` +
-        `1. Install Zod: npm install zod\n` +
-        `2. Import both: import { j, jod } from 'jods'; import { z } from 'zod';\n` +
-        `This is just a fun way to use jods with Zod (j is to jods as z is to zod).`
+      `jods ${methodName}(): Zod not installed. Run \`npm i zod\` and \`import { z } from 'zod'\`.`
     );
   };
 
