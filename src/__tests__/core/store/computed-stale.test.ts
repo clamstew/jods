@@ -104,6 +104,36 @@ describe("computed stale / freshness", () => {
     expect(c()).toBe(2);
   });
 
+  it("saved top-level array ref stays in sync with the store after mutators", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const ref = s.items;
+    ref.push(3);
+    ref.pop();
+    expect([...ref]).toEqual([1, 2]);
+    expect([...s.items]).toEqual([1, 2]);
+    expect(json(s).items).toEqual([1, 2]);
+    expect(s.getState().items).toEqual([1, 2]);
+
+    ref.push(4);
+    ref.length = 1;
+    expect([...ref]).toEqual([1]);
+    expect([...s.items]).toEqual([1]);
+    expect(json(s).items).toEqual([1]);
+
+    const s2 = store({ items: [1, 2] as number[] });
+    const ref2 = s2.items;
+    ref2.push(3);
+    ref2[0] = 9;
+    expect([...ref2]).toEqual([9, 2, 3]);
+    expect([...s2.items]).toEqual([9, 2, 3]);
+    expect(json(s2).items).toEqual([9, 2, 3]);
+
+    ref2.push(5);
+    expect([...ref2]).toEqual([9, 2, 3, 5]);
+    expect([...s2.items]).toEqual([9, 2, 3, 5]);
+    expect(json(s2).items).toEqual([9, 2, 3, 5]);
+  });
+
   it("saved array ref tracks length assignment", () => {
     const s = store({ items: [1, 2, 3] });
     const ref = s.items;
@@ -1595,6 +1625,22 @@ describe("computed stale / freshness", () => {
     const c = computed(() => JSON.stringify(json(s)));
     s.b = 2;
     expect(c()).toBe(JSON.stringify({ a: 1, b: 2 }));
+  });
+
+  it("whole-store computeds stay fresh after a nested write", () => {
+    const s = store({ user: { name: "a" } });
+    const fromGetState = computed(() => s.getState().user.name);
+    const fromStringify = computed(() => JSON.stringify(s));
+    const fromJson = computed(() => JSON.stringify(json(s)));
+    expect(fromGetState()).toBe("a");
+    expect(fromStringify()).toBe(JSON.stringify({ user: { name: "a" } }));
+    expect(fromJson()).toBe(JSON.stringify({ user: { name: "a" } }));
+
+    s.user.name = "b";
+    expect(fromGetState()).toBe("b");
+    expect(fromStringify()).toBe(JSON.stringify({ user: { name: "b" } }));
+    expect(fromJson()).toBe(JSON.stringify({ user: { name: "b" } }));
+    expect(JSON.stringify(json(s))).toBe(JSON.stringify({ user: { name: "b" } }));
   });
 
   it("subscriber that reads getState is notified after an unrelated key write", () => {

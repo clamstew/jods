@@ -8,7 +8,7 @@ import {
 } from "../../computed-value";
 import { subscribe_impl } from "../subscription";
 import { setState_impl } from "../state";
-import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
+import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { bumpStoreGen } from "../store-meta";
 import { flushPendingComputedSubscribers } from "../signal";
 
@@ -104,12 +104,7 @@ export function getTrap<T extends StoreState>(
     };
 
   if (key === "toJSON")
-    return () =>
-      JSON.parse(
-        JSON.stringify(
-          getState_impl(signals, ck, inst)
-        )
-      );
+    return () => JSON.parse(JSON.stringify(inst.getState()));
 
   if (ck.has(key)) {
     const computedFnDefinition = Reflect.get(target, prop, receiver);
@@ -208,6 +203,9 @@ export function getTrap<T extends StoreState>(
   // Pass the property key as the path so nested computed properties can be tracked correctly
   return context.makeReactive(valueFromSignal, () => {
     const sig = signals.get(key);
-    if (sig) sig[1](shallowClone(sig[0]()));
+    if (sig) {
+      (sig[0] as any).N = 1;
+      sig[1](sig[0]());
+    }
   }, key);
 }

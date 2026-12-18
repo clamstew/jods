@@ -1,6 +1,6 @@
 import { StoreState } from "../types";
 import { isComputed } from "../../computed-value";
-import { ExtendedProxyContext, shallowClone } from "./helpers";
+import { ExtendedProxyContext } from "./helpers";
 
 // The has trap implementation
 export function hasTrap<T extends StoreState>(
@@ -51,7 +51,10 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
       writable: true,
       value: context.makeReactive(rawValue, () => {
         const sig = signals.get(key);
-        if (sig) sig[1](shallowClone(sig[0]()));
+        if (sig) {
+          (sig[0] as any).N = 1;
+          sig[1](sig[0]());
+        }
       }),
     };
   }

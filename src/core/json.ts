@@ -1,5 +1,6 @@
 import { isComputed } from "./computed-value";
 import { Store, StoreState } from "./store";
+import { getCurrentSubscriber } from "./store/signal";
 import { STORE_CTX, STORE_GEN, STORE_NESTED } from "./store/store-meta";
 
 type Ctx = {
@@ -86,6 +87,8 @@ export function json<T extends StoreState>(
       : undefined;
 
   if (ctx && ctx.signals) {
+    const c: any = getCurrentSubscriber();
+    if (c) c.__g = 1;
     const storeRef = storeOrState as object;
     const gen = ctx[STORE_GEN] ?? 0;
     const cached = storeSnapshots.get(storeRef);

@@ -17,7 +17,6 @@ import { getState_impl } from "./state";
 import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
 import {
   getRawValue,
-  shallowClone,
   isPlainObject,
   arrayMutatorMethods,
   getTrap,
@@ -56,6 +55,12 @@ export function createProxyHandler<T extends StoreState>(
    * Skips work when nobody is subscribed; records the root key under batch.
    */
   function notifyRootKeySubscribers(rootKey: string): void {
+    // Whole-store readers (getState/toJSON/json) sit on every root signal.
+    const rootSignal = context.signals.get(rootKey);
+    if (rootSignal)
+      (
+        (rootSignal[0] as any).subscribers as Set<() => void> | undefined
+      )?.forEach((cb) => (cb as any).__g && cb());
     const sc = context.sc;
     if (!sc) return;
 
@@ -232,7 +237,7 @@ export function createProxyHandler<T extends StoreState>(
         // indicating that the object ITSELF (valueFromLocalSignal) has changed internally.
         return makeReactiveImpl(
           valueFromLocalSignal,
-          () => localSignal[1](shallowClone(localSignal[0]())),
+          () => ((localSignal[0] as any).N = 1, localSignal[1](localSignal[0]())),
           nestedPath
         );
       },

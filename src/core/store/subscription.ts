@@ -49,10 +49,7 @@ function snapshotState<T extends StoreState>(
 
 /** Snapshot intent comes only from the formal parameter list. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
-  return (
-    fn.length > 0 ||
-    /\([^)]*(?:\.\.\.|=)/.test((fn + "").split(/\{|=>/)[0])
-  );
+  return fn.length > 0 || /^[^(]*\([^)]*(?:\.\.\.|=)/.test("" + fn);
 }
 
 /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */

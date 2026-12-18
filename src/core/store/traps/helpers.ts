@@ -20,15 +20,6 @@ export function getRawValue(value: any): any {
     : value;
 }
 
-/** Shallow clone so nested/in-place writes bump parent signal identity. */
-export function shallowClone(v: any) {
-  return Array.isArray(v)
-    ? [...v]
-    : v !== null && typeof v === "object"
-    ? { ...v }
-    : v;
-}
-
 // Helper to check if a value is a plain object (not array/date/class instance)
 export function isPlainObject(value: unknown): value is Record<string, any> {
   if (typeof value !== "object" || value === null) return false;

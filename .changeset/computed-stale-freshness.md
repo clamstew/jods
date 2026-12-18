@@ -8,10 +8,11 @@ Fix stale `computed()` values and duplicate or missing store notifications.
 - Computeds and subscribers now see nested and top-level deletes of values they read, including a key that is deleted and later added back.
 - Store subscribers now run once per write. Before, the first write, and some later writes, could notify twice.
 - `json(s)` read inside a subscriber now reflects nested writes, deletes, and array changes.
-- Snapshot intent is taken only from the subscriber parameter list (named parameters, rest, and defaults). Body text such as `!=`, `"loading..."`, or `"arguments"` no longer treats a computed-only subscriber as a whole-store reader.
+- Snapshot intent is taken only from the subscriber parameter list (named parameters, including destructured parameters, rest, and defaults). Body text such as `!=`, `"loading..."`, `"arguments"`, `(x = 1)`, or `...` no longer treats a computed-only subscriber as a whole-store reader.
 - Nested writes, including `push` and index assignment, now deliver the same plain structuredClone-safe snapshot as top-level assignment.
 - A nested assignment, nested delete, or array mutator on another store inside a subscriber is visible to earlier subscribers on the same notify wave.
 - A subscriber that reads another store and writes it (assignment, nested assignment, or `setState`) runs again and sees the value it wrote.
 - Subscriber dependencies are re-tracked on every notification. Keys and computeds a subscriber starts reading after a condition flips are picked up, and keys or computeds it stops reading no longer notify it.
 - If a subscriber throws, the error is rethrown to the code that made the change, and later subscribers still run.
-- `computed()` values that read `store.getState()` or `JSON.stringify(store)` stay fresh after later writes. Store subscribers that call `getState()` are notified on unrelated key changes.
+- `computed()` values that read `store.getState()` or `JSON.stringify(store)` stay fresh after later writes, including nested writes. Store subscribers that call `getState()` are notified on unrelated key changes.
+- A saved reference to a top-level array stays attached to the store after mutators, so later changes through that reference update `store`, `json()`, and `getState()`.
