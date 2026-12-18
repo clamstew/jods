@@ -55,7 +55,7 @@ export function setTrap<T extends StoreState>(
         typeof (computedDefinition as any).set === "function"
       ) {
         // Record the computed property change but don't call the setter yet
-        recordBatchChange(key, rawNewValue);
+        recordBatchChange(key, rawNewValue, sc);
         return true;
       } else {
         // Non-settable computed (or misconfigured) during batch — reject the set
@@ -63,7 +63,7 @@ export function setTrap<T extends StoreState>(
       }
     } else {
       // For regular properties, just record the change
-      recordBatchChange(key, rawNewValue);
+      recordBatchChange(key, rawNewValue, sc);
 
       // Update the signal and target for accurate reads during the batch, but don't notify
       let signal = signals.get(key);
@@ -100,6 +100,7 @@ export function setTrap<T extends StoreState>(
   }
 
   const prevQuiet = sc[STORE_QUIET];
+  let genBumped = false;
 
   try {
     if (isBatchActive()) {
@@ -166,6 +167,10 @@ export function setTrap<T extends StoreState>(
         }
         const currentSignalValue = signal[0](); // This is raw
         if (wasDeleted || !Object.is(currentSignalValue, rawNewValue)) {
+          // Bump before signal.write so trackingCallbacks delivered from the
+          // write share STORE_GEN with notifySubscribersForProxySet (one notify).
+          bumpStoreGen(sc);
+          genBumped = true;
           signal[1](rawNewValue); // Updates value + computed markDirty first
           Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
           valueActuallyChanged = true;
@@ -189,10 +194,9 @@ export function setTrap<T extends StoreState>(
       }
     }
 
-    // Invalidate json() even when nobody is subscribed.
-    // Bump AFTER signal.write so markDirty runs first; store `._j` trackers are
-    // deferred via `.__pc` (see computed.ts) and flushed once in notify below.
-    if (valueActuallyChanged) bumpStoreGen(sc);
+    // Invalidate json() even when nobody is subscribed (skip if already bumped).
+    // Store `._j` trackers are deferred via `.__pc` and flushed once in notify.
+    if (valueActuallyChanged && !genBumped) bumpStoreGen(sc);
 
     // Notify store subscribers AFTER signal.write so computed markDirty has run.
     if (

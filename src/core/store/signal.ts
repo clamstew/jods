@@ -196,10 +196,13 @@ export function createSignal<T>(initialValue: T): Signal<T> {
       }
       return true;
     }
-
-    // Notify all direct subscribers for this signal (e.g., computed's markDirty)
-    for (const callback of callbacksToRun) {
-      callback();
+    // Eager path: run branded markDirty before store trackers so computeds are
+    // dirty before any subscriber reads them (Set order is insertion order).
+    for (const cb of callbacksToRun) {
+      if ((cb as any).__m) cb();
+    }
+    for (const cb of callbacksToRun) {
+      if (!(cb as any).__m) cb();
     }
     return true;
   }
