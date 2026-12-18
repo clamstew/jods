@@ -7,6 +7,7 @@ import { setCurrentSubscriber } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import { STORE_GEN, STORE_SNAP, STORE_QUIET } from "./store-meta";
+import { shallowClone } from "./traps/helpers";
 
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
@@ -77,10 +78,13 @@ export const subscribe_impl = <T extends StoreState>(
     const current = getState_impl(context.signals, context.ck, context.proxy);
     context[STORE_SNAP] = { current, previous };
 
-    setCurrentSubscriber(trackingCallback);
-    subscriber(current, previous);
-    setCurrentSubscriber(null);
-    context[STORE_SNAP] = null;
+    try {
+      setCurrentSubscriber(trackingCallback);
+      subscriber(current, previous);
+      setCurrentSubscriber(null);
+    } finally {
+      context[STORE_SNAP] = null;
+    }
 
     debug.log(
       "store",
@@ -127,9 +131,8 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   if (context[STORE_QUIET] === true) return;
 
   const previous = previousState ?? context.pb.value;
-  const lazy = currentState === undefined;
   let current = currentState as T;
-  if (lazy) {
+  if (currentState === undefined) {
     current =
       context.ck.size > 0
         ? getState_impl(context.signals, context.ck, context.proxy)
@@ -139,64 +142,102 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
           } as T);
   }
 
-  if (context.active.size === 0) {
-    if (lazy) context.pb.value = current;
-    return;
-  }
+  // Advance pb before delivery; keep stored base private from subscribers.
+  context.pb.value = current;
+  if (context.active.size === 0) return;
 
-  context[STORE_SNAP] = { current, previous };
+  const delivered = shallowClone(current) as T;
+  context[STORE_SNAP] = { current: delivered, previous };
 
-  const notifyOne = (sub: Subscriber<T>, seen?: Set<Subscriber<T>>) => {
-    if (
-      !context.active.has(sub) ||
-      context.busy.has(sub) ||
-      (seen && seen.has(sub))
-    ) {
-      return;
-    }
+  try {
+    const notifyOne = (sub: Subscriber<T>, seen?: Set<Subscriber<T>>) => {
+      if (
+        !context.active.has(sub) ||
+        context.busy.has(sub) ||
+        (seen && seen.has(sub))
+      ) {
+        return;
+      }
 
-    if (
-      process.env.NODE_ENV !== "production" &&
-      activeTestHooks?.filterSubscriberNotification
-    ) {
-      const hookDecision = activeTestHooks.filterSubscriberNotification(
-        sub,
-        {
-          key: changedKey,
-          currentState: current,
-          previousState: previous,
-          isGlobal: context.globals.has(sub),
-          deps: context.sd.get(sub),
-        },
-        {
-          isTestSubscriber: () => false,
-          getTestDependencies: (s) => {
-            const sd = context.sd.get(s);
-            return sd ? Array.from(sd) : undefined;
+      if (
+        process.env.NODE_ENV !== "production" &&
+        activeTestHooks?.filterSubscriberNotification
+      ) {
+        const hookDecision = activeTestHooks.filterSubscriberNotification(
+          sub,
+          {
+            key: changedKey,
+            currentState: delivered,
+            previousState: previous,
+            isGlobal: context.globals.has(sub),
+            deps: context.sd.get(sub),
           },
-          StoreTestModeEnum: null,
-        }
-      );
-      if (hookDecision.skip) return;
+          {
+            isTestSubscriber: () => false,
+            getTestDependencies: (s) => {
+              const sd = context.sd.get(s);
+              return sd ? Array.from(sd) : undefined;
+            },
+            StoreTestModeEnum: null,
+          }
+        );
+        if (hookDecision.skip) return;
+      }
+
+      if (seen) seen.add(sub);
+      const callback = context.cbs.get(sub);
+      if (callback) callback();
+      else if (typeof sub === "function") sub(delivered, previous);
+    };
+
+    // Whole-store-only listeners: skip sd scan + dedupe Set (#88).
+    if (context.globals.size === context.active.size) {
+      context.globals.forEach((sub) => notifyOne(sub));
+    } else {
+      const seen = new Set<Subscriber<T>>();
+      context.sd.forEach((deps, sub) => {
+        if (deps.has(changedKey)) notifyOne(sub, seen);
+      });
+      context.globals.forEach((sub) => notifyOne(sub, seen));
     }
-
-    if (seen) seen.add(sub);
-    const callback = context.cbs.get(sub);
-    if (callback) callback();
-    else if (typeof sub === "function") sub(current, previous);
-  };
-
-  // Whole-store-only listeners: skip sd scan + dedupe Set (#88).
-  if (context.globals.size === context.active.size) {
-    context.globals.forEach((sub) => notifyOne(sub));
-  } else {
-    const seen = new Set<Subscriber<T>>();
-    context.sd.forEach((deps, sub) => {
-      if (deps.has(changedKey)) notifyOne(sub, seen);
-    });
-    context.globals.forEach((sub) => notifyOne(sub, seen));
+  } finally {
+    context[STORE_SNAP] = null;
   }
+};
 
-  if (lazy) context.pb.value = current;
-  context[STORE_SNAP] = null;
+/** Bulk notify after setState: dep-aware for many keys, one shared snapshot. */
+export const notifyAfterBulkWrite = <T extends StoreState>(
+  context: SubscriptionContext<T>,
+  changedKeys: Set<string>,
+  previous: T
+): T => {
+  const current = getState_impl(context.signals, context.ck, context.proxy);
+  context.pb.value = current;
+  if (!context.active.size) return current;
+
+  const delivered = shallowClone(current) as T;
+  context[STORE_SNAP] = { current: delivered, previous };
+  try {
+    const seen = new Set<Subscriber<T>>();
+    const run = (sub: Subscriber<T>) => {
+      if (!context.active.has(sub) || context.busy.has(sub) || seen.has(sub))
+        return;
+      seen.add(sub);
+      const cb = context.cbs.get(sub);
+      if (cb) cb();
+      else if (typeof sub === "function") sub(delivered, previous);
+    };
+    context.sd.forEach((deps, sub) => {
+      for (const k of changedKeys) {
+        if (deps.has(k)) {
+          run(sub);
+          return;
+        }
+      }
+    });
+    context.globals.forEach(run);
+  } finally {
+    context[STORE_SNAP] = null;
+  }
+  return delivered;
 };

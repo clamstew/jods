@@ -11,6 +11,7 @@ import {
 } from "./store/signal";
 import type { Subscriber } from "../types";
 import { STORE_GEN, STORE_SNAP, bumpStoreGen, STORE_QUIET, STORE_QUIET0 } from "./store/store-meta";
+import { shallowClone } from "./store/traps/helpers";
 
 // Track active batches globally
 const batchStack: Array<{
@@ -78,45 +79,48 @@ function flushOuterBatchNotifications<T extends StoreState>(
   bumpStoreGen(sc);
   const previous = pc.pb.value;
   const current = getState_impl(signals, ck, proxy);
-  sc[STORE_SNAP] = { current, previous };
-
-  flushDeferredSignalNotifications();
-
-  // Nested-only mutations never queued store trackingCallbacks on root signals.
-  // Deliver once to global / remaining subscribers, deduped by STORE_GEN.
-  if (sc.active.size > 0) {
-    const notified = new Set<Subscriber<T>>();
-    const gen = sc[STORE_GEN];
-    const run = (sub: Subscriber<T>) => {
-      if (
-        notified.has(sub) ||
-        !sc.active.has(sub) ||
-        sc.busy.has(sub)
-      ) {
-        return;
-      }
-      const callback = sc.cbs.get(sub);
-      if (callback && (callback as any).__gen === gen) {
-        notified.add(sub);
-        return;
-      }
-      notified.add(sub);
-      if (callback) {
-        callback();
-      } else if (typeof sub === "function") {
-        sub(current, previous);
-      }
-    };
-    sc.sd.forEach((_deps, sub) => run(sub));
-    for (const sub of sc.globals) {
-      run(sub);
-    }
-  }
-
-  sc[STORE_SNAP] = null;
-  endSignalNotificationDeferral();
-
+  // Advance pb before delivery; keep stored base private from subscribers.
   pc.pb.value = current;
+  const delivered = shallowClone(current) as T;
+  sc[STORE_SNAP] = { current: delivered, previous };
+
+  try {
+    flushDeferredSignalNotifications();
+
+    // Nested-only mutations never queued store trackingCallbacks on root signals.
+    // Deliver once to global / remaining subscribers, deduped by STORE_GEN.
+    if (sc.active.size > 0) {
+      const notified = new Set<Subscriber<T>>();
+      const gen = sc[STORE_GEN];
+      const run = (sub: Subscriber<T>) => {
+        if (
+          notified.has(sub) ||
+          !sc.active.has(sub) ||
+          sc.busy.has(sub)
+        ) {
+          return;
+        }
+        const callback = sc.cbs.get(sub);
+        if (callback && (callback as any).__gen === gen) {
+          notified.add(sub);
+          return;
+        }
+        notified.add(sub);
+        if (callback) {
+          callback();
+        } else if (typeof sub === "function") {
+          sub(delivered, previous);
+        }
+      };
+      sc.sd.forEach((_deps, sub) => run(sub));
+      for (const sub of sc.globals) {
+        run(sub);
+      }
+    }
+  } finally {
+    sc[STORE_SNAP] = null;
+    endSignalNotificationDeferral();
+  }
 }
 
 /**

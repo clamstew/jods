@@ -61,8 +61,8 @@ export function setTrap<T extends StoreState>(
       bumpStoreGen(sc);
       if (!sc[STORE_QUIET]) {
         const cur = getState_impl(signals, ck, inst);
+        // notify advances pb (private base) before delivering to subscribers
         notifySubscribersForProxySet(sc, key, cur, pb.value);
-        pb.value = cur;
       }
       return true;
     }
@@ -74,7 +74,6 @@ export function setTrap<T extends StoreState>(
         bumpStoreGen(sc);
         const cur = getState_impl(signals, ck, inst);
         notifySubscribersForProxySet(sc, key, cur, prev);
-        pb.value = cur;
       }
       return true;
     }
@@ -110,7 +109,6 @@ export function setTrap<T extends StoreState>(
       if (ck.has(key)) {
         const cur = getState_impl(signals, ck, inst);
         notifySubscribersForProxySet(sc, key, cur, pb.value);
-        pb.value = cur;
       } else {
         notifySubscribersForProxySet(sc, key);
       }

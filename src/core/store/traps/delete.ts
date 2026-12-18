@@ -42,8 +42,8 @@ export function deletePropertyTrap<T extends StoreState>(
     bumpStoreGen(sc);
     if (!sc[STORE_QUIET]) {
       const cur = getState_impl(signals, ck, inst);
+      // notify advances pb before delivering to subscribers
       notifySubscribersForProxySet(sc, key, cur, prev);
-      pb.value = cur;
     }
     return true;
   }
