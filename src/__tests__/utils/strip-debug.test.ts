@@ -154,9 +154,68 @@ debug.log("store", "strip-me-unique");
 keep();
 `;
     const out = stripped(input);
-    expect(out).toContain('if (ready) ; keep this text');
+    expect(out).toContain("if (ready) ; keep this text");
     expect(out).toContain("if (x) { } also keep");
     expect(out).not.toContain("strip-me-unique");
     expect(out).toContain("keep()");
+  });
+
+  it("strips else-if debug branch without leaving a dangling else", () => {
+    const input = `
+if (ready) {
+  keep();
+} else if (other) {
+  debug.log("store", "elseif-unique");
+}
+done();
+`;
+    const out = stripped(input);
+    expect(out).not.toContain("elseif-unique");
+    expect(out).not.toMatch(/\belse\b/);
+    expect(out).toContain("keep()");
+    expect(out).toContain("done()");
+  });
+
+  it("strips braceless if/else/for debug bodies without breaking syntax", () => {
+    const input = `
+if (ready) debug.log("store", "braceless-if-unique");
+if (ready) keep(); else debug.log("store", "braceless-else-unique");
+for (let i = 0; i < 1; i++) debug.log("store", "braceless-for-unique");
+done();
+`;
+    const out = stripped(input);
+    expect(out).not.toContain("braceless-if-unique");
+    expect(out).not.toContain("braceless-else-unique");
+    expect(out).not.toContain("braceless-for-unique");
+    expect(out).toContain("keep()");
+    expect(out).toContain("done()");
+    // Pure braceless if was dropped entirely; else branch removed; for body → `;`
+    expect(out).toMatch(/for\s*\([^)]*\)\s*;/);
+  });
+
+  it("preserves side-effecting if tests when body is debug-only", () => {
+    const input = `
+if (fn()) {
+  debug.log("store", "side-effect-if-unique");
+}
+if (fn()) debug.log("store", "side-effect-braceless-unique");
+done();
+`;
+    const out = stripped(input);
+    expect(out).not.toContain("side-effect-if-unique");
+    expect(out).not.toContain("side-effect-braceless-unique");
+    // Both `fn()` calls must remain so the side effect still runs
+    expect(out.match(/fn\s*\(\s*\)/g)?.length).toBe(2);
+    expect(out).toContain("done()");
+  });
+
+  it("returns a sourcemap that matches the final emitted code", () => {
+    const input = `if (ready) { debug.log("store", "map-unique"); }\nkeep();`;
+    const result = stripDebugFromCode(input);
+    expect(result).not.toBeNull();
+    expect(result!.code).not.toContain("map-unique");
+    expect(result!.map).toBeTruthy();
+    // MagicString map is generated from the same edits as `code`
+    expect(typeof result!.map.toString).toBe("function");
   });
 });

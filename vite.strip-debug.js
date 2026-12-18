@@ -55,53 +55,173 @@ function isDebugCall(node) {
   return false;
 }
 
+function isDebugExpressionStatement(stmt) {
+  if (!stmt || stmt.type !== "ExpressionStatement") return false;
+  const expr = stmt.expression;
+  return (
+    isDebugCall(expr) ||
+    (expr.type === "LogicalExpression" &&
+      expr.operator === "&&" &&
+      isDebugCall(expr.right))
+  );
+}
+
 function bodyOnlyDebugCalls(body) {
   if (!body) return false;
   if (body.type === "ExpressionStatement") {
-    return (
-      isDebugCall(body.expression) ||
-      (body.expression.type === "LogicalExpression" &&
-        body.expression.operator === "&&" &&
-        isDebugCall(body.expression.right))
-    );
+    return isDebugExpressionStatement(body);
   }
   if (body.type !== "BlockStatement") return false;
   if (body.body.length === 0) return false;
-  return body.body.every(
-    (stmt) =>
-      stmt.type === "ExpressionStatement" &&
-      (isDebugCall(stmt.expression) ||
-        (stmt.expression.type === "LogicalExpression" &&
-          stmt.expression.operator === "&&" &&
-          isDebugCall(stmt.expression.right)))
+  return body.body.every(isDebugExpressionStatement);
+}
+
+/**
+ * Side-effect-free expressions only — safe to drop as `if` tests when the
+ * body is debug-only. No calls, assignments, updates, await, or yield.
+ */
+function isPureExpression(node) {
+  if (!node) return false;
+  switch (node.type) {
+    case "Identifier":
+    case "Literal":
+    case "ThisExpression":
+      return true;
+    case "TemplateLiteral":
+      return (node.expressions || []).every(isPureExpression);
+    case "MemberExpression":
+      return (
+        isPureExpression(node.object) &&
+        (!node.computed || isPureExpression(node.property))
+      );
+    case "UnaryExpression":
+      if (node.operator === "delete") return false;
+      return isPureExpression(node.argument);
+    case "BinaryExpression":
+    case "LogicalExpression":
+      return isPureExpression(node.left) && isPureExpression(node.right);
+    case "ConditionalExpression":
+      return (
+        isPureExpression(node.test) &&
+        isPureExpression(node.consequent) &&
+        isPureExpression(node.alternate)
+      );
+    case "SequenceExpression":
+      return node.expressions.every(isPureExpression);
+    case "ArrayExpression":
+      return (node.elements || []).every(
+        (el) => el == null || isPureExpression(el)
+      );
+    case "ObjectExpression":
+      return node.properties.every((prop) => {
+        if (prop.type !== "Property" || prop.kind !== "init") return false;
+        return (
+          (!prop.computed || isPureExpression(prop.key)) &&
+          isPureExpression(prop.value)
+        );
+      });
+    case "ParenthesizedExpression":
+      return isPureExpression(node.expression);
+    default:
+      return false;
+  }
+}
+
+function isInStatementList(parent, parentKey) {
+  if (!parent) return false;
+  return (
+    (parent.type === "Program" && parentKey === "body") ||
+    (parent.type === "BlockStatement" && parentKey === "body") ||
+    (parent.type === "SwitchCase" && parentKey === "consequent")
   );
+}
+
+function isControlBodySlot(parent, parentKey) {
+  if (!parent) return false;
+  if (
+    parent.type === "IfStatement" &&
+    (parentKey === "consequent" || parentKey === "alternate")
+  ) {
+    return true;
+  }
+  if (
+    (parent.type === "ForStatement" ||
+      parent.type === "ForInStatement" ||
+      parent.type === "ForOfStatement" ||
+      parent.type === "WhileStatement" ||
+      parent.type === "DoWhileStatement" ||
+      parent.type === "WithStatement" ||
+      parent.type === "LabeledStatement") &&
+    parentKey === "body"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Schedule a statement-node removal that preserves valid JS.
+ * - Statement lists: delete outright
+ * - `else` / `else if`: drop from end of consequent through alternate (incl. `else`)
+ * - Braceless control-flow body: replace with `;`
+ */
+function scheduleStatementRemoval(node, parent, parentKey, removals) {
+  if (parent?.type === "IfStatement" && parentKey === "alternate") {
+    removals.push({ start: parent.consequent.end, end: node.end });
+    return;
+  }
+
+  if (isInStatementList(parent, parentKey)) {
+    removals.push({ start: node.start, end: node.end });
+    return;
+  }
+
+  if (isControlBodySlot(parent, parentKey)) {
+    removals.push({ start: node.start, end: node.end, replace: ";" });
+  }
+  // Unsafe context (e.g. expression position) — leave alone
+}
+
+function rangeCovers(removals, start, end) {
+  return removals.some((r) => r.start <= start && r.end >= end);
+}
+
+/** True when pass-1 removals empty this if's consequent (husk created by pass 1). */
+function consequentEmptiedByRemovals(ifNode, removals) {
+  const c = ifNode.consequent;
+  if (c.type === "EmptyStatement") {
+    return rangeCovers(removals, c.start, c.end);
+  }
+  if (c.type === "BlockStatement") {
+    if (c.body.length === 0) return false; // already empty in source — not pass-1
+    return c.body.every((stmt) => rangeCovers(removals, stmt.start, stmt.end));
+  }
+  // Braceless single-statement body replaced with `;` or fully removed
+  return rangeCovers(removals, c.start, c.end);
 }
 
 function collectRemovals(ast) {
   const removals = [];
+  /** IfStatements we fully scheduled for removal in pass 1 (skip husk re-add). */
+  const fullyRemovedIfs = new Set();
 
-  function visit(node) {
+  function visit(node, parent = null, parentKey = null) {
     if (!node || typeof node !== "object") return;
 
-    // Entire `if (cond) { debug.log(...) }` — drop the guard too
-    if (node.type === "IfStatement" && bodyOnlyDebugCalls(node.consequent) && !node.alternate) {
-      removals.push(node);
-      return;
-    }
-
-    if (node.type === "ExpressionStatement" && isDebugCall(node.expression)) {
-      removals.push(node);
-      return;
-    }
-
-    // `cond && debug.log(...)` (or `cond && ns.debug.log(...)`) as a statement
+    // Entire `if (pure) { debug... }` / `if (pure) debug...` — drop guard too
     if (
-      node.type === "ExpressionStatement" &&
-      node.expression.type === "LogicalExpression" &&
-      node.expression.operator === "&&" &&
-      isDebugCall(node.expression.right)
+      node.type === "IfStatement" &&
+      bodyOnlyDebugCalls(node.consequent) &&
+      !node.alternate &&
+      isPureExpression(node.test)
     ) {
-      removals.push(node);
+      scheduleStatementRemoval(node, parent, parentKey, removals);
+      fullyRemovedIfs.add(node);
+      return;
+    }
+
+    if (isDebugExpressionStatement(node)) {
+      scheduleStatementRemoval(node, parent, parentKey, removals);
       return;
     }
 
@@ -109,15 +229,75 @@ function collectRemovals(ast) {
       if (key === "start" || key === "end" || key === "loc") continue;
       const value = node[key];
       if (Array.isArray(value)) {
-        for (const child of value) visit(child);
+        for (const child of value) visit(child, node, key);
       } else if (value && typeof value === "object" && value.type) {
-        visit(value);
+        visit(value, node, key);
       }
     }
   }
 
   visit(ast);
+
+  // Pass 2 (same AST + MagicString): drop empty pure if-husks created by pass 1
+  function visitHusks(node, parent = null, parentKey = null) {
+    if (!node || typeof node !== "object") return;
+
+    if (
+      node.type === "IfStatement" &&
+      !node.alternate &&
+      !fullyRemovedIfs.has(node) &&
+      isPureExpression(node.test) &&
+      consequentEmptiedByRemovals(node, removals)
+    ) {
+      scheduleStatementRemoval(node, parent, parentKey, removals);
+      fullyRemovedIfs.add(node);
+      return;
+    }
+
+    for (const key of Object.keys(node)) {
+      if (key === "start" || key === "end" || key === "loc") continue;
+      const value = node[key];
+      if (Array.isArray(value)) {
+        for (const child of value) visitHusks(child, node, key);
+      } else if (value && typeof value === "object" && value.type) {
+        visitHusks(value, node, key);
+      }
+    }
+  }
+
+  // Repeat until no more husks (nested empty ifs)
+  let prevCount;
+  do {
+    prevCount = removals.length;
+    visitHusks(ast);
+  } while (removals.length > prevCount);
+
   return removals;
+}
+
+function applyRemovals(s, removals) {
+  if (removals.length === 0) return;
+
+  // Prefer longer spans when overlapping (whole-if beats inner statement)
+  const sorted = [...removals].sort(
+    (a, b) => a.start - b.start || b.end - a.end
+  );
+  const filtered = [];
+  let coverEnd = -1;
+  for (const r of sorted) {
+    if (r.start < coverEnd) continue;
+    filtered.push(r);
+    coverEnd = r.end;
+  }
+
+  filtered.sort((a, b) => b.start - a.start);
+  for (const r of filtered) {
+    if (r.replace !== undefined) {
+      s.overwrite(r.start, r.end, r.replace);
+    } else {
+      s.remove(r.start, r.end);
+    }
+  }
 }
 
 /**
@@ -147,78 +327,12 @@ export function stripDebugFromCode(code) {
   if (removals.length === 0) return null;
 
   const s = new MagicString(code);
-  // Remove from the end so earlier offsets stay valid
-  removals.sort((a, b) => b.start - a.start);
-  for (const node of removals) {
-    s.remove(node.start, node.end);
-  }
-
-  // Second pass (AST, not regex): drop empty `if (...) ;` / `if (...) {}`
-  // husks left when the only statement inside was a stripped debug.* call.
-  // Regex husk cleanup is unsafe — it can match inside string literals.
-  let next = s.toString();
-  next = removeEmptyIfHusks(next) ?? next;
+  applyRemovals(s, removals);
 
   return {
-    code: next,
+    code: s.toString(),
     map: s.generateMap({ hires: true }),
   };
-}
-
-/** True when consequent is `;` or `{ }` (optionally with empty statements). */
-function isEmptyConsequent(consequent) {
-  if (!consequent) return false;
-  if (consequent.type === "EmptyStatement") return true;
-  if (consequent.type !== "BlockStatement") return false;
-  return consequent.body.every((stmt) => stmt.type === "EmptyStatement");
-}
-
-/**
- * Remove empty if-husks via AST so string literals are never touched.
- * Returns null when nothing changed.
- */
-function removeEmptyIfHusks(code) {
-  let ast;
-  try {
-    ast = acorn.parse(code, {
-      ecmaVersion: "latest",
-      sourceType: "module",
-      allowReturnOutsideFunction: true,
-    });
-  } catch {
-    return null;
-  }
-
-  const husks = [];
-  function visit(node) {
-    if (!node || typeof node !== "object") return;
-    if (
-      node.type === "IfStatement" &&
-      !node.alternate &&
-      isEmptyConsequent(node.consequent)
-    ) {
-      husks.push(node);
-      return;
-    }
-    for (const key of Object.keys(node)) {
-      if (key === "start" || key === "end" || key === "loc") continue;
-      const value = node[key];
-      if (Array.isArray(value)) {
-        for (const child of value) visit(child);
-      } else if (value && typeof value === "object" && value.type) {
-        visit(value);
-      }
-    }
-  }
-  visit(ast);
-  if (husks.length === 0) return null;
-
-  const s = new MagicString(code);
-  husks.sort((a, b) => b.start - a.start);
-  for (const node of husks) {
-    s.remove(node.start, node.end);
-  }
-  return s.toString();
 }
 
 export function stripDebugCalls() {
@@ -232,4 +346,4 @@ export function stripDebugCalls() {
 }
 
 /** @internal Exported for unit tests */
-export { isDebugCall, collectRemovals, DEBUG_METHODS };
+export { isDebugCall, collectRemovals, DEBUG_METHODS, isPureExpression };
