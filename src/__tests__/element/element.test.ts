@@ -1238,4 +1238,212 @@ describe("JodsElement helper (jods/element)", () => {
     await tick();
     expect(el.textContent).toBe("42");
   });
+
+  it("first paint that throws before reading any key recovers on later writes", async () => {
+    const s = store({ n: 0, boom: true });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    class El extends JodsElement {
+      store = s;
+      render() {
+        if (s.boom) throw new Error("boom-before-read");
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-throw-first"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(err).toHaveBeenCalled();
+    s.boom = false;
+    await tick();
+    s.n = 1;
+    await tick();
+    expect(el.textContent).toBe("1");
+    err.mockRestore();
+  });
+
+  it("repaints when a warm standalone computed changes", async () => {
+    const s = store({ count: 1 });
+    const double = computed(() => s.count * 2);
+    expect(double()).toBe(2); // warm before connect
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = String(double());
+      }
+    }
+    define(uniqueName("je-warm-standalone"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("2");
+    s.count = 5;
+    await tick();
+    expect(el.textContent).toBe("10");
+  });
+
+  it("gated first paint with no store reads still repaints when the gate opens", async () => {
+    const s = store({ count: 0 });
+    let allowRead = false;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        if (!allowRead) {
+          this.textContent = "loading";
+          return;
+        }
+        this.textContent = String(s.count);
+      }
+    }
+    define(uniqueName("je-gate"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("loading");
+    allowRead = true;
+    s.count = 42;
+    await tick();
+    expect(el.textContent).toBe("42");
+  });
+
+  it("getState()-only render stays globally subscribed", async () => {
+    const s = store({ count: 1, other: 0 });
+    class El extends JodsElement {
+      store = s;
+      render() {
+        const snap = s.getState();
+        this.textContent = String(snap.count);
+      }
+    }
+    define(uniqueName("je-getstate"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("1");
+    s.count = 9;
+    await tick();
+    expect(el.textContent).toBe("9");
+    s.other = 1;
+    await tick();
+    expect(el.textContent).toBe("9");
+  });
+
+  it("reads warm computed from another store (multi-store and single-store)", async () => {
+    const s1 = store({ a: 1 });
+    const s2 = store({
+      dbl: computed(() => s1.a * 2),
+    });
+    expect(s2.dbl).toBe(2); // warm
+
+    class Multi extends JodsElement {
+      stores = [s1, s2];
+      render() {
+        this.textContent = String(s2.dbl);
+      }
+    }
+    define(uniqueName("je-xcomp-multi"), Multi);
+    const multi = new Multi();
+    document.body.appendChild(multi);
+    expect(multi.textContent).toBe("2");
+    s1.a = 7;
+    await tick();
+    expect(multi.textContent).toBe("14");
+
+    class Single extends JodsElement {
+      store = s1;
+      render() {
+        this.textContent = String(s2.dbl);
+      }
+    }
+    define(uniqueName("je-xcomp-single"), Single);
+    const single = new Single();
+    document.body.appendChild(single);
+    expect(single.textContent).toBe("14");
+    s1.a = 3;
+    await tick();
+    expect(single.textContent).toBe("6");
+  });
+
+  it("overridden update() with rAF still re-tracks conditional reads", async () => {
+    const s = store({ show: false, secret: "v1" });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      update() {
+        if (this._queued || !this._subs) return;
+        this._queued = true;
+        requestAnimationFrame(() => {
+          if (!this._queued) return;
+          this._queued = false;
+          this._paint();
+        });
+      }
+      render() {
+        paints++;
+        if (s.show) this.textContent = s.secret;
+        else this.textContent = "hidden";
+      }
+    }
+    define(uniqueName("je-raf"), El);
+    document.body.appendChild(new El());
+    expect(paints).toBe(1);
+    s.show = true;
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    expect(paints).toBe(2);
+    expect(document.body.lastElementChild!.textContent).toBe("v1");
+    const after = paints;
+    s.secret = "v2";
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    expect(paints).toBe(after + 1);
+    expect(document.body.lastElementChild!.textContent).toBe("v2");
+  });
+
+  it("mounting inside store.subscribe keeps the child reactive without polluting outer", async () => {
+    const s = store({ show: false, n: 1 });
+    let outerCalls = 0;
+    class Child extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = `n=${s.n}`;
+      }
+    }
+    define(uniqueName("je-mount-child"), Child);
+    let child: Child | null = null;
+    s.subscribe(() => {
+      outerCalls++;
+      void s.show;
+      if (s.show && !child) {
+        child = new Child();
+        document.body.appendChild(child);
+      }
+    });
+    outerCalls = 0;
+    s.show = true;
+    expect(child!.textContent).toBe("n=1");
+    const afterMount = outerCalls;
+    s.n = 42;
+    await tick();
+    expect(child!.textContent).toBe("n=42");
+    expect(outerCalls).toBe(afterMount); // outer must not track child's `n`
+  });
+
+  it("repaints when a warm cross-store sum computed changes via the peer store", async () => {
+    const s2 = store({ b: 2 });
+    const s1 = store({ a: 1 }) as {
+      a: number;
+      sum?: number;
+      subscribe: (fn: () => void) => () => void;
+    } & ReturnType<typeof store>;
+    s1.sum = computed(() => s1.a + s2.b) as unknown as number;
+    expect(s1.sum).toBe(3); // warm
+    class El extends JodsElement {
+      stores = [s1, s2];
+      render() {
+        this.textContent = String(s1.sum);
+      }
+    }
+    define(uniqueName("je-xsum"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("3");
+    s2.b = 10;
+    await tick();
+    expect(el.textContent).toBe("11");
+  });
 });
