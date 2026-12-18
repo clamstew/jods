@@ -5,6 +5,7 @@ import {
   isSignalNotificationDeferred,
   flagPendingComputedSubscriber,
   flushPendingComputedSubscribers,
+  queuePendingSignalCallback,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -95,6 +96,21 @@ export function computed<T, S = any>(
       isDirty = true;
 
       if (subscribers.size === 0) return;
+
+      // During store.batch, signal writes are deferred. Flip dirty and queue
+      // computed.subscribers for the batch's second notify phase — they are not
+      // registered on root signals, so a plain deferred write would otherwise
+      // miss computed-only store subscribers (#97 regression).
+      if (isSignalNotificationDeferred()) {
+        for (const subscriber of subscribers) {
+          if ((subscriber as any)._j) {
+            flagPendingComputedSubscriber(subscriber);
+            continue;
+          }
+          queuePendingSignalCallback(subscriber);
+        }
+        return;
+      }
 
       // Mid-batch / array syncSignals deferral: cascade only branded markDirty
       // (`__m`). Store trackers (`._j`) are always flagged onto the shared
