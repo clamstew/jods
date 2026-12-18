@@ -110,13 +110,14 @@ export const subscribe_impl = <T extends StoreState>(
         ...(context.sd.get(subscriber) || []),
       ].join(", ")}] `
     );
-    // Empty deps normally means whole-store (global). Skip when the tracker
-    // only linked through computed() (`._c`) — those notify via markDirty.
-    if (
-      (context.sd.get(subscriber)?.size || 0) === 0 &&
-      !(trackingCallback as any)._c
-    ) {
-      context.globals.add(subscriber);
+    // Empty deps → whole-store (global), except computed-only trackers that
+    // take no snapshot args (`._c` + length 0): those notify via markDirty.
+    // Snapshot-arg subscribers (`(cur) => …`) stay global even if they also
+    // read a computed, so unrelated writes still reach them.
+    if ((context.sd.get(subscriber)?.size || 0) === 0) {
+      if (!(trackingCallback as any)._c || subscriber.length >= 1) {
+        context.globals.add(subscriber);
+      }
     }
   }
   context.busy.delete(subscriber);

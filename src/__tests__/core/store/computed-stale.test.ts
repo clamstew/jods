@@ -1009,6 +1009,38 @@ describe("computed stale / freshness", () => {
     expect(seenC).toEqual([4]);
   });
 
+  it("snapshot-arg subscriber that also reads computed is notified on unrelated writes", () => {
+    const s = store({ a: 1, q: 0 });
+    const c = computed(() => s.a * 2);
+    const seen: Array<[number, number]> = [];
+    s.subscribe((cur) => {
+      seen.push([cur.q, c() as number]);
+    });
+    seen.length = 0;
+
+    s.q = 1;
+    expect(seen).toEqual([[1, 2]]);
+    s.a = 3;
+    expect(seen).toEqual([
+      [1, 2],
+      [1, 6],
+    ]);
+  });
+
+  it("computed-only subscriber is notified when a top-level dependency is deleted", () => {
+    const s = store({ prop: 1 as number | undefined, other: 0 });
+    const c = computed(() => s.prop);
+    const seen: Array<number | undefined> = [];
+    s.subscribe(() => {
+      seen.push(c() as number | undefined);
+    });
+    seen.length = 0;
+
+    delete s.prop;
+    expect(seen).toEqual([undefined]);
+    expect(c()).toBeUndefined();
+  });
+
   it("nested then top-level write notifies once each", () => {
     const s = store({ top: 1, a: { b: 10 } });
     const c = computed(() => s.top + s.a.b);
