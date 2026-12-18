@@ -177,9 +177,8 @@ export function createProxyHandler<T extends StoreState>(
         const localSignal = getSignalForProp(target, prop);
         const valueFromLocalSignal = localSignal[0](); // This is a raw value
 
-        // Foreign store tracker (`._j` not in this store's cbMap): register on
-        // the nested signal so leaf writes notify, and record in `._fx` for
-        // retrack cleanup (mirrors top-level getTrap).
+        // Foreign store tracker (`._j` not in this store's cbMap): register the
+        // `__fw` wrapper on the nested signal (mirrors top-level getTrap).
         const currentSub = getCurrentSubscriber();
         if (currentSub && (currentSub as any)._j) {
           const own = context.sc?.cbMap?.get(currentSub);
@@ -188,9 +187,10 @@ export function createProxyHandler<T extends StoreState>(
               | Set<() => void>
               | undefined;
             if (subs) {
-              subs.add(currentSub);
-              const fx = ((currentSub as any)._fx ||
-                ((currentSub as any)._fx = new Set())) as Set<
+              const sub = currentSub as any;
+              const wrap = (sub.__fw as (() => void) | undefined) || sub;
+              subs.add(wrap);
+              const fx = (sub._fx || (sub._fx = new Set())) as Set<
                 Set<() => void>
               >;
               fx.add(subs);

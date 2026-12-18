@@ -48,6 +48,34 @@ function snapshotState<T extends StoreState>(
 }
 
 /**
+ * Snapshot-style subscribers (cur/prev, rest/defaults, or `arguments`)
+ * globalize when they only read via `computed()`. Bare `() => c()` stays
+ * on `.__pc` so unrelated writes do not re-fire.
+ */
+function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
+  if (fn.length > 0) return true;
+  const s = ("" + fn).trimStart();
+  // `function () { ... arguments ... }` — empty params but snapshot-like.
+  if (/^(async\s+)?function\b/.test(s)) return s.includes("arguments");
+  // Arrow with non-empty params: `(...a)`, `(x=1)`, … — not bare `() =>`.
+  return !/^(async\s*)?\(\s*\)/.test(s);
+}
+
+/** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
+function detachFx(
+  callback: () => void,
+  fx: Set<Set<() => void>> | undefined
+): void {
+  if (!fx) return;
+  const wrap = ((callback as any).__fw as (() => void) | undefined) || callback;
+  for (const subs of fx) {
+    subs.delete(wrap);
+    subs.delete(callback);
+  }
+  fx.clear();
+}
+
+/**
  * Subscribe to store changes with automatic dependency tracking
  */
 export const subscribe_impl = <T extends StoreState>(
@@ -80,8 +108,11 @@ export const subscribe_impl = <T extends StoreState>(
         for (const k of prev) deps.add(k);
       }
       if (prevFx) {
+        const wrap =
+          ((trackingCallback as any).__fw as (() => void) | undefined) ||
+          trackingCallback;
         for (const subs of prevFx) {
-          subs.add(trackingCallback);
+          subs.add(wrap);
           fx.add(subs);
         }
       }
@@ -98,8 +129,7 @@ export const subscribe_impl = <T extends StoreState>(
     const prevFx = fx.size ? [...fx] : null;
     deps.clear();
     context.globals.delete(subscriber);
-    for (const subs of fx) subs.delete(trackingCallback);
-    fx.clear();
+    detachFx(trackingCallback, fx);
     // Nest-safe: a subscribe() inside `run` must not clobber the outer tracker.
     const prevSub = getCurrentSubscriber();
     setCurrentSubscriber(trackingCallback);
@@ -109,35 +139,64 @@ export const subscribe_impl = <T extends StoreState>(
       // Partial or empty read then throw — drop the incomplete new set and
       // restore the previous own + foreign dependency snapshot.
       deps.clear();
-      for (const subs of fx) subs.delete(trackingCallback);
-      fx.clear();
+      detachFx(trackingCallback, fx);
       restorePrev(deps, prev, fx, prevFx);
       throw err;
     } finally {
       setCurrentSubscriber(prevSub);
     }
-    // Empty own+foreign → keep prior deps (deferred UI) or become global.
-    // Foreign-only reads leave fx non-empty so we must not restore/globalize.
-    if (!deps.size && !fx.size) {
-      restorePrev(deps, prev, fx, prevFx);
+    // Unsubscribed during run (self-unsub) — do not revive via restore/global.
+    if (!context.active.has(subscriber)) return;
+    // Empty own-store deps: become global (or restore prior own deps for
+    // deferred UI). Snapshot-style + computed-only fx (`._c`) globalizes so
+    // `(cur) => c()` still sees unrelated writes (main). Bare `() => c()`
+    // stays on `.__pc` only. Foreign-store fx (no `._c`) must not globalize.
+    if (!deps.size) {
+      let hasForeign = false;
+      let hasComputed = false;
+      for (const subs of fx) {
+        if ((subs as any)._c) hasComputed = true;
+        else {
+          hasForeign = true;
+          break;
+        }
+      }
+      if (!hasForeign) {
+        if (!fx.size) {
+          restorePrev(deps, prev, fx, prevFx);
+        } else if (prev && prev.length) {
+          for (const k of prev) deps.add(k);
+        } else if (
+          hasComputed &&
+          isSnapshotStyleSubscriber(
+            subscriber as (...args: any[]) => unknown
+          )
+        ) {
+          context.globals.add(subscriber);
+        }
+      }
     }
   };
 
   const trackingCallback = () => {
-    if (
-      context.busy.has(subscriber) ||
-      !context.active.has(subscriber)
-    ) {
+    if (!context.active.has(subscriber)) {
+      return;
+    }
+    // Nested / cross-store write while this subscriber is mid-notify: queue a
+    // follow-up so cascade updates (e.g. a→b while reading both) are not lost.
+    if (context.busy.has(subscriber)) {
+      (trackingCallback as any).__rq = 1;
       return;
     }
     // Clear shared computed-pending flag so a later flushPending pass does not
     // double-paint when this tracker already ran from a foreign signal.write.
     (trackingCallback as any).__pc = 0;
     // Self-dedupe only during this store's notify wave (STORE_SNAP set).
-    // Cross-store signal writes must not be dropped just because __gen matches
-    // the last own-store generation.
+    // Foreign wrappers set `__fxn` so a cascade write (a→b while reading both)
+    // is not dropped just because __gen matches the in-flight own-store gen.
     const gen = context[STORE_GEN] ?? 0;
     if (
+      !(trackingCallback as any).__fxn &&
       context[STORE_SNAP] &&
       (trackingCallback as any).__gen === gen &&
       gen !== 0
@@ -173,8 +232,35 @@ export const subscribe_impl = <T extends StoreState>(
       // notifySubscribersForProxySet of the outer write is `__gen`-deduped.
       (trackingCallback as any).__gen = context[STORE_GEN] ?? gen;
       context.busy.delete(subscriber);
+      // Drain one nested requeue (cap recursion via __rd).
+      if (
+        (trackingCallback as any).__rq &&
+        context.active.has(subscriber) &&
+        ((trackingCallback as any).__rd || 0) < 3
+      ) {
+        (trackingCallback as any).__rq = 0;
+        (trackingCallback as any).__rd =
+          ((trackingCallback as any).__rd || 0) + 1;
+        try {
+          trackingCallback();
+        } finally {
+          (trackingCallback as any).__rd--;
+        }
+      } else {
+        (trackingCallback as any).__rq = 0;
+      }
     }
-  };  (trackingCallback as any)._j = 1; // skip signal.subscribers (see signal.read)
+  };
+  (trackingCallback as any)._j = 1; // skip signal.subscribers (see signal.read)
+  // Foreign signals call this wrapper so `__fxn` bypasses own-wave __gen dedupe.
+  (trackingCallback as any).__fw = () => {
+    (trackingCallback as any).__fxn = 1;
+    try {
+      trackingCallback();
+    } finally {
+      (trackingCallback as any).__fxn = 0;
+    }
+  };
 
   context.cbs.set(subscriber, trackingCallback);
   context.cbMap.set(trackingCallback, subscriber);
@@ -194,14 +280,15 @@ export const subscribe_impl = <T extends StoreState>(
           | undefined;
         if (signalSubscribers) {
           signalSubscribers.delete(callback);
+          const wrap = (callback as any).__fw as (() => void) | undefined;
+          if (wrap) signalSubscribers.delete(wrap);
         }
       });
 
-      const fx = (callback as any)._fx as Set<Set<() => void>> | undefined;
-      if (fx) {
-        for (const subs of fx) subs.delete(callback);
-        fx.clear();
-      }
+      detachFx(
+        callback,
+        (callback as any)._fx as Set<Set<() => void>> | undefined
+      );
     }
 
     context.sd.delete(subscriber);
@@ -263,6 +350,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     };
   }
 
+  let firstError: unknown;
   try {
     const notifiedSubscribers = new Set<Subscriber<T>>();
 
@@ -302,11 +390,16 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
 
       notifiedSubscribers.add(sub);
       const callback = context.cbs.get(sub);
-      if (callback) {
-        // Do not pre-set busy — trackingCallback manages it.
-        callback();
-      } else if (typeof sub === "function") {
-        sub(currentState, previousState);
+      try {
+        if (callback) {
+          // Do not pre-set busy — trackingCallback manages it.
+          callback();
+        } else if (typeof sub === "function") {
+          sub(currentState, previousState);
+        }
+      } catch (e) {
+        // Isolate so later subscribers / __pc flush still run; rethrow after.
+        if (firstError === undefined) firstError = e;
       }
     };
 
@@ -341,6 +434,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     // Always clear — a throwing subscriber must not leak a stale snapshot.
     context[STORE_SNAP] = null;
   }
+  if (firstError !== undefined) throw firstError;
 };
 
 /**

@@ -80,6 +80,8 @@ export function computed<T, S = any>(
   let storeRef: any = undefined;
 
   const subscribers = new Set<() => void>();
+  // Tag so subscribe retrack can tell computed fx apart from foreign-store fx.
+  (subscribers as any)._c = 1;
 
   const markDirty = () => {
     isDirty = true;
@@ -87,9 +89,9 @@ export function computed<T, S = any>(
     if (subscribers.size === 0) return;
 
     // Mid-batch / array syncSignals deferral: cascade only branded markDirty
-    // (`__m`, from #121). Store trackers (`._j`) are always flagged onto the
-    // shared pending set so every notify wave / deferred flush can paint them
-    // — including cross-store subscribers the writing store's cbs map misses.
+    // (`__m`). Store trackers (`._j`) are always flagged onto the shared
+    // pending set so every notify wave / deferred flush can paint them —
+    // including cross-store subscribers the writing store's cbs map misses.
     const deferred = isSignalNotificationDeferred();
     subscribers.forEach((subscriber) => {
       if ((subscriber as any)._j) {
@@ -104,6 +106,7 @@ export function computed<T, S = any>(
       }
     });
   };
+  (markDirty as any).__m = 1;
 
   const getter = function (this: any, inst?: S) {
     // Prefer an explicit `this` (store property access). Unbound calls land on
@@ -152,6 +155,13 @@ export function computed<T, S = any>(
         } finally {
           setCurrentSubscriber(prevInnerSubscriber);
         }
+      }
+      // Reading an absent store key during recompute sets `__miss` on markDirty
+      // (see getTrap). Stay dirty so a later re-add of that key re-pulls and
+      // re-subscribes markDirty to the new signal.
+      if ((markDirty as any).__miss) {
+        (markDirty as any).__miss = 0;
+        isDirty = true;
       }
     }
 
