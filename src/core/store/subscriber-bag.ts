@@ -66,7 +66,7 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
     snaps.push(v);
     had |= v[0].length | v[1].length | v[2];
   }
-  if (had) for (let t of list) t.a();
+  for (let t of list) t.a();
   try {
     fn();
   } finally {

@@ -44,11 +44,11 @@ export class JodsElement extends HTMLElement {
 
   /** Schedule a coalesced re-render (no-op while detached). */
   update(): void {
-    if (this._queued || !this._subs) return;
-    this._queued = true;
+    if (this._queued || !this._subs || (this._subs as any).k) return;
+    this._queued = 1 as any;
     queueMicrotask(() => {
       if (!this._queued) return;
-      this._queued = false;
+      this._queued = 0 as any;
       this._paint();
     });
   }
@@ -61,7 +61,7 @@ export class JodsElement extends HTMLElement {
     if (this._subs) return;
     const first = !this._built;
     if (first) {
-      this._built = true;
+      this._built = 1 as any;
       const o = (this.constructor as { shadow?: ShadowOpt }).shadow;
       this._root = o
         ? this.shadowRoot || this.attachShadow(o === true ? { mode: "open" } : o)
@@ -72,11 +72,12 @@ export class JodsElement extends HTMLElement {
     const ss = this.stores || (this.store ? [this.store] : []);
     const slot = (this._subs = []) as any;
     slot.h = first;
+    slot.k = 1;
     slot.b = withSubscriberBag(() => {
       for (const s of ss) {
         const u = s.subscribe(() => {
-          if (!slot.b) return;
-          if (slot.p) slot.d = 1;
+          if (!slot.b) slot.h = 0;
+          else if (slot.p) slot.d = 1;
           else {
             slot.h = 0;
             this.update();
@@ -90,9 +91,9 @@ export class JodsElement extends HTMLElement {
   }
 
   disconnectedCallback(): void {
-    if (this._subs) for (const u of this._subs) u();
+    for (const u of this._subs || []) u();
     this._subs = null;
-    this._queued = false;
+    this._queued = 0 as any;
     this._spins = 0;
     this.ondisconnect?.();
   }
@@ -100,9 +101,9 @@ export class JodsElement extends HTMLElement {
   /** try/catch + spin cap (8) so a throwing/looping render cannot brick the element. */
   _paint(): void {
     const slot = (this._subs || []) as any;
-    if ((this._spins = (this._spins || 0) + 1) > 8) {
+    // `-~undefined` is 1, so the first paint does not need `_spins || 0`.
+    if ((this._spins = -~this._spins!) > 8) {
       this._spins = 0;
-      slot.d = 0;
       if (process.env.NODE_ENV !== "production")
         console.warn("[jods/element] render spin cap");
       return;
@@ -115,14 +116,11 @@ export class JodsElement extends HTMLElement {
       } catch (e) {
         console.error(e);
       }
-      slot.p = 0;
+      slot.p = slot.k = 0;
       if (slot.d && !hold) {
         slot.h = 1;
         this.update();
-      } else {
-        slot.d = 0;
-        if (!this._queued) this._spins = 0;
-      }
+      } else if (!this._queued) this._spins = 0;
     };
     if (!slot.b?.length) run();
     else runWithSubscriberBag(slot.b, run);
