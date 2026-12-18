@@ -13,12 +13,7 @@ import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
 } from "./subscription";
-import {
-  STORE_NESTED,
-  bumpStoreGen,
-  markStoreDirty,
-  STORE_QUIET,
-} from "./store-meta";
+import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
 import {
   getRawValue,
   isPlainObject,
@@ -75,12 +70,14 @@ export function createProxyHandler<T extends StoreState>(
     sc[STORE_NESTED] =
       prevNested && prevNested !== rootKey ? true : rootKey;
 
-    if (sc[STORE_QUIET] || isBatchActive()) {
-      // Defer STORE_GEN; json() uses STORE_DIRTY until the outer flush (#90).
-      markStoreDirty(sc);
+    if (isBatchActive()) {
       // Own `._j` trackers stay off nested/root signals; queue them so a
       // foreign store's batch flush still notifies this store's subscribers.
       queueStoreTrackersForKey(sc, rootKey);
+      return;
+    }
+    if (sc[STORE_QUIET]) {
+      bumpStoreGen(sc);
       return;
     }
 
