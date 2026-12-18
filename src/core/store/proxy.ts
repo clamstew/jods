@@ -232,28 +232,37 @@ export function createProxyHandler<T extends StoreState>(
 
         const localSignal = getSignalForProp(target, prop);
         const currentValue = localSignal[0]();
+        const isArr = Array.isArray(target);
+        const prevLen = isArr ? target.length : 0;
 
         // Mutate the raw target first so subscribers / getState never see a
         // signal value that disagrees with the underlying object.
         Reflect.set(target, prop, rawNewValue);
-        if (!Object.is(currentValue, rawNewValue)) {
+        const lenChanged = isArr && target.length !== prevLen;
+        // Value-equal writes can still grow an array (`arr[5] = undefined`).
+        if (!Object.is(currentValue, rawNewValue) || lenChanged) {
           const rk = rootKeyOf(target, key);
           const sc = context.sc;
           const n = !!(sc && !sc[STORE_QUIET] && !isBatchActive());
-          const isArr = Array.isArray(target);
           const writeSignals = () => {
-            localSignal[1](rawNewValue);
-            if (!isArr) return;
-            if (prop === "length") {
+            // Array length assignment coerces ("1" → 1); publish the live length.
+            if (isArr && prop === "length") {
+              localSignal[1](target.length);
               const len = target.length;
               for (const [p, sig] of nestedSignals) {
-                if (typeof p === "string" && p !== "length") {
-                  const idx = Number(p);
-                  if (Number.isInteger(idx) && idx >= len) sig[1](undefined);
+                // Only canonical array indices (not "" / " ").
+                if (
+                  typeof p === "string" &&
+                  p !== "length" &&
+                  /^(0|[1-9]\d*)$/.test(p)
+                ) {
+                  const idx = +p;
+                  if (idx >= len) sig[1](undefined);
                 }
               }
             } else {
-              nestedSignals.get("length")?.[1](target.length);
+              localSignal[1](rawNewValue);
+              if (isArr) nestedSignals.get("length")?.[1](target.length);
             }
           };
           if (isArr && n) {
@@ -274,8 +283,11 @@ export function createProxyHandler<T extends StoreState>(
         return true;
       },
       deleteProperty(target, prop) {
-        // target is rawValue
         if (Reflect.deleteProperty(target, prop)) {
+          // Notify through the existing signal before dropping it so computeds
+          // subscribed to this path are dirtied (same as a write to undefined).
+          const existing = nestedSignals.get(prop);
+          if (existing) existing[1](undefined);
           nestedSignals.delete(prop);
           const parentPath = objectToPath.get(target);
           const rootKey = rootKeyOf(target);

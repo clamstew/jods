@@ -56,6 +56,11 @@ export function queueSignalSubscribers(
   }
 }
 
+/** Queue one callback for the next deferred-signal flush (deduped). */
+export function queuePendingSignalCallback(cb: () => void): void {
+  pendingSignalCallbacks.add(cb);
+}
+
 /**
  * Run each deferred signal callback once. Call while deferral is still active
  * so computed `markDirty` only flips dirty bits and does not cascade notifies;
@@ -66,7 +71,11 @@ export function flushDeferredSignalNotifications(): void {
   const callbacks = [...pendingSignalCallbacks];
   pendingSignalCallbacks.clear();
   for (const callback of callbacks) {
-    callback();
+    try {
+      callback();
+    } catch {
+      // Isolate subscriber errors so one throw does not skip the rest.
+    }
   }
 }
 
