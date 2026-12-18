@@ -181,10 +181,15 @@ export function getTrap<T extends StoreState>(
 
   let signal = signals.get(key);
   if (!signal) {
-    // Computed recompute reading a deleted/missing key — stay dirty so a
-    // later re-add re-subscribes markDirty to the new signal.
+    // Absent key during computed recompute — stay dirty + wake on re-add.
     const missSub = getCurrentSubscriber();
-    if (missSub && (missSub as any).__m) (missSub as any).__miss = 1;
+    if (missSub && (missSub as any).__m) {
+      (missSub as any).__miss = 1;
+      const pm = sc.pm || (sc.pm = new Map());
+      let set = pm.get(key);
+      if (!set) pm.set(key, (set = new Set()));
+      set.add(missSub);
+    }
     if (key in target) {
       if (
         typeof target[key as keyof T] === "function" &&

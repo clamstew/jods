@@ -35,6 +35,7 @@ export interface SubscriptionContext<T extends StoreState> {
   cbs: Map<Subscriber<T>, () => void>;
   cbMap: Map<() => void, Subscriber<T>>;
   active: Set<Subscriber<T>>;
+  pm?: Map<string, Set<() => void>>;
   [STORE_QUIET]?: boolean;
   [STORE_QUIET0]?: boolean;
   [STORE_SNAP]?: { current: T; previous: T } | null;
@@ -57,7 +58,6 @@ function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
   return fn.length > 0 || /\.\.\.|arguments|\(\s*\w+\s*=/.test("" + fn);
 }
 
-/** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
 function detachFx(
   callback: () => void,
   fx: Set<Set<() => void>> | undefined
@@ -285,6 +285,7 @@ export const subscribe_impl = <T extends StoreState>(
     fx: Set<() => void>[];
     global: boolean;
   }) => {
+    if (!context.active.has(subscriber)) return;
     const deps = context.sd.get(subscriber) || new Set<string>();
     context.sd.set(subscriber, deps);
     deps.clear();
@@ -307,7 +308,7 @@ export const subscribe_impl = <T extends StoreState>(
     return !!(deps && deps.size) || !!(fx && fx.size);
   };
   (trackingCallback as any)._ensureGlobal = () => {
-    context.globals.add(subscriber);
+    if (context.active.has(subscriber)) context.globals.add(subscriber);
   };
   // Union prior snap into whatever the failed paint already recorded.
   (trackingCallback as any)._merge = (snap: {
@@ -315,6 +316,7 @@ export const subscribe_impl = <T extends StoreState>(
     fx: Set<() => void>[];
     global: boolean;
   }) => {
+    if (!context.active.has(subscriber)) return;
     const deps = context.sd.get(subscriber) || new Set<string>();
     context.sd.set(subscriber, deps);
     for (const k of snap.deps) deps.add(k);

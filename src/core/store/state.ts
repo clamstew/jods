@@ -24,9 +24,8 @@ export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
   proxy: T & Store<T> // Pass proxy as an argument
 ): T => {
   const state: Record<string, any> = {};
-  // Process signals (skip tombstoned keys kept for computed rebind after delete)
+  // Process signals
   for (const [key, signal] of signals.entries()) {
-    if ((signal[0] as any).__del) continue;
     const valueFromSignal = signal[0]();
     // Unwrap computed values stored in signals (e.g., from initialState)
     if (isComputed(valueFromSignal)) {
@@ -55,9 +54,8 @@ export const getState_impl = <T extends StoreState>(
   proxy: T & Store<T> // Pass proxy as an argument
 ): T => {
   const state: Record<string, any> = {};
-  // Process signals (skip tombstoned keys kept for computed rebind after delete)
+  // Process signals
   for (const [key, signal] of signals.entries()) {
-    if ((signal[0] as any).__del) continue;
     state[key] = signal[0](); // Call read function, gets raw value from signal
   }
   // Process directly defined computed properties (getters provide evaluated value)
