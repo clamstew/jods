@@ -18,6 +18,7 @@ import {
   STORE_QUIET,
   STORE_QUIET0,
 } from "./store-meta";
+import { shallowClone } from "./traps/helpers";
 
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
@@ -345,9 +346,8 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   }
 
   const previous = previousState ?? context.pb.value;
-  const lazy = currentState === undefined;
   let current = currentState as T;
-  if (lazy) {
+  if (currentState === undefined) {
     current =
       context.ck.size > 0
         ? getState_impl(context.signals, context.ck, context.proxy)
@@ -357,18 +357,22 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
           } as T);
   }
 
+  // Advance pb before delivery; keep stored base private from subscribers.
+  context.pb.value = current;
+
   // No local subscribers — still flush cross-store computed trackers flagged
   // during this write (shared pending set).
   if (context.active.size === 0) {
     flushPendingComputedSubscribers();
-    if (lazy) context.pb.value = current;
     return;
   }
+
+  const delivered = shallowClone(current) as T;
 
   // Caller should have bumpStoreGen'd; ensure snapshot is present.
   if (!context[STORE_SNAP]) {
     context[STORE_SNAP] = {
-      current,
+      current: delivered,
       previous,
     };
   }
@@ -390,7 +394,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
           sub,
           {
             key: changedKey,
-            currentState: current,
+            currentState: delivered,
             previousState: previous,
             isGlobal: context.globals.has(sub),
             deps: context.sd.get(sub),
@@ -414,7 +418,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
           // Do not pre-set busy — trackingCallback manages it.
           callback();
         } else if (typeof sub === "function") {
-          sub(current, previous);
+          sub(delivered, previous);
         }
       } catch (e) {
         // Isolate so later subscribers / __pc flush still run; rethrow after.
@@ -446,7 +450,6 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     // Always clear — a throwing subscriber must not leak a stale snapshot.
     context[STORE_SNAP] = null;
   }
-  if (lazy) context.pb.value = current;
   if (firstError !== undefined) throw firstError;
 };
 

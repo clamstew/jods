@@ -17,6 +17,7 @@ import { getState_impl } from "./state";
 import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
 import {
   getRawValue,
+  shallowClone,
   isPlainObject,
   arrayMutatorMethods,
   getTrap,
@@ -52,7 +53,9 @@ export function createProxyHandler<T extends StoreState>(
 
   /**
    * Bubble a nested mutation to whole-store / root-key subscribers (#72).
-   * Skips work when nobody is subscribed; records the root key under batch.
+   * Always refreshes `pb` for the root key (array mutators / depth-1 deletes
+   * replace the root signal via notifyParent) so later shallow COW notifies
+   * see the nested change even with zero subscribers.
    */
   function notifyRootKeySubscribers(rootKey: string): void {
     // Whole-store readers (getState/toJSON/json) sit on every root signal.
@@ -78,9 +81,22 @@ export function createProxyHandler<T extends StoreState>(
       return;
     }
 
-    // active.size === 0 still goes through notify so cross-store `.__pc`
-    // trackers flagged during nested writes are flushed.
-    notifySubscribersForProxySet(sc, rootKey, getState_impl(sc.signals, sc.ck, sc.proxy), sc.pb.value);
+    const prev = sc.pb.value;
+    const rootVal = context.signals.get(rootKey)?.[0]();
+    // Nested mutations keep the same root object identity. Clone so global
+    // subscribers see a changed root key.
+    const current = {
+      ...(prev as object),
+      [rootKey]:
+        rootVal !== null && typeof rootVal === "object"
+          ? shallowClone(rootVal)
+          : rootVal,
+    } as T;
+
+    // Always notify so cross-store `.__pc` trackers flush even with 0 local
+    // subscribers. Advance pb so later shallow COW notifies see nested writes.
+    notifySubscribersForProxySet(sc, rootKey, current, prev);
+    sc.pb.value = current;
   }
 
   /** Defer non-markDirty notifies across a nested signal sync, then flush once. */
