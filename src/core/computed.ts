@@ -34,6 +34,10 @@ const GLOBAL_ROOT: object | undefined =
       ? window
       : undefined;
 
+/** Guard synchronous mid-batch markDirty cascades against A↔B cycles. */
+let dirtyCascadeDepth = 0;
+const dirtyCascadeSeen = new Set<object>();
+
 /**
  * Marks a computed property as dirty to force reevaluation on next access
  */
@@ -77,21 +81,29 @@ export function computed<T, S = any>(
   const subscribers = new Set<() => void>();
 
   const markDirty = () => {
-    isDirty = true;
+    if (dirtyCascadeSeen.has(markDirty)) return;
+    dirtyCascadeSeen.add(markDirty);
+    dirtyCascadeDepth++;
+    try {
+      isDirty = true;
 
-    if (subscribers.size === 0) return;
+      if (subscribers.size === 0) return;
 
-    // Mid-batch: cascade only to other branded markDirty; store tracking
-    // callbacks (no brand) stay deferred until flush.
-    const deferred = isSignalNotificationDeferred();
-    subscribers.forEach((subscriber) => {
-      if (deferred && !(subscriber as any).__m) return;
-      try {
-        subscriber();
-      } catch {
-        // Ignore subscriber errors
-      }
-    });
+      // Mid-batch: cascade only to other branded markDirty; store tracking
+      // callbacks (no brand) stay deferred until flush.
+      const deferred = isSignalNotificationDeferred();
+      subscribers.forEach((subscriber) => {
+        if (deferred && !(subscriber as any).__m) return;
+        try {
+          subscriber();
+        } catch {
+          // Ignore subscriber errors
+        }
+      });
+    } finally {
+      dirtyCascadeDepth--;
+      if (dirtyCascadeDepth === 0) dirtyCascadeSeen.clear();
+    }
   };
   (markDirty as any).__m = 1;
 
