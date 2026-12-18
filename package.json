@@ -2,6 +2,10 @@
   "name": "jods",
   "version": "2.0.0",
   "description": "A minimal, reactive JSON state layer for Node.js and the browser",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clamstew/jods"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
