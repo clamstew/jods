@@ -1,0 +1,155 @@
+# AGENTS.md
+
+Guidance for coding agents working in **jods** (JSON On Demand Store / JavaScript Object Dynamics System).
+
+Human contributors: see [CONTRIBUTING.md](./CONTRIBUTING.md) for the full process. Prefer this file for setup, layout, and commands; prefer CONTRIBUTING for review and PR detail.
+
+## What this is
+
+jods is a **zero-dependency**, experimental reactive state library for Node.js and the browser. Core ideas: tiny `store`, subscriptions, `computed`, `json()` snapshots, `diff`, plus optional entries for history, persist, sync, stream, Zod, React/Preact/Remix, and Web Components (`jods/element`).
+
+Maintainer: **Clay Stewart**. He merges pull requests. **Do not merge PRs or change repository settings** (visibility, branch protection, required checks, approvals) unless he explicitly asks.
+
+## Package manager
+
+Use **pnpm** (`packageManager`: `pnpm@10.11.0`). Do not switch to npm/yarn for installs or scripts.
+
+```bash
+pnpm install
+```
+
+## Layout
+
+| Path | Role |
+| --- | --- |
+| `src/` | Library source (`src/index.ts` is the main entry) |
+| `src/core/` | Core store / reactivity |
+| `src/frameworks/` | React, Preact, Remix hooks |
+| `src/__tests__/` | Unit and integration tests (Vitest) |
+| `src/test/` | Shared test helpers |
+| `dist/` | Build output (published `files`) |
+| `docs/` | Docusaurus site (`docs/docs/` content) |
+| `examples/` | Standalone usage examples |
+| `.changeset/` | Changeset files for releases |
+| `bench/` | Runtime and bundle-size benchmarks |
+| `scripts/` | CI helpers (changeset check, size summary, debug strip, GitHub-install prepare) |
+| `.github/workflows/` | CI, release, docs deploy, benchmarks, Claude |
+| `.cursor/rules/` | Cursor-only rules (see also this file) |
+| `.size-limit.json` | Gzip size budgets enforced by `pnpm size` |
+
+### Public package entry points
+
+From `package.json` `exports` (import as `jods`, `jods/react`, etc.):
+
+- `.` — main (`store`, `json`, `computed`, `diff`, …)
+- `./react`, `./preact`, `./remix`
+- `./zod`
+- `./history`, `./persist`, `./persist/adapters`
+- `./sync`, `./stream`, `./element`
+
+Framework hooks live under `src/frameworks/{react,preact,remix}/` with thin `src/*-integration.ts` entry files. Optional peers: `react`, `preact`, `@remix-run/react`, `zod`.
+
+## Commands
+
+Verified against root `package.json` and `.github/workflows/ci.yml` / `bench.yml`.
+
+| Task | Command |
+| --- | --- |
+| Lint | `pnpm lint` |
+| Type-check | `pnpm type-check` |
+| Build | `pnpm build` |
+| Debug strip check | `pnpm check:debug-stripped` (after build) |
+| GitHub-style install check | `pnpm check:github-install` |
+| Fast tests | `pnpm test:fast` |
+| Slow tests (memory-leak resilience) | `pnpm test:slow` |
+| All tests | `pnpm test` |
+| Coverage | `pnpm test:coverage` |
+| Size limits | `pnpm size` (after build) |
+| Benchmarks | `pnpm bench` (or `pnpm bench:runtime` / `pnpm bench:size`) |
+| Docs build | `pnpm docs:build` |
+| Docs dev | `pnpm docs:dev` |
+| Changeset | `pnpm changeset` |
+
+Quiet variants: `pnpm test:fast:quiet`, `pnpm test:slow:quiet`.
+
+Before opening or updating a PR that touches library code, run locally when you can:
+
+```bash
+pnpm lint
+pnpm type-check
+pnpm build
+pnpm check:debug-stripped
+pnpm check:github-install
+pnpm test:fast
+pnpm test:slow
+pnpm size
+```
+
+For docs changes, also run `pnpm docs:build`.
+
+CI (`.github/workflows/ci.yml`) runs lint, type-check, build, debug-strip check, GitHub-style install check, size, fast tests, a blocking changeset check on PRs, independent slow tests, and a docs build job. Benchmarks are manual (`workflow_dispatch` in `bench.yml`).
+
+`pnpm install` / `prepare` rebuilds `dist/` when published entries are missing (GitHub/git installs). Prefer `pnpm build` yourself before size checks and tests that import `dist`.
+
+## Bundle size
+
+CI enforces gzip budgets in `.size-limit.json`. Boundaries Clay set:
+
+| Entry | CI limit |
+| --- | --- |
+| gzipped `{ store }` from the main entry | **5 kB** |
+| `jods/element` | **1 kB** (prefer staying below) |
+
+**Bundle size should not keep growing.** Report size (and delta vs the PR base) when you touch a measured entry. Do not raise a configured limit only to make a check pass unless the maintainer has agreed. Growth under the limit should still be called out.
+
+## Conventions (summary)
+
+Full detail: [CONTRIBUTING.md](./CONTRIBUTING.md). Keep this summary aligned with that file.
+
+### Issues and duplicates
+
+- Search existing issues before filing a new one.
+- Link PRs to issues (`Closes #N` or `Part of #N`).
+
+### Pull requests
+
+- **One PR per concern.**
+- Related work forms a **linear stack**: each PR’s base is the branch of the PR below it; the description says `Stacked on #N` and the intended merge order.
+- **No duplicate fixes on different bases.** Land a fix once and rebase other work onto it.
+- Follow-ups to a **merged** PR: new PR from current `main`. Do not push more commits onto a merged PR’s branch.
+- Use `.github/pull_request_template.md`. Include what/why, linked issue, stacking, test results, bundle size for touched entries, docs and changeset status.
+
+### Testing
+
+- Prefer **behavior** tests over matching source text or minified bundles.
+- Bug fixes need **regression tests**; new behavior needs tests for the new scenarios.
+- When asserting built output, import and run code from `dist` rather than string-matching the bundle.
+- Type tests should import from the entry points the change actually affects.
+
+### Docs and changesets
+
+- Changeset **required** when published behavior, API, types, or published package output change (`pnpm changeset`).
+- Changeset **optional** for docs-only, CI-only, test-only, and internal chore changes.
+- If public behavior/APIs change, update Docusaurus under `docs/` (and README if needed) in the same PR.
+- Docs should describe behavior that will be on `main` after the intended merge order.
+
+### Agent limits
+
+- Do not merge PRs or change repo settings unless Clay asks.
+- Do not add paid services or alter size limits / CI gates without maintainer agreement.
+- Do not push to other open PRs’ branches to “fix” overlap; stack or rebase instead.
+
+## Feature work checklist
+
+When adding a feature:
+
+1. Implement under `src/` (core or the right submodule); export from the correct public entry; keep types complete.
+2. Add/adjust tests under `src/__tests__/`.
+3. Update README and/or `docs/docs/` as needed; add an `examples/` file when it helps.
+4. Update framework integrations under `src/frameworks/` when the feature is framework-facing.
+5. Add a changeset when the published package changes.
+6. Watch bundle size — especially `{ store }` and `jods/element`.
+
+Keep implementations small, composable, and zero-dependency at the core. ESM and CJS builds must both include new public APIs.
+
+Cursor-specific feature notes: `.cursor/rules/jods-feature-implementation.mdc` (defers to this file for repo-wide guidance).
