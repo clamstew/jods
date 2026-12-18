@@ -42,27 +42,28 @@ export function isBatchActive(): boolean {
   return batchStack.length > 0;
 }
 
-function detachBatchState(value: any, seen?: WeakSet<object>): any {
-  if (
-    (!Array.isArray(value) && !isPlainObject(value)) ||
-    (seen ??= new WeakSet()).has(value)
-  )
-    return value;
-  seen.add(value);
-  if (Array.isArray(value)) return value.map((item) => detachBatchState(item, seen));
-  const copy: any = {};
-  for (const key in value) copy[key] = detachBatchState(value[key], seen);
+function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
+  if (!value || typeof value !== "object") return value;
+  const hit = seen?.get(value);
+  if (hit) return hit;
+  const isArr = Array.isArray(value);
+  if (!isArr && !isPlainObject(value)) return value;
+  seen ??= new WeakMap();
+  const copy: any = isArr ? [] : {};
+  seen.set(value, copy);
+  if (isArr)
+    for (let i = 0; i < value.length; i++)
+      copy[i] = detachBatchState(value[i], seen);
+  else for (const key in value) copy[key] = detachBatchState(value[key], seen);
   return copy;
 }
 
 /**
  * Records a change to the current batch if batching is active
  */
-export function recordBatchChange(key: string, value: any): boolean {
-  if (batchStack.length === 0) return false;
-
+export function recordBatchChange(key: string, value: any): void {
+  if (batchStack.length === 0) return;
   batchStack[batchStack.length - 1].changes.set(key, value);
-  return true;
 }
 
 /**
@@ -155,23 +156,21 @@ export function batch<T extends StoreState, R>(
   } catch (e) {
     error = e;
   } finally {
-    if (batchStack.length > 0) {
-      const currentBatch = batchStack.pop()!;
+    const currentBatch = batchStack.pop()!;
 
-      if (isOuterBatch) {
-        if (currentBatch.changes.size > 0) {
-          applyBatchedChanges(currentBatch.sx, currentBatch.changes);
-        } else {
-          // Nested-only writes: still flush deferred signal notifications once
-          flushOuterBatchNotifications(currentBatch.sx);
-        }
-      } else if (currentBatch.changes.size > 0) {
-        // Merge nested batch changes into the parent
-        const parentBatch = batchStack[batchStack.length - 1];
-        currentBatch.changes.forEach((value, key) => {
-          parentBatch.changes.set(key, value);
-        });
+    if (isOuterBatch) {
+      if (currentBatch.changes.size > 0) {
+        applyBatchedChanges(currentBatch.sx, currentBatch.changes);
+      } else {
+        // Nested-only writes: still flush deferred signal notifications once
+        flushOuterBatchNotifications(currentBatch.sx);
       }
+    } else if (currentBatch.changes.size > 0) {
+      // Merge nested batch changes into the parent
+      const parentBatch = batchStack[batchStack.length - 1];
+      currentBatch.changes.forEach((value, key) => {
+        parentBatch.changes.set(key, value);
+      });
     }
 
     // Restore quiet flag only on the outer batch

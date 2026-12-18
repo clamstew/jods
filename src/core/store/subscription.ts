@@ -363,7 +363,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   try {
     const notifiedSubscribers = new Set<Subscriber<T>>();
 
-    const notifyOne = (sub: Subscriber<T>, isGlobal: boolean) => {
+    const notifyOne = (sub: Subscriber<T>) => {
       if (!context.active.has(sub) || notifiedSubscribers.has(sub)) {
         return;
       }
@@ -378,7 +378,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
             key: changedKey,
             currentState,
             previousState,
-            isGlobal,
+            isGlobal: context.globals.has(sub),
             deps: context.sd.get(sub),
           },
           {
@@ -409,17 +409,17 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     };
 
     context.sd.forEach((deps, sub) => {
-      if (deps.has(changedKey)) notifyOne(sub, false);
+      if (deps.has(changedKey)) notifyOne(sub);
     });
 
-    context.globals.forEach((sub) => notifyOne(sub, true));
+    context.globals.forEach((sub) => notifyOne(sub));
 
     // Flush store trackers flagged by computed.markDirty (shared pending set) —
     // covers same-store computed-only readers and cross-store subscribers the
     // writing store's cbs map does not own.
     flushPendingComputedSubscribers((callback) => {
       const sub = context.cbMap.get(callback);
-      if (sub) notifyOne(sub, false);
+      if (sub) notifyOne(sub);
       else {
         try {
           callback();

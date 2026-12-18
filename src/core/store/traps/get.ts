@@ -52,7 +52,6 @@ export function getTrap<T extends StoreState>(
 
   const {
     globals,
-    busy,
     cbs,
     active,
     cbMap,
@@ -93,7 +92,6 @@ export function getTrap<T extends StoreState>(
           pb,
           sd,
           globals,
-          busy,
           active,
           cbs
         );

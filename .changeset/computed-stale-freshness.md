@@ -17,4 +17,4 @@ Fix stale `computed()` values and duplicate or missing store notifications.
 - `computed()` values that read `store.getState()` or `JSON.stringify(store)` stay fresh after later writes, including nested writes. Store subscribers that call `getState()` are notified on unrelated key changes.
 - A saved reference to a top-level array stays attached to the store after mutators, so later changes through that reference update `store`, `json()`, and `getState()`. Nested writes keep the same array or object identity on `store`, `getState()`, and `computed()` reads of that key.
 - `history()` records repeated in-place array mutations such as `push`, `pop`, and `splice`, so `back()` can restore the earlier array.
-- `batch()` and `beginBatch()` keep working when state contains a `BigInt` or another value `JSON.stringify` cannot represent.
+- `batch()` and `beginBatch()` keep working when state contains a `BigInt` or another value `JSON.stringify` cannot represent. The previous snapshot keeps pre-batch values for shared array and object references, including cycles.
