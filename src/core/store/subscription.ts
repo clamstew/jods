@@ -56,26 +56,22 @@ export const subscribe_impl = <T extends StoreState>(
   }
   context.busy.add(subscriber);
 
-  // Toggle trackingCallback membership on root signals for the given keys.
+  // Add/remove trackingCallback on root signals for `keys`.
   const rootSubs = (keys: Iterable<string>, add: boolean) => {
     for (const key of keys) {
       const subs = (context.signals.get(key)?.[0] as any)?.subscribers as
         | Set<() => void>
         | undefined;
       if (!subs) continue;
-      if (add) {
-        subs.add(trackingCallback);
-      } else {
-        subs.delete(trackingCallback);
-      }
+      if (add) subs.add(trackingCallback);
+      else subs.delete(trackingCallback);
     }
   };
 
-  // Re-track deps around `run`. If it reads nothing but had prior deps (deferred
-  // UI paints that only read later), keep the previous set.
+  // Re-track deps around `run`. Empty reads that had prior deps (deferred UI
+  // paints) keep the previous set so fine-grained filtering survives.
   const retrack = (run: () => void) => {
-    const deps = context.sd.get(subscriber) || new Set<string>();
-    context.sd.set(subscriber, deps);
+    const deps = context.sd.get(subscriber)!;
     const prev = deps.size ? [...deps] : null;
     rootSubs(deps, false);
     deps.clear();
@@ -86,11 +82,11 @@ export const subscribe_impl = <T extends StoreState>(
     } finally {
       setCurrentSubscriber(null);
     }
-    if (deps.size === 0 && prev) {
-      for (const k of prev) deps.add(k);
-      rootSubs(deps, true);
-    } else if (deps.size === 0) {
-      context.globals.add(subscriber);
+    if (!deps.size) {
+      if (prev) {
+        for (const k of prev) deps.add(k);
+        rootSubs(deps, true);
+      } else context.globals.add(subscriber);
     }
   };
 
@@ -155,7 +151,6 @@ export const subscribe_impl = <T extends StoreState>(
     context.cbs.delete(subscriber);
   };
 
-  let initialError: unknown;
   try {
     if (!options?.skipInitialCall) {
       // Snapshot via signals WITHOUT registering trackingCallback on them.
@@ -165,7 +160,6 @@ export const subscribe_impl = <T extends StoreState>(
       const previous = context.pb.value;
       const current = snapshotState(context);
       context[STORE_SNAP] = { current, previous };
-
       try {
         retrack(() => {
           subscriber(current, previous);
@@ -173,25 +167,17 @@ export const subscribe_impl = <T extends StoreState>(
       } finally {
         context[STORE_SNAP] = null;
       }
-
       debug.log(
         "store",
-        `Initial subscriber deps: [${[
-          ...(context.sd.get(subscriber) || []),
-        ].join(", ")}] `
+        `Initial subscriber deps: [${[...(context.sd.get(subscriber) || [])].join(", ")}] `
       );
     }
   } catch (err) {
-    initialError = err;
-  } finally {
     context.busy.delete(subscriber);
-  }
-
-  if (initialError !== undefined) {
     unsubscribe();
-    throw initialError;
+    throw err;
   }
-
+  context.busy.delete(subscriber);
   return unsubscribe;
 };
 
