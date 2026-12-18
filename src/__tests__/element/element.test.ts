@@ -827,3 +827,283 @@ describe("JodsElement helper (jods/element)", () => {
     expect(p.child.textContent).toBe("c:2");
   });
 });
+
+describe("JodsElement static props", () => {
+  type BadgeEl = JodsElement & {
+    label: string;
+    maxItems: number;
+    disabled: boolean;
+    user: { name: string } | null;
+  };
+
+  function makeBadge() {
+    class Badge extends JodsElement {
+      static props = {
+        label: "",
+        maxItems: 10,
+        disabled: false,
+        user: null as { name: string } | null,
+      };
+      declare label: string;
+      declare maxItems: number;
+      declare disabled: boolean;
+      declare user: { name: string } | null;
+      renderCount = 0;
+      render() {
+        this.renderCount++;
+        this.textContent = [
+          this.label,
+          this.maxItems,
+          this.disabled,
+          this.user ? this.user.name : "-",
+        ].join("|");
+      }
+    }
+    return Badge;
+  }
+
+  it("observedAttributes is kebab-case of primitive static props keys", () => {
+    const Badge = makeBadge();
+    expect(Badge.observedAttributes.sort()).toEqual([
+      "disabled",
+      "label",
+      "max-items",
+    ]);
+    // object / null defaults are not observed
+    expect(Badge.observedAttributes).not.toContain("user");
+  });
+
+  it("returns [] when subclass has no static props", () => {
+    class Bare extends JodsElement {}
+    expect(Bare.observedAttributes).toEqual([]);
+  });
+
+  it("string / number / boolean / object props use defaults and typeof coercion", async () => {
+    const Badge = makeBadge();
+    define(uniqueName("props-defaults"), Badge);
+    const el = new Badge() as BadgeEl & { renderCount: number };
+    document.body.appendChild(el);
+    expect(el.label).toBe("");
+    expect(el.maxItems).toBe(10);
+    expect(el.disabled).toBe(false);
+    expect(el.user).toBeNull();
+    expect(el.textContent).toBe("|10|false|-");
+
+    el.setAttribute("label", "hi");
+    el.setAttribute("max-items", "3");
+    el.setAttribute("disabled", "");
+    await tick();
+    expect(el.label).toBe("hi");
+    expect(el.maxItems).toBe(3);
+    expect(el.disabled).toBe(true);
+    expect(el.textContent).toBe("hi|3|true|-");
+  });
+
+  it("camelCase props map to kebab-case attributes", async () => {
+    const Badge = makeBadge();
+    define(uniqueName("props-kebab"), Badge);
+    const badge = new Badge() as BadgeEl;
+    document.body.appendChild(badge);
+    badge.setAttribute("max-items", "42");
+    await tick();
+    expect(badge.maxItems).toBe(42);
+    expect(Badge.observedAttributes).toContain("max-items");
+  });
+
+  it("boolean uses HTML presence semantics", async () => {
+    const Badge = makeBadge();
+    const name = uniqueName("props-bool");
+    define(name, Badge);
+    document.body.innerHTML = `<${name} disabled></${name}>`;
+    const el = document.body.firstElementChild as BadgeEl;
+    expect(el.disabled).toBe(true);
+    el.removeAttribute("disabled");
+    await tick();
+    expect(el.disabled).toBe(false);
+    // empty string and any value still mean true (presence)
+    el.setAttribute("disabled", "false");
+    await tick();
+    expect(el.disabled).toBe(true);
+  });
+
+  it("NaN number attribute falls back to the default", async () => {
+    const Badge = makeBadge();
+    define(uniqueName("props-nan"), Badge);
+    const el = new Badge() as BadgeEl;
+    document.body.appendChild(el);
+    el.setAttribute("max-items", "nope");
+    await tick();
+    expect(el.maxItems).toBe(10);
+    el.setAttribute("max-items", "7");
+    await tick();
+    expect(el.maxItems).toBe(7);
+    el.removeAttribute("max-items");
+    await tick();
+    expect(el.maxItems).toBe(10);
+  });
+
+  it("property writes coalesce via microtask and Object.is skips no-ops", async () => {
+    const Badge = makeBadge();
+    define(uniqueName("props-coalesce"), Badge);
+    const el = new Badge() as BadgeEl & { renderCount: number };
+    document.body.appendChild(el);
+    const afterConnect = el.renderCount;
+    el.maxItems = 1;
+    el.maxItems = 2;
+    el.maxItems = 3;
+    el.label = "a";
+    el.label = "a"; // Object.is no-op
+    await tick();
+    expect(el.renderCount - afterConnect).toBe(1);
+    expect(el.textContent).toBe("a|3|false|-");
+
+    const before = el.renderCount;
+    el.maxItems = 3; // no-op
+    el.label = "a"; // no-op
+    await tick();
+    expect(el.renderCount).toBe(before);
+  });
+
+  it("object props are JS-only (not observed) and reactive on assignment", async () => {
+    const Badge = makeBadge();
+    define(uniqueName("props-obj"), Badge);
+    const el = new Badge() as BadgeEl & { renderCount: number };
+    document.body.appendChild(el);
+    expect(Badge.observedAttributes).not.toContain("user");
+    const after = el.renderCount;
+    el.user = { name: "ada" };
+    await tick();
+    expect(el.renderCount).toBe(after + 1);
+    expect(el.textContent).toBe("|10|false|ada");
+    // setting a fake attribute must not touch the object prop
+    el.setAttribute("user", "ignored");
+    await tick();
+    expect(el.user).toEqual({ name: "ada" });
+  });
+
+  it("rescues pre-upgrade own properties", async () => {
+    const name = uniqueName("props-rescue");
+    class Badge extends JodsElement {
+      static props = { maxItems: 10, label: "" };
+      declare maxItems: number;
+      declare label: string;
+      render() {
+        this.textContent = `${this.label}:${this.maxItems}`;
+      }
+    }
+    const el = document.createElement(name) as HTMLElement & {
+      maxItems: number;
+      label: string;
+    };
+    // Assigned before customElements.define upgrades the node
+    el.maxItems = 99;
+    el.label = "pre";
+    expect(Object.prototype.hasOwnProperty.call(el, "maxItems")).toBe(true);
+    customElements.define(name, Badge);
+    document.body.appendChild(el);
+    expect(el.maxItems).toBe(99);
+    expect(el.label).toBe("pre");
+    expect(el.textContent).toBe("pre:99");
+    expect(Object.prototype.hasOwnProperty.call(el, "maxItems")).toBe(false);
+  });
+
+  it("works with native customElements.define (not only jods define)", async () => {
+    const name = uniqueName("props-native");
+    class Badge extends JodsElement {
+      static props = { label: "x", count: 1 };
+      declare label: string;
+      declare count: number;
+      render() {
+        this.textContent = `${this.label}:${this.count}`;
+      }
+    }
+    customElements.define(name, Badge);
+    document.body.innerHTML = `<${name} label="y" count="5"></${name}>`;
+    const el = document.body.firstElementChild as JodsElement & {
+      label: string;
+      count: number;
+    };
+    expect(el.label).toBe("y");
+    expect(el.count).toBe(5);
+    expect(el.textContent).toBe("y:5");
+    el.count = 8;
+    await tick();
+    expect(el.textContent).toBe("y:8");
+  });
+
+  it("subclass override of observedAttributes still gets accessors + update", async () => {
+    class El extends JodsElement {
+      static props = { label: "" };
+      static observedAttributes = ["extra"];
+      declare label: string;
+      extraVal = "";
+      render() {
+        this.textContent = `${this.label}:${this.extraVal}`;
+      }
+      attributeChangedCallback(
+        name: string,
+        oldVal: string | null,
+        newVal: string | null
+      ) {
+        if (name === "extra") this.extraVal = newVal || "";
+        super.attributeChangedCallback(name, oldVal, newVal);
+      }
+    }
+    // Override replaces auto list — "label" is not observed via attributes
+    expect(El.observedAttributes).toEqual(["extra"]);
+    define(uniqueName("props-override"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    el.label = "via-prop";
+    el.setAttribute("extra", "e");
+    await tick();
+    expect(el.textContent).toBe("via-prop:e");
+  });
+
+  it("attributes present in HTML apply before first paint", () => {
+    const name = uniqueName("props-html");
+    class Badge extends JodsElement {
+      static props = { label: "", maxItems: 10, disabled: false };
+      declare label: string;
+      declare maxItems: number;
+      declare disabled: boolean;
+      render() {
+        this.textContent = `${this.label}|${this.maxItems}|${this.disabled}`;
+      }
+    }
+    define(name, Badge);
+    document.body.innerHTML = `<${name} label="L" max-items="2" disabled></${name}>`;
+    const el = document.body.firstElementChild as JodsElement & {
+      label: string;
+      maxItems: number;
+      disabled: boolean;
+    };
+    expect(el.textContent).toBe("L|2|true");
+    expect(el.label).toBe("L");
+    expect(el.maxItems).toBe(2);
+    expect(el.disabled).toBe(true);
+  });
+
+  it("function / undefined prop defaults are JS-only reactive properties", async () => {
+    class El extends JodsElement {
+      static props = {
+        onPing: undefined as (() => void) | undefined,
+        meta: undefined as { n: number } | undefined,
+      };
+      declare onPing: (() => void) | undefined;
+      declare meta: { n: number } | undefined;
+      render() {
+        this.textContent = `${typeof this.onPing}:${this.meta?.n ?? "-"}`;
+      }
+    }
+    expect(El.observedAttributes).toEqual([]);
+    define(uniqueName("props-fn"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("undefined:-");
+    el.onPing = () => {};
+    el.meta = { n: 1 };
+    await tick();
+    expect(el.textContent).toBe("function:1");
+  });
+});
