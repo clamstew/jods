@@ -11,10 +11,11 @@ export function hasTrap<T extends StoreState>(
   const { signals, ck } = context;
   const key = String(prop);
 
-  if (ck.has(key) || Reflect.has(target, prop)) return true;
-  const signal = signals.get(key);
-  // Tombstoned signals (deleted but kept for computed rebind) are absent.
-  return !!signal && !(signal[0] as any).__del;
+  return (
+    signals.has(key) ||
+    ck.has(key) ||
+    Reflect.has(target, prop)
+  );
 }
 
 // The ownKeys trap implementation
@@ -24,14 +25,7 @@ export function ownKeysTrap<T extends StoreState>(
 ): Array<string | symbol> {
   const { signals, ck } = context;
   // Batch API methods are non-enumerable on the target — Object.keys skips them.
-  // Skip tombstoned signals left behind by delete for computed rebind.
-  return [
-    ...new Set([
-      ...[...signals.keys()].filter((k) => !(signals.get(k)![0] as any).__del),
-      ...Reflect.ownKeys(target),
-      ...ck,
-    ]),
-  ];
+  return [...new Set([...signals.keys(), ...Reflect.ownKeys(target), ...ck])];
 }
 
 // The getOwnPropertyDescriptor trap implementation
@@ -43,7 +37,7 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
   const { signals, ck, inst } = context;
   const key = String(prop);
 
-  if (signals.has(key) && !(signals.get(key)![0] as any).__del) {
+  if (signals.has(key)) {
     const rawValue = signals.get(key)![0]();
     return {
       configurable: true,
