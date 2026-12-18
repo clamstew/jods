@@ -118,10 +118,10 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     if (currentSubscriber !== null) {
       subscribers.add(currentSubscriber);
     }
-    // Expose subscribers set for cleanup during unsubscribe
-    (read as any).subscribers = subscribers;
     return value;
   }
+  // Expose immediately so delete→re-add can rebind before the first read.
+  (read as any).subscribers = subscribers;
 
   function write(newValue: T): boolean {
     // Use Object.is for proper equality check
