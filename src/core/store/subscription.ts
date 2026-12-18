@@ -12,7 +12,6 @@ import {
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import {
-  STORE_DIRTY,
   STORE_GEN,
   STORE_SNAP,
   STORE_NESTED,
@@ -43,7 +42,6 @@ export interface SubscriptionContext<T extends StoreState> {
   [STORE_SNAP]?: { current: T; previous: T } | null;
   [STORE_GEN]?: number;
   [STORE_NESTED]?: string | true;
-  [STORE_DIRTY]?: boolean;
 }
 
 /** Snapshot intent comes only from the formal parameter list. */
