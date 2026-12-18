@@ -36,10 +36,23 @@ export function resetBatchState(): void {
 }
 
 /**
- * Determines if batching is currently active
+ * Determines if batching is currently active (any store).
+ * Prefer {@link isBatchingStore} for write/notify paths so a batch on
+ * store A does not suppress notifications for store B.
  */
 export function isBatchActive(): boolean {
   return batchStack.length > 0;
+}
+
+/**
+ * True when `sc` belongs to a store that currently has an open batch.
+ * Cross-store writes inside another store's batch must not use this.
+ */
+export function isBatchingStore(sc: object): boolean {
+  for (let i = 0; i < batchStack.length; i++) {
+    if (batchStack[i].sx.pc.sc === sc) return true;
+  }
+  return false;
 }
 
 /**
@@ -273,8 +286,8 @@ function applyBatchedChanges<T extends StoreState>(
 
   try {
     // Apply settable computed setters that were deferred during the batch.
-    // Read the definition from the signal — Reflect.get on the proxy would
-    // evaluate the computed and return a plain value.
+    // Read the definition from the signal (kept in sync on computed replace) —
+    // Reflect.get on the proxy would evaluate the computed and return a plain value.
     for (const [key, value] of changes.entries()) {
       if (!pc.ck.has(key)) continue;
       const computedDefinition = pc.signals.get(key)?.[0]();
