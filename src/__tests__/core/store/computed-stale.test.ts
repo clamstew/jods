@@ -936,6 +936,84 @@ describe("computed stale / freshness", () => {
     expect(seen).toEqual([5]);
   });
 
+  it("batch on one store does not notify unrelated subscribers on another store", () => {
+    const s1 = store({ a: 1 });
+    const s2 = store({ b: 10, c: 100 });
+    const seen1: number[] = [];
+    const seenGlobal: Array<{ cur: number; prev: number }> = [];
+    const seenWhole: string[] = [];
+    s2.subscribe(() => {
+      void s2.c;
+      seen1.push(s1.a);
+    });
+    s2.subscribe((cur, prev) => {
+      seenGlobal.push({ cur: cur.b, prev: prev!.b });
+    });
+    s2.subscribe(() => {
+      seenWhole.push("call");
+    });
+    seen1.length = 0;
+    seenGlobal.length = 0;
+    seenWhole.length = 0;
+
+    s1.batch(() => {
+      s1.a = 5;
+    });
+    expect(seen1).toEqual([5]);
+    expect(seenGlobal).toEqual([]);
+    expect(seenWhole).toEqual([]);
+
+    s2.b = 20;
+    expect(seenGlobal).toEqual([{ cur: 20, prev: 10 }]);
+  });
+
+  it("sequential top-level writes notify once each", () => {
+    const s = store({ x: 0 });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.x);
+    });
+    seen.length = 0;
+
+    s.x = 1;
+    s.x = 2;
+    s.x = 3;
+    expect(seen).toEqual([1, 2, 3]);
+  });
+
+  it("nested then top-level write notifies once each", () => {
+    const s = store({ top: 1, a: { b: 10 } });
+    const c = computed(() => s.top + s.a.b);
+    void c();
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(c() as number);
+    });
+    seen.length = 0;
+
+    s.a.b = 20;
+    expect(seen).toEqual([21]);
+    s.top = 2;
+    expect(seen).toEqual([21, 22]);
+  });
+
+  it("nested then top-level write notifies once each without computed", () => {
+    const s = store({ x: 0, a: { b: 0 } });
+    const seen: Array<[number, number]> = [];
+    s.subscribe(() => {
+      seen.push([s.a.b, s.x]);
+    });
+    seen.length = 0;
+
+    s.a.b = 2;
+    expect(seen).toEqual([[2, 0]]);
+    s.x = 5;
+    expect(seen).toEqual([
+      [2, 0],
+      [2, 5],
+    ]);
+  });
+
   it("cross-store subscriber reading standalone computed notifies once during batch", () => {
     const s1 = store({ a: 1 });
     const c = computed(() => s1.a * 2);
