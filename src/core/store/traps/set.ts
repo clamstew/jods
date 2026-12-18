@@ -3,7 +3,7 @@ import { createSignal } from "../signal";
 import { notifySubscribersForProxySet } from "../subscription";
 import { getState_impl } from "../state";
 import { isComputed } from "../../computed-value";
-import { isBatchActive, recordBatchChange } from "../../batch";
+import { isBatchingStore, recordBatchChange } from "../../batch";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
@@ -30,10 +30,20 @@ export function setTrap<T extends StoreState>(
     checkStoreStateSerializable(raw, key);
   }
 
-  if (isBatchActive()) {
-    // Computed keys: only settable computeds are deferred into the changes Map.
+  // Only quiet THIS store's writes when it opened the batch — cross-store
+  // writes inside another store's batch notify normally (#90 review).
+  if (isBatchingStore(sc)) {
+    // Computed keys: replacing a computed applies live; settable writes defer.
     // Plain keys apply live — skip recordBatchChange + per-write STORE_GEN (#90).
     if (ck.has(key)) {
+      if (isComputed(value)) {
+        Reflect.set(target, prop, value);
+        const sig = signals.get(key);
+        if (sig) sig[1](value);
+        else signals.set(key, createSignal(value));
+        registerComputedDefinition(inst, key, value);
+        return true;
+      }
       const def = Reflect.get(target, prop, _receiver);
       if (isComputed(def) && typeof (def as any).set === "function") {
         recordBatchChange(key, raw);
@@ -58,6 +68,9 @@ export function setTrap<T extends StoreState>(
   if (ck.has(key)) {
     if (isComputed(value)) {
       Reflect.set(target, prop, value);
+      const sig = signals.get(key);
+      if (sig) sig[1](value);
+      else signals.set(key, createSignal(value));
       registerComputedDefinition(inst, key, value);
       bumpStoreGen(sc);
       if (!sc[STORE_QUIET]) {

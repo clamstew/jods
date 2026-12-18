@@ -1,7 +1,7 @@
 import { StoreState } from "../types";
 import { notifySubscribersForProxySet } from "../subscription";
 import { getState_impl } from "../state";
-import { isBatchActive, recordBatchChange } from "../../batch";
+import { isBatchingStore } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
 import { bumpStoreGen, STORE_QUIET } from "../store-meta";
@@ -14,9 +14,9 @@ export function deletePropertyTrap<T extends StoreState>(
   const { signals, ck, pb, inst, sc } = context;
   const key = String(prop);
 
-  if (isBatchActive()) {
-    // Only settable-computed deletions need the changes Map; plain keys apply live.
-    if (ck.has(key)) recordBatchChange(key, undefined);
+  if (isBatchingStore(sc)) {
+    // Deletions apply live (signals/ck/target). No changes Map entry — apply
+    // would no-op after ck.delete anyway.
     if (signals.has(key)) {
       queueSignalSubscribers(signals.get(key)![0] as any);
       signals.delete(key);
