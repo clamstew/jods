@@ -1884,4 +1884,38 @@ describe("JodsElement helper (jods/element)", () => {
     expect(moved.s.a).toBe(2);
     expect(moved.el.textContent).toBe("2");
   });
+
+  it.each(["_p", "_d", "_h", "_t"] as const)(
+    "subclass field %s keeps its own value across paints",
+    async (field) => {
+      const s = store({ v: "hello" });
+      class El extends JodsElement {
+        store = s;
+        build() {
+          const span = document.createElement("span");
+          (this as unknown as Record<string, HTMLSpanElement>)[field] = span;
+          this.appendChild(span);
+        }
+        render() {
+          (this as unknown as Record<string, HTMLSpanElement>)[
+            field
+          ].textContent = s.v;
+        }
+      }
+      define(uniqueName(`je-field-${field.slice(1)}`), El);
+      const el = new El();
+      document.body.appendChild(el);
+      const span = el.querySelector("span")!;
+      expect(
+        (el as unknown as Record<string, HTMLSpanElement>)[field]
+      ).toBe(span);
+      expect(span.textContent).toBe("hello");
+      s.v = "world";
+      await tick();
+      expect(
+        (el as unknown as Record<string, HTMLSpanElement>)[field]
+      ).toBe(span);
+      expect(span.textContent).toBe("world");
+    }
+  );
 });
