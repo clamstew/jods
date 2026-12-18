@@ -119,8 +119,18 @@ function flushOuterBatchNotifications<T extends StoreState>(
   const delivered = shallowClone(current) as T;
   sc[STORE_SNAP] = { current: delivered, previous };
 
+  // Allow in-flush writes to notify (main behavior). Quiet is restored by
+  // batch()/commitBatch after this returns.
+  const prevQuiet = sc[STORE_QUIET];
+  sc[STORE_QUIET] = false;
+
   try {
-    // Phase 2: store trackingCallbacks (plain-key + computed-queued) once.
+    // Phase 2 first wave: deferred signal callbacks (still under deferral).
+    // Computed-only subscribers were queued in phase 1 markDirty.
+    // Writes during this wave re-queue.
+    flushDeferredSignalNotifications();
+    endSignalNotificationDeferral();
+    // Drain writes that were queued while deferred.
     flushDeferredSignalNotifications();
 
     // Nested-only mutations never queued store trackingCallbacks on root signals.
@@ -161,12 +171,18 @@ function flushOuterBatchNotifications<T extends StoreState>(
           }
         });
       }
+      // Also notify deps of keys changed via the changes Map (settable
+      // computeds) — plain keys already fired via deferred signals.
       for (const sub of sc.globals) {
         run(sub);
       }
     }
+    // Writes during store catch-up notify immediately; nothing deferred.
+    flushDeferredSignalNotifications();
   } finally {
     sc[STORE_SNAP] = null;
+    sc[STORE_QUIET] = prevQuiet;
+    // Ensure deferral is closed even if we returned early above.
     endSignalNotificationDeferral();
   }
 }

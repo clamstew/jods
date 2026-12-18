@@ -23,9 +23,10 @@ import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
 import { isBatchingStore, recordBatchNestedRoot } from "../batch";
 
-/** Per-object version + parent + path (#92). Path is updated on cache hits
- * so moved/shared subtrees attribute nested writes to the current root (#89). */
-type OM = { v: number; p: object | null; path: string };
+/** Per-object path meta (#92). Path updates on reuse so moved/shared
+ * subtrees attribute nested writes to the current root (#89). No parent
+ * pointer / version walk — those hung on cyclic graphs (#101 review). */
+type OM = { path: string };
 
 /**
  * Creates the proxy handler for the store instance.
@@ -37,18 +38,10 @@ export function createProxyHandler<T extends StoreState>(
   const pc = new WeakMap<object, any>();
   const om = new WeakMap<object, OM>();
 
-  const bump = (obj: object) => {
-    for (let m = om.get(obj); m; m = m.p ? om.get(m.p) : undefined) m.v++;
-  };
-
-  const setPath = (raw: object, path: string, parent: object | null) => {
+  const setPath = (raw: object, path: string) => {
     const m = om.get(raw);
-    if (m) {
-      m.path = path;
-      m.p = parent;
-    } else {
-      om.set(raw, { v: 0, p: parent, path });
-    }
+    if (m) m.path = path;
+    else om.set(raw, { path });
   };
 
   const rootKey = (obj: object, fallback = ""): string => {
@@ -63,8 +56,11 @@ export function createProxyHandler<T extends StoreState>(
    * Always refreshes `pb` for the root key (array mutators / depth-1 deletes
    * replace the root signal via notifyParent) so later shallow COW notifies
    * see the nested change even with zero subscribers.
+   *
+   * When `alreadyBumped` is set, the caller bumped STORE_GEN before a nested
+   * signal.write so trackingCallbacks dedupe against this notify wave.
    */
-  function nrk(rk: string): void {
+  function nrk(rk: string, alreadyBumped = false): void {
     const sc = context.sc;
     if (!sc) return;
 
@@ -80,11 +76,11 @@ export function createProxyHandler<T extends StoreState>(
       return;
     }
     if (sc[STORE_QUIET]) {
-      bumpStoreGen(sc);
+      if (!alreadyBumped) bumpStoreGen(sc);
       return;
     }
 
-    bumpStoreGen(sc);
+    if (!alreadyBumped) bumpStoreGen(sc);
 
     const prev = sc.pb.value;
     const cur = {
@@ -105,7 +101,7 @@ export function createProxyHandler<T extends StoreState>(
     value: any,
     np?: () => void,
     path?: string,
-    pr?: object | null
+    _pr?: object | null
   ): any {
     const raw = getRawValue(value);
 
@@ -117,9 +113,13 @@ export function createProxyHandler<T extends StoreState>(
       return raw;
     }
 
-    if (path && raw) setPath(raw, path, pr ?? null);
+    if (path && raw) setPath(raw, path);
 
-    if (pc.has(raw)) return pc.get(raw);
+    if (pc.has(raw)) {
+      // Refresh path for moved/shared subtrees (#89 review).
+      if (path) setPath(raw, path);
+      return pc.get(raw);
+    }
 
     if (!Array.isArray(raw)) {
       const proto = Object.getPrototypeOf(raw);
@@ -128,7 +128,6 @@ export function createProxyHandler<T extends StoreState>(
 
     // Nested signals are lazy (#92): Map allocated on first tracked read only.
     let ns: Map<string | symbol, any> | undefined;
-    const cp = new Map<string | symbol, any>();
 
     const handler: ProxyHandler<any> = {
       get(target, prop, _receiver) {
@@ -160,15 +159,22 @@ export function createProxyHandler<T extends StoreState>(
               }
             }
             const result = fn.apply(target, rawArgs);
-            cp.clear();
             ns = undefined;
-            bump(target);
+            const sc = context.sc;
             const meta = om.get(target);
             const rk = rootKey(target);
-            if (rk && meta?.path.includes(".")) nrk(rk);
-            else if (np) {
+            // Bump before root signal.write so __gen dedupes nrk notify.
+            const canNotify = sc && !isBatchingStore(sc) && !sc[STORE_QUIET];
+            if (canNotify) bumpStoreGen(sc);
+            if (rk && meta?.path.includes(".")) {
+              if (canNotify) nrk(rk, true);
+              else nrk(rk);
+            } else if (np) {
               np();
-              if (rk) nrk(rk);
+              if (rk) {
+                if (canNotify) nrk(rk, true);
+                else nrk(rk);
+              }
             }
             return result;
           };
@@ -192,13 +198,7 @@ export function createProxyHandler<T extends StoreState>(
         const childPath = parentPath
           ? `${parentPath}.${String(prop)}`
           : String(prop);
-        // Cache hit: still refresh path for moved/shared subtrees (#89 review).
-        const hit = cp.get(prop);
-        if (hit && hit.__raw === val) {
-          if (val && typeof val === "object") setPath(val, childPath, target);
-          return hit;
-        }
-        const child = mr(
+        return mr(
           val,
           () => {
             const s = ns?.get(prop);
@@ -207,8 +207,6 @@ export function createProxyHandler<T extends StoreState>(
           childPath,
           target
         );
-        if (child && child.__raw) cp.set(prop, child);
-        return child;
       },
       set(target, prop, newValue, _receiver) {
         const key = String(prop);
@@ -238,18 +236,20 @@ export function createProxyHandler<T extends StoreState>(
         const cur = ex ? ex[0]() : target[prop as any];
         Reflect.set(target, prop, nv);
         if (!Object.is(cur, nv)) {
+          const sc = context.sc;
+          const rk = rootKey(target, key);
+          const canNotify = sc && !isBatchingStore(sc) && !sc[STORE_QUIET];
+          // Bump before nested signal.write so __gen dedupes the nrk wave.
+          if (canNotify) bumpStoreGen(sc);
           if (ex) ex[1](nv);
-          cp.delete(prop);
-          bump(target);
-          nrk(rootKey(target, key));
+          if (canNotify) nrk(rk, true);
+          else nrk(rk);
         }
         return true;
       },
       deleteProperty(target, prop) {
         if (Reflect.deleteProperty(target, prop)) {
           ns?.delete(prop);
-          cp.delete(prop);
-          bump(target);
           const meta = om.get(target);
           const rk = rootKey(target);
           if (rk && meta?.path.includes(".")) nrk(rk);
@@ -260,6 +260,10 @@ export function createProxyHandler<T extends StoreState>(
           return true;
         }
         return false;
+      },
+      has(target, prop) {
+        if (prop === "__isProxy" || prop === "__raw") return true;
+        return Reflect.has(target, prop);
       },
       getOwnPropertyDescriptor(target, prop) {
         const d = Reflect.getOwnPropertyDescriptor(target, prop);
