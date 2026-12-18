@@ -32,7 +32,7 @@ pnpm install
 | `examples/` | Standalone usage examples |
 | `.changeset/` | Changeset files for releases |
 | `bench/` | Runtime and bundle-size benchmarks |
-| `scripts/` | CI helpers (changeset check, size summary, debug strip check) |
+| `scripts/` | CI helpers (changeset check, size summary, debug strip, GitHub-install prepare) |
 | `.github/workflows/` | CI, release, docs deploy, benchmarks, Claude |
 | `.cursor/rules/` | Cursor-only rules (see also this file) |
 | `.size-limit.json` | Gzip size budgets enforced by `pnpm size` |
@@ -59,6 +59,7 @@ Verified against root `package.json` and `.github/workflows/ci.yml` / `bench.yml
 | Type-check | `pnpm type-check` |
 | Build | `pnpm build` |
 | Debug strip check | `pnpm check:debug-stripped` (after build) |
+| GitHub-style install check | `pnpm check:github-install` |
 | Fast tests | `pnpm test:fast` |
 | Slow tests (memory-leak resilience) | `pnpm test:slow` |
 | All tests | `pnpm test` |
@@ -78,6 +79,7 @@ pnpm lint
 pnpm type-check
 pnpm build
 pnpm check:debug-stripped
+pnpm check:github-install
 pnpm test:fast
 pnpm test:slow
 pnpm size
@@ -85,7 +87,9 @@ pnpm size
 
 For docs changes, also run `pnpm docs:build`.
 
-CI (`.github/workflows/ci.yml`) runs lint, type-check, build, debug-strip check, size, fast tests, a blocking changeset check on PRs, independent slow tests, and a docs build job. Benchmarks are manual (`workflow_dispatch` in `bench.yml`).
+CI (`.github/workflows/ci.yml`) runs lint, type-check, build, debug-strip check, GitHub-style install check, size, fast tests, a blocking changeset check on PRs, independent slow tests, and a docs build job. Benchmarks are manual (`workflow_dispatch` in `bench.yml`).
+
+`pnpm install` / `prepare` rebuilds `dist/` when published entries are missing (GitHub/git installs). Prefer `pnpm build` yourself before size checks and tests that import `dist`.
 
 ## Bundle size
 
