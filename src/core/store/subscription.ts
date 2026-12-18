@@ -95,6 +95,9 @@ export const subscribe_impl = <T extends StoreState>(
     if ((context.sd.get(subscriber)?.size || 0) === 0) {
       context.globals.add(subscriber);
     }
+    // Seed __gen so the first signal.write after subscribe dedupes against
+    // the post-bump notifySubscribersForProxySet wave ([1,1,…] not [2,1,…]).
+    (trackingCallback as any).__gen = context[STORE_GEN] ?? 0;
   }
   context.busy.delete(subscriber);
 
