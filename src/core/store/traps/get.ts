@@ -1,6 +1,6 @@
 import { StoreState } from "../types";
 import { debug, DebugCategory } from "../../../utils/debug";
-import { getCurrentSubscriber, isComputedReadActive } from "../signal";
+import { getCurrentSubscriber, cr } from "../signal";
 import { getState_impl } from "../state";
 import {
   isComputed,
@@ -50,22 +50,22 @@ export function getTrap<T extends StoreState>(
     return true;
   };
 
+  const wrap = (v: any) =>
+    context.makeReactive(v, () => {
+      const sig = signals.get(key);
+      if (sig) {
+        (sig[0] as any).N = 1;
+        sig[1](sig[0]());
+      }
+    }, key);
+
   // #91: during computed recompute, plain deps read raw signals only.
   // Nested computed keys still take the ck path below.
-  if (isComputedReadActive() && (ck.size === 0 || !ck.has(key))) {
+  if (cr.d && !ck.has(key)) {
     const signal = signals.get(key);
     if (signal && !(signal[0] as any).__del) {
-      const valueFromSignal = signal[0]();
-      if (valueFromSignal === null || typeof valueFromSignal !== "object") {
-        return valueFromSignal;
-      }
-      return context.makeReactive(valueFromSignal, () => {
-        const sig = signals.get(key);
-        if (sig) {
-          (sig[0] as any).N = 1;
-          sig[1](sig[0]());
-        }
-      }, key);
+      const v = signal[0]();
+      return v === null || typeof v !== "object" ? v : wrap(v);
     }
   }
 
@@ -93,7 +93,6 @@ export function getTrap<T extends StoreState>(
     return (subscriber: any, options: any) =>
       subscribe_impl(subscriber, sc, options);
 
-  // #88 follow-up: own-key setState with dep-aware bulk notify (no-op silent).
   if (key === "setState")
     return (partialState: any) => {
       try {
@@ -125,18 +124,15 @@ export function getTrap<T extends StoreState>(
         typeof target[key as keyof T] === "function" &&
         !Object.prototype.hasOwnProperty.call(target, key)
       ) {
-        // Likely a prototype method on the initial state object
         return target[key as keyof T];
       }
-      // If not in signals, but in target, it's a non-reactive property
       return getRawValue(Reflect.get(target, prop, receiver));
     }
     return undefined;
   }
 
-  const valueFromSignal = signal[0](); // This is a raw value
+  const valueFromSignal = signal[0]();
 
-  // Special handling for computed values stored in signals
   if (isComputed(valueFromSignal)) {
     // Track computed key dependency
     trackOwn(currentSub);
@@ -166,13 +162,5 @@ export function getTrap<T extends StoreState>(
     return valueFromSignal;
   }
 
-  // When a top-level property (which might be an object/array) is read,
-  // return it wrapped in makeReactive.
-  return context.makeReactive(valueFromSignal, () => {
-    const sig = signals.get(key);
-    if (sig) {
-      (sig[0] as any).N = 1;
-      sig[1](sig[0]());
-    }
-  }, key);
+  return wrap(valueFromSignal);
 }
