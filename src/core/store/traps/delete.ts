@@ -4,7 +4,7 @@ import { getState_impl } from "../state";
 import { isBatchActive, recordBatchChange } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
-import { bumpStoreGen, STORE_QUIET } from "../store-meta";
+import { bumpStoreGen, STORE_QUIET, STORE_SNAP } from "../store-meta";
 
 // The deleteProperty trap implementation
 export function deletePropertyTrap<T extends StoreState>(
@@ -69,12 +69,17 @@ export function deletePropertyTrap<T extends StoreState>(
         ck,
         inst
       );
-      notifySubscribersForProxySet(
-        sc,
-        key,
-        currentState,
-        stateBeforeDelete
-      );
+      try {
+        notifySubscribersForProxySet(
+          sc,
+          key,
+          currentState,
+          stateBeforeDelete
+        );
+      } finally {
+        bumpStoreGen(sc);
+        sc[STORE_SNAP] = null;
+      }
       pb.value = { ...currentState };
     }
     return true;
