@@ -150,12 +150,14 @@ describe("Proxy Handler (proxy.ts)", () => {
         pc.inst
       );
 
-      // setState is implemented via store.batch + per-key assigns (#88 size trim)
-      const batchFn = vi.fn((fn: () => void) => fn());
-      (pc.inst as any).batch = batchFn;
-      const testPayload = { b: 2 };
-      proxy.setState(testPayload);
-      expect(batchFn).toHaveBeenCalledTimes(1);
+      // setState writes signals directly (own keys, skip computeds / no-ops)
+      signals.set("b", createSignal(0));
+      pb.value = { b: 0 };
+      vi.mocked(getState_impl).mockReturnValue({ b: 2 });
+      const setResult = proxy.setState({ b: 2 });
+      expect(setResult).not.toBeNull();
+      expect(setResult!.changedKeys).toEqual(new Set(["b"]));
+      expect(signals.get("b")![0]()).toBe(2);
 
       const subFn = vi.fn();
       const subOptions = { skipInitialCall: true };
@@ -351,9 +353,7 @@ describe("Proxy Handler (proxy.ts)", () => {
         expectedCurrentStateAfterSet, // State after computed set
         { mySettableComputed: 30 } // State before computed set
       );
-      expect(pb.value).toEqual(
-        expectedCurrentStateAfterSet
-      );
+      // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
   });
 
@@ -397,7 +397,7 @@ describe("Proxy Handler (proxy.ts)", () => {
         {}, // Current state after deletion (full getState)
         { toBeDeleted: "value" } // Previous from pb
       );
-      expect(pb.value).toEqual({});
+      // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
 
     it("should return Reflect.deleteProperty result for non-signal properties", () => {
