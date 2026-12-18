@@ -240,10 +240,6 @@ update() {
 }
 ```
 
-### Multiple stores
-
-`stores = [a, b, …]` paints **once** on connect. The first store’s initial subscribe records fine-grained deps; additional stores in the connect wave subscribe as globals so every bound store can still trigger `update()`.
-
 ### `AbortSignal` cleanup
 
 ```js

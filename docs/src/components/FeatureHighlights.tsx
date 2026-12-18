@@ -119,7 +119,7 @@ function Feature({
           )}
         </div>
       </div>
-      <p className={styles.featureDescription}>{description}</p>
+      <div className={styles.featureDescription}>{description}</div>
 
       {bullets.length > 0 && (
         <ul className={styles.featureBullets}>

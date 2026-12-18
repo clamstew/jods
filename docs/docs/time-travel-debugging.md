@@ -138,16 +138,17 @@ function TextEditor() {
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
 
-  useEffect(() => {
-    const updateButtons = () => {
-      const index = docHistory.getCurrentIndex();
-      const len = docHistory.getEntries().length;
-      setCanUndo(index > 0);
-      setCanRedo(index < len - 1);
-    };
+  const syncButtons = () => {
+    const index = docHistory.getCurrentIndex();
+    const len = docHistory.getEntries().length;
+    setCanUndo(index > 0);
+    setCanRedo(index < len - 1);
+  };
 
-    const unsubscribe = onUpdate(documentStore, updateButtons);
-    updateButtons();
+  useEffect(() => {
+    // Store mutations (typing) update the buttons; also refresh after travel.
+    const unsubscribe = onUpdate(documentStore, syncButtons);
+    syncButtons();
     return unsubscribe;
   }, []);
 
@@ -160,10 +161,22 @@ function TextEditor() {
         }}
       />
       <div>
-        <button disabled={!canUndo} onClick={() => docHistory.back()}>
+        <button
+          disabled={!canUndo}
+          onClick={() => {
+            docHistory.back();
+            syncButtons();
+          }}
+        >
           Undo
         </button>
-        <button disabled={!canRedo} onClick={() => docHistory.forward()}>
+        <button
+          disabled={!canRedo}
+          onClick={() => {
+            docHistory.forward();
+            syncButtons();
+          }}
+        >
           Redo
         </button>
       </div>

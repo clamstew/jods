@@ -145,6 +145,11 @@ const sidebars: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "philosophy/remix-philosophy",
+          label: "💭 Remix Philosophy",
+        },
+        {
+          type: "doc",
           id: "remix/useJods",
           label: "🪝 useJods - Unified Hook",
         },

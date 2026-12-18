@@ -36,9 +36,9 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 
 ### 🎯 Dependency tracking scope
 
-For `store.subscribe()`, dependencies are re-tracked on **every** notification (as well as the initial call): the callback runs under the tracking subscriber, previous root deps are cleared, and newly read keys are registered. Conditional branches that start reading a key later will receive updates for that key. (`computed()` also re-tracks on each recompute.)
+For `store.subscribe()`, dependencies are recorded on the **initial** call (when `subscribe` first runs your function with the tracking subscriber active). Later notifications invoke your callback without re-registering deps.
 
-If a subscriber schedules work (for example with `queueMicrotask`) and does not read the proxy during the notify callback itself, jods keeps the previous dep set so deferred UI paints stay fine-grained.
+That means keys you only start reading after a condition flips are **not** auto-subscribed. Read every key you might need on the first run, or re-subscribe when the set of keys changes. (`computed()` is different — it re-tracks on each recompute.)
 
 ```js
 // On the first call this tracks `title` and, if showDetails is already true, `description`.
