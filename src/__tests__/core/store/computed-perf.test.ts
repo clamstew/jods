@@ -106,10 +106,9 @@ describe("computed read performance semantics (#91)", () => {
       s.n = i;
       perWrite.push(total - before);
     }
-    // Broken global-only fast path gave [2,2,2]. Correct is [2,1,1]: first
-    // write can notify via signal (pre-bump) and again after STORE_GEN bump;
-    // later writes dedupe on __gen so only the post-bump store notify runs.
-    expect(perWrite).toEqual([2, 1, 1]);
+    // Broken global-only fast path gave [2,2,2]. With __gen seeded at
+    // subscribe and STORE_GEN bumped before signal.write, every write is 1.
+    expect(perWrite).toEqual([1, 1, 1]);
   });
 
   it("COW snapshots include computed keys", () => {
