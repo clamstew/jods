@@ -214,18 +214,14 @@ export const subscribe_impl = <T extends StoreState>(
     const ownedSnap = !context[STORE_SNAP];
     try {
       // Prefer the shared notify-wave snapshot (built once). Fall back to a
-      // cheap signal read — never spread the proxy (that re-registered every
-      // signal and dominated deep-write cost).
-      let snap = context[STORE_SNAP];
-      if (!snap) {
-        snap = {
-          current: snapshotState(context),
-          previous: context.pb.value,
-        };
-        context[STORE_SNAP] = snap;
-      }
+      // local snapshot only — do not publish to context[STORE_SNAP], or a
+      // cross-store batch flush can leak a stale cur into later notifies.
+      const snap = context[STORE_SNAP] ?? {
+        current: snapshotState(context),
+        previous: context.pb.value,
+      };
       retrack(() => {
-        subscriber(snap!.current, snap!.previous);
+        subscriber(snap.current, snap.previous);
       });
     } finally {
       if (ownedSnap) context[STORE_SNAP] = null;
@@ -265,6 +261,8 @@ export const subscribe_impl = <T extends StoreState>(
     }
   };
 
+  // Tag for cross-store batch flush: close that store's notify wave after delivery.
+  (trackingCallback as any).__sc = context;
   context.cbs.set(subscriber, trackingCallback);
   context.cbMap.set(trackingCallback, subscriber);
 
