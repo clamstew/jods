@@ -88,7 +88,9 @@ export function computed<T, S = any>(
   (subscribers as any)._c = 1;
 
   const markDirty = () => {
-    if (dirtyCascadeSeen.has(markDirty)) return;
+    // True A↔B cycles re-enter while still dirty. After a subscriber recomputes
+    // (isDirty cleared), allow markDirty to run again so later writes refresh.
+    if (dirtyCascadeSeen.has(markDirty) && isDirty) return;
     dirtyCascadeSeen.add(markDirty);
     dirtyCascadeDepth++;
     try {

@@ -401,4 +401,105 @@ describe("computed stale / freshness", () => {
     expect(seen.at(-1)).toBe(3);
     expect(len()).toBe(3);
   });
+
+  it("subscriber reading multi-index computed sees consistent snapshot after reverse", () => {
+    const s = store({ items: [1, 2, 3] as number[] });
+    const sum = computed(
+      () => (s.items[0] as number) + (s.items[1] as number) + (s.items[2] as number)
+    );
+    expect(sum()).toBe(6);
+
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(sum() as number);
+    });
+    seen.length = 0;
+
+    s.items.reverse();
+    expect(seen).toEqual([6]);
+    expect(sum()).toBe(6);
+    expect([...s.items]).toEqual([3, 2, 1]);
+  });
+
+  it("subscriber reading nested indices+length sees consistent snapshot after shift", () => {
+    const s = store({ box: { items: [1, 2, 3] as number[] } });
+    // Warm index + length signals.
+    expect(s.box.items[0]).toBe(1);
+    expect(s.box.items[1]).toBe(2);
+    expect(s.box.items.length).toBe(3);
+
+    const seen: Array<[number, number, number]> = [];
+    s.subscribe(() => {
+      seen.push([
+        s.box.items[0] as number,
+        s.box.items[1] as number,
+        s.box.items.length,
+      ]);
+    });
+    seen.length = 0;
+
+    s.box.items.shift();
+    expect(seen).toEqual([[2, 3, 2]]);
+  });
+
+  it("subscriber sees updated length after growing index assign", () => {
+    const s = store({ items: [1, 2] as number[] });
+    expect(s.items.length).toBe(2);
+
+    const lengths: number[] = [];
+    s.subscribe(() => {
+      lengths.push(s.items.length);
+    });
+    lengths.length = 0;
+
+    s.items[5] = 9;
+    expect(lengths).toEqual([6]);
+    expect(s.items.length).toBe(6);
+    expect(s.items[5]).toBe(9);
+  });
+
+  it("subscriber reading getState sees nested write after set", () => {
+    const s = store({ obj: { a: 1 } });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push((s.getState() as { obj: { a: number } }).obj.a);
+    });
+    seen.length = 0;
+
+    s.obj.a = 99;
+    expect(seen).toEqual([99]);
+    expect(s.obj.a).toBe(99);
+  });
+
+  it("truncating array length clears stale index signals for computeds", () => {
+    const s = store({ items: [1, 2, 3] as number[] });
+    const second = computed(() => s.items[1]);
+    expect(second()).toBe(2);
+
+    s.items.length = 1;
+    expect(s.items.length).toBe(1);
+    expect(second()).toBeUndefined();
+  });
+
+  it("re-entrant write after subscriber recompute leaves computed fresh", () => {
+    const s = store({ count: 0 });
+    const c = computed(() => s.count * 10);
+    expect(c()).toBe(0);
+
+    let ready = false;
+    let phase = 0;
+    s.subscribe(() => {
+      void c();
+      if (!ready) return;
+      if (phase === 0) {
+        phase = 1;
+        s.count = 2;
+      }
+    });
+    ready = true;
+
+    s.count = 1;
+    expect(c()).toBe(20);
+    expect(s.count).toBe(2);
+  });
 });

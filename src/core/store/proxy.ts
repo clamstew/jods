@@ -1,7 +1,13 @@
 // This file will contain proxy-related logic from core.ts
 
 import { StoreState, ProxyContext } from "./types";
-import { createSignal, getCurrentSubscriber } from "./signal";
+import {
+  createSignal,
+  getCurrentSubscriber,
+  beginSignalNotificationDeferral,
+  endSignalNotificationDeferral,
+  flushDeferredSignalNotifications,
+} from "./signal";
 import {
   SubscriptionContext,
   notifySubscribersForProxySet,
@@ -140,7 +146,7 @@ export function createProxyHandler<T extends StoreState>(
               for (let i = 0; i < rawArgs.length; i++) {
                 // Methods like splice pass index/deleteCount before items
                 if (
-                  typeof rawArgs[i] === "function" ||
+                  (prop === "sort" && typeof rawArgs[i] === "function") ||
                   (prop === "splice" &&
                     i < 2 &&
                     typeof rawArgs[i] === "number")
@@ -156,11 +162,26 @@ export function createProxyHandler<T extends StoreState>(
             const result = originalMethod.apply(target, rawArgs);
             const sc = context.sc;
             const n = !!(sc && !sc[STORE_QUIET] && !isBatchActive());
-            if (n) bumpStoreGen(sc!);
-            // Preserve signal identities so computed markDirty stays attached.
-            for (const [p, sig] of nestedSignals)
-              if (typeof p !== "symbol")
-                sig[1](p === "length" ? target.length : target[p as any]);
+            // Defer non-__m (store) callbacks across the sync so subscribers
+            // never observe a torn index/length mix; branded markDirty still runs.
+            const syncSignals = () => {
+              for (const [p, sig] of nestedSignals) {
+                if (typeof p !== "symbol")
+                  sig[1](p === "length" ? target.length : target[p as any]);
+              }
+            };
+            if (n) {
+              beginSignalNotificationDeferral();
+              try {
+                syncSignals();
+              } finally {
+                endSignalNotificationDeferral();
+              }
+              bumpStoreGen(sc!);
+              flushDeferredSignalNotifications();
+            } else {
+              syncSignals();
+            }
             const arrayPath = objectToPath.get(target);
             const arrayRoot = rootKeyOf(target);
             if (arrayRoot && arrayPath && arrayPath.includes(".")) {
@@ -246,19 +267,43 @@ export function createProxyHandler<T extends StoreState>(
         const localSignal = getSignalForProp(target, prop);
         const currentValue = localSignal[0]();
 
+        // Mutate the raw target first so subscribers / getState never see a
+        // signal value that disagrees with the underlying object.
+        Reflect.set(target, prop, rawNewValue);
         if (!Object.is(currentValue, rawNewValue)) {
           const rk = rootKeyOf(target, key);
           const sc = context.sc;
           const n = !!(sc && !sc[STORE_QUIET] && !isBatchActive());
-          if (n) bumpStoreGen(sc!);
-          localSignal[1](rawNewValue);
-          Reflect.set(target, prop, rawNewValue);
-          if (Array.isArray(target)) {
-            nestedSignals.get("length")?.[1](target.length);
+          const isArr = Array.isArray(target);
+          const writeSignals = () => {
+            localSignal[1](rawNewValue);
+            if (!isArr) return;
+            if (prop === "length") {
+              const len = target.length;
+              for (const [p, sig] of nestedSignals) {
+                if (typeof p === "string" && p !== "length") {
+                  const idx = Number(p);
+                  if (Number.isInteger(idx) && idx >= len) sig[1](undefined);
+                }
+              }
+            } else {
+              nestedSignals.get("length")?.[1](target.length);
+            }
+          };
+          if (isArr && n) {
+            beginSignalNotificationDeferral();
+            try {
+              writeSignals();
+            } finally {
+              endSignalNotificationDeferral();
+            }
+            bumpStoreGen(sc!);
+            flushDeferredSignalNotifications();
+          } else {
+            if (n) bumpStoreGen(sc!);
+            writeSignals();
           }
           notifyRootKeySubscribers(rk, n);
-        } else {
-          Reflect.set(target, prop, rawNewValue);
         }
         return true;
       },
