@@ -958,10 +958,32 @@ describe("JodsElement helper (jods/element)", () => {
     const el = new El();
     document.body.appendChild(el);
     s.n = 20;
+    await tick();
     expect(s.n).toBe(10);
     expect(el.textContent).toBe("10");
-    await tick();
-    expect(el.textContent).toBe("10");
+  });
+
+  it("store writes during paint schedule a follow-up update (spin-capped)", async () => {
+    // Mid-render writes set `_dirty` and schedule one `update()` after paint.
+    // Unbounded self-writes are stopped by the spin cap.
+    const s = store({ n: 0 });
+    let paints = 0;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        void s.n;
+        s.n++; // schedules follow-up paint
+      }
+    }
+    define(uniqueName("je-spin"), El);
+    document.body.appendChild(new El());
+    for (let i = 0; i < 20; i++) await tick();
+    expect(paints).toBeGreaterThan(1);
+    expect(paints).toBeLessThanOrEqual(10);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("spin cap stops update()-scheduled render loops", async () => {
@@ -1089,5 +1111,131 @@ describe("JodsElement helper (jods/element)", () => {
     s.other = 1;
     await tick();
     expect(renders).toBe(after); // never read
+  });
+
+  it("repaints when a warm/cached computed changes", async () => {
+    const s = store({ count: 1 }) as {
+      count: number;
+      double?: number;
+      subscribe: (fn: () => void) => () => void;
+    } & ReturnType<typeof store>;
+    s.double = computed(() => s.count * 2);
+    // Warm the computed before the element connects (cached, not dirty).
+    expect(s.double).toBe(2);
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = String(s.double);
+      }
+    }
+    define(uniqueName("je-warm-comp"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("2");
+    s.count = 4;
+    await tick();
+    expect(el.textContent).toBe("8");
+  });
+
+  it("multi-store bag does not cross-register sibling trackers as foreign", async () => {
+    const a = store({ n: 0 });
+    const b = store({ n: 0 });
+    let paints = 0;
+    class El extends JodsElement {
+      stores = [a, b];
+      render() {
+        paints++;
+        this.textContent = `${a.n}:${b.n}`;
+      }
+    }
+    define(uniqueName("je-sib"), El);
+    document.body.appendChild(new El());
+    expect(paints).toBe(1);
+    a.n = 1;
+    await tick();
+    expect(paints).toBe(2);
+    expect(document.body.lastElementChild!.textContent).toBe("1:0");
+    const afterA = paints;
+    // Writing b should paint once — not a cascade from corrupted foreign deps.
+    b.n = 1;
+    await tick();
+    expect(paints).toBe(afterA + 1);
+  });
+
+  it("plain store.subscribe inside render is not hijacked by the bag", async () => {
+    const s = store({ n: 0 });
+    const other = store({ x: 0 });
+    const seen: number[] = [];
+    class El extends JodsElement {
+      store = s;
+      _unsub: (() => void) | null = null;
+      render() {
+        void s.n;
+        this.textContent = String(s.n);
+        if (!this._unsub) {
+          this._unsub = other.subscribe(() => {
+            seen.push(other.x);
+          });
+        }
+      }
+      ondisconnect() {
+        this._unsub?.();
+        this._unsub = null;
+      }
+    }
+    define(uniqueName("je-nested-sub"), El);
+    document.body.appendChild(new El());
+    await tick();
+    expect(seen.length).toBeGreaterThan(0); // initial subscribe call
+    const base = seen.length;
+    other.x = 1;
+    await tick();
+    expect(seen.length).toBe(base + 1);
+    expect(seen[seen.length - 1]).toBe(1);
+  });
+
+  it("transient throw keeps keys read before the throw reactive", async () => {
+    const s = store({ n: 0, boom: true });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    class El extends JodsElement {
+      store = s;
+      render() {
+        void s.boom;
+        if (s.boom) throw new Error("boom");
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-throw-keep"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(err).toHaveBeenCalled();
+    s.boom = false;
+    await tick();
+    s.n = 7;
+    await tick();
+    expect(el.textContent).toBe("7");
+    err.mockRestore();
+  });
+
+  it("write during render schedules a follow-up paint with the new value", async () => {
+    const s = store({ n: 0, bump: false });
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = String(s.n);
+        if (s.bump) {
+          s.bump = false;
+          s.n = 42; // mid-paint write must not leave DOM stale
+        }
+      }
+    }
+    define(uniqueName("je-mid-write"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("0");
+    s.bump = true;
+    await tick();
+    await tick();
+    expect(el.textContent).toBe("42");
   });
 });
