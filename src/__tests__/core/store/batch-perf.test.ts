@@ -7,7 +7,7 @@ import { resetBatchState } from "../../../core/batch";
 /**
  * Regression coverage for #90 batch hot-path changes:
  * - plain keys skip recordBatchChange
- * - STORE_GEN bumps once at flush (json mid-batch via STORE_DIRTY)
+ * - STORE_GEN bumps once at flush (json mid-batch skips cache via isBatchActive)
  * - settable computeds still defer through the changes Map
  */
 describe("batch performance semantics (#90)", () => {
