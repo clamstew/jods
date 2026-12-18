@@ -100,9 +100,12 @@ export const setState_impl = <T extends StoreState>(
       signals.set(key, signal);
       changedKeys.add(key); // Add to changedKeys because it's a new property
     } else {
-      // Existing property
+      // Existing / tombstoned-after-delete — revive like setTrap so
+      // `"key" in store` and in-check computeds update after setState/history.
+      const wasDeleted = !!(signal[0] as any).__del;
+      if (wasDeleted) delete (signal[0] as any).__del;
       const currentValue = signal[0]();
-      if (!Object.is(currentValue, value)) {
+      if (wasDeleted || !Object.is(currentValue, value)) {
         signal[1](value); // write(value)
         changedKeys.add(key);
       }
