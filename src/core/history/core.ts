@@ -32,7 +32,11 @@ export class History<T extends StoreState> implements IHistory<T> {
     this.store = store;
     this.maxEntries = options.maxEntries || 50;
     this.throttleMs = options.throttleMs || 0;
-    this.active = options.active ?? process.env.NODE_ENV !== "production";
+    // Default active: importing jods/history opts into recording (undo/redo in
+    // production too). Pass `{ active: false }` to disable. Do not key off
+    // NODE_ENV — the library build replaces it with "production", which would
+    // silently disable history in every consumer bundle.
+    this.active = options.active ?? true;
     this.debugEnabled = options.debug ?? false;
 
     if (this.active) {

@@ -11,7 +11,8 @@ const __dirname = dirname(__filename);
 export default defineConfig(({ command }) => ({
   // Bake production env into published builds so browser scripts don't
   // reference process.env (which throws without a bundler) and so debug
-  // logging / history stay off by default for consumers.
+  // logging stays off by default. History defaults to active when imported
+  // (`jods/history`); pass `{ active: false }` to opt out.
   define:
     command === "build"
       ? {

@@ -15,6 +15,10 @@ export interface HistoryEntry<T extends StoreState> {
  */
 export interface HistoryOptions {
   maxEntries?: number;
+  /**
+   * When true, record store changes for time-travel.
+   * @default true
+   */
   active?: boolean;
   throttleMs?: number;
   debug?: boolean;

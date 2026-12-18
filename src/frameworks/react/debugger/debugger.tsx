@@ -303,8 +303,15 @@ export function createDebugger<T extends StoreState>(
   store: T & Store<T>,
   options?: DebuggerOptions
 ) {
-  // If React is not properly loaded or we're not in a browser, return a null component
-  if (!React || !React.createElement || !isBrowser) {
+  // If React is not properly loaded, we're not in a browser, or we're not in
+  // development, return a null component — and do not construct History
+  // (active defaults to true; recording while hidden is a production leak).
+  if (
+    !React ||
+    !React.createElement ||
+    !isBrowser ||
+    process.env.NODE_ENV !== "development"
+  ) {
     return function StoreDebugger() {
       return null;
     };
@@ -317,10 +324,6 @@ export function createDebugger<T extends StoreState>(
     });
 
   return function StoreDebugger() {
-    if (process.env.NODE_ENV !== "development") {
-      return null;
-    }
-
     return React.createElement(JodsDebugger, {
       history: storeHistory,
       showDiff: options?.showDiff,
