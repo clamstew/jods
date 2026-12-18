@@ -164,7 +164,8 @@ describe("Proxy Handler (proxy.ts)", () => {
         mockSubscriptionContext.globals,
         mockSubscriptionContext.busy,
         mockSubscriptionContext.active,
-        mockSubscriptionContext.cbs
+        mockSubscriptionContext.cbs,
+        pc.sc
       );
 
       const subFn = vi.fn();
