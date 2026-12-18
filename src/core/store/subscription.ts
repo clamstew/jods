@@ -105,7 +105,29 @@ export const subscribe_impl = <T extends StoreState>(
         current: snapshotState(context),
         previous: context.pb.value,
       };
-      subscriber(snap.current, snap.previous);
+      // Re-track deps each delivery so conditional branches (e.g. flag→b)
+      // pick up newly read keys after switching off a computed.
+      const deps = context.sd.get(subscriber);
+      if (deps) deps.clear();
+      delete (trackingCallback as any)._c;
+      setCurrentSubscriber(trackingCallback);
+      try {
+        subscriber(snap.current, snap.previous);
+      } finally {
+        setCurrentSubscriber(null);
+      }
+      if ((deps?.size || 0) === 0) {
+        if (
+          !(trackingCallback as any)._c ||
+          subscriberWantsSnap(subscriber)
+        ) {
+          context.globals.add(subscriber);
+        } else {
+          context.globals.delete(subscriber);
+        }
+      } else {
+        context.globals.delete(subscriber);
+      }
     } finally {
       context.busy.delete(subscriber);
     }
