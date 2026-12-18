@@ -122,8 +122,7 @@ export const subscribe_impl = <T extends StoreState>(
   };
 
   const retrack = (run: () => void) => {
-    const deps = context.sd.get(subscriber) || new Set<string>();
-    context.sd.set(subscriber, deps);
+    const deps = context.sd.get(subscriber)!;
     const prev = deps.size ? [...deps] : null;
     const fx = ((trackingCallback as any)._fx ||
       ((trackingCallback as any)._fx = new Set())) as Set<Set<() => void>>;
@@ -235,28 +234,19 @@ export const subscribe_impl = <T extends StoreState>(
     } finally {
       if (ownedSnap) context[STORE_SNAP] = null;
       context.busy.delete(subscriber);
-      // One follow-up so a nested write is observed, matching main's single
-      // re-notify. A further self-write must not cascade.
-      if (
-        (trackingCallback as any).__rq &&
-        context.active.has(subscriber) &&
-        !((trackingCallback as any).__rd)
-      ) {
-        (trackingCallback as any).__rq = 0;
-        (trackingCallback as any).__rd =
-          ((trackingCallback as any).__rd || 0) + 1;
-        const prevSnap = context[STORE_SNAP];
-        context[STORE_SNAP] = null;
+      // One follow-up so a nested write is observed. Nested notify already
+      // cleared STORE_SNAP. A further self-write must not cascade.
+      const tc: any = trackingCallback;
+      if (tc.__rq && !tc.__rd) {
+        tc.__rq = 0;
+        tc.__rd = (tc.__rd || 0) + 1;
         try {
           trackingCallback();
         } finally {
-          context[STORE_SNAP] = prevSnap;
-          (trackingCallback as any).__rd--;
+          tc.__rd--;
         }
-      } else {
-        (trackingCallback as any).__rq = 0;
-      }
-      (trackingCallback as any).__gen = context[STORE_GEN] ?? gen;
+      } else tc.__rq = 0;
+      tc.__gen = context[STORE_GEN] ?? gen;
     }
   };
   (trackingCallback as any)._j = 1; // skip signal.subscribers (see signal.read)
@@ -313,7 +303,6 @@ export const subscribe_impl = <T extends StoreState>(
     return unsubscribe;
   }
 
-  let initialError: unknown;
   try {
     if (!options?.skipInitialCall) {
       // Snapshot via signals WITHOUT registering trackingCallback on them.
@@ -323,7 +312,6 @@ export const subscribe_impl = <T extends StoreState>(
       const previous = context.pb.value;
       const current = snapshotState(context);
       context[STORE_SNAP] = { current, previous };
-
       try {
         retrack(() => {
           subscriber(current, previous);
@@ -331,31 +319,22 @@ export const subscribe_impl = <T extends StoreState>(
       } finally {
         context[STORE_SNAP] = null;
       }
-
       debug.log(
         "store",
-        `Initial subscriber deps: [${[
-          ...(context.sd.get(subscriber) || []),
-        ].join(", ")}] `
+        `Initial subscriber deps: [${[...(context.sd.get(subscriber) || [])].join(", ")}] `
       );
     } else {
       // No tracking run yet — treat as global so later writes notify.
       context.globals.add(subscriber);
     }
   } catch (err) {
-    initialError = err;
-  } finally {
     context.busy.delete(subscriber);
-  }
-
-  // A write during the initial subscribe call does not re-enter, matching main.
-  (trackingCallback as any).__rq = 0;
-
-  if (initialError !== undefined) {
     unsubscribe();
-    throw initialError;
+    throw err;
   }
-
+  context.busy.delete(subscriber);
+  // A write during the initial subscribe call does not re-enter.
+  (trackingCallback as any).__rq = 0;
   return unsubscribe;
 };
 
