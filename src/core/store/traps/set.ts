@@ -115,7 +115,8 @@ export function setTrap<T extends StoreState>(
   let signal = signals.get(key);
   let changed = false;
   if (!signal) {
-    signals.set(key, createSignal(raw));
+    signal = createSignal(raw);
+    signals.set(key, signal);
     Reflect.set(target, prop, raw);
     changed = true;
   } else {
