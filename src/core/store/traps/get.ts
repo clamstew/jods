@@ -14,6 +14,15 @@ import { bumpStoreGen } from "../store-meta";
 import { flushPendingComputedSubscribers } from "../signal";
 import { Subscriber } from "../../../types";
 
+let missWaiters: Set<() => void> | null = null;
+export const wakeMiss = () => {
+  if (!missWaiters) return;
+  const w = missWaiters;
+  missWaiters = null;
+  for (const md of w) try { md(); } catch {}
+};
+
+
 function addOwnDep(
   cbMap: Map<() => void, Subscriber<any>>,
   sd: Map<Subscriber<any>, Set<string>>,
@@ -184,8 +193,7 @@ export function getTrap<T extends StoreState>(
     const missSub = getCurrentSubscriber();
     if (missSub && (missSub as any).__m) {
       (missSub as any).__miss = 1;
-      const pm = sc.pm || (sc.pm = new Map());
-      (pm.get(key) || pm.set(key, new Set()).get(key)!).add(missSub);
+      (missWaiters || (missWaiters = new Set())).add(missSub);
     }
     if (key in target) {
       if (
