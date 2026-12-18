@@ -132,6 +132,10 @@ export function getTrap<T extends StoreState>(
 
   let signal = signals.get(key);
   if (!signal) {
+    // Computed recompute reading a deleted/missing key — stay dirty so a
+    // later re-add re-subscribes markDirty to the new signal.
+    const missSub = getCurrentSubscriber();
+    if (missSub && (missSub as any).__m) (missSub as any).__miss = 1;
     if (key in target) {
       if (
         typeof target[key as keyof T] === "function" &&
@@ -181,14 +185,13 @@ export function getTrap<T extends StoreState>(
         `Subscriber for ${key} now tracking: YES (via proxy get signal)`
       );
     } else if ((currentActiveSubscriberForDeps as any)._j) {
-      // Foreign store tracker (another store's subscribe retrack). Register on
-      // this signal so writes notify; `._fx` is cleared on the next retrack.
+      // Foreign store tracker (another store's subscribe retrack). Register the
+      // `__fw` wrapper so mid-wave cascades bypass own-store __gen dedupe.
+      const sub = currentActiveSubscriberForDeps as any;
+      const wrap = (sub.__fw as (() => void) | undefined) || sub;
       const subs = (signal[0] as any).subscribers as Set<() => void>;
-      subs.add(currentActiveSubscriberForDeps);
-      const fx = ((currentActiveSubscriberForDeps as any)._fx ||
-        ((currentActiveSubscriberForDeps as any)._fx = new Set())) as Set<
-        Set<() => void>
-      >;
+      subs.add(wrap);
+      const fx = (sub._fx || (sub._fx = new Set())) as Set<Set<() => void>>;
       fx.add(subs);
     }
   }
