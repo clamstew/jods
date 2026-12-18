@@ -118,6 +118,11 @@ const sidebars: SidebarsConfig = {
       label: "🔌 Framework Integrations",
     },
     {
+      type: "doc",
+      id: "guides/web-components",
+      label: "🧱 Web Components",
+    },
+    {
       type: "category",
       label: "💿 Remix Integration",
       collapsed: false,

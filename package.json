@@ -56,6 +56,11 @@
       "types": "./dist/stream/index.d.ts",
       "import": "./dist/stream.js",
       "require": "./dist/stream.cjs"
+    },
+    "./element": {
+      "types": "./dist/element/index.d.ts",
+      "import": "./dist/element.js",
+      "require": "./dist/element.cjs"
     }
   },
   "files": [
@@ -89,6 +94,9 @@
       ],
       "stream": [
         "./dist/stream/index.d.ts"
+      ],
+      "element": [
+        "./dist/element/index.d.ts"
       ]
     }
   },

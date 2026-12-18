@@ -21,6 +21,9 @@ export default defineConfig(({ command }) => ({
         }
       : undefined,
   build: {
+    // Keep optional chaining / nullish coalescing native so entries (esp.
+    // jods/element) stay small — no esbuild downlevel helpers for `?.`.
+    target: "es2020",
     lib: {
       entry: {
         index: resolve(__dirname, "src/index.ts"),
@@ -35,6 +38,7 @@ export default defineConfig(({ command }) => ({
         "persist-adapters": resolve(__dirname, "src/persist-adapters.ts"),
         sync: resolve(__dirname, "src/sync/index.ts"),
         stream: resolve(__dirname, "src/stream/index.ts"),
+        element: resolve(__dirname, "src/element/index.ts"),
       },
       formats: ["es", "cjs"],
     },
@@ -48,6 +52,7 @@ export default defineConfig(({ command }) => ({
     minify: "terser",
   },
   esbuild: {
+    target: "es2020",
     jsx: "automatic",
     jsxImportSource: "react",
   },

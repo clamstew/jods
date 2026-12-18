@@ -34,7 +34,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 - 📷 Built-in JSON snapshots with json() (cached, structural sharing)
 - 🧬 Minimal API, no boilerplate actions or reducers
 - 🔍 Diff detection baked in
-- 🧩 Framework agnostic, but integrates well with React/Preact
+- 🧩 Framework agnostic — React/Preact/Remix hooks, or plain Web Components (`jods/element`)
 - 🧬 Cheeky name relation to Zod (jods/j as zod/z)
 
 ## ✨ Features
@@ -57,6 +57,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 - ⚡ Optimistic Updates: Manage pending state with useJodsFetchers
 - 🌐 Real-time Synchronization: Bidirectional state syncing via `jods/sync`
 - 📡 One-way Streaming: Inject events from WebSockets, streams, or async sources into a store (`jods/stream`)
+- 🧱 Web Components: optional `JodsElement` base class (`jods/element`)
 
 ## 📦 Installation
 
@@ -405,6 +406,7 @@ The documentation will be available at http://localhost:3000/jods/
   - [Getting Started](https://clamstew.github.io/jods/docs/intro)
   - [API Reference](https://clamstew.github.io/jods/docs/api-reference)
   - [Framework Integrations](https://clamstew.github.io/jods/docs/guides/framework-integrations)
+  - [Web Components](https://clamstew.github.io/jods/docs/guides/web-components)
   - [Testing Guide](https://clamstew.github.io/jods/docs/guides/testing-guide)
   - [Time-Travel Debugging](https://clamstew.github.io/jods/docs/time-travel-debugging)
 
@@ -782,6 +784,34 @@ function Todos() {
 }
 ```
 
+### 🧱 Web Components
+
+Use jods from plain custom elements with `store.subscribe()`, or the optional `JodsElement` helper:
+
+```js
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  store = counter;
+  build(root) {
+    const btn = document.createElement("button");
+    btn.textContent = "+";
+    btn.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(btn, this.b);
+  }
+  render() {
+    this.b.textContent = counter.count;
+  }
+}
+define("x-counter", XCounter);
+```
+
+See [Using jods with Web Components](https://clamstew.github.io/jods/docs/guides/web-components).
+
 ### 💿 Remix
 
 jods provides first-class support for Remix applications, replacing traditional loaders and actions with reactive stores:
@@ -889,6 +919,10 @@ jods is organized into distinct modules for better tree-shaking and bundle optim
 - **Stream**: `import { stream } from 'jods/stream'`
 
   - One-way event streaming into a store
+
+- **Element**: `import { JodsElement, define } from 'jods/element'`
+
+  - Optional Web Components base class (`build` once, subscribe / unsubscribe, microtask batching, optional `static shadow`)
 
 - **Zod Integration**: `import { j, jod } from 'jods/zod'`
 
