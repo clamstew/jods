@@ -102,19 +102,19 @@ export function createProxyHandler<T extends StoreState>(
     }
 
     // IMPORTANT: Create and cache the proxy FIRST to handle circular dependencies
-    const ns = new Map<string | symbol, any>();
+    const nestedSignals = new Map<string | symbol, any>();
 
     const getSignalForProp = (
       target: any, // raw target
       prop: string | symbol
     ): any => {
-      let signal = ns.get(prop);
+      let signal = nestedSignals.get(prop);
       if (!signal) {
         const initialPropValue =
           prop in target ? target[prop as any] : undefined;
         // Signal stores raw value
         signal = createSignal(getRawValue(initialPropValue));
-        ns.set(prop, signal);
+        nestedSignals.set(prop, signal);
       }
       return signal;
     };
@@ -157,8 +157,10 @@ export function createProxyHandler<T extends StoreState>(
             const sc = context.sc;
             const n = !!(sc && !sc[STORE_QUIET] && !isBatchActive());
             if (n) bumpStoreGen(sc!);
-            ns.get("length")?.[1](target.length);
-            ns.clear();
+            // Preserve signal identities so computed markDirty stays attached.
+            for (const [p, sig] of nestedSignals)
+              if (typeof p !== "symbol")
+                sig[1](p === "length" ? target.length : target[p as any]);
             const arrayPath = objectToPath.get(target);
             const arrayRoot = rootKeyOf(target);
             if (arrayRoot && arrayPath && arrayPath.includes(".")) {
@@ -251,7 +253,9 @@ export function createProxyHandler<T extends StoreState>(
           if (n) bumpStoreGen(sc!);
           localSignal[1](rawNewValue);
           Reflect.set(target, prop, rawNewValue);
-          if (Array.isArray(target)) ns.get("length")?.[1](target.length);
+          if (Array.isArray(target)) {
+            nestedSignals.get("length")?.[1](target.length);
+          }
           notifyRootKeySubscribers(rk, n);
         } else {
           Reflect.set(target, prop, rawNewValue);
@@ -266,17 +270,17 @@ export function createProxyHandler<T extends StoreState>(
           // attached via `s.a` still paint (main parity); root-key notify covers
           // own trackers that stay off signals. Skip leaf write on depth-1 so
           // foreign readers of `s.a.b` (also on the root signal) are not doubled.
-          const existing = ns.get(prop);
+          const existing = nestedSignals.get(prop);
           const parentPath = objectToPath.get(target);
           const rootKey = rootKeyOf(target);
           const deep =
             !!(rootKey && parentPath && parentPath.includes("."));
           if (deep) {
             if (existing) existing[1](undefined);
-            ns.delete(prop);
+            nestedSignals.delete(prop);
             notifyRootKeySubscribers(rootKey!);
           } else {
-            ns.delete(prop);
+            nestedSignals.delete(prop);
             if (notifyParent) notifyParent();
             if (rootKey) notifyRootKeySubscribers(rootKey);
           }
@@ -288,10 +292,13 @@ export function createProxyHandler<T extends StoreState>(
         if (prop === "__isProxy" || prop === "__raw") return true;
         return prop in target;
       },
+      // No nested gOPD: array length is non-configurable (Proxy invariant).
     };
 
     const thisProxy = new Proxy(rawValue, handler);
     proxiedCache.set(rawValue, thisProxy);
+
+    // No eager nested signal init (lazy getSignalForProp; see gOPD note).
 
     return thisProxy;
   }
