@@ -1,13 +1,17 @@
 import { StoreState } from "../types";
 import { debug, DebugCategory } from "../../../utils/debug";
-import { getCurrentSubscriber } from "../signal";
+import { createSignal, getCurrentSubscriber } from "../signal";
 import { getState_impl } from "../state";
 import {
   isComputed,
   type ComputedValue,
 } from "../../computed-value";
-import { subscribe_impl } from "../subscription";
+import {
+  subscribe_impl,
+  notifyAfterBulkWrite,
+} from "../subscription";
 import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
+import { bumpStoreGen } from "../store-meta";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -20,7 +24,7 @@ export function getTrap<T extends StoreState>(
     return Reflect.get(target, prop, receiver);
   }
 
-  const { signals, ck, sd, inst, sc } = context;
+  const { signals, ck, sd, pb, inst, sc } = context;
 
   if (!inst) {
     const key = String(prop);
@@ -48,14 +52,29 @@ export function getTrap<T extends StoreState>(
       subscribe_impl(subscriber, sc, options);
 
   if (key === "setState")
-    return (partialState: any) => {
-      const patch =
-        typeof partialState === "function"
-          ? partialState(getState_impl(signals, ck, inst))
-          : partialState;
-      return inst.batch(() => {
-        for (const k in patch) (inst as any)[k] = patch[k];
-      });
+    return (patch: any) => {
+      if (!patch || typeof patch !== "object") return null;
+      const prev = pb.value;
+      const changed = new Set<string>();
+      for (const k of Object.keys(patch)) {
+        if (ck.has(k)) continue;
+        const v = patch[k];
+        const sig = signals.get(k);
+        if (!sig) {
+          signals.set(k, createSignal(v));
+          changed.add(k);
+        } else if (!Object.is(sig[0](), v)) {
+          sig[1](v);
+          changed.add(k);
+        }
+      }
+      if (!changed.size) return null;
+      bumpStoreGen(sc);
+      return {
+        changedKeys: changed,
+        prevState: prev,
+        currentState: notifyAfterBulkWrite(sc, changed, prev),
+      };
     };
 
   if (key === "toJSON")

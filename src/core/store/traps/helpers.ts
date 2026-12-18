@@ -1,5 +1,5 @@
 import { StoreState, ProxyContext } from "../types";
-import { SubscriptionContext } from "../subscription";
+import type { SubscriptionContext } from "../subscription";
 
 // Extended context with shared state and functionality
 export interface ExtendedProxyContext<T extends StoreState>
