@@ -222,4 +222,126 @@ describe("computed stale / freshness", () => {
     expect(wrap()).toBe(2);
     expect(c()).toBe(2);
   });
+
+  it("unrelated computeds stay memoized inside batch and at flush", () => {
+    let relatedRuns = 0;
+    let unrelatedRuns = 0;
+    const s = store({
+      a: 1,
+      b: 10,
+      related: computed(function (this: { a: number }) {
+        relatedRuns++;
+        return this.a * 2;
+      }),
+      unrelated: computed(function (this: { b: number }) {
+        unrelatedRuns++;
+        return this.b + 1;
+      }),
+    });
+    // Prime both.
+    expect(s.related).toBe(2);
+    expect(s.unrelated).toBe(11);
+    relatedRuns = 0;
+    unrelatedRuns = 0;
+
+    const beforeUnrelated = s.unrelated;
+    s.batch(() => {
+      s.a = 3;
+      // Mid-batch reads of unrelated must not recompute.
+      expect(s.unrelated).toBe(beforeUnrelated);
+      expect(s.unrelated).toBe(beforeUnrelated);
+      void s.related;
+    });
+    expect(unrelatedRuns).toBe(0);
+    expect(s.unrelated).toBe(11);
+    expect(unrelatedRuns).toBe(0);
+    expect(s.related).toBe(6);
+    expect(relatedRuns).toBeGreaterThanOrEqual(1);
+  });
+
+  it("chained inner→outer stays fresh across cross-store batch and multi-write mid-reads", () => {
+    const s1 = store({ x: 0 });
+    const s2 = store({
+      b: 1,
+      inner: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+      outer: computed(function (this: { inner: number }) {
+        return (this.inner as number) + 1;
+      }),
+    });
+    expect(s2.outer).toBe(3);
+
+    let midOuter: number | undefined;
+    s1.batch(() => {
+      s2.b = 5;
+      midOuter = s2.outer as number;
+      s2.b = 7;
+    });
+    expect(midOuter).toBe(11);
+    expect(s2.inner).toBe(14);
+    expect(s2.outer).toBe(15);
+  });
+
+  it("nested array index reads stay fresh after shift/unshift/sort/reverse", () => {
+    const s = store({ box: { items: [1, 2, 3] as number[] } });
+    // Warm index signals via spread / reads.
+    expect([...s.box.items]).toEqual([1, 2, 3]);
+
+    s.box.items.reverse();
+    expect([...s.box.items]).toEqual([3, 2, 1]);
+    expect(s.box.items[0]).toBe(3);
+
+    s.box.items.sort((a, b) => a - b);
+    expect([...s.box.items]).toEqual([1, 2, 3]);
+
+    s.box.items.unshift(0);
+    expect([...s.box.items]).toEqual([0, 1, 2, 3]);
+    expect(s.box.items[0]).toBe(0);
+
+    s.box.items.shift();
+    expect([...s.box.items]).toEqual([1, 2, 3]);
+    expect(s.box.items[0]).toBe(1);
+  });
+
+  it("index assignment that grows the array updates observed length", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const c = computed(() => s.items.length);
+    expect(c()).toBe(2);
+    s.items[5] = 9;
+    expect(s.items.length).toBe(6);
+    expect(c()).toBe(6);
+    expect(s.items[5]).toBe(9);
+  });
+
+  it("array mutator notifies length observers once", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const sub = vi.fn();
+    s.subscribe(() => {
+      void s.items.length;
+      sub();
+    });
+    sub.mockClear();
+
+    s.items.push(3);
+    expect(sub).toHaveBeenCalledTimes(1);
+
+    sub.mockClear();
+    s.items.reverse();
+    expect(sub).toHaveBeenCalledTimes(1);
+  });
+
+  it("nested computed replace notifies subscribers once with a fresh value", () => {
+    const s = store({ obj: { a: 2, val: 5 } });
+    const snaps: unknown[] = [];
+    s.subscribe(() => {
+      snaps.push(s.obj.val);
+    });
+    snaps.length = 0;
+
+    s.obj.val = computed(() => s.obj.a * 10);
+    expect(snaps).toHaveLength(1);
+    expect(snaps[0]).toBe(20);
+    expect(s.obj.val).toBe(20);
+  });
 });
