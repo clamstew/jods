@@ -76,9 +76,11 @@ export function setTrap<T extends StoreState>(
         Reflect.set(target, prop, rawNewValue);
         wrote = true;
       } else {
-        // Existing property - update the signal but suppress notification
+        // Existing / tombstoned property — revive and update without notify
+        const wasDeleted = !!(signal[0] as any).__del;
+        if (wasDeleted) delete (signal[0] as any).__del;
         const currentValue = signal[0]();
-        if (!Object.is(currentValue, rawNewValue)) {
+        if (wasDeleted || !Object.is(currentValue, rawNewValue)) {
           bumpStoreGen(sc);
           signal[1](rawNewValue); // Update signal with raw value
           Reflect.set(target, prop, rawNewValue); // Update target with raw value
@@ -153,9 +155,11 @@ export function setTrap<T extends StoreState>(
         Reflect.set(target, prop, rawNewValue); // Set raw value on target (initialState clone)
         valueActuallyChanged = true;
       } else {
-        // Existing property
+        // Existing property (including tombstoned-after-delete — revive it)
+        const wasDeleted = !!(signal[0] as any).__del;
+        if (wasDeleted) delete (signal[0] as any).__del;
         const currentSignalValue = signal[0](); // This is raw
-        if (!Object.is(currentSignalValue, rawNewValue)) {
+        if (wasDeleted || !Object.is(currentSignalValue, rawNewValue)) {
           signal[1](rawNewValue); // Updates value + computed markDirty first
           Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
           valueActuallyChanged = true;

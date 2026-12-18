@@ -397,14 +397,18 @@ describe("Proxy Handler (proxy.ts)", () => {
       });
     });
 
-    it("should delete signal and notify subscribers", () => {
+    it("should tombstone signal and notify subscribers", () => {
       signals.set("toBeDeleted", createSignal("value"));
+      target.toBeDeleted = "value";
       pb.value = { toBeDeleted: "value" };
 
       const success = delete proxy.toBeDeleted;
 
       expect(success).toBe(true);
-      expect(signals.has("toBeDeleted")).toBe(false);
+      // Signal is kept (tombstoned) so computed markDirty can rebind on re-add.
+      expect(signals.has("toBeDeleted")).toBe(true);
+      expect((signals.get("toBeDeleted")![0] as any).__del).toBe(1);
+      expect("toBeDeleted" in proxy).toBe(false);
       expect(ck.has("toBeDeleted")).toBe(false); // Ensure also removed from defined keys if it was
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
