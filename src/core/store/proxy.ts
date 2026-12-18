@@ -151,31 +151,37 @@ export function createProxyHandler<T extends StoreState>(
             const n = !!(sc && !sc[STORE_QUIET] && !isBatchActive());
             // Defer non-__m (store) callbacks across the sync so subscribers
             // never observe a torn index/length mix; branded markDirty still runs.
+            // Also defer notifyParent so markDirty from the container write does
+            // not fire store trackingCallbacks a second time after flush.
             const syncSignals = () => {
               for (const [p, sig] of nestedSignals) {
                 if (typeof p !== "symbol")
                   sig[1](p === "length" ? target.length : target[p as any]);
               }
             };
+            const arrayPath = objectToPath.get(target);
+            const arrayRoot = rootKeyOf(target);
+            const nestedContainer =
+              !!(arrayRoot && arrayPath && arrayPath.includes("."));
             if (n) {
               beginSignalNotificationDeferral();
               try {
                 syncSignals();
+                if (!nestedContainer && notifyParent) notifyParent();
               } finally {
                 endSignalNotificationDeferral();
               }
               bumpStoreGen(sc!);
               flushDeferredSignalNotifications();
+              if (arrayRoot) notifyRootKeySubscribers(arrayRoot, true);
             } else {
               syncSignals();
-            }
-            const arrayPath = objectToPath.get(target);
-            const arrayRoot = rootKeyOf(target);
-            if (arrayRoot && arrayPath && arrayPath.includes(".")) {
-              notifyRootKeySubscribers(arrayRoot, n);
-            } else if (notifyParent) {
-              notifyParent();
-              if (arrayRoot) notifyRootKeySubscribers(arrayRoot, n);
+              if (nestedContainer) {
+                notifyRootKeySubscribers(arrayRoot!, false);
+              } else if (notifyParent) {
+                notifyParent();
+                if (arrayRoot) notifyRootKeySubscribers(arrayRoot, false);
+              }
             }
             return result;
           };
@@ -286,15 +292,35 @@ export function createProxyHandler<T extends StoreState>(
         if (Reflect.deleteProperty(target, prop)) {
           // Notify through the existing signal before dropping it so computeds
           // subscribed to this path are dirtied (same as a write to undefined).
+          // Defer container notify with the slot write so markDirty queues store
+          // trackingCallbacks once (avoids signal write + notifyParent double).
           const existing = nestedSignals.get(prop);
-          if (existing) existing[1](undefined);
-          nestedSignals.delete(prop);
           const parentPath = objectToPath.get(target);
           const rootKey = rootKeyOf(target);
-          if (rootKey && parentPath && parentPath.includes(".")) {
-            notifyRootKeySubscribers(rootKey);
-          } else if (notifyParent) {
-            notifyParent();
+          const sc = context.sc;
+          const n = !!(sc && !sc[STORE_QUIET] && !isBatchActive());
+          const nestedContainer =
+            !!(rootKey && parentPath && parentPath.includes("."));
+          if (n) {
+            beginSignalNotificationDeferral();
+            try {
+              if (existing) existing[1](undefined);
+              nestedSignals.delete(prop);
+              if (!nestedContainer && notifyParent) notifyParent();
+            } finally {
+              endSignalNotificationDeferral();
+            }
+            bumpStoreGen(sc!);
+            flushDeferredSignalNotifications();
+            if (nestedContainer) notifyRootKeySubscribers(rootKey!, true);
+          } else {
+            if (existing) existing[1](undefined);
+            nestedSignals.delete(prop);
+            if (nestedContainer) {
+              notifyRootKeySubscribers(rootKey!);
+            } else if (notifyParent) {
+              notifyParent();
+            }
           }
           return true;
         }

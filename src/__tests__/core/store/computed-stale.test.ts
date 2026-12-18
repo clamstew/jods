@@ -606,4 +606,50 @@ describe("computed stale / freshness", () => {
     delete (s.a.b as { c?: number }).c;
     expect(c()).toBeUndefined();
   });
+
+  it("cross-store subscriber to standalone length computed notifies once after push", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const c = computed(() => s.items.length * 10);
+    void c();
+    const s2 = store({ dummy: 0 });
+    const seen: number[] = [];
+    s2.subscribe(() => {
+      seen.push(c() as number);
+    });
+    seen.length = 0;
+
+    s.items.push(3);
+    expect(seen).toEqual([30]);
+    expect(c()).toBe(30);
+  });
+
+  it("same-store subscriber to nested computed notifies once after delete", () => {
+    const s = store({ obj: { a: 1 as number | undefined } });
+    const c = computed(() => s.obj.a);
+    void c();
+    const seen: (number | undefined)[] = [];
+    s.subscribe(() => {
+      seen.push(c() as number | undefined);
+    });
+    seen.length = 0;
+
+    delete s.obj.a;
+    expect(seen).toEqual([undefined]);
+    expect(c()).toBeUndefined();
+  });
+
+  it("same-store subscriber to index computed notifies once after delete", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const c = computed(() => s.items[0] as number | undefined);
+    void c();
+    const seen: (number | undefined)[] = [];
+    s.subscribe(() => {
+      seen.push(c() as number | undefined);
+    });
+    seen.length = 0;
+
+    delete s.items[0];
+    expect(seen).toEqual([undefined]);
+    expect(c()).toBeUndefined();
+  });
 });
