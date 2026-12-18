@@ -77,12 +77,10 @@ export class JodsElement extends HTMLElement {
     }
     this.onconnect?.();
     const stores = this.stores || (this.store ? [this.store] : []);
-    // Collect subscribe()s under connect-only bag mode; paint tracks separately
-    // so plain subscribe() inside render() is not hijacked.
+    // Connect-only bag collection; paint tracks separately.
     this._t = withSubscriberBag(() => {
       this._subs = stores.map((s) =>
         s.subscribe(() => {
-          // Mid-render writes: schedule one follow-up paint after `_painting`.
           if (this._painting) {
             this._dirty = true;
             return;
@@ -107,10 +105,8 @@ export class JodsElement extends HTMLElement {
   }
 
   /**
-   * try/catch + spin cap (8) so a throwing/looping render cannot brick the element.
-   * Runs paint-time dependency tracking for this element's bag (nested children
-   * use their own bag via save/restore — do not skip when an outer bag is active).
-   * @returns false when render threw (bag restores prior deps / stays global).
+   * try/catch + spin cap (8). Paint-time bag tracking for this element's deps.
+   * @returns false when render threw.
    */
   _paint(): boolean {
     if ((this._spins = (this._spins || 0) + 1) > 8) {
@@ -144,15 +140,10 @@ export class JodsElement extends HTMLElement {
     };
 
     const t = this._t;
-    if (t?.length) {
-      let ok = true;
-      runWithSubscriberBag(t, () => {
-        ok = run();
-        return ok;
-      });
-      return ok;
-    }
-    return run();
+    if (!t?.length) return run();
+    let ok = true;
+    runWithSubscriberBag(t, () => (ok = run()));
+    return ok;
   }
 }
 
