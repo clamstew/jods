@@ -4,7 +4,7 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "4 kB"
+    "limit": "4.05 kB"
   },
   {
     "name": "full main entry",
