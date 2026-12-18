@@ -142,10 +142,12 @@ function flushOuterBatchNotifications<T extends StoreState>(
   }
 
   sc[STORE_SNAP] = null;
-  // Close this store's wave, then catch up + close any peer stores whose
-  // trackingCallbacks were flushed (cross-store batch writes).
+  // Close this store's wave, then catch up + close peer stores that were
+  // written in this batch (pending signal flush and/or global-only subs).
   bumpStoreGen(sc);
-  for (const other of pendingStores) {
+  const peers = new Set<object>(pendingStores);
+  for (const m of storesMutatedInBatch) peers.add(m);
+  for (const other of peers) {
     if (other === sc) continue;
     const peer = other as SubscriptionContext<any>;
     peer[STORE_SNAP] = null;

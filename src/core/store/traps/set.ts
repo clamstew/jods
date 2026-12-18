@@ -1,5 +1,5 @@
 import { StoreState } from "../types";
-import { createSignal } from "../signal";
+import { createSignal, untracked } from "../signal";
 import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
@@ -89,10 +89,11 @@ export function setTrap<T extends StoreState>(
           delete (signal[0] as any).__del;
           (signal[0] as any).N = 1;
         }
-        const currentValue = signal[0]();
+        const existing = signal;
+        const currentValue = untracked(() => existing[0]());
         if (wasDeleted || !Object.is(currentValue, rawNewValue)) {
           bumpStoreGen(sc);
-          signal[1](rawNewValue); // Update signal with raw value
+          existing[1](rawNewValue); // Update signal with raw value
           Reflect.set(target, prop, rawNewValue); // Update target with raw value
           wrote = true;
         }
@@ -175,13 +176,14 @@ export function setTrap<T extends StoreState>(
           delete (signal[0] as any).__del;
           (signal[0] as any).N = 1;
         }
-        const currentSignalValue = signal[0](); // This is raw
+        const existing = signal;
+        const currentSignalValue = untracked(() => existing[0]());
         if (wasDeleted || !Object.is(currentSignalValue, rawNewValue)) {
           // Bump before signal.write so trackingCallbacks delivered from the
           // write share STORE_GEN with notifySubscribersForProxySet (one notify).
           bumpStoreGen(sc);
           genBumped = true;
-          signal[1](rawNewValue); // Updates value + computed markDirty first
+          existing[1](rawNewValue); // Updates value + computed markDirty first
           Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
           valueActuallyChanged = true;
         } else {

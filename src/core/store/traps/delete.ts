@@ -13,7 +13,6 @@ import {
   STORE_SNAP,
   enterStoreWrite,
   exitStoreWrite,
-  stashLostSubs,
 } from "../store-meta";
 
 // The deleteProperty trap implementation
