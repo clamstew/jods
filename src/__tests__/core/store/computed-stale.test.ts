@@ -1630,6 +1630,32 @@ describe("computed stale / freshness", () => {
     expect(seenB).toEqual([1, 9]);
   });
 
+  it("subscriber throw after a partial read keeps unread computed deps", () => {
+    const s = store({ a: 1, b: 2 });
+    const c = computed(() => s.b);
+    const seen: number[] = [];
+    let ready = false;
+    let shouldThrow = false;
+    s.subscribe(() => {
+      void s.a;
+      if (ready && shouldThrow) {
+        shouldThrow = false;
+        throw new Error("boom");
+      }
+      seen.push(c());
+    });
+    ready = true;
+    shouldThrow = true;
+    try {
+      s.a = 3;
+    } catch {
+      // writer still sees the subscriber error
+    }
+    seen.length = 0;
+    s.b = 9;
+    expect(seen).toEqual([9]);
+  });
+
   it("deleted key re-add notifies once, then drops after the branch stops reading it", () => {
     const s = store({ flag: true, a: 1, b: 10 } as {
       flag: boolean;
