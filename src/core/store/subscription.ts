@@ -125,6 +125,7 @@ export const subscribe_impl = <T extends StoreState>(
     const prevFx = fx.size ? [...fx] : null;
     deps.clear();
     context.globals.delete(subscriber);
+    (trackingCallback as any).__g = 0;
     detachFx(trackingCallback, fx);
     // Nest-safe: a subscribe() inside `run` must not clobber the outer tracker.
     const prevSub = getCurrentSubscriber();
@@ -143,6 +144,11 @@ export const subscribe_impl = <T extends StoreState>(
     }
     // Unsubscribed during run (self-unsub) — do not revive via restore/global.
     if (!context.active.has(subscriber)) return;
+    // getState() → global (unrelated writes), even with computed own deps/fx.
+    if ((trackingCallback as any).__g) {
+      context.globals.add(subscriber);
+      return;
+    }
     // Empty own-store deps: become global (or restore prior own deps for
     // deferred UI). Snapshot-style + computed-only fx (`._c`) globalizes so
     // `(cur) => c()` still sees unrelated writes (main). Bare `() => c()`

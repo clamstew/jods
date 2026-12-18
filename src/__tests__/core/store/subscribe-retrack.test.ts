@@ -4,6 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store";
 import { computed, markComputedDirty } from "../../../core/computed";
+import { history } from "../../../core/history";
 import { getCurrentSubscriber } from "../../../core/store/signal";
 import { STORE_CTX } from "../../../core/store/store-meta";
 
@@ -746,6 +747,67 @@ describe("subscribe dynamic dependency re-tracking", () => {
     n = 0;
     s.q = 1;
     expect(n).toBe(0);
+  });
+
+  it("notifies no-arg getState()+computed subscribers on unrelated writes", () => {
+    const s = store({ a: 1, q: 0 }) as {
+      a: number;
+      q: number;
+      getState: () => { a: number; q: number };
+      subscribe: (fn: () => void) => () => void;
+    };
+    const c = computed(() => s.a + 1);
+    const seen: Array<[string, number]> = [];
+    s.subscribe(() => {
+      seen.push([JSON.stringify(s.getState()), c()]);
+    });
+    seen.length = 0;
+    s.q = 1;
+    expect(seen).toEqual([[JSON.stringify({ a: 1, q: 1 }), 2]]);
+  });
+
+  it("updates in-check computed after delete and assignment re-add", () => {
+    const s = store({ a: 1 } as { a?: number }) as {
+      a?: number;
+      c?: number;
+    };
+    s.c = computed(() => ("a" in s ? s.a! : -1));
+    expect(s.c).toBe(1);
+    delete s.a;
+    expect(s.c).toBe(-1);
+    expect("a" in s).toBe(false);
+    s.a = 3;
+    expect(s.c).toBe(3);
+    s.a = 5;
+    expect(s.c).toBe(5);
+  });
+
+  it("updates in-check computed after delete and setState restore", () => {
+    const s = store({ a: 1, q: 0 } as { a?: number; q: number });
+    const c = computed(() => ("a" in s ? s.a! : -1));
+    expect(c()).toBe(1);
+    delete s.a;
+    expect(c()).toBe(-1);
+    expect("a" in s).toBe(false);
+    (s as any).setState({ a: 3 });
+    expect("a" in s).toBe(true);
+    expect(c()).toBe(3);
+  });
+
+  it("updates in-check computed after delete and history.back()", () => {
+    const s = store({ a: 1, q: 0 } as { a?: number; q: number });
+    const h = history(s);
+    const c = computed(() => ("a" in s ? s.a! : -1));
+    expect(c()).toBe(1);
+    s.a = 2;
+    expect(c()).toBe(2);
+    delete s.a;
+    expect(c()).toBe(-1);
+    expect("a" in s).toBe(false);
+    h.back();
+    expect(s.a).toBe(2);
+    expect("a" in s).toBe(true);
+    expect(c()).toBe(2);
   });
 
   it("notifies computed-only readers on delete, re-add, and update", () => {
