@@ -3,6 +3,7 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
   isSignalNotificationDeferred,
+  flagPendingComputedSubscriber,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -79,28 +80,25 @@ export function computed<T, S = any>(
   const markDirty = () => {
     isDirty = true;
 
-    // During store.batch, signal writes are deferred. Only flip dirty here —
-    // store subscribers are flushed once when the batch ends.
-    if (isSignalNotificationDeferred()) {
-      return;
-    }
+    if (subscribers.size === 0) return;
 
-    if (subscribers.size > 0) {
-      subscribers.forEach((subscriber) => {
-        // Store trackers (`._j`) are painted once via notifySubscribersForProxySet.
-        // Calling them here as well double-fires when the subscriber also read the
-        // underlying dep. Flag for a single flush in the store notify wave.
-        if ((subscriber as any)._j) {
-          (subscriber as any).__pc = 1;
-          return;
-        }
-        try {
-          subscriber();
-        } catch {
-          // Ignore subscriber errors
-        }
-      });
-    }
+    // Mid-batch / array syncSignals deferral: cascade only branded markDirty
+    // (`__m`, from #121). Store trackers (`._j`) are always flagged onto the
+    // shared pending set so every notify wave / deferred flush can paint them
+    // — including cross-store subscribers the writing store's cbs map misses.
+    const deferred = isSignalNotificationDeferred();
+    subscribers.forEach((subscriber) => {
+      if ((subscriber as any)._j) {
+        flagPendingComputedSubscriber(subscriber);
+        return;
+      }
+      if (deferred && !(subscriber as any).__m) return;
+      try {
+        subscriber();
+      } catch {
+        // Ignore subscriber errors
+      }
+    });
   };
 
   const getter = function (this: any, inst?: S) {

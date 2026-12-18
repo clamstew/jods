@@ -291,4 +291,156 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(calls).toBe(0);
   });
 
+  it("notifies peer-store subscribers when written inside another store's batch", () => {
+    const s1 = store({ x: 0 });
+    const s2 = store({ b: 1 });
+    let saw: number | undefined;
+    s2.subscribe(() => {
+      saw = s2.b;
+    });
+    s1.batch(() => {
+      s2.b = 5;
+    });
+    expect(saw).toBe(5);
+  });
+
+  it("notifies cross-store computed subscribers on every write", () => {
+    const a = store({ x: 1 });
+    const b = store({ y: 0 });
+    const c = computed(() => a.x * 2);
+    const seen: number[] = [];
+    b.subscribe(() => {
+      void b.y;
+      seen.push(c());
+    });
+    expect(seen).toEqual([2]);
+    a.x = 2;
+    a.x = 3;
+    expect(seen).toEqual([2, 4, 6]);
+  });
+
+  it("notifies when a foreign store's computed is the only read", () => {
+    const s1 = store({ n: 0 });
+    const s2 = store({
+      b: 1,
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    void s2.dbl; // warm
+    const seen: number[] = [];
+    s1.subscribe(() => {
+      seen.push(s2.dbl as unknown as number);
+    });
+    seen.length = 0;
+    s2.b = 5;
+    expect(seen).toEqual([10]);
+  });
+
+  it("notifies when a standalone computed of another store is the only read", () => {
+    const s1 = store({ n: 0 });
+    const s2 = store({ b: 1 });
+    const c = computed(() => s2.b * 3);
+    expect(c()).toBe(3); // warm
+    const seen: number[] = [];
+    s1.subscribe(() => {
+      seen.push(c());
+    });
+    seen.length = 0;
+    s2.b = 4;
+    expect(seen).toEqual([12]);
+  });
+
+  it("sees a fresh foreign computed when also reading the underlying dep", () => {
+    const s1 = store({ n: 0 });
+    const s2 = store({
+      b: 1,
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    void s2.dbl;
+    const seen: number[] = [];
+    s1.subscribe(() => {
+      void s2.b;
+      seen.push(s2.dbl as unknown as number);
+    });
+    expect(seen).toEqual([2]);
+    s2.b = 5;
+    expect(seen).toEqual([2, 10]);
+  });
+
+  it("notifies cross-store subscriber of a standalone length computed after push", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const s2 = store({ n: 0 });
+    const c = computed(() => s.items.length * 10);
+    expect(c()).toBe(20); // warm
+    const seen: number[] = [];
+    s2.subscribe(() => {
+      seen.push(c());
+    });
+    seen.length = 0;
+    s.items.push(3);
+    expect(seen).toEqual([30]);
+  });
+
+  it("notifies same-store subscriber that only reads a peer computed key", () => {
+    const s2 = store({
+      b: 1,
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    const s1 = store({
+      dbl: computed(() => (s2.b as number) * 2),
+    });
+    const seen: number[] = [];
+    s1.subscribe(() => {
+      seen.push(s1.dbl as unknown as number);
+    });
+    seen.length = 0;
+    s2.b = 10;
+    expect(seen).toEqual([20]);
+  });
+
+  it("notifies subscriber reading own key plus a foreign computed", () => {
+    const s2 = store({
+      b: 1,
+      dbl: computed(function (this: { b: number }) {
+        return this.b * 2;
+      }),
+    });
+    const s1 = store({ a: 1 });
+    const seen: number[] = [];
+    s1.subscribe(() => {
+      seen.push((s1.a as number) + (s2.dbl as unknown as number));
+    });
+    seen.length = 0;
+    s2.b = 10;
+    expect(seen).toEqual([21]);
+  });
+
+  it("restores prior deps when notify throws after a partial read", () => {
+    const s = store({ a: 1, b: 1 });
+    let calls = 0;
+    let shouldThrow = false;
+    s.subscribe(() => {
+      calls++;
+      void s.a;
+      if (shouldThrow) throw new Error("boom");
+      void s.b;
+    });
+
+    shouldThrow = true;
+    calls = 0;
+    expect(() => {
+      s.a = 2;
+    }).toThrow("boom");
+
+    shouldThrow = false;
+    calls = 0;
+    s.b = 3;
+    expect(calls).toBe(1);
+  });
+
 });
