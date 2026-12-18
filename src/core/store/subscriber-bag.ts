@@ -32,19 +32,19 @@ const install = (t: any, c: any, s: any, d: any) => {
 
 export function withSubscriberBag(fn: () => void) {
   installBag = install;
-  let p = subscriberBag,
-    c = bagCollecting,
-    bag: any = (subscriberBag = []);
+  let p = subscriberBag, c = bagCollecting, bag: any = subscriberBag = [];
   bag.r = [];
   bagCollecting = true;
   try {
     fn();
-    return bag;
+  } catch {
+    // Return the bag even if connect subscribe() throws so earlier stores can paint.
   } finally {
     subscriberBag = p;
     bagCollecting = c;
     for (let f of bag.r) f();
   }
+  return bag;
 }
 
 export function deferBagBusyRelease(release: () => void) {
@@ -70,9 +70,8 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
   try {
     fn();
   } finally {
-    if (!list.some((t: any) => t.d())) {
-      for (let i = 0; i < list.length; i++) list[i].c(had ? snaps[i] : [[], [], 1]);
-    }
+    if (!list.some((t: any) => t.d()))
+      list.map((t: any, i: number) => t.c(had ? snaps[i] : [[], [], 1]));
     subscriberBag = p;
     bagCollecting = c;
     cur = s;
