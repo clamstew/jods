@@ -793,6 +793,129 @@ describe("subscribe dynamic dependency re-tracking", () => {
       expect(n).toBe(0);
     }
 
+    // Destructured parameters, including defaults, are snapshot intent.
+    {
+      const forms: Array<[string, (s: any, c: () => number, n: { v: number }) => void]> = [
+        [
+          "function ({ p = 0 } = {})",
+          (s, c, n) =>
+            s.subscribe(function ({ p = 0 }: { p?: number } = {}) {
+              n.v++;
+              void c();
+              void p;
+            }),
+        ],
+        [
+          "({ p = 0 } = {}) =>",
+          (s, c, n) =>
+            s.subscribe(({ p = 0 }: { p?: number } = {}) => {
+              n.v++;
+              void c();
+              void p;
+            }),
+        ],
+        [
+          "function ({ p } = {})",
+          (s, c, n) =>
+            s.subscribe(function ({ p }: { p?: number } = {}) {
+              n.v++;
+              void c();
+              void p;
+            }),
+        ],
+        [
+          "({ p } = {}) =>",
+          (s, c, n) =>
+            s.subscribe(({ p }: { p?: number } = {}) => {
+              n.v++;
+              void c();
+              void p;
+            }),
+        ],
+        [
+          "function ({ p })",
+          (s, c, n) =>
+            s.subscribe(function ({ p }: { p?: number }) {
+              n.v++;
+              void c();
+              void p;
+            }),
+        ],
+        [
+          "(...[st]) =>",
+          (s, c, n) =>
+            s.subscribe((...[st]: unknown[]) => {
+              n.v++;
+              void c();
+              void st;
+            }),
+        ],
+        [
+          "async function ({ p = 0 } = {})",
+          (s, c, n) =>
+            s.subscribe(async function ({ p = 0 }: { p?: number } = {}) {
+              n.v++;
+              void c();
+              void p;
+            }),
+        ],
+      ];
+      for (const [label, setup] of forms) {
+        const s = store({ p: 1, q: 0, nested: { a: 1 } });
+        const c = computed(() => s.p * 2);
+        const n = { v: 0 };
+        setup(s, c, n);
+        n.v = 0;
+        s.q = 2;
+        expect(n.v, label + " q").toBe(1);
+        s.nested.a = 5;
+        expect(n.v, label + " nested").toBe(2);
+        s.p = 3;
+        expect(n.v, label + " p").toBe(3);
+      }
+    }
+
+    // Method shorthand bodies with `=` or `...` are not snapshot intent.
+    {
+      const s = store({ p: 1, q: 0 });
+      const c = computed(() => s.p * 2);
+      let n = 0;
+      const reader = {
+        m() {
+          const f = function (x = 1) {
+            return x;
+          };
+          void f;
+          n++;
+          void c();
+        },
+      };
+      s.subscribe(reader.m);
+      n = 0;
+      s.q = 1;
+      expect(n).toBe(0);
+    }
+    {
+      const s = store({ p: 1, q: 0 });
+      const c = computed(() => s.p * 2);
+      let n = 0;
+      const reader = {
+        m() {
+          const xs = [1];
+          const f = function (...ys: number[]) {
+            return ys;
+          };
+          void f(...xs);
+          n++;
+          void c();
+        },
+      };
+      s.subscribe(reader.m);
+      n = 0;
+      s.q = 1;
+      expect(n).toBe(0);
+    }
+
     // Named, rest, and default parameters stay snapshot intent for classic functions.
     {
       const s = store({ p: 1, q: 0 });

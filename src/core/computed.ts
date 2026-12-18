@@ -159,6 +159,7 @@ export function computed<T, S = any>(
       while (isDirty && recomputeLoopCounter < MAX_RECOMPUTE_LOOPS) {
         recomputeLoopCounter++;
         isDirty = false;
+        (markDirty as any).__g = 0;
 
         const prevInnerSubscriber = getCurrentSubscriber();
         setCurrentSubscriber(markDirty);

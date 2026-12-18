@@ -1,7 +1,6 @@
 export {
   ExtendedProxyContext,
   getRawValue,
-  shallowClone,
   isPlainObject,
   arrayMutatorMethods,
 } from "./helpers";
