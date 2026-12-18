@@ -140,7 +140,8 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
   function read(): T {
     // Register computed markDirty (etc). Store trackers tagged `._j` notify
-    // only via notifySubscribersForProxySet (one paint per write).
+    // only via notifySubscribersForProxySet (one paint per write). Bag
+    // connect also uses sd + notifySubscribers (not signal.subscribers).
     if (currentSubscriber !== null && !(currentSubscriber as any)._j) {
       subscribers.add(currentSubscriber);
     }
