@@ -1,5 +1,10 @@
 import { StoreState } from "../types";
-import { createSignal, getCurrentSubscriber, cr } from "../signal";
+import {
+  getCurrentSubscriber,
+  cr,
+  beginSignalNotificationDeferral,
+  resetSignalNotificationDeferral,
+} from "../signal";
 import { getState_impl } from "../state";
 import {
   isComputed,
@@ -10,8 +15,7 @@ import {
   notifyAfterBulkWrite,
 } from "../subscription";
 import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
-import { bumpStoreGen } from "../store-meta";
-import { registerComputedDefinition } from "../../computed-hooks";
+import { bumpStoreGen, STORE_QUIET } from "../store-meta";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -85,38 +89,61 @@ export function getTrap<T extends StoreState>(
   if (key === "setState")
     return (patch: any) => {
       if (!patch || typeof patch !== "object") return null;
-      const prev = pb.value;
+      const keys = Object.keys(patch);
+      if (!keys.length) return null;
+
+      // Pre-scan for no-op (own keys only; skip read-only computeds).
       const changed = new Set<string>();
-      for (const k of Object.keys(patch)) {
+      for (const k of keys) {
         const v = patch[k];
         if (isComputed(v)) {
-          Reflect.set(target, k, v);
-          const sig = signals.get(k);
-          if (sig) sig[1](v);
-          else signals.set(k, createSignal(v as any));
-          ck.add(k);
-          registerComputedDefinition(inst, k, v);
           changed.add(k);
           continue;
         }
         if (ck.has(k)) continue;
+        const raw = getRawValue(v);
         const sig = signals.get(k);
-        if (!sig) {
-          signals.set(k, createSignal(v as any));
-          Reflect.set(target, k, v);
-          changed.add(k);
-        } else if (!Object.is(sig[0](), v)) {
-          sig[1](v);
-          Reflect.set(target, k, v);
-          changed.add(k);
-        }
+        if (!sig || !Object.is(sig[0](), raw)) changed.add(k);
       }
       if (!changed.size) return null;
-      bumpStoreGen(sc);
+
+      const prev = pb.value;
+      const apply = () => {
+        for (const k of keys) {
+          const v = patch[k];
+          if (isComputed(v)) {
+            (inst as any)[k] = v;
+            continue;
+          }
+          if (ck.has(k)) continue;
+          (inst as any)[k] = getRawValue(v);
+        }
+      };
+
+      // Prefer store.batch so N keys notify once. Unit-test proxies may lack
+      // batch — fall back to the same quiet + signal-deferral pattern.
+      const batchFn = (sc.proxy as any)?.batch ?? (inst as any)?.batch;
+      if (typeof batchFn === "function") {
+        batchFn.call(sc.proxy ?? inst, apply);
+      } else {
+        const prevQuiet = sc[STORE_QUIET];
+        sc[STORE_QUIET] = true;
+        beginSignalNotificationDeferral();
+        try {
+          apply();
+        } finally {
+          sc[STORE_QUIET] = prevQuiet;
+          // Discard deferred signal callbacks — one store notify follows.
+          resetSignalNotificationDeferral();
+        }
+        bumpStoreGen(sc);
+        notifyAfterBulkWrite(sc, changed, prev);
+      }
+
       return {
         changedKeys: changed,
         prevState: prev,
-        currentState: notifyAfterBulkWrite(sc, changed, prev),
+        currentState: pb.value,
       };
     };
 
