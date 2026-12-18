@@ -3,7 +3,12 @@
 import { Subscriber, Unsubscribe, Signal } from "../../types";
 import { Store, StoreState } from "./types";
 import { debug } from "../../utils/debug";
-import { getCurrentSubscriber, setCurrentSubscriber } from "./signal";
+import {
+  getCurrentSubscriber,
+  setCurrentSubscriber,
+  flushPendingComputedSubscribers,
+  queuePendingCallback,
+} from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import {
@@ -98,10 +103,12 @@ export const subscribe_impl = <T extends StoreState>(
     try {
       run();
     } catch (err) {
-      // Throw before any reads — restore prior own + foreign deps.
-      if (!deps.size && !fx.size) {
-        restorePrev(deps, prev, fx, prevFx);
-      }
+      // Partial or empty read then throw — drop the incomplete new set and
+      // restore the previous own + foreign dependency snapshot.
+      deps.clear();
+      for (const subs of fx) subs.delete(trackingCallback);
+      fx.clear();
+      restorePrev(deps, prev, fx, prevFx);
       throw err;
     } finally {
       setCurrentSubscriber(prevSub);
@@ -120,6 +127,9 @@ export const subscribe_impl = <T extends StoreState>(
     ) {
       return;
     }
+    // Clear shared computed-pending flag so a later flushPending pass does not
+    // double-paint when this tracker already ran from a foreign signal.write.
+    (trackingCallback as any).__pc = 0;
     // Self-dedupe only during this store's notify wave (STORE_SNAP set).
     // Cross-store signal writes must not be dropped just because __gen matches
     // the last own-store generation.
@@ -241,10 +251,14 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   currentState: T,
   previousState: T
 ) => {
-  if (
-    context[STORE_QUIET] === true ||
-    context.active.size === 0
-  ) {
+  if (context[STORE_QUIET] === true) {
+    return;
+  }
+
+  // No local subscribers — still flush cross-store computed trackers flagged
+  // during this write (shared pending set).
+  if (context.active.size === 0) {
+    flushPendingComputedSubscribers();
     return;
   }
 
@@ -315,14 +329,41 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     context.globals.forEach((sub) => notifyOne(sub, true));
   }
 
-  // Flush store trackers flagged by computed.markDirty (`.__pc`) — covers
-  // subscribers that only read the computed key (not the underlying dep).
-  context.cbs.forEach((callback, sub) => {
-    if ((callback as any).__pc) {
-      (callback as any).__pc = 0;
-      notifyOne(sub, false);
+  // Flush store trackers flagged by computed.markDirty (shared pending set) —
+  // covers same-store computed-only readers and cross-store subscribers the
+  // writing store's cbs map does not own.
+  flushPendingComputedSubscribers((callback) => {
+    const sub = context.cbMap.get(callback);
+    if (sub) notifyOne(sub, false);
+    else {
+      try {
+        callback();
+      } catch {
+        // Ignore foreign tracker errors
+      }
     }
   });
 
   context[STORE_SNAP] = null;
 };
+
+/**
+ * Queue this store's trackers that depend on `key` (or globals) for the
+ * deferred signal flush. Used when another store's `batch()` writes into this
+ * store — the outer batch only flushes its own subscription context.
+ */
+export function queueStoreTrackersForKey<T extends StoreState>(
+  context: SubscriptionContext<T>,
+  key: string
+): void {
+  if (context.active.size === 0) return;
+  context.sd.forEach((deps, sub) => {
+    if (!deps.has(key)) return;
+    const cb = context.cbs.get(sub);
+    if (cb) queuePendingCallback(cb);
+  });
+  for (const sub of context.globals) {
+    const cb = context.cbs.get(sub);
+    if (cb) queuePendingCallback(cb);
+  }
+}
