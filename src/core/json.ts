@@ -1,7 +1,7 @@
 import { isComputed } from "./computed-value";
 import { Store, StoreState } from "./store";
 import { STORE_CTX, STORE_GEN, STORE_NESTED } from "./store/store-meta";
-import { isBatchActive } from "./batch";
+import { isBatchingStore } from "./batch";
 
 type Ctx = {
   [STORE_GEN]?: number;
@@ -90,7 +90,8 @@ export function json<T extends StoreState>(
     const storeRef = storeOrState as object;
     const gen = ctx[STORE_GEN] ?? 0;
     const cached = storeSnapshots.get(storeRef);
-    if (!isBatchActive() && cached && cached.gen === gen) return cached.snap as T;
+    // Skip cache while THIS store is mid-batch (gen bumps once at flush).
+    if (!isBatchingStore(ctx) && cached && cached.gen === gen) return cached.snap as T;
 
     const snap = buildStoreSnapshot(ctx, cached?.snap);
     storeSnapshots.set(storeRef, { gen, snap });
