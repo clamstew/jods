@@ -12,7 +12,7 @@ pnpm changeset
 
 Pick **patch**, **minor**, or **major**, then write a short summary of the user-facing change.
 
-Docs-only, CI-only, or internal refactors that do not affect consumers can skip a changeset.
+Docs-only, CI-only, test-only, or internal refactors that do not affect consumers can skip a changeset. CI fails the changeset check when published package code changes without one.
 
 ## Release flow
 
