@@ -62,9 +62,8 @@ export function createProxyHandler<T extends StoreState>(
       return;
     }
 
-    if (sc.active.size === 0) return;
-
-    // Reuse shared-snapshot notify path (#80) — live proxy as current (no getState).
+    // active.size === 0 still goes through notify so cross-store `.__pc`
+    // trackers flagged during nested writes are flushed.
     notifySubscribersForProxySet(
       sc,
       rootKey,
