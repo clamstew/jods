@@ -6,6 +6,7 @@ import { isComputed, markAllComputedDirty } from "./computed-value";
 import {
   beginSignalNotificationDeferral,
   endSignalNotificationDeferral,
+  flushDeferredMarkDirtyCallbacks,
   flushDeferredSignalNotifications,
   resetSignalNotificationDeferral,
 } from "./store/signal";
@@ -87,9 +88,13 @@ export function recordBatchChange(key: string, value: any): boolean {
 
 /**
  * Flush deferred signal notifications once and advance previousState.
- * Must run while deferral is still active so computed markDirty does not cascade.
- * Also delivers one shared snapshot to whole-store subscribers that nested-only
- * writes would otherwise miss (they are not registered on nested signals).
+ *
+ * Two phases while deferral is still active:
+ * 1. Run deferred markDirty callbacks so computeds flip dirty (and queue their
+ *    store subscribers) before the snapshot is built.
+ * 2. Build one shared snapshot, then notify store trackingCallbacks once —
+ *    including computed-only subscribers that live on computed.subscribers,
+ *    not root signals — plus nested-root / global catch-up.
  */
 function flushOuterBatchNotifications<T extends StoreState>(
   sx: BatchStoreContext<T>,
@@ -97,6 +102,9 @@ function flushOuterBatchNotifications<T extends StoreState>(
 ): void {
   const { pc, proxy } = sx;
   const { sc, signals, ck } = pc;
+
+  // Phase 1: flip dirty bits + queue computed-only store subscribers.
+  flushDeferredMarkDirtyCallbacks();
 
   if (pc.ck.size > 0) {
     markAllComputedDirty(proxy, pc.ck);
@@ -112,12 +120,14 @@ function flushOuterBatchNotifications<T extends StoreState>(
   sc[STORE_SNAP] = { current: delivered, previous };
 
   try {
+    // Phase 2: store trackingCallbacks (plain-key + computed-queued) once.
     flushDeferredSignalNotifications();
 
     // Nested-only mutations never queued store trackingCallbacks on root signals.
     // Notify globals + dep-tracked subscribers whose deps intersect nested roots
     // dirtied during the batch — not every sd entry (that re-notified unrelated
-    // key trackers after plain batched writes).
+    // key trackers after plain batched writes). Computed-only subscribers are
+    // already covered by phase 1→2 above.
     if (sc.active.size > 0) {
       const notified = new Set<Subscriber<T>>();
       const gen = sc[STORE_GEN];

@@ -3,6 +3,7 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
   isSignalNotificationDeferred,
+  queuePendingSignalCallback,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -79,9 +80,14 @@ export function computed<T, S = any>(
   const markDirty = () => {
     isDirty = true;
 
-    // During store.batch, signal writes are deferred. Only flip dirty here —
-    // store subscribers are flushed once when the batch ends.
+    // During store.batch, signal writes are deferred. Flip dirty and queue
+    // computed.subscribers for the batch's second notify phase — they are not
+    // registered on root signals, so a plain deferred write would otherwise
+    // miss computed-only store subscribers (#97 regression).
     if (isSignalNotificationDeferred()) {
+      for (const subscriber of subscribers) {
+        queuePendingSignalCallback(subscriber);
+      }
       return;
     }
 
