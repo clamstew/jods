@@ -105,17 +105,14 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     if (subscribers.size === 0) return true;
 
     if (notificationDeferralDepth > 0) {
-      for (const callback of subscribers) {
-        pendingSignalCallbacks.add(callback);
+      // Mid-batch: branded markDirty now; store trackingCallbacks stay queued.
+      for (const cb of subscribers) {
+        if ((cb as any).__m) cb();
+        else pendingSignalCallbacks.add(cb);
       }
       return true;
     }
-
-    // Notify all direct subscribers for this signal (e.g., computed's markDirty)
-    const callbacksToRun = [...subscribers];
-    for (const callback of callbacksToRun) {
-      callback();
-    }
+    for (const cb of [...subscribers]) cb();
     return true;
   }
 
