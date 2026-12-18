@@ -981,6 +981,34 @@ describe("computed stale / freshness", () => {
     expect(seen).toEqual([1, 2, 3]);
   });
 
+  it("computed subscriber is not notified on unrelated writes after a throwing setState", () => {
+    const s = store({ a: 1, unrelated: 0 });
+    const c = computed(() => s.a * 2);
+    const seenC: number[] = [];
+    let boom = false;
+    s.subscribe(() => {
+      void s.a;
+      if (boom) throw new Error("sub1 fail");
+    });
+    s.subscribe(() => {
+      seenC.push(c() as number);
+    });
+    seenC.length = 0;
+
+    boom = true;
+    expect(() => {
+      (s as typeof s & { setState: (p: { a: number }) => void }).setState({
+        a: 2,
+      });
+    }).toThrow("sub1 fail");
+    boom = false;
+    expect(seenC).toEqual([4]);
+
+    s.unrelated = 1;
+    s.unrelated = 2;
+    expect(seenC).toEqual([4]);
+  });
+
   it("nested then top-level write notifies once each", () => {
     const s = store({ top: 1, a: { b: 10 } });
     const c = computed(() => s.top + s.a.b);
