@@ -11,6 +11,16 @@ export interface Store<T extends StoreState> {
   getState(): T;
 
   /**
+   * Apply a partial update (own keys only; skips read-only computed keys).
+   * No-ops when nothing changed.
+   */
+  setState(partial: Partial<T>): {
+    changedKeys: Set<string>;
+    prevState: T;
+    currentState: T;
+  } | null;
+
+  /**
    * Subscribe to store changes with automatic dependency tracking
    * @param subscriber Callback function that receives current and previous state
    * @param options Subscription options (skipInitialCall)

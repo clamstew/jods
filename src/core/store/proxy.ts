@@ -46,7 +46,9 @@ export function createProxyHandler<T extends StoreState>(
 
   /**
    * Bubble a nested mutation to whole-store / root-key subscribers (#72).
-   * Skips work when nobody is subscribed; records the root key under batch.
+   * Always refreshes `pb` for the root key (array mutators / depth-1 deletes
+   * replace the root signal via notifyParent) so later shallow COW notifies
+   * see the nested change even with zero subscribers.
    */
   function notifyRootKeySubscribers(rootKey: string): void {
     const sc = context.sc;
@@ -62,15 +64,20 @@ export function createProxyHandler<T extends StoreState>(
       return;
     }
 
-    if (sc.active.size === 0) return;
+    const prev = sc.pb.value;
+    const rootVal = context.signals.get(rootKey)?.[0]();
+    const current = {
+      ...(prev as object),
+      [rootKey]: rootVal,
+    } as T;
 
-    // Reuse shared-snapshot notify path (#80) — live proxy as current (no getState).
-    notifySubscribersForProxySet(
-      sc,
-      rootKey,
-      sc.proxy,
-      sc.pb.value
-    );
+    // 0-sub: still advance pb so a later subscriber / shallow write is correct.
+    if (sc.active.size === 0) {
+      sc.pb.value = current;
+      return;
+    }
+
+    notifySubscribersForProxySet(sc, rootKey, current, prev);
   }
 
   // Create the makeReactive function for nested objects
@@ -243,7 +250,9 @@ export function createProxyHandler<T extends StoreState>(
           if (rootKey && parentPath && parentPath.includes(".")) {
             notifyRootKeySubscribers(rootKey);
           } else if (notifyParent) {
+            // Depth-1: clone into root signal, then refresh pb / notify (#88).
             notifyParent();
+            if (rootKey) notifyRootKeySubscribers(rootKey);
           }
           return true;
         }
