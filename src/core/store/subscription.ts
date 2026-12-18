@@ -47,18 +47,9 @@ function snapshotState<T extends StoreState>(
   );
 }
 
-/**
- * Snapshot-style subscribers (cur/prev, rest/defaults, or `arguments`)
- * globalize when they only read via `computed()`. Bare `() => c()` stays
- * on `.__pc` so unrelated writes do not re-fire.
- */
+/** Snapshot-style (arity/rest/default/arguments); bare `() => c()` is not. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
-  if (fn.length > 0) return true;
-  const s = ("" + fn).trimStart();
-  // `function () { ... arguments ... }` — empty params but snapshot-like.
-  if (/^(async\s+)?function\b/.test(s)) return s.includes("arguments");
-  // Arrow with non-empty params: `(...a)`, `(x=1)`, … — not bare `() =>`.
-  return !/^(async\s*)?\(\s*\)/.test(s);
+  return fn.length > 0 || /\.\.\.|arguments|\(\s*\w+\s*=/.test("" + fn);
 }
 
 /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
