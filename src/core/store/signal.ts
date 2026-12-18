@@ -88,8 +88,9 @@ export function createSignal<T>(initialValue: T): Signal<T> {
   const subscribers = new Set<() => void>();
 
   function read(): T {
-    // Track the current subscriber if one is active
-    if (currentSubscriber !== null) {
+    // Register computed markDirty (etc). Store trackers tagged `._j` notify
+    // only via notifySubscribersForProxySet (one paint per write).
+    if (currentSubscriber !== null && !(currentSubscriber as any)._j) {
       subscribers.add(currentSubscriber);
     }
     // Expose subscribers set for cleanup during unsubscribe

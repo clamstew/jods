@@ -56,28 +56,14 @@ export const subscribe_impl = <T extends StoreState>(
   }
   context.busy.add(subscriber);
 
-  // Toggle trackingCallback membership on root signals for the given keys.
-  const rootSubs = (keys: Iterable<string>, add: boolean) => {
-    for (const key of keys) {
-      const subs = (context.signals.get(key)?.[0] as any)?.subscribers as
-        | Set<() => void>
-        | undefined;
-      if (!subs) continue;
-      if (add) {
-        subs.add(trackingCallback);
-      } else {
-        subs.delete(trackingCallback);
-      }
-    }
-  };
-
-  // Re-track deps around `run`. If it reads nothing but had prior deps (deferred
-  // UI paints that only read later), keep the previous set.
+  // Re-track deps around `run`. Empty reads that had prior deps (deferred UI
+  // paints) keep the previous set so fine-grained filtering survives.
+  // Deps live in `sd` only — notifySubscribersForProxySet delivers updates
+  // (trackingCallback is not on signal.subscribers; see `._j`).
   const retrack = (run: () => void) => {
     const deps = context.sd.get(subscriber) || new Set<string>();
     context.sd.set(subscriber, deps);
     const prev = deps.size ? [...deps] : null;
-    rootSubs(deps, false);
     deps.clear();
     context.globals.delete(subscriber);
     setCurrentSubscriber(trackingCallback);
@@ -86,11 +72,10 @@ export const subscribe_impl = <T extends StoreState>(
     } finally {
       setCurrentSubscriber(null);
     }
-    if (deps.size === 0 && prev) {
-      for (const k of prev) deps.add(k);
-      rootSubs(deps, true);
-    } else if (deps.size === 0) {
-      context.globals.add(subscriber);
+    if (!deps.size) {
+      if (prev) {
+        for (const k of prev) deps.add(k);
+      } else context.globals.add(subscriber);
     }
   };
 
@@ -101,7 +86,7 @@ export const subscribe_impl = <T extends StoreState>(
     ) {
       return;
     }
-    // Self-dedupe when both signal.write and notifySubscribersForProxySet fire.
+    // Self-dedupe if both signal.write and notifySubscribers ever fire.
     const gen = context[STORE_GEN] ?? 0;
     if ((trackingCallback as any).__gen === gen && gen !== 0) {
       return;
@@ -132,6 +117,7 @@ export const subscribe_impl = <T extends StoreState>(
       context.busy.delete(subscriber);
     }
   };
+  (trackingCallback as any)._j = 1; // skip signal.subscribers (see signal.read)
 
   context.cbs.set(subscriber, trackingCallback);
   context.cbMap.set(trackingCallback, subscriber);
