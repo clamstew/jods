@@ -88,6 +88,28 @@ keep();
     expect(out).toContain("keep()");
   });
 
+  it("preserves dangling-else binding when stripping a braceless inner else", () => {
+    const input = `function run(a, b) {
+  let out = "none";
+  if (a)
+    if (b) out = "ab";
+    else debug.log("store", "a-not-b");
+  else out = "not-a";
+  return out;
+}`;
+    const out = stripped(input);
+    expect(out).not.toContain("a-not-b");
+    // Outer else must still bind to `if (a)`, not to `if (b)`.
+    const fn = new Function(`${out}; return run;`)() as (
+      a: boolean,
+      b: boolean
+    ) => string;
+    expect(fn(false, false)).toBe("not-a");
+    expect(fn(false, true)).toBe("not-a");
+    expect(fn(true, false)).toBe("none");
+    expect(fn(true, true)).toBe("ab");
+  });
+
   it("strips entire if (cond) { debug.log(...) } including the guard", () => {
     const input = `if (this.debugEnabled) { debug.log("history", "guarded-if-unique"); }\nkeep();`;
     const out = stripped(input);
