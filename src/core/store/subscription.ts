@@ -58,14 +58,21 @@ export const subscribe_impl = <T extends StoreState>(
 
   // Re-track deps around `run`. Empty reads that had prior deps (deferred UI
   // paints) keep the previous set so fine-grained filtering survives.
-  // Deps live in `sd` only — notifySubscribersForProxySet delivers updates
-  // (trackingCallback is not on signal.subscribers; see `._j`).
+  // Own-store deps live in `sd` (notifySubscribersForProxySet). Cross-store
+  // reads register on the other store's signal.subscribers via `._fx` and are
+  // cleared here so switching away from that branch stops foreign notifies.
+  // Own-store trackers stay off signal.subscribers (`._j`) to avoid double paint.
   const retrack = (run: () => void) => {
     const deps = context.sd.get(subscriber) || new Set<string>();
     context.sd.set(subscriber, deps);
     const prev = deps.size ? [...deps] : null;
+    const fx = ((trackingCallback as any)._fx ||
+      ((trackingCallback as any)._fx = new Set())) as Set<Set<() => void>>;
+    const prevFx = fx.size ? [...fx] : null;
     deps.clear();
     context.globals.delete(subscriber);
+    for (const subs of fx) subs.delete(trackingCallback);
+    fx.clear();
     setCurrentSubscriber(trackingCallback);
     try {
       run();
@@ -75,6 +82,12 @@ export const subscribe_impl = <T extends StoreState>(
     if (!deps.size) {
       if (prev) {
         for (const k of prev) deps.add(k);
+        if (prevFx) {
+          for (const subs of prevFx) {
+            subs.add(trackingCallback);
+            fx.add(subs);
+          }
+        }
       } else context.globals.add(subscriber);
     }
   };
@@ -86,9 +99,15 @@ export const subscribe_impl = <T extends StoreState>(
     ) {
       return;
     }
-    // Self-dedupe if both signal.write and notifySubscribers ever fire.
+    // Self-dedupe only during this store's notify wave (STORE_SNAP set).
+    // Cross-store signal writes must not be dropped just because __gen matches
+    // the last own-store generation.
     const gen = context[STORE_GEN] ?? 0;
-    if ((trackingCallback as any).__gen === gen && gen !== 0) {
+    if (
+      context[STORE_SNAP] &&
+      (trackingCallback as any).__gen === gen &&
+      gen !== 0
+    ) {
       return;
     }
     (trackingCallback as any).__gen = gen;
@@ -139,6 +158,12 @@ export const subscribe_impl = <T extends StoreState>(
           signalSubscribers.delete(callback);
         }
       });
+
+      const fx = (callback as any)._fx as Set<Set<() => void>> | undefined;
+      if (fx) {
+        for (const subs of fx) subs.delete(callback);
+        fx.clear();
+      }
     }
 
     context.sd.delete(subscriber);
