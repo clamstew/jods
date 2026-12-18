@@ -1845,4 +1845,43 @@ describe("JodsElement helper (jods/element)", () => {
     expect("a" in s).toBe(true);
     expect(el.textContent).toBe("undefined");
   });
+
+  it("reconnect or move before a queued paint leaves the display matching the store", async () => {
+    const make = (name: string) => {
+      const s = store({ a: 0 });
+      class El extends JodsElement {
+        store = s;
+        render() {
+          this.textContent = String(s.a);
+          if (s.a === 1) s.a = 2;
+        }
+      }
+      define(uniqueName(name), El);
+      return { s, el: new El() };
+    };
+
+    const readd = make("je-readd-write");
+    document.body.appendChild(readd.el);
+    await tick();
+    readd.s.a = 1;
+    readd.el.remove();
+    document.body.appendChild(readd.el);
+    await tick();
+    await tick();
+    expect(readd.s.a).toBe(2);
+    expect(readd.el.textContent).toBe("2");
+
+    const moved = make("je-move-write");
+    const from = document.createElement("div");
+    const to = document.createElement("div");
+    document.body.append(from, to);
+    from.appendChild(moved.el);
+    await tick();
+    moved.s.a = 1;
+    to.appendChild(moved.el);
+    await tick();
+    await tick();
+    expect(moved.s.a).toBe(2);
+    expect(moved.el.textContent).toBe("2");
+  });
 });
