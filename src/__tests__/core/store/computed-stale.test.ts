@@ -1284,4 +1284,66 @@ describe("computed stale / freshness", () => {
     delete s.a.b;
     expect(seen).toEqual([2, undefined]);
   });
+
+  it("setState re-add after delete retracks computed and later writes", () => {
+    const s = store({ a: 1 as number | undefined });
+    const c = computed(() => s.a);
+    const seen: Array<number | undefined> = [];
+    s.subscribe(() => {
+      seen.push(c() as number | undefined);
+    });
+    seen.length = 0;
+
+    delete s.a;
+    expect(c()).toBeUndefined();
+    expect(seen).toEqual([undefined]);
+
+    (s as typeof s & { setState: (p: { a: number }) => void }).setState({
+      a: 4,
+    });
+    expect(c()).toBe(4);
+    expect(seen).toEqual([undefined, 4]);
+
+    s.a = 5;
+    expect(c()).toBe(5);
+    expect(seen).toEqual([undefined, 4, 5]);
+  });
+
+  it("mid-batch delete dirtying in-check computed is fresh on read", () => {
+    const s = store({
+      a: 1 as number | undefined,
+      c: computed(function (this: { a?: number }) {
+        return "a" in this ? this.a : -1;
+      }),
+    });
+    expect(s.c).toBe(1);
+
+    let mid: number | undefined;
+    s.batch(() => {
+      delete s.a;
+      mid = s.c as number;
+    });
+    expect(mid).toBe(-1);
+    expect(s.c).toBe(-1);
+  });
+
+  it("conditional subscriber switching off computed tracks later b writes", () => {
+    const s = store({ flag: true, b: 5, a: 1 });
+    const c = computed(() => s.a * 2);
+    const seen: Array<["c" | "b", number]> = [];
+    s.subscribe(() => {
+      if (s.flag) seen.push(["c", c() as number]);
+      else seen.push(["b", s.b]);
+    });
+    seen.length = 0;
+
+    s.flag = false;
+    expect(seen).toEqual([["b", 5]]);
+
+    s.b = 6;
+    expect(seen).toEqual([
+      ["b", 5],
+      ["b", 6],
+    ]);
+  });
 });

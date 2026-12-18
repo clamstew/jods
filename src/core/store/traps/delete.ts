@@ -2,7 +2,7 @@ import { StoreState } from "../types";
 import { notifySubscribersForProxySet } from "../subscription";
 import { getState_impl } from "../state";
 import { isBatchActive, recordBatchChange } from "../../batch";
-import { queueSignalSubscribers } from "../signal";
+import { queuePendingSignalCallback } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
 import {
   bumpStoreGen,
@@ -35,9 +35,20 @@ export function deletePropertyTrap<T extends StoreState>(
 
     if (signals.has(key)) {
       const signal = signals.get(key)!;
-      queueSignalSubscribers(signal[0] as any);
+      const subs = (signal[0] as any).subscribers as
+        | Set<() => void>
+        | undefined;
+      // Match signal.write deferral: branded markDirty now so mid-batch
+      // computed reads (incl. `"key" in store`) see the deletion; queue
+      // store trackers for the outer flush.
       stashLostSubs(sc, key, signal[0] as any);
       signals.delete(key);
+      if (subs && subs.size > 0) {
+        for (const cb of subs) {
+          if ((cb as any).__m) cb();
+          else queuePendingSignalCallback(cb);
+        }
+      }
     }
     if (ck.has(key)) {
       ck.delete(key);
