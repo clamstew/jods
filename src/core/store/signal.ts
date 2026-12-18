@@ -61,6 +61,11 @@ export function queueSignalSubscribers(
   }
 }
 
+/** Queue one callback for the next deferred-signal flush (deduped). */
+export function queuePendingSignalCallback(cb: () => void): void {
+  pendingSignalCallbacks.add(cb);
+}
+
 /**
  * Queue a store tracking callback for the deferred flush (batch peer writes).
  */
@@ -114,7 +119,11 @@ export function flushDeferredSignalNotifications(): void {
     const callbacks = [...pendingSignalCallbacks];
     pendingSignalCallbacks.clear();
     for (const callback of callbacks) {
-      callback();
+      try {
+        callback();
+      } catch {
+        // Isolate subscriber errors so one throw does not skip the rest.
+      }
     }
   }
   flushPendingComputedSubscribers();

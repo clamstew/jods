@@ -5,6 +5,7 @@ import {
   isSignalNotificationDeferred,
   flagPendingComputedSubscriber,
   flushPendingComputedSubscribers,
+  queuePendingSignalCallback,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -102,6 +103,7 @@ export function computed<T, S = any>(
       // (`__m`). Store trackers (`._j`) are always flagged onto the shared
       // pending set so every notify wave / deferred flush can paint them —
       // including cross-store subscribers the writing store's cbs map misses.
+      // Other non-__m subscribers are queued for the deferred flush.
       const deferred = isSignalNotificationDeferred();
       // Snapshot: retrack during a sync cascade must not re-queue the same
       // entry into a live Set.forEach (infinite loop).
@@ -110,7 +112,10 @@ export function computed<T, S = any>(
           flagPendingComputedSubscriber(subscriber);
           continue;
         }
-        if (deferred && !(subscriber as any).__m) continue;
+        if (deferred && !(subscriber as any).__m) {
+          queuePendingSignalCallback(subscriber);
+          continue;
+        }
         try {
           subscriber();
         } catch {
