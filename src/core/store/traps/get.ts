@@ -88,7 +88,8 @@ export function getTrap<T extends StoreState>(
           globals,
           busy,
           active,
-          cbs
+          cbs,
+          sc
         );
         if (result) {
           bumpStoreGen(sc);

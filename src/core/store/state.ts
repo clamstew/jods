@@ -9,6 +9,7 @@ import {
   setCurrentSubscriber,
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
+import { rebindLostSubs } from "./store-meta";
 
 // Forward declaration for proxy to be used in getState_impl etc.
 // This will need to be passed in or accessed differently once core.ts is refactored.
@@ -84,7 +85,9 @@ export const setState_impl = <T extends StoreState>(
   globals: Set<any>,
   _busy: Set<any>,
   active: Set<any>,
-  cbs: Map<any, () => void>
+  cbs: Map<any, () => void>,
+  /** Store context — required to rebind computeds after delete→re-add. */
+  sc?: object
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
   const prevState = getState_impl(signals, ck, proxy);
   pb.value = { ...prevState };
@@ -99,6 +102,8 @@ export const setState_impl = <T extends StoreState>(
       signal = createSignal(value);
       signals.set(key, signal);
       changedKeys.add(key); // Add to changedKeys because it's a new property
+      // Same as set trap: restore markDirty listeners stashed on delete.
+      if (sc) rebindLostSubs(sc, key, signal[0] as any);
     } else {
       // Existing / tombstoned-after-delete — revive like setTrap so
       // `"key" in store` and in-check computeds update after setState/history.

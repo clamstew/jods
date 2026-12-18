@@ -69,6 +69,25 @@ export function createProxyHandler<T extends StoreState>(
     if (rootKey) sc[STORE_NESTED] = rootKey;
   }
 
+  /** Defer signal notifies around `work`, flush once, then `after` (before rethrow). */
+  function deferFlush(sc: object, work: () => void, after: () => void): void {
+    beginSignalNotificationDeferral();
+    try {
+      work();
+    } finally {
+      endSignalNotificationDeferral();
+    }
+    bumpStoreGen(sc);
+    let err: unknown;
+    try {
+      flushDeferredSignalNotifications();
+    } catch (e) {
+      err = e;
+    }
+    after();
+    if (err !== undefined) throw err;
+  }
+
   /** Nested mutate notify (#72). `bumped` = caller already bumpStoreGen'd. */
   function notifyRootKeySubscribers(rootKey: string, bumped = false): void {
     const sc = context.sc;
@@ -199,23 +218,17 @@ export function createProxyHandler<T extends StoreState>(
               !!(arrayRoot && arrayPath && arrayPath.includes("."));
             if (n) {
               if (arrayRoot) markNestedRoot(arrayRoot);
-              beginSignalNotificationDeferral();
-              try {
-                syncSignals();
-                if (!nestedContainer && notifyParent) notifyParent();
-              } finally {
-                endSignalNotificationDeferral();
-              }
-              bumpStoreGen(sc!);
-              let flushError: unknown;
-              try {
-                flushDeferredSignalNotifications();
-              } catch (e) {
-                flushError = e;
-              }
-              if (arrayRoot) notifyRootKeySubscribers(arrayRoot, true);
-              else closeNotifyWave();
-              if (flushError !== undefined) throw flushError;
+              deferFlush(
+                sc!,
+                () => {
+                  syncSignals();
+                  if (!nestedContainer && notifyParent) notifyParent();
+                },
+                () => {
+                  if (arrayRoot) notifyRootKeySubscribers(arrayRoot, true);
+                  else closeNotifyWave();
+                }
+              );
             } else {
               syncSignals();
               if (nestedContainer) {
@@ -330,22 +343,14 @@ export function createProxyHandler<T extends StoreState>(
           };
           if (isArr && n) {
             if (rk) markNestedRoot(rk);
-            beginSignalNotificationDeferral();
-            try {
-              writeSignals();
-            } finally {
-              endSignalNotificationDeferral();
-            }
-            bumpStoreGen(sc!);
-            let flushError: unknown;
-            try {
-              flushDeferredSignalNotifications();
-            } catch (e) {
-              flushError = e;
-            }
-            if (rk) notifyRootKeySubscribers(rk, true);
-            else closeNotifyWave();
-            if (flushError !== undefined) throw flushError;
+            deferFlush(
+              sc!,
+              writeSignals,
+              () => {
+                if (rk) notifyRootKeySubscribers(rk, true);
+                else closeNotifyWave();
+              }
+            );
           } else {
             if (rk) markNestedRoot(rk);
             if (n) bumpStoreGen(sc!);
@@ -373,27 +378,21 @@ export function createProxyHandler<T extends StoreState>(
             !!(rootKey && parentPath && parentPath.includes("."));
           if (n) {
             if (rootKey) markNestedRoot(rootKey);
-            beginSignalNotificationDeferral();
-            try {
-              if (existing) existing[1](undefined);
-              nestedSignals.delete(prop);
-              if (!nestedContainer && notifyParent) notifyParent();
-            } finally {
-              endSignalNotificationDeferral();
-            }
-            bumpStoreGen(sc!);
-            let flushError: unknown;
-            try {
-              flushDeferredSignalNotifications();
-            } catch (e) {
-              flushError = e;
-            }
-            // Deep nested: nrk delivers + closes. Depth-1: flush already
-            // delivered via notifyParent; just close the wave.
-            if (nestedContainer) notifyRootKeySubscribers(rootKey!, true);
-            else if (rootKey) notifyRootKeySubscribers(rootKey, true);
-            else closeNotifyWave(rootKey);
-            if (flushError !== undefined) throw flushError;
+            deferFlush(
+              sc!,
+              () => {
+                if (existing) existing[1](undefined);
+                nestedSignals.delete(prop);
+                if (!nestedContainer && notifyParent) notifyParent();
+              },
+              () => {
+                // Deep nested: nrk delivers + closes. Depth-1: flush already
+                // delivered via notifyParent; just close the wave.
+                if (nestedContainer) notifyRootKeySubscribers(rootKey!, true);
+                else if (rootKey) notifyRootKeySubscribers(rootKey, true);
+                else closeNotifyWave(rootKey);
+              }
+            );
           } else {
             if (existing) existing[1](undefined);
             nestedSignals.delete(prop);
