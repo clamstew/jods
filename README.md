@@ -99,7 +99,7 @@ console.log(json(user)); // { firstName: "Burt Macklin", lastName: "Macklin", mo
 
 JODS now includes built-in React/Preact support via dedicated entry points.
 
-Peer ranges stay broad on purpose: **React `>=16.8`** (hooks) and **Preact `>=10`** (Preact 10 and Preact 11). This package develops and tests against React 19 and Preact 11.
+This package develops and tests against React 19 and Preact 11. Optional peer ranges remain `react >=16.8` and `preact >=10`.
 
 ```jsx
 // For React
@@ -312,7 +312,7 @@ const stop = stream(socket, chatStore, {
 **Key Points:**
 
 - You must still install Zod: `pnpm install zod` (or npm/yarn).
-- Optional peer range is **`zod >= 3`** — Zod 3 and Zod 4 are both supported. This package develops/tests against Zod 4; existing Zod 3 apps keep working.
+- This package develops and tests against Zod 4. The optional peer range remains `zod >= 3`.
 - `j`/`jod` expose common Zod methods (e.g., `j.string()`, `j.object()`, `j.optional()`, `j.parse()`).
 - For advanced features or methods not available via `j`/`jod`, import and use `z` directly from Zod: `import { z } from 'zod';`.
 - Attempting to use a non-exposed Zod method via `j`/`jod` will result in an error, guiding you to use Zod directly and listing the available methods.
