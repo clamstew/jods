@@ -1018,4 +1018,80 @@ describe("JodsElement helper (jods/element)", () => {
     expect(p.getAttribute("data-n")).toBe("2");
     expect(p.child.textContent).toBe("c:2");
   });
+
+  it("child JodsElement mounted during parent render() does not crash the bag", async () => {
+    const s = store({ n: 1, mount: false });
+    class Child extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = `c:${s.n}`;
+      }
+    }
+    define(uniqueName("je-nest-child"), Child);
+    class Parent extends JodsElement {
+      store = s;
+      child: InstanceType<typeof Child> | null = null;
+      render() {
+        void s.mount;
+        void s.n;
+        if (s.mount && !this.child) {
+          this.child = new Child();
+          this.root.append(this.child);
+        }
+        this.setAttribute("data-n", String(s.n));
+      }
+    }
+    define(uniqueName("je-nest-parent"), Parent);
+    const p = new Parent();
+    document.body.appendChild(p);
+    expect(p.child).toBeNull();
+
+    s.mount = true;
+    await tick();
+    expect(p.child).toBeTruthy();
+    expect(p.child!.textContent).toBe("c:1");
+
+    s.n = 2;
+    await tick();
+    expect(p.getAttribute("data-n")).toBe("2");
+    expect(p.child!.textContent).toBe("c:2");
+  });
+
+  it("stops painting for keys from a previously visited branch", async () => {
+    const s = store({ show: true, detail: "a", other: 0 });
+    let renders = 0;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        renders++;
+        if (s.show) this.textContent = s.detail;
+        else this.textContent = "hidden";
+      }
+    }
+    define(uniqueName("je-branch"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(renders).toBe(1);
+    expect(el.textContent).toBe("a");
+
+    s.detail = "b";
+    await tick();
+    expect(renders).toBe(2);
+    expect(el.textContent).toBe("b");
+
+    s.show = false;
+    await tick();
+    expect(renders).toBe(3);
+    expect(el.textContent).toBe("hidden");
+
+    const after = renders;
+    s.detail = "c";
+    await tick();
+    expect(renders).toBe(after); // left the branch — detail must not repaint
+    expect(el.textContent).toBe("hidden");
+
+    s.other = 1;
+    await tick();
+    expect(renders).toBe(after); // never read
+  });
 });

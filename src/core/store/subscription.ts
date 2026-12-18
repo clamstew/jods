@@ -264,6 +264,16 @@ export const subscribe_impl = <T extends StoreState>(
       (trackingCallback as any).__fxn = 0;
     }
   };
+  // Used by runWithSubscriberBag before each bag paint to drop stale deps.
+  (trackingCallback as any)._clr = () => {
+    const deps = context.sd.get(subscriber);
+    if (deps) deps.clear();
+    context.globals.delete(subscriber);
+    detachFx(
+      trackingCallback,
+      (trackingCallback as any)._fx as Set<Set<() => void>> | undefined
+    );
+  };
 
   context.cbs.set(subscriber, trackingCallback);
   context.cbMap.set(trackingCallback, subscriber);
