@@ -13,6 +13,7 @@ import {
   subscriberBag,
   bagCollecting,
   deferBagBusyRelease,
+  installBag,
 } from "./subscriber-bag";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
@@ -35,7 +36,6 @@ export interface SubscriptionContext<T extends StoreState> {
   cbs: Map<Subscriber<T>, () => void>;
   cbMap: Map<() => void, Subscriber<T>>;
   active: Set<Subscriber<T>>;
-  pm?: Map<string, Set<() => void>>;
   [STORE_QUIET]?: boolean;
   [STORE_QUIET0]?: boolean;
   [STORE_SNAP]?: { current: T; previous: T } | null;
@@ -270,72 +270,6 @@ export const subscribe_impl = <T extends StoreState>(
     }
   };
   // Used by runWithSubscriberBag before each bag paint to drop stale deps.
-  (trackingCallback as any)._clr = () => {
-    const deps = context.sd.get(subscriber);
-    if (deps) deps.clear();
-    context.globals.delete(subscriber);
-    detachFx(
-      trackingCallback,
-      (trackingCallback as any)._fx as Set<Set<() => void>> | undefined
-    );
-  };
-  (trackingCallback as any)._snap = () => {
-    const deps = context.sd.get(subscriber);
-    const fx = (trackingCallback as any)._fx as Set<Set<() => void>> | undefined;
-    return {
-      deps: deps ? [...deps] : [],
-      fx: fx ? [...fx] : [],
-      global: context.globals.has(subscriber),
-    };
-  };
-  (trackingCallback as any)._restore = (snap: {
-    deps: string[];
-    fx: Set<() => void>[];
-    global: boolean;
-  }) => {
-    if (!context.active.has(subscriber)) return;
-    const deps = context.sd.get(subscriber) || new Set<string>();
-    context.sd.set(subscriber, deps);
-    deps.clear();
-    for (const k of snap.deps) deps.add(k);
-    const fx = ((trackingCallback as any)._fx ||
-      ((trackingCallback as any)._fx = new Set())) as Set<Set<() => void>>;
-    for (const subs of fx) subs.delete(trackingCallback);
-    fx.clear();
-    for (const subs of snap.fx) {
-      subs.add(trackingCallback);
-      fx.add(subs);
-    }
-    if (snap.global) context.globals.add(subscriber);
-    else context.globals.delete(subscriber);
-  };
-  (trackingCallback as any)._hasDeps = () => {
-    if (context.globals.has(subscriber)) return true;
-    const deps = context.sd.get(subscriber);
-    const fx = (trackingCallback as any)._fx as Set<Set<() => void>> | undefined;
-    return !!(deps && deps.size) || !!(fx && fx.size);
-  };
-  (trackingCallback as any)._ensureGlobal = () => {
-    if (context.active.has(subscriber)) context.globals.add(subscriber);
-  };
-  // Union prior snap into whatever the failed paint already recorded.
-  (trackingCallback as any)._merge = (snap: {
-    deps: string[];
-    fx: Set<() => void>[];
-    global: boolean;
-  }) => {
-    if (!context.active.has(subscriber)) return;
-    const deps = context.sd.get(subscriber) || new Set<string>();
-    context.sd.set(subscriber, deps);
-    for (const k of snap.deps) deps.add(k);
-    const fx = ((trackingCallback as any)._fx ||
-      ((trackingCallback as any)._fx = new Set())) as Set<Set<() => void>>;
-    for (const subs of snap.fx) {
-      subs.add(trackingCallback);
-      fx.add(subs);
-    }
-    if (snap.global) context.globals.add(subscriber);
-  };
 
   context.cbs.set(subscriber, trackingCallback);
   context.cbMap.set(trackingCallback, subscriber);
@@ -373,6 +307,7 @@ export const subscribe_impl = <T extends StoreState>(
   // Connect-time bag only (`withSubscriberBag`). Paint-time bags must not
   // hijack plain `store.subscribe()` calls inside `render()`.
   if (subscriberBag && bagCollecting) {
+    installBag?.(trackingCallback, context, subscriber, detachFx);
     subscriberBag.push(trackingCallback);
     deferBagBusyRelease(() => context.busy.delete(subscriber));
     return unsubscribe;
