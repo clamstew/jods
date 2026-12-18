@@ -24,6 +24,8 @@ export class JodsElement extends HTMLElement {
   declare stores?: JodsStoreLike[];
   declare _subs?: Array<() => void> | null;
   declare _queued?: boolean;
+  /** Coalesce store double-notifies without blocking `update()`'s `_queued`. */
+  declare _storeTick?: boolean;
   declare _root?: ParentNode;
   declare _built?: boolean;
   declare _spins?: number;
@@ -68,11 +70,23 @@ export class JodsElement extends HTMLElement {
     this.onconnect?.();
 
     const stores = this.stores || (this.store ? [this.store] : []);
-    let first = true;
+    // Paint inside the subscribe callback so dependency re-tracking wraps
+    // `render()`. Coalesce the known same-write double-notify on `_storeTick`
+    // (separate from `update()`'s `_queued`). Use `store.batch` for multi-key
+    // bursts; multi-store connect paint coalescing is #108.
     this._subs = stores.map((s) =>
-      s.subscribe(() => (first ? this._paint() : this.update()))
+      s.subscribe(() => {
+        if (this._storeTick) return;
+        this._storeTick = true;
+        this._paint();
+        queueMicrotask(() => {
+          this._storeTick = false;
+        });
+      })
     );
-    first = false;
+    // Connect's sync initials may have left _storeTick set; clear so the
+    // caller's first mutation in the same turn is not dropped.
+    this._storeTick = false;
     if (!stores.length) this._paint();
   }
 
@@ -80,6 +94,7 @@ export class JodsElement extends HTMLElement {
     this._subs?.forEach((u) => u());
     this._subs = null;
     this._queued = false;
+    this._storeTick = false;
     this._spins = 0;
     this.ondisconnect?.();
   }
