@@ -63,17 +63,15 @@ export function deletePropertyTrap<T extends StoreState>(
     const signal = signals.get(key);
     const prevWrite = enterStoreWrite(sc);
     try {
-      // Bump before signal write so markDirty-delivered trackers share STORE_GEN
-      // with notifySubscribersForProxySet (one notify for path + computed readers).
       bumpStoreGen(sc);
-      // Write undefined before dropping the signal so computed markDirty runs
-      // (computed-only subscribers are not globals and would otherwise miss delete).
-      // Skip the write while quiet — batch uses queueSignalSubscribers instead.
+      // Drop the signal *before* markDirty so recomputes see `"key" in store`
+      // as false (writing undefined first would leave `in` true and cache
+      // undefined for `("a" in s) ? s.a : -1`). Stash listeners for re-add.
+      let signalSubs: Set<() => void> | undefined;
       if (signal) {
-        if (!sc[STORE_QUIET]) {
-          signal[1](undefined);
-        }
-        // Keep markDirty listeners so a later re-add rebinds the same computeds.
+        signalSubs = (signal[0] as any).subscribers as
+          | Set<() => void>
+          | undefined;
         stashLostSubs(sc, key, signal[0] as any);
         signals.delete(key);
       }
@@ -83,6 +81,13 @@ export function deletePropertyTrap<T extends StoreState>(
         Reflect.deleteProperty(target, prop);
       } catch {
         // Ignore errors deleting from raw target
+      }
+
+      // Dirty computeds after the key is gone; store trackers come from notify.
+      if (!sc[STORE_QUIET] && signalSubs && signalSubs.size > 0) {
+        for (const cb of [...signalSubs]) {
+          if ((cb as any).__m) cb();
+        }
       }
 
       if (!sc[STORE_QUIET]) {
