@@ -233,6 +233,8 @@ export const subscribe_impl = <T extends StoreState>(
       if (tc.__rq && !tc.__rd) {
         tc.__rq = 0;
         tc.__rd = (tc.__rd || 0) + 1;
+        // Own-wave __gen would drop a foreign-write follow-up.
+        tc.__gen = 0;
         try {
           trackingCallback();
         } finally {
