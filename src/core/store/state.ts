@@ -92,6 +92,8 @@ export const setState_impl = <T extends StoreState>(
 
   // First, collect all changed keys but don't notify yet
   for (const [key, value] of Object.entries(partial)) {
+    // Read-only computed keys are not writable via setState (json() includes them).
+    if (ck.has(key)) continue;
     let signal = signals.get(key);
     if (!signal) {
       // New property
@@ -182,6 +184,9 @@ export const setState_impl = <T extends StoreState>(
       }
     }
   }
+
+  // Keep the COW base current so later shallow writes notify the right snapshot.
+  pb.value = currentState;
 
   if (firstError !== undefined) throw firstError;
   return { changedKeys, prevState, currentState };
