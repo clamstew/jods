@@ -104,15 +104,20 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
     if (subscribers.size === 0) return true;
 
+    const callbacksToRun = [...subscribers];
+
+    // Mid-batch: flip computed dirty bits immediately so live reads stay fresh
+    // (cross-store batch + prior evaluation). Store trackingCallbacks still
+    // queue for a single flush. Brand is set on computed markDirty.
     if (notificationDeferralDepth > 0) {
-      for (const callback of subscribers) {
-        pendingSignalCallbacks.add(callback);
+      for (const callback of callbacksToRun) {
+        if ((callback as any).__jodsMD) callback();
+        else pendingSignalCallbacks.add(callback);
       }
       return true;
     }
 
     // Notify all direct subscribers for this signal (e.g., computed's markDirty)
-    const callbacksToRun = [...subscribers];
     for (const callback of callbacksToRun) {
       callback();
     }

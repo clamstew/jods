@@ -95,6 +95,8 @@ export function computed<T, S = any>(
       });
     }
   };
+  // Brand so signal.write can flip dirty mid-batch without flushing store subs.
+  (markDirty as any).__jodsMD = 1;
 
   const getter = function (this: any, inst?: S) {
     // Prefer an explicit `this` (store property access). Unbound calls land on
