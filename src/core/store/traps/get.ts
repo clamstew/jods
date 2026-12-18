@@ -1,19 +1,11 @@
 import { StoreState } from "../types";
-import {
-  getCurrentSubscriber,
-  cr,
-  beginSignalNotificationDeferral,
-  resetSignalNotificationDeferral,
-} from "../signal";
+import { getCurrentSubscriber, cr } from "../signal";
 import { getState_impl } from "../state";
 import {
   isComputed,
   type ComputedValue,
 } from "../../computed-value";
-import {
-  subscribe_impl,
-  notifyAfterBulkWrite,
-} from "../subscription";
+import { subscribe_impl } from "../subscription";
 import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
 import { bumpStoreGen, STORE_QUIET } from "../store-meta";
 
@@ -120,24 +112,20 @@ export function getTrap<T extends StoreState>(
         }
       };
 
-      // Prefer store.batch so N keys notify once. Unit-test proxies may lack
-      // batch — fall back to the same quiet + signal-deferral pattern.
+      // Prefer store.batch so N keys notify once. Test proxies without batch
+      // apply quietly; production stores always attach batch in core.ts.
       const batchFn = (sc.proxy as any)?.batch ?? (inst as any)?.batch;
       if (typeof batchFn === "function") {
         batchFn.call(sc.proxy ?? inst, apply);
       } else {
         const prevQuiet = sc[STORE_QUIET];
         sc[STORE_QUIET] = true;
-        beginSignalNotificationDeferral();
         try {
           apply();
         } finally {
           sc[STORE_QUIET] = prevQuiet;
-          // Discard deferred signal callbacks — one store notify follows.
-          resetSignalNotificationDeferral();
         }
         bumpStoreGen(sc);
-        notifyAfterBulkWrite(sc, changed, prev);
       }
 
       return {

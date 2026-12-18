@@ -37,6 +37,20 @@ export function resetBatchState(): void {
   resetSignalNotificationDeferral();
 }
 
+type BatchFrame = (typeof batchStack)[number];
+
+function mergeBatchIntoParent(parent: BatchFrame, child: BatchFrame): void {
+  if (child.changes.size > 0) {
+    child.changes.forEach((value, key) => {
+      parent.changes.set(key, value);
+    });
+  }
+  if (child.nestedRoots) {
+    const roots = parent.nestedRoots || (parent.nestedRoots = new Set());
+    child.nestedRoots.forEach((k) => roots.add(k));
+  }
+}
+
 /**
  * Determines if batching is currently active (any store).
  * Prefer {@link isBatchingStore} for write/notify paths so a batch on
@@ -238,19 +252,10 @@ export function batch<T extends StoreState, R>(
           );
         }
       } else {
-        // Merge nested batch into the parent
-        const parentBatch = batchStack[batchStack.length - 1];
-        if (currentBatch.changes.size > 0) {
-          currentBatch.changes.forEach((value, key) => {
-            parentBatch.changes.set(key, value);
-          });
-        }
-        if (currentBatch.nestedRoots) {
-          const roots =
-            parentBatch.nestedRoots ||
-            (parentBatch.nestedRoots = new Set());
-          currentBatch.nestedRoots.forEach((k) => roots.add(k));
-        }
+        mergeBatchIntoParent(
+          batchStack[batchStack.length - 1],
+          currentBatch
+        );
       }
     }
 
@@ -306,18 +311,7 @@ export function commitBatch(): void {
   const isOuter = batchStack.length === 0;
 
   if (!isOuter) {
-    // Merge into the parent manual batch (same as nested store.batch)
-    const parentBatch = batchStack[batchStack.length - 1];
-    if (currentBatch.changes.size > 0) {
-      currentBatch.changes.forEach((value, key) => {
-        parentBatch.changes.set(key, value);
-      });
-    }
-    if (currentBatch.nestedRoots) {
-      const roots =
-        parentBatch.nestedRoots || (parentBatch.nestedRoots = new Set());
-      currentBatch.nestedRoots.forEach((k) => roots.add(k));
-    }
+    mergeBatchIntoParent(batchStack[batchStack.length - 1], currentBatch);
     return;
   }
 

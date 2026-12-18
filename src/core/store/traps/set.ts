@@ -53,6 +53,7 @@ export function setTrap<T extends StoreState>(
   const { signals, ck, pb, inst, sc } = context;
   const key = String(prop);
   const raw = getRawValue(value);
+  const batching = isBatchingStore(sc);
 
   if (
     process.env.NODE_ENV !== "production" &&
@@ -64,22 +65,29 @@ export function setTrap<T extends StoreState>(
     checkStoreStateSerializable(raw, key);
   }
 
-  if (isBatchingStore(sc)) {
-    if (ck.has(key)) {
-      if (isComputed(value)) {
-        installComputed(context, target, prop, key, value);
-        return true;
+  // Computed assignment (replace or plain→computed): one path for batch + notify.
+  if (isComputed(value)) {
+    if (!batching) {
+      const prev = pb.value;
+      bumpStoreGen(sc);
+      installComputed(context, target, prop, key, value);
+      if (!sc[STORE_QUIET]) {
+        waveNotify(sc, key, getState_impl(signals, ck, inst), prev);
       }
+    } else {
+      installComputed(context, target, prop, key, value);
+    }
+    return true;
+  }
+
+  if (batching) {
+    if (ck.has(key)) {
       const def = Reflect.get(target, prop, _receiver);
       if (isComputed(def) && typeof (def as any).set === "function") {
         recordBatchChange(key, raw);
         return true;
       }
       return false;
-    }
-    if (isComputed(value)) {
-      installComputed(context, target, prop, key, value);
-      return true;
     }
     let signal = signals.get(key);
     if (!signal) {
@@ -94,15 +102,6 @@ export function setTrap<T extends StoreState>(
   }
 
   if (ck.has(key)) {
-    if (isComputed(value)) {
-      installComputed(context, target, prop, key, value);
-      bumpStoreGen(sc);
-      if (!sc[STORE_QUIET]) {
-        const prev = pb.value;
-        waveNotify(sc, key, getState_impl(signals, ck, inst), prev);
-      }
-      return true;
-    }
     const def = Reflect.get(target, prop, _receiver);
     if (isComputed(def) && typeof (def as any).set === "function") {
       const prev = getState_impl(signals, ck, inst);
@@ -114,17 +113,6 @@ export function setTrap<T extends StoreState>(
       return true;
     }
     return false;
-  }
-
-  // Computed onto a plain key — store the function in the signal (main behavior).
-  if (isComputed(value)) {
-    const prev = pb.value;
-    bumpStoreGen(sc);
-    installComputed(context, target, prop, key, value);
-    if (!sc[STORE_QUIET]) {
-      waveNotify(sc, key, getState_impl(signals, ck, inst), prev);
-    }
-    return true;
   }
 
   // Plain key: bump + SNAP before signal.write (single notify via __gen dedupe).

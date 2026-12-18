@@ -23,10 +23,9 @@ import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
 import { isBatchingStore, recordBatchNestedRoot } from "../batch";
 
-/** Per-object path meta (#92). Path updates on reuse so moved/shared
- * subtrees attribute nested writes to the current root (#89). No parent
- * pointer / version walk — those hung on cyclic graphs (#101 review). */
-type OM = { path: string };
+/** Per-object path + cached nested proxy (#89/#92). Path updates on reuse so
+ * moved/shared subtrees attribute nested writes to the current root. */
+type OM = { path: string; px?: any };
 
 /**
  * Creates the proxy handler for the store instance.
@@ -35,7 +34,6 @@ type OM = { path: string };
 export function createProxyHandler<T extends StoreState>(
   context: ProxyContext<T> & { sc: SubscriptionContext<T> }
 ) {
-  const pc = new WeakMap<object, any>();
   const om = new WeakMap<object, OM>();
 
   const setPath = (raw: object, path: string) => {
@@ -97,12 +95,7 @@ export function createProxyHandler<T extends StoreState>(
     notifySubscribersForProxySet(sc, rk, cur, prev);
   }
 
-  function mr(
-    value: any,
-    np?: () => void,
-    path?: string,
-    _pr?: object | null
-  ): any {
+  function mr(value: any, np?: () => void, path?: string): any {
     const raw = getRawValue(value);
 
     if (
@@ -113,13 +106,13 @@ export function createProxyHandler<T extends StoreState>(
       return raw;
     }
 
-    if (path && raw) setPath(raw, path);
-
-    if (pc.has(raw)) {
+    const hit = om.get(raw);
+    if (hit?.px) {
       // Refresh path for moved/shared subtrees (#89 review).
-      if (path) setPath(raw, path);
-      return pc.get(raw);
+      if (path) hit.path = path;
+      return hit.px;
     }
+    if (path) setPath(raw, path);
 
     if (!Array.isArray(raw)) {
       const proto = Object.getPrototypeOf(raw);
@@ -166,17 +159,12 @@ export function createProxyHandler<T extends StoreState>(
             const meta = om.get(target);
             const rk = rootKey(target);
             // Bump before root signal.write so __gen dedupes nrk notify.
-            const canNotify = sc && !isBatchingStore(sc) && !sc[STORE_QUIET];
-            if (canNotify) bumpStoreGen(sc);
-            if (rk && meta?.path.includes(".")) {
-              if (canNotify) nrk(rk, true);
-              else nrk(rk);
-            } else if (np) {
+            const canNotify = !!(sc && !isBatchingStore(sc) && !sc[STORE_QUIET]);
+            if (canNotify) bumpStoreGen(sc!);
+            if (rk && meta?.path.includes(".")) nrk(rk, canNotify);
+            else if (np) {
               np();
-              if (rk) {
-                if (canNotify) nrk(rk, true);
-                else nrk(rk);
-              }
+              if (rk) nrk(rk, canNotify);
             }
             return result;
           };
@@ -206,8 +194,7 @@ export function createProxyHandler<T extends StoreState>(
             const s = ns?.get(prop);
             if (s) s[1](shallowClone(s[0]()));
           },
-          childPath,
-          target
+          childPath
         );
       },
       set(target, prop, newValue, _receiver) {
@@ -224,9 +211,9 @@ export function createProxyHandler<T extends StoreState>(
         }
 
         const nv = getRawValue(newValue);
+        const parentPath = om.get(target)?.path;
 
         if (process.env.NODE_ENV !== "production") {
-          const parentPath = om.get(target)?.path;
           checkStoreStateSerializable(
             nv,
             parentPath ? `${parentPath}.${key}` : key
@@ -240,12 +227,11 @@ export function createProxyHandler<T extends StoreState>(
         if (!Object.is(cur, nv)) {
           const sc = context.sc;
           const rk = rootKey(target, key);
-          const canNotify = sc && !isBatchingStore(sc) && !sc[STORE_QUIET];
+          const canNotify = !!(sc && !isBatchingStore(sc) && !sc[STORE_QUIET]);
           // Bump before nested signal.write so __gen dedupes the nrk wave.
-          if (canNotify) bumpStoreGen(sc);
+          if (canNotify) bumpStoreGen(sc!);
           if (ex) ex[1](nv);
-          if (canNotify) nrk(rk, true);
-          else nrk(rk);
+          nrk(rk, canNotify);
         }
         return true;
       },
@@ -275,13 +261,14 @@ export function createProxyHandler<T extends StoreState>(
     };
 
     const proxy = new Proxy(raw, handler);
-    pc.set(raw, proxy);
+    const meta = om.get(raw) || { path: path || "" };
+    meta.px = proxy;
+    om.set(raw, meta);
     return proxy;
   }
 
   const xc = {
     ...context,
-    proxiedCache: pc,
     makeReactive: mr,
     inst: context.inst || {},
   };

@@ -5,7 +5,6 @@ import type { SubscriptionContext } from "../subscription";
 export interface ExtendedProxyContext<T extends StoreState>
   extends ProxyContext<T> {
   sc: SubscriptionContext<T>;
-  proxiedCache: WeakMap<object, any>;
   makeReactive: (
     value: any,
     notifyParent?: () => void,

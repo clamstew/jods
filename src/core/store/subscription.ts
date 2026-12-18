@@ -218,39 +218,3 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   }
 };
 
-/** Bulk notify after setState: dep-aware for many keys, one shared snapshot. */
-export const notifyAfterBulkWrite = <T extends StoreState>(
-  context: SubscriptionContext<T>,
-  changedKeys: Set<string>,
-  previous: T
-): T => {
-  const current = getState_impl(context.signals, context.ck, context.proxy);
-  context.pb.value = current;
-  if (!context.active.size) return current;
-
-  const delivered = shallowClone(current) as T;
-  context[STORE_SNAP] = { current: delivered, previous };
-  try {
-    const seen = new Set<Subscriber<T>>();
-    const run = (sub: Subscriber<T>) => {
-      if (!context.active.has(sub) || context.busy.has(sub) || seen.has(sub))
-        return;
-      seen.add(sub);
-      const cb = context.cbs.get(sub);
-      if (cb) cb();
-      else if (typeof sub === "function") sub(delivered, previous);
-    };
-    context.sd.forEach((deps, sub) => {
-      for (const k of changedKeys) {
-        if (deps.has(k)) {
-          run(sub);
-          return;
-        }
-      }
-    });
-    context.globals.forEach(run);
-  } finally {
-    context[STORE_SNAP] = null;
-  }
-  return delivered;
-};
