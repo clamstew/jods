@@ -3,8 +3,7 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
   isSignalNotificationDeferred,
-  beginComputedRead,
-  endComputedRead,
+  cr,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -133,12 +132,12 @@ export function computed<T, S = any>(
 
       const prevInnerSubscriber = currentOuterSubscriber;
       setCurrentSubscriber(markDirty);
-      beginComputedRead();
+      cr.d++;
 
       try {
         cachedValue = fn.call(context);
       } finally {
-        endComputedRead();
+        cr.d--;
         setCurrentSubscriber(prevInnerSubscriber);
       }
     }
