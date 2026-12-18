@@ -170,10 +170,10 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     if (currentSubscriber !== null && !(currentSubscriber as any)._j) {
       subscribers.add(currentSubscriber);
     }
-    // Expose subscribers set for cleanup during unsubscribe
-    (read as any).subscribers = subscribers;
     return value;
   }
+  // Expose immediately so delete→re-add can rebind before the first read.
+  (read as any).subscribers = subscribers;
 
   function write(newValue: T): boolean {
     // Revive-after-delete may rewrite the tombstone value (`undefined`).

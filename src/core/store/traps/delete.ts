@@ -7,7 +7,14 @@ import { getState_impl } from "../state";
 import { isBatchActive, recordBatchChange } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
-import { bumpStoreGen, STORE_QUIET, STORE_SNAP } from "../store-meta";
+import {
+  bumpStoreGen,
+  STORE_QUIET,
+  STORE_SNAP,
+  enterStoreWrite,
+  exitStoreWrite,
+  stashLostSubs,
+} from "../store-meta";
 
 // The deleteProperty trap implementation
 export function deletePropertyTrap<T extends StoreState>(
@@ -61,44 +68,49 @@ export function deletePropertyTrap<T extends StoreState>(
       inst
     );
 
-    // Write undefined but keep the signal (tombstoned) so computed markDirty
-    // stays bound and a later re-add notifies (not stuck on a stale cache).
-    // Bump before the write so markDirty-delivered trackers share STORE_GEN
-    // with notifySubscribersForProxySet (one notify for path + computed readers).
-    if (signals.has(key)) {
-      const signal = signals.get(key)!;
-      bumpStoreGen(sc);
-      if (!sc[STORE_QUIET]) {
-        signal[1](undefined);
-      }
-      (signal[0] as any).__del = 1;
-    }
-    ck.delete(key);
-
+    const prevWrite = enterStoreWrite(sc);
     try {
-      Reflect.deleteProperty(target, prop);
-    } catch {
-      // Ignore errors deleting from raw target
-    }
-
-    if (!sc[STORE_QUIET]) {
-      const currentState = getState_impl(
-        signals,
-        ck,
-        inst
-      );
-      try {
-        notifySubscribersForProxySet(
-          sc,
-          key,
-          currentState,
-          stateBeforeDelete
-        );
-      } finally {
+      // Write undefined but keep the signal (tombstoned) so computed markDirty
+      // stays bound and a later re-add notifies (not stuck on a stale cache).
+      // Bump before the write so markDirty-delivered trackers share STORE_GEN
+      // with notifySubscribersForProxySet (one notify for path + computed readers).
+      if (signals.has(key)) {
+        const signal = signals.get(key)!;
         bumpStoreGen(sc);
-        sc[STORE_SNAP] = null;
+        if (!sc[STORE_QUIET]) {
+          signal[1](undefined);
+        }
+        (signal[0] as any).__del = 1;
       }
-      pb.value = { ...currentState };
+      ck.delete(key);
+
+      try {
+        Reflect.deleteProperty(target, prop);
+      } catch {
+        // Ignore errors deleting from raw target
+      }
+
+      if (!sc[STORE_QUIET]) {
+        const currentState = getState_impl(
+          signals,
+          ck,
+          inst
+        );
+        try {
+          notifySubscribersForProxySet(
+            sc,
+            key,
+            currentState,
+            stateBeforeDelete
+          );
+        } finally {
+          bumpStoreGen(sc);
+          sc[STORE_SNAP] = null;
+        }
+        pb.value = { ...currentState };
+      }
+    } finally {
+      exitStoreWrite(prevWrite);
     }
     return true;
   }
