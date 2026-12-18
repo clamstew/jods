@@ -14,7 +14,7 @@ export function hasTrap<T extends StoreState>(
   if (ck.has(key) || Reflect.has(target, prop)) return true;
   const signal = signals.get(key);
   // Tombstoned signals (deleted but kept for computed rebind) are absent.
-  return !!signal && !(signal[0] as any).__d;
+  return (signal && !(signal[0] as any).D) as boolean;
 }
 
 // The ownKeys trap implementation
@@ -27,7 +27,7 @@ export function ownKeysTrap<T extends StoreState>(
   // Skip tombstoned signals left behind by delete for computed rebind.
   return [
     ...new Set([
-      ...[...signals.keys()].filter((k) => !(signals.get(k)![0] as any).__d),
+      ...[...signals.keys()].filter((k) => !(signals.get(k)![0] as any).D),
       ...Reflect.ownKeys(target),
       ...ck,
     ]),
@@ -43,7 +43,7 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
   const { signals, ck, inst } = context;
   const key = String(prop);
 
-  if (signals.has(key) && !(signals.get(key)![0] as any).__d) {
+  if (signals.has(key) && !(signals.get(key)![0] as any).D) {
     const rawValue = signals.get(key)![0]();
     return {
       configurable: true,
