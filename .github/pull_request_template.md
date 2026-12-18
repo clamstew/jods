@@ -1,32 +1,52 @@
-# Description
+## Summary
 
-Please include a summary of the changes and which issue is fixed. Please also include relevant motivation and context.
+<!-- What changed and why. Keep this focused on one concern. -->
 
-Fixes # (issue)
+## Linked issue
+
+<!-- `Closes #N` or `Part of #N` -->
+
+## Stacking
+
+<!-- Omit if this PR targets main alone. -->
+<!-- Stacked on #N -->
 
 ## Type of change
 
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] Documentation update
+- [ ] Bug fix
+- [ ] New feature
+- [ ] Breaking change
+- [ ] Documentation / CI / tests / internal only
 
-## AI Optimization Checklist
+## Test results
 
-- [ ] I've run `pnpm run ai:sync` to verify AI-optimized files are in sync
-- [ ] I've generated AI-optimized versions for any new complex files
-- [ ] I've reviewed all generated AI-optimized files for accuracy
+<!-- What you ran and the outcome. Include slow memory-leak tests when relevant. -->
 
-## How Has This Been Tested?
+- [ ] `pnpm lint`
+- [ ] `pnpm type-check`
+- [ ] `pnpm build`
+- [ ] `pnpm test:fast`
+- [ ] `pnpm test:slow` (when relevant)
+- [ ] `pnpm docs:build` (docs changes)
 
-Please describe the tests that you ran to verify your changes. Provide instructions so we can reproduce.
+## Bundle size
 
-## Checklist:
+<!-- Especially gzipped `{ store }` from the main entry (CI limit 5 kB). -->
+<!-- Note the size and delta vs this PR’s base when you touch a measured entry. -->
 
-- [ ] My code follows the style guidelines of this project
-- [ ] I have performed a self-review of my code
-- [ ] I have commented my code, particularly in hard-to-understand areas
-- [ ] I have made corresponding changes to the documentation
-- [ ] My changes generate no new warnings
-- [ ] I have added tests that prove my fix is effective or that my feature works
-- [ ] New and existing unit tests pass locally with my changes
+- `{ store }` gzip:
+- Other entries touched:
+
+## Docs
+
+- [ ] Docs updated (or N/A)
+- [ ] Docs describe behavior that will be on `main` after the intended merge order
+
+## Changeset
+
+- [ ] Changeset included (`pnpm changeset`)
+- [ ] Not required (docs / CI / tests / internal only)
+
+## Notes for reviewers
+
+<!-- Known conflicts with other open PRs, intentional follow-ups, etc. -->
