@@ -161,9 +161,6 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
     const callbacksToRun = [...subscribers];
 
-    // Mid-batch: flip computed dirty bits immediately so live reads stay fresh
-    // (cross-store batch + prior evaluation). Store trackingCallbacks still
-    // queue for a single flush. Brand is set on computed markDirty.
     if (notificationDeferralDepth > 0) {
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
       // Compatible with #121's atomic array syncSignals deferral.
