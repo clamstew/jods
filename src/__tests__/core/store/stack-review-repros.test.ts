@@ -1,8 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { store } from "../../../core/store";
 import { json } from "../../../core/json";
+import { computed } from "../../../core/computed";
+import { resetBatchState } from "../../../core/batch";
 
 describe("stack review repros", () => {
+  beforeEach(() => {
+    resetBatchState();
+  });
+
   it("batch should not notify unrelated deps", () => {
     const s = store({ a: 1, b: 1 });
     let n = 0;
@@ -17,6 +23,97 @@ describe("stack review repros", () => {
       s.b = 3;
     });
     expect(n).toBe(0);
+  });
+
+  it("batch notifies computed-only subscriber once with fresh value", () => {
+    // Regression from #97 nestedRoots-only catch-up: computed-only deps
+    // live on computed.subscribers, not root signals.
+    const s = store({
+      a: 1,
+      b: 4,
+      sum: computed(function (this: { a: number; b: number }) {
+        return this.a + this.b;
+      }),
+    });
+    let n = 0;
+    let last: number | undefined;
+    s.subscribe(() => {
+      last = s.sum as number;
+      n++;
+    });
+    expect(n).toBe(1);
+    expect(last).toBe(5);
+    n = 0;
+    s.batch(() => {
+      s.a = 4;
+    });
+    expect(n).toBe(1);
+    expect(last).toBe(8);
+    expect(s.sum).toBe(8);
+  });
+
+  it("batch computed notify does not wake unrelated key or computed trackers", () => {
+    const s = store({
+      a: 1,
+      b: 2,
+      c: 3,
+      sum: computed(function (this: { a: number; b: number }) {
+        return this.a + this.b;
+      }),
+      other: computed(function (this: { c: number }) {
+        return this.c * 10;
+      }),
+    });
+    let sumN = 0;
+    let otherN = 0;
+    let keyN = 0;
+    let lastSum: number | undefined;
+    s.subscribe(() => {
+      lastSum = s.sum as number;
+      sumN++;
+    });
+    s.subscribe(() => {
+      void s.other;
+      otherN++;
+    });
+    s.subscribe(() => {
+      void s.c;
+      keyN++;
+    });
+    sumN = 0;
+    otherN = 0;
+    keyN = 0;
+    s.batch(() => {
+      s.a = 4;
+    });
+    expect(sumN).toBe(1);
+    expect(lastSum).toBe(6);
+    expect(otherN).toBe(0);
+    expect(keyN).toBe(0);
+  });
+
+  it("batch of multiple writes still notifies computed-only subscriber once", () => {
+    const s = store({
+      a: 1,
+      b: 4,
+      sum: computed(function (this: { a: number; b: number }) {
+        return this.a + this.b;
+      }),
+    });
+    let n = 0;
+    let last: number | undefined;
+    s.subscribe(() => {
+      last = s.sum as number;
+      n++;
+    });
+    n = 0;
+    s.batch(() => {
+      s.a = 2;
+      s.b = 6;
+      s.a = 4;
+    });
+    expect(n).toBe(1);
+    expect(last).toBe(10);
   });
 
   it("first write should not double-fire key tracker", () => {
