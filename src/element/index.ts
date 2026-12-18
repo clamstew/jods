@@ -7,7 +7,7 @@ import {
  * Optional Web Components helper (`jods/element`).
  *
  * build-once + subscribe/unsubscribe + microtask batching + optional shadow.
- * No core import. `declare` fields only (no `#` / field initializers).
+ * Imports subscriber-bag. `declare` fields only (no `#` / field initializers).
  */
 
 /** Minimal store shape: anything with `subscribe` that returns unsubscribe. */
@@ -20,8 +20,9 @@ type ShadowOpt = boolean | ShadowRootInit;
 /** Paint-tracking slots kept off the public declaration. */
 interface ElPaint {
   _t?: (() => void)[] | null;
-  _painting?: boolean;
-  _dirty?: boolean;
+  _p?: boolean;
+  _d?: boolean;
+  _h?: boolean;
 }
 
 /**
@@ -80,13 +81,15 @@ export class JodsElement extends HTMLElement {
     self._t = withSubscriberBag(() => {
       this._subs = ss.map((s) =>
         s.subscribe(() => {
-          if (self._painting) self._dirty = true;
-          else this.update();
+          if (self._p) self._d = true;
+          else {
+            self._h = false;
+            this.update();
+          }
         })
       );
     });
-    if (!ss.length) this._subs = [];
-    self._dirty = true;
+    self._h = true;
     this._paint();
   }
 
@@ -94,7 +97,7 @@ export class JodsElement extends HTMLElement {
     const self = this as JodsElement & ElPaint;
     this._subs?.forEach((u) => u());
     this._subs = self._t = null;
-    this._queued = self._painting = self._dirty = false;
+    this._queued = self._p = self._d = false;
     this._spins = 0;
     this.ondisconnect?.();
   }
@@ -104,25 +107,29 @@ export class JodsElement extends HTMLElement {
     const self = this as JodsElement & ElPaint;
     if ((this._spins = (this._spins || 0) + 1) > 8) {
       this._spins = 0;
-      self._dirty = false;
+      self._d = false;
       if (process.env.NODE_ENV !== "production")
         console.warn("[jods/element] render spin cap");
       return;
     }
     const run = () => {
-      const hold = self._dirty;
-      self._painting = true;
-      self._dirty = false;
+      const hold = self._h;
+      self._h = false;
+      self._p = true;
+      self._d = false;
       try {
         this.render?.();
       } catch (e) {
         console.error(e);
       }
-      self._painting = false;
-      if (self._dirty) {
-        if (hold) self._dirty = false;
-        else this.update();
-      } else if (!this._queued) this._spins = 0;
+      self._p = false;
+      if (self._d && !hold) {
+        self._h = true;
+        this.update();
+      } else {
+        self._d = false;
+        if (!this._queued) this._spins = 0;
+      }
     };
     const t = self._t;
     if (!t?.length) run();
@@ -131,6 +138,6 @@ export class JodsElement extends HTMLElement {
 }
 
 /** `customElements.define` that no-ops when already registered. */
-export function define(n: string, c: CustomElementConstructor) {
-  if (!customElements.get(n)) customElements.define(n, c);
+export function define(name: string, ctor: CustomElementConstructor): void {
+  if (!customElements.get(name)) customElements.define(name, ctor);
 }

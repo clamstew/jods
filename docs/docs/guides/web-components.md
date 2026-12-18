@@ -340,7 +340,7 @@ class LitCounter extends LitElement {
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters; observed attributes are already wired.
-- A `render()` that throws is caught (`console.error`); fix the bug — the element keeps working. A write during the connect paint does not repaint. A later paint that writes a store it reads follows up once. The spin cap (8) still stops a `render()` that keeps calling `update()`.
+- A `render()` that throws is caught (`console.error`); fix the bug — the element keeps working. A write during the connect paint does not repaint. A later paint that writes a store it reads follows up once. Writing a store inside `render()` can leave the displayed content behind the store; prefer writing from event handlers. The spin cap (8) still stops a `render()` that keeps calling `update()`.
 
 ## See also
 
