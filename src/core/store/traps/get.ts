@@ -10,6 +10,7 @@ import { subscribe_impl } from "../subscription";
 import { setState_impl } from "../state";
 import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
 import { bumpStoreGen } from "../store-meta";
+import { flushPendingComputedSubscribers } from "../signal";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -81,7 +82,13 @@ export function getTrap<T extends StoreState>(
         active,
         cbs
       );
-      if (result) bumpStoreGen(sc);
+      if (result) {
+        bumpStoreGen(sc);
+        // setState writes signals (markDirty may flag `.__pc`) but notifies via
+        // its own sd/globals loop — flush pending computed store trackers here
+        // so computed-only subscribers are not left for a later unrelated write.
+        flushPendingComputedSubscribers();
+      }
       return result;
     };
 
