@@ -190,13 +190,24 @@ export function createProxyHandler<T extends StoreState>(
         if (isComputed(valueFromLocalSignal)) {
           return (valueFromLocalSignal as any).call(context.inst);
         }
-        const hit = cp.get(prop);
-        if (hit && hit.__raw === valueFromLocalSignal) return hit;
+        // Cache by prop + raw identity. On hit, still refresh objectToPath —
+        // a moved/shared subtree keeps the same proxy but may live under a
+        // new root key; nested writes attribute via objectToPath (#89 review).
         const parentPath = objectToPath.get(target);
+        const childPath = parentPath
+          ? `${parentPath}.${String(prop)}`
+          : String(prop);
+        const hit = cp.get(prop);
+        if (hit && hit.__raw === valueFromLocalSignal) {
+          if (valueFromLocalSignal && typeof valueFromLocalSignal === "object") {
+            objectToPath.set(valueFromLocalSignal, childPath);
+          }
+          return hit;
+        }
         const child = makeReactiveImpl(
           valueFromLocalSignal,
           () => localSignal[1](shallowClone(localSignal[0]())),
-          parentPath ? `${parentPath}.${String(prop)}` : String(prop)
+          childPath
         );
         if (child && child.__raw) cp.set(prop, child);
         return child;
