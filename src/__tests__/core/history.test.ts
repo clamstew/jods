@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { readFileSync, existsSync } from "fs";
+import { existsSync } from "fs";
 import { resolve } from "path";
+import { pathToFileURL } from "url";
 import { store } from "../../core/store";
 import { history, History } from "../../core/history";
 
@@ -127,18 +128,37 @@ describe("history", () => {
     expect(entries[1].diff?.count).toBeDefined();
   });
 
-  it("built dist/history.js defaults active to true (not NODE_ENV)", () => {
-    // The original bug only appeared after vite replaced NODE_ENV with
-    // "production". Guard the published chunk, not just source.
-    const built = resolve(__dirname, "../../../dist/history.js");
-    if (!existsSync(built)) {
+  it("built dist defaults active to true (runtime, not NODE_ENV / minify)", async () => {
+    // Source-level NODE_ENV was replaced with "production" in published
+    // builds, which silently disabled history. Assert the built chunks'
+    // runtime behavior so esbuild minify (`!0`, mangled names) cannot break
+    // a fragile text regex on dist/history.js.
+    const distIndex = resolve(__dirname, "../../../dist/index.js");
+    const distHistory = resolve(__dirname, "../../../dist/history.js");
+    if (!existsSync(distIndex) || !existsSync(distHistory)) {
       // Local `vitest` without a prior `pnpm build` — skip rather than fail.
       return;
     }
-    const src = readFileSync(built, "utf8");
-    expect(src).toMatch(/active\s*=\s*options\.active\s*\?\?\s*true/);
-    expect(src).not.toMatch(
-      /active\s*=\s*options\.active\s*\?\?\s*[^\n]*NODE_ENV/
+
+    const { store: builtStore } = await import(
+      pathToFileURL(distIndex).href
     );
+    const { history: builtHistory } = await import(
+      pathToFileURL(distHistory).href
+    );
+
+    const s = builtStore({ count: 0 });
+    const h = builtHistory(s);
+    expect(h.getEntries().length).toBe(1);
+    s.count = 1;
+    expect(h.getEntries().length).toBe(2);
+    h.back();
+    expect(s.count).toBe(0);
+    expect(h.getCurrentIndex()).toBe(0);
+
+    const sOff = builtStore({ count: 0 });
+    const hOff = builtHistory(sOff, { active: false });
+    sOff.count = 1;
+    expect(hOff.getEntries().length).toBe(0);
   });
 });
