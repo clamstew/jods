@@ -17,7 +17,6 @@ import {
   STORE_NESTED,
   STORE_QUIET,
   STORE_QUIET0,
-  isForeignStoreWrite,
 } from "./store-meta";
 
 export interface SubscriptionContext<T extends StoreState> {
@@ -48,12 +47,9 @@ function snapshotState<T extends StoreState>(
   );
 }
 
-/** Snapshot-style from the formal parameter list only; body `!=` / `"loading..."` is not. */
+/** Snapshot intent comes only from the formal parameter list. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
-  if (fn.length) return true;
-  const head = (fn + "").split("=>")[0];
-  const match = /\(([^)]*)\)/.exec(head);
-  return !!match && (match[1].includes("...") || match[1].includes("="));
+  return fn.length > 0 || /\([^)]*(?:\.\.\.|=)/.test((fn + "").split("=>")[0]);
 }
 
 /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
@@ -203,7 +199,6 @@ export const subscribe_impl = <T extends StoreState>(
     const gen = context[STORE_GEN] ?? 0;
     if (
       !(trackingCallback as any).__fxn &&
-      !isForeignStoreWrite(context) &&
       context[STORE_SNAP] &&
       (trackingCallback as any).__gen === gen &&
       gen !== 0
@@ -219,14 +214,18 @@ export const subscribe_impl = <T extends StoreState>(
     const ownedSnap = !context[STORE_SNAP];
     try {
       // Prefer the shared notify-wave snapshot (built once). Fall back to a
-      // local snapshot only — do not publish to context[STORE_SNAP], or a
-      // cross-store batch flush can leak a stale cur into later notifies.
-      const snap = context[STORE_SNAP] ?? {
-        current: getState_impl(context.signals, context.ck, context.proxy),
-        previous: context.pb.value,
-      };
+      // cheap signal read — never spread the proxy (that re-registered every
+      // signal and dominated deep-write cost).
+      let snap = context[STORE_SNAP];
+      if (!snap) {
+        snap = {
+          current: snapshotState(context),
+          previous: context.pb.value,
+        };
+        context[STORE_SNAP] = snap;
+      }
       retrack(() => {
-        subscriber(snap.current, snap.previous);
+        subscriber(snap!.current, snap!.previous);
       });
     } finally {
       if (ownedSnap) context[STORE_SNAP] = null;
@@ -266,8 +265,6 @@ export const subscribe_impl = <T extends StoreState>(
     }
   };
 
-  // Tag for cross-store batch flush: close that store's notify wave after delivery.
-  (trackingCallback as any).__sc = context;
   context.cbs.set(subscriber, trackingCallback);
   context.cbMap.set(trackingCallback, subscriber);
 
@@ -425,8 +422,6 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       if (deps.has(changedKey)) notifyOne(sub, false);
     });
 
-    // Nested in-place writes keep the same root object identity, so always
-    // deliver to globals; trackingCallback __gen still dedupes repeats.
     context.globals.forEach((sub) => notifyOne(sub, true));
 
     // Flush store trackers flagged by computed.markDirty (shared pending set) —

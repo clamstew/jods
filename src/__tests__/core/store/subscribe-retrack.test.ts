@@ -717,14 +717,6 @@ describe("subscribe dynamic dependency re-tracking", () => {
             void c();
           }),
       ],
-      [
-        "fn arguments",
-        (s, c, n) =>
-          s.subscribe(function (this: void) {
-            n.v += arguments.length >= 0 ? 1 : 0;
-            void c();
-          }),
-      ],
     ];
     for (const [label, setup] of forms) {
       const s = store({ p: 1, q: 0 });
@@ -734,6 +726,20 @@ describe("subscribe dynamic dependency re-tracking", () => {
       n.v = 0;
       s.q = 1;
       expect(n.v, label).toBe(1);
+    }
+
+    // Body `arguments` is not snapshot intent — computed-only stays fine-grained.
+    {
+      const s = store({ p: 1, q: 0 });
+      const c = computed(() => s.p * 2);
+      let n = 0;
+      s.subscribe(function (this: void) {
+        n += arguments.length >= 0 ? 1 : 0;
+        void c();
+      });
+      n = 0;
+      s.q = 1;
+      expect(n).toBe(0);
     }
 
     // Bare computed-only stays on __pc — unrelated must not re-fire.

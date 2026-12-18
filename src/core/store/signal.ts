@@ -26,21 +26,6 @@ export const setCurrentSubscriber = (fn: (() => void) | null) => {
 };
 
 /**
- * Read a signal (or any fn) without registering the active subscriber.
- * Used by set traps for equality checks so writes inside a tracked
- * subscriber do not subscribe that writer to the key being written.
- */
-export function untracked<T>(fn: () => T): T {
-  const prev = currentSubscriber;
-  currentSubscriber = null;
-  try {
-    return fn();
-  } finally {
-    currentSubscriber = prev;
-  }
-}
-
-/**
  * True while signal writes should queue subscribers instead of calling them.
  */
 export function isSignalNotificationDeferred(): boolean {
@@ -74,11 +59,6 @@ export function queueSignalSubscribers(
   for (const callback of subscribers) {
     pendingSignalCallbacks.add(callback);
   }
-}
-
-/** Queue one callback for the next deferred-signal flush (deduped). */
-export function queuePendingSignalCallback(cb: () => void): void {
-  pendingSignalCallbacks.add(cb);
 }
 
 /**
@@ -124,36 +104,21 @@ export function flushPendingComputedSubscribers(
 }
 
 /**
- * Store contexts tagged on pending trackingCallbacks (`__sc`), if any.
- * Used to close foreign-store notify waves after a cross-store batch flush.
- */
-export function pendingSignalStoreContexts(): Set<object> {
-  const stores = new Set<object>();
-  for (const callback of pendingSignalCallbacks) {
-    const sc = (callback as any).__sc;
-    if (sc) stores.add(sc);
-  }
-  return stores;
-}
-
-/**
  * Run each deferred signal callback once. Call while deferral is still active
  * so computed `markDirty` only flips dirty bits and does not cascade notifies;
  * store tracking callbacks in the pending set still run exactly once.
  * Then flush any `.__pc` trackers markDirty flagged during that pass.
- * Subscriber errors are isolated so later callbacks still run; the first error
- * is rethrown after the flush so callers still see the failure (as on main).
  */
 export function flushDeferredSignalNotifications(): void {
   let firstError: unknown;
-  if (pendingSignalCallbacks.size > 0) {
+  if (pendingSignalCallbacks.size) {
     const callbacks = [...pendingSignalCallbacks];
     pendingSignalCallbacks.clear();
     for (const callback of callbacks) {
       try {
         callback();
       } catch (e) {
-        if (firstError === undefined) firstError = e;
+        firstError ??= e;
       }
     }
   }
@@ -184,12 +149,11 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     // only via notifySubscribersForProxySet (one paint per write).
     if (currentSubscriber !== null && !(currentSubscriber as any)._j) {
       subscribers.add(currentSubscriber);
-      ((currentSubscriber as any)._fx ??= new Set()).add(subscribers);
     }
+    // Expose subscribers set for cleanup during unsubscribe
+    (read as any).subscribers = subscribers;
     return value;
   }
-  // Expose immediately so delete→re-add can rebind before the first read.
-  (read as any).subscribers = subscribers;
 
   function write(newValue: T): boolean {
     // Revive-after-delete may rewrite the tombstone value (`undefined`).
@@ -201,24 +165,19 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
     if (subscribers.size === 0) return true;
 
-    const callbacksToRun = [...subscribers];
-
     if (notificationDeferralDepth > 0) {
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
       // Compatible with #121's atomic array syncSignals deferral.
-      for (const callback of callbacksToRun) {
+      for (const callback of subscribers) {
         if ((callback as any).__m) callback();
         else pendingSignalCallbacks.add(callback);
       }
       return true;
     }
-    // Eager path: run branded markDirty before store trackers so computeds are
-    // dirty before any subscriber reads them (Set order is insertion order).
-    for (const cb of callbacksToRun) {
-      if ((cb as any).__m) cb();
-    }
-    for (const cb of callbacksToRun) {
-      if (!(cb as any).__m) cb();
+
+    const callbacksToRun = [...subscribers];
+    for (const callback of callbacksToRun) {
+      callback();
     }
     return true;
   }

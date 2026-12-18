@@ -7,26 +7,16 @@ import {
   beginSignalNotificationDeferral,
   endSignalNotificationDeferral,
   flushDeferredSignalNotifications,
-  pendingSignalStoreContexts,
   resetSignalNotificationDeferral,
 } from "./store/signal";
 import type { Subscriber } from "../types";
-import {
-  STORE_GEN,
-  STORE_SNAP,
-  bumpStoreGen,
-  STORE_QUIET,
-  STORE_QUIET0,
-} from "./store/store-meta";
+import { STORE_GEN, STORE_SNAP, bumpStoreGen, STORE_QUIET, STORE_QUIET0 } from "./store/store-meta";
 
 // Track active batches globally
 const batchStack: Array<{
   changes: Map<string, any>;
   sx: BatchStoreContext<any>;
 }> = [];
-
-/** Stores that mutated during the active outer batch (for peer catch-up). */
-const storesMutatedInBatch = new Set<object>();
 
 // Type for the store context with batching
 export interface BatchStoreContext<T extends StoreState> {
@@ -41,7 +31,6 @@ export interface BatchStoreContext<T extends StoreState> {
  */
 export function resetBatchState(): void {
   batchStack.length = 0;
-  storesMutatedInBatch.clear();
   resetSignalNotificationDeferral();
 }
 
@@ -60,19 +49,12 @@ export function clearBatchStack(): void {
 }
 
 /**
- * Records a change to the current batch if batching is active.
- * Pass `sc` when the mutation is on a known store so peer catch-up can
- * distinguish "peer was written" from "peer subscriber only read a foreign key".
+ * Records a change to the current batch if batching is active
  */
-export function recordBatchChange(
-  key: string,
-  value: any,
-  sc?: object
-): boolean {
+export function recordBatchChange(key: string, value: any): boolean {
   if (batchStack.length === 0) return false;
 
   batchStack[batchStack.length - 1].changes.set(key, value);
-  if (sc) storesMutatedInBatch.add(sc);
   return true;
 }
 
@@ -98,17 +80,7 @@ function flushOuterBatchNotifications<T extends StoreState>(
   const current = getState_impl(signals, ck, proxy);
   sc[STORE_SNAP] = { current, previous };
 
-  // Foreign stores whose trackingCallbacks are pending (cross-store batch writes).
-  const pendingStores = pendingSignalStoreContexts();
-
-  // Flush isolates subscriber errors then rethrows the first; catch that so
-  // catch-up + endSignalNotificationDeferral still run, then rethrow.
-  let notifyError: unknown;
-  try {
-    flushDeferredSignalNotifications();
-  } catch (e) {
-    notifyError = e;
-  }
+  flushDeferredSignalNotifications();
 
   // Nested-only mutations never queued store trackingCallbacks on root signals.
   // Deliver once to global / remaining subscribers, deduped by STORE_GEN.
@@ -125,14 +97,10 @@ function flushOuterBatchNotifications<T extends StoreState>(
         return;
       }
       notified.add(sub);
-      try {
-        if (callback) {
-          callback();
-        } else if (typeof sub === "function") {
-          sub(current, previous);
-        }
-      } catch (e) {
-        if (notifyError === undefined) notifyError = e;
+      if (callback) {
+        callback();
+      } else if (typeof sub === "function") {
+        sub(current, previous);
       }
     };
     sc.sd.forEach((_deps, sub) => run(sub));
@@ -142,48 +110,9 @@ function flushOuterBatchNotifications<T extends StoreState>(
   }
 
   sc[STORE_SNAP] = null;
-  // Close this store's wave, then catch up + close peer stores that were
-  // written in this batch (pending signal flush and/or global-only subs).
-  bumpStoreGen(sc);
-  const peers = new Set<object>(pendingStores);
-  for (const m of storesMutatedInBatch) peers.add(m);
-  for (const other of peers) {
-    if (other === sc) continue;
-    const peer = other as SubscriptionContext<any>;
-    peer[STORE_SNAP] = null;
-    // Only catch up peer globals when that peer was actually written during
-    // the batch. A peer subscriber that merely read a foreign key still lands
-    // in pendingStores via __sc — notifying its globals would be spurious.
-    if (storesMutatedInBatch.has(other) && peer.active.size > 0) {
-      const peerPrev = peer.pb.value;
-      const peerCur = getState_impl(peer.signals, peer.ck, peer.proxy);
-      peer[STORE_SNAP] = { current: peerCur, previous: peerPrev };
-      // Dep-tracked peer subscribers already ran in the signal flush. Only
-      // catch up globals, and skip any that were delivered this wave.
-      const peerGen = peer[STORE_GEN] ?? 0;
-      for (const sub of peer.globals) {
-        if (!peer.active.has(sub) || peer.busy.has(sub)) continue;
-        const callback = peer.cbs.get(sub);
-        if (callback && (callback as any).__gen === peerGen) {
-          continue;
-        }
-        try {
-          if (callback) callback();
-          else if (typeof sub === "function") sub(peerCur, peerPrev);
-        } catch (e) {
-          if (notifyError === undefined) notifyError = e;
-        }
-      }
-      peer[STORE_SNAP] = null;
-      peer.pb.value = peerCur;
-    }
-    bumpStoreGen(peer);
-  }
-  storesMutatedInBatch.clear();
   endSignalNotificationDeferral();
 
   pc.pb.value = current;
-  if (notifyError !== undefined) throw notifyError;
 }
 
 /**

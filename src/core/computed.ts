@@ -5,7 +5,6 @@ import {
   isSignalNotificationDeferred,
   flagPendingComputedSubscriber,
   flushPendingComputedSubscribers,
-  queuePendingSignalCallback,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -37,9 +36,8 @@ const GLOBAL_ROOT: object | undefined =
       ? window
       : undefined;
 
-/** Guard synchronous mid-batch markDirty cascades against A↔B cycles. */
+/** Guard synchronous markDirty cascades against A↔B cycles. */
 let dirtyCascadeDepth = 0;
-const dirtyCascadeSeen = new Set<object>();
 
 /**
  * Marks a computed property as dirty to force reevaluation on next access
@@ -58,7 +56,7 @@ export function markComputedDirty(computed: ComputedValue<any, any>): void {
   (computed as any)[COMPUTED_IS_DIRTY] = true;
   const subs = (computed as any).subscribers as Set<() => void> | undefined;
   if (subs && subs.size > 0) {
-    [...subs].forEach((subscriber) => {
+    subs.forEach((subscriber) => {
       try {
         subscriber();
       } catch {
@@ -91,8 +89,7 @@ export function computed<T, S = any>(
   const markDirty = () => {
     // True A↔B cycles re-enter while still dirty. After a subscriber recomputes
     // (isDirty cleared), allow markDirty to run again so later writes refresh.
-    if (dirtyCascadeSeen.has(markDirty) && isDirty) return;
-    dirtyCascadeSeen.add(markDirty);
+    if (dirtyCascadeDepth && isDirty) return;
     dirtyCascadeDepth++;
     try {
       isDirty = true;
@@ -103,7 +100,6 @@ export function computed<T, S = any>(
       // (`__m`). Store trackers (`._j`) are always flagged onto the shared
       // pending set so every notify wave / deferred flush can paint them —
       // including cross-store subscribers the writing store's cbs map misses.
-      // Other non-__m subscribers are queued for the deferred flush.
       const deferred = isSignalNotificationDeferred();
       // Snapshot: retrack during a sync cascade must not re-queue the same
       // entry into a live Set.forEach (infinite loop).
@@ -112,10 +108,7 @@ export function computed<T, S = any>(
           flagPendingComputedSubscriber(subscriber);
           continue;
         }
-        if (deferred && !(subscriber as any).__m) {
-          queuePendingSignalCallback(subscriber);
-          continue;
-        }
+        if (deferred && !(subscriber as any).__m) continue;
         try {
           subscriber();
         } catch {
@@ -124,7 +117,6 @@ export function computed<T, S = any>(
       }
     } finally {
       dirtyCascadeDepth--;
-      if (dirtyCascadeDepth === 0) dirtyCascadeSeen.clear();
     }
   };
   (markDirty as any).__m = 1;
@@ -158,9 +150,6 @@ export function computed<T, S = any>(
         >;
         fx.add(subscribers);
       }
-      // Store trackers that only read via computed() get no proxy deps; mark
-      // them so subscribe() does not promote them to globals (unrelated writes).
-      (currentOuterSubscriber as any)._c = 1;
     }
 
     if (isDirty) {

@@ -37,12 +37,12 @@ export function isPlainObject(value: unknown): value is Record<string, any> {
 }
 
 // Array methods that modify the array
-export const arrayMutatorMethods = {
-  push: 1,
-  pop: 1,
-  shift: 1,
-  unshift: 1,
-  splice: 1,
-  sort: 1,
-  reverse: 1,
-} as Record<string, 1>;
+export const arrayMutatorMethods = [
+  "push",
+  "pop",
+  "shift",
+  "unshift",
+  "splice",
+  "sort",
+  "reverse",
+];

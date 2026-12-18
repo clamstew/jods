@@ -1563,6 +1563,140 @@ describe("computed stale / freshness", () => {
     expect(afterB).toBe(1);
   });
 
+  it("computed reading getState stays fresh after an unrelated-looking key write", () => {
+    const s = store({ a: 1, b: 1 });
+    const c = computed(() => s.getState().b);
+    expect(c()).toBe(1);
+    s.b = 2;
+    expect(c()).toBe(2);
+    (s as typeof s & { setState: (p: { b: number }) => void }).setState({
+      b: 3,
+    });
+    expect(c()).toBe(3);
+  });
+
+  it("computed reading JSON.stringify(store) stays fresh and notifies subscribers", () => {
+    const s = store({ a: 1, b: 1 });
+    const c = computed(() => JSON.stringify(s));
+    expect(c()).toBe(JSON.stringify({ a: 1, b: 1 }));
+    let calls = 0;
+    s.subscribe(() => {
+      calls++;
+      void c();
+    });
+    calls = 0;
+    s.b = 2;
+    expect(calls).toBe(1);
+    expect(c()).toBe(JSON.stringify({ a: 1, b: 2 }));
+  });
+
+  it("computed reading JSON.stringify(json(store)) stays fresh", () => {
+    const s = store({ a: 1, b: 1 });
+    const c = computed(() => JSON.stringify(json(s)));
+    s.b = 2;
+    expect(c()).toBe(JSON.stringify({ a: 1, b: 2 }));
+  });
+
+  it("subscriber that reads getState is notified after an unrelated key write", () => {
+    const s = store({ a: 1, b: 1 });
+    let n = 0;
+    s.subscribe(() => {
+      n++;
+      s.getState();
+      void s.a;
+    });
+    n = 0;
+    s.b = 2;
+    expect(n).toBe(1);
+  });
+
+  it("subscriber throw after a partial read keeps unread deps", () => {
+    const s = store({ a: 1, b: 1 });
+    const seenB: number[] = [];
+    let boom = false;
+    s.subscribe(() => {
+      void s.a;
+      if (boom) {
+        boom = false;
+        throw new Error("boom");
+      }
+      seenB.push(s.b);
+    });
+    boom = true;
+    expect(() => {
+      s.a = 2;
+    }).toThrow("boom");
+    s.b = 9;
+    expect(seenB).toEqual([1, 9]);
+  });
+
+  it("deleted key re-add notifies once, then drops after the branch stops reading it", () => {
+    const s = store({ flag: true, a: 1, b: 10 } as {
+      flag: boolean;
+      a?: number;
+      b: number;
+    });
+    const log: string[] = [];
+    s.subscribe(() => {
+      log.push(s.flag ? "a:" + s.a : "b:" + s.b);
+    });
+    delete s.a;
+    s.a = 2;
+    expect(log).toEqual(["a:1", "a:undefined", "a:2"]);
+    s.flag = false;
+    s.a = 3;
+    expect(log).toEqual(["a:1", "a:undefined", "a:2", "b:10"]);
+  });
+
+  it("delete re-add drop sequence matches tombstone revive then abandoned key", () => {
+    const s = store({ flag: true, a: 1, b: 10 } as {
+      flag: boolean;
+      a?: number;
+      b: number;
+    });
+    const log: string[] = [];
+    s.subscribe(() => {
+      log.push(s.flag ? "a:" + s.a : "b:" + s.b);
+    });
+    delete s.a;
+    s.a = 2;
+    s.a = 3;
+    s.flag = false;
+    s.a = 4;
+    expect(log).toEqual(["a:1", "a:undefined", "a:2", "a:3", "b:10"]);
+  });
+
+  it("nested delete still notifies later path, parent, and global subscribers when the first throws", () => {
+    const s = store({ user: { name: "a" as string | undefined, age: 1 } });
+    const path: Array<string | undefined> = [];
+    const parent: number[] = [];
+    const glob: string[] = [];
+    let boom = false;
+    s.subscribe(() => {
+      path.push(s.user.name);
+      if (boom) throw new Error("path");
+    });
+    s.subscribe(() => {
+      path.push("later:" + s.user.name);
+    });
+    s.subscribe(() => {
+      parent.push(s.user.age);
+    });
+    s.subscribe(() => {
+      glob.push("g");
+    });
+    path.length = 0;
+    parent.length = 0;
+    glob.length = 0;
+    boom = true;
+    expect(() => {
+      delete s.user.name;
+    }).toThrow("path");
+    expect(path).toEqual([undefined, "later:undefined"]);
+    expect(parent).toEqual([1]);
+    expect(glob).toEqual(["g"]);
+  });
+
   it("peer whole-store subscriber is notified for write inside foreign batch", () => {
     const s1 = store({ a: 0 });
     const s2 = store({ b: 0 });
