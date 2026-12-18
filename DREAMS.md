@@ -32,6 +32,108 @@ This file lives ONLY on the `cursor/dreams` scratch branch — never merge it to
 
 ---
 
+## Web Component API Dreams
+
+### 2026-12-18 — Plain-Object `static props` for `JodsElement` + Ecosystem Comparison
+
+- **Direction:** Close the biggest 95%-case gap in `jods/element` — reactive host props/attributes — without decorators, without a `{ type: Number }` schema DSL, and without importing core (keep the entry well under 1 kB gzipped).
+- **Scratch branch:** `cursor/dream-wc-reactive-props` (commit `1c6bbff27331151e849e2d14c009b6e2f4e42031`, off `main` @ `08e30b4`).
+- **Related:** #84 (WC target API shape), #119 (`jods/html`), PR #108 (single initial paint / auto-tracked stores — still open).
+
+#### Ecosystem comparison (taste + agent writeability)
+
+| API | Simplicity | Plain JS / plain objects | Bundle size | Performance | AI-agent writeability |
+| --- | --- | --- | --- | --- | --- |
+| Vanilla Custom Elements | Low (manual `observedAttributes`, getters, upgrade rescue) | High | 0 | High (you own every byte) | Low — agents reinvent the same footguns |
+| Lit | Medium (`@property` / `static properties`) | Medium (decorators or schema object) | ~5 kB+ runtime | High (batched updates) | Medium — decorators + reactive controllers are easy to misuse |
+| FAST | Medium (FAAST Element + Observable) | Medium | Larger opinionated runtime | High | Medium — more concepts than Lit for simple props |
+| Stencil | Low–medium (compiler + decorators) | Low (build step required) | Optimized output, but toolchain-heavy | High | Medium — agents must “think in Stencil,” not browser |
+| Declarative Shadow DOM | High for SSR markup | High (HTML) | 0 (platform) | High for first paint | High for static shells; does not solve reactive props |
+| Form-Associated Custom Elements | Niche (forms only) | High (platform `ElementInternals`) | 0 | High | Medium — powerful but easy to get wrong alone |
+| **`jods/element` (today on `main`)** | High for store lifecycle | High | **515 B** gzip | High (microtask coalesce + spin cap) | Medium — stores are easy; **host props still manual** |
+| **`jods/element` + `static props` (this prototype)** | Higher for the 95% props case | **Highest** (`static props = { … }` defaults) | **983 B** gzip | Same coalesce path | **High** — one plain object; `typeof` defaults replace schema/decorators |
+
+#### Why `static props = { … }` is the biggest gap today
+
+On `main`, `JodsElement` already owns build-once, subscribe/unsubscribe, microtask batching, optional shadow, and `attributeChangedCallback → update()`. What it does **not** own is the host surface every agent still rewrites by hand:
+
+1. **Manual `observedAttributes`** — easy to forget a kebab-case name (`maxItems` vs `max-items`).
+2. **Boolean attribute traps** — `disabled="false"` is still present → must use presence semantics (`attr !== null`), which agents routinely get wrong.
+3. **Pre-upgrade property shadowing** — `el.maxItems = 20` before `customElements.define` leaves an own property that shadows prototype accessors forever unless rescued.
+4. **Manual `this.update()` setters** — every non-attribute prop needs a hand-rolled setter; miss one and the UI stalls.
+
+`static props` collapses all four into one plain object whose **default value's `typeof`** chooses coercion:
+
+- `string` / `number` / `boolean` → kebab-case observed attributes (number NaN → default; boolean → presence).
+- `object` / `null` / `undefined` / `function` → JS-only reactive properties (assignment calls `update()`).
+
+No decorators. No `{ type: Number }` DSL. Works with both `define()` and native `customElements.define()`.
+
+#### Prototype measurements (`cursor/dream-wc-reactive-props`)
+
+| Check | Result |
+| --- | --- |
+| Commit | `1c6bbff27331151e849e2d14c009b6e2f4e42031` |
+| `pnpm test:fast:quiet` | **480 passed**, 5 skipped (50 files passed / 1 skipped) — includes **12** new `static props` tests |
+| `pnpm type-check` | pass |
+| `pnpm lint` | pass |
+| `pnpm build` | pass |
+| `pnpm size` | pass (scratch budget for element raised **0.55 → 1 kB**) |
+
+**Exact `pnpm size` gzipped bytes** (`size-limit --json`):
+
+| Entry | Before (`main` @ `08e30b4`) | After (prototype) | Δ |
+| --- | ---: | ---: | ---: |
+| `{ store }` | **3,979 B** | **3,979 B** | **0 B** |
+| `full main` | **5,337 B** | **5,337 B** | **0 B** |
+| `jods/element` | **515 B** | **983 B** | **+468 B** |
+
+Still **under 1 kB gzipped**. Zero core imports; subclasses without `static props` behave exactly as before.
+
+#### Trade-offs & open taste questions for Clay
+
+1. **Direct properties on `this` (`this.count`) vs nested `this.props.count`**
+   - Prototype puts accessors on the instance (`this.maxItems`) — matches DOM/`HTMLElement` (and Lit) muscle memory and `.prop=${…}` bindings in #119.
+   - Nested `this.props` would avoid clashing with `HTMLElement` members (`id`, `title`, …) but forces every read through a bag and feels less “plain element.”
+   - **Lean:** keep direct properties; document reserved-name collisions.
+
+2. **Attribute reflection default `false` (like Lit) vs opt-in**
+   - Prototype does **not** reflect property writes back to attributes (JS → DOM attr). Attr → JS works via `attributeChangedCallback`.
+   - Reflecting by default doubles churn and surprises for objects; Lit’s default-false is the safer 95% choice.
+   - **Lean:** keep non-reflecting; add `static reflect = […]` later only if needed.
+
+3. **camelCase → kebab-case attribute mapping**
+   - Prototype always maps (`maxItems` → `max-items`). Agents and HTML authors expect kebab-case in markup.
+   - Alternate: require kebab keys in `static props` (ugly in JS) or an explicit `attr:` map (schema creep).
+   - **Lean:** keep automatic camelCase → kebab-case.
+
+4. **TypeScript typing (`declare count: number;` on subclass)**
+   - Prototype relies on `declare` fields on the subclass (no class field initializers / `#` privates — keeps output tiny).
+   - A future `JodsElement<{ count: number }>` generic could type `this.count` without `declare`, at some declaration complexity cost.
+   - **Lean:** `declare` is fine for the dream; revisit generics if #119/`define()` factory wants inference.
+
+5. **Composition with `jods/html` (#119) `.prop=${…}` and future auto-tracked stores (after PR #108)**
+   - Direct instance props mean a tagged-template helper can do `.maxItems=${() => n}` / `.user=${() => u}` against the same accessors.
+   - Once #108 lands (single initial paint + finer multi-store deps), auto-tracked stores could drop the `store = …` / `stores = […]` ceremony; `static props` would still own the **host** surface while stores own **app** state — complementary, not competing.
+   - **Risk:** if #119 introduces a non-class functional component, `static props` needs a plain-object twin (`props: { … }` on a define factory).
+
+#### Caveats noticed while prototyping
+
+- **`attributeChangedCallback` runs before `connectedCallback` during upgrade**, so `_pv` may be created from HTML attrs before pre-upgrade own-property rescue runs — rescue must still run when `_pv` already exists (fixed in the prototype).
+- **Boolean defaults of `true` fight HTML presence semantics** (missing attr ⇒ `false`). Same footgun as the platform; document it.
+- **Subclass `static observedAttributes = […]` replaces** the auto list (by design). Accessors still install on connect; HTML attrs for props won’t sync unless the override includes those names or calls through.
+- **No attribute reflection** and **no deep reactivity** for object props (replacing `user` re-renders; mutating `user.name` in place does not).
+
+#### Web Component Dream Backlog (future runs)
+
+- **Auto-tracked stores without `store = …` / `stores = […]`:** after PR #108, explore reading stores during `render()` / `build()` and subscribing only to what was touched (mirror the React fine-grained dream).
+- **`static styles` + constructable stylesheets:** `static styles = \`b { … }\`` → `adoptedStyleSheets` once per class (shadow-friendly, shareable).
+- **`define()` plain-object factory ergonomics:** `define('x-badge', { props, shadow, build, render })` that returns a `JodsElement` subclass — friendlier for agents than `class extends`.
+- **`jods/html` (#119) micro-prototype:** tagged template with `${() => …}` drop zones, `@click=${…}`, `.prop=${…}` against `static props` accessors; measure a separate entry under a tight gzip budget.
+- **Optional reflect list / reserved-name warnings** if direct `this.*` props stay the default.
+
+---
+
 ## Backlog of Future Dream Ideas (Not Yet Tested)
 
 - **ESM-clean `jods/react` without `require("react")`:** Check whether `src/utils/reactUtils.ts`'s `require("react")` causes issues in pure-ESM / Vite / browser-native ESM builds, and whether direct ESM peer imports shrink `jods/react` too.
