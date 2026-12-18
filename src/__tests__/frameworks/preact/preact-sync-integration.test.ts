@@ -382,8 +382,11 @@ describe("Preact integration with sync", () => {
       })
     );
 
-    // Unmount the component
-    unmount();
+    // Preact 11 defers useEffect cleanup until after paint; flush via act.
+    await act(async () => {
+      unmount();
+      await wait(0);
+    });
 
     // Verify that removeEventListener was called
     expect(removeEventListenerSpy).toHaveBeenCalled();
