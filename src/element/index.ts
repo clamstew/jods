@@ -67,6 +67,8 @@ export class JodsElement extends HTMLElement {
 
   connectedCallback(): void {
     if (this._subs) return;
+    const self = this as JodsElement & ElPaint;
+    self._h = !this._built;
     if (!this._built) {
       this._built = true;
       const o = (this.constructor as { shadow?: ShadowOpt }).shadow;
@@ -76,7 +78,6 @@ export class JodsElement extends HTMLElement {
       this.build?.(this._root);
     }
     this.onconnect?.();
-    const self = this as JodsElement & ElPaint;
     const ss = this.stores || (this.store ? [this.store] : []);
     self._t = withSubscriberBag(() => {
       this._subs = ss.map((s) =>
@@ -89,7 +90,6 @@ export class JodsElement extends HTMLElement {
         })
       );
     });
-    self._h = true;
     this._paint();
   }
 
