@@ -4,7 +4,7 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "5 kB"
+    "limit": "4.05 kB"
   },
   {
     "name": "full main entry",
@@ -52,7 +52,7 @@
     "path": "dist/element.js",
     "import": "*",
     "gzip": true,
-    "limit": "1 kB"
+    "limit": "0.55 kB"
   },
   {
     "name": "react entry",
