@@ -15,6 +15,8 @@ import { store } from "../../../core/store";
 import { createDebugger } from "../../../frameworks/react";
 
 describe("createDebugger", () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+
   beforeEach(() => {
     // Reset mocks
     vi.resetAllMocks();
@@ -23,6 +25,7 @@ describe("createDebugger", () => {
   });
 
   afterEach(() => {
+    process.env.NODE_ENV = originalNodeEnv;
     vi.restoreAllMocks();
   });
 
@@ -59,5 +62,22 @@ describe("createDebugger", () => {
     // In production, it should return a component that renders null
     const result = DebuggerComponent();
     expect(result).toBeNull();
+  });
+
+  it("does not record history while the production debugger is a no-op", () => {
+    process.env.NODE_ENV = "production";
+    const testStore = store({ count: 0 });
+    const stringifySpy = vi.spyOn(JSON, "stringify");
+
+    createDebugger(testStore);
+    stringifySpy.mockClear();
+
+    for (let i = 1; i <= 50; i++) {
+      testStore.count = i;
+    }
+
+    // History capture stringifies state; a hidden debugger must not.
+    expect(stringifySpy).not.toHaveBeenCalled();
+    stringifySpy.mockRestore();
   });
 });

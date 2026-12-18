@@ -1,5 +1,4 @@
 import { Store, StoreState } from "../../../core/store";
-import { History } from "../../../core/history";
 
 export interface DebuggerOptions {
   showDiff?: boolean;
@@ -21,13 +20,9 @@ export function createDebugger<T extends StoreState>(
   store: T & Store<T>,
   options?: DebuggerOptions
 ) {
-  // Create a history tracker for this store (still useful for time-travel functionality)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const historyTracker = new History(store, {
-    maxEntries: options?.maxEntries || 50,
-  });
-
-  // In production, return a null component immediately
+  // In production, return a null component immediately.
+  // Do not construct History here — active defaults to true, so creating a
+  // tracker would record every write even though the UI is not shown.
   if (process.env.NODE_ENV !== "development") {
     return function StoreDebugger() {
       return null;

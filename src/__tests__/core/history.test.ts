@@ -1,14 +1,19 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync, existsSync } from "fs";
+import { resolve } from "path";
 import { store } from "../../core/store";
 import { history, History } from "../../core/history";
 
 describe("history", () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+
   beforeEach(() => {
     // Mock process.env.NODE_ENV to "development" for testing
     process.env.NODE_ENV = "development";
   });
 
   afterEach(() => {
+    process.env.NODE_ENV = originalNodeEnv;
     vi.restoreAllMocks();
   });
 
@@ -120,5 +125,20 @@ describe("history", () => {
     expect(entries[1].diff).toBeDefined();
     // The diff should show that count changed from 0 to 1
     expect(entries[1].diff?.count).toBeDefined();
+  });
+
+  it("built dist/history.js defaults active to true (not NODE_ENV)", () => {
+    // The original bug only appeared after vite replaced NODE_ENV with
+    // "production". Guard the published chunk, not just source.
+    const built = resolve(__dirname, "../../../dist/history.js");
+    if (!existsSync(built)) {
+      // Local `vitest` without a prior `pnpm build` — skip rather than fail.
+      return;
+    }
+    const src = readFileSync(built, "utf8");
+    expect(src).toMatch(/active\s*=\s*options\.active\s*\?\?\s*true/);
+    expect(src).not.toMatch(
+      /active\s*=\s*options\.active\s*\?\?\s*[^\n]*NODE_ENV/
+    );
   });
 });
