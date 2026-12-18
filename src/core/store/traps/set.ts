@@ -1,5 +1,5 @@
 import { StoreState } from "../types";
-import { createSignal, untracked } from "../signal";
+import { createSignal } from "../signal";
 import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
@@ -10,14 +10,7 @@ import { isBatchActive, recordBatchChange } from "../../batch";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
-import {
-  STORE_SNAP,
-  STORE_QUIET,
-  bumpStoreGen,
-  enterStoreWrite,
-  exitStoreWrite,
-  rebindLostSubs,
-} from "../store-meta";
+import { STORE_SNAP, STORE_QUIET, bumpStoreGen } from "../store-meta";
 
 // The set trap implementation
 export function setTrap<T extends StoreState>(
@@ -62,7 +55,7 @@ export function setTrap<T extends StoreState>(
         typeof (computedDefinition as any).set === "function"
       ) {
         // Record the computed property change but don't call the setter yet
-        recordBatchChange(key, rawNewValue, sc);
+        recordBatchChange(key, rawNewValue);
         return true;
       } else {
         // Non-settable computed (or misconfigured) during batch — reject the set
@@ -70,7 +63,7 @@ export function setTrap<T extends StoreState>(
       }
     } else {
       // For regular properties, just record the change
-      recordBatchChange(key, rawNewValue, sc);
+      recordBatchChange(key, rawNewValue);
 
       // Update the signal and target for accurate reads during the batch, but don't notify
       let signal = signals.get(key);
@@ -84,13 +77,13 @@ export function setTrap<T extends StoreState>(
         wrote = true;
       } else {
         // Existing / tombstoned property — revive and update without notify
-        const wasDeleted = !!(signal[0] as any).__del;
-        if (wasDeleted) {
-          delete (signal[0] as any).__del;
-          (signal[0] as any).N = 1;
-        }
         const existing = signal;
-        const currentValue = untracked(() => existing[0]());
+        const wasDeleted = !!(existing[0] as any).__del;
+        if (wasDeleted) {
+          delete (existing[0] as any).__del;
+          (existing[0] as any).N = 1;
+        }
+        const currentValue = existing[0]();
         if (wasDeleted || !Object.is(currentValue, rawNewValue)) {
           bumpStoreGen(sc);
           existing[1](rawNewValue); // Update signal with raw value
@@ -108,8 +101,6 @@ export function setTrap<T extends StoreState>(
   }
 
   const prevQuiet = sc[STORE_QUIET];
-  let genBumped = false;
-  const prevWrite = enterStoreWrite(sc);
 
   try {
     if (isBatchActive()) {
@@ -167,22 +158,16 @@ export function setTrap<T extends StoreState>(
         signals.set(key, signal);
         Reflect.set(target, prop, rawNewValue); // Set raw value on target (initialState clone)
         valueActuallyChanged = true;
-        // Rebind computeds that tracked this key before it was deleted.
-        rebindLostSubs(sc, key, signal[0] as any);
       } else {
         // Existing property (including tombstoned-after-delete — revive it)
-        const wasDeleted = !!(signal[0] as any).__del;
-        if (wasDeleted) {
-          delete (signal[0] as any).__del;
-          (signal[0] as any).N = 1;
-        }
         const existing = signal;
-        const currentSignalValue = untracked(() => existing[0]());
+        const wasDeleted = !!(existing[0] as any).__del;
+        if (wasDeleted) {
+          delete (existing[0] as any).__del;
+          (existing[0] as any).N = 1;
+        }
+        const currentSignalValue = existing[0]();
         if (wasDeleted || !Object.is(currentSignalValue, rawNewValue)) {
-          // Bump before signal.write so trackingCallbacks delivered from the
-          // write share STORE_GEN with notifySubscribersForProxySet (one notify).
-          bumpStoreGen(sc);
-          genBumped = true;
           existing[1](rawNewValue); // Updates value + computed markDirty first
           Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
           valueActuallyChanged = true;
@@ -206,9 +191,10 @@ export function setTrap<T extends StoreState>(
       }
     }
 
-    // Invalidate json() even when nobody is subscribed (skip if already bumped).
-    // Store `._j` trackers are deferred via `.__pc` and flushed once in notify.
-    if (valueActuallyChanged && !genBumped) bumpStoreGen(sc);
+    // Invalidate json() even when nobody is subscribed.
+    // Bump AFTER signal.write so markDirty runs first; store `._j` trackers are
+    // deferred via `.__pc` (see computed.ts) and flushed once in notify below.
+    if (valueActuallyChanged) bumpStoreGen(sc);
 
     // Notify store subscribers AFTER signal.write so computed markDirty has run.
     if (
@@ -222,26 +208,19 @@ export function setTrap<T extends StoreState>(
         inst
       );
 
-      try {
-        notifySubscribersForProxySet(
-          sc,
-          key,
-          currentState,
-          pb.value
-        );
-      } finally {
-        // Close the notify wave so a follow-up write's pre-bump markDirty
-        // cascade is not __gen-deduped against this delivery.
-        bumpStoreGen(sc);
-        sc[STORE_SNAP] = null;
-      }
+      notifySubscribersForProxySet(
+        sc,
+        key,
+        currentState,
+        pb.value
+      );
 
       pb.value = currentState;
+      sc[STORE_SNAP] = null;
     }
 
     return true; // Indicate success
   } finally {
-    exitStoreWrite(prevWrite);
     if (isBatchActive()) {
       sc[STORE_QUIET] = prevQuiet;
     }
