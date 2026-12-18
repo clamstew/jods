@@ -304,9 +304,10 @@ export function createProxyHandler<T extends StoreState>(
         }
         return false;
       },
-      has(target, prop) {
-        if (prop === "__isProxy" || prop === "__raw") return true;
-        return prop in target;
+      getOwnPropertyDescriptor(target, prop) {
+        const d = Reflect.getOwnPropertyDescriptor(target, prop);
+        if (d) d.configurable = true;
+        return d;
       },
     };
 
