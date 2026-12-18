@@ -122,8 +122,7 @@ export const subscribe_impl = <T extends StoreState>(
   };
 
   const retrack = (run: () => void) => {
-    const deps = context.sd.get(subscriber) || new Set<string>();
-    context.sd.set(subscriber, deps);
+    const deps = context.sd.get(subscriber)!;
     const prev = deps.size ? [...deps] : null;
     const fx = ((trackingCallback as any)._fx ||
       ((trackingCallback as any)._fx = new Set())) as Set<Set<() => void>>;
@@ -313,7 +312,6 @@ export const subscribe_impl = <T extends StoreState>(
     return unsubscribe;
   }
 
-  let initialError: unknown;
   try {
     if (!options?.skipInitialCall) {
       // Snapshot via signals WITHOUT registering trackingCallback on them.
@@ -323,7 +321,6 @@ export const subscribe_impl = <T extends StoreState>(
       const previous = context.pb.value;
       const current = snapshotState(context);
       context[STORE_SNAP] = { current, previous };
-
       try {
         retrack(() => {
           subscriber(current, previous);
@@ -331,34 +328,25 @@ export const subscribe_impl = <T extends StoreState>(
       } finally {
         context[STORE_SNAP] = null;
       }
-
       debug.log(
         "store",
-        `Initial subscriber deps: [${[
-          ...(context.sd.get(subscriber) || []),
-        ].join(", ")}] `
+        `Initial subscriber deps: [${[...(context.sd.get(subscriber) || [])].join(", ")}] `
       );
     } else {
       // No tracking run yet — treat as global so later writes notify.
       context.globals.add(subscriber);
     }
   } catch (err) {
-    initialError = err;
-  } finally {
     context.busy.delete(subscriber);
+    unsubscribe();
+    throw err;
   }
-
+  context.busy.delete(subscriber);
   // Nested writes during the initial call queue `__rq` on trackingCallback.
-  if (initialError === undefined && (trackingCallback as any).__rq) {
+  if ((trackingCallback as any).__rq) {
     (trackingCallback as any).__rq = 0;
     trackingCallback();
   }
-
-  if (initialError !== undefined) {
-    unsubscribe();
-    throw initialError;
-  }
-
   return unsubscribe;
 };
 
