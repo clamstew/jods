@@ -3,7 +3,7 @@
 import { Subscriber, Unsubscribe, Signal } from "../../types";
 import { Store, StoreState } from "./types";
 import { debug } from "../../utils/debug";
-import { setCurrentSubscriber } from "./signal";
+import { getCurrentSubscriber, setCurrentSubscriber } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import {
@@ -110,11 +110,12 @@ export const subscribe_impl = <T extends StoreState>(
       const deps = context.sd.get(subscriber);
       if (deps) deps.clear();
       delete (trackingCallback as any)._c;
+      const prevSub = getCurrentSubscriber();
       setCurrentSubscriber(trackingCallback);
       try {
         subscriber(snap.current, snap.previous);
       } finally {
-        setCurrentSubscriber(null);
+        setCurrentSubscriber(prevSub);
       }
       if ((deps?.size || 0) === 0) {
         if (

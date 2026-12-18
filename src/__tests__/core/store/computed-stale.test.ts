@@ -1346,4 +1346,43 @@ describe("computed stale / freshness", () => {
       ["b", 6],
     ]);
   });
+
+  it("cross-store write inside subscriber does not resubscribe writer to written key", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0 });
+    const log: string[] = [];
+    a.subscribe(() => {
+      log.push(`${a.x}/${b.y}`);
+    });
+    a.subscribe(() => {
+      if (a.x) b.y = a.x * 10;
+    });
+    log.length = 0;
+
+    a.x = 1;
+    expect(b.y).toBe(10);
+    expect(log).toContain("1/10");
+
+    b.y = 99;
+    expect(b.y).toBe(99);
+
+    b.y = 50;
+    expect(b.y).toBe(50);
+  });
+
+  it("peer whole-store subscriber is notified for write inside foreign batch", () => {
+    const s1 = store({ a: 0 });
+    const s2 = store({ b: 0 });
+    const seen: number[] = [];
+    s2.subscribe((cur) => {
+      seen.push(cur.b);
+    });
+    seen.length = 0;
+
+    s1.batch(() => {
+      s2.b = 1;
+    });
+    expect(s2.b).toBe(1);
+    expect(seen).toEqual([1]);
+  });
 });

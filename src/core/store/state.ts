@@ -7,6 +7,7 @@ import {
   createSignal,
   getCurrentSubscriber,
   setCurrentSubscriber,
+  untracked,
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { rebindLostSubs } from "./store-meta";
@@ -23,28 +24,29 @@ export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
   signals: Map<string, Signal<any>>,
   ck: Set<string>,
   proxy: T & Store<T> // Pass proxy as an argument
-): T => {
-  const state: Record<string, any> = {};
-  // Process signals
-  for (const [key, signal] of signals.entries()) {
-    const valueFromSignal = signal[0]();
-    // Unwrap computed values stored in signals (e.g., from initialState)
-    if (isComputed(valueFromSignal)) {
-      state[key] = valueFromSignal();
-    } else {
-      state[key] = valueFromSignal;
+): T =>
+  untracked(() => {
+    const state: Record<string, any> = {};
+    // Process signals
+    for (const [key, signal] of signals.entries()) {
+      const valueFromSignal = signal[0]();
+      // Unwrap computed values stored in signals (e.g., from initialState)
+      if (isComputed(valueFromSignal)) {
+        state[key] = valueFromSignal();
+      } else {
+        state[key] = valueFromSignal;
+      }
     }
-  }
-  // Process directly defined computed properties (which are getters on proxyTargetInstance)
-  for (const key of ck) {
-    // Ensure it wasn't already processed if it somehow got into signals too (defensive)
-    if (!Object.prototype.hasOwnProperty.call(state, key)) {
-      // Access the getter via the proxy to ensure full get trap logic (like dep tracking) runs
-      state[key] = proxy[key as keyof T];
+    // Process directly defined computed properties (which are getters on proxyTargetInstance)
+    for (const key of ck) {
+      // Ensure it wasn't already processed if it somehow got into signals too (defensive)
+      if (!Object.prototype.hasOwnProperty.call(state, key)) {
+        // Access the getter via the proxy to ensure full get trap logic (like dep tracking) runs
+        state[key] = proxy[key as keyof T];
+      }
     }
-  }
-  return state as T;
-};
+    return state as T;
+  });
 
 /**
  * Get the current state by reading all signals (may include raw computed functions from signals)
@@ -53,22 +55,23 @@ export const getState_impl = <T extends StoreState>(
   signals: Map<string, Signal<any>>,
   ck: Set<string>,
   proxy: T & Store<T> // Pass proxy as an argument
-): T => {
-  const state: Record<string, any> = {};
-  // Process signals
-  for (const [key, signal] of signals.entries()) {
-    state[key] = signal[0](); // Call read function, gets raw value from signal
-  }
-  // Process directly defined computed properties (getters provide evaluated value)
-  for (const key of ck) {
-    if (!Object.prototype.hasOwnProperty.call(state, key)) {
-      // Access the getter via the proxy
-      state[key] = proxy[key as keyof T];
+): T =>
+  untracked(() => {
+    const state: Record<string, any> = {};
+    // Process signals
+    for (const [key, signal] of signals.entries()) {
+      state[key] = signal[0](); // Call read function, gets raw value from signal
     }
-  }
+    // Process directly defined computed properties (getters provide evaluated value)
+    for (const key of ck) {
+      if (!Object.prototype.hasOwnProperty.call(state, key)) {
+        // Access the getter via the proxy
+        state[key] = proxy[key as keyof T];
+      }
+    }
 
-  return state as T;
-};
+    return state as T;
+  });
 
 /**
  * Update multiple properties at once
@@ -104,9 +107,10 @@ export const setState_impl = <T extends StoreState>(
       if (sc) rebindLostSubs(sc, key, signal[0] as any);
     } else {
       // Existing property
-      const currentValue = signal[0]();
+      const existing = signal;
+      const currentValue = untracked(() => existing[0]());
       if (!Object.is(currentValue, value)) {
-        signal[1](value); // write(value)
+        existing[1](value); // write(value)
         changedKeys.add(key);
       }
     }
