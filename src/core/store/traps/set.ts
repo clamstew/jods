@@ -3,7 +3,6 @@ import { createSignal } from "../signal";
 import { notifySubscribersForProxySet } from "../subscription";
 import { getState_impl } from "../state";
 import { isComputed } from "../../computed-value";
-import { isBatchActive, recordBatchChange } from "../../batch";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
@@ -34,62 +33,14 @@ export function setTrap<T extends StoreState>(
   if (
     process.env.NODE_ENV !== "production" &&
     !isComputed(value) &&
-    key !== "batch" &&
-    key !== "beginBatch" &&
-    key !== "commitBatch"
+    key !== "batch"
   ) {
     checkStoreStateSerializable(rawNewValue, key);
-  }
-
-  // Check if we're in a batch operation
-  if (isBatchActive()) {
-    // For computed properties, we need to remember that this was a set operation on a computed
-    if (ck.has(key)) {
-      // If it's a settable computed, record it for the batch
-      const computedDefinition = Reflect.get(target, prop, _receiver);
-      if (
-        isComputed(computedDefinition) &&
-        typeof (computedDefinition as any).set === "function"
-      ) {
-        // Record the computed property change but don't call the setter yet
-        recordBatchChange(key, rawNewValue);
-        return true;
-      } else {
-        // Non-settable computed (or misconfigured) during batch — reject the set
-        return false;
-      }
-    } else {
-      // For regular properties, just record the change
-      recordBatchChange(key, rawNewValue);
-
-      // Update the signal and target for accurate reads during the batch, but don't notify
-      let signal = signals.get(key);
-      if (!signal) {
-        // New property being added to the store
-        bumpStoreGen(sc);
-        signal = createSignal(rawNewValue);
-        signals.set(key, signal);
-        Reflect.set(target, prop, rawNewValue);
-      } else {
-        // Existing property - update the signal but suppress notification
-        const currentValue = signal[0]();
-        if (!Object.is(currentValue, rawNewValue)) {
-          bumpStoreGen(sc);
-          signal[1](rawNewValue); // Update signal with raw value
-          Reflect.set(target, prop, rawNewValue); // Update target with raw value
-        }
-      }
-
-      return true;
-    }
   }
 
   const prevQuiet = sc[STORE_QUIET];
 
   try {
-    if (isBatchActive()) {
-      sc[STORE_QUIET] = true;
-    }
 
     // Normal (non-batch) property setting logic
     if (ck.has(key)) {
@@ -175,8 +126,7 @@ export function setTrap<T extends StoreState>(
     // Notify store subscribers AFTER signal.write so computed markDirty has run.
     if (
       valueActuallyChanged &&
-      !sc[STORE_QUIET] &&
-      !isBatchActive()
+      !sc[STORE_QUIET] 
     ) {
       const currentState = getState_impl(
         signals,
@@ -197,8 +147,5 @@ export function setTrap<T extends StoreState>(
 
     return true; // Indicate success
   } finally {
-    if (isBatchActive()) {
-      sc[STORE_QUIET] = prevQuiet;
-    }
   }
 }

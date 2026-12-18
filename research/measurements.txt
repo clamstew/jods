@@ -1,5 +1,24 @@
-=== BASELINE size-audit-on-main ===
-baseline_sizeaudit 3951
-A_remove_getStateUnwrapped 3951
-B_share_setState_notify 3863
-B_share_setState_notify_fixed 3896
+# { store } gzip via pnpm size-limit (size-audit baseline = 3951)
+
+main                              3979
+sizeaudit_on_main                 3951
+perf_lazy_object_signals          3985
+perf_plus_sizeaudit_build         3991
+
+# Isolation / stacked (on size-audit unless noted)
+A_remove_getStateUnwrapped        3951   # already DCE'd
+B_share_setState_notify           3896   # -55
+C_drop_begin_commit_batch         3744   # -152 on B
+D_no_settable_computed            3628   # -116 on C
+E_dedupe_trackDep                 3603   # -25
+F_drop_toJSON                     3572   # -31
+H_no_debug_imports                3572   # 0
+I_drop_proto_method               3553   # -19
+K_reflect_only_gOPD               3482   # -67 risky
+M_lazy_nested_signals             3528   # -21 on keep-batch stack
+N_array_mutator_Set               3530   # +2 worse
+O_no_array_mutators_CEILING       3403   # breaks arrays
+
+batch_alone_on_sizeaudit          3004   # -947
+final_branch_nobatch_plus_B       2955   # under 3.0 kB
+keep_batch_clay_cuts_floor        3528

@@ -22,7 +22,6 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
-import { isBatchActive, recordBatchChange } from "../batch";
 
 /**
  * Creates the proxy handler for the store instance.
@@ -56,11 +55,7 @@ export function createProxyHandler<T extends StoreState>(
     bumpStoreGen(sc);
     sc[STORE_NESTED] = rootKey;
 
-    if (sc[STORE_QUIET] || isBatchActive()) {
-      const rootSignal = context.signals.get(rootKey);
-      if (rootSignal) recordBatchChange(rootKey, rootSignal[0]());
-      return;
-    }
+    if (sc[STORE_QUIET]) return;
 
     if (sc.active.size === 0) return;
 

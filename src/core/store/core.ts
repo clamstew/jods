@@ -7,12 +7,6 @@ import { SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
 import { checkStoreStateSerializable } from "./serializable";
 import { STORE_CTX, STORE_QUIET } from "./store-meta";
-import {
-  batch,
-  beginBatch,
-  commitBatch,
-  BatchStoreContext,
-} from "../batch";
 
 // Store type definitions
 
@@ -91,41 +85,6 @@ export function createStore<T extends StoreState>(
   liveProxyHandlerContext.inst = proxy;
   subscriptionCtx.proxy = proxy;
 
-  // Create the batch store context
-  const batchStoreContext: BatchStoreContext<T> = {
-    pc: liveProxyHandlerContext,
-    proxy,
-  };
-
-  // Attach batch API as non-enumerable own properties on the proxy target.
-  // That keeps them off Object.keys / object spreads / json() snapshots, so
-  // subscribers and snapshots no longer need delete-cleanup of these methods.
-  // Defining on the target (not via the set trap) also avoids creating signals.
-  // configurable:true required — proxy getOwnPropertyDescriptor must match target
-  const batchProps: PropertyDescriptorMap = {
-    batch: {
-      value: function <R>(fn: () => R, batchName?: string): R {
-        return batch(batchStoreContext, fn, batchName);
-      },
-      enumerable: false,
-      configurable: true,
-    },
-    beginBatch: {
-      value: function (batchName?: string): void {
-        beginBatch(batchStoreContext, batchName);
-      },
-      enumerable: false,
-      configurable: true,
-    },
-    commitBatch: {
-      value: function (): void {
-        commitBatch();
-      },
-      enumerable: false,
-      configurable: true,
-    },
-  };
-  Object.defineProperties(proxyTarget, batchProps);
 
   // Snapshot initial state without going through the proxy. Spreading the
   // proxy would eagerly evaluate every computed key (via [[Get]]); keeping
