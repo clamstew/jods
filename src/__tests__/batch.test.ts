@@ -300,6 +300,64 @@ describe("batch operations", () => {
     expect(cycleStore.getState().cyclic.self).toBe(cycleStore.getState().cyclic);
   });
 
+  it("keeps pre-batch values for shared references and cycles", () => {
+    const sharedArray = [1];
+    const arrayStore = store({ x: sharedArray, y: sharedArray, n: 0 });
+    let arrayPrev: any;
+    arrayStore.subscribe((_cur, prev) => {
+      arrayPrev = prev;
+    });
+    arrayStore.batch(() => {
+      arrayStore.x.push(2);
+      arrayStore.n = 1;
+    });
+    expect(arrayPrev).toEqual({ x: [1], y: [1], n: 0 });
+    expect(arrayPrev.x).toBe(arrayPrev.y);
+    expect(arrayPrev.x).not.toBe(arrayStore.x);
+
+    const shared = { v: 1 };
+    const objectStore = store({ x: shared, y: shared, n: 0 });
+    let objectPrev: any;
+    objectStore.subscribe((_cur, prev) => {
+      objectPrev = prev;
+    });
+    objectStore.batch(() => {
+      objectStore.x.v = 2;
+      objectStore.n = 1;
+    });
+    expect(objectPrev).toEqual({ x: { v: 1 }, y: { v: 1 }, n: 0 });
+    expect(objectPrev.x).toBe(objectPrev.y);
+
+    const nested = { v: 1 };
+    const nestedStore = store({ x: { o: nested }, y: [nested], n: 0 });
+    let nestedPrev: any;
+    nestedStore.subscribe((_cur, prev) => {
+      nestedPrev = prev;
+    });
+    nestedStore.batch(() => {
+      nestedStore.x.o.v = 2;
+      nestedStore.n = 1;
+    });
+    expect(nestedPrev.x.o.v).toBe(1);
+    expect(nestedPrev.y[0].v).toBe(1);
+    expect(nestedPrev.x.o).toBe(nestedPrev.y[0]);
+
+    const cyclic: { v: number; self?: unknown } = { v: 1 };
+    cyclic.self = cyclic;
+    const cycleStore = store({ c: cyclic, n: 0 });
+    let cyclePrev: any;
+    cycleStore.subscribe((_cur, prev) => {
+      cyclePrev = prev;
+    });
+    cycleStore.batch(() => {
+      cycleStore.c.v = 2;
+      cycleStore.n = 1;
+    });
+    expect(cyclePrev.c.v).toBe(1);
+    expect(cyclePrev.c.self).toBe(cyclePrev.c);
+    expect(cyclePrev.c).not.toBe(cycleStore.c);
+  });
+
   it("should support named batches for debugging", () => {
     // This is more for debugging support but we can verify it doesn't break
     const testStore = store({ count: 0 });

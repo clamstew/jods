@@ -43,18 +43,16 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
   const { signals, ck, inst } = context;
   const key = String(prop);
 
-  if (signals.has(key) && !(signals.get(key)![0] as any).__del) {
-    const rawValue = signals.get(key)![0]();
+  const signal = signals.get(key);
+  if (signal && !(signal[0] as any).__del) {
+    const rawValue = signal[0]();
     return {
       configurable: true,
       enumerable: true,
       writable: true,
       value: context.makeReactive(rawValue, () => {
-        const sig = signals.get(key);
-        if (sig) {
-          (sig[0] as any).N = 1;
-          sig[1](sig[0]());
-        }
+        (signal[0] as any).N = 1;
+        signal[1](signal[0]());
       }),
     };
   }

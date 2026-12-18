@@ -162,7 +162,6 @@ describe("Proxy Handler (proxy.ts)", () => {
         pb,
         sd,
         mockSubscriptionContext.globals,
-        mockSubscriptionContext.busy,
         mockSubscriptionContext.active,
         mockSubscriptionContext.cbs
       );

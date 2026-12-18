@@ -22,8 +22,8 @@ export function getRawValue(value: any): any {
 
 // Helper to check if a value is a plain object (not array/date/class instance)
 export function isPlainObject(value: unknown): value is Record<string, any> {
-  if (typeof value !== "object" || value === null) return false;
-  const proto = Object.getPrototypeOf(value);
+  const proto =
+    value && typeof value === "object" ? Object.getPrototypeOf(value) : 0;
   return proto === Object.prototype || proto === null;
 }
 

@@ -82,7 +82,6 @@ export const setState_impl = <T extends StoreState>(
   pb: { value: T }, // Use a container for previousState
   sd: Map<any, Set<string>>, // For globals, busy, active
   globals: Set<any>,
-  _busy: Set<any>,
   active: Set<any>,
   cbs: Map<any, () => void>
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
