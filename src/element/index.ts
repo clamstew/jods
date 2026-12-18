@@ -86,6 +86,7 @@ export class JodsElement extends HTMLElement {
       );
     });
     if (!ss.length) this._subs = [];
+    self._dirty = true;
     this._paint();
   }
 
@@ -109,6 +110,7 @@ export class JodsElement extends HTMLElement {
       return;
     }
     const run = () => {
+      const hold = self._dirty;
       self._painting = true;
       self._dirty = false;
       try {
@@ -118,8 +120,8 @@ export class JodsElement extends HTMLElement {
       }
       self._painting = false;
       if (self._dirty) {
-        self._dirty = false;
-        this.update();
+        if (hold) self._dirty = false;
+        else this.update();
       } else if (!this._queued) this._spins = 0;
     };
     const t = self._t;

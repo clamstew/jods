@@ -989,27 +989,88 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("10");
   });
 
-  it("store writes during paint schedule a follow-up update (spin-capped)", async () => {
-    // Mid-render writes set `_dirty` and schedule one `update()` after paint.
-    // Unbounded self-writes are stopped by the spin cap.
-    const s = store({ n: 0 });
+  it("first paint that writes its store runs once", async () => {
+    const s = store({ log: [] as string[] });
     let paints = 0;
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     class El extends JodsElement {
       store = s;
       render() {
         paints++;
-        void s.n;
-        s.n++; // schedules follow-up paint
+        s.log.push("x");
       }
     }
-    define(uniqueName("je-spin"), El);
+    define(uniqueName("je-first-push"), El);
     document.body.appendChild(new El());
-    for (let i = 0; i < 20; i++) await tick();
-    expect(paints).toBeGreaterThan(1);
-    expect(paints).toBeLessThanOrEqual(10);
-    expect(warn).toHaveBeenCalled();
-    warn.mockRestore();
+    await tick();
+    await tick();
+    expect([...s.log]).toEqual(["x"]);
+    expect(paints).toBe(1);
+  });
+
+  it("first paint that increments its store stops after one write", async () => {
+    const s = store({ n: 0 });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        if (s.n < 3) s.n = s.n + 1;
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-first-inc"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    await tick();
+    await tick();
+    expect(s.n).toBe(1);
+    expect(paints).toBe(1);
+    expect(el.textContent).toBe("1");
+  });
+
+  it("later paint writes a newly read key once and follows up once", async () => {
+    const s = store({ status: "idle", log: [] as string[] });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        if (s.status === "done") s.log.push("done");
+      }
+    }
+    define(uniqueName("je-later-push"), El);
+    document.body.appendChild(new El());
+    await tick();
+    expect(paints).toBe(1);
+    s.status = "done";
+    await tick();
+    await tick();
+    expect([...s.log]).toEqual(["done", "done"]);
+    expect(paints).toBe(3);
+  });
+
+  it("later render increment follows up once and can settle at 3", async () => {
+    const s = store({ go: false, count: 1 });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        if (s.go && s.count < 3) s.count++;
+        this.textContent = String(s.count);
+      }
+    }
+    define(uniqueName("je-converge"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    await tick();
+    expect(s.count).toBe(1);
+    expect(paints).toBe(1);
+    s.go = true;
+    for (let i = 0; i < 8; i++) await tick();
+    expect(s.count).toBe(3);
+    expect(el.textContent).toBe("3");
+    expect(paints).toBe(3);
   });
 
   it("spin cap stops update()-scheduled render loops", async () => {
