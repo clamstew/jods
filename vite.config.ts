@@ -31,6 +31,7 @@ export default defineConfig(({ command }) => ({
         react: resolve(__dirname, "src/react-integration.ts"),
         preact: resolve(__dirname, "src/preact-integration.ts"),
         remix: resolve(__dirname, "src/remix-integration.ts"),
+        "react-router": resolve(__dirname, "src/react-router-integration.ts"),
         zod: resolve(__dirname, "src/zod.ts"),
         // Optional extras as separate entries so unused apps pay 0 bytes on
         // the main `jods` entry (see package.json "exports").
@@ -47,7 +48,14 @@ export default defineConfig(({ command }) => ({
       output: {
         exports: "named",
       },
-      external: ["react", "preact", "preact/hooks"],
+      external: [
+        "react",
+        "preact",
+        "preact/hooks",
+        "react-router",
+        "@remix-run/react",
+        "@remix-run/node",
+      ],
     },
     sourcemap: true,
     minify: "terser",

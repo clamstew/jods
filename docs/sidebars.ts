@@ -176,6 +176,23 @@ const sidebars: SidebarsConfig = {
       ],
     },
     {
+      type: "category",
+      label: "🧭 React Router Integration",
+      collapsed: true,
+      items: [
+        {
+          type: "doc",
+          id: "react-router/index",
+          label: "🌐 Overview",
+        },
+        {
+          type: "doc",
+          id: "react-router/api-reference",
+          label: "📚 API Reference",
+        },
+      ],
+    },
+    {
       type: "doc",
       id: "comparison",
       label: "🧠 Comparison",
