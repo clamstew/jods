@@ -9,7 +9,7 @@ Batching allows you to group multiple state updates together, deferring notifica
 ## Why Use Batching?
 
 - **Performance**: Prevents unnecessary re-renders by notifying subscribers only once
-- **Consistency**: Ensures computed values are only recalculated after all changes
+- **Consistency**: Subscribers are notified once after the batch; `computed()` reads during the batch see fresh values
 - **Atomicity**: Updates multiple properties as a single transaction
 
 ## 🧰 API Reference

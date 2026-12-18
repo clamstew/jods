@@ -939,6 +939,9 @@ The `subscribe` function automatically:
 2. Only notifies your subscriber when those specific properties change
 3. Re-tracks dependencies each time your function runs (for dynamic dependencies)
 4. Treats subscribers that don't access any properties as global subscribers (notified on any change, including in-place nested writes)
+5. Treats a subscriber as a snapshot reader when its parameter list has a named parameter, rest parameter, or default value. Snapshot readers receive a plain structuredClone-safe state object, including after nested writes such as `push` and index assignment. Text in the function body does not count as snapshot intent.
+
+If a subscriber throws, the error is rethrown to the code that made the change. Later subscribers still run after array mutations, `batch()`, top-level deletes, and new top-level keys. After `setState`, later subscribers do not run. After a plain assignment to an existing path, later subscribers that read that same path do not run, and a later snapshot/global subscriber also does not run if an earlier path subscriber threw.
 
 When calling `unsubscribe()`:
 

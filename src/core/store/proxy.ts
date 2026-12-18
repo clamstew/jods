@@ -12,7 +12,14 @@ import {
   SubscriptionContext,
   notifySubscribersForProxySet,
 } from "./subscription";
-import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
+import { getState_impl } from "./state";
+import {
+  STORE_NESTED,
+  bumpStoreGen,
+  STORE_QUIET,
+  enterStoreWrite,
+  exitStoreWrite,
+} from "./store-meta";
 import {
   getRawValue,
   shallowClone,
@@ -100,7 +107,12 @@ export function createProxyHandler<T extends StoreState>(
     }
     try {
       if (sc.active.size > 0) {
-        notifySubscribersForProxySet(sc, rootKey, sc.proxy, sc.pb.value);
+        notifySubscribersForProxySet(
+          sc,
+          rootKey,
+          getState_impl(sc.signals, sc.ck, sc.proxy),
+          sc.pb.value
+        );
       }
     } finally {
       closeNotifyWave(rootKey);
@@ -206,27 +218,32 @@ export function createProxyHandler<T extends StoreState>(
             const arrayRoot = rootKeyOf(target);
             const nestedContainer =
               !!(arrayRoot && arrayPath && arrayPath.includes("."));
-            if (n) {
-              if (arrayRoot) markNestedRoot(arrayRoot);
-              deferFlush(
-                sc!,
-                () => {
-                  syncSignals();
-                  if (!nestedContainer && notifyParent) notifyParent();
-                },
-                () => {
-                  if (arrayRoot) notifyRootKeySubscribers(arrayRoot, true);
-                  else closeNotifyWave();
+            const prevWrite = sc ? enterStoreWrite(sc) : null;
+            try {
+              if (n) {
+                if (arrayRoot) markNestedRoot(arrayRoot);
+                deferFlush(
+                  sc!,
+                  () => {
+                    syncSignals();
+                    if (!nestedContainer && notifyParent) notifyParent();
+                  },
+                  () => {
+                    if (arrayRoot) notifyRootKeySubscribers(arrayRoot, true);
+                    else closeNotifyWave();
+                  }
+                );
+              } else {
+                syncSignals();
+                if (nestedContainer) {
+                  notifyRootKeySubscribers(arrayRoot!, false);
+                } else if (notifyParent) {
+                  notifyParent();
+                  if (arrayRoot) notifyRootKeySubscribers(arrayRoot, false);
                 }
-              );
-            } else {
-              syncSignals();
-              if (nestedContainer) {
-                notifyRootKeySubscribers(arrayRoot!, false);
-              } else if (notifyParent) {
-                notifyParent();
-                if (arrayRoot) notifyRootKeySubscribers(arrayRoot, false);
               }
+            } finally {
+              if (sc) exitStoreWrite(prevWrite);
             }
             return result;
           };
@@ -310,21 +327,26 @@ export function createProxyHandler<T extends StoreState>(
               if (isArr) nestedSignals.get("length")?.[1](target.length);
             }
           };
-          if (isArr && n) {
-            if (rk) markNestedRoot(rk);
-            deferFlush(
-              sc!,
-              writeSignals,
-              () => {
-                if (rk) notifyRootKeySubscribers(rk, true);
-                else closeNotifyWave();
-              }
-            );
-          } else {
-            if (rk) markNestedRoot(rk);
-            if (n) bumpStoreGen(sc!);
-            writeSignals();
-            notifyRootKeySubscribers(rk, n);
+          const prevWrite = sc ? enterStoreWrite(sc) : null;
+          try {
+            if (isArr && n) {
+              if (rk) markNestedRoot(rk);
+              deferFlush(
+                sc!,
+                writeSignals,
+                () => {
+                  if (rk) notifyRootKeySubscribers(rk, true);
+                  else closeNotifyWave();
+                }
+              );
+            } else {
+              if (rk) markNestedRoot(rk);
+              if (n) bumpStoreGen(sc!);
+              writeSignals();
+              notifyRootKeySubscribers(rk, n);
+            }
+          } finally {
+            if (sc) exitStoreWrite(prevWrite);
           }
         }
         return true;
@@ -342,30 +364,35 @@ export function createProxyHandler<T extends StoreState>(
           const n = !!(sc && !sc[STORE_QUIET] && !isBatchActive());
           const nestedContainer =
             !!(rootKey && parentPath && parentPath.includes("."));
-          if (n) {
-            if (rootKey) markNestedRoot(rootKey);
-            deferFlush(
-              sc!,
-              () => {
-                if (existing) existing[1](undefined);
-                nestedSignals.delete(prop);
-                if (!nestedContainer && notifyParent) notifyParent();
-              },
-              () => {
-                // Deep nested: nrk delivers + closes. Depth-1: flush already
-                // delivered via notifyParent; just close the wave.
-                if (nestedContainer) notifyRootKeySubscribers(rootKey!, true);
-                else closeNotifyWave(rootKey);
+          const prevWrite = sc ? enterStoreWrite(sc) : null;
+          try {
+            if (n) {
+              if (rootKey) markNestedRoot(rootKey);
+              deferFlush(
+                sc!,
+                () => {
+                  if (existing) existing[1](undefined);
+                  nestedSignals.delete(prop);
+                  if (!nestedContainer && notifyParent) notifyParent();
+                },
+                () => {
+                  // Deep nested: nrk delivers + closes. Depth-1: flush already
+                  // delivered via notifyParent; just close the wave.
+                  if (nestedContainer) notifyRootKeySubscribers(rootKey!, true);
+                  else closeNotifyWave(rootKey);
+                }
+              );
+            } else {
+              if (existing) existing[1](undefined);
+              nestedSignals.delete(prop);
+              if (nestedContainer) {
+                notifyRootKeySubscribers(rootKey!);
+              } else if (notifyParent) {
+                notifyParent();
               }
-            );
-          } else {
-            if (existing) existing[1](undefined);
-            nestedSignals.delete(prop);
-            if (nestedContainer) {
-              notifyRootKeySubscribers(rootKey!);
-            } else if (notifyParent) {
-              notifyParent();
             }
+          } finally {
+            if (sc) exitStoreWrite(prevWrite);
           }
           return true;
         }

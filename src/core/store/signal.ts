@@ -58,19 +58,6 @@ export function endSignalNotificationDeferral(): void {
   }
 }
 
-/**
- * Queue a signal's current subscribers for a later flush (e.g. before delete).
- */
-export function queueSignalSubscribers(
-  read: (() => unknown) & { subscribers?: Set<() => void> }
-): void {
-  const subscribers = read.subscribers;
-  if (!subscribers || subscribers.size === 0) return;
-  for (const callback of subscribers) {
-    pendingSignalCallbacks.add(callback);
-  }
-}
-
 /** Queue one callback for the next deferred-signal flush (deduped). */
 export function queuePendingSignalCallback(cb: () => void): void {
   pendingSignalCallbacks.add(cb);

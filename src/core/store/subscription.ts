@@ -43,23 +43,22 @@ function snapshotState<T extends StoreState>(
   );
 }
 
-/** True when the subscriber declares snapshot intent (params/rest/arguments/defaults). */
-function subscriberWantsSnap(fn: {
-  length: number;
-  toString?: () => string;
-}): boolean {
-  if (fn.length >= 1) return true;
-  let src: string;
+/** True when the formal parameter list declares snapshot intent. */
+function subscriberWantsSnap(fn: { length: number }): boolean {
+  if (fn.length) return true;
   try {
-    src = Function.prototype.toString.call(fn);
+    const src = Function.prototype.toString.call(fn);
+    const arrow = src.indexOf("=>");
+    const head = arrow < 0 ? src : src.slice(0, arrow);
+    const open = head.indexOf("(");
+    const params =
+      open < 0
+        ? head
+        : head.slice(open + 1, head.indexOf(")", open));
+    return params.includes("...") || params.includes("=");
   } catch {
     return false;
   }
-  return (
-    src.includes("...") ||
-    src.includes("arguments") ||
-    /\([^)=]*=/.test(src)
-  );
 }
 
 /**
@@ -218,7 +217,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   const notifiedSubscribers = new Set<Subscriber<T>>();
   let firstError: unknown;
 
-  const notifyOne = (sub: Subscriber<T>, isGlobal: boolean) => {
+  const notifyOne = (sub: Subscriber<T>) => {
     if (
       !context.active.has(sub) ||
       context.busy.has(sub) ||
@@ -237,7 +236,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
           key: changedKey,
           currentState,
           previousState,
-          isGlobal,
+          isGlobal: context.globals.has(sub),
           deps: context.sd.get(sub),
         },
         {
@@ -267,17 +266,12 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   };
 
   context.sd.forEach((deps, sub) => {
-    if (deps.has(changedKey)) notifyOne(sub, false);
+    if (deps.has(changedKey)) notifyOne(sub);
   });
 
-  if (
-    !Object.is(
-      currentState[changedKey as keyof T],
-      previousState[changedKey as keyof T]
-    )
-  ) {
-    context.globals.forEach((sub) => notifyOne(sub, true));
-  }
+  // Nested in-place writes keep the same root object identity, so always
+  // deliver to globals; trackingCallback __gen still dedupes repeats.
+  context.globals.forEach((sub) => notifyOne(sub));
 
   context[STORE_SNAP] = null;
   if (firstError !== undefined) throw firstError;
