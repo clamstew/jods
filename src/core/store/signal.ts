@@ -184,6 +184,7 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     // only via notifySubscribersForProxySet (one paint per write).
     if (currentSubscriber !== null && !(currentSubscriber as any)._j) {
       subscribers.add(currentSubscriber);
+      ((currentSubscriber as any)._fx ??= new Set()).add(subscribers);
     }
     return value;
   }

@@ -1424,6 +1424,55 @@ describe("computed stale / freshness", () => {
     expect(b.y).toBe(50);
   });
 
+  it("subscriber that writes another store sees its own top-level write", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0 });
+    const seen: string[] = [];
+    a.subscribe(() => {
+      seen.push(`${a.x}/${b.y}`);
+      if (a.x === 1 && b.y === 0) b.y = 10;
+    });
+    seen.length = 0;
+
+    a.x = 1;
+    expect(b.y).toBe(10);
+    expect(seen).toEqual(["1/0", "1/10"]);
+  });
+
+  it("subscriber that writes another store sees its own nested write", () => {
+    const a = store({ x: 0 });
+    const b = store({ n: { y: 0 } });
+    const seen: string[] = [];
+    a.subscribe(() => {
+      seen.push(`${a.x}/${b.n.y}`);
+      if (a.x === 1 && b.n.y === 0) b.n.y = 10;
+    });
+    seen.length = 0;
+
+    a.x = 1;
+    expect(b.n.y).toBe(10);
+    expect(seen).toEqual(["1/0", "1/10"]);
+  });
+
+  it("subscriber that writes another store sees its own setState write", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0 });
+    const seen: string[] = [];
+    a.subscribe(() => {
+      seen.push(`${a.x}/${b.y}`);
+      if (a.x === 1 && b.y === 0) {
+        (b as typeof b & { setState: (p: { y: number }) => void }).setState({
+          y: 10,
+        });
+      }
+    });
+    seen.length = 0;
+
+    a.x = 1;
+    expect(b.y).toBe(10);
+    expect(seen).toEqual(["1/0", "1/10"]);
+  });
+
   it("cross-store nested assignment inside a subscriber is visible to earlier subscribers", () => {
     const a = store({ x: 0 });
     const b = store({ nest: { y: 0 } });
@@ -1466,13 +1515,52 @@ describe("computed stale / freshness", () => {
       seen.push(`${a.x}/${b.items.length}`);
     });
     a.subscribe(() => {
-      if (a.x) b.items.push(2);
+      if (a.x && b.items.length === 1) b.items.push(2);
     });
     seen.length = 0;
 
     a.x = 1;
     expect(b.items.length).toBe(2);
     expect(seen).toContain("1/2");
+  });
+
+  it("re-tracking drops a computed the subscriber stopped reading", () => {
+    const s = store({ a: 1, b: 1, flag: true });
+    const c = computed(() => s.a);
+    let calls = 0;
+    s.subscribe(() => {
+      calls++;
+      if (s.flag) c();
+      else void s.b;
+    });
+    s.flag = false;
+    calls = 0;
+    s.a = 2;
+    const afterA = calls;
+    calls = 0;
+    s.b = 3;
+    const afterB = calls;
+    expect(afterA).toBe(0);
+    expect(afterB).toBe(1);
+  });
+
+  it("re-tracking drops a plain key the subscriber stopped reading", () => {
+    const s = store({ a: 1, b: 1, flag: true });
+    let calls = 0;
+    s.subscribe(() => {
+      calls++;
+      if (s.flag) void s.a;
+      else void s.b;
+    });
+    s.flag = false;
+    calls = 0;
+    s.a = 2;
+    const afterA = calls;
+    calls = 0;
+    s.b = 3;
+    const afterB = calls;
+    expect(afterA).toBe(0);
+    expect(afterB).toBe(1);
   });
 
   it("peer whole-store subscriber is notified for write inside foreign batch", () => {

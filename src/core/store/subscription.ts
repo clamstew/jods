@@ -51,19 +51,9 @@ function snapshotState<T extends StoreState>(
 /** Snapshot-style from the formal parameter list only; body `!=` / `"loading..."` is not. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
   if (fn.length) return true;
-  try {
-    const src = Function.prototype.toString.call(fn);
-    const arrow = src.indexOf("=>");
-    const head = arrow < 0 ? src : src.slice(0, arrow);
-    const open = head.indexOf("(");
-    const params =
-      open < 0
-        ? head
-        : head.slice(open + 1, head.indexOf(")", open));
-    return params.includes("...") || params.includes("=");
-  } catch {
-    return false;
-  }
+  const head = (fn + "").split("=>")[0];
+  const match = /\(([^)]*)\)/.exec(head);
+  return !!match && (match[1].includes("...") || match[1].includes("="));
 }
 
 /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
@@ -232,7 +222,7 @@ export const subscribe_impl = <T extends StoreState>(
       // local snapshot only — do not publish to context[STORE_SNAP], or a
       // cross-store batch flush can leak a stale cur into later notifies.
       const snap = context[STORE_SNAP] ?? {
-        current: snapshotState(context),
+        current: getState_impl(context.signals, context.ck, context.proxy),
         previous: context.pb.value,
       };
       retrack(() => {
