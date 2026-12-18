@@ -1,11 +1,13 @@
 ---
-description: 
+description: Feature implementation checklist for jods (defers to AGENTS.md for repo-wide agent guidance)
 globs: 
 alwaysApply: true
 ---
 # jods Feature Implementation Guidelines
 
-You're helping implement a new feature for jods (JSON On Demand Store), a minimal reactive state library for JavaScript.
+Repo-wide agent guidance (layout, commands, size limits, PR/stacking conventions): see root [AGENTS.md](../../AGENTS.md). Human process detail: [CONTRIBUTING.md](../../CONTRIBUTING.md). Prefer those files over duplicating instructions here.
+
+You're helping implement a feature for jods (JSON On Demand Store), a minimal reactive state library for JavaScript.
 
 ## Context
 
@@ -15,57 +17,53 @@ jods is a zero-dependency reactive state management library that provides:
 - JSON snapshots with `json()`
 - Computed values with `computed()`
 - Diff detection with `diff()`
-- Time-travel debugging with `history()`
-- Framework integrations (React, Preact)
+- Time-travel debugging with `history()` / `jods/history`
+- Persistence, sync, stream, Zod, and Web Components (`jods/element`)
+- Framework integrations (React, Preact, Remix)
 
 ## Implementation Checklist
 
 When adding a new feature to jods, ensure you update the following:
 
 1. **Core Implementation**
-   - Add implementation file in `src/` directory
-   - Export the feature from `src/index.ts`
+   - Add implementation under `src/` (e.g. `src/core/` or the relevant submodule)
+   - Export from the correct public entry (`src/index.ts` or entry-specific files; see `package.json` `exports`)
    - Add TypeScript types and interfaces
 
 2. **Testing**
-   - Create unit tests in `src/__tests__/`
-   - Include edge case testing
+   - Create or update unit tests in `src/__tests__/`
+   - Prefer behavior tests and regression coverage (see AGENTS.md / CONTRIBUTING.md)
    - Update existing tests if behavior changes
 
 3. **Documentation**
-   - Update README.md:
-     - Add to "Features" section
-     - Add to "API" section
-     - Add example if applicable
-     - Update Roadmap if previously listed
-   - Update docs site:
-     - Add dedicated page for significant features
-     - Update API reference page
-     - Add examples
+   - Update README.md when the public surface changes
+   - Update the docs site under `docs/docs/` (API reference, dedicated pages, examples as needed)
+   - Add a changeset when published package output changes (`pnpm changeset`)
 
 4. **Examples**
-   - Create example file in `examples/` directory
-   - Ensure examples are well-commented
-   - Show best practices
+   - Create or update an example in `examples/` when it helps
+   - Keep examples well-commented and runnable in isolation
 
 5. **Framework Integration**
-   - Update React hooks in `src/react/` if applicable
-   - Update Preact hooks in `src/preact/` if applicable
-   - Provide examples of framework usage
+   - Update React/Preact/Remix under `src/frameworks/{react,preact,remix}/` when applicable
+   - Thin entry re-exports live in `src/react-integration.ts`, `src/preact-integration.ts`, `src/remix-integration.ts`
 
 ## Style Guidelines
-- Keep implementations small, focused and composable
-- Maintain zero dependencies
+
+- Keep implementations small, focused, and composable
+- Maintain zero dependencies in core
 - Use existing patterns for reactivity
 - Provide comprehensive TypeScript types
 - Follow existing code style
-- Minimize bundle size impact
+- Minimize bundle size impact — gzipped `{ store }` stays within **5 kB**; `jods/element` within **1 kB** (prefer below). Bundle size should not keep growing.
 
 ## Common Issues
+
 - Ensure both ESM and CJS builds include the new feature
-- Check that all TypeScript types are exported
+- Check that all TypeScript types are exported from the right entry
 - Verify examples work in isolation
 - Ensure computed values work correctly with the new feature
 - Check JSON snapshots include new features appropriately
+- Run `pnpm size` after `pnpm build` when touching measured entries
 
-Refer to the maintainers-guide.md in the docs site for more detailed guidance.
+Refer to `docs/docs/maintainers-guide.md` for maintainer-oriented detail, and to AGENTS.md for day-to-day agent commands and conventions.
