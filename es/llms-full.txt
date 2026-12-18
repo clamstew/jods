@@ -11875,7 +11875,7 @@ Ops per second (hz) from `pnpm bench:runtime` — **median of 5 runs**. Highest 
 | zustand | `structuredClone(getState())` after write | 26,774 |
 | preact | `structuredClone(signal.peek())` after write | 27,218 |
 
-**Takeaway:** **jods wins** here (~**2.8×** Valtio on this machine) — cached roots plus reference-equality structural sharing under the hard `{ store }` ≤ 4.0 kB budget. Treat snapshots as read-only.
+**Takeaway:** **jods wins** here (~**2.8×** Valtio on this machine) — cached roots plus reference-equality structural sharing under the `{ store }` ≤ 5 kB CI boundary. Treat snapshots as read-only.
 
 #### Computed engines (like-for-like)
 
@@ -11929,9 +11929,9 @@ jods is bundled from `dist/index.js`. Competitors use their vanilla / core packa
 | zustand | `{ createStore }` | 0.34 kB | **0.26 kB** |
 | @preact/signals-core | `{ signal }` | 4.55 kB | 1.64 kB |
 
-`pnpm size` (size-limit) reports the same jods `{ store }` import at **3,997 bytes (~4.00 kB)** gzipped — under the 4.0 kB limit. The table above is the cross-library `bench:size` method (4.04 kB for jods).
+`pnpm size` (size-limit) reports the same jods `{ store }` import at **3,997 bytes (~4.00 kB)** gzipped — under the **5 kB** CI limit. The table above is the cross-library `bench:size` method (4.04 kB for jods).
 
-**Takeaway:** On minimal core import size, **Valtio, Zustand, and Preact signals are still smaller** than jods. jods’s `{ store }` tree pulls a larger reactive runtime (signals, subscription, batch helpers, structural-sharing `json`, etc.), but it now fits the hard ≤ 4.0 kB gzip budget.
+**Takeaway:** On minimal core import size, **Valtio, Zustand, and Preact signals are still smaller** than jods. jods’s `{ store }` tree pulls a larger reactive runtime (signals, subscription, batch helpers, structural-sharing `json`, etc.), and stays under the ≤ 5 kB gzip CI boundary.
 
 ### Headline summary
 
