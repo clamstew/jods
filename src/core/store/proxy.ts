@@ -139,9 +139,10 @@ export function createProxyHandler<T extends StoreState>(
               const parentPath = om.get(target)?.path || "state";
               for (let i = 0; i < rawArgs.length; i++) {
                 if (
-                  prop === "splice" &&
-                  i < 2 &&
-                  typeof rawArgs[i] === "number"
+                  typeof rawArgs[i] === "function" ||
+                  (prop === "splice" &&
+                    i < 2 &&
+                    typeof rawArgs[i] === "number")
                 ) {
                   continue;
                 }
@@ -152,15 +153,15 @@ export function createProxyHandler<T extends StoreState>(
               }
             }
             const result = fn.apply(target, rawArgs);
-            // Mutators skip the set trap — refresh observed length before wipe.
-            ns?.get("length")?.[1](target.length);
-            ns = undefined;
             const sc = context.sc;
             const meta = om.get(target);
             const rk = rootKey(target);
-            // Bump before root signal.write so __gen dedupes nrk notify.
+            // Bump before length/root writes so __gen dedupes the notify wave.
             const canNotify = !!(sc && !isBatchingStore(sc) && !sc[STORE_QUIET]);
             if (canNotify) bumpStoreGen(sc!);
+            // Mutators skip the set trap — refresh observed length before wipe.
+            ns?.get("length")?.[1](target.length);
+            ns = undefined;
             if (rk && meta?.path.includes(".")) nrk(rk, canNotify);
             else if (np) {
               np();
@@ -231,6 +232,7 @@ export function createProxyHandler<T extends StoreState>(
           // Bump before nested signal.write so __gen dedupes the nrk wave.
           if (canNotify) bumpStoreGen(sc!);
           if (ex) ex[1](nv);
+          if (Array.isArray(target)) ns?.get("length")?.[1](target.length);
           nrk(rk, canNotify);
         }
         return true;

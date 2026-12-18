@@ -107,10 +107,11 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
     if (subscribers.size === 0) return true;
 
-    // During store.batch, queue into a Set (dedupes) for one flush (#90).
+    // Mid-batch: branded markDirty now; store trackingCallbacks stay queued.
     if (notificationDeferralDepth > 0) {
-      for (const callback of subscribers) {
-        pendingSignalCallbacks.add(callback);
+      for (const cb of subscribers) {
+        if ((cb as any).__m) cb();
+        else pendingSignalCallbacks.add(cb);
       }
       return true;
     }
