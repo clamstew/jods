@@ -7337,7 +7337,7 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 
 For `store.subscribe()`, dependencies are **re-tracked on every notification** (and on the initial call). The callback runs under the tracking subscriber, previous signal and computed subscriptions are detached, and only the keys and computeds read on that run are registered again. Keys you start reading after a condition flips receive later updates, and keys you stop reading no longer notify that subscriber. (`computed()` also re-tracks on each recompute.)
 
-If a subscriber schedules work (for example with `queueMicrotask`) and does **not** read the proxy during the notify callback itself, jods keeps the previous dep set so deferred UI paints stay fine-grained. `JodsElement` paints inside its subscribe callback so conditional reads in `render()` re-track correctly.
+If a subscriber schedules work (for example with `queueMicrotask`) and does **not** read the proxy during the notify callback itself, jods keeps the previous dep set so deferred UI paints stay fine-grained. `JodsElement` re-tracks dependencies on every paint (including when you override `update()` to use `requestAnimationFrame` and still call `_paint()`), so conditional reads in `render()` stay fine-grained across one or more bound stores. `getState()` or `json()` during `render()` keeps that store globally subscribed, including when `render()` also reads a specific key.
 
 ```js
 // Tracks `title` on every run. After showDetails flips to true, `description` is also tracked.
@@ -9032,7 +9032,7 @@ What the base class does for you:
 
 - **build-once** — `build(root)` on first connect only (moves / reconnects skip it)
 - **subscribe / unsubscribe** — wired in `connectedCallback` / `disconnectedCallback`
-- **updates** — store writes paint so dependency re-tracking wraps `render()`. `update()` still coalesces attribute and property schedules. Same-turn store-write coalescing is restored by the stacked element change.
+- **batching**: store notifications route through `update()`, and several sync writes or observed attributes coalesce into one microtask render.
 
 Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers) — not for DOM setup.
 
@@ -9065,7 +9065,7 @@ class XCounter extends JodsElement {
 
 ### Markup helpers (`jods/h` and `jods/html`)
 
-Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **505 B** gzip and `{ store }` stays unchanged when you do not import them.
+Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **998 B** gzip and `{ store }` stays unchanged when you do not import them.
 
 | Entry | Import | Measured gzip | Use when |
 | --- | --- | --- | --- |
@@ -9204,7 +9204,9 @@ class Summary extends JodsElement {
 }
 ```
 
-A change in either store schedules one re-render per microtask.
+Connect paints once across all bound stores. Each store tracks fine-grained
+dependencies from that paint (and later renders), so unread keys do not
+repaint. A change in a read key on either store schedules one re-render.
 
 ### Lists and inputs
 
@@ -9279,7 +9281,8 @@ These stay in your component — not in `jods/element`.
 
 Microtask batching is the default. Prefer rAF when you want to align with paint (e.g. scroll-linked UI).
 `update()` is the supported override point; the fields below are implementation details of `JodsElement`
-and may change — prefer copying this recipe carefully or opening an issue if you need a public scheduler hook:
+and may change. Prefer copying this recipe carefully, or open an issue if you need a public scheduler hook.
+An overridden `update()` must call `this._paint()` (not `this.render()`) so conditional reads in `render()` are re-tracked:
 
 ```js
 // in a subclass — replace update's microtask with rAF
@@ -9289,7 +9292,7 @@ update() {
   requestAnimationFrame(() => {
     if (!this._queued) return;
     this._queued = false;
-    this._paint();
+    if (this._subs) this._paint();
   });
 }
 ```
@@ -9391,7 +9394,13 @@ class LitCounter extends LitElement {
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters; observed attributes are already wired.
-- A `render()` that throws is caught (`console.error`); fix the bug — the element keeps working. A `render()` that writes a store it reads is spin-capped (8) so it cannot freeze the tab.
+- A `render()` that throws is caught and logged with `console.error`. Fix the bug. The element keeps working.
+- `update()` and observed attributes during the connect paint do not schedule another paint.
+- A jods store write during the first connect paint does not repaint. The display can stay behind that store.
+- A custom store that notifies during `subscribe()` and is written during the first connect paint follows up. The display matches.
+- A reconnect or later paint that writes a store it reads follows up once.
+- Prefer writing from event handlers.
+- The spin cap of 8 still stops a later `render()` that keeps calling `update()`.
 
 ### See also
 
@@ -12193,7 +12202,7 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/es/bench
 | --- | --- | ---: | --- |
 | Core `{ store }` | `import { store } from "jods"` | **5.00 kB** | — |
 | Full main `jods` | `import * from "jods"` | 6.49 kB | — |
-| `jods/element` | `jods/element` | 505 B | — |
+| `jods/element` | `jods/element` | 998 B | - |
 | `jods/h` | `jods/h` | 401 B | — |
 | `jods/html` | `jods/html` | 2.88 kB | — |
 | `jods/history` | `jods/history` | 2.60 kB | — |
@@ -12233,7 +12242,7 @@ import { define } from "jods/element";
 // import { html, render } from "jods/html";  // +2.88 kB
 ```
 
-Core store + **505 B** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.88 kB**) for tagged templates; unused helpers stay at 0 bytes.
+Core store + **998 B** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.88 kB**) for tagged templates; unused helpers stay at 0 bytes.
 
 #### React app + persistence + undo/redo
 

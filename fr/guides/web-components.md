@@ -68,7 +68,7 @@ What the base class does for you:
 
 - **build-once** — `build(root)` on first connect only (moves / reconnects skip it)
 - **subscribe / unsubscribe** — wired in `connectedCallback` / `disconnectedCallback`
-- **updates** — store writes paint so dependency re-tracking wraps `render()`. `update()` still coalesces attribute and property schedules. Same-turn store-write coalescing is restored by the stacked element change.
+- **batching**: store notifications route through `update()`, and several sync writes or observed attributes coalesce into one microtask render.
 
 Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers) — not for DOM setup.
 
@@ -101,7 +101,7 @@ class XCounter extends JodsElement {
 
 ## Markup helpers (`jods/h` and `jods/html`)
 
-Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **505 B** gzip and `{ store }` stays unchanged when you do not import them.
+Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **998 B** gzip and `{ store }` stays unchanged when you do not import them.
 
 | Entry | Import | Measured gzip | Use when |
 | --- | --- | --- | --- |
@@ -240,7 +240,9 @@ class Summary extends JodsElement {
 }
 ```
 
-A change in either store schedules one re-render per microtask.
+Connect paints once across all bound stores. Each store tracks fine-grained
+dependencies from that paint (and later renders), so unread keys do not
+repaint. A change in a read key on either store schedules one re-render.
 
 ## Lists and inputs
 
@@ -315,7 +317,8 @@ These stay in your component — not in `jods/element`.
 
 Microtask batching is the default. Prefer rAF when you want to align with paint (e.g. scroll-linked UI).
 `update()` is the supported override point; the fields below are implementation details of `JodsElement`
-and may change — prefer copying this recipe carefully or opening an issue if you need a public scheduler hook:
+and may change. Prefer copying this recipe carefully, or open an issue if you need a public scheduler hook.
+An overridden `update()` must call `this._paint()` (not `this.render()`) so conditional reads in `render()` are re-tracked:
 
 ```js
 // in a subclass — replace update's microtask with rAF
@@ -325,7 +328,7 @@ update() {
   requestAnimationFrame(() => {
     if (!this._queued) return;
     this._queued = false;
-    this._paint();
+    if (this._subs) this._paint();
   });
 }
 ```
@@ -427,7 +430,13 @@ class LitCounter extends LitElement {
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters; observed attributes are already wired.
-- A `render()` that throws is caught (`console.error`); fix the bug — the element keeps working. A `render()` that writes a store it reads is spin-capped (8) so it cannot freeze the tab.
+- A `render()` that throws is caught and logged with `console.error`. Fix the bug. The element keeps working.
+- `update()` and observed attributes during the connect paint do not schedule another paint.
+- A jods store write during the first connect paint does not repaint. The display can stay behind that store.
+- A custom store that notifies during `subscribe()` and is written during the first connect paint follows up. The display matches.
+- A reconnect or later paint that writes a store it reads follows up once.
+- Prefer writing from event handlers.
+- The spin cap of 8 still stops a later `render()` that keeps calling `update()`.
 
 ## See also
 
