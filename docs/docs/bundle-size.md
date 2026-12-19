@@ -18,6 +18,8 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | Core `{ store }` | `import { store } from "jods"` | **5.00 kB** | — |
 | Full main `jods` | `import * from "jods"` | 6.49 kB | — |
 | `jods/element` | `jods/element` | 505 B | — |
+| `jods/h` | `jods/h` | 401 B | — |
+| `jods/html` | `jods/html` | 2.88 kB | — |
 | `jods/history` | `jods/history` | 2.60 kB | — |
 | `jods/persist` | `jods/persist` | 2.73 kB | — |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | — |
@@ -30,7 +32,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/react-router` | `jods/react-router` | 11.63 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB** and `jods/element` ≤ **1 kB** budgets.
+`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/element` ≤ **1 kB**, `jods/h` ≤ **500 B**, and `jods/html` ≤ **3 kB** budgets.
 :::
 
 ## 🧩 Mix and match
@@ -45,14 +47,17 @@ import { store, computed, json } from "jods";
 
 ≈ **5.00 kB** gzipped for `{ store }` (full main is ~6.49 kB if you import everything from `"jods"`).
 
-### Store + Web Components
+### Store + Web Components / HTML templates
 
 ```js
 import { store } from "jods";
 import { define } from "jods/element";
+// pick a markup helper only if you need it:
+// import { h } from "jods/h";                 // +401 B
+// import { html, render } from "jods/html";  // +2.88 kB
 ```
 
-Core store + **~505 B** for `jods/element`.
+Core store + **505 B** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.88 kB**) for tagged templates; unused helpers stay at 0 bytes.
 
 ### React app + persistence + undo/redo
 
