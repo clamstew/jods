@@ -51,10 +51,12 @@
 }
 
 .chip code {
-  background: none;
-  padding: 0;
-  border: 0;
-  color: inherit;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  color: inherit !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
 }
 
 .title {
@@ -156,11 +158,41 @@
   border: 1.5px solid var(--inner-line);
   border-radius: 12px;
   overflow: hidden;
+  background: var(--code-bg);
+  color: var(--code-text);
 }
 
-.markup :global(pre) {
-  margin: 0;
+.markup :global(.theme-code-block),
+.markup :global(div.language-html),
+.markup :global(div.language-xml) {
+  margin: 0 !important;
+  background: var(--code-bg) !important;
+  color: var(--code-text) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+.markup :global(pre),
+.markup :global(code) {
+  margin: 0 !important;
   border-radius: 12px;
+  background: var(--code-bg) !important;
+  color: var(--code-text) !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+/* Prism themes set inline token colors (e.g. navy tags) — force readable dark-mode text */
+.markup :global(.token) {
+  text-shadow: none !important;
+}
+
+.markup :global(.token.tag) {
+  color: var(--code-kw) !important;
+}
+
+.markup :global(.token.punctuation) {
+  color: var(--code-comment) !important;
 }
 
 .codePanel {
@@ -211,11 +243,14 @@
   color: var(--text);
 }
 
+/* Beat global dark-mode `[data-theme="dark"] :not(pre) > code` chip styles */
 .codeBar code {
-  background: none;
-  padding: 0;
-  border: 0;
-  color: inherit;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  color: inherit !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
 }
 
 .codeBarTag {
@@ -289,11 +324,14 @@
   box-shadow: 3px 3px 0 var(--outline);
 }
 
+/* Beat global dark-mode `[data-theme="dark"] :not(pre) > code` chip styles */
 .tab code {
-  background: none;
-  padding: 0;
-  border: 0;
-  color: inherit;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  color: inherit !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
   font-family: var(--mono);
   font-size: clamp(0.68rem, 1.7vw, 0.82rem);
   font-weight: 700;
