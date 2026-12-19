@@ -76,7 +76,7 @@ function flushOuterBatchNotifications<T extends StoreState>(
   const { sc, signals, ck } = pc;
 
   flushDeferredMarkDirtyCallbacks();
-  if (ck.size) markAllComputedDirty(proxy, ck);
+  markAllComputedDirty(proxy, ck);
 
   bumpStoreGen(sc);
   const previous = pc.pb.value;
@@ -125,7 +125,7 @@ export function batch<T extends StoreState, R>(
       sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
     }
     result = fn();
-    if (!isOuterBatch && sx.pc.ck.size) markAllComputedDirty(sx.proxy, sx.pc.ck);
+    if (!isOuterBatch) markAllComputedDirty(sx.proxy, sx.pc.ck);
   } catch (e) {
     error = e;
   } finally {

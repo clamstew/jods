@@ -227,8 +227,7 @@ export const subscribe_impl = <T extends StoreState>(
           | undefined;
         if (!signalSubscribers) continue;
         signalSubscribers.delete(callback);
-        const wrap = (callback as any).__fw as (() => void) | undefined;
-        if (wrap) signalSubscribers.delete(wrap);
+        signalSubscribers.delete((callback as any).__fw);
       }
 
       detachFx(
@@ -299,15 +298,22 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
 
   const previous = previousState ?? context.pb.value;
   const read = context.signals.get(changedKey)?.[0] as any;
-  const current =
-    currentState ??
-    (context.ck.size
-      ? getState_impl(context.signals, context.ck, context.proxy)
-      : ({ ...(previous as object), [changedKey]: read?.() } as T));
-  if (currentState === undefined && !context.ck.size && read?.__del)
-    delete (current as any)[changedKey];
+  let current = currentState as T;
+  if (currentState === undefined) {
+    current = {
+      ...(previous as object),
+      [changedKey]: read?.(),
+    } as T;
+    if (read?.__del) delete (current as any)[changedKey];
+    for (const k of context.ck) {
+      if (!(k in (current as object))) {
+        const sig = context.signals.get(k);
+        (current as any)[k] = sig ? sig[0]() : (context.proxy as any)[k];
+      }
+    }
+  }
 
-  // Advance pb before delivery; keep stored base private from subscribers.
+  // Advance pb before delivery; keep stored base private from subscribers (#88).
   context.pb.value = current;
 
   // No local subscribers — still flush cross-store computed trackers flagged

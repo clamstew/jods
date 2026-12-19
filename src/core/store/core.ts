@@ -6,7 +6,7 @@ import { initializeStateAndSignals } from "./state";
 import { SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
 import { checkStoreStateSerializable } from "./serializable";
-import { STORE_CTX, STORE_QUIET } from "./store-meta";
+import { STORE_CTX } from "./store-meta";
 import {
   batch,
   beginBatch,
@@ -74,7 +74,6 @@ export function createStore<T extends StoreState>(
     cbs,
     cbMap,
     active,
-    [STORE_QUIET]: false,
   };
 
   // Assign sc to the liveProxyHandlerContext
@@ -100,37 +99,32 @@ export function createStore<T extends StoreState>(
   // subscribers and snapshots no longer need delete-cleanup of these methods.
   // Defining on the target (not via the set trap) also avoids creating signals.
   // configurable:true required — proxy getOwnPropertyDescriptor must match target
+  const batchProp = (value: (...args: any[]) => unknown): PropertyDescriptor => ({
+    value,
+    enumerable: false,
+    configurable: true,
+  });
   const batchProps: PropertyDescriptorMap = {
-    batch: {
-      value: function <R>(fn: () => R, _batchName?: string): R {
-        return batch(batchStoreContext, fn);
-      },
-      enumerable: false,
-      configurable: true,
-    },
-    beginBatch: {
-      value: function (_batchName?: string): void {
-        beginBatch(batchStoreContext);
-      },
-      enumerable: false,
-      configurable: true,
-    },
-    commitBatch: {
-      value: function (): void {
-        commitBatch();
-      },
-      enumerable: false,
-      configurable: true,
-    },
+    batch: batchProp(function <R>(fn: () => R): R {
+      return batch(batchStoreContext, fn);
+    }),
+    beginBatch: batchProp(function (): void {
+      beginBatch(batchStoreContext);
+    }),
+    commitBatch: batchProp(function (): void {
+      commitBatch();
+    }),
   };
   Object.defineProperties(proxyTarget, batchProps);
 
   // Snapshot initial state without going through the proxy. Spreading the
   // proxy would eagerly evaluate every computed key (via [[Get]]); keeping
   // creation lazy preserves memoization until the first real read.
+  // Include computed keys as their signal-held definitions so COW notify
+  // snapshots keep the same key set as getState (#91 review).
   const initialSnapshot = {} as T;
   for (const [key, signal] of signals) {
-    if (!ck.has(key)) (initialSnapshot as any)[key] = signal[0]();
+    (initialSnapshot as any)[key] = signal[0]();
   }
   pb.value = initialSnapshot;
 
