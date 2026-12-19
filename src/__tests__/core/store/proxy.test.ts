@@ -298,8 +298,6 @@ describe("Proxy Handler (proxy.ts)", () => {
         mockSubscriptionContext,
         "newProp"
       );
-      // pb is advanced inside notifySubscribersForProxySet (mocked here) — with the
-      // mock, setTrap does not update pb itself on the fast path.
     });
 
     it("should not notify if value is same (Object.is comparison)", () => {
