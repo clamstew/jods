@@ -178,6 +178,29 @@ describe("json", () => {
       expect(Object.keys(json(swapped).obj)).toEqual(["y"]);
       expect(Object.keys(swapped.obj)).toEqual(["y"]);
 
+      for (const key of ["toString", "hasOwnProperty", "valueOf"] as const) {
+        const protoStore = store({
+          obj: { [key]: Object.prototype[key] } as Record<string, unknown>,
+          extra: { v: 0 },
+        });
+        json(protoStore);
+        delete protoStore.obj[key];
+        protoStore.obj.other = 1;
+        protoStore.extra.v = 1;
+        expect(Object.keys(json(protoStore).obj)).toEqual(["other"]);
+        expect(JSON.stringify(json(protoStore).obj)).toBe('{"other":1}');
+        expect(JSON.stringify(protoStore.getState().obj)).toBe('{"other":1}');
+      }
+
+      const named = store({
+        obj: { toString: "x" } as { toString: string; other?: number },
+      });
+      json(named);
+      delete (named.obj as { toString?: string }).toString;
+      named.obj.other = 1;
+      expect(Object.keys(json(named).obj)).toEqual(["other"]);
+      expect(JSON.stringify(json(named).obj)).toBe('{"other":1}');
+
       const snap = computed(() => JSON.stringify(json(testStore)));
       expect(snap()).toBe(
         JSON.stringify({ items: [1, 2, 3], user: { name: "b" } })

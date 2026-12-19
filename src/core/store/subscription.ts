@@ -340,7 +340,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   currentState: T,
   previousState: T
 ) => {
-  if (context[STORE_QUIET] === true) {
+  if (context[STORE_QUIET]) {
     return;
   }
 

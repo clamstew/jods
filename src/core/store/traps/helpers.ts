@@ -15,9 +15,7 @@ export interface ExtendedProxyContext<T extends StoreState>
 
 // Helper function to get raw value from a potentially proxied value
 export function getRawValue(value: any): any {
-  return value && typeof value === "object" && value.__isProxy === true
-    ? value.__raw
-    : value;
+  return value?.__isProxy === true ? value.__raw : value;
 }
 
 // Helper to check if a value is a plain object (not array/date/class instance)

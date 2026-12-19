@@ -115,7 +115,7 @@ export function getTrap<T extends StoreState>(
     const computedFnDefinition = Reflect.get(target, prop, receiver);
     if (isComputed(computedFnDefinition)) {
       // Track dependency on the computed key itself for the current subscriber
-      if (currentSub !== null) {
+      if (currentSub) {
         trackKey(currentSub);
         debug.log(
           "store" as DebugCategory,
@@ -156,7 +156,7 @@ export function getTrap<T extends StoreState>(
   // Special handling for computed values stored in signals
   if (isComputed(valueFromSignal)) {
     // Track computed key dependency
-    if (currentSub !== null) trackKey(currentSub);
+    if (currentSub) trackKey(currentSub);
 
     // Call the computed function to get the actual value
     return (valueFromSignal as ComputedValue<any, any>)(inst);

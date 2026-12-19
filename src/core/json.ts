@@ -49,7 +49,11 @@ function sameSnapshot(a: any, b: any, seen?: WeakMap<object, any>): boolean {
   const ka = Object.keys(a);
   if (ka.length !== Object.keys(b).length) return false;
   for (const k of ka)
-    if (!(k in b) || !sameSnapshot(a[k], b[k], seen)) return false;
+    if (
+      !Object.prototype.hasOwnProperty.call(b, k) ||
+      !sameSnapshot(a[k], b[k], seen)
+    )
+      return false;
   return true;
 }
 

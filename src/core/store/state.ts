@@ -196,7 +196,7 @@ export function initializeStateAndSignals<T extends StoreState>(
     const descriptor = Object.getOwnPropertyDescriptor(initialState, key);
 
     // Check if this is a getter/computed property
-    if (descriptor && descriptor.get) {
+    if (descriptor?.get) {
       // Register as a computed property
       ck.add(key);
 

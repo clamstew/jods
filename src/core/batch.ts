@@ -46,22 +46,26 @@ function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
   if (!value || typeof value !== "object") return value;
   const hit = seen?.get(value);
   if (hit) return hit;
-  const isArr = Array.isArray(value);
-  if (!isArr && !isPlainObject(value)) return value;
-  seen ??= new WeakMap();
-  const copy: any = isArr ? [] : Object.create(Object.getPrototypeOf(value));
+  const arr = Array.isArray(value);
+  if (!arr && !isPlainObject(value)) return value;
+  seen ||= new WeakMap();
+  const proto = Object.getPrototypeOf(value);
+  const copy: any = arr ? [] : {};
+  Object.setPrototypeOf(copy, null);
   seen.set(value, copy);
-  for (const key of Reflect.ownKeys(value))
-    copy[key] = detachBatchState((value as any)[key], seen);
-  return copy;
+  Reflect.ownKeys(value).forEach((key) => {
+    const desc = Object.getOwnPropertyDescriptor(value, key)!;
+    if (!desc.get) copy[key] = detachBatchState(desc.value, seen);
+  });
+  return Object.setPrototypeOf(copy, proto);
 }
 
 /**
  * Records a change to the current batch if batching is active
  */
 export function recordBatchChange(key: string, value: any): void {
-  if (batchStack.length === 0) return;
-  batchStack[batchStack.length - 1].changes.set(key, value);
+  if (batchStack.length)
+    batchStack[batchStack.length - 1].changes.set(key, value);
 }
 
 /**
@@ -90,7 +94,7 @@ function flushOuterBatchNotifications<T extends StoreState>(
 
   // Nested-only mutations never queued store trackingCallbacks on root signals.
   // Deliver once to global / remaining subscribers, deduped by STORE_GEN.
-  if (sc.active.size > 0) {
+  if (sc.active.size) {
     const notified = new Set<Subscriber<T>>();
     const gen = sc[STORE_GEN];
     const run = (sub: Subscriber<T>) => {
@@ -133,15 +137,15 @@ export function batch<T extends StoreState, R>(
 
   context[STORE_QUIET] = true;
 
-  if (isOuterBatch) {
-    beginSignalNotificationDeferral();
-    sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
-  }
-
   let result!: R;
   let error: unknown;
 
   try {
+    if (isOuterBatch) {
+      beginSignalNotificationDeferral();
+      sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
+    }
+
     result = fn();
 
     // Inner batches: refresh computed values so subsequent reads see updates
@@ -199,9 +203,9 @@ export function beginBatch<T extends StoreState>(
   const { sc: context } = sx.pc;
 
   if (batchStack.length === 0) {
+    sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
     context[STORE_QUIET0] = context[STORE_QUIET];
     beginSignalNotificationDeferral();
-    sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
   }
 
   context[STORE_QUIET] = true;

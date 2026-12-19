@@ -20,7 +20,6 @@ import {
  * Creates a reactive store with fine-grained updates via signals.
  * Properties track dependencies automatically; subscribers receive updates only for used properties.
  * @param initialState Initial store state
- * @param options Configuration options
  * @returns Mutable proxy object with Store interface
  */
 export function createStore<T extends StoreState>(

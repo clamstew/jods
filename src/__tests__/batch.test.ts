@@ -404,6 +404,184 @@ describe("batch operations", () => {
     expect(prev.nullProto.v).toBe(1);
   });
 
+  it("keeps an own __proto__ property in a batch previous snapshot", () => {
+    const obj = JSON.parse('{"__proto__":{"tag":1},"a":1}') as {
+      a: number;
+    };
+    const batched = store({ obj, n: 0 });
+    let batchPrev: any;
+    batched.subscribe((cur, prev) => {
+      if (cur.n === 1) batchPrev = prev;
+    });
+    batched.batch(() => {
+      batched.obj.a = 2;
+      batched.n = 1;
+    });
+    expect(
+      Object.prototype.hasOwnProperty.call(batchPrev.obj, "__proto__")
+    ).toBe(true);
+    expect(Object.getPrototypeOf(batchPrev.obj)).toBe(Object.prototype);
+    expect(batchPrev.obj.a).toBe(1);
+    expect(JSON.stringify(batchPrev.obj)).toBe('{"__proto__":{"tag":1},"a":1}');
+
+    const manualObj = JSON.parse('{"__proto__":{"tag":1},"a":1}') as {
+      a: number;
+    };
+    const manual = store({ obj: manualObj, n: 0 });
+    let manualPrev: any;
+    manual.subscribe((cur, prev) => {
+      if (cur.n === 1) manualPrev = prev;
+    });
+    manual.beginBatch();
+    manual.obj.a = 2;
+    manual.n = 1;
+    manual.commitBatch();
+    expect(
+      Object.prototype.hasOwnProperty.call(manualPrev.obj, "__proto__")
+    ).toBe(true);
+    expect(Object.getPrototypeOf(manualPrev.obj)).toBe(Object.prototype);
+    expect(manualPrev.obj.a).toBe(1);
+    expect(JSON.stringify(manualPrev.obj)).toBe(
+      '{"__proto__":{"tag":1},"a":1}'
+    );
+  });
+
+  it("does not call getters while copying a batch previous snapshot", () => {
+    let calls = 0;
+    const throwing = {
+      get boom() {
+        calls++;
+        throw new Error("boom");
+      },
+    };
+    const batched = store({ obj: throwing, x: 0 });
+    let ran = false;
+    expect(() => {
+      batched.batch(() => {
+        ran = true;
+        batched.x = 1;
+      });
+    }).not.toThrow();
+    expect(ran).toBe(true);
+    expect(isBatchActive()).toBe(false);
+    expect(calls).toBe(0);
+    expect(batched.x).toBe(1);
+
+    const other = store({ count: 0 });
+    const seen: number[] = [];
+    other.subscribe((state) => {
+      seen.push(state.count);
+    });
+    other.count = 1;
+    other.count = 2;
+    expect(seen).toEqual([0, 1, 2]);
+
+    const same: number[] = [];
+    batched.subscribe((state) => {
+      same.push(state.x);
+    });
+    batched.x = 5;
+    expect(same).toEqual([1, 5]);
+
+    let beginCalls = 0;
+    const beginStore = store({
+      obj: {
+        get boom() {
+          beginCalls++;
+          throw new Error("boom");
+        },
+      },
+      x: 0,
+    });
+    expect(() => beginStore.beginBatch()).not.toThrow();
+    expect(beginCalls).toBe(0);
+    const afterBegin = store({ count: 0 });
+    const beginSeen: number[] = [];
+    afterBegin.subscribe((state) => {
+      beginSeen.push(state.count);
+    });
+    afterBegin.count = 1;
+    beginStore.commitBatch();
+    expect(beginSeen).toEqual([0, 1]);
+    expect(isBatchActive()).toBe(false);
+
+    let quietCalls = 0;
+    const quiet = store({
+      obj: {
+        get n() {
+          quietCalls++;
+          return 1;
+        },
+        a: 1,
+      },
+      x: 0,
+    });
+    quiet.batch(() => {
+      quiet.x = 1;
+    });
+    expect(quietCalls).toBe(0);
+  });
+
+  it("cleans up batching if the previous snapshot copy fails", () => {
+    const failing = () => {
+      let armed = false;
+      const obj = new Proxy(
+        { a: 1 },
+        {
+          ownKeys() {
+            return ["a"];
+          },
+          getPrototypeOf() {
+            return Object.prototype;
+          },
+          getOwnPropertyDescriptor(target, key) {
+            if (armed) throw new Error("copy");
+            return Reflect.getOwnPropertyDescriptor(target, key);
+          },
+        }
+      );
+      return {
+        obj,
+        arm() {
+          armed = true;
+        },
+      };
+    };
+
+    const batchFail = failing();
+    const batched = store({ obj: batchFail.obj, x: 0 });
+    batchFail.arm();
+    let ran = false;
+    expect(() => {
+      batched.batch(() => {
+        ran = true;
+        batched.x = 1;
+      });
+    }).toThrow("copy");
+    expect(ran).toBe(false);
+    expect(isBatchActive()).toBe(false);
+    const other = store({ count: 0 });
+    const seen: number[] = [];
+    other.subscribe((state) => {
+      seen.push(state.count);
+    });
+    other.count = 1;
+    expect(seen).toEqual([0, 1]);
+
+    const beginFail = failing();
+    const manual = store({ obj: beginFail.obj, x: 0 });
+    beginFail.arm();
+    expect(() => manual.beginBatch()).toThrow("copy");
+    expect(isBatchActive()).toBe(false);
+    const afterBegin = store({ count: 0 });
+    const beginSeen: number[] = [];
+    afterBegin.subscribe((state) => {
+      beginSeen.push(state.count);
+    });
+    afterBegin.count = 1;
+    expect(beginSeen).toEqual([0, 1]);
+  });
+
   it("keeps notifying after a caught inner batch throw", () => {
     const s = store({ x: 0, y: 0 });
     const seen: Array<{ x: number; y: number }> = [];
