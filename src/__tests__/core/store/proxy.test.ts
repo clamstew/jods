@@ -9,7 +9,7 @@ import {
   setCurrentSubscriber,
 } from "../../../core/store/signal";
 import { computed } from "../../../core/computed";
-import { getState_impl, setState_impl } from "../../../core/store/state";
+import { getState_impl } from "../../../core/store/state";
 import {
   notifySubscribersForProxySet,
   subscribe_impl,
@@ -24,7 +24,6 @@ vi.mock("../../../core/store/state", async (importOriginal) => {
   return {
     ...actual,
     getState_impl: vi.fn(),
-    setState_impl: vi.fn(),
   };
 });
 
@@ -114,7 +113,6 @@ describe("Proxy Handler (proxy.ts)", () => {
 
     // Reset mocks
     vi.mocked(getState_impl).mockReset();
-    vi.mocked(setState_impl).mockReset();
     vi.mocked(notifySubscribersForProxySet).mockReset();
     vi.mocked(subscribe_impl).mockReset();
     vi.mocked(getCurrentSubscriber).mockReset();
@@ -152,19 +150,14 @@ describe("Proxy Handler (proxy.ts)", () => {
         pc.inst
       );
 
-      const testPayload = { b: 2 };
-      proxy.setState(testPayload);
-      expect(setState_impl).toHaveBeenCalledWith(
-        testPayload,
-        signals,
-        ck,
-        pc.inst,
-        pb,
-        sd,
-        mockSubscriptionContext.globals,
-        mockSubscriptionContext.active,
-        mockSubscriptionContext.cbs
-      );
+      // setState writes signals directly (own keys, skip computeds / no-ops)
+      signals.set("b", createSignal(0));
+      pb.value = { b: 0 };
+      vi.mocked(getState_impl).mockReturnValue({ b: 2 });
+      const setResult = proxy.setState({ b: 2 });
+      expect(setResult).not.toBeNull();
+      expect(setResult!.changedKeys).toEqual(new Set(["b"]));
+      expect(signals.get("b")![0]()).toBe(2);
 
       const subFn = vi.fn();
       const subOptions = { skipInitialCall: true };
@@ -287,14 +280,10 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(countSignal[0]()).toBe(1); // Signal value itself should be updated
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
 
-      const expectedCurrentState = { count: 1 };
-      const expectedPreviousState = { count: initialSignalValue }; // This should be { count: 0 }
-
+      // Fast path (#88): notify owns lazy/COW snapshots — only key is passed.
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "count",
-        expectedCurrentState, // Current state: { count: 1 }
-        expectedPreviousState // Previous state: { count: 0 }
+        "count"
       );
     });
 
@@ -305,14 +294,12 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(signals.has("newProp")).toBe(true);
       expect(signals.get("newProp")![0]()).toBe("hello");
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
-      const expectedCurrentState = { newProp: "hello" };
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "newProp",
-        expect.objectContaining(expectedCurrentState),
-        {}
+        "newProp"
       );
-      expect(pb.value).toEqual(expectedCurrentState);
+      // pb is advanced inside notifySubscribersForProxySet (mocked here) — with the
+      // mock, setTrap does not update pb itself on the fast path.
     });
 
     it("should not notify if value is same (Object.is comparison)", () => {
@@ -348,27 +335,13 @@ describe("Proxy Handler (proxy.ts)", () => {
 
       expect(setter).toHaveBeenCalledWith(35);
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
-      // Note: The actual value change of the computed depends on the setter's implementation
-      // and how getState_impl fetches it. For this test, we focus on setter call and notification.
-      // Assuming setter updates some underlying signal that getState_impl would pick up.
-      const expectedCurrentStateAfterSet = { mySettableComputed: 35 }; // Idealized state
-      vi.mocked(getState_impl)
-        .mockReturnValueOnce(pb.value) // Before set call internal to proxy
-        .mockReturnValueOnce(expectedCurrentStateAfterSet); // After set call internal to proxy
-
-      // Re-trigger for assertion with updated mock
-      pb.value = { mySettableComputed: 30 }; // Reset for this call path if necessary
-      proxy.mySettableComputed = 35;
-
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
         "mySettableComputed",
-        expectedCurrentStateAfterSet, // State after computed set
+        undefined,
         { mySettableComputed: 30 } // State before computed set
       );
-      expect(pb.value).toEqual(
-        expectedCurrentStateAfterSet
-      );
+      // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
   });
 
@@ -412,11 +385,9 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "toBeDeleted",
-        {}, // Current state after deletion
-        { toBeDeleted: "value" } // Previous state
+        "toBeDeleted"
       );
-      expect(pb.value).toEqual({});
+      // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
 
     it("should return Reflect.deleteProperty result for non-signal properties", () => {

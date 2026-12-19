@@ -55,17 +55,13 @@ export const getState_impl = <T extends StoreState>(
   proxy: T & Store<T> // Pass proxy as an argument
 ): T => {
   const state: Record<string, any> = {};
-  // Process signals (skip tombstoned keys kept for computed rebind after delete)
-  for (const [key, signal] of signals.entries()) {
-    if ((signal[0] as any).__del) continue;
-    state[key] = signal[0](); // Call read function, gets raw value from signal
+  // Skip tombstoned keys kept for computed rebind after delete.
+  for (const [key, signal] of signals) {
+    if (!(signal[0] as any).__del) state[key] = signal[0]();
   }
-  // Process directly defined computed properties (getters provide evaluated value)
   for (const key of ck) {
-    if (!Object.prototype.hasOwnProperty.call(state, key)) {
-      // Access the getter via the proxy
+    if (!Object.prototype.hasOwnProperty.call(state, key))
       state[key] = proxy[key as keyof T];
-    }
   }
 
   return state as T;
@@ -92,6 +88,8 @@ export const setState_impl = <T extends StoreState>(
 
   // First, collect all changed keys but don't notify yet
   for (const [key, value] of Object.entries(partial)) {
+    // Read-only computed keys are not writable via setState (json() includes them).
+    if (ck.has(key)) continue;
     let signal = signals.get(key);
     if (!signal) {
       // New property
@@ -182,6 +180,9 @@ export const setState_impl = <T extends StoreState>(
       }
     }
   }
+
+  // Keep the COW base current so later shallow writes notify the right snapshot.
+  pb.value = currentState;
 
   if (firstError !== undefined) throw firstError;
   return { changedKeys, prevState, currentState };

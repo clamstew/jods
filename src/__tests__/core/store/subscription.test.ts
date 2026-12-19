@@ -230,14 +230,14 @@ describe("Subscription Management (subscription.ts)", () => {
       mockContext.cbMap.set(depCallback, depSub);
       mockContext.cbMap.set(nonDepCallback, nonDepSub);
 
-      const newState = { count: 1, name: "test" };
       const oldState = { count: 0, name: "test" };
 
       // Manually update signal without triggering notifications
       mockContext.signals.get("count")![1](1);
 
       // Test notification system
-      notifySubscribersForProxySet(mockContext, "count", newState, oldState);
+      mockContext.pb.value = oldState;
+      notifySubscribersForProxySet(mockContext, "count");
 
       // Should call the callbacks which would internally call the subscribers
       expect(depCallback).toHaveBeenCalledTimes(1);
@@ -264,7 +264,8 @@ describe("Subscription Management (subscription.ts)", () => {
       mockContext.signals.get("count")![1](1);
 
       // Test notification system
-      notifySubscribersForProxySet(mockContext, "count", newState, oldState);
+      mockContext.pb.value = oldState;
+      notifySubscribersForProxySet(mockContext, "count");
 
       // Direct function should be called for global subscribers
       expect(globalSub).toHaveBeenCalledTimes(1);
@@ -280,14 +281,14 @@ describe("Subscription Management (subscription.ts)", () => {
       // Configure dependency but don't add to active
       mockContext.sd.set(sub, new Set(["count"]));
 
-      const newState = { count: 1 };
       const oldState = { count: 0 };
 
       // Update signal directly without triggering notifications
       mockContext.signals.get("count")![1](1);
 
       // Test notification system
-      notifySubscribersForProxySet(mockContext, "count", newState, oldState);
+      mockContext.pb.value = oldState;
+      notifySubscribersForProxySet(mockContext, "count");
 
       // Since it's not in active, it shouldn't be called
       expect(sub).not.toHaveBeenCalled();

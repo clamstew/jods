@@ -52,28 +52,6 @@ function getNestedProperty(obj: any, path: string[]): any {
   return path.reduce((current, key) => current[key], obj);
 }
 
-/**
- * Helper function to update a nested property using a path
- * @param obj The object to update
- * @param path The path to the property
- * @param value The new value
- * @returns A new object with the updated property
- */
-function updateNestedProperty(obj: any, path: string[], value: any): any {
-  if (path.length === 0) return value;
-
-  const [first, ...rest] = path;
-  const result = { ...obj };
-
-  if (rest.length === 0) {
-    result[first] = value;
-  } else {
-    result[first] = updateNestedProperty(obj[first], rest, value);
-  }
-
-  return result;
-}
-
 describe("Performance: Large State Objects", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -137,7 +115,10 @@ describe("Performance: Large State Objects", () => {
     const start = performance.now();
     for (let i = 0; i < updateCount; i++) {
       const path = getDeepPath(depth, breadth);
-      testStore.setState((state: any) => updateNestedProperty(state, path, i));
+      // Mutate through the proxy (setState(fn) previously no-op'd on functions).
+      let cursor: any = testStore;
+      for (let p = 0; p < path.length - 1; p++) cursor = cursor[path[p]];
+      cursor[path[path.length - 1]] = i;
     }
     const duration = performance.now() - start;
 

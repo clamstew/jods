@@ -18,7 +18,6 @@ import {
   STORE_QUIET,
   STORE_QUIET0,
 } from "./store-meta";
-
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
   ck: Set<string>;
@@ -337,12 +336,25 @@ export const subscribe_impl = <T extends StoreState>(
 export const notifySubscribersForProxySet = <T extends StoreState>(
   context: SubscriptionContext<T>,
   changedKey: string,
-  currentState: T,
-  previousState: T
+  currentState?: T,
+  previousState?: T
 ) => {
   if (context[STORE_QUIET]) {
     return;
   }
+
+  const previous = previousState ?? context.pb.value;
+  const read = context.signals.get(changedKey)?.[0] as any;
+  const current =
+    currentState ??
+    (context.ck.size
+      ? getState_impl(context.signals, context.ck, context.proxy)
+      : ({ ...(previous as object), [changedKey]: read?.() } as T));
+  if (currentState === undefined && !context.ck.size && read?.__del)
+    delete (current as any)[changedKey];
+
+  // Advance pb before delivery; keep stored base private from subscribers.
+  context.pb.value = current;
 
   // No local subscribers — still flush cross-store computed trackers flagged
   // during this write (shared pending set).
@@ -351,11 +363,13 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     return;
   }
 
+  const delivered = { ...(current as object) } as T;
+
   // Caller should have bumpStoreGen'd; ensure snapshot is present.
   if (!context[STORE_SNAP]) {
     context[STORE_SNAP] = {
-      current: currentState,
-      previous: previousState,
+      current: delivered,
+      previous,
     };
   }
 
@@ -376,8 +390,8 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
           sub,
           {
             key: changedKey,
-            currentState,
-            previousState,
+            currentState: delivered,
+            previousState: previous,
             isGlobal: context.globals.has(sub),
             deps: context.sd.get(sub),
           },
@@ -400,7 +414,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
           // Do not pre-set busy — trackingCallback manages it.
           callback();
         } else if (typeof sub === "function") {
-          sub(currentState, previousState);
+          sub(delivered, previous);
         }
       } catch (e) {
         // Isolate so later subscribers / __pc flush still run; rethrow after.

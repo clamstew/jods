@@ -13,7 +13,6 @@ import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
 } from "./subscription";
-import { getState_impl } from "./state";
 import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
 import {
   getRawValue,
@@ -52,7 +51,9 @@ export function createProxyHandler<T extends StoreState>(
 
   /**
    * Bubble a nested mutation to whole-store / root-key subscribers (#72).
-   * Skips work when nobody is subscribed; records the root key under batch.
+   * Always refreshes `pb` for the root key (array mutators / depth-1 deletes
+   * replace the root signal via notifyParent) so later shallow COW notifies
+   * see the nested change even with zero subscribers.
    */
   function notifyRootKeySubscribers(rootKey: string): void {
     // Whole-store readers (getState/toJSON/json) sit on every root signal.
@@ -78,9 +79,9 @@ export function createProxyHandler<T extends StoreState>(
       return;
     }
 
-    // active.size === 0 still goes through notify so cross-store `.__pc`
-    // trackers flagged during nested writes are flushed.
-    notifySubscribersForProxySet(sc, rootKey, getState_impl(sc.signals, sc.ck, sc.proxy), sc.pb.value);
+    // COW from pb so later shallow notifies see nested writes.
+    // notify advances pb. Always notify so cross-store `.__pc` trackers flush.
+    notifySubscribersForProxySet(sc, rootKey);
   }
 
   /** Defer non-markDirty notifies across a nested signal sync, then flush once. */

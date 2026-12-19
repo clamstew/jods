@@ -1,0 +1,137 @@
+import { describe, it, expect } from "vitest";
+import { store } from "../../../core/store";
+import { computed } from "../../../core/computed";
+
+/**
+ * Notification cases that must match main after subscribe re-tracking (#107).
+ */
+describe("notification parity with main", () => {
+  it("re-notifies after a subscriber clamps inside batch", () => {
+    const s = store({ x: 0 });
+    const seen: number[] = [];
+    s.subscribe(() => {
+      seen.push(s.x);
+      if (s.x > 10) s.x = 10;
+    });
+    seen.length = 0;
+    s.batch(() => {
+      s.x = 20;
+    });
+    expect(seen).toEqual([20, 10]);
+    expect(s.x).toBe(10);
+  });
+
+  it("re-runs a cross-store reader after a cascade and a later peer write", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0 });
+    const seen: string[] = [];
+    a.subscribe(() => {
+      seen.push(`${a.x}/${b.y}`);
+    });
+    a.subscribe(() => {
+      b.y = a.x * 10;
+    });
+    seen.length = 0;
+    a.x = 1;
+    expect(seen).toEqual(["1/0", "1/10"]);
+    b.y = 11;
+    expect(seen).toEqual(["1/0", "1/10", "1/11"]);
+  });
+
+  it("re-notifies a subscriber on a that writes b.y while reading it", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0 });
+    const seen: string[] = [];
+    a.subscribe(() => {
+      seen.push(`${a.x}/${b.y}`);
+      if (a.x === 1 && b.y !== 10) b.y = 10;
+    });
+    seen.length = 0;
+    a.x = 1;
+    expect(seen).toEqual(["1/0", "1/10"]);
+    expect(b.y).toBe(10);
+  });
+
+  it("stops notifying after a subscriber drops a plain key", () => {
+    const s = store({ mode: "a", a: 1, b: 1 });
+    let calls = 0;
+    s.subscribe(() => {
+      calls++;
+      if (s.mode === "a") void s.a;
+      else void s.b;
+    });
+    calls = 0;
+    s.mode = "b";
+    expect(calls).toBeGreaterThan(0);
+    calls = 0;
+    s.a = 2;
+    expect(calls).toBe(0);
+  });
+
+  it("stops notifying after a subscriber drops a computed value", () => {
+    const s = store({
+      mode: "on" as "on" | "off",
+      a: 1,
+      dbl: computed(function (this: { a: number }) {
+        return this.a * 2;
+      }),
+    });
+    let calls = 0;
+    s.subscribe(() => {
+      calls++;
+      if (s.mode === "on") void s.dbl;
+      else void s.mode;
+    });
+    calls = 0;
+    s.mode = "off";
+    expect(calls).toBeGreaterThan(0);
+    calls = 0;
+    s.a = 99;
+    expect(calls).toBe(0);
+  });
+
+  it("notifies a second computed subscriber once", () => {
+    const s = store({
+      a: 1,
+      b: 4,
+      sum: computed(function (this: { a: number; b: number }) {
+        return this.a + this.b;
+      }),
+    });
+    const first: number[] = [];
+    const second: number[] = [];
+    s.subscribe(() => {
+      first.push(s.sum as number);
+    });
+    s.subscribe(() => {
+      second.push(s.sum as number);
+    });
+    first.length = 0;
+    second.length = 0;
+    s.a = 4;
+    expect(first).toEqual([8]);
+    expect(second).toEqual([8]);
+  });
+
+  it("notifies a computed-only subscriber once from store.batch", () => {
+    const s = store({
+      a: 1,
+      b: 4,
+      sum: computed(function (this: { a: number; b: number }) {
+        return this.a + this.b;
+      }),
+    });
+    let n = 0;
+    let last: number | undefined;
+    s.subscribe(() => {
+      last = s.sum as number;
+      n++;
+    });
+    n = 0;
+    s.batch(() => {
+      s.a = 4;
+    });
+    expect(n).toBe(1);
+    expect(last).toBe(8);
+  });
+});
