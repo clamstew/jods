@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 980" role="img" aria-labelledby="title desc">
+  <title id="title">jods modular entry-point map</title>
+  <desc id="desc">jods core fans out to sibling entry points: UI and Frameworks, State and IO, and Realtime. Unused modules cost 0 B.</desc>
+  <defs>
+    <style type="text/css"><![CDATA[
+      .display { font-family: ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    ]]></style>
+  </defs>
+
+  <rect x="2" y="2" width="896" height="976" rx="20" fill="#fbf7ef" stroke="#2b2118" stroke-width="2"/>
+  <rect x="14" y="14" width="872" height="952" rx="14" fill="none" stroke="#e6d0b3" stroke-width="1"/>
+
+  <text x="450" y="48" text-anchor="middle" class="display" font-size="26" font-weight="800" fill="#2b2118">Modular Entry Points</text>
+  <text x="450" y="72" text-anchor="middle" class="display" font-size="13" font-weight="600" fill="#5b4a3c">import only what you use · unused paths stay 0 B</text>
+
+  <!-- core sticker -->
+  <rect x="264" y="96" width="376" height="68" rx="14" fill="#2b2118"/>
+  <rect x="260" y="92" width="376" height="68" rx="14" fill="#7dd3e8" stroke="#2b2118" stroke-width="2.5"/>
+  <text x="448" y="124" text-anchor="middle" class="mono" font-size="22" font-weight="600" fill="#0b2f38">jods</text>
+  <text x="448" y="146" text-anchor="middle" class="display" font-size="12" font-weight="600" fill="#0b2f38">core · store · computed · json</text>
+
+  <!-- sibling fork with side gutters -->
+  <path d="M448 160 V188" fill="none" stroke="#5b4a3c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M48 188 H852" fill="none" stroke="#5b4a3c" stroke-width="2" stroke-linecap="round"/>
+  <!-- center drop to UI -->
+  <path d="M448 188 V212" fill="none" stroke="#5b4a3c" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="448,222 441,210 455,210" fill="#5b4a3c"/>
+  <!-- left rail in gutter → State -->
+  <path d="M48 188 V606" fill="none" stroke="#5b4a3c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M48 606 H78" fill="none" stroke="#5b4a3c" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="88,606 76,599 76,613" fill="#5b4a3c"/>
+  <!-- right rail in gutter → Realtime -->
+  <path d="M852 188 V606" fill="none" stroke="#5b4a3c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M852 606 H822" fill="none" stroke="#5b4a3c" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="812,606 824,599 824,613" fill="#5b4a3c"/>
+  <text x="540" y="182" class="display" font-size="11" font-weight="700" fill="#5b4a3c">sibling modules</text>
+
+  <!-- UI group (inset for gutters) -->
+  <rect x="68" y="230" width="764" height="300" rx="16" fill="#fff6ea" stroke="#d8b992" stroke-width="1.5" stroke-dasharray="6 5"/>
+
+  <rect x="88" y="250" width="210" height="36" rx="999" fill="#2b2118"/>
+  <rect x="84" y="246" width="210" height="36" rx="999" fill="#f5c842" stroke="#2b2118" stroke-width="2.5"/>
+  <text x="189" y="270" text-anchor="middle" class="display" font-size="14" font-weight="800" fill="#2b2118">UI &amp; Frameworks</text>
+  <rect x="312" y="250" width="150" height="28" rx="999" fill="#fff1dc" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="387" y="269" text-anchor="middle" class="display" font-size="12" font-weight="600" fill="#c2410c">0 B when unused</text>
+
+  <rect x="88" y="304" width="220" height="48" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="198" y="334" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#2b2118">jods/element</text>
+
+  <rect x="328" y="304" width="220" height="48" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="438" y="334" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#2b2118">jods/h</text>
+
+  <rect x="568" y="304" width="240" height="48" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="688" y="334" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#2b2118">jods/html</text>
+
+  <rect x="88" y="372" width="220" height="48" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="198" y="402" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#2b2118">jods/react</text>
+
+  <rect x="328" y="372" width="220" height="48" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="438" y="402" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#2b2118">jods/preact</text>
+
+  <rect x="568" y="372" width="240" height="48" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="688" y="402" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#2b2118">jods/remix</text>
+
+  <rect x="220" y="440" width="440" height="48" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="440" y="470" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#2b2118">jods/react-router</text>
+
+  <!-- State group -->
+  <rect x="68" y="570" width="370" height="360" rx="16" fill="#fff6ea" stroke="#d8b992" stroke-width="1.5" stroke-dasharray="6 5"/>
+
+  <rect x="88" y="590" width="150" height="36" rx="999" fill="#2b2118"/>
+  <rect x="84" y="586" width="150" height="36" rx="999" fill="#7dd3e8" stroke="#2b2118" stroke-width="2.5"/>
+  <text x="159" y="610" text-anchor="middle" class="display" font-size="14" font-weight="800" fill="#0b2f38">State &amp; IO</text>
+  <rect x="252" y="590" width="120" height="28" rx="999" fill="#fff1dc" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="312" y="609" text-anchor="middle" class="display" font-size="12" font-weight="600" fill="#c2410c">0 B unused</text>
+
+  <rect x="88" y="648" width="330" height="56" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="253" y="682" text-anchor="middle" class="mono" font-size="16" font-weight="600" fill="#2b2118">jods/history</text>
+
+  <rect x="88" y="724" width="330" height="56" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="253" y="758" text-anchor="middle" class="mono" font-size="16" font-weight="600" fill="#2b2118">jods/persist</text>
+
+  <rect x="88" y="800" width="330" height="56" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="253" y="834" text-anchor="middle" class="mono" font-size="16" font-weight="600" fill="#2b2118">jods/zod</text>
+
+  <!-- Realtime group -->
+  <rect x="462" y="570" width="370" height="360" rx="16" fill="#fff6ea" stroke="#d8b992" stroke-width="1.5" stroke-dasharray="6 5"/>
+
+  <rect x="482" y="590" width="140" height="36" rx="999" fill="#2b2118"/>
+  <rect x="478" y="586" width="140" height="36" rx="999" fill="#f5c842" stroke="#2b2118" stroke-width="2.5"/>
+  <text x="548" y="610" text-anchor="middle" class="display" font-size="14" font-weight="800" fill="#2b2118">Realtime</text>
+  <rect x="638" y="590" width="120" height="28" rx="999" fill="#fff1dc" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="698" y="609" text-anchor="middle" class="display" font-size="12" font-weight="600" fill="#c2410c">0 B unused</text>
+
+  <rect x="482" y="688" width="330" height="70" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="647" y="730" text-anchor="middle" class="mono" font-size="17" font-weight="600" fill="#2b2118">jods/sync</text>
+
+  <rect x="482" y="786" width="330" height="70" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="647" y="828" text-anchor="middle" class="mono" font-size="17" font-weight="600" fill="#2b2118">jods/stream</text>
+</svg>
