@@ -237,7 +237,8 @@ describe("Subscription Management (subscription.ts)", () => {
       mockContext.signals.get("count")![1](1);
 
       // Test notification system
-      notifySubscribersForProxySet(mockContext, "count", newState, oldState);
+      mockContext.pb.value = oldState;
+      notifySubscribersForProxySet(mockContext, "count");
 
       // Should call the callbacks which would internally call the subscribers
       expect(depCallback).toHaveBeenCalledTimes(1);
@@ -264,7 +265,8 @@ describe("Subscription Management (subscription.ts)", () => {
       mockContext.signals.get("count")![1](1);
 
       // Test notification system
-      notifySubscribersForProxySet(mockContext, "count", newState, oldState);
+      mockContext.pb.value = oldState;
+      notifySubscribersForProxySet(mockContext, "count");
 
       // Direct function should be called for global subscribers
       expect(globalSub).toHaveBeenCalledTimes(1);
@@ -287,7 +289,8 @@ describe("Subscription Management (subscription.ts)", () => {
       mockContext.signals.get("count")![1](1);
 
       // Test notification system
-      notifySubscribersForProxySet(mockContext, "count", newState, oldState);
+      mockContext.pb.value = oldState;
+      notifySubscribersForProxySet(mockContext, "count");
 
       // Since it's not in active, it shouldn't be called
       expect(sub).not.toHaveBeenCalled();
