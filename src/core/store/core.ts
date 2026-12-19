@@ -102,14 +102,14 @@ export function createStore<T extends StoreState>(
   // configurable:true required — proxy getOwnPropertyDescriptor must match target
   const batchProps: PropertyDescriptorMap = {
     batch: {
-      value: function <R>(fn: () => R, batchName?: string): R {
+      value: function <R>(fn: () => R, _batchName?: string): R {
         return batch(batchStoreContext, fn);
       },
       enumerable: false,
       configurable: true,
     },
     beginBatch: {
-      value: function (batchName?: string): void {
+      value: function (_batchName?: string): void {
         beginBatch(batchStoreContext);
       },
       enumerable: false,
