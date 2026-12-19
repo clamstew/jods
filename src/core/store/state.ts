@@ -25,7 +25,7 @@ export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
 ): T => {
   const state: Record<string, any> = {};
   // Process signals (skip tombstoned keys kept for computed rebind after delete)
-  for (const [key, signal] of signals.entries()) {
+  for (const [key, signal] of signals) {
     if ((signal[0] as any).__del) continue;
     const valueFromSignal = signal[0]();
     // Unwrap computed values stored in signals (e.g., from initialState)
