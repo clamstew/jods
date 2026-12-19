@@ -85,11 +85,15 @@ user.firstName = "FBI Agent";
 // }
 // Macklin: 'I've identified all the changes. Just as I suspected!'
 
-// Multiple properties can be changed in a single update
-Object.assign(user, {
-  lastName: "Macklin Jr.",
-  age: 37,
-  department: "Special Agent Division",
+// Multiple properties in one notification: wrap Object.assign in batch().
+// Bare Object.assign(user, …) fires one update per property — batch coalesces them.
+// Mutate the proxy in place; do not reassign `user = { ...user, ... }` (that replaces the reactive proxy with a plain object).
+user.batch(() => {
+  Object.assign(user, {
+    lastName: "Macklin Jr.",
+    age: 37,
+    department: "Special Agent Division",
+  });
 });
 // The diff() will show all changes at once, and computed properties update automatically
 ```

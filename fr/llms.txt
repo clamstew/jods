@@ -48,6 +48,7 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 - [useJods - The Unified Hook](https://jods.run/fr/remix/useJods.md): Combine store data access and form handlers in one elegant hook
 - [Zod Integration with jods](https://jods.run/fr/zod-integration.md): jods provides a lightweight integration with Zod, the TypeScript-first schema validation library. This enables you to validate your store data with...
 - [Benchmarks](https://jods.run/fr/benchmarks.md): Reproducible runtime and bundle-size comparisons of **jods** against **Valtio** (closest peer: mutable deep proxies), with **Zustand** and **Preact...
+- [Bundle Size](https://jods.run/fr/bundle-size.md): Measured gzipped sizes for every jods 2.0 entry point, and how to mix and match subpath imports
 - [Comparison](https://jods.run/fr/comparison.md): How jods compares to other state management and reactivity libraries
 - [What is a Dynamics System?](https://jods.run/fr/dynamics-system.md): Understanding jods as a JavaScript Object Dynamics System
 - [Maintainer's Guide](https://jods.run/fr/maintainers-guide.md): This guide outlines all the places that need to be updated when adding a new feature to jods.
