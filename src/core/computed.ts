@@ -5,7 +5,7 @@ import {
   isSignalNotificationDeferred,
   flagPendingComputedSubscriber,
   flushPendingComputedSubscribers,
-  queuePendingSignalCallback,
+  queuePendingCallback,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -107,7 +107,7 @@ export function computed<T, S = any>(
             flagPendingComputedSubscriber(subscriber);
             continue;
           }
-          queuePendingSignalCallback(subscriber);
+          queuePendingCallback(subscriber);
         }
         return;
       }
