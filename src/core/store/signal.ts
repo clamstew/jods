@@ -43,9 +43,7 @@ export function beginSignalNotificationDeferral(): void {
  * End one level of signal notification deferral.
  */
 export function endSignalNotificationDeferral(): void {
-  if (notificationDeferralDepth > 0) {
-    notificationDeferralDepth--;
-  }
+  if (notificationDeferralDepth > 0) notificationDeferralDepth--;
 }
 
 /**
@@ -55,10 +53,7 @@ export function queueSignalSubscribers(
   read: (() => unknown) & { subscribers?: Set<() => void> }
 ): void {
   const subscribers = read.subscribers;
-  if (!subscribers || subscribers.size === 0) return;
-  for (const callback of subscribers) {
-    pendingSignalCallbacks.add(callback);
-  }
+  if (subscribers) for (const callback of subscribers) pendingSignalCallbacks.add(callback);
 }
 
 /**

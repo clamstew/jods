@@ -23,48 +23,31 @@ export function getTrap<T extends StoreState>(
     return Reflect.get(target, prop, receiver);
   }
 
-  const {
-    signals,
-    ck,
-    sd,
-    pb,
-    inst,
-    sc,
-  } = context;
+  const { signals, ck, sd, pb, inst, sc } = context;
 
   // Ensure inst is set
   if (!inst) {
-    // This check should only happen during initialization
-    // For standard property access that's not one of our special methods
-    // we return the value from the target directly
     const key = String(prop);
-    if (
-      key === "getState" ||
+    return key === "getState" ||
       key === "subscribe" ||
       key === "setState" ||
       key === "toJSON"
-    ) {
-      // These will be called once inst is properly set
-      return () => undefined;
-    }
-    return Reflect.get(target, prop, receiver);
+      ? () => undefined
+      : Reflect.get(target, prop, receiver);
   }
 
-  const {
-    globals,
-    cbs,
-    active,
-    cbMap,
-  } = sc;
+  const { globals, cbs, active, cbMap } = sc;
 
   const key = String(prop);
   const currentSub = getCurrentSubscriber();
-  const trackKey = (sub: typeof currentSub) => {
-    const actualSubscriber = sub && cbMap.get(sub);
-    if (!actualSubscriber) return;
+  const trackOwn = (sub: typeof currentSub) => {
+    if (!sub) return false;
+    const actualSubscriber = cbMap.get(sub);
+    if (!actualSubscriber) return false;
     const deps = sd.get(actualSubscriber) || new Set<string>();
     deps.add(key);
     sd.set(actualSubscriber, deps);
+    return true;
   };
 
   if (key === "getState")
@@ -85,19 +68,9 @@ export function getTrap<T extends StoreState>(
     return (partialState: any) => {
       try {
         const result = setState_impl(
-          partialState,
-          signals,
-          ck,
-          inst,
-          pb,
-          sd,
-          globals,
-          active,
-          cbs
+          partialState, signals, ck, inst, pb, sd, globals, active, cbs
         );
-        if (result) {
-          bumpStoreGen(sc);
-        }
+        if (result) bumpStoreGen(sc);
         return result;
       } finally {
         // setState writes signals (markDirty may flag `.__pc`) but notifies via
@@ -115,8 +88,7 @@ export function getTrap<T extends StoreState>(
     const computedFnDefinition = Reflect.get(target, prop, receiver);
     if (isComputed(computedFnDefinition)) {
       // Track dependency on the computed key itself for the current subscriber
-      if (currentSub) {
-        trackKey(currentSub);
+      if (trackOwn(currentSub)) {
         debug.log(
           "store" as DebugCategory,
           `Subscriber for ${key} (computed key) now tracking: YES`
@@ -156,7 +128,7 @@ export function getTrap<T extends StoreState>(
   // Special handling for computed values stored in signals
   if (isComputed(valueFromSignal)) {
     // Track computed key dependency
-    if (currentSub) trackKey(currentSub);
+    trackOwn(currentSub);
 
     // Call the computed function to get the actual value
     return (valueFromSignal as ComputedValue<any, any>)(inst);
@@ -165,24 +137,16 @@ export function getTrap<T extends StoreState>(
   const currentActiveSubscriberForDeps = getCurrentSubscriber();
   // Truthy check: tests may mock getCurrentSubscriber() as undefined.
   if (currentActiveSubscriberForDeps) {
-    const actualSubscriber = cbMap.get(
-      currentActiveSubscriberForDeps
-    );
-    if (actualSubscriber) {
-      trackKey(currentActiveSubscriberForDeps);
+    if (trackOwn(currentActiveSubscriberForDeps)) {
       debug.log(
         "store" as DebugCategory,
         `Subscriber for ${key} now tracking: YES (via proxy get signal)`
       );
     } else if ((currentActiveSubscriberForDeps as any)._j) {
-      // Foreign store tracker (another store's subscribe retrack). Register the
-      // `__fw` wrapper so mid-wave cascades bypass own-store __gen dedupe.
       const sub = currentActiveSubscriberForDeps as any;
-      const wrap = (sub.__fw as (() => void) | undefined) || sub;
       const subs = (signal[0] as any).subscribers as Set<() => void>;
-      subs.add(wrap);
-      const fx = (sub._fx || (sub._fx = new Set())) as Set<Set<() => void>>;
-      fx.add(subs);
+      subs.add(sub.__fw || sub);
+      ((sub._fx || (sub._fx = new Set())) as Set<Set<() => void>>).add(subs);
     }
   }
 
