@@ -5,7 +5,6 @@ export const setCurrentSubscriber = (fn: (() => void) | null) => {
 };
 
 export let subscriberBag: any = null;
-export let bagCollecting = false;
 export let installBag: any = null;
 
 const install = (t: any, c: any, s: any, d: any) => {
@@ -29,12 +28,10 @@ const install = (t: any, c: any, s: any, d: any) => {
 
 export function withSubscriberBag(fn: () => void) {
   installBag = install;
-  let p = subscriberBag, c = bagCollecting, bag: any = (subscriberBag = []);
+  let p = subscriberBag, bag: any = (subscriberBag = []);
   bag.r = [];
-  bagCollecting = true;
   try { fn(); } finally {
     subscriberBag = p;
-    bagCollecting = c;
     for (let f of bag.r) f();
   }
   return bag;

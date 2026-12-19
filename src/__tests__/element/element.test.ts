@@ -2,7 +2,7 @@
  * Web Components pattern + `jods/element` helper tests (issue #81 + follow-up).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { store, computed } from "../../core";
+import { store, computed, json } from "../../core";
 import { JodsElement, define } from "../../element";
 import { STORE_CTX } from "../../core/store/store-meta";
 
@@ -2677,5 +2677,60 @@ describe("JodsElement helper (jods/element)", () => {
     s.b = 1;
     await tick();
     expect(el.textContent).toBe(JSON.stringify({ a: 0, b: 1 }));
+  });
+
+  it("json() during render stays global when render also reads a live key", async () => {
+    const s = store({ a: 1, b: 1 });
+    const other = store({ x: 1, y: 1 });
+    let paints = 0;
+    class El extends JodsElement {
+      stores = [s, other];
+      render() {
+        paints++;
+        void s.a;
+        void other.x;
+        this.textContent = String(json(s).b);
+      }
+    }
+    define(uniqueName("je-json-bag"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("1");
+    s.b = 2;
+    await tick();
+    expect(el.textContent).toBe("2");
+    const afterJsonStore = paints;
+    other.y = 2;
+    await tick();
+    expect(paints).toBe(afterJsonStore);
+    expect(el.textContent).toBe("2");
+  });
+
+  it("connect bag does not hijack a nested subscribe on another store", async () => {
+    const inner = store({ n: 0 });
+    let innerRuns = 0;
+    const customStore = {
+      subscribe(fn: () => void) {
+        return inner.subscribe(() => {
+          innerRuns++;
+          fn();
+        });
+      },
+    };
+    class El extends JodsElement {
+      store = customStore;
+      render() {
+        this.textContent = "ready";
+      }
+    }
+    define(uniqueName("je-nested-sub"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("ready");
+    expect(innerRuns).toBe(1);
+    inner.n = 1;
+    await tick();
+    expect(innerRuns).toBe(2);
+    expect(el.textContent).toBe("ready");
   });
 });

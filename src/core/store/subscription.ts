@@ -9,11 +9,7 @@ import {
   flushPendingComputedSubscribers,
   queuePendingCallback,
 } from "./signal";
-import {
-  subscriberBag,
-  bagCollecting,
-  installBag,
-} from "./subscriber-bag";
+import { subscriberBag, installBag } from "./subscriber-bag";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import {
@@ -243,9 +239,11 @@ export const subscribe_impl = <T extends StoreState>(
     context.cbs.delete(subscriber);
   };
 
-  // Connect-time bag only (`withSubscriberBag`). Paint-time bags must not
-  // hijack plain `store.subscribe()` calls inside `render()`.
-  if (bagCollecting) {
+  // Connect-time bag only. `JodsElement` marks its own `subscribe()` call;
+  // nested `subscribe()` calls without that mark run normally.
+  // Paint-time `render()` does not pass the mark, so plain `store.subscribe()`
+  // calls there are not collected.
+  if ((options as any)?.j) {
     installBag(trackingCallback, context, subscriber, detachFx);
     context.globals.add(subscriber);
     subscriberBag.push(trackingCallback);

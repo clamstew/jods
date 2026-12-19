@@ -104,7 +104,7 @@ class XCounter extends JodsElement {
 
 ## Markup helpers (`jods/h` and `jods/html`)
 
-Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **1000 B** gzip and `{ store }` stays unchanged when you do not import them.
+Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **998 B** gzip and `{ store }` stays unchanged when you do not import them.
 
 | Entry | Import | Measured gzip | Use when |
 | --- | --- | --- | --- |

@@ -77,14 +77,14 @@ export class JodsElement extends HTMLElement {
     try {
       slot.b = withSubscriberBag(() => {
         for (const s of ss) {
-          const u = s.subscribe(() => {
+          const u = (s as any).subscribe(() => {
             if (!slot.b) slot.h = 0;
             else if (slot.p) slot.d = 1;
             else {
               slot.h = 0;
               this.update();
             }
-          });
+          }, { j: 1 });
           if (this._slot === slot) slot.push(u);
           else u();
         }
