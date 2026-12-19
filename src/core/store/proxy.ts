@@ -84,13 +84,14 @@ export function createProxyHandler<T extends StoreState>(
     const prev = sc.pb.value;
     const rootVal = context.signals.get(rootKey)?.[0]();
     // Nested mutations keep the same root object identity. Clone so global
-    // subscribers see a changed root key.
+    // subscribers see a changed root key (main passed the live proxy here).
+    const nextRoot =
+      rootVal !== null && typeof rootVal === "object"
+        ? shallowClone(rootVal)
+        : rootVal;
     const current = {
       ...(prev as object),
-      [rootKey]:
-        rootVal !== null && typeof rootVal === "object"
-          ? shallowClone(rootVal)
-          : rootVal,
+      [rootKey]: nextRoot,
     } as T;
 
     // Always notify so cross-store `.__pc` trackers flush even with 0 local
