@@ -1173,7 +1173,7 @@ describe("JodsElement helper (jods/element)", () => {
     document.body.appendChild(el);
     await tick();
     expect(s.x).toBe(1);
-    expect(el._spins).toBe(0);
+    expect(el._n).toBe(0);
 
     let paints = 0;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -1789,7 +1789,7 @@ describe("JodsElement helper (jods/element)", () => {
     const wait = () => new Promise<void>((r) => setTimeout(r, 60));
     const recipe = {
       update(this: JodsElement) {
-        if (this._queued || !this._subs || (this._subs as any).k) return;
+        if (this._queued || !this._subs) return;
         this._queued = true;
         requestAnimationFrame(() => {
           if (!this._queued) return;
@@ -1867,6 +1867,12 @@ describe("JodsElement helper (jods/element)", () => {
   it("keeps painting after a later store subscribe() throws", async () => {
     const s = store({ n: 0 });
     let paints = 0;
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(String(event.error?.message || event.message));
+      event.preventDefault();
+    };
+    window.addEventListener("error", onError);
     const bad = {
       subscribe() {
         throw new Error("subscribe boom");
@@ -1882,15 +1888,74 @@ describe("JodsElement helper (jods/element)", () => {
     define(uniqueName("je-throw-sub"), El);
     const el = new El();
     document.body.appendChild(el);
+    window.removeEventListener("error", onError);
     expect(el.isConnected).toBe(true);
     expect(el.textContent).toBe("0");
     expect(paints).toBe(1);
+    expect(errors).toContain("subscribe boom");
     s.n = 2;
     await tick();
     expect(el.textContent).toBe("2");
     expect(paints).toBe(2);
     el.remove();
   });
+
+  it("surfaces subscribe() errors when the throwing store is first", () => {
+    const s = store({ n: 0 });
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(String(event.error?.message || event.message));
+      event.preventDefault();
+    };
+    window.addEventListener("error", onError);
+    const bad = {
+      subscribe() {
+        throw new Error("subscribe boom");
+      },
+    };
+    class El extends JodsElement {
+      stores = [bad, s];
+      render() {
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-throw-first"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    window.removeEventListener("error", onError);
+    expect(el.isConnected).toBe(true);
+    expect(errors).toContain("subscribe boom");
+    el.remove();
+  });
+
+  it.each([1, true, "busy"] as const)(
+    "store updates still paint when a subclass stores %j in _queued",
+    async (queued) => {
+      const s = store({ t: "hello" });
+      let paints = 0;
+      class El extends JodsElement {
+        store = s;
+        build() {
+          (this as any)._queued = queued;
+        }
+        render() {
+          paints++;
+          this.textContent = s.t;
+        }
+      }
+      define(uniqueName("je-queued-val"), El);
+      const el = new El();
+      document.body.appendChild(el);
+      expect(el.textContent).toBe("hello");
+      expect(paints).toBe(1);
+      expect((el as any)._queued).toBe(queued);
+      s.t = "world";
+      await tick();
+      expect(el.textContent).toBe("world");
+      expect(paints).toBe(2);
+      expect((el as any)._queued).toBe(queued);
+    },
+  );
 
   it("store updates still paint when a subclass stores a node in _queued", async () => {
     const s = store({ t: "hello" });

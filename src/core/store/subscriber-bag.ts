@@ -37,13 +37,12 @@ export function withSubscriberBag(fn: () => void) {
   bagCollecting = true;
   try {
     fn();
-  } catch {
-    // Return the bag even if connect subscribe() throws so earlier stores can paint.
-  } finally {
-    subscriberBag = p;
-    bagCollecting = c;
-    for (let f of bag.r) f();
+  } catch (e) {
+    bag.e = () => { throw e; };
   }
+  subscriberBag = p;
+  bagCollecting = c;
+  for (let f of bag.r) f();
   return bag;
 }
 
@@ -65,8 +64,8 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
     let v = t.b();
     snaps.push(v);
     had |= v[0].length | v[1].length | v[2];
+    t.a();
   }
-  for (let t of list) t.a();
   try {
     fn();
   } finally {

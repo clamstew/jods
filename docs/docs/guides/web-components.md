@@ -233,9 +233,7 @@ An overridden `update()` must call `this._paint()` (not `this.render()`) so cond
 ```js
 // in a subclass — replace update's microtask with rAF
 update() {
-  // `_subs.k` is set during the connect paint. `_subs` is already assigned
-  // then, so the `_queued || !_subs` check alone would schedule another paint.
-  if (this._queued || !this._subs || (this._subs as any).k) return;
+  if (this._queued || !this._subs) return;
   this._queued = true;
   requestAnimationFrame(() => {
     if (!this._queued) return;
