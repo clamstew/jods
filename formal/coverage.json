@@ -1,0 +1,2297 @@
+{
+  "commit": "25abae0f0d4a9c2c9845a0afe281a844c58dd285",
+  "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
+  "specHashes": {
+    "tla/StoreCore.tla": "d478faeac96c637bd661839336ea44a5a0fbaa926c30271e7688f718106016f7",
+    "tla/StoreCore.cfg": "b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae",
+    "tla/ComputedCore.tla": "2ece4ffa8c3bc8be6418af47e996fdb9d94bdce5af29760c4be23566e7bf69f5",
+    "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
+    "tla/MultiStoreBatch.tla": "692ccf6d66836adb7d55f239e2dc8e96ed311db8ea42f79d4da69070197e51b1",
+    "tla/MultiStoreBatch.cfg": "6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2",
+    "tla/NestedAndNotify.tla": "bf812cfda5409a10ac20886dd753843ccdfb74cb73905e307e1163597acd2fc5",
+    "tla/NestedAndNotify.cfg": "5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990",
+    "tla/DynamicDeps.tla": "8b801a7bba172cd03792ff7a0208de53e1e80062ce63fdf94197ae2ba7ae3ec5",
+    "tla/DynamicDeps.cfg": "43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c",
+    "tla/ComputedEdgeCases.tla": "64f258fe1a49ae9cf886ecd430b61e9649e92bf722a3bbe55292038046abef27",
+    "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
+    "tla/ElementBinding.tla": "fbbc2ced6ab7d8144590aa8a8fd8c6c71f7001ba23591343e45478b4a67873ec",
+    "tla/ElementBinding.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
+    "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
+    "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
+    "tla/MultiStoreBatchTrace.tla": "417b0dd6491e95d6663227206f85e4b9f0341c6b752079d8d50caff0f103f25c",
+    "tla/HistoryCore.tla": "9437d9619aece96f1ebddf855ac09966525644636ade0e6d6718d848127142cb",
+    "tla/HistoryCore.cfg": "51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a",
+    "tla/HistoryCoreTrace.tla": "85625bb002183c2f778fe48d7593955fe7e45574ca73a884fd6c22732512d4ec"
+  },
+  "summary": {
+    "core": {
+      "covered": 34,
+      "partlyCovered": 10,
+      "notCovered": 36,
+      "total": 80
+    },
+    "history": {
+      "covered": 5,
+      "partlyCovered": 2,
+      "notCovered": 1,
+      "total": 8
+    },
+    "element": {
+      "covered": 0,
+      "partlyCovered": 1,
+      "notCovered": 3,
+      "total": 4
+    },
+    "persistSyncStreamFrameworks": {
+      "covered": 0,
+      "partlyCovered": 0,
+      "notCovered": 32,
+      "total": 32
+    },
+    "inventoryTotal": {
+      "covered": 39,
+      "partlyCovered": 13,
+      "notCovered": 72,
+      "total": 124
+    },
+    "pr107Behaviors": {
+      "covered": 0,
+      "partial": 10,
+      "uncovered": 7,
+      "total": 17
+    }
+  },
+  "coreItems": [
+    {
+      "id": "CORE-001",
+      "area": "store creation",
+      "file": "src/core/store/index.ts",
+      "function": "store",
+      "lines": [
+        31,
+        39
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "Init"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests"
+      ],
+      "notes": "Store creation via store() -> createStore().",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-002",
+      "area": "store creation",
+      "file": "src/core/store/core.ts",
+      "function": "createStore",
+      "lines": [
+        24,
+        133
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "Init"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests"
+      ],
+      "notes": "Per-store signals, ck, sd, globals, busy, active, pb, STORE_QUIET.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-003",
+      "area": "store creation",
+      "file": "src/core/store/state.ts",
+      "function": "initializeStateAndSignals",
+      "lines": [
+        153,
+        198
+      ],
+      "status": "partly covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore"
+      ],
+      "actions": [
+        "Init"
+      ],
+      "checkers": [
+        "trace-validator",
+        "repro-bugs"
+      ],
+      "notes": "Plain signals & computed() keys covered; getter-defined keys tested in JS (CE-5 note) but not separately branched in TLA+.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-004",
+      "area": "store creation",
+      "file": "src/core/store/store-meta.ts",
+      "function": "STORE_* symbols / bumpStoreGen",
+      "lines": [
+        4,
+        22
+      ],
+      "status": "partly covered",
+      "models": [
+        "StoreCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "gen",
+        "quiet",
+        "ProxySetOutsideBatch",
+        "EndBatchNormal"
+      ],
+      "checkers": [
+        "trace-validator",
+        "repro-bugs"
+      ],
+      "notes": "STORE_GEN and STORE_QUIET modeled; STORE_NESTED / json() cache epoch not yet modeled.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-005",
+      "area": "signals / dependency tracking",
+      "file": "src/core/store/subscriber-bag.ts",
+      "function": "getCurrentSubscriber / setCurrentSubscriber",
+      "lines": [
+        1,
+        5
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore"
+      ],
+      "actions": [
+        "currentSub",
+        "SubscribeNormal",
+        "SubscribeThrows",
+        "ReadC1",
+        "ReadC2"
+      ],
+      "checkers": [
+        "trace-validator",
+        "repro-bugs"
+      ],
+      "notes": "currentSubscriber variable at subscriber-bag.ts:1. Global currentSubscriber tracking; leak on throw fixed on f4c60f9 (CE-9).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-006",
+      "area": "signals / dependency tracking",
+      "file": "src/core/store/signal.ts",
+      "function": "createSignal.read",
+      "lines": [
+        161,
+        167
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore"
+      ],
+      "actions": [
+        "SubscribeNormal",
+        "ReadC1",
+        "ReadC2"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests"
+      ],
+      "notes": "Signal read tracks currentSubscriber into signal subscribers.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-007",
+      "area": "signals / dependency tracking",
+      "file": "src/core/store/signal.ts",
+      "function": "createSignal.write",
+      "lines": [
+        169,
+        191
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "ProxySetOutsideBatch",
+        "ProxySetInsideBatch",
+        "WriteX",
+        "WriteStore"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests",
+        "repro-bugs"
+      ],
+      "notes": "Object.is no-op check, immediate notify vs deferred queuing during batch.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-008",
+      "area": "signals / batching",
+      "file": "src/core/store/signal.ts",
+      "function": "beginSignalNotificationDeferral / endSignalNotificationDeferral / isSignalNotificationDeferred",
+      "lines": [
+        31,
+        33,
+        38,
+        40,
+        45,
+        49
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "deferralDepth",
+        "BeginBatch",
+        "EndBatchNormal",
+        "StartBatch",
+        "EndBatch"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests"
+      ],
+      "notes": "Global notificationDeferralDepth.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-009",
+      "area": "signals / batching",
+      "file": "src/core/store/signal.ts",
+      "function": "queueSignalSubscribers / flushDeferredSignalNotifications / resetSignalNotificationDeferral",
+      "lines": [
+        52,
+        58,
+        126,
+        139,
+        146,
+        150
+      ],
+      "status": "covered",
+      "models": [
+        "ComputedCore",
+        "StoreCore"
+      ],
+      "actions": [
+        "pendingC1Mark",
+        "CommitBatch",
+        "EndBatchNormal"
+      ],
+      "checkers": [
+        "trace-validator",
+        "repro-bugs"
+      ],
+      "notes": "Pending signal callback queuing and deferred flush. PR #107 additions queuePendingCallback (67-69), flagPendingComputedSubscriber (75-78), flushPendingComputedSubscribers (84-104) and pendingComputedStoreTrackers (14) are listed under PR107-P9.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-010",
+      "area": "snapshots",
+      "file": "src/core/store/state.ts",
+      "function": "getState_impl",
+      "lines": [
+        53,
+        69
+      ],
+      "status": "partly covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore"
+      ],
+      "actions": [
+        "prevVal",
+        "snapC1",
+        "snapC2",
+        "CommitBatch"
+      ],
+      "checkers": [
+        "trace-validator",
+        "repro-bugs"
+      ],
+      "notes": "Snapshot semantics modeled; raw computed function returned in getState_impl noted in JS verification (CE-5).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-011",
+      "area": "snapshots",
+      "file": "src/core/store/state.ts",
+      "function": "getStateWithComputedUnwrapped_impl",
+      "lines": [
+        22,
+        48
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Dead/unreferenced helper getStateWithComputedUnwrapped_impl.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-012",
+      "area": "snapshots",
+      "file": "src/core/store/traps/get.ts",
+      "function": "getTrap: getState / toJSON",
+      "lines": [
+        57,
+        65,
+        98,
+        99
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "store.getState() / store.toJSON() serialization path not modeled.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-013",
+      "area": "setState",
+      "file": "src/core/store/traps/get.ts",
+      "function": "getTrap: setState",
+      "lines": [
+        71,
+        96
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "SetStateCall"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests",
+        "repro-bugs"
+      ],
+      "notes": "store.setState() exposure, post-call bumpStoreGen, and flushPendingComputedSubscribers in finally (101-102).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-014",
+      "area": "setState",
+      "file": "src/core/store/state.ts",
+      "function": "setState_impl",
+      "lines": [
+        74,
+        151
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "SetStateCall"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests",
+        "repro-bugs"
+      ],
+      "notes": "setState_impl ignores batching/STORE_QUIET (CE-8) and suffers stale-gen skip after nested write (CE-12).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-015",
+      "area": "proxy get (root)",
+      "file": "src/core/store/traps/get.ts",
+      "function": "getTrap: symbol passthrough",
+      "lines": [
+        19,
+        21
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Symbol key passthrough in getTrap.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-016",
+      "area": "proxy get (root)",
+      "file": "src/core/store/traps/get.ts",
+      "function": "getTrap: inst unset",
+      "lines": [
+        26,
+        31
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Initialization-only !inst guard in getTrap.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-017",
+      "area": "proxy get (root)",
+      "file": "src/core/store/traps/get.ts",
+      "function": "getTrap: ck computed keys",
+      "lines": [
+        48,
+        55
+      ],
+      "status": "covered",
+      "models": [
+        "ComputedCore"
+      ],
+      "actions": [
+        "ReadC1",
+        "ReadC2"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests",
+        "repro-bugs"
+      ],
+      "notes": "Computed property evaluation and dep tracking on get.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-018",
+      "area": "proxy get (root)",
+      "file": "src/core/store/traps/get.ts",
+      "function": "getTrap: no signal",
+      "lines": [
+        101,
+        112
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Non-signal target/prototype property fallback in getTrap.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-019",
+      "area": "proxy get (root)",
+      "file": "src/core/store/traps/get.ts",
+      "function": "getTrap: computed stored in signal",
+      "lines": [
+        117,
+        121
+      ],
+      "status": "covered",
+      "models": [
+        "ComputedCore"
+      ],
+      "actions": [
+        "ReadC1",
+        "ReadC2"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests",
+        "repro-bugs"
+      ],
+      "notes": "Computed stored in signal evaluated on get.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-020",
+      "area": "proxy get (root)",
+      "file": "src/core/store/traps/get.ts",
+      "function": "getTrap: dependency recording",
+      "lines": [
+        125,
+        137
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "SubscribeNormal",
+        "deps"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests",
+        "repro-bugs"
+      ],
+      "notes": "Dependency recording on get; includes foreign ._j tracker registration (135-140, PR107-P4).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-021",
+      "area": "proxy get (root)",
+      "file": "src/core/store/traps/get.ts",
+      "function": "getTrap: makeReactive return",
+      "lines": [
+        139,
+        147
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [
+        "repro-bugs (CE-12)"
+      ],
+      "notes": "Top-level object/array wrapping via makeReactive not modeled in TLA+; nested write + setState tested in CE-12.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-022",
+      "area": "proxy handler",
+      "file": "src/core/store/proxy.ts",
+      "function": "createProxyHandler root traps",
+      "lines": [
+        300,
+        329
+      ],
+      "status": "partly covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "ProxySetOutsideBatch",
+        "ProxySetInsideBatch",
+        "ProxyDeleteOutsideBatch"
+      ],
+      "checkers": [
+        "trace-validator"
+      ],
+      "notes": "Root get/set/delete traps covered; has/ownKeys/getOwnPropertyDescriptor not modeled.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-023",
+      "area": "nested proxies",
+      "file": "src/core/store/proxy.ts",
+      "function": "rootKeyOf",
+      "lines": [
+        46,
+        49
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [
+        "repro-bugs (CE-12)"
+      ],
+      "notes": "Nested object path -> rootKeyOf resolution not modeled in TLA+.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-024",
+      "area": "nested proxies",
+      "file": "src/core/store/proxy.ts",
+      "function": "notifyRootKeySubscribers",
+      "lines": [
+        57,
+        91
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [
+        "repro-bugs (CE-12)"
+      ],
+      "notes": "notifyRootKeySubscribers bubbling not modeled in TLA+; probed in CE-12.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-025",
+      "area": "nested proxies",
+      "file": "src/core/store/proxy.ts",
+      "function": "makeReactiveImpl: guards and cache",
+      "lines": [
+        95,
+        111
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Nested proxy WeakMap cache (keyed by raw object) and non-plain-object guards (Date/Map/class) not yet modeled.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-026",
+      "area": "nested proxies",
+      "file": "src/core/store/proxy.ts",
+      "function": "makeReactiveImpl: nested signals",
+      "lines": [
+        113,
+        114,
+        170,
+        179
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Nested per-property signals not yet modeled.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-027",
+      "area": "nested proxies",
+      "file": "src/core/store/proxy.ts",
+      "function": "nested get: array mutators",
+      "lines": [
+        122,
+        166
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Array mutator interception (push/pop/splice/etc.) not yet modeled (array length computed freshness tracked in #120/#121).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-028",
+      "area": "nested proxies",
+      "file": "src/core/store/proxy.ts",
+      "function": "nested get: property",
+      "lines": [
+        168,
+        206
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Nested get trap (including nested computed); includes foreign ._j tracker registration (182-188, PR107-P4).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-029",
+      "area": "nested proxies",
+      "file": "src/core/store/proxy.ts",
+      "function": "nested set",
+      "lines": [
+        208,
+        262
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [
+        "repro-bugs (CE-12)"
+      ],
+      "notes": "Nested set trap not yet modeled in TLA+; nested replace computed freshness tracked in #120/#121.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-030",
+      "area": "nested proxies",
+      "file": "src/core/store/proxy.ts",
+      "function": "nested deleteProperty",
+      "lines": [
+        263,
+        282
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Nested deleteProperty trap, split into deep vs depth-1 paths on f4c60f9 (PR107-P15).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-031",
+      "area": "nested proxies",
+      "file": "src/core/store/proxy.ts",
+      "function": "nested has / ownKeys / getOwnPropertyDescriptor",
+      "lines": [
+        283
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Nested has/ownKeys/getOwnPropertyDescriptor traps not yet modeled. At 40597ec the nested handler keeps only has(); nested ownKeys/getOwnPropertyDescriptor were removed.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-032",
+      "area": "nested proxies",
+      "file": "src/core/store/proxy.ts",
+      "function": "makeReactiveImpl: eager nested signal init",
+      "lines": [
+        286,
+        288
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Eager nested signal initialization not yet modeled. At 40597ec makeReactiveImpl no longer eagerly initializes nested signals (returns the proxy right after caching).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-033",
+      "area": "nested proxies",
+      "file": "src/core/store/traps/helpers.ts",
+      "function": "getRawValue / shallowClone / isPlainObject / arrayMutatorMethods",
+      "lines": [
+        17,
+        28
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Proxy helper utilities (getRawValue, shallowClone, isPlainObject).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-034",
+      "area": "proxy set (root)",
+      "file": "src/core/store/traps/set.ts",
+      "function": "setTrap: dev serializable check",
+      "lines": [
+        27,
+        34
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Dev-only serializable check on setTrap.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-035",
+      "area": "proxy set (root)",
+      "file": "src/core/store/traps/set.ts",
+      "function": "setTrap: batched computed key",
+      "lines": [
+        50,
+        55
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Settable computed assignment during batch not yet modeled.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-036",
+      "area": "proxy set (root)",
+      "file": "src/core/store/traps/set.ts",
+      "function": "setTrap: batched regular key",
+      "lines": [
+        67,
+        96
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "ProxySetInsideBatch",
+        "WriteX",
+        "WriteStore"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests"
+      ],
+      "notes": "Batched regular key set updates signal immediately and defers notify; includes tombstone revive (79-83) and queueStoreTrackersForKey (96).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-037",
+      "area": "proxy set (root)",
+      "file": "src/core/store/traps/set.ts",
+      "function": "setTrap: quiet save/restore",
+      "lines": [
+        99,
+        143
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "quiet",
+        "ProxySetOutsideBatch",
+        "EndBatch"
+      ],
+      "checkers": [
+        "trace-validator",
+        "repro-bugs"
+      ],
+      "notes": "STORE_QUIET save/restore semantics. At 40597ec the STORE_QUIET save/restore in setTrap (prevQuiet + finally) was removed; setTrap only reads STORE_QUIET in the notify guard.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-038",
+      "area": "proxy set (root)",
+      "file": "src/core/store/traps/set.ts",
+      "function": "setTrap: computed key, non-batch",
+      "lines": [
+        37,
+        49
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Settable computed / replacing computed key outside batch not yet modeled.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-039",
+      "area": "proxy set (root)",
+      "file": "src/core/store/traps/set.ts",
+      "function": "setTrap: regular key, non-batch",
+      "lines": [
+        67,
+        100
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "ProxySetOutsideBatch",
+        "WriteX",
+        "WriteStore"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests"
+      ],
+      "notes": "Regular key non-batch write, Object.is check, signal write; includes tombstone revive (161-165) and computed assignment (181-189).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-040",
+      "area": "proxy set (root)",
+      "file": "src/core/store/traps/set.ts",
+      "function": "setTrap: notify",
+      "lines": [
+        98,
+        99
+      ],
+      "status": "partly covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "ProxySetOutsideBatch",
+        "EligibleForKey"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests (PBT-2)",
+        "repro-bugs"
+      ],
+      "notes": "Post-write notify modeled; first-write double-notify (gen 0->1 bump order) caught by JS verification & PBT-2.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-041",
+      "area": "delete (root)",
+      "file": "src/core/store/traps/delete.ts",
+      "function": "deletePropertyTrap: batch",
+      "lines": [
+        20,
+        36
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Batched deletePropertyTrap not modelled in TLA+; keeps tombstoned signal __del (25) and calls queueStoreTrackersForKey (34).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-042",
+      "area": "delete (root)",
+      "file": "src/core/store/traps/delete.ts",
+      "function": "deletePropertyTrap: existing key",
+      "lines": [
+        20,
+        40
+      ],
+      "status": "partly covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "ProxyDeleteOutsideBatch"
+      ],
+      "checkers": [
+        "trace-validator (S10)",
+        "repro-bugs (CE-13)"
+      ],
+      "notes": "Non-batch root key delete modeled for subscribers; keeps tombstoned signal __del (25) for computed rebind (CE-13 fixed on f4c60f9).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-043",
+      "area": "delete (root)",
+      "file": "src/core/store/traps/delete.ts",
+      "function": "deletePropertyTrap: unknown key",
+      "lines": [
+        43,
+        47
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Deleting unknown key fallback.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-044",
+      "area": "other traps",
+      "file": "src/core/store/traps/other.ts",
+      "function": "hasTrap",
+      "lines": [
+        6,
+        18
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Root hasTrap.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-045",
+      "area": "other traps",
+      "file": "src/core/store/traps/other.ts",
+      "function": "ownKeysTrap",
+      "lines": [
+        21,
+        33
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Root ownKeysTrap.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-046",
+      "area": "other traps",
+      "file": "src/core/store/traps/other.ts",
+      "function": "getOwnPropertyDescriptorTrap",
+      "lines": [
+        36,
+        74
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Root getOwnPropertyDescriptorTrap.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-047",
+      "area": "subscriptions",
+      "file": "src/core/store/subscription.ts",
+      "function": "subscribe_impl: setup",
+      "lines": [
+        62,
+        69
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "SubscribeNormal",
+        "SubscribeSkipInitial",
+        "SubscribeThrows"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests"
+      ],
+      "notes": "subscribe_impl setup of active, sd, busy, cbs.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-048",
+      "area": "subscriptions",
+      "file": "src/core/store/subscription.ts",
+      "function": "trackingCallback",
+      "lines": [
+        157,
+        200
+      ],
+      "status": "partly covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "ReentrantWriteStart",
+        "ReentrantWriteFinish",
+        "EligibleForKey"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests (PBT-2)",
+        "repro-bugs (CE-12, CE-14)"
+      ],
+      "notes": "trackingCallback: busy -> queue __rq (187-191), __gen dedupe only when STORE_SNAP set, not __fxn, gen != 0 (199-207), one follow-up re-notify (233-253).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-049",
+      "area": "subscriptions",
+      "file": "src/core/store/subscription.ts",
+      "function": "subscribe_impl: initial call",
+      "lines": [
+        241,
+        283
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "SubscribeNormal",
+        "SubscribeThrows"
+      ],
+      "checkers": [
+        "trace-validator",
+        "repro-bugs (CE-9, CE-11)"
+      ],
+      "notes": "Initial synchronous call wrapped in try/catch/finally on f4c60f9; on error the subscriber is unsubscribed and the error rethrown (339-342). CE-9 fixed.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-050",
+      "area": "subscriptions",
+      "file": "src/core/store/subscription.ts",
+      "function": "subscribe_impl: skipInitialCall",
+      "lines": [
+        241,
+        283
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "SubscribeSkipInitial"
+      ],
+      "checkers": [
+        "trace-validator (S8)",
+        "property-tests (PBT-7)",
+        "repro-bugs (CE-10)"
+      ],
+      "notes": "skipInitialCall adds the subscriber to globals on f4c60f9 (326-329), so later writes notify it. CE-10 fixed.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-051",
+      "area": "subscriptions",
+      "file": "src/core/store/subscription.ts",
+      "function": "unsubscribe",
+      "lines": [
+        215,
+        239
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "Unsubscribe",
+        "NoNotifyAfterUnsub"
+      ],
+      "checkers": [
+        "trace-validator (S1, S11, S12)",
+        "property-tests (PBT-1)"
+      ],
+      "notes": "Unsubscribe cleanup verified by TLC (PASS) and 200 fast-check runs (PASS).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-052",
+      "area": "subscriptions",
+      "file": "src/core/store/subscription.ts",
+      "function": "notifySubscribersForProxySet",
+      "lines": [
+        287,
+        386
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "EligibleForKey",
+        "ProxySetOutsideBatch",
+        "ProxyDeleteOutsideBatch"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests"
+      ],
+      "notes": "notifySubscribersForProxySet dep + global dispatch and busy/active filtering.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-053",
+      "area": "subscriptions",
+      "file": "src/core/store/subscription.ts",
+      "function": "notifyOne: global value check with nested writes",
+      "lines": [
+        343
+      ],
+      "status": "partly covered",
+      "models": [
+        "StoreCore"
+      ],
+      "actions": [
+        "EligibleForKey"
+      ],
+      "checkers": [
+        "trace-validator"
+      ],
+      "notes": "Object.is(current, previous) check for globals modeled for primitive values; nested object reference identity not modeled. At 40597ec the Object.is(current, previous) guard before notifying globals was removed; globals are notified via notifyOne at subscription.ts:384.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-054",
+      "area": "subscriptions",
+      "file": "src/core/life-cycle/on-update.tsx",
+      "function": "onUpdate",
+      "lines": [
+        9,
+        28
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "onUpdate lifecycle helper not modeled.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-055",
+      "area": "batching",
+      "file": "src/core/batch.ts",
+      "function": "batchStack / isBatchActive",
+      "lines": [
+        17,
+        20,
+        41,
+        43
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "batchDepth",
+        "batchStack",
+        "BeginBatch",
+        "StartBatch"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests (PBT-6)",
+        "repro-bugs (CE-1, CE-2)"
+      ],
+      "notes": "Global batchStack and global isBatchActive() cross-store interference.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-056",
+      "area": "batching",
+      "file": "src/core/batch.ts",
+      "function": "recordBatchChange",
+      "lines": [
+        65,
+        67
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "batchDirty",
+        "ProxySetInsideBatch",
+        "WriteStore"
+      ],
+      "checkers": [
+        "trace-validator"
+      ],
+      "notes": "recordBatchChange into top global batch frame.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-057",
+      "area": "batching",
+      "file": "src/core/batch.ts",
+      "function": "resetBatchState / clearBatchStack",
+      "lines": [
+        27,
+        30,
+        47,
+        49
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Test-only resetBatchState / clearBatchStack.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-058",
+      "area": "batching",
+      "file": "src/core/batch.ts",
+      "function": "flushOuterBatchNotifications",
+      "lines": [
+        69,
+        103
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "EndBatchNormal",
+        "CommitBatch",
+        "EndBatch"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests (PBT-3, PBT-5)",
+        "repro-bugs (CE-3, CE-5, CE-6)"
+      ],
+      "notes": "flushOuterBatchNotifications order (markAllComputedDirty -> getState -> flushDeferred -> notify all active).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-059",
+      "area": "batching",
+      "file": "src/core/batch.ts",
+      "function": "batch (store.batch)",
+      "lines": [
+        105,
+        155
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "BeginBatch",
+        "EndBatchNormal",
+        "EndBatchThrows",
+        "StartBatch",
+        "EndBatch"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests (PBT-3, PBT-6)",
+        "repro-bugs (CE-1, CE-6, CE-7)"
+      ],
+      "notes": "store.batch() nesting, throwing-batch notify before rethrow (CE-7), cross-store stuck STORE_QUIET (CE-1).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-060",
+      "area": "batching",
+      "file": "src/core/batch.ts",
+      "function": "beginBatch",
+      "lines": [
+        157,
+        166
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "BeginBatch",
+        "StartBatch"
+      ],
+      "checkers": [
+        "trace-validator"
+      ],
+      "notes": "Manual beginBatch().",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-061",
+      "area": "batching",
+      "file": "src/core/batch.ts",
+      "function": "commitBatch",
+      "lines": [
+        168,
+        191
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "EndBatchNormal",
+        "CommitBatch",
+        "EndBatch"
+      ],
+      "checkers": [
+        "trace-validator"
+      ],
+      "notes": "Manual commitBatch().",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-062",
+      "area": "batching",
+      "file": "src/core/batch.ts",
+      "function": "applyBatchedChanges",
+      "lines": [
+        193,
+        218
+      ],
+      "status": "partly covered",
+      "models": [
+        "StoreCore",
+        "ComputedCore"
+      ],
+      "actions": [
+        "EndBatchNormal",
+        "CommitBatch"
+      ],
+      "checkers": [
+        "trace-validator"
+      ],
+      "notes": "applyBatchedChanges flush path covered; settable computed deferred setter not yet modeled.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-063",
+      "area": "batching",
+      "file": "src/core/store/core.ts",
+      "function": "batch API properties",
+      "lines": [
+        97,
+        113
+      ],
+      "status": "covered",
+      "models": [
+        "StoreCore",
+        "MultiStoreBatch"
+      ],
+      "actions": [
+        "BeginBatch",
+        "EndBatchNormal"
+      ],
+      "checkers": [
+        "trace-validator",
+        "property-tests"
+      ],
+      "notes": "Non-enumerable batch/beginBatch/commitBatch methods on proxy target.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-064",
+      "area": "computed",
+      "file": "src/core/computed.ts",
+      "function": "computed",
+      "lines": [
+        73,
+        197
+      ],
+      "status": "covered",
+      "models": [
+        "ComputedCore"
+      ],
+      "actions": [
+        "ReadC1",
+        "ReadC2",
+        "WriteX"
+      ],
+      "checkers": [
+        "trace-validator (C1-C6)",
+        "property-tests (PBT-5)",
+        "repro-bugs (CE-3, CE-4)"
+      ],
+      "notes": "computed() memoization, lazy evaluation, dirty flag, chaining.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-065",
+      "area": "computed",
+      "file": "src/core/computed.ts",
+      "function": "computed.markDirty",
+      "lines": [
+        86,
+        121
+      ],
+      "status": "covered",
+      "models": [
+        "ComputedCore"
+      ],
+      "actions": [
+        "WriteX",
+        "CommitBatch"
+      ],
+      "checkers": [
+        "trace-validator (C3, C4)",
+        "property-tests (PBT-5)",
+        "repro-bugs (CE-3, CE-4)"
+      ],
+      "notes": "markDirty early return when isSignalNotificationDeferred() -> stale c2 after batch (CE-3, #120/#121/#123).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-066",
+      "area": "computed",
+      "file": "src/core/computed.ts",
+      "function": "computed getter: context",
+      "lines": [
+        124,
+        132
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "computed getter `this` / GLOBAL_ROOT / storeRef context resolution.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-067",
+      "area": "computed",
+      "file": "src/core/computed.ts",
+      "function": "computed getter: subscriber registration",
+      "lines": [
+        133,
+        144
+      ],
+      "status": "covered",
+      "models": [
+        "ComputedCore"
+      ],
+      "actions": [
+        "c1SubscribedToX",
+        "c2SubscribedToC1",
+        "ReadC1",
+        "ReadC2"
+      ],
+      "checkers": [
+        "trace-validator"
+      ],
+      "notes": "Outer subscriber registration on computed getter.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-068",
+      "area": "computed",
+      "file": "src/core/computed.ts",
+      "function": "computed getter: recompute loop",
+      "lines": [
+        146,
+        169
+      ],
+      "status": "partly covered",
+      "models": [
+        "ComputedCore"
+      ],
+      "actions": [
+        "ReadC1",
+        "ReadC2"
+      ],
+      "checkers": [
+        "trace-validator"
+      ],
+      "notes": "Recompute on dirty modeled; MAX_RECOMPUTE_LOOPS=5 self-invalidating loop cap not modeled.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-069",
+      "area": "computed",
+      "file": "src/core/computed.ts",
+      "function": "markComputedDirty",
+      "lines": [
+        42,
+        64
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Explicit markComputedDirty() helper.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-070",
+      "area": "computed",
+      "file": "src/core/computed-value.ts",
+      "function": "isComputed",
+      "lines": [
+        43,
+        45
+      ],
+      "status": "covered",
+      "models": [
+        "ComputedCore"
+      ],
+      "actions": [
+        "ReadC1",
+        "ReadC2"
+      ],
+      "checkers": [
+        "trace-validator"
+      ],
+      "notes": "isComputed runtime check.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-071",
+      "area": "computed",
+      "file": "src/core/computed-value.ts",
+      "function": "markAllComputedDirty",
+      "lines": [
+        54,
+        63
+      ],
+      "status": "covered",
+      "models": [
+        "ComputedCore"
+      ],
+      "actions": [
+        "CommitBatch"
+      ],
+      "checkers": [
+        "trace-validator (C3, C4)",
+        "repro-bugs (CE-3, CE-5)"
+      ],
+      "notes": "markAllComputedDirty running before flushDeferredSignalNotifications.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-072",
+      "area": "computed",
+      "file": "src/core/computed-hooks.ts",
+      "function": "registerComputedDefinition / setComputedRegisterHook",
+      "lines": [
+        17,
+        39
+      ],
+      "status": "covered",
+      "models": [
+        "HistoryCore"
+      ],
+      "actions": [
+        "AssignComputed",
+        "AssignComputedInBatch",
+        "DeleteComputed",
+        "Travel (restore)"
+      ],
+      "checkers": [
+        "repro-history",
+        "property-tests",
+        "trace-validator"
+      ],
+      "notes": "History computed registration hook; modeled by HistoryCore (AssignComputed registration).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-073",
+      "area": "computed registry (history)",
+      "file": "src/core/computed-registry.ts",
+      "function": "recordComputedDefinition / getComputedDefinition / setNestedValue / history index",
+      "lines": [
+        52,
+        210
+      ],
+      "status": "covered",
+      "models": [
+        "HistoryCore"
+      ],
+      "actions": [
+        "AssignComputed",
+        "AssignComputedInBatch",
+        "DeleteComputed",
+        "Travel (restore)"
+      ],
+      "checkers": [
+        "repro-history",
+        "property-tests",
+        "trace-validator"
+      ],
+      "notes": "computed-registry.ts used by history time travel; modeled by HistoryCore (registry stamping, lookup, restore).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-074",
+      "area": "json",
+      "file": "src/core/json.ts",
+      "function": "json",
+      "lines": [
+        104,
+        137
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "json() snapshot API (planned for next phase).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-075",
+      "area": "json",
+      "file": "src/core/json.ts",
+      "function": "buildStoreSnapshot",
+      "lines": [
+        59,
+        94
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "buildStoreSnapshot (used by json()).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-076",
+      "area": "json",
+      "file": "src/core/json.ts",
+      "function": "deepClone",
+      "lines": [
+        21,
+        41
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "deepClone (used by json()).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-077",
+      "area": "diff",
+      "file": "src/core/diff.ts",
+      "function": "diff",
+      "lines": [
+        11,
+        26
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "diff() API (planned for next phase).",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-078",
+      "area": "diff",
+      "file": "src/core/diff.ts",
+      "function": "deepEqual / createDiff / createArrayDiff / createObjectDiff",
+      "lines": [
+        35,
+        84,
+        93,
+        151,
+        156,
+        207,
+        212,
+        284
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "deepEqual / createDiff / createArrayDiff / createObjectDiff.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-079",
+      "area": "dev checks",
+      "file": "src/core/store/serializable.ts",
+      "function": "checkStoreStateSerializable / walk",
+      "lines": [
+        1,
+        164
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Dev-only checkStoreStateSerializable.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "CORE-080",
+      "area": "test hooks",
+      "file": "src/utils/core/store.test-hook-harness.ts",
+      "function": "activeTestHooks",
+      "lines": [
+        70,
+        95
+      ],
+      "status": "not covered",
+      "models": [],
+      "actions": [],
+      "checkers": [],
+      "notes": "Dev-only activeTestHooks harness.",
+      "lineRef": "25abae0f"
+    }
+  ],
+  "outOfScopeModules": [
+    {
+      "module": "src/core/history",
+      "count": 8,
+      "status": "5 covered, 2 partly covered, 1 not covered (HistoryCore)"
+    },
+    {
+      "module": "element",
+      "count": 4,
+      "status": "ELEM-110 partly covered by ElementBinding; update/_paint/disconnect not modeled"
+    },
+    {
+      "module": "persist / sync / stream / frameworks",
+      "count": 32,
+      "status": "not covered (future phase)"
+    }
+  ],
+  "reviewCorrectionsApplied": "independent-review-1.md",
+  "modelPermutations": [
+    {
+      "model": "StoreCore.tla",
+      "permutation": "SubscribeThrows -> idle",
+      "source": "src/core/store/subscription.ts:254-296 (initial call in try/catch/finally on f4c60f9; leak only on main_e857da1)",
+      "property": "CleanFlagsWhenIdle (FAIL on main_e857da1; PASS on main)",
+      "bugRef": "ISSUE-95-3 / CE-9"
+    },
+    {
+      "model": "StoreCore.tla",
+      "permutation": "BeginBatch -> EndBatchNormal (0 writes)",
+      "source": "src/core/batch.ts:66-100 (flushOuterBatchNotifications)",
+      "property": "NoSpuriousEmptyBatchNotify (FAIL on main_e857da1 and main)",
+      "bugRef": "ISSUE-105-BATCH-OVERNOTIFY / CE-6"
+    },
+    {
+      "model": "StoreCore.tla",
+      "permutation": "BeginBatch -> ProxyWriteInsideBatch -> EndBatchThrows",
+      "source": "src/core/batch.ts:102-157 (error path flushes pre-throw writes)",
+      "property": "NoNotifyOnThrowingBatch (FAIL - design question per docs/docs/batch.md)",
+      "bugRef": "FV-CE-7"
+    },
+    {
+      "model": "StoreCore.tla",
+      "permutation": "BeginBatch -> SetStateCall -> EndBatchNormal",
+      "source": "src/core/store/state.ts:73-150 (setState_impl ignores batching)",
+      "property": "NoNotifyInsideBatch (FAIL on main_e857da1 and main)",
+      "bugRef": "FV-CE-8"
+    },
+    {
+      "model": "StoreCore.tla",
+      "permutation": "SubscribeSkipInitial -> ProxyWriteOutsideBatch",
+      "source": "src/core/store/subscription.ts:279-282 (skipInitialCall adds to globals on f4c60f9)",
+      "property": "LatestStateWhenIdle (FAIL on main_e857da1; PASS on main, CE-10 fixed)",
+      "bugRef": "ISSUE-84-SKIP / CE-10"
+    },
+    {
+      "model": "ComputedCore.tla",
+      "permutation": "ReadC1 -> BeginBatch -> WriteX -> ReadC1",
+      "source": "src/core/store/signal.ts:159-181 (signal write), src/core/computed.ts:86-121 (markDirty)",
+      "property": "C1FreshMidBatch (FAIL on main_e857da1; PASS on main)",
+      "bugRef": "ISSUE-120-1 / CE-4"
+    },
+    {
+      "model": "ComputedCore.tla",
+      "permutation": "ReadC2 -> BeginBatch -> WriteX -> CommitBatch -> ReadC2",
+      "source": "src/core/batch.ts:66-100, src/core/computed-value.ts:54-63",
+      "property": "C2FreshOutsideBatch (FAIL on main_e857da1; PASS on main)",
+      "bugRef": "ISSUE-120-1 / CE-3"
+    },
+    {
+      "model": "MultiStoreBatch.tla",
+      "permutation": "StartBatch(A) -> StartBatch(B) -> EndBatch(B) -> EndBatch(A) -> WriteStore(B)",
+      "source": "src/core/batch.ts:17-20, 110-114, 123-198 (global batchStack, STORE_QUIET stuck true)",
+      "property": "NoStuckQuietFlag (FAIL on main_e857da1 and main; CE-1 partly fixed)",
+      "bugRef": "FV-CE-1"
+    },
+    {
+      "model": "MultiStoreBatch.tla",
+      "permutation": "StartBatch(A) -> WriteStore(B) -> EndBatch(A)",
+      "source": "src/core/batch.ts:17-20, 110-114, 123-198 (global isBatchActive); subscription.ts:406-419 (queueStoreTrackersForKey)",
+      "property": "AllStoresNotifiedWhenIdle (FAIL on main_e857da1 for CE-2; FAIL on main because of remaining CE-1, not CE-2)",
+      "bugRef": "FV-CE-2"
+    },
+    {
+      "model": "NestedAndNotify.tla",
+      "permutation": "BeginBatch -> ProxyWriteCount(1) -> ProxyWriteCount(2) -> CommitBatch",
+      "source": "src/core/batch.ts:66-157, src/core/store/signal.ts:21-37",
+      "property": "BatchCoalescesToSingleNotify (FAIL on pre_77; PASS on main_e857da1 & fixed)",
+      "bugRef": "ISSUE-70"
+    },
+    {
+      "model": "NestedAndNotify.tla",
+      "permutation": "NestedWrite(1)",
+      "source": "src/core/store/proxy.ts:208-262, src/core/store/subscription.ts:300-399",
+      "property": "WholeStoreNotifiedOnNestedWrite (FAIL on pre_79; PASS on main_e857da1 & fixed)",
+      "bugRef": "ISSUE-72"
+    },
+    {
+      "model": "NestedAndNotify.tla",
+      "permutation": "NestedWrite(1) -> SetStateCount(1)",
+      "source": "src/core/store/state.ts (bumpStoreGen ordering), src/core/store/subscription.ts:166-168",
+      "property": "SetStateNotifiesAfterNestedWrite (FAIL on main_e857da1; PASS on main and fixed)",
+      "bugRef": "FV-CE-12"
+    },
+    {
+      "model": "NestedAndNotify.tla",
+      "permutation": "Init (storeGen=0) -> ProxyWriteCount(1)",
+      "source": "src/core/store/subscription.ts:166-168 (__gen dedupe), src/core/store/traps/set.ts:67-90",
+      "property": "AtMostOneNotifyPerWrite (FAIL on main_e857da1; PASS on main and fixed)",
+      "bugRef": "ISSUE-84-DOUBLE / PBT-2"
+    },
+    {
+      "model": "DynamicDeps.tla",
+      "permutation": "SubscribeCond -> WriteA(1) -> WriteB(1)",
+      "source": "src/core/store/subscription.ts:98-156 (retrack)",
+      "property": "ConditionalDepNotifiesAfterBranchFlip (FAIL on main_e857da1; PASS on main and hypothetical_fix_all_95)",
+      "bugRef": "ISSUE-95-1 / CE-11"
+    },
+    {
+      "model": "DynamicDeps.tla",
+      "permutation": "SubscribeCond -> AddNewKeyC",
+      "source": "src/core/store/traps/set.ts:69-72 (new key signal creation), src/core/store/subscription.ts:98-156",
+      "property": "NewKeyNotifiesSubscriber (FAIL on main_e857da1 and main; PASS only on hypothetical_fix_all_95, which is not PR #107)",
+      "bugRef": "ISSUE-95-2"
+    },
+    {
+      "model": "DynamicDeps.tla",
+      "permutation": "SubscribeThrows -> ExternalReadB",
+      "source": "src/core/store/subscription.ts:254-296, src/core/store/subscriber-bag.ts:1-5 (currentSubscriber, getCurrentSubscriber, setCurrentSubscriber; re-exported from signal.ts)",
+      "property": "NoLeakedTrackingAfterThrow (FAIL on main_e857da1; PASS on main and hypothetical_fix_all_95)",
+      "bugRef": "ISSUE-95-3 / CE-9"
+    },
+    {
+      "model": "ComputedEdgeCases.tla",
+      "permutation": "ReadCLen -> ArrayPush",
+      "source": "src/core/store/proxy.ts:122-166 (nested get: array mutators)",
+      "property": "ArrayLengthComputedFresh (FAIL on main_e857da1; PASS on fixed_pr121 & fixed_all)",
+      "bugRef": "ISSUE-120-2"
+    },
+    {
+      "model": "ComputedEdgeCases.tla",
+      "permutation": "ReplaceNestedWithComputed (-> DeleteX)",
+      "source": "src/core/store/proxy.ts:208-262 (nested set, computed assignment 214-218), src/core/store/traps/delete.ts:20-40",
+      "property": "NestedComputedReplaceFresh (FAIL on main_e857da1 & on DeleteX in fixed_pr121; PASS on fixed_all)",
+      "bugRef": "ISSUE-120-3"
+    },
+    {
+      "model": "ComputedEdgeCases.tla",
+      "permutation": "ReadCDel -> DeleteX",
+      "source": "src/core/store/traps/delete.ts:20-40 (deletePropertyTrap)",
+      "property": "DeleteRefreshesComputed (FAIL on main_e857da1 & fixed_pr121; PASS on main and fixed_all)",
+      "bugRef": "FV-CE-13"
+    },
+    {
+      "model": "ElementBinding.tla",
+      "permutation": "Connect -> SwitchToHome -> WriteDetail",
+      "source": "src/element/index.ts:38-73, 84-107 (connectedCallback, _paint)",
+      "property": "SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main)",
+      "bugRef": "ISSUE-105-ELEMENT-PAINT"
+    },
+    {
+      "model": "StoreCore.tla",
+      "permutation": "SubscribeNormal(s1, key_a) -> ReentrantWriteStart(s1, a, 1) -> ReentrantWriteFinish(s1, a, 0)",
+      "source": "src/core/store/subscription.ts:161-164, 187-198 (__rq follow-up re-notify)",
+      "property": "LatestStateWhenIdle (PASS on main after modelling the follow-up re-notify; the earlier failure was a model artifact)",
+      "bugRef": "FV-CE-14"
+    }
+  ],
+  "previousCommit": "40597ec8fb8f202fc3e4bcc6b9bc0f96cbab1615",
+  "historyItems": [
+    {
+      "id": "HIST-081",
+      "file": "src/history/index.ts",
+      "lines": [
+        24,
+        36
+      ],
+      "status": "partly covered",
+      "notes": "history() installs registry hook; re-export only.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "HIST-082",
+      "file": "src/core/history/core.ts",
+      "lines": [
+        35,
+        125
+      ],
+      "status": "covered",
+      "models": [
+        "HistoryCore"
+      ],
+      "actions": [
+        "Init"
+      ],
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "HIST-083",
+      "file": "src/core/history/core.ts",
+      "lines": [
+        128,
+        214
+      ],
+      "status": "covered",
+      "models": [
+        "HistoryCore"
+      ],
+      "actions": [
+        "Write (captureCurrentState/addEntry, truncate, pre-trim index, maxEntries trim)"
+      ],
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "HIST-084",
+      "file": "src/core/history/core.ts",
+      "lines": [
+        228,
+        278
+      ],
+      "status": "covered",
+      "models": [
+        "HistoryCore"
+      ],
+      "actions": [
+        "Travel",
+        "Unlock"
+      ],
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "HIST-085",
+      "file": "src/core/history/core.ts",
+      "lines": [
+        285,
+        319
+      ],
+      "status": "covered",
+      "models": [
+        "HistoryCore"
+      ],
+      "actions": [
+        "Travel (restoreComputedProperties)"
+      ],
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "HIST-086",
+      "file": "src/core/history/core.ts",
+      "lines": [
+        324,
+        399
+      ],
+      "status": "covered",
+      "models": [
+        "HistoryCore"
+      ],
+      "actions": [
+        "Back",
+        "Forward",
+        "Clear",
+        "Destroy"
+      ],
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "HIST-087",
+      "file": "src/core/history/test-adapter.ts",
+      "lines": [
+        1,
+        186
+      ],
+      "status": "not covered",
+      "notes": "Test-only adapter.",
+      "lineRef": "25abae0f"
+    },
+    {
+      "id": "HIST-088",
+      "file": "src/core/history/types.ts",
+      "lines": [
+        1,
+        38
+      ],
+      "status": "partly covered",
+      "notes": "throttleMs (#116) modeled as unused on main.",
+      "lineRef": "25abae0f"
+    }
+  ],
+  "pr107Behaviors": [
+    {
+      "id": "PR107-P1",
+      "behavior": "retrack / restorePrev / detachFx: deps re-collected on every notification; previous own deps and foreign _fx restored on throw; no revival if unsubscribed during run",
+      "file": "src/core/store/subscription.ts",
+      "location": "retrack (98-156), restorePrev (78-96), detachFx (47-58)",
+      "lines": [
+        97,
+        155,
+        77,
+        95,
+        46,
+        57
+      ],
+      "status": "partial",
+      "notes": "StoreCore and DynamicDeps model conditional re-tracking on notification; throw-restore and foreign _fx handling are not modelled."
+    },
+    {
+      "id": "PR107-P2",
+      "behavior": "Empty-read rules: __g (getState read) promotes to global; prior deps restored for deferred UI; snapshot-style subscriber with computed-only _fx becomes global; foreign-only fx never globalizes",
+      "file": "src/core/store/subscription.ts",
+      "location": "retrack empty-read rules (127-155), isSnapshotStyleSubscriber (42-44); get.ts:58-69 (__g)",
+      "lines": [
+        126,
+        154
+      ],
+      "status": "uncovered",
+      "notes": "Not modelled."
+    },
+    {
+      "id": "PR107-P3",
+      "behavior": "trackingCallback: busy -> queue __rq; __pc cleared; __gen dedupe only when STORE_SNAP set, not __fxn, gen != 0; ownedSnap cleared in finally; one follow-up re-notify guarded by __rd; __gen refreshed at end",
+      "file": "src/core/store/subscription.ts",
+      "location": "trackingCallback (158-201)",
+      "lines": [
+        157,
+        200
+      ],
+      "status": "partial",
+      "notes": "StoreCore models busy/__rq re-entrant follow-up for key-tracking subscribers; NestedAndNotify models __gen dedupe. Other details not modelled."
+    },
+    {
+      "id": "PR107-P4",
+      "behavior": "Foreign wrapper __fw sets __fxn around the call; foreign ._j trackers register __fw on top-level and nested signals and record _fx",
+      "file": "src/core/store/subscription.ts",
+      "location": "__fw wrapper (204-211); get.ts:135-140; proxy.ts:190-205",
+      "lines": [
+        203,
+        210
+      ],
+      "status": "uncovered",
+      "notes": "Cross-store computed/subscriber tracking not modelled."
+    },
+    {
+      "id": "PR107-P5",
+      "behavior": "Initial subscribe call in try/catch/finally; on error unsubscribe and rethrow; skipInitialCall adds to globals",
+      "file": "src/core/store/subscription.ts",
+      "location": "subscribe_impl initial call (254-296); connect-time subscriber bag 242-253",
+      "lines": [
+        241,
+        283
+      ],
+      "status": "partial",
+      "notes": "StoreCore models the fixed leak behaviour (SubscribeThrows) and skipInitialCall -> globals."
+    },
+    {
+      "id": "PR107-P6",
+      "behavior": "unsubscribe removes callback and __fw from every signal and detaches _fx",
+      "file": "src/core/store/subscription.ts",
+      "location": "unsubscribe (216-240)",
+      "lines": [
+        215,
+        239
+      ],
+      "status": "partial",
+      "notes": "StoreCore models unsubscribe of own-store deps/globals; foreign _fx/__fw cleanup not modelled."
+    },
+    {
+      "id": "PR107-P7",
+      "behavior": "notifySubscribersForProxySet: active.size === 0 still flushes __pc; notifyOne isolates errors and rethrows first; flushes __pc trackers; STORE_SNAP cleared in finally",
+      "file": "src/core/store/subscription.ts",
+      "location": "notifySubscribersForProxySet (300-399)",
+      "lines": [
+        287,
+        386
+      ],
+      "status": "partial",
+      "notes": "Dep + global dispatch modelled by StoreCore; __pc flushing and error isolation not modelled."
+    },
+    {
+      "id": "PR107-P8",
+      "behavior": "New export queueStoreTrackersForKey: peer-store writes inside another store's batch queue this store's trackers",
+      "file": "src/core/store/subscription.ts",
+      "location": "queueStoreTrackersForKey (393-406); callers set.ts:95, delete.ts:34, proxy.ts:74",
+      "lines": [
+        393,
+        406
+      ],
+      "status": "partial",
+      "notes": "MultiStoreBatch models the CE-2 fix outcome (peer write notified at outer commit), not the queue itself."
+    },
+    {
+      "id": "PR107-P9",
+      "behavior": "New pending set pendingComputedStoreTrackers; queuePendingCallback, flagPendingComputedSubscriber, flushPendingComputedSubscribers",
+      "file": "src/core/store/signal.ts",
+      "location": "pendingComputedStoreTrackers (16), queuePendingCallback (53-55), flagPendingComputedSubscriber (61-64), flushPendingComputedSubscribers (70-90); flushDeferred 116, reset 136",
+      "lines": [
+        14,
+        63,
+        65,
+        71,
+        74,
+        80,
+        100
+      ],
+      "status": "partial",
+      "notes": "ComputedCore models dirty propagation through batches on f4c60f9; the pending-set mechanics are not modelled."
+    },
+    {
+      "id": "PR107-P10",
+      "behavior": "signal.read skips ._j store trackers; write force flag N (revive after delete); mid-batch __m markDirty runs synchronously, others queued",
+      "file": "src/core/store/signal.ts",
+      "location": "createSignal read (151-157), write (159-181)",
+      "lines": [
+        161,
+        167,
+        169,
+        191
+      ],
+      "status": "uncovered",
+      "notes": "Not modelled."
+    },
+    {
+      "id": "PR107-P11",
+      "behavior": "computed.markDirty flags ._j trackers __pc instead of calling them; deferred non-__m skipped; snapshot iteration; _c tag; getter records ._j into _fx; __miss keeps computed dirty",
+      "file": "src/core/computed.ts",
+      "location": "computed / markDirty / getter (86, 99-122, 133-144, 152-176); get.ts:109 (__miss)",
+      "lines": [
+        86,
+        122
+      ],
+      "status": "partial",
+      "notes": "ComputedCore models dirty marking; __pc/__miss details not modelled."
+    },
+    {
+      "id": "PR107-P12",
+      "behavior": "markComputedDirty flushes __pc after the direct call",
+      "file": "src/core/computed.ts",
+      "location": "markComputedDirty (42-64)",
+      "lines": [
+        42,
+        64
+      ],
+      "status": "uncovered",
+      "notes": "Not modelled."
+    },
+    {
+      "id": "PR107-P13",
+      "behavior": "Delete keeps tombstoned signal (__del) for computed rebind; revive clears __del and sets N; has/ownKeys/getState skip __del",
+      "file": "src/core/store/traps/delete.ts",
+      "location": "delete tombstones (25); revive set.ts:74-78; state.ts:90-114; skip __del other.ts:16,30,47; state.ts:29,60",
+      "lines": [
+        25,
+        25
+      ],
+      "status": "partial",
+      "notes": "CE-13 (delete leaves computed stale) no longer reproduces on f4c60f9 and DeleteRefreshesComputed passes; tombstone mechanics not modelled directly."
+    },
+    {
+      "id": "PR107-P14",
+      "behavior": "setState flushes __pc in finally; getState marks __g",
+      "file": "src/core/store/traps/get.ts",
+      "location": "setState (75-100, flush 98), getState (58-69, __g at 64-66)",
+      "lines": [
+        71,
+        96
+      ],
+      "status": "uncovered",
+      "notes": "Not modelled."
+    },
+    {
+      "id": "PR107-P15",
+      "behavior": "Nested delete split into deep vs depth-1 paths; nested quiet/batch path queues trackers; nested notify no longer returns early when active.size === 0",
+      "file": "src/core/store/proxy.ts",
+      "location": "nested deleteProperty (263-282), notifyRootKeySubscribers (54-80, queue at 74)",
+      "lines": [
+        263,
+        282
+      ],
+      "status": "uncovered",
+      "notes": "Nested proxies not modelled."
+    },
+    {
+      "id": "PR107-P16",
+      "behavior": "Batch flush no longer skips busy subscribers",
+      "file": "src/core/batch.ts",
+      "location": "flushOuterBatchNotifications (66-100)",
+      "lines": [
+        69,
+        103
+      ],
+      "status": "uncovered",
+      "notes": "Not modelled."
+    },
+    {
+      "id": "PR107-P17",
+      "behavior": "element connectedCallback paints inside subscribe (no first-flag)",
+      "file": "src/element/index.ts",
+      "location": "connectedCallback (38-73), _paint (84-107); subscriber-bag.ts (32-41, 43-65)",
+      "lines": [
+        62,
+        98
+      ],
+      "status": "partial",
+      "notes": "Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints."
+    }
+  ],
+  "lineRefCommit": "25abae0f0d4a9c2c9845a0afe281a844c58dd285",
+  "tlcModeMain": "TLC mode main models main @ 25abae0f; historical modes main_40597ec (StoreCore, MultiStoreBatch, HistoryCore), main_f4c60f9 (ComputedEdgeCases only) and main_e857da1 are kept for comparison",
+  "specKinds": {
+    "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
+  }
+}

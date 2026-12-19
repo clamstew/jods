@@ -1,0 +1,505 @@
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 25abae0f (earlier baselines f4c60f9, e857da1)
+import fc from "fast-check";
+import { writeFileSync } from "node:fs";
+import { JODS_INDEX_URL, JODS_HISTORY_URL, resultsFile } from "./paths.mjs";
+const { store, computed } = await import(JODS_INDEX_URL());
+const { history } = await import(JODS_HISTORY_URL());
+
+const COMMIT = "25abae0f0d4a9c2c9845a0afe281a844c58dd285";
+const NUM_RUNS = 200;
+const BASE_SEED = 20261218;
+
+const report = {
+  commit: COMMIT,
+  numRunsPerProperty: NUM_RUNS,
+  baseSeed: BASE_SEED,
+  properties: [],
+};
+
+function runProperty(id, name, tlaEquivalent, property, seedOffset = 0) {
+  const seed = BASE_SEED + seedOffset;
+  const res = fc.check(property, { numRuns: NUM_RUNS, seed });
+  const entry = {
+    id,
+    name,
+    tlaEquivalent,
+    passed: !res.failed,
+    numRuns: res.numRuns,
+    numShrinks: res.numShrinks,
+    seed: res.seed,
+    path: res.counterexamplePath || null,
+    shrunkCounterexample: res.counterexample || null,
+    errorMessage: res.errorInstance ? String(res.errorInstance.message || res.errorInstance) : null,
+  };
+  report.properties.push(entry);
+  console.log(
+    `[${entry.passed ? "PASS" : "FAIL"}] ${id}: ${name} (runs=${entry.numRuns}, shrinks=${entry.numShrinks}, seed=${entry.seed})`
+  );
+  if (!entry.passed) {
+    console.log("   Shrunk counterexample:", JSON.stringify(entry.shrunkCounterexample));
+    console.log("   Error:", entry.errorMessage);
+  }
+}
+
+// Op generators
+const keyArb = fc.constantFrom("a", "b");
+const valArb = fc.integer({ min: 0, max: 5 });
+
+// PBT-1: NoNotifyAfterUnsub (mirrors StoreCore.NoNotifyAfterUnsub)
+const subOpArb = fc.oneof(
+  fc.record({ type: fc.constant("write"), key: keyArb, val: valArb }),
+  fc.record({ type: fc.constant("batch"), key: keyArb, val: valArb }),
+  fc.record({ type: fc.constant("setState"), key: keyArb, val: valArb }),
+  fc.record({ type: fc.constant("unsub"), idx: fc.constantFrom(0, 1) }),
+  fc.record({ type: fc.constant("resub"), idx: fc.constantFrom(0, 1), depTracked: fc.boolean() })
+);
+
+runProperty(
+  "PBT-1",
+  "No subscriber is notified after unsubscribing",
+  "StoreCore.NoNotifyAfterUnsub",
+  fc.property(fc.array(subOpArb, { minLength: 1, maxLength: 20 }), (ops) => {
+    const s = store({ a: 0, b: 0 });
+    const unsubscribed = [false, false];
+    const unsubs = [null, null];
+    let violated = false;
+
+    const attach = (idx, depTracked) => {
+      if (unsubs[idx]) unsubs[idx]();
+      unsubscribed[idx] = false;
+      let isInit = true;
+      unsubs[idx] = s.subscribe(() => {
+        if (depTracked) void s.a;
+        if (!isInit && unsubscribed[idx]) violated = true;
+      });
+      isInit = false;
+    };
+    attach(0, false);
+    attach(1, true);
+
+    for (const op of ops) {
+      if (op.type === "write") s[op.key] = op.val;
+      else if (op.type === "batch") s.batch(() => { s[op.key] = op.val; });
+      else if (op.type === "setState") s.setState({ [op.key]: op.val });
+      else if (op.type === "unsub") {
+        if (unsubs[op.idx]) {
+          unsubs[op.idx]();
+          unsubs[op.idx] = null;
+          unsubscribed[op.idx] = true;
+        }
+      } else if (op.type === "resub") {
+        attach(op.idx, op.depTracked);
+      }
+      if (violated) throw new Error("Notified after unsubscribe");
+    }
+    return true;
+  }),
+  1
+);
+
+// PBT-2: SingleNotifyPerProxyWrite (checks each subscriber notified <= 1 time per single write)
+runProperty(
+  "PBT-2",
+  "Single proxy write notifies each active subscriber at most once",
+  "StoreCore.SingleNotifyPerWrite (discovered via JS verification)",
+  fc.property(
+    fc.boolean(),
+    fc.array(fc.record({ key: keyArb, val: valArb }), { minLength: 1, maxLength: 10 }),
+    (depTracked, writes) => {
+      const s = store({ a: 0, b: 0 });
+      let calls = 0;
+      s.subscribe(() => {
+        if (depTracked) void s.a;
+        calls++;
+      });
+      for (const w of writes) {
+        const before = calls;
+        s[w.key] = w.val;
+        const delta = calls - before;
+        if (delta > 1) {
+          throw new Error(`Subscriber fired ${delta} times on single write ${w.key}=${w.val} (depTracked=${depTracked})`);
+        }
+      }
+      return true;
+    }
+  ),
+  2
+);
+
+// PBT-3: NoSpuriousEmptyBatchNotify (mirrors StoreCore.NoSpuriousEmptyBatchNotify)
+runProperty(
+  "PBT-3",
+  "Empty batch does not notify subscribers",
+  "StoreCore.NoSpuriousEmptyBatchNotify",
+  fc.property(fc.boolean(), (depTracked) => {
+    const s = store({ a: 0, b: 0 });
+    let calls = 0;
+    s.subscribe(() => {
+      if (depTracked) void s.a;
+      calls++;
+    });
+    const before = calls;
+    s.batch(() => {});
+    if (calls !== before) {
+      throw new Error(`Empty batch triggered ${calls - before} spurious notification(s)`);
+    }
+    return true;
+  }),
+  3
+);
+
+// PBT-4: BatchAtomicity (no notifications mid-batch across proxy sets and setState)
+const batchInnerOpArb = fc.oneof(
+  fc.record({ type: fc.constant("set"), key: keyArb, val: valArb }),
+  fc.record({ type: fc.constant("setState"), key: keyArb, val: valArb })
+);
+
+runProperty(
+  "PBT-4",
+  "No subscriber notifications fire mid-batch (proxy set & setState)",
+  "StoreCore.NoNotifyInsideBatch",
+  fc.property(fc.array(batchInnerOpArb, { minLength: 1, maxLength: 8 }), (innerOps) => {
+    const s = store({ a: 0, b: 0 });
+    let inBatch = false;
+    let notifiedInBatch = false;
+    s.subscribe(() => {
+      if (inBatch) notifiedInBatch = true;
+    });
+    s.batch(() => {
+      inBatch = true;
+      for (const op of innerOps) {
+        if (op.type === "set") s[op.key] = op.val;
+        else s.setState({ [op.key]: op.val });
+      }
+      inBatch = false;
+    });
+    if (notifiedInBatch) throw new Error("Subscriber notified mid-batch");
+    return true;
+  }),
+  4
+);
+
+// PBT-5: ComputedFreshness (single & chained computeds across writes and batches)
+const compOpArb = fc.oneof(
+  fc.record({ type: fc.constant("write"), val: valArb }),
+  fc.record({ type: fc.constant("readC1") }),
+  fc.record({ type: fc.constant("readC2") }),
+  fc.record({
+    type: fc.constant("batch"),
+    writes: fc.array(valArb, { minLength: 1, maxLength: 3 }),
+    readMidBatch: fc.boolean(),
+  })
+);
+
+runProperty(
+  "PBT-5",
+  "Computed values (c1 = x+1, c2 = c1*2) are always fresh mid-batch and post-batch",
+  "ComputedCore.C1FreshMidBatch + ComputedCore.C2FreshOutsideBatch",
+  fc.property(fc.array(compOpArb, { minLength: 1, maxLength: 12 }), (ops) => {
+    const s = store({ x: 0 });
+    s.c1 = computed(() => s.x + 1);
+    s.c2 = computed(() => s.c1 * 2);
+
+    for (const op of ops) {
+      if (op.type === "write") {
+        s.x = op.val;
+      } else if (op.type === "readC1") {
+        const got = s.c1;
+        const exp = s.x + 1;
+        if (got !== exp) throw new Error(`Stale c1 outside batch: got ${got}, expected ${exp} (x=${s.x})`);
+      } else if (op.type === "readC2") {
+        const got = s.c2;
+        const exp = (s.x + 1) * 2;
+        if (got !== exp) throw new Error(`Stale c2 outside batch: got ${got}, expected ${exp} (x=${s.x})`);
+      } else if (op.type === "batch") {
+        s.batch(() => {
+          for (const v of op.writes) {
+            s.x = v;
+            if (op.readMidBatch) {
+              const got = s.c1;
+              const exp = s.x + 1;
+              if (got !== exp) throw new Error(`Stale c1 mid-batch: got ${got}, expected ${exp} (x=${s.x})`);
+            }
+          }
+        });
+      }
+    }
+    return true;
+  }),
+  5
+);
+
+// PBT-6: MultiStoreBatchIsolation (mirrors MultiStoreBatch.NoStuckQuietFlag & AllStoresNotifiedWhenIdle)
+const multiOpArb = fc.oneof(
+  fc.record({ type: fc.constant("write"), target: fc.constantFrom("A", "B"), val: valArb }),
+  fc.record({
+    type: fc.constant("batch"),
+    owner: fc.constantFrom("A", "B"),
+    innerTarget: fc.constantFrom("A", "B"),
+    nestedBatch: fc.boolean(),
+    val: valArb,
+  })
+);
+
+runProperty(
+  "PBT-6",
+  "Multi-store batches preserve store isolation and never brick inner store notifications",
+  "MultiStoreBatch.NoStuckQuietFlag + MultiStoreBatch.AllStoresNotifiedWhenIdle",
+  fc.property(fc.array(multiOpArb, { minLength: 1, maxLength: 8 }), (ops) => {
+    const stores = { A: store({ v: 0 }), B: store({ v: 0 }) };
+    const lastSeen = { A: 0, B: 0 };
+    stores.A.subscribe((st) => { lastSeen.A = st.v; });
+    stores.B.subscribe((st) => { lastSeen.B = st.v; });
+
+    for (const op of ops) {
+      if (op.type === "write") {
+        stores[op.target].v = op.val;
+      } else if (op.type === "batch") {
+        stores[op.owner].batch(() => {
+          if (op.nestedBatch) {
+            stores[op.innerTarget].batch(() => {
+              stores[op.innerTarget].v = op.val;
+            });
+          } else {
+            stores[op.innerTarget].v = op.val;
+          }
+        });
+      }
+      if (lastSeen.A !== stores.A.v || lastSeen.B !== stores.B.v) {
+        throw new Error(
+          `Store desync after idle: A(val=${stores.A.v}, seen=${lastSeen.A}), B(val=${stores.B.v}, seen=${lastSeen.B})`
+        );
+      }
+    }
+    return true;
+  }),
+  6
+);
+
+// PBT-7: SkipInitialCall receives subsequent proxy set notifications
+runProperty(
+  "PBT-7",
+  "subscribe(fn, { skipInitialCall: true }) receives subsequent proxy writes",
+  "StoreCore.LatestStateWhenIdle (skipInitialCall)",
+  fc.property(fc.integer({ min: 1, max: 5 }), (v) => {
+    const s = store({ a: 0 });
+    const seen = [];
+    s.subscribe((st) => seen.push(st.a), { skipInitialCall: true });
+    s.a = v;
+    if (seen.length === 0 || seen[seen.length - 1] !== v) {
+      throw new Error(`skipInitialCall subscriber missed write a=${v}; seen=${JSON.stringify(seen)}`);
+    }
+    return true;
+  }),
+  7
+);
+
+
+// ---------------------------------------------------------------------------
+// History properties (HistoryCore), asynchronous because travelTo() keeps
+// isTimeTraveling=true for ~10 ms (core.ts:229-235).
+// Reference model: an ideal undo history over snapshots of `count`, plus a
+// ghost log of computed definitions/tombstones keyed by retained index.
+// Waits 15 ms after every travel so the lock window does not interfere, except
+// in PBT-H5 which deliberately writes inside the window.
+// ---------------------------------------------------------------------------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const hval = (s) => (typeof s.getState().dbl === "function" ? `c${s.count ? s.dbl / s.count : "?"}` : "none");
+
+async function runAsyncProperty(id, name, tlaEquivalent, property, seedOffset) {
+  const seed = BASE_SEED + seedOffset;
+  const res = await fc.check(property, { numRuns: NUM_RUNS, seed });
+  const entry = {
+    id, name, tlaEquivalent,
+    passed: !res.failed,
+    numRuns: res.numRuns,
+    numShrinks: res.numShrinks,
+    seed: res.seed,
+    path: res.counterexamplePath || null,
+    shrunkCounterexample: res.counterexample || null,
+    errorMessage: res.errorInstance ? String(res.errorInstance.message || res.errorInstance) : null,
+  };
+  report.properties.push(entry);
+  console.log(`[${entry.passed ? "PASS" : "FAIL"}] ${id}: ${name} (runs=${entry.numRuns}, shrinks=${entry.numShrinks}, seed=${entry.seed})`);
+  if (!entry.passed) {
+    console.log("   Shrunk counterexample:", JSON.stringify(entry.shrunkCounterexample));
+    console.log("   Error:", entry.errorMessage);
+  }
+}
+
+const histOpArb = fc.oneof(
+  { weight: 4, arbitrary: fc.record({ type: fc.constant("write"), val: fc.integer({ min: 1, max: 4 }) }) },
+  { weight: 2, arbitrary: fc.record({ type: fc.constant("def"), m: fc.constantFrom(2, 3, 4), batch: fc.boolean() }) },
+  { weight: 1, arbitrary: fc.record({ type: fc.constant("del") }) },
+  { weight: 2, arbitrary: fc.record({ type: fc.constant("back") }) },
+  { weight: 2, arbitrary: fc.record({ type: fc.constant("forward") }) },
+  { weight: 2, arbitrary: fc.record({ type: fc.constant("travel"), idx: fc.integer({ min: 0, max: 6 }) }) },
+  { weight: 1, arbitrary: fc.record({ type: fc.constant("clear") }) },
+);
+
+// Reference semantics: returns list of violations encountered.
+async function runHistory(ops, maxEntries, checkComputed) {
+  const s = store({ count: 1 });
+  const h = history(s, maxEntries ? { maxEntries } : {});
+  let ref = [1];
+  let cur = 0;
+  let glog = []; // { idx, def } def = multiplier or null
+  let live = null;
+  let destroyed = false;
+  const viol = [];
+  const glookup = (t) => {
+    let best = -1;
+    for (let i = 0; i < glog.length; i++) {
+      if (glog[i].idx <= t && (best === -1 || glog[i].idx > glog[best].idx)) best = i;
+    }
+    return best === -1 ? null : glog[best].def;
+  };
+  const shift = (k) => { glog = glog.map((r) => ({ idx: Math.max(0, r.idx - k), def: r.def })); };
+  for (const op of ops) {
+    const tag = JSON.stringify(op);
+    if (op.type === "write") {
+      if (op.val === s.count) continue;
+      s.count = op.val;
+      await sleep(0);
+      if (!destroyed) {
+        ref = ref.slice(0, cur + 1);
+        glog = glog.filter((r) => r.idx <= cur);
+        ref.push(op.val);
+        if (maxEntries && ref.length > maxEntries) {
+          const drop = ref.length - maxEntries;
+          ref = ref.slice(drop);
+          shift(drop);
+        }
+        cur = ref.length - 1;
+      }
+    } else if (op.type === "def") {
+      const c = computed(() => s.count * op.m);
+      if (op.batch) s.batch(() => { s.dbl = c; }); else s.dbl = c;
+      live = op.m;
+      glog.push({ idx: cur, def: op.m });
+    } else if (op.type === "del") {
+      if ("dbl" in s.getState()) { delete s.dbl; }
+      live = null;
+      glog.push({ idx: cur, def: null });
+    } else if (op.type === "back" || op.type === "forward" || op.type === "travel") {
+      let t = op.type === "back" ? cur - 1 : op.type === "forward" ? cur + 1 : op.idx;
+      const valid = t >= 0 && t < ref.length && t !== cur;
+      if (op.type === "back") h.back(); else if (op.type === "forward") h.forward(); else h.travelTo(op.idx);
+      await sleep(15);
+      if (valid) {
+        cur = t;
+        if (s.count !== ref[cur]) viol.push(`${tag}: count=${s.count} expected ${ref[cur]}`);
+        if (checkComputed) {
+          const exp = glookup(cur);
+          const got = hval(s);
+          const expS = exp === null ? "none" : `c${exp}`;
+          if (got !== expS) viol.push(`${tag}: computed ${got} expected ${expS} at idx ${cur}`);
+        }
+      }
+    } else if (op.type === "clear") {
+      h.clear();
+      if (cur >= 0) {
+        const d = glookup(cur);
+        glog = [{ idx: 0, def: d }];
+        ref = [ref[cur]];
+        cur = 0;
+      }
+    }
+    if (op.type !== "back" && op.type !== "forward" && op.type !== "travel") await sleep(0);
+    // structural checks after every op
+    const ents = h.getEntries().map((e) => e.state.count);
+    if (h.getCurrentIndex() !== cur || JSON.stringify(ents) !== JSON.stringify(ref)) {
+      viol.push(`${tag}: entries ${JSON.stringify(ents)}@${h.getCurrentIndex()} expected ${JSON.stringify(ref)}@${cur}`);
+    }
+    if (viol.length) break;
+  }
+  return viol;
+}
+
+await runAsyncProperty(
+  "PBT-H1",
+  "History entries/currentIndex follow undo-stack semantics (writes, back, forward, travelTo, clear)",
+  "HistoryCore.StateMatchesCurrentEntry (entries structure)",
+  fc.asyncProperty(fc.array(histOpArb.filter ? histOpArb : histOpArb, { minLength: 1, maxLength: 12 }), async (ops) => {
+    const v = await runHistory(ops.filter((o) => o.type !== "def" && o.type !== "del"), 0, false);
+    if (v.length) throw new Error(v[0]);
+    return true;
+  }),
+  11
+);
+
+await runAsyncProperty(
+  "PBT-H2",
+  "History entries respect maxEntries trimming (maxEntries = 3)",
+  "HistoryCore addEntry trimming (core.ts:178-185)",
+  fc.asyncProperty(fc.array(histOpArb, { minLength: 1, maxLength: 12 }), async (ops) => {
+    const v = await runHistory(ops.filter((o) => o.type !== "def" && o.type !== "del"), 3, false);
+    if (v.length) throw new Error(v[0]);
+    return true;
+  }),
+  12
+);
+
+await runAsyncProperty(
+  "PBT-H3",
+  "After time travel, computed slot matches the definition live at that history index",
+  "HistoryCore.ComputedMatchesHistoryPosition",
+  fc.asyncProperty(fc.array(histOpArb, { minLength: 1, maxLength: 12 }), async (ops) => {
+    const v = await runHistory(ops, 0, true);
+    if (v.length) throw new Error(v[0]);
+    return true;
+  }),
+  13
+);
+
+await runAsyncProperty(
+  "PBT-H4",
+  "After time travel with maxEntries=3 trimming, computed slot matches the definition live at that index",
+  "HistoryCore.ComputedMatchesHistoryPosition (trim, pre-trim registry index)",
+  fc.asyncProperty(fc.array(histOpArb, { minLength: 1, maxLength: 12 }), async (ops) => {
+    const v = await runHistory(ops, 3, true);
+    if (v.length) throw new Error(v[0]);
+    return true;
+  }),
+  14
+);
+
+await runAsyncProperty(
+  "PBT-H5",
+  "A write issued synchronously right after back() is recorded as a new entry",
+  "HistoryCore.StateMatchesCurrentEntry (isTimeTraveling 10 ms window)",
+  fc.asyncProperty(fc.integer({ min: 2, max: 5 }), fc.integer({ min: 6, max: 9 }), async (a, b) => {
+    const s = store({ count: 1 });
+    const h = history(s);
+    s.count = a;
+    await sleep(15);
+    h.back();
+    s.count = b; // inside the isTimeTraveling window
+    await sleep(15);
+    const ents = h.getEntries().map((e) => e.state.count);
+    if (JSON.stringify(ents) !== JSON.stringify([1, b]) || s.count !== b) {
+      throw new Error(`after back() then immediate count=${b}: entries=${JSON.stringify(ents)}@${h.getCurrentIndex()} (expected [1,${b}])`);
+    }
+    return true;
+  }),
+  15
+);
+
+await runAsyncProperty(
+  "PBT-H6",
+  "destroy() stops recording; later writes add no entries",
+  "HistoryCore Destroy",
+  fc.asyncProperty(fc.array(fc.integer({ min: 2, max: 9 }), { minLength: 1, maxLength: 5 }), async (vals) => {
+    const s = store({ count: 1 });
+    const h = history(s);
+    h.destroy();
+    for (const v of vals) s.count = v;
+    if (h.getEntries().length !== 1) throw new Error(`entries after destroy: ${h.getEntries().length}`);
+    return true;
+  }),
+  16
+);
+
+writeFileSync(resultsFile("property-tests.json"), JSON.stringify(report, null, 2));
+const passed = report.properties.filter((p) => p.passed).length;
+console.log(`\nProperty-based test summary: ${passed}/${report.properties.length} passed, ${report.properties.length - passed} failed (shrunk counterexamples saved to results/property-tests.json).`);

@@ -1,0 +1,1157 @@
+{
+  "repository": "clamstew/jods",
+  "pinnedCommit": "25abae0f0d4a9c2c9845a0afe281a844c58dd285",
+  "summary": {
+    "total": 35,
+    "covered": 20,
+    "partly_covered": 4,
+    "uncovered": 2,
+    "outside_formal_modeling": 9
+  },
+  "bugs": [
+    {
+      "id": "ISSUE-70",
+      "title": "store.batch() did not coalesce subscriber notifications",
+      "url": "https://github.com/clamstew/jods/issues/70",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/77"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/batch.ts:65-198 (batch, flushOuterBatchNotifications)",
+          "src/core/store/signal.ts:26-80 (notificationDeferralDepth, flushDeferredSignalNotifications)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/NestedAndNotify.tla",
+        "actions": [
+          "BeginBatch",
+          "ProxyWriteCount",
+          "CommitBatch"
+        ],
+        "properties": [
+          "BatchCoalescesToSingleNotify"
+        ],
+        "tlcResult": {
+          "pre_77": "FAIL (gen=629, distinct=262)",
+          "main_e857da1": "PASS (gen=947, distinct=466)",
+          "fixed": "PASS (gen=632, distinct=285)"
+        }
+      },
+      "explanation": "Modeled both pre-#77 (uncoalesced per-write notify inside batch) and post-#77 coalesced flush. TLC produces a counterexample on pre_77 and proves BatchCoalescesToSingleNotify on main_e857da1 and fixed."
+    },
+    {
+      "id": "ISSUE-72",
+      "title": "Nested writes did not notify whole-store store.subscribe() subscribers",
+      "url": "https://github.com/clamstew/jods/issues/72",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/79"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/traps/set.ts:165-190 (setTrap nested write bubbling)",
+          "src/core/store/subscription.ts:195-248 (notifySubscribersForProxySet)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/NestedAndNotify.tla",
+        "actions": [
+          "NestedWrite"
+        ],
+        "properties": [
+          "WholeStoreNotifiedOnNestedWrite"
+        ],
+        "tlcResult": {
+          "pre_79": "FAIL (gen=25, distinct=20)",
+          "main_e857da1": "PASS (gen=947, distinct=466)",
+          "fixed": "PASS (gen=632, distinct=285)"
+        }
+      },
+      "explanation": "Modeled pre-#79 nested writes skipping whole-store subscribers vs #79 bubbling notification. TLC fails on pre_79 and passes on main_e857da1 and fixed."
+    },
+    {
+      "id": "ISSUE-95-1",
+      "title": "Conditional dependency reads in subscribe() are not re-tracked when a branch flips (CE-11)",
+      "url": "https://github.com/clamstew/jods/issues/95",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/107"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/subscription.ts:59-106 (subscribe_impl, trackingCallback)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/DynamicDeps.tla",
+        "actions": [
+          "SubscribeCond",
+          "WriteA",
+          "WriteB"
+        ],
+        "properties": [
+          "ConditionalDepNotifiesAfterBranchFlip"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=301, distinct=129)",
+          "hypothetical_fix_all_95": "PASS (gen=229, distinct=64)"
+        }
+      },
+      "explanation": "Fully modeled in DynamicDeps.tla (and also triggered in StoreCore.tla LatestStateWhenIdle). Fixed repro CE-11 confirms bug on main e857da1.",
+      "statusAtF4c60f9": "fixed_on_main_f4c60f9"
+    },
+    {
+      "id": "ISSUE-95-2",
+      "title": "Subscriber reading a not-yet-present key (s.c) is skipped when that key is added",
+      "url": "https://github.com/clamstew/jods/issues/95",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/107"
+      ],
+      "status": "reproduces_on_main; issue #95 closed",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/traps/set.ts:155-185 (new key signal creation)",
+          "src/core/store/subscription.ts:59-106 (subscribe_impl)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/DynamicDeps.tla",
+        "actions": [
+          "SubscribeCond",
+          "AddNewKeyC"
+        ],
+        "properties": [
+          "NewKeyNotifiesSubscriber"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=120, distinct=65)",
+          "hypothetical_fix_all_95": "PASS (gen=229, distinct=64)"
+        }
+      },
+      "explanation": "Modeled dynamic addition of top-level key c after key a is tracked. Reproduced in JS (BUG-95-2) on e857da1; TLC fails on main_e857da1 and passes on hypothetical_fix_all_95.",
+      "statusAt40597ec": "BUG-95-2 still reproduces on 40597ec although PR #107 is merged; GitHub issue #95 is closed",
+      "classification": "genuine bug (council ruling 2026-12-19); GitHub issue #95 is closed, but the behavior still reproduces on 25abae0f"
+    },
+    {
+      "id": "ISSUE-95-3",
+      "title": "Missing try/finally in subscribe_impl leaks currentSubscriber and busy on throw (CE-9)",
+      "url": "https://github.com/clamstew/jods/issues/95",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/107"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/subscription.ts:95-106 (subscribe_impl initial call without try/finally)",
+          "src/core/store/signal.ts:7-25 (currentSubscriber, setCurrentSubscriber)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/DynamicDeps.tla",
+        "actions": [
+          "SubscribeThrows",
+          "ExternalReadB"
+        ],
+        "properties": [
+          "NoLeakedTrackingAfterThrow"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=105, distinct=49)",
+          "hypothetical_fix_all_95": "PASS (gen=229, distinct=64)"
+        }
+      },
+      "explanation": "Models both the leaked flags and an observable ExternalReadB that attaches the dead subscriber. Also checked by StoreCore.CleanFlagsWhenIdle. Repro CE-9 fixed to genuinely assert the leak.",
+      "statusAtF4c60f9": "fixed_on_main_f4c60f9"
+    },
+    {
+      "id": "ISSUE-120-1",
+      "title": "Computed freshness: mid-batch stale read (CE-4) and chained computed stale after batch commit (CE-3)",
+      "url": "https://github.com/clamstew/jods/issues/120",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/121",
+        "https://github.com/clamstew/jods/pull/123"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/computed.ts:66-157 (computed getter, markDirty)",
+          "src/core/store/signal.ts:95-120 (createSignal.write deferral)",
+          "src/core/batch.ts:65-115 (flushOuterBatchNotifications)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/ComputedCore.tla",
+        "actions": [
+          "ReadC1",
+          "ReadC2",
+          "WriteX",
+          "BeginBatch",
+          "CommitBatch"
+        ],
+        "properties": [
+          "C1FreshMidBatch",
+          "C2FreshOutsideBatch"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (C1FreshMidBatch gen=310/186; C2FreshOutsideBatch gen=556/323)"
+        }
+      },
+      "explanation": "Directly modeled in ComputedCore.tla and validated by tightened ComputedCoreTrace.tla (without -1 wildcard). Fixed in open PR #121 (PR #123 is closed and unmerged). Note CE-3 recovers after a later outside-batch write to x.",
+      "statusAtF4c60f9": "fixed_on_main_f4c60f9"
+    },
+    {
+      "id": "ISSUE-120-2",
+      "title": "Computed on array .length via saved ref or length-growing index assign stays stale",
+      "url": "https://github.com/clamstew/jods/issues/120",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/121"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/traps/get.ts:55-95 (array mutator wrapper)",
+          "src/core/store/traps/set.ts:155-185 (index assignment)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/ComputedEdgeCases.tla",
+        "actions": [
+          "ReadCLen",
+          "ArrayPush"
+        ],
+        "properties": [
+          "ArrayLengthComputedFresh"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=73, distinct=56)",
+          "fixed_pr121": "PASS (gen=243, distinct=124)",
+          "fixed_all": "PASS (gen=228, distinct=109)"
+        }
+      },
+      "explanation": "Modeled in ComputedEdgeCases.tla and reproduced in JS (BUG-120-2 via saved array ref). TLC fails on main_e857da1 and passes on fixed_pr121."
+    },
+    {
+      "id": "ISSUE-120-3",
+      "title": "Replacing a nested plain property with computed() leaves readers at the old plain value",
+      "url": "https://github.com/clamstew/jods/issues/120",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/121"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/traps/set.ts:95-115 (nested computed assignment)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/ComputedEdgeCases.tla",
+        "actions": [
+          "ReplaceNestedWithComputed",
+          "DeleteX"
+        ],
+        "properties": [
+          "NestedComputedReplaceFresh"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=24, distinct=21)",
+          "fixed_pr121": "FAIL on DeleteX interaction (gen=140, distinct=88)",
+          "fixed_all": "PASS (gen=228, distinct=109)"
+        }
+      },
+      "explanation": "Modeled in ComputedEdgeCases.tla and reproduced in JS (BUG-120-3). TLC also revealed that even with PR #121's fix, a subsequent delete s.x (CE-13) leaves the nested computed stale until delete dirtying is added (fixed_all passes)."
+    },
+    {
+      "id": "ISSUE-84-SKIP",
+      "title": "subscribe(fn, { skipInitialCall: true }) never tracks deps and never fires on proxy writes (CE-10)",
+      "url": "https://github.com/clamstew/jods/issues/84",
+      "relatedUrls": [],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/subscription.ts:51,95-106 (skipInitialCall branch)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/StoreCore.tla",
+        "actions": [
+          "SubscribeSkipInitial",
+          "ProxyWriteOutsideBatch",
+          "EndBatchNormal"
+        ],
+        "properties": [
+          "LatestStateWhenIdle"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=134, distinct=114)"
+        }
+      },
+      "explanation": "Modeled in StoreCore.tla and reproduced in CE-10. Batch commit still notifies it on main e857da1, while proxy writes and setState never do.",
+      "statusAtF4c60f9": "fixed_on_main_f4c60f9"
+    },
+    {
+      "id": "ISSUE-84-DOUBLE",
+      "title": "First direct proxy write (and s.count++) notifies a key-tracking subscriber twice (PBT-2)",
+      "url": "https://github.com/clamstew/jods/issues/84",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/issues/105",
+        "https://github.com/clamstew/jods/pull/97",
+        "https://github.com/clamstew/jods/pull/107"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/subscription.ts:66-71 (trackingCallback __gen check skipped when gen === 0)",
+          "src/core/store/traps/set.ts:172-187 (signal write + notifySubscribersForProxySet)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/NestedAndNotify.tla",
+        "actions": [
+          "ProxyWriteCount"
+        ],
+        "properties": [
+          "AtMostOneNotifyPerWrite"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=2, distinct=2)",
+          "fixed": "PASS (gen=632, distinct=285)"
+        }
+      },
+      "explanation": "Explicitly models notification multiplicity (keyLastNotifies in {0,1,2}) which StoreCore.tla's set-based lastWaveNotified could not express. Note: fixed from PR #97 onward and in PR #107, NOT fixed in PR #94.",
+      "statusAtF4c60f9": "fixed_on_main_f4c60f9"
+    },
+    {
+      "id": "ISSUE-105-BATCH-OVERNOTIFY",
+      "title": "store.batch() notifies unrelated subscribers and empty batch notifies all subscribers (CE-6)",
+      "url": "https://github.com/clamstew/jods/issues/105",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/97"
+      ],
+      "status": "partially fixed on main @ 25abae0f (low-severity): dependency-tracking subscribers no longer notified by empty/no-op batches, global subscribers still notified; PR #97 merged",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/batch.ts:87-114 (flushOuterBatchNotifications iterates all subscribers)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/StoreCore.tla",
+        "actions": [
+          "BeginBatch",
+          "EndBatchNormal"
+        ],
+        "properties": [
+          "NoSpuriousEmptyBatchNotify"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=1612, distinct=1329)"
+        }
+      },
+      "explanation": "Modeled in StoreCore.tla and reproduced in CE-6. Fixed in PR #97.",
+      "classification": "partially fixed real open bug on main @ 25abae0f (low-severity)"
+    },
+    {
+      "id": "FV-CE-1",
+      "title": "Nested cross-store batch leaves inner store STORE_QUIET stuck true, dropping later ordinary writes",
+      "url": "https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/batch.ts",
+      "relatedUrls": [],
+      "status": "open",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/batch.ts:16-19,124-198 (global batchStack, STORE_QUIET restore)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/MultiStoreBatch.tla",
+        "actions": [
+          "StartBatch",
+          "EndBatch",
+          "WriteStore"
+        ],
+        "properties": [
+          "NoStuckQuietFlag"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=351, distinct=161)"
+        }
+      },
+      "explanation": "New bug found by TLC and reproduced in CE-1. Later ordinary writes to storeB are dropped, though a later storeB.batch() still notifies.",
+      "statusAtF4c60f9": "partly_fixed_on_main_f4c60f9 (inner batched write delivered; later ordinary writes on inner store still dropped)"
+    },
+    {
+      "id": "FV-CE-2",
+      "title": "Write to storeB inside storeA.batch() drops storeB subscriber notification",
+      "url": "https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/batch.ts",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/97"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/batch.ts:16-19,124-198 (global isBatchActive instead of per-store)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/MultiStoreBatch.tla",
+        "actions": [
+          "StartBatch",
+          "WriteStore",
+          "EndBatch"
+        ],
+        "properties": [
+          "AllStoresNotifiedWhenIdle"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=254, distinct=138)"
+        }
+      },
+      "explanation": "Found by TLC and reproduced in CE-2. Fixed in PR #97 via per-store isBatchingStore(sc).",
+      "statusAtF4c60f9": "fixed_on_main_f4c60f9"
+    },
+    {
+      "id": "FV-CE-8",
+      "title": "store.setState() inside store.batch() notifies immediately mid-batch and again at commit",
+      "url": "https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/state.ts",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/101"
+      ],
+      "status": "open bug on main @ 25abae0f; PR #101 merged, still reproduces",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/state.ts (setState_impl notifies without checking batch)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/StoreCore.tla",
+        "actions": [
+          "BeginBatch",
+          "SetStateCall",
+          "EndBatchNormal"
+        ],
+        "properties": [
+          "NoNotifyInsideBatch"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=1964, distinct=1600)"
+        }
+      },
+      "explanation": "Found by TLC and reproduced in CE-8. Still an open bug on main: PR #101 merged, but setState inside store.batch() still notifies mid-batch (and again at commit).",
+      "classification": "real open bug on main @ 25abae0f"
+    },
+    {
+      "id": "FV-CE-12",
+      "title": "setState() after a nested write skips whole-store subscriber due to stale __gen",
+      "url": "https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/state.ts",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/94",
+        "https://github.com/clamstew/jods/pull/107"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/state.ts (bumpStoreGen called after setState_impl notifies)",
+          "src/core/store/subscription.ts:66-71 (__gen dedupe)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/NestedAndNotify.tla",
+        "actions": [
+          "NestedWrite",
+          "SetStateCount"
+        ],
+        "properties": [
+          "SetStateNotifiesAfterNestedWrite"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=48, distinct=42)",
+          "fixed": "PASS (gen=632, distinct=285)"
+        }
+      },
+      "explanation": "New bug confirmed by independent-review-1 (no GitHub issue yet). Modeled in NestedAndNotify.tla; fixed in PR #94 and PR #107.",
+      "statusAtF4c60f9": "fixed_on_main_f4c60f9"
+    },
+    {
+      "id": "FV-CE-13",
+      "title": "delete s.x leaves dependent computed stale even after x is re-added",
+      "url": "https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/traps/delete.ts",
+      "relatedUrls": [],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/traps/delete.ts:48-81 (deletePropertyTrap does not mark dependent computeds dirty)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/ComputedEdgeCases.tla",
+        "actions": [
+          "ReadCDel",
+          "DeleteX"
+        ],
+        "properties": [
+          "DeleteRefreshesComputed"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=150, distinct=91)",
+          "fixed_pr121": "FAIL (gen=158, distinct=96)",
+          "fixed_all": "PASS (gen=228, distinct=109)"
+        }
+      },
+      "explanation": "New bug confirmed by independent-review-1 (no GitHub issue yet; present on all open PRs including #121). Modeled in ComputedEdgeCases.tla.",
+      "statusAtF4c60f9": "fixed_on_main_f4c60f9"
+    },
+    {
+      "id": "ISSUE-105-ELEMENT-PAINT",
+      "title": "JodsElement.connectedCallback() paints once per store (N paints) and keeps stale branch deps",
+      "url": "https://github.com/clamstew/jods/issues/105",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/108"
+      ],
+      "status": "fixed_on_main (PR #108 merged in 9cd55ec; on 25abae0f a two-store connect paints once)",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/element/index.ts:38-73, 84-107 (connectedCallback, _paint)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/ElementBinding.tla",
+        "actions": [
+          "Connect",
+          "SwitchToHome",
+          "WriteDetail"
+        ],
+        "properties": [
+          "SingleInitialPaint",
+          "NoStaleBranchPaints"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (SingleInitialPaint gen=2/2; NoStaleBranchPaints gen=10/10)",
+          "main_a2af28f": "SingleInitialPaint FAIL (gen=2/2); NoStaleBranchPaints PASS (gen=11, distinct=11)",
+          "main": "PASS (both, gen=11, distinct=11) on 25abae0f",
+          "fixed_pr108": "PASS (gen=11, distinct=11)"
+        }
+      },
+      "explanation": "Modeled in ElementBinding.tla (regression sketch). TLC fails both invariants on main_e857da1. On historical main_a2af28f, SingleInitialPaint fails and NoStaleBranchPaints passes. On main (= 25abae0f, after PR #108) and on fixed_pr108 both pass (withSubscriberBag + stale dep clearing).",
+      "statusAtF4c60f9": "partly_fixed_on_main_f4c60f9 (stale branch deps fixed by retracking; multi-store connect still paints once per store, #108)",
+      "statusAt25abae0f": "fixed_on_main (PR #108)"
+    },
+    {
+      "id": "FV-CE-7",
+      "title": "[Documented behavior / doc clarification, not a bug] Throwing store.batch() applies pre-throw writes and notifies subscribers",
+      "url": "https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/docs/docs/batch.md",
+      "relatedUrls": [],
+      "status": "documented_behavior_doc_clarification",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/batch.ts:185-198 (error path still flushes)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/StoreCore.tla",
+        "actions": [
+          "BeginBatch",
+          "EndBatchThrows"
+        ],
+        "properties": [
+          "NoNotifyOnThrowingBatch"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=1580, distinct=1313)"
+        }
+      },
+      "explanation": "Modeled in StoreCore.tla. Council ruling (2026-12-19): documented behavior / doc clarification, NOT a bug. docs/docs/batch.md explicitly says pre-throw writes apply; the docs just omit saying subscribers are notified. Suggested follow-up: a doc clarification in docs/docs/batch.md. Note: inner-batch throw clearing global batchStack is not yet modeled.",
+      "classification": "documented behavior / doc clarification, not a bug (council ruling 2026-12-19)"
+    },
+    {
+      "id": "FV-CE-5",
+      "title": "[Contract/doc mismatch] getState snapshot holds raw computed function instead of evaluated value",
+      "url": "https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/state.ts",
+      "relatedUrls": [],
+      "status": "contract_doc_mismatch",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/state.ts:52-70 (getState_impl)"
+        ]
+      },
+      "coverageStatus": "partly_covered",
+      "modelCoverage": {
+        "spec": "tla/ComputedCore.tla",
+        "actions": [
+          "CommitBatch"
+        ],
+        "properties": [
+          "BatchSnapshotFresh"
+        ],
+        "tlcResult": {
+          "main_e857da1": "FAIL (gen=405, distinct=238)"
+        }
+      },
+      "explanation": "Independent-review-1 showed ComputedCore.tla's snapC1/snapC2 modeled evaluated values, whereas JS getState returns raw computed functions (and json() evaluates them). Kept documented as a model abstraction limit. Council ruling (2026-12-19): contract/doc mismatch. types.ts:9-11 promises \"Get a JSON-serializable snapshot of the current state\", while getState() returns raw computed functions that JSON.stringify() drops. Whether to evaluate computeds in getState() or update the JSDoc is a call for Clay given the 5 kB { store } bundle cap.",
+      "classification": "contract/doc mismatch (council ruling 2026-12-19)"
+    },
+    {
+      "id": "FV-CE-14",
+      "title": "[Not reproduced] Re-entrant write while busy guard is active",
+      "url": "https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/subscription.ts",
+      "relatedUrls": [],
+      "status": "not_reproduced",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/subscription.ts:59-86,162-171 (busy guard)"
+        ]
+      },
+      "coverageStatus": "partly_covered",
+      "modelCoverage": {
+        "spec": "tla/StoreCore.tla",
+        "actions": [
+          "ReentrantWriteStart",
+          "ReentrantWriteFinish"
+        ],
+        "properties": [
+          "LatestStateWhenIdle"
+        ],
+        "tlcResult": {
+          "main_e857da1": "Model sketch only; JS repro NOT_REPRO"
+        }
+      },
+      "explanation": "Independent-review-1 confirmed the JS scenario does NOT reproduce (s1 sees a=2). StoreCore's two-action re-entrancy sketch does not accurately represent JS re-entrant delivery."
+    },
+    {
+      "id": "PR-101-ARRAY-STALE-INDEX",
+      "title": "Array mutators (shift/unshift/sort/reverse) leave stale index signals; setState stores raw proxies",
+      "url": "https://github.com/clamstew/jods/pull/121",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/101"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/traps/get.ts:55-95 (array mutators)",
+          "src/core/store/state.ts (setState_impl)"
+        ]
+      },
+      "coverageStatus": "partly_covered",
+      "modelCoverage": {
+        "spec": "tla/ComputedEdgeCases.tla",
+        "actions": [
+          "ArrayPush"
+        ],
+        "properties": [
+          "ArrayLengthComputedFresh"
+        ],
+        "tlcResult": {
+          "main_e857da1": "Length part covered; per-index signal staleness & proxy unwrapping not yet modeled"
+        }
+      },
+      "explanation": "Array .length staleness is covered in ComputedEdgeCases.tla, but per-index signal invalidation after shift/unshift/sort/reverse and setState proxy unwrapping are not yet modeled.",
+      "statusAt40597ec": "fixed by merged PR #121 (PR #101 is still open but the fix landed via #121)"
+    },
+    {
+      "id": "PR-94-SUBSCRIBER-THROW-SNAP",
+      "title": "Writes inside subscribers & throwing subscribers during COW snapshot delivery could leave STORE_SNAP stuck",
+      "url": "https://github.com/clamstew/jods/pull/94",
+      "relatedUrls": [],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/subscription.ts (notifySubscribersForProxySet / COW snapshot delivery)"
+        ]
+      },
+      "coverageStatus": "partly_covered",
+      "modelCoverage": {
+        "spec": "tla/StoreCore.tla",
+        "actions": [
+          "SubscribeThrows",
+          "ReentrantWriteStart"
+        ],
+        "properties": [
+          "CleanFlagsWhenIdle"
+        ],
+        "tlcResult": {
+          "main_e857da1": "Initial subscribe throw covered; COW STORE_SNAP throw during notify not modeled"
+        }
+      },
+      "explanation": "Initial subscribe throws are modeled in StoreCore and DynamicDeps, but PR #94's copy-on-write STORE_SNAP / pb lifecycle during throwing notifications is not yet modeled."
+    },
+    {
+      "id": "ISSUE-116",
+      "title": "jods/history throttleMs option is stored but unused",
+      "url": "https://github.com/clamstew/jods/issues/116",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/issues/105"
+      ],
+      "status": "open",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/history/core.ts:20,34 (this.throttleMs = options.throttleMs || 0)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "explanation": "Documented limitation: throttleMs is stored but never applied (HIST-8 duplicates #116). Modeled in HistoryCore.tla: ThrottleCoalescesWrites fails in mode main with ThrottleMs > 0 and passes in mode fixed.",
+      "statusAtF4c60f9": "open; documented limitation (\"Reserved / accepted; not applied as throttling today\"); HIST-8 duplicates #116"
+    },
+    {
+      "id": "PR-46-HISTORY-COMPUTED",
+      "title": "jods/history time-travel restore lost or misapplied computed definitions",
+      "url": "https://github.com/clamstew/jods/pull/46",
+      "relatedUrls": [],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/history/core.ts:221-265 (re-applying computed definitions on history travel)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "explanation": "Runtime state-machine bug in jods/history (time-travel + computed re-attachment). Modeled in HistoryCore.tla (registry lookup and restoreComputedProperties); related findings HIST-2..HIST-7 and HIST-9 still reproduce on 40597ec.",
+      "statusAtF4c60f9": "fixed_on_main (history computed restore now modeled; related new findings HIST-2..HIST-7, HIST-9)"
+    },
+    {
+      "id": "PR-100-MOVED-SUBTREE",
+      "title": "Cached nested child proxy retained stale objectToPath after array move or shared reassignment (s.b = s.a)",
+      "url": "https://github.com/clamstew/jods/pull/100",
+      "relatedUrls": [],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/traps/get.ts (nested proxy cache / objectToPath)"
+        ]
+      },
+      "coverageStatus": "uncovered",
+      "modelCoverage": null,
+      "explanation": "Object-graph aliasing and child-proxy cache path invalidation (introduced and fixed during PR #100 review) is not yet modeled."
+    },
+    {
+      "id": "PR-97-SETTABLE-COMPUTED-REPLACE",
+      "title": "Replacing a settable computed inside store.batch() could desync signal and target",
+      "url": "https://github.com/clamstew/jods/pull/97",
+      "relatedUrls": [],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/batch.ts (settable computed changes Map)",
+          "src/core/store/traps/set.ts:51,108 (settable computed write)"
+        ]
+      },
+      "coverageStatus": "uncovered",
+      "modelCoverage": null,
+      "explanation": "Settable computeds (computed({ get, set })) are not yet modeled in ComputedCore.tla or ComputedEdgeCases.tla."
+    },
+    {
+      "id": "ISSUE-124",
+      "title": "GitHub installs ship without dist/ (jods and jods/element unresolvable)",
+      "url": "https://github.com/clamstew/jods/issues/124",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/125"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "package.json (files, prepublishOnly, prepare)"
+        ]
+      },
+      "coverageStatus": "outside_formal_modeling",
+      "modelCoverage": null,
+      "explanation": "Packaging and git-install build lifecycle issue, not a runtime state-machine property. Verified by check:github-install in PR #125."
+    },
+    {
+      "id": "ISSUE-118",
+      "title": "dist/*.d.ts extensionless relative imports break TypeScript moduleResolution node16/nodenext",
+      "url": "https://github.com/clamstew/jods/issues/118",
+      "relatedUrls": [],
+      "status": "open",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "vite.config.ts (vite-plugin-dts)",
+          "dist/*.d.ts"
+        ]
+      },
+      "coverageStatus": "outside_formal_modeling",
+      "modelCoverage": null,
+      "explanation": "TypeScript declaration emit / module resolution issue, outside what TLA+ runtime models check."
+    },
+    {
+      "id": "ISSUE-105-HISTORY-ACTIVE",
+      "title": "jods/history defaulted active to false in production builds due to NODE_ENV replacement",
+      "url": "https://github.com/clamstew/jods/issues/105",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/106"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/history/core.ts:39 (this.active = options.active ?? true)"
+        ]
+      },
+      "coverageStatus": "outside_formal_modeling",
+      "modelCoverage": null,
+      "explanation": "Build-time constant-folding of process.env.NODE_ENV into false in Vite production output, not a state-machine concurrency/interleaving bug. Verified by runtime dist/ test in PR #106."
+    },
+    {
+      "id": "ISSUE-105-TYPES-COMPUTED",
+      "title": "TypeScript rejects assigning computed() onto typed Store<T> properties across entry points",
+      "url": "https://github.com/clamstew/jods/issues/105",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/109"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/types.ts",
+          "src/index.ts",
+          "src/react.ts",
+          "src/preact.ts"
+        ]
+      },
+      "coverageStatus": "outside_formal_modeling",
+      "modelCoverage": null,
+      "explanation": "Static TypeScript type-system assignability across package entry points; checked by tsc / type tests, not TLA+."
+    },
+    {
+      "id": "PR-42-44-45-TYPINGS",
+      "title": "Broken import paths in React/Preact/Remix TypeScript definitions (v1.1.1-v1.1.4)",
+      "url": "https://github.com/clamstew/jods/pull/42",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/44",
+        "https://github.com/clamstew/jods/pull/45"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "vite.config.ts",
+          "src/react.ts",
+          "src/preact.ts",
+          "src/remix.ts"
+        ]
+      },
+      "coverageStatus": "outside_formal_modeling",
+      "modelCoverage": null,
+      "explanation": "Build-time TypeScript declaration path resolution."
+    },
+    {
+      "id": "PR-49-PROCESS-ENV",
+      "title": "Published dist/ referenced process.env, throwing process is not defined in browsers",
+      "url": "https://github.com/clamstew/jods/pull/49",
+      "relatedUrls": [],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "vite.config.ts",
+          "src/utils/debug.ts"
+        ]
+      },
+      "coverageStatus": "outside_formal_modeling",
+      "modelCoverage": null,
+      "explanation": "Bundler environment-variable replacement for browser compatibility."
+    },
+    {
+      "id": "PR-48-62-75-DEBUG-LOGS",
+      "title": "Leftover console.log calls in store()/computed() and debug string leaks in production bundles",
+      "url": "https://github.com/clamstew/jods/pull/48",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/62",
+        "https://github.com/clamstew/jods/pull/75",
+        "https://github.com/clamstew/jods/issues/73"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/state.ts",
+          "src/core/computed.ts",
+          "vite.strip-debug.js",
+          "scripts/check-debug-stripped.mjs"
+        ]
+      },
+      "coverageStatus": "outside_formal_modeling",
+      "modelCoverage": null,
+      "explanation": "Production bundle AST stripping and console logging hygiene."
+    },
+    {
+      "id": "ISSUE-25",
+      "title": "Missing dev-only runtime warnings for non-JSON-serializable values in store()/defineStore()",
+      "url": "https://github.com/clamstew/jods/issues/25",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/58"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "src/core/store/core.ts (dev serializability check)"
+        ]
+      },
+      "coverageStatus": "outside_formal_modeling",
+      "modelCoverage": null,
+      "explanation": "Development-only console.warn diagnostic check for JS runtime types (Date/Map/Set/Symbol/BigInt/functions)."
+    },
+    {
+      "id": "ISSUE-105-DOCS",
+      "title": "Documentation drift (history API, broken links, hydration #418, sidebar nav)",
+      "url": "https://github.com/clamstew/jods/issues/105",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/110"
+      ],
+      "status": "fixed_on_main",
+      "source": {
+        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "files": [
+          "docs/"
+        ]
+      },
+      "coverageStatus": "outside_formal_modeling",
+      "modelCoverage": null,
+      "explanation": "Documentation site content and Docusaurus build."
+    }
+  ],
+  "previousPinnedCommit": "40597ec8fb8f202fc3e4bcc6b9bc0f96cbab1615",
+  "newFindingsAtF4c60f9": [
+    {
+      "id": "HIST-1",
+      "title": "Write within ~10ms after back()/travelTo() is silently not recorded (isTimeTraveling reset via setTimeout 10ms)",
+      "status": "open_on_main_25abae0f",
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "source": "HistoryCore.StateMatchesCurrentEntry; core.ts:241,270-276,64-69",
+      "jsReproduced": true,
+      "jsDetail": "entries [0,1,2]@2; back -> @1; sync s.count=5 -> [{\"count\":0},{\"count\":1},{\"count\":2}]@1; after 25ms -> [{\"count\":0},{\"count\":1},{\"count\":2}]@1 (count=5); s.count=6 -> [{\"count\":0},{\"count\":1},{\"count\":6}]@2. The state count=5 never became an entry.",
+      "classification": "confirmed bug"
+    },
+    {
+      "id": "HIST-2",
+      "title": "back() to an entry before a computed was defined still restores that computed (definitions[0] fallback; restore never removes)",
+      "status": "open_on_main_25abae0f",
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "source": "HistoryCore.ComputedMatchesHistoryPosition; computed-registry.ts:125-128, core.ts:303",
+      "jsReproduced": true,
+      "jsDetail": "dbl defined at index 1; after back() to index 0: computed(?)=0, idx=0 (expected plain/absent)",
+      "classification": "confirmed bug"
+    },
+    {
+      "id": "HIST-3",
+      "title": "travelTo() an index after delete s.dbl resurrects the deleted computed (no tombstone recorded)",
+      "status": "open_on_main_25abae0f",
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "source": "HistoryCore.ComputedMatchesHistoryPosition; traps/delete.ts:27 (ck.delete, no registry tombstone), core.ts:298-311",
+      "jsReproduced": true,
+      "jsDetail": "before travel: plain=undefined at [{\"count\":0},{\"count\":1},{\"count\":2}]@2; travelTo(1) then travelTo(2) -> computed(x2)=4 (expected deleted)",
+      "classification": "confirmed bug"
+    },
+    {
+      "id": "HIST-4",
+      "title": "Two computed definitions assigned at the same history index: travel restores the earlier one",
+      "status": "open_on_main_25abae0f",
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "source": "computed-registry.ts:117-122 (strict > keeps first of equal historyIndex)",
+      "jsReproduced": true,
+      "jsDetail": "at idx 0 dbl redefined x2 then x3; after back(): computed(x2)=2 (expected x3)",
+      "classification": "confirmed bug"
+    },
+    {
+      "id": "HIST-5",
+      "title": "After clear(), a redefined computed is stamped with the stale pre-clear registry index; back() restores the old definition",
+      "status": "open_on_main_25abae0f",
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "source": "core.ts:368-385 (clear does not call setStoreHistoryIndex), computed-registry.ts:70",
+      "jsReproduced": true,
+      "jsDetail": "clear at idx 2, redefined dbl x3, write, back to cleared base: computed(x2)=6 at [{\"count\":3},{\"count\":4}]@0 (expected x3)",
+      "classification": "confirmed bug"
+    },
+    {
+      "id": "HIST-6",
+      "title": "After maxEntries trimming, a computed defined at the newest entry is stamped with the pre-trim index; travel to older entries restores it",
+      "status": "open_on_main_25abae0f",
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "source": "core.ts:197 (setStoreHistoryIndex before trim) vs core.ts:204-213 (trim)",
+      "jsReproduced": true,
+      "jsDetail": "after trim [{\"count\":1},{\"count\":2},{\"count\":3}]@2; dbl defined at retained idx 2; travelTo(1) -> computed(x2)=4 (expected absent)",
+      "classification": "confirmed bug"
+    },
+    {
+      "id": "HIST-7",
+      "title": "Computed defined on a future branch that is truncated by a new write is still restored on the new branch",
+      "status": "open_on_main_25abae0f",
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "source": "core.ts:186-189 (truncate future entries; registry not truncated)",
+      "jsReproduced": true,
+      "jsDetail": "new branch deleted dbl at idx 1; after back(): computed(x4)=4 at [{\"count\":0},{\"count\":1},{\"count\":5}]@1 (expected deleted)",
+      "classification": "confirmed bug"
+    },
+    {
+      "id": "HIST-8",
+      "title": "[Documented limitation / existing issue #116, not a new bug] options.throttleMs > 0 does not coalesce writes; every write creates an entry",
+      "status": "documented_limitation_existing_issue_116",
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "source": "core.ts:20,38 (throttleMs stored, never read)",
+      "jsReproduced": true,
+      "jsDetail": "throttleMs=1000, three synchronous writes: [{\"count\":0},{\"count\":1},{\"count\":2},{\"count\":3}]@3 (entries=4, expected coalesced < 4)",
+      "classification": "documented limitation / existing issue #116, not a new bug"
+    },
+    {
+      "id": "HIST-9",
+      "title": "Computed assigned inside store.batch() is not registered for history; after overwriting it with a plain value, travel back does not restore it",
+      "status": "fixed_on_main_a2af28f",
+      "coverageStatus": "covered",
+      "modelCoverage": "HistoryCore",
+      "source": "traps/set.ts:86-91 (computed assignment registers the definition, also inside a batch since a2af28f)",
+      "jsReproduced": false,
+      "jsDetail": "a2af28f: batch-assigned computed is registered; replacing it with another computed and travelling back restores the original definition",
+      "classification": "confirmed bug"
+    },
+    {
+      "id": "HIST-10",
+      "title": "Nested writes, nested deletes and array mutations are not recorded as history entries",
+      "status": "design_bundle_tradeoff_for_clay",
+      "coverageStatus": "not modeled (HistoryCore has one primitive top-level key)",
+      "modelCoverage": null,
+      "source": "core.ts:140-159 (captureCurrentState compares JSON.stringify(getState()) with prevState = shallow pb.value, which shares nested references)",
+      "jsReproduced": true,
+      "jsDetail": "nested s.o.x=1 -> [{\"o\":{\"x\":0}}]@0 (live {\"o\":{\"x\":1}}); s.a.push(2) -> [{\"a\":[1]}]@0; delete s.o.x -> [{\"o\":{\"x\":0}}]@0; s.o.p.x=1 -> [{\"o\":{\"p\":{\"x\":0}}}]@0; nested-only batch -> [{\"o\":{\"x\":0}}]@0; 5/5 nested/array changes not recorded (expected a new entry each). Contrast: nested write after setState -> [{\"o\":{\"x\":0}},{\"o\":{\"x\":5}},{\"o\":{\"x\":6}}]@2 (recorded).",
+      "classification": "design/bundle trade-off for Clay (not an unambiguous bug); still reproduces on 25abae0f, but a nested-only batch is now recorded (4/5 nested/array changes unrecorded, was 5/5)"
+    },
+    {
+      "id": "HIST-11",
+      "title": "back()/travelTo() does not remove keys that were added after the target entry; the next write then records an entry containing the leftover key",
+      "status": "open_on_main_25abae0f",
+      "coverageStatus": "not modeled (HistoryCore has one primitive top-level key)",
+      "modelCoverage": null,
+      "source": "core.ts:254 (travelTo restores with setState); state.ts:90-114 (setState only writes keys present in the snapshot)",
+      "jsReproduced": true,
+      "jsDetail": "store({count:0}); s.extra=1; back() -> [{\"count\":0},{\"count\":0,\"extra\":1}]@0 live={\"count\":0,\"extra\":1} (extra removed: NOT removed); next write s.count=3 -> [{\"count\":0},{\"count\":3,\"extra\":1}]@1 (current entry contains leftover extra: true). Nested added key s.o.y=2 survives back(): false -> [{\"count\":0,\"o\":{\"x\":1}},{\"count\":1,\"o\":{\"x\":1,\"y\":2}}]@0 live={\"count\":0,\"o\":{\"x\":1}}. Deleted top-level key restored by back(): true -> [{\"count\":0,\"a\":1},{\"count\":5,\"a\":1},{\"count\":5}]@1 live={\"count\":5,\"a\":1}.",
+      "classification": "new history bug found by independent review 2"
+    }
+  ],
+  "historyGrouping": [
+    {
+      "group": "History drops writes inside the ~10 ms isTimeTraveling window",
+      "findings": [
+        "HIST-1"
+      ],
+      "classification": "confirmed bug"
+    },
+    {
+      "group": "Time-travel restore of computed definitions does not match the definition live at the target index",
+      "findings": [
+        "HIST-2",
+        "HIST-3",
+        "HIST-4",
+        "HIST-5",
+        "HIST-6",
+        "HIST-7"
+      ],
+      "classification": "confirmed bugs, shared cause area"
+    },
+    {
+      "group": "computed() assigned inside store.batch() is not registered",
+      "findings": [
+        "HIST-9"
+      ],
+      "classification": "confirmed bug"
+    },
+    {
+      "group": "throttleMs unused",
+      "findings": [
+        "HIST-8"
+      ],
+      "classification": "documented limitation, duplicate of existing issue #116"
+    },
+    {
+      "group": "Nested writes / array mutations not recorded",
+      "findings": [
+        "HIST-10"
+      ],
+      "classification": "design/bundle trade-off for Clay (not an unambiguous bug)"
+    },
+    {
+      "group": "Undo does not remove top-level keys added later",
+      "findings": [
+        "HIST-11"
+      ],
+      "classification": "new history bug"
+    }
+  ],
+  "councilRulings": {
+    "date": "2026-12-19",
+    "BUG-95-2": "genuine bug; title tightened; GitHub issue #95 is closed but the behavior still reproduces on 25abae0f",
+    "CE-5": "contract/doc mismatch",
+    "CE-6": "partially fixed real open bug on main @ 25abae0f (low-severity)",
+    "CE-7": "documented behavior / doc clarification, not a bug",
+    "CE-8": "real open bug on main @ 25abae0f",
+    "HIST-10": "design/bundle trade-off for Clay, not an unambiguous bug",
+    "note": "Coverage counts in summary are unchanged by these rulings (they count model coverage, not bug/non-bug classification)."
+  },
+  "statusAt40597ec": {
+    "BUG-120-2": "FIXED on 40597ec (PR #121); reproduced on f4c60f9",
+    "BUG-120-3": "FIXED on 40597ec (PR #121); reproduced on f4c60f9",
+    "HIST-10": "still reproduces, but a nested-only batch is now recorded (4/5 nested/array changes unrecorded, was 5/5); classified as a design/bundle trade-off for Clay, not an unambiguous bug",
+    "tlcModeMain": "TLC mode main models 40597ec; ComputedEdgeCases main passes ArrayLengthComputedFresh, NestedComputedReplaceFresh and DeleteRefreshesComputed (the historical main_f4c60f9 mode fails the first two)",
+    "historySourceLines": "HIST-* source lines are for 40597ec; bug source lines labelled e857da1 are e857da1 lines"
+  },
+  "statusAtA2af28f": {
+    "coreReproductions": "6/18 reproduce: CE-1 (partial), CE-5, CE-6 (partial), CE-7, CE-8, BUG-95-2",
+    "historyReproductions": "10/13 reproduce (+2 controls): HIST-1..HIST-8, HIST-10, HIST-11",
+    "CE-6": "PARTIALLY FIXED by the #94-#101 stack: dependency-tracking subscribers no longer notified by empty/no-op batches; global subscribers still notified",
+    "HIST-9": "FIXED on a2af28f: computed assigned inside store.batch() is registered (traps/set.ts:86-91)",
+    "CE-2": "FIXED; since PR #97 a peer store written inside another store batch is notified immediately",
+    "tlcModeMain": "TLC mode main models 25abae0f; historical main_40597ec (StoreCore, MultiStoreBatch, HistoryCore) and main_f4c60f9 (ComputedEdgeCases) kept for comparison",
+    "historySourceLines": "HIST-* source lines are for 25abae0f (history source unchanged since 40597ec except state.ts line shifts); bug source lines labelled e857da1 are e857da1 lines"
+  }
+}

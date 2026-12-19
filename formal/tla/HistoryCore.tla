@@ -1,0 +1,439 @@
+---------------------------- MODULE HistoryCore ----------------------------
+(*
+ * HistoryCore - abstract model of jods time-travel history and the computed
+ * definition registry it uses to restore computed() properties.
+ *
+ * Source (clamstew/jods main @ 3587633538d549b40d3f9970a4b589090f945583):
+ *   - src/core/history/core.ts      History constructor + store subscriber (35-126),
+ *       subscriber (63-125), captureCurrentState (128-171), addEntry (173-214),
+ *       travelTo (228-278), restoreComputedProperties (285-319), back (324-334),
+ *       forward (339-349), clear (368-385), destroy (390-399)
+ *   - src/core/computed-registry.ts recordComputedDefinition (64-82),
+ *       getComputedDefinition (103-131), getComputedKeys (140-146),
+ *       setStoreHistoryIndex (180-185)
+ *   - src/core/computed-hooks.ts    registerComputedDefinition (33-39)
+ *   - registration call sites: src/core/store/traps/set.ts:43,89; proxy.ts:218
+ *
+ * Abstraction
+ *   One store: data key "count" (0..MaxCount) and ONE root computed slot "dbl".
+ *   A computed definition is a multiplier m: reading dbl evaluates m * count.
+ *   History entries hold count snapshots (JSON drops computed functions).
+ *   One history instance per store.
+ *   destroy() unsubscribes, so later writes are not recorded, while
+ *   back()/forward()/travelTo() still work. options.active = false also starts
+ *   with recording off, but it additionally disables travelTo (core.ts:229-234
+ *   returns early when !this.active); destroy() leaves active true. Both are
+ *   modelled through the recording flag, and Travel is guarded by StartActive,
+ *   which matches active = false but NOT destroy() (see limits below).
+ *
+ * Registry indexes
+ *   Stored exactly as in the code: addEntry writes the pre-trim index
+ *   (core.ts:197, before trimming at 205-213) and clear() does not touch the
+ *   registry.
+ *   The fixed mode rebases stored indexes when entries are dropped or cleared.
+ *
+ * Ghost (specification-only) state
+ *   glog  sequence of [idx |-> retained index at assignment, def |-> m] records,
+ *         in assignment order, including tombstones ([def |-> NoDef]) for delete
+ *         and plain overwrite. GLookup(t) applies the intended versioning rule:
+ *         latest record (in assignment order) among those with the greatest
+ *         idx <= t; NoDef if none.
+ *
+ * Mode = "main"  : behaviour of main @ 3587633538d549b40d3f9970a4b589090f945583
+ * Mode = "main_40597ec" : main @ 40597ec, before the #94-#101 stack, where a
+ *     computed assigned inside store.batch() was not registered (HIST-9)
+ * Mode = "fixed" : proposed fixes
+ *   - throttleMs > 0 coalesces writes inside a window (entry recorded when the
+ *     window elapses, modelled by Tick)
+ *   - getComputedDefinition: no definitions[0] fallback, latest record wins on
+ *     equal index, tombstone recorded on delete
+ *   - registry index kept in retained coordinates (rebased on trim and clear)
+ *   - restore removes a computed that was not defined at the target index
+ *   - computed assigned inside a batch is added to ck and registered
+ *
+ * Limits and unmodelled behaviour at 40597ec (the model has one primitive
+ * top-level data key and one root computed slot, so it cannot express these):
+ *   - Nested writes and array mutations are usually not recorded (HIST-10):
+ *     the subscriber compares JSON.stringify(getState()) with prevState
+ *     (core.ts:96-120), and for nested notifications prevState is the shallow
+ *     pb.value snapshot that shares nested references with the live state.
+ *   - Undo/back does not remove keys added after the target entry (HIST-11):
+ *     travelTo restores with setState (core.ts:254), and setState only writes
+ *     keys present in the snapshot. Top-level deleted keys were restored by
+ *     back() in the checks run for HIST-11.
+ *   - Plain overwrite of a batch-assigned computed: on main the batch-assigned
+ *     computed is not in ck, so s.dbl = 7 succeeds and IS recorded as a new
+ *     entry (OverwritePlain records it; entries hold only count, so the entry
+ *     is represented as a repeated count snapshot).
+ *   - destroy() vs active = false: after destroy() travel still works; with
+ *     active = false travelTo is a no-op. The model treats Destroy like
+ *     recording off and does not disable Travel after Destroy.
+ *   - Computed definitions supplied in the initial state are never registered
+ *     (initializeStateAndSignals, state.ts:152-197, adds them to ck only), so
+ *     travel restores the evaluated plain value.
+ *   - Restore re-registers definitions: restoring assigns through setTrap
+ *     (set.ts:43/89) or nested set (proxy.ts:214-218), which append a new
+ *     registry record stamped with the target index.
+ *   - Nested computed assignment (proxy.ts:214-218) registers the definition
+ *     but does not notify, so no history entry is added.
+ *   - Computeds assigned before the registry hook is installed
+ *     (src/history/index.ts, core/history/index.ts:17) are not recorded.
+ *   - setState as a distinct write path, nested computed paths, multiple
+ *     history instances on one store (a travel by one instance is recorded by
+ *     the other), diffs and timestamps are not modelled.
+ *)
+EXTENDS Integers, Sequences, FiniteSets
+
+CONSTANTS Mode, MaxCount, MaxEntries, ThrottleMs, MaxSteps, StartActive
+
+ASSUME Mode \in {"main", "main_40597ec", "fixed"}
+
+NoDef == 0
+Mults == {2, 3, 4}
+Defs  == Mults \cup {NoDef}
+
+VARIABLES
+    count, live, present, ck,
+    entries, cur, recording, lastJson,
+    pending, ticks, ttLock,
+    reg, regIdx, trimmed, cleared,
+    glog,
+    steps, lastAction
+
+histVars  == <<entries, cur, recording, lastJson, pending, ticks, ttLock>>
+regVars   == <<reg, regIdx, trimmed, cleared>>
+ghostVars == <<glog>>
+vars == <<count, live, present, ck, histVars, regVars, ghostVars, steps, lastAction>>
+
+Fixed == Mode = "fixed"
+
+\* main @ 40597ec only: a computed assigned inside store.batch() was stored as a
+\* plain raw value by the batch branch of setTrap (no ck.add, no history
+\* registration), so a later plain overwrite succeeded. Since the #94-#101 stack
+\* the set trap registers computed assignments inside a batch exactly like
+\* assignments outside a batch (set.ts:86-91), so main @ 35876335 registers them.
+BatchComputedUnregistered == Mode = "main_40597ec"
+
+\* ---------- registry stamping and lookup ----------
+Stamp ==
+    IF Fixed THEN (IF cleared THEN 0 ELSE regIdx)
+    ELSE regIdx
+
+RECURSIVE ScanBest(_, _, _)
+ScanBest(s, i, idx) ==
+    IF i > Len(s) THEN 0
+    ELSE LET r == ScanBest(s, i + 1, idx) IN
+         IF s[i].idx <= idx /\ (r = 0 \/ s[i].idx > s[r].idx
+                                \/ (~Fixed /\ s[i].idx = s[r].idx))
+         THEN i ELSE r
+
+Lookup(t) ==
+    IF Len(reg) = 0 THEN NoDef
+    ELSE LET b == ScanBest(reg, 1, t) IN
+         IF b # 0 THEN reg[b].def
+         ELSE IF Fixed THEN NoDef
+         ELSE reg[1].def
+
+RECURSIVE GScan(_, _, _)
+GScan(s, i, idx) ==
+    IF i > Len(s) THEN 0
+    ELSE LET r == GScan(s, i + 1, idx) IN
+         IF s[i].idx <= idx /\ (r = 0 \/ s[i].idx > s[r].idx) THEN i ELSE r
+
+GLookup(t) ==
+    IF Len(glog) = 0 THEN NoDef
+    ELSE LET b == GScan(glog, 1, t) IN IF b = 0 THEN NoDef ELSE glog[b].def
+
+ShiftLog(lg, k) == [i \in 1..Len(lg) |-> [idx |-> (IF lg[i].idx - k < 0 THEN 0 ELSE lg[i].idx - k), def |-> lg[i].def]]
+CutLog(lg, k) == SelectSeq(lg, LAMBDA r : r.idx <= k)
+
+\* ---------- init ----------
+Init ==
+    /\ count = 1
+    /\ live = NoDef
+    /\ present = FALSE
+    /\ ck = FALSE
+    /\ entries = IF StartActive THEN <<1>> ELSE <<>>
+    /\ cur = IF StartActive THEN 0 ELSE -1
+    /\ recording = StartActive
+    /\ lastJson = IF StartActive THEN 1 ELSE -1
+    /\ pending = FALSE
+    /\ ticks = 0
+    /\ ttLock = FALSE
+    /\ reg = <<>>
+    /\ regIdx = 0
+    /\ trimmed = FALSE
+    /\ cleared = FALSE
+    /\ glog = <<>>
+    /\ steps = 0
+    /\ lastAction = "init"
+
+Guard == steps < MaxSteps
+
+NoRecord == UNCHANGED <<entries, cur, trimmed, regIdx, lastJson, cleared, reg>>
+
+\* addEntry for new count value v (core.ts:173-214)
+RecordEntry(v) ==
+    LET trunc  == cur < Len(entries) - 1
+        keep   == IF trunc THEN cur + 1 ELSE Len(entries)
+        e1 == Append(SubSeq(entries, 1, keep), v)
+        over == Len(e1) > MaxEntries
+        drop == Len(e1) - MaxEntries
+        newE == IF over THEN SubSeq(e1, drop + 1, Len(e1)) ELSE e1
+    IN  /\ entries' = newE
+        /\ cur'     = Len(newE) - 1
+        /\ trimmed' = (trimmed \/ over)
+        \* core.ts:197 setStoreHistoryIndex(store, currentIndex) runs BEFORE trimming
+        \* (core.ts:205-213), so on main the registry keeps the pre-trim index.
+        /\ regIdx'  = IF Fixed THEN Len(newE) - 1 ELSE Len(e1) - 1
+        /\ lastJson' = v
+        /\ cleared' = FALSE
+        /\ reg' = LET cutR == IF Fixed /\ trunc THEN CutLog(reg, cur) ELSE reg
+                  IN IF Fixed /\ over THEN ShiftLog(cutR, drop) ELSE cutR
+        /\ glog' = LET cut == IF trunc THEN CutLog(glog, cur) ELSE glog
+                   IN IF over THEN ShiftLog(cut, drop) ELSE cut
+
+\* s.count = v
+Write(v) ==
+    /\ Guard
+    /\ v # count
+    /\ count' = v
+    /\ IF ttLock THEN
+           \* core.ts:64-69: subscriber returns early while isTimeTraveling, so the
+           \* write is not recorded and lastProcessedState is not updated.
+           /\ UNCHANGED <<pending>>
+           /\ NoRecord
+       ELSE IF recording /\ ThrottleMs > 0 /\ Fixed
+       THEN /\ pending' = TRUE
+            /\ NoRecord
+       ELSE /\ IF recording /\ v # lastJson THEN RecordEntry(v) ELSE NoRecord
+            /\ pending' = FALSE
+    /\ steps' = steps + 1
+    /\ lastAction' = "write"
+    /\ IF ~ttLock /\ recording /\ v # lastJson /\ ~(ThrottleMs > 0 /\ Fixed) THEN TRUE ELSE UNCHANGED <<glog, reg>>
+    /\ UNCHANGED <<live, present, ck, recording, ticks, ttLock>>
+
+\* throttle window elapses
+Tick ==
+    /\ Guard
+    /\ ThrottleMs > 0
+    /\ ticks' = ticks + 1
+    /\ IF Fixed /\ pending /\ recording /\ count # lastJson
+       THEN RecordEntry(count)
+       ELSE NoRecord
+    /\ pending' = FALSE
+    /\ steps' = steps + 1
+    /\ lastAction' = "tick"
+    /\ IF Fixed /\ pending /\ recording /\ count # lastJson THEN TRUE ELSE UNCHANGED <<glog, reg>>
+    /\ UNCHANGED <<count, live, present, ck, recording, ttLock>>
+
+\* A definition/presence change made while at the current entry belongs to it.
+GhostHere(d) ==
+    glog' = Append(glog, [idx |-> (IF cur >= 0 THEN cur ELSE 0), def |-> d])
+
+\* s.dbl = computed(() => m * count) outside a batch
+AssignComputed(m) ==
+    /\ Guard
+    /\ live' = m
+    /\ present' = TRUE
+    /\ ck' = TRUE
+    /\ reg' = Append(reg, [def |-> m, idx |-> Stamp])
+    /\ GhostHere(m)
+    /\ steps' = steps + 1
+    /\ lastAction' = "assignComputed"
+    /\ UNCHANGED <<count, histVars, regIdx, trimmed, cleared>>
+
+\* s.batch(() => { s.dbl = computed(() => m * count) })
+AssignComputedInBatch(m) ==
+    /\ Guard
+    /\ live' = m
+    /\ present' = TRUE
+    /\ IF BatchComputedUnregistered
+       THEN /\ ck' = FALSE
+            /\ UNCHANGED reg
+       ELSE /\ ck' = TRUE
+            /\ reg' = Append(reg, [def |-> m, idx |-> Stamp])
+    /\ GhostHere(m)
+    /\ steps' = steps + 1
+    /\ lastAction' = "assignComputedInBatch"
+    /\ UNCHANGED <<count, histVars, regIdx, trimmed, cleared>>
+
+\* s.dbl = 5 when the slot holds a computed that is not registered in ck
+\* (only reachable on main after a batched computed assignment)
+\* addEntry for a plain overwrite: the serialized state changed but count did not.
+RecordPlainEntry == RecordEntry(count)
+
+OverwritePlain ==
+    /\ Guard
+    /\ present
+    /\ ~ck
+    /\ live' = NoDef
+    /\ present' = FALSE
+    \* JS at 40597ec: the batch-assigned computed is stored as a function, which
+    \* JSON.stringify drops from entries, while the plain 7 is serialized, so the
+    \* state changed and a new entry is recorded (addEntry, core.ts:172-213).
+    \* Entries hold only count, so the new entry is represented by the unchanged
+    \* count value. While isTimeTraveling (ttLock) the subscriber ignores the
+    \* update (core.ts:64-69), and nothing is recorded when recording is off
+    \* (destroy / active = false).
+    /\ IF ~ttLock /\ recording /\ ~(ThrottleMs > 0 /\ Fixed)
+       THEN \* Same entry update as RecordPlainEntry (= RecordEntry(count)), written out
+            \* without its glog' clause so the ghost log can carry the tombstone.
+            /\ LET trunc  == cur < Len(entries) - 1
+                   keep   == IF trunc THEN cur + 1 ELSE Len(entries)
+                   e1     == Append(SubSeq(entries, 1, keep), count)
+                   over   == Len(e1) > MaxEntries
+                   drop   == Len(e1) - MaxEntries
+                   newE   == IF over THEN SubSeq(e1, drop + 1, Len(e1)) ELSE e1
+               IN /\ entries' = newE
+                  /\ cur'     = Len(newE) - 1
+                  /\ trimmed' = (trimmed \/ over)
+                  /\ regIdx'  = IF Fixed THEN Len(newE) - 1 ELSE Len(e1) - 1
+                  /\ lastJson' = count
+                  /\ cleared' = FALSE
+                  /\ reg' = LET cutR == IF Fixed /\ trunc THEN CutLog(reg, cur) ELSE reg
+                            IN IF Fixed /\ over THEN ShiftLog(cutR, drop) ELSE cutR
+            /\ pending' = FALSE
+            \* The tombstone belongs to the entry this overwrite records: truncate the
+            \* future branch, apply maxEntries trimming, then record NoDef at the new
+            \* current index.
+            /\ LET trunc  == cur < Len(entries) - 1
+                   keep   == IF trunc THEN cur + 1 ELSE Len(entries)
+                   e1     == Append(SubSeq(entries, 1, keep), count)
+                   over   == Len(e1) > MaxEntries
+                   drop   == Len(e1) - MaxEntries
+                   cut    == IF trunc THEN CutLog(glog, cur) ELSE glog
+                   kept   == IF over THEN ShiftLog(cut, drop) ELSE cut
+               IN glog' = Append(kept, [idx |-> Len(e1) - 1 - (IF over THEN drop ELSE 0), def |-> NoDef])
+       ELSE /\ NoRecord
+            /\ pending' = (pending \/ (recording /\ ~ttLock /\ ThrottleMs > 0 /\ Fixed))
+            /\ GhostHere(NoDef)
+            /\ UNCHANGED reg
+    /\ steps' = steps + 1
+    /\ lastAction' = "overwritePlain"
+    /\ UNCHANGED <<count, ck, recording, ticks, ttLock>>
+
+\* delete s.dbl
+DeleteComputed ==
+    /\ Guard
+    /\ present
+    /\ live' = NoDef
+    /\ present' = FALSE
+    /\ ck' = FALSE
+    /\ IF Fixed
+       THEN reg' = Append(reg, [def |-> NoDef, idx |-> Stamp])
+       ELSE UNCHANGED reg
+    /\ GhostHere(NoDef)
+    /\ steps' = steps + 1
+    /\ lastAction' = "deleteComputed"
+    /\ UNCHANGED <<count, histVars, regIdx, trimmed, cleared>>
+
+\* travelTo(target) (core.ts:228-278) + restoreComputedProperties (285-319)
+Travel(t) ==
+    /\ Guard
+    /\ StartActive
+    /\ t >= 0
+    /\ t < Len(entries)
+    /\ t # cur
+    /\ count' = entries[t + 1]
+    /\ lastJson' = entries[t + 1]
+    /\ cur' = t
+    /\ regIdx' = t
+    /\ LET l == Lookup(t) IN
+       IF Fixed
+       THEN /\ live' = l
+            /\ present' = (l # NoDef)
+            /\ ck' = (l # NoDef)
+       ELSE \* main only assigns when a definition is returned; never removes
+            /\ live' = IF l # NoDef THEN l ELSE live
+            /\ present' = IF l # NoDef THEN TRUE ELSE present
+            /\ ck' = IF l # NoDef THEN TRUE ELSE ck
+    /\ pending' = FALSE
+    \* core.ts:241 isTimeTraveling = true; core.ts:270-276 resets it in setTimeout(.., 10),
+    \* so writes in the next ~10 ms are ignored by the history subscriber.
+    /\ ttLock' = TRUE
+    /\ steps' = steps + 1
+    /\ lastAction' = "travel"
+    /\ UNCHANGED <<entries, recording, ticks, reg, trimmed, cleared, ghostVars>>
+
+Back    == cur > 0 /\ Travel(cur - 1)
+Forward == Travel(cur + 1)
+
+\* The 10 ms isTimeTraveling window ends (core.ts:270-276).
+Unlock ==
+    /\ Guard
+    /\ ttLock
+    /\ ttLock' = FALSE
+    /\ steps' = steps + 1
+    /\ lastAction' = "unlock"
+    /\ UNCHANGED <<count, live, present, ck, entries, cur, recording, lastJson, pending, ticks, regVars, ghostVars>>
+
+\* clear() (core.ts:368-385)
+Clear ==
+    /\ Guard
+    /\ cur >= 0
+    /\ entries' = <<entries[cur + 1]>>
+    /\ glog' = <<[idx |-> 0, def |-> GLookup(cur)]>>
+    /\ cur' = 0
+    /\ IF Fixed
+       THEN /\ regIdx' = 0
+            /\ cleared' = TRUE
+            /\ reg' = [i \in 1..Len(reg) |-> [idx |-> 0, def |-> reg[i].def]]
+       ELSE UNCHANGED <<regIdx, cleared, reg>>
+    /\ steps' = steps + 1
+    /\ lastAction' = "clear"
+    /\ UNCHANGED <<count, live, present, ck, recording, lastJson, pending, ticks, ttLock, trimmed>>
+
+\* destroy(): stop recording (unlike active = false, travel still works afterwards)
+Destroy ==
+    /\ Guard
+    /\ recording
+    /\ recording' = FALSE
+    /\ steps' = steps + 1
+    /\ lastAction' = "destroy"
+    /\ UNCHANGED <<count, live, present, ck, entries, cur, lastJson, pending, ticks, ttLock, regVars, ghostVars>>
+
+Next ==
+    \/ \E v \in 0..MaxCount : Write(v)
+    \/ \E m \in Mults : AssignComputed(m)
+    \/ \E m \in Mults : AssignComputedInBatch(m)
+    \/ OverwritePlain
+    \/ DeleteComputed
+    \/ Back
+    \/ Forward
+    \/ \E t \in 0..(MaxSteps + 2) : Travel(t)
+    \/ Clear
+    \/ Destroy
+    \/ Tick
+    \/ Unlock
+
+Spec == Init /\ [][Next]_vars
+
+\* ---------- invariants ----------
+TypeOK ==
+    /\ count \in 0..MaxCount
+    /\ live \in Defs
+    /\ present \in BOOLEAN
+    /\ ck \in BOOLEAN
+    /\ cur \in -1..(Len(entries) - 1)
+
+\* (~pending excludes the intended coalescing delay of the fixed throttle mode)
+StateMatchesCurrentEntry ==
+    (recording /\ cur >= 0 /\ ~pending) => count = entries[cur + 1]
+
+\* After time travel the computed slot holds what was live at that entry.
+ComputedMatchesHistoryPosition ==
+    /\ cur >= 0
+    /\ lastAction = "travel"
+    => /\ live = GLookup(cur)
+       /\ present = (GLookup(cur) # NoDef)
+
+\* Outside throttling, every recorded change is an entry (sanity).
+RecordingConsistent ==
+    (recording /\ ThrottleMs = 0 /\ cur >= 0) => lastJson = count
+
+\* #116: with throttleMs > 0 and no elapsed window, intermediate writes do not
+\* each create an entry.
+ThrottleCoalescesWrites ==
+    (ThrottleMs > 0 /\ ticks = 0 /\ recording) => Len(entries) <= 2
+=============================================================================

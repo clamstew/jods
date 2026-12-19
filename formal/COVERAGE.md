@@ -1,0 +1,250 @@
+# Jods Core Formal Verification Coverage Map
+
+- **Repository:** `clamstew/jods` (`main`)
+- **Pinned Commit SHA:** `25abae0f0d4a9c2c9845a0afe281a844c58dd285` (`25abae0f`, origin/main on 2026-12-19, after PR #150 and PR #151; previous pin `35876335`). Previous baselines `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
+- **TLC mode `main`:** models `25abae0f` behaviour, including per-store batch scoping (PR #97) and the batch dependency filter; model outcomes quoted below as `main` are outcomes for that mode. Historical mode `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keeps the `40597ec` behaviour.
+- **Line numbers:** every `file:lines` reference in this document is for `25abae0f` (element lines refreshed after PR #150), remapped from the `a2af28f` references. Lines whose text changed between the two commits were matched by hand.
+- **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `25abae0f` (124 items; 80 in `src/core` reactive core)
+
+## Spec kinds
+
+> **`ElementBinding.tla`, `ComputedEdgeCases.tla`, and the mode-toggled parts of `DynamicDeps.tla` (the `CE-9` leak and `BUG-95-2` new-key outcomes) are regression sketches (mode-toggled abstractions, not mechanistic models of `src/`).** They capture known regressions and contracts concisely by switching outcomes on a `Mode` constant (for example `IF Mode \in {"main_e857da1", "main"}`), rather than modelling the algorithms in `src/` step by step. A PASS or FAIL from them records the expected outcome for that mode; it is not an independent mechanistic verification of `src/`. They will be deepened into mechanistic models in follow-up PRs. `StoreCore`, `ComputedCore`, `MultiStoreBatch` and `HistoryCore` are mechanistic models; `NestedAndNotify` is semi-mechanistic.
+
+## Summary
+
+All line numbers in this document refer to `clamstew/jods` @ `25abae0f0d4a9c2c9845a0afe281a844c58dd285`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
+
+| Scope | Covered | Partly covered | Not covered | Total |
+|---|---:|---:|---:|---:|
+| `src/core` (`CORE-001`..`CORE-080`) | 34 | 10 | 36 | 80 |
+| `history` (`HIST-081`..`HIST-088`) | 5 | 2 | 1 | 8 |
+| `element` (`ELEM-110`..`ELEM-113`) | 0 | 1 | 3 | 4 |
+| `persist`, `sync`, `stream`, `frameworks` | 0 | 0 | 32 | 32 |
+| **Total inventory** | **39** | **13** | **72** | **124** |
+| PR #107 behaviors (`PR107-P1`..`PR107-P17`, tracked separately, not part of the 124 inventory items) | 0 | 10 | 7 | 17 |
+
+## HistoryCore action -> source mapping (line numbers @ 25abae0f; TLC mode main = 25abae0f behaviour)
+
+| TLA+ action | Source file & lines | Function(s) | Inventory IDs | Notes |
+|---|---|---|---|---|
+| `Init` | `src/core/history/core.ts:35-125`, `src/history/index.ts:12-19` | `History` constructor, `history()` | HIST-082, HIST-081 | `active` (43), `maxEntries` (37, `|| 50`), `throttleMs` stored (38) but never read (#116); initial entry via `addEntry` (60); subscriber (63-123) ignores updates while `isTimeTraveling` (64-69) and duplicates (95-100). |
+| `Write` | `src/core/history/core.ts:63-123, 128-171, 173-214` | subscriber, `captureCurrentState`, `addEntry` | HIST-083 | Truncates future entries (186-189), pushes, `setStoreHistoryIndex(store, currentIndex)` BEFORE trimming (197), trims to `maxEntries` (204-213). While `ttLock` (isTimeTraveling window) the write is not recorded. |
+| `AssignComputed` | `src/core/store/traps/set.ts:43, 89`, `src/core/computed-hooks.ts:33-39`, `src/core/computed-registry.ts:64-82` | `registerComputedDefinition`, `recordComputedDefinition` | CORE-072, CORE-073 | Definition stamped with current registry index (80). |
+| `AssignComputedInBatch` | `src/core/store/traps/set.ts:86-91` | computed assignment of `setTrap` | CORE-073 | On 40597ec the batch branch stored the raw computed without `ck.add` or registration (HIST-9); since a2af28f computed assignment (86-91) runs `ck.add` and registers the definition inside a batch too, so HIST-9 no longer reproduces. |
+| `OverwritePlain` | `src/core/store/traps/set.ts:37-49, 50-64` | `setTrap` | CORE-038, CORE-039 | Plain overwrite of a batch-assigned computed succeeds (not in `ck`) and IS recorded as a new entry in JS; the model records it (entries hold only `count`, so the entry repeats the count). |
+| nested computed assignment | `src/core/store/proxy.ts:208-262` (computed assignment 214-218) | nested `set` | CORE-029, CORE-073 | Registers under dotted path; restore uses `setNestedValue` (155-171). Does not notify, so no entry is added. Nested paths abstracted as one slot. |
+| `DeleteComputed` | `src/core/store/traps/delete.ts:27` | `deletePropertyTrap` | CORE-042 | Removes from `ck`; no tombstone in registry (HIST-3). |
+| `Travel` / `Back` / `Forward` | `src/core/history/core.ts:228-278, 324-334, 339-349` | `travelTo`, `back`, `forward` | HIST-084, HIST-086 | `isTimeTraveling` set (241), `setState` of snapshot (254), reset in `setTimeout(..., 10)` (270-276) (HIST-1). `travelTo` is a no-op when `active` is false (229-238). |
+| restore | `src/core/history/core.ts:285-319`, `src/core/computed-registry.ts:103-131, 140-146, 180-185` | `restoreComputedProperties`, `getComputedDefinition`, `getComputedKeys` | HIST-085, CORE-073 | Lookup picks greatest `historyIndex <= t`, first on ties (117-122), falls back to `definitions[0]` (125-128); only assigns when a definition is returned, never removes (304). |
+| `Clear` | `src/core/history/core.ts:368-385` | `clear` | HIST-086 | Keeps current entry; does not touch registry or registry index (HIST-5). |
+| `Destroy` | `src/core/history/core.ts:390-399` | `destroy` | HIST-086 | Unsubscribes; `active` stays true, so travel still works. Modeled as recording off. Not equivalent to `active: false`, which also disables travel. |
+| `Tick` | `src/core/history/core.ts:20, 26-27, 38` | unused `throttleMs` | HIST-088 | Only the `fixed` mode coalesces; main ignores `throttleMs` (documented limitation, #116). |
+| `Unlock` | `src/core/history/core.ts:271-276` | timeout callback | HIST-084 | Ends the 10 ms window. |
+
+### Honest limits of HistoryCore
+
+- One store, one primitive top-level data key (`count`), one root computed slot whose definition is a multiplier. Nested data, nested computed paths, key addition/removal, multiple histories per store, `setState` as a distinct write path, and `json()`-visible diffs are abstracted away.
+- Nested writes and array mutations are usually not recorded in JS (HIST-10, `checkers/repro-history.mjs`; classified as a design/bundle trade-off for Clay); the model cannot express this.
+- Undo/back does not remove keys added after the target entry (HIST-11). In the HIST-11 checks, a nested added key did not survive `back()`, and a deleted top-level key was restored by `back()`.
+- A plain overwrite of a batch-assigned computed is recorded (fixed in the model); entries store only `count`, so the new entry is represented by a repeated count value. The batch-assigned computed itself is a function that `JSON.stringify` drops, so such keys vanish from entries.
+- `destroy()` vs `active: false`: after `destroy()` travel still works; with `active: false`, `travelTo` is a no-op. The model guards `Travel` with `StartActive` and does not disable travel after `Destroy`.
+- Computed definitions supplied in the initial state are never registered (`initializeStateAndSignals`, `state.ts:152-197`), so travel restores their evaluated plain value. Not modeled.
+- Restore re-registers definitions: restoring assigns through `setTrap` (`set.ts:43/89`) or nested set (`proxy.ts:214-218`), appending a registry record stamped with the target index. Not modeled.
+- Computeds assigned before the registry hook is installed (`src/history/index.ts`, `src/core/history/index.ts:17`) are not recorded. Not modeled.
+- Multiple history instances on one store share one registry index; a travel by one instance is recorded by another. Not modeled.
+- Entries store only `count`; diffs/timestamps are not modeled.
+- The 10 ms `isTimeTraveling` window is modeled as a nondeterministic lock released by `Unlock`; real time is not modeled.
+- The ghost log defines the intended versioning rule (latest assignment with greatest retained index <= t, tombstones for delete/plain overwrite); disagreements are reported as counterexamples, and each was reproduced in JS.
+- `StateMatchesCurrentEntry` and `RecordingConsistent` both fail only because of the 10 ms window (HIST-1); they report the same bug. In `fixed` mode both still fail for the same reason, because the proposed fixes do not address HIST-1.
+- `ThrottleCoalescesWrites` is vacuous whenever `ThrottleMs = 0` (its antecedent is false), including the default cfg. It is meaningful only in `main_throttle100`, where it fails (HIST-8, documented limitation / #116). It is weak: it allows up to 2 entries and says nothing about writes after a `Tick`.
+- `fixed` mode is a proposed design, not an implemented PR; it still shows the 10 ms lock bug because the proposed fixes did not address it.
+
+## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ 25abae0f; TLC mode main = 25abae0f behaviour)
+
+| TLA+ Model | Action / Transition | Source File & Lines | Function(s) | Inventory IDs |
+|---|---|---|---|---|
+| `StoreCore.tla` | `Init` | `src/core/store/core.ts:25-133`, `src/core/store/state.ts:152-197` | `createStore`, `initializeStateAndSignals` | CORE-001..004 |
+| `StoreCore.tla` | `SubscribeNormal` | `src/core/store/subscription.ts:63-298` (initial call 254-295, retrack 98-156), `src/core/store/traps/get.ts:127-151` | `subscribe_impl`, `retrack`, `getTrap` | CORE-005, 006, 020, 047, 049, PR107-P1 |
+| `StoreCore.tla` | `SubscribeSkipInitial` | `src/core/store/subscription.ts:279-282` | `subscribe_impl` (`skipInitialCall` adds to globals) | CORE-047, 050 |
+| `StoreCore.tla` | `SubscribeThrows` | `src/core/store/subscription.ts:254-296` | `subscribe_impl` initial call (try/catch/finally on f4c60f9; unsubscribe + rethrow 292-295) | CORE-005, 047, 049, PR107-P5 |
+| `StoreCore.tla` | `Unsubscribe` | `src/core/store/subscription.ts:216-240` | unsubscribe closure | CORE-051, PR107-P6 |
+| `StoreCore.tla` | `ProxySetOutsideBatch` | `src/core/store/traps/set.ts:37-91`, `src/core/store/subscription.ts:300-399` | `setTrap`, `notifySubscribersForProxySet` | CORE-007, 037, 039, 040, 052, 053 |
+| `StoreCore.tla` | `ProxySetInsideBatch` | `src/core/store/traps/set.ts:93-96`, `src/core/batch.ts:62-64` | `setTrap`, `recordBatchChange` | CORE-007, 036, 056 |
+| `StoreCore.tla` | `SetStateCall` | `src/core/store/traps/get.ts:75-100`, `src/core/store/state.ts:73-150` | `getTrap`, `setState_impl` | CORE-013, 014 |
+| `StoreCore.tla` | `ProxyDeleteOutsideBatch` | `src/core/store/traps/delete.ts:20-40` | `deletePropertyTrap` | CORE-042 |
+| `StoreCore.tla` | `BeginBatch` / `EndBatchNormal` / `EndBatchThrows` | `src/core/batch.ts:66-100, 102-157, 159-168, 170-193, 195-220`, `src/core/store/signal.ts:21-37, 42-48, 116-140` | `batch`, `beginBatch`, `commitBatch`, `flushOuterBatchNotifications`, `applyBatchedChanges` | CORE-008, 009, 055, 058..063 |
+| `StoreCore.tla` | `ReentrantWriteStart` / `ReentrantWriteFinish` | `src/core/store/subscription.ts:161-164, 187-198` | `trackingCallback` (`busy` -> `__rq`, follow-up re-notify), `notifyOne` | CORE-048, 052, PR107-P3 |
+| `ComputedCore.tla` | `ReadC1` / `ReadC2` | `src/core/computed.ts:73-197`, `src/core/store/traps/get.ts:49-56, 121-125` | `computed` getter, `getTrap` | CORE-006, 017, 019, 064, 067, 068, 070 |
+| `ComputedCore.tla` | `WriteX` | `src/core/store/signal.ts:159-181`, `src/core/computed.ts:86-121` | `createSignal.write`, `markDirty` | CORE-007, 064, 065 |
+| `ComputedCore.tla` | `BeginBatch` / `CommitBatch` | `src/core/batch.ts:66-100, 159-193`, `src/core/computed-value.ts:54-63`, `src/core/store/signal.ts:42-48, 116-129` | `flushOuterBatchNotifications`, `markAllComputedDirty`, `flushDeferredSignalNotifications` | CORE-008, 009, 058, 065, 071, PR107-P9 |
+| `MultiStoreBatch.tla` | `StartBatch` / `WriteStore` / `EndBatch` | `src/core/batch.ts:17-20, 102-157`, `src/core/store/traps/set.ts:93-96`, `src/core/store/subscription.ts:406-419` | global `batchStack`, `isBatchActive`, `batch`, `queueStoreTrackersForKey` | CORE-004, 007, 008, 036, 037, 055, 058..061, PR107-P8 |
+
+### Property notes for TLC mode `main` (models `main` @ `25abae0f`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
+
+- `StoreCore.LatestStateWhenIdle`: the earlier failure on `main` came from the re-entrant abstraction (a key-tracking subscriber that reverted its own key was not re-notified in the model, while JS re-notifies it through the `__rq` follow-up, `[0,1,0]`). The model now re-notifies such subscribers, notifies the other eligible subscribers of the triggering write, and treats a `skipInitialCall` subscriber as not yet called. A global subscriber is not re-notified by its own re-entrant write in JS; the specification variable `selfReentered` records that case until the subscriber is notified again. With these changes the invariant passes on `main`.
+- `ComputedCore.BatchSnapshotFresh`: previously compared the batch-commit snapshot with `x` after later writes, so it failed on `main` for `BeginBatch -> CommitBatch -> WriteX`. It now compares against `snapX`, the value of `x` at commit time, and passes on `main`. It still fails on `main_e857da1` (CE-3/CE-4 era staleness).
+- `MultiStoreBatch.AllStoresNotifiedWhenIdle`: fails on `main` because of the remaining CE-1 stuck-quiet behavior, not CE-2 (CE-2 is fixed).
+- `NestedAndNotify`: `CommitBatch` of an empty batch does not notify in that model, but JS notifies on an empty batch (CE-6, modeled in StoreCore). No NestedAndNotify property depends on empty batches.
+
+## Per-Item Coverage Table (`CORE-001`..`CORE-080`)
+
+| ID | Area | Source (`file:lines` @ 25abae0f) | Function | Status | Models / Checkers | Notes |
+|---|---|---|---|---|---|---|
+| CORE-001 | store creation | `src/core/store/index.ts:31-39` | `store` | **covered** | StoreCore, trace-validator, property-tests | Store creation via store() -> createStore(). |
+| CORE-002 | store creation | `src/core/store/core.ts:24-133` | `createStore` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests | Per-store signals, ck, sd, globals, busy, active, pb, STORE_QUIET. |
+| CORE-003 | store creation | `src/core/store/state.ts:152-197` | `initializeStateAndSignals` | **partly covered** | StoreCore, ComputedCore, trace-validator, repro-bugs | Plain signals & computed() keys covered; getter-defined keys tested in JS (CE-5 note) but not separately branched in TLA+. |
+| CORE-004 | store creation | `src/core/store/store-meta.ts:4-22` | `STORE_* symbols / bumpStoreGen` | **partly covered** | StoreCore, MultiStoreBatch, trace-validator, repro-bugs | STORE_GEN and STORE_QUIET modeled; STORE_NESTED / json() cache epoch not yet modeled. |
+| CORE-005 | signals / dependency tracking | `src/core/store/subscriber-bag.ts:1-5` (re-exported from `signal.ts:2-6`) | `getCurrentSubscriber / setCurrentSubscriber` | **covered** | StoreCore, ComputedCore, trace-validator, repro-bugs | currentSubscriber variable at subscriber-bag.ts:1. Global currentSubscriber tracking; leak on throw fixed on f4c60f9 (CE-9). |
+| CORE-006 | signals / dependency tracking | `src/core/store/signal.ts:151-157` | `createSignal.read` | **covered** | StoreCore, ComputedCore, trace-validator, property-tests | Signal read tracks currentSubscriber into signal subscribers. |
+| CORE-007 | signals / dependency tracking | `src/core/store/signal.ts:159-181` | `createSignal.write` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests, repro-bugs | Object.is no-op check, immediate notify vs deferred queuing during batch. |
+| CORE-008 | signals / batching | `src/core/store/signal.ts:21-23, 28-30, 35-39` | `beginSignalNotificationDeferral / endSignalNotificationDeferral / isSignalNotificationDeferred` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests | Global notificationDeferralDepth. |
+| CORE-009 | signals / batching | `src/core/store/signal.ts:42-48, 116-129, 136-140` | `queueSignalSubscribers / flushDeferredSignalNotifications / resetSignalNotificationDeferral` | **covered** | ComputedCore, StoreCore, trace-validator, repro-bugs | Pending signal callback queuing and deferred flush. PR #107 additions queuePendingCallback (67-69), flagPendingComputedSubscriber (75-78), flushPendingComputedSubscribers (84-104) and pendingComputedStoreTrackers (14) are listed under PR107-P9. |
+| CORE-010 | snapshots | `src/core/store/state.ts:53-68` | `getState_impl` | **partly covered** | StoreCore, ComputedCore, trace-validator, repro-bugs | Snapshot semantics modeled; raw computed function returned in getState_impl noted in JS verification (CE-5). |
+| CORE-011 | snapshots | `src/core/store/state.ts:22-48` | `getStateWithComputedUnwrapped_impl` | **not covered** | - | Dead/unreferenced helper getStateWithComputedUnwrapped_impl. |
+| CORE-012 | snapshots | `src/core/store/traps/get.ts:58-69, 102-103` | `getTrap: getState / toJSON` | **not covered** | - | store.getState() / store.toJSON() serialization path not modeled. |
+| CORE-013 | setState | `src/core/store/traps/get.ts:75-100` | `getTrap: setState` | **covered** | StoreCore, trace-validator, property-tests, repro-bugs | store.setState() exposure, post-call bumpStoreGen, and flushPendingComputedSubscribers in finally (111). |
+| CORE-014 | setState | `src/core/store/state.ts:73-150` | `setState_impl` | **covered** | StoreCore, trace-validator, property-tests, repro-bugs | setState_impl ignores batching/STORE_QUIET (CE-8) and suffers stale-gen skip after nested write (CE-12). |
+| CORE-015 | proxy get (root) | `src/core/store/traps/get.ts:19-21` | `getTrap: symbol passthrough` | **not covered** | - | Symbol key passthrough in getTrap. |
+| CORE-016 | proxy get (root) | `src/core/store/traps/get.ts:26-31` | `getTrap: inst unset` | **not covered** | - | Initialization-only !inst guard in getTrap. |
+| CORE-017 | proxy get (root) | `src/core/store/traps/get.ts:49-56` | `getTrap: ck computed keys` | **covered** | ComputedCore, trace-validator, property-tests, repro-bugs | Computed property evaluation and dep tracking on get. |
+| CORE-018 | proxy get (root) | `src/core/store/traps/get.ts:105-116` | `getTrap: no signal` | **not covered** | - | Non-signal target/prototype property fallback in getTrap. |
+| CORE-019 | proxy get (root) | `src/core/store/traps/get.ts:121-125` | `getTrap: computed stored in signal` | **covered** | ComputedCore, trace-validator, property-tests, repro-bugs | Computed stored in signal evaluated on get. |
+| CORE-020 | proxy get (root) | `src/core/store/traps/get.ts:129-141` | `getTrap: dependency recording` | **covered** | StoreCore, trace-validator, property-tests, repro-bugs | Dependency recording on get; includes foreign ._j tracker registration (135-140, PR107-P4). |
+| CORE-021 | proxy get (root) | `src/core/store/traps/get.ts:143-151` | `getTrap: makeReactive return` | **not covered** | repro-bugs (CE-12) | Top-level object/array wrapping via makeReactive not modeled in TLA+; nested write + setState tested in CE-12. |
+| CORE-022 | proxy handler | `src/core/store/proxy.ts:300-329` | `createProxyHandler root traps` | **partly covered** | StoreCore, trace-validator | Root get/set/delete traps covered; has/ownKeys/getOwnPropertyDescriptor not modeled. |
+| CORE-023 | nested proxies | `src/core/store/proxy.ts:46-49` | `rootKeyOf` | **not covered** | repro-bugs (CE-12) | Nested object path -> rootKeyOf resolution not modeled in TLA+. |
+| CORE-024 | nested proxies | `src/core/store/proxy.ts:57-91` | `notifyRootKeySubscribers` | **not covered** | repro-bugs (CE-12) | notifyRootKeySubscribers bubbling not modeled in TLA+; probed in CE-12. |
+| CORE-025 | nested proxies | `src/core/store/proxy.ts:95-111` | `makeReactiveImpl: guards and cache` | **not covered** | - | Nested proxy WeakMap cache (keyed by raw object) and non-plain-object guards (Date/Map/class) not yet modeled. |
+| CORE-026 | nested proxies | `src/core/store/proxy.ts:113-114, 170-179` | `makeReactiveImpl: nested signals` | **not covered** | - | Nested per-property signals not yet modeled. |
+| CORE-027 | nested proxies | `src/core/store/proxy.ts:122-166` | `nested get: array mutators` | **not covered** | - | Array mutator interception (push/pop/splice/etc.) not yet modeled (array length computed freshness tracked in #120/#121). |
+| CORE-028 | nested proxies | `src/core/store/proxy.ts:168-206` | `nested get: property` | **not covered** | - | Nested get trap (including nested computed); includes foreign ._j tracker registration (182-188, PR107-P4). |
+| CORE-029 | nested proxies | `src/core/store/proxy.ts:208-262` | `nested set` | **not covered** | repro-bugs (CE-12) | Nested set trap not yet modeled in TLA+; nested replace computed freshness tracked in #120/#121. |
+| CORE-030 | nested proxies | `src/core/store/proxy.ts:263-282` | `nested deleteProperty` | **not covered** | - | Nested deleteProperty trap, split into deep vs depth-1 paths on f4c60f9 (PR107-P15). |
+| CORE-031 | nested proxies | `src/core/store/proxy.ts:283` | `nested has / ownKeys / getOwnPropertyDescriptor` | **not covered** | - | Nested has/ownKeys/getOwnPropertyDescriptor traps not yet modeled. |
+| CORE-032 | nested proxies | `src/core/store/proxy.ts:286-288` | `makeReactiveImpl: eager nested signal init` | **not covered** | - | Eager nested signal initialization not yet modeled. |
+| CORE-033 | nested proxies | `src/core/store/traps/helpers.ts:17-28` | `getRawValue / shallowClone / isPlainObject / arrayMutatorMethods` | **not covered** | - | Proxy helper utilities (getRawValue, shallowClone, isPlainObject). |
+| CORE-034 | proxy set (root) | `src/core/store/traps/set.ts:27-34` | `setTrap: dev serializable check` | **not covered** | - | Dev-only serializable check on setTrap. |
+| CORE-035 | proxy set (root) | `src/core/store/traps/set.ts:50-55` | `setTrap: settable computed key, batch` | **not covered** | - | Settable computed assignment during batch not yet modeled. |
+| CORE-036 | proxy set (root) | `src/core/store/traps/set.ts:67-96` | `setTrap: batched regular key` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests | Batched regular key set updates signal immediately and defers notify; includes tombstone revive (74-78) and queueStoreTrackersForKey (95). |
+| CORE-037 | proxy set (root) | `src/core/store/traps/set.ts:99, batch.ts:145` | `STORE_QUIET check on notify` | **covered** | StoreCore, MultiStoreBatch, trace-validator, repro-bugs | STORE_QUIET save/restore semantics. |
+| CORE-038 | proxy set (root) | `src/core/store/traps/set.ts:37-49` | `setTrap: computed key, non-batch` | **not covered** | - | Settable computed / replacing computed key outside batch not yet modeled. |
+| CORE-039 | proxy set (root) | `src/core/store/traps/set.ts:67-100` | `setTrap: regular key, non-batch` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests | Regular key non-batch write, Object.is check, signal write; includes tombstone revive (74-78) and computed assignment (86-91). |
+| CORE-040 | proxy set (root) | `src/core/store/traps/set.ts:98-99` | `setTrap: notify` | **partly covered** | StoreCore, trace-validator, property-tests (PBT-2), repro-bugs | Post-write notify modeled; first-write double-notify (gen 0->1 bump order) caught by JS verification & PBT-2. |
+| CORE-041 | delete (root) | `src/core/store/traps/delete.ts:20-36` | `deletePropertyTrap: batch` | **not covered** | - | Batched deletePropertyTrap not modelled in TLA+; keeps tombstoned signal __del (25) and calls queueStoreTrackersForKey (34). |
+| CORE-042 | delete (root) | `src/core/store/traps/delete.ts:20-40` | `deletePropertyTrap: existing key` | **partly covered** | StoreCore, trace-validator (S10), repro-bugs (CE-13) | Non-batch root key delete modeled for subscribers; keeps tombstoned signal __del (25) for computed rebind (CE-13 fixed on f4c60f9). |
+| CORE-043 | delete (root) | `src/core/store/traps/delete.ts:43-47` | `deletePropertyTrap: unknown key` | **not covered** | - | Deleting unknown key fallback. |
+| CORE-044 | other traps | `src/core/store/traps/other.ts:6-18` | `hasTrap` | **not covered** | - | Root hasTrap. |
+| CORE-045 | other traps | `src/core/store/traps/other.ts:21-33` | `ownKeysTrap` | **not covered** | - | Root ownKeysTrap. |
+| CORE-046 | other traps | `src/core/store/traps/other.ts:36-74` | `getOwnPropertyDescriptorTrap` | **not covered** | - | Root getOwnPropertyDescriptorTrap. |
+| CORE-047 | subscriptions | `src/core/store/subscription.ts:63-70` | `subscribe_impl: setup` | **covered** | StoreCore, trace-validator, property-tests | subscribe_impl setup of active, sd, busy, cbs. |
+| CORE-048 | subscriptions | `src/core/store/subscription.ts:158-201` | `trackingCallback` | **partly covered** | StoreCore, trace-validator, property-tests (PBT-2), repro-bugs (CE-12, CE-14) | trackingCallback: busy -> queue __rq (160-163), __gen dedupe only when STORE_SNAP set, not __fxn, gen != 0 (189-197), one follow-up re-notify (223-243). |
+| CORE-049 | subscriptions | `src/core/store/subscription.ts:254-296` | `subscribe_impl: initial call` | **covered** | StoreCore, trace-validator, repro-bugs (CE-9, CE-11) | Initial synchronous call wrapped in try/catch/finally on f4c60f9; on error the subscriber is unsubscribed and the error rethrown (330-331). CE-9 fixed. |
+| CORE-050 | subscriptions | `src/core/store/subscription.ts:254-296` | `subscribe_impl: skipInitialCall` | **covered** | StoreCore, trace-validator (S8), property-tests (PBT-7), repro-bugs (CE-10) | skipInitialCall adds the subscriber to globals (266-269), so later writes notify it. CE-10 fixed. |
+| CORE-051 | subscriptions | `src/core/store/subscription.ts:216-240` | `unsubscribe` | **covered** | StoreCore, trace-validator (S1, S11, S12), property-tests (PBT-1) | Unsubscribe cleanup verified by TLC (PASS) and 200 fast-check runs (PASS). |
+| CORE-052 | subscriptions | `src/core/store/subscription.ts:300-399` | `notifySubscribersForProxySet` | **covered** | StoreCore, trace-validator, property-tests | notifySubscribersForProxySet dep + global dispatch and busy/active filtering. |
+| CORE-053 | subscriptions | `src/core/store/subscription.ts:343` | `notifyOne: global value check with nested writes` | **partly covered** | StoreCore, trace-validator | Object.is(current, previous) check for globals modeled for primitive values; nested object reference identity not modeled. |
+| CORE-054 | subscriptions | `src/core/life-cycle/on-update.tsx:9-28` | `onUpdate` | **not covered** | - | onUpdate lifecycle helper not modeled. |
+| CORE-055 | batching | `src/core/batch.ts:17-20, 32-34` | `batchStack / isBatchActive` | **covered** | StoreCore, MultiStoreBatch, trace-validator, property-tests (PBT-6), repro-bugs (CE-1, CE-2) | Global batchStack and global isBatchActive() cross-store interference. |
+| CORE-056 | batching | `src/core/batch.ts:62-64` | `recordBatchChange` | **covered** | StoreCore, MultiStoreBatch, trace-validator | recordBatchChange into top global batch frame. |
+| CORE-057 | batching | `src/core/batch.ts:27-30` | `resetBatchState / clearBatchStack` | **not covered** | - | Test-only resetBatchState / clearBatchStack. |
+| CORE-058 | batching | `src/core/batch.ts:66-100` | `flushOuterBatchNotifications` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests (PBT-3, PBT-5), repro-bugs (CE-3, CE-5, CE-6) | flushOuterBatchNotifications order (markAllComputedDirty -> getState -> flushDeferred -> notify all active). |
+| CORE-059 | batching | `src/core/batch.ts:102-157` | `batch (store.batch)` | **covered** | StoreCore, MultiStoreBatch, trace-validator, property-tests (PBT-3, PBT-6), repro-bugs (CE-1, CE-6, CE-7) | store.batch() nesting, throwing-batch notify before rethrow (CE-7), cross-store stuck STORE_QUIET (CE-1). |
+| CORE-060 | batching | `src/core/batch.ts:159-168` | `beginBatch` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator | Manual beginBatch(). |
+| CORE-061 | batching | `src/core/batch.ts:170-193` | `commitBatch` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator | Manual commitBatch(). |
+| CORE-062 | batching | `src/core/batch.ts:195-220` | `applyBatchedChanges` | **partly covered** | StoreCore, ComputedCore, trace-validator | applyBatchedChanges flush path covered; settable computed deferred setter not yet modeled. |
+| CORE-063 | batching | `src/core/store/core.ts:97-113` | `batch API properties` | **covered** | StoreCore, MultiStoreBatch, trace-validator, property-tests | Non-enumerable batch/beginBatch/commitBatch methods on proxy target. |
+| CORE-064 | computed | `src/core/computed.ts:73-197` | `computed` | **covered** | ComputedCore, trace-validator (C1-C6), property-tests (PBT-5), repro-bugs (CE-3, CE-4) | computed() memoization, lazy evaluation, dirty flag, chaining. |
+| CORE-065 | computed | `src/core/computed.ts:86-121` | `computed.markDirty` | **covered** | ComputedCore, trace-validator (C3, C4), property-tests (PBT-5), repro-bugs (CE-3, CE-4) | markDirty early return when isSignalNotificationDeferred() -> stale c2 after batch (CE-3, #120/#121/#123). |
+| CORE-066 | computed | `src/core/computed.ts:124-132` | `computed getter: context` | **not covered** | - | computed getter `this` / GLOBAL_ROOT / storeRef context resolution. |
+| CORE-067 | computed | `src/core/computed.ts:133-144` | `computed getter: subscriber registration` | **covered** | ComputedCore, trace-validator | Outer subscriber registration on computed getter. |
+| CORE-068 | computed | `src/core/computed.ts:146-169` | `computed getter: recompute loop` | **partly covered** | ComputedCore, trace-validator | Recompute on dirty modeled; MAX_RECOMPUTE_LOOPS=5 self-invalidating loop cap not modeled. |
+| CORE-069 | computed | `src/core/computed.ts:42-64` | `markComputedDirty` | **not covered** | - | Explicit markComputedDirty() helper. |
+| CORE-070 | computed | `src/core/computed-value.ts:43-45` | `isComputed` | **covered** | ComputedCore, trace-validator | isComputed runtime check. |
+| CORE-071 | computed | `src/core/computed-value.ts:54-63` | `markAllComputedDirty` | **covered** | ComputedCore, trace-validator (C3, C4), repro-bugs (CE-3, CE-5) | markAllComputedDirty running before flushDeferredSignalNotifications. |
+| CORE-072 | computed | `src/core/computed-hooks.ts:17-39` | `registerComputedDefinition / setComputedRegisterHook` | **covered** | HistoryCore | History computed registration hook; modeled by HistoryCore (AssignComputed registration). |
+| CORE-073 | computed registry (history) | `src/core/computed-registry.ts:52-210` | `recordComputedDefinition / getComputedDefinition / setNestedValue / history index` | **covered** | HistoryCore | computed-registry.ts used by history time travel; modeled by HistoryCore (registry stamping, lookup, restore). |
+| CORE-074 | json | `src/core/json.ts:104-144` | `json` | **not covered** | - | json() snapshot API (planned for next phase). |
+| CORE-075 | json | `src/core/json.ts:59-94` | `buildStoreSnapshot` | **not covered** | - | buildStoreSnapshot (used by json()). |
+| CORE-076 | json | `src/core/json.ts:21-41` | `deepClone` | **not covered** | - | deepClone (used by json()). |
+| CORE-077 | diff | `src/core/diff.ts:11-26` | `diff` | **not covered** | - | diff() API (planned for next phase). |
+| CORE-078 | diff | `src/core/diff.ts:35-84, 93-151, 156-207, 212-284` | `deepEqual / createDiff / createArrayDiff / createObjectDiff` | **not covered** | - | deepEqual / createDiff / createArrayDiff / createObjectDiff. |
+| CORE-079 | dev checks | `src/core/store/serializable.ts:1-164` | `checkStoreStateSerializable / walk` | **not covered** | - | Dev-only checkStoreStateSerializable. |
+| CORE-080 | test hooks | `src/utils/core/store.test-hook-harness.ts:70-95` | `activeTestHooks` | **not covered** | - | Dev-only activeTestHooks harness. |
+
+## History inventory items (line numbers @ 25abae0f; TLC mode main = 25abae0f behaviour)
+
+| ID | Source (`file:lines`) | Status | Notes |
+|---|---|---|---|
+| HIST-081 | `src/history/index.ts:24-36` | **partly covered** | history() installs registry hook; re-export only. |
+| HIST-082 | `src/core/history/core.ts:35-125` | **covered** | Init |
+| HIST-083 | `src/core/history/core.ts:128-214` | **covered** | Write (captureCurrentState/addEntry, truncate, pre-trim index, maxEntries trim) |
+| HIST-084 | `src/core/history/core.ts:228-278` | **covered** | Travel, Unlock |
+| HIST-085 | `src/core/history/core.ts:285-319` | **covered** | Travel (restoreComputedProperties) |
+| HIST-086 | `src/core/history/core.ts:324-399` | **covered** | Back, Forward, Clear, Destroy |
+| HIST-087 | `src/core/history/test-adapter.ts:1-186` | **not covered** | Test-only adapter. |
+| HIST-088 | `src/core/history/types.ts:1-38` | **partly covered** | throttleMs (#116) modeled as unused on main. |
+
+## PR #107 behaviors (line numbers @ 25abae0f; TLC mode main = 25abae0f behaviour)
+
+Behaviors added or changed by PR #107. Status is honest: `partial` means some model touches the surrounding behavior; `uncovered` means no model covers it.
+
+| ID | Behavior | Location @ 25abae0f | Status | Notes |
+|---|---|---|---|---|
+| PR107-P1 | retrack / restorePrev / detachFx: deps re-collected on every notification; previous own deps and foreign _fx restored on throw; no revival if unsubscribed during run | `src/core/store/subscription.ts`: retrack (98-156), restorePrev (78-96), detachFx (47-58) | **partial** | StoreCore and DynamicDeps model conditional re-tracking on notification; throw-restore and foreign _fx handling are not modelled. |
+| PR107-P2 | Empty-read rules: __g (getState read) promotes to global; prior deps restored for deferred UI; snapshot-style subscriber with computed-only _fx becomes global; foreign-only fx never globalizes | `src/core/store/subscription.ts`: retrack empty-read rules (127-155), isSnapshotStyleSubscriber (42-44); get.ts:58-69 (__g) | **uncovered** | Not modelled. |
+| PR107-P3 | trackingCallback: busy -> queue __rq; __pc cleared; __gen dedupe only when STORE_SNAP set, not __fxn, gen != 0; ownedSnap cleared in finally; one follow-up re-notify guarded by __rd; __gen refreshed at end | `src/core/store/subscription.ts`: trackingCallback (158-201) | **partial** | StoreCore models busy/__rq re-entrant follow-up for key-tracking subscribers; NestedAndNotify models __gen dedupe. Other details not modelled. |
+| PR107-P4 | Foreign wrapper __fw sets __fxn around the call; foreign ._j trackers register __fw on top-level and nested signals and record _fx | `src/core/store/subscription.ts`: __fw wrapper (204-211); get.ts:135-140; proxy.ts:190-205 | **uncovered** | Cross-store computed/subscriber tracking not modelled. |
+| PR107-P5 | Initial subscribe call in try/catch/finally; on error unsubscribe and rethrow; skipInitialCall adds to globals | `src/core/store/subscription.ts`: subscribe_impl initial call (254-296); connect-time subscriber bag 242-253 | **partial** | StoreCore models the fixed leak behaviour (SubscribeThrows) and skipInitialCall -> globals. |
+| PR107-P6 | unsubscribe removes callback and __fw from every signal and detaches _fx | `src/core/store/subscription.ts`: unsubscribe (216-240) | **partial** | StoreCore models unsubscribe of own-store deps/globals; foreign _fx/__fw cleanup not modelled. |
+| PR107-P7 | notifySubscribersForProxySet: active.size === 0 still flushes __pc; notifyOne isolates errors and rethrows first; flushes __pc trackers; STORE_SNAP cleared in finally | `src/core/store/subscription.ts`: notifySubscribersForProxySet (300-399) | **partial** | Dep + global dispatch modelled by StoreCore; __pc flushing and error isolation not modelled. |
+| PR107-P8 | New export queueStoreTrackersForKey: peer-store writes inside another store's batch queue this store's trackers | `src/core/store/subscription.ts`: queueStoreTrackersForKey (393-406); callers set.ts:95, delete.ts:34, proxy.ts:74 | **partial** | MultiStoreBatch models the CE-2 fix outcome (peer write notified at outer commit), not the queue itself. |
+| PR107-P9 | New pending set pendingComputedStoreTrackers; queuePendingCallback, flagPendingComputedSubscriber, flushPendingComputedSubscribers | `src/core/store/signal.ts`: pendingComputedStoreTrackers (16), queuePendingCallback (53-55), flagPendingComputedSubscriber (61-64), flushPendingComputedSubscribers (70-90); flushDeferred 116, reset 136 | **partial** | ComputedCore models dirty propagation through batches on f4c60f9; the pending-set mechanics are not modelled. |
+| PR107-P10 | signal.read skips ._j store trackers; write force flag N (revive after delete); mid-batch __m markDirty runs synchronously, others queued | `src/core/store/signal.ts`: createSignal read (151-157), write (159-181) | **uncovered** | Not modelled. |
+| PR107-P11 | computed.markDirty flags ._j trackers __pc instead of calling them; deferred non-__m skipped; snapshot iteration; _c tag; getter records ._j into _fx; __miss keeps computed dirty | `src/core/computed.ts`: computed / markDirty / getter (86, 99-122, 133-144, 152-176); get.ts:109 (__miss) | **partial** | ComputedCore models dirty marking; __pc/__miss details not modelled. |
+| PR107-P12 | markComputedDirty flushes __pc after the direct call | `src/core/computed.ts`: markComputedDirty (42-64) | **uncovered** | Not modelled. |
+| PR107-P13 | Delete keeps tombstoned signal (__del) for computed rebind; revive clears __del and sets N; has/ownKeys/getState skip __del | `src/core/store/traps/delete.ts`: delete tombstones (25); revive set.ts:74-78; state.ts:90-114; skip __del other.ts:16,30,47; state.ts:29,60 | **partial** | CE-13 (delete leaves computed stale) no longer reproduces on f4c60f9 and DeleteRefreshesComputed passes; tombstone mechanics not modelled directly. |
+| PR107-P14 | setState flushes __pc in finally; getState marks __g | `src/core/store/traps/get.ts`: setState (75-100, flush 98), getState (58-69, __g at 64-66) | **uncovered** | Not modelled. |
+| PR107-P15 | Nested delete split into deep vs depth-1 paths; nested quiet/batch path queues trackers; nested notify no longer returns early when active.size === 0 | `src/core/store/proxy.ts`: nested deleteProperty (263-282), notifyRootKeySubscribers (54-80, queue at 74) | **uncovered** | Nested proxies not modelled. |
+| PR107-P16 | Batch flush no longer skips busy subscribers | `src/core/batch.ts`: flushOuterBatchNotifications (66-100) | **uncovered** | Not modelled. |
+| PR107-P17 | element connectedCallback paints inside subscribe (no first-flag) | `src/element/index.ts`: connectedCallback (38-73), _paint (84-107); subscriber-bag.ts (32-41, 43-65) | **partial** | Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints. |
+
+## Source Behavior NOT Yet Modeled in TLA+
+
+The following `src/core` behaviors are explicitly out of scope for this first verification pass and should be modeled next:
+1. **Nested object & array proxies** (`CORE-021`, `CORE-023`-`CORE-033`): `makeReactiveImpl`, `proxiedCache` WeakMap keyed by raw object, array mutators (`push`/`pop`/`splice`/etc.), nested computed properties, nested `deleteProperty`, and non-reactive types (`Date`, `Map`, `Set`, class instances).
+2. **Settable computeds & computed replacement** (`CORE-035`, `CORE-038`, `CORE-062`): deferred setter execution during `applyBatchedChanges` and runtime replacement of computed keys.
+3. **Batched `deleteProperty`** (`CORE-041`): `queueSignalSubscribers` during batched delete.
+4. **Computed self-invalidation loop cap** (`CORE-068`): `MAX_RECOMPUTE_LOOPS = 5` in `computed.ts`.
+5. **`json()` snapshot & `STORE_NESTED` cache invalidation** (`CORE-004`, `CORE-074`-`CORE-076`) and **`diff()`** (`CORE-077`-`CORE-078`).
+6. **Non-core / outer modules**: `persist`, `sync`, `stream`, `jods/element` (only `connectedCallback` partly via ElementBinding), `react`, `preact`, `remix`. `src/core/history` is modeled by HistoryCore (see limits above).
+7. **PR #107 mechanisms** listed as `uncovered` in the PR #107 table above.
+
+---
+
+## Model Permutations -> Source Code (line numbers @ 25abae0f; TLC mode main = 25abae0f behaviour)
+
+Outcomes are stated for TLC mode `main` (which models `main` @ 25abae0f) and, where relevant, the earlier baseline `main_e857da1`. Line numbers are 25abae0f.
+
+| Model | Permutation / Interleaving | Source (`file:lines` @ 25abae0f) | Property / Outcome | Bug Ref |
+|---|---|---|---|---|
+| `StoreCore.tla` | `SubscribeThrows -> idle` | `src/core/store/subscription.ts:254-296 (initial call in try/catch/finally on f4c60f9; leak only on main_e857da1)` | CleanFlagsWhenIdle (FAIL on main_e857da1; PASS on main) | ISSUE-95-3 / CE-9 |
+| `StoreCore.tla` | `BeginBatch -> EndBatchNormal (0 writes)` | `src/core/batch.ts:66-100 (flushOuterBatchNotifications)` | NoSpuriousEmptyBatchNotify (FAIL on main_e857da1 and main) | ISSUE-105-BATCH-OVERNOTIFY / CE-6 |
+| `StoreCore.tla` | `BeginBatch -> ProxyWriteInsideBatch -> EndBatchThrows` | `src/core/batch.ts:102-157 (error path flushes pre-throw writes)` | NoNotifyOnThrowingBatch (FAIL - documented behavior / doc clarification per docs/docs/batch.md, not a bug) | FV-CE-7 |
+| `StoreCore.tla` | `BeginBatch -> SetStateCall -> EndBatchNormal` | `src/core/store/state.ts:73-150 (setState_impl ignores batching)` | NoNotifyInsideBatch (FAIL on main_e857da1 and main) | FV-CE-8 |
+| `StoreCore.tla` | `SubscribeSkipInitial -> ProxyWriteOutsideBatch` | `src/core/store/subscription.ts:279-282 (skipInitialCall adds to globals on f4c60f9)` | LatestStateWhenIdle (FAIL on main_e857da1; PASS on main, CE-10 fixed) | ISSUE-84-SKIP / CE-10 |
+| `ComputedCore.tla` | `ReadC1 -> BeginBatch -> WriteX -> ReadC1` | `src/core/store/signal.ts:159-181 (signal write), src/core/computed.ts:86-121 (markDirty)` | C1FreshMidBatch (FAIL on main_e857da1; PASS on main) | ISSUE-120-1 / CE-4 |
+| `ComputedCore.tla` | `ReadC2 -> BeginBatch -> WriteX -> CommitBatch -> ReadC2` | `src/core/batch.ts:66-100, src/core/computed-value.ts:54-63` | C2FreshOutsideBatch (FAIL on main_e857da1; PASS on main) | ISSUE-120-1 / CE-3 |
+| `MultiStoreBatch.tla` | `StartBatch(A) -> StartBatch(B) -> EndBatch(B) -> EndBatch(A) -> WriteStore(B)` | `src/core/batch.ts:17-20, 110-114, 123-198 (global batchStack, STORE_QUIET stuck true)` | NoStuckQuietFlag (FAIL on main_e857da1 and main; CE-1 partly fixed) | FV-CE-1 |
+| `MultiStoreBatch.tla` | `StartBatch(A) -> WriteStore(B) -> EndBatch(A)` | `src/core/batch.ts:17-20, 110-114, 123-198 (global isBatchActive); subscription.ts:406-419 (queueStoreTrackersForKey)` | AllStoresNotifiedWhenIdle (FAIL on main_e857da1 for CE-2; FAIL on main because of remaining CE-1, not CE-2) | FV-CE-2 |
+| `NestedAndNotify.tla` | `BeginBatch -> ProxyWriteCount(1) -> ProxyWriteCount(2) -> CommitBatch` | `src/core/batch.ts:66-157, src/core/store/signal.ts:21-37` | BatchCoalescesToSingleNotify (FAIL on pre_77; PASS on main_e857da1 & fixed) | ISSUE-70 |
+| `NestedAndNotify.tla` | `NestedWrite(1)` | `src/core/store/proxy.ts:208-262, src/core/store/subscription.ts:300-399` | WholeStoreNotifiedOnNestedWrite (FAIL on pre_79; PASS on main_e857da1 & fixed) | ISSUE-72 |
+| `NestedAndNotify.tla` | `NestedWrite(1) -> SetStateCount(1)` | `src/core/store/state.ts (bumpStoreGen ordering), src/core/store/subscription.ts:166-168` | SetStateNotifiesAfterNestedWrite (FAIL on main_e857da1; PASS on main and fixed) | FV-CE-12 |
+| `NestedAndNotify.tla` | `Init (storeGen=0) -> ProxyWriteCount(1)` | `src/core/store/subscription.ts:166-168 (__gen dedupe), src/core/store/traps/set.ts:98-99` | AtMostOneNotifyPerWrite (FAIL on main_e857da1; PASS on main and fixed) | ISSUE-84-DOUBLE / PBT-2 |
+| `DynamicDeps.tla` | `SubscribeCond -> WriteA(1) -> WriteB(1)` | `src/core/store/subscription.ts:98-156 (retrack)` | ConditionalDepNotifiesAfterBranchFlip (FAIL on main_e857da1; PASS on main and hypothetical_fix_all_95) | ISSUE-95-1 / CE-11 |
+| `DynamicDeps.tla` | `SubscribeCond -> AddNewKeyC` | `src/core/store/traps/set.ts:69-72 (new key signal creation), src/core/store/subscription.ts:98-156` | NewKeyNotifiesSubscriber (FAIL on main_e857da1 and main; PASS only on hypothetical_fix_all_95, which is not PR #107) | ISSUE-95-2 |
+| `DynamicDeps.tla` | `SubscribeThrows -> ExternalReadB` | `src/core/store/subscription.ts:254-296, src/core/store/subscriber-bag.ts:1-5 (currentSubscriber, getCurrentSubscriber, setCurrentSubscriber; re-exported from signal.ts)` | NoLeakedTrackingAfterThrow (FAIL on main_e857da1; PASS on main and hypothetical_fix_all_95) | ISSUE-95-3 / CE-9 |
+| `ComputedEdgeCases.tla` | `ReadCLen -> ArrayPush` | `src/core/store/proxy.ts:122-166 (nested get: array mutators)` | ArrayLengthComputedFresh (FAIL on main_e857da1; PASS on fixed_pr121 & fixed_all) | ISSUE-120-2 |
+| `ComputedEdgeCases.tla` | `ReplaceNestedWithComputed (-> DeleteX)` | `src/core/store/proxy.ts:208-262 (nested set, computed assignment 214-218), src/core/store/traps/delete.ts:20-40` | NestedComputedReplaceFresh (FAIL on main_e857da1 & on DeleteX in fixed_pr121; PASS on fixed_all) | ISSUE-120-3 |
+| `ComputedEdgeCases.tla` | `ReadCDel -> DeleteX` | `src/core/store/traps/delete.ts:20-40 (deletePropertyTrap)` | DeleteRefreshesComputed (FAIL on main_e857da1 & fixed_pr121; PASS on main and fixed_all) | FV-CE-13 |
+| `ElementBinding.tla` | `Connect -> SwitchToHome -> WriteDetail` | `src/element/index.ts:38-73, 84-107 (connectedCallback, _paint)` | SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main) | ISSUE-105-ELEMENT-PAINT |
+| `StoreCore.tla` | `SubscribeNormal(s1, key_a) -> ReentrantWriteStart(s1, a, 1) -> ReentrantWriteFinish(s1, a, 0)` | `src/core/store/subscription.ts:161-164, 187-198 (__rq follow-up re-notify)` | LatestStateWhenIdle (PASS on main after modelling the follow-up re-notify; the earlier failure was a model artifact) | FV-CE-14 |
