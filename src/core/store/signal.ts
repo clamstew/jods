@@ -6,7 +6,6 @@ let currentSubscriber: (() => void) | null = null;
 // When > 0, signal writes update values but defer calling subscribers.
 // Used by store.batch / beginBatch so N writes notify once at commit.
 let notificationDeferralDepth = 0;
-let deferralEpoch = 0;
 const pendingSignalCallbacks = new Set<() => void>();
 
 // Store trackers (`._j`) flagged by computed.markDirty. Flushed from every
@@ -37,9 +36,6 @@ export function isSignalNotificationDeferred(): boolean {
  * Begin deferring signal subscriber notifications (nestable).
  */
 export function beginSignalNotificationDeferral(): void {
-  if (notificationDeferralDepth === 0) {
-    deferralEpoch++;
-  }
   notificationDeferralDepth++;
 }
 
@@ -70,14 +66,6 @@ export function queueSignalSubscribers(
  */
 export function queuePendingCallback(cb: () => void): void {
   pendingSignalCallbacks.add(cb);
-}
-
-/**
- * Queue a callback for the deferred notify flush (e.g. computed.subscribers
- * reached via markDirty during a batch).
- */
-export function queuePendingSignalCallback(callback: () => void): void {
-  pendingSignalCallbacks.add(callback);
 }
 
 /**
@@ -124,23 +112,12 @@ export function flushPendingComputedSubscribers(
  */
 export function flushDeferredMarkDirtyCallbacks(): void {
   if (pendingSignalCallbacks.size === 0) return;
-  const markDirtyCallbacks: Array<() => void> = [];
-  const rest: Array<() => void> = [];
-  for (const callback of pendingSignalCallbacks) {
-    // #107 store trackers have no `__gen` until their first notify. Only
-    // branded markDirty callbacks (`__m`) belong in phase 1.
-    if ((callback as any).__m) {
-      markDirtyCallbacks.push(callback);
-    } else {
-      rest.push(callback);
-    }
-  }
+  const pending = [...pendingSignalCallbacks];
   pendingSignalCallbacks.clear();
-  for (const callback of rest) {
-    pendingSignalCallbacks.add(callback);
-  }
-  for (const callback of markDirtyCallbacks) {
-    callback();
+  for (const callback of pending) {
+    // #107 store trackers have no `__gen` until first notify. Phase 1 is `__m` only.
+    if ((callback as any).__m) callback();
+    else pendingSignalCallbacks.add(callback);
   }
 }
 
@@ -209,25 +186,14 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     // During store.batch, queue into a Set (dedupes) for one flush (#90).
     if (notificationDeferralDepth > 0) {
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
-      // Queue each signal's non-markDirty subscribers once per deferral epoch (#90).
-      const firstInEpoch = (read as any)._de !== deferralEpoch;
-      if (firstInEpoch) (read as any)._de = deferralEpoch;
       for (const callback of subscribers) {
         if ((callback as any).__m) callback();
-        else if (firstInEpoch) pendingSignalCallbacks.add(callback);
+        else pendingSignalCallbacks.add(callback);
       }
       return true;
     }
 
-    // Computed markDirty (no __gen) before store trackingCallbacks so
-    // subscribers that read computeds see fresh values in the same wave.
-    const callbacksToRun = [...subscribers];
-    for (const callback of callbacksToRun) {
-      if ((callback as any).__gen === undefined) callback();
-    }
-    for (const callback of callbacksToRun) {
-      if ((callback as any).__gen !== undefined) callback();
-    }
+    for (const callback of [...subscribers]) callback();
     return true;
   }
 
