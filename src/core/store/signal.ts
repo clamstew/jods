@@ -3,9 +3,6 @@ import { Signal } from "../../types";
 // Track the current subscriber function
 let currentSubscriber: (() => void) | null = null;
 
-/** In-flight computed() recompute depth (#91). */
-export const cr = { d: 0 };
-
 // When > 0, signal writes update values but defer calling subscribers.
 // Used by store.batch / beginBatch so N writes notify once at commit.
 let notificationDeferralDepth = 0;
