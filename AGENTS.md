@@ -98,7 +98,7 @@ CI enforces gzip budgets in `.size-limit.json`. Boundaries Clay set:
 | Entry | CI limit |
 | --- | --- |
 | gzipped `{ store }` from the main entry | **5 kB** |
-| `jods/element` | **1.5 kB** |
+| `jods/element` | **1.6 kB** |
 
 **Bundle size should not keep growing.** Report size (and delta vs the PR base) when you touch a measured entry. Do not raise a configured limit only to make a check pass unless the maintainer has agreed. Growth under the limit should still be called out.
 
