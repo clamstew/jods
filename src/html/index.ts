@@ -62,13 +62,24 @@ type Inst = {
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+const MARK = "data-jods-e";
 const NO_VAL = {};
+const branded = new WeakSet<object>();
 const compiled = new WeakMap<TemplateStringsArray, Compiled>();
 const views = new WeakMap<Node, Inst>();
 const fragNodes = new WeakMap<DocumentFragment, Node[]>();
 
 const isSkip = (v: unknown) =>
   v == null || v === true || v === false;
+
+const isSpace = (c: string) =>
+  c === " " || c === "\n" || c === "\t" || c === "\r";
+
+const isTagStart = (c: string) =>
+  c === "/" || (c >= "A" && c <= "Z") || (c >= "a" && c <= "z");
+
+const isRawTag = (n: string) =>
+  n === "textarea" || n === "title" || n === "style" || n === "script";
 
 function holeIndex(src: string, i: number): [number, number] {
   let j = i + 1;
@@ -86,16 +97,22 @@ function compile(strings: TemplateStringsArray): Compiled {
   const parts: TplPart[] = [];
   let markup = "";
   let i = 0;
-  let el = -1;
-  // 0 text, 1 tag, 2 attr name, 3 after '=', 4 dq, 5 sq, 6 unquoted value
+  let nextMark = 0;
+  let curMark = -1;
+  // 0 text, 1 tag, 2 attr name, 3 after '=', 4 dq, 5 sq, 6 unquoted value,
+  // 7 comment, 8 <!...>/<?...>, 9 space after attr name (maybe '=')
   let st = 0;
   let attrName = "";
-  let attrEl = 0;
   let holes: number[] = [];
   let strs: string[] = [""];
   let pending = "";
   let closing = false;
   let raw = "";
+
+  const markEl = () => {
+    if (curMark < 0) curMark = nextMark++;
+    return curMark;
+  };
 
   const pushStaticAttr = () => {
     markup += pending;
@@ -108,12 +125,13 @@ function compile(strings: TemplateStringsArray): Compiled {
     } else {
       pending = "";
       const prefix = attrName[0];
+      const el = markEl();
       if (prefix === "?" || prefix === "." || prefix === "@") {
         parts.push({
           t: prefix === "?" ? 2 : prefix === "." ? 3 : 4,
           i: holes[0],
           name: attrName.slice(1),
-          el: attrEl,
+          el,
         });
       } else {
         const whole =
@@ -125,7 +143,7 @@ function compile(strings: TemplateStringsArray): Compiled {
           t: 1,
           i: holes[0],
           name: attrName,
-          el: attrEl,
+          el,
           holes: holes.slice(),
           strs: strs.slice(),
           whole,
@@ -137,15 +155,47 @@ function compile(strings: TemplateStringsArray): Compiled {
     attrName = "";
   };
 
+  const closeOpen = (self: boolean) => {
+    if (st === 2 || st === 9) {
+      if (attrName) finishAttr();
+      else pushStaticAttr();
+    } else if (st === 3 || st === 6) {
+      finishAttr();
+    }
+    const name = markup
+      .slice(markup.lastIndexOf("<") + 1)
+      .trim()
+      .split(/[\s/>]/)[0]
+      .toLowerCase();
+    if (!closing && curMark >= 0) {
+      markup += " " + MARK + '="' + curMark + '"';
+    }
+    markup += self ? "/>" : ">";
+    if (!closing && !self && isRawTag(name)) raw = name;
+    curMark = -1;
+    st = 0;
+  };
+
+  const maybeSelfClose = (c: string) => {
+    if (c === "/" && src[i] === ">") {
+      i++;
+      closeOpen(true);
+      return true;
+    }
+    return false;
+  };
+
   while (i < src.length) {
     if (src.charCodeAt(i) === 1) {
       const [idx, next] = holeIndex(src, i);
       i = next;
       if (st === 0) {
         parts.push({ t: 0, i: idx });
-        markup += "<!--j" + idx + "--><!--/j" + idx + "-->";
+        markup += "<!--j#" + idx + "--><!--/j#" + idx + "-->";
+      } else if (st === 7 || st === 8) {
+        // Holes inside comments / doctype are ignored for binding.
       } else {
-        if (st === 2) st = 6;
+        if (st === 2 || st === 9 || st === 3) st = 6;
         holes.push(idx);
         strs.push("");
       }
@@ -171,41 +221,41 @@ function compile(strings: TemplateStringsArray): Compiled {
     if (st === 0) {
       markup += c;
       if (c === "<") {
-        st = 1;
-        closing = src[i] === "/";
+        if (src[i] === "!" && src[i + 1] === "-" && src[i + 2] === "-") {
+          st = 7;
+        } else if (src[i] === "!" || src[i] === "?") {
+          st = 8;
+        } else if (isTagStart(src[i] || "")) {
+          st = 1;
+          closing = src[i] === "/";
+        }
       }
       continue;
     }
 
-    if (st === 1) {
+    if (st === 7) {
       markup += c;
-      if (c === ">") {
-        if (!closing) {
-          el++;
-          const name = markup
-            .slice(markup.lastIndexOf("<") + 1, -1)
-            .trim()
-            .split(/[\s/>]/)[0]
-            .toLowerCase();
-          if (
-            name === "textarea" ||
-            name === "title" ||
-            name === "style" ||
-            name === "script"
-          ) {
-            raw = name;
-          }
+      if (c === ">" && markup.endsWith("-->")) st = 0;
+      continue;
+    }
+
+    if (st === 8) {
+      markup += c;
+      if (c === ">") st = 0;
+      continue;
+    }
+
+    if (st === 1) {
+      if (c === ">") closeOpen(false);
+      else if (maybeSelfClose(c)) {
+        /* closed */
+      } else {
+        markup += c;
+        if (!closing && isSpace(c)) {
+          st = 2;
+          pending = c;
+          attrName = "";
         }
-        st = 0;
-      } else if (c === "/" && src[i] === ">") {
-        markup += ">";
-        i++;
-        if (!closing) el++;
-        st = 0;
-      } else if (!closing && (c === " " || c === "\n" || c === "\t" || c === "\r")) {
-        st = 2;
-        pending = c;
-        attrName = "";
       }
       continue;
     }
@@ -215,40 +265,45 @@ function compile(strings: TemplateStringsArray): Compiled {
         pending += c;
         st = 3;
       } else if (c === ">") {
-        if (attrName) finishAttr();
-        else pushStaticAttr();
-        markup += c;
-        if (!closing) el++;
-        st = 0;
-      } else if (c === "/" && src[i] === ">") {
-        if (attrName) finishAttr();
-        else pushStaticAttr();
-        markup += "/>";
-        i++;
-        if (!closing) el++;
-        st = 0;
-      } else if (c === " " || c === "\n" || c === "\t" || c === "\r") {
-        if (attrName) finishAttr();
+        closeOpen(false);
+      } else if (maybeSelfClose(c)) {
+        /* closed */
+      } else if (isSpace(c)) {
         pending += c;
-        attrName = "";
+        st = attrName ? 9 : 2;
       } else {
-        if (!attrName) attrEl = el + 1;
         attrName += c;
         pending += c;
       }
       continue;
     }
 
+    if (st === 9) {
+      if (c === "=") {
+        pending += c;
+        st = 3;
+      } else if (isSpace(c)) {
+        pending += c;
+      } else if (c === ">") {
+        closeOpen(false);
+      } else if (maybeSelfClose(c)) {
+        /* closed */
+      } else {
+        finishAttr();
+        attrName = c;
+        pending += c;
+        st = 2;
+      }
+      continue;
+    }
+
     if (st === 3) {
       if (c === ">") {
-        finishAttr();
-        markup += c;
-        if (!closing) el++;
-        st = 0;
-      } else if (c === " " || c === "\n" || c === "\t" || c === "\r") {
+        closeOpen(false);
+      } else if (maybeSelfClose(c)) {
+        /* closed */
+      } else if (isSpace(c)) {
         pending += c;
-        finishAttr();
-        st = 2;
       } else if (c === '"') {
         pending += c;
         st = 4;
@@ -277,15 +332,14 @@ function compile(strings: TemplateStringsArray): Compiled {
     }
 
     // unquoted value
-    if (c === " " || c === "\n" || c === "\t" || c === "\r") {
+    if (isSpace(c)) {
       pending += c;
       finishAttr();
       st = 2;
     } else if (c === ">") {
-      finishAttr();
-      markup += c;
-      if (!closing) el++;
-      st = 0;
+      closeOpen(false);
+    } else if (maybeSelfClose(c)) {
+      /* closed */
     } else {
       pending += c;
       strs[strs.length - 1] += c;
@@ -312,19 +366,34 @@ function walk(
 ): void {
   const type = node.nodeType;
   if (type === 1) {
-    els.push(node as Element);
+    const el = node as Element;
+    const mark = el.getAttribute(MARK);
+    if (mark != null) {
+      els[+mark] = el;
+      el.removeAttribute(MARK);
+    }
     for (let c = node.firstChild; c; c = c.nextSibling) walk(c, els, starts, ends);
   } else if (type === 8) {
     const d = (node as Comment).data;
-    if (d[0] === "/" && d[1] === "j") ends.set(+d.slice(2), node as Comment);
-    else if (d[0] === "j") starts.set(+d.slice(1), node as Comment);
+    if (d[0] === "/" && d[1] === "j" && d[2] === "#") {
+      const id = +d.slice(3);
+      if (!ends.has(id)) ends.set(id, node as Comment);
+    } else if (d[0] === "j" && d[1] === "#") {
+      const id = +d.slice(2);
+      if (!starts.has(id)) starts.set(id, node as Comment);
+    }
   } else if (type === 11) {
     for (let c = node.firstChild; c; c = c.nextSibling) walk(c, els, starts, ends);
   }
 }
 
 function isSvgContext(node: Node | null | undefined): boolean {
-  return !!node && (node as Element).namespaceURI === SVG_NS;
+  const el = node as Element;
+  return (
+    !!el &&
+    el.namespaceURI === SVG_NS &&
+    el.localName !== "foreignObject"
+  );
 }
 
 function cloneMarkup(markup: string, svg: boolean): DocumentFragment {
@@ -404,12 +473,7 @@ function flatten(v: unknown, out: unknown[]): void {
 }
 
 function isHtmlResult(v: unknown): v is HtmlResult {
-  return (
-    !!v &&
-    typeof v === "object" &&
-    Array.isArray((v as HtmlResult).strings) &&
-    Array.isArray((v as HtmlResult).values)
-  );
+  return !!v && typeof v === "object" && branded.has(v as object);
 }
 
 function place(parent: Node, node: Node, cursor: Node | null): Node | null {
@@ -427,10 +491,7 @@ function removeSlot(slot: Slot): void {
   }
 }
 
-function mountInst(
-  result: HtmlResult,
-  svg: boolean
-): Inst {
+function mountInst(result: HtmlResult, svg: boolean): Inst {
   const c = getCompiled(result.strings);
   const frag = cloneMarkup(c.markup, svg);
   const parts = bind(c, frag);
@@ -439,9 +500,10 @@ function mountInst(
 }
 
 function commitChild(part: PartInst, value: unknown): void {
-  const start = part.start!;
-  const end = part.end!;
-  const parent = start.parentNode!;
+  const start = part.start;
+  const end = part.end;
+  if (!start || !end || !start.parentNode) return;
+  const parent = start.parentNode;
   const items: unknown[] = [];
   flatten(value, items);
   const prev = part.slots!;
@@ -510,6 +572,7 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
   for (let p = 0; p < parts.length; p++) {
     const part = parts[p];
     if (part.t === 3) continue;
+    if (part.t !== 0 && !part.el) continue;
     if (part.t === 0) {
       const v = values[part.i];
       if (part.prev === v) continue;
@@ -560,7 +623,6 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
       else part.el!.removeAttribute(part.name!);
       continue;
     }
-    // event
     const v = values[part.i] as EventListener | null | undefined | false;
     if (v === part.handler && part.prev !== NO_VAL) continue;
     part.prev = v;
@@ -573,19 +635,11 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
 
   for (let p = 0; p < parts.length; p++) {
     const part = parts[p];
-    if (part.t !== 3) continue;
+    if (part.t !== 3 || !part.el) continue;
     const v = values[part.i];
-    if (part.prev === v) continue;
-    part.prev = v;
     const el = part.el as any;
     const name = part.name!;
     if (el[name] !== v) el[name] = v;
-  }
-}
-
-function clearInst(inst: Inst): void {
-  for (let i = 0; i < inst.nodes.length; i++) {
-    inst.nodes[i].parentNode?.removeChild(inst.nodes[i]);
   }
 }
 
@@ -597,7 +651,9 @@ export function html(
   strings: TemplateStringsArray,
   ...values: unknown[]
 ): HtmlResult {
-  return { strings, values };
+  const result = { strings, values };
+  branded.add(result);
+  return result;
 }
 
 /**
@@ -607,24 +663,26 @@ export function html(
  */
 export function render(container: ParentNode, result: HtmlResult): void {
   let inst = views.get(container as Node);
-  const detached =
-    !!inst &&
-    inst.nodes.length > 0 &&
-    inst.nodes[0].parentNode !== container;
-
-  if (!inst || inst.strings !== result.strings || detached) {
-    if (inst && !detached) clearInst(inst);
-    if (!detached) {
-      if (typeof container.replaceChildren === "function") {
-        container.replaceChildren();
-      } else {
-        while (container.firstChild) container.removeChild(container.firstChild);
+  let detached = false;
+  if (inst) {
+    for (let i = 0; i < inst.nodes.length; i++) {
+      if (inst.nodes[i].parentNode !== container) {
+        detached = true;
+        break;
       }
     }
+  }
+
+  if (!inst || inst.strings !== result.strings || detached) {
     const svg = isSvgContext(container as Node);
     inst = mountInst(result, svg);
-    for (let i = 0; i < inst.nodes.length; i++) {
-      container.appendChild(inst.nodes[i]);
+    if (typeof container.replaceChildren === "function") {
+      container.replaceChildren(...inst.nodes);
+    } else {
+      while (container.firstChild) container.removeChild(container.firstChild);
+      for (let i = 0; i < inst.nodes.length; i++) {
+        container.appendChild(inst.nodes[i]);
+      }
     }
     views.set(container as Node, inst);
   }

@@ -58,7 +58,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 - 🌐 Real-time Synchronization: Bidirectional state syncing via `jods/sync`
 - 📡 One-way Streaming: Inject events from WebSockets, streams, or async sources into a store (`jods/stream`)
 - 🧱 Web Components: optional `JodsElement` base class (`jods/element`)
-- 🧷 Optional DOM markup: tiny hyperscript (`jods/h`, 401 B gzip) or tagged-template HTML (`jods/html`, 2488 B gzip)
+- 🧷 Optional DOM markup: tiny hyperscript (`jods/h`, 401 B gzip) or tagged-template HTML (`jods/html`, 2765 B gzip)
 
 ## 📦 Installation
 
@@ -820,7 +820,7 @@ Optional markup helpers (separate entries; unused apps pay 0 bytes):
 import { h } from "jods/h"; // 401 B gzip — HTML elements only
 root.append(h("button", { onclick: () => counter.count++ }, "+"), h("b"));
 
-import { html, render } from "jods/html"; // 2488 B gzip
+import { html, render } from "jods/html"; // 2765 B gzip
 render(root, html`<button @click=${() => counter.count++}>+</button><b>${counter.count}</b>`);
 ```
 
@@ -947,7 +947,7 @@ jods is organized into distinct modules for better tree-shaking and bundle optim
 
 - **HTML templates**: `import { html, render } from 'jods/html'`
 
-  - Tagged-template `html` + in-place `render` (**2488 B** gzip)
+  - Tagged-template `html` + in-place `render` (**2765 B** gzip)
   - Call-site template caching; positional lists in v1 (keyed lists: #112)
 
 - **Zod Integration**: `import { j, jod } from 'jods/zod'`

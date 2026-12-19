@@ -109,7 +109,7 @@ Keep `JodsElement` classes in their own files. Markup helpers are **separate opt
 | Entry | Import | Measured gzip | Use when |
 | --- | --- | --- | --- |
 | `jods/h` | `import { h } from "jods/h"` | **401 B** | Smallest path; agents and tiny UIs |
-| `jods/html` | `import { html, render } from "jods/html"` | **2488 B** | Readable HTML templates with in-place updates |
+| `jods/html` | `import { html, render } from "jods/html"` | **2765 B** | Readable HTML templates with in-place updates |
 
 Both require a DOM (`document`). Neither is pulled in by `import { store } from "jods"` or `import { JodsElement } from "jods/element"`.
 
@@ -139,14 +139,14 @@ define("x-counter", XCounter);
 `h(tag, props?, ...children)`:
 
 - Pass `null` for `props` when you only have children: `h("div", null, "hi")`.
-- `on*` keys with a function value call `addEventListener(name.slice(2), fn)` (`onclick` → `"click"`).
+- `on*` keys with a function value call `addEventListener(name.slice(2), fn)` (`onclick` → `"click"`). Use lowercase event names (`onclick`, not `onClick`).
 - Keys starting with `"."` set a DOM property **after** children are appended, so `h("select", { ".value": "b" }, optionA, optionB)` works.
-- Other keys are HTML attributes: `null` / `undefined` / `false` remove the attribute; `true` sets `""`; otherwise `String(value)`.
+- Other keys are HTML attributes: `null` / `undefined` / `false` remove the attribute; `true` sets `""`; otherwise `String(value)`. `style` is a string attribute (`style: "color:red"`), not a style object.
 - Children: `null` / `undefined` / `false` / `true` are skipped (so `cond && h(...)` renders nothing). Arrays flatten at any depth. `Node`s append as-is. Other primitives become text nodes.
 
 `jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
 
-### `jods/html` — tagged templates (**2488 B** gzip)
+### `jods/html` — tagged templates (**2765 B** gzip)
 
 ```js
 import { html, render } from "jods/html";
@@ -201,7 +201,7 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 | `JodsElement` | You want build-once + subscribe + batching for free |
 | `+ static shadow` | You want style / DOM encapsulation |
 | `jods/h` (**401 B**) | You want the smallest markup helper |
-| `jods/html` (**2488 B**) | You want readable HTML with in-place updates |
+| `jods/html` (**2765 B**) | You want readable HTML with in-place updates |
 | Already on Lit | Call `store.subscribe(() => this.requestUpdate())` — skip `JodsElement` |
 
 ## What gets encapsulated

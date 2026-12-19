@@ -525,11 +525,11 @@ const sel = h(
 );
 ```
 
-`h(tag, props?, ...children)` — pass `null` for props when you only have children. `on*` + function → listener; `.prop` is applied after children; other keys are attributes. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+`h(tag, props?, ...children)` — pass `null` for props when you only have children. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`.
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Tagged-template markup with in-place updates. Measured **2488 B** gzip. Import from `jods/html`.
+Tagged-template markup with in-place updates. Measured **2765 B** gzip. Import from `jods/html`.
 
 ```js
 import { html, render } from "jods/html";

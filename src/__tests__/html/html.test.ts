@@ -316,6 +316,188 @@ describe("jods/html", () => {
     expect(circle.getAttribute("r")).toBe("6");
   });
 
+  it("does not shift attribute binding across HTML comments", () => {
+    const view = (t: string) =>
+      html`<!-- n --><div title=${t}></div><span></span>`;
+    render(root, view("ok"));
+    const div = root.querySelector("div")!;
+    const span = root.querySelector("span")!;
+    expect(div.title).toBe("ok");
+    expect(div.getAttribute("title")).toBe("ok");
+    expect(span.hasAttribute("title")).toBe(false);
+  });
+
+  it("binds attributes on elements after comments inside a parent", () => {
+    render(root, html`<div><!-- header --><span title=${"x"}>x</span></div>`);
+    const span = root.querySelector("span")!;
+    expect(span.getAttribute("title")).toBe("x");
+    expect(span.textContent).toBe("x");
+  });
+
+  it("binds SVG attributes after comments", () => {
+    const view = (r: number) =>
+      html`<svg><!-- n --><circle r=${r}></circle></svg>`;
+    render(root, view(2));
+    const circle = root.querySelector("circle")!;
+    expect(circle.namespaceURI).toBe("http://www.w3.org/2000/svg");
+    expect(circle.getAttribute("r")).toBe("2");
+    render(root, view(5));
+    expect(root.querySelector("circle")).toBe(circle);
+    expect(circle.getAttribute("r")).toBe("5");
+  });
+
+  it("does not treat <!DOCTYPE> as an element when binding attributes", () => {
+    const view = (t: string) => html`<!DOCTYPE html><div title=${t}></div>`;
+    render(root, view("doc"));
+    expect(root.querySelector("div")!.getAttribute("title")).toBe("doc");
+  });
+
+  it("allows whitespace around '=' in attribute, property, boolean, and event holes", () => {
+    const click = vi.fn();
+    render(root, html`<div id = ${"ok"}></div>`);
+    expect(root.querySelector("div")!.id).toBe("ok");
+
+    render(root, html`<div class = "card ${"on"}"></div>`);
+    expect(root.querySelector("div")!.getAttribute("class")).toBe("card on");
+
+    render(root, html`<input .value = ${"abc"} />`);
+    expect(root.querySelector("input")!.value).toBe("abc");
+
+    render(root, html`<button ?disabled = ${true}>x</button>`);
+    expect(root.querySelector("button")!.hasAttribute("disabled")).toBe(true);
+
+    render(root, html`<button @click = ${click}>x</button>`);
+    root.querySelector("button")!.dispatchEvent(
+      new MouseEvent("click", { bubbles: true })
+    );
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not throw when child holes sit in raw-text or <template> elements", () => {
+    expect(() =>
+      render(root, html`<textarea>${"hi"}</textarea>`)
+    ).not.toThrow();
+    expect(() =>
+      render(root, html`<template><span>${"x"}</span></template>`)
+    ).not.toThrow();
+  });
+
+  it("renders nested HTML inside SVG <foreignObject> and updates in place", () => {
+    const inner = (z: string) => html`<div id="fo">${z}</div>`;
+    const outer = (z: string) =>
+      html`<svg><foreignObject>${inner(z)}</foreignObject></svg>`;
+    render(root, outer("z"));
+    const div = root.querySelector("#fo")!;
+    expect(div.namespaceURI).toBe("http://www.w3.org/1999/xhtml");
+    expect(div.textContent).toBe("z");
+    render(root, outer("y"));
+    expect(root.querySelector("#fo")).toBe(div);
+    expect(div.textContent).toBe("y");
+  });
+
+  it("selects .value after the option list grows on a later render", () => {
+    const view = (v: string, opts: string[]) =>
+      html`<select .value=${v}>
+        ${opts.map((o) => html`<option value=${o}>${o}</option>`)}
+      </select>`;
+    render(root, view("b", ["a"]));
+    const sel = root.querySelector("select")!;
+    render(root, view("b", ["a", "b"]));
+    expect(root.querySelector("select")).toBe(sel);
+    expect(sel.value).toBe("b");
+  });
+
+  it("renders unbranded objects as text instead of HTML", () => {
+    const fake = JSON.parse(
+      '{"strings":["<img src=x onerror=alert(1)>"],"values":[]}'
+    );
+    render(root, html`<div>${fake}</div>`);
+    expect(root.querySelector("img")).toBeNull();
+    expect(root.querySelector("div")!.textContent).toContain("[object Object]");
+  });
+
+  it("binds table cell attributes despite implicit tbody", () => {
+    render(
+      root,
+      html`<table><tr><td class=${"cell"}>${"val"}</td></tr></table>`
+    );
+    const td = root.querySelector("td")!;
+    const tr = root.querySelector("tr")!;
+    expect(td.getAttribute("class")).toBe("cell");
+    expect(td.textContent).toBe("val");
+    expect(tr.hasAttribute("class")).toBe(false);
+  });
+
+  it("treats a literal < in text as text, not a tag", () => {
+    const click = vi.fn();
+    render(root, html`<p>1 < 2</p><button @click=${click}>go</button>`);
+    expect(root.querySelector("p")!.textContent).toBe("1 < 2");
+    root.querySelector("button")!.dispatchEvent(
+      new MouseEvent("click", { bubbles: true })
+    );
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps raw-text parsing after a tagged style element", () => {
+    render(
+      root,
+      html`<style id=${"s1"}>/* a < b */</style><div class=${"ok"}>hi</div>`
+    );
+    expect(root.querySelector("style")!.getAttribute("id")).toBe("s1");
+    expect(root.querySelector("div")!.getAttribute("class")).toBe("ok");
+    expect(root.querySelector("div")!.textContent).toBe("hi");
+  });
+
+  it("stops unquoted attribute holes on self-closing tags", () => {
+    render(root, html`<img src=${"a.png"}/>`);
+    expect(root.querySelector("img")!.getAttribute("src")).toBe("a.png");
+
+    render(root, html`<input value=a${"b"}/>`);
+    expect(root.querySelector("input")!.getAttribute("value")).toBe("ab");
+
+    render(root, html`<svg><circle r=${2}/></svg>`);
+    expect(root.querySelector("circle")!.getAttribute("r")).toBe("2");
+
+    render(root, html`<div data-x=${"a"}/y></div>`);
+    expect(root.querySelector("div")!.getAttribute("data-x")).toBe("a/y");
+  });
+
+  it("resets a rejected controlled input edit on re-render", () => {
+    const view = (v: string) => html`<input .value=${v} />`;
+    render(root, view("123"));
+    const input = root.querySelector("input")!;
+    expect(input.value).toBe("123");
+    input.value = "123a";
+    render(root, view("123"));
+    expect(root.querySelector("input")).toBe(input);
+    expect(input.value).toBe("123");
+  });
+
+  it("clears foreign DOM and recovers from partial detachment", () => {
+    const view = (n: number) => html`<b>${n}</b><i>x</i>`;
+    render(root, view(1));
+    root.innerHTML = "<p>foreign</p>";
+    render(root, view(2));
+    expect(root.querySelector("p")).toBeNull();
+    expect(root.querySelector("b")!.textContent).toBe("2");
+    expect(root.querySelectorAll("b")).toHaveLength(1);
+
+    const marker = root.querySelector("i")!;
+    marker.remove();
+    render(root, view(3));
+    expect(root.querySelector("b")!.textContent).toBe("3");
+    expect(root.querySelectorAll("i")).toHaveLength(1);
+    expect(root.querySelectorAll("b")).toHaveLength(1);
+  });
+
+  it("does not let a static <!--/j0--> comment steal a child hole", () => {
+    const view = (t: string) => html`<div><!--/j0-->${t}</div>`;
+    render(root, view("hi"));
+    expect(root.querySelector("div")!.textContent).toBe("hi");
+    render(root, view("yo"));
+    expect(root.querySelector("div")!.textContent).toBe("yo");
+  });
+
   it("integrates with JodsElement render()", async () => {
     const s = store({ count: 0 });
     class Counter extends JodsElement {
