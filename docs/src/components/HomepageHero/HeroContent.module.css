@@ -1,820 +1,215 @@
-/* Enhanced hero content styling */
-.heroContent {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.heroCopy {
+  text-align: left;
   position: relative;
-  z-index: 50;
-  padding: 4rem 1rem;
-  background: var(
-    --hero-content-bg,
-    rgba(15, 23, 42, 0.15)
-  ); /* More transparent deep blue */
-  backdrop-filter: blur(12px);
+  z-index: 2;
+}
+
+.eyebrow {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--surface);
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--text);
+  box-shadow: 3px 3px 0 var(--offset), 0 8px 18px -8px var(--soft);
+  margin: 0 0 22px;
+}
+
+.heroLogo {
+  margin: 0;
+  font-family: var(--jods-font-display);
+  font-size: clamp(2.75rem, 8vw, 6.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--hero-text);
+}
+
+.brace {
+  color: var(--brace);
+}
+
+.tagline {
+  display: inline-block;
+  margin: 14px 0 0;
+  font-family: var(--jods-font-display);
+  font-weight: 800;
+  font-size: clamp(1.35rem, 2.6vw, 2.1rem);
+  background: var(--tagline-bg);
+  color: var(--tagline-text);
+  padding: 4px 22px 8px;
   border-radius: 16px;
-  border: 1px solid var(--hero-content-border, rgba(8, 145, 178, 0.4)); /* Updated to teal */
-  box-shadow: 0 10px 30px var(--hero-content-shadow, rgba(8, 145, 178, 0.3)),
-    0 0 30px rgba(34, 211, 238, 0.2); /* Updated to teal-cyan glow */
-  margin: 0 auto;
-  margin-top: 4rem;
-  max-width: var(--ifm-container-width);
-  text-align: center;
-  transform: translateZ(0);
-  animation: contentPulse 4s infinite alternate ease-in-out; /* Add pulsing effect */
-  overflow: visible !important; /* Changed from hidden to visible to allow animations to go outside the box */
-  cursor: pointer; /* To indicate it's hoverable */
+  border: 2px solid var(--outline);
+  box-shadow: 4px 4px 0 var(--offset), 0 12px 26px -10px var(--soft);
+  transform: rotate(-1.5deg);
 }
 
-@keyframes contentPulse {
-  0% {
-    box-shadow: 0 10px 30px rgba(8, 145, 178, 0.3);
-  }
-  100% {
-    box-shadow: 0 10px 40px rgba(8, 145, 178, 0.5),
-      0 0 20px rgba(34, 211, 238, 0.3);
-  }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Dark mode content with cyberpunk teal/magenta/orange theme */
-[data-theme="dark"] .heroContent {
-  background: var(--hero-content-bg, rgba(15, 23, 42, 0.3));
-  border: 1px solid var(--hero-content-border, rgba(8, 145, 178, 0.3));
-  box-shadow: 0 10px 30px var(--hero-content-shadow, rgba(0, 0, 0, 0.3));
-  animation: darkContentPulse 4s infinite alternate ease-in-out;
-}
-
-@keyframes darkContentPulse {
-  0% {
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3), 0 0 10px rgba(8, 145, 178, 0.2);
-  }
-  100% {
-    box-shadow: 0 10px 40px rgba(8, 145, 178, 0.4),
-      0 0 20px rgba(194, 6, 211, 0.3), 0 0 30px rgba(249, 115, 22, 0.2);
-  }
-}
-
-/* Add gradient shine animation overlay with teal accents */
-.heroContent::after {
-  content: "";
-  position: absolute;
-  top: -100%;
-  left: -100%;
-  right: -100%;
-  bottom: -100%;
-  background: linear-gradient(
-    45deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.03) 43%,
-    rgba(103, 232, 249, 0.15) 45%,
-    /* Cyan highlight */ rgba(255, 255, 255, 0.03) 47%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: rotate(45deg);
-  animation: shine 8s infinite ease-in-out;
-  z-index: -1;
-}
-
-@keyframes shine {
-  0% {
-    transform: translateX(-100%) rotate(45deg);
-  }
-  20%,
-  100% {
-    transform: translateX(100%) rotate(45deg);
-  }
-}
-
-/* Hero title with enhanced gradient */
-.heroTitle {
-  margin-bottom: 0.5rem;
-  font-size: 4rem;
+.chips li {
+  background: var(--surface);
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  padding: 4px 14px;
   font-weight: 800;
-  letter-spacing: -0.025em;
-  animation: titleGlow 4s infinite alternate ease-in-out;
-  text-shadow: 0 0 15px rgba(8, 145, 178, 0.3);
+  box-shadow: 3px 3px 0 var(--offset), 0 8px 18px -8px var(--soft);
 }
 
-@keyframes titleGlow {
-  0% {
-    text-shadow: 0 0 15px rgba(8, 145, 178, 0.3);
-  }
-  100% {
-    text-shadow: 0 0 20px rgba(34, 211, 238, 0.5);
-  }
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 14px;
+  margin-top: 32px;
 }
 
-/* Jods Logo with Animation */
-.jodsLogo {
-  display: inline-block;
-  position: relative;
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--btn-radius);
+  border: 2px solid var(--outline);
+  font-weight: 800;
+  font-size: 1rem;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  z-index: 10;
+  box-shadow: 4px 4px 0 var(--offset), 0 12px 24px -10px var(--soft);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-/* Updated brace colors to match the teal theme */
-.jodsLogoBraces {
-  color: rgba(74, 29, 150, 0.7);
-  transition: all 0.3s ease;
-}
-
-.jodsLogo:hover .jodsLogoBraces {
-  transform: translateX(-5px);
-  color: #22d3ee;
-}
-
-.jodsLogo:hover .jodsLogoBraces + .jodsLogoBraces {
-  transform: translateX(5px);
-  color: #22d3ee;
-}
-
-/* Signal animation container */
-.signalsContainer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
-}
-
-.signalsSvg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-/* Signal animation elements */
-.signalElements {
-  pointer-events: none;
-  transform-origin: center;
-}
-
-.burstCenter {
-  filter: drop-shadow(0 0 10px rgba(255, 248, 150, 0.9));
-}
-
-.beams path {
-  filter: drop-shadow(0 0 5px rgba(255, 248, 150, 0.7));
-}
-
-.flyingComments text {
-  filter: drop-shadow(0 0 3px rgba(255, 248, 150, 0.9));
-  font-weight: bold;
-}
-
-.confettiDot {
-  filter: drop-shadow(0 0 5px rgba(255, 248, 150, 0.8));
-}
-
-/* Enhanced animation for dark mode */
-[data-theme="dark"] .burstCenter {
-  filter: drop-shadow(0 0 12px rgba(255, 248, 150, 1));
-}
-
-[data-theme="dark"] .beams path {
-  filter: drop-shadow(0 0 6px rgba(255, 248, 150, 0.9));
-}
-
-[data-theme="dark"] .flyingComments text {
-  filter: drop-shadow(0 0 4px rgba(255, 248, 150, 1));
-}
-
-[data-theme="dark"] .confettiDot {
-  filter: drop-shadow(0 0 6px rgba(255, 248, 150, 0.9));
-}
-
-/* Enhanced subtitle styling for light mode */
-:root:not([data-theme="dark"]) .heroSubtitle {
-  font-size: 1.6rem;
-  margin-bottom: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  opacity: 0.95;
-  color: white;
-  text-shadow: 0 2px 4px rgba(8, 145, 178, 0.8), 0 0 8px rgba(8, 145, 178, 0.5);
-  line-height: 1.3;
-}
-
-/* Dark mode subtitle styling with teal glow */
-[data-theme="dark"] .heroSubtitle {
-  font-size: 1.6rem;
-  margin-bottom: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  opacity: 0.95;
-  color: white;
-  text-shadow: 0 2px 4px rgba(8, 145, 178, 0.8), 0 0 8px rgba(34, 211, 238, 0.6);
-  line-height: 1.3;
-}
-
-/* Light mode emoji styling */
-:root:not([data-theme="dark"]) .emoji {
-  display: inline-block;
-  font-size: 1.2em;
-  vertical-align: middle;
-  margin: 0 0.15em;
-  filter: drop-shadow(0 2px 4px rgba(8, 145, 178, 0.6));
-  animation: emojiFloat 4s infinite alternate ease-in-out;
-  transform-origin: center;
-}
-
-/* Dark mode emoji styling */
-[data-theme="dark"] .emoji {
-  display: inline-block;
-  font-size: 1.2em;
-  vertical-align: middle;
-  margin: 0 0.15em;
-  filter: drop-shadow(0 2px 4px rgba(8, 145, 178, 0.6));
-  animation: emojiFloat 4s infinite alternate ease-in-out;
-  transform-origin: center;
-}
-
-@keyframes emojiFloat {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px) scale(1.1);
-  }
-}
-
-@keyframes emojiPulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  50% {
-    transform: scale(1.2);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-}
-
-/* Adding a solid background behind the text for better contrast */
-.heroDescription {
-  font-size: 2.2rem;
-  max-width: 600px;
-  margin: 0 auto 1.5rem;
-  line-height: 1.4;
-  font-weight: 800;
-  position: relative;
-  z-index: 5;
-  letter-spacing: 0.04em;
-  /* Solid dark purple background instead of glassmorphic effect */
-  background: #4a1d96; /* Deep purple */
-  padding: 0.7rem 1.5rem;
-  border-radius: 12px;
-  border: 2px solid #6d28d9; /* Medium purple border */
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-
-/* Simplified text styling for better readability */
-.gradientText {
-  /* Remove gradient and use solid white text */
-  background: none;
-  -webkit-background-clip: initial;
-  background-clip: initial;
-  color: white !important;
-  font-weight: 800;
-  text-shadow: none;
-  /* Remove text stroke and filters to ensure clarity */
-  -webkit-text-stroke: 0;
-  filter: none;
-  /* No animation for cleaner text */
-  animation: none;
-}
-
-/* Dark mode specific styles for gradient text */
-[data-theme="dark"] .gradientText {
-  background: none;
-  -webkit-background-clip: initial;
-  background-clip: initial;
-  color: white !important;
-  -webkit-text-stroke: 0;
-  filter: none;
-  text-shadow: none;
-}
-
-/* Override the default hero description styles */
-.heroDescription .gradientText {
-  color: white !important;
-}
-
-/* Light mode specific styles for hero description */
-:root:not([data-theme="dark"]) .heroDescription {
-  text-shadow: none;
-  color: white;
-  background: #4a1d96; /* Keep same dark purple for both modes */
-}
-
-/* Dark mode specific styles for hero description */
-[data-theme="dark"] .heroDescription {
-  background: #4a1d96; /* Same dark purple for consistency */
-  -webkit-background-clip: initial;
-  background-clip: initial;
-  color: white;
-  text-shadow: none;
-  filter: none;
-}
-
-/* Features list styling */
-.heroFeatures {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 2rem;
-  font-size: 1.2rem;
-  font-weight: 600;
-  gap: 0.7rem;
-}
-
-.heroFeatures span {
-  display: flex;
-  align-items: center;
-}
-
-.separator {
-  opacity: 0.6;
-  font-weight: bold;
-}
-
-/* Light mode specific styles for features list */
-:root:not([data-theme="dark"]) .heroFeatures {
-  color: white;
-  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.8), 0 0 10px rgba(8, 145, 178, 0.9);
-  font-weight: 700;
-}
-
-/* Light mode specific styles for emoji in features */
-:root:not([data-theme="dark"]) .heroFeatures span {
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
-}
-
-/* Animation delay variations for feature items */
-.heroFeatures span:nth-child(1) {
-  animation-delay: 0s;
-}
-
-.heroFeatures span:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-.heroFeatures span:nth-child(5) {
-  animation-delay: 0.6s;
-}
-
-/* Button styling - updated for teal-cyan-orange scheme */
-.heroButtons {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  margin-top: 1.5rem;
-}
-
-.button {
-  padding: 0.75rem 1.5rem;
-  font-size: 1.1rem;
-  font-weight: 600;
-  border-radius: 8px;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-  position: relative;
-  overflow: hidden;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.buttonPrimary {
-  background: linear-gradient(135deg, #0f172a 0%, #0c4a6e 50%, #0891b2 100%);
-  border: none;
-  color: white;
-  box-shadow: 0 4px 12px rgba(8, 145, 178, 0.5), 0 0 20px rgba(8, 145, 178, 0.3);
-}
-
-/* Light mode primary button - still teal but lighter */
-:root:not([data-theme="dark"]) .buttonPrimary {
-  background: linear-gradient(135deg, #0891b2 0%, #22d3ee 50%, #67e8f9 100%);
-  box-shadow: 0 4px 12px rgba(8, 145, 178, 0.5), 0 0 20px rgba(8, 145, 178, 0.3);
-}
-
-.buttonPrimary:hover {
-  transform: translateY(-3px) scale(1.03);
-  box-shadow: 0 8px 20px rgba(8, 145, 178, 0.6), 0 0 25px rgba(8, 145, 178, 0.4);
+.btn:hover {
   text-decoration: none;
-  color: white;
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--offset), 0 8px 16px -8px var(--soft);
+  color: inherit;
 }
 
-/* Dark mode primary button */
-[data-theme="dark"] .buttonPrimary {
-  background: linear-gradient(135deg, #4c1d95 0%, #7e22ce 50%, #c026d3 100%);
-  box-shadow: 0 4px 12px rgba(194, 6, 211, 0.5),
-    0 0 0 2px rgba(194, 6, 211, 0.1);
+.btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--offset);
 }
 
-[data-theme="dark"] .buttonPrimary:hover {
-  box-shadow: 0 8px 20px rgba(194, 6, 211, 0.6),
-    0 0 0 3px rgba(194, 6, 211, 0.2);
+.btnPrimary {
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
-/* Add shimmer effect to primary button */
-.buttonPrimary::after {
-  content: "";
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: linear-gradient(
-    45deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.05) 40%,
-    rgba(255, 255, 255, 0.2) 50%,
-    rgba(255, 255, 255, 0.05) 60%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: rotate(45deg);
-  z-index: -1;
-  animation: buttonShimmer 3s infinite ease-in-out;
+.btnPrimary:hover {
+  background: var(--primary-hover);
+  color: var(--on-primary);
 }
 
-@keyframes buttonShimmer {
-  0% {
-    transform: translateX(-100%) rotate(45deg);
-  }
-  20%,
-  100% {
-    transform: translateX(100%) rotate(45deg);
-  }
+.btnRemix {
+  background: var(--remix-btn);
+  color: var(--on-remix-btn);
 }
 
-/* Enhanced secondary button */
-.buttonSecondary {
-  background: var(--button-secondary-bg, rgba(255, 255, 255, 0.15));
-  border: 1px solid var(--button-secondary-border, rgba(194, 6, 211, 0.4));
-  color: var(
-    --button-secondary-color,
-    white
-  ); /* Changed to white for better contrast */
-  backdrop-filter: blur(5px);
-  box-shadow: 0 4px 12px var(--button-secondary-shadow, rgba(194, 6, 211, 0.2));
-  position: relative;
-  overflow: hidden;
+.btnRemix:hover {
+  background: var(--remix-btn-hover);
+  color: var(--on-remix-btn);
 }
 
-.buttonSecondary:hover {
-  transform: translateY(-3px) scale(1.03);
-  box-shadow: 0 8px 20px rgba(194, 6, 211, 0.2),
-    0 0 10px rgba(255, 255, 255, 0.3);
-}
-
-/* New Remix button - maintained orange but with teal shimmer */
-.buttonRemix {
+.install {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  background: #f97316; /* Solid bright orange */
-  color: white;
-  border: none;
-  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.5),
-    0 0 0 2px rgba(249, 115, 22, 0.1);
+  width: fit-content;
+  margin-top: 22px;
+  background: var(--install-bg);
+  border: 2px solid var(--outline);
+  border-radius: 14px;
+  padding: 0 4px 0 0;
+  box-shadow: 3px 3px 0 var(--offset), 0 12px 24px -10px var(--soft);
 }
 
-/* Light mode remix button - orange */
-:root:not([data-theme="dark"]) .buttonRemix {
-  background: linear-gradient(135deg, #ea580c 0%, #f97316 50%, #fb923c 100%);
-  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.5),
-    0 0 0 2px rgba(249, 115, 22, 0.1);
+.install code {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--jods-mono);
+  font-size: 1.08rem;
+  font-weight: 600;
+  padding: 7px 12px 7px 16px;
+  color: var(--install-text);
+  background: transparent;
+  border: 0;
 }
 
-.buttonRemix:hover {
-  transform: translateY(-3px) scale(1.03);
-  box-shadow: 0 8px 20px rgba(249, 115, 22, 0.6),
-    0 0 0 3px rgba(249, 115, 22, 0.2);
-  text-decoration: none;
-  color: white;
+.installPrompt {
+  color: var(--install-prompt);
+  font-weight: 700;
 }
 
-/* Light mode remix button hover - orange */
-:root:not([data-theme="dark"]) .buttonRemix:hover {
-  box-shadow: 0 8px 20px rgba(249, 115, 22, 0.6),
-    0 0 0 3px rgba(249, 115, 22, 0.2);
+.installCopy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--install-text);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  margin: 0;
+  border: 0;
+  border-left: 1.5px solid rgba(255, 246, 234, 0.3);
+  border-radius: 0 9px 9px 0;
+  background: transparent;
+  cursor: pointer;
 }
 
-/* Dark mode remix button */
-[data-theme="dark"] .buttonRemix {
-  background: linear-gradient(135deg, #ea580c 0%, #f97316 50%, #fb923c 100%);
-  border: none;
-  color: white;
-  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.4),
-    0 0 0 2px rgba(249, 115, 22, 0.1);
+.installCopy:hover {
+  color: #ffffff;
+  background: rgba(255, 246, 234, 0.12);
 }
 
-[data-theme="dark"] .buttonRemix:hover {
-  box-shadow: 0 8px 20px rgba(249, 115, 22, 0.6),
-    0 0 0 3px rgba(249, 115, 22, 0.2);
+.installCopy:focus-visible {
+  outline: 2px solid var(--install-prompt);
+  outline-offset: 1px;
 }
 
-/* Add teal shimmer effect to remix button */
-.buttonRemix::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(103, 232, 249, 0.2) 50%,
-    transparent 100%
-  );
-  animation: buttonShimmer 3s infinite;
+.isCopied {
+  color: #bef264;
 }
 
-@keyframes buttonShimmer {
-  0% {
-    left: -100%;
+.isFailed {
+  color: #fca5a5;
+}
+
+@media (max-width: 960px) {
+  .heroCopy {
+    text-align: center;
   }
-  100% {
-    left: 100%;
+
+  .chips,
+  .cta {
+    justify-content: center;
   }
-}
 
-.remixButtonIcon {
-  font-size: 1.3em;
-  display: inline-block;
-  transition: all 0.3s ease;
-  transform-origin: center;
-}
-
-.buttonRemix:hover .remixButtonIcon {
-  animation: spin 1.5s infinite linear;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
+  .install {
+    margin-inline: auto;
   }
 }
 
-/* Enhanced styling for fireworks effects from jods logo */
-.jodsFireworks {
-  position: absolute;
-  width: 200%;
-  height: 200%;
-  top: -50%;
-  left: -50%;
-  pointer-events: none;
-  z-index: 100;
-  overflow: visible;
-  transform-origin: center;
-  transition: opacity 0.3s ease;
-}
-
-/* Rainbow edge-to-edge bursts styling */
-.rainbowBursts circle {
-  filter: drop-shadow(0 0 35px rgba(255, 255, 255, 0.9));
-  mix-blend-mode: screen;
-}
-
-/* Supernova effect - enhanced cosmic ambient look */
-.rainbowBursts .supernovaEffect {
-  mix-blend-mode: plus-lighter;
-  transform-origin: center;
-  pointer-events: none;
-  opacity: 0.7;
-  z-index: 120;
-  animation: supernova-pulse 5s ease-out forwards;
-}
-
-/* Subtle pulse effect for supernova rings */
-@keyframes supernova-pulse {
-  0% {
-    filter: blur(40px) brightness(1);
+@media (max-width: 720px) {
+  .eyebrow {
+    font-size: 0.9rem;
+    padding: 5px 12px;
   }
-  15% {
-    filter: blur(45px) brightness(1.2);
+
+  .install code {
+    font-size: 1rem;
   }
-  40% {
-    filter: blur(50px) brightness(1.1);
-  }
-  70% {
-    filter: blur(45px) brightness(1);
-  }
-  100% {
-    filter: blur(40px) brightness(0.9);
-  }
-}
-
-/* Ensure rainbow bursts are large enough to span the entire hero */
-.rainbowBursts {
-  transform-origin: center;
-  overflow: visible;
-  z-index: 150;
-  pointer-events: none;
-  width: 100vw;
-  height: 100vh;
-}
-
-/* Enhanced firework burst effects */
-.fireworkBursts circle {
-  filter: drop-shadow(0 0 20px rgba(255, 200, 0, 0.9));
-}
-
-/* Comet-like trails with enhanced glow */
-.fireworkTrail {
-  filter: drop-shadow(0 0 25px rgba(255, 200, 0, 0.9));
-}
-
-/* More vibrant explosive particles */
-.explosiveParticle {
-  filter: drop-shadow(0 0 15px rgba(255, 200, 0, 0.8));
-}
-
-/* Brighter sparkle elements */
-.sparkle line {
-  filter: drop-shadow(0 0 10px rgba(255, 200, 0, 0.9));
-}
-
-/* Enhanced flying code */
-.flyingCode {
-  filter: drop-shadow(0 0 12px rgba(255, 200, 0, 1));
-  font-weight: bold;
-}
-
-/* Different colors for different firework types */
-.fireworkBursts circle:nth-child(5n + 1) {
-  filter: drop-shadow(0 0 20px rgba(255, 0, 0, 0.9));
-}
-
-.fireworkBursts circle:nth-child(5n + 2) {
-  filter: drop-shadow(0 0 20px rgba(0, 255, 255, 0.9));
-}
-
-.fireworkBursts circle:nth-child(5n + 3) {
-  filter: drop-shadow(0 0 20px rgba(255, 255, 0, 0.9));
-}
-
-.fireworkBursts circle:nth-child(5n + 4) {
-  filter: drop-shadow(0 0 20px rgba(255, 0, 255, 0.9));
-}
-
-.fireworkBursts circle:nth-child(5n + 5) {
-  filter: drop-shadow(0 0 20px rgba(0, 255, 0, 0.9));
-}
-
-/* Different colors for firework trails */
-.fireworkTrails circle:nth-child(5n + 1) {
-  filter: drop-shadow(0 0 25px rgba(255, 0, 0, 0.9));
-}
-
-.fireworkTrails circle:nth-child(5n + 2) {
-  filter: drop-shadow(0 0 25px rgba(0, 255, 255, 0.9));
-}
-
-.fireworkTrails circle:nth-child(5n + 3) {
-  filter: drop-shadow(0 0 25px rgba(255, 255, 0, 0.9));
-}
-
-.fireworkTrails circle:nth-child(5n + 4) {
-  filter: drop-shadow(0 0 25px rgba(255, 0, 255, 0.9));
-}
-
-.fireworkTrails circle:nth-child(5n + 5) {
-  filter: drop-shadow(0 0 25px rgba(0, 255, 0, 0.9));
-}
-
-/* Different colors for sparkles */
-.sparkleElements g:nth-child(5n + 1) line {
-  filter: drop-shadow(0 0 12px rgba(255, 0, 0, 0.9));
-}
-
-.sparkleElements g:nth-child(5n + 2) line {
-  filter: drop-shadow(0 0 12px rgba(0, 255, 255, 0.9));
-}
-
-.sparkleElements g:nth-child(5n + 3) line {
-  filter: drop-shadow(0 0 12px rgba(255, 255, 0, 0.9));
-}
-
-.sparkleElements g:nth-child(5n + 4) line {
-  filter: drop-shadow(0 0 12px rgba(255, 0, 255, 0.9));
-}
-
-.sparkleElements g:nth-child(5n + 5) line {
-  filter: drop-shadow(0 0 12px rgba(0, 255, 0, 0.9));
-}
-
-/* Different colors for flying code */
-.flyingCodeElements text:nth-child(5n + 1) {
-  filter: drop-shadow(0 0 12px rgba(255, 0, 0, 0.9));
-}
-
-.flyingCodeElements text:nth-child(5n + 2) {
-  filter: drop-shadow(0 0 12px rgba(0, 255, 255, 0.9));
-}
-
-.flyingCodeElements text:nth-child(5n + 3) {
-  filter: drop-shadow(0 0 12px rgba(255, 255, 0, 0.9));
-}
-
-.flyingCodeElements text:nth-child(5n + 4) {
-  filter: drop-shadow(0 0 12px rgba(255, 0, 255, 0.9));
-}
-
-.flyingCodeElements text:nth-child(5n + 5) {
-  filter: drop-shadow(0 0 12px rgba(0, 255, 0, 0.9));
-}
-
-/* Ensure container allows overflow to full window width/height */
-.heroContent {
-  overflow: visible !important;
-}
-
-.signalsContainer,
-.signalsSvg {
-  overflow: visible !important;
-  z-index: 10;
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-/* Mascot animations styling */
-.mascotAnimations {
-  pointer-events: none;
-  transform-origin: center;
-  overflow: visible;
-}
-
-.mascotUfo {
-  filter: drop-shadow(0 0 8px rgba(127, 127, 213, 0.8));
-  transform-origin: center;
-}
-
-.mascotDuck {
-  filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.8));
-  transform-origin: center;
-}
-
-.mascotSquirrel {
-  filter: drop-shadow(0 0 8px rgba(139, 69, 19, 0.8));
-  transform-origin: center;
-}
-
-/* Flash Mob Animation Styles */
-.flashMobParty {
-  pointer-events: none;
-}
-
-.partySparkle {
-  pointer-events: none;
-  transform-origin: center;
-}
-
-.partyCode {
-  pointer-events: none;
-  transform-origin: center;
-  animation-timing-function: ease-in-out;
-}
-
-/* Existing styles */
-.signalElements,
-.beams,
-.burstCenter,
-.beam,
-.flyingComments,
-.codeComment,
-.confetti,
-.confettiDot {
-  pointer-events: none;
-}
-
-.jodsFireworks,
-.rainbowBursts,
-.fireworkBursts,
-.fireworkBurst,
-.fireworkTrails,
-.fireworkTrail,
-.explosiveParticles,
-.explosiveParticle,
-.sparkleElements,
-.sparkle,
-.flyingCodeElements,
-.flyingCode,
-.mascotAnimations,
-.mascotUfo,
-.mascotDuck,
-.mascotSquirrel {
-  pointer-events: none;
 }
