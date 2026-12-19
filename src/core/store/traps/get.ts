@@ -1,16 +1,14 @@
 import { StoreState } from "../types";
 import { debug, DebugCategory } from "../../../utils/debug";
-import { getCurrentSubscriber } from "../signal";
-import { getState_impl } from "../state";
 import {
-  isComputed,
-  type ComputedValue,
-} from "../../computed-value";
+  getCurrentSubscriber,
+  flushPendingComputedSubscribers,
+} from "../signal";
+import { getState_impl, setState_impl } from "../state";
+import { isComputed, type ComputedValue } from "../../computed-value";
 import { subscribe_impl } from "../subscription";
-import { setState_impl } from "../state";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
-import { bumpStoreGen } from "../store-meta";
-import { flushPendingComputedSubscribers } from "../signal";
+import { bumpStoreGen, STORE_QUIET } from "../store-meta";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -50,6 +48,16 @@ export function getTrap<T extends StoreState>(
     return true;
   };
 
+  // #91: computed keys before API method checks / signal / makeReactive.
+  if (ck.has(key)) {
+    const def = (target as any)[key];
+    if (isComputed(def)) {
+      trackOwn(currentSub);
+      return (def as ComputedValue<any, any>)(inst);
+    }
+    return def;
+  }
+
   if (key === "getState")
     return () => {
       // Accessing getState during a subscriber run means the callback depends
@@ -67,6 +75,16 @@ export function getTrap<T extends StoreState>(
   if (key === "setState")
     return (partialState: any) => {
       try {
+        if (partialState) {
+          const quiet = sc[STORE_QUIET];
+          sc[STORE_QUIET] = true;
+          try {
+            for (const k in partialState)
+              if (isComputed(partialState[k])) (inst as any)[k] = partialState[k];
+          } finally {
+            sc[STORE_QUIET] = quiet;
+          }
+        }
         const result = setState_impl(
           partialState, signals, ck, inst, pb, sd, globals, active, cbs
         );
@@ -84,80 +102,51 @@ export function getTrap<T extends StoreState>(
   if (key === "toJSON")
     return () => JSON.parse(JSON.stringify(inst.getState()));
 
-  if (ck.has(key)) {
-    const computedFnDefinition = Reflect.get(target, prop, receiver);
-    if (isComputed(computedFnDefinition)) {
-      // Track dependency on the computed key itself for the current subscriber
-      if (trackOwn(currentSub)) {
-        debug.log(
-          "store" as DebugCategory,
-          `Subscriber for ${key} (computed key) now tracking: YES`
-        );
-      }
-
-      // Call the computed function to get the actual value
-      return (computedFnDefinition as ComputedValue<any, any>)(inst);
-    } else {
-      // This implies ck has a key for something not actually a computed function.
-      return computedFnDefinition;
-    }
-  }
-
   let signal = signals.get(key);
   if (!signal) {
     // Computed recompute reading a deleted/missing key — stay dirty so a
     // later re-add re-subscribes markDirty to the new signal.
-    const missSub = getCurrentSubscriber();
-    if (missSub && (missSub as any).__m) (missSub as any).__miss = 1;
+    if (currentSub && (currentSub as any).__m) (currentSub as any).__miss = 1;
     if (key in target) {
-      if (
-        typeof target[key as keyof T] === "function" &&
-        !Object.prototype.hasOwnProperty.call(target, key)
-      ) {
-        // Likely a prototype method on the initial state object
-        return target[key as keyof T];
-      }
-      // If not in signals, but in target, it's a non-reactive property
+      const raw = (target as any)[key];
+      if (typeof raw === "function" && !Object.prototype.hasOwnProperty.call(target, key))
+        return raw;
       return getRawValue(Reflect.get(target, prop, receiver));
     }
     return undefined;
   }
 
-  const valueFromSignal = signal[0](); // This is a raw value
+  const valueFromSignal = signal[0]();
 
-  // Special handling for computed values stored in signals
   if (isComputed(valueFromSignal)) {
-    // Track computed key dependency
+    // Track computed key dependency; invoke even during recompute (#91 review).
     trackOwn(currentSub);
-
-    // Call the computed function to get the actual value
     return (valueFromSignal as ComputedValue<any, any>)(inst);
   }
 
-  const currentActiveSubscriberForDeps = getCurrentSubscriber();
-  // Truthy check: tests may mock getCurrentSubscriber() as undefined.
-  if (currentActiveSubscriberForDeps) {
-    if (trackOwn(currentActiveSubscriberForDeps)) {
+  // #91: during computed recompute, skip proxy bookkeeping. markDirty still
+  // registers via signal read; primitives skip makeReactive.
+  if (currentSub && !(currentSub as any).__m) {
+    if (trackOwn(currentSub)) {
       debug.log(
         "store" as DebugCategory,
         `Subscriber for ${key} now tracking: YES (via proxy get signal)`
       );
-    } else if ((currentActiveSubscriberForDeps as any)._j) {
-      const sub = currentActiveSubscriberForDeps as any;
+    } else if ((currentSub as any)._j) {
+      const sub = currentSub as any;
       const subs = (signal[0] as any).subscribers as Set<() => void>;
       subs.add(sub.__fw || sub);
       ((sub._fx || (sub._fx = new Set())) as Set<Set<() => void>>).add(subs);
     }
   }
 
-  // When a top-level property (which might be an object/array) is read,
-  // return it wrapped in makeReactive.
-  // Pass the property key as the path so nested computed properties can be tracked correctly
-  return context.makeReactive(valueFromSignal, () => {
-    const sig = signals.get(key);
-    if (sig) {
-      (sig[0] as any).N = 1;
-      sig[1](sig[0]());
-    }
-  }, key);
+  return valueFromSignal === null || typeof valueFromSignal !== "object"
+    ? valueFromSignal
+    : context.makeReactive(valueFromSignal, () => {
+        const sig = signals.get(key);
+        if (sig) {
+          (sig[0] as any).N = 1;
+          sig[1](sig[0]());
+        }
+      }, key);
 }

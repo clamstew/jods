@@ -129,11 +129,10 @@ export function computed<T, S = any>(
         ? this
         : inst || storeRef;
 
-    if (context && typeof context === "object") {
-      storeRef = context;
-    }
-
-    if (lastThisContext !== context) {
+    if (context !== lastThisContext) {
+      if (context && typeof context === "object") {
+        storeRef = context;
+      }
       isDirty = true;
       lastThisContext = context;
     }
@@ -152,21 +151,23 @@ export function computed<T, S = any>(
       }
     }
 
-    if (isDirty) {
-      let recomputeLoopCounter = 0;
-      while (isDirty && recomputeLoopCounter < 5) {
-        recomputeLoopCounter++;
-        isDirty = false;
-        (markDirty as any).__g = 0;
+    // Hot path: cached hit (#91).
+    if (!isDirty) {
+      return cachedValue;
+    }
 
-        const prevInnerSubscriber = getCurrentSubscriber();
-        setCurrentSubscriber(markDirty);
+    let recomputeLoopCounter = 0;
+    while (isDirty && recomputeLoopCounter < 5) {
+      recomputeLoopCounter++;
+      isDirty = false;
+      (markDirty as any).__g = 0;
 
-        try {
-          cachedValue = fn.call(context);
-        } finally {
-          setCurrentSubscriber(prevInnerSubscriber);
-        }
+      setCurrentSubscriber(markDirty);
+
+      try {
+        cachedValue = fn.call(context);
+      } finally {
+        setCurrentSubscriber(currentOuterSubscriber);
       }
       // Reading an absent store key during recompute sets `__miss` on markDirty
       // (see getTrap). Stay dirty so a later re-add of that key re-pulls and

@@ -15,23 +15,14 @@ export interface ExtendedProxyContext<T extends StoreState>
 
 // Helper function to get raw value from a potentially proxied value
 export function getRawValue(value: any): any {
-  return value?.__isProxy === true ? value.__raw : value;
+  return value?.__isProxy ? value.__raw : value;
 }
 
-// Helper to check if a value is a plain object (not array/date/class instance)
 export function isPlainObject(value: unknown): value is Record<string, any> {
-  const proto =
-    value && typeof value === "object" ? Object.getPrototypeOf(value) : 0;
-  return proto === Object.prototype || proto === null;
+  if (!value || typeof value !== "object") return false;
+  const p = Object.getPrototypeOf(value);
+  return p === Object.prototype || p === null;
 }
 
-// Array methods that modify the array
-export const arrayMutatorMethods = [
-  "push",
-  "pop",
-  "shift",
-  "unshift",
-  "splice",
-  "sort",
-  "reverse",
-];
+export const arrayMutatorMethods =
+  "push,pop,shift,unshift,splice,sort,reverse".split(",");

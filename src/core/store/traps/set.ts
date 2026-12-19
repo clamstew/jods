@@ -78,11 +78,9 @@ export function setTrap<T extends StoreState>(
     }
     if (wasDeleted || (signal[1] as (v: unknown) => boolean)(raw)) {
       if (wasDeleted) signal[1](raw);
-      Reflect.set(target, prop, raw);
       changed = true;
-    } else {
-      Reflect.set(target, prop, raw);
     }
+    Reflect.set(target, prop, raw);
   }
 
   if (isComputed(value)) {
