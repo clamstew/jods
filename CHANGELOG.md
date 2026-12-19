@@ -1,5 +1,36 @@
 # jods
 
+## 2.1.1
+
+### Patch Changes
+
+- [#97](https://github.com/clamstew/jods/pull/97) [`2e22acb`](https://github.com/clamstew/jods/commit/2e22acb3f3aca0765e8d1c7cc9c1495598eb05e2) Thanks [@clamstew](https://github.com/clamstew)! - Fix `store.batch` so subscribers that only read computed properties are notified once when a dependency is written inside the batch (regression from the [#97](https://github.com/clamstew/jods/issues/97) nested-roots catch-up filter). Unrelated key/computed trackers stay quiet; batched writes still coalesce to a single notification.
+
+- [#97](https://github.com/clamstew/jods/pull/97) [`9ed398e`](https://github.com/clamstew/jods/commit/9ed398eeddf74d47aa57f1fc82980f70919bbdf5) Thanks [@clamstew](https://github.com/clamstew)! - `store.batch` / `beginBatch`…`commitBatch` plain-write hot path no longer records every change in the batch Map or bumps `STORE_GEN` per write (notify once at flush). Settable computeds inside a batch still defer through the changes Map and now stay correct when a computed key is replaced mid-batch (signal + target stay in sync). Batches are scoped per store so writes to another store inside `s1.batch(...)` still notify that store's subscribers. Batch flush only notifies dependency-tracked subscribers for nested roots dirtied in the batch (not every tracked key). Nested `json()` dirty tracking accumulates multiple roots so sequential nested writes under different keys stay visible.
+
+- [#99](https://github.com/clamstew/jods/pull/99) [`6646bdc`](https://github.com/clamstew/jods/commit/6646bdccacc4d735d2db6578011b51490e5a621b) Thanks [@clamstew](https://github.com/clamstew)! - Computed read-after-write is faster (getTrap resolves computed keys earlier; plain-key notify COW-patches when the changed key is not itself computed). Subscriber snapshots keep computed keys, getState/json subscribers are not double-notified, and computeds assigned via `setState` / mid-recompute reads are invoked correctly.
+
+- [#100](https://github.com/clamstew/jods/pull/100) [`96ddf09`](https://github.com/clamstew/jods/commit/96ddf092c5d838280c1bc73eac32622776ba1fa6) Thanks [@clamstew](https://github.com/clamstew)! - Nested child-proxy caching for deep writes: repeated reads reuse the same child proxy. Moved or shared subtrees refresh path attribution so nested writes still notify the correct root key and `json()` stays current.
+
+- [#108](https://github.com/clamstew/jods/pull/108) [`aa930e8`](https://github.com/clamstew/jods/commit/aa930e8bf78b6d5c8192db5f1c533d08b7902fb8) Thanks [@clamstew](https://github.com/clamstew)! - `JodsElement` paints once on connect and coalesces follow-up paints across bound stores.
+  Store notifications go through `update()`, so an overridden `update()` still schedules them.
+  `render()` re-tracks the keys it reads on every paint, including when `update()` is overridden to call `_paint()`. Keys from branches that are no longer read stop notifying.
+  `update()` and observed attributes during the connect paint do not schedule another paint. A jods store write during the first connect paint does not repaint.
+  A reconnect or later paint that writes a store it reads follows up once.
+  If a store `subscribe()` throws, the error is reported and the element unsubscribes without calling `ondisconnect()`.
+  A `render()` that keeps calling `update()` is still stopped by the spin cap of 8, including with the `requestAnimationFrame` recipe.
+  With the default `update()`, store notifications still paint when a subclass stores its own value in `_queued`.
+
+- [#97](https://github.com/clamstew/jods/pull/97) [`ed98ec0`](https://github.com/clamstew/jods/commit/ed98ec0c35111b1ed5ca71a4ffd859fa0896a9db) Thanks [@clamstew](https://github.com/clamstew)! - Subscriber notify dedupe: seed trackingCallback `__gen` at subscribe and bump `STORE_GEN` before signal write so key-tracking subscribers fire once per write. Nested `json()` marks multiple dirtied roots when needed so sequential nested writes under different keys are not dropped from the snapshot.
+
+- [#94](https://github.com/clamstew/jods/pull/94) [`7081707`](https://github.com/clamstew/jods/commit/7081707a18156645d13159d3ecd5072d54c62e07) Thanks [@clamstew](https://github.com/clamstew)! - Speed up shallow writes by skipping eager `getState` snapshots before/after each set. Notify builds a cheap copy-on-write snapshot from the last delivered state (or a full snapshot when computeds are present), which cuts allocation on the hot path while preserving `(state, previousState)` semantics for subscribers, history, batch, nested notify ([#72](https://github.com/clamstew/jods/issues/72)), and `json()` structural sharing.
+  
+  `pb` is advanced before subscribers run (so writes inside a listener stick), restored via `try/finally` if a listener throws, refreshed on nested root-signal replacements (array mutators / depth-1 deletes), and kept private from the object handed to subscribers.
+  
+  `setState` matches main’s bulk-update semantics: no notify on no-ops, own keys only, skips read-only computed keys, and notifies only matching dependency subscribers plus globals.
+
+- [#101](https://github.com/clamstew/jods/pull/101) [`24a6792`](https://github.com/clamstew/jods/commit/24a67922fbfe248e82a20c784f2bb1dd7ab93a7d) Thanks [@clamstew](https://github.com/clamstew)! - Fix stacked review findings: single notify for nested/array/setState writes, advance snapshots before signal delivery so in-subscriber writes and throws stay consistent, allow writes during batch flush to notify, restore nested `__isProxy` `in` checks, drop cyclic parent-version walks, store raw values in setState, and keep computed-on-plain-key assignment working with settable setters.
+
 ## 2.1.0
 
 ### Minor Changes
