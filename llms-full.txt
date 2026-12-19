@@ -3900,33 +3900,6 @@ interface SyncMessage<T extends StoreState> {
 }
 ```
 
-### `patch(target, changes)`
-
-`sync()` applies remote updates with `patch()`. You can also call `patch()` yourself. It mutates `target` in place and returns it.
-
-`patch()` accepts plain nested updates and the marker objects produced by `diff()`:
-
-- `{ __old, __new }` replaces a value, including `null`, `false`, `0`, `""`, arrays, and nested objects
-- `{ __added: value }` writes a new object key or array item
-- `{ __removed: value }` deletes an object key or array item
-- Nested object and array-index diffs recurse into the current value
-- `{ removed: null }` still deletes a key for older callers
-- `__proto__`, `constructor`, and `prototype` keys are ignored
-
-```javascript
-import { store, diff, json } from "jods";
-import { patch } from "jods/sync";
-
-const local = store({ cards: [] });
-const remote = store({ cards: [] });
-
-local.cards.push("c1");
-patch(remote, diff(json({ cards: [] }), json(local)));
-// remote.cards is ["c1"]
-```
-
-Array diffs keep a dense array. Trailing removals shrink `length`. Reorders and splices rewrite the affected indices.
-
 ### Options Reference
 
 #### Security Options
