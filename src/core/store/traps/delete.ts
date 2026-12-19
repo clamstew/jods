@@ -2,9 +2,9 @@ import { StoreState } from "../types";
 import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
+  syncBatchPb,
 } from "../subscription";
-import { getState_impl } from "../state";
-import { isBatchActive, recordBatchChange } from "../../batch";
+import { isBatchActive } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
 import { bumpStoreGen, STORE_QUIET } from "../store-meta";
@@ -15,20 +15,14 @@ export function deletePropertyTrap<T extends StoreState>(
   target: T,
   prop: string | symbol
 ): boolean {
-  const {
-    signals,
-    ck,
-    pb,
-    inst,
-    sc,
-  } = context;
+  const { signals, ck, sc } = context;
 
   const key = String(prop);
 
+  if (!isBatchActive()) syncBatchPb(sc);
+
   // Check if we're in a batch operation
   if (isBatchActive()) {
-    recordBatchChange(key, undefined);
-
     if (signals.has(key)) {
       const signal = signals.get(key)!;
       // Keep the signal (tombstoned) so computed markDirty stays bound across
@@ -55,12 +49,6 @@ export function deletePropertyTrap<T extends StoreState>(
   }
 
   if (signals.has(key) || ck.has(key)) {
-    const stateBeforeDelete = getState_impl(
-      signals,
-      ck,
-      inst
-    );
-
     // Write undefined but keep the signal (tombstoned) so computed markDirty
     // stays bound and a later re-add notifies (not stuck on a stale cache).
     if (signals.has(key)) {
@@ -78,20 +66,8 @@ export function deletePropertyTrap<T extends StoreState>(
 
     bumpStoreGen(sc);
 
-    if (!sc[STORE_QUIET]) {
-      const currentState = getState_impl(
-        signals,
-        ck,
-        inst
-      );
-      notifySubscribersForProxySet(
-        sc,
-        key,
-        currentState,
-        stateBeforeDelete
-      );
-      pb.value = { ...currentState };
-    }
+    // notify COWs from pb and drops tombstoned keys.
+    if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
     return true;
   }
 
