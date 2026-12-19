@@ -110,20 +110,8 @@ export function createProxyHandler<T extends StoreState>(
 
     if (!isPlainObject(rawValue) && !Array.isArray(rawValue)) return rawValue;
 
-    // IMPORTANT: Create and cache the proxy FIRST to handle circular dependencies
-    const nestedSignals = new Map<string | symbol, any>();
-
-    const getSignalForProp = (
-      target: any, // raw target
-      prop: string | symbol
-    ): any => {
-      let signal = nestedSignals.get(prop);
-      if (!signal) {
-        signal = createSignal(getRawValue(target[prop as any]));
-        nestedSignals.set(prop, signal);
-      }
-      return signal;
-    };
+    // Nested signals are lazy (#92): Map allocated on first tracked read only.
+    let nestedSignals: Map<string | symbol, any> | undefined;
 
     const handler: ProxyHandler<any> = {
       get(target, prop, _receiver) {
@@ -160,15 +148,15 @@ export function createProxyHandler<T extends StoreState>(
               }
             }
             const result = originalMethod.apply(target, rawArgs);
-            for (const sig of nestedSignals.values()) sig[0].cp = 0;
             const arrayPath = objectToPath.get(target);
             const arrayRoot = rootKeyOf(target);
             const nestedContainer = arrayPath?.includes(".");
             const sync = () => {
-              for (const [p, sig] of nestedSignals) {
-                if (typeof p !== "symbol")
-                  sig[1](p === "length" ? target.length : target[p as any]);
-              }
+              if (nestedSignals)
+                for (const [p, sig] of nestedSignals) {
+                  if (typeof p !== "symbol")
+                    sig[1](p === "length" ? target.length : target[p as any]);
+                }
               if (!nestedContainer && notifyParent) notifyParent();
             };
             if (!isBatchActive() && !context.sc?.[STORE_QUIET]) deferFlush(sync);
@@ -178,13 +166,22 @@ export function createProxyHandler<T extends StoreState>(
           };
         }
 
-        const localSignal = getSignalForProp(target, prop);
-        const valueFromLocalSignal = localSignal[0](); // This is a raw value
+        // #92: untracked reads skip signal allocation (deep-write hot path).
+        const currentSub = getCurrentSubscriber() as any;
+        let localSignal = nestedSignals?.get(prop);
+        let valueFromLocalSignal: any;
+        if (localSignal) valueFromLocalSignal = localSignal[0]();
+        else if (currentSub) {
+          localSignal = createSignal(
+            prop in target ? getRawValue(target[prop as any]) : undefined
+          );
+          (nestedSignals || (nestedSignals = new Map())).set(prop, localSignal);
+          valueFromLocalSignal = localSignal[0]();
+        } else valueFromLocalSignal = getRawValue(target[prop as any]);
 
         // Foreign store tracker (`._j` not in this store's cbMap): register the
         // `__fw` wrapper on the nested signal (mirrors top-level getTrap).
-        const currentSub = getCurrentSubscriber() as any;
-        if (currentSub?._j && !context.sc?.cbMap?.get(currentSub)) {
+        if (localSignal && currentSub?._j && !context.sc?.cbMap?.get(currentSub)) {
           const subs = (localSignal[0] as any).subscribers;
           subs.add(currentSub.__fw || currentSub);
           (currentSub._fx || (currentSub._fx = new Set())).add(subs);
@@ -197,19 +194,16 @@ export function createProxyHandler<T extends StoreState>(
         // a moved/shared subtree keeps the same proxy but may live under a
         // new root key; nested writes attribute via objectToPath (#89 review).
         const parentPath = objectToPath.get(target);
-        const childPath = (parentPath ? parentPath + "." : "") + String(prop);
-        const hit = localSignal[0].cp;
-        if (hit && hit.__raw === valueFromLocalSignal) {
-          objectToPath.set(valueFromLocalSignal, childPath);
-          return hit;
-        }
-        const child = makeReactiveImpl(
+        return makeReactiveImpl(
           valueFromLocalSignal,
-          () => ((localSignal[0] as any).N = 1, localSignal[1](localSignal[0]())),
-          childPath
+          () => {
+            if (localSignal) {
+              (localSignal[0] as any).N = 1;
+              localSignal[1](localSignal[0]());
+            } else notifyParent?.();
+          },
+          (parentPath ? parentPath + "." : "") + String(prop)
         );
-        if (child?.__raw) localSignal[0].cp = child;
-        return child;
       },
       set(target, prop, newValue, _receiver) {
         // target is rawValue
@@ -234,8 +228,11 @@ export function createProxyHandler<T extends StoreState>(
           );
         }
 
-        const localSignal = getSignalForProp(target, prop);
-        const currentValue = localSignal[0]();
+        // #92: never allocate signals on write; update only if observed.
+        const localSignal = nestedSignals?.get(prop);
+        const currentValue = localSignal
+          ? localSignal[0]()
+          : target[prop as any];
         const isArr = Array.isArray(target);
         const prevLen = isArr ? target.length : 0;
 
@@ -246,19 +243,19 @@ export function createProxyHandler<T extends StoreState>(
         if (!Object.is(currentValue, rawNewValue) || lenChanged) {
           const writeSignals = () => {
             if (isArr && prop === "length") {
-              localSignal[1](target.length);
-              for (const [p, sig] of nestedSignals) {
-                if (p !== "length" && !(p in target)) sig[1](undefined);
-              }
+              localSignal?.[1](target.length);
+              if (nestedSignals)
+                for (const [p, sig] of nestedSignals) {
+                  if (p !== "length" && !(p in target)) sig[1](undefined);
+                }
             } else {
-              localSignal[1](rawNewValue);
-              if (isArr) nestedSignals.get("length")?.[1](target.length);
+              localSignal?.[1](rawNewValue);
+              if (isArr) nestedSignals?.get("length")?.[1](target.length);
             }
           };
           if (isArr && context.sc && !context.sc[STORE_QUIET] && !isBatchActive())
             deferFlush(writeSignals);
           else writeSignals();
-          localSignal[0].cp = 0;
           notifyRootKeySubscribers(rootKeyOf(target, key));
         }
         return true;
@@ -271,12 +268,11 @@ export function createProxyHandler<T extends StoreState>(
           // attached via `s.a` still paint (main parity); root-key notify covers
           // own trackers that stay off signals. Skip leaf write on depth-1 so
           // foreign readers of `s.a.b` (also on the root signal) are not doubled.
-          const existing = nestedSignals.get(prop);
-          if (existing) existing[0].cp = 0;
+          const existing = nestedSignals?.get(prop);
           const parentPath = objectToPath.get(target);
           const rootKey = rootKeyOf(target);
           if (existing) existing[1](undefined);
-          nestedSignals.delete(prop);
+          nestedSignals?.delete(prop);
           if (!parentPath?.includes(".") && notifyParent)
             notifyParent();
           if (rootKey) notifyRootKeySubscribers(rootKey);
