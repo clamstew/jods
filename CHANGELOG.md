@@ -1,5 +1,15 @@
 # jods
 
+## 2.2.0
+
+### Minor Changes
+
+- [#150](https://github.com/clamstew/jods/pull/150) [`edf5aaf`](https://github.com/clamstew/jods/commit/edf5aaffc0c00eb741cac0aaca5cb4028ebf0b1c) Thanks [@clamstew](https://github.com/clamstew)! - `JodsElement.render()` can return an `html\`...\`` result. The element mounts it through `Symbol.for("jods.render")`. `jods/element` and `jods/html` stay separate entries.
+
+### Patch Changes
+
+- [#151](https://github.com/clamstew/jods/pull/151) [`25abae0`](https://github.com/clamstew/jods/commit/25abae0f0d4a9c2c9845a0afe281a844c58dd285) Thanks [@clamstew](https://github.com/clamstew)! - Fix `jods/sync` `patch()` so it applies `diff()` output for arrays and `{ __added }` / `{ __removed }` markers. Remote stores now receive real array values instead of raw diff objects. Trailing array removals shrink length. `__proto__`, `constructor`, and `prototype` keys are ignored.
+
 ## 2.1.1
 
 ### Patch Changes
