@@ -160,7 +160,6 @@ function CategoryHeader({
   return (
     <div className={styles.categoryHeader}>
       <h3 className={styles.categoryTitle}>{title}</h3>
-      <div className={styles.categoryDivider}></div>
     </div>
   );
 }
@@ -205,12 +204,12 @@ export default function FeatureHighlights(): React.ReactElement {
       data-testid="jods-features-section"
     >
       <div className="container">
-        <h2 className={styles.sectionTitle}>
-          <span className={styles.vibeGlowPlug}>⚡️</span>{" "}
+        <h2 className="section-title">
+          <span aria-hidden="true">⚡️</span>{" "}
           <Translate id="homepage.features.title.prefix">
             {"Powerful features, "}
           </Translate>
-          <span className="gradient-text">
+          <span className={styles.accentText}>
             <Translate id="homepage.features.title.gradient">
               {"minimal API 🪶"}
             </Translate>

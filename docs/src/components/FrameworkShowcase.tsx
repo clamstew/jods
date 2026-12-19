@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import CodeBlock from "@theme/CodeBlock";
 import Translate from "@docusaurus/Translate";
 import styles from "./FrameworkShowcase.module.css";
@@ -10,40 +10,17 @@ import {
   reactCodeSample,
   remixCodeSample,
 } from "./FrameworkShowcaseCodeSamples";
+import { ReactLogo, PreactLogo, RemixLogo } from "./FrameworkLogos";
 
 export default function FrameworkShowcase(): React.ReactElement {
   const [activeFramework, setActiveFramework] = useState("react");
   const isBrowser = useIsBrowser();
-  const [theme, setTheme] = useState("light");
 
-  // Listen for theme changes on client-side only
-  useEffect(() => {
-    if (isBrowser) {
-      // Initialize theme
-      setTheme(document.documentElement.getAttribute("data-theme") || "light");
-
-      // Observer for theme changes
-      const observer = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-          if (
-            mutation.type === "attributes" &&
-            mutation.attributeName === "data-theme"
-          ) {
-            setTheme(
-              document.documentElement.getAttribute("data-theme") || "light"
-            );
-          }
-        });
-      });
-
-      observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["data-theme"],
-      });
-
-      return () => observer.disconnect();
-    }
-  }, [isBrowser]);
+  const frameworkLogos = {
+    react: ReactLogo,
+    preact: PreactLogo,
+    remix: RemixLogo,
+  };
 
   // Get translations for code examples
   const counterReact = translate({
@@ -87,8 +64,6 @@ export default function FrameworkShowcase(): React.ReactElement {
           React
         </Translate>
       ),
-      icon: "⚛️",
-      color: "#61dafb",
       description: (
         <Translate
           id="homepage.frameworks.react.description"
@@ -108,8 +83,6 @@ export default function FrameworkShowcase(): React.ReactElement {
           Preact
         </Translate>
       ),
-      icon: "⚡",
-      color: "#673ab8",
       description: (
         <Translate
           id="homepage.frameworks.preact.description"
@@ -129,8 +102,6 @@ export default function FrameworkShowcase(): React.ReactElement {
           Remix
         </Translate>
       ),
-      icon: "💿",
-      color: "#e91e63",
       description: (
         <Translate
           id="homepage.frameworks.remix.description"
@@ -152,23 +123,17 @@ export default function FrameworkShowcase(): React.ReactElement {
       >
         <div className="container">
           <h2 className="section-title">
-            <span className={styles.vibeGlowPlug}>🔌</span>{" "}
+            <span aria-hidden="true">🔌</span>{" "}
             <Translate id="homepage.frameworks.title.prefix">
               {"Works with your "}
             </Translate>
-            <span className="gradient-text">
+            <span className={featureStyles.accentText}>
               <Translate id="homepage.frameworks.title.gradient">
                 {"favorite frameworks 🧩"}
               </Translate>
             </span>
           </h2>
-          <p
-            style={{
-              textAlign: "center",
-              maxWidth: "700px",
-              margin: "0 auto 2rem",
-            }}
-          >
+          <p className={styles.sectionLead}>
             <Translate
               id="homepage.frameworks.description"
               description="Framework showcase section description"
@@ -179,77 +144,55 @@ export default function FrameworkShowcase(): React.ReactElement {
           </p>
 
           <div className={styles.frameworkTabsContainer}>
-            <div className={styles.frameworkTabs}>
+            <div
+              className={styles.frameworkTabs}
+              role="tablist"
+              aria-label="Frameworks"
+            >
               {Object.entries(frameworks).map(([key, framework]) => {
                 const isActive = activeFramework === key;
-                const cardClasses = [
-                  styles.frameworkCard,
-                  isActive
-                    ? styles.frameworkCardActive
-                    : styles.frameworkCardInactive,
-                ];
-
-                if (isBrowser && isActive) {
-                  if (key === "react") {
-                    cardClasses.push(
-                      theme === "dark"
-                        ? styles.reactActiveCardDark
-                        : styles.reactActiveCardLight
-                    );
-                  } else if (key === "preact") {
-                    cardClasses.push(
-                      theme === "dark"
-                        ? styles.preactActiveCardDark
-                        : styles.preactActiveCardLight
-                    );
-                  } else if (key === "remix") {
-                    cardClasses.push(
-                      theme === "dark"
-                        ? styles.remixActiveCardDark
-                        : styles.remixActiveCardLight
-                    );
-                  }
-                }
+                const Logo = frameworkLogos[key as keyof typeof frameworkLogos];
 
                 return (
-                  <div
+                  <button
                     key={key}
-                    className={`framework-card ${cardClasses.join(" ")} ${
-                      isActive ? "active" : ""
+                    type="button"
+                    role="tab"
+                    id={`fwtab-${key}`}
+                    aria-controls={`fwpanel-${key}`}
+                    aria-selected={isActive}
+                    tabIndex={isActive ? 0 : -1}
+                    className={`${styles.frameworkTab} ${
+                      isActive ? styles.frameworkTabActive : ""
                     }`}
                     onClick={() => setActiveFramework(key)}
                   >
-                    <div
-                      className={`${styles.frameworkIcon} ${
-                        key === "remix" ? styles.spinningEmoji : ""
-                      }`}
-                    >
-                      {framework.icon}
-                    </div>
-                    <h3 className={styles.frameworkTitle}>{framework.title}</h3>
-                    <p className={styles.frameworkDescription}>
+                    <span className={styles.frameworkTabLogo} aria-hidden="true">
+                      <Logo />
+                    </span>
+                    <span className={styles.frameworkTitle}>
+                      {framework.title}
+                    </span>
+                    <span className={styles.frameworkDescription}>
                       {framework.description}
-                    </p>
-                  </div>
+                    </span>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          <div className={styles.codeContainerWrapper}>
+          <div
+            className={styles.codeContainerWrapper}
+            role="tabpanel"
+            id={`fwpanel-${activeFramework}`}
+            aria-labelledby={`fwtab-${activeFramework}`}
+          >
             <div className={styles.codeContainer}>
               {isBrowser && (
-                <div
-                  className={`${styles.frameworkBadge} ${
-                    activeFramework === "react"
-                      ? styles.reactBadge
-                      : activeFramework === "preact"
-                      ? styles.preactBadge
-                      : styles.remixBadge
-                  }`}
-                >
+                <span className={styles.frameworkBadge}>
                   {frameworks[activeFramework].title}
-                </div>
+                </span>
               )}
               <CodeBlock language="jsx" className="w-100">
                 {frameworks[activeFramework].code}

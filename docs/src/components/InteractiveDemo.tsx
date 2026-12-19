@@ -510,10 +510,12 @@ function UserProfile() {
       data-testid="jods-try-live-section"
     >
       <div className="container">
-        <h2 className={styles.sectionTitle}>
-          <span className={styles.animatedRocketShake}>🚀</span>{" "}
+        <h2 className="section-title">
+          <span className={styles.animatedRocketShake} aria-hidden="true">
+            🚀
+          </span>{" "}
           <Translate id="homepage.demo.title.prefix">{"Try jods "}</Translate>
-          <span className="gradient-text">
+          <span className={styles.accentText}>
             <Translate id="homepage.demo.title.gradient">{"live"}</Translate>
           </span>
           <Translate id="homepage.demo.title.suffix">{" 🧑‍💻"}</Translate>
