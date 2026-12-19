@@ -113,6 +113,42 @@ describe("notification parity with main", () => {
     expect(second).toEqual([8]);
   });
 
+  it("cross-store batch plain writes keep later cur/prev snapshots", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0, z: 0 });
+    const seen: Array<{ cur: { y: number; z: number }; prev: { y: number; z: number } }> =
+      [];
+    b.subscribe((cur, prev) => {
+      seen.push({
+        cur: { y: cur.y, z: cur.z },
+        prev: { y: prev!.y, z: prev!.z },
+      });
+    });
+    a.batch(() => {
+      b.y = 1;
+      b.z = 2;
+    });
+    seen.length = 0;
+    b.y = 3;
+    expect(seen).toEqual([{ cur: { y: 3, z: 2 }, prev: { y: 1, z: 2 } }]);
+  });
+
+  it("cross-store batch plain deletes keep later cur/prev snapshots", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0, z: 0 });
+    const seen: Array<{ cur: Record<string, number>; prev: Record<string, number> }> =
+      [];
+    b.subscribe((cur, prev) => {
+      seen.push({ cur: { ...cur }, prev: { ...prev } });
+    });
+    a.batch(() => {
+      delete (b as { z?: number }).z;
+    });
+    seen.length = 0;
+    b.y = 3;
+    expect(seen).toEqual([{ cur: { y: 3 }, prev: { y: 0 } }]);
+  });
+
   it("notifies a computed-only subscriber once from store.batch", () => {
     const s = store({
       a: 1,

@@ -162,18 +162,12 @@ export function batch<T extends StoreState, R>(
       const currentBatch = batchStack.pop()!;
 
       if (isOuterBatch) {
-        if (currentBatch.changes.size > 0) {
-          applyBatchedChanges(currentBatch.sx, currentBatch.changes);
-        } else {
-          // Nested-only writes: still flush deferred signal notifications once
-          flushOuterBatchNotifications(currentBatch.sx);
-        }
-      } else if (currentBatch.changes.size > 0) {
+        applyBatchedChanges(currentBatch.sx, currentBatch.changes);
+      } else if (currentBatch.changes.size) {
         // Merge nested batch changes into the parent
-        const parentBatch = batchStack[batchStack.length - 1];
-        currentBatch.changes.forEach((value, key) => {
-          parentBatch.changes.set(key, value);
-        });
+        currentBatch.changes.forEach((value, key) =>
+          recordBatchChange(key, value)
+        );
       }
     }
 
@@ -231,19 +225,14 @@ export function commitBatch(): void {
   const { sc: context } = ctx.pc;
   const isOuter = batchStack.length === 0;
 
-  if (!isOuter && currentBatch.changes.size > 0) {
+  if (!isOuter && currentBatch.changes.size) {
     // Merge into the parent manual batch (same as nested store.batch)
-    const parentBatch = batchStack[batchStack.length - 1];
-    currentBatch.changes.forEach((value, key) => {
-      parentBatch.changes.set(key, value);
-    });
+    currentBatch.changes.forEach((value, key) => recordBatchChange(key, value));
     return;
   }
 
-  if (currentBatch.changes.size > 0) {
+  if (isOuter) {
     applyBatchedChanges(ctx, currentBatch.changes);
-  } else if (isOuter) {
-    flushOuterBatchNotifications(ctx);
   }
 
   if (isOuter && context[STORE_QUIET0] !== undefined) {
@@ -268,8 +257,7 @@ function applyBatchedChanges<T extends StoreState>(
 
   try {
     // Apply settable computed setters that were deferred during the batch.
-    for (const [key, value] of changes.entries()) {
-      if (!pc.ck.has(key)) continue;
+    for (const [key, value] of changes) {
       const computedDefinition = Reflect.get(proxy, key);
       if (
         isComputed(computedDefinition) &&

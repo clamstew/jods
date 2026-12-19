@@ -3,6 +3,7 @@ import { createSignal } from "../signal";
 import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
+  syncBatchPb,
 } from "../subscription";
 import { getState_impl } from "../state";
 import { isComputed } from "../../computed-value";
@@ -33,6 +34,8 @@ export function setTrap<T extends StoreState>(
     checkStoreStateSerializable(raw, key);
   }
 
+  if (!isBatchActive()) syncBatchPb(sc);
+
   if (isBatchActive()) {
     if (ck.has(key)) {
       const def = Reflect.get(target, prop, _receiver);
@@ -42,7 +45,6 @@ export function setTrap<T extends StoreState>(
       }
       return false;
     }
-    recordBatchChange(key, raw);
     let signal = signals.get(key);
     let wrote = false;
     if (!signal) {

@@ -18,6 +18,14 @@ import {
   STORE_QUIET,
   STORE_QUIET0,
 } from "./store-meta";
+
+export function syncBatchPb(sc: SubscriptionContext<any>): void {
+  if ((sc as any).__pbs) {
+    (sc as any).__pbs = 0;
+    sc.pb.value = getState_impl(sc.signals, sc.ck, sc.proxy);
+  }
+}
+
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
   ck: Set<string>;
@@ -345,6 +353,10 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
 
   const previous = previousState ?? context.pb.value;
   const read = context.signals.get(changedKey)?.[0] as any;
+  if (currentState === undefined && (context as any).__pbs) {
+    (context as any).__pbs = 0;
+    currentState = getState_impl(context.signals, context.ck, context.proxy);
+  }
   const current =
     currentState ??
     (context.ck.size
@@ -458,14 +470,14 @@ export function queueStoreTrackersForKey<T extends StoreState>(
   context: SubscriptionContext<T>,
   key: string
 ): void {
+  (context as any).__pbs = 1;
   if (context.active.size === 0) return;
+  const queue = (sub: Subscriber<T>) => {
+    const cb = context.cbs.get(sub);
+    if (cb) queuePendingCallback(cb);
+  };
   context.sd.forEach((deps, sub) => {
-    if (!deps.has(key)) return;
-    const cb = context.cbs.get(sub);
-    if (cb) queuePendingCallback(cb);
+    if (deps.has(key)) queue(sub);
   });
-  for (const sub of context.globals) {
-    const cb = context.cbs.get(sub);
-    if (cb) queuePendingCallback(cb);
-  }
+  context.globals.forEach(queue);
 }

@@ -2,8 +2,9 @@ import { StoreState } from "../types";
 import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
+  syncBatchPb,
 } from "../subscription";
-import { isBatchActive, recordBatchChange } from "../../batch";
+import { isBatchActive } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
 import { bumpStoreGen, STORE_QUIET } from "../store-meta";
@@ -18,10 +19,10 @@ export function deletePropertyTrap<T extends StoreState>(
 
   const key = String(prop);
 
+  if (!isBatchActive()) syncBatchPb(sc);
+
   // Check if we're in a batch operation
   if (isBatchActive()) {
-    recordBatchChange(key, undefined);
-
     if (signals.has(key)) {
       const signal = signals.get(key)!;
       // Keep the signal (tombstoned) so computed markDirty stays bound across
