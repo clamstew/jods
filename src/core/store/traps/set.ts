@@ -19,7 +19,7 @@ export function setTrap<T extends StoreState>(
   value: any,
   _receiver: any
 ): boolean {
-  const { signals, ck, pb, inst, sc } = context;
+  const { signals, ck, inst, sc } = context;
   const key = String(prop);
   const raw = getRawValue(value);
 
@@ -73,11 +73,7 @@ export function setTrap<T extends StoreState>(
       Reflect.set(target, prop, value);
       registerComputedDefinition(inst, key, value);
       bumpStoreGen(sc);
-      if (!sc[STORE_QUIET]) {
-        const cur = getState_impl(signals, ck, inst);
-        // notify advances pb (private base) before delivering to subscribers
-        notifySubscribersForProxySet(sc, key, cur, pb.value);
-      }
+      if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
       return true;
     }
     const def = Reflect.get(target, prop, _receiver);
@@ -86,8 +82,7 @@ export function setTrap<T extends StoreState>(
       (def as any).set.call(inst, raw);
       if (!sc[STORE_QUIET]) {
         bumpStoreGen(sc);
-        const cur = getState_impl(signals, ck, inst);
-        notifySubscribersForProxySet(sc, key, cur, prev);
+        notifySubscribersForProxySet(sc, key, undefined, prev);
       }
       return true;
     }
@@ -127,14 +122,7 @@ export function setTrap<T extends StoreState>(
   // Bump AFTER signal.write so markDirty runs first (#107).
   if (changed) {
     bumpStoreGen(sc);
-    if (!sc[STORE_QUIET]) {
-      if (ck.has(key)) {
-        const cur = getState_impl(signals, ck, inst);
-        notifySubscribersForProxySet(sc, key, cur, pb.value);
-      } else {
-        notifySubscribersForProxySet(sc, key);
-      }
-    }
+    if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
   }
   return true;
 }
