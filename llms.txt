@@ -53,3 +53,5 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 - [Maintainer's Guide](https://jods.run/maintainers-guide.md): This guide outlines all the places that need to be updated when adding a new feature to jods.
 - [Migrating to 2.0](https://jods.run/migration-2.0.md): Breaking import-path changes and new features in jods 2.0
 - [The Philosophy Behind Remixing Remix](https://jods.run/philosophy/remix-philosophy.md): How jods brings Rails-like conventions to Remix for a more seamless full-stack experience
+- [React Router API Reference](https://jods.run/react-router/api-reference.md): All exports are available from `jods/react-router`.
+- [React Router Integration](https://jods.run/react-router.md): `jods/react-router` wires jods stores into React Router framework-mode apps: loaders, actions, client hydration, and fetcher forms.

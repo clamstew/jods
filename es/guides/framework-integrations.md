@@ -11,7 +11,8 @@ src/
   ├── frameworks/        # Framework integrations
   │   ├── react/         # React integration
   │   ├── preact/        # Preact integration
-  │   └── remix/         # Remix integration
+  │   ├── remix/         # Remix integration
+  │   └── react-router/  # React Router integration
   │
   └── utils/ # Utility functions
 ```
@@ -254,6 +255,45 @@ export default function TodoApp() {
         ))}
       </ul>
     </div>
+  );
+}
+```
+
+## React Router Integration
+
+`jods/react-router` mirrors the Remix integration against the `react-router` package (peer `>=7`, tested on 8). Use it for React Router framework-mode loaders/actions and client rehydration. Remix apps should keep using `jods/remix`.
+
+See [React Router Integration](https://jods.run/es/react-router.md) for install, hydration, and API details. Related: [#27](https://github.com/clamstew/jods/issues/27).
+
+```tsx
+import { defineStore, withJods, useJods, j } from "jods/react-router";
+
+const todoStore = defineStore({
+  name: "todos",
+  schema: j.object({ items: j.array(j.object({ id: j.string(), text: j.string() })) }),
+  defaults: { items: [] },
+  handlers: {
+    addTodo({ current, form }) {
+      return {
+        items: [
+          ...current.items,
+          { id: crypto.randomUUID(), text: String(form.get("text") || "") },
+        ],
+      };
+    },
+  },
+});
+
+export const loader = withJods([todoStore]);
+export const action = todoStore.action;
+
+export default function Todos() {
+  const { stores, actions } = useJods(todoStore, "addTodo");
+  return (
+    <actions.addTodo.Form>
+      <input name="text" />
+      <button type="submit">Add</button>
+    </actions.addTodo.Form>
   );
 }
 ```
