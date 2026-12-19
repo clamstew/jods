@@ -709,6 +709,42 @@ define("x-counter", XCounter);
 
 See [Using jods with Web Components](/guides/web-components).
 
+#### 🧷 `h` (`jods/h`)
+
+Tiny hyperscript helper. Measured **401 B** gzip. Import from `jods/h` so unused apps pay 0 bytes on `jods` and `jods/element`. HTML elements only.
+
+```js
+import { h } from "jods/h";
+
+const btn = h("button", { onclick: () => counter.count++, type: "button" }, "+");
+const sel = h(
+  "select",
+  { ".value": "b" },
+  h("option", { value: "a" }, "A"),
+  h("option", { value: "b" }, "B")
+);
+```
+
+`h(tag, props?, ...children)` — pass `null` for props when you only have children. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+
+#### 📄 `html` / `render` (`jods/html`)
+
+Tagged-template markup with in-place updates. Measured **2880 B** gzip. Import from `jods/html`.
+
+```js
+import { html, render } from "jods/html";
+
+const view = () => html`
+  <div class="card ${counter.count > 0 ? "on" : ""}">
+    <button @click=${() => counter.count++}>+</button>
+    <b>${counter.count}</b>
+  </div>
+`;
+render(document.body, view());
+```
+
+`html` returns `{ strings, values }` (`HtmlResult`). `render(container, result)` mounts once and updates drop zones when the same call-site template is reused. Supports child holes, whole-value and partial attributes, `?boolean`, `.property`, and `@event`. Lists are positional in v1 ([#112](https://github.com/clamstew/jods/issues/112)). Browser-only. See the [Web Components guide](/guides/web-components) for caveats (raw-text elements, `<template>` content, comment markers, Trusted Types).
+
 ### 🔌 Framework Integration
 
 #### ⚛️ React
@@ -9030,6 +9066,97 @@ class XCounter extends JodsElement {
 
 `true` means `{ mode: "open" }`. Pass a full `ShadowRootInit` for closed mode. An existing `shadowRoot` (declarative shadow DOM) is reused.
 
+### Markup helpers (`jods/h` and `jods/html`)
+
+Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **505 B** gzip and `{ store }` stays unchanged when you do not import them.
+
+| Entry | Import | Measured gzip | Use when |
+| --- | --- | --- | --- |
+| `jods/h` | `import { h } from "jods/h"` | **401 B** | Smallest path; agents and tiny UIs |
+| `jods/html` | `import { html, render } from "jods/html"` | **2880 B** | Readable HTML templates with in-place updates |
+
+Both require a DOM (`document`). Neither is pulled in by `import { store } from "jods"` or `import { JodsElement } from "jods/element"`.
+
+#### `jods/h` — hyperscript (**401 B** gzip)
+
+```js
+import { h } from "jods/h";
+import { JodsElement, define } from "jods/element";
+
+class XCounter extends JodsElement {
+  store = counter;
+  build(root) {
+    this.b = h("b");
+    root.append(
+      h("button", { onclick: () => counter.count-- }, "-"),
+      this.b,
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+  render() {
+    this.b.textContent = String(counter.count);
+  }
+}
+define("x-counter", XCounter);
+```
+
+`h(tag, props?, ...children)`:
+
+- Pass `null` for `props` when you only have children: `h("div", null, "hi")`.
+- `on*` keys with a function value call `addEventListener(name.slice(2), fn)` (`onclick` → `"click"`). Use lowercase event names (`onclick`, not `onClick`).
+- Keys starting with `"."` set a DOM property **after** children are appended, so `h("select", { ".value": "b" }, optionA, optionB)` works.
+- Other keys are HTML attributes: `null` / `undefined` / `false` remove the attribute; `true` sets `""`; otherwise `String(value)`. `style` is a string attribute (`style: "color:red"`), not a style object.
+- Children: `null` / `undefined` / `false` / `true` are skipped (so `cond && h(...)` renders nothing). Arrays flatten at any depth. `Node`s append as-is. Other primitives become text nodes.
+
+`jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
+
+#### `jods/html` — tagged templates (**2880 B** gzip)
+
+```js
+import { html, render } from "jods/html";
+import { JodsElement, define } from "jods/element";
+
+const view = () => html`
+  <button @click=${() => counter.count--}>-</button>
+  <b>${counter.count}</b>
+  <button @click=${() => counter.count++}>+</button>
+`;
+
+class XCounter extends JodsElement {
+  store = counter;
+  render() {
+    render(this.root, view());
+  }
+}
+define("x-counter", XCounter);
+```
+
+`html` returns `{ strings, values }`. `render(container, result)` mounts on the first call and, when the **same call-site** `TemplateStringsArray` is reused, updates only changed drop zones in place — DOM nodes, focus, selection, and `<input>` state stay put.
+
+Drop zones:
+
+| Syntax | Role |
+| --- | --- |
+| `` html`<p>${v}</p>` `` | Text / child. Strings, numbers, `Node`, nested `html` results, nested arrays. Skips `null` / `undefined` / `false` / `true`. |
+| `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. |
+| `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
+| `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
+| `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus. Attribute forms (`value=${v}`) leave user edits alone. |
+| `` @click=${fn} `` | Event listener. Swaps when the function identity changes; removes on `null` / `undefined` / `false`; no-ops when the same reference is passed again. |
+
+Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https://github.com/clamstew/jods/issues/112).
+
+#### `jods/html` caveats
+
+- **Call-site identity.** Parsing is cached on the `TemplateStringsArray` object. Keep the template at one call site (a function or method). Two identical-looking templates in different places are different templates and remount.
+- **Positional lists.** Reordering items moves content by index, not by key.
+- **Raw-text elements.** Holes inside `<textarea>`, `<style>`, `<title>`, and `<script>` are not reliable — those elements treat markup as text. Set `.value` / `textContent` instead.
+- **`<template>` content.** Holes inside a nested `<template>` element are not walked.
+- **Comment markers.** Child holes leave nonce comment markers in the live DOM (`innerHTML` will show them). Internal comment and attribute markers use a per-load nonce so static comments such as `<!--j#0-->` do not collide.
+- **Browser-only.** `render` needs `document`.
+- **Trusted Types.** Mounting assigns `innerHTML` on a `<template>`. A Trusted Types CSP must allow that assignment (or a policy that can produce the markup).
+- **Cleared containers.** If something else calls `container.replaceChildren()` or sets `innerHTML = ""`, the next `render` with the same template remounts instead of updating detached nodes.
+
 ### When to use which
 
 | Choice | Use when |
@@ -9037,6 +9164,8 @@ class XCounter extends JodsElement {
 | Plain `HTMLElement` | You want zero dependency on `jods/element` |
 | `JodsElement` | You want build-once + subscribe + batching for free |
 | `+ static shadow` | You want style / DOM encapsulation |
+| `jods/h` (**401 B**) | You want the smallest markup helper |
+| `jods/html` (**2880 B**) | You want readable HTML with in-place updates |
 | Already on Lit | Call `store.subscribe(() => this.requestUpdate())` — skip `JodsElement` |
 
 ### What gets encapsulated

@@ -505,6 +505,42 @@ define("x-counter", XCounter);
 
 See [Using jods with Web Components](/guides/web-components).
 
+### 🧷 `h` (`jods/h`)
+
+Tiny hyperscript helper. Measured **401 B** gzip. Import from `jods/h` so unused apps pay 0 bytes on `jods` and `jods/element`. HTML elements only.
+
+```js
+import { h } from "jods/h";
+
+const btn = h("button", { onclick: () => counter.count++, type: "button" }, "+");
+const sel = h(
+  "select",
+  { ".value": "b" },
+  h("option", { value: "a" }, "A"),
+  h("option", { value: "b" }, "B")
+);
+```
+
+`h(tag, props?, ...children)` — pass `null` for props when you only have children. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+
+### 📄 `html` / `render` (`jods/html`)
+
+Tagged-template markup with in-place updates. Measured **2880 B** gzip. Import from `jods/html`.
+
+```js
+import { html, render } from "jods/html";
+
+const view = () => html`
+  <div class="card ${counter.count > 0 ? "on" : ""}">
+    <button @click=${() => counter.count++}>+</button>
+    <b>${counter.count}</b>
+  </div>
+`;
+render(document.body, view());
+```
+
+`html` returns `{ strings, values }` (`HtmlResult`). `render(container, result)` mounts once and updates drop zones when the same call-site template is reused. Supports child holes, whole-value and partial attributes, `?boolean`, `.property`, and `@event`. Lists are positional in v1 ([#112](https://github.com/clamstew/jods/issues/112)). Browser-only. See the [Web Components guide](/guides/web-components) for caveats (raw-text elements, `<template>` content, comment markers, Trusted Types).
+
 ## 🔌 Framework Integration
 
 ### ⚛️ React
