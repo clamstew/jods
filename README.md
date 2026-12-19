@@ -2,63 +2,50 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/static/img/favicon/dark/favicon-dark-512.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/static/img/favicon/light/favicon-light-512.png">
-    <img alt="jods logo" src="https://raw.githubusercontent.com/clamstew/jods/main/assets/jods_logo_light.png" width="100">
+    <img alt="jods logo" src="docs/static/img/favicon/light/favicon-light-512.png" width="96">
   </picture>
-</div>
 
-> [!WARNING] **⚠️This project is experimental and was largely AI-generated.⚠️**<br />
-> Please do not use it in production environments.
-
-<br /><br /><br />
-
-# 🐿️ 🦆 jods — JavaScript Object Dynamics System
-
-![CI](https://github.com/clamstew/jods/workflows/CI/badge.svg)
-[![npm version](https://img.shields.io/npm/v/jods.svg)](https://www.npmjs.com/package/jods)
-[![npm bundle size](https://img.shields.io/bundlephobia/minzip/jods)](https://bundlephobia.com/package/jods)
-[![npm downloads](https://img.shields.io/npm/dm/jods.svg)](https://www.npmjs.com/package/jods)
-[![TypeScript](https://img.shields.io/badge/TypeScript-4.9%2B-blue)](https://www.typescriptlang.org/)
-[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/clamstew/jods/blob/main/LICENSE)
+# 🐿️ 🦆 jods — JSON Dynamics System
 
 > "Got state to track? Just jods it down"
 
-![jods](https://raw.githubusercontent.com/clamstew/jods/main/assets/headline_repo_readme_image.png)
+[![CI](https://github.com/clamstew/jods/actions/workflows/ci.yml/badge.svg)](https://github.com/clamstew/jods/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/jods.svg?style=flat-square&color=7dd3e8)](https://www.npmjs.com/package/jods)
+[![minzipped size](https://img.shields.io/bundlephobia/minzip/jods?style=flat-square&color=f5c842)](https://bundlephobia.com/package/jods)
+[![npm downloads](https://img.shields.io/npm/dm/jods.svg?style=flat-square&color=7dd3e8)](https://www.npmjs.com/package/jods)
+[![TypeScript](https://img.shields.io/badge/TypeScript-4.9%2B-2c241b?style=flat-square)](https://www.typescriptlang.org/)
+[![Docs](https://img.shields.io/badge/docs-jods.run-f5c842?style=flat-square)](https://jods.run)
+[![MIT License](https://img.shields.io/badge/license-MIT-2c241b?style=flat-square)](./LICENSE)
 
-A fun, intuitive reactive state library that makes JavaScript objects come alive. Build lightweight stores that respond to changes, compute derived values, and keep your application state in sync - all with a simple, playful API that feels natural to use.
+[Docs](https://jods.run) · [Web Components](https://jods.run/guides/web-components) · [API Reference](https://jods.run/api-reference) · [Examples](https://jods.run/intro)
 
-## ❓ Why JODS?
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme-hero-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme-hero-light.png">
+    <img alt="jods — store() → mutate → json()" src="assets/readme-hero-light.png" width="100%">
+  </picture>
+</div>
 
-- ☁️ Zero dependencies
-- 🧠 Computed values are built-in
-- ⚡ Works with React/Preact via useSyncExternalStore
-- 📷 Built-in JSON snapshots with json() (cached, structural sharing)
-- 🧬 Minimal API, no boilerplate actions or reducers
-- 🔍 Diff detection baked in
-- 🧩 Framework agnostic — React/Preact/Remix/React Router hooks, or plain Web Components (`jods/element`, optional `jods/h` / `jods/html`)
-- 🧬 Cheeky name relation to Zod (jods/j as zod/z)
+A fun, intuitive reactive state library that makes JavaScript objects come alive. Build lightweight stores that respond to changes, compute derived values, and keep your application state in sync — all with a simple, playful API that feels natural to use.
 
 ## ✨ Features
 
-- 🔄 Tiny reactive store (`jods.store`) with subscription
-- 📸 Lazy JSON snapshots (`jods.json()`)
-- 🧮 Built-in computed fields (`computed`)
-- 🔍 Smart diff/patching (`jods.diff()`)
-- 🪝 Middleware-like hooks (`onUpdate`)
-- 🔋 Batched updates for atomic state changes (`store.batch()`)
-- 🧩 Zod integration: `j` and `jod` aliases for a curated subset of Zod's API (or use Zod directly for full functionality). See [Zod Integration](#zod-integration-detailed) for details.
-- 💾 State persistence across page reloads (`jods/persist`)
-- 🗄️ Pre-built storage adapters for various persistence backends (`jods/persist/adapters`)
-- 🕰️ Time-travel debugging (`jods/history`)
-- 🪶 Zero-dependency, ES module + CJS support
-- 🛡️ Fully type-safe with complete TypeScript definitions
-- 🔄 Server-Client Synchronization: State is automatically hydrated from server to client
-- 📝 Form Handling: Built-in form utilities with validation
-- 🛡️ Type Safety: Full TypeScript and Zod schema support with `z`, `j`, or `jod`
-- ⚡ Optimistic Updates: Manage pending state with useJodsFetchers
-- 🌐 Real-time Synchronization: Bidirectional state syncing via `jods/sync`
-- 📡 One-way Streaming: Inject events from WebSockets, streams, or async sources into a store (`jods/stream`)
-- 🧱 Web Components: optional `JodsElement` base class (`jods/element`)
-- 🧷 Optional DOM markup: tiny hyperscript (`jods/h`, 401 B gzip) or tagged-template HTML (`jods/html`, 2880 B gzip)
+| | |
+| --- | --- |
+| ☁️ **Zero dependencies** | Tiny core; ES module + CJS |
+| 🔄 **Reactive `store()`** | Direct mutation + `onUpdate` / `subscribe` |
+| 🧮 **`computed()`** | Built-in derived values |
+| 📸 **`json()` snapshots** | Cached, structural sharing |
+| 🔍 **`diff()`** | Change detection baked in |
+| 🔋 **Batched updates** | `store.batch()` (and manual begin/commit) |
+| 🧱 **Web Components** | `jods/element` + optional `jods/h` / `jods/html` |
+| ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
+| 💿 **Remix / React Router** | Loaders, forms, hydration, optimistic updates |
+| 💾 **Persist** | `jods/persist` + storage adapters |
+| 🕰️ **History** | Time-travel debugging (`jods/history`) |
+| 🌐 **Sync / Stream** | Bidirectional sync + one-way event streaming |
+| 🧩 **Zod-friendly** | `j` / `jod` aliases (`jods/zod`) |
+| 🛡️ **TypeScript** | Full type definitions |
 
 ## 📦 Installation
 
@@ -96,9 +83,105 @@ user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 console.log(json(user)); // { firstName: "Burt Macklin", lastName: "Macklin", mood: "sneaky", fullName: "Burt Macklin Macklin" }
 ```
 
+### Reactive Dataflow
+
+```mermaid
+flowchart LR
+  A[Plain JS object] --> B["store()"]
+  B --> C["Direct mutation<br/>user.mood = sneaky"]
+  C --> D[microtask batch]
+  D --> E["onUpdate / subscribe"]
+  D --> F["computed()"]
+  D --> G["json()<br/>cached structural sharing"]
+  D --> H["diff()"]
+  D --> I["UI<br/>JodsElement / jods/react / jods/preact"]
+```
+
+### 🧱 Web Components
+
+Three paths — pick what fits. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)).
+
+#### 1. `jods/h` — default / recommended (**401 B** gzip)
+
+```js
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+import { h } from "jods/h";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  store = counter;
+  build(root) {
+    this.b = h("b");
+    root.append(
+      h("button", { onclick: () => counter.count-- }, "-"),
+      this.b,
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+  render() {
+    this.b.textContent = String(counter.count);
+  }
+}
+define("x-counter", XCounter);
+```
+
+#### 2. `jods/html` — lit-style tagged templates (**2880 B** gzip)
+
+```js
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+import { html, render } from "jods/html";
+
+const counter = store({ count: 0 });
+
+const view = () => html`
+  <button @click=${() => counter.count--}>-</button>
+  <b>${counter.count}</b>
+  <button @click=${() => counter.count++}>+</button>
+`;
+
+class XCounter extends JodsElement {
+  store = counter;
+  render() {
+    render(this.root, view());
+  }
+}
+define("x-counter", XCounter);
+```
+
+#### 3. Plain `jods/element` — no helper package, raw DOM
+
+```js
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  store = counter;
+  build(root) {
+    const btn = document.createElement("button");
+    btn.textContent = "+";
+    btn.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(btn, this.b);
+  }
+  render() {
+    this.b.textContent = counter.count;
+  }
+}
+define("x-counter", XCounter);
+```
+
+`jods/element` itself is **505 B** gzip. Unused markup helpers stay at **0 B**. Keep `JodsElement` classes in their own files. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+
+See [Using jods with Web Components](https://jods.run/guides/web-components) and `examples/web-components-*.ts`.
+
 ### ⚛️ React/Preact Integration
 
-JODS now includes built-in React/Preact support via dedicated entry points.
+JODS includes built-in React/Preact support via dedicated entry points.
 
 This package develops and tests against React 19 and Preact 11. Optional peer ranges remain `react >=16.8` and `preact >=10`.
 
@@ -176,7 +259,7 @@ user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 
 ### 🔄 Change Tracking
 
-Track changes between store states - great for logging or syncing:
+Track changes between store states — great for logging or syncing:
 
 ```js
 // Track changes using diff
@@ -212,11 +295,11 @@ Returns a plain JSON snapshot of the store (cached; unchanged nested objects kee
 
 Calls `callback(newState)` whenever any key is updated.
 
-### 🧠 `computed(fn)`
+### 🧮 `computed(fn)`
 
 Returns a reactive getter. Automatically re-runs when deps change.
 
-### 🛠️ `store.batch(fn, batchName?)`
+### 🔋 `store.batch(fn, batchName?)`
 
 Batches multiple store updates into a single notification. Useful for performance optimization when making several state changes.
 
@@ -230,7 +313,8 @@ userStore.batch(() => {
 }, "update-user-profile"); // Optional batch name for debugging
 ```
 
-### 🛠️ `store.beginBatch()` and `store.commitBatch()`
+<details>
+<summary>Manual <code>beginBatch()</code> / <code>commitBatch()</code></summary>
 
 Alternative API for manual batching when a functional approach isn't suitable. Useful for cases where you need to perform operations over time before committing changes.
 
@@ -258,6 +342,8 @@ Batch operations are optimized to:
 - Efficiently track and apply changes with minimal overhead
 - Notify subscribers only once with all changes consolidated
 
+</details>
+
 ### 🔍 `diff(before, after)`
 
 Returns a deep diff object of changes between two snapshots.
@@ -270,7 +356,7 @@ Creates a history tracker with time-travel capabilities. Import from `jods/histo
 
 Persists store state across page reloads using the specified storage. Import from `jods/persist` (adapters from `jods/persist/adapters`). See the [State Persistence](#state-persistence) section for details.
 
-### 🔄 `sync(socket, store, options?)` (`jods/sync`)
+### 🌐 `sync(socket, store, options?)` (`jods/sync`)
 
 Enables bidirectional state synchronization between stores over socket-like connections (WebSockets, BroadcastChannel, etc.). Import from `jods/sync`. See the [Real-Time Synchronization](#real-time-synchronization) section for details.
 
@@ -413,33 +499,6 @@ pnpm start
 
 Please visit the [full documentation site](https://jods.run/) for complete details on all features and APIs.
 
-## 🤝 Contributing
-
-We love your input! We want to make contributing to `jods` as easy and transparent as possible, whether it's:
-
-- [Reporting a bug](https://github.com/clamstew/jods/issues/new?assignees=&labels=bug&projects=&template=bug_report.md&title=%5BBUG%5D+)
-- [Discussing the current state of the code](https://github.com/clamstew/jods/issues/new?assignees=&labels=discussion&projects=&template=code_discussion.md&title=%5BDISCUSSION%5D+)
-- [Submitting a fix](https://github.com/clamstew/jods/issues/new?assignees=&labels=fix&projects=&template=submit_fix.md&title=%5BFIX%5D+)
-- [Proposing new features](https://github.com/clamstew/jods/issues/new?assignees=&labels=enhancement&projects=&template=feature_request.md&title=%5BFEATURE%5D+)
-- Becoming a maintainer
-
-We use GitHub to host code, to track issues and feature requests, as well as accept pull requests.
-
-We actively welcome your pull requests:
-
-1. Fork the repo and create your branch from `main`.
-2. If you've added code that should be tested, add tests.
-3. If you've changed APIs, update the documentation.
-4. Ensure the test suite passes.
-5. Make sure your code lints.
-6. Issue that pull request!
-
-For more details, check out our [Contributing Guide](./CONTRIBUTING.md).
-
-## 📝 License
-
-[MIT](./LICENSE)
-
 ---
 
 # Advanced Topics
@@ -476,7 +535,8 @@ counterHistory.travelTo(counterHistory.getEntries().length - 1);
 console.log(json(counter)); // { count: 3 }
 ```
 
-For React applications, you can use the built-in debugger component:
+<details>
+<summary>React Debugger component</summary>
 
 ```jsx
 import { store } from "jods";
@@ -506,6 +566,8 @@ function App() {
   );
 }
 ```
+
+</details>
 
 ### ⚡ Batched Updates for Performance
 
@@ -542,7 +604,8 @@ userProfile.batch(() => {
 // Logs just once after all changes are applied
 ```
 
-For cases where you need more control or want to apply updates over time:
+<details>
+<summary>Manual <code>beginBatch()</code> / <code>commitBatch()</code> over time</summary>
 
 ```ts
 // Start batching updates but don't apply them immediately
@@ -563,6 +626,8 @@ setTimeout(() => {
 }, 1000);
 ```
 
+</details>
+
 Batching provides these key benefits:
 
 - **Performance**: Reduces render cycles in UI frameworks
@@ -572,7 +637,7 @@ Batching provides these key benefits:
 
 Use the optional batch name parameter for easier debugging.
 
-## 🔄 Real-Time Synchronization
+## 🌐 Real-Time Synchronization
 
 JODS includes a powerful sync API for bidirectional state synchronization over WebSockets, BroadcastChannel, or any socket-like interface:
 
@@ -623,7 +688,8 @@ stopSync();
 socket.close();
 ```
 
-For React applications:
+<details>
+<summary>Full React WebSocket chat app</summary>
 
 ```jsx
 import { useEffect, useState } from "react";
@@ -692,7 +758,10 @@ function ChatApp() {
 }
 ```
 
-For cross-tab synchronization, use BroadcastChannel:
+</details>
+
+<details>
+<summary>BroadcastChannel cross-tab sync</summary>
 
 ```js
 // In each tab
@@ -719,6 +788,8 @@ sharedStore.count++;
 sharedStore.theme = "dark";
 sharedStore.user.preferences.fontSize = 16;
 ```
+
+</details>
 
 The sync API provides advanced features for security, performance, and customization:
 
@@ -785,49 +856,12 @@ function Todos() {
 }
 ```
 
-### 🧱 Web Components
+### 💿 Remix / React Router
 
-Use jods from plain custom elements with `store.subscribe()`, or the optional `JodsElement` helper:
+Short path: see the [Remix Integration Guide](https://jods.run/remix) and [React Router Integration](./docs/docs/react-router/index.md).
 
-```js
-import { store } from "jods";
-import { JodsElement, define } from "jods/element";
-
-const counter = store({ count: 0 });
-
-class XCounter extends JodsElement {
-  store = counter;
-  build(root) {
-    const btn = document.createElement("button");
-    btn.textContent = "+";
-    btn.onclick = () => counter.count++;
-    this.b = document.createElement("b");
-    root.append(btn, this.b);
-  }
-  render() {
-    this.b.textContent = counter.count;
-  }
-}
-define("x-counter", XCounter);
-```
-
-Optional markup helpers (separate entries; unused apps pay 0 bytes):
-
-```js
-import { h } from "jods/h"; // 401 B gzip — HTML elements only
-root.append(h("button", { onclick: () => counter.count++ }, "+"), h("b"));
-
-import { html, render } from "jods/html"; // 2880 B gzip
-render(root, html`<button @click=${() => counter.count++}>+</button><b>${counter.count}</b>`);
-```
-
-Keep `JodsElement` classes in their own files. Use `jods/h` for the smallest path; use `jods/html` when you want readable templates with in-place updates. Do not pass untrusted strings to `onclick` or `.innerHTML`.
-
-See [Using jods with Web Components](https://jods.run/guides/web-components).
-
-### 💿 Remix
-
-jods provides first-class support for Remix applications, replacing traditional loaders and actions with reactive stores:
+<details>
+<summary>Full Remix loader / action example</summary>
 
 ```jsx
 // Define a store in app/jods/user.jods.ts
@@ -856,24 +890,6 @@ export const user = defineStore({
   },
 });
 
-// Using j/jod aliases from jods/remix
-// export const todo = defineStore({
-//   name: "todo",
-//   schema: j.object({
-//     id: j.string(),
-//     title: j.string().min(3, "Title must be at least 3 characters"),
-//     completed: j.boolean()
-//   }),
-//   defaults: {
-//     id: "",
-//     title: "",
-//     completed: false
-//   },
-//   handlers: {
-//     // ... handlers
-//   }
-// });
-
 // Use in your route component
 import { useJodsStore, useJodsForm } from "jods/remix";
 import { user } from "~/jods/user.jods";
@@ -895,88 +911,68 @@ export default function Profile() {
 }
 ```
 
-Key features:
+Key features of the Remix / React Router integrations:
 
-- 🔄 Server-Client Synchronization: State is automatically hydrated from server to client
-- 📝 Form Handling: Built-in form utilities with validation
-- 🛡️ Type Safety: Full TypeScript and Zod schema support with `z`, `j`, or `jod`
-- ⚡ Optimistic Updates: Manage pending state with useJodsFetchers
+- Server-client hydration from loaders
+- Built-in form utilities with validation
+- Full TypeScript and Zod schema support with `z`, `j`, or `jod`
+- Optimistic updates via `useJodsFetchers`
 
-For detailed documentation, see [Remix Integration Guide](https://jods.run/remix) and [Zod Integration](https://jods.run/zod-integration).
+</details>
 
 ## 📦 Exports
 
-jods is organized into distinct modules for better tree-shaking and bundle optimization:
+jods is organized into distinct modules for better tree-shaking. Unused opt-in entries add **0 B**. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)):
 
-- **Core**: `import { store, computed, json, diff, onUpdate } from 'jods'`
+| Entry point | Purpose | Notes / Gzip |
+| --- | --- | --- |
+| `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate`, batching | `{ store }` **5.00 kB**; full main **6.49 kB** |
+| `jods/element` | `JodsElement` + `define` | **505 B** |
+| `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
+| `jods/html` | Tagged-template `html` + in-place `render` | **2880 B** |
+| `jods/history` | Time-travel debugging | **2.60 kB** |
+| `jods/persist` | State persistence | **2.73 kB** |
+| `jods/persist/adapters` | Storage adapters | **1.35 kB** |
+| `jods/sync` | Bidirectional WebSocket / BroadcastChannel sync | **3.43 kB** |
+| `jods/stream` | One-way event streaming into a store | **1.86 kB** |
+| `jods/zod` | `j` / `jod` Zod aliases (peer: `zod`) | **1.20 kB** |
+| `jods/react` | React hooks (peers excluded) | **8.48 kB** |
+| `jods/preact` | Preact hooks (peers excluded) | **8.44 kB** |
+| `jods/remix` | Remix loaders / forms / hydration | **11.61 kB** |
+| `jods/react-router` | Same model for `react-router` ≥ 7 | **11.63 kB** |
 
-  - Reactive store, computed values, snapshots, diff, batching
-  - Zero framework dependencies
-  - Minimal bundle size
+### Modular Entry-Point Map
 
-- **History**: `import { history } from 'jods/history'`
+```mermaid
+flowchart TB
+  core["jods core"]
+  core --> UI
+  core --> State
+  core --> Realtime
 
-  - Time-travel debugging for stores
-  - Opt-in; not included in the main entry
+  subgraph UI["UI — 0 B when unused"]
+    element["jods/element"]
+    h["jods/h"]
+    html["jods/html"]
+    react["jods/react"]
+    preact["jods/preact"]
+    remix["jods/remix"]
+    rr["jods/react-router"]
+  end
 
-- **Persist**: `import { persist } from 'jods/persist'`
+  subgraph State["State — 0 B when unused"]
+    history["jods/history"]
+    persist["jods/persist"]
+    zod["jods/zod"]
+  end
 
-  - State persistence helpers
-  - Storage adapters: `import { createIndexedDBStorage } from 'jods/persist/adapters'`
+  subgraph Realtime["Realtime — 0 B when unused"]
+    sync["jods/sync"]
+    stream["jods/stream"]
+  end
+```
 
-- **Sync**: `import { sync } from 'jods/sync'`
-
-  - Bidirectional WebSocket / BroadcastChannel sync
-  - Opt-in; not included in the main entry
-
-- **Stream**: `import { stream } from 'jods/stream'`
-
-  - One-way event streaming into a store
-
-- **Element**: `import { JodsElement, define } from 'jods/element'`
-
-  - Optional Web Components base class (`build` once, subscribe / unsubscribe, microtask batching, optional `static shadow`)
-
-- **Hyperscript**: `import { h } from 'jods/h'`
-
-  - Tiny HTML hyperscript helper (**401 B** gzip). Separate entry so `jods/element` stays under 1 kB
-  - HTML elements only — use `jods/html` or `document.createElementNS` for SVG
-
-- **HTML templates**: `import { html, render } from 'jods/html'`
-
-  - Tagged-template `html` + in-place `render` (**2880 B** gzip)
-  - Call-site template caching; positional lists in v1 (keyed lists: #112)
-
-- **Zod Integration**: `import { j, jod } from 'jods/zod'`
-
-  - Thin wrapper around Zod's API (requires Zod installation)
-  - Limited to common schema building patterns
-  - For advanced schema needs, import Zod directly: `import { z } from 'zod'`
-
-- **React**: `import { useJods } from 'jods/react'`
-
-  - React-specific hooks for jods integration
-  - Optimized for React's rendering model
-  - Also re-exports common core utilities: `import { store, computed } from 'jods/react'`
-
-- **Preact**: `import { useJods } from 'jods/preact'`
-
-  - Preact-specific hooks for jods integration
-  - Lighter-weight than the React version
-  - Also re-exports common core utilities: `import { store, computed } from 'jods/preact'`
-
-- **Remix**: `import { defineStore, useJodsStore, j, jod } from 'jods/remix'`
-  - Complete Remix integration with server-client sync
-  - Includes form handling, loaders, actions
-  - Conveniently re-exports `j`/`jod` for schema validation
-  - Also re-exports common core utilities: `import { store, computed } from 'jods/remix'`
-
-- **React Router**: `import { defineStore, useJods, withJods, rehydrateClient } from 'jods/react-router'`
-  - Same loader/action/hydration model as Remix, against `react-router` ≥ 7 (tested on 8)
-  - Optional peer; does not pull into the core `jods` entry
-  - Docs: [React Router Integration](./docs/docs/react-router/index.md)
-
-Each integration is tree-shakable and only includes what you need. Always import from the specific module path rather than relying on nested imports to ensure proper bundling.
+Always import from the specific module path rather than relying on nested imports to ensure proper bundling.
 
 ## 💾 State Persistence
 
@@ -1001,7 +997,8 @@ counter.count = 5;
 cleanup();
 ```
 
-For async storage like IndexedDB or custom APIs:
+<details>
+<summary>Custom async storage adapter</summary>
 
 ```js
 import { store } from "jods";
@@ -1036,7 +1033,10 @@ const asyncStorage = {
 persist(asyncStorage, userPrefs, { key: "user-prefs" });
 ```
 
-For React applications:
+</details>
+
+<details>
+<summary>React <code>usePersist</code></summary>
 
 ```jsx
 import { store } from "jods";
@@ -1066,3 +1066,32 @@ function App() {
   );
 }
 ```
+
+</details>
+
+## 🤝 Contributing
+
+We love your input! We want to make contributing to `jods` as easy and transparent as possible, whether it's:
+
+- [Reporting a bug](https://github.com/clamstew/jods/issues/new?assignees=&labels=bug&projects=&template=bug_report.md&title=%5BBUG%5D+)
+- [Discussing the current state of the code](https://github.com/clamstew/jods/issues/new?assignees=&labels=discussion&projects=&template=code_discussion.md&title=%5BDISCUSSION%5D+)
+- [Submitting a fix](https://github.com/clamstew/jods/issues/new?assignees=&labels=fix&projects=&template=submit_fix.md&title=%5BFIX%5D+)
+- [Proposing new features](https://github.com/clamstew/jods/issues/new?assignees=&labels=enhancement&projects=&template=feature_request.md&title=%5BFEATURE%5D+)
+- Becoming a maintainer
+
+We use GitHub to host code, to track issues and feature requests, as well as accept pull requests.
+
+We actively welcome your pull requests:
+
+1. Fork the repo and create your branch from `main`.
+2. If you've added code that should be tested, add tests.
+3. If you've changed APIs, update the documentation.
+4. Ensure the test suite passes.
+5. Make sure your code lints.
+6. Issue that pull request!
+
+For more details, check out our [Contributing Guide](./CONTRIBUTING.md).
+
+## 📝 License
+
+[MIT](./LICENSE)
