@@ -53,7 +53,8 @@ export function queueSignalSubscribers(
   read: (() => unknown) & { subscribers?: Set<() => void> }
 ): void {
   const subscribers = read.subscribers;
-  if (subscribers) for (const callback of subscribers) pendingSignalCallbacks.add(callback);
+  if (subscribers)
+    for (const callback of subscribers) pendingSignalCallbacks.add(callback);
 }
 
 /**
@@ -160,11 +161,8 @@ export function createSignal<T>(initialValue: T): Signal<T> {
   function read(): T {
     // Register computed markDirty (etc). Store trackers tagged `._j` notify
     // only via notifySubscribersForProxySet (one paint per write).
-    if (currentSubscriber && !(currentSubscriber as any)._j) {
+    if (currentSubscriber && !(currentSubscriber as any)._j)
       subscribers.add(currentSubscriber);
-    }
-    // Expose subscribers set for cleanup during unsubscribe
-    (read as any).subscribers = subscribers;
     return value;
   }
 
@@ -192,5 +190,6 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     return true;
   }
 
+  (read as any).subscribers = subscribers;
   return [read, write];
 }

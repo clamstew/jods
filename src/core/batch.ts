@@ -30,7 +30,7 @@ export function resetBatchState(): void {
 }
 
 export function isBatchActive(): boolean {
-  return batchStack.length > 0;
+  return !!batchStack.length;
 }
 
 function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
@@ -52,10 +52,7 @@ function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
 }
 
 export function isBatchingStore(sc: object): boolean {
-  for (let i = batchStack.length; i--; ) {
-    if (batchStack[i].sx.pc.sc === sc) return true;
-  }
-  return false;
+  return batchStack.some((b) => b.sx.pc.sc === sc);
 }
 
 function mergeNestedBatch(

@@ -65,9 +65,7 @@ export const subscribe_impl = <T extends StoreState>(
   options?: { skipInitialCall?: boolean }
 ): Unsubscribe => {
   context.active.add(subscriber);
-  if (!context.sd.has(subscriber)) {
-    context.sd.set(subscriber, new Set());
-  }
+  if (!context.sd.has(subscriber)) context.sd.set(subscriber, new Set());
   context.busy.add(subscriber);
 
   // Re-track deps around `run`. Empty reads that had prior deps (deferred UI
@@ -100,8 +98,9 @@ export const subscribe_impl = <T extends StoreState>(
     const deps = context.sd.get(subscriber) || new Set<string>();
     context.sd.set(subscriber, deps);
     const prev = deps.size ? [...deps] : null;
-    const fx = ((trackingCallback as any)._fx ||
-      ((trackingCallback as any)._fx = new Set())) as Set<Set<() => void>>;
+    const fx = (((trackingCallback as any)._fx ||= new Set()) as Set<
+      Set<() => void>
+    >);
     const prevFx = fx.size ? [...fx] : null;
     deps.clear();
     context.globals.delete(subscriber);
@@ -223,9 +222,7 @@ export const subscribe_impl = <T extends StoreState>(
       context.cbMap.delete(callback);
 
       for (const signal of context.signals.values()) {
-        const signalSubscribers = (signal[0] as any).subscribers as
-          | Set<() => void>
-          | undefined;
+        const signalSubscribers = (signal[0] as any).subscribers;
         if (!signalSubscribers) continue;
         signalSubscribers.delete(callback);
         signalSubscribers.delete((callback as any).__fw);
@@ -293,9 +290,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   currentState?: T,
   previousState?: T
 ) => {
-  if (context[STORE_QUIET]) {
-    return;
-  }
+  if (context[STORE_QUIET]) return;
 
   const previous = previousState ?? context.pb.value;
   const read = context.signals.get(changedKey)?.[0] as any;
@@ -306,12 +301,11 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       [changedKey]: read?.(),
     } as T;
     if (read?.__del) delete (current as any)[changedKey];
-    for (const k of context.ck) {
-      if (!(k in (current as object))) {
+    for (const k of context.ck)
+      if (!(k in current)) {
         const sig = context.signals.get(k);
         (current as any)[k] = sig ? sig[0]() : (context.proxy as any)[k];
       }
-    }
   }
 
   // Advance pb before delivery; keep stored base private from subscribers (#88).
@@ -319,7 +313,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
 
   // No local subscribers — still flush cross-store computed trackers flagged
   // during this write (shared pending set).
-  if (context.active.size === 0) {
+  if (!context.active.size) {
     flushPendingComputedSubscribers();
     return;
   }
@@ -382,9 +376,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       else {
         try {
           callback();
-        } catch {
-          // Ignore foreign tracker errors
-        }
+        } catch {}
       }
     });
   } finally {
@@ -402,7 +394,7 @@ export function queueStoreTrackersForKey<T extends StoreState>(
   context: SubscriptionContext<T>,
   key: string
 ): void {
-  if (context.active.size === 0) return;
+  if (!context.active.size) return;
   const queue = (sub: Subscriber<T>) => {
     const cb = context.cbs.get(sub);
     if (cb) queuePendingCallback(cb);
