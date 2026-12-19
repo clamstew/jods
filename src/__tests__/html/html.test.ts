@@ -30,6 +30,18 @@ describe("jods/html", () => {
     expect(result.values).toEqual(["hi"]);
   });
 
+  it("exposes Symbol.for(jods.render) that mounts into a root", () => {
+    const result = html`<b>${"ok"}</b>`;
+    const mount = (
+      result as HtmlResult & {
+        [key: symbol]: (root: ParentNode) => void;
+      }
+    )[Symbol.for("jods.render")];
+    expect(mount).toBeTypeOf("function");
+    mount.call(result, root);
+    expect(root.querySelector("b")!.textContent).toBe("ok");
+  });
+
   it("mounts on first render and updates text in place", () => {
     const view = (n: number) => html`<b>${n}</b>`;
     render(root, view(1));

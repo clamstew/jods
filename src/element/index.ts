@@ -3,89 +3,64 @@ import {
   runWithSubscriberBag,
 } from "../core/store/subscriber-bag";
 
-/**
- * Optional Web Components helper (`jods/element`).
- *
- * build-once + subscribe/unsubscribe + microtask batching + optional shadow.
- * Imports subscriber-bag. `declare` fields only (no `#` / field initializers).
- */
-
-/** Minimal store shape: anything with `subscribe` that returns unsubscribe. */
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
 };
 
-type ShadowOpt = boolean | ShadowRootInit;
 
-/**
- * Base class for custom elements backed by one or more jods stores.
- *
- * Subclasses set `store` / `stores`, optionally `static shadow`, implement
- * `build(root)` (once) and `render()` (live store). Call `update()` from
- * property setters; observed attributes go through `attributeChangedCallback`.
- */
 export class JodsElement extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
-  declare _subs?: (() => void)[] | null;
-  declare _slot?: (() => void)[] | null;
-  declare _queued?: boolean;
+  declare _subs?: any;
+  declare _s?: any;
+  declare _queued?: any;
   declare _root?: ParentNode;
-  declare _b?: boolean;
   declare _n?: number;
-
   build?(root: ParentNode): void;
   onconnect?(): void;
   ondisconnect?(): void;
-  render?(): void;
-
-  get root(): ParentNode {
-    return this._root || this;
+  render?(): unknown;
+  _q(): void {
+    for (const u of this._s || []) u();
+    this._s = this._subs = null;
+    this._n = 0;
   }
-
-  /** Schedule a coalesced re-render (no-op while detached). */
-  update(): void {
-    const slot = this._subs as any;
-    if (!slot || slot.q) return;
-    slot.q = 1;
-    queueMicrotask(() => {
-      if (!slot.q || this._subs !== slot) return;
-      slot.q = 0;
-      this._paint();
-    });
-  }
-
   attributeChangedCallback(): void {
     this.update();
   }
-
+  disconnectedCallback(): void {
+    this._q();
+    this.ondisconnect?.();
+  }
+  get root(): ParentNode {
+    return this._root || this;
+  }
   connectedCallback(): void {
-    if (this._slot) return;
-    const first = !this._b;
+    if (this._s) return;
+    let first = !this._root;
     if (first) {
-      this._b = 1 as any;
-      const o = (this.constructor as { shadow?: ShadowOpt }).shadow;
+      const o = (this.constructor as any).shadow;
       this._root = o
-        ? this.shadowRoot || this.attachShadow(o === true ? { mode: "open" } : o)
+        ? this.shadowRoot || this.attachShadow(o == 1 ? { mode: "open" } : o)
         : this;
-      this.build?.(this._root);
+      this.build?.(this.root);
     }
     this.onconnect?.();
-    const ss = this.stores || (this.store ? [this.store] : []);
-    const slot = (this._slot = []) as any;
-    slot.h = first;
+    const ss = this.stores || ([].concat as any)(this.store || []);
+    const s = (this._s = []) as any;
+    s.n = first;
     try {
-      slot.b = withSubscriberBag(() => {
-        for (const s of ss) {
-          const u = (s as any).subscribe(() => {
-            if (!slot.b) slot.h = 0;
-            else if (slot.p) slot.d = 1;
+      s.c = withSubscriberBag(() => {
+        for (const x of ss) {
+          const u = (x as any).subscribe(() => {
+            if (!s.c) s.n = 0;
+            else if (s.s) s.o = 1;
             else {
-              slot.h = 0;
+              s.n = 0;
               this.update();
             }
           }, { j: 1 });
-          if (this._slot === slot) slot.push(u);
+          if (this._s === s) s.push(u);
           else u();
         }
       });
@@ -96,48 +71,42 @@ export class JodsElement extends HTMLElement {
     }
     this._paint();
   }
-
-  _q(): void {
-    for (const u of this._slot || []) u();
-    this._slot = this._subs = null;
-    this._n = 0;
+  update(): void {
+    const s = this._subs;
+    if (!s || s.t) return;
+    s.t = 1;
+    queueMicrotask(() => {
+      if (!s.t || this._subs !== s) return;
+      s.t = 0;
+      this._paint();
+    });
   }
-
-  disconnectedCallback(): void {
-    this._q();
-    this.ondisconnect?.();
-  }
-
-  /** try/catch + spin cap (8) so a throwing/looping render cannot brick the element. */
-  _paint(): void {
-    const slot = (this._slot || []) as any;
-    // `-~undefined` is 1, so the first paint does not need `_n || 0`.
+  _paint(): void | number {
+    const s: any = this._s || [];
     if ((this._n = -~this._n!) > 8) {
-      this._n = 0;
       if (process.env.NODE_ENV !== "production")
         console.warn("[jods/element] render spin cap");
-      return;
+      return (this._n = 0);
     }
-    const hold = slot.h;
-    const q0 = this._queued;
-    runWithSubscriberBag(slot.b || [], () => {
-      slot.h = slot.d = !(slot.p = 1);
+    const hold = s.n, q0 = this._queued;
+    runWithSubscriberBag(s.c || [], () => {
+      s.n = s.o = !(s.s = 1);
       try {
-        this.render?.();
+        const v: any = this.render?.();
+        v?.[Symbol.for("jods.render")]?.bind?.(v)?.(this.root);
       } catch (e) {
         console.error(e);
       }
-      slot.p = 0;
+      s.s = 0;
     });
-    if (this._slot === slot) this._subs = slot;
-    if (slot.d && !hold) {
-      slot.h = 1;
+    if (this._s === s) this._subs = s;
+    if (s.o && !hold) {
+      s.n = 1;
       this.update();
-    } else if (!(slot.q || (!q0 && this._queued))) this._n = 0;
+    } else if (!(s.t || (!q0 && this._queued))) this._n = 0;
   }
 }
 
-/** `customElements.define` that no-ops when already registered. */
 export function define(name: string, ctor: CustomElementConstructor): void {
   if (!customElements.get(name)) customElements.define(name, ctor);
 }

@@ -6,9 +6,20 @@
  * is reused. Import from `jods/html` so unused apps pay 0 bytes elsewhere.
  */
 
+/** Runtime key is `Symbol.for("jods.render")`. */
+const jodsRender: unique symbol = Symbol.for("jods.render") as never;
+
 export type HtmlResult = {
   readonly strings: TemplateStringsArray;
   readonly values: readonly unknown[];
+  /** Mount or update this result into `root`. */
+  [jodsRender](root: ParentNode): void;
+};
+
+const htmlProto = {
+  [jodsRender](this: HtmlResult, root: ParentNode): void {
+    render(root, this);
+  },
 };
 
 type AttrPart = {
@@ -656,7 +667,10 @@ export function html(
   strings: TemplateStringsArray,
   ...values: unknown[]
 ): HtmlResult {
-  const result = { strings, values };
+  const result = Object.assign(Object.create(htmlProto), {
+    strings,
+    values,
+  }) as HtmlResult;
   branded.add(result);
   return result;
 }
