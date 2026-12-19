@@ -1,5 +1,58 @@
 # jods
 
+## 2.1.0
+
+### Minor Changes
+
+- [#140](https://github.com/clamstew/jods/pull/140) [`ae2a6dc`](https://github.com/clamstew/jods/commit/ae2a6dc44a34a1f0a414049fd124a212b7e53885) Thanks [@clamstew](https://github.com/clamstew)! - Add optional `jods/h` hyperscript (`h(tag, props?, ...children)`) and `jods/html` tagged-template `html` + in-place `render`. Separate entries so unused apps pay 0 bytes on `{ store }` and `jods/element`. `jods/h` is HTML-only; `jods/html` updates drop zones in place, including partial attribute interpolation, properties, boolean attributes, and event listeners.
+
+- [#130](https://github.com/clamstew/jods/pull/130) [`90c6feb`](https://github.com/clamstew/jods/commit/90c6feb599febea5e98e3e0cb792962fd58ae859) Thanks [@clamstew](https://github.com/clamstew)! - Upgrade optional integration dependencies while keeping broad peer ranges.
+  
+  - React / React DOM → 19.3.x (peer remains `react >= 16.8`)
+  - Preact → 11.3.x for development/tests (peer remains `preact >= 10`)
+  - Remix (`@remix-run/*`) → 2.17.5 (peer remains `@remix-run/react >= 1`)
+  - Zod → 4.6.x for development/tests (peer remains `zod >= 3`)
+  - Related types and testing libraries updated; TypeScript → 5.9.x with matching `@typescript-eslint`
+  
+  Behavior notes: Preact 11 defers `useEffect` cleanup until after paint (tests/apps that assert sync cleanup on unmount may need to flush). Zod 4 drops object `.deepPartial()` — use `z.deepPartial(schema)` or Zod's recommended alternatives; `j`/`jod` still forward through Zod's `z`.
+
+- [#131](https://github.com/clamstew/jods/pull/131) [`a633959`](https://github.com/clamstew/jods/commit/a63395994f6f723b5a9cb3360efe5c8b0b21b5bf) Thanks [@clamstew](https://github.com/clamstew)! - Add optional `jods/react-router` integration for React Router framework-mode apps (loaders, actions, hydration, fetcher forms).
+  
+  Mirrors the existing `jods/remix` API against the `react-router` package (`>=7`, developed/tested on 8.x). Remix support is unchanged. Tree-shakeable subpath with matching `exports` / `typesVersions` declaration files.
+  
+  Also externalize `react-router` and `@remix-run/*` from the Vite lib build so framework peers are not bundled into optional entries, and set TypeScript `moduleResolution` to `bundler` so React Router 8’s `exports`-based types resolve during type-check (consumer `dist/*.d.ts` node16 issues remain [#118](https://github.com/clamstew/jods/issues/118)).
+
+### Patch Changes
+
+- [#121](https://github.com/clamstew/jods/pull/121) [`3b75040`](https://github.com/clamstew/jods/commit/3b750402c6e57fcd6b52b80eba79ca1fc70ac633) Thanks [@clamstew](https://github.com/clamstew)! - Fix stale `computed()` values and duplicate or missing store notifications.
+  
+  - `computed()` values are now fresh when read inside `batch()`, after array changes such as `push`, `pop`, and `length =`, and after a nested value is replaced with a `computed()`.
+  - Computeds and subscribers now see nested and top-level deletes of values they read, including a key that is deleted and later added back.
+  - Store subscribers now run once per write. Before, the first write, and some later writes, could notify twice.
+  - `json(s)` rebuilds every top-level key that had a nested write, delete, or array change since the previous snapshot, including writes to more than one key and writes inside `batch()`. Unchanged nested keys keep their previous snapshot identity.
+  - Snapshot intent is taken only from the subscriber parameter list (named parameters, including destructured parameters, rest, and defaults). Body text such as `!=`, `"loading..."`, `"arguments"`, `(x = 1)`, or `...` no longer treats a computed-only subscriber as a whole-store reader.
+  - Nested writes, including `push` and index assignment, now deliver the same plain structuredClone-safe snapshot as top-level assignment.
+  - A nested assignment, nested delete, or array mutator on another store inside a subscriber is visible to earlier subscribers on the same notify wave.
+  - A subscriber that reads another store and writes it (assignment, nested assignment, or `setState`) runs again and sees the value it wrote.
+  - Subscriber dependencies are re-tracked on every notification. Keys and computeds a subscriber starts reading after a condition flips are picked up, and keys or computeds it stops reading no longer notify it.
+  - If a subscriber throws, the error is rethrown to the code that made the change, and later subscribers still run.
+  - `computed()` values that read `store.getState()` or `JSON.stringify(store)` stay fresh after later writes, including nested writes. Store subscribers that call `getState()` are notified on unrelated key changes.
+  - A saved reference to a top-level array stays attached to the store after mutators, so later changes through that reference update `store`, `json()`, and `getState()`. Nested writes keep the same array or object identity on `store`, `getState()`, and `computed()` reads of that key.
+  - `history()` records repeated in-place array mutations such as `push`, `pop`, and `splice`, so `back()` can restore the earlier array. A single in-place mutation is still not recorded as its own undo step, matching main: after one `push` on `[1, 2]`, `getEntries()` still has only the initial entry and `back()` leaves `[1, 2, 3]`.
+  - `json()` rebuilds a nested object after an own property named like an inherited `Object.prototype` property is deleted, including `toString`, `hasOwnProperty`, and `valueOf`.
+  - `batch()` and `beginBatch()` keep working when state contains a `BigInt` or another value `JSON.stringify` cannot represent. The previous snapshot keeps pre-batch values for shared plain array and object references, including cycles, holes in sparse arrays, symbol keys, null prototypes, and an own `__proto__` property. Getters are not called while that snapshot is copied. If the copy fails, batching is cleared and later notifications still run. A `Date`, `Map`, `Set`, or class instance is not copied, so a subscriber can see its post-batch contents in the previous snapshot.
+
+- [#134](https://github.com/clamstew/jods/pull/134) [`8ca45d0`](https://github.com/clamstew/jods/commit/8ca45d0ca294602fce064526aa951cd3db4bc231) Thanks [@clamstew](https://github.com/clamstew)! - Use `pnpm run build` in the `prepublishOnly` script so publish matches the repo’s package manager.
+
+- [#103](https://github.com/clamstew/jods/pull/103) [`fb957be`](https://github.com/clamstew/jods/commit/fb957be1f65283e7dbd400540772135dd5785c9a) Thanks [@clamstew](https://github.com/clamstew)! - Low-risk bundle size wins from the size audit:
+  
+  - Externalize Remix (`@remix-run/react`, `@remix-run/node`) and Zod from published bundles (already optional peerDependencies)
+  - Minify published ESM with esbuild (`minify: "esbuild"`)
+  - Gate history debug on `NODE_ENV` and use empty `Symbol()` descriptions
+  - Safer production strip of `debug.*` call sites (parent-aware AST removal; no string-literal corruption)
+
+- [#107](https://github.com/clamstew/jods/pull/107) [`9503c93`](https://github.com/clamstew/jods/commit/9503c931fec57c6de7c1923f6227c7de488ff94f) Thanks [@clamstew](https://github.com/clamstew)! - Re-track `store.subscribe` dependencies on every notification so conditional reads (and newly accessed keys) notify correctly. Throwing during the initial subscribe call cleans up and no longer leaves a stuck busy/tracking state. `getState()` during a subscriber run marks that subscriber global. Deleted keys stay tombstoned so in-check computeds update after re-add, including revive with `undefined` and `setState`. `subscribe(fn, { skipInitialCall: true })` notifies on later writes. Writes made while a subscriber is running re-notify that subscriber once so clamps and nested `setState` / `batch` updates are observed, without repeating the write more times than a single follow-up.
+
 ## 2.0.0
 
 ### Major Changes
