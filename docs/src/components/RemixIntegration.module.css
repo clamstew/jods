@@ -179,8 +179,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.85rem 1.4rem;
-  border-radius: 12px;
+  min-height: 48px;
+  padding: 0 1.4rem;
+  border-radius: var(--btn-radius);
   border: 2px solid var(--outline);
   font-weight: 700;
   text-decoration: none;

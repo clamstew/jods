@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "@docusaurus/Link";
 import Translate from "@docusaurus/Translate";
 import styles from "./FeatureHighlights.module.css";
 import FluxSvg from "./flux2.svg";
-import DJRemixFinal from "./DJRemixFinal";
-import useIsBrowser from "@docusaurus/useIsBrowser";
+import RemixBooth from "./RemixBooth";
+import { ReactLogo, PreactLogo, RemixLogo } from "./FrameworkLogos";
 
 interface FeatureProps {
   icon: string | React.ReactNode;
@@ -165,38 +165,6 @@ function CategoryHeader({
 }
 
 export default function FeatureHighlights(): React.ReactElement {
-  const isBrowser = useIsBrowser();
-  const [theme, setTheme] = useState("light");
-
-  // Listen for theme changes on client-side only
-  useEffect(() => {
-    if (isBrowser) {
-      // Initialize theme
-      setTheme(document.documentElement.getAttribute("data-theme") || "light");
-
-      // Observer for theme changes
-      const observer = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-          if (
-            mutation.type === "attributes" &&
-            mutation.attributeName === "data-theme"
-          ) {
-            setTheme(
-              document.documentElement.getAttribute("data-theme") || "light"
-            );
-          }
-        });
-      });
-
-      observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["data-theme"],
-      });
-
-      return () => observer.disconnect();
-    }
-  }, [isBrowser]);
-
   return (
     <section
       className={styles.featuresContainer}
@@ -290,22 +258,15 @@ export default function FeatureHighlights(): React.ReactElement {
           <Feature
             icon={
               <div className={styles.frameworkIconContainer}>
-                <span
-                  className={`${styles.mainFrameworkIcon} ${styles.reactIcon}`}
-                >
-                  ⚛️
+                <span className={styles.mainFrameworkIcon} aria-hidden="true">
+                  <ReactLogo />
                 </span>
-                <span
-                  className={`${styles.mainFrameworkIcon} ${styles.preactIcon}`}
-                >
-                  ⚡
+                <span className={styles.mainFrameworkIcon} aria-hidden="true">
+                  <PreactLogo />
                 </span>
-                <span
-                  className={`${styles.mainFrameworkIcon} ${styles.otherIcon}`}
-                >
-                  💿
+                <span className={styles.mainFrameworkIcon} aria-hidden="true">
+                  <RemixLogo />
                 </span>
-                <span className={styles.frameworkGlow}></span>
               </div>
             }
             title={
@@ -334,9 +295,15 @@ export default function FeatureHighlights(): React.ReactElement {
                   React, Preact, and Remix in client or full-stack apps.
                 </p>
                 <div className={styles.frameworkIntegrations}>
-                  <span className={styles.integrationIcon}>⚛️</span>
-                  <span className={styles.integrationIcon}>⚡</span>
-                  <span className={styles.integrationIcon}>💿</span>
+                  <span className={styles.integrationIcon} aria-hidden="true">
+                    <ReactLogo />
+                  </span>
+                  <span className={styles.integrationIcon} aria-hidden="true">
+                    <PreactLogo />
+                  </span>
+                  <span className={styles.integrationIcon} aria-hidden="true">
+                    <RemixLogo />
+                  </span>
                 </div>
               </>
             }
@@ -369,7 +336,7 @@ export default function FeatureHighlights(): React.ReactElement {
             }}
             style={{ cursor: "pointer" }}
           >
-            <DJRemixFinal theme={theme === "dark" ? "dark" : "light"} />
+            <RemixBooth />
           </div>
         </div>
 
