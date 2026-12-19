@@ -291,7 +291,7 @@ const stopSync = sync(socket, store, {
 
 ### 📡 `stream(source, store, options?)` (`jods/stream`)
 
-Streams events one-way from an async source into a store by mutating the proxy directly (`into` path / apply handler, or a shallow merge). Shipped as a separate entry so unused apps pay 0 bytes — see the [Streaming](https://clamstew.github.io/jods/docs/streaming) docs.
+Streams events one-way from an async source into a store by mutating the proxy directly (`into` path / apply handler, or a shallow merge). Shipped as a separate entry so unused apps pay 0 bytes — see the [Streaming](https://jods.run/streaming) docs.
 
 ```js
 import { stream } from "jods/stream";
@@ -401,20 +401,17 @@ cd docs
 pnpm start
 ```
 
-The documentation will be available at http://localhost:3000/jods/
-
 ### Available Documentation
 
 - **Core Guides**
 
-  - [Getting Started](https://clamstew.github.io/jods/docs/intro)
-  - [API Reference](https://clamstew.github.io/jods/docs/api-reference)
-  - [Framework Integrations](https://clamstew.github.io/jods/docs/guides/framework-integrations)
-  - [Web Components](https://clamstew.github.io/jods/docs/guides/web-components)
-  - [Testing Guide](https://clamstew.github.io/jods/docs/guides/testing-guide)
-  - [Time-Travel Debugging](https://clamstew.github.io/jods/docs/time-travel-debugging)
+  - [Getting Started](https://jods.run/intro)
+  - [API Reference](https://jods.run/api-reference)
+  - [Framework Integrations](https://jods.run/guides/framework-integrations)
+  - [Web Components](https://jods.run/guides/web-components)
+  - [Time-Travel Debugging](https://jods.run/time-travel-debugging)
 
-Please visit the [full documentation site](https://clamstew.github.io/jods/) for complete details on all features and APIs.
+Please visit the [full documentation site](https://jods.run/) for complete details on all features and APIs.
 
 ## 🤝 Contributing
 
@@ -731,7 +728,7 @@ The sync API provides advanced features for security, performance, and customiza
 - **Customization**: Transform data with filter functions and callbacks
 - **Multiplexing**: Use multiple stores over one connection with the `prefix` option
 
-See the full [Sync API Documentation](https://clamstew.github.io/jods/docs/sync/api-reference) for more details.
+See the full [Sync API Documentation](https://jods.run/sync/api-reference) for more details.
 
 ## 🖼️ Framework Integrations
 
@@ -826,7 +823,7 @@ render(root, html`<button @click=${() => counter.count++}>+</button><b>${counter
 
 Keep `JodsElement` classes in their own files. Use `jods/h` for the smallest path; use `jods/html` when you want readable templates with in-place updates. Do not pass untrusted strings to `onclick` or `.innerHTML`.
 
-See [Using jods with Web Components](https://clamstew.github.io/jods/docs/guides/web-components).
+See [Using jods with Web Components](https://jods.run/guides/web-components).
 
 ### 💿 Remix
 
@@ -883,16 +880,16 @@ import { user } from "~/jods/user.jods";
 
 export default function Profile() {
   const userData = useJodsStore(user);
-  const form = useJodsForm(user.actions.updateProfile);
+  const { Form } = useJodsForm(user, "updateProfile");
 
   return (
     <div>
       <h1>Profile</h1>
-      <form {...form.props}>
+      <Form>
         <input name="name" defaultValue={userData.name} />
         <input name="email" defaultValue={userData.email} />
         <button type="submit">Update Profile</button>
-      </form>
+      </Form>
     </div>
   );
 }
@@ -905,7 +902,7 @@ Key features:
 - 🛡️ Type Safety: Full TypeScript and Zod schema support with `z`, `j`, or `jod`
 - ⚡ Optimistic Updates: Manage pending state with useJodsFetchers
 
-For detailed documentation, see [Remix Integration Guide](./docs/remix-integration.md) and [Zod Integration](./docs/zod-integration.md).
+For detailed documentation, see [Remix Integration Guide](https://jods.run/remix) and [Zod Integration](https://jods.run/zod-integration).
 
 ## 📦 Exports
 
@@ -1069,30 +1066,3 @@ function App() {
   );
 }
 ```
-
-### ⚛️ `useJodsBatching()` for React/Preact
-
-Optimizes batching specifically for React/Preact applications. This hook should be added to your application root component to enable framework-specific performance optimizations.
-
-```jsx
-// For React
-import { useJodsBatching } from "jods/react";
-
-// For Preact
-import { useJodsBatching } from "jods/preact";
-
-function App() {
-  // Enable React/Preact-specific batching optimizations
-  useJodsBatching();
-
-  return (
-    // Your app content
-  );
-}
-```
-
-Adding this hook improves performance by:
-
-- Automatically batching store updates with React/Preact's rendering cycle
-- Reducing unnecessary re-renders when multiple store properties change
-- Optimizing when and how subscribers are notified of changes

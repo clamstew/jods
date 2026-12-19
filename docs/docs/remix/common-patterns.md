@@ -307,6 +307,13 @@ export const products = defineStore({
 Handling forms that should be submitted in a specific order:
 
 ```tsx
+import { useEffect, useRef, useState } from "react";
+import {
+  useJodsFetchers,
+  useJodsForm,
+  useJodsStore,
+} from "jods/remix";
+
 function MultiStepForm() {
   const [step, setStep] = useState(1);
   const formData = useJodsStore(formStore);
@@ -319,15 +326,37 @@ function MultiStepForm() {
   // Track submission state
   const { isSubmitting } = useJodsFetchers("formStore.submit");
 
-  // Advance after a successful step submission
+  // Remember which fetcher results already advanced the wizard so Back
+  // does not immediately jump forward while fetcher.data is still set.
+  const advancedForStep1Data = useRef<unknown>(undefined);
+  const advancedForStep2Data = useRef<unknown>(undefined);
+
   useEffect(() => {
-    if (step === 1 && step1Form.fetcher.state === "idle" && step1Form.fetcher.data) {
+    if (
+      step === 1 &&
+      step1Form.fetcher.state === "idle" &&
+      step1Form.fetcher.data &&
+      step1Form.fetcher.data !== advancedForStep1Data.current
+    ) {
+      advancedForStep1Data.current = step1Form.fetcher.data;
       setStep(2);
     }
-    if (step === 2 && step2Form.fetcher.state === "idle" && step2Form.fetcher.data) {
+    if (
+      step === 2 &&
+      step2Form.fetcher.state === "idle" &&
+      step2Form.fetcher.data &&
+      step2Form.fetcher.data !== advancedForStep2Data.current
+    ) {
+      advancedForStep2Data.current = step2Form.fetcher.data;
       setStep(3);
     }
-  }, [step, step1Form.fetcher.state, step1Form.fetcher.data, step2Form.fetcher.state, step2Form.fetcher.data]);
+  }, [
+    step,
+    step1Form.fetcher.state,
+    step1Form.fetcher.data,
+    step2Form.fetcher.state,
+    step2Form.fetcher.data,
+  ]);
 
   return (
     <div>

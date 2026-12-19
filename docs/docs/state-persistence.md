@@ -386,16 +386,6 @@ import { getPersisted } from "jods/persist";
 // Get persisted data without affecting any store
 const savedState = getPersisted(localStorage, "app-state");
 console.log("Saved state:", savedState);
-
-// With options (like migrations)
-const migratedState = getPersisted(localStorage, "app-state", {
-  version: 2,
-  migrate: (oldState) => {
-    // Read the previous version from oldState.version
-    // Migration logic
-    return transformed;
-  },
-});
 ```
 
 ### Clearing Persisted Data
