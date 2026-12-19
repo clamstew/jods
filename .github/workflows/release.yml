@@ -91,7 +91,13 @@ jobs:
         with:
           # Opens/updates the Version Packages PR when pending changesets exist.
           # When that PR is merged, this publish script runs.
-          publish: pnpm release
+          # npm trusted publishing (OIDC): `pnpm release` makes
+          # @changesets/cli 3.2.0 publish through `pnpm publish`, which calls
+          # the npm 10.9.9 bundled beside Node 22 instead of the npm 11
+          # installed above, and fails with ENEEDAUTH. This script makes
+          # changesets publish with the npm 11 CLI on PATH instead.
+          # See the comment at the top of the script for details.
+          publish: bash .github/scripts/publish-with-npm-oidc.sh
           title: "Version Packages"
           commit: "chore: version packages"
           createGithubReleases: true
