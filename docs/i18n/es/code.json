@@ -444,6 +444,14 @@
     "message": "Explorar Web Components",
     "description": "CTA to web components guide"
   },
+  "homepage.element.tabs.label": {
+    "message": "Sintaxis del ejemplo del contador",
+    "description": "Accessible label for counter example syntax tabs"
+  },
+  "homepage.element.tabs.h.hint": {
+    "message": "recomendado",
+    "description": "Hint that jods/h is the recommended syntax"
+  },
   "homepage.comparison.scroll_hint": {
     "message": "Desliza para comparar las cuatro bibliotecas →",
     "description": "Horizontal scroll hint on mobile"
