@@ -278,19 +278,22 @@ Persists store state across page reloads using the specified storage mechanism. 
 
 **Parameters:**
 
-| Name                   | Type                     | Description                                                 |
-| ---------------------- | ------------------------ | ----------------------------------------------------------- |
-| `storage`              | `Storage`                | Storage mechanism (localStorage, sessionStorage, or custom) |
-| `store`                | `Object` or `Object[]`   | A store or array of stores to persist                       |
-| `options`              | `Object`                 | Optional configuration options                              |
-| `options.key`          | `string`                 | Key to use in storage (default: "jods-state")               |
-| `options.version`      | `number`                 | Schema version for migrations (default: 1)                  |
-| `options.migrate`      | `Function`               | Migration function for version changes                      |
-| `options.partial`      | `string[]` or `Function` | Properties to include or function to select properties      |
-| `options.exclude`      | `string[]`               | Properties to exclude from persistence                      |
-| `options.syncDebounce` | `number`                 | Debounce interval for writes in ms (default: 100)           |
-| `options.loadOnly`     | `boolean`                | Only load from storage, don't save changes                  |
-| `options.onError`      | `Function`               | Error handler for storage/parsing errors                    |
+| Name                     | Type                   | Description                                                                 |
+| ------------------------ | ---------------------- | --------------------------------------------------------------------------- |
+| `storage`                | `Storage`              | Storage mechanism (localStorage, sessionStorage, or custom)                 |
+| `store`                  | `Object` or `Object[]` | A store or array of stores to persist                                       |
+| `options`                | `Object`               | Optional configuration options                                              |
+| `options.key`            | `string`               | Key to use in storage (default: `"jods"`)                                   |
+| `options.version`        | `string` or `number`   | Schema version for migrations                                               |
+| `options.migrate`        | `Function`             | Migration function `(oldState) => newState` (read prior version from `oldState.version`) |
+| `options.partial`        | `Function`             | Select a subset to persist: `(state) => Partial<State>`                     |
+| `options.allowList`      | `string[]`             | If provided, only these keys are persisted                                  |
+| `options.denyList`       | `string[]`             | Keys to exclude from persistence                                            |
+| `options.sensitiveKeys`  | `string[]`             | Keys that should never be persisted (supports dot notation)                 |
+| `options.debounceMs`     | `number`               | Debounce interval for writes in ms (default: `100`)                         |
+| `options.throttleMs`     | `number`               | Alternative throttle interval for writes in ms                              |
+| `options.loadOnlyMode`   | `boolean`              | Only load from storage, don't save changes                                  |
+| `options.onError`        | `Function`             | Error handler for storage/parsing errors                                    |
 
 **Returns:** Cleanup function to stop persistence
 
@@ -324,22 +327,23 @@ cleanup();
 // Only persist specific properties
 persist(localStorage, settings, {
   key: "app-settings",
-  partial: ["theme", "fontSize"],
+  allowList: ["theme", "fontSize"],
 });
 
 // Exclude sensitive properties
 persist(localStorage, settings, {
   key: "app-settings",
-  exclude: ["authToken", "personalData"],
+  denyList: ["tempData"],
+  sensitiveKeys: ["authToken", "personalData"],
 });
 
-// Dynamic property selection
+// Shape the persisted payload with a function
 persist(localStorage, settings, {
   key: "app-settings",
-  partial: (key, value) => {
-    // Only persist non-private properties
-    return !key.startsWith("private_");
-  },
+  partial: (state) => ({
+    theme: state.theme,
+    fontSize: state.fontSize,
+  }),
 });
 ```
 
@@ -361,9 +365,9 @@ persist(localStorage, [userStore, appStore], {
 persist(localStorage, settings, {
   key: "app-settings",
   version: 2, // Current schema version
-  migrate: (oldState, oldVersion) => {
-    // Convert from version 1 to version 2
-    if (oldVersion === 1) {
+  migrate: (oldState) => {
+    // Read the previous version from oldState.version
+    if (oldState.version === 1) {
       return {
         ...oldState,
         // Transform state for version 2
@@ -400,9 +404,9 @@ persist(asyncStorage, settings, {
 
 #### Helper Functions
 
-**`getPersisted(storage, key, options?)`**
+**`getPersisted(storage, key?)`**
 
-Gets persisted data without affecting any store.
+Gets persisted data without affecting any store. `key` defaults to `"jods"`.
 
 ```js
 import { getPersisted } from "jods/persist";
@@ -768,13 +772,13 @@ import { useJodsStore, useJodsForm } from "jods/remix";
 
 function ProfileComponent() {
   const userData = useJodsStore(user);
-  const form = useJodsForm(user.actions.updateProfile);
+  const { Form } = useJodsForm(user, "updateProfile");
 
   return (
-    <form {...form.props}>
+    <Form>
       <input name="name" defaultValue={userData.name} />
       <button type="submit">Update</button>
-    </form>
+    </Form>
   );
 }
 ```
@@ -997,19 +1001,22 @@ function store<T extends Record<string, any>>(initialState: T): T & Store<T>;
 
 interface Store<T> {
   getState(): T;
-  setState(partial: Partial<T>): void;
-  subscribe(subscriber: (state: T) => void): () => void;
+  subscribe(
+    subscriber: (state: T, prevState: T) => void,
+    options?: { skipInitialCall?: boolean }
+  ): () => void;
+  batch<R>(fn: () => R, batchName?: string): R;
+  beginBatch(batchName?: string): void;
+  commitBatch(): void;
 }
 ```
 
 #### Methods
 
-| Method              | Description                                                                 |
-| ------------------- | --------------------------------------------------------------------------- |
-| `getState()`        | Returns the current state object. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. |
-| `setState(partial)` | Updates multiple properties at once (direct property mutation is preferred) |
-| `subscribe(fn)`     | Subscribes to state changes with automatic dependency tracking              |
-
-```
-
-```
+| Method                         | Description                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `getState()`                   | Returns the current state object. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. |
+| `subscribe(fn, options?)`      | Subscribes to state changes with automatic dependency tracking              |
+| `batch(fn, batchName?)`        | Runs multiple updates as one notification; subscribers fire once afterward  |
+| `beginBatch(batchName?)`       | Starts a manual batch; updates are held until `commitBatch()`               |
+| `commitBatch()`                | Commits a manual batch and notifies subscribers once                        |
