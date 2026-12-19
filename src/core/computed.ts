@@ -125,14 +125,10 @@ export function computed<T, S = any>(
     // Prefer an explicit `this` (store property access). Unbound calls land on
     // the global root — fall back to the passed instance or last known store.
     const context =
-      this !== undefined && this !== GLOBAL_ROOT
-        ? this
-        : inst || storeRef;
+      this !== undefined && this !== GLOBAL_ROOT ? this : inst || storeRef;
 
     if (context !== lastThisContext) {
-      if (context && typeof context === "object") {
-        storeRef = context;
-      }
+      if (context && typeof context === "object") storeRef = context;
       isDirty = true;
       lastThisContext = context;
     }
@@ -143,11 +139,8 @@ export function computed<T, S = any>(
       // Store trackers (`._j`) also land in `._fx` so retrack/unsubscribe
       // detach when the subscriber stops reading this computed.
       if ((currentOuterSubscriber as any)._j) {
-        const fx = ((currentOuterSubscriber as any)._fx ||
-          ((currentOuterSubscriber as any)._fx = new Set())) as Set<
-          Set<() => void>
-        >;
-        fx.add(subscribers);
+        const sub = currentOuterSubscriber as any;
+        (sub._fx || (sub._fx = new Set())).add(subscribers);
       }
     }
 

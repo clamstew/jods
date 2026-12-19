@@ -28,9 +28,7 @@ export function deletePropertyTrap<T extends StoreState>(
 
     try {
       Reflect.deleteProperty(target, prop);
-    } catch {
-      // Ignore errors deleting from raw target
-    }
+    } catch {}
 
     if (batching) {
       queueStoreTrackersForKey(sc, key);
