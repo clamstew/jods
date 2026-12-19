@@ -414,6 +414,13 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect("regularProp" in proxy).toBe(true);
       expect("nonExistentProp" in proxy).toBe(false);
     });
+
+    it("has trap returns false for a missing key", async () => {
+      const { hasTrap } = await import("../../../core/store/traps/other");
+      expect(hasTrap({ signals, ck } as any, target, "nonExistentProp")).toBe(
+        false
+      );
+    });
   });
 
   describe("ownKeys trap", () => {

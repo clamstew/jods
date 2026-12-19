@@ -52,7 +52,7 @@ export function markComputedDirty(computed: ComputedValue<any, any>): void {
 
   (computed as any)[COMPUTED_IS_DIRTY] = true;
   const subs = (computed as any).subscribers as Set<() => void> | undefined;
-  if (subs && subs.size > 0) {
+  if (subs?.size) {
     for (const subscriber of subs) {
       try {
         subscriber();
@@ -91,7 +91,7 @@ export function computed<T, S = any>(
     try {
       isDirty = true;
 
-      if (subscribers.size === 0) return;
+      if (!subscribers.size) return;
 
       // During store.batch, queue store trackers (`._j`) for the flush phase —
       // they are not on root signals. Still cascade branded markDirty (`__m`)

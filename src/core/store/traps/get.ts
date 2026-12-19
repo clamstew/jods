@@ -41,6 +41,7 @@ export function getTrap<T extends StoreState>(
     const deps = sd.get(actualSubscriber) || new Set<string>();
     deps.add(key);
     sd.set(actualSubscriber, deps);
+    (sub as any).rec = 1;
     return true;
   };
 
@@ -60,7 +61,10 @@ export function getTrap<T extends StoreState>(
       // on the whole snapshot — promote to global even if it also read a
       // computed (which alone would stay fine-grained / `__pc`-only).
       const c: any = getCurrentSubscriber();
-      if (c) c.__g = 1;
+      if (c) {
+        c.__g = c.rec = 1;
+        if (cbMap.get(c) === c) globals.add(c);
+      }
       return getState_impl(signals, ck, inst);
     };
 
@@ -105,7 +109,7 @@ export function getTrap<T extends StoreState>(
     if ((currentSub as any)?.__m) (currentSub as any).__miss = 1;
     if (key in target) {
       const raw = (target as any)[key];
-      if (typeof raw === "function" && !Object.prototype.hasOwnProperty.call(target, key))
+      if (typeof raw === "function" && !Object.hasOwn(target, key))
         return raw;
       return getRawValue(Reflect.get(target, prop, receiver));
     }

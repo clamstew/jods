@@ -9,6 +9,11 @@ import {
   flushPendingComputedSubscribers,
   queuePendingCallback,
 } from "./signal";
+import {
+  subscriberBag,
+  bagCollecting,
+  installBag,
+} from "./subscriber-bag";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import {
@@ -39,7 +44,7 @@ export interface SubscriptionContext<T extends StoreState> {
 
 /** Snapshot intent comes only from the formal parameter list. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
-  return fn.length > 0 || /^[^(]*\([^)]*(?:\.\.\.|=)/.test("" + fn);
+  return !!fn.length || /^[^(]*\([^)]*(?:\.\.\.|=)/.test("" + fn);
 }
 
 /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
@@ -237,6 +242,16 @@ export const subscribe_impl = <T extends StoreState>(
     context.sd.delete(subscriber);
     context.cbs.delete(subscriber);
   };
+
+  // Connect-time bag only (`withSubscriberBag`). Paint-time bags must not
+  // hijack plain `store.subscribe()` calls inside `render()`.
+  if (bagCollecting) {
+    installBag(trackingCallback, context, subscriber, detachFx);
+    context.globals.add(subscriber);
+    subscriberBag.push(trackingCallback);
+    subscriberBag.r.push(() => context.busy.delete(subscriber));
+    return unsubscribe;
+  }
 
   let initialError: unknown;
   try {
