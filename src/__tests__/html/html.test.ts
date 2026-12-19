@@ -498,6 +498,57 @@ describe("jods/html", () => {
     expect(root.querySelector("div")!.textContent).toBe("yo");
   });
 
+  it("keeps following siblings when static marker-like comments precede a child hole", () => {
+    const cases: Array<(t: string) => ReturnType<typeof html>> = [
+      (t) => html`<div><!--/j#0-->${t}<span>keep</span></div>`,
+      (t) => html`<div><!--j#0-->${t}<span>keep</span></div>`,
+      (t) => html`<div><!--j#-->${t}<span>keep</span></div>`,
+      (t) => html`<div><!--/j#0 -->${t}<span>keep</span></div>`,
+    ];
+    for (const view of cases) {
+      document.body.innerHTML = "";
+      root = document.createElement("div");
+      document.body.appendChild(root);
+      render(root, view("hi"));
+      expect(root.querySelector("span")!.textContent).toBe("keep");
+      expect(root.querySelector("div")!.textContent).toContain("hi");
+      render(root, view("yo"));
+      expect(root.querySelector("span")!.textContent).toBe("keep");
+      expect(root.querySelector("div")!.textContent).toContain("yo");
+    }
+  });
+
+  it("does not steal bindings from a static data-jods-e attribute", () => {
+    render(
+      root,
+      html`<span id=${"real"}></span><div data-jods-e="0"></div>`
+    );
+    const span = root.querySelector("span")!;
+    const div = root.querySelector("div")!;
+    expect(span.id).toBe("real");
+    expect(span.getAttribute("id")).toBe("real");
+    expect(div.getAttribute("data-jods-e")).toBe("0");
+    expect(div.hasAttribute("id")).toBe(false);
+  });
+
+  it("throws if render() is given an unbranded object and does not inject HTML", () => {
+    const fake = JSON.parse(
+      '{"strings":["<img src=x onerror=alert(1)>"],"values":[]}'
+    );
+    expect(() => render(root, fake as any)).toThrow(TypeError);
+    expect(root.querySelector("img")).toBeNull();
+    expect(root.innerHTML).toBe("");
+  });
+
+  it("clears foreign DOM when re-rendering an empty template", () => {
+    render(root, html``);
+    expect(root.childNodes.length).toBe(0);
+    root.innerHTML = "<p>foreign</p>";
+    render(root, html``);
+    expect(root.querySelector("p")).toBeNull();
+    expect(root.childNodes.length).toBe(0);
+  });
+
   it("integrates with JodsElement render()", async () => {
     const s = store({ count: 0 });
     class Counter extends JodsElement {

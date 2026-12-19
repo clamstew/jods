@@ -62,7 +62,10 @@ type Inst = {
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const MARK = "data-jods-e";
+const M = "j" + Math.random().toString(36).slice(2, 8);
+const MARK = "data-" + M;
+const START = M + "#";
+const END = "/" + START;
 const NO_VAL = {};
 const branded = new WeakSet<object>();
 const compiled = new WeakMap<TemplateStringsArray, Compiled>();
@@ -191,7 +194,7 @@ function compile(strings: TemplateStringsArray): Compiled {
       i = next;
       if (st === 0) {
         parts.push({ t: 0, i: idx });
-        markup += "<!--j#" + idx + "--><!--/j#" + idx + "-->";
+        markup += "<!--" + START + idx + "--><!--" + END + idx + "-->";
       } else if (st === 7 || st === 8) {
         // Holes inside comments / doctype are ignored for binding.
       } else {
@@ -375,12 +378,14 @@ function walk(
     for (let c = node.firstChild; c; c = c.nextSibling) walk(c, els, starts, ends);
   } else if (type === 8) {
     const d = (node as Comment).data;
-    if (d[0] === "/" && d[1] === "j" && d[2] === "#") {
-      const id = +d.slice(3);
-      if (!ends.has(id)) ends.set(id, node as Comment);
-    } else if (d[0] === "j" && d[1] === "#") {
-      const id = +d.slice(2);
-      if (!starts.has(id)) starts.set(id, node as Comment);
+    const close = d[0] === "/";
+    const pre = close ? END : START;
+    const rest = d.slice(pre.length);
+    if (d.indexOf(pre) === 0 && /^\d+$/.test(rest)) {
+      const id = +rest;
+      if (close) {
+        if (starts.has(id) && !ends.has(id)) ends.set(id, node as Comment);
+      } else if (!starts.has(id)) starts.set(id, node as Comment);
     }
   } else if (type === 11) {
     for (let c = node.firstChild; c; c = c.nextSibling) walk(c, els, starts, ends);
@@ -662,15 +667,20 @@ export function html(
  * state. Remounts if `container` was cleared externally.
  */
 export function render(container: ParentNode, result: HtmlResult): void {
+  if (!isHtmlResult(result)) {
+    throw new TypeError("html`...` result required");
+  }
   let inst = views.get(container as Node);
   let detached = false;
   if (inst) {
-    for (let i = 0; i < inst.nodes.length; i++) {
-      if (inst.nodes[i].parentNode !== container) {
-        detached = true;
-        break;
+    if (inst.nodes.length) {
+      for (let i = 0; i < inst.nodes.length; i++) {
+        if (inst.nodes[i].parentNode !== container) {
+          detached = true;
+          break;
+        }
       }
-    }
+    } else detached = container.childNodes.length > 0;
   }
 
   if (!inst || inst.strings !== result.strings || detached) {

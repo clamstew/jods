@@ -529,7 +529,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Tagged-template markup with in-place updates. Measured **2765 B** gzip. Import from `jods/html`.
+Tagged-template markup with in-place updates. Measured **2880 B** gzip. Import from `jods/html`.
 
 ```js
 import { html, render } from "jods/html";

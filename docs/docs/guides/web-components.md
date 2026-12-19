@@ -109,7 +109,7 @@ Keep `JodsElement` classes in their own files. Markup helpers are **separate opt
 | Entry | Import | Measured gzip | Use when |
 | --- | --- | --- | --- |
 | `jods/h` | `import { h } from "jods/h"` | **401 B** | Smallest path; agents and tiny UIs |
-| `jods/html` | `import { html, render } from "jods/html"` | **2765 B** | Readable HTML templates with in-place updates |
+| `jods/html` | `import { html, render } from "jods/html"` | **2880 B** | Readable HTML templates with in-place updates |
 
 Both require a DOM (`document`). Neither is pulled in by `import { store } from "jods"` or `import { JodsElement } from "jods/element"`.
 
@@ -146,7 +146,7 @@ define("x-counter", XCounter);
 
 `jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
 
-### `jods/html` — tagged templates (**2765 B** gzip)
+### `jods/html` — tagged templates (**2880 B** gzip)
 
 ```js
 import { html, render } from "jods/html";
@@ -177,7 +177,7 @@ Drop zones:
 | `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. |
 | `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
-| `` .value=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Skips the write when the property already equals `v`. |
+| `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus. Attribute forms (`value=${v}`) leave user edits alone. |
 | `` @click=${fn} `` | Event listener. Swaps when the function identity changes; removes on `null` / `undefined` / `false`; no-ops when the same reference is passed again. |
 
 Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https://github.com/clamstew/jods/issues/112).
@@ -188,7 +188,7 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 - **Positional lists.** Reordering items moves content by index, not by key.
 - **Raw-text elements.** Holes inside `<textarea>`, `<style>`, `<title>`, and `<script>` are not reliable — those elements treat markup as text. Set `.value` / `textContent` instead.
 - **`<template>` content.** Holes inside a nested `<template>` element are not walked.
-- **Comment markers.** Child holes leave `<!--jN-->` comments in the live DOM (`innerHTML` will show them).
+- **Comment markers.** Child holes leave nonce comment markers in the live DOM (`innerHTML` will show them). Internal comment and attribute markers use a per-load nonce so static comments such as `<!--j#0-->` do not collide.
 - **Browser-only.** `render` needs `document`.
 - **Trusted Types.** Mounting assigns `innerHTML` on a `<template>`. A Trusted Types CSP must allow that assignment (or a policy that can produce the markup).
 - **Cleared containers.** If something else calls `container.replaceChildren()` or sets `innerHTML = ""`, the next `render` with the same template remounts instead of updating detached nodes.
@@ -201,7 +201,7 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 | `JodsElement` | You want build-once + subscribe + batching for free |
 | `+ static shadow` | You want style / DOM encapsulation |
 | `jods/h` (**401 B**) | You want the smallest markup helper |
-| `jods/html` (**2765 B**) | You want readable HTML with in-place updates |
+| `jods/html` (**2880 B**) | You want readable HTML with in-place updates |
 | Already on Lit | Call `store.subscribe(() => this.requestUpdate())` — skip `JodsElement` |
 
 ## What gets encapsulated
