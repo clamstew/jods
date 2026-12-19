@@ -5,13 +5,6 @@ import styles from "./Mascots.module.css";
 export default function Mascots(): React.ReactElement {
   return (
     <figure className={styles.heroMascots}>
-      <img
-        className={styles.mascotImage}
-        src="/img/simple-jods-mascots-logo.png"
-        width={800}
-        height={430}
-        alt="Jods mascots: an orange squirrel holding a curly-brace block beside a duck in a hoodie at a JODS laptop"
-      />
       <figcaption className={styles.bubbles}>
         <span className={`${styles.bubble} ${styles.bubbleSquirrel}`}>
           <Translate
@@ -30,6 +23,13 @@ export default function Mascots(): React.ReactElement {
           </Translate>
         </span>
       </figcaption>
+      <img
+        className={styles.mascotImage}
+        src="/img/simple-jods-mascots-logo.png"
+        width={800}
+        height={430}
+        alt="Jods mascots: an orange squirrel holding a curly-brace block beside a duck in a hoodie at a JODS laptop"
+      />
     </figure>
   );
 }

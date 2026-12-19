@@ -44,30 +44,13 @@
   left: -100%;
   width: 200%;
   height: 3px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    #66a5f3 25%,
-    #8b68e3 50%,
-    #f17e5d 75%,
-    transparent 100%
-  );
+  background: var(--outline, #a8927a);
   z-index: 3;
-  animation: lineFlow 8s ease-in-out infinite alternate;
-  box-shadow: 0 0 10px rgba(103, 168, 255, 0.7);
 }
 
 /* Dark mode flowing line */
 [data-theme="dark"] .footer::after {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    #66a5f3 25%,
-    #a76dff 50%,
-    #ff9a5c 75%,
-    transparent 100%
-  );
-  box-shadow: 0 0 8px rgba(103, 168, 255, 0.7);
+  background: var(--outline, #a8927a);
 }
 
 @keyframes lineFlow {

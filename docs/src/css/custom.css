@@ -4,8 +4,8 @@
  * work well for content-centric websites.
  */
 
-@import url("./tokens.css");
 @import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Nunito:wght@400;500;600;700;800&display=swap");
+@import url("./tokens.css");
 
 /* Import component-specific CSS */
 /* Footer CSS moved to CSS modules */
@@ -131,6 +131,11 @@
 /* Add your custom styles here */
 
 /* Improved base typography */
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
 html,
 body {
   font-family: var(--jods-font);
@@ -138,6 +143,16 @@ body {
   line-height: var(--body-line-height);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#web-components,
+#remix-integration,
+#features,
+#framework-showcase,
+#compare {
+  scroll-margin-top: 5.5rem;
 }
 
 h1,
@@ -169,33 +184,16 @@ pre,
   margin: 2rem 0;
 }
 
-/* Fixed section title styling with centered alignment and underline */
+/* Homepage section titles — Mockup C, no underline */
 .section-title {
   text-align: center;
-  font-size: 2.5rem;
+  font-family: var(--jods-font-display);
+  font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.2;
   margin-bottom: 2rem;
   position: relative;
-  padding-bottom: 1rem;
-}
-
-/* Center the underline after section titles */
-.section-title:after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%); /* Center the underline */
-  width: 100px;
-  height: 3px;
-  background: var(--ifm-color-primary);
-  border-radius: 2px;
-}
-
-/* Dark mode underlines for homepage only */
-[data-theme="dark"] .section-title:after,
-[data-theme="dark"] .homepage .markdown h1::after,
-[data-theme="dark"] .homepage .markdown h2::after {
-  background: var(--ifm-color-primary);
+  color: var(--text);
 }
 
 /* Improved headings */
@@ -225,27 +223,6 @@ pre,
   font-weight: 600;
 }
 
-/* Only show underlines in homepage and section titles */
-.section-title:after,
-.homepage .markdown h1::after,
-.homepage .markdown h2::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%); /* Center the underline */
-  width: 100px;
-  height: 3px;
-  background: var(--ifm-color-primary);
-  border-radius: 2px;
-}
-
-/* Dark mode underlines for homepage only */
-[data-theme="dark"] .section-title:after,
-[data-theme="dark"] .homepage .markdown h1::after,
-[data-theme="dark"] .homepage .markdown h2::after {
-  background: var(--ifm-color-primary);
-}
 
 /* Adjust spacing for docs pages (no underline) */
 .markdown-doc-page .markdown h1,
@@ -335,12 +312,11 @@ article .markdown h1 {
 
 /* Table row alternate striping - for documentation tables */
 .markdown table tbody tr:nth-child(odd) {
-  background-color: rgba(240, 249, 255, 0.75);
+  background-color: var(--surface-2);
 }
 
-/* Table styling updated for dark mode cyberpunk theme */
 [data-theme="dark"] .markdown table tbody tr:nth-child(odd) {
-  background-color: rgba(15, 23, 42, 0.7);
+  background-color: var(--surface-2);
 }
 
 /* Fancy rounded corners for tables - for documentation tables */
@@ -398,13 +374,13 @@ article .markdown h1 {
 .table-of-contents {
   padding: 1rem;
   border-radius: 8px;
-  background-color: rgba(8, 145, 178, 0.03);
-  border: 1px solid rgba(8, 145, 178, 0.08);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
 }
 
 [data-theme="dark"] .table-of-contents {
-  background-color: rgba(194, 106, 90, 0.03);
-  border: 1px solid rgba(194, 106, 90, 0.08);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
 }
 
 .table-of-contents__link {
@@ -568,21 +544,17 @@ html.animations-paused * {
 
 [data-theme="dark"] .menu__link:hover {
   color: var(--ifm-color-primary);
-  text-shadow: var(--syntax-blue-glow);
   transform: translateX(2px);
-  background-color: rgba(97, 218, 251, 0.05);
+  background-color: var(--surface-2);
 }
 
 [data-theme="dark"] .menu__link--active {
   color: var(--ifm-color-primary);
-  text-shadow: var(--syntax-blue-glow);
 }
 
-/* Add glow effect to active sidebar item */
 [data-theme="dark"] .menu__list-item--collapsed .menu__link--active,
 [data-theme="dark"] .menu__list-item--collapsed .menu__link:hover {
   color: var(--ifm-color-primary);
-  text-shadow: var(--syntax-blue-glow);
 }
 
 /* Cyberpunk version badge */

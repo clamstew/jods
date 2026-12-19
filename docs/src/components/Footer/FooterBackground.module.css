@@ -7,25 +7,22 @@
   height: 100%;
   overflow: hidden;
   z-index: 0;
-  background: linear-gradient(
-    125deg,
-    rgba(19, 45, 78, 0.95) 0%,
-    rgba(35, 60, 112, 0.9) 40%,
-    rgba(35, 78, 110, 0.85) 70%,
-    rgba(40, 90, 120, 0.8) 100%
-  );
-  backdrop-filter: blur(1px);
+  background: var(--footer-bg, #2b2118);
+}
+
+.background::before,
+.background::after,
+.neonGlow,
+.dataRain,
+.codeLine,
+.firefly,
+.comet {
+  display: none !important;
 }
 
 /* Dark mode background */
 [data-theme="dark"] .background {
-  background: linear-gradient(
-    125deg,
-    rgba(19, 26, 44, 0.95) 0%,
-    rgba(45, 32, 75, 0.9) 40%,
-    rgba(75, 36, 67, 0.85) 80%,
-    rgba(95, 45, 55, 0.8) 100%
-  );
+  background: var(--footer-bg, #120f0c);
 }
 
 /* Grid overlay for cyberpunk effect */

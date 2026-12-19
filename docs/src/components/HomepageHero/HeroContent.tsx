@@ -7,8 +7,30 @@ function scrollToWebComponents(e: React.MouseEvent<HTMLAnchorElement>) {
   const target = document.getElementById("web-components");
   if (target) {
     e.preventDefault();
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    const header = document.querySelector(".navbar") as HTMLElement | null;
+    const headerHeight = header ? header.offsetHeight : 60;
+    const top =
+      target.getBoundingClientRect().top + window.pageYOffset - headerHeight;
+    window.scrollTo({ top, behavior: "smooth" });
   }
+}
+
+function copyWithFallback(text: string): boolean {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
 }
 
 export default function HeroContent(): React.ReactElement {
@@ -19,10 +41,14 @@ export default function HeroContent(): React.ReactElement {
   const copyInstall = useCallback(async () => {
     const text = "npm i jods";
     try {
-      await navigator.clipboard.writeText(text);
-      setCopyState("copied");
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setCopyState("copied");
+      } else {
+        setCopyState(copyWithFallback(text) ? "copied" : "failed");
+      }
     } catch {
-      setCopyState("failed");
+      setCopyState(copyWithFallback(text) ? "copied" : "failed");
     }
     window.setTimeout(() => setCopyState("idle"), 2000);
   }, []);
