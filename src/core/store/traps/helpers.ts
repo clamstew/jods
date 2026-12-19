@@ -18,11 +18,11 @@ export function getRawValue(value: any): any {
   return value?.__isProxy ? value.__raw : value;
 }
 
-export function isPlainObject(value: unknown): value is Record<string, any> {
+export const isPlainObject = (value: unknown): value is Record<string, any> => {
   if (!value || typeof value !== "object") return false;
   const p = Object.getPrototypeOf(value);
   return p === Object.prototype || p === null;
-}
+};
 
 export const arrayMutatorMethods =
   "push,pop,shift,unshift,splice,sort,reverse".split(",");
