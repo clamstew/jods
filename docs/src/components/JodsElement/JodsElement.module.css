@@ -245,9 +245,11 @@
 }
 
 .codeScrollInner {
-  display: inline-block;
-  min-width: 100%;
-  box-sizing: border-box;
+  /* content-box so horizontal padding adds to scrollWidth (visible at scroll end) */
+  display: block;
+  width: max-content;
+  min-width: calc(100% - 2.3rem);
+  box-sizing: content-box;
   padding: 0.85rem 1.15rem;
 }
 
