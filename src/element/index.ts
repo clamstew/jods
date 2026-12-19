@@ -39,6 +39,21 @@ function coerce(def: unknown, attr: string | null): unknown {
   return attr;
 }
 
+function frz(v: unknown, seen: WeakSet<object>): void {
+  // frz: deep-freeze plain default; seen: cycle set
+  if (!v || typeof v != "object") return;
+  if (typeof (v as any).subscribe == "function") return; // store proxy
+  const arr = Array.isArray(v); // arr: is array default
+  if (!arr) {
+    const proto = Object.getPrototypeOf(v); // proto: default prototype
+    if (proto !== Object.prototype && proto !== null) return;
+  }
+  if (seen.has(v as object)) return;
+  seen.add(v as object);
+  for (const k of Object.keys(v as object)) frz((v as any)[k], seen); // k: own key
+  Object.freeze(v);
+}
+
 function ensureProps(ctor: PropsCtor): void {
   // ctor: element constructor
   if (!ctor || (ctor as unknown) === HTMLElement || hop.call(ctor, "_a2k"))
@@ -66,6 +81,23 @@ function ensureProps(ctor: PropsCtor): void {
         this.update();
       },
     });
+  }
+  if (process.env.NODE_ENV !== "production" && own) {
+    const seen = new WeakSet<object>(); // seen: freeze cycle set
+    for (const key in props) {
+      const v = props[key]; // v: default value
+      if (!v || typeof v != "object") continue;
+      if (typeof (v as any).subscribe == "function") continue;
+      const p = Object.getPrototypeOf(v); // p: default prototype
+      if (!Array.isArray(v) && p !== Object.prototype && p !== null) continue;
+      if (!Object.isFrozen(v))
+        console.warn(
+          '[jods/element] static props "' +
+            key +
+            '" is a shared mutable default. Replace it immutably (this.items = [...this.items, x]) or use a store() for mutable collections.'
+        );
+      frz(v, seen);
+    }
   }
 }
 

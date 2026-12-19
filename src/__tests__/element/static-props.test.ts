@@ -100,8 +100,10 @@ describe("JodsElement static props", () => {
     document.body.append(a, b);
     expect(a.items).toBe(b.items);
     expect(a.meta).toBe(b.meta);
-    a.items.push("x");
-    expect(b.items).toEqual(["x"]);
+    expect(Object.isFrozen(a.items)).toBe(true);
+    expect(Object.isFrozen(a.meta)).toBe(true);
+    expect(() => a.items.push("x")).toThrow(TypeError);
+    expect(b.items).toEqual([]);
   });
 
   it("uses defaults and typeof coercion for string / number / boolean / object", async () => {
