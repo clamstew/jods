@@ -116,70 +116,30 @@ export const setState_impl = <T extends StoreState>(
 
   const currentState = getState_impl(signals, ck, proxy);
 
-  // Process subscribers carefully to avoid duplicate notifications
-  // We only want to notify each subscriber once, even if multiple keys changed
-  const notifiedSubscribers = new Set();
+  const notified = new Set();
   let firstError: unknown;
-
-  // First notify subscribers with specific dependencies
-  for (const [subscriber, deps] of sd.entries()) {
-    // Skip if not active or already processing
-    if (
-      !active.has(subscriber) ||
-      notifiedSubscribers.has(subscriber)
-    ) {
-      continue;
+  const run = (subscriber: any, snap: boolean) => {
+    if (!active.has(subscriber) || notified.has(subscriber)) return;
+    const callback = cbs.get(subscriber);
+    if (!callback && !(snap && typeof subscriber === "function")) return;
+    notified.add(subscriber);
+    try {
+      if (callback) callback();
+      else subscriber(currentState, prevState);
+    } catch (e) {
+      firstError ??= e;
     }
+  };
 
-    // Check if any of its dependencies changed
-    let shouldNotify = false;
+  for (const [subscriber, deps] of sd) {
     for (const changedKey of changedKeys) {
       if (deps.has(changedKey)) {
-        shouldNotify = true;
+        run(subscriber, false);
         break;
       }
     }
-
-    if (shouldNotify) {
-      const callback = cbs.get(subscriber);
-      if (callback) {
-        notifiedSubscribers.add(subscriber);
-        try {
-          callback();
-        } catch (e) {
-          if (firstError === undefined) firstError = e;
-        }
-      }
-    }
   }
-
-  // Then notify global subscribers that weren't already notified
-  for (const subscriber of globals) {
-    if (
-      !active.has(subscriber) ||
-      notifiedSubscribers.has(subscriber)
-    ) {
-      continue;
-    }
-
-    const callback = cbs.get(subscriber);
-    if (callback) {
-      notifiedSubscribers.add(subscriber);
-      try {
-        callback();
-      } catch (e) {
-        if (firstError === undefined) firstError = e;
-      }
-    } else if (typeof subscriber === "function") {
-      // Direct call for the test case
-      notifiedSubscribers.add(subscriber);
-      try {
-        subscriber(currentState, prevState);
-      } catch (e) {
-        if (firstError === undefined) firstError = e;
-      }
-    }
-  }
+  for (const subscriber of globals) run(subscriber, true);
 
   // Re-read live state so a reentrant write during delivery is not overwritten.
   pb.value = getState_impl(signals, ck, proxy);

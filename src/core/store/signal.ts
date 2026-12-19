@@ -43,9 +43,7 @@ export function beginSignalNotificationDeferral(): void {
  * End one level of signal notification deferral.
  */
 export function endSignalNotificationDeferral(): void {
-  if (notificationDeferralDepth > 0) {
-    notificationDeferralDepth--;
-  }
+  if (notificationDeferralDepth > 0) notificationDeferralDepth--;
 }
 
 /**
@@ -55,10 +53,7 @@ export function queueSignalSubscribers(
   read: (() => unknown) & { subscribers?: Set<() => void> }
 ): void {
   const subscribers = read.subscribers;
-  if (!subscribers || subscribers.size === 0) return;
-  for (const callback of subscribers) {
-    pendingSignalCallbacks.add(callback);
-  }
+  if (subscribers) for (const callback of subscribers) pendingSignalCallbacks.add(callback);
 }
 
 /**
@@ -100,6 +95,24 @@ export function flushPendingComputedSubscribers(
         // Ignore subscriber errors
       }
     }
+  }
+}
+
+/**
+ * Phase 1 of batch flush: run deferred markDirty callbacks (no `__gen`) so
+ * computeds flip dirty before the snapshot is built. Leaves store
+ * trackingCallbacks (`__gen` set) in the pending set for phase 2 once
+ * STORE_SNAP is ready. While still deferred, markDirty queues its
+ * computed.subscribers into the pending set (see computed.ts).
+ */
+export function flushDeferredMarkDirtyCallbacks(): void {
+  if (pendingSignalCallbacks.size === 0) return;
+  const pending = [...pendingSignalCallbacks];
+  pendingSignalCallbacks.clear();
+  for (const callback of pending) {
+    // #107 store trackers have no `__gen` until first notify. Phase 1 is `__m` only.
+    if ((callback as any).__m) callback();
+    else pendingSignalCallbacks.add(callback);
   }
 }
 
@@ -165,9 +178,9 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
     if (subscribers.size === 0) return true;
 
+    // During store.batch, queue into a Set (dedupes) for one flush (#90).
     if (notificationDeferralDepth > 0) {
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
-      // Compatible with #121's atomic array syncSignals deferral.
       for (const callback of subscribers) {
         if ((callback as any).__m) callback();
         else pendingSignalCallbacks.add(callback);
@@ -175,10 +188,7 @@ export function createSignal<T>(initialValue: T): Signal<T> {
       return true;
     }
 
-    const callbacksToRun = [...subscribers];
-    for (const callback of callbacksToRun) {
-      callback();
-    }
+    for (const callback of [...subscribers]) callback();
     return true;
   }
 

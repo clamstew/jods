@@ -5,6 +5,7 @@ import {
   isSignalNotificationDeferred,
   flagPendingComputedSubscriber,
   flushPendingComputedSubscribers,
+  queuePendingCallback,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -30,11 +31,7 @@ export const COMPUTED_IS_DIRTY = /*#__PURE__*/ Symbol();
  * checks (from #73 — keep production `computed` free of debug noise).
  */
 const GLOBAL_ROOT: object | undefined =
-  typeof globalThis !== "undefined"
-    ? globalThis
-    : typeof window !== "undefined"
-      ? window
-      : undefined;
+  typeof globalThis !== "undefined" ? globalThis : undefined;
 
 /** Guard synchronous markDirty cascades against A↔B cycles. */
 let dirtyCascadeDepth = 0;
@@ -96,19 +93,22 @@ export function computed<T, S = any>(
 
       if (subscribers.size === 0) return;
 
-      // Mid-batch / array syncSignals deferral: cascade only branded markDirty
-      // (`__m`). Store trackers (`._j`) are always flagged onto the shared
-      // pending set so every notify wave / deferred flush can paint them —
-      // including cross-store subscribers the writing store's cbs map misses.
+      // During store.batch, queue store trackers (`._j`) for the flush phase —
+      // they are not on root signals. Still cascade branded markDirty (`__m`)
+      // so chained computeds stay fresh for mid-batch reads.
       const deferred = isSignalNotificationDeferred();
       // Snapshot: retrack during a sync cascade must not re-queue the same
       // entry into a live Set.forEach (infinite loop).
       for (const subscriber of [...subscribers]) {
         if ((subscriber as any)._j) {
-          flagPendingComputedSubscriber(subscriber);
+          if (deferred) queuePendingCallback(subscriber);
+          else flagPendingComputedSubscriber(subscriber);
           continue;
         }
-        if (deferred && !(subscriber as any).__m) continue;
+        if (deferred && !(subscriber as any).__m) {
+          queuePendingCallback(subscriber);
+          continue;
+        }
         try {
           subscriber();
         } catch {
@@ -154,9 +154,7 @@ export function computed<T, S = any>(
 
     if (isDirty) {
       let recomputeLoopCounter = 0;
-      const MAX_RECOMPUTE_LOOPS = 5;
-
-      while (isDirty && recomputeLoopCounter < MAX_RECOMPUTE_LOOPS) {
+      while (isDirty && recomputeLoopCounter < 5) {
         recomputeLoopCounter++;
         isDirty = false;
         (markDirty as any).__g = 0;
