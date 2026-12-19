@@ -6,6 +6,7 @@ let currentSubscriber: (() => void) | null = null;
 // When > 0, signal writes update values but defer calling subscribers.
 // Used by store.batch / beginBatch so N writes notify once at commit.
 let notificationDeferralDepth = 0;
+let deferralEpoch = 0;
 const pendingSignalCallbacks = new Set<() => void>();
 
 // Store trackers (`._j`) flagged by computed.markDirty. Flushed from every
@@ -36,6 +37,9 @@ export function isSignalNotificationDeferred(): boolean {
  * Begin deferring signal subscriber notifications (nestable).
  */
 export function beginSignalNotificationDeferral(): void {
+  if (notificationDeferralDepth === 0) {
+    deferralEpoch++;
+  }
   notificationDeferralDepth++;
 }
 
@@ -123,7 +127,9 @@ export function flushDeferredMarkDirtyCallbacks(): void {
   const markDirtyCallbacks: Array<() => void> = [];
   const rest: Array<() => void> = [];
   for (const callback of pendingSignalCallbacks) {
-    if ((callback as any).__gen === undefined) {
+    // #107 store trackers have no `__gen` until their first notify. Only
+    // branded markDirty callbacks (`__m`) belong in phase 1.
+    if ((callback as any).__m) {
       markDirtyCallbacks.push(callback);
     } else {
       rest.push(callback);
