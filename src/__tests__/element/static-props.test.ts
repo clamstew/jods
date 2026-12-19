@@ -70,6 +70,40 @@ describe("JodsElement static props", () => {
     expect(Bare.observedAttributes).toEqual([]);
   });
 
+  it("accepts assigned static observedAttributes without a setter TypeError", () => {
+    class Sub extends JodsElement {}
+    expect(() => {
+      (Sub as unknown as { observedAttributes: string[] }).observedAttributes = [
+        "foo",
+        "bar-baz",
+      ];
+    }).not.toThrow();
+    expect(Sub.observedAttributes).toEqual(["foo", "bar-baz"]);
+
+    class Bare extends JodsElement {}
+    Bare.observedAttributes = ["label"];
+    expect(Bare.observedAttributes).toEqual(["label"]);
+  });
+
+  it("shares array and object defaults by reference across instances", () => {
+    class El extends JodsElement {
+      static props = { items: [] as string[], meta: { n: 0 } };
+      declare items: string[];
+      declare meta: { n: number };
+      render() {
+        this.textContent = `${this.items.join(",")}:${this.meta.n}`;
+      }
+    }
+    define(uniqueName("props-shared-ref"), El);
+    const a = new El();
+    const b = new El();
+    document.body.append(a, b);
+    expect(a.items).toBe(b.items);
+    expect(a.meta).toBe(b.meta);
+    a.items.push("x");
+    expect(b.items).toEqual(["x"]);
+  });
+
   it("uses defaults and typeof coercion for string / number / boolean / object", async () => {
     const Badge = makeBadge();
     define(uniqueName("props-defaults"), Badge);

@@ -15,36 +15,40 @@ type PropsCtor = {
   _a2k?: Record<string, string>; // _a2k: attribute-to-key map
 };
 
-const hop = Object.prototype.hasOwnProperty;
+const hop = Object.prototype.hasOwnProperty; // hop: hasOwnProperty
 
 function kebab(name: string): string {
+  // kebab: camelCase to kebab-case
   return name.replace(/[A-Z]/g, "-$&").toLowerCase();
 }
 
 function prim(def: unknown): boolean {
-  const t = typeof def;
+  // prim: is primitive default
+  const t = typeof def; // t: typeof default
   return t == "string" || t == "number" || t == "boolean";
 }
 
 function coerce(def: unknown, attr: string | null): unknown {
+  // coerce: coerce attribute to prop type
   if (typeof def == "boolean") return attr != null;
   if (attr == null || (typeof def == "number" && attr.trim() == "")) return def;
   if (typeof def == "number") {
-    const n = Number(attr);
+    const n = Number(attr); // n: numeric attribute
     return n != n ? def : n;
   }
   return attr;
 }
 
 function ensureProps(ctor: PropsCtor): void {
+  // ctor: element constructor
   if (!ctor || (ctor as unknown) === HTMLElement || hop.call(ctor, "_a2k"))
     return;
   ensureProps(Object.getPrototypeOf(ctor) as PropsCtor);
   const props = ctor.props;
   const a2k: Record<string, string> = (ctor._a2k = {});
   if (!props) return;
-  const proto = ctor.prototype as any;
-  const own = hop.call(ctor, "props");
+  const proto = ctor.prototype as any; // proto: subclass prototype
+  const own = hop.call(ctor, "props"); // own: own static props
   for (const key in props) {
     if (prim(props[key])) a2k[kebab(key)] = key;
     if (!own || hop.call(proto, key)) continue;
@@ -53,8 +57,9 @@ function ensureProps(ctor: PropsCtor): void {
         return ((this as any)._pv || props)[key]; // _pv: prop values
       },
       set(this: JodsElement, v: unknown) {
-        const el = this as any;
-        const pv = el._pv || (el._pv = Object.assign({}, props));
+        // v: next prop value
+        const el = this as any; // el: element as any
+        const pv = el._pv || (el._pv = Object.assign({}, props)); // pv: prop values
         if (Object.is(pv[key], v)) return;
         pv[key] = v;
         (el._pa || (el._pa = {}))[key] = 1; // _pa: props assigned in JS
@@ -65,12 +70,12 @@ function ensureProps(ctor: PropsCtor): void {
 }
 
 function initProps(el: JodsElement): void {
-  const anyEl = el as any;
-  const ctor = el.constructor as unknown as PropsCtor;
+  const anyEl = el as any; // anyEl: element as any
+  const ctor = el.constructor as unknown as PropsCtor; // ctor: element constructor
   ensureProps(ctor);
   const props = ctor.props;
   if (!props) return;
-  const pv = anyEl._pv || (anyEl._pv = Object.assign({}, props));
+  const pv = anyEl._pv || (anyEl._pv = Object.assign({}, props)); // pv: prop values
   for (const key in props) {
     if (anyEl._pa?.[key] || !prim(props[key])) continue;
     pv[key] = coerce(
@@ -80,7 +85,7 @@ function initProps(el: JodsElement): void {
   }
   for (const key in props) {
     if (!hop.call(el, key)) continue;
-    const v = anyEl[key];
+    const v = anyEl[key]; // v: pre-upgrade own value
     delete anyEl[key];
     anyEl[key] = v;
   }
@@ -101,9 +106,17 @@ export class JodsElement extends HTMLElement {
   ondisconnect?(): void;
   render?(): unknown;
   static get observedAttributes(): string[] {
-    const ctor = this as unknown as PropsCtor;
+    const ctor = this as unknown as PropsCtor; // ctor: element constructor
     ensureProps(ctor);
     return ctor._a2k ? Object.keys(ctor._a2k) : [];
+  }
+  static set observedAttributes(v: string[]) {
+    // v: assigned observed attribute names
+    Object.defineProperty(this, "observedAttributes", {
+      value: v,
+      configurable: true,
+      writable: true,
+    });
   }
   _q(): void {
     // _q: teardown subscriptions
@@ -117,12 +130,12 @@ export class JodsElement extends HTMLElement {
     newVal?: string | null
   ): void {
     if (name) {
-      const ctor = this.constructor as unknown as PropsCtor;
+      const ctor = this.constructor as unknown as PropsCtor; // ctor: element constructor
       ensureProps(ctor);
       const key = ctor._a2k?.[name];
       const props = ctor.props;
       if (key && props) {
-        const pv = this._pv || (this._pv = Object.assign({}, props));
+        const pv = this._pv || (this._pv = Object.assign({}, props)); // pv: prop values
         const next = coerce(props[key], newVal ?? null);
         if (Object.is(pv[key], next)) return;
         pv[key] = next;
@@ -142,27 +155,27 @@ export class JodsElement extends HTMLElement {
     initProps(this);
     let first = !this._root;
     if (first) {
-      const o = (this.constructor as any).shadow;
+      const o = (this.constructor as any).shadow; // o: shadow option
       this._root = o
         ? this.shadowRoot || this.attachShadow(o == 1 ? { mode: "open" } : o)
         : this;
       this.build?.(this.root);
     }
     this.onconnect?.();
-    const ss = this.stores || ([].concat as any)(this.store || []);
-    const s = (this._s = []) as any;
-    s.n = first;
+    const ss = this.stores || ([].concat as any)(this.store || []); // ss: stores
+    const s = (this._s = []) as any; // s: subscriber bag
+    s.n = first; // n: paint pending
     try {
-      s.c = withSubscriberBag(() => {
+      s.c = withSubscriberBag(() => { // c: subscriber callbacks
         for (const x of ss) {
-          const u = (x as any).subscribe(() => {
+          const u = (x as any).subscribe(() => { // u: unsubscribe; x: store
             if (!s.c) s.n = 0;
-            else if (s.s) s.o = 1;
+            else if (s.s) s.o = 1; // s: painting; o: paint again
             else {
               s.n = 0;
               this.update();
             }
-          }, { j: 1 });
+          }, { j: 1 }); // j: jods subscriber marker
           if (this._s === s) s.push(u);
           else u();
         }
@@ -176,7 +189,7 @@ export class JodsElement extends HTMLElement {
   }
   update(): void {
     const s = this._subs;
-    if (!s || s.t) return;
+    if (!s || s.t) return; // t: update scheduled
     s.t = 1;
     queueMicrotask(() => {
       if (!s.t || this._subs !== s) return;
@@ -185,17 +198,17 @@ export class JodsElement extends HTMLElement {
     });
   }
   _paint(): void | number {
-    const s: any = this._s || [];
+    const s: any = this._s || []; // s: subscriber bag
     if ((this._n = -~this._n!) > 8) {
       if (process.env.NODE_ENV !== "production")
         console.warn("[jods/element] render spin cap");
       return (this._n = 0);
     }
-    const hold = s.n, q0 = this._queued;
+    const hold = s.n, q0 = this._queued; // hold: first-paint flag; q0: queued before paint
     runWithSubscriberBag(s.c || [], () => {
-      s.n = s.o = !(s.s = 1);
+      s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
       try {
-        const v: any = this.render?.();
+        const v: any = this.render?.(); // v: render result
         v?.[Symbol.for("jods.render")]?.bind?.(v)?.(this.root);
       } catch (e) {
         console.error(e);

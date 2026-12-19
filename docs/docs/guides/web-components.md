@@ -135,13 +135,28 @@ Rules:
 
 Boolean default `true` caveat: removing the attribute yields `false`, even if the default was `true`. That is standard HTML presence behavior.
 
+Array and object defaults are shared by reference across instances. `static props` is a shallow primitive bag. Replace arrays and objects, or back them with a `store()`. In-place mutation such as `.push()` does not call `update()`.
+
+```js
+class XList extends JodsElement {
+  static props = { items: [] };
+  render() {
+    this.root.textContent = this.items.join(",");
+  }
+}
+const a = new XList();
+const b = new XList();
+a.items.push("x"); // also mutates b.items, and does not re-render
+a.items = a.items.concat("x"); // reactive replace
+```
+
 A subclass without its own `static props` inherits the parent object. A subclass that declares `static props` replaces it. Spread the parent object to extend: `static props = { ...Parent.props, extra: "" }`. If the subclass already defines a getter or setter for a key, `JodsElement` leaves that accessor alone.
 
 Avoid `HTMLElement` built-in names such as `id`, `title`, and `hidden`.
 
 ## Markup helpers (`jods/h` and `jods/html`)
 
-Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **1.53 kB** gzip and `{ store }` stays unchanged when you do not import them.
+Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **1.57 kB** gzip and `{ store }` stays unchanged when you do not import them.
 
 | Entry | Import | Measured gzip | Use when |
 | --- | --- | --- | --- |

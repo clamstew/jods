@@ -528,7 +528,7 @@ class XBadge extends JodsElement {
 }
 ```
 
-Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default.
+Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Replace them, or use a `store()`. In-place mutation does not re-render.
 
 See [Using jods with Web Components](/guides/web-components).
 
