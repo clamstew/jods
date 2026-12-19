@@ -161,6 +161,25 @@ html[data-theme="dark"] .integrationIcon :global(.remixLogoMark) {
   gap: 12px;
 }
 
+/* Pill badge so React / Preact / Remix marks sit inside the icon box */
+.frameworkCard .featureIcon {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  /* Prevent hover scale from pushing logos into the title */
+  transform: none !important;
+}
+
+.frameworkCard:hover .featureIcon {
+  transform: none !important;
+}
+
 .frameworkIconContainer {
   display: inline-flex;
   gap: 6px;
@@ -168,24 +187,45 @@ html[data-theme="dark"] .integrationIcon :global(.remixLogoMark) {
   justify-content: center;
   width: auto;
   height: auto;
+  max-width: 100%;
   background: transparent;
   border: none;
   box-shadow: none;
   padding: 0;
   margin: 0;
+  line-height: 0;
 }
 
 .frameworkIconContainer :global(svg),
 .integrationIcon :global(svg) {
-  width: 34px !important;
-  height: 34px !important;
+  width: 20px !important;
+  height: 20px !important;
+  max-width: 20px;
+  max-height: 20px;
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* React atom mark is wider than tall — keep it fully inside the pill */
+.frameworkIconContainer :global(svg),
+.mainFrameworkIcon :global(svg) {
+  overflow: visible;
 }
 
 .mainFrameworkIcon {
   position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
   font-size: 1.35rem;
   animation: none;
   filter: none;
+  overflow: hidden;
+  line-height: 0;
 }
 
 .frameworkGlow,
@@ -242,15 +282,19 @@ html[data-theme="dark"] .integrationIcon :global(.remixLogoMark) {
 
 .integrationIcon {
   font-size: 1.35rem;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   animation: none;
-  background: transparent;
-  border: none;
+  background: var(--ico-bg, #fff1dc);
+  border: 1.5px solid var(--inner-line, #e3ccae);
+  border-radius: 10px;
   box-shadow: none;
+  overflow: hidden;
+  line-height: 0;
+  flex-shrink: 0;
 }
 
 .remixFeatureCard {
@@ -289,6 +333,36 @@ html[data-theme="dark"] .integrationIcon :global(.remixLogoMark) {
 
   .featureCard {
     box-shadow: 3px 3px 0 var(--offset), 0 12px 24px -12px var(--soft);
+  }
+}
+
+@media (max-width: 390px) {
+  .frameworkCard .featureIcon {
+    padding: 5px 8px;
+    min-height: 36px;
+  }
+
+  .frameworkIconContainer {
+    gap: 5px;
+  }
+
+  .frameworkIconContainer :global(svg),
+  .integrationIcon :global(svg) {
+    width: 18px !important;
+    height: 18px !important;
+    max-width: 18px;
+    max-height: 18px;
+  }
+
+  .mainFrameworkIcon {
+    width: 18px;
+    height: 18px;
+    flex-basis: 18px;
+  }
+
+  .integrationIcon {
+    width: 32px;
+    height: 32px;
   }
 }
 

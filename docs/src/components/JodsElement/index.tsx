@@ -202,7 +202,9 @@ export default function JodsElement(): React.ReactElement {
                 <span className={styles.codeBarTag}>jods/element</span>
               </div>
               <div className={styles.codeBody}>
-                <CodeBlock language="javascript">{counterCode}</CodeBlock>
+                <div className={styles.codeScrollInner}>
+                  <CodeBlock language="javascript">{counterCode}</CodeBlock>
+                </div>
               </div>
             </div>
           </div>
