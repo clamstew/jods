@@ -16,6 +16,10 @@
     "message": "Byte-sized brilliance — compact code wielding cosmic-scale capabilities 💠",
     "description": "Tagline for the comparison table section"
   },
+  "homepage.comparison.bundle_size_link": {
+    "message": "See the per-module bundle size breakdown and how to mix and match subpath imports →",
+    "description": "Link under comparison table to the bundle size guide"
+  },
   "homepage.comparison.header.feature": {
     "message": "Feature",
     "description": "Feature header in comparison table"

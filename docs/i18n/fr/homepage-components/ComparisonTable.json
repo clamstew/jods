@@ -7,6 +7,10 @@
     "message": "Brillance compacte — code léger aux capacités d'échelle cosmique 💠",
     "description": "Tagline for the comparison table section"
   },
+  "homepage.comparison.bundle_size_link": {
+    "message": "Voir le détail des tailles par module et comment combiner les imports de sous-chemins →",
+    "description": "Link under comparison table to the bundle size guide"
+  },
   "homepage.comparison.header.feature": {
     "message": "Fonctionnalité",
     "description": "Feature header in comparison table"
