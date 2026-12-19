@@ -238,7 +238,8 @@ export function batch<T extends StoreState, R>(
           );
         } else {
           // Plain / nested-only writes apply live and skip the changes Map (#90).
-          // Still flush deferred signal notifications once.
+          // Clear quiet before flush so a subscriber clamp can re-notify, matching main.
+          context[STORE_QUIET] = false;
           flushOuterBatchNotifications(
             currentBatch.sx,
             currentBatch.nestedRoots
@@ -334,6 +335,8 @@ export function commitBatch(): void {
   if (currentBatch.changes.size > 0) {
     applyBatchedChanges(ctx, currentBatch.changes, currentBatch.nestedRoots);
   } else {
+    // Clear quiet before flush so a subscriber clamp can re-notify, matching main.
+    context[STORE_QUIET] = false;
     flushOuterBatchNotifications(ctx, currentBatch.nestedRoots);
   }
 
