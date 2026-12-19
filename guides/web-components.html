@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.a99602ce.css">
-<script src="/assets/js/runtime~main.da3d3848.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.a489be29.js" defer="defer"></script>
 <script src="/assets/js/main.fc17c7be.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -84,7 +84,7 @@ and may change — prefer copying this recipe carefully or opening an issue if y
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="still-your-job">Still your job<a href="#still-your-job" class="hash-link" aria-label="Direct link to Still your job" title="Direct link to Still your job">​</a></h2>
 <ul>
 <li>Read the <strong>live</strong> store in <code>render()</code> (<code>counter.count</code>), not the snapshot args from <code>subscribe</code>. Reading a snapshot (or reading no keys) tracks nothing, so you re-render on every change until a paint records fine-grained deps.</li>
-<li>Dependencies are <strong>re-tracked on every notification</strong> (and on each <code>JodsElement</code> paint). Conditional branches that start reading a key later will receive updates for that key.</li>
+<li>Dependencies are <strong>re-tracked on every notification</strong> (and on each <code>JodsElement</code> paint). Keys you start reading after a condition flips later are tracked on that run, and keys you stop reading no longer notify that subscriber.</li>
 <li>Patch nodes in <code>render()</code> — don&#x27;t reassign <code>innerHTML</code> (loses focus / input state). Prefer keyed list updates over wiping children.</li>
 <li>Put user text in <code>textContent</code>, never as HTML.</li>
 <li>In shadow DOM, listen on nodes inside <code>root</code>, not on the host (<code>event.target</code> is retargeted).</li>

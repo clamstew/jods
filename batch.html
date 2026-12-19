@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.a99602ce.css">
-<script src="/assets/js/runtime~main.da3d3848.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.a489be29.js" defer="defer"></script>
 <script src="/assets/js/main.fc17c7be.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -29,7 +29,7 @@
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="why-use-batching">Why Use Batching?<a href="#why-use-batching" class="hash-link" aria-label="Direct link to Why Use Batching?" title="Direct link to Why Use Batching?">​</a></h2>
 <ul>
 <li><strong>Performance</strong>: Prevents unnecessary re-renders by notifying subscribers only once</li>
-<li><strong>Consistency</strong>: Ensures computed values are only recalculated after all changes</li>
+<li><strong>Consistency</strong>: Subscribers are notified once after the batch; <code>computed()</code> reads during the batch see fresh values</li>
 <li><strong>Atomicity</strong>: Updates multiple properties as a single transaction</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="-api-reference">🧰 API Reference<a href="#-api-reference" class="hash-link" aria-label="Direct link to 🧰 API Reference" title="Direct link to 🧰 API Reference">​</a></h2>

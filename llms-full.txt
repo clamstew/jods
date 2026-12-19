@@ -718,7 +718,7 @@ See [Using jods with Web Components](/guides/web-components).
 
 **`useJods(store)`**
 
-React hook for subscribing to a jods store.
+React hook for subscribing to a jods store. Nested writes keep the same array or object identity, so a `React.memo` child that compares `state.items` by reference can skip an update after an in-place mutation such as `push`.
 
 **Parameters:**
 
@@ -1126,12 +1126,12 @@ The store uses a signal-based implementation for fine-grained reactivity:
 
 ```js
 // Subscribe to changes in the store
-const unsubscribe = store.subscribe((state) => {
-  // This function runs once immediately when subscribed
-  // to track which properties you access
-  console.log("Current count:", state.count);
+const unsubscribe = store.subscribe(() => {
+  // This function runs immediately when subscribed, and again on
+  // each notification, to track which properties you currently access
+  console.log("Current count:", store.count);
 
-  // Then it will run again only when those properties change
+  // Then it will run again only when those currently tracked properties change
 });
 
 // Later, stop receiving updates
@@ -1144,6 +1144,9 @@ The `subscribe` function automatically:
 2. Only notifies your subscriber when those specific properties change
 3. Re-tracks dependencies each time your function runs (for dynamic dependencies)
 4. Treats subscribers that don't access any properties as global subscribers (notified on any change, including in-place nested writes)
+5. Treats a subscriber as a snapshot reader when its parameter list has a named parameter, including a destructured parameter, a rest parameter, or a default value. Snapshot readers receive a plain structuredClone-safe state object, including after nested writes such as `push` and index assignment. Text in the function body does not count as snapshot intent.
+
+If a subscriber throws, the error is rethrown to the code that made the change, and later subscribers still run.
 
 When calling `unsubscribe()`:
 
@@ -1170,7 +1173,7 @@ interface Store<T> {
 
 | Method              | Description                                                                 |
 | ------------------- | --------------------------------------------------------------------------- |
-| `getState()`        | Returns the current state object                                            |
+| `getState()`        | Returns the current state object. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. |
 | `setState(partial)` | Updates multiple properties at once (direct property mutation is preferred) |
 | `subscribe(fn)`     | Subscribes to state changes with automatic dependency tracking              |
 
@@ -6936,7 +6939,7 @@ Batching allows you to group multiple state updates together, deferring notifica
 ### Why Use Batching?
 
 - **Performance**: Prevents unnecessary re-renders by notifying subscribers only once
-- **Consistency**: Ensures computed values are only recalculated after all changes
+- **Consistency**: Subscribers are notified once after the batch; `computed()` reads during the batch see fresh values
 - **Atomicity**: Updates multiple properties as a single transaction
 
 ### 🧰 API Reference
@@ -7294,18 +7297,21 @@ This approach provides several advantages:
 
 When you subscribe to a store, JODS uses an automatic dependency tracking mechanism:
 
-1. JODS runs your subscriber function once immediately to track which properties are accessed
-2. It remembers which properties were accessed and only notifies the subscriber when those specific properties change
+1. JODS runs your subscriber function immediately, and again on each notification, to track which properties are accessed
+2. It notifies the subscriber when those currently tracked properties change
 3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change — including **in-place nested writes** (for example `store.user.profile.theme = "dark"`). Subscribers that depend on a root key are also notified when nested data under that key changes.
+4. A parameter list with a named parameter, including a destructured parameter, a rest parameter, or a default value marks a snapshot reader. Those subscribers receive a plain structuredClone-safe snapshot, including after nested writes.
+5. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. After `store.items.push(2)`, `store.items`, `getState().items`, and `computed(() => store.items)()` are the same reference as before the write. Compare contents, or a field such as `length`, when a reference check is meant to detect an in-place change. A `React.memo` child that receives `state.items` and compares that prop by reference can skip an update after such a write.
 
 #### 🎯 Dependency tracking scope
 
-For `store.subscribe()`, dependencies are **re-tracked on every notification** (and on the initial call): the callback runs under the tracking subscriber, previous root deps are cleared, and newly read keys are registered. Conditional branches that start reading a key later will receive updates for that key. (`computed()` also re-tracks on each recompute.)
+For `store.subscribe()`, dependencies are **re-tracked on every notification** (and on the initial call). The callback runs under the tracking subscriber, previous signal and computed subscriptions are detached, and only the keys and computeds read on that run are registered again. Keys you start reading after a condition flips receive later updates, and keys you stop reading no longer notify that subscriber. (`computed()` also re-tracks on each recompute.)
 
 If a subscriber schedules work (for example with `queueMicrotask`) and does **not** read the proxy during the notify callback itself, jods keeps the previous dep set so deferred UI paints stay fine-grained. `JodsElement` paints inside its subscribe callback so conditional reads in `render()` re-track correctly.
 
 ```js
-// After showDetails flips to true, the next notification also tracks `description`.
+// Tracks `title` on every run. After showDetails flips to true, `description` is also tracked.
+// If showDetails flips back to false, later `description` writes no longer notify this subscriber.
 store.subscribe(() => {
   console.log("Always shows:", store.title);
   if (store.showDetails) {
@@ -7439,9 +7445,9 @@ function TodoList() {
 
 Under the hood, JODS implements this optimization using a combination of JavaScript's Proxy and a dependency tracking system:
 
-1. When a subscriber runs for the first time, JODS tracks which properties are accessed
-2. These dependencies are stored in a map for that specific subscriber
-3. When properties are updated, JODS only notifies subscribers that depend on those properties
+1. When a subscriber runs, on the initial call and on every later notification, JODS tracks which properties are accessed
+2. These dependencies are stored in a map for that specific subscriber and replaced on each run
+3. When properties are updated, JODS only notifies subscribers that currently depend on those properties
 
 This approach is similar to the reactivity systems in modern frameworks like Vue 3 and SolidJS, but it's packaged in a framework-agnostic way that feels like working with plain JavaScript objects.
 
@@ -9257,7 +9263,7 @@ class LitCounter extends LitElement {
 ### Still your job
 
 - Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading a snapshot (or reading no keys) tracks nothing, so you re-render on every change until a paint records fine-grained deps.
-- Dependencies are **re-tracked on every notification** (and on each `JodsElement` paint). Conditional branches that start reading a key later will receive updates for that key.
+- Dependencies are **re-tracked on every notification** (and on each `JodsElement` paint). Keys you start reading after a condition flips later are tracked on that run, and keys you stop reading no longer notify that subscriber.
 - Patch nodes in `render()` — don't reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).

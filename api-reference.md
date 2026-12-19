@@ -511,7 +511,7 @@ See [Using jods with Web Components](/guides/web-components).
 
 **`useJods(store)`**
 
-React hook for subscribing to a jods store.
+React hook for subscribing to a jods store. Nested writes keep the same array or object identity, so a `React.memo` child that compares `state.items` by reference can skip an update after an in-place mutation such as `push`.
 
 **Parameters:**
 
@@ -919,12 +919,12 @@ The store uses a signal-based implementation for fine-grained reactivity:
 
 ```js
 // Subscribe to changes in the store
-const unsubscribe = store.subscribe((state) => {
-  // This function runs once immediately when subscribed
-  // to track which properties you access
-  console.log("Current count:", state.count);
+const unsubscribe = store.subscribe(() => {
+  // This function runs immediately when subscribed, and again on
+  // each notification, to track which properties you currently access
+  console.log("Current count:", store.count);
 
-  // Then it will run again only when those properties change
+  // Then it will run again only when those currently tracked properties change
 });
 
 // Later, stop receiving updates
@@ -937,6 +937,9 @@ The `subscribe` function automatically:
 2. Only notifies your subscriber when those specific properties change
 3. Re-tracks dependencies each time your function runs (for dynamic dependencies)
 4. Treats subscribers that don't access any properties as global subscribers (notified on any change, including in-place nested writes)
+5. Treats a subscriber as a snapshot reader when its parameter list has a named parameter, including a destructured parameter, a rest parameter, or a default value. Snapshot readers receive a plain structuredClone-safe state object, including after nested writes such as `push` and index assignment. Text in the function body does not count as snapshot intent.
+
+If a subscriber throws, the error is rethrown to the code that made the change, and later subscribers still run.
 
 When calling `unsubscribe()`:
 
@@ -963,7 +966,7 @@ interface Store<T> {
 
 | Method              | Description                                                                 |
 | ------------------- | --------------------------------------------------------------------------- |
-| `getState()`        | Returns the current state object                                            |
+| `getState()`        | Returns the current state object. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. |
 | `setState(partial)` | Updates multiple properties at once (direct property mutation is preferred) |
 | `subscribe(fn)`     | Subscribes to state changes with automatic dependency tracking              |
 
