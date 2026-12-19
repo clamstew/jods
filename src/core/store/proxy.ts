@@ -148,8 +148,6 @@ export function createProxyHandler<T extends StoreState>(
               }
             }
             const result = originalMethod.apply(target, rawArgs);
-            if (nestedSignals)
-              for (const sig of nestedSignals.values()) sig[0].cp = 0;
             const arrayPath = objectToPath.get(target);
             const arrayRoot = rootKeyOf(target);
             const nestedContainer = arrayPath?.includes(".");
@@ -196,13 +194,7 @@ export function createProxyHandler<T extends StoreState>(
         // a moved/shared subtree keeps the same proxy but may live under a
         // new root key; nested writes attribute via objectToPath (#89 review).
         const parentPath = objectToPath.get(target);
-        const childPath = (parentPath ? parentPath + "." : "") + String(prop);
-        const hit = localSignal?.[0].cp;
-        if (hit && hit.__raw === valueFromLocalSignal) {
-          objectToPath.set(valueFromLocalSignal, childPath);
-          return hit;
-        }
-        const child = makeReactiveImpl(
+        return makeReactiveImpl(
           valueFromLocalSignal,
           () => {
             if (localSignal) {
@@ -210,10 +202,8 @@ export function createProxyHandler<T extends StoreState>(
               localSignal[1](localSignal[0]());
             } else notifyParent?.();
           },
-          childPath
+          (parentPath ? parentPath + "." : "") + String(prop)
         );
-        if (child?.__raw && localSignal) localSignal[0].cp = child;
-        return child;
       },
       set(target, prop, newValue, _receiver) {
         // target is rawValue
@@ -266,7 +256,6 @@ export function createProxyHandler<T extends StoreState>(
           if (isArr && context.sc && !context.sc[STORE_QUIET] && !isBatchActive())
             deferFlush(writeSignals);
           else writeSignals();
-          if (localSignal) localSignal[0].cp = 0;
           notifyRootKeySubscribers(rootKeyOf(target, key));
         }
         return true;
@@ -280,7 +269,6 @@ export function createProxyHandler<T extends StoreState>(
           // own trackers that stay off signals. Skip leaf write on depth-1 so
           // foreign readers of `s.a.b` (also on the root signal) are not doubled.
           const existing = nestedSignals?.get(prop);
-          if (existing) existing[0].cp = 0;
           const parentPath = objectToPath.get(target);
           const rootKey = rootKeyOf(target);
           if (existing) existing[1](undefined);

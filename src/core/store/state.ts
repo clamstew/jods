@@ -9,6 +9,7 @@ import {
   setCurrentSubscriber,
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
+import { getRawValue } from "./traps/helpers";
 
 // Forward declaration for proxy to be used in getState_impl etc.
 // This will need to be passed in or accessed differently once core.ts is refactored.
@@ -90,10 +91,11 @@ export const setState_impl = <T extends StoreState>(
   for (const [key, value] of Object.entries(partial)) {
     // Read-only computed keys are not writable via setState (json() includes them).
     if (ck.has(key)) continue;
+    const raw = getRawValue(value);
     let signal = signals.get(key);
     if (!signal) {
       // New property
-      signal = createSignal(value);
+      signal = createSignal(raw);
       signals.set(key, signal);
       changedKeys.add(key); // Add to changedKeys because it's a new property
     } else {
@@ -105,8 +107,8 @@ export const setState_impl = <T extends StoreState>(
         (signal[0] as any).N = 1;
       }
       const currentValue = signal[0]();
-      if (wasDeleted || !Object.is(currentValue, value)) {
-        signal[1](value); // write(value)
+      if (wasDeleted || !Object.is(currentValue, raw)) {
+        signal[1](raw); // write(raw)
         changedKeys.add(key);
       }
     }
