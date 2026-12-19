@@ -164,7 +164,7 @@ This implementation ensures that:
 Zod's powerful type inference works with the `j` and `jod` aliases as well, provided you are using exposed methods and properties. Since `j` and `jod` proxy to actual Zod objects (when Zod is present), and critically expose the `_def` property, type inference with `z.infer` should work as expected for schemas constructed with `j` or `jod`.
 
 ```typescript
-import { j } from "jods";
+import { j } from "jods/zod";
 
 const UserSchema = j.object({
   id: j.string(),

@@ -236,7 +236,7 @@ Validates incoming data against a schema:
 
 ```javascript
 import { z } from "zod";
-// or import { j } from 'jods';
+// or import { j } from "jods/zod";
 
 const schema = z.object({
   messages: z.array(

@@ -258,7 +258,7 @@ Reduce unnecessary form submissions:
 ```tsx
 function ProfileForm() {
   const userData = useJodsStore(user);
-  const form = useJodsForm(user.actions.updateProfile);
+  const { Form } = useJodsForm(user, "updateProfile");
   const { isSubmitting } = useJodsFetchers("user.updateProfile");
 
   // Track form state to prevent unnecessary submissions
@@ -272,7 +272,7 @@ function ProfileForm() {
     formState.name !== userData.name || formState.email !== userData.email;
 
   return (
-    <form {...form.props}>
+    <Form>
       <input
         name="name"
         value={formState.name}
@@ -286,7 +286,7 @@ function ProfileForm() {
       <button type="submit" disabled={isSubmitting || !hasChanges}>
         Update Profile
       </button>
-    </form>
+    </Form>
   );
 }
 ```

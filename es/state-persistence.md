@@ -146,18 +146,22 @@ The persist function accepts several options for fine-tuning behavior:
 
 ```js
 persist(localStorage, myStore, {
-  // Required options
-  key: "my-app-state", // Storage key (default: "jods-state")
+  // Storage key (default: "jods")
+  key: "my-app-state",
 
   // Selective persistence
-  partial: ["theme", "fontSize"], // Only persist these properties
-  exclude: ["authToken", "tempData"], // Don't persist these properties
+  allowList: ["theme", "fontSize"], // Only persist these properties
+  denyList: ["tempData"], // Don't persist these properties
+  sensitiveKeys: ["authToken"], // Never persist (supports dot notation)
+
+  // Or pick a subset with a function:
+  // partial: (state) => ({ theme: state.theme, fontSize: state.fontSize }),
 
   // Advanced options
   version: 2, // Schema version for migrations
-  migrate: (oldState, oldVersion) => {
-    // Convert from version 1 to version 2
-    if (oldVersion === 1) {
+  migrate: (oldState) => {
+    // Read the previous version from oldState.version
+    if (oldState.version === 1) {
       return {
         ...oldState,
         theme: oldState.theme || "system", // Add default
@@ -168,10 +172,10 @@ persist(localStorage, myStore, {
   },
 
   // Performance options
-  syncDebounce: 200, // Debounce writes (ms)
+  debounceMs: 200, // Debounce writes (ms); or use throttleMs instead
 
   // Mode options
-  loadOnly: false, // Only load, don't save changes
+  loadOnlyMode: false, // Only load, don't save changes
 
   // Error handling
   onError: (error, operation) => {
@@ -197,7 +201,20 @@ persist(localStorage, appState, { key: "app-state" });
 ```js
 persist(localStorage, userStore, {
   key: "user-data",
-  partial: ["name", "preferences", "theme"],
+  allowList: ["name", "preferences", "theme"],
+});
+```
+
+Or shape the persisted payload with `partial`:
+
+```js
+persist(localStorage, userStore, {
+  key: "user-data",
+  partial: (state) => ({
+    name: state.name,
+    preferences: state.preferences,
+    theme: state.theme,
+  }),
 });
 ```
 
@@ -206,16 +223,19 @@ persist(localStorage, userStore, {
 ```js
 persist(localStorage, userStore, {
   key: "user-data",
-  exclude: ["authToken", "password", "sessionId"],
+  denyList: ["tempData"],
+  sensitiveKeys: ["authToken", "password", "sessionId"],
 });
 ```
 
 #### Dynamic Property Selection
 
+Use `persistenceFilter` to decide per property (supports nested paths):
+
 ```js
 persist(localStorage, stateStore, {
   key: "app-state",
-  partial: (key, value) => {
+  persistenceFilter: (key, value, path) => {
     // Only persist properties that:
     // - Don't start with underscore (private)
     // - Aren't functions
@@ -237,32 +257,34 @@ When your state schema changes, use versioning to migrate old data:
 persist(localStorage, appStore, {
   key: "app-state",
   version: 3, // Current schema version
-  migrate: (oldState, oldVersion) => {
+  migrate: (oldState) => {
+    let next = { ...oldState };
+    let fromVersion = oldState.version;
+
     // Handle migrations for each version
-    if (oldVersion === 1) {
+    if (fromVersion === 1) {
       // Version 1 to 2 migration
-      oldState = {
-        ...oldState,
-        theme: oldState.theme || "light", // Add missing field
-        preferences: { fontSize: oldState.fontSize }, // Restructure
+      next = {
+        ...next,
+        theme: next.theme || "light", // Add missing field
+        preferences: { fontSize: next.fontSize }, // Restructure
       };
-      // Continue to next version
-      oldVersion = 2;
+      fromVersion = 2;
     }
 
-    if (oldVersion === 2) {
+    if (fromVersion === 2) {
       // Version 2 to 3 migration
-      oldState = {
-        ...oldState,
+      next = {
+        ...next,
         preferences: {
-          ...oldState.preferences,
-          colorScheme: oldState.theme, // Move property
+          ...next.preferences,
+          colorScheme: next.theme, // Move property
         },
       };
-      delete oldState.theme; // Remove old property
+      delete next.theme; // Remove old property
     }
 
-    return oldState;
+    return next;
   },
 });
 ```
@@ -274,7 +296,7 @@ Control how frequently state is persisted:
 ```js
 persist(localStorage, myStore, {
   // Write at most once every 500ms
-  syncDebounce: 500,
+  debounceMs: 500,
 });
 ```
 
@@ -285,7 +307,7 @@ Sometimes you only want to load state without persisting changes:
 ```js
 // Load initial state but don't persist changes
 persist(localStorage, initialState, {
-  loadOnly: true,
+  loadOnlyMode: true,
 });
 ```
 
@@ -364,7 +386,8 @@ console.log("Saved state:", savedState);
 // With options (like migrations)
 const migratedState = getPersisted(localStorage, "app-state", {
   version: 2,
-  migrate: (old, oldVersion) => {
+  migrate: (oldState) => {
+    // Read the previous version from oldState.version
     // Migration logic
     return transformed;
   },
@@ -518,7 +541,7 @@ persist(localStorage, userStore);
 
 // GOOD: excluding sensitive data
 persist(localStorage, userStore, {
-  exclude: ["authToken", "password", "personalInfo"],
+  sensitiveKeys: ["authToken", "password", "personalInfo"],
 });
 ```
 
@@ -529,7 +552,7 @@ Always validate loaded data before using it:
 ```js
 import { z } from "zod";
 // Or use jods' aliases
-// import { j, jod } from "jods";
+// import { j, jod } from "jods/zod";
 
 // Define a schema for your data
 const SettingsSchema = z.object({
@@ -543,29 +566,21 @@ persist(localStorage, settingsStore, {
   onError: (error, operation) => {
     console.error(`Persistence error: ${error}`);
   },
-  // Custom load transformation that validates data
-  transform: {
-    load: (data) => {
-      try {
-        // Validate data against schema
-        return SettingsSchema.parse(data);
-      } catch (error) {
-        // If validation fails, return default values
-        console.error("Invalid persisted data:", error);
-        return {
-          theme: "system",
-          fontSize: 16,
-          notifications: true,
-        };
-      }
-    },
+  // Reject invalid persisted data on load
+  validate: (state) => {
+    const result = SettingsSchema.safeParse(state);
+    if (!result.success) {
+      console.error("Invalid persisted data:", result.error);
+      return { valid: false, message: "Invalid persisted settings" };
+    }
+    return true;
   },
 });
 ```
 
 ## Best Practices
 
-1. **Selective Persistence**: Only persist what's needed using `partial` or `exclude` options.
+1. **Selective Persistence**: Only persist what's needed using `allowList`, `denyList`, `sensitiveKeys`, or `partial`.
 
 2. **Version Your State**: Always include a `version` option for future-proofing your state schema.
 
@@ -573,7 +588,7 @@ persist(localStorage, settingsStore, {
 
 4. **Security First**: Exclude sensitive data from persistence, especially with localStorage.
 
-5. **Use Debouncing**: For frequently changing state, use `syncDebounce` to prevent excessive writes.
+5. **Use Debouncing**: For frequently changing state, use `debounceMs` to prevent excessive writes.
 
 6. **Clean Up**: Always store and use the cleanup function to prevent memory leaks:
 
@@ -628,7 +643,7 @@ const formState = store({
 persist(localStorage, formState, {
   key: "contact-form-draft",
   // Don't persist submission status
-  exclude: ["submitted", "errors"],
+  denyList: ["submitted", "errors"],
 });
 ```
 

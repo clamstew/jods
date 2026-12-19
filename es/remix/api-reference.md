@@ -99,22 +99,21 @@ function ProfilePage() {
 }
 ```
 
-### 📋 `useJodsForm(actionHandler)` {#usejodsformactionhandler}
+### 📋 `useJodsForm(store, handlerName)` {#usejodsformstore-handlername}
 
-Creates form bindings for a jods store action.
+Creates a Remix `fetcher.Form` wrapper wired to a jods store handler.
 
 **Parameters:**
 
-| Name            | Type       | Description                          |
-| --------------- | ---------- | ------------------------------------ |
-| `actionHandler` | `Function` | A handler function from a jods store |
+| Name          | Type     | Description                                      |
+| ------------- | -------- | ------------------------------------------------ |
+| `store`       | `Store`  | A jods store created with `defineStore`          |
+| `handlerName` | `string` | The name of the handler to invoke on form submit |
 
 **Returns:** An object with the following properties:
 
-- 🔧 `props`: Form props (action, method, etc.)
-- 🚀 `submit(event)`: Function to submit the form programmatically
-- 🔄 `reset()`: Function to reset the form
-- 📊 `formData`: Current form data (after submission)
+- 🔧 `Form`: A form component that posts via Remix's `useFetcher` and includes the hidden `_jods_handler` field
+- 📡 `fetcher`: The underlying Remix fetcher (for loading state, programmatic `submit`, etc.)
 
 **Example:**
 
@@ -123,14 +122,14 @@ import { useJodsForm } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
 function ProfileForm() {
-  const form = useJodsForm(user.actions.updateProfile);
+  const { Form } = useJodsForm(user, "updateProfile");
 
   return (
-    <form {...form.props}>
+    <Form>
       <input name="name" />
       <input name="email" type="email" />
       <button type="submit">Update Profile</button>
-    </form>
+    </Form>
   );
 }
 ```
@@ -318,16 +317,16 @@ export default function TodosRoute() {
   // Get the current state
   const todoState = useJodsStore(todo);
   // Create form bindings for the addTodo handler
-  const form = useJodsForm(todo.actions.addTodo);
+  const { Form } = useJodsForm(todo, "addTodo");
 
   return (
     <div>
-      <form {...form.props}>
+      <Form>
         <input name="text" />
         <button type="submit" disabled={todoState.loading}>
           Add Todo
         </button>
-      </form>
+      </Form>
 
       <ul>
         {todoState.items.map((item) => (
@@ -403,7 +402,7 @@ import { cart } from "~/jods/cart.jods";
 
 export default function CartRoute() {
   const cartData = useJodsStore(cart);
-  const addItemForm = useJodsForm(cart.actions.addItem);
+  const { Form: AddItemForm } = useJodsForm(cart, "addItem");
 
   return (
     // UI implementation

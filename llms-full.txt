@@ -2128,18 +2128,22 @@ The persist function accepts several options for fine-tuning behavior:
 
 ```js
 persist(localStorage, myStore, {
-  // Required options
-  key: "my-app-state", // Storage key (default: "jods-state")
+  // Storage key (default: "jods")
+  key: "my-app-state",
 
   // Selective persistence
-  partial: ["theme", "fontSize"], // Only persist these properties
-  exclude: ["authToken", "tempData"], // Don't persist these properties
+  allowList: ["theme", "fontSize"], // Only persist these properties
+  denyList: ["tempData"], // Don't persist these properties
+  sensitiveKeys: ["authToken"], // Never persist (supports dot notation)
+
+  // Or pick a subset with a function:
+  // partial: (state) => ({ theme: state.theme, fontSize: state.fontSize }),
 
   // Advanced options
   version: 2, // Schema version for migrations
-  migrate: (oldState, oldVersion) => {
-    // Convert from version 1 to version 2
-    if (oldVersion === 1) {
+  migrate: (oldState) => {
+    // Read the previous version from oldState.version
+    if (oldState.version === 1) {
       return {
         ...oldState,
         theme: oldState.theme || "system", // Add default
@@ -2150,10 +2154,10 @@ persist(localStorage, myStore, {
   },
 
   // Performance options
-  syncDebounce: 200, // Debounce writes (ms)
+  debounceMs: 200, // Debounce writes (ms); or use throttleMs instead
 
   // Mode options
-  loadOnly: false, // Only load, don't save changes
+  loadOnlyMode: false, // Only load, don't save changes
 
   // Error handling
   onError: (error, operation) => {
@@ -2179,7 +2183,20 @@ persist(localStorage, appState, { key: "app-state" });
 ```js
 persist(localStorage, userStore, {
   key: "user-data",
-  partial: ["name", "preferences", "theme"],
+  allowList: ["name", "preferences", "theme"],
+});
+```
+
+Or shape the persisted payload with `partial`:
+
+```js
+persist(localStorage, userStore, {
+  key: "user-data",
+  partial: (state) => ({
+    name: state.name,
+    preferences: state.preferences,
+    theme: state.theme,
+  }),
 });
 ```
 
@@ -2188,16 +2205,19 @@ persist(localStorage, userStore, {
 ```js
 persist(localStorage, userStore, {
   key: "user-data",
-  exclude: ["authToken", "password", "sessionId"],
+  denyList: ["tempData"],
+  sensitiveKeys: ["authToken", "password", "sessionId"],
 });
 ```
 
 ##### Dynamic Property Selection
 
+Use `persistenceFilter` to decide per property (supports nested paths):
+
 ```js
 persist(localStorage, stateStore, {
   key: "app-state",
-  partial: (key, value) => {
+  persistenceFilter: (key, value, path) => {
     // Only persist properties that:
     // - Don't start with underscore (private)
     // - Aren't functions
@@ -2219,32 +2239,34 @@ When your state schema changes, use versioning to migrate old data:
 persist(localStorage, appStore, {
   key: "app-state",
   version: 3, // Current schema version
-  migrate: (oldState, oldVersion) => {
+  migrate: (oldState) => {
+    let next = { ...oldState };
+    let fromVersion = oldState.version;
+
     // Handle migrations for each version
-    if (oldVersion === 1) {
+    if (fromVersion === 1) {
       // Version 1 to 2 migration
-      oldState = {
-        ...oldState,
-        theme: oldState.theme || "light", // Add missing field
-        preferences: { fontSize: oldState.fontSize }, // Restructure
+      next = {
+        ...next,
+        theme: next.theme || "light", // Add missing field
+        preferences: { fontSize: next.fontSize }, // Restructure
       };
-      // Continue to next version
-      oldVersion = 2;
+      fromVersion = 2;
     }
 
-    if (oldVersion === 2) {
+    if (fromVersion === 2) {
       // Version 2 to 3 migration
-      oldState = {
-        ...oldState,
+      next = {
+        ...next,
         preferences: {
-          ...oldState.preferences,
-          colorScheme: oldState.theme, // Move property
+          ...next.preferences,
+          colorScheme: next.theme, // Move property
         },
       };
-      delete oldState.theme; // Remove old property
+      delete next.theme; // Remove old property
     }
 
-    return oldState;
+    return next;
   },
 });
 ```
@@ -2256,7 +2278,7 @@ Control how frequently state is persisted:
 ```js
 persist(localStorage, myStore, {
   // Write at most once every 500ms
-  syncDebounce: 500,
+  debounceMs: 500,
 });
 ```
 
@@ -2267,7 +2289,7 @@ Sometimes you only want to load state without persisting changes:
 ```js
 // Load initial state but don't persist changes
 persist(localStorage, initialState, {
-  loadOnly: true,
+  loadOnlyMode: true,
 });
 ```
 
@@ -2346,7 +2368,8 @@ console.log("Saved state:", savedState);
 // With options (like migrations)
 const migratedState = getPersisted(localStorage, "app-state", {
   version: 2,
-  migrate: (old, oldVersion) => {
+  migrate: (oldState) => {
+    // Read the previous version from oldState.version
     // Migration logic
     return transformed;
   },
@@ -2500,7 +2523,7 @@ persist(localStorage, userStore);
 
 // GOOD: excluding sensitive data
 persist(localStorage, userStore, {
-  exclude: ["authToken", "password", "personalInfo"],
+  sensitiveKeys: ["authToken", "password", "personalInfo"],
 });
 ```
 
@@ -2511,7 +2534,7 @@ Always validate loaded data before using it:
 ```js
 import { z } from "zod";
 // Or use jods' aliases
-// import { j, jod } from "jods";
+// import { j, jod } from "jods/zod";
 
 // Define a schema for your data
 const SettingsSchema = z.object({
@@ -2525,29 +2548,21 @@ persist(localStorage, settingsStore, {
   onError: (error, operation) => {
     console.error(`Persistence error: ${error}`);
   },
-  // Custom load transformation that validates data
-  transform: {
-    load: (data) => {
-      try {
-        // Validate data against schema
-        return SettingsSchema.parse(data);
-      } catch (error) {
-        // If validation fails, return default values
-        console.error("Invalid persisted data:", error);
-        return {
-          theme: "system",
-          fontSize: 16,
-          notifications: true,
-        };
-      }
-    },
+  // Reject invalid persisted data on load
+  validate: (state) => {
+    const result = SettingsSchema.safeParse(state);
+    if (!result.success) {
+      console.error("Invalid persisted data:", result.error);
+      return { valid: false, message: "Invalid persisted settings" };
+    }
+    return true;
   },
 });
 ```
 
 ### Best Practices
 
-1. **Selective Persistence**: Only persist what's needed using `partial` or `exclude` options.
+1. **Selective Persistence**: Only persist what's needed using `allowList`, `denyList`, `sensitiveKeys`, or `partial`.
 
 2. **Version Your State**: Always include a `version` option for future-proofing your state schema.
 
@@ -2555,7 +2570,7 @@ persist(localStorage, settingsStore, {
 
 4. **Security First**: Exclude sensitive data from persistence, especially with localStorage.
 
-5. **Use Debouncing**: For frequently changing state, use `syncDebounce` to prevent excessive writes.
+5. **Use Debouncing**: For frequently changing state, use `debounceMs` to prevent excessive writes.
 
 6. **Clean Up**: Always store and use the cleanup function to prevent memory leaks:
 
@@ -2610,7 +2625,7 @@ const formState = store({
 persist(localStorage, formState, {
   key: "contact-form-draft",
   // Don't persist submission status
-  exclude: ["submitted", "errors"],
+  denyList: ["submitted", "errors"],
 });
 ```
 
@@ -3719,7 +3734,7 @@ Validates incoming data against a schema:
 
 ```javascript
 import { z } from "zod";
-// or import { j } from 'jods';
+// or import { j } from "jods/zod";
 
 const schema = z.object({
   messages: z.array(
@@ -9317,22 +9332,21 @@ function ProfilePage() {
 }
 ```
 
-#### 📋 `useJodsForm(actionHandler)` {#usejodsformactionhandler}
+#### 📋 `useJodsForm(store, handlerName)` {#usejodsformstore-handlername}
 
-Creates form bindings for a jods store action.
+Creates a Remix `fetcher.Form` wrapper wired to a jods store handler.
 
 **Parameters:**
 
-| Name            | Type       | Description                          |
-| --------------- | ---------- | ------------------------------------ |
-| `actionHandler` | `Function` | A handler function from a jods store |
+| Name          | Type     | Description                                      |
+| ------------- | -------- | ------------------------------------------------ |
+| `store`       | `Store`  | A jods store created with `defineStore`          |
+| `handlerName` | `string` | The name of the handler to invoke on form submit |
 
 **Returns:** An object with the following properties:
 
-- 🔧 `props`: Form props (action, method, etc.)
-- 🚀 `submit(event)`: Function to submit the form programmatically
-- 🔄 `reset()`: Function to reset the form
-- 📊 `formData`: Current form data (after submission)
+- 🔧 `Form`: A form component that posts via Remix's `useFetcher` and includes the hidden `_jods_handler` field
+- 📡 `fetcher`: The underlying Remix fetcher (for loading state, programmatic `submit`, etc.)
 
 **Example:**
 
@@ -9341,14 +9355,14 @@ import { useJodsForm } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
 function ProfileForm() {
-  const form = useJodsForm(user.actions.updateProfile);
+  const { Form } = useJodsForm(user, "updateProfile");
 
   return (
-    <form {...form.props}>
+    <Form>
       <input name="name" />
       <input name="email" type="email" />
       <button type="submit">Update Profile</button>
-    </form>
+    </Form>
   );
 }
 ```
@@ -9536,16 +9550,16 @@ export default function TodosRoute() {
   // Get the current state
   const todoState = useJodsStore(todo);
   // Create form bindings for the addTodo handler
-  const form = useJodsForm(todo.actions.addTodo);
+  const { Form } = useJodsForm(todo, "addTodo");
 
   return (
     <div>
-      <form {...form.props}>
+      <Form>
         <input name="text" />
         <button type="submit" disabled={todoState.loading}>
           Add Todo
         </button>
-      </form>
+      </Form>
 
       <ul>
         {todoState.items.map((item) => (
@@ -9621,7 +9635,7 @@ import { cart } from "~/jods/cart.jods";
 
 export default function CartRoute() {
   const cartData = useJodsStore(cart);
-  const addItemForm = useJodsForm(cart.actions.addItem);
+  const { Form: AddItemForm } = useJodsForm(cart, "addItem");
 
   return (
     // UI implementation
@@ -9976,15 +9990,15 @@ export const user = defineStore({
 // In your component
 function ProfileForm() {
   const userData = useJodsStore(user);
-  const form = useJodsForm(user.actions.updateProfile);
+  const { Form } = useJodsForm(user, "updateProfile");
 
   return (
-    <form {...form.props}>
+    <Form>
       {userData.formError && <div className="error">{userData.error}</div>}
       <input name="name" defaultValue={userData.name} />
       <button type="submit">Update Profile</button>
       {userData.updated && <div className="success">Profile updated!</div>}
-    </form>
+    </Form>
   );
 }
 ```
@@ -10087,14 +10101,14 @@ import { todo } from "~/jods/todo.jods";
 
 function TodoList() {
   const todoData = useJodsStore(todo);
-  const form = useJodsForm(todo.actions.toggleComplete);
+  const { Form, fetcher } = useJodsForm(todo, "toggleComplete");
 
   // Create optimistic UI updates when toggling todo items
   const optimisticTodos = useOptimisticUpdate(
     todo,
     "toggleComplete",
     (currentState) => {
-      const todoId = form.formData?.get("id") as string;
+      const todoId = fetcher.formData?.get("id") as string;
       if (!todoId) return currentState;
 
       return {
@@ -10111,12 +10125,12 @@ function TodoList() {
       <ul>
         {optimisticTodos.items.map((item) => (
           <li key={item.id} className={item.completed ? "completed" : ""}>
-            <form {...form.props}>
+            <Form>
               <input type="hidden" name="id" value={item.id} />
               <button type="submit">
                 {item.completed ? "Mark Incomplete" : "Mark Complete"}
               </button>
-            </form>
+            </Form>
             {item.text}
           </li>
         ))}
@@ -10158,15 +10172,15 @@ export const profile = defineStore({
 // In your component
 function AddressForm() {
   const profileData = useJodsStore(profile);
-  const form = useJodsForm(profile.actions.updateAddress);
+  const { Form } = useJodsForm(profile, "updateAddress");
 
   return (
-    <form {...form.props}>
+    <Form>
       <input name="street" defaultValue={profileData.address.street} />
       <input name="city" defaultValue={profileData.address.city} />
       <input name="zipCode" defaultValue={profileData.address.zipCode} />
       <button type="submit">Update Address</button>
-    </form>
+    </Form>
   );
 }
 ```
@@ -10235,46 +10249,44 @@ function MultiStepForm() {
   const formData = useJodsStore(formStore);
 
   // Different form for each step
-  const step1Form = useJodsForm(formStore.actions.saveStep1);
-  const step2Form = useJodsForm(formStore.actions.saveStep2);
-  const submitForm = useJodsForm(formStore.actions.submit);
+  const step1Form = useJodsForm(formStore, "saveStep1");
+  const step2Form = useJodsForm(formStore, "saveStep2");
+  const submitForm = useJodsForm(formStore, "submit");
 
   // Track submission state
   const { isSubmitting } = useJodsFetchers("formStore.submit");
 
+  // Advance after a successful step submission
+  useEffect(() => {
+    if (step === 1 && step1Form.fetcher.state === "idle" && step1Form.fetcher.data) {
+      setStep(2);
+    }
+    if (step === 2 && step2Form.fetcher.state === "idle" && step2Form.fetcher.data) {
+      setStep(3);
+    }
+  }, [step, step1Form.fetcher.state, step1Form.fetcher.data, step2Form.fetcher.state, step2Form.fetcher.data]);
+
   return (
     <div>
       {step === 1 && (
-        <form
-          {...step1Form.props}
-          onSubmit={(e) => {
-            e.preventDefault();
-            step1Form.submit(e).then(() => setStep(2));
-          }}
-        >
+        <step1Form.Form>
           {/* Step 1 fields */}
           <button type="submit">Next</button>
-        </form>
+        </step1Form.Form>
       )}
 
       {step === 2 && (
-        <form
-          {...step2Form.props}
-          onSubmit={(e) => {
-            e.preventDefault();
-            step2Form.submit(e).then(() => setStep(3));
-          }}
-        >
+        <step2Form.Form>
           {/* Step 2 fields */}
           <button type="button" onClick={() => setStep(1)}>
             Back
           </button>
           <button type="submit">Next</button>
-        </form>
+        </step2Form.Form>
       )}
 
       {step === 3 && (
-        <form {...submitForm.props}>
+        <submitForm.Form>
           <div className="summary">{/* Show summary of entered data */}</div>
           <button type="button" onClick={() => setStep(2)}>
             Back
@@ -10282,7 +10294,7 @@ function MultiStepForm() {
           <button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Submitting..." : "Submit"}
           </button>
-        </form>
+        </submitForm.Form>
       )}
     </div>
   );
@@ -10588,7 +10600,7 @@ React hook to access the current state of a jods store. [Read more](/remix/api-r
 
 #### 📋 `useJodsForm`
 
-React hook to create form bindings for a jods store action. [Read more](/remix/api-reference#usejodsformactionhandler)
+React hook to create form bindings for a jods store action. [Read more](/remix/api-reference#usejodsformstore-handlername)
 
 #### 🔍 `useJodsFetchers`
 
@@ -11128,7 +11140,7 @@ Reduce unnecessary form submissions:
 ```tsx
 function ProfileForm() {
   const userData = useJodsStore(user);
-  const form = useJodsForm(user.actions.updateProfile);
+  const { Form } = useJodsForm(user, "updateProfile");
   const { isSubmitting } = useJodsFetchers("user.updateProfile");
 
   // Track form state to prevent unnecessary submissions
@@ -11142,7 +11154,7 @@ function ProfileForm() {
     formState.name !== userData.name || formState.email !== userData.email;
 
   return (
-    <form {...form.props}>
+    <Form>
       <input
         name="name"
         value={formState.name}
@@ -11156,7 +11168,7 @@ function ProfileForm() {
       <button type="submit" disabled={isSubmitting || !hasChanges}>
         Update Profile
       </button>
-    </form>
+    </Form>
   );
 }
 ```
@@ -11748,7 +11760,7 @@ This implementation ensures that:
 Zod's powerful type inference works with the `j` and `jod` aliases as well, provided you are using exposed methods and properties. Since `j` and `jod` proxy to actual Zod objects (when Zod is present), and critically expose the `_def` property, type inference with `z.infer` should work as expected for schemas constructed with `j` or `jod`.
 
 ```typescript
-import { j } from "jods";
+import { j } from "jods/zod";
 
 const UserSchema = j.object({
   id: j.string(),
@@ -12204,8 +12216,6 @@ No other library combines all of these in quite the same way. Others do parts we
 
 ## 🧠 What is a Dynamics System?
 
-  ![jods mascots and the dynamics system](img/articles/dynamic-system/mascots-and-the-system.png)
-
 ### 🔄 Beyond Traditional State Management
 
 A **Dynamics System** represents a significant evolution in how we think about state management in JavaScript applications. Unlike traditional state management solutions that focus solely on storing and updating values, a Dynamics System creates a _living, responsive ecosystem_ where objects intuitively react to changes, compute derived values, and maintain consistency across your application.
@@ -12345,14 +12355,14 @@ export const todoStore = defineStore({
 // Use in component with the same simple API
 function TodoApp() {
   const todos = useJodsStore(todoStore);
-  const form = useJodsForm(todoStore.actions.addTodo);
+  const { Form } = useJodsForm(todoStore, "addTodo");
 
   return (
     <div>
-      <form {...form.props}>
+      <Form>
         <input name="text" />
         <button type="submit">Add</button>
-      </form>
+      </Form>
       <ul>
         {todos.items.map((item) => (
           <li key={item.id}>
