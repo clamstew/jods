@@ -24,12 +24,16 @@
     "description": "Description in subtitle for Remix integration"
   },
   "homepage.remix.features.sync.title": {
-    "message": "Sincronización automática",
+    "message": "Un solo store compartido",
     "description": "Sync feature title in Remix integration"
   },
   "homepage.remix.features.sync.description": {
-    "message": "Estado del servidor y cliente sin hidratación manual",
+    "message": "Cada componente lee el mismo estado reactivo",
     "description": "Sync feature description in Remix integration"
+  },
+  "homepage.remix.title.full": {
+    "message": "Estado Remix, reinventado",
+    "description": "Remix integration section title"
   },
   "homepage.remix.features.reactivity.title": {
     "message": "Proporciona reactividad real",
