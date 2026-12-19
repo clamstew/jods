@@ -5,8 +5,9 @@
  * for a curated subset of Zod's `z` API.
  */
 
-// Import from jods
-import { store, j, jod } from "jods"; // j and jod can now be used for a subset of Zod's API
+// Import store from jods; j/jod live on the zod entry
+import { store } from "jods";
+import { j, jod } from "jods/zod"; // j and jod can now be used for a subset of Zod's API
 
 // Import Zod - still recommended for full functionality and required to be installed
 import { z, ZodError } from "zod"; // Also importing ZodError for better error handling display
@@ -156,7 +157,7 @@ console.log(`
 --- Summary of jods Zod Integration --- 
 The \`j\` and \`jod\` exports in jods offer a convenient but limited alias for Zod's \`z\`.\n
 1. Install Zod: \`npm install zod\`
-2. For simple, common validations, you can use \`j\` or \`jod\`:\n   \`import { j } from 'jods'; const schema = j.object({ name: j.string() });\`
+2. For simple, common validations, you can use \`j\` or \`jod\`:\n   \`import { j } from 'jods/zod'; const schema = j.object({ name: j.string() });\`
 3. For the full power of Zod or for methods not exposed by \`j\`/\`jod\`, use Zod directly:\n   \`import { z } from 'zod'; const schema = z.object({ name: z.string().email() });\`
 
 If \`j.someMethod()\` throws an error saying it's not exposed, switch to \`z.someMethod()\`.`);

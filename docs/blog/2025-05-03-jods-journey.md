@@ -108,13 +108,13 @@ Then in your components, simply use:
 ```tsx
 function ProfilePage() {
   const userData = useJodsStore(user);
-  const form = useJodsForm(user.actions.updateProfile);
+  const { Form } = useJodsForm(user, "updateProfile");
 
   return (
-    <form {...form.props}>
+    <Form>
       <input name="name" defaultValue={userData.name} />
       <button type="submit">Update</button>
-    </form>
+    </Form>
   );
 }
 ```
