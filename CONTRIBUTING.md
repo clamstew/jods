@@ -104,7 +104,7 @@ CI enforces gzipped size-limit budgets in `.size-limit.json`. Notable boundaries
 | Entry | CI limit |
 | --- | --- |
 | `{ store }` from the main entry | **5 kB** |
-| `jods/element` | **1.5 kB** |
+| `jods/element` | **1.6 kB** |
 
 Other entry limits are unchanged. Report size (and the delta from the PR’s base) when your change touches a measured entry. Growth under the limit should still be called out; over the limit blocks the size check.
 

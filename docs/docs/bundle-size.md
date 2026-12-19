@@ -32,7 +32,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/react-router` | `jods/react-router` | 11.63 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/element` ≤ **1.5 kB**, `jods/h` ≤ **500 B**, and `jods/html` ≤ **3 kB** budgets.
+`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/element` ≤ **1.6 kB**, `jods/h` ≤ **500 B**, and `jods/html` ≤ **3 kB** budgets.
 :::
 
 ## 🧩 Mix and match
