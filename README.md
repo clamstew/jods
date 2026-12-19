@@ -169,7 +169,9 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-`jods/element` itself is **1000 B** gzip. Unused markup helpers stay at **0 B**. Keep `JodsElement` classes in their own files. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+`jods/element` itself is **1.53 kB** gzip. Unused markup helpers stay at **0 B**. Keep `JodsElement` classes in their own files. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+
+Optional `static props` declares per-instance fields from a plain object of defaults. Primitive keys become kebab-case observed attributes. See [Using jods with Web Components](https://jods.run/guides/web-components).
 
 See [Using jods with Web Components](https://jods.run/guides/web-components) and `examples/web-components-*.ts`.
 
@@ -918,7 +920,7 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 | Entry point | Purpose | Notes / Gzip |
 | --- | --- | --- |
 | `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate`, batching | `{ store }` **5.00 kB**; full main **6.49 kB** |
-| `jods/element` | `JodsElement` + `define` | **1000 B** |
+| `jods/element` | `JodsElement` + `define` | **1.53 kB** |
 | `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
 | `jods/html` | Tagged-template `html` + in-place `render` | **2.93 kB** |
 | `jods/history` | Time-travel debugging | **2.60 kB** |
