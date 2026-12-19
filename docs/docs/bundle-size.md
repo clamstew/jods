@@ -5,9 +5,9 @@ description: Measured gzipped sizes for every jods 2.0 entry point, and how to m
 
 # 🪶 Bundle Size
 
-jods 2.0 is modular on purpose. Import only what you use — unused subpaths add **0 bytes** to your bundle.
+jods 2.0 is modular on purpose. Import only what you use. Unused subpaths add **0 bytes** to your bundle.
 
-Numbers below are from `pnpm build` + `pnpm size` (size-limit: esbuild bundle → minify → gzip) on the current `main` tree. Framework and Zod entries **exclude** their peer dependencies (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Re-run locally before trusting another machine’s digits — budgets live in [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
+Numbers below are from `pnpm build` + `pnpm size` (size-limit: esbuild bundle, minify, gzip) on the current tree. Framework and Zod entries **exclude** their peer dependencies (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Re-run locally before trusting another machine's digits. Budgets live in [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 
 For competitive runtime/size context, see [Benchmarks](./benchmarks). For the homepage comparison snapshot, see [Comparison](./comparison).
 
@@ -15,21 +15,21 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 
 | Entry | Import | Gzipped | Peers excluded |
 | --- | --- | ---: | --- |
-| Core `{ store }` | `import { store } from "jods"` | **5.00 kB** | — |
-| Full main `jods` | `import * from "jods"` | 6.49 kB | — |
-| `jods/element` | `jods/element` | 998 B | - |
-| `jods/h` | `jods/h` | 401 B | — |
-| `jods/html` | `jods/html` | 2.88 kB | — |
-| `jods/history` | `jods/history` | 2.60 kB | — |
-| `jods/persist` | `jods/persist` | 2.73 kB | — |
-| `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | — |
-| `jods/sync` | `jods/sync` | 3.43 kB | — |
-| `jods/stream` | `jods/stream` | 1.86 kB | — |
+| Core `{ store }` | `import { store } from "jods"` | **4996 B** | - |
+| Full main `jods` | `import * from "jods"` | 6498 B | - |
+| `jods/element` | `jods/element` | 1000 B | - |
+| `jods/h` | `jods/h` | 401 B | - |
+| `jods/html` | `jods/html` | 2931 B | - |
+| `jods/history` | `jods/history` | 2631 B | - |
+| `jods/persist` | `jods/persist` | 2758 B | - |
+| `jods/persist/adapters` | `jods/persist/adapters` | 1348 B | - |
+| `jods/sync` | `jods/sync` | 3459 B | - |
+| `jods/stream` | `jods/stream` | 1856 B | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 8.48 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 8.44 kB | `preact` |
+| `jods/react` | `jods/react` | 8500 B | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 8468 B | `preact` |
 | `jods/remix` | `jods/remix` | 11.61 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 11.63 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 11672 B | `react`, `react-router` |
 
 :::note
 `jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/element` ≤ **1 kB**, `jods/h` ≤ **500 B**, and `jods/html` ≤ **3 kB** budgets.
@@ -37,7 +37,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 
 ## 🧩 Mix and match
 
-Subpath imports are tree-shake-friendly and independent of the main entry’s optional APIs. Pull in only the modules your app needs.
+Subpath imports are tree-shake-friendly and independent of the main entry's optional APIs. Pull in only the modules your app needs.
 
 ### Vanilla store only
 
@@ -45,7 +45,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry’s op
 import { store, computed, json } from "jods";
 ```
 
-≈ **5.00 kB** gzipped for `{ store }` (full main is ~6.49 kB if you import everything from `"jods"`).
+**4996 B** gzipped for `{ store }` (full main is **6498 B** if you import everything from `"jods"`).
 
 ### Store + Web Components / HTML templates
 
@@ -53,11 +53,13 @@ import { store, computed, json } from "jods";
 import { store } from "jods";
 import { define } from "jods/element";
 // pick a markup helper only if you need it:
-// import { h } from "jods/h";                 // +401 B
-// import { html, render } from "jods/html";  // +2.88 kB
+// import { h } from "jods/h";       // +401 B
+// import { html } from "jods/html"; // +2931 B
 ```
 
-Core store + **998 B** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.88 kB**) for tagged templates; unused helpers stay at 0 bytes.
+Core store + **1000 B** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2931 B**) for tagged templates. Unused helpers stay at 0 bytes.
+
+`JodsElement.render()` may return an `html\`...\`` result. The element mounts it through `Symbol.for("jods.render")`. Importing `jods/element` does not pull in `jods/html`.
 
 ### React app + persistence + undo/redo
 
@@ -68,7 +70,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (~8.48 kB, React itself not counted) + persist (~2.73 kB) + history (~2.60 kB), on top of the core store you already use.
+React binding (**8500 B**, React itself not counted) + persist (**2758 B**) + history (**2631 B**), on top of the core store you already use.
 
 ### Full-stack React Router / Remix
 
@@ -80,7 +82,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-≈ **11.6 kB** gzipped for the framework entry (framework peers excluded). Add `jods/persist`, `jods/sync`, or `jods/stream` only when those features appear in the import graph.
+**11672 B** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, or `jods/stream` only when those features appear in the import graph.
 
 ## 🛠️ How to re-measure
 
@@ -95,4 +97,4 @@ Optional: `pnpm bench:size` for the cross-library `bench/bundle-size.mjs` method
 
 - Prefer named imports (`{ store }`) over `import * as jods` when you only need core APIs.
 - Keep optional features on their subpaths (`jods/history`, `jods/persist`, …) so apps that never import them pay nothing.
-- Framework hooks live on `jods/react`, `jods/preact`, `jods/remix`, and `jods/react-router` — they are not pulled in by a vanilla `jods` import.
+- Framework hooks live on `jods/react`, `jods/preact`, `jods/remix`, and `jods/react-router`. They are not pulled in by a vanilla `jods` import.

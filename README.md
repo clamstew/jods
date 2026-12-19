@@ -123,25 +123,23 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-#### 2. `jods/html` - lit-style tagged templates (**2880 B** gzip)
+#### 2. `jods/html` - lit-style tagged templates (**2931 B** gzip)
 
 ```js
 import { store } from "jods";
 import { JodsElement, define } from "jods/element";
-import { html, render } from "jods/html";
+import { html } from "jods/html";
 
 const counter = store({ count: 0 });
-
-const view = () => html`
-  <button @click=${() => counter.count--}>-</button>
-  <b>${counter.count}</b>
-  <button @click=${() => counter.count++}>+</button>
-`;
 
 class XCounter extends JodsElement {
   store = counter;
   render() {
-    render(this.root, view());
+    return html`
+      <button @click=${() => counter.count--}>-</button>
+      <b>${counter.count}</b>
+      <button @click=${() => counter.count++}>+</button>
+    `;
   }
 }
 define("x-counter", XCounter);
@@ -171,7 +169,7 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-`jods/element` itself is **998 B** gzip. Unused markup helpers stay at **0 B**. Keep `JodsElement` classes in their own files. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+`jods/element` itself is **1000 B** gzip. Unused markup helpers stay at **0 B**. Keep `JodsElement` classes in their own files. Do not pass untrusted strings to `onclick` or `.innerHTML`.
 
 See [Using jods with Web Components](https://jods.run/guides/web-components) and `examples/web-components-*.ts`.
 
@@ -923,9 +921,9 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 | Entry point | Purpose | Notes / Gzip |
 | --- | --- | --- |
 | `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate`, batching | `{ store }` **5.00 kB**; full main **6.49 kB** |
-| `jods/element` | `JodsElement` + `define` | **998 B** |
+| `jods/element` | `JodsElement` + `define` | **1000 B** |
 | `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
-| `jods/html` | Tagged-template `html` + in-place `render` | **2880 B** |
+| `jods/html` | Tagged-template `html` + in-place `render` | **2931 B** |
 | `jods/history` | Time-travel debugging | **2.60 kB** |
 | `jods/persist` | State persistence | **2.73 kB** |
 | `jods/persist/adapters` | Storage adapters | **1.35 kB** |
