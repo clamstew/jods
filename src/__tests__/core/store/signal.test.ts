@@ -138,6 +138,24 @@ describe("Signal Management (signal.ts)", () => {
 
       expect(mockCb).toHaveBeenCalledTimes(1);
     });
+
+    it("flush runs later callbacks then rethrows the first subscriber error", () => {
+      const [read, write] = createSignal(0);
+      const later = vi.fn();
+      setCurrentSubscriber(() => {
+        throw new Error("sub");
+      });
+      read();
+      setCurrentSubscriber(later);
+      read();
+      setCurrentSubscriber(null);
+
+      beginSignalNotificationDeferral();
+      write(1);
+      expect(() => flushDeferredSignalNotifications()).toThrow("sub");
+      endSignalNotificationDeferral();
+      expect(later).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("getCurrentSubscriber and setCurrentSubscriber", () => {

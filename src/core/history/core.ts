@@ -27,6 +27,10 @@ export class History<T extends StoreState> implements IHistory<T> {
   // private pendingUpdate = false;
   // Keep track of last processed state to avoid duplicate entries
   private lastProcessedState: string = "";
+  // Detached snapshot of the last state history observed. In-place array
+  // mutations can rewrite the subscriber `prev` object before this callback.
+  private observedState: string = "";
+  private aliasArmed = false;
 
   constructor(store: T & Store<T>, options: HistoryOptions = {}) {
     this.store = store;
@@ -45,6 +49,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       // Record initial state immediately
       const initialState = store.getState();
       this.lastProcessedState = JSON.stringify(initialState);
+      this.observedState = this.lastProcessedState;
 
       // Debug log
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
@@ -66,6 +71,26 @@ export class History<T extends StoreState> implements IHistory<T> {
         // In signal-based store, we need to get the full state
         const currentState = store.getState();
         const currentStateJson = JSON.stringify(currentState);
+        const prevStateJson = prevState ? JSON.stringify(prevState) : "";
+        const prevOverwritten =
+          !!prevState &&
+          prevStateJson === currentStateJson &&
+          History.sharesContainer(prevState, currentState);
+
+        // The first in-place mutation can rewrite `prev` to the new contents.
+        // Match main: skip that overwritten snapshot, but remember it so the
+        // next mutation compares against a detached copy.
+        if (
+          prevOverwritten &&
+          currentStateJson !== this.observedState &&
+          !this.aliasArmed
+        ) {
+          this.aliasArmed = true;
+          this.observedState = currentStateJson;
+          this.lastProcessedState = currentStateJson;
+          return;
+        }
+        if (!prevOverwritten) this.aliasArmed = false;
 
         // Check if we've already processed this exact state to avoid duplicate entries
         if (currentStateJson === this.lastProcessedState) {
@@ -85,11 +110,16 @@ export class History<T extends StoreState> implements IHistory<T> {
           );
         }
 
+        const previousSnapshot = prevOverwritten
+          ? (JSON.parse(this.observedState) as T)
+          : prevState;
+
         // Update the last processed state
         this.lastProcessedState = currentStateJson;
+        this.observedState = currentStateJson;
 
         // Capture current state
-        this.captureCurrentState(prevState);
+        this.captureCurrentState(previousSnapshot);
       });
     }
   }
@@ -183,6 +213,15 @@ export class History<T extends StoreState> implements IHistory<T> {
     }
   }
 
+  private static sharesContainer(prev: object, current: object): boolean {
+    for (const key of Object.keys(current)) {
+      const value = (current as any)[key];
+      if (value !== null && typeof value === "object" && (prev as any)[key] === value)
+        return true;
+    }
+    return false;
+  }
+
   /**
    * Travel to a specific point in history
    */
@@ -216,6 +255,8 @@ export class History<T extends StoreState> implements IHistory<T> {
 
       // Update last processed state to avoid duplicate entries
       this.lastProcessedState = JSON.stringify(stateCopy);
+      this.observedState = this.lastProcessedState;
+      this.aliasArmed = false;
 
       // Update the current index
       this.currentIndex = index;

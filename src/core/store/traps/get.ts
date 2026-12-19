@@ -8,7 +8,7 @@ import {
 } from "../../computed-value";
 import { subscribe_impl } from "../subscription";
 import { setState_impl } from "../state";
-import { ExtendedProxyContext, getRawValue, shallowClone } from "./helpers";
+import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { bumpStoreGen } from "../store-meta";
 import { flushPendingComputedSubscribers } from "../signal";
 
@@ -52,7 +52,6 @@ export function getTrap<T extends StoreState>(
 
   const {
     globals,
-    busy,
     cbs,
     active,
     cbMap,
@@ -60,6 +59,13 @@ export function getTrap<T extends StoreState>(
 
   const key = String(prop);
   const currentSub = getCurrentSubscriber();
+  const trackKey = (sub: typeof currentSub) => {
+    const actualSubscriber = sub && cbMap.get(sub);
+    if (!actualSubscriber) return;
+    const deps = sd.get(actualSubscriber) || new Set<string>();
+    deps.add(key);
+    sd.set(actualSubscriber, deps);
+  };
 
   if (key === "getState")
     return () => {
@@ -86,7 +92,6 @@ export function getTrap<T extends StoreState>(
           pb,
           sd,
           globals,
-          busy,
           active,
           cbs
         );
@@ -104,29 +109,18 @@ export function getTrap<T extends StoreState>(
     };
 
   if (key === "toJSON")
-    return () =>
-      JSON.parse(
-        JSON.stringify(
-          getState_impl(signals, ck, inst)
-        )
-      );
+    return () => JSON.parse(JSON.stringify(inst.getState()));
 
   if (ck.has(key)) {
     const computedFnDefinition = Reflect.get(target, prop, receiver);
     if (isComputed(computedFnDefinition)) {
       // Track dependency on the computed key itself for the current subscriber
-      if (currentSub !== null) {
-        const actualSubscriber = cbMap.get(currentSub!);
-        if (actualSubscriber) {
-          const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-          deps.add(key); // Add the computed property's key
-          sd.set(actualSubscriber, deps);
-          debug.log(
-            "store" as DebugCategory,
-            `Subscriber for ${key} (computed key) now tracking: YES`
-          );
-        }
+      if (currentSub) {
+        trackKey(currentSub);
+        debug.log(
+          "store" as DebugCategory,
+          `Subscriber for ${key} (computed key) now tracking: YES`
+        );
       }
 
       // Call the computed function to get the actual value
@@ -162,15 +156,7 @@ export function getTrap<T extends StoreState>(
   // Special handling for computed values stored in signals
   if (isComputed(valueFromSignal)) {
     // Track computed key dependency
-    if (currentSub !== null) {
-      const actualSubscriber = cbMap.get(currentSub!);
-      if (actualSubscriber) {
-        const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-        deps.add(key); // Add the computed property's key
-        sd.set(actualSubscriber, deps);
-      }
-    }
+    if (currentSub) trackKey(currentSub);
 
     // Call the computed function to get the actual value
     return (valueFromSignal as ComputedValue<any, any>)(inst);
@@ -183,10 +169,7 @@ export function getTrap<T extends StoreState>(
       currentActiveSubscriberForDeps
     );
     if (actualSubscriber) {
-      const deps =
-            sd.get(actualSubscriber) || new Set<string>();
-      deps.add(key);
-      sd.set(actualSubscriber, deps);
+      trackKey(currentActiveSubscriberForDeps);
       debug.log(
         "store" as DebugCategory,
         `Subscriber for ${key} now tracking: YES (via proxy get signal)`
@@ -208,6 +191,9 @@ export function getTrap<T extends StoreState>(
   // Pass the property key as the path so nested computed properties can be tracked correctly
   return context.makeReactive(valueFromSignal, () => {
     const sig = signals.get(key);
-    if (sig) sig[1](shallowClone(sig[0]()));
+    if (sig) {
+      (sig[0] as any).N = 1;
+      sig[1](sig[0]());
+    }
   }, key);
 }

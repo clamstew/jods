@@ -11,6 +11,7 @@ import {
 } from "./store/signal";
 import type { Subscriber } from "../types";
 import { STORE_GEN, STORE_SNAP, bumpStoreGen, STORE_QUIET, STORE_QUIET0 } from "./store/store-meta";
+import { isPlainObject } from "./store/traps/helpers";
 
 // Track active batches globally
 const batchStack: Array<{
@@ -41,21 +42,30 @@ export function isBatchActive(): boolean {
   return batchStack.length > 0;
 }
 
-/**
- * Clear batch stack - used for testing and error recovery
- */
-export function clearBatchStack(): void {
-  batchStack.length = 0;
+function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
+  if (!value || typeof value !== "object") return value;
+  const hit = seen?.get(value);
+  if (hit) return hit;
+  const arr = Array.isArray(value);
+  if (!arr && !isPlainObject(value)) return value;
+  seen ||= new WeakMap();
+  const proto = Object.getPrototypeOf(value);
+  const copy: any = arr ? [] : {};
+  Object.setPrototypeOf(copy, null);
+  seen.set(value, copy);
+  Reflect.ownKeys(value).forEach((key) => {
+    const desc = Object.getOwnPropertyDescriptor(value, key)!;
+    if (!desc.get) copy[key] = detachBatchState(desc.value, seen);
+  });
+  return Object.setPrototypeOf(copy, proto);
 }
 
 /**
  * Records a change to the current batch if batching is active
  */
-export function recordBatchChange(key: string, value: any): boolean {
-  if (batchStack.length === 0) return false;
-
-  batchStack[batchStack.length - 1].changes.set(key, value);
-  return true;
+export function recordBatchChange(key: string, value: any): void {
+  if (batchStack.length)
+    batchStack[batchStack.length - 1].changes.set(key, value);
 }
 
 /**
@@ -84,29 +94,19 @@ function flushOuterBatchNotifications<T extends StoreState>(
 
   // Nested-only mutations never queued store trackingCallbacks on root signals.
   // Deliver once to global / remaining subscribers, deduped by STORE_GEN.
-  if (sc.active.size > 0) {
+  if (sc.active.size) {
     const notified = new Set<Subscriber<T>>();
     const gen = sc[STORE_GEN];
     const run = (sub: Subscriber<T>) => {
-      if (notified.has(sub) || !sc.active.has(sub)) {
-        return;
-      }
-      const callback = sc.cbs.get(sub);
-      if (callback && (callback as any).__gen === gen) {
-        notified.add(sub);
-        return;
-      }
+      if (notified.has(sub) || !sc.active.has(sub)) return;
       notified.add(sub);
+      const callback = sc.cbs.get(sub);
       if (callback) {
-        callback();
-      } else if (typeof sub === "function") {
-        sub(current, previous);
-      }
+        if ((callback as any).__gen !== gen) callback();
+      } else sub(current, previous);
     };
-    sc.sd.forEach((_deps, sub) => run(sub));
-    for (const sub of sc.globals) {
-      run(sub);
-    }
+    sc.sd.forEach((_d, sub) => run(sub));
+    sc.globals.forEach(run);
   }
 
   sc[STORE_SNAP] = null;
@@ -137,14 +137,15 @@ export function batch<T extends StoreState, R>(
 
   context[STORE_QUIET] = true;
 
-  if (isOuterBatch) {
-    beginSignalNotificationDeferral();
-  }
-
   let result!: R;
   let error: unknown;
 
   try {
+    if (isOuterBatch) {
+      beginSignalNotificationDeferral();
+      sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
+    }
+
     result = fn();
 
     // Inner batches: refresh computed values so subsequent reads see updates
@@ -182,7 +183,7 @@ export function batch<T extends StoreState, R>(
     }
 
     if (error !== undefined) {
-      clearBatchStack();
+      batchStack.length = 0;
       resetSignalNotificationDeferral();
       context[STORE_QUIET] = prevQuiet;
       throw error;
@@ -202,6 +203,7 @@ export function beginBatch<T extends StoreState>(
   const { sc: context } = sx.pc;
 
   if (batchStack.length === 0) {
+    sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
     context[STORE_QUIET0] = context[STORE_QUIET];
     beginSignalNotificationDeferral();
   }

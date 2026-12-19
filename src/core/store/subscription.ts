@@ -37,19 +37,9 @@ export interface SubscriptionContext<T extends StoreState> {
   [STORE_NESTED]?: string | true;
 }
 
-function snapshotState<T extends StoreState>(
-  context: SubscriptionContext<T>
-): T {
-  return getState_impl(
-    context.signals,
-    context.ck,
-    context.proxy
-  );
-}
-
-/** Snapshot-style (arity/rest/default/arguments); bare `() => c()` is not. */
+/** Snapshot intent comes only from the formal parameter list. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
-  return fn.length > 0 || /\.\.\.|arguments|\(\s*\w+\s*=/.test("" + fn);
+  return fn.length > 0 || /^[^(]*\([^)]*(?:\.\.\.|=)/.test("" + fn);
 }
 
 /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
@@ -219,7 +209,7 @@ export const subscribe_impl = <T extends StoreState>(
       let snap = context[STORE_SNAP];
       if (!snap) {
         snap = {
-          current: snapshotState(context),
+          current: getState_impl(context.signals, context.ck, context.proxy),
           previous: context.pb.value,
         };
         context[STORE_SNAP] = snap;
@@ -306,7 +296,7 @@ export const subscribe_impl = <T extends StoreState>(
       // markDirty runs first during signal.write). Deps come from getTrap if
       // the subscriber reads the live proxy; getState snapshots stay raw.
       const previous = context.pb.value;
-      const current = snapshotState(context);
+      const current = getState_impl(context.signals, context.ck, context.proxy);
       context[STORE_SNAP] = { current, previous };
 
       try {
@@ -350,7 +340,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   currentState: T,
   previousState: T
 ) => {
-  if (context[STORE_QUIET] === true) {
+  if (context[STORE_QUIET]) {
     return;
   }
 
@@ -373,7 +363,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   try {
     const notifiedSubscribers = new Set<Subscriber<T>>();
 
-    const notifyOne = (sub: Subscriber<T>, isGlobal: boolean) => {
+    const notifyOne = (sub: Subscriber<T>) => {
       if (!context.active.has(sub) || notifiedSubscribers.has(sub)) {
         return;
       }
@@ -388,7 +378,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
             key: changedKey,
             currentState,
             previousState,
-            isGlobal,
+            isGlobal: context.globals.has(sub),
             deps: context.sd.get(sub),
           },
           {
@@ -419,24 +409,17 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     };
 
     context.sd.forEach((deps, sub) => {
-      if (deps.has(changedKey)) notifyOne(sub, false);
+      if (deps.has(changedKey)) notifyOne(sub);
     });
 
-    if (
-      !Object.is(
-        currentState[changedKey as keyof T],
-        previousState[changedKey as keyof T]
-      )
-    ) {
-      context.globals.forEach((sub) => notifyOne(sub, true));
-    }
+    context.globals.forEach((sub) => notifyOne(sub));
 
     // Flush store trackers flagged by computed.markDirty (shared pending set) —
     // covers same-store computed-only readers and cross-store subscribers the
     // writing store's cbs map does not own.
     flushPendingComputedSubscribers((callback) => {
       const sub = context.cbMap.get(callback);
-      if (sub) notifyOne(sub, false);
+      if (sub) notifyOne(sub);
       else {
         try {
           callback();

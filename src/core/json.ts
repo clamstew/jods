@@ -1,5 +1,6 @@
 import { isComputed } from "./computed-value";
 import { Store, StoreState } from "./store";
+import { getCurrentSubscriber } from "./store/signal";
 import { STORE_CTX, STORE_GEN, STORE_NESTED } from "./store/store-meta";
 
 type Ctx = {
@@ -38,6 +39,24 @@ function deepClone(obj: any, visited = new WeakMap<object, any>()): any {
   return result;
 }
 
+function sameSnapshot(a: any, b: any, seen?: WeakMap<object, any>): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  seen ??= new WeakMap();
+  if (seen.get(a) === b) return true;
+  seen.set(a, b);
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  for (const k of ka)
+    if (
+      !Object.prototype.hasOwnProperty.call(b, k) ||
+      !sameSnapshot(a[k], b[k], seen)
+    )
+      return false;
+  return true;
+}
+
 function buildStoreSnapshot(ctx: Ctx, prev: any): any {
   const { signals, ck, proxy } = ctx;
   const nested = ctx[STORE_NESTED];
@@ -54,8 +73,13 @@ function buildStoreSnapshot(ctx: Ctx, prev: any): any {
     if (ck.has(key)) continue;
     const raw = signal[0]();
     if (raw !== null && typeof raw === "object") {
-      const rebuild = nested === true || nested === key || raws.get(key) !== raw;
-      next[key] = prev && !rebuild ? prev[key] : deepClone(raw);
+      if (nested === true) {
+        const cloned = deepClone(raw);
+        next[key] = prev && sameSnapshot(prev[key], cloned) ? prev[key] : cloned;
+      } else {
+        const rebuild = nested === key || raws.get(key) !== raw;
+        next[key] = prev && !rebuild ? prev[key] : deepClone(raw);
+      }
     } else {
       next[key] = raw;
     }
@@ -74,8 +98,9 @@ function buildStoreSnapshot(ctx: Ctx, prev: any): any {
  * Transforms a store into a plain JSON object with computed values resolved.
  *
  * jods stores (branded with STORE_CTX) cache against STORE_GEN and reuse
- * unchanged nested identity after shallow writes. Nested writes mark their root
- * key so only that subtree rebuilds. Treat snapshots as read-only.
+ * unchanged nested snapshots after shallow writes. Nested writes mark all
+ * nested keys. json() rebuilds each top-level key that had a nested change
+ * and reuses unchanged snapshots. Treat snapshots as read-only.
  */
 export function json<T extends StoreState>(
   storeOrState: T | (T & Store<T>)
@@ -86,10 +111,15 @@ export function json<T extends StoreState>(
       : undefined;
 
   if (ctx && ctx.signals) {
+    const c: any = getCurrentSubscriber();
+    if (c) c.__g = 1;
     const storeRef = storeOrState as object;
     const gen = ctx[STORE_GEN] ?? 0;
     const cached = storeSnapshots.get(storeRef);
-    if (cached && cached.gen === gen) return cached.snap as T;
+    if (cached && cached.gen === gen) {
+      if (c) for (const signal of ctx.signals.values()) signal[0]();
+      return cached.snap as T;
+    }
 
     const snap = buildStoreSnapshot(ctx, cached?.snap);
     storeSnapshots.set(storeRef, { gen, snap });

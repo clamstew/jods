@@ -942,4 +942,63 @@ describe("JodsElement helper (jods/element)", () => {
     expect(p.getAttribute("data-n")).toBe("2");
     expect(p.child.textContent).toBe("c:2");
   });
+
+  it("render that reads getState re-renders after an unrelated key write", async () => {
+    const s = store({ a: 0, b: 0 });
+    let paints = 0;
+    class El extends JodsElement {
+      store = s;
+      render() {
+        paints++;
+        this.textContent = String(s.getState().b);
+      }
+    }
+    define(uniqueName("je-getstate"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(paints).toBe(1);
+    s.b = 1;
+    await tick();
+    expect(paints).toBe(2);
+    expect(el.textContent).toBe("1");
+  });
+
+  it("render that reads getState re-renders with stores = [s, other]", async () => {
+    const s = store({ a: 0, b: 0 });
+    const other = store({ n: 0 });
+    let paints = 0;
+    class El extends JodsElement {
+      stores = [s, other];
+      render() {
+        paints++;
+        this.textContent = String(s.getState().b);
+      }
+    }
+    define(uniqueName("je-getstate-multi"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    const afterConnect = paints;
+    s.b = 1;
+    await tick();
+    expect(paints).toBe(afterConnect + 1);
+    expect(el.textContent).toBe("1");
+  });
+
+  it("render that reads a getState computed shows fresh JSON", async () => {
+    const s = store({ a: 0, b: 0 });
+    const snap = computed(() => JSON.stringify(s.getState()));
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = snap();
+      }
+    }
+    define(uniqueName("je-getstate-computed"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe(JSON.stringify({ a: 0, b: 0 }));
+    s.b = 1;
+    await tick();
+    expect(el.textContent).toBe(JSON.stringify({ a: 0, b: 1 }));
+  });
 });

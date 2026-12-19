@@ -82,7 +82,6 @@ export const setState_impl = <T extends StoreState>(
   pb: { value: T }, // Use a container for previousState
   sd: Map<any, Set<string>>, // For globals, busy, active
   globals: Set<any>,
-  _busy: Set<any>,
   active: Set<any>,
   cbs: Map<any, () => void>
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
@@ -197,7 +196,7 @@ export function initializeStateAndSignals<T extends StoreState>(
     const descriptor = Object.getOwnPropertyDescriptor(initialState, key);
 
     // Check if this is a getter/computed property
-    if (descriptor && descriptor.get) {
+    if (descriptor?.get) {
       // Register as a computed property
       ck.add(key);
 
@@ -219,10 +218,6 @@ export function initializeStateAndSignals<T extends StoreState>(
         // Mark as a computed property
         ck.add(key);
 
-        // Store the computed function directly in the signal
-        // This ensures it's available for lookup by key later
-        signals.set(key, createSignal(initialValue));
-
         if (
           process.env.NODE_ENV !== "production" &&
           activeTestHooks?.onComputedPropertyAdded
@@ -232,10 +227,9 @@ export function initializeStateAndSignals<T extends StoreState>(
             setCurrentSubscriber,
           });
         }
-      } else {
-        // Cast to any to handle complex type inference with ComputedValue<T> extending T
-        signals.set(key, createSignal(initialValue as any));
       }
+      // Cast to any to handle complex type inference with ComputedValue<T> extending T
+      signals.set(key, createSignal(initialValue as any));
     }
   }
 }

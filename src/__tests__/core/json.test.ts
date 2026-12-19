@@ -134,6 +134,84 @@ describe("json", () => {
       expect(after.items[0]).toBe(before.items[0]);
     });
 
+    it("rebuilds every top-level key after nested writes to more than one key", () => {
+      const testStore = store({
+        items: [1, 2] as number[],
+        user: { name: "a" },
+      });
+
+      json(testStore);
+      testStore.items.push(3);
+      testStore.user.name = "b";
+      expect(json(testStore)).toEqual({
+        items: [1, 2, 3],
+        user: { name: "b" },
+      });
+      expect(testStore.getState()).toEqual({
+        items: [1, 2, 3],
+        user: { name: "b" },
+      });
+
+      const batched = store({
+        items: [1, 2] as number[],
+        user: { name: "a" },
+      });
+      json(batched);
+      batched.batch(() => {
+        batched.items.push(3);
+        batched.user.name = "b";
+      });
+      expect(json(batched)).toEqual({
+        items: [1, 2, 3],
+        user: { name: "b" },
+      });
+
+      const swapped = store({
+        obj: { x: undefined as undefined | number } as {
+          x?: undefined | number;
+          y?: undefined | number;
+        },
+      });
+      json(swapped);
+      delete swapped.obj.x;
+      swapped.obj.y = undefined;
+      expect(Object.keys(json(swapped).obj)).toEqual(["y"]);
+      expect(Object.keys(swapped.obj)).toEqual(["y"]);
+
+      for (const key of ["toString", "hasOwnProperty", "valueOf"] as const) {
+        const protoStore = store({
+          obj: { [key]: Object.prototype[key] } as Record<string, unknown>,
+          extra: { v: 0 },
+        });
+        json(protoStore);
+        delete protoStore.obj[key];
+        protoStore.obj.other = 1;
+        protoStore.extra.v = 1;
+        expect(Object.keys(json(protoStore).obj)).toEqual(["other"]);
+        expect(JSON.stringify(json(protoStore).obj)).toBe('{"other":1}');
+        expect(JSON.stringify(protoStore.getState().obj)).toBe('{"other":1}');
+      }
+
+      const named = store({
+        obj: { toString: "x" } as { toString: string; other?: number },
+      });
+      json(named);
+      delete (named.obj as { toString?: string }).toString;
+      named.obj.other = 1;
+      expect(Object.keys(json(named).obj)).toEqual(["other"]);
+      expect(JSON.stringify(json(named).obj)).toBe('{"other":1}');
+
+      const snap = computed(() => JSON.stringify(json(testStore)));
+      expect(snap()).toBe(
+        JSON.stringify({ items: [1, 2, 3], user: { name: "b" } })
+      );
+      testStore.items.push(4);
+      testStore.user.name = "c";
+      expect(snap()).toBe(
+        JSON.stringify({ items: [1, 2, 3, 4], user: { name: "c" } })
+      );
+    });
+
     it("does not reuse identity for changed nested subtrees", () => {
       const testStore = store({
         count: 0,

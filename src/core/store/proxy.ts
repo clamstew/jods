@@ -1,16 +1,22 @@
 // This file will contain proxy-related logic from core.ts
 
 import { StoreState, ProxyContext } from "./types";
-import { createSignal, getCurrentSubscriber } from "./signal";
+import {
+  createSignal,
+  getCurrentSubscriber,
+  beginSignalNotificationDeferral,
+  endSignalNotificationDeferral,
+  flushDeferredSignalNotifications,
+} from "./signal";
 import {
   SubscriptionContext,
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
 } from "./subscription";
+import { getState_impl } from "./state";
 import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
 import {
   getRawValue,
-  shallowClone,
   isPlainObject,
   arrayMutatorMethods,
   getTrap,
@@ -39,10 +45,9 @@ export function createProxyHandler<T extends StoreState>(
   const objectToPath = new WeakMap<object, string>();
 
   function rootKeyOf(target: object, fallback = ""): string {
-    const path = objectToPath.get(target);
-    if (!path) return fallback;
+    const path = objectToPath.get(target) || fallback;
     const dot = path.indexOf(".");
-    return dot === -1 ? path : path.slice(0, dot);
+    return dot < 0 ? path : path.slice(0, dot);
   }
 
   /**
@@ -50,15 +55,21 @@ export function createProxyHandler<T extends StoreState>(
    * Skips work when nobody is subscribed; records the root key under batch.
    */
   function notifyRootKeySubscribers(rootKey: string): void {
+    // Whole-store readers (getState/toJSON/json) sit on every root signal.
+    const rootSignal = context.signals.get(rootKey);
+    if (rootSignal)
+      (
+        (rootSignal[0] as any).subscribers as Set<() => void> | undefined
+      )?.forEach((cb) => (cb as any).__g && cb());
     const sc = context.sc;
     if (!sc) return;
 
-    // Bump gen + record nested root key for json() (0-subscriber safe).
+    // Bump gen + mark nested writes for json() (0-subscriber safe).
+    // A single root key would drop earlier nested writes to other keys.
     bumpStoreGen(sc);
-    sc[STORE_NESTED] = rootKey;
+    sc[STORE_NESTED] = true;
 
     if (sc[STORE_QUIET] || isBatchActive()) {
-      const rootSignal = context.signals.get(rootKey);
       if (rootSignal) recordBatchChange(rootKey, rootSignal[0]());
       // Own `._j` trackers stay off nested/root signals; queue them so a
       // foreign store's batch flush still notifies this store's subscribers
@@ -69,12 +80,18 @@ export function createProxyHandler<T extends StoreState>(
 
     // active.size === 0 still goes through notify so cross-store `.__pc`
     // trackers flagged during nested writes are flushed.
-    notifySubscribersForProxySet(
-      sc,
-      rootKey,
-      sc.proxy,
-      sc.pb.value
-    );
+    notifySubscribersForProxySet(sc, rootKey, getState_impl(sc.signals, sc.ck, sc.proxy), sc.pb.value);
+  }
+
+  /** Defer non-markDirty notifies across a nested signal sync, then flush once. */
+  function deferFlush(work: () => void): void {
+    beginSignalNotificationDeferral();
+    try {
+      work();
+    } finally {
+      endSignalNotificationDeferral();
+    }
+    flushDeferredSignalNotifications();
   }
 
   // Create the makeReactive function for nested objects
@@ -146,9 +163,10 @@ export function createProxyHandler<T extends StoreState>(
               for (let i = 0; i < rawArgs.length; i++) {
                 // Methods like splice pass index/deleteCount before items
                 if (
-                  prop === "splice" &&
-                  i < 2 &&
-                  typeof rawArgs[i] === "number"
+                  (prop === "sort" && typeof rawArgs[i] === "function") ||
+                  (prop === "splice" &&
+                    i < 2 &&
+                    typeof rawArgs[i] === "number")
                 ) {
                   continue;
                 }
@@ -159,17 +177,20 @@ export function createProxyHandler<T extends StoreState>(
               }
             }
             const result = originalMethod.apply(target, rawArgs);
-            // After mutation, the array (target) has changed structurally.
-            // Top-level arrays still use notifyParent (clone into root signal).
-            // Deeper arrays bubble to the root key without cloning (#72).
             const arrayPath = objectToPath.get(target);
             const arrayRoot = rootKeyOf(target);
-            if (arrayRoot && arrayPath && arrayPath.includes(".")) {
-              notifyRootKeySubscribers(arrayRoot);
-            } else if (notifyParent) {
-              notifyParent(); // bumps root signal (computed markDirty)
-              if (arrayRoot) notifyRootKeySubscribers(arrayRoot);
-            }
+            const nestedContainer =
+              !!(arrayRoot && arrayPath && arrayPath.includes("."));
+            const sync = () => {
+              for (const [p, sig] of nestedSignals) {
+                if (typeof p !== "symbol")
+                  sig[1](p === "length" ? target.length : target[p as any]);
+              }
+              if (!nestedContainer && notifyParent) notifyParent();
+            };
+            if (!isBatchActive() && !context.sc?.[STORE_QUIET]) deferFlush(sync);
+            else sync();
+            if (arrayRoot) notifyRootKeySubscribers(arrayRoot);
             return result;
           };
         }
@@ -216,7 +237,7 @@ export function createProxyHandler<T extends StoreState>(
         // indicating that the object ITSELF (valueFromLocalSignal) has changed internally.
         return makeReactiveImpl(
           valueFromLocalSignal,
-          () => localSignal[1](shallowClone(localSignal[0]())),
+          () => ((localSignal[0] as any).N = 1, localSignal[1](localSignal[0]())),
           nestedPath
         );
       },
@@ -224,16 +245,14 @@ export function createProxyHandler<T extends StoreState>(
         // target is rawValue
         const key = String(prop);
 
-        // Check if this is a computed value being assigned
+        // Nested computed: register, then write the nested signal so readers
+        // and markDirty see the new definition.
         if (isComputed(newValue)) {
           const parentPath = objectToPath.get(target);
           const nestedPath = parentPath ? `${parentPath}.${key}` : key;
-          const rootStore = context.inst;
-          if (rootStore) {
-            registerComputedDefinition(rootStore, nestedPath, newValue);
+          if (context.inst) {
+            registerComputedDefinition(context.inst, nestedPath, newValue);
           }
-          Reflect.set(target, prop, newValue);
-          return true;
         }
 
         const rawNewValue = getRawValue(newValue);
@@ -248,14 +267,34 @@ export function createProxyHandler<T extends StoreState>(
 
         const localSignal = getSignalForProp(target, prop);
         const currentValue = localSignal[0]();
+        const isArr = Array.isArray(target);
+        const prevLen = isArr ? target.length : 0;
 
-        if (!Object.is(currentValue, rawNewValue)) {
-          localSignal[1](rawNewValue);
-          Reflect.set(target, prop, rawNewValue);
-          // Whole-store / root-key subscribers must see nested writes (#72).
+        // Mutate the raw target first so subscribers never see a signal value
+        // that disagrees with the underlying object.
+        Reflect.set(target, prop, rawNewValue);
+        const lenChanged = isArr && target.length !== prevLen;
+        if (!Object.is(currentValue, rawNewValue) || lenChanged) {
+          const writeSignals = () => {
+            if (isArr && prop === "length") {
+              localSignal[1](target.length);
+              nestedSignals.forEach((sig, p) => {
+                if (p !== "length" && !(p in target)) sig[1](undefined);
+              });
+            } else {
+              localSignal[1](rawNewValue);
+              if (isArr) nestedSignals.get("length")?.[1](target.length);
+            }
+          };
+          if (
+            isArr &&
+            context.sc &&
+            !context.sc[STORE_QUIET] &&
+            !isBatchActive()
+          )
+            deferFlush(writeSignals);
+          else writeSignals();
           notifyRootKeySubscribers(rootKeyOf(target, key));
-        } else {
-          Reflect.set(target, prop, rawNewValue);
         }
         return true;
       },
@@ -270,17 +309,11 @@ export function createProxyHandler<T extends StoreState>(
           const existing = nestedSignals.get(prop);
           const parentPath = objectToPath.get(target);
           const rootKey = rootKeyOf(target);
-          const deep =
-            !!(rootKey && parentPath && parentPath.includes("."));
-          if (deep) {
-            if (existing) existing[1](undefined);
-            nestedSignals.delete(prop);
-            notifyRootKeySubscribers(rootKey!);
-          } else {
-            nestedSignals.delete(prop);
-            if (notifyParent) notifyParent();
-            if (rootKey) notifyRootKeySubscribers(rootKey);
-          }
+          if (existing) existing[1](undefined);
+          nestedSignals.delete(prop);
+          if (!(rootKey && parentPath && parentPath.includes(".")) && notifyParent)
+            notifyParent();
+          if (rootKey) notifyRootKeySubscribers(rootKey);
           return true;
         }
         return false;
@@ -289,30 +322,10 @@ export function createProxyHandler<T extends StoreState>(
         if (prop === "__isProxy" || prop === "__raw") return true;
         return prop in target;
       },
-      ownKeys(target) {
-        return Reflect.ownKeys(target);
-      },
-      getOwnPropertyDescriptor(target, prop) {
-        const descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
-        if (descriptor) {
-          descriptor.configurable = true; // Ensure properties can be reconfigured for reactivity
-        }
-        return descriptor;
-      },
     };
 
     const thisProxy = new Proxy(rawValue, handler);
     proxiedCache.set(rawValue, thisProxy);
-
-    // Initialize signals for existing properties AFTER caching the proxy
-    if (isPlainObject(rawValue)) {
-      for (const key in rawValue) {
-        if (Object.prototype.hasOwnProperty.call(rawValue, key)) {
-          getSignalForProp(rawValue, key);
-        }
-      }
-    }
-
     return thisProxy;
   }
 

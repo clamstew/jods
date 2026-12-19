@@ -30,9 +30,12 @@ export {
  */
 export function store<T extends StoreState>(
   initialState: T,
-  options: StoreContextOptions = {}
+  options?: StoreContextOptions
+): T & Store<T>;
+export function store<T extends StoreState>(
+  initialState: T
 ): T & Store<T> {
-  return createStore(initialState, options);
+  return createStore(initialState);
 }
 
 // Export types

@@ -110,14 +110,20 @@ export function flushPendingComputedSubscribers(
  * Then flush any `.__pc` trackers markDirty flagged during that pass.
  */
 export function flushDeferredSignalNotifications(): void {
-  if (pendingSignalCallbacks.size > 0) {
+  let firstError: unknown;
+  if (pendingSignalCallbacks.size) {
     const callbacks = [...pendingSignalCallbacks];
     pendingSignalCallbacks.clear();
     for (const callback of callbacks) {
-      callback();
+      try {
+        callback();
+      } catch (e) {
+        firstError ??= e;
+      }
     }
   }
   flushPendingComputedSubscribers();
+  if (firstError !== undefined) throw firstError;
 }
 
 /**
@@ -141,7 +147,7 @@ export function createSignal<T>(initialValue: T): Signal<T> {
   function read(): T {
     // Register computed markDirty (etc). Store trackers tagged `._j` notify
     // only via notifySubscribersForProxySet (one paint per write).
-    if (currentSubscriber !== null && !(currentSubscriber as any)._j) {
+    if (currentSubscriber && !(currentSubscriber as any)._j) {
       subscribers.add(currentSubscriber);
     }
     // Expose subscribers set for cleanup during unsubscribe
@@ -169,7 +175,6 @@ export function createSignal<T>(initialValue: T): Signal<T> {
       return true;
     }
 
-    // Notify all direct subscribers for this signal (e.g., computed's markDirty)
     const callbacksToRun = [...subscribers];
     for (const callback of callbacksToRun) {
       callback();
