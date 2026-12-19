@@ -4,6 +4,9 @@
  * work well for content-centric websites.
  */
 
+@import url("./tokens.css");
+@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Nunito:wght@400;500;600;700;800&display=swap");
+
 /* Import component-specific CSS */
 /* Footer CSS moved to CSS modules */
 @import url("./design-iterations.css");
@@ -14,13 +17,22 @@
 
 /* You can override the default Infima variables here. */
 :root {
-  --ifm-color-primary: #0891b2;
-  --ifm-color-primary-dark: #0284a0;
-  --ifm-color-primary-darker: #027a94;
-  --ifm-color-primary-darkest: #026478;
-  --ifm-color-primary-light: #079ec4;
-  --ifm-color-primary-lighter: #08a8cf;
-  --ifm-color-primary-lightest: #0bb0da;
+  --ifm-color-primary: #0f5f73;
+  --ifm-color-primary-dark: #0b4a5a;
+  --ifm-color-primary-darker: #094455;
+  --ifm-color-primary-darkest: #06353f;
+  --ifm-color-primary-light: #157a91;
+  --ifm-color-primary-lighter: #18899f;
+  --ifm-color-primary-lightest: #1e9fb8;
+  --ifm-background-color: var(--bg);
+  --ifm-font-color-base: var(--text);
+  --ifm-font-family-base: var(--jods-font);
+  --ifm-font-family-monospace: var(--jods-mono);
+  --ifm-link-color: var(--link);
+  --ifm-navbar-background-color: var(--nav-bg);
+  --ifm-footer-background-color: var(--footer-bg);
+  --ifm-footer-color: var(--footer-text);
+  --ifm-footer-link-color: var(--footer-text);
   --ifm-code-font-size: 95%;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
 
@@ -69,12 +81,7 @@
   --speech-bubble-color: #0c4a6e;
 
   /* Demo box styles for light mode */
-  --demo-box-bg: linear-gradient(
-    135deg,
-    rgba(15, 23, 42, 0.85) 0%,
-    rgba(12, 74, 110, 0.85) 50%,
-    rgba(8, 145, 178, 0.85) 100%
-  );
+  --demo-box-bg: var(--surface);
   --demo-box-border: rgba(255, 255, 255, 0.35);
   --demo-box-shadow: 0 8px 24px 0 rgba(8, 145, 178, 0.25),
     0 2px 12px 0 rgba(8, 145, 178, 0.15);
@@ -92,13 +99,20 @@
 
 /* For readability concerns, you should choose a lighter palette in dark mode. */
 [data-theme="dark"] {
-  --ifm-color-primary: #61dafb;
-  --ifm-color-primary-dark: #45d1fa;
-  --ifm-color-primary-darker: #37cefa;
-  --ifm-color-primary-darkest: #07b6e8;
-  --ifm-color-primary-light: #7de3fc;
-  --ifm-color-primary-lighter: #8be7fc;
-  --ifm-color-primary-lightest: #b8f0fd;
+  --ifm-color-primary: #7dd3e8;
+  --ifm-color-primary-dark: #5fc9e2;
+  --ifm-color-primary-darker: #4ec2de;
+  --ifm-color-primary-darkest: #2eb5d6;
+  --ifm-color-primary-light: #9bdded;
+  --ifm-color-primary-lighter: #aae4f0;
+  --ifm-color-primary-lightest: #c8eef6;
+  --ifm-background-color: var(--bg);
+  --ifm-font-color-base: var(--text);
+  --ifm-link-color: var(--link);
+  --ifm-navbar-background-color: var(--nav-bg);
+  --ifm-footer-background-color: var(--footer-bg);
+  --ifm-footer-color: var(--footer-text);
+  --ifm-footer-link-color: var(--footer-text);
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 
   /* Add cool accent for dark mode */
@@ -119,9 +133,25 @@
 /* Improved base typography */
 html,
 body {
+  font-family: var(--jods-font);
+  font-weight: 500;
   line-height: var(--body-line-height);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+.navbar__title,
+.section-title {
+  font-family: var(--jods-font-display);
+}
+
+code,
+pre,
+.prism-code {
+  font-family: var(--jods-mono);
 }
 
 /* Enhanced spacing for content sections */
@@ -157,11 +187,7 @@ body {
   transform: translateX(-50%); /* Center the underline */
   width: 100px;
   height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--jods-cyan) 0%,
-    var(--jods-blue) 100%
-  );
+  background: var(--ifm-color-primary);
   border-radius: 2px;
 }
 
@@ -169,11 +195,7 @@ body {
 [data-theme="dark"] .section-title:after,
 [data-theme="dark"] .homepage .markdown h1::after,
 [data-theme="dark"] .homepage .markdown h2::after {
-  background: linear-gradient(
-    90deg,
-    var(--jods-cool-accent) 0%,
-    var(--ifm-color-primary) 100%
-  );
+  background: var(--ifm-color-primary);
 }
 
 /* Improved headings */
@@ -214,11 +236,7 @@ body {
   transform: translateX(-50%); /* Center the underline */
   width: 100px;
   height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--jods-cyan) 0%,
-    var(--jods-blue) 100%
-  );
+  background: var(--ifm-color-primary);
   border-radius: 2px;
 }
 
@@ -226,11 +244,7 @@ body {
 [data-theme="dark"] .section-title:after,
 [data-theme="dark"] .homepage .markdown h1::after,
 [data-theme="dark"] .homepage .markdown h2::after {
-  background: linear-gradient(
-    90deg,
-    var(--jods-cool-accent) 0%,
-    var(--ifm-color-primary) 100%
-  );
+  background: var(--ifm-color-primary);
 }
 
 /* Adjust spacing for docs pages (no underline) */
@@ -250,234 +264,32 @@ article .markdown h1 {
   margin-top: 0;
 }
 
-/* Global gradient text styling - enhanced with improved readability */
+/* Solid accent text (replaces gradient text for readability) */
 .gradient-text {
-  background-image: linear-gradient(
-    135deg,
-    var(--jods-blue-dark),
-    var(--jods-blue) 45%,
-    var(--jods-cyan) 75%,
-    var(--jods-cyan-light)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent-text);
   display: inline-block;
-  filter: drop-shadow(0 2px 3px rgba(8, 145, 178, 0.25));
-  position: relative;
+  font-weight: 700;
 }
 
-/* Reduce shimmer animation intensity for better readability */
-.gradient-text::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.15) 50%,
-    transparent 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: text-shimmer 4s infinite;
-  background-size: 200% 100%;
-}
-
-@keyframes text-shimmer {
-  0% {
-    background-position: -100% 0;
-  }
-  100% {
-    background-position: 100% 0;
-  }
-}
-
-/* Gradient text for dark mode: cyberpunk blue instead of orange */
 [data-theme="dark"] .gradient-text {
-  background-image: linear-gradient(
-    135deg,
-    var(--ifm-color-primary) 20%,
-    #22d3ee 80%
-  );
-  filter: drop-shadow(0 2px 4px rgba(97, 218, 251, 0.65));
+  color: var(--accent-text);
 }
 
-[data-theme="dark"] h1 .gradient-text,
-[data-theme="dark"] h2 .gradient-text {
-  filter: drop-shadow(0 2px 5px rgba(34, 211, 238, 0.55));
-}
-
-/* Remove extra star emoji from headers in dark mode */
-[data-theme="dark"] h1 .gradient-text:after,
-[data-theme="dark"] h2 .gradient-text:after {
-  content: "";
-  font-size: 1.1em;
-  vertical-align: middle;
-  margin-left: 0.1em;
-}
-
-/* Light mode and Dark mode fully decoupled logo styling */
-/* Base styles (shared minimal properties) */
-.jods-logo {
-  font-size: 4rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  display: inline-block;
-  position: relative;
-}
-
-/* LIGHT MODE - refined styling with subtle animation */
-:root:not([data-theme="dark"]) .jods-logo {
-  color: white;
-  text-shadow: 0 2px 4px rgba(15, 23, 42, 0.7), 0 0 15px rgba(12, 74, 110, 0.4);
-  filter: drop-shadow(0 2px 8px rgba(12, 74, 110, 0.5));
-  animation: light-mode-logo-pulse 3s infinite alternate ease-in-out;
-  transform-origin: center;
-  letter-spacing: -0.01em;
-  font-weight: 800;
-}
-
-/* Add subtle pulsing animation only for light mode */
-@keyframes light-mode-logo-pulse {
-  0% {
-    filter: drop-shadow(0 2px 8px rgba(8, 145, 178, 0.35));
-    transform: scale(1);
-  }
-  100% {
-    filter: drop-shadow(0 2px 12px rgba(8, 145, 178, 0.65));
-    transform: scale(1.015);
-  }
-}
-
-/* Light mode braces with enhanced styling */
-:root:not([data-theme="dark"]) .jods-logo-braces {
-  color: white;
-  text-shadow: 0 2px 4px rgba(15, 23, 42, 0.7), 0 0 8px rgba(12, 74, 110, 0.4);
-  font-weight: 800;
-  font-size: 1.05em;
-}
-
-/* Enhanced subtitles for light mode */
-:root:not([data-theme="dark"]) .hero-subtitle {
-  font-size: 1.7rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  background-image: linear-gradient(
-    135deg,
-    #0f172a 0%,
-    #0c4a6e 50%,
-    #0891b2 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-  filter: drop-shadow(0 3px 4px rgba(8, 145, 178, 0.25));
-  margin-bottom: 1.5rem;
-  line-height: 1.4;
-}
-
-/* Dark mode hero subtitle with vibrant purple-pink gradient */
-[data-theme="dark"] .hero-subtitle {
-  font-size: 1.7rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  background-image: linear-gradient(
-    135deg,
-    #9d71ff 0%,
-    #a855f7 50%,
-    #ec4899 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  filter: drop-shadow(0 3px 4px rgba(157, 113, 255, 0.5));
-  margin-bottom: 1.5rem;
-  line-height: 1.4;
-}
-
-/* Add emoji enhancements for light mode with reduced intensity */
-:root:not([data-theme="dark"]) .hero-subtitle .emoji {
-  filter: drop-shadow(0 2px 4px rgba(8, 145, 178, 0.35));
-  font-size: 1.2em;
-  vertical-align: middle;
-  margin: 0 0.2em;
-  display: inline-block;
-  transform-origin: center;
-  animation: emoji-bounce 4s infinite alternate ease-in-out;
-}
-
-@keyframes emoji-bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px) scale(1.08);
-  }
-}
-
-/* DARK MODE logo styling - updated to match cyberpunk theme */
-[data-theme="dark"] .jods-logo {
-  background-image: linear-gradient(
-    135deg,
-    var(--ifm-color-primary) 20%,
-    #22d3ee 80%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 2px 8px rgba(97, 218, 251, 0.5));
-  text-shadow: 0 0 25px rgba(97, 218, 251, 0.4);
-  font-weight: 800;
-}
-
-/* Light mode braces with simple styling */
-:root:not([data-theme="dark"]) .jods-logo-braces {
-  color: #7dd3fc; /* Slightly lighter blue for contrast */
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-/* Dark mode braces styling - updated for cyberpunk theme */
-[data-theme="dark"] .jods-logo-braces {
-  color: var(--ifm-color-primary);
-  text-shadow: 0 1px 0 #666, 0 2px 0 #555, 0 3px 0 #444, 0 4px 0 #333,
-    0 5px 0 #222, 0 6px 1px rgba(0, 0, 0, 0.25), 0 0 5px rgba(0, 0, 0, 0.25),
-    0 1px 3px rgba(0, 0, 0, 0.4), 0 3px 5px rgba(0, 0, 0, 0.35),
-    0 5px 10px rgba(0, 0, 0, 0.3), 0 10px 10px rgba(0, 0, 0, 0.25),
-    0 20px 20px rgba(0, 0, 0, 0.2);
-}
-
-/* Left brace uses purple, right brace uses blue */
-[data-theme="dark"] .jods-logo-braces:first-of-type {
-  color: var(--jods-cool-accent); /* Purple for left brace */
-  filter: drop-shadow(0 0 5px rgba(157, 113, 255, 0.5));
-}
-
-[data-theme="dark"] .jods-logo-braces:last-of-type {
-  color: var(--ifm-color-primary); /* Blue for right brace */
-  filter: drop-shadow(0 0 5px rgba(97, 218, 251, 0.5));
-}
+/* Legacy global hero class names — homepage hero styles live in HomepageHero modules */
 
 /* Table header gradients - (only for documentation tables, not home page comparison table) */
 /* Specifically targeting tables in the markdown area, not the ComparisonTable component */
 .markdown table thead {
-  background: linear-gradient(135deg, #0c4a6e 0%, #0373b1 70%, #0891b2 100%);
-  color: white;
-  box-shadow: 0 2px 6px rgba(8, 145, 178, 0.15);
+  background: var(--table-head-bg);
+  color: var(--table-head-text);
+  box-shadow: 0 2px 6px rgba(15, 95, 115, 0.15);
 }
 
-/* Table header gradients - updated for dark mode to match cyberpunk theme */
 [data-theme="dark"] .markdown table thead {
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #1e293b 100%);
-  color: var(--ifm-color-primary);
-  text-shadow: var(--syntax-blue-glow);
-  box-shadow: 0 2px 6px rgba(97, 218, 251, 0.2);
+  background: var(--table-head-bg);
+  color: var(--table-head-text);
+  text-shadow: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
 /* Table header cells with improved styling - for documentation tables */
@@ -712,17 +524,6 @@ article .markdown h1 {
 
 [data-theme="dark"] .markdown > h1:first-child {
   border-bottom: 1px solid rgba(194, 106, 90, 0.15);
-}
-
-/* Enhanced hero section spacing */
-.hero {
-  padding: 4rem 0;
-}
-
-@media (min-width: 996px) {
-  .hero {
-    padding: 6rem 0;
-  }
 }
 
 /* Rest of existing CSS... */

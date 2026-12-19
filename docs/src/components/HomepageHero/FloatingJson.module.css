@@ -1,0 +1,48 @@
+.heroBg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.fj {
+  position: absolute;
+  font-family: var(--jods-mono);
+  font-size: clamp(0.65rem, 1.2vw, 0.85rem);
+  font-weight: 600;
+  color: var(--fj);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.fj1 {
+  top: 6%;
+  left: 3%;
+}
+
+.fj2 {
+  bottom: 6%;
+  right: 3%;
+}
+
+.fj3 {
+  bottom: 8%;
+  left: 4%;
+}
+
+.fj4 {
+  top: 8%;
+  right: 4%;
+}
+
+.fj5 {
+  top: 50%;
+  left: 0.5%;
+}
+
+@media (max-width: 720px) {
+  .fj {
+    display: none;
+  }
+}
