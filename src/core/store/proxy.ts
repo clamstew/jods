@@ -144,8 +144,8 @@ export function createProxyHandler<T extends StoreState>(
     const handler: ProxyHandler<any> = {
       get(target, prop, _receiver) {
         // target is rawValue
-        if (prop === "__isProxy") return true;
-        if (prop === "__raw") return target;
+        if (prop === "__isProxy" || prop === "__raw")
+          return prop === "__raw" ? target : true;
 
         if (
           Array.isArray(target) &&
@@ -171,7 +171,7 @@ export function createProxyHandler<T extends StoreState>(
                 }
                 checkStoreStateSerializable(
                   rawArgs[i],
-                  `${parentPath}[]`
+                  parentPath + "[]"
                 );
               }
             }
@@ -212,7 +212,7 @@ export function createProxyHandler<T extends StoreState>(
         // Build the nested path for this property (use dynamically looked up parent path)
         const parentPath = objectToPath.get(target);
         const nestedPath = parentPath
-          ? `${parentPath}.${String(prop)}`
+          ? parentPath + "." + String(prop)
           : String(prop);
 
         // Check if the value is a computed property - auto-invoke it
@@ -239,7 +239,7 @@ export function createProxyHandler<T extends StoreState>(
         // and markDirty see the new definition.
         if (isComputed(newValue)) {
           const parentPath = objectToPath.get(target);
-          const nestedPath = parentPath ? `${parentPath}.${key}` : key;
+          const nestedPath = parentPath ? parentPath + "." + key : key;
           if (context.inst) {
             registerComputedDefinition(context.inst, nestedPath, newValue);
           }
@@ -251,7 +251,7 @@ export function createProxyHandler<T extends StoreState>(
           const parentPath = objectToPath.get(target);
           checkStoreStateSerializable(
             rawNewValue,
-            parentPath ? `${parentPath}.${key}` : key
+            parentPath ? parentPath + "." + key : key
           );
         }
 

@@ -6,7 +6,6 @@ import {
   flagPendingComputedSubscriber,
   flushPendingComputedSubscribers,
   queuePendingCallback,
-  cr,
 } from "./store/signal";
 import {
   COMPUTED_SYMBOL,
@@ -163,15 +162,12 @@ export function computed<T, S = any>(
       isDirty = false;
       (markDirty as any).__g = 0;
 
-      const prevInnerSubscriber = currentOuterSubscriber;
       setCurrentSubscriber(markDirty);
-      cr.d++;
 
       try {
         cachedValue = fn.call(context);
       } finally {
-        cr.d--;
-        setCurrentSubscriber(prevInnerSubscriber);
+        setCurrentSubscriber(currentOuterSubscriber);
       }
       // Reading an absent store key during recompute sets `__miss` on markDirty
       // (see getTrap). Stay dirty so a later re-add of that key re-pulls and
