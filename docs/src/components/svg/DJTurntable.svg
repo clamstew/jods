@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Flat sticker palette — no gradients -->
+  <!-- Flat sticker palette — no gradients. Spin via CSS when embedded. -->
 
   <!-- DJ Console Base -->
   <rect x="5" y="85" width="110" height="30" rx="5" fill="#2b2118" />
@@ -21,25 +21,25 @@
 
   <!-- Turntable Platter -->
   <circle cx="60" cy="45" r="40" fill="#2b2118" stroke="#2b2118" stroke-width="2" />
-  <circle cx="60" cy="45" r="35" fill="#3d3228">
-    <animateTransform attributeName="transform" type="rotate" from="0 60 45" to="360 60 45" dur="4s" repeatCount="indefinite" />
-  </circle>
-
-  <!-- Record Grooves -->
-  <circle cx="60" cy="45" r="30" stroke="#5b4a3c" stroke-width="0.5" fill="none" />
-  <circle cx="60" cy="45" r="25" stroke="#5b4a3c" stroke-width="0.5" fill="none" />
-  <circle cx="60" cy="45" r="20" stroke="#5b4a3c" stroke-width="0.5" fill="none" />
-  <circle cx="60" cy="45" r="15" stroke="#5b4a3c" stroke-width="0.5" fill="none" />
-  <circle cx="60" cy="45" r="10" stroke="#5b4a3c" stroke-width="0.5" fill="none" />
+  <g class="dj-record">
+    <circle cx="60" cy="45" r="35" fill="#3d3228" />
+    <circle cx="60" cy="45" r="30" stroke="#5b4a3c" stroke-width="0.5" fill="none" />
+    <circle cx="60" cy="45" r="25" stroke="#5b4a3c" stroke-width="0.5" fill="none" />
+    <circle cx="60" cy="45" r="20" stroke="#5b4a3c" stroke-width="0.5" fill="none" />
+    <circle cx="60" cy="45" r="15" stroke="#5b4a3c" stroke-width="0.5" fill="none" />
+    <circle cx="60" cy="45" r="10" stroke="#5b4a3c" stroke-width="0.5" fill="none" />
+  </g>
 
   <!-- Record Label -->
-  <circle cx="60" cy="45" r="8" fill="#1b1714" stroke="#0f5f73" stroke-width="1.5">
-    <animateTransform attributeName="transform" type="rotate" from="0 60 45" to="360 60 45" dur="4s" repeatCount="indefinite" />
-  </circle>
-  <circle cx="60" cy="45" r="4" fill="#0f5f73" />
-  <circle cx="60" cy="45" r="2" fill="#ffd166" />
+  <g class="dj-label">
+    <circle cx="60" cy="45" r="8" fill="#1b1714" stroke="#0f5f73" stroke-width="1.5" />
+    <circle cx="60" cy="45" r="4" fill="#0f5f73" />
+    <circle cx="60" cy="45" r="2" fill="#ffd166" />
+  </g>
 
   <!-- Tonearm -->
-  <path d="M85 20 L95 45 L90 47 L80 25 Z" fill="#2b2118" stroke="#c2410c" stroke-width="1.5" />
-  <circle cx="90" cy="47" r="2" fill="#0f5f73" />
+  <g class="dj-tonearm">
+    <path d="M85 20 L95 45 L90 47 L80 25 Z" fill="#2b2118" stroke="#c2410c" stroke-width="1.5" />
+    <circle cx="90" cy="47" r="2" fill="#0f5f73" />
+  </g>
 </svg>

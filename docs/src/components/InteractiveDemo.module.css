@@ -595,3 +595,10 @@
     box-shadow: 4px 4px 0 var(--offset), 0 14px 28px -12px var(--soft);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animatedRocketShake,
+  .pulseDot {
+    animation: none !important;
+  }
+}

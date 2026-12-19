@@ -12,6 +12,8 @@
   height: auto;
   max-width: 600px;
   filter: drop-shadow(0 10px 0 rgba(43, 33, 24, 0.1));
+  animation: mascotBob 5.5s ease-in-out infinite;
+  will-change: transform;
 }
 
 .bubbles {
@@ -37,6 +39,7 @@
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   box-shadow: 3px 3px 0 var(--offset), 0 10px 22px -8px var(--soft);
+  will-change: transform;
 }
 
 .bubble::after {
@@ -54,6 +57,7 @@
 
 .bubbleSquirrel {
   transform: rotate(-3deg);
+  animation: bubbleBobLeft 4.2s ease-in-out infinite;
 }
 
 .bubbleSquirrel::after {
@@ -63,10 +67,41 @@
 .bubbleDuck {
   transform: rotate(3deg);
   margin-left: auto;
+  animation: bubbleBobRight 4.8s ease-in-out infinite;
 }
 
 .bubbleDuck::after {
   right: 28px;
+}
+
+@keyframes mascotBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes bubbleBobLeft {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-3deg) translateY(-5px);
+  }
+}
+
+@keyframes bubbleBobRight {
+  0%,
+  100% {
+    transform: rotate(3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(3deg) translateY(-4px);
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -75,6 +110,14 @@
     background: var(--bubble-bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascotImage,
+  .bubbleSquirrel,
+  .bubbleDuck {
+    animation: none;
   }
 }
 

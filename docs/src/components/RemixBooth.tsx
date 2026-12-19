@@ -7,7 +7,7 @@ export default function RemixBooth(): React.ReactElement {
   return (
     <div className={styles.booth}>
       <div className={styles.art} aria-hidden="true">
-        <DJTurntable width={180} height={180} isSpinning={false} />
+        <DJTurntable width={180} height={180} isSpinning={true} />
       </div>
       <div className={styles.body}>
         <h3 className={styles.title}>

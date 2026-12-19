@@ -14,31 +14,80 @@
   color: var(--fj);
   white-space: nowrap;
   user-select: none;
+  will-change: transform, opacity;
 }
 
 .fj1 {
   top: 6%;
   left: 3%;
+  animation: fjDriftA 11s ease-in-out infinite;
 }
 
 .fj2 {
   bottom: 6%;
   right: 3%;
+  animation: fjDriftB 13s ease-in-out infinite;
 }
 
 .fj3 {
   bottom: 8%;
   left: 4%;
+  animation: fjDriftC 12s ease-in-out infinite;
 }
 
 .fj4 {
   top: 8%;
   right: 4%;
+  animation: fjDriftA 14s ease-in-out infinite reverse;
 }
 
 .fj5 {
   top: 50%;
   left: 0.5%;
+  animation: fjDriftB 15s ease-in-out infinite reverse;
+}
+
+@keyframes fjDriftA {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(10px, -8px);
+    opacity: 1;
+  }
+}
+
+@keyframes fjDriftB {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate(-8px, 6px);
+    opacity: 1;
+  }
+}
+
+@keyframes fjDriftC {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate(6px, -10px) rotate(-1deg);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fj {
+    animation: none;
+    opacity: 0.85;
+  }
 }
 
 @media (max-width: 720px) {

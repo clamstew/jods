@@ -1,0 +1,53 @@
+.root {
+  display: inline-block;
+  line-height: 0;
+}
+
+.record,
+.label {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.spinning .record {
+  animation: djRecordSpin 4s linear infinite;
+}
+
+.spinning .label {
+  animation: djRecordSpin 4s linear infinite;
+}
+
+.tonearm {
+  transform-box: fill-box;
+  transform-origin: 90px 47px;
+}
+
+.spinning .tonearm {
+  animation: djTonearmSway 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes djRecordSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes djTonearmSway {
+  from {
+    transform: rotate(-1.2deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinning .record,
+  .spinning .label,
+  .spinning .tonearm {
+    animation: none;
+  }
+}
