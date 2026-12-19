@@ -35,20 +35,17 @@ export function isBatchActive(): boolean {
 
 function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
   if (!value || typeof value !== "object") return value;
-  const hit = seen?.get(value);
-  if (hit) return hit;
+  if (seen?.has(value)) return seen.get(value);
   const arr = Array.isArray(value);
   if (!arr && !isPlainObject(value)) return value;
   seen ||= new WeakMap();
-  const proto = Object.getPrototypeOf(value);
-  const copy: any = arr ? [] : {};
-  Object.setPrototypeOf(copy, null);
+  const copy: any = arr ? [] : Object.create(null);
   seen.set(value, copy);
   for (const key of Reflect.ownKeys(value)) {
     const desc = Object.getOwnPropertyDescriptor(value, key)!;
     if (!desc.get) copy[key as any] = detachBatchState(desc.value, seen);
   }
-  return Object.setPrototypeOf(copy, proto);
+  return Object.setPrototypeOf(copy, Object.getPrototypeOf(value));
 }
 
 export function isBatchingStore(sc: object): boolean {
@@ -106,9 +103,15 @@ export function batch<T extends StoreState, R>(
   sx: BatchStoreContext<T>,
   fn: () => R
 ): R {
-  const isOuterBatch = batchStack.length === 0;
+  const isOuterBatch = !batchStack.length;
   const { sc: context } = sx.pc;
   const prevQuiet = context[STORE_QUIET];
+
+  // Detach before the batch is active so exotic previous-state reads cannot
+  // record a no-op write or notify while the stack is already pushed.
+  if (isOuterBatch) {
+    sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
+  }
 
   batchStack.push({ changes: new Map(), sx });
   context[STORE_QUIET] = true;
@@ -119,7 +122,6 @@ export function batch<T extends StoreState, R>(
   try {
     if (isOuterBatch) {
       beginSignalNotificationDeferral();
-      sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
     }
     result = fn();
     if (!isOuterBatch) markAllComputedDirty(sx.proxy, sx.pc.ck);

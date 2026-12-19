@@ -39,7 +39,7 @@ export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
   // Process directly defined computed properties (which are getters on proxyTargetInstance)
   for (const key of ck) {
     // Ensure it wasn't already processed if it somehow got into signals too (defensive)
-    if (!Object.prototype.hasOwnProperty.call(state, key)) {
+    if (!Object.hasOwn(state, key)) {
       // Access the getter via the proxy to ensure full get trap logic (like dep tracking) runs
       state[key] = proxy[key as keyof T];
     }
@@ -61,8 +61,7 @@ export const getState_impl = <T extends StoreState>(
     if (!(signal[0] as any).__del) state[key] = signal[0]();
   }
   for (const key of ck) {
-    if (!Object.prototype.hasOwnProperty.call(state, key))
-      state[key] = proxy[key as keyof T];
+    if (!Object.hasOwn(state, key)) state[key] = proxy[key as keyof T];
   }
 
   return state as T;
@@ -114,7 +113,7 @@ export const setState_impl = <T extends StoreState>(
     }
   }
 
-  if (changedKeys.size === 0) return null;
+  if (!changedKeys.size) return null;
 
   const currentState = getState_impl(signals, ck, proxy);
 

@@ -9,6 +9,7 @@ import {
   flushPendingComputedSubscribers,
   queuePendingCallback,
 } from "./signal";
+import { subscriberBag, installBag } from "./subscriber-bag";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import {
@@ -39,7 +40,7 @@ export interface SubscriptionContext<T extends StoreState> {
 
 /** Snapshot intent comes only from the formal parameter list. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
-  return fn.length > 0 || /^[^(]*\([^)]*(?:\.\.\.|=)/.test("" + fn);
+  return !!fn.length || /^[^(]*\([^)]*(?:\.\.\.|=)/.test("" + fn);
 }
 
 /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
@@ -237,6 +238,18 @@ export const subscribe_impl = <T extends StoreState>(
     context.sd.delete(subscriber);
     context.cbs.delete(subscriber);
   };
+
+  // Connect-time bag only. `JodsElement` marks its own `subscribe()` call;
+  // nested `subscribe()` calls without that mark run normally.
+  // Paint-time `render()` does not pass the mark, so plain `store.subscribe()`
+  // calls there are not collected.
+  if ((options as any)?.j) {
+    installBag(trackingCallback, context, subscriber, detachFx);
+    context.globals.add(subscriber);
+    subscriberBag.push(trackingCallback);
+    subscriberBag.r.push(() => context.busy.delete(subscriber));
+    return unsubscribe;
+  }
 
   let initialError: unknown;
   try {

@@ -111,7 +111,14 @@ export function json<T extends StoreState>(
 
   if (ctx && ctx.signals) {
     const c: any = getCurrentSubscriber();
-    if (c) c.__g = 1;
+    if (c) {
+      c.__g = 1;
+      // Paint bags restore globals per store (`cbMap` identity).
+      if ((ctx as any).cbMap.get(c) === c) {
+        c.rec = 1;
+        (ctx as any).globals.add(c);
+      }
+    }
     const storeRef = storeOrState as object;
     const gen = ctx[STORE_GEN] ?? 0;
     const cached = storeSnapshots.get(storeRef);
