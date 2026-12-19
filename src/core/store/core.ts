@@ -99,23 +99,22 @@ export function createStore<T extends StoreState>(
   // subscribers and snapshots no longer need delete-cleanup of these methods.
   // Defining on the target (not via the set trap) also avoids creating signals.
   // configurable:true required — proxy getOwnPropertyDescriptor must match target
-  const batchProp = (value: (...args: any[]) => unknown): PropertyDescriptor => ({
-    value,
-    enumerable: false,
-    configurable: true,
-  });
-  const batchProps: PropertyDescriptorMap = {
-    batch: batchProp(function <R>(fn: () => R): R {
+  const batchFns = {
+    batch: function <R>(fn: () => R): R {
       return batch(batchStoreContext, fn);
-    }),
-    beginBatch: batchProp(function (): void {
+    },
+    beginBatch: function (): void {
       beginBatch(batchStoreContext);
-    }),
-    commitBatch: batchProp(function (): void {
+    },
+    commitBatch: function (): void {
       commitBatch();
-    }),
+    },
   };
-  Object.defineProperties(proxyTarget, batchProps);
+  for (const k of Object.keys(batchFns))
+    Object.defineProperty(proxyTarget, k, {
+      value: (batchFns as any)[k],
+      configurable: true,
+    });
 
   // Snapshot initial state without going through the proxy. Spreading the
   // proxy would eagerly evaluate every computed key (via [[Get]]); keeping
@@ -123,16 +122,12 @@ export function createStore<T extends StoreState>(
   // Include computed keys as their signal-held definitions so COW notify
   // snapshots keep the same key set as getState (#91 review).
   const initialSnapshot = {} as T;
-  for (const [key, signal] of signals) {
+  for (const [key, signal] of signals)
     (initialSnapshot as any)[key] = signal[0]();
-  }
   pb.value = initialSnapshot;
 
   // Hidden context brand for tree-shakeable json() (symbol get passthrough)
-  Object.defineProperty(proxyTarget, STORE_CTX, {
-    value: subscriptionCtx,
-    enumerable: false,
-  });
+  Object.defineProperty(proxyTarget, STORE_CTX, { value: subscriptionCtx });
 
   return proxy;
 }
