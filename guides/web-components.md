@@ -1,8 +1,8 @@
 # Using jods with Web Components
 
-> Plain custom elements with a jods store — zero helper, JodsElement, or shadow
+> Plain custom elements with a jods store. Zero helper, JodsElement, or shadow
 
-A jods store is a plain object you mutate (`counter.count++`). A custom element is a plain class. Connect them with `subscribe` — no hooks, no compiler.
+A jods store is a plain object you mutate (`counter.count++`). A custom element is a plain class. Connect them with `subscribe`. No hooks, no compiler.
 
 One shared store for the examples below:
 
@@ -66,11 +66,11 @@ define("x-counter", XCounter);
 
 What the base class does for you:
 
-- **build-once** — `build(root)` on first connect only (moves / reconnects skip it)
-- **subscribe / unsubscribe** — wired in `connectedCallback` / `disconnectedCallback`
+- **build-once**: `build(root)` on first connect only (moves / reconnects skip it)
+- **subscribe / unsubscribe**: wired in `connectedCallback` / `disconnectedCallback`
 - **batching**: store notifications route through `update()`, and several sync writes or observed attributes coalesce into one microtask render.
 
-Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers) — not for DOM setup.
+Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers), not for DOM setup.
 
 ## 3. `JodsElement` + shadow
 
@@ -101,16 +101,16 @@ class XCounter extends JodsElement {
 
 ## Markup helpers (`jods/h` and `jods/html`)
 
-Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **998 B** gzip and `{ store }` stays unchanged when you do not import them.
+Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **1000 B** gzip and `{ store }` stays unchanged when you do not import them.
 
 | Entry | Import | Measured gzip | Use when |
 | --- | --- | --- | --- |
 | `jods/h` | `import { h } from "jods/h"` | **401 B** | Smallest path; agents and tiny UIs |
-| `jods/html` | `import { html, render } from "jods/html"` | **2.88 kB** | Readable HTML templates with in-place updates |
+| `jods/html` | `import { html } from "jods/html"` | **2.93 kB** | Readable HTML templates with in-place updates |
 
 Both require a DOM (`document`). Neither is pulled in by `import { store } from "jods"` or `import { JodsElement } from "jods/element"`.
 
-### `jods/h` — hyperscript (**401 B** gzip)
+### `jods/h` hyperscript (**401 B** gzip)
 
 ```js
 import { h } from "jods/h";
@@ -143,28 +143,30 @@ define("x-counter", XCounter);
 
 `jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
 
-### `jods/html` - tagged templates (**2.88 kB** gzip)
+### `jods/html` tagged templates (**2.93 kB** gzip)
 
 ```js
-import { html, render } from "jods/html";
+import { html } from "jods/html";
 import { JodsElement, define } from "jods/element";
-
-const view = () => html`
-  <button @click=${() => counter.count--}>-</button>
-  <b>${counter.count}</b>
-  <button @click=${() => counter.count++}>+</button>
-`;
 
 class XCounter extends JodsElement {
   store = counter;
   render() {
-    render(this.root, view());
+    return html`
+      <button @click=${() => counter.count--}>-</button>
+      <b>${counter.count}</b>
+      <button @click=${() => counter.count++}>+</button>
+    `;
   }
 }
 define("x-counter", XCounter);
 ```
 
-`html` returns `{ strings, values }`. `render(container, result)` mounts on the first call and, when the **same call-site** `TemplateStringsArray` is reused, updates only changed drop zones in place — DOM nodes, focus, selection, and `<input>` state stay put.
+`html` returns `{ strings, values }`. `JodsElement.render()` may return that result. The element mounts it into `this.root` through `Symbol.for("jods.render")`. `jods/element` and `jods/html` stay separate entries. Neither imports the other.
+
+You can still call `render(container, result)` yourself. On the first call it mounts. When the **same call-site** `TemplateStringsArray` is reused, it updates only changed drop zones in place. DOM nodes, focus, selection, and `<input>` state stay put.
+
+Keep the template at one call site so later paints update in place.
 
 Drop zones:
 
@@ -183,7 +185,7 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 
 - **Call-site identity.** Parsing is cached on the `TemplateStringsArray` object. Keep the template at one call site (a function or method). Two identical-looking templates in different places are different templates and remount.
 - **Positional lists.** Reordering items moves content by index, not by key.
-- **Raw-text elements.** Holes inside `<textarea>`, `<style>`, `<title>`, and `<script>` are not reliable — those elements treat markup as text. Set `.value` / `textContent` instead.
+- **Raw-text elements.** Holes inside `<textarea>`, `<style>`, `<title>`, and `<script>` are not reliable. Those elements treat markup as text. Set `.value` / `textContent` instead.
 - **`<template>` content.** Holes inside a nested `<template>` element are not walked.
 - **Comment markers.** Child holes leave nonce comment markers in the live DOM (`innerHTML` will show them). Internal comment and attribute markers use a per-load nonce so static comments such as `<!--j#0-->` do not collide.
 - **Browser-only.** `render` needs `document`.
@@ -198,8 +200,8 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 | `JodsElement` | You want build-once + subscribe + batching for free |
 | `+ static shadow` | You want style / DOM encapsulation |
 | `jods/h` (**401 B**) | You want the smallest markup helper |
-| `jods/html` (**2.88 kB**) | You want readable HTML with in-place updates |
-| Already on Lit | Call `store.subscribe(() => this.requestUpdate())` — skip `JodsElement` |
+| `jods/html` (**2.93 kB**) | You want readable HTML with in-place updates |
+| Already on Lit | Call `store.subscribe(() => this.requestUpdate())` and skip `JodsElement` |
 
 ## What gets encapsulated
 
@@ -209,9 +211,9 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 | Your styles leak out | yes | no |
 | `document.querySelector` finds children | yes | no |
 | Existing children / slots | easy | use `<slot>` |
-| Event `target` retargeting | no | yes — listen on nodes inside `root`, not the host |
+| Event `target` retargeting | no | yes. Listen on nodes inside `root`, not the host |
 
-`JodsElement` encapsulates the **lifecycle** only — not state, not styles. A module-level `const counter = store(...)` is shared by every instance. For per-instance state:
+`JodsElement` encapsulates the **lifecycle** only, not state, not styles. A module-level `const counter = store(...)` is shared by every instance. For per-instance state:
 
 ```js
 class XCounter extends JodsElement {
@@ -311,7 +313,7 @@ class TodoList extends JodsElement {
 
 ## Recipes
 
-These stay in your component — not in `jods/element`.
+These stay in your component, not in `jods/element`.
 
 ### `requestAnimationFrame` scheduling
 
@@ -321,7 +323,7 @@ and may change. Prefer copying this recipe carefully, or open an issue if you ne
 An overridden `update()` must call `this._paint()` (not `this.render()`) so conditional reads in `render()` are re-tracked:
 
 ```js
-// in a subclass — replace update's microtask with rAF
+// in a subclass: replace update's microtask with rAF
 update() {
   if (this._queued || !this._subs) return;
   this._queued = true;
@@ -400,7 +402,7 @@ For non-attribute props, call `this.update()` from the setter yourself.
 
 ### Declarative Shadow DOM (DSD)
 
-If the host already has a `shadowRoot` (from SSR / `<template shadowrootmode="open">`), `JodsElement` reuses it — it does not call `attachShadow` again. Put markup in that template; `build(root)` still runs once to wire listeners and cache nodes.
+If the host already has a `shadowRoot` (from SSR / `<template shadowrootmode="open">`), `JodsElement` reuses it and does not call `attachShadow` again. Put markup in that template. `build(root)` still runs once to wire listeners and cache nodes.
 
 ## Lit interop
 
@@ -426,7 +428,7 @@ class LitCounter extends LitElement {
 
 - Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading a snapshot (or reading no keys) tracks nothing, so you re-render on every change until a paint records fine-grained deps.
 - Dependencies are **re-tracked on every notification** (and on each `JodsElement` paint). Keys you start reading after a condition flips later are tracked on that run, and keys you stop reading no longer notify that subscriber.
-- Patch nodes in `render()` — don't reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children.
+- Patch nodes in `render()`, or return `html\`...\``. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters; observed attributes are already wired.
@@ -440,7 +442,7 @@ class LitCounter extends LitElement {
 
 ## See also
 
-- [Framework Integrations](https://jods.run/guides/framework-integrations.md) — React, Preact, Remix
-- [Fine-Grained Reactivity](https://jods.run/fine-grained-reactivity.md) — what `subscribe` tracks
-- [Batch Updates](https://jods.run/batch.md) — `store.batch()`
+- [Framework Integrations](https://jods.run/guides/framework-integrations.md): React, Preact, Remix
+- [Fine-Grained Reactivity](https://jods.run/fine-grained-reactivity.md): what `subscribe` tracks
+- [Batch Updates](https://jods.run/batch.md): `store.batch()`
 - [Comparison](https://jods.run/comparison.md)

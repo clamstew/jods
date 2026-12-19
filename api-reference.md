@@ -32,7 +32,7 @@ console.log(counter.count); // 1
 
 Returns a plain JSON snapshot of the store, evaluating all computed properties.
 
-Snapshots are **cached** and use **structural sharing**: after a write, unchanged nested objects keep the same identity as in the previous snapshot, and repeated `json(store)` with no writes returns the same root object. Treat snapshots as read-only — mutating a shared subtree can affect later snapshots.
+Snapshots are **cached** and use **structural sharing**: after a write, unchanged nested objects keep the same identity as in the previous snapshot, and repeated `json(store)` with no writes returns the same root object. Treat snapshots as read-only. Mutating a shared subtree can affect later snapshots.
 
 **Parameters:**
 
@@ -486,7 +486,7 @@ import { JodsElement, define } from "jods/element";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  // static shadow = true; // optional — open shadow root
+  // static shadow = true; // optional open shadow root
   store = counter;
   build(root) {
     const btn = document.createElement("button");
@@ -508,7 +508,7 @@ define("x-counter", XCounter);
 | `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit` |
 | `root` | Shadow root when shadowed, otherwise the host |
 | `build(root)` | One-time DOM setup (never on reconnect) |
-| `render()` | Patch from the **live** store (try/catch + spin cap of 8) |
+| `render()` | Patch from the **live** store, or return `html\`...\`` / another `Symbol.for("jods.render")` value (try/catch + spin cap of 8) |
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Calls `update()` when an observed attribute changes |
 | `onconnect` / `ondisconnect` | Outside resources (window listeners, timers) |
@@ -532,11 +532,11 @@ const sel = h(
 );
 ```
 
-`h(tag, props?, ...children)` — pass `null` for props when you only have children. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+`h(tag, props?, ...children)`: pass `null` for props when you only have children. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`.
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Tagged-template markup with in-place updates. Measured **2.88 kB** gzip. Import from `jods/html`.
+Tagged-template markup with in-place updates. Measured **2.93 kB** gzip. Import from `jods/html`. `JodsElement.render()` may return an `html\`...\`` result. The element mounts it into `this.root`.
 
 ```js
 import { html, render } from "jods/html";
