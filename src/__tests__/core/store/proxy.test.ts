@@ -280,13 +280,10 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(countSignal[0]()).toBe(1); // Signal value itself should be updated
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
 
-      // pb/SNAP advance before signal.write so in-subscriber writes see current
-      // state — notify receives the prepared current/previous wave.
+      // Fast path (#88): notify owns lazy/COW snapshots — only key is passed.
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "count",
-        { count: 1 },
-        { count: 0 }
+        "count"
       );
     });
 
@@ -299,9 +296,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "newProp",
-        { newProp: "hello" },
-        {}
+        "newProp"
       );
     });
 
