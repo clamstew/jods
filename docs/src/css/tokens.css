@@ -124,7 +124,7 @@
   --install-prompt: #fbbf24;
 }
 
-[data-theme="dark"] {
+html[data-theme="dark"] {
   --bg: #1b1714;
   --bg-alt: #221d19;
   --surface: #26201b;

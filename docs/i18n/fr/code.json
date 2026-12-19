@@ -1080,8 +1080,8 @@
     "description": "JSON snippet in hero background (computed)"
   },
   "homepage.hero.background.json6": {
-    "message": "{ \"frameworks\": [\"remix\", \"react\", \"preact\"] }",
-    "description": "JSON snippet in hero background (frameworks)"
+    "message": "{ \"frameworks\": [\"web-components\", \"react\", \"preact\", \"remix\"] }",
+    "description": "Fragment JSON flottant dans le fond du héros"
   },
   "homepage.hero.background.json7": {
     "message": "{ \"🐿️\": \"🦆\" }",
@@ -1146,5 +1146,85 @@
   "homepage.hero.background.json22": {
     "message": "{ \"schéma\": { \"éléments\": \"z.array(z.object({}))\", \"filtre\": \"tous\" } }",
     "description": "JSON snippet in hero background (schema)"
+  },
+  "homepage.hero.tagline": {
+    "message": "Donne vie au JSON",
+    "description": "Pastille de slogan du héros"
+  },
+  "homepage.hero.button.webComponents": {
+    "message": "🧱 Web Components",
+    "description": "CTA Web Components"
+  },
+  "homepage.hero.install.copy": {
+    "message": "Copier",
+    "description": "Bouton copier la commande d'installation"
+  },
+  "homepage.hero.install.copied": {
+    "message": "Copié !",
+    "description": "Succès de la copie de l'installation"
+  },
+  "homepage.hero.install.failed": {
+    "message": "Échec",
+    "description": "Échec de la copie de l'installation"
+  },
+  "homepage.hero.background.jsonHistory": {
+    "message": "{ \"history\": [\"past\", \"present\", \"future\"] }",
+    "description": "Fragment JSON flottant dans le fond du héros"
+  },
+  "homepage.hero.background.jsonState": {
+    "message": "{ \"state\": \"reactive\", \"mood\": \"happy\" }",
+    "description": "Fragment JSON flottant dans le fond du héros"
+  },
+  "homepage.features.remix_booth.title": {
+    "message": "Cabine Remix",
+    "description": "Titre de la carte Cabine Remix"
+  },
+  "homepage.features.remix_booth.subtitle": {
+    "message": "studio d'état réactif guidé par les conventions",
+    "description": "Sous-titre de la Cabine Remix"
+  },
+  "homepage.features.remix_booth.line1": {
+    "message": "Gestion d'état pro. Zéro compromis.",
+    "description": "Ligne 1 de la Cabine Remix"
+  },
+  "homepage.features.remix_booth.line2": {
+    "message": "Les conventions Rails rencontrent le mixage DJ. Une flexibilité inégalée.",
+    "description": "Ligne 2 de la Cabine Remix"
+  },
+  "homepage.features.remix_booth.line3": {
+    "message": "Une précision de maître pour votre état réactif.",
+    "description": "Ligne 3 de la Cabine Remix"
+  },
+  "homepage.features.remix_booth.footer": {
+    "message": "Mixez l'état réactif avec précision",
+    "description": "Pied de la Cabine Remix"
+  },
+  "homepage.demo.title": {
+    "message": "🚀 Essayez jods {gradientText}en direct{/gradientText} 🧑‍💻",
+    "description": "Titre de la démo interactive"
+  },
+  "homepage.features.title": {
+    "message": "⚡️Fonctionnalités puissantes, {gradientText}API minimale 🪶{/gradientText}",
+    "description": "Titre de la section fonctionnalités"
+  },
+  "homepage.frameworks.title": {
+    "message": "🔌 Fonctionne avec vos {gradientText}frameworks préférés 🧩{/gradientText}",
+    "description": "Titre de la section frameworks"
+  },
+  "homepage.features.remix_integration.bullet1": {
+    "message": "<code>defineStore()</code> pour des stores déclaratifs côté serveur",
+    "description": "Puce Remix 1"
+  },
+  "homepage.features.remix_integration.bullet2": {
+    "message": "<code>useJodsForm()</code> pour un dispatch d'actions implicite",
+    "description": "Puce Remix 2"
+  },
+  "homepage.features.remix_integration.bullet3": {
+    "message": "<code>withJods()</code> pour une hydratation SSR automatique",
+    "description": "Puce Remix 3"
+  },
+  "homepage.features.remix_integration.bullet4": {
+    "message": "<code>rehydrateClient()</code> pour une restauration client fluide",
+    "description": "Puce Remix 4"
   }
 }
