@@ -25,11 +25,7 @@ export function getTrap<T extends StoreState>(
 
   // Ensure inst is set
   if (!inst) {
-    const key = String(prop);
-    return key === "getState" ||
-      key === "subscribe" ||
-      key === "setState" ||
-      key === "toJSON"
+    return /^(getState|subscribe|setState|toJSON)$/.test(String(prop))
       ? () => undefined
       : Reflect.get(target, prop, receiver);
   }
@@ -106,7 +102,7 @@ export function getTrap<T extends StoreState>(
   if (!signal) {
     // Computed recompute reading a deleted/missing key — stay dirty so a
     // later re-add re-subscribes markDirty to the new signal.
-    if (currentSub && (currentSub as any).__m) (currentSub as any).__miss = 1;
+    if ((currentSub as any)?.__m) (currentSub as any).__miss = 1;
     if (key in target) {
       const raw = (target as any)[key];
       if (typeof raw === "function" && !Object.prototype.hasOwnProperty.call(target, key))
@@ -134,9 +130,9 @@ export function getTrap<T extends StoreState>(
       );
     } else if ((currentSub as any)._j) {
       const sub = currentSub as any;
-      const subs = (signal[0] as any).subscribers as Set<() => void>;
+      const subs = (signal[0] as any).subscribers;
       subs.add(sub.__fw || sub);
-      ((sub._fx || (sub._fx = new Set())) as Set<Set<() => void>>).add(subs);
+      (sub._fx || (sub._fx = new Set())).add(subs);
     }
   }
 

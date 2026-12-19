@@ -30,7 +30,7 @@ export function resetBatchState(): void {
 }
 
 export function isBatchActive(): boolean {
-  return batchStack.length > 0;
+  return !!batchStack.length;
 }
 
 function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
