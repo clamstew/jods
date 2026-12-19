@@ -37,12 +37,11 @@ export function withSubscriberBag(fn: () => void) {
   bagCollecting = true;
   try {
     fn();
-  } catch (e) {
-    bag.e = () => { throw e; };
+  } finally {
+    subscriberBag = p;
+    bagCollecting = c;
+    for (let f of bag.r) f();
   }
-  subscriberBag = p;
-  bagCollecting = c;
-  for (let f of bag.r) f();
   return bag;
 }
 

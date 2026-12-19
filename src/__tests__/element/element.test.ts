@@ -1864,7 +1864,7 @@ describe("JodsElement helper (jods/element)", () => {
     warn.mockRestore();
   });
 
-  it("keeps painting after a later store subscribe() throws", async () => {
+  it("surfaces a later store subscribe() throw and unsubscribes", async () => {
     const s = store({ n: 0 });
     let paints = 0;
     const errors: string[] = [];
@@ -1893,10 +1893,11 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("0");
     expect(paints).toBe(1);
     expect(errors).toContain("subscribe boom");
+    expect(el._subs).toBeNull();
     s.n = 2;
     await tick();
-    expect(el.textContent).toBe("2");
-    expect(paints).toBe(2);
+    expect(el.textContent).toBe("0");
+    expect(paints).toBe(1);
     el.remove();
   });
 
@@ -1921,10 +1922,44 @@ describe("JodsElement helper (jods/element)", () => {
     }
     define(uniqueName("je-throw-first"), El);
     const el = new El();
+    expect(() => el.connectedCallback()).toThrow("subscribe boom");
+    expect(el._subs).toBeNull();
     document.body.appendChild(el);
     window.removeEventListener("error", onError);
     expect(el.isConnected).toBe(true);
     expect(errors).toContain("subscribe boom");
+    expect(el._subs).toBeNull();
+    el.remove();
+  });
+
+  it("reconnects after a subscribe() throw", () => {
+    let calls = 0;
+    const s = store({ n: 1 });
+    const flaky = {
+      subscribe(fn: () => void) {
+        calls++;
+        if (calls === 1) throw new Error("subscribe boom");
+        return s.subscribe(fn);
+      },
+    };
+    class El extends JodsElement {
+      store = flaky as any;
+      render() {
+        this.textContent = String(s.n);
+      }
+    }
+    define(uniqueName("je-throw-reconnect"), El);
+    const el = new El();
+    const onError = (event: ErrorEvent) => event.preventDefault();
+    window.addEventListener("error", onError);
+    document.body.appendChild(el);
+    expect(el._subs).toBeNull();
+    el.remove();
+    document.body.appendChild(el);
+    window.removeEventListener("error", onError);
+    expect(calls).toBe(2);
+    expect(el.textContent).toBe("1");
+    expect(el._subs?.length).toBe(1);
     el.remove();
   });
 

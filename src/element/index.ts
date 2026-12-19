@@ -28,11 +28,11 @@ export class JodsElement extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
   declare _subs?: (() => void)[] | null;
+  declare _slot?: (() => void)[] | null;
   declare _queued?: boolean;
   declare _root?: ParentNode;
   declare _b?: boolean;
   declare _n?: number;
-  declare _w?: () => void;
 
   build?(root: ParentNode): void;
   onconnect?(): void;
@@ -49,9 +49,8 @@ export class JodsElement extends HTMLElement {
     if (!slot || slot.q) return;
     slot.q = 1;
     queueMicrotask(() => {
-      const s = this._subs as any;
-      if (!s || !s.q) return;
-      s.q = 0;
+      if (!slot.q || this._subs !== slot) return;
+      slot.q = 0;
       this._paint();
     });
   }
@@ -61,7 +60,7 @@ export class JodsElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    if (this._subs) return;
+    if (this._slot) return;
     const first = !this._b;
     if (first) {
       this._b = 1 as any;
@@ -73,41 +72,41 @@ export class JodsElement extends HTMLElement {
     }
     this.onconnect?.();
     const ss = this.stores || (this.store ? [this.store] : []);
-    const slot = (this._subs = []) as any;
+    const slot = (this._slot = []) as any;
     slot.h = first;
-    this._w = this.update;
-    this.update = () => {};
-    // Paint flags live on the subscription list: h holds the first connect
-    // paint, w saves update() while connect stubs it, b is the subscriber bag,
-    // p marks an in-progress paint, and d records a store write during it.
-    slot.b = withSubscriberBag(() => {
-      for (const s of ss) {
-        const u = s.subscribe(() => {
-          if (!slot.b) slot.h = 0;
-          else if (slot.p) slot.d = 1;
-          else {
-            slot.h = 0;
-            this.update();
-          }
-        });
-        if (this._subs === slot) slot.push(u);
-        else u();
-      }
-    });
+    try {
+      slot.b = withSubscriberBag(() => {
+        for (const s of ss) {
+          const u = s.subscribe(() => {
+            if (!slot.b) slot.h = 0;
+            else if (slot.p) slot.d = 1;
+            else {
+              slot.h = 0;
+              this.update();
+            }
+          });
+          if (this._slot === slot) slot.push(u);
+          else u();
+        }
+      });
+    } catch (e) {
+      this._paint();
+      this.disconnectedCallback();
+      throw e;
+    }
     this._paint();
-    slot.b.e?.();
   }
 
   disconnectedCallback(): void {
-    for (const u of this._subs || []) u();
-    this._subs = null;
+    for (const u of this._slot || []) u();
+    this._slot = this._subs = null;
     this._n = 0;
     this.ondisconnect?.();
   }
 
   /** try/catch + spin cap (8) so a throwing/looping render cannot brick the element. */
   _paint(): void {
-    const slot = (this._subs || []) as any;
+    const slot = (this._slot || []) as any;
     // `-~undefined` is 1, so the first paint does not need `_n || 0`.
     if ((this._n = -~this._n!) > 8) {
       this._n = 0;
@@ -126,7 +125,7 @@ export class JodsElement extends HTMLElement {
       slot.p = 0;
     };
     runWithSubscriberBag(slot.b || [], run);
-    this.update = this._w || this.update;
+    if (this._slot === slot) this._subs = slot;
     if (slot.d && !hold) {
       slot.h = 1;
       this.update();
