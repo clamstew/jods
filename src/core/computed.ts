@@ -55,7 +55,7 @@ export function markComputedDirty(computed: ComputedValue<any, any>): void {
 
   (computed as any)[COMPUTED_IS_DIRTY] = true;
   const subs = (computed as any).subscribers as Set<() => void> | undefined;
-  if (subs && subs.size > 0) {
+  if (subs?.size) {
     subs.forEach((subscriber) => {
       try {
         subscriber();
@@ -94,7 +94,7 @@ export function computed<T, S = any>(
     try {
       isDirty = true;
 
-      if (subscribers.size === 0) return;
+      if (!subscribers.size) return;
 
       // Mid-batch / array syncSignals deferral: cascade only branded markDirty
       // (`__m`). Store trackers (`._j`) are always flagged onto the shared

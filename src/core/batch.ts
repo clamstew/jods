@@ -39,25 +39,22 @@ export function resetBatchState(): void {
  * Determines if batching is currently active
  */
 export function isBatchActive(): boolean {
-  return batchStack.length > 0;
+  return !!batchStack.length;
 }
 
 function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
   if (!value || typeof value !== "object") return value;
-  const hit = seen?.get(value);
-  if (hit) return hit;
+  if (seen?.has(value)) return seen.get(value);
   const arr = Array.isArray(value);
   if (!arr && !isPlainObject(value)) return value;
   seen ||= new WeakMap();
-  const proto = Object.getPrototypeOf(value);
-  const copy: any = arr ? [] : {};
-  Object.setPrototypeOf(copy, null);
+  const copy: any = arr ? [] : Object.create(null);
   seen.set(value, copy);
-  Reflect.ownKeys(value).forEach((key) => {
+  for (const key of Reflect.ownKeys(value)) {
     const desc = Object.getOwnPropertyDescriptor(value, key)!;
     if (!desc.get) copy[key] = detachBatchState(desc.value, seen);
-  });
-  return Object.setPrototypeOf(copy, proto);
+  }
+  return Object.setPrototypeOf(copy, Object.getPrototypeOf(value));
 }
 
 /**
@@ -80,9 +77,7 @@ function flushOuterBatchNotifications<T extends StoreState>(
   const { pc, proxy } = sx;
   const { sc, signals, ck } = pc;
 
-  if (pc.ck.size > 0) {
-    markAllComputedDirty(proxy, pc.ck);
-  }
+  if (pc.ck.size) markAllComputedDirty(proxy, pc.ck);
 
   // One notify wave for signal-deferred callbacks + whole-store catch-up.
   bumpStoreGen(sc);
@@ -124,10 +119,16 @@ export function batch<T extends StoreState, R>(
   fn: () => R,
   _batchName?: string
 ): R {
-  const isOuterBatch = batchStack.length === 0;
+  const isOuterBatch = !batchStack.length;
   const { sc: context } = sx.pc;
 
   const prevQuiet = context[STORE_QUIET];
+
+  // Detach before the batch is active so exotic previous-state reads cannot
+  // record a no-op write or notify while the stack is already pushed.
+  if (isOuterBatch) {
+    sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
+  }
 
   // Start a new batch
   batchStack.push({
@@ -143,13 +144,12 @@ export function batch<T extends StoreState, R>(
   try {
     if (isOuterBatch) {
       beginSignalNotificationDeferral();
-      sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
     }
 
     result = fn();
 
     // Inner batches: refresh computed values so subsequent reads see updates
-    if (!isOuterBatch && sx.pc.ck.size > 0) {
+    if (!isOuterBatch && sx.pc.ck.size) {
       markAllComputedDirty(
         sx.proxy,
         sx.pc.ck
@@ -158,17 +158,17 @@ export function batch<T extends StoreState, R>(
   } catch (e) {
     error = e;
   } finally {
-    if (batchStack.length > 0) {
+    if (batchStack.length) {
       const currentBatch = batchStack.pop()!;
 
       if (isOuterBatch) {
-        if (currentBatch.changes.size > 0) {
+        if (currentBatch.changes.size) {
           applyBatchedChanges(currentBatch.sx, currentBatch.changes);
         } else {
           // Nested-only writes: still flush deferred signal notifications once
           flushOuterBatchNotifications(currentBatch.sx);
         }
-      } else if (currentBatch.changes.size > 0) {
+      } else if (currentBatch.changes.size) {
         // Merge nested batch changes into the parent
         const parentBatch = batchStack[batchStack.length - 1];
         currentBatch.changes.forEach((value, key) => {
@@ -182,7 +182,7 @@ export function batch<T extends StoreState, R>(
       context[STORE_QUIET] = prevQuiet;
     }
 
-    if (error !== undefined) {
+    if (error !== void 0) {
       batchStack.length = 0;
       resetSignalNotificationDeferral();
       context[STORE_QUIET] = prevQuiet;
@@ -202,7 +202,7 @@ export function beginBatch<T extends StoreState>(
 ): void {
   const { sc: context } = sx.pc;
 
-  if (batchStack.length === 0) {
+  if (!batchStack.length) {
     sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
     context[STORE_QUIET0] = context[STORE_QUIET];
     beginSignalNotificationDeferral();
@@ -220,16 +220,16 @@ export function beginBatch<T extends StoreState>(
  * Commit changes from a manual batch update
  */
 export function commitBatch(): void {
-  if (batchStack.length === 0) {
+  if (!batchStack.length) {
     return;
   }
 
   const currentBatch = batchStack.pop()!;
   const ctx = currentBatch.sx;
   const { sc: context } = ctx.pc;
-  const isOuter = batchStack.length === 0;
+  const isOuter = !batchStack.length;
 
-  if (!isOuter && currentBatch.changes.size > 0) {
+  if (!isOuter && currentBatch.changes.size) {
     // Merge into the parent manual batch (same as nested store.batch)
     const parentBatch = batchStack[batchStack.length - 1];
     currentBatch.changes.forEach((value, key) => {
@@ -238,13 +238,13 @@ export function commitBatch(): void {
     return;
   }
 
-  if (currentBatch.changes.size > 0) {
+  if (currentBatch.changes.size) {
     applyBatchedChanges(ctx, currentBatch.changes);
   } else if (isOuter) {
     flushOuterBatchNotifications(ctx);
   }
 
-  if (isOuter && context[STORE_QUIET0] !== undefined) {
+  if (isOuter && context[STORE_QUIET0] != null) {
     context[STORE_QUIET] = context[STORE_QUIET0];
     delete context[STORE_QUIET0];
   }

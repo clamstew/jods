@@ -200,21 +200,16 @@ export function createProxyHandler<T extends StoreState>(
 
         // Foreign store tracker (`._j` not in this store's cbMap): register the
         // `__fw` wrapper on the nested signal (mirrors top-level getTrap).
-        const currentSub = getCurrentSubscriber();
-        if (currentSub && (currentSub as any)._j) {
+        const currentSub: any = getCurrentSubscriber();
+        if (currentSub && currentSub._j) {
           const own = context.sc?.cbMap?.get(currentSub);
           if (!own) {
             const subs = (localSignal[0] as any).subscribers as
               | Set<() => void>
               | undefined;
             if (subs) {
-              const sub = currentSub as any;
-              const wrap = (sub.__fw as (() => void) | undefined) || sub;
-              subs.add(wrap);
-              const fx = (sub._fx || (sub._fx = new Set())) as Set<
-                Set<() => void>
-              >;
-              fx.add(subs);
+              subs.add(currentSub.__fw || currentSub);
+              (currentSub._fx || (currentSub._fx = new Set())).add(subs);
             }
           }
         }

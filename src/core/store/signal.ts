@@ -1,7 +1,9 @@
 import { Signal } from "../../types";
-
-// Track the current subscriber function
-let currentSubscriber: (() => void) | null = null;
+import {
+  getCurrentSubscriber,
+  setCurrentSubscriber,
+} from "./current-subscriber";
+export { getCurrentSubscriber, setCurrentSubscriber };
 
 // When > 0, signal writes update values but defer calling subscribers.
 // Used by store.batch / beginBatch so N writes notify once at commit.
@@ -14,22 +16,10 @@ const pendingSignalCallbacks = new Set<() => void>();
 const pendingComputedStoreTrackers = new Set<() => void>();
 
 /**
- * Gets the currently active subscriber
- */
-export const getCurrentSubscriber = () => currentSubscriber;
-
-/**
- * Sets the current active subscriber
- */
-export const setCurrentSubscriber = (fn: (() => void) | null) => {
-  currentSubscriber = fn;
-};
-
-/**
  * True while signal writes should queue subscribers instead of calling them.
  */
 export function isSignalNotificationDeferred(): boolean {
-  return notificationDeferralDepth > 0;
+  return !!notificationDeferralDepth;
 }
 
 /**
@@ -43,7 +33,7 @@ export function beginSignalNotificationDeferral(): void {
  * End one level of signal notification deferral.
  */
 export function endSignalNotificationDeferral(): void {
-  if (notificationDeferralDepth > 0) {
+  if (notificationDeferralDepth) {
     notificationDeferralDepth--;
   }
 }
@@ -55,7 +45,7 @@ export function queueSignalSubscribers(
   read: (() => unknown) & { subscribers?: Set<() => void> }
 ): void {
   const subscribers = read.subscribers;
-  if (!subscribers || subscribers.size === 0) return;
+  if (!subscribers?.size) return;
   for (const callback of subscribers) {
     pendingSignalCallbacks.add(callback);
   }
@@ -84,7 +74,7 @@ export function flagPendingComputedSubscriber(cb: () => void): void {
 export function flushPendingComputedSubscribers(
   run?: (cb: () => void) => void
 ): void {
-  if (pendingComputedStoreTrackers.size === 0) return;
+  if (!pendingComputedStoreTrackers.size) return;
   const callbacks = [...pendingComputedStoreTrackers];
   pendingComputedStoreTrackers.clear();
   for (const callback of callbacks) {
@@ -123,7 +113,7 @@ export function flushDeferredSignalNotifications(): void {
     }
   }
   flushPendingComputedSubscribers();
-  if (firstError !== undefined) throw firstError;
+  if (firstError !== void 0) throw firstError;
 }
 
 /**
@@ -147,8 +137,9 @@ export function createSignal<T>(initialValue: T): Signal<T> {
   function read(): T {
     // Register computed markDirty (etc). Store trackers tagged `._j` notify
     // only via notifySubscribersForProxySet (one paint per write).
-    if (currentSubscriber && !(currentSubscriber as any)._j) {
-      subscribers.add(currentSubscriber);
+    const sub = getCurrentSubscriber();
+    if (sub && !(sub as any)._j) {
+      subscribers.add(sub);
     }
     // Expose subscribers set for cleanup during unsubscribe
     (read as any).subscribers = subscribers;
@@ -163,9 +154,9 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     else if (Object.is(value, newValue)) return false;
     value = newValue;
 
-    if (subscribers.size === 0) return true;
+    if (!subscribers.size) return true;
 
-    if (notificationDeferralDepth > 0) {
+    if (notificationDeferralDepth) {
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
       // Compatible with #121's atomic array syncSignals deferral.
       for (const callback of subscribers) {

@@ -9,6 +9,11 @@ import {
   flushPendingComputedSubscribers,
   queuePendingCallback,
 } from "./signal";
+import {
+  subscriberBag,
+  bagCollecting,
+  installBag,
+} from "./subscriber-bag";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl } from "./state";
 import {
@@ -288,6 +293,16 @@ export const subscribe_impl = <T extends StoreState>(
     context.cbs.delete(subscriber);
   };
 
+  // Connect-time bag only (`withSubscriberBag`). Paint-time bags must not
+  // hijack plain `store.subscribe()` calls inside `render()`.
+  if (bagCollecting) {
+    installBag(trackingCallback, context, subscriber, detachFx);
+    context.globals.add(subscriber);
+    subscriberBag.push(trackingCallback);
+    subscriberBag.r.push(() => context.busy.delete(subscriber));
+    return unsubscribe;
+  }
+
   let initialError: unknown;
   try {
     if (!options?.skipInitialCall) {
@@ -326,7 +341,7 @@ export const subscribe_impl = <T extends StoreState>(
   // A write during the initial subscribe call does not re-enter, matching main.
   (trackingCallback as any).__rq = 0;
 
-  if (initialError !== undefined) {
+  if (initialError !== void 0) {
     unsubscribe();
     throw initialError;
   }
@@ -346,7 +361,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
 
   // No local subscribers — still flush cross-store computed trackers flagged
   // during this write (shared pending set).
-  if (context.active.size === 0) {
+  if (!context.active.size) {
     flushPendingComputedSubscribers();
     return;
   }
@@ -404,7 +419,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
         }
       } catch (e) {
         // Isolate so later subscribers / __pc flush still run; rethrow after.
-        if (firstError === undefined) firstError = e;
+        firstError ??= e;
       }
     };
 
@@ -432,7 +447,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     // Always clear — a throwing subscriber must not leak a stale snapshot.
     context[STORE_SNAP] = null;
   }
-  if (firstError !== undefined) throw firstError;
+  if (firstError !== void 0) throw firstError;
 };
 
 /**
@@ -444,7 +459,7 @@ export function queueStoreTrackersForKey<T extends StoreState>(
   context: SubscriptionContext<T>,
   key: string
 ): void {
-  if (context.active.size === 0) return;
+  if (!context.active.size) return;
   context.sd.forEach((deps, sub) => {
     if (!deps.has(key)) return;
     const cb = context.cbs.get(sub);
