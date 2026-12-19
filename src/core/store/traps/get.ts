@@ -12,6 +12,19 @@ import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { bumpStoreGen } from "../store-meta";
 import { flushPendingComputedSubscribers } from "../signal";
 
+function trackDep(cbMap: any, sd: any, key: string, signalSubs?: Set<() => void>) {
+  const sub: any = getCurrentSubscriber();
+  const actual = sub && cbMap.get(sub);
+  if (actual) {
+    const deps = sd.get(actual) || new Set<string>();
+    deps.add(key);
+    sd.set(actual, deps);
+    sub.rec = 1;
+  } else if (sub?._j && signalSubs) {
+    signalSubs.add(sub.__fw || sub);
+    (sub._fx || (sub._fx = new Set())).add(signalSubs);
+  }
+}
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
   target: T,
@@ -58,14 +71,6 @@ export function getTrap<T extends StoreState>(
   } = sc;
 
   const key = String(prop);
-  const currentSub = getCurrentSubscriber();
-  const trackKey = (sub: typeof currentSub) => {
-    const actualSubscriber = sub && cbMap.get(sub);
-    if (!actualSubscriber) return;
-    const deps = sd.get(actualSubscriber) || new Set<string>();
-    deps.add(key);
-    sd.set(actualSubscriber, deps);
-  };
 
   if (key === "getState")
     return () => {
@@ -73,7 +78,10 @@ export function getTrap<T extends StoreState>(
       // on the whole snapshot — promote to global even if it also read a
       // computed (which alone would stay fine-grained / `__pc`-only).
       const c: any = getCurrentSubscriber();
-      if (c) c.__g = 1;
+      if (c) {
+        c.__g = c.rec = 1;
+        if (cbMap.get(c) === c) globals.add(c);
+      }
       return getState_impl(signals, ck, inst);
     };
 
@@ -115,13 +123,11 @@ export function getTrap<T extends StoreState>(
     const computedFnDefinition = Reflect.get(target, prop, receiver);
     if (isComputed(computedFnDefinition)) {
       // Track dependency on the computed key itself for the current subscriber
-      if (currentSub) {
-        trackKey(currentSub);
-        debug.log(
-          "store" as DebugCategory,
-          `Subscriber for ${key} (computed key) now tracking: YES`
-        );
-      }
+      trackDep(cbMap, sd, key);
+      debug.log(
+        "store" as DebugCategory,
+        `Subscriber for ${key} (computed key) now tracking: YES`
+      );
 
       // Call the computed function to get the actual value
       return (computedFnDefinition as ComputedValue<any, any>)(inst);
@@ -153,37 +159,24 @@ export function getTrap<T extends StoreState>(
 
   const valueFromSignal = signal[0](); // This is a raw value
 
+  const signalSubs = (signal[0] as any).subscribers as
+    | Set<() => void>
+    | undefined;
+
   // Special handling for computed values stored in signals
   if (isComputed(valueFromSignal)) {
-    // Track computed key dependency
-    if (currentSub) trackKey(currentSub);
-
+    trackDep(cbMap, sd, key, signalSubs);
     // Call the computed function to get the actual value
     return (valueFromSignal as ComputedValue<any, any>)(inst);
   }
 
-  const currentActiveSubscriberForDeps = getCurrentSubscriber();
-  // Truthy check: tests may mock getCurrentSubscriber() as undefined.
-  if (currentActiveSubscriberForDeps) {
-    const actualSubscriber = cbMap.get(
-      currentActiveSubscriberForDeps
+  trackDep(cbMap, sd, key, signalSubs);
+  // Truthy: tests may mock getCurrentSubscriber() as undefined.
+  if (getCurrentSubscriber()) {
+    debug.log(
+      "store" as DebugCategory,
+      `Subscriber for ${key} now tracking: YES (via proxy get signal)`
     );
-    if (actualSubscriber) {
-      trackKey(currentActiveSubscriberForDeps);
-      debug.log(
-        "store" as DebugCategory,
-        `Subscriber for ${key} now tracking: YES (via proxy get signal)`
-      );
-    } else if ((currentActiveSubscriberForDeps as any)._j) {
-      // Foreign store tracker (another store's subscribe retrack). Register the
-      // `__fw` wrapper so mid-wave cascades bypass own-store __gen dedupe.
-      const sub = currentActiveSubscriberForDeps as any;
-      const wrap = (sub.__fw as (() => void) | undefined) || sub;
-      const subs = (signal[0] as any).subscribers as Set<() => void>;
-      subs.add(wrap);
-      const fx = (sub._fx || (sub._fx = new Set())) as Set<Set<() => void>>;
-      fx.add(subs);
-    }
   }
 
   // When a top-level property (which might be an object/array) is read,

@@ -1,8 +1,13 @@
+import {
+  withSubscriberBag,
+  runWithSubscriberBag,
+} from "../core/store/subscriber-bag";
+
 /**
  * Optional Web Components helper (`jods/element`).
  *
  * build-once + subscribe/unsubscribe + microtask batching + optional shadow.
- * No core import. `declare` fields only (no `#` / field initializers).
+ * Imports subscriber-bag. `declare` fields only (no `#` / field initializers).
  */
 
 /** Minimal store shape: anything with `subscribe` that returns unsubscribe. */
@@ -22,11 +27,12 @@ type ShadowOpt = boolean | ShadowRootInit;
 export class JodsElement extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
-  declare _subs?: Array<() => void> | null;
+  declare _subs?: (() => void)[] | null;
+  declare _slot?: (() => void)[] | null;
   declare _queued?: boolean;
   declare _root?: ParentNode;
-  declare _built?: boolean;
-  declare _spins?: number;
+  declare _b?: boolean;
+  declare _n?: number;
 
   build?(root: ParentNode): void;
   onconnect?(): void;
@@ -39,11 +45,12 @@ export class JodsElement extends HTMLElement {
 
   /** Schedule a coalesced re-render (no-op while detached). */
   update(): void {
-    if (this._queued || !this._subs) return;
-    this._queued = true;
+    const slot = this._subs as any;
+    if (!slot || slot.q) return;
+    slot.q = 1;
     queueMicrotask(() => {
-      if (!this._queued) return;
-      this._queued = false;
+      if (!slot.q || this._subs !== slot) return;
+      slot.q = 0;
       this._paint();
     });
   }
@@ -53,53 +60,80 @@ export class JodsElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    if (this._subs) return;
-
-    if (!this._built) {
-      this._built = true;
-      const opt = (this.constructor as { shadow?: ShadowOpt }).shadow;
-      this._root = opt
-        ? this.shadowRoot ||
-          this.attachShadow(opt === true ? { mode: "open" } : opt)
+    if (this._slot) return;
+    const first = !this._b;
+    if (first) {
+      this._b = 1 as any;
+      const o = (this.constructor as { shadow?: ShadowOpt }).shadow;
+      this._root = o
+        ? this.shadowRoot || this.attachShadow(o === true ? { mode: "open" } : o)
         : this;
       this.build?.(this._root);
     }
-
     this.onconnect?.();
+    const ss = this.stores || (this.store ? [this.store] : []);
+    const slot = (this._slot = []) as any;
+    slot.h = first;
+    try {
+      slot.b = withSubscriberBag(() => {
+        for (const s of ss) {
+          const u = s.subscribe(() => {
+            if (!slot.b) slot.h = 0;
+            else if (slot.p) slot.d = 1;
+            else {
+              slot.h = 0;
+              this.update();
+            }
+          });
+          if (this._slot === slot) slot.push(u);
+          else u();
+        }
+      });
+    } catch (e) {
+      this._paint();
+      this._q();
+      throw e;
+    }
+    this._paint();
+  }
 
-    const stores = this.stores || (this.store ? [this.store] : []);
-    // Paint inside subscribe so dependency re-tracking wraps `render()`.
-    // Do not gate on a turn-local flag — later writes in the same turn must
-    // still paint (same-write double-notify is deduped in subscribe `__gen`).
-    // Use `store.batch` / `update()` for coalescing; multi-store connect
-    // coalescing is #108.
-    this._subs = stores.map((s) => s.subscribe(() => this._paint()));
-    if (!stores.length) this._paint();
+  _q(): void {
+    for (const u of this._slot || []) u();
+    this._slot = this._subs = null;
+    this._n = 0;
   }
 
   disconnectedCallback(): void {
-    this._subs?.forEach((u) => u());
-    this._subs = null;
-    this._queued = false;
-    this._spins = 0;
+    this._q();
     this.ondisconnect?.();
   }
 
   /** try/catch + spin cap (8) so a throwing/looping render cannot brick the element. */
   _paint(): void {
-    if ((this._spins = (this._spins || 0) + 1) > 8) {
-      this._spins = 0;
-      if (process.env.NODE_ENV !== "production") {
+    const slot = (this._slot || []) as any;
+    // `-~undefined` is 1, so the first paint does not need `_n || 0`.
+    if ((this._n = -~this._n!) > 8) {
+      this._n = 0;
+      if (process.env.NODE_ENV !== "production")
         console.warn("[jods/element] render spin cap");
-      }
       return;
     }
-    try {
-      this.render?.();
-    } catch (e) {
-      console.error(e);
-    }
-    if (!this._queued) this._spins = 0;
+    const hold = slot.h;
+    const q0 = this._queued;
+    runWithSubscriberBag(slot.b || [], () => {
+      slot.h = slot.d = !(slot.p = 1);
+      try {
+        this.render?.();
+      } catch (e) {
+        console.error(e);
+      }
+      slot.p = 0;
+    });
+    if (this._slot === slot) this._subs = slot;
+    if (slot.d && !hold) {
+      slot.h = 1;
+      this.update();
+    } else if (!(slot.q || (!q0 && this._queued))) this._n = 0;
   }
 }
 

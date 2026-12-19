@@ -21,3 +21,4 @@ export function bumpStoreGen(ctx: {
 }): void {
   ctx[STORE_GEN] = (ctx[STORE_GEN] ?? 0) + 1;
 }
+

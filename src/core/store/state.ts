@@ -99,22 +99,15 @@ export const setState_impl = <T extends StoreState>(
       signals.set(key, signal);
       changedKeys.add(key); // Add to changedKeys because it's a new property
     } else {
-      // Existing / tombstoned-after-delete — revive like setTrap so
-      // `"key" in store` and in-check computeds update after setState/history.
-      const wasDeleted = !!(signal[0] as any).__del;
-      if (wasDeleted) {
-        delete (signal[0] as any).__del;
-        (signal[0] as any).N = 1;
-      }
-      const currentValue = signal[0]();
-      if (wasDeleted || !Object.is(currentValue, value)) {
-        signal[1](value); // write(value)
+      const r: any = signal[0];
+      if ((r.__del && (delete r.__del, r.N = 1)) || !Object.is(r(), value)) {
+        signal[1](value);
         changedKeys.add(key);
       }
     }
   }
 
-  if (changedKeys.size === 0) return null;
+  if (!changedKeys.size) return null;
 
   const currentState = getState_impl(signals, ck, proxy);
 
@@ -149,7 +142,7 @@ export const setState_impl = <T extends StoreState>(
         try {
           callback();
         } catch (e) {
-          if (firstError === undefined) firstError = e;
+          firstError ??= e;
         }
       }
     }
@@ -170,7 +163,7 @@ export const setState_impl = <T extends StoreState>(
       try {
         callback();
       } catch (e) {
-        if (firstError === undefined) firstError = e;
+        firstError ??= e;
       }
     } else if (typeof subscriber === "function") {
       // Direct call for the test case
@@ -178,12 +171,12 @@ export const setState_impl = <T extends StoreState>(
       try {
         subscriber(currentState, prevState);
       } catch (e) {
-        if (firstError === undefined) firstError = e;
+        firstError ??= e;
       }
     }
   }
 
-  if (firstError !== undefined) throw firstError;
+  if (firstError !== void 0) throw firstError;
   return { changedKeys, prevState, currentState };
 };
 

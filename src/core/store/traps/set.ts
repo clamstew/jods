@@ -76,18 +76,11 @@ export function setTrap<T extends StoreState>(
         Reflect.set(target, prop, rawNewValue);
         wrote = true;
       } else {
-        // Existing / tombstoned property — revive and update without notify
-        const existing = signal;
-        const wasDeleted = !!(existing[0] as any).__del;
-        if (wasDeleted) {
-          delete (existing[0] as any).__del;
-          (existing[0] as any).N = 1;
-        }
-        const currentValue = existing[0]();
-        if (wasDeleted || !Object.is(currentValue, rawNewValue)) {
+        const r: any = signal[0];
+        if ((r.__del && (delete r.__del, r.N = 1)) || !Object.is(r(), rawNewValue)) {
           bumpStoreGen(sc);
-          existing[1](rawNewValue); // Update signal with raw value
-          Reflect.set(target, prop, rawNewValue); // Update target with raw value
+          signal[1](rawNewValue);
+          Reflect.set(target, prop, rawNewValue);
           wrote = true;
         }
       }
@@ -147,23 +140,13 @@ export function setTrap<T extends StoreState>(
       Reflect.set(target, prop, rawNewValue); // Set raw value on target (initialState clone)
       valueActuallyChanged = true;
     } else {
-      // Existing property (including tombstoned-after-delete — revive it)
-      const existing = signal;
-      const wasDeleted = !!(existing[0] as any).__del;
-      if (wasDeleted) {
-        delete (existing[0] as any).__del;
-        (existing[0] as any).N = 1;
-      }
-      const currentSignalValue = existing[0]();
-      if (wasDeleted || !Object.is(currentSignalValue, rawNewValue)) {
-        existing[1](rawNewValue); // Updates value + computed markDirty first
-        Reflect.set(target, prop, rawNewValue); // Ensure raw target also has raw value
+      const r: any = signal[0];
+      if ((r.__del && (delete r.__del, r.N = 1)) || !Object.is(r(), rawNewValue)) {
+        signal[1](rawNewValue);
+        Reflect.set(target, prop, rawNewValue);
         valueActuallyChanged = true;
       } else {
-        // Value is the same, but ensure raw target is also up-to-date
-        // (e.g. if it held a proxy before due to direct initialState modification)
         Reflect.set(target, prop, rawNewValue);
-        // valueActuallyChanged remains false
       }
     }
 

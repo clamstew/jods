@@ -656,6 +656,33 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(seen[0]).toBe("1/0");
   });
 
+  it("lets a reader observe a value written by another subscriber", () => {
+    for (const order of ["reader-first", "writer-first"] as const) {
+      const s = store({ a: 0, b: 0 });
+      const seen: number[] = [];
+      const reader = () => {
+        seen.push(s.b);
+      };
+      const writer = () => {
+        if (s.a === 1) s.b = 8;
+      };
+      if (order === "reader-first") {
+        s.subscribe(reader);
+        s.subscribe(writer);
+      } else {
+        s.subscribe(writer);
+        s.subscribe(reader);
+      }
+      seen.length = 0;
+      s.a = 1;
+      expect(s.b).toBe(8);
+      expect(seen.at(-1)).toBe(8);
+      seen.length = 0;
+      s.b = 9;
+      expect(seen.at(-1)).toBe(9);
+    }
+  });
+
   it("removes a self-unsubscribing subscriber from globals", () => {
     const s = store({ a: 1 });
     let unsub = () => {};
@@ -972,6 +999,27 @@ describe("subscribe dynamic dependency re-tracking", () => {
     seen.length = 0;
     s.q = 1;
     expect(seen).toEqual([[JSON.stringify({ a: 1, q: 1 }), 2]]);
+  });
+
+  it("notifies no-arg getState()+store-computed subscribers on unrelated writes", () => {
+    const s = store({ a: 1, q: 0 }) as {
+      a: number;
+      q: number;
+      c?: number;
+      getState: () => { a: number; q: number; c?: number };
+      subscribe: (fn: () => void) => () => void;
+    };
+    s.c = computed(() => s.a * 2);
+    let n = 0;
+    s.subscribe(() => {
+      n++;
+      const st = s.getState();
+      void st.a;
+      void s.c; // live computed via proxy registers ._c fx
+    });
+    n = 0;
+    s.q = 1;
+    expect(n).toBe(1);
   });
 
   it("updates in-check computed after delete and assignment re-add", () => {
