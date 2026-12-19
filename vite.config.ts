@@ -41,6 +41,8 @@ export default defineConfig(({ command }) => ({
         sync: resolve(__dirname, "src/sync/index.ts"),
         stream: resolve(__dirname, "src/stream/index.ts"),
         element: resolve(__dirname, "src/element/index.ts"),
+        h: resolve(__dirname, "src/h/index.ts"),
+        html: resolve(__dirname, "src/html/index.ts"),
       },
       formats: ["es", "cjs"],
     },

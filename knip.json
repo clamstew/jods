@@ -13,6 +13,8 @@
     "src/sync/index.ts",
     "src/stream/index.ts",
     "src/element/index.ts",
+    "src/h/index.ts",
+    "src/html/index.ts",
     "vite.config.ts"
   ],
   "project": [

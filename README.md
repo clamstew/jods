@@ -34,7 +34,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 - 📷 Built-in JSON snapshots with json() (cached, structural sharing)
 - 🧬 Minimal API, no boilerplate actions or reducers
 - 🔍 Diff detection baked in
-- 🧩 Framework agnostic — React/Preact/Remix/React Router hooks, or plain Web Components (`jods/element`)
+- 🧩 Framework agnostic — React/Preact/Remix/React Router hooks, or plain Web Components (`jods/element`, optional `jods/h` / `jods/html`)
 - 🧬 Cheeky name relation to Zod (jods/j as zod/z)
 
 ## ✨ Features
@@ -58,6 +58,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 - 🌐 Real-time Synchronization: Bidirectional state syncing via `jods/sync`
 - 📡 One-way Streaming: Inject events from WebSockets, streams, or async sources into a store (`jods/stream`)
 - 🧱 Web Components: optional `JodsElement` base class (`jods/element`)
+- 🧷 Optional DOM markup: tiny hyperscript (`jods/h`, 401 B gzip) or tagged-template HTML (`jods/html`, 2488 B gzip)
 
 ## 📦 Installation
 
@@ -813,6 +814,18 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
+Optional markup helpers (separate entries; unused apps pay 0 bytes):
+
+```js
+import { h } from "jods/h"; // 401 B gzip — HTML elements only
+root.append(h("button", { onclick: () => counter.count++ }, "+"), h("b"));
+
+import { html, render } from "jods/html"; // 2488 B gzip
+render(root, html`<button @click=${() => counter.count++}>+</button><b>${counter.count}</b>`);
+```
+
+Keep `JodsElement` classes in their own files. Use `jods/h` for the smallest path; use `jods/html` when you want readable templates with in-place updates. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+
 See [Using jods with Web Components](https://clamstew.github.io/jods/docs/guides/web-components).
 
 ### 💿 Remix
@@ -926,6 +939,16 @@ jods is organized into distinct modules for better tree-shaking and bundle optim
 - **Element**: `import { JodsElement, define } from 'jods/element'`
 
   - Optional Web Components base class (`build` once, subscribe / unsubscribe, microtask batching, optional `static shadow`)
+
+- **Hyperscript**: `import { h } from 'jods/h'`
+
+  - Tiny HTML hyperscript helper (**401 B** gzip). Separate entry so `jods/element` stays under 1 kB
+  - HTML elements only — use `jods/html` or `document.createElementNS` for SVG
+
+- **HTML templates**: `import { html, render } from 'jods/html'`
+
+  - Tagged-template `html` + in-place `render` (**2488 B** gzip)
+  - Call-site template caching; positional lists in v1 (keyed lists: #112)
 
 - **Zod Integration**: `import { j, jod } from 'jods/zod'`
 

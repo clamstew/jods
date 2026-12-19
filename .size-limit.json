@@ -77,5 +77,19 @@
     "gzip": true,
     "ignore": ["react", "react-dom", "react/jsx-runtime", "react-router"],
     "limit": "15 kB"
+  },
+  {
+    "name": "h entry",
+    "path": "dist/h.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "500 B"
+  },
+  {
+    "name": "html entry",
+    "path": "dist/html.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "3 kB"
   }
 ]
