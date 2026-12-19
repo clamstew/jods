@@ -227,8 +227,7 @@ export const subscribe_impl = <T extends StoreState>(
           | undefined;
         if (!signalSubscribers) continue;
         signalSubscribers.delete(callback);
-        const wrap = (callback as any).__fw as (() => void) | undefined;
-        if (wrap) signalSubscribers.delete(wrap);
+        signalSubscribers.delete((callback as any).__fw);
       }
 
       detachFx(
@@ -301,21 +300,15 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   const read = context.signals.get(changedKey)?.[0] as any;
   let current = currentState as T;
   if (currentState === undefined) {
-    if (context.ck.has(changedKey)) {
-      current = getState_impl(context.signals, context.ck, context.proxy);
-    } else {
-      current = {
-        ...(previous as object),
-        [changedKey]: read?.(),
-      } as T;
-      if (read?.__del) delete (current as any)[changedKey];
-      if (context.ck.size) {
-        for (const k of context.ck) {
-          if (!(k in (current as object))) {
-            const sig = context.signals.get(k);
-            (current as any)[k] = sig ? sig[0]() : (context.proxy as any)[k];
-          }
-        }
+    current = {
+      ...(previous as object),
+      [changedKey]: read?.(),
+    } as T;
+    if (read?.__del) delete (current as any)[changedKey];
+    for (const k of context.ck) {
+      if (!(k in (current as object))) {
+        const sig = context.signals.get(k);
+        (current as any)[k] = sig ? sig[0]() : (context.proxy as any)[k];
       }
     }
   }
