@@ -78,6 +78,26 @@
   height: 48px !important;
 }
 
+.frameworkTabLogo :global(.remixLogoMark) {
+  color: var(--ink, #2b2118);
+}
+
+html[data-theme="dark"] .frameworkTabLogo :global(.remixLogoMark) {
+  color: #f8efe4;
+}
+
+.frameworkTabActive .frameworkTabLogo :global(.remixLogoMark) {
+  color: var(--fw-active-text, #ffffff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frameworkTab,
+  .frameworkTab:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
 .frameworkTitle {
   margin: 0;
   font-family: var(--jods-font-display);

@@ -287,3 +287,11 @@
     justify-content: center;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ctaButton,
+  .ctaButton:hover {
+    transition: none;
+    transform: none;
+  }
+}

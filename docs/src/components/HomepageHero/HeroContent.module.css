@@ -104,6 +104,15 @@
   box-shadow: 0 0 0 var(--offset);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:hover,
+  .btn:active {
+    transition: none;
+    transform: none;
+  }
+}
+
 .btnPrimary {
   background: var(--primary);
   color: var(--on-primary);

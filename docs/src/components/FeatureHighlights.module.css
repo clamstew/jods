@@ -67,6 +67,16 @@
   color: var(--text);
 }
 
+.frameworkIconContainer :global(.remixLogoMark),
+.integrationIcon :global(.remixLogoMark) {
+  color: var(--ink, #2b2118);
+}
+
+html[data-theme="dark"] .frameworkIconContainer :global(.remixLogoMark),
+html[data-theme="dark"] .integrationIcon :global(.remixLogoMark) {
+  color: #f8efe4;
+}
+
 .featureCard:focus-visible {
   outline: 2px solid var(--focus, #c2410c);
   outline-offset: 3px;
@@ -285,5 +295,13 @@
 @media (max-width: 320px) {
   .featureCard {
     padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featureCard,
+  .featureCard:hover {
+    transition: none;
+    transform: none;
   }
 }

@@ -255,3 +255,13 @@
     width: 100%;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .featureItem,
+  .featureItem:hover,
+  .primaryBtn,
+  .secondaryBtn {
+    transition: none;
+    transform: none;
+  }
+}
