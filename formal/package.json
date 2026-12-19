@@ -1,0 +1,16 @@
+{
+  "name": "jods-formal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tlc": "node checkers/run-all.mjs",
+    "repro": "node checkers/repro-bugs.mjs",
+    "repro:history": "node checkers/repro-history.mjs",
+    "trace": "node checkers/trace-validator.mjs",
+    "pbt": "node checkers/property-tests.mjs",
+    "all": "node checkers/run-all.mjs"
+  },
+  "devDependencies": {
+    "fast-check": "^3.23.2"
+  }
+}

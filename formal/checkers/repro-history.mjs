@@ -1,0 +1,340 @@
+// History reproductions for TLC counterexamples of tla/HistoryCore.tla against
+// clamstew/jods main @ 25abae0f0d4a9c2c9845a0afe281a844c58dd285 (dist/history.js).
+// Each case prints REPRODUCED / NOT_REPRO plus the observed values.
+import { JODS_INDEX_URL, JODS_HISTORY_URL, resultsFile } from "./paths.mjs";
+const { store, computed } = await import(JODS_INDEX_URL());
+const { history } = await import(JODS_HISTORY_URL());
+import { writeFileSync } from "node:fs";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const COMMIT = "25abae0f0d4a9c2c9845a0afe281a844c58dd285";
+const E = (h) => JSON.stringify(h.getEntries().map((e) => e.state)) + "@" + h.getCurrentIndex();
+const D = (s, k = "dbl") => {
+  const raw = s.getState()[k];
+  if (typeof raw === "function") {
+    const v = s[k];
+    return `computed(${s.count ? "x" + v / s.count : "?"})=${v}`;
+  }
+  return `plain=${String(raw)}`;
+};
+const isComputed = (s, k = "dbl") => typeof s.getState()[k] === "function";
+const mult = (s) => (isComputed(s) && s.count ? s.dbl / s.count : null);
+
+const results = [];
+async function test(id, name, source, fn) {
+  try {
+    const out = await fn();
+    results.push({ id, name, source, ...out });
+    console.log(`[${out.reproduced ? "REPRODUCED" : "NOT_REPRO"}] ${id}: ${name}`);
+    console.log("   ", out.detail);
+  } catch (err) {
+    results.push({ id, name, source, reproduced: false, error: String(err && err.stack || err) });
+    console.log(`[ERROR] ${id}: ${name} -> ${err}`);
+  }
+}
+
+// HIST-1: StateMatchesCurrentEntry / RecordingConsistent (main)
+await test("HIST-1", "Write within ~10ms after back()/travelTo() is silently not recorded (isTimeTraveling reset via setTimeout 10ms)", "HistoryCore.StateMatchesCurrentEntry; core.ts:206,229-235,59-64", async () => {
+  const s = store({ count: 0 });
+  const h = history(s);
+  s.count = 1; s.count = 2;
+  h.back();                 // idx 1, count 1
+  s.count = 5;              // synchronous write inside the 10 ms window
+  const immediate = E(h);
+  await sleep(25);
+  const after = E(h);
+  const countAfter = s.count;
+  s.count = 6;
+  const next = E(h);
+  return {
+    reproduced: h.getEntries().every((e) => e.state.count !== 5),
+    detail: `entries [0,1,2]@2; back -> @1; sync s.count=5 -> ${immediate}; after 25ms -> ${after} (count=${countAfter}); s.count=6 -> ${next}. The state count=5 never became an entry.`
+  };
+});
+
+// HIST-2: ComputedMatchesHistoryPosition (fallback to definitions[0])
+await test("HIST-2", "back() to an entry before a computed was defined still restores that computed (definitions[0] fallback; restore never removes)", "HistoryCore.ComputedMatchesHistoryPosition; computed-registry.ts:125-128, core.ts:262", async () => {
+  const s = store({ count: 0 });
+  const h = history(s);
+  s.count = 1;                                   // idx 1
+  s.dbl = computed(() => s.count * 2);           // defined at idx 1
+  await sleep(20);
+  h.back();                                      // idx 0: dbl did not exist yet
+  await sleep(20);
+  return {
+    reproduced: isComputed(s),
+    detail: `dbl defined at index 1; after back() to index 0: ${D(s)}, idx=${h.getCurrentIndex()} (expected plain/absent)`
+  };
+});
+
+// HIST-3: deleted computed resurrected by travel to an index after the delete
+await test("HIST-3", "travelTo() an index after delete s.dbl resurrects the deleted computed (no tombstone recorded)", "HistoryCore.ComputedMatchesHistoryPosition; traps/delete.ts:27 (ck.delete, no registry tombstone), core.ts:257-270", async () => {
+  const s = store({ count: 0 });
+  const h = history(s);
+  s.dbl = computed(() => s.count * 2);   // idx 0
+  s.count = 1;                          // idx 1
+  delete s.dbl;                         // deleted at idx 1
+  s.count = 2;                          // idx 2
+  await sleep(20);
+  const before = D(s);
+  h.travelTo(2);
+  await sleep(20);
+  // travelTo(2) is a no-op when already at 2; go away and come back
+  h.travelTo(1);
+  await sleep(20);
+  h.travelTo(2);
+  await sleep(20);
+  return {
+    reproduced: isComputed(s),
+    detail: `before travel: ${before} at ${E(h)}; travelTo(1) then travelTo(2) -> ${D(s)} (expected deleted)`
+  };
+});
+
+// HIST-4: redefinition at the same index restores the earlier definition
+await test("HIST-4", "Two computed definitions assigned at the same history index: travel restores the earlier one", "computed-registry.ts:117-122 (strict > keeps first of equal historyIndex)", async () => {
+  const s = store({ count: 1 });
+  const h = history(s);
+  s.dbl = computed(() => s.count * 2);   // idx 0
+  s.dbl = computed(() => s.count * 3);   // idx 0 again
+  s.count = 2;                          // idx 1
+  await sleep(20);
+  h.back();
+  await sleep(20);
+  return {
+    reproduced: mult(s) === 2,
+    detail: `at idx 0 dbl redefined x2 then x3; after back(): ${D(s)} (expected x3)`
+  };
+});
+
+// HIST-5: clear() leaves registry index stale
+await test("HIST-5", "After clear(), a redefined computed is stamped with the stale pre-clear registry index; back() restores the old definition", "core.ts:322-341 (clear does not call setStoreHistoryIndex), computed-registry.ts:70", async () => {
+  const s = store({ count: 1 });
+  const h = history(s);
+  s.dbl = computed(() => s.count * 2);   // idx 0
+  s.count = 2; s.count = 3;             // idx 2
+  h.clear();                            // [3]@0, registry index stays 2
+  s.dbl = computed(() => s.count * 3);  // stamped 2
+  await sleep(20);
+  s.count = 4;                          // [3,4]@1
+  h.back();                             // @0
+  await sleep(20);
+  return {
+    reproduced: mult(s) === 2,
+    detail: `clear at idx 2, redefined dbl x3, write, back to cleared base: ${D(s)} at ${E(h)} (expected x3)`
+  };
+});
+
+// HIST-6: maxEntries trimming keeps pre-trim registry index
+await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry is stamped with the pre-trim index; travel to older entries restores it", "core.ts:165 (setStoreHistoryIndex before trim) vs core.ts:178-181 (trim)", async () => {
+  const s = store({ count: 0 });
+  const h = history(s, { maxEntries: 3 });
+  s.count = 1; s.count = 2; s.count = 3;   // trimmed to [1,2,3]@2, registry index 3
+  const trimmed = E(h);
+  s.dbl = computed(() => s.count * 2);     // defined at retained idx 2, stamped 3
+  await sleep(20);
+  h.travelTo(1);
+  await sleep(20);
+  const at1 = D(s);
+  return {
+    reproduced: isComputed(s),
+    detail: `after trim ${trimmed}; dbl defined at retained idx 2; travelTo(1) -> ${at1} (expected absent)`
+  };
+});
+
+// HIST-7: truncated future branch definitions survive
+await test("HIST-7", "Computed defined on a future branch that is truncated by a new write is still restored on the new branch", "core.ts:155-157 (truncate future entries; registry not truncated)", async () => {
+  const s = store({ count: 0 });
+  const h = history(s);
+  s.count = 1; s.count = 2;              // idx 2
+  s.dbl = computed(() => s.count * 4);   // defined at idx 2
+  await sleep(20);
+  h.back(); await sleep(20);             // idx 1
+  delete s.dbl;                          // deleted on new branch
+  s.count = 5;                           // truncates old idx 2, new idx 2
+  await sleep(20);
+  h.back(); await sleep(20);             // idx 1 of new branch, where dbl was deleted
+  return {
+    reproduced: isComputed(s),
+    detail: `new branch deleted dbl at idx 1; after back(): ${D(s)} at ${E(h)} (expected deleted)`
+  };
+});
+
+// HIST-8: throttleMs stored but unused. Documented limitation / existing issue #116, not a new bug.
+await test("HIST-8", "[Documented limitation / existing issue #116, not a new bug] options.throttleMs > 0 does not coalesce writes; every write creates an entry", "core.ts:20,34 (throttleMs stored, never read); docs say reserved / not applied (#116)", async () => {
+  const s = store({ count: 0 });
+  const h = history(s, { throttleMs: 1000 });
+  s.count = 1; s.count = 2; s.count = 3;
+  return {
+    reproduced: h.getEntries().length === 4,
+    classification: "documented limitation; duplicate of existing issue #116 (docs: 'Reserved / accepted; not applied as throttling today')",
+    detail: `throttleMs=1000, three synchronous writes: ${E(h)} (entries=${h.getEntries().length}, expected coalesced < 4)`
+  };
+});
+
+// HIST-9: computed assigned inside a batch is not registered.
+// On main @ 40597ec this reproduced: the batch-assigned computed was not in ck, so
+// overwriting it with a plain 7 succeeded, and travelTo(1) did not restore the
+// computed. Since the #94-#101 stack the set trap registers computed assignments
+// inside a batch (set.ts:86-91), and a plain overwrite of a computed throws. The
+// check therefore also replaces the batch-assigned computed with another computed
+// and travels back, which restores the batch-assigned definition only if it was
+// registered.
+await test("HIST-9", "Computed assigned inside store.batch() is not registered for history; replacing or overwriting it and travelling back does not restore it", "traps/set.ts:86-91 (computed assignment registers the definition, also inside a batch since a2af28f)", async () => {
+  const s = store({ count: 1 });                           // count 1 so dbl / count reveals the multiplier
+  const h = history(s);
+  s.batch(() => { s.dbl = computed(() => s.count * 3); });  // idx 0
+  const assigned = D(s);
+  s.count = 2;                                             // idx 1
+  await sleep(20);
+  s.dbl = computed(() => s.count * 5);                     // replace with computed x5 (idx 1)
+  await sleep(20);
+  s.count = 3;                                             // idx 2
+  await sleep(20);
+  let plainOverwrite;
+  try {
+    s.dbl = 7;
+    plainOverwrite = "succeeded";
+  } catch (err) {
+    plainOverwrite = "threw (" + err.message + ")";
+  }
+  await sleep(20);
+  h.travelTo(0);                                           // before the replacement: expect computed x3
+  await sleep(20);
+  const restored = isComputed(s) && mult(s) === 3;
+  return {
+    reproduced: !restored,
+    status: restored ? "FIXED on a2af28f: batch-assigned computed is registered and restored" : "REPRODUCED",
+    detail: "batch-assigned " + assigned + "; replaced with computed x5; plain overwrite " + plainOverwrite + "; travelTo(0) -> " + D(s) + " at " + E(h) + " (expected computed x3)"
+  };
+});
+
+// HIST-10 (blind review H-NEW-A): nested writes and array mutations are usually not recorded (design/bundle trade-off for Clay, not an unambiguous bug)
+await test("HIST-10", "Nested writes, nested deletes and array mutations are not recorded as history entries", "core.ts:110-129 (captureCurrentState compares JSON.stringify(getState()) with prevState = shallow pb.value, which shares nested references)", async () => {
+  const obs = {};
+  const count = (k) => JSON.parse(obs[k].split("@")[0]).length;
+  {
+    const s = store({ o: { x: 0 } });
+    const h = history(s);
+    s.o.x = 1;
+    await sleep(20);
+    obs.nestedWrite = E(h);
+    obs.nestedWriteLive = JSON.stringify(s.getState());
+  }
+  {
+    const s = store({ a: [1] });
+    const h = history(s);
+    s.a.push(2);
+    await sleep(20);
+    obs.arrayPush = E(h);
+  }
+  {
+    const s = store({ o: { x: 0 } });
+    const h = history(s);
+    delete s.o.x;
+    await sleep(20);
+    obs.nestedDelete = E(h);
+  }
+  {
+    const s = store({ o: { p: { x: 0 } } });
+    const h = history(s);
+    s.o.p.x = 1;
+    await sleep(20);
+    obs.deepNestedWrite = E(h);
+  }
+  {
+    const s = store({ o: { x: 0 } });
+    const h = history(s);
+    s.batch(() => { s.o.x = 1; });
+    await sleep(20);
+    obs.nestedOnlyBatch = E(h);
+  }
+  // Contrast: after setState replaced the nested object, later nested writes are recorded.
+  {
+    const s = store({ o: { x: 0 } });
+    const h = history(s);
+    s.setState({ o: { x: 5 } });
+    await sleep(20);
+    s.o.x = 6;
+    await sleep(20);
+    obs.nestedWriteAfterSetState = E(h);
+  }
+  const missed = ["nestedWrite", "arrayPush", "nestedDelete", "deepNestedWrite", "nestedOnlyBatch"].filter((k) => count(k) === 1);
+  return {
+    reproduced: missed.length > 0,
+    classification: "new history bug (not modelled by HistoryCore: one primitive top-level key)",
+    detail: `nested s.o.x=1 -> ${obs.nestedWrite} (live ${obs.nestedWriteLive}); s.a.push(2) -> ${obs.arrayPush}; delete s.o.x -> ${obs.nestedDelete}; s.o.p.x=1 -> ${obs.deepNestedWrite}; nested-only batch -> ${obs.nestedOnlyBatch}; ${missed.length}/5 nested/array changes not recorded (expected a new entry each). Contrast: nested write after setState -> ${obs.nestedWriteAfterSetState} (recorded).`,
+  };
+});
+
+// HIST-11 (blind review H-NEW-B): undo does not remove keys added after the target entry
+await test("HIST-11", "back()/travelTo() does not remove keys that were added after the target entry; the next write then records an entry containing the leftover key", "core.ts:215 (travelTo restores with setState); state.ts:94-115 (setState only writes keys present in the snapshot)", async () => {
+  const obs = {};
+  let addedKeySurvives = false;
+  let leftoverRecorded = false;
+  {
+    const s = store({ count: 0 });
+    const h = history(s);
+    s.extra = 1;
+    await sleep(20);
+    h.back();
+    await sleep(20);
+    addedKeySurvives = "extra" in s;
+    obs.addedKey = `${E(h)} live=${JSON.stringify(s.getState())}`;
+    s.count = 3;
+    await sleep(20);
+    leftoverRecorded = "extra" in h.getEntries()[h.getCurrentIndex()].state;
+    obs.afterNextWrite = E(h);
+  }
+  let nestedAddedSurvives = false;
+  {
+    const s = store({ count: 0, o: { x: 1 } });
+    const h = history(s);
+    s.o.y = 2;
+    await sleep(20);
+    s.count = 1;            // records the nested addition (nested-only writes are not recorded, HIST-10)
+    await sleep(20);
+    h.back();
+    await sleep(20);
+    nestedAddedSurvives = "y" in s.o;
+    obs.nestedAddedKey = `${E(h)} live=${JSON.stringify(s.getState())}`;
+  }
+  // Deleted keys: check whether back() restores a top-level key deleted later.
+  let deletedKeyRestored = false;
+  {
+    const s = store({ count: 0, a: 1 });
+    const h = history(s);
+    s.count = 5;
+    await sleep(20);
+    delete s.a;
+    await sleep(20);
+    h.back();
+    await sleep(20);
+    deletedKeyRestored = "a" in s;
+    obs.deletedKey = `${E(h)} live=${JSON.stringify(s.getState())}`;
+  }
+  return {
+    reproduced: addedKeySurvives,
+    classification: "new history bug (not modelled by HistoryCore: one primitive top-level key)",
+    detail: `store({count:0}); s.extra=1; back() -> ${obs.addedKey} (extra removed: ${addedKeySurvives ? "NOT removed" : "removed"}); next write s.count=3 -> ${obs.afterNextWrite} (current entry contains leftover extra: ${leftoverRecorded}). Nested added key s.o.y=2 survives back(): ${nestedAddedSurvives} -> ${obs.nestedAddedKey}. Deleted top-level key restored by back(): ${deletedKeyRestored} -> ${obs.deletedKey}.`,
+  };
+});
+
+// Control checks
+await test("HIST-C1", "Control: destroy() stops recording while back() still works", "core.ts:346-357", async () => {
+  const s = store({ count: 0 });
+  const h = history(s);
+  s.count = 1; s.count = 2; h.destroy(); s.count = 3;
+  const a = E(h);
+  h.back(); await sleep(20);
+  return { reproduced: false, detail: `after destroy+write ${a}; back -> ${E(h)} count=${s.count}` };
+});
+await test("HIST-C2", "Control: { active: false } records nothing and travel is disabled", "core.ts:39,44,191-197", async () => {
+  const s = store({ count: 0 });
+  const h = history(s, { active: false });
+  s.count = 1;
+  return { reproduced: false, detail: `${E(h)}` };
+});
+
+const repro = results.filter((r) => r.reproduced).length;
+console.log(`\nHistory summary: ${repro} of ${results.length} reproduced (${results.filter(r=>r.id.startsWith('HIST-C')).length} controls).`);
+writeFileSync(resultsFile("repro-history.json"), JSON.stringify({ commit: COMMIT, results }, null, 2));

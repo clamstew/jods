@@ -1,0 +1,7 @@
+# Generated checker outputs (point-in-time JSON; regenerate locally)
+results/
+# Local tooling: tla2tools.jar and optional bundled JRE
+tools/
+# TLC state directories
+tla/states/
+node_modules/
