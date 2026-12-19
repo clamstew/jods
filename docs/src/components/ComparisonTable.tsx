@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "@docusaurus/Link";
 import Translate from "@docusaurus/Translate";
 import styles from "./ComparisonTable.module.css";
 
@@ -106,7 +107,7 @@ export default function ComparisonTable(): React.ReactElement {
                       📦 Bundle Size
                     </Translate>
                   ),
-                  jods: "1 KB",
+                  jods: "~5 kB gzipped core ({ store })",
                   zustand: "3.4 KB",
                   redux: "16.4 KB + Redux Toolkit",
                   signals: "4.2 KB",
@@ -323,6 +324,18 @@ export default function ComparisonTable(): React.ReactElement {
             </tbody>
           </table>
         </div>
+
+        <p className={styles.bundleSizeLink}>
+          <Link to="/bundle-size">
+            <Translate
+              id="homepage.comparison.bundle_size_link"
+              description="Link under comparison table to the bundle size guide"
+            >
+              See the per-module bundle size breakdown and how to mix and match
+              subpath imports →
+            </Translate>
+          </Link>
+        </p>
       </div>
     </section>
   );

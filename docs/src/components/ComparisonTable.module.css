@@ -98,6 +98,23 @@
   opacity: 0.92;
 }
 
+.bundleSizeLink {
+  text-align: center;
+  margin: 1.25rem auto 0;
+  max-width: 720px;
+  font-size: 0.98rem;
+}
+
+.bundleSizeLink a {
+  color: var(--accent-text, var(--ifm-color-primary));
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bundleSizeLink a:hover {
+  text-decoration: underline;
+}
+
 :global([data-theme="dark"]) .featureMissing {
   color: #a5b4fc;
 }

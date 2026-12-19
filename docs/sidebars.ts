@@ -199,6 +199,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
+      id: "bundle-size",
+      label: "🪶 Bundle Size",
+    },
+    {
+      type: "doc",
       id: "benchmarks",
       label: "📊 Benchmarks",
     },
