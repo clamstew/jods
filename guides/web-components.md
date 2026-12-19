@@ -106,7 +106,7 @@ Keep `JodsElement` classes in their own files. Markup helpers are **separate opt
 | Entry | Import | Measured gzip | Use when |
 | --- | --- | --- | --- |
 | `jods/h` | `import { h } from "jods/h"` | **401 B** | Smallest path; agents and tiny UIs |
-| `jods/html` | `import { html, render } from "jods/html"` | **2880 B** | Readable HTML templates with in-place updates |
+| `jods/html` | `import { html, render } from "jods/html"` | **2.88 kB** | Readable HTML templates with in-place updates |
 
 Both require a DOM (`document`). Neither is pulled in by `import { store } from "jods"` or `import { JodsElement } from "jods/element"`.
 
@@ -143,7 +143,7 @@ define("x-counter", XCounter);
 
 `jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
 
-### `jods/html` — tagged templates (**2880 B** gzip)
+### `jods/html` - tagged templates (**2.88 kB** gzip)
 
 ```js
 import { html, render } from "jods/html";
@@ -198,7 +198,7 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 | `JodsElement` | You want build-once + subscribe + batching for free |
 | `+ static shadow` | You want style / DOM encapsulation |
 | `jods/h` (**401 B**) | You want the smallest markup helper |
-| `jods/html` (**2880 B**) | You want readable HTML with in-place updates |
+| `jods/html` (**2.88 kB**) | You want readable HTML with in-place updates |
 | Already on Lit | Call `store.subscribe(() => this.requestUpdate())` — skip `JodsElement` |
 
 ## What gets encapsulated

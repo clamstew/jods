@@ -4,9 +4,9 @@
 
 # 🪶 Bundle Size
 
-jods 2.0 is modular on purpose. Import only what you use — unused subpaths add **0 bytes** to your bundle.
+jods 2.0 is modular on purpose. Import only what you use - unused subpaths add **0 bytes** to your bundle.
 
-Numbers below are from `pnpm build` + `pnpm size` (size-limit: esbuild bundle → minify → gzip) on the current `main` tree. Framework and Zod entries **exclude** their peer dependencies (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Re-run locally before trusting another machine’s digits — budgets live in [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
+Numbers below are from `pnpm build` + `pnpm size` (size-limit: esbuild bundle → minify → gzip) on the current `main` tree. Framework and Zod entries **exclude** their peer dependencies (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Re-run locally before trusting another machine's digits - budgets live in [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 
 For competitive runtime/size context, see [Benchmarks](https://jods.run/fr/benchmarks.md). For the homepage comparison snapshot, see [Comparison](https://jods.run/fr/comparison.md).
 
@@ -14,16 +14,16 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/fr/bench
 
 | Entry | Import | Gzipped | Peers excluded |
 | --- | --- | ---: | --- |
-| Core `{ store }` | `import { store } from "jods"` | **5.00 kB** | — |
-| Full main `jods` | `import * from "jods"` | 6.49 kB | — |
+| Core `{ store }` | `import { store } from "jods"` | **5.00 kB** | - |
+| Full main `jods` | `import * from "jods"` | 6.49 kB | - |
 | `jods/element` | `jods/element` | 998 B | - |
-| `jods/h` | `jods/h` | 401 B | — |
-| `jods/html` | `jods/html` | 2.88 kB | — |
-| `jods/history` | `jods/history` | 2.60 kB | — |
-| `jods/persist` | `jods/persist` | 2.73 kB | — |
-| `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | — |
-| `jods/sync` | `jods/sync` | 3.43 kB | — |
-| `jods/stream` | `jods/stream` | 1.86 kB | — |
+| `jods/h` | `jods/h` | 401 B | - |
+| `jods/html` | `jods/html` | 2.88 kB | - |
+| `jods/history` | `jods/history` | 2.60 kB | - |
+| `jods/persist` | `jods/persist` | 2.73 kB | - |
+| `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
+| `jods/sync` | `jods/sync` | 3.43 kB | - |
+| `jods/stream` | `jods/stream` | 1.86 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
 | `jods/react` | `jods/react` | 8.48 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 8.44 kB | `preact` |
@@ -94,4 +94,4 @@ Optional: `pnpm bench:size` for the cross-library `bench/bundle-size.mjs` method
 
 - Prefer named imports (`{ store }`) over `import * as jods` when you only need core APIs.
 - Keep optional features on their subpaths (`jods/history`, `jods/persist`, …) so apps that never import them pay nothing.
-- Framework hooks live on `jods/react`, `jods/preact`, `jods/remix`, and `jods/react-router` — they are not pulled in by a vanilla `jods` import.
+- Framework hooks live on `jods/react`, `jods/preact`, `jods/remix`, and `jods/react-router` - they are not pulled in by a vanilla `jods` import.

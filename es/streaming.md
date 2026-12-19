@@ -4,9 +4,11 @@
 
 # 📡 Streaming with `stream()`
 
-`stream()` is a one-way, append-only transport primitive. It continuously injects events from any external source — `WebSocket`, `BroadcastChannel`, `EventSource`, `ReadableStream`, an `AsyncIterable`, a Node `EventEmitter`, or a plain function — into a jods store by **mutating the store proxy directly**.
+`stream()` is a one-way, append-only transport. It is **not WebSocket-only**. Any supported source can push events into a jods store by **mutating the store proxy directly**.
 
-It is shipped as a **separate entry** so apps that never stream pay nothing:
+Supported sources include `WebSocket`, `EventSource` (SSE), `BroadcastChannel`, DOM `EventTarget`, Node `EventEmitter`, `ReadableStream`, `AsyncIterable`, and a plain callback function.
+
+It ships as a **separate entry** so apps that never stream pay nothing:
 
 ```javascript
 import { store } from "jods";
@@ -15,9 +17,9 @@ import { stream } from "jods/stream";
 
 It complements the other transport primitives:
 
-- **`stream()`** — receives only. Append-only, transformable. Great for chat feeds, telemetry, file chunks, and multi-tab fan-out.
-- **`sync()`** — bidirectional. Detects local changes and sends them while applying remote ones.
-- **`persist()`** — snapshots and restores full state to storage.
+- **`stream()`** - receives only. Append-only and transformable. Great for chat feeds, telemetry, file chunks, and multi-tab fan-out.
+- **`sync()`** - bidirectional. Detects local changes and sends them while applying remote ones.
+- **`persist()`** - snapshots and restores full state to storage.
 
 ```javascript
 import { store } from "jods";
@@ -43,7 +45,7 @@ Every event flows through an optional pipeline before it touches the store:
 parseJson → filter → transform → schema → apply
 ```
 
-Each stage is optional. Anything that throws — a malformed JSON payload, a rejecting schema, a buggy `transform` — is reported through `onError` and skipped, so a single bad message never tears down the stream.
+Each stage is optional. Anything that throws - a malformed JSON payload, a rejecting schema, a buggy `transform` - is reported through `onError` and skipped. A single bad message never tears down the stream.
 
 ### Where data goes (`into`)
 
@@ -72,7 +74,7 @@ stream(socket, chat, (msg, store) => {
 | Node `EventEmitter` | Pass a custom `eventName` (defaults to `"message"`) |
 | `ReadableStream` | Consumed via a reader until the stream closes |
 | `AsyncIterable` | Consumed with `for await` |
-| `function` | `(emit, onError) => teardown` — fully pluggable |
+| `function` | `(emit, onError) => teardown` - fully pluggable |
 
 ## Options
 
@@ -91,7 +93,112 @@ stream(socket, chat, (msg, store) => {
 | `onMessage` | `(event) => void` | Observability hook for surviving events |
 | `onError` | `(err, event?) => void` | Called on any per-event failure |
 
-## Examples
+## 🧪 Transport examples
+
+### 1. HTTP streaming (`ReadableStream` / NDJSON)
+
+`fromLineStream` turns a byte `ReadableStream` into an async generator of JSON values, one per newline-delimited line:
+
+```javascript
+import { store } from "jods";
+import { stream, fromLineStream } from "jods/stream";
+
+const eventStore = store({ events: [] });
+
+const res = await fetch("/api/events");
+if (!res.body) throw new Error("missing response body");
+
+const stop = stream(fromLineStream(res.body), eventStore, {
+  into: "events",
+});
+```
+
+You can also pass `res.body` itself when chunks are already decoded objects. For UTF-8 NDJSON over HTTP, prefer `fromLineStream`.
+
+### 2. `EventSource` (SSE)
+
+```javascript
+import { store } from "jods";
+import { stream } from "jods/stream";
+
+const live = store({ ticks: [] });
+const source = new EventSource("/api/ticks");
+
+const stop = stream(source, live, {
+  into: "ticks",
+  parseJson: true, // JSON.parse string event.data
+});
+```
+
+### 3. `BroadcastChannel`
+
+```javascript
+import { store } from "jods";
+import { stream, streamFromBroadcastChannel } from "jods/stream";
+
+const shared = store({ tabState: null });
+
+// Convenience helper (opens and closes the channel for you)
+const stop = streamFromBroadcastChannel(shared, "tabs", {
+  into: "tabState",
+  transform: (event) => event.data,
+});
+
+// Or wire the channel yourself
+const channel = new BroadcastChannel("tabs");
+stream(channel, shared, {
+  into: "tabState",
+  transform: (event) => event.data,
+});
+```
+
+### 4. `AsyncIterable`
+
+```javascript
+import { store } from "jods";
+import { stream } from "jods/stream";
+
+const feed = store({ items: [] });
+
+async function* poll() {
+  while (true) {
+    const res = await fetch("/api/next");
+    yield await res.json();
+  }
+}
+
+const stop = stream(poll(), feed, { into: "items" });
+```
+
+### 5. Callback sources
+
+A function source receives `emit` and `onError`. Return a teardown if you need cleanup:
+
+```javascript
+import { store } from "jods";
+import { stream } from "jods/stream";
+
+const sensor = store({ reading: null });
+
+const stop = stream(
+  (emit, onError) => {
+    const id = setInterval(async () => {
+      try {
+        const res = await fetch("/api/sensor");
+        emit(await res.json());
+      } catch (err) {
+        onError(err instanceof Error ? err : new Error(String(err)));
+      }
+    }, 1000);
+
+    return () => clearInterval(id);
+  },
+  sensor,
+  { into: "reading" }
+);
+```
+
+## More examples
 
 ### File upload chunks
 
@@ -99,17 +206,6 @@ stream(socket, chat, (msg, store) => {
 const fileStore = store({ chunks: [] });
 
 stream(file.stream(), fileStore, { into: "chunks" });
-```
-
-### Multi-tab coordination
-
-```javascript
-import { streamFromBroadcastChannel } from "jods/stream";
-
-const stop = streamFromBroadcastChannel(sharedStore, "tabs", {
-  into: "tabState",
-  transform: (event) => event.data,
-});
 ```
 
 ### Schema-validated telemetry
@@ -129,15 +225,6 @@ stream(socket, telemetry, {
 });
 ```
 
-### Streaming HTTP / edge functions (NDJSON)
-
-```javascript
-import { stream, fromLineStream } from "jods/stream";
-
-const res = await fetch("/api/events");
-stream(fromLineStream(res.body), eventStore, { into: "events" });
-```
-
 ## Backpressure
 
 High-volume streams can overwhelm the UI. Use `throttle` to queue events and apply them in periodic flushes. Every coalesced flush (throttle or `batch: true`) runs inside `store.batch()`, so subscribers fire **once per flush**:
@@ -150,7 +237,7 @@ stream(socket, store, {
 });
 ```
 
-Queued events are **not** dropped — they are applied together on the next flush, preserving ordering.
+Queued events are **not** dropped - they are applied together on the next flush, preserving ordering.
 
 ## SSR safety
 

@@ -474,7 +474,7 @@ cart.commitBatch();
 
 #### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store state across page reloads using the specified storage mechanism. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters`.
+Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). General REST/CRUD stays with `fetch`.
 
 **Parameters:**
 
@@ -657,17 +657,24 @@ For more details on persistence options and patterns, see the [State Persistence
 
 #### 📡 `stream(source, store, options?)` (`jods/stream`)
 
-One-way event streaming from async sources into a store by mutating the proxy directly. Import from the separate `jods/stream` entry so unused apps pay 0 bytes on the main bundle.
+One-way event streaming into a store by mutating the proxy directly. **Not WebSocket-only** - also `EventSource`, `BroadcastChannel`, `ReadableStream` / NDJSON (`fromLineStream`), `AsyncIterable`, and callback sources. Import from the separate `jods/stream` entry so unused apps pay 0 bytes on the main bundle.
 
 ```js
 import { store } from "jods";
-import { stream } from "jods/stream";
+import { stream, fromLineStream } from "jods/stream";
 
 const chat = store({ messages: [] });
 const stop = stream(new WebSocket("wss://chat.example.com"), chat, {
   into: "messages",
   transform: (m) => JSON.parse(m.data),
 });
+
+// HTTP NDJSON example
+const events = store({ events: [] });
+const res = await fetch("/api/events");
+if (res.body) {
+  stream(fromLineStream(res.body), events, { into: "events" });
+}
 ```
 
 Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-arg apply handler, or omit `into` to shallow-merge. See the [Streaming](/streaming) page for sources, options, and helpers.
@@ -733,7 +740,7 @@ const sel = h(
 
 #### 📄 `html` / `render` (`jods/html`)
 
-Tagged-template markup with in-place updates. Measured **2880 B** gzip. Import from `jods/html`.
+Tagged-template markup with in-place updates. Measured **2.88 kB** gzip. Import from `jods/html`.
 
 ```js
 import { html, render } from "jods/html";
@@ -1596,9 +1603,11 @@ For more examples, check out the [GitHub repository](https://github.com/clamstew
 
 ## 📡 Streaming with `stream()`
 
-`stream()` is a one-way, append-only transport primitive. It continuously injects events from any external source — `WebSocket`, `BroadcastChannel`, `EventSource`, `ReadableStream`, an `AsyncIterable`, a Node `EventEmitter`, or a plain function — into a jods store by **mutating the store proxy directly**.
+`stream()` is a one-way, append-only transport. It is **not WebSocket-only**. Any supported source can push events into a jods store by **mutating the store proxy directly**.
 
-It is shipped as a **separate entry** so apps that never stream pay nothing:
+Supported sources include `WebSocket`, `EventSource` (SSE), `BroadcastChannel`, DOM `EventTarget`, Node `EventEmitter`, `ReadableStream`, `AsyncIterable`, and a plain callback function.
+
+It ships as a **separate entry** so apps that never stream pay nothing:
 
 ```javascript
 import { store } from "jods";
@@ -1607,9 +1616,9 @@ import { stream } from "jods/stream";
 
 It complements the other transport primitives:
 
-- **`stream()`** — receives only. Append-only, transformable. Great for chat feeds, telemetry, file chunks, and multi-tab fan-out.
-- **`sync()`** — bidirectional. Detects local changes and sends them while applying remote ones.
-- **`persist()`** — snapshots and restores full state to storage.
+- **`stream()`** - receives only. Append-only and transformable. Great for chat feeds, telemetry, file chunks, and multi-tab fan-out.
+- **`sync()`** - bidirectional. Detects local changes and sends them while applying remote ones.
+- **`persist()`** - snapshots and restores full state to storage.
 
 ```javascript
 import { store } from "jods";
@@ -1635,7 +1644,7 @@ Every event flows through an optional pipeline before it touches the store:
 parseJson → filter → transform → schema → apply
 ```
 
-Each stage is optional. Anything that throws — a malformed JSON payload, a rejecting schema, a buggy `transform` — is reported through `onError` and skipped, so a single bad message never tears down the stream.
+Each stage is optional. Anything that throws - a malformed JSON payload, a rejecting schema, a buggy `transform` - is reported through `onError` and skipped. A single bad message never tears down the stream.
 
 #### Where data goes (`into`)
 
@@ -1664,7 +1673,7 @@ stream(socket, chat, (msg, store) => {
 | Node `EventEmitter` | Pass a custom `eventName` (defaults to `"message"`) |
 | `ReadableStream` | Consumed via a reader until the stream closes |
 | `AsyncIterable` | Consumed with `for await` |
-| `function` | `(emit, onError) => teardown` — fully pluggable |
+| `function` | `(emit, onError) => teardown` - fully pluggable |
 
 ### Options
 
@@ -1683,7 +1692,112 @@ stream(socket, chat, (msg, store) => {
 | `onMessage` | `(event) => void` | Observability hook for surviving events |
 | `onError` | `(err, event?) => void` | Called on any per-event failure |
 
-### Examples
+### 🧪 Transport examples
+
+#### 1. HTTP streaming (`ReadableStream` / NDJSON)
+
+`fromLineStream` turns a byte `ReadableStream` into an async generator of JSON values, one per newline-delimited line:
+
+```javascript
+import { store } from "jods";
+import { stream, fromLineStream } from "jods/stream";
+
+const eventStore = store({ events: [] });
+
+const res = await fetch("/api/events");
+if (!res.body) throw new Error("missing response body");
+
+const stop = stream(fromLineStream(res.body), eventStore, {
+  into: "events",
+});
+```
+
+You can also pass `res.body` itself when chunks are already decoded objects. For UTF-8 NDJSON over HTTP, prefer `fromLineStream`.
+
+#### 2. `EventSource` (SSE)
+
+```javascript
+import { store } from "jods";
+import { stream } from "jods/stream";
+
+const live = store({ ticks: [] });
+const source = new EventSource("/api/ticks");
+
+const stop = stream(source, live, {
+  into: "ticks",
+  parseJson: true, // JSON.parse string event.data
+});
+```
+
+#### 3. `BroadcastChannel`
+
+```javascript
+import { store } from "jods";
+import { stream, streamFromBroadcastChannel } from "jods/stream";
+
+const shared = store({ tabState: null });
+
+// Convenience helper (opens and closes the channel for you)
+const stop = streamFromBroadcastChannel(shared, "tabs", {
+  into: "tabState",
+  transform: (event) => event.data,
+});
+
+// Or wire the channel yourself
+const channel = new BroadcastChannel("tabs");
+stream(channel, shared, {
+  into: "tabState",
+  transform: (event) => event.data,
+});
+```
+
+#### 4. `AsyncIterable`
+
+```javascript
+import { store } from "jods";
+import { stream } from "jods/stream";
+
+const feed = store({ items: [] });
+
+async function* poll() {
+  while (true) {
+    const res = await fetch("/api/next");
+    yield await res.json();
+  }
+}
+
+const stop = stream(poll(), feed, { into: "items" });
+```
+
+#### 5. Callback sources
+
+A function source receives `emit` and `onError`. Return a teardown if you need cleanup:
+
+```javascript
+import { store } from "jods";
+import { stream } from "jods/stream";
+
+const sensor = store({ reading: null });
+
+const stop = stream(
+  (emit, onError) => {
+    const id = setInterval(async () => {
+      try {
+        const res = await fetch("/api/sensor");
+        emit(await res.json());
+      } catch (err) {
+        onError(err instanceof Error ? err : new Error(String(err)));
+      }
+    }, 1000);
+
+    return () => clearInterval(id);
+  },
+  sensor,
+  { into: "reading" }
+);
+```
+
+### More examples
 
 #### File upload chunks
 
@@ -1691,17 +1805,6 @@ stream(socket, chat, (msg, store) => {
 const fileStore = store({ chunks: [] });
 
 stream(file.stream(), fileStore, { into: "chunks" });
-```
-
-#### Multi-tab coordination
-
-```javascript
-import { streamFromBroadcastChannel } from "jods/stream";
-
-const stop = streamFromBroadcastChannel(sharedStore, "tabs", {
-  into: "tabState",
-  transform: (event) => event.data,
-});
 ```
 
 #### Schema-validated telemetry
@@ -1721,15 +1824,6 @@ stream(socket, telemetry, {
 });
 ```
 
-#### Streaming HTTP / edge functions (NDJSON)
-
-```javascript
-import { stream, fromLineStream } from "jods/stream";
-
-const res = await fetch("/api/events");
-stream(fromLineStream(res.body), eventStore, { into: "events" });
-```
-
 ### Backpressure
 
 High-volume streams can overwhelm the UI. Use `throttle` to queue events and apply them in periodic flushes. Every coalesced flush (throttle or `batch: true`) runs inside `store.batch()`, so subscribers fire **once per flush**:
@@ -1742,7 +1836,7 @@ stream(socket, store, {
 });
 ```
 
-Queued events are **not** dropped — they are applied together on the next flush, preserving ordering.
+Queued events are **not** dropped - they are applied together on the next flush, preserving ordering.
 
 ### SSR safety
 
@@ -2025,7 +2119,38 @@ function Counter() {
 
 ## 💾 State Persistence
 
-jods includes built-in persistence capabilities, allowing state to be saved and restored across page reloads, browser sessions, or even different devices.
+jods includes built-in persistence capabilities. You can save and restore state across page reloads, browser sessions, or devices.
+
+### Proxy-driven auto-saving
+
+`persist()` loads any existing snapshot into the store, then **subscribes to the reactive proxy**. Every later mutation schedules a save through the storage adapter. You do not call `save` yourself for ordinary updates.
+
+Local adapters cover the browser:
+
+- `localStorage` / `sessionStorage` - pass them directly
+- `createIndexedDBStorage` - larger structured data (`jods/persist/adapters`)
+- `createFallbackStorage` - try several backends in order (`jods/persist/adapters`)
+
+Server snapshots use `createAPIStorage` from `jods/persist/adapters`. It PUTs the serialized store under `endpoint/key`.
+
+**General REST/CRUD stays with `fetch`.** Persist is for store snapshots, not a replacement for resource APIs.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+
+const counter = store({ count: 0 });
+
+// Load once, then auto-save on every proxy write
+const cleanup = persist(localStorage, counter, {
+  key: "counter-app",
+  debounceMs: 100, // default; coalesces rapid writes
+});
+
+counter.count = 5; // schedules a save - no manual persist call
+
+cleanup(); // unsubscribe and stop saving
+```
 
 ### Basic Usage
 
@@ -2058,7 +2183,7 @@ This simple example:
 
 ### Storage Adapters
 
-jods works with any storage mechanism that implements the standard storage interface:
+jods works with any storage mechanism that implements the standard storage interface. Prefer the helpers from `jods/persist/adapters` when you need IndexedDB, API, fallback, memory, or encrypted storage.
 
 #### Built-in Browser Storage
 
@@ -2069,6 +2194,42 @@ persist(localStorage, myStore);
 // Session storage (persists until tab is closed)
 persist(sessionStorage, myStore);
 ```
+
+#### IndexedDB, fallback, and API (built-in adapters)
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+import {
+  createIndexedDBStorage,
+  createFallbackStorage,
+  createAPIStorage,
+  createMemoryStorage,
+} from "jods/persist/adapters";
+
+const settings = store({ theme: "light", draft: "" });
+
+// Larger local payloads
+persist(createIndexedDBStorage("myAppDB", "settings"), settings, {
+  key: "settings",
+});
+
+// Try localStorage, then sessionStorage, then memory
+persist(
+  createFallbackStorage([localStorage, sessionStorage, createMemoryStorage()]),
+  settings,
+  { key: "settings" }
+);
+
+// Auto-save snapshots to your server (PUT/GET/DELETE under endpoint/key)
+persist(
+  createAPIStorage("https://api.example.com/state", "user-auth-token"),
+  settings,
+  { key: "settings" }
+);
+```
+
+Use plain `fetch` for ordinary REST resources. Use `createAPIStorage` when the server should hold the same JSON snapshot shape that localStorage would.
 
 #### Custom Storage Adapters
 
@@ -2715,6 +2876,10 @@ persist(localStorage, uiState, {
 
 jods persistence works with any storage mechanism that implements the standard storage interface. This document covers the various storage adapters you can use with the `persist()` API.
 
+Once `persist(storage, store, options?)` is connected, **proxy writes auto-save** through that adapter after the initial load. Import adapters from `jods/persist/adapters`.
+
+**General REST/CRUD stays with `fetch`.** Adapters like `createAPIStorage` store jods snapshots, not arbitrary resource collections.
+
 ### Storage Interface
 
 A valid storage adapter must implement this interface:
@@ -2723,7 +2888,7 @@ A valid storage adapter must implement this interface:
 interface PersistStorage {
   getItem(key: string): string | null | Promise<string | null>;
   setItem(key: string, value: string): void | Promise<void>;
-  removeItem(key: string): void | Promise<void>;
+  removeItem?(key: string): void | Promise<void>;
 }
 ```
 
@@ -2733,7 +2898,7 @@ The storage interface supports both synchronous and asynchronous implementations
 
 #### localStorage
 
-Persists data indefinitely until explicitly cleared:
+Persists data indefinitely until explicitly cleared. Mutations auto-save after `persist` subscribes:
 
 ```js
 import { store } from "jods";
@@ -2745,6 +2910,7 @@ const settings = store({
 
 // Persist to localStorage
 persist(localStorage, settings, { key: "app-settings" });
+settings.theme = "dark"; // schedules an auto-save
 ```
 
 #### sessionStorage
@@ -2858,7 +3024,7 @@ persist(indexedDBStorage, myStore, { key: "state" });
 
 #### Web API Storage Adapter
 
-You can use the built-in adapter:
+Use `createAPIStorage` when the server should hold the same JSON snapshot that localStorage would. Proxy writes still auto-save. For ordinary REST resources, use `fetch` directly.
 
 ```js
 import { store } from "jods";
@@ -2872,6 +3038,7 @@ const apiStorage = createAPIStorage(
 );
 
 persist(apiStorage, settingsStore, { key: "settings" });
+settingsStore.theme = "light"; // schedules a PUT to endpoint/key
 ```
 
 Or implement your own custom version:
@@ -3535,7 +3702,14 @@ By implementing custom storage adapters, you can persist jods state to virtually
 
 ## Sync API Reference
 
-The `sync` API enables bidirectional state synchronization between jods stores over socket-like connections such as WebSockets, BroadcastChannel, or postMessage.
+The `sync` API enables bidirectional state synchronization between jods stores. It is **not WebSocket-only**. Any object shaped like `SyncSocket` (`send` + `onmessage`, optionally `addEventListener` / `removeEventListener`) works.
+
+That includes WebSockets, a thin `BroadcastChannel` adapter, `MessagePort` / workers, SSE-in plus `fetch` POST-out bridges, and custom transports.
+
+```javascript
+import { store } from "jods";
+import { sync } from "jods/sync";
+```
 
 ### Basic Usage
 
@@ -3615,10 +3789,13 @@ interface SyncSocket {
 This interface is compatible with:
 
 - WebSocket
-- BroadcastChannel
-- Worker messaging
+- BroadcastChannel via `syncWithBroadcastChannel` or a thin `send`/`postMessage` adapter
+- Worker / `MessagePort` messaging
 - iframe postMessage (with an adapter)
+- SSE-in + `fetch` POST-out bridges for serverless hosts
 - Custom transport mechanisms
+
+A raw browser `BroadcastChannel` has `postMessage`, not `send`. Use `syncWithBroadcastChannel` from `jods/sync`, or wrap the channel so `send` calls `postMessage`.
 
 #### SyncOptions
 
@@ -3977,6 +4154,132 @@ chatStore.authToken = "jwt-token-123";
 // Clean up when done
 stopSync();
 socket.close();
+```
+
+### 🧪 Non-WebSocket transports
+
+#### 1. `BroadcastChannel` (tab-to-tab)
+
+```javascript
+import { store } from "jods";
+import { syncWithBroadcastChannel } from "jods/sync";
+
+const sharedStore = store({
+  theme: "light",
+  count: 0,
+});
+
+// Opens a BroadcastChannel, adapts it to SyncSocket, and syncs
+const stopSync = syncWithBroadcastChannel(sharedStore, "app-state", {
+  allowKeys: ["theme", "count"],
+});
+
+sharedStore.count++;
+// later: stopSync();
+```
+
+Manual adapter if you already own the channel:
+
+```javascript
+import { sync } from "jods/sync";
+
+const channel = new BroadcastChannel("app-state");
+
+const channelSocket = {
+  send: (msg) => channel.postMessage(msg),
+  onmessage: null,
+  addEventListener: (type, listener) => channel.addEventListener(type, listener),
+  removeEventListener: (type, listener) =>
+    channel.removeEventListener(type, listener),
+};
+
+const stopSync = sync(channelSocket, sharedStore, { autoReconnect: false });
+```
+
+#### 2. `MessagePort` / workers
+
+Prefer the `onmessage` path when adapting a worker or `MessagePort`. `sync` assigns `socket.onmessage` when `addEventListener` is absent:
+
+```javascript
+import { store } from "jods";
+import { sync } from "jods/sync";
+
+const workerStore = store({ jobs: [], status: "idle" });
+const worker = new Worker("/workers/sync-worker.js");
+
+const portSocket = {
+  send: (msg) => worker.postMessage(msg),
+  onmessage: null,
+};
+
+// Forward worker messages into the SyncSocket onmessage hook
+worker.onmessage = (event) => {
+  if (!portSocket.onmessage) return;
+  const data =
+    typeof event.data === "string" ? event.data : JSON.stringify(event.data);
+  portSocket.onmessage({ data });
+};
+
+const stopSync = sync(portSocket, workerStore, {
+  allowKeys: ["jobs", "status"],
+});
+```
+
+The same pattern works with a `MessagePort` from `MessageChannel` or a SharedWorker port. `sync` expects string payloads on `event.data` (JSON sync messages).
+
+#### 3. SSE-in + `fetch` POST-out (serverless-friendly)
+
+Many hosts expose Server-Sent Events inbound and plain HTTP outbound. Bridge them into one `SyncSocket`:
+
+```javascript
+import { store } from "jods";
+import { sync } from "jods/sync";
+
+const board = store({ cards: [], revision: 0 });
+
+function createSseFetchSocket(sseUrl, postUrl) {
+  const source = new EventSource(sseUrl);
+  const messageListeners = new Set();
+
+  const dispatch = (event) => {
+    const payload = { data: event.data };
+    for (const listener of messageListeners) listener(payload);
+    if (socket.onmessage) socket.onmessage(payload);
+  };
+
+  source.addEventListener("message", dispatch);
+
+  const socket = {
+    send: (msg) => {
+      // Fire-and-forget POST; sync already serialized the SyncMessage
+      void fetch(postUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: msg,
+      });
+    },
+    onmessage: null,
+    addEventListener: (type, listener) => {
+      if (type === "message") messageListeners.add(listener);
+    },
+    removeEventListener: (type, listener) => {
+      if (type === "message") messageListeners.delete(listener);
+    },
+    close: () => {
+      source.removeEventListener("message", dispatch);
+      source.close();
+      messageListeners.clear();
+    },
+  };
+
+  return socket;
+}
+
+const socket = createSseFetchSocket("/api/sync/events", "/api/sync/push");
+const stopSync = sync(socket, board, {
+  allowKeys: ["cards", "revision"],
+  throttle: 200,
+});
 ```
 
 ### Transport Adapters
@@ -9070,7 +9373,7 @@ Keep `JodsElement` classes in their own files. Markup helpers are **separate opt
 | Entry | Import | Measured gzip | Use when |
 | --- | --- | --- | --- |
 | `jods/h` | `import { h } from "jods/h"` | **401 B** | Smallest path; agents and tiny UIs |
-| `jods/html` | `import { html, render } from "jods/html"` | **2880 B** | Readable HTML templates with in-place updates |
+| `jods/html` | `import { html, render } from "jods/html"` | **2.88 kB** | Readable HTML templates with in-place updates |
 
 Both require a DOM (`document`). Neither is pulled in by `import { store } from "jods"` or `import { JodsElement } from "jods/element"`.
 
@@ -9107,7 +9410,7 @@ define("x-counter", XCounter);
 
 `jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
 
-#### `jods/html` — tagged templates (**2880 B** gzip)
+#### `jods/html` - tagged templates (**2.88 kB** gzip)
 
 ```js
 import { html, render } from "jods/html";
@@ -9162,7 +9465,7 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 | `JodsElement` | You want build-once + subscribe + batching for free |
 | `+ static shadow` | You want style / DOM encapsulation |
 | `jods/h` (**401 B**) | You want the smallest markup helper |
-| `jods/html` (**2880 B**) | You want readable HTML with in-place updates |
+| `jods/html` (**2.88 kB**) | You want readable HTML with in-place updates |
 | Already on Lit | Call `store.subscribe(() => this.requestUpdate())` — skip `JodsElement` |
 
 ### What gets encapsulated
@@ -12190,9 +12493,9 @@ jods’s clearest measured wins against Valtio in this suite are **creating** a 
 
 ## 🪶 Bundle Size
 
-jods 2.0 is modular on purpose. Import only what you use — unused subpaths add **0 bytes** to your bundle.
+jods 2.0 is modular on purpose. Import only what you use - unused subpaths add **0 bytes** to your bundle.
 
-Numbers below are from `pnpm build` + `pnpm size` (size-limit: esbuild bundle → minify → gzip) on the current `main` tree. Framework and Zod entries **exclude** their peer dependencies (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Re-run locally before trusting another machine’s digits — budgets live in [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
+Numbers below are from `pnpm build` + `pnpm size` (size-limit: esbuild bundle → minify → gzip) on the current `main` tree. Framework and Zod entries **exclude** their peer dependencies (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Re-run locally before trusting another machine's digits - budgets live in [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 
 For competitive runtime/size context, see [Benchmarks](https://jods.run/fr/benchmarks.md). For the homepage comparison snapshot, see [Comparison](https://jods.run/fr/comparison.md).
 
@@ -12200,16 +12503,16 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/fr/bench
 
 | Entry | Import | Gzipped | Peers excluded |
 | --- | --- | ---: | --- |
-| Core `{ store }` | `import { store } from "jods"` | **5.00 kB** | — |
-| Full main `jods` | `import * from "jods"` | 6.49 kB | — |
+| Core `{ store }` | `import { store } from "jods"` | **5.00 kB** | - |
+| Full main `jods` | `import * from "jods"` | 6.49 kB | - |
 | `jods/element` | `jods/element` | 998 B | - |
-| `jods/h` | `jods/h` | 401 B | — |
-| `jods/html` | `jods/html` | 2.88 kB | — |
-| `jods/history` | `jods/history` | 2.60 kB | — |
-| `jods/persist` | `jods/persist` | 2.73 kB | — |
-| `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | — |
-| `jods/sync` | `jods/sync` | 3.43 kB | — |
-| `jods/stream` | `jods/stream` | 1.86 kB | — |
+| `jods/h` | `jods/h` | 401 B | - |
+| `jods/html` | `jods/html` | 2.88 kB | - |
+| `jods/history` | `jods/history` | 2.60 kB | - |
+| `jods/persist` | `jods/persist` | 2.73 kB | - |
+| `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
+| `jods/sync` | `jods/sync` | 3.43 kB | - |
+| `jods/stream` | `jods/stream` | 1.86 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
 | `jods/react` | `jods/react` | 8.48 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 8.44 kB | `preact` |
@@ -12280,7 +12583,7 @@ Optional: `pnpm bench:size` for the cross-library `bench/bundle-size.mjs` method
 
 - Prefer named imports (`{ store }`) over `import * as jods` when you only need core APIs.
 - Keep optional features on their subpaths (`jods/history`, `jods/persist`, …) so apps that never import them pay nothing.
-- Framework hooks live on `jods/react`, `jods/preact`, `jods/remix`, and `jods/react-router` — they are not pulled in by a vanilla `jods` import.
+- Framework hooks live on `jods/react`, `jods/preact`, `jods/remix`, and `jods/react-router` - they are not pulled in by a vanilla `jods` import.
 
 ---
 

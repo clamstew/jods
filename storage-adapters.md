@@ -2,6 +2,10 @@
 
 > jods persistence works with any storage mechanism that implements the standard storage interface. This document covers the various storage adapters you can use with the `persist()` API.
 
+Once `persist(storage, store, options?)` is connected, **proxy writes auto-save** through that adapter after the initial load. Import adapters from `jods/persist/adapters`.
+
+**General REST/CRUD stays with `fetch`.** Adapters like `createAPIStorage` store jods snapshots, not arbitrary resource collections.
+
 ## Storage Interface
 
 A valid storage adapter must implement this interface:
@@ -10,7 +14,7 @@ A valid storage adapter must implement this interface:
 interface PersistStorage {
   getItem(key: string): string | null | Promise<string | null>;
   setItem(key: string, value: string): void | Promise<void>;
-  removeItem(key: string): void | Promise<void>;
+  removeItem?(key: string): void | Promise<void>;
 }
 ```
 
@@ -20,7 +24,7 @@ The storage interface supports both synchronous and asynchronous implementations
 
 ### localStorage
 
-Persists data indefinitely until explicitly cleared:
+Persists data indefinitely until explicitly cleared. Mutations auto-save after `persist` subscribes:
 
 ```js
 import { store } from "jods";
@@ -32,6 +36,7 @@ const settings = store({
 
 // Persist to localStorage
 persist(localStorage, settings, { key: "app-settings" });
+settings.theme = "dark"; // schedules an auto-save
 ```
 
 ### sessionStorage
@@ -145,7 +150,7 @@ persist(indexedDBStorage, myStore, { key: "state" });
 
 ### Web API Storage Adapter
 
-You can use the built-in adapter:
+Use `createAPIStorage` when the server should hold the same JSON snapshot that localStorage would. Proxy writes still auto-save. For ordinary REST resources, use `fetch` directly.
 
 ```js
 import { store } from "jods";
@@ -159,6 +164,7 @@ const apiStorage = createAPIStorage(
 );
 
 persist(apiStorage, settingsStore, { key: "settings" });
+settingsStore.theme = "light"; // schedules a PUT to endpoint/key
 ```
 
 Or implement your own custom version:

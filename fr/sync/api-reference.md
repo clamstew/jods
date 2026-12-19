@@ -4,7 +4,14 @@
 
 # Sync API Reference
 
-The `sync` API enables bidirectional state synchronization between jods stores over socket-like connections such as WebSockets, BroadcastChannel, or postMessage.
+The `sync` API enables bidirectional state synchronization between jods stores. It is **not WebSocket-only**. Any object shaped like `SyncSocket` (`send` + `onmessage`, optionally `addEventListener` / `removeEventListener`) works.
+
+That includes WebSockets, a thin `BroadcastChannel` adapter, `MessagePort` / workers, SSE-in plus `fetch` POST-out bridges, and custom transports.
+
+```javascript
+import { store } from "jods";
+import { sync } from "jods/sync";
+```
 
 ## Basic Usage
 
@@ -84,10 +91,13 @@ interface SyncSocket {
 This interface is compatible with:
 
 - WebSocket
-- BroadcastChannel
-- Worker messaging
+- BroadcastChannel via `syncWithBroadcastChannel` or a thin `send`/`postMessage` adapter
+- Worker / `MessagePort` messaging
 - iframe postMessage (with an adapter)
+- SSE-in + `fetch` POST-out bridges for serverless hosts
 - Custom transport mechanisms
+
+A raw browser `BroadcastChannel` has `postMessage`, not `send`. Use `syncWithBroadcastChannel` from `jods/sync`, or wrap the channel so `send` calls `postMessage`.
 
 ### SyncOptions
 
@@ -446,6 +456,132 @@ chatStore.authToken = "jwt-token-123";
 // Clean up when done
 stopSync();
 socket.close();
+```
+
+## 🧪 Non-WebSocket transports
+
+### 1. `BroadcastChannel` (tab-to-tab)
+
+```javascript
+import { store } from "jods";
+import { syncWithBroadcastChannel } from "jods/sync";
+
+const sharedStore = store({
+  theme: "light",
+  count: 0,
+});
+
+// Opens a BroadcastChannel, adapts it to SyncSocket, and syncs
+const stopSync = syncWithBroadcastChannel(sharedStore, "app-state", {
+  allowKeys: ["theme", "count"],
+});
+
+sharedStore.count++;
+// later: stopSync();
+```
+
+Manual adapter if you already own the channel:
+
+```javascript
+import { sync } from "jods/sync";
+
+const channel = new BroadcastChannel("app-state");
+
+const channelSocket = {
+  send: (msg) => channel.postMessage(msg),
+  onmessage: null,
+  addEventListener: (type, listener) => channel.addEventListener(type, listener),
+  removeEventListener: (type, listener) =>
+    channel.removeEventListener(type, listener),
+};
+
+const stopSync = sync(channelSocket, sharedStore, { autoReconnect: false });
+```
+
+### 2. `MessagePort` / workers
+
+Prefer the `onmessage` path when adapting a worker or `MessagePort`. `sync` assigns `socket.onmessage` when `addEventListener` is absent:
+
+```javascript
+import { store } from "jods";
+import { sync } from "jods/sync";
+
+const workerStore = store({ jobs: [], status: "idle" });
+const worker = new Worker("/workers/sync-worker.js");
+
+const portSocket = {
+  send: (msg) => worker.postMessage(msg),
+  onmessage: null,
+};
+
+// Forward worker messages into the SyncSocket onmessage hook
+worker.onmessage = (event) => {
+  if (!portSocket.onmessage) return;
+  const data =
+    typeof event.data === "string" ? event.data : JSON.stringify(event.data);
+  portSocket.onmessage({ data });
+};
+
+const stopSync = sync(portSocket, workerStore, {
+  allowKeys: ["jobs", "status"],
+});
+```
+
+The same pattern works with a `MessagePort` from `MessageChannel` or a SharedWorker port. `sync` expects string payloads on `event.data` (JSON sync messages).
+
+### 3. SSE-in + `fetch` POST-out (serverless-friendly)
+
+Many hosts expose Server-Sent Events inbound and plain HTTP outbound. Bridge them into one `SyncSocket`:
+
+```javascript
+import { store } from "jods";
+import { sync } from "jods/sync";
+
+const board = store({ cards: [], revision: 0 });
+
+function createSseFetchSocket(sseUrl, postUrl) {
+  const source = new EventSource(sseUrl);
+  const messageListeners = new Set();
+
+  const dispatch = (event) => {
+    const payload = { data: event.data };
+    for (const listener of messageListeners) listener(payload);
+    if (socket.onmessage) socket.onmessage(payload);
+  };
+
+  source.addEventListener("message", dispatch);
+
+  const socket = {
+    send: (msg) => {
+      // Fire-and-forget POST; sync already serialized the SyncMessage
+      void fetch(postUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: msg,
+      });
+    },
+    onmessage: null,
+    addEventListener: (type, listener) => {
+      if (type === "message") messageListeners.add(listener);
+    },
+    removeEventListener: (type, listener) => {
+      if (type === "message") messageListeners.delete(listener);
+    },
+    close: () => {
+      source.removeEventListener("message", dispatch);
+      source.close();
+      messageListeners.clear();
+    },
+  };
+
+  return socket;
+}
+
+const socket = createSseFetchSocket("/api/sync/events", "/api/sync/push");
+const stopSync = sync(socket, board, {
+  allowKeys: ["cards", "revision"],
+  throttle: 200,
+});
 ```
 
 ## Transport Adapters
