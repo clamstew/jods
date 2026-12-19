@@ -138,7 +138,7 @@ export default function JodsElement(): React.ReactElement {
                     id="homepage.element.point.build.description"
                     description="Build once feature description"
                   >
-                    runs once per instance; moves and reconnects skip it
+                    {"runs once per instance; moves and reconnects skip\u00A0it"}
                   </Translate>
                 </ElementPoint>
                 <ElementPoint

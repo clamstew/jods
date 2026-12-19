@@ -20,7 +20,7 @@
     "description": "JSON snippet in hero background (computed)"
   },
   "homepage.hero.background.json6": {
-    "message": "{ \"frameworks\": [\"remix\", \"react\", \"preact\"] }",
+    "message": "{ \"frameworks\": [\"web-components\", \"react\", \"preact\", \"remix\"] }",
     "description": "JSON snippet in hero background (frameworks)"
   },
   "homepage.hero.background.json7": {
@@ -86,5 +86,13 @@
   "homepage.hero.background.json22": {
     "message": "{ \"esquema\": { \"elementos\": \"z.array(z.object({}))\", \"filtro\": \"todos\" } }",
     "description": "JSON snippet in hero background (schema)"
+  },
+  "homepage.hero.background.jsonHistory": {
+    "message": "{ \"history\": [\"past\", \"present\", \"future\"] }",
+    "description": "Fragmento JSON flotante en el fondo del héroe"
+  },
+  "homepage.hero.background.jsonState": {
+    "message": "{ \"state\": \"reactive\", \"mood\": \"happy\" }",
+    "description": "Fragmento JSON flotante en el fondo del héroe"
   }
 }

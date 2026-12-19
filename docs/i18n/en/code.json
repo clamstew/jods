@@ -392,7 +392,7 @@
     "description": "Element feature: Build once"
   },
   "homepage.element.point.build.description": {
-    "message": "runs once per instance; moves and reconnects skip it",
+    "message": "runs once per instance; moves and reconnects skip it",
     "description": "Build once feature description"
   },
   "homepage.element.point.subscribe.title": {
@@ -942,5 +942,61 @@
   "homepage.frameworks.code.property.count": {
     "message": "count",
     "description": "Translation for the count property name in the store object"
+  },
+  "homepage.hero.tagline": {
+    "message": "Brings JSON to life",
+    "description": "Hero tagline pill"
+  },
+  "homepage.hero.button.webComponents": {
+    "message": "🧱 Web Components",
+    "description": "Web Components CTA"
+  },
+  "homepage.hero.install.copy": {
+    "message": "Copy",
+    "description": "Install copy button"
+  },
+  "homepage.hero.install.copied": {
+    "message": "Copied!",
+    "description": "Install copy success"
+  },
+  "homepage.hero.install.failed": {
+    "message": "Failed",
+    "description": "Install copy failure"
+  },
+  "homepage.hero.background.jsonHistory": {
+    "message": "{ \"history\": [\"past\", \"present\", \"future\"] }",
+    "description": "Floating JSON snippet in hero background"
+  },
+  "homepage.hero.background.jsonState": {
+    "message": "{ \"state\": \"reactive\", \"mood\": \"happy\" }",
+    "description": "Floating JSON snippet in hero background"
+  },
+  "homepage.hero.background.json6": {
+    "message": "{ \"frameworks\": [\"web-components\", \"react\", \"preact\", \"remix\"] }",
+    "description": "Floating JSON snippet in hero background"
+  },
+  "homepage.features.remix_booth.title": {
+    "message": "Remix Booth",
+    "description": "Remix Booth card title"
+  },
+  "homepage.features.remix_booth.subtitle": {
+    "message": "convention-driven reactive state studio",
+    "description": "Remix Booth subtitle"
+  },
+  "homepage.features.remix_booth.line1": {
+    "message": "Pro-grade state management. Zero compromises.",
+    "description": "Remix Booth feature line 1"
+  },
+  "homepage.features.remix_booth.line2": {
+    "message": "Rails conventions meet DJ mixing. Unmatched flexibility.",
+    "description": "Remix Booth feature line 2"
+  },
+  "homepage.features.remix_booth.line3": {
+    "message": "Master-level precision for your reactive state.",
+    "description": "Remix Booth feature line 3"
+  },
+  "homepage.features.remix_booth.footer": {
+    "message": "Mix reactive state with precision",
+    "description": "Remix Booth footer line"
   }
 }

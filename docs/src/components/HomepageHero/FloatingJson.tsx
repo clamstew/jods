@@ -15,7 +15,8 @@ const SNIPPETS = [
   },
   {
     id: "homepage.hero.background.json6",
-    message: '{ "frameworks": ["remix", "react", "preact"] }',
+    message:
+      '{ "frameworks": ["web-components", "react", "preact", "remix"] }',
     className: styles.fj3,
   },
   {
