@@ -58,8 +58,6 @@ export function markAllComputedDirty<T extends object>(
   for (const key of ck) {
     try {
       void (proxy as any)[key];
-    } catch {
-      // Ignore evaluation errors for individual computed keys
-    }
+    } catch {}
   }
 }
