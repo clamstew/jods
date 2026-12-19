@@ -5,7 +5,7 @@
     <img alt="jods logo" src="docs/static/img/favicon/light/favicon-light-512.png" width="96">
   </picture>
 
-# 🐿️ 🦆 jods — JSON Dynamics System
+# 🐿️ 🦆 jods - JSON Dynamics System
 
 > "Got state to track? Just jods it down"
 
@@ -22,11 +22,11 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme-hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="assets/readme-hero-light.png">
-    <img alt="jods — store() → mutate → json()" src="assets/readme-hero-light.png" width="100%">
+    <img alt="jods - store() → mutate → json()" src="assets/readme-hero-light.png" width="100%">
   </picture>
 </div>
 
-A fun, intuitive reactive state library that makes JavaScript objects come alive. Build lightweight stores that respond to changes, compute derived values, and keep your application state in sync — all with a simple, playful API that feels natural to use.
+A fun, intuitive reactive state library that makes JavaScript objects come alive. Build lightweight stores that respond to changes, compute derived values, and keep your application state in sync. All with a simple, playful API that feels natural to use.
 
 ## ✨ Features
 
@@ -85,23 +85,19 @@ console.log(json(user)); // { firstName: "Burt Macklin", lastName: "Macklin", mo
 
 ### Reactive Dataflow
 
-```mermaid
-flowchart LR
-  A[Plain JS object] --> B["store()"]
-  B --> C["Direct mutation<br/>user.mood = sneaky"]
-  C --> D[microtask batch]
-  D --> E["onUpdate / subscribe"]
-  D --> F["computed()"]
-  D --> G["json()<br/>cached structural sharing"]
-  D --> H["diff()"]
-  D --> I["UI<br/>JodsElement / jods/react / jods/preact"]
-```
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme-dataflow-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme-dataflow-light.svg">
+    <img alt="jods reactive dataflow: plain writes notify synchronously; store.batch coalesces into one notify" src="assets/readme-dataflow-light.svg" width="100%">
+  </picture>
+</div>
 
 ### 🧱 Web Components
 
-Three paths — pick what fits. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)).
+Three paths - pick what fits. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)).
 
-#### 1. `jods/h` — default / recommended (**401 B** gzip)
+#### 1. `jods/h` - default / recommended (**401 B** gzip)
 
 ```js
 import { store } from "jods";
@@ -127,7 +123,7 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-#### 2. `jods/html` — lit-style tagged templates (**2880 B** gzip)
+#### 2. `jods/html` - lit-style tagged templates (**2880 B** gzip)
 
 ```js
 import { store } from "jods";
@@ -151,7 +147,7 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-#### 3. Plain `jods/element` — no helper package, raw DOM
+#### 3. Plain `jods/element` - no helper package, raw DOM
 
 ```js
 import { store } from "jods";
@@ -259,7 +255,7 @@ user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 
 ### 🔄 Change Tracking
 
-Track changes between store states — great for logging or syncing:
+Track changes between store states - great for logging or syncing:
 
 ```js
 // Track changes using diff
@@ -289,7 +285,7 @@ Creates a reactive store object. Direct mutations are tracked.
 
 ### 📷 `json(store)`
 
-Returns a plain JSON snapshot of the store (cached; unchanged nested objects keep identity across calls — treat as read-only).
+Returns a plain JSON snapshot of the store (cached; unchanged nested objects keep identity across calls - treat as read-only).
 
 ### 👂 `onUpdate(store, callback)`
 
@@ -377,7 +373,7 @@ const stopSync = sync(socket, store, {
 
 ### 📡 `stream(source, store, options?)` (`jods/stream`)
 
-Streams events one-way from an async source into a store by mutating the proxy directly (`into` path / apply handler, or a shallow merge). Shipped as a separate entry so unused apps pay 0 bytes — see the [Streaming](https://jods.run/streaming) docs.
+Streams events one-way from an async source into a store by mutating the proxy directly (`into` path / apply handler, or a shallow merge). Shipped as a separate entry so unused apps pay 0 bytes. See the [Streaming](https://jods.run/streaming) docs.
 
 ```js
 import { stream } from "jods/stream";
@@ -453,7 +449,7 @@ It's just an object (kind of) with some helper methods 🤷
 
 ### On [Zustand](https://github.com/pmndrs/zustand) vs [Redux](https://redux.js.org/)
 
-**[Zustand](https://github.com/pmndrs/zustand)** is popular because it ditched [Redux](https://redux.js.org/)'s ceremony — no need for:
+**[Zustand](https://github.com/pmndrs/zustand)** is popular because it ditched [Redux](https://redux.js.org/)'s ceremony. No need for:
 
 - action creators<sup>\*\*</sup>
 - switch statements<sup>\*\*</sup>
@@ -943,34 +939,13 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 
 ### Modular Entry-Point Map
 
-```mermaid
-flowchart TB
-  core["jods core"]
-  core --> UI
-  core --> State
-  core --> Realtime
-
-  subgraph UI["UI — 0 B when unused"]
-    element["jods/element"]
-    h["jods/h"]
-    html["jods/html"]
-    react["jods/react"]
-    preact["jods/preact"]
-    remix["jods/remix"]
-    rr["jods/react-router"]
-  end
-
-  subgraph State["State — 0 B when unused"]
-    history["jods/history"]
-    persist["jods/persist"]
-    zod["jods/zod"]
-  end
-
-  subgraph Realtime["Realtime — 0 B when unused"]
-    sync["jods/sync"]
-    stream["jods/stream"]
-  end
-```
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme-modules-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme-modules-light.svg">
+    <img alt="jods modular entry-point map: core plus UI, State, and Realtime modules" src="assets/readme-modules-light.svg" width="100%">
+  </picture>
+</div>
 
 Always import from the specific module path rather than relying on nested imports to ensure proper bundling.
 
