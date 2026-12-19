@@ -1,5 +1,11 @@
 # jods
 
+## 2.3.0
+
+### Minor Changes
+
+- [#155](https://github.com/clamstew/jods/pull/155) [`bf76d3e`](https://github.com/clamstew/jods/commit/bf76d3e4852ac27f023cdddb7b1cc66f8a3ef972) Thanks [@clamstew](https://github.com/clamstew)! - Add plain-object `static props` on `JodsElement` (`jods/element`). Defaults infer string, number, and boolean attributes, keep objects as JS-only fields, and install reactive setters. Closes [#133](https://github.com/clamstew/jods/issues/133).
+
 ## 2.2.0
 
 ### Minor Changes
