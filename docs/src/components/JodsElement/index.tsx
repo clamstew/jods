@@ -1,10 +1,75 @@
-import React from "react";
+import React, { useCallback, useId, useRef, useState } from "react";
 import Link from "@docusaurus/Link";
 import Translate from "@docusaurus/Translate";
 import CodeBlock from "@theme/CodeBlock";
 import styles from "./JodsElement.module.css";
 
-const counterCode = `import { store } from "jods";
+type TabId = "h" | "html" | "element";
+
+const TABS: readonly {
+  id: TabId;
+  label: string;
+  shortLabel: string;
+  code: string;
+}[] = [
+  {
+    id: "h",
+    label: "jods/h",
+    shortLabel: "jods/h",
+    // Matches docs/guides/web-components.md + examples/web-components-h.ts
+    code: `import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+import { h } from "jods/h";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  store = counter;
+  build(root) {
+    this.b = h("b");
+    root.append(
+      h("button", { onclick: () => counter.count-- }, "-"),
+      this.b,
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+  render() {
+    this.b.textContent = String(counter.count);
+  }
+}
+define("x-counter", XCounter);`,
+  },
+  {
+    id: "html",
+    label: "jods/html",
+    shortLabel: "jods/html",
+    // Matches docs/guides/web-components.md + examples/web-components-html.ts
+    code: `import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+import { html, render } from "jods/html";
+
+const counter = store({ count: 0 });
+
+const view = () => html\`
+  <button @click=\${() => counter.count--}>-</button>
+  <b>\${counter.count}</b>
+  <button @click=\${() => counter.count++}>+</button>
+\`;
+
+class XCounter extends JodsElement {
+  store = counter;
+  render() {
+    render(this.root, view());
+  }
+}
+define("x-counter", XCounter);`,
+  },
+  {
+    id: "element",
+    label: "jods/element",
+    shortLabel: "element",
+    // Matches docs/guides/web-components.md (plain JodsElement, no helper)
+    code: `import { store } from "jods";
 import { JodsElement, define } from "jods/element";
 
 const counter = store({ count: 0 });
@@ -12,17 +77,22 @@ const counter = store({ count: 0 });
 class XCounter extends JodsElement {
   store = counter;
   build(root) {
-    const btn = document.createElement("button");
-    btn.textContent = "+";
-    btn.onclick = () => counter.count++;
+    const dec = document.createElement("button");
+    const inc = document.createElement("button");
+    dec.textContent = "-";
+    inc.textContent = "+";
+    dec.onclick = () => counter.count--;
+    inc.onclick = () => counter.count++;
     this.b = document.createElement("b");
-    root.append(btn, this.b);
+    root.append(dec, this.b, inc);
   }
   render() {
     this.b.textContent = counter.count;
   }
 }
-define("x-counter", XCounter);`;
+define("x-counter", XCounter);`,
+  },
+];
 
 const markupCode = `<x-counter></x-counter>`;
 
@@ -55,6 +125,45 @@ function ElementPoint({
 }
 
 export default function JodsElement(): React.ReactElement {
+  const [activeTab, setActiveTab] = useState<TabId>("h");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const baseId = useId();
+  const active = TABS.find((t) => t.id === activeTab) ?? TABS[0];
+
+  const focusTab = useCallback((index: number) => {
+    const next = TABS[index];
+    if (!next) return;
+    setActiveTab(next.id);
+    tabRefs.current[index]?.focus();
+  }, []);
+
+  const onTabKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+      const last = TABS.length - 1;
+      switch (event.key) {
+        case "ArrowRight":
+          event.preventDefault();
+          focusTab(index === last ? 0 : index + 1);
+          break;
+        case "ArrowLeft":
+          event.preventDefault();
+          focusTab(index === 0 ? last : index - 1);
+          break;
+        case "Home":
+          event.preventDefault();
+          focusTab(0);
+          break;
+        case "End":
+          event.preventDefault();
+          focusTab(last);
+          break;
+        default:
+          break;
+      }
+    },
+    [focusTab]
+  );
+
   return (
     <section
       id="web-components"
@@ -195,17 +304,88 @@ export default function JodsElement(): React.ReactElement {
               </div>
             </div>
 
-            <div className={styles.codePanel}>
+            <div className={styles.codePanel} data-testid="jods-element-code-panel">
               <div className={styles.codeBar}>
                 <span aria-hidden="true">🧱</span>
                 <code>counter.js</code>
-                <span className={styles.codeBarTag}>jods/element</span>
+                <span className={styles.codeBarTag}>{active.label}</span>
               </div>
-              <div className={styles.codeBody}>
-                <div className={styles.codeScrollInner}>
-                  <CodeBlock language="javascript">{counterCode}</CodeBlock>
-                </div>
+
+              <span id={`${baseId}-tabs-label`} className={styles.visuallyHidden}>
+                <Translate
+                  id="homepage.element.tabs.label"
+                  description="Accessible label for counter example syntax tabs"
+                >
+                  Counter example syntax
+                </Translate>
+              </span>
+              <div
+                className={styles.tabList}
+                role="tablist"
+                aria-labelledby={`${baseId}-tabs-label`}
+                data-testid="jods-element-tabs"
+              >
+                {TABS.map((tab, index) => {
+                  const isActive = activeTab === tab.id;
+                  const tabId = `${baseId}-tab-${tab.id}`;
+                  const panelId = `${baseId}-panel-${tab.id}`;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      id={tabId}
+                      aria-controls={panelId}
+                      aria-selected={isActive}
+                      aria-label={tab.label}
+                      tabIndex={isActive ? 0 : -1}
+                      ref={(el) => {
+                        tabRefs.current[index] = el;
+                      }}
+                      className={`${styles.tab} ${isActive ? styles.tabActive : ""}`}
+                      data-testid={`jods-element-tab-${tab.id}`}
+                      onClick={() => setActiveTab(tab.id)}
+                      onKeyDown={(event) => onTabKeyDown(event, index)}
+                    >
+                      <code className={styles.tabLabelDesktop}>{tab.label}</code>
+                      <code className={styles.tabLabelMobile}>{tab.shortLabel}</code>
+                      {tab.id === "h" ? (
+                        <span className={styles.tabHint}>
+                          <Translate
+                            id="homepage.element.tabs.h.hint"
+                            description="Hint that jods/h is the recommended syntax"
+                          >
+                            recommended
+                          </Translate>
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
               </div>
+
+              {TABS.map((tab) => {
+                const isActive = activeTab === tab.id;
+                const tabId = `${baseId}-tab-${tab.id}`;
+                const panelId = `${baseId}-panel-${tab.id}`;
+                return (
+                  <div
+                    key={tab.id}
+                    role="tabpanel"
+                    id={panelId}
+                    aria-labelledby={tabId}
+                    hidden={!isActive}
+                    className={styles.codeBody}
+                    data-testid={`jods-element-panel-${tab.id}`}
+                  >
+                    {isActive ? (
+                      <div className={styles.codeScrollInner}>
+                        <CodeBlock language="javascript">{tab.code}</CodeBlock>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
