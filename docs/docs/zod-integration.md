@@ -14,6 +14,19 @@ yarn add zod
 pnpm add zod
 ```
 
+### Supported Zod versions
+
+This package develops and tests against **Zod 4**. `jods` declares an optional peer dependency of **`zod >= 3.0.0`**.
+
+`j` / `jod` forward through Zod's `z` export. Prefer importing Zod's own `z` for APIs that jods does not re-export.
+
+Notable Zod 4 differences that affect schemas used with jods:
+
+- Object `.deepPartial()` was removed; use `z.deepPartial(schema)` (Zod 4.6+) or Zod's recommended alternatives.
+- Some string helpers are preferred as top-level APIs (`z.email()`, `z.uuid()`, …). Method forms like `z.string().email()` still work but are deprecated in Zod 4.
+- Error customization APIs were unified under `error` (see the [Zod 4 migration guide](https://zod.dev/v4/changelog)).
+- Zod 4 ships dual `.d.ts` / `.d.cts` entry points. With TypeScript `moduleResolution: "bundler"`, `"node16"`, or `"nodenext"`, `import { z } from "zod"` type-checks cleanly. Classic `"node"` resolution can struggle with Zod 4's typed exports; prefer a modern `moduleResolution` in apps, or import via jods' `j`/`jod` / runtime `getZ()` path.
+
 ## Basic Usage
 
 There are two ways to use Zod with jods:

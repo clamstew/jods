@@ -596,6 +596,8 @@ function SettingsComponent() {
 
 ### ⚡️ Preact
 
+jods develops and tests against Preact 11. The optional peer range remains `preact >= 10`.
+
 **`useJods(store)`**
 
 Preact hook for subscribing to a jods store.

@@ -97,7 +97,9 @@ console.log(json(user)); // { firstName: "Burt Macklin", lastName: "Macklin", mo
 
 ### ⚛️ React/Preact Integration
 
-JODS now includes built-in React/Preact support via dedicated entry points:
+JODS now includes built-in React/Preact support via dedicated entry points.
+
+This package develops and tests against React 19 and Preact 11. Optional peer ranges remain `react >=16.8` and `preact >=10`.
 
 ```jsx
 // For React
@@ -310,6 +312,7 @@ const stop = stream(socket, chatStore, {
 **Key Points:**
 
 - You must still install Zod: `pnpm install zod` (or npm/yarn).
+- This package develops and tests against Zod 4. The optional peer range remains `zod >= 3`.
 - `j`/`jod` expose common Zod methods (e.g., `j.string()`, `j.object()`, `j.optional()`, `j.parse()`).
 - For advanced features or methods not available via `j`/`jod`, import and use `z` directly from Zod: `import { z } from 'zod';`.
 - Attempting to use a non-exposed Zod method via `j`/`jod` will result in an error, guiding you to use Zod directly and listing the available methods.
