@@ -46,20 +46,18 @@ define("x-counter", XCounter);`,
     // Matches docs/guides/web-components.md + examples/web-components-html.ts
     code: `import { store } from "jods";
 import { JodsElement, define } from "jods/element";
-import { html, render } from "jods/html";
+import { html } from "jods/html";
 
 const counter = store({ count: 0 });
-
-const view = () => html\`
-  <button @click=\${() => counter.count--}>-</button>
-  <b>\${counter.count}</b>
-  <button @click=\${() => counter.count++}>+</button>
-\`;
 
 class XCounter extends JodsElement {
   store = counter;
   render() {
-    render(this.root, view());
+    return html\`
+      <button @click=\${() => counter.count--}>-</button>
+      <b>\${counter.count}</b>
+      <button @click=\${() => counter.count++}>+</button>
+    \`;
   }
 }
 define("x-counter", XCounter);`,
@@ -228,7 +226,7 @@ export default function JodsElement(): React.ReactElement {
                   id="homepage.element.lead.sentence3.suffix"
                   description="Element section lead sentence 3 suffix"
                 >
-                  — no hooks, no compiler.
+                  . No hooks, no compiler.
                 </Translate>
               </span>
             </p>

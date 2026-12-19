@@ -10,9 +10,12 @@ export let installBag: any = null;
 const install = (t: any, c: any, s: any, d: any) => {
   t.k = c;
   t.a = () => (c.sd.get(s).clear(), c.globals.delete(s), d(t, t._fx));
-  t.b = () => [[...(c.sd.get(s) || [])], [...(t._fx || [])], c.globals.has(s)];
+  t.b = (x?: any) => [
+    [...(c.sd.get(x || s) || [])],
+    [...((x ? x._fx : t._fx) || [])],
+    c.globals.has(x || s),
+  ];
   t.c = (p: any) => {
-    if (!p[0]) p = [[...(c.sd.get(p) || [])], [...(p._fx || [])], c.globals.has(p)];
     if (!c.active.has(s)) return;
     let f = t._fx || (t._fx = new Set()), w = t.__fw || t;
     c.sd.set(s, new Set(p[0]));
@@ -40,7 +43,7 @@ export function withSubscriberBag(fn: () => void) {
 export function runWithSubscriberBag(list: any[], fn: () => any) {
   let s = cur, bag: any = () => { for (let t of list) t(); };
   cur = bag;
-  bag._j = true;
+  bag._j = 1;
   for (let t of list) {
     t.k.cbMap.set(bag, bag);
     t.k.active.add(bag);
@@ -48,9 +51,9 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
     t.a();
   }
   try { fn(); } finally {
-    let rec = bag._fx?.size || bag.rec;
+    let rec = (bag._fx || []).size || bag.rec;
     for (let t of list) {
-      t.c(rec ? bag : t.s);
+      t.c(rec ? t.b(bag) : t.s);
       t.k.sd.delete(bag);
       t.k.globals.delete(bag);
       t.k.cbMap.delete(bag);
