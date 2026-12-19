@@ -6,47 +6,50 @@ export default function ComparisonTable(): React.ReactElement {
   return (
     <section
       id="compare"
-      className="features-container"
+      className={styles.section}
       data-testid="jods-compare-section"
     >
       <div className="container">
-        <h2 className="section-title">
+        <h2 className={styles.title}>
           <Translate id="homepage.comparison.title.prefix">
             {"How jods "}
           </Translate>
-          <span className="gradient-text">
+          <span className={styles.accent}>
             <Translate id="homepage.comparison.title.gradient">
               {"compares"}
             </Translate>
           </span>
           <Translate id="homepage.comparison.title.suffix">{" 📊"}</Translate>
         </h2>
-        <p
-          style={{
-            textAlign: "center",
-            maxWidth: "700px",
-            margin: "0 auto 2rem",
-            fontSize: "1.1rem",
-            fontWeight: "500",
-            background: "linear-gradient(90deg, #9d4edd, #00b4d8)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-          }}
-        >
+        <p className={styles.lead}>
           <Translate
             id="homepage.comparison.tagline"
             description="Tagline for the comparison table section"
           >
             Byte-sized brilliance — compact code wielding cosmic-scale
-            capabilities 💠
+            capabilities
+          </Translate>{" "}
+          <span aria-hidden="true">💠</span>
+        </p>
+        <p className={styles.scrollHint} aria-hidden="true">
+          <Translate
+            id="homepage.comparison.scroll_hint"
+            description="Horizontal scroll hint on mobile"
+          >
+            Swipe to compare all four libraries →
           </Translate>
         </p>
 
-        <div className={styles.container}>
+        <div
+          className={styles.wrap}
+          tabIndex={0}
+          role="region"
+          aria-label="Comparison table, scroll horizontally to see all libraries"
+        >
           <table className={styles.table}>
-            <thead className={styles.tableHead}>
+            <thead>
               <tr>
-                <th className={styles.tableHeaderCell}>
+                <th scope="col">
                   <Translate
                     id="homepage.comparison.header.feature"
                     description="Feature header in comparison table"
@@ -54,49 +57,45 @@ export default function ComparisonTable(): React.ReactElement {
                     Feature
                   </Translate>
                 </th>
-                <th className={styles.tableHeaderCell}>
+                <th scope="col">
                   <a
                     href="https://github.com/clamstew/jods"
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "inherit", textDecoration: "none" }}
                   >
                     jods
                   </a>
                 </th>
-                <th className={styles.tableHeaderCell}>
+                <th scope="col">
                   <a
                     href="https://github.com/pmndrs/zustand"
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "inherit", textDecoration: "none" }}
                   >
                     Zustand
                   </a>
                 </th>
-                <th className={styles.tableHeaderCell}>
+                <th scope="col">
                   <a
                     href="https://github.com/reduxjs/redux"
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "inherit", textDecoration: "none" }}
                   >
                     Redux
                   </a>
                 </th>
-                <th className={styles.tableHeaderCell}>
+                <th scope="col">
                   <a
                     href="https://github.com/preactjs/signals"
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "inherit", textDecoration: "none" }}
                   >
                     Preact Signals
                   </a>
                 </th>
               </tr>
             </thead>
-            <tbody className={styles.tableBody}>
+            <tbody>
               {[
                 {
                   feature: (
@@ -312,33 +311,13 @@ export default function ComparisonTable(): React.ReactElement {
                     </span>
                   ),
                 },
-                {
-                  feature: (
-                    <Translate
-                      id="homepage.comparison.feature.server_integration"
-                      description="Server integration feature in comparison table"
-                    >
-                      🖥️ Server Integration
-                    </Translate>
-                  ),
-                  jods: <span className={styles.greenCheck}>💿 Remix</span>,
-                  zustand: (
-                    <span className={styles.featureMissing}>🔍 None</span>
-                  ),
-                  redux: <span className={styles.greenCheck}>✅ (manual)</span>,
-                  signals: (
-                    <span className={styles.featureMissing}>🔍 None</span>
-                  ),
-                },
               ].map((row, i) => (
-                <tr key={i} className={styles.tableRow}>
-                  <td className={`${styles.tableCell} ${styles.featureCell}`}>
-                    <strong>{row.feature}</strong>
-                  </td>
-                  <td className={styles.tableCell}>{row.jods}</td>
-                  <td className={styles.tableCell}>{row.zustand}</td>
-                  <td className={styles.tableCell}>{row.redux}</td>
-                  <td className={styles.tableCell}>{row.signals}</td>
+                <tr key={i}>
+                  <th scope="row">{row.feature}</th>
+                  <td className={styles.jodsCol}>{row.jods}</td>
+                  <td>{row.zustand}</td>
+                  <td>{row.redux}</td>
+                  <td>{row.signals}</td>
                 </tr>
               ))}
             </tbody>

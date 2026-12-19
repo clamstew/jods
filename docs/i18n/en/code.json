@@ -276,12 +276,16 @@
     "description": "Description in subtitle for Remix integration"
   },
   "homepage.remix.features.sync.title": {
-    "message": "Automatically syncs",
+    "message": "Shares one store",
     "description": "Sync feature title in Remix integration"
   },
   "homepage.remix.features.sync.description": {
-    "message": "Server and client state without manual hydration",
+    "message": "Every component reads the same reactive state",
     "description": "Sync feature description in Remix integration"
+  },
+  "homepage.remix.title.full": {
+    "message": "Remix State, Reimagined",
+    "description": "Remix integration section title"
   },
   "homepage.remix.features.reactivity.title": {
     "message": "Provides true reactivity",
@@ -354,6 +358,78 @@
   "homepage.remix.footer.button.active_record_short": {
     "message": "Active Record",
     "description": "Short text for the Learn About Active Record button on mobile"
+  },
+  "homepage.element.kicker": {
+    "message": "Web Components",
+    "description": "Web Components kicker label"
+  },
+  "homepage.element.title.prefix": {
+    "message": "Jods Element: jods with",
+    "description": "Jods Element title prefix"
+  },
+  "homepage.element.title.accent": {
+    "message": "Web Components",
+    "description": "Web Components accent in title"
+  },
+  "homepage.element.lead.sentence1": {
+    "message": "A jods store is a plain object you mutate.",
+    "description": "Element section lead sentence 1"
+  },
+  "homepage.element.lead.sentence2": {
+    "message": "A custom element is a plain class.",
+    "description": "Element section lead sentence 2"
+  },
+  "homepage.element.lead.sentence3.prefix": {
+    "message": "Connect them with",
+    "description": "Element section lead sentence 3 prefix"
+  },
+  "homepage.element.lead.sentence3.suffix": {
+    "message": "— no hooks, no compiler.",
+    "description": "Element section lead sentence 3 suffix"
+  },
+  "homepage.element.point.build.title": {
+    "message": "Build once",
+    "description": "Element feature: Build once"
+  },
+  "homepage.element.point.build.description": {
+    "message": "runs once per instance; moves and reconnects skip it",
+    "description": "Build once feature description"
+  },
+  "homepage.element.point.subscribe.title": {
+    "message": "Subscribe and unsubscribe",
+    "description": "Element feature: Subscribe and unsubscribe"
+  },
+  "homepage.element.point.subscribe.description": {
+    "message": "Subscribes when the element connects and unsubscribes when it disconnects",
+    "description": "Subscribe feature description"
+  },
+  "homepage.element.point.batched.title": {
+    "message": "Batched renders",
+    "description": "Element feature: Batched renders"
+  },
+  "homepage.element.point.batched.description": {
+    "message": "Several sync mutations coalesce into one microtask render",
+    "description": "Batched renders feature description"
+  },
+  "homepage.element.point.shadow.title": {
+    "message": "Optional Shadow DOM",
+    "description": "Element feature: Optional Shadow DOM"
+  },
+  "homepage.element.point.shadow.description": {
+    "message": "keeps styles and DOM encapsulated",
+    "description": "Shadow DOM feature description"
+  },
+  "homepage.element.usage.label": {
+    "message": "Then use it in your HTML:",
+    "description": "Label above HTML usage snippet"
+  },
+  "homepage.element.cta": {
+    "message": "Explore Web Components",
+    "description": "CTA to web components guide"
+  },
+  "homepage.comparison.scroll_hint": {
+    "message": "Swipe to compare all four libraries →",
+    "description": "Horizontal scroll hint on mobile"
   },
   "footer.animation.play": {
     "message": "Play animations",

@@ -1,183 +1,141 @@
-/* ComparisonTable.module.css */
-/* Styles extracted from custom.css for the ComparisonTable component */
+.section {
+  padding: 4rem 0 5rem;
+}
 
-.container {
+.title {
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  font-weight: 800;
+  margin: 0 0 0.75rem;
+}
+
+.accent {
+  color: var(--accent-text);
+}
+
+.lead {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 1.5rem;
+  font-size: 1.08rem;
+  color: var(--muted);
+}
+
+.scrollHint {
+  display: none;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0 0 0.75rem;
+}
+
+.wrap {
   overflow-x: auto;
-  margin: 2rem auto;
-  max-width: 100%;
-  width: 100%;
-  -webkit-overflow-scrolling: touch; /* Better scrolling on iOS */
-  position: relative;
-  display: block;
-  /* The following helps contain the scroll behavior to just the table */
-  isolation: isolate; /* Create a new stacking context */
-  -ms-overflow-style: -ms-autohiding-scrollbar; /* Hide scrollbar in IE until hover */
+  border: 2px solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--offset), 0 20px 40px -16px var(--soft);
+  -webkit-overflow-scrolling: touch;
 }
 
-/* Prevent body scroll on touch devices when scrolling the table */
-.container::-webkit-scrollbar {
-  height: 8px;
-}
-
-.container::-webkit-scrollbar-thumb {
-  background-color: rgba(8, 145, 178, 0.3);
-  border-radius: 4px;
-}
-
-.container::-webkit-scrollbar-track {
-  background-color: rgba(8, 145, 178, 0.05);
-  border-radius: 4px;
-}
-
-/* Table header gradients - light and dark mode */
 .table {
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-  margin: 0 auto; /* Center the table */
-  display: table;
-  min-width: 650px; /* Prevent columns from becoming too narrow */
+  border-collapse: collapse;
+  font-size: 0.93rem;
+  min-width: 650px;
 }
 
-/* Light mode gradient table headers */
-:global(:root:not([data-theme="dark"])) .tableHead {
-  background: linear-gradient(135deg, #0c4a6e 0%, #0373b1 70%, #0891b2 100%);
-  color: white;
-  box-shadow: 0 2px 6px rgba(8, 145, 178, 0.15);
+.table th,
+.table td {
+  padding: 12px 14px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
 }
 
-/* Dark mode gradient table headers */
-:global([data-theme="dark"]) .tableHead {
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #1e293b 100%);
-  color: var(--ifm-color-primary);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 10px rgba(97, 218, 251, 0.4);
-  box-shadow: 0 2px 6px rgba(97, 218, 251, 0.2);
-}
-
-/* Table header cells styling */
-.tableHeaderCell {
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+.table thead th {
+  background: var(--table-head-bg);
+  color: var(--table-head-text);
   font-size: 0.85rem;
-  letter-spacing: 0.03em;
-  padding: 0.85rem 1rem;
+  letter-spacing: 0.06em;
+  font-weight: 800;
   text-transform: uppercase;
-  font-weight: 500;
-  min-width: 100px; /* Reduce min-width for better mobile display */
 }
 
-.tableHeaderCell:first-child {
-  min-width: 195px; /* Keep feature column wider */
+.table thead a {
+  color: inherit;
+  text-decoration: none;
 }
 
-:global(:root:not([data-theme="dark"])) .tableHeaderCell {
-  border-color: rgba(255, 255, 255, 0.25);
+.table thead a:hover {
+  text-decoration: underline;
 }
 
-:global([data-theme="dark"]) .tableHeaderCell {
-  border-color: rgba(255, 255, 255, 0.15);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+.table tbody th {
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody tr:nth-child(even) {
+  background: var(--surface-2);
+}
+
+.jodsCol {
+  background: var(--jods-col-bg);
+  font-weight: 600;
+  color: var(--jods-col-text);
+}
+
+.greenCheck {
+  color: var(--primary);
   font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
-/* Table cell styling */
-.tableCell {
-  padding: 0.8rem 1rem;
-  border-color: rgba(8, 145, 178, 0.1);
-  vertical-align: middle;
-  word-wrap: break-word;
-  font-size: 0.9rem; /* Slightly smaller font size for better fit */
-}
-
-:global([data-theme="dark"]) .tableCell {
-  border-color: rgba(97, 218, 251, 0.1);
-}
-
-/* Hover effects for table rows */
-:global(:root:not([data-theme="dark"])) .tableRow:hover {
-  background-color: rgba(8, 145, 178, 0.06);
-  transition: background-color 0.2s ease;
-}
-
-:global([data-theme="dark"]) .tableRow:hover {
-  background-color: rgba(97, 218, 251, 0.08);
-  transition: background-color 0.2s ease;
-}
-
-/* Table row alternate striping */
-:global(:root:not([data-theme="dark"])) .tableRow:nth-child(odd) {
-  background-color: rgba(240, 249, 255, 0.75);
-}
-
-:global([data-theme="dark"]) .tableRow:nth-child(odd) {
-  background-color: rgba(15, 23, 42, 0.7);
-}
-
-/* Fancy rounded corners for tables */
-.tableHead tr:first-child th:first-child {
-  border-top-left-radius: 8px;
-}
-
-.tableHead tr:first-child th:last-child {
-  border-top-right-radius: 8px;
-}
-
-.tableBody tr:last-child td:first-child {
-  border-bottom-left-radius: 8px;
-}
-
-.tableBody tr:last-child td:last-child {
-  border-bottom-right-radius: 8px;
-}
-
-/* Table features - checkmarks and x marks */
-:global(:root:not([data-theme="dark"])) .greenCheck {
-  color: #0891b2;
-  font-weight: bold;
-  font-size: 1.2em;
-}
-
-:global(:root:not([data-theme="dark"])) .featureMissing {
+.featureMissing {
   color: #6366f1;
-  font-weight: bold;
-  opacity: 0.9;
-  font-size: 1.1em;
-}
-
-:global([data-theme="dark"]) .greenCheck {
-  color: #a855f7;
-  font-weight: bold;
-  font-size: 1.2em;
+  font-weight: 600;
+  opacity: 0.92;
 }
 
 :global([data-theme="dark"]) .featureMissing {
-  color: #818cf8;
-  font-weight: bold;
-  opacity: 0.85;
-  font-size: 1.1em;
+  color: #a5b4fc;
 }
 
-.featureCell {
-  min-width: 195px;
-}
-
-/* Responsive adjustments */
 @media (max-width: 768px) {
-  .tableHeaderCell {
-    min-width: 90px;
-    padding: 0.75rem 0.5rem;
-    font-size: 0.75rem;
+  .scrollHint {
+    display: block;
   }
 
-  .tableCell {
-    padding: 0.75rem 0.5rem;
-    font-size: 0.85rem;
+  .wrap {
+    box-shadow: 4px 4px 0 var(--offset), 0 14px 28px -12px var(--soft);
   }
 
-  .featureCell {
-    min-width: 150px;
+  .table {
+    font-size: 0.86rem;
+  }
+
+  .table th,
+  .table td {
+    padding: 10px;
+    min-width: 120px;
+  }
+
+  .table tbody th,
+  .table thead th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+    min-width: 120px;
+    white-space: normal;
+  }
+
+  .table thead th:first-child {
+    background: var(--table-head-bg);
+  }
+
+  .table tbody tr:nth-child(even) th {
+    background: var(--surface-2);
   }
 }
