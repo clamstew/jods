@@ -181,8 +181,8 @@ export const setState_impl = <T extends StoreState>(
     }
   }
 
-  // Keep the COW base current so later shallow writes notify the right snapshot.
-  pb.value = currentState;
+  // Re-read live state so a reentrant write during delivery is not overwritten.
+  pb.value = getState_impl(signals, ck, proxy);
 
   if (firstError !== undefined) throw firstError;
   return { changedKeys, prevState, currentState };

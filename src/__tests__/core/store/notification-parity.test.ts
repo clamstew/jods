@@ -149,6 +149,142 @@ describe("notification parity with main", () => {
     expect(seen).toEqual([{ cur: { y: 3 }, prev: { y: 0 } }]);
   });
 
+  it("keeps later snapshots after a subscriber clamps during batch flush", () => {
+    const s = store({ x: 0, y: 0 });
+    const seen: Array<{ cur: { x: number; y: number }; prev: { x: number; y: number } }> =
+      [];
+    s.subscribe((cur, prev) => {
+      seen.push({
+        cur: { x: cur.x, y: cur.y },
+        prev: { x: prev!.x, y: prev!.y },
+      });
+      if (cur.x > 10) s.x = 10;
+    });
+    s.batch(() => {
+      s.x = 20;
+    });
+    seen.length = 0;
+    s.y = 1;
+    expect(seen).toEqual([{ cur: { x: 10, y: 1 }, prev: { x: 10, y: 0 } }]);
+  });
+
+  it("keeps later snapshots after a subscriber sets another key during batch flush", () => {
+    const s = store({ x: 0, y: 0, b: 0 });
+    const seen: Array<{
+      cur: { x: number; y: number; b: number };
+      prev: { x: number; y: number; b: number };
+    }> = [];
+    let once = true;
+    s.subscribe((cur, prev) => {
+      seen.push({
+        cur: { x: cur.x, y: cur.y, b: cur.b },
+        prev: { x: prev!.x, y: prev!.y, b: prev!.b },
+      });
+      if (once && cur.x === 20) {
+        once = false;
+        s.b = 1;
+      }
+    });
+    s.batch(() => {
+      s.x = 20;
+    });
+    seen.length = 0;
+    s.y = 1;
+    expect(seen).toEqual([
+      { cur: { x: 20, y: 1, b: 1 }, prev: { x: 20, y: 0, b: 1 } },
+    ]);
+  });
+
+  it("keeps later snapshots after a subscriber deletes during batch flush", () => {
+    const s = store({ x: 0, y: 0, z: 1 });
+    const seen: Array<{ cur: Record<string, number>; prev: Record<string, number> }> =
+      [];
+    let once = true;
+    s.subscribe((cur, prev) => {
+      seen.push({ cur: { ...cur }, prev: { ...prev } });
+      if (once && cur.x === 20) {
+        once = false;
+        delete (s as { z?: number }).z;
+      }
+    });
+    s.batch(() => {
+      s.x = 20;
+    });
+    seen.length = 0;
+    s.y = 1;
+    expect(seen).toEqual([{ cur: { x: 20, y: 1 }, prev: { x: 20, y: 0 } }]);
+  });
+
+  it("delivers nested write snapshots from a subscriber during batch flush", () => {
+    const s = store({ x: 0, y: 0, obj: { n: 0 } });
+    const seen: Array<{
+      cur: { x: number; n: number };
+      prev: { x: number; n: number };
+    }> = [];
+    let once = true;
+    s.subscribe((cur, prev) => {
+      seen.push({
+        cur: { x: cur.x, n: cur.obj.n },
+        prev: { x: prev!.x, n: prev!.obj.n },
+      });
+      if (once && cur.x === 20) {
+        once = false;
+        s.obj.n = 2;
+      }
+    });
+    seen.length = 0;
+    s.batch(() => {
+      s.x = 20;
+    });
+    expect(seen).toEqual([
+      { cur: { x: 20, n: 0 }, prev: { x: 0, n: 0 } },
+      { cur: { x: 20, n: 2 }, prev: { x: 20, n: 2 } },
+    ]);
+    expect(s.obj.n).toBe(2);
+  });
+
+  it("keeps later snapshots after a nested write following a batch-flush clamp", () => {
+    const s = store({ x: 0, obj: { n: 0 } });
+    const seen: Array<{
+      cur: { x: number; obj: { n: number } };
+      prev: { x: number; obj: { n: number } };
+    }> = [];
+    s.subscribe((cur, prev) => {
+      seen.push({
+        cur: { x: cur.x, obj: { n: cur.obj.n } },
+        prev: { x: prev!.x, obj: { n: prev!.obj.n } },
+      });
+      if (cur.x > 10) s.x = 10;
+    });
+    s.batch(() => {
+      s.x = 20;
+    });
+    seen.length = 0;
+    s.obj.n = 1;
+    expect(seen).toEqual([
+      { cur: { x: 10, obj: { n: 1 } }, prev: { x: 10, obj: { n: 1 } } },
+    ]);
+  });
+
+  it("keeps later snapshots after a subscriber clamps during commitBatch flush", () => {
+    const s = store({ x: 0, y: 0 });
+    const seen: Array<{ cur: { x: number; y: number }; prev: { x: number; y: number } }> =
+      [];
+    s.subscribe((cur, prev) => {
+      seen.push({
+        cur: { x: cur.x, y: cur.y },
+        prev: { x: prev!.x, y: prev!.y },
+      });
+      if (cur.x > 10) s.x = 10;
+    });
+    s.beginBatch();
+    s.x = 20;
+    s.commitBatch();
+    seen.length = 0;
+    s.y = 1;
+    expect(seen).toEqual([{ cur: { x: 10, y: 1 }, prev: { x: 10, y: 0 } }]);
+  });
+
   it("notifies a computed-only subscriber once from store.batch", () => {
     const s = store({
       a: 1,

@@ -88,6 +88,8 @@ function flushOuterBatchNotifications<T extends StoreState>(
   bumpStoreGen(sc);
   const previous = pc.pb.value;
   const current = getState_impl(signals, ck, proxy);
+  // Advance pb before delivery so a reentrant write can update it.
+  pc.pb.value = current;
   sc[STORE_SNAP] = { current, previous };
 
   flushDeferredSignalNotifications();
@@ -111,8 +113,6 @@ function flushOuterBatchNotifications<T extends StoreState>(
 
   sc[STORE_SNAP] = null;
   endSignalNotificationDeferral();
-
-  pc.pb.value = current;
 }
 
 /**
