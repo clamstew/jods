@@ -123,7 +123,7 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-#### 2. `jods/html` - lit-style tagged templates (**2880 B** gzip)
+#### 2. `jods/html` - lit-style tagged templates (**2.88 kB** gzip)
 
 ```js
 import { store } from "jods";
@@ -350,11 +350,11 @@ Creates a history tracker with time-travel capabilities. Import from `jods/histo
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store state across page reloads using the specified storage. Import from `jods/persist` (adapters from `jods/persist/adapters`). See the [State Persistence](#state-persistence) section for details.
+Persists store snapshots and **auto-saves on proxy writes** after the initial load. Pass `localStorage` / `sessionStorage` directly, or adapters from `jods/persist/adapters` (`createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). General REST/CRUD stays with `fetch`. See the [State Persistence](#state-persistence) section for details.
 
 ### 🌐 `sync(socket, store, options?)` (`jods/sync`)
 
-Enables bidirectional state synchronization between stores over socket-like connections (WebSockets, BroadcastChannel, etc.). Import from `jods/sync`. See the [Real-Time Synchronization](#real-time-synchronization) section for details.
+Bidirectional sync over any `SyncSocket`-shaped object (`send` + `onmessage`) - not WebSocket-only. WebSockets, `BroadcastChannel` (via `syncWithBroadcastChannel` or a thin adapter), workers / `MessagePort`, and SSE-in + `fetch` POST-out bridges all work. Import from `jods/sync`. See the [Real-Time Synchronization](#real-time-synchronization) section for details.
 
 ```js
 import { sync } from "jods/sync";
@@ -373,7 +373,7 @@ const stopSync = sync(socket, store, {
 
 ### 📡 `stream(source, store, options?)` (`jods/stream`)
 
-Streams events one-way from an async source into a store by mutating the proxy directly (`into` path / apply handler, or a shallow merge). Shipped as a separate entry so unused apps pay 0 bytes. See the [Streaming](https://jods.run/streaming) docs.
+One-way event streaming into a store by mutating the proxy directly. **Not WebSocket-only** - also `EventSource`, `BroadcastChannel`, `ReadableStream` / NDJSON (`fromLineStream`), `AsyncIterable`, and callback sources. Shipped as a separate entry so unused apps pay 0 bytes. See the [Streaming](https://jods.run/streaming) docs.
 
 ```js
 import { stream } from "jods/stream";
@@ -635,7 +635,7 @@ Use the optional batch name parameter for easier debugging.
 
 ## 🌐 Real-Time Synchronization
 
-JODS includes a powerful sync API for bidirectional state synchronization over WebSockets, BroadcastChannel, or any socket-like interface:
+JODS includes a sync API for bidirectional state synchronization. Any `SyncSocket` (`send` + `onmessage`) works - WebSockets, BroadcastChannel adapters, workers, or custom bridges:
 
 ```js
 import { store } from "jods";
@@ -762,7 +762,7 @@ function ChatApp() {
 ```js
 // In each tab
 import { store } from "jods";
-import { sync } from "jods/sync";
+import { syncWithBroadcastChannel } from "jods/sync";
 
 const sharedStore = store({
   theme: "light",
@@ -773,11 +773,8 @@ const sharedStore = store({
   },
 });
 
-// Create a channel with a unique name
-const channel = new BroadcastChannel("app-state");
-
-// Start syncing between tabs
-const stopSync = sync(channel, sharedStore);
+// Helper adapts BroadcastChannel to SyncSocket (send -> postMessage)
+const stopSync = syncWithBroadcastChannel(sharedStore, "app-state");
 
 // Changes in one tab will automatically update in other tabs
 sharedStore.count++;
@@ -925,12 +922,12 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 | `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate`, batching | `{ store }` **5.00 kB**; full main **6.49 kB** |
 | `jods/element` | `JodsElement` + `define` | **998 B** |
 | `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
-| `jods/html` | Tagged-template `html` + in-place `render` | **2880 B** |
+| `jods/html` | Tagged-template `html` + in-place `render` | **2.88 kB** |
 | `jods/history` | Time-travel debugging | **2.60 kB** |
 | `jods/persist` | State persistence | **2.73 kB** |
 | `jods/persist/adapters` | Storage adapters | **1.35 kB** |
-| `jods/sync` | Bidirectional WebSocket / BroadcastChannel sync | **3.43 kB** |
-| `jods/stream` | One-way event streaming into a store | **1.86 kB** |
+| `jods/sync` | Bidirectional sync over any `SyncSocket` | **3.43 kB** |
+| `jods/stream` | One-way streaming from many source types | **1.86 kB** |
 | `jods/zod` | `j` / `jod` Zod aliases (peer: `zod`) | **1.20 kB** |
 | `jods/react` | React hooks (peers excluded) | **8.48 kB** |
 | `jods/preact` | Preact hooks (peers excluded) | **8.44 kB** |
@@ -951,7 +948,7 @@ Always import from the specific module path rather than relying on nested import
 
 ## 💾 State Persistence
 
-jods includes built-in persistence capabilities, allowing you to save and restore state across page reloads:
+`persist()` loads a snapshot, then **auto-saves on proxy writes**. Use `localStorage`, `sessionStorage`, or adapters from `jods/persist/adapters` (`createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`). General REST/CRUD stays with `fetch`.
 
 ```js
 import { store } from "jods";
@@ -971,6 +968,41 @@ counter.count = 5;
 // To stop persistence
 cleanup();
 ```
+
+<details>
+<summary>IndexedDB, fallback, and API adapters</summary>
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+import {
+  createIndexedDBStorage,
+  createFallbackStorage,
+  createAPIStorage,
+  createMemoryStorage,
+} from "jods/persist/adapters";
+
+const settings = store({ theme: "light" });
+
+persist(createIndexedDBStorage("myAppDB", "settings"), settings, {
+  key: "settings",
+});
+
+persist(
+  createFallbackStorage([localStorage, sessionStorage, createMemoryStorage()]),
+  settings,
+  { key: "settings" }
+);
+
+// Server snapshots via PUT/GET/DELETE under endpoint/key
+persist(
+  createAPIStorage("https://api.example.com/state", "user-auth-token"),
+  settings,
+  { key: "settings" }
+);
+```
+
+</details>
 
 <details>
 <summary>Custom async storage adapter</summary>

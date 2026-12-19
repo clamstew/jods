@@ -274,7 +274,7 @@ cart.commitBatch();
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store state across page reloads using the specified storage mechanism. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters`.
+Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). General REST/CRUD stays with `fetch`.
 
 **Parameters:**
 
@@ -457,17 +457,24 @@ For more details on persistence options and patterns, see the [State Persistence
 
 ### 📡 `stream(source, store, options?)` (`jods/stream`)
 
-One-way event streaming from async sources into a store by mutating the proxy directly. Import from the separate `jods/stream` entry so unused apps pay 0 bytes on the main bundle.
+One-way event streaming into a store by mutating the proxy directly. **Not WebSocket-only** - also `EventSource`, `BroadcastChannel`, `ReadableStream` / NDJSON (`fromLineStream`), `AsyncIterable`, and callback sources. Import from the separate `jods/stream` entry so unused apps pay 0 bytes on the main bundle.
 
 ```js
 import { store } from "jods";
-import { stream } from "jods/stream";
+import { stream, fromLineStream } from "jods/stream";
 
 const chat = store({ messages: [] });
 const stop = stream(new WebSocket("wss://chat.example.com"), chat, {
   into: "messages",
   transform: (m) => JSON.parse(m.data),
 });
+
+// HTTP NDJSON example
+const events = store({ events: [] });
+const res = await fetch("/api/events");
+if (res.body) {
+  stream(fromLineStream(res.body), events, { into: "events" });
+}
 ```
 
 Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-arg apply handler, or omit `into` to shallow-merge. See the [Streaming](/streaming) page for sources, options, and helpers.
@@ -533,7 +540,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Tagged-template markup with in-place updates. Measured **2880 B** gzip. Import from `jods/html`.
+Tagged-template markup with in-place updates. Measured **2.88 kB** gzip. Import from `jods/html`.
 
 ```js
 import { html, render } from "jods/html";
