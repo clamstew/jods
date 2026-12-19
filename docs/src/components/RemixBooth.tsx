@@ -3,11 +3,45 @@ import Translate from "@docusaurus/Translate";
 import DJTurntable from "./DJTurntable";
 import styles from "./RemixBooth.module.css";
 
+/** Compact flat mixer strip shown under the circular vinyl frame */
+function MixerStrip() {
+  return (
+    <svg
+      viewBox="0 0 110 28"
+      width="100%"
+      height="28"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <rect x="0" y="0" width="110" height="28" rx="6" fill="#2b2118" />
+      <rect x="5" y="5" width="100" height="18" rx="4" fill="#3d3228" />
+      <rect x="12" y="8" width="4" height="12" rx="2" fill="#c2410c" />
+      <rect x="22" y="10" width="4" height="10" rx="2" fill="#0f5f73" />
+      <rect x="32" y="7" width="4" height="14" rx="2" fill="#c2410c" />
+      <rect x="42" y="10" width="4" height="10" rx="2" fill="#0f5f73" />
+      <circle cx="55" cy="14" r="3" fill="#ffd166" />
+      <rect x="64" y="7" width="4" height="14" rx="2" fill="#0f5f73" />
+      <rect x="74" y="10" width="4" height="10" rx="2" fill="#c2410c" />
+      <rect x="84" y="7" width="4" height="14" rx="2" fill="#0f5f73" />
+      <rect x="94" y="10" width="4" height="10" rx="2" fill="#c2410c" />
+    </svg>
+  );
+}
+
 export default function RemixBooth(): React.ReactElement {
   return (
     <div className={styles.booth}>
       <div className={styles.art} aria-hidden="true">
-        <DJTurntable width={180} height={180} isSpinning={true} />
+        <div className={styles.artCircle}>
+          <DJTurntable
+            width="100%"
+            height="100%"
+            isSpinning={true}
+            vinylOnly={true}
+          />
+        </div>
+        <MixerStrip />
       </div>
       <div className={styles.body}>
         <h3 className={styles.title}>

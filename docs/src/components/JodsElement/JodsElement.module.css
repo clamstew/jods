@@ -165,6 +165,7 @@
 
 .codePanel {
   min-width: 0;
+  max-width: 100%;
   background: var(--code-bg);
   border: 2px solid var(--outline);
   border-radius: 16px;
@@ -228,9 +229,68 @@
   font-weight: 700;
 }
 
+/*
+  Horizontal scroll lives on .codeBody. Padding lives on .codeScrollInner so
+  long lines get left/right breathing room (including when scrolled to the end).
+  Global syntax-highlight CSS sets .theme-code-block { overflow: hidden },
+  which clipped lines — override so content can widen the scrollport.
+*/
+.codeBody {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  background: var(--code-bg);
+}
+
+.codeScrollInner {
+  display: inline-block;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0.85rem 1.15rem;
+}
+
+.codeBody :global(.theme-code-block),
+.codeBody :global(.codeBlockContainer_meTV),
+.codeBody :global(div.language-javascript),
+.codeBody :global(div.language-js) {
+  margin: 0 !important;
+  min-width: max-content !important;
+  width: max-content !important;
+  max-width: none !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.codeBody :global(.theme-code-block > div),
+.codeBody :global(.codeBlockContent_EtmH) {
+  margin: 0 !important;
+  overflow: visible !important;
+  max-width: none !important;
+  background: transparent !important;
+}
+
 .codeBody :global(pre) {
-  margin: 0;
-  border-radius: 0;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  width: max-content !important;
+  min-width: 100%;
+  overflow: visible !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.codeBody :global(code),
+.codeBody :global(.codeBlockLines_TAte) {
+  display: inline-block;
+  min-width: max-content;
+  width: max-content;
+  white-space: pre !important;
 }
 
 .cta {
@@ -280,11 +340,46 @@
 
   .codePanel {
     box-shadow: 3px 3px 0 var(--offset), 0 12px 24px -12px var(--soft);
+    /* Keep horizontal scroll inside the card, not the page */
+    max-width: 100%;
+  }
+
+  .codeBody {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .codeScrollInner {
+    padding: 0.75rem 1rem;
+  }
+
+  .codeBody :global(pre) {
+    font-size: 0.82rem;
   }
 
   .ctaButton {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (max-width: 390px) {
+  .panel {
+    padding: 22px 12px;
+  }
+
+  .codeBar {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .codeScrollInner {
+    padding: 0.65rem 0.9rem;
+  }
+
+  .codeBody :global(pre) {
+    font-size: 0.78rem;
+    line-height: 1.45;
   }
 }
 
