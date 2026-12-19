@@ -4,7 +4,38 @@ sidebar_position: 6
 
 # 💾 State Persistence
 
-jods includes built-in persistence capabilities, allowing state to be saved and restored across page reloads, browser sessions, or even different devices.
+jods includes built-in persistence capabilities. You can save and restore state across page reloads, browser sessions, or devices.
+
+## Proxy-driven auto-saving
+
+`persist()` loads any existing snapshot into the store, then **subscribes to the reactive proxy**. Every later mutation schedules a save through the storage adapter. You do not call `save` yourself for ordinary updates.
+
+Local adapters cover the browser:
+
+- `localStorage` / `sessionStorage` - pass them directly
+- `createIndexedDBStorage` - larger structured data (`jods/persist/adapters`)
+- `createFallbackStorage` - try several backends in order (`jods/persist/adapters`)
+
+Server snapshots use `createAPIStorage` from `jods/persist/adapters`. It PUTs the serialized store under `endpoint/key`.
+
+**General REST/CRUD stays with `fetch`.** Persist is for store snapshots, not a replacement for resource APIs.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+
+const counter = store({ count: 0 });
+
+// Load once, then auto-save on every proxy write
+const cleanup = persist(localStorage, counter, {
+  key: "counter-app",
+  debounceMs: 100, // default; coalesces rapid writes
+});
+
+counter.count = 5; // schedules a save - no manual persist call
+
+cleanup(); // unsubscribe and stop saving
+```
 
 ## Basic Usage
 
@@ -37,7 +68,7 @@ This simple example:
 
 ## Storage Adapters
 
-jods works with any storage mechanism that implements the standard storage interface:
+jods works with any storage mechanism that implements the standard storage interface. Prefer the helpers from `jods/persist/adapters` when you need IndexedDB, API, fallback, memory, or encrypted storage.
 
 ### Built-in Browser Storage
 
@@ -48,6 +79,42 @@ persist(localStorage, myStore);
 // Session storage (persists until tab is closed)
 persist(sessionStorage, myStore);
 ```
+
+### IndexedDB, fallback, and API (built-in adapters)
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+import {
+  createIndexedDBStorage,
+  createFallbackStorage,
+  createAPIStorage,
+  createMemoryStorage,
+} from "jods/persist/adapters";
+
+const settings = store({ theme: "light", draft: "" });
+
+// Larger local payloads
+persist(createIndexedDBStorage("myAppDB", "settings"), settings, {
+  key: "settings",
+});
+
+// Try localStorage, then sessionStorage, then memory
+persist(
+  createFallbackStorage([localStorage, sessionStorage, createMemoryStorage()]),
+  settings,
+  { key: "settings" }
+);
+
+// Auto-save snapshots to your server (PUT/GET/DELETE under endpoint/key)
+persist(
+  createAPIStorage("https://api.example.com/state", "user-auth-token"),
+  settings,
+  { key: "settings" }
+);
+```
+
+Use plain `fetch` for ordinary REST resources. Use `createAPIStorage` when the server should hold the same JSON snapshot shape that localStorage would.
 
 ### Custom Storage Adapters
 
