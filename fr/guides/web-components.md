@@ -99,9 +99,61 @@ class XCounter extends JodsElement {
 
 `true` means `{ mode: "open" }`. Pass a full `ShadowRootInit` for closed mode. An existing `shadowRoot` (declarative shadow DOM) is reused.
 
+## 4. `static props`
+
+Declare per-instance props with a plain object of default values. Types come from `typeof` on each default. Primitive keys become reactive instance properties and kebab-case observed attributes. Object, `null`, `undefined`, and function keys stay JS-only.
+
+```js
+import { JodsElement, define } from "jods/element";
+
+class XBadge extends JodsElement {
+  static shadow = true;
+  static props = { label: "", maxItems: 10, disabled: false, user: null };
+
+  render() {
+    this.root.textContent = `${this.label} (${this.maxItems})`;
+  }
+}
+define("x-badge", XBadge);
+```
+
+In TypeScript, add matching `declare` fields on the subclass (`declare label: string`). Direct properties match native elements, so `jods/html` can bind `` .user=${user} `` and `jods/h` can pass `{ label, maxItems, ".user": user }`.
+
+Rules:
+
+- `string`: observed attribute. Missing attribute keeps the default.
+- `number`: observed attribute. `null`, `""`, and `NaN` fall back to the default. `"0"`, `"-5"`, and `"3.14"` coerce with `Number`.
+- `boolean`: HTML presence. Present means `true`, including `disabled="false"`. Missing means `false`.
+- Setting `el.maxItems = 20` or `el.user = next` skips `Object.is` no-ops and calls `update()`.
+- Attributes do not reflect by default. JS writes stay off the DOM.
+- Pre-upgrade own properties (`el.items = [...]` before `customElements.define()`) are rescued on connect.
+- A JS property set before connect wins over the default.
+- Initial HTML attributes are read before the first paint. Connect still paints once.
+
+Boolean default `true` caveat: removing the attribute yields `false`, even if the default was `true`. That is standard HTML presence behavior.
+
+Array and object defaults are shared by reference across instances. `static props` is a shallow primitive bag. Replace arrays and objects, or back them with a `store()`. In-place mutation such as `.push()` does not call `update()`.
+
+```js
+class XList extends JodsElement {
+  static props = { items: [] };
+  render() {
+    this.root.textContent = this.items.join(",");
+  }
+}
+const a = new XList();
+const b = new XList();
+a.items.push("x"); // also mutates b.items, and does not re-render
+a.items = a.items.concat("x"); // reactive replace
+```
+
+A subclass without its own `static props` inherits the parent object. A subclass that declares `static props` replaces it. Spread the parent object to extend: `static props = { ...Parent.props, extra: "" }`. If the subclass already defines a getter or setter for a key, `JodsElement` leaves that accessor alone.
+
+Avoid `HTMLElement` built-in names such as `id`, `title`, and `hidden`.
+
 ## Markup helpers (`jods/h` and `jods/html`)
 
-Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **1000 B** gzip and `{ store }` stays unchanged when you do not import them.
+Keep `JodsElement` classes in their own files. Markup helpers are **separate optional entries** so `jods/element` stays **1.57 kB** gzip and `{ store }` stays unchanged when you do not import them.
 
 | Entry | Import | Measured gzip | Use when |
 | --- | --- | --- | --- |
@@ -199,6 +251,7 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 | Plain `HTMLElement` | You want zero dependency on `jods/element` |
 | `JodsElement` | You want build-once + subscribe + batching for free |
 | `+ static shadow` | You want style / DOM encapsulation |
+| `+ static props` | You want typed instance props and observed attributes |
 | `jods/h` (**401 B**) | You want the smallest markup helper |
 | `jods/html` (**2.93 kB**) | You want readable HTML with in-place updates |
 | Already on Lit | Call `store.subscribe(() => this.requestUpdate())` and skip `JodsElement` |
@@ -381,6 +434,8 @@ class XScore extends JodsElement {
 
 ### Props via getters / setters
 
+Prefer `static props` for the common case. Use manual accessors when you need custom coercion or attribute reflection.
+
 `attributeChangedCallback` already calls `update()`. Mirror attributes with setters:
 
 ```js
@@ -431,7 +486,7 @@ class LitCounter extends LitElement {
 - Patch nodes in `render()`, or return `html\`...\``. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
-- Call `this.update()` from custom property setters; observed attributes are already wired.
+- Call `this.update()` from custom property setters. `static props` setters and observed attributes already do this.
 - A `render()` that throws is caught and logged with `console.error`. Fix the bug. The element keeps working.
 - `update()` and observed attributes during the connect paint do not schedule another paint.
 - A jods store write during the first connect paint does not repaint. The display can stay behind that store.

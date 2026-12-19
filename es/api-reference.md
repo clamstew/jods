@@ -477,7 +477,7 @@ Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-a
 
 ### 🧱 `JodsElement` (`jods/element`)
 
-Optional Web Components base class. Calls `build(root)` once on first connect, subscribes on connect, unsubscribes on disconnect, and coalesces re-renders into one microtask. Optional `static shadow`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
+Optional Web Components base class. Calls `build(root)` once on first connect, subscribes on connect, unsubscribes on disconnect, and coalesces re-renders into one microtask. Optional `static shadow` and `static props`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
 
 ```js
 import { store } from "jods";
@@ -506,13 +506,25 @@ define("x-counter", XCounter);
 | --- | --- |
 | `store` / `stores` | One store, or several |
 | `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit` |
+| `static props` | Plain object of default values. Primitives become instance fields and kebab-case observed attributes. Objects stay JS-only. |
+| `observedAttributes` | Derived from primitive `static props` keys unless the subclass overrides it |
 | `root` | Shadow root when shadowed, otherwise the host |
 | `build(root)` | One-time DOM setup (never on reconnect) |
 | `render()` | Patch from the **live** store, or return `html\`...\`` / another `Symbol.for("jods.render")` value (try/catch + spin cap of 8) |
 | `update()` | Schedule a coalesced re-render; call from property setters |
-| `attributeChangedCallback` | Calls `update()` when an observed attribute changes |
+| `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
 | `onconnect` / `ondisconnect` | Outside resources (window listeners, timers) |
 | `define(name, Class)` | `customElements.define` that no-ops if already registered |
+
+`static props` example:
+
+```js
+class XBadge extends JodsElement {
+  static props = { label: "", maxItems: 10, disabled: false, user: null };
+}
+```
+
+Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Replace them, or use a `store()`. In-place mutation does not re-render.
 
 See [Using jods with Web Components](/guides/web-components).
 
