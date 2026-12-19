@@ -102,15 +102,15 @@ export function createStore<T extends StoreState>(
   // configurable:true required — proxy getOwnPropertyDescriptor must match target
   const batchProps: PropertyDescriptorMap = {
     batch: {
-      value: function <R>(fn: () => R, batchName?: string): R {
-        return batch(batchStoreContext, fn, batchName);
+      value: function <R>(fn: () => R, _batchName?: string): R {
+        return batch(batchStoreContext, fn);
       },
       enumerable: false,
       configurable: true,
     },
     beginBatch: {
-      value: function (batchName?: string): void {
-        beginBatch(batchStoreContext, batchName);
+      value: function (_batchName?: string): void {
+        beginBatch(batchStoreContext);
       },
       enumerable: false,
       configurable: true,
@@ -129,10 +129,8 @@ export function createStore<T extends StoreState>(
   // proxy would eagerly evaluate every computed key (via [[Get]]); keeping
   // creation lazy preserves memoization until the first real read.
   const initialSnapshot = {} as T;
-  for (const [key, signal] of signals.entries()) {
-    if (!ck.has(key)) {
-      (initialSnapshot as any)[key] = signal[0]();
-    }
+  for (const [key, signal] of signals) {
+    if (!ck.has(key)) (initialSnapshot as any)[key] = signal[0]();
   }
   pb.value = initialSnapshot;
 

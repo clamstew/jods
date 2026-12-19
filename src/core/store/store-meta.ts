@@ -8,7 +8,8 @@ export const STORE_CTX = /*#__PURE__*/ Symbol();
 export const STORE_GEN = /*#__PURE__*/ Symbol();
 /** Shared (current, previous) snapshot for one notify wave. */
 export const STORE_SNAP = /*#__PURE__*/ Symbol();
-/** Root key of last nested in-place write since json(), or true for full. */
+/** Root key of last nested in-place write since json(), or `true` when more
+ * than one distinct root was dirtied (rebuild all object roots). */
 export const STORE_NESTED = /*#__PURE__*/ Symbol();
 /** suppressNotifications */
 export const STORE_QUIET = /*#__PURE__*/ Symbol();
@@ -16,8 +17,6 @@ export const STORE_QUIET = /*#__PURE__*/ Symbol();
 export const STORE_QUIET0 = /*#__PURE__*/ Symbol();
 
 /** Bump notify generation (json cache epoch + subscriber self-dedupe). */
-export function bumpStoreGen(ctx: {
-  [STORE_GEN]?: number;
-}): void {
+export function bumpStoreGen(ctx: { [STORE_GEN]?: number }): void {
   ctx[STORE_GEN] = (ctx[STORE_GEN] ?? 0) + 1;
 }
