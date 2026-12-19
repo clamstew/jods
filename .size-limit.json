@@ -69,5 +69,13 @@
     "gzip": true,
     "ignore": ["preact", "preact/hooks", "preact/jsx-runtime"],
     "limit": "10 kB"
+  },
+  {
+    "name": "react-router entry",
+    "path": "dist/react-router.js",
+    "import": "*",
+    "gzip": true,
+    "ignore": ["react", "react-dom", "react/jsx-runtime", "react-router"],
+    "limit": "15 kB"
   }
 ]
