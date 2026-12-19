@@ -25,12 +25,10 @@ export function ownKeysTrap<T extends StoreState>(
   const { signals, ck } = context;
   // Batch API methods are non-enumerable on the target — Object.keys skips them.
   // Skip tombstoned signals left behind by delete for computed rebind.
-  const keys = new Set<string | symbol>();
-  for (const [k, signal] of signals) {
+  const keys = new Set<string | symbol>(ck);
+  for (const [k, signal] of signals)
     if (!(signal[0] as any).__del) keys.add(k);
-  }
   for (const k of Reflect.ownKeys(target)) keys.add(k);
-  for (const k of ck) keys.add(k);
   return [...keys];
 }
 
