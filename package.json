@@ -70,6 +70,16 @@
       "types": "./dist/element/index.d.ts",
       "import": "./dist/element.js",
       "require": "./dist/element.cjs"
+    },
+    "./h": {
+      "types": "./dist/h/index.d.ts",
+      "import": "./dist/h.js",
+      "require": "./dist/h.cjs"
+    },
+    "./html": {
+      "types": "./dist/html/index.d.ts",
+      "import": "./dist/html.js",
+      "require": "./dist/html.cjs"
     }
   },
   "files": [
@@ -109,6 +119,12 @@
       ],
       "element": [
         "./dist/element/index.d.ts"
+      ],
+      "h": [
+        "./dist/h/index.d.ts"
+      ],
+      "html": [
+        "./dist/html/index.d.ts"
       ]
     }
   },
