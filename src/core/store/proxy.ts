@@ -60,7 +60,7 @@ export function createProxyHandler<T extends StoreState>(
     const rootSubs = (context.signals.get(rootKey)?.[0] as any)?.subscribers as
       | Set<() => void>
       | undefined;
-    if (rootSubs) for (const cb of rootSubs) (cb as any).__g && cb();
+    if (rootSubs) for (const cb of rootSubs) if ((cb as any).__g) cb();
     const sc = context.sc;
     if (!sc) return;
 
