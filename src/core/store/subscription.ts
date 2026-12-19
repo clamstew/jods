@@ -18,8 +18,6 @@ import {
   STORE_QUIET,
   STORE_QUIET0,
 } from "./store-meta";
-import { shallowClone } from "./traps/helpers";
-
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
   ck: Set<string>;
@@ -346,16 +344,14 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   }
 
   const previous = previousState ?? context.pb.value;
-  let current = currentState as T;
-  if (currentState === undefined) {
-    current =
-      context.ck.size > 0
-        ? getState_impl(context.signals, context.ck, context.proxy)
-        : ({
-            ...(previous as object),
-            [changedKey]: context.signals.get(changedKey)?.[0](),
-          } as T);
-  }
+  const read = context.signals.get(changedKey)?.[0] as any;
+  const current =
+    currentState ??
+    (context.ck.size
+      ? getState_impl(context.signals, context.ck, context.proxy)
+      : ({ ...(previous as object), [changedKey]: read?.() } as T));
+  if (currentState === undefined && !context.ck.size && read?.__del)
+    delete (current as any)[changedKey];
 
   // Advance pb before delivery; keep stored base private from subscribers.
   context.pb.value = current;
@@ -367,7 +363,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     return;
   }
 
-  const delivered = shallowClone(current) as T;
+  const delivered = { ...(current as object) } as T;
 
   // Caller should have bumpStoreGen'd; ensure snapshot is present.
   if (!context[STORE_SNAP]) {

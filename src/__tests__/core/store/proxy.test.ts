@@ -150,19 +150,14 @@ describe("Proxy Handler (proxy.ts)", () => {
         pc.inst
       );
 
-      const testPayload = { b: 2 };
-      proxy.setState(testPayload);
-      expect(setState_impl).toHaveBeenCalledWith(
-        testPayload,
-        signals,
-        ck,
-        pc.inst,
-        pb,
-        sd,
-        mockSubscriptionContext.globals,
-        mockSubscriptionContext.active,
-        mockSubscriptionContext.cbs
-      );
+      // setState writes signals directly (own keys, skip computeds / no-ops)
+      signals.set("b", createSignal(0));
+      pb.value = { b: 0 };
+      vi.mocked(getState_impl).mockReturnValue({ b: 2 });
+      const setResult = proxy.setState({ b: 2 });
+      expect(setResult).not.toBeNull();
+      expect(setResult!.changedKeys).toEqual(new Set(["b"]));
+      expect(signals.get("b")![0]()).toBe(2);
 
       const subFn = vi.fn();
       const subOptions = { skipInitialCall: true };
@@ -340,22 +335,10 @@ describe("Proxy Handler (proxy.ts)", () => {
 
       expect(setter).toHaveBeenCalledWith(35);
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
-      // Note: The actual value change of the computed depends on the setter's implementation
-      // and how getState_impl fetches it. For this test, we focus on setter call and notification.
-      // Assuming setter updates some underlying signal that getState_impl would pick up.
-      const expectedCurrentStateAfterSet = { mySettableComputed: 35 }; // Idealized state
-      vi.mocked(getState_impl)
-        .mockReturnValueOnce(pb.value) // Before set call internal to proxy
-        .mockReturnValueOnce(expectedCurrentStateAfterSet); // After set call internal to proxy
-
-      // Re-trigger for assertion with updated mock
-      pb.value = { mySettableComputed: 30 }; // Reset for this call path if necessary
-      proxy.mySettableComputed = 35;
-
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
         "mySettableComputed",
-        expectedCurrentStateAfterSet, // State after computed set
+        undefined,
         { mySettableComputed: 30 } // State before computed set
       );
       // pb is advanced inside notifySubscribersForProxySet (mocked here).
@@ -402,9 +385,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "toBeDeleted",
-        {}, // Current state after deletion (full getState)
-        { toBeDeleted: "value" } // Previous from pb
+        "toBeDeleted"
       );
       // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });

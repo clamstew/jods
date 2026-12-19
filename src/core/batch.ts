@@ -186,6 +186,8 @@ export function batch<T extends StoreState, R>(
       batchStack.length = 0;
       resetSignalNotificationDeferral();
       context[STORE_QUIET] = prevQuiet;
+      // Shallow COW notify reads pb. A thrown batch must not leave it stale.
+      context.pb.value = getState_impl(sx.pc.signals, sx.pc.ck, sx.proxy);
       throw error;
     }
   }
