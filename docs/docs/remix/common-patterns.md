@@ -53,15 +53,15 @@ export const user = defineStore({
 // In your component
 function ProfileForm() {
   const userData = useJodsStore(user);
-  const form = useJodsForm(user.actions.updateProfile);
+  const { Form } = useJodsForm(user, "updateProfile");
 
   return (
-    <form {...form.props}>
+    <Form>
       {userData.formError && <div className="error">{userData.error}</div>}
       <input name="name" defaultValue={userData.name} />
       <button type="submit">Update Profile</button>
       {userData.updated && <div className="success">Profile updated!</div>}
-    </form>
+    </Form>
   );
 }
 ```
@@ -164,14 +164,14 @@ import { todo } from "~/jods/todo.jods";
 
 function TodoList() {
   const todoData = useJodsStore(todo);
-  const form = useJodsForm(todo.actions.toggleComplete);
+  const { Form, fetcher } = useJodsForm(todo, "toggleComplete");
 
   // Create optimistic UI updates when toggling todo items
   const optimisticTodos = useOptimisticUpdate(
     todo,
     "toggleComplete",
     (currentState) => {
-      const todoId = form.formData?.get("id") as string;
+      const todoId = fetcher.formData?.get("id") as string;
       if (!todoId) return currentState;
 
       return {
@@ -188,12 +188,12 @@ function TodoList() {
       <ul>
         {optimisticTodos.items.map((item) => (
           <li key={item.id} className={item.completed ? "completed" : ""}>
-            <form {...form.props}>
+            <Form>
               <input type="hidden" name="id" value={item.id} />
               <button type="submit">
                 {item.completed ? "Mark Incomplete" : "Mark Complete"}
               </button>
-            </form>
+            </Form>
             {item.text}
           </li>
         ))}
@@ -235,15 +235,15 @@ export const profile = defineStore({
 // In your component
 function AddressForm() {
   const profileData = useJodsStore(profile);
-  const form = useJodsForm(profile.actions.updateAddress);
+  const { Form } = useJodsForm(profile, "updateAddress");
 
   return (
-    <form {...form.props}>
+    <Form>
       <input name="street" defaultValue={profileData.address.street} />
       <input name="city" defaultValue={profileData.address.city} />
       <input name="zipCode" defaultValue={profileData.address.zipCode} />
       <button type="submit">Update Address</button>
-    </form>
+    </Form>
   );
 }
 ```
@@ -312,46 +312,44 @@ function MultiStepForm() {
   const formData = useJodsStore(formStore);
 
   // Different form for each step
-  const step1Form = useJodsForm(formStore.actions.saveStep1);
-  const step2Form = useJodsForm(formStore.actions.saveStep2);
-  const submitForm = useJodsForm(formStore.actions.submit);
+  const step1Form = useJodsForm(formStore, "saveStep1");
+  const step2Form = useJodsForm(formStore, "saveStep2");
+  const submitForm = useJodsForm(formStore, "submit");
 
   // Track submission state
   const { isSubmitting } = useJodsFetchers("formStore.submit");
 
+  // Advance after a successful step submission
+  useEffect(() => {
+    if (step === 1 && step1Form.fetcher.state === "idle" && step1Form.fetcher.data) {
+      setStep(2);
+    }
+    if (step === 2 && step2Form.fetcher.state === "idle" && step2Form.fetcher.data) {
+      setStep(3);
+    }
+  }, [step, step1Form.fetcher.state, step1Form.fetcher.data, step2Form.fetcher.state, step2Form.fetcher.data]);
+
   return (
     <div>
       {step === 1 && (
-        <form
-          {...step1Form.props}
-          onSubmit={(e) => {
-            e.preventDefault();
-            step1Form.submit(e).then(() => setStep(2));
-          }}
-        >
+        <step1Form.Form>
           {/* Step 1 fields */}
           <button type="submit">Next</button>
-        </form>
+        </step1Form.Form>
       )}
 
       {step === 2 && (
-        <form
-          {...step2Form.props}
-          onSubmit={(e) => {
-            e.preventDefault();
-            step2Form.submit(e).then(() => setStep(3));
-          }}
-        >
+        <step2Form.Form>
           {/* Step 2 fields */}
           <button type="button" onClick={() => setStep(1)}>
             Back
           </button>
           <button type="submit">Next</button>
-        </form>
+        </step2Form.Form>
       )}
 
       {step === 3 && (
-        <form {...submitForm.props}>
+        <submitForm.Form>
           <div className="summary">{/* Show summary of entered data */}</div>
           <button type="button" onClick={() => setStep(2)}>
             Back
@@ -359,7 +357,7 @@ function MultiStepForm() {
           <button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Submitting..." : "Submit"}
           </button>
-        </form>
+        </submitForm.Form>
       )}
     </div>
   );

@@ -299,7 +299,7 @@ React hook to access the current state of a jods store. [Read more](/remix/api-r
 
 ### 📋 `useJodsForm`
 
-React hook to create form bindings for a jods store action. [Read more](/remix/api-reference#usejodsformactionhandler)
+React hook to create form bindings for a jods store action. [Read more](/remix/api-reference#usejodsformstore-handlername)
 
 ### 🔍 `useJodsFetchers`
 

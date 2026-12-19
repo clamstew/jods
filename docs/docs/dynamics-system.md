@@ -6,14 +6,6 @@ description: Understanding jods as a JavaScript Object Dynamics System
 
 # 🧠 What is a Dynamics System?
 
-<div style={{float: 'right', margin: '0 0 20px 20px', maxWidth: '50%'}}>
-  <img 
-    src="img/articles/dynamic-system/mascots-and-the-system.png" 
-    alt="jods mascots and the dynamics system" 
-    style={{width: '100%', borderRadius: '8px', boxShadow: '0 4px 8px rgba(0,0,0,0.1)'}} 
-  />
-</div>
-
 ## 🔄 Beyond Traditional State Management
 
 A **Dynamics System** represents a significant evolution in how we think about state management in JavaScript applications. Unlike traditional state management solutions that focus solely on storing and updating values, a Dynamics System creates a _living, responsive ecosystem_ where objects intuitively react to changes, compute derived values, and maintain consistency across your application.
@@ -157,14 +149,14 @@ export const todoStore = defineStore({
 // Use in component with the same simple API
 function TodoApp() {
   const todos = useJodsStore(todoStore);
-  const form = useJodsForm(todoStore.actions.addTodo);
+  const { Form } = useJodsForm(todoStore, "addTodo");
 
   return (
     <div>
-      <form {...form.props}>
+      <Form>
         <input name="text" />
         <button type="submit">Add</button>
-      </form>
+      </Form>
       <ul>
         {todos.items.map((item) => (
           <li key={item.id}>

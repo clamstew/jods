@@ -73,7 +73,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./docs/build
-          # Keep the existing files on GitHub Pages
-          keep_files: true
+          # Replace the publish branch so deleted docs pages are removed
+          keep_files: false
           # Add a .nojekyll file to disable GitHub Pages Jekyll processing
           enable_jekyll: false

@@ -14,7 +14,7 @@ import { useLoaderData, useParams } from "@remix-run/react";
 import { defineStore } from "jods/remix";
 import { useJodsStore, useJodsForm } from "jods/remix";
 import { sync } from "jods/sync";
-import { z } from "zod"; // Or import { j } from 'jods';
+import { z } from "zod"; // Or import { j } from "jods/zod";
 
 // Mock database functions (would be actual database calls in real app)
 async function getDocumentById(id) {
@@ -169,8 +169,8 @@ export default function DocumentEditor() {
   const initialData = useLoaderData();
   const params = useParams();
   const state = useJodsStore(documentStore);
-  const titleForm = useJodsForm(documentStore.actions.updateTitle);
-  const contentForm = useJodsForm(documentStore.actions.saveContent);
+  const titleForm = useJodsForm(documentStore, "updateTitle");
+  const contentForm = useJodsForm(documentStore, "saveContent");
 
   // Hydration and sync state
   const [isHydrated, setIsHydrated] = useState(false);
@@ -350,8 +350,8 @@ export default function DocumentEditor() {
         formData.append("content", documentStore.content);
         formData.append("intent", "saveContent");
 
-        // Submit the form
-        contentForm.submit(formData);
+        // Submit via the Remix fetcher returned by useJodsForm
+        contentForm.fetcher.submit(formData, { method: "post" });
       }, 2000);
 
       setAutoSaveTimer(timer);
@@ -371,10 +371,8 @@ export default function DocumentEditor() {
     <div className="document-editor">
       <header>
         {editingTitle ? (
-          <form
-            {...titleForm.props}
-            onSubmit={(e) => {
-              titleForm.submit(e);
+          <titleForm.Form
+            onSubmit={() => {
               setEditingTitle(false);
             }}
           >
@@ -385,15 +383,17 @@ export default function DocumentEditor() {
               defaultValue={state.title}
               autoFocus
               className="title-input"
-              onBlur={() => {
-                titleForm.submit();
+              onBlur={(e) => {
+                titleForm.fetcher.submit(e.currentTarget.form, {
+                  method: "post",
+                });
                 setEditingTitle(false);
               }}
             />
             <button type="submit" className="save-button">
               Save
             </button>
-          </form>
+          </titleForm.Form>
         ) : (
           <h1
             className="document-title"
@@ -441,7 +441,7 @@ export default function DocumentEditor() {
         )}
 
         <div className="content-editor">
-          <form {...contentForm.props} className="content-form">
+          <contentForm.Form className="content-form">
             <textarea
               name="content"
               value={state.content}
@@ -449,7 +449,7 @@ export default function DocumentEditor() {
               className="content-textarea"
               spellCheck="true"
             />
-          </form>
+          </contentForm.Form>
         </div>
       </div>
 
