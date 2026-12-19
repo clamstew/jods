@@ -28,7 +28,7 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
-import { isBatchingStore, recordBatchNestedRoot } from "../batch";
+import { isBatchActive, isBatchingStore } from "../batch";
 
 /**
  * Creates the proxy handler for the store instance.
@@ -57,11 +57,10 @@ export function createProxyHandler<T extends StoreState>(
    */
   function notifyRootKeySubscribers(rootKey: string): void {
     // Whole-store readers (getState/toJSON/json) sit on every root signal.
-    const rootSignal = context.signals.get(rootKey);
-    if (rootSignal)
-      (
-        (rootSignal[0] as any).subscribers as Set<() => void> | undefined
-      )?.forEach((cb) => (cb as any).__g && cb());
+    const rootSubs = (context.signals.get(rootKey)?.[0] as any)?.subscribers as
+      | Set<() => void>
+      | undefined;
+    if (rootSubs) for (const cb of rootSubs) (cb as any).__g && cb();
     const sc = context.sc;
     if (!sc) return;
 
@@ -73,7 +72,6 @@ export function createProxyHandler<T extends StoreState>(
 
     // During batch, defer STORE_GEN bumps to the single flush (#90).
     if (isBatchingStore(sc)) {
-      recordBatchNestedRoot(sc, rootKey);
       // Own `._j` trackers stay off nested/root signals; queue them so a
       // foreign store's batch flush still notifies this store's subscribers.
       queueStoreTrackersForKey(sc, rootKey);
@@ -109,13 +107,8 @@ export function createProxyHandler<T extends StoreState>(
   ): any {
     const rawValue = getRawValue(value);
 
-    if (
-      typeof rawValue !== "object" ||
-      rawValue === null ||
-      (rawValue as any).__isProxy === true
-    ) {
+    if (typeof rawValue !== "object" || !rawValue || (rawValue as any).__isProxy)
       return rawValue;
-    }
 
     if (currentPath && rawValue) {
       objectToPath.set(rawValue, currentPath);
@@ -207,21 +200,12 @@ export function createProxyHandler<T extends StoreState>(
         // Foreign store tracker (`._j` not in this store's cbMap): register the
         // `__fw` wrapper on the nested signal (mirrors top-level getTrap).
         const currentSub = getCurrentSubscriber();
-        if (currentSub && (currentSub as any)._j) {
-          const own = context.sc?.cbMap?.get(currentSub);
-          if (!own) {
-            const subs = (localSignal[0] as any).subscribers as
-              | Set<() => void>
-              | undefined;
-            if (subs) {
-              const sub = currentSub as any;
-              const wrap = (sub.__fw as (() => void) | undefined) || sub;
-              subs.add(wrap);
-              const fx = (sub._fx || (sub._fx = new Set())) as Set<
-                Set<() => void>
-              >;
-              fx.add(subs);
-            }
+        if (currentSub && (currentSub as any)._j && !context.sc?.cbMap?.get(currentSub)) {
+          const subs = (localSignal[0] as any).subscribers as Set<() => void> | undefined;
+          if (subs) {
+            const sub = currentSub as any;
+            subs.add(sub.__fw || sub);
+            ((sub._fx || (sub._fx = new Set())) as Set<Set<() => void>>).add(subs);
           }
         }
 
@@ -284,9 +268,9 @@ export function createProxyHandler<T extends StoreState>(
           const writeSignals = () => {
             if (isArr && prop === "length") {
               localSignal[1](target.length);
-              nestedSignals.forEach((sig, p) => {
+              for (const [p, sig] of nestedSignals) {
                 if (p !== "length" && !(p in target)) sig[1](undefined);
-              });
+              }
             } else {
               localSignal[1](rawNewValue);
               if (isArr) nestedSignals.get("length")?.[1](target.length);
