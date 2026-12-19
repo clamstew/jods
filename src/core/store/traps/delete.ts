@@ -2,7 +2,6 @@ import { StoreState } from "../types";
 import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
-  syncBatchPb,
 } from "../subscription";
 import { isBatchingStore } from "../../batch";
 import { queueSignalSubscribers } from "../signal";
@@ -17,8 +16,6 @@ export function deletePropertyTrap<T extends StoreState>(
   const { signals, ck, sc } = context;
   const key = String(prop);
   const batching = isBatchingStore(sc);
-
-  if (!batching) syncBatchPb(sc);
 
   if (batching || signals.has(key) || ck.has(key)) {
     if (signals.has(key)) {

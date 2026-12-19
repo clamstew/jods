@@ -3,7 +3,6 @@ import { createSignal } from "../signal";
 import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
-  syncBatchPb,
 } from "../subscription";
 import { getState_impl } from "../state";
 import { isComputed } from "../../computed-value";
@@ -34,8 +33,6 @@ export function setTrap<T extends StoreState>(
   ) {
     checkStoreStateSerializable(raw, key);
   }
-
-  if (!batching) syncBatchPb(sc);
 
   if (ck.has(key)) {
     if (isComputed(value)) {
