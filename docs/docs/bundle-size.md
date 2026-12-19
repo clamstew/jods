@@ -17,7 +17,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | --- | --- | ---: | --- |
 | Core `{ store }` | `import { store } from "jods"` | **5.00 kB** | — |
 | Full main `jods` | `import * from "jods"` | 6.49 kB | — |
-| `jods/element` | `jods/element` | 998 B | — |
+| `jods/element` | `jods/element` | 998 B | - |
 | `jods/h` | `jods/h` | 401 B | — |
 | `jods/html` | `jods/html` | 2.88 kB | — |
 | `jods/history` | `jods/history` | 2.60 kB | — |
