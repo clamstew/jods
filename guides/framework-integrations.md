@@ -195,7 +195,7 @@ Remix integration provides more complex features for server-side rendering suppo
 ```tsx
 // Define a store
 import { defineStore } from "jods/remix";
-import { j } from "jods";
+import { j } from "jods/zod";
 
 const todoStore = defineStore({
   name: "todos",
