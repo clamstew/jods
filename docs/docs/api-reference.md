@@ -36,7 +36,7 @@ console.log(counter.count); // 1
 
 Returns a plain JSON snapshot of the store, evaluating all computed properties.
 
-Snapshots are **cached** and use **structural sharing**: after a write, unchanged nested objects keep the same identity as in the previous snapshot, and repeated `json(store)` with no writes returns the same root object. Treat snapshots as read-only. Mutating a shared subtree can affect later snapshots.
+Snapshots are **cached** and use **structural sharing**: after a write, unchanged nested objects keep the same identity as in the previous snapshot, and repeated `json(store)` with no writes returns the same root object for stores without `computed()` properties. Stores with `computed()` re-evaluate those properties on each call, including when only a foreign store changed. Treat snapshots as read-only. Mutating a shared subtree can affect later snapshots.
 
 **Parameters:**
 

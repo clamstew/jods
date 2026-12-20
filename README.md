@@ -327,7 +327,7 @@ Creates a reactive store object. Direct mutations are tracked.
 
 ### 📷 `json(store)`
 
-Returns a plain JSON snapshot of the store (cached; unchanged nested objects keep identity across calls - treat as read-only).
+Returns a plain JSON snapshot of the store (cached; unchanged nested objects keep identity across calls; `computed()` values stay fresh when a foreign store changes; treat as read-only).
 
 ### 👂 `onUpdate(store, callback)`
 
