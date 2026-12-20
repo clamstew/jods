@@ -1,6 +1,6 @@
 # jods
 
-> Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html). Also React/Preact/Remix integrations.
+> Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React/Preact/Remix integrations.
 
 Optional modules are separate import paths so unused features add 0 bytes.
 Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (2.93 kB gzip), then plain jods/element (1.57 kB gzip).
@@ -23,6 +23,7 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 - `jods/element`: `define`, `JodsElement`
 - `jods/h`: `h`
 - `jods/html`: `html`, `render`
+- `jods/list`: `reconcileList`
 
 
 ## Table of Contents

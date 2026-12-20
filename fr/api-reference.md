@@ -564,7 +564,28 @@ const view = () => html`
 render(document.body, view());
 ```
 
-`html` returns `{ strings, values }` (`HtmlResult`). `render(container, result)` mounts once and updates drop zones when the same call-site template is reused. Supports child holes, whole-value and partial attributes, `?boolean`, `.property`, and `@event`. Lists are positional in v1 ([#112](https://github.com/clamstew/jods/issues/112)). Browser-only. See the [Web Components guide](/guides/web-components) for caveats (raw-text elements, `<template>` content, comment markers, Trusted Types).
+`html` returns `{ strings, values }` (`HtmlResult`). `render(container, result)` mounts once and updates drop zones when the same call-site template is reused. Supports child holes, whole-value and partial attributes, `?boolean`, `.property`, and `@event`. Child arrays are positional. For keyed rows, use `jods/list`. Browser-only. See the [Web Components guide](/guides/web-components) for caveats (raw-text elements, `<template>` content, comment markers, Trusted Types).
+
+### `reconcileList` (`jods/list`)
+
+Optional keyed-list helper. Measured **522 B** gzip. Import from `jods/list` so unused apps pay 0 bytes on `jods`, `jods/element`, `jods/h`, and `jods/html`.
+
+```js
+import { reconcileList } from "jods/list";
+
+reconcileList(
+  ul,
+  todos.items,
+  (item) => item.id,
+  (item, _index, node) => {
+    const li = node ?? document.createElement("li");
+    if (li.textContent !== item.text) li.textContent = item.text;
+    return li;
+  }
+);
+```
+
+`parent` should contain only list rows. `render` receives the previous node for that key and must return an `Element` or `Text` node to keep. Do not return a `DocumentFragment` (it empties on the next pass) or an `HtmlResult` (that throws a `TypeError`). Reorder, insert, and delete reuse nodes (`===`) so focus and input state stay put. Missing or duplicate keys skip that item. See the [Web Components guide](/guides/web-components#lists-and-inputs) for a complete TodoList.
 
 ## 🔌 Framework Integration
 
