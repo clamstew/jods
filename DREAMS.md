@@ -5,6 +5,46 @@ This file lives ONLY on the `cursor/dreams` scratch branch — never merge it to
 
 ---
 
+## 2026-12-20 — Native JavaScript Getters (and Setters) in `store({ ... })`
+
+- **Direction:** First-class native JS getters (and optional setters) inside `store({ ... })` without importing `computed()` into core - keep `{ store }` tree-shakeable and tiny.
+- **Scratch branch:** `cursor/dream-native-getters` (commit `e69fb7a900c0aad4abd64e21e559689060a9bf15`, off `main` @ `9411932996abf6a957d51ddf0ba55e0d6ee3a276`).
+- **GitHub issue:** (pending)
+- **Why:**
+  - On `main`, getter wiring is half-done and silently broken: `initializeStateAndSignals` detects `descriptor?.get` and adds the key to `ck`, and `serializable.ts` intentionally skips getters - but `createStore` does `const proxyTarget = { ...initialState }`, which eagerly invokes each getter once with `this = initialState` and flattens it into a stale data property.
+  - Result: `user.fullName` never updates after `user.first` changes; snapshot `subscribe` / `onUpdate` see `undefined`; `getOwnPropertyDescriptor` exposes the `undefined` signal instead of an accessor.
+  - Fix: preserve own descriptors with `Object.defineProperties({}, Object.getOwnPropertyDescriptors(initialState))`, evaluate via `desc.get.call(inst)` (so `this` is the store proxy), optional `desc.set.call(inst, raw)`, and refresh `ck` keys through the live proxy in `snapshotForSubscriber` so COW prev snaps stay fresh. No `computed()` import in `src/core/store/*`.
+- **Measurements:**
+  - **Checks:** `pnpm test:fast:quiet` **1091 passed**, 5 skipped (96 files passed / 1 skipped) - includes **16** new native-getter tests; `type-check`, `lint`, `build`, `size` all green.
+  - **Exact `pnpm exec size-limit --json` gzipped bytes** (`main` @ `94119329` vs prototype):
+
+| Entry | Before (`main`) | After (prototype) | Δ |
+| --- | ---: | ---: | ---: |
+| `{ store }` | **4,598 B** | **4,669 B** | **+71 B** |
+| `full main` | **6,153 B** | **6,221 B** | **+68 B** |
+| `jods/batch` | **1,498 B** | **1,498 B** | **0 B** |
+| `jods/element` | **1,600 B** | **1,600 B** | **0 B** |
+| `jods/react` | **8,117 B** | **8,193 B** | **+76 B** |
+| `jods/preact` | **8,074 B** | **8,149 B** | **+75 B** |
+| `jods/react-router` | **11,362 B** | **11,437 B** | **+75 B** |
+
+  - `{ store }` still under the **5 kB** CI limit (headroom ~331 B). Three size-golf passes: +124 → +90 → +81 → **+71 B**.
+- **Caveats / learnings:**
+  - **`json()` cache vs cross-store getters:** `json(store)` caches by `STORE_GEN`. A native getter that reads another store re-evaluates on live reads / subscribe, but a cached `json()` snap can stay stale until this store's gen bumps. `computed()` avoids that via `markDirty` on foreign signals; native getters do not.
+  - **`getState()` asymmetry:** native getters are evaluated in `getState()`; `computed()` keys stay raw wrappers (existing behavior). Document if this ships.
+  - **`jods/persist` / `jods/sync` / `jods/history`:** not specially wired. Persist/sync will see evaluated getter values in snapshots and may try to restore them as data props (same class of issue as persisting `computed()` results). History records underlying writes; getter keys themselves are not writable via `setState`.
+  - **GOPD `inst` placeholder:** `createProxyHandler` seeds `inst: context.inst || {}` before the proxy exists; get/set refresh `inst` to `receiver`, but GOPD can run first. Fix: wrap accessors with `context.sc.proxy`.
+  - **TypeScript:** object-literal getters infer as their return type (nice DX vs `ComputedValue<T>`). No new public types.
+  - **Nested object getters** (non-top-level) are unchanged - still raw JS accessors on nested plain objects; batch prev-copy still avoids invoking them.
+- **Open taste questions for Clay:**
+  1. **Ship native getters as the 95% DX, keep `computed()` for memo / writable computed / cross-store dirty?** Or eventually teach agents to prefer one?
+  2. **Should `getState()` stay evaluated for getters** (current prototype) or return something raw/accessor-like for symmetry with `computed()`?
+  3. **Cross-store `json()` staleness:** acceptable caveat, or should `json()` always re-eval `ck` keys even on cache hit (+bytes)?
+  4. **Persist/sync policy:** skip getter keys on write (like `setState`), or persist evaluated values and drop accessors on hydrate?
+  5. **Is +71 B gzip on `{ store }` worth it** at 4,669 / 5,000, or should getters stay a documented footgun / docs-only pattern until a size win elsewhere?
+
+---
+
 ## 2026-12-18 — Automatic Fine-Grained Read Tracking + `useSyncExternalStore` for `useJods` (`jods/react`)
 
 - **Direction:** React integration efficiency, concurrency safety, and AI-agent ergonomics (without touching `{ store }` core or changing the public API).
@@ -140,5 +180,5 @@ Still **under 1 kB gzipped**. Zero core imports; subclasses without `static prop
 - **ESM-clean `jods/react` without `require("react")`:** Check whether `src/utils/reactUtils.ts`'s `require("react")` causes issues in pure-ESM / Vite / browser-native ESM builds, and whether direct ESM peer imports shrink `jods/react` too.
 - **`jods/preact` fine-grained tracking:** Reuse `tracking.ts` in `useJodsPreact.ts` (and check Preact Signals interop).
 - **AI-agent ergonomics audit:** Test how well frontier models write jods apps cold from the README / `AGENTS.md` + types, and find any recurring mistakes in `store`, `computed`, `batch`, `subscribe`, or `jods/element` that the API or TypeScript types could prevent.
-- **Computed DX & TypeScript ergonomics:** Investigate whether `computed()` can feel even more like plain JS getters (`get fullName() { return ... }`) inside `store({ ... })` without breaking serialization/proxy semantics or growing core past the 4–5 kB boundary.
+- **Computed DX & TypeScript ergonomics:** Partially prototyped on 2026-12-20 (`cursor/dream-native-getters`, +71 B gzip on `{ store }`). Remaining: decide ship vs caveats (`json()` cross-store cache, persist/hydrate policy, `getState()` asymmetry), and whether `computed()` stays the memo/cross-store path while getters own the plain-JS DX.
 - **Zero-allocation `subscribe` / `effect` ergonomics:** Explore whether a minimal `watch(() => ...)` or `effect(() => ...)` helper (or `Symbol.dispose` #85) makes multi-store reactions cleaner than manual `store.subscribe()`.
