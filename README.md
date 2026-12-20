@@ -1141,10 +1141,11 @@ function App() {
 
 We love your input! We want to make contributing to `jods` as easy and transparent as possible, whether it's:
 
-- [Reporting a bug](https://github.com/clamstew/jods/issues/new?assignees=&labels=bug&projects=&template=bug_report.md&title=%5BBUG%5D+)
-- [Discussing the current state of the code](https://github.com/clamstew/jods/issues/new?assignees=&labels=discussion&projects=&template=code_discussion.md&title=%5BDISCUSSION%5D+)
-- [Submitting a fix](https://github.com/clamstew/jods/issues/new?assignees=&labels=fix&projects=&template=submit_fix.md&title=%5BFIX%5D+)
-- [Proposing new features](https://github.com/clamstew/jods/issues/new?assignees=&labels=enhancement&projects=&template=feature_request.md&title=%5BFEATURE%5D+)
+- [Reporting a bug](https://github.com/clamstew/jods/issues/new?template=bug_report.yml)
+- [Discussing the current state of the code](https://github.com/clamstew/jods/issues/new?template=question_discussion.yml)
+- [Submitting a fix](https://github.com/clamstew/jods/compare)
+- [Proposing new features](https://github.com/clamstew/jods/issues/new?template=feature_request.yml)
+- Or pick a form from [/issues/new/choose](https://github.com/clamstew/jods/issues/new/choose)
 - Becoming a maintainer
 
 We use GitHub to host code, to track issues and feature requests, as well as accept pull requests.
