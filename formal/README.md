@@ -229,24 +229,24 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 
 | File | SHA-256 |
 |---|---|
-| `tla/StoreCore.tla` | `d478faeac96c637bd661839336ea44a5a0fbaa926c30271e7688f718106016f7` |
+| `tla/StoreCore.tla` | `31b09fd4b26c709b9a5be801c8a7fa65166794ceb89a1def18eac2f6bf04196c` |
 | `tla/StoreCore.cfg` | `b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae` |
-| `tla/ComputedCore.tla` | `2ece4ffa8c3bc8be6418af47e996fdb9d94bdce5af29760c4be23566e7bf69f5` |
+| `tla/ComputedCore.tla` | `c77ef688e90e6e157c30a752074df0ac9e583c03cbf12945017a0a0efa2df570` |
 | `tla/ComputedCore.cfg` | `c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55` |
-| `tla/MultiStoreBatch.tla` | `692ccf6d66836adb7d55f239e2dc8e96ed311db8ea42f79d4da69070197e51b1` |
+| `tla/MultiStoreBatch.tla` | `6aea5e20b86c352d74afe70b03a7f5b18a3bae4bf2b17c6636937803383d4007` |
 | `tla/MultiStoreBatch.cfg` | `6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2` |
-| `tla/NestedAndNotify.tla` | `bf812cfda5409a10ac20886dd753843ccdfb74cb73905e307e1163597acd2fc5` |
+| `tla/NestedAndNotify.tla` | `e4185acadcc1238e475cc31852c1acba13b2d193d4bbd237c4e1f89abeeededb` |
 | `tla/NestedAndNotify.cfg` | `5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990` |
 | `tla/DynamicDeps.tla` | `8b801a7bba172cd03792ff7a0208de53e1e80062ce63fdf94197ae2ba7ae3ec5` |
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
-| `tla/ComputedEdgeCases.tla` | `64f258fe1a49ae9cf886ecd430b61e9649e92bf722a3bbe55292038046abef27` |
+| `tla/ComputedEdgeCases.tla` | `f3070129ec25f9dee08bf31cb43618c6f0d06cb0612b33c338676a2e423fd9f6` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `585aaee17af227e4d83f77d91935b5a03fb06912c76f3fc48f3353a8c4d5b2cc` |
+| `tla/ElementBinding.tla` | `aeac1789dbb5f93fd4954b22e4ff433f002c68b5f19911b07275aa99c180cd8b` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `417b0dd6491e95d6663227206f85e4b9f0341c6b752079d8d50caff0f103f25c` |
-| `tla/HistoryCore.tla` | `1686627f18961789bae7dd66c3e3287c7a7678420aab41eb0c2084503c85c30f` |
+| `tla/HistoryCore.tla` | `cf1b54ea093ff95b76727a5591d6e8023de7727dc945c2d848f711bf17a9ac3f` |
 | `tla/HistoryCore.cfg` | `51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a` |
 | `tla/HistoryCoreTrace.tla` | `1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba` |
 

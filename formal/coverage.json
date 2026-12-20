@@ -6,7 +6,7 @@
     "tla/StoreCore.cfg": "b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae",
     "tla/ComputedCore.tla": "c77ef688e90e6e157c30a752074df0ac9e583c03cbf12945017a0a0efa2df570",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
-    "tla/MultiStoreBatch.tla": "d7f3d4e798be6ea19846cab8e235372781cc6749b8a9e5549cc9132b01c6d74b",
+    "tla/MultiStoreBatch.tla": "6aea5e20b86c352d74afe70b03a7f5b18a3bae4bf2b17c6636937803383d4007",
     "tla/MultiStoreBatch.cfg": "6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2",
     "tla/NestedAndNotify.tla": "e4185acadcc1238e475cc31852c1acba13b2d193d4bbd237c4e1f89abeeededb",
     "tla/NestedAndNotify.cfg": "5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990",
@@ -122,8 +122,8 @@
       "file": "src/core/store/state.ts",
       "function": "initializeStateAndSignals",
       "lines": [
-        153,
-        198
+        152,
+        197
       ],
       "status": "partly covered",
       "models": [
@@ -570,7 +570,7 @@
       "function": "createProxyHandler root traps",
       "lines": [
         300,
-        329
+        328
       ],
       "status": "partly covered",
       "models": [
@@ -1763,7 +1763,7 @@
       "function": "checkStoreStateSerializable / walk",
       "lines": [
         1,
-        164
+        161
       ],
       "status": "not covered",
       "models": [],
@@ -1969,7 +1969,7 @@
       "file": "src/history/index.ts",
       "lines": [
         39,
-        50
+        49
       ],
       "status": "partly covered",
       "notes": "history() installs registry hook; re-export only.",
