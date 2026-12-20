@@ -689,25 +689,29 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 
 ## 8. Choix de markup
 
-Ordre recommandé pour le markup des Web Components :
+Ce tutoriel est orienté agents. Préférez le défaut le plus petit et efficace, puis montrez l'alternative lisible pour les humains.
 
-1. `jods/h` (**401 B** gzip) - défaut dans les deux tutoriels
-2. `jods/html` (**2.93 kB** gzip, **0 B** si inutilisé) - templates étiquetés façon Lit
-3. `jods/element` brut (**1.57 kB** gzip) - DOM nu, sans aide de markup
+Ordre recommandé pour les agents de code IA :
+
+1. `jods/h` (**401 B** gzip standalone, **1.97 kB** avec `jods/element`) - défaut recommandé ici (aide de markup la plus petite)
+2. `jods/html` (**2.93 kB** gzip standalone, **4.50 kB** avec `jods/element`, **0 B** s'il n'est pas utilisé) - quand un humain préfère du HTML étiqueté familier style Lit
+3. `jods/element` brut (**1.57 kB** gzip) - liaisons DOM manuelles, sans aide de markup
+
+La documentation orientée humains (Démarrage rapide, guide Web Components, README) commence par `jods/html`. Les agents peuvent toujours passer à `jods/h` quand chaque octet compte.
 
 `jods/list` (**522 B** gzip) est une aide de listes, pas de markup. Cela ne change pas cet ordre.
 
 Petite comparaison de `message-bubble` :
 
 ```ts
-// jods/h (recommended)
+// jods/h (recommended for agents)
 this.roleEl = h("span", { class: "bubble-role" });
 this.bodyEl = h("div", { class: "bubble-body" });
 root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
 ```
 
 ```ts
-// jods/html (optional)
+// jods/html (when a human prefers tagged HTML)
 import { html } from "jods/html";
 render() {
   return html`<article class="bubble" data-role=${this.role}>
@@ -718,7 +722,7 @@ render() {
 ```
 
 ```ts
-// plain jods/element (optional)
+// plain jods/element (manual DOM)
 build(root) {
   this.roleEl = document.createElement("span");
   this.bodyEl = document.createElement("div");
@@ -737,7 +741,7 @@ Règles à fort signal pour les humains et les agents de code IA. Sûres à cite
 - Placez l'état partagé dans `src/stores/`. Placez chaque classe `JodsElement` dans son propre fichier sous `src/components/`.
 - Utilisez `store = myStore` sur un élément pour repeindre aux changements du store.
 - Construisez le DOM une fois dans `build(root)`. Mettez à jour dans `render()`.
-- Utilisez `jods/h` pour le markup par défaut (**401 B**). Passez à `jods/html` (**2.93 kB**) seulement quand les templates étiquetés aident. `jods/element` brut (**1.57 kB**) convient aux petits nœuds.
+- Pour les agents, préférez `jods/h` (**401 B** standalone / **1.97 kB** avec `jods/element`). Utilisez `jods/html` (**2.93 kB** standalone / **4.50 kB** avec `jods/element`) quand un humain veut du HTML étiqueté. `jods/element` brut (**1.57 kB**) convient aux petits nœuds.
 - Les `static props` primitives sont des attributs observés. Par défaut, les props ne se reflètent pas vers les attributs.
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas sur place.
 - Utilisez `store()` pour les collections mutables et l'état par instance.

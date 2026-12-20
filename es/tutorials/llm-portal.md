@@ -689,25 +689,29 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 
 ## 8. Opciones de markup
 
-Orden recomendado para markup de Web Components:
+Este tutorial está orientado a agentes. Prefiere el valor predeterminado más pequeño y eficiente, y luego muestra la alternativa legible para humanos.
 
-1. `jods/h` (**401 B** gzip) - por defecto en ambos tutoriales
-2. `jods/html` (**2.93 kB** gzip, **0 B** si no se usa) - plantillas etiquetadas al estilo Lit
-3. `jods/element` plano (**1.57 kB** gzip) - DOM en bruto, sin ayudante de markup
+Orden recomendado para agentes de código con IA:
+
+1. `jods/h` (**401 B** gzip standalone, **1.97 kB** con `jods/element`) - valor predeterminado recomendado aquí (ayudante de markup más pequeño)
+2. `jods/html` (**2.93 kB** gzip standalone, **4.50 kB** con `jods/element`, **0 B** si no se usa) - cuando un humano prefiere HTML etiquetado familiar al estilo Lit
+3. `jods/element` plano (**1.57 kB** gzip) - enlaces DOM manuales, sin ayudante de markup
+
+La documentación orientada a humanos (Inicio rápido, guía de Web Components, README) empieza por `jods/html`. Los agentes pueden seguir sustituyendo por `jods/h` cuando cada byte cuenta.
 
 `jods/list` (**522 B** gzip) es un ayudante de listas, no de markup. No cambia ese orden.
 
 Comparación breve de `message-bubble`:
 
 ```ts
-// jods/h (recommended)
+// jods/h (recommended for agents)
 this.roleEl = h("span", { class: "bubble-role" });
 this.bodyEl = h("div", { class: "bubble-body" });
 root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
 ```
 
 ```ts
-// jods/html (optional)
+// jods/html (when a human prefers tagged HTML)
 import { html } from "jods/html";
 render() {
   return html`<article class="bubble" data-role=${this.role}>
@@ -718,7 +722,7 @@ render() {
 ```
 
 ```ts
-// plain jods/element (optional)
+// plain jods/element (manual DOM)
 build(root) {
   this.roleEl = document.createElement("span");
   this.bodyEl = document.createElement("div");
@@ -737,7 +741,7 @@ Reglas de alto valor para humanos y agentes de código con IA. Seguras para cita
 - Pon el estado compartido en `src/stores/`. Pon cada clase `JodsElement` en su propio archivo bajo `src/components/`.
 - Usa `store = myStore` en un elemento para repintar ante cambios del store.
 - Construye el DOM una vez en `build(root)`. Actualiza en `render()`.
-- Usa `jods/h` para markup por defecto (**401 B**). Llega a `jods/html` (**2.93 kB**) solo cuando las plantillas etiquetadas ayuden. `jods/element` plano (**1.57 kB**) vale para nodos pequeños.
+- Para agentes, prefiere `jods/h` (**401 B** standalone / **1.97 kB** con `jods/element`). Usa `jods/html` (**2.93 kB** standalone / **4.50 kB** con `jods/element`) cuando un humano quiera HTML etiquetado. `jods/element` plano (**1.57 kB**) vale para nodos pequeños.
 - Las `static props` primitivas son atributos observados. Por defecto, las props no se reflejan de vuelta a atributos.
 - Sustituye arrays y objetos pasados por `static props`. No los mutes in place.
 - Usa `store()` para colecciones mutables y estado por instancia.

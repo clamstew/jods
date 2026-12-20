@@ -1,6 +1,6 @@
 # Démarrage rapide - Compteur de glands
 
-> Construisez un compteur réactif de glands avec store, JodsElement, jods/h et computed en 5-10 minutes
+> Construisez un compteur réactif de glands avec store, JodsElement, jods/html et computed en 5-10 minutes
 
 # ⚡ Démarrage rapide - Compteur de glands (5-10 min)
 
@@ -13,7 +13,7 @@ Construisez un petit compteur d'écureuil avec jods. Vous créerez un store, un 
 - Créer un `store()` réactif et le muter comme un objet simple
 - Garder chaque classe `JodsElement` dans son propre fichier
 - Brancher `store = acorns` pour que l'élément se repeigne aux changements
-- Construire le DOM une fois dans `build(root)` avec `jods/h`, puis mettre à jour dans `render()`
+- Renvoyer un markup style Lit depuis `render()` avec `jods/html`
 - Dériver le texte de l'UI avec `computed()`
 
 ## Arborescence cible
@@ -78,14 +78,14 @@ Les valeurs `computed()` autonomes sont des fonctions. Appelez `status()` pour l
 
 **Point de contrôle :** importez le store dans la console du navigateur ou utilisez un `console.log(acorns.count)` temporaire et confirmez que c'est `0`.
 
-## 👉 Étape 3. Construire le composant avec `jods/h`
+## 👉 Étape 3. Construire le composant avec `jods/html`
 
 Créez `src/components/acorn-counter.ts` :
 
 ```ts
 // src/components/acorn-counter.ts
 import { JodsElement, define } from "jods/element";
-import { h } from "jods/h";
+import { html } from "jods/html";
 import {
   acorns,
   status,
@@ -97,37 +97,22 @@ import {
 class AcornCounter extends JodsElement {
   store = acorns;
 
-  declare countEl: HTMLElement;
-  declare statusEl: HTMLElement;
-
-  build(root: ParentNode) {
-    this.countEl = h("p", { class: "count" });
-    this.statusEl = h("p", { class: "status" });
-
-    root.append(
-      this.countEl,
-      this.statusEl,
-      h(
-        "div",
-        { class: "row" },
-        h("button", { type: "button", onclick: () => removeAcorn() }, "Remove"),
-        h("button", { type: "button", onclick: () => addAcorn() }, "Add"),
-        h(
-          "button",
-          {
-            type: "button",
-            class: "secondary",
-            onclick: () => resetAcorns(),
-          },
-          "Reset"
-        )
-      )
-    );
-  }
-
   render() {
-    this.countEl.textContent = `${acorns.count} / ${acorns.goal} acorns`;
-    this.statusEl.textContent = status();
+    return html`
+      <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
+      <p class="status">${status()}</p>
+      <div class="row">
+        <button type="button" @click=${() => removeAcorn()}>Remove</button>
+        <button type="button" @click=${() => addAcorn()}>Add</button>
+        <button
+          type="button"
+          class="secondary"
+          @click=${() => resetAcorns()}
+        >
+          Reset
+        </button>
+      </div>
+    `;
   }
 }
 
@@ -138,8 +123,12 @@ Conventions dans ce fichier :
 
 - Une classe `JodsElement` par fichier
 - `store = acorns` s'abonne et se désabonne pour vous
-- Construire le DOM une fois dans `build(root)`
-- Mettre à jour uniquement le texte dans `render()`
+- Renvoyez `html\`...\`` depuis `render()` ; `JodsElement` le monte dans `this.root`
+- Gardez le template à un seul point d'appel pour que les peintures suivantes mettent à jour les zones d'insertion sur place
+
+:::tip 🪶 Remplacement pour un bundle plus petit
+Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **1.97 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](https://jods.run/fr/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
+:::
 
 **Point de contrôle :** après l'étape de montage suivante, Add / Remove changent le compteur.
 
@@ -204,7 +193,7 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
         "imports": {
           "jods": "https://esm.sh/jods@3.0.0",
           "jods/element": "https://esm.sh/jods@3.0.0/element",
-          "jods/h": "https://esm.sh/jods@3.0.0/h"
+          "jods/html": "https://esm.sh/jods@3.0.0/html"
         }
       }
     </script>
@@ -214,7 +203,7 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
     <script type="module">
       import { store, computed } from "jods";
       import { JodsElement, define } from "jods/element";
-      import { h } from "jods/h";
+      import { html } from "jods/html";
 
       const acorns = store({ count: 0, goal: 10 });
       const status = computed(() =>
@@ -223,18 +212,12 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
 
       class AcornCounter extends JodsElement {
         store = acorns;
-        build(root) {
-          this.countEl = h("p");
-          this.statusEl = h("p");
-          root.append(
-            this.countEl,
-            this.statusEl,
-            h("button", { onclick: () => acorns.count++ }, "Add")
-          );
-        }
         render() {
-          this.countEl.textContent = String(acorns.count);
-          this.statusEl.textContent = status();
+          return html`
+            <p>${acorns.count}</p>
+            <p>${status()}</p>
+            <button @click=${() => acorns.count++}>Add</button>
+          `;
         }
       }
 
