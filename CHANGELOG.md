@@ -1,5 +1,17 @@
 # jods
 
+## 3.1.1
+
+### Patch Changes
+
+- [#206](https://github.com/clamstew/jods/pull/206) [`9411932`](https://github.com/clamstew/jods/commit/9411932996abf6a957d51ddf0ba55e0d6ee3a276) Thanks [@clamstew](https://github.com/clamstew)! - Keep recording `jods/history` edits after `back()`, `forward()`, or `travelTo()` on stores that use `computed()` properties. Fixes [#201](https://github.com/clamstew/jods/issues/201).
+
+- [#209](https://github.com/clamstew/jods/pull/209) [`8507da2`](https://github.com/clamstew/jods/commit/8507da28e5eb6f0f69acf9a7c708d47128a21dce) Thanks [@clamstew](https://github.com/clamstew)! - Keep `json(store)` snapshots fresh for cross-store `computed()` properties when only a foreign store changes. Fixes [#203](https://github.com/clamstew/jods/issues/203).
+
+- [#212](https://github.com/clamstew/jods/pull/212) [`6f7c781`](https://github.com/clamstew/jods/commit/6f7c781d9b4ecac34f1e81db59d2448e0b0a6869) Thanks [@clamstew](https://github.com/clamstew)! - Keep `jods/persist` metadata off the store so `"Symbol()"` no longer leaks into snapshots, and skip `computed()` properties on save and load so restoring storage does not throw. Array elements that already hold `computed()` properties are merged in place on load. Fixes [#204](https://github.com/clamstew/jods/issues/204).
+
+- [#215](https://github.com/clamstew/jods/pull/215) [`0a61853`](https://github.com/clamstew/jods/commit/0a618535c8a7557cfd48c2009e914bce60a8c59a) Thanks [@clamstew](https://github.com/clamstew)! - Skip read-only `computed()` keys in `jods/sync` diffs and ignore them when applying patches, including nested objects and array elements. Array deletions now converge with `throttle: 0` instead of echoing a trailing `{}`. Fixes [#205](https://github.com/clamstew/jods/issues/205).
+
 ## 3.1.0
 
 ### Minor Changes
