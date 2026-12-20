@@ -7,13 +7,21 @@ description: Elementos personalizados simples con un store de jods. Sin ayudante
 
 Un store de jods es un objeto plano que mutas (`counter.count++`). Un elemento personalizado es una clase simple. Conéctalos con `subscribe`. Sin hooks ni compilador.
 
-Mantén las clases `JodsElement` en sus propios archivos. Empieza por el azúcar sintáctico, etiquetado por el tamaño gzip medido:
+Mantén las clases `JodsElement` en sus propios archivos. Empieza por el HTML familiar, etiquetado por el tamaño gzip medido:
 
-1. `jods/element` + `jods/h` (**1.97 kB** gzip) - predeterminado / recomendado
-2. `jods/html` (**4.50 kB** gzip con `jods/element`, **2.93 kB** standalone, **0 B** si no se usa) - plantillas etiquetadas al estilo Lit
-3. Shadow DOM, `static props` y `jods/list` (**+522 B**) - encapsulación, props de padre a hijo, filas con clave
+1. `jods/html` (**4.50 kB** gzip con `jods/element`, **2.93 kB** standalone, **0 B** si no se usa) - recomendado / plantillas etiquetadas al estilo Lit
+2. `jods/h` (**1.97 kB** gzip con `jods/element`, **401 B** standalone) - sustitución más pequeña para bundles mínimos y agentes de código
+3. `jods/element` plano (**1.57 kB** gzip) - enlaces DOM manuales, sin ayudante de markup
 
-El `jods/element` en bruto (**1.57 kB** gzip) y el `HTMLElement` plano (**0 B**) quedan al final de esta guía.
+Shadow DOM, `static props` y `jods/list` (**+522 B**) cubren encapsulación, props de padre a hijo y filas con clave. El `HTMLElement` plano (**0 B**) queda al final de esta guía.
+
+Lo que `JodsElement` hace por ti en cada ruta:
+
+- **construcción única**: `build(root)` solo en la primera conexión (los movimientos / reconexiones la omiten)
+- **suscripción / cancelación**: cableada en `connectedCallback` / `disconnectedCallback`
+- **agrupamiento**: las notificaciones del store pasan por `update()`, y varias escrituras síncronas o atributos observados se fusionan en un renderizado de microtarea.
+
+Usa `onconnect` / `ondisconnect` para recursos externos (listeners de window, temporizadores), no para configurar el DOM.
 
 Un store compartido para los ejemplos siguientes:
 
@@ -22,53 +30,9 @@ import { store } from "jods";
 const counter = store({ count: 0 });
 ```
 
-## 1. `jods/element` + `jods/h` (**1.97 kB** gzip) {#jodsh-hyperscript-401-b-gzip}
+## 1. `jods/html` (**4.50 kB** con `jods/element`, **2.93 kB** standalone, **0 B** si no se usa) {#jodshtml-tagged-templates-293-kb-gzip}
 
-Ruta predeterminada. Importa `JodsElement` desde `jods/element` (**1.57 kB**) y `h` desde `jods/h` (**401 B**). Juntos miden **1.97 kB** gzip. Mantén las clases `JodsElement` en sus propios archivos.
-
-Lo que la clase base hace por ti:
-
-- **construcción única**: `build(root)` solo en la primera conexión (los movimientos / reconexiones la omiten)
-- **suscripción / cancelación**: cableada en `connectedCallback` / `disconnectedCallback`
-- **agrupamiento**: las notificaciones del store pasan por `update()`, y varias escrituras síncronas o atributos observados se fusionan en un renderizado de microtarea.
-
-Usa `onconnect` / `ondisconnect` para recursos externos (listeners de window, temporizadores), no para configurar el DOM.
-
-```js
-// counter-card.ts
-import { h } from "jods/h";
-import { JodsElement, define } from "jods/element";
-
-class XCounter extends JodsElement {
-  store = counter;
-  build(root) {
-    this.b = h("b");
-    root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
-      this.b,
-      h("button", { onclick: () => counter.count++ }, "+")
-    );
-  }
-  render() {
-    this.b.textContent = String(counter.count);
-  }
-}
-define("x-counter", XCounter);
-```
-
-`h(tag, props?, ...children)`:
-
-- Pasa `null` como `props` cuando solo tienes hijos: `h("div", null, "hi")`.
-- Las claves `on*` con un valor función llaman a `addEventListener(name.slice(2), fn)` (`onclick` → `"click"`). Usa nombres de evento en minúsculas (`onclick`, no `onClick`).
-- Las claves que empiezan por `"."` asignan una propiedad del DOM **después** de añadir los hijos, así que `h("select", { ".value": "b" }, optionA, optionB)` funciona.
-- El resto de claves son atributos HTML: `null` / `undefined` / `false` quitan el atributo; `true` asigna `""`; en otro caso `String(value)`. `style` es un atributo string (`style: "color:red"`), no un objeto de estilos.
-- Hijos: `null` / `undefined` / `false` / `true` se omiten (así `cond && h(...)` no renderiza nada). Los arrays se aplanan a cualquier profundidad. Los `Node` se añaden tal cual. Otros primitivos se convierten en nodos de texto.
-
-`jods/h` crea **solo elementos HTML**. Para SVG, usa `jods/html` o `document.createElementNS`. No pases cadenas no confiables a `onclick` ni a `.innerHTML`. Pon el texto de usuario en hijos / `textContent`.
-
-## 2. `jods/html` (**4.50 kB** con `jods/element`, **2.93 kB** standalone, **0 B** si no se usa) {#jodshtml-tagged-templates-293-kb-gzip}
-
-Plantillas etiquetadas al estilo Lit. `jods/html` solo mide **2.93 kB** gzip. Con `jods/element` el par es **4.50 kB**. Las apps que no lo usan pagan **0 B**. Mantén las clases `JodsElement` en sus propios archivos.
+Valor predeterminado recomendado para humanos. Plantillas etiquetadas al estilo Lit. `jods/html` solo mide **2.93 kB** gzip. Con `jods/element` el par es **4.50 kB**. Las apps que no lo usan pagan **0 B**. Mantén las clases `JodsElement` en sus propios archivos.
 
 ```js
 // counter-card.ts
@@ -118,7 +82,70 @@ Los arrays hijos en `html` siguen reconciliándose **por posición**. Para filas
 - **Trusted Types.** El montaje asigna `innerHTML` en un `<template>`. Una CSP de Trusted Types debe permitir esa asignación (o una política que pueda producir el markup).
 - **Contenedores vaciados.** Si algo más llama a `container.replaceChildren()` o asigna `innerHTML = ""`, el siguiente `render` con la misma plantilla vuelve a montar en lugar de actualizar nodos desconectados.
 
-## 3. Shadow DOM, `static props` y `jods/list` (**+522 B**)
+## 2. `jods/h` (**1.97 kB** con `jods/element`, **401 B** standalone) {#jodsh-hyperscript-401-b-gzip}
+
+Sustitución más pequeña cuando tú o un agente de código queréis el bundle más pequeño posible. Importa `JodsElement` desde `jods/element` (**1.57 kB**) y `h` desde `jods/h` (**401 B**). Juntos miden **1.97 kB** gzip. Mantén las clases `JodsElement` en sus propios archivos.
+
+```js
+// counter-card.ts
+import { h } from "jods/h";
+import { JodsElement, define } from "jods/element";
+
+class XCounter extends JodsElement {
+  store = counter;
+  build(root) {
+    this.b = h("b");
+    root.append(
+      h("button", { onclick: () => counter.count-- }, "-"),
+      this.b,
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+  render() {
+    this.b.textContent = String(counter.count);
+  }
+}
+define("x-counter", XCounter);
+```
+
+`h(tag, props?, ...children)`:
+
+- Pasa `null` como `props` cuando solo tienes hijos: `h("div", null, "hi")`.
+- Las claves `on*` con un valor función llaman a `addEventListener(name.slice(2), fn)` (`onclick` → `"click"`). Usa nombres de evento en minúsculas (`onclick`, no `onClick`).
+- Las claves que empiezan por `"."` asignan una propiedad del DOM **después** de añadir los hijos, así que `h("select", { ".value": "b" }, optionA, optionB)` funciona.
+- El resto de claves son atributos HTML: `null` / `undefined` / `false` quitan el atributo; `true` asigna `""`; en otro caso `String(value)`. `style` es un atributo string (`style: "color:red"`), no un objeto de estilos.
+- Hijos: `null` / `undefined` / `false` / `true` se omiten (así `cond && h(...)` no renderiza nada). Los arrays se aplanan a cualquier profundidad. Los `Node` se añaden tal cual. Otros primitivos se convierten en nodos de texto.
+
+`jods/h` crea **solo elementos HTML**. Para SVG, usa `jods/html` o `document.createElementNS`. No pases cadenas no confiables a `onclick` ni a `.innerHTML`. Pon el texto de usuario en hijos / `textContent`.
+
+## 3. `jods/element` plano (**1.57 kB** gzip) {#2-jodselement}
+
+El mismo contador con DOM en bruto y sin ayudante de markup. `build(root)` se ejecuta **una vez** por instancia; los listeners viven en los botones; cachea el `<b>`.
+
+```js
+// counter-card.ts
+import { JodsElement, define } from "jods/element";
+
+class XCounter extends JodsElement {
+  store = counter;
+  build(root) {
+    const dec = document.createElement("button");
+    const inc = document.createElement("button");
+    dec.textContent = "-";
+    inc.textContent = "+";
+    dec.onclick = () => counter.count--;
+    inc.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(dec, this.b, inc);
+  }
+  render() {
+    this.b.textContent = counter.count;
+  }
+}
+define("x-counter", XCounter);
+```
+
+## Shadow DOM, `static props` y `jods/list` (**+522 B**)
 
 Añade esto cuando necesites encapsulación, props de padre a hijo o filas con clave que conserven la identidad del DOM y el foco. `jods/list` suma **+522 B** gzip. Las apps que no lo usan pagan **0 B**.
 
@@ -250,13 +277,15 @@ Las listas con clave reutilizan nodos de fila por id, de modo que un `<input>` d
 
 Pon el texto de usuario en `textContent` o en el `.value` del input. Escribe un campo solo cuando haya cambiado.
 
-### TodoList con `jods/h` (recomendado)
+### TodoList con `jods/html` (recomendado)
+
+Conserva un nodo `<ul>` estable. Reconcilia las filas en él y luego coloca ese nodo en la plantilla. Las escrituras directas al store (`item.done = !item.done`, `todos.items.push(...)`, `todos.items = next`) programan un solo pintado de `JodsElement`. Sin hooks.
 
 ```js
 import { store } from "jods";
 import { batch } from "jods/batch";
 import { JodsElement, define } from "jods/element";
-import { h } from "jods/h";
+import { html } from "jods/html";
 import { reconcileList } from "jods/list";
 
 const todos = store({
@@ -267,33 +296,8 @@ const todos = store({
 
 class TodoList extends JodsElement {
   store = todos;
-  build(root) {
-    this.input = h("input", {
-      oninput: () => {
-        todos.draft = this.input.value;
-      },
-    });
-    this.ul = h("ul");
-    const form = h(
-      "form",
-      {
-        onsubmit: (e) => {
-          e.preventDefault();
-          const text = todos.draft.trim();
-          if (!text) return;
-          batch(todos, () => {
-            todos.items.push({
-              id: todos.nextId++,
-              text,
-              done: false,
-            });
-            todos.draft = "";
-          });
-        },
-      },
-      this.input,
-      h("button", { type: "submit" }, "Add")
-    );
+  build() {
+    this.ul = document.createElement("ul");
     this.ul.onclick = (e) => {
       const t = e.target;
       const li = t.closest("li");
@@ -324,7 +328,117 @@ class TodoList extends JodsElement {
       const item = todos.items.find((row) => row.id === Number(li.dataset.id));
       if (item) item.text = t.value;
     };
-    root.append(form, this.ul);
+  }
+  render() {
+    reconcileList(
+      this.ul,
+      todos.items,
+      (item) => item.id,
+      (item, _index, node) => {
+        let li = node;
+        if (!li) {
+          li = document.createElement("li");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.dataset.toggle = "";
+          const edit = document.createElement("input");
+          edit.dataset.edit = "";
+          const up = document.createElement("button");
+          up.type = "button";
+          up.dataset.up = "";
+          up.textContent = "Up";
+          const del = document.createElement("button");
+          del.type = "button";
+          del.dataset.del = "";
+          del.textContent = "Delete";
+          li.append(box, edit, up, del);
+        }
+        li.dataset.id = String(item.id);
+        const box = li.querySelector("[data-toggle]");
+        const edit = li.querySelector("[data-edit]");
+        box.checked = item.done;
+        if (edit.value !== item.text) edit.value = item.text;
+        li.classList.toggle("done", item.done);
+        return li;
+      }
+    );
+    return html`
+      <form
+        @submit=${(e) => {
+          e.preventDefault();
+          const text = todos.draft.trim();
+          if (!text) return;
+          batch(todos, () => {
+            todos.items.push({
+              id: todos.nextId++,
+              text,
+              done: false,
+            });
+            todos.draft = "";
+          });
+        }}
+      >
+        <input
+          .value=${todos.draft}
+          @input=${(e) => {
+            todos.draft = e.target.value;
+          }}
+        />
+        <button type="submit">Add</button>
+      </form>
+      ${this.ul}
+    `;
+  }
+}
+define("x-todo-list", TodoList);
+```
+
+Los arrays hijos de `html` siguen siendo posicionales. El nodo estable `this.ul` es lo que conserva la identidad de las filas.
+
+:::tip 🪶 Sustitución por un bundle más pequeño
+La misma lista con `jods/h` (**401 B** standalone / **1.97 kB** con `jods/element`) es un reemplazo directo cuando tú o un agente de código queréis un bundle más pequeño. Ver abajo.
+:::
+
+### La misma lista con `jods/h`
+
+```js
+import { batch } from "jods/batch";
+import { JodsElement, define } from "jods/element";
+import { h } from "jods/h";
+import { reconcileList } from "jods/list";
+
+class TodoList extends JodsElement {
+  store = todos;
+  build(root) {
+    this.input = h("input", {
+      oninput: () => {
+        todos.draft = this.input.value;
+      },
+    });
+    this.ul = h("ul");
+    root.append(
+      h(
+        "form",
+        {
+          onsubmit: (e) => {
+            e.preventDefault();
+            const text = todos.draft.trim();
+            if (!text) return;
+            batch(todos, () => {
+              todos.items.push({
+                id: todos.nextId++,
+                text,
+                done: false,
+              });
+              todos.draft = "";
+            });
+          },
+        },
+        this.input,
+        h("button", { type: "submit" }, "Add")
+      ),
+      this.ul
+    );
   }
   render() {
     if (this.input.value !== todos.draft) this.input.value = todos.draft;
@@ -356,38 +470,6 @@ class TodoList extends JodsElement {
 define("x-todo-list", TodoList);
 ```
 
-Las escrituras directas al store (`item.done = !item.done`, `todos.items.push(...)`, `todos.items = next`) programan un solo pintado de `JodsElement`. Sin hooks.
-
-### La misma lista con `jods/html`
-
-Conserva un nodo `<ul>` estable. Reconcilia las filas en él y luego coloca ese nodo en la plantilla:
-
-```js
-import { html } from "jods/html";
-import { reconcileList } from "jods/list";
-
-class TodoList extends JodsElement {
-  store = todos;
-  build() {
-    this.ul = document.createElement("ul");
-  }
-  render() {
-    reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
-      const li = node ?? document.createElement("li");
-      li.dataset.id = String(item.id);
-      if (li.textContent !== item.text) li.textContent = item.text;
-      return li;
-    });
-    return html`
-      <form>...</form>
-      ${this.ul}
-    `;
-  }
-}
-```
-
-Los arrays hijos de `html` siguen siendo posicionales. El nodo estable `this.ul` es lo que conserva la identidad de las filas.
-
 ### La misma lista con `jods/element` plano
 
 ```js
@@ -404,10 +486,10 @@ reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
 
 | Opción | Úsalo cuando |
 | --- | --- |
-| `jods/element` + `jods/h` (**1.97 kB**) | Ruta de markup predeterminada - azúcar recomendado |
-| `jods/html` (**4.50 kB** con `jods/element`, **2.93 kB** standalone) | Plantillas HTML legibles con actualizaciones in situ |
+| `jods/html` (**4.50 kB** con `jods/element`, **2.93 kB** standalone) | Valor predeterminado recomendado - HTML familiar al estilo Lit |
+| `jods/h` (**1.97 kB** con `jods/element`, **401 B** standalone) | Sustitución más pequeña para bundles mínimos / agentes de código |
+| `jods/element` plano (**1.57 kB**) | Enlaces DOM manuales, sin ayudante de markup |
 | Shadow DOM / `static props` / `jods/list` (**+522 B**) | Encapsulación, props de padre a hijo, filas con clave |
-| `jods/element` en bruto (**1.57 kB**) | DOM en bruto sin ayudante de markup |
 | `HTMLElement` plano (**0 B**) | Cero dependencia de `jods/element` |
 | Ya usas Lit | Llama a `store.subscribe(() => this.requestUpdate())` y omite `JodsElement` |
 
@@ -585,35 +667,6 @@ class LitCounter extends LitElement {
 - Una reconexión o un pintado posterior que escribe un store que lee se actualiza una vez más.
 - Prefiere escribir desde manejadores de eventos.
 - El tope de 8 giros sigue deteniendo un `render()` posterior que sigue llamando a `update()`.
-
-## `jods/element` en bruto (**1.57 kB** gzip) {#2-jodselement}
-
-El mismo contador con DOM en bruto. `build(root)` se ejecuta **una vez** por instancia; los listeners viven en los botones; cachea el `<b>`.
-
-```js
-// counter-card.ts
-import { JodsElement, define } from "jods/element";
-
-class XCounter extends JodsElement {
-  store = counter;
-  build(root) {
-    const dec = document.createElement("button");
-    const inc = document.createElement("button");
-    dec.textContent = "-";
-    inc.textContent = "+";
-    dec.onclick = () => counter.count--;
-    inc.onclick = () => counter.count++;
-    this.b = document.createElement("b");
-    root.append(dec, this.b, inc);
-  }
-  render() {
-    this.b.textContent = counter.count;
-  }
-}
-define("x-counter", XCounter);
-```
-
-Usa `onconnect` / `ondisconnect` para recursos externos (listeners de window, temporizadores), no para el montaje del DOM.
 
 ## `HTMLElement` plano (**0 B**) {#1-plain-htmlelement}
 
