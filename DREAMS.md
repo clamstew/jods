@@ -74,6 +74,43 @@ This file lives ONLY on the `cursor/dreams` scratch branch — never merge it to
 
 ## Web Component API Dreams
 
+### 2026-12-20 — Zero-Config Automatic Store Tracking for `JodsElement`
+
+- **Direction:** Eliminate the #1 remaining ceremony & silent-bug trap in `jods/element` — manually declaring `store = ...` / `stores = [...]` — by automatically tracking any jods `store()` or standalone `computed()` read during `render()` with **0 B added to `{ store }` core**.
+- **Scratch branch:** `cursor/dream-wc-auto-track` (commit `bd3301500810fee3433d9fe7a03feff47c1567e6`, off `main` @ `8507da28e5eb6f0f69acf9a7c708d47128a21dce`, no PR).
+- **GitHub issue:** #214 (https://github.com/clamstew/jods/issues/214)
+- **Related:** #84 (WC target API), #119 (`jods/html`), #132 (React auto-tracking), #133 (`static props`), #180 (Jods idioms audit).
+
+#### Ecosystem comparison (reactivity declaration)
+
+| Library | Store/signal declaration in component | Prop-passed reactive objects | Bundle cost | AI-agent footguns |
+| --- | --- | --- | --- | --- |
+| Vanilla Custom Elements | Manual `subscribe()` + `disconnectedCallback()` | Manual | 0 B | High — leaks & stale UI |
+| Lit + `@lit-labs/signals` | Auto-tracked via `SignalWatcher` mixin | Auto-tracked | ~5 kB+ runtime | Medium — mixin + signal wrapper API |
+| FAST (`Observable`) | Auto-tracked inside bindings | Auto-tracked | Larger runtime | Medium — decorator/observable ceremony |
+| `jods/element` (today on `main`) | Manual `store = s` / `stores = [a, b]` | Does NOT auto-subscribe when passed via `static props` | **1,600 B** gzip | Medium — forgetting a store in `stores = [...]` causes silent stale UI |
+| **`jods/element` + auto-track (prototype)** | **Zero declaration** — just read `counter.count` in `render()` | **Auto-subscribes & swaps cleanly** | **1,705 B** (+105 B) | **Lowest** — "JavaScript works like JavaScript" |
+
+#### Measurements (`cursor/dream-wc-auto-track`)
+
+- `pnpm test:fast:quiet`: **1101 passed**, 5 skipped (includes new `src/__tests__/element/auto-track.test.ts`); `type-check`, `lint`, `build` all pass.
+- Exact `pnpm exec size-limit --json` gzipped bytes (after 3 size-golf attempts):
+  - `{ store }`: 4,598 → **4,598 B (0 B Δ)**
+  - `full main`: 6,486 → **6,486 B (0 B Δ)**
+  - `jods/element`: 1,600 → **1,705 B (+105 B)** (+105 B over current 1.6 kB cap; `.size-limit.json` untouched)
+  - `jods/h` (401 B), `jods/html` (2,931 B), `jods/list` (522 B), `jods/batch` (1,498 B): all **0 B Δ**
+
+#### Verified capabilities & honest caveats
+
+- **Works:** single & multi-store reads without `store`/`stores`; nested writes, array `push`/`splice`, `delete`; store & standalone `computed()`; conditional branch unsubscribing; stores passed via `static props` + dynamic swap; disconnect/reconnect cleanup; `jods/html`; mixing custom `JodsStoreLike` with undeclared jods reads; explicit `store = a` + undeclared `b`.
+- **Caveats:** (1) reading a missing/unset key on an undeclared store doesn't allocate a signal yet so later assignment won't auto-repaint; (2) `json(store)` / `getState()` on undeclared stores don't auto-subscribe (explicit `store = s` still covers both); (3) render throwing before any read leaves nothing tracked until `update()` / attr change; (4) +105 B over the 1.6 kB `jods/element` cap.
+
+#### Taste questions for Clay
+
+1. Is **+105 B gzip** on `jods/element` (`1,600 -> 1,705 B`, cap `1.6 -> 1.75 kB`) worth eliminating `store = ...` / `stores = [...]` for the 95% case?
+2. If shipped, should `docs/docs/guides/web-components.md` lead with zero-config `JodsElement`?
+3. Are the missing-key and `json()`/`getState()` caveats acceptable for undeclared stores?
+
 ### 2026-12-18 — Plain-Object `static props` for `JodsElement` + Ecosystem Comparison
 
 - **Direction:** Close the biggest 95%-case gap in `jods/element` — reactive host props/attributes — without decorators, without a `{ type: Number }` schema DSL, and without importing core (keep the entry well under 1 kB gzipped).
@@ -167,7 +204,7 @@ Still **under 1 kB gzipped**. Zero core imports; subclasses without `static prop
 
 #### Web Component Dream Backlog (future runs)
 
-- **Auto-tracked stores without `store = …` / `stores = […]`:** after PR #108, explore reading stores during `render()` / `build()` and subscribing only to what was touched (mirror the React fine-grained dream).
+- ~~**Auto-tracked stores without `store = …` / `stores = […]`:** after PR #108, explore reading stores during `render()` / `build()` and subscribing only to what was touched (mirror the React fine-grained dream).~~ **Done 2026-12-20** — prototype on `cursor/dream-wc-auto-track` (`bd330150`); see entry above / #214.
 - **`static styles` + constructable stylesheets:** `static styles = \`b { … }\`` → `adoptedStyleSheets` once per class (shadow-friendly, shareable).
 - **`define()` plain-object factory ergonomics:** `define('x-badge', { props, shadow, build, render })` that returns a `JodsElement` subclass — friendlier for agents than `class extends`.
 - **`jods/html` (#119) micro-prototype:** tagged template with `${() => …}` drop zones, `@click=${…}`, `.prop=${…}` against `static props` accessors; measure a separate entry under a tight gzip budget.
