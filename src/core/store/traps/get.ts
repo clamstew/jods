@@ -45,8 +45,13 @@ export function getTrap<T extends StoreState>(
     return true;
   };
 
-  // #91: computed keys before API method checks / signal / makeReactive.
+  // #91: computed / native-getter keys before API methods / signal / makeReactive.
   if (ck.has(key)) {
+    const g = Object.getOwnPropertyDescriptor(target, key)?.get; // g: native getter
+    if (g) {
+      trackOwn(currentSub);
+      return g.call(inst);
+    }
     const def = (target as any)[key];
     if (isComputed(def)) {
       trackOwn(currentSub);

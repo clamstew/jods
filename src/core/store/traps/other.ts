@@ -38,8 +38,22 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
   target: T,
   prop: string | symbol
 ): PropertyDescriptor | undefined {
-  const { signals, ck, inst } = context;
+  const { signals, ck } = context;
   const key = String(prop);
+
+  // Prefer sc.proxy — GOPD may run before any get/set sets `inst`.
+  const p = context.sc.proxy; // p: store proxy
+
+  // Native accessors first (getter keys have no signal).
+  const own = Reflect.getOwnPropertyDescriptor(target, prop); // own: own descriptor
+  if (own?.get) {
+    return {
+      configurable: true,
+      enumerable: !!own.enumerable,
+      get: () => own.get!.call(p),
+      set: own.set ? (v: any) => own.set!.call(p, v) : undefined,
+    };
+  }
 
   const signal = signals.get(key);
   if (signal && !(signal[0] as any).__del) {
@@ -61,14 +75,14 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
       return {
         configurable: true,
         enumerable: true,
-        get: () => (computedFn as any).call(inst),
+        get: () => (computedFn as any).call(p),
         set:
           typeof (computedFn as any).set === "function"
-            ? (v) => (computedFn as any).set.call(inst, v)
+            ? (v) => (computedFn as any).set.call(p, v)
             : undefined,
       };
     }
   }
 
-  return Reflect.getOwnPropertyDescriptor(target, prop);
+  return own;
 }

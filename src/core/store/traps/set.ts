@@ -33,6 +33,8 @@ export function setTrap<T extends StoreState>(
 
   if (ck.has(key)) {
     if (isComputed(value)) {
+      // Rebind: drop native accessor (if any) so computed() can be a data prop.
+      Reflect.deleteProperty(target, prop);
       Reflect.set(target, prop, value);
       const sig = signals.get(key);
       if (sig) sig[1](value);
@@ -41,6 +43,20 @@ export function setTrap<T extends StoreState>(
       if (!batching) {
         bumpStoreGen(sc);
         if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
+      }
+      return true;
+    }
+    const setter = Object.getOwnPropertyDescriptor(target, key)?.set; // setter: native setter
+    if (setter) {
+      if (batching) {
+        setter.call(inst, raw);
+        return true;
+      }
+      const prev = getState_impl(signals, ck, inst);
+      setter.call(inst, raw);
+      if (!sc[STORE_QUIET]) {
+        bumpStoreGen(sc);
+        notifySubscribersForProxySet(sc, key, undefined, prev);
       }
       return true;
     }

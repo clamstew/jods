@@ -69,9 +69,11 @@ export const getState_impl = <T extends StoreState>(
 };
 
 /**
- * Evaluate tracked top-level `computed()` keys on a subscriber snapshot
- * without tracking. Nested objects keep identity. Nested computed keys
- * stay as wrappers. Plain functions are left as-is. `getState()` stays raw.
+ * Evaluate tracked top-level `computed()` / native-getter keys on a
+ * subscriber snapshot without tracking. Reads go through the live proxy so
+ * native getters stay fresh (COW snaps can hold stale evaluated strings).
+ * Nested objects keep identity. Nested computed keys stay as wrappers.
+ * Plain functions are left as-is. `getState()` stays raw for `computed()`.
  */
 export const snapshotForSubscriber = <T extends StoreState>(
   state: T,
@@ -84,12 +86,10 @@ export const snapshotForSubscriber = <T extends StoreState>(
   try {
     const out = { ...(state as object) } as T;
     for (const key of ck) {
-      const value = (state as any)[key];
-      if (!isComputed(value)) continue;
       try {
-        (out as any)[key] = value(proxy);
+        (out as any)[key] = (proxy as any)[key];
       } catch {
-        (out as any)[key] = value;
+        (out as any)[key] = (state as any)[key];
       }
     }
     return out;
@@ -197,13 +197,10 @@ export function initializeStateAndSignals<T extends StoreState>(
   for (const key of Object.keys(initialState)) {
     const descriptor = Object.getOwnPropertyDescriptor(initialState, key);
 
-    // Check if this is a getter/computed property
+    // Native getters (optional setters) — live on the proxy target; no signal.
+    // Evaluated via desc.get.call(inst) in getTrap so `this` is the store.
     if (descriptor?.get) {
-      // Register as a computed property
-      ck.add(key);
-
-      // Create a signal for this computed property to store its value
-      signals.set(key, createSignal(undefined));
+      ck.add(key); // ck: definedComputedKeys
 
       if (
         process.env.NODE_ENV !== "production" &&

@@ -74,7 +74,12 @@ export function createStore<T extends StoreState>(
   liveProxyHandlerContext.sc = subscriptionCtx;
 
   const handler = createProxyHandler<T>(liveProxyHandlerContext);
-  const proxyTarget = { ...initialState } as T;
+  // Preserve own accessors (get/set) — object spread would invoke getters once
+  // and flatten them into stale data properties.
+  const proxyTarget = Object.defineProperties(
+    {} as T,
+    Object.getOwnPropertyDescriptors(initialState)
+  );
 
   proxy = new Proxy(proxyTarget, handler) as T & Store<T>;
 
