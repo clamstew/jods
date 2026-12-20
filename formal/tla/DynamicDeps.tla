@@ -14,13 +14,13 @@
  *      wraps the initial call in try/catch/finally and unsubscribes the throwing
  *      subscriber (subscription.ts:291-332).
  *
- * Mode = "main"          : main @ fc01b76f (items 1 and 3 fixed, item 2 still open)
+ * Mode = "main"          : main @ 2f11d16d (items 1 and 3 fixed, item 2 still open)
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)
  * Mode = "hypothetical_fix_all_95": hypothetical fix of all three #95 items,
  *     including new-key notification. This is NOT what PR #107 shipped; PR #107
  *     did not fix item 2. (Previously named "fixed_pr107", which was misleading.)
  *
- * Maps to (clamstew/jods @ fc01b76f7a5242e782066f299f113bd97dd44bf7, jods@3.1.0):
+ * Maps to (clamstew/jods @ 2f11d16d62d97d2af04785121cff5cc45ccfeb20, jods@3.1.1):
  *   - src/core/store/subscription.ts (subscribe_impl 96-333, retrack 131-189,
  *       trackingCallback 191-235, initial call 291-332)
  *   - src/core/store/signal.ts (currentSubscriber 4, getCurrentSubscriber 19,
@@ -30,7 +30,7 @@
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main" (= main @ fc01b76f), or "hypothetical_fix_all_95"
+    Mode,       \* "main_e857da1", "main" (= main @ 2f11d16d), or "hypothetical_fix_all_95"
     MaxSteps    \* e.g. 5
 
 VARIABLES

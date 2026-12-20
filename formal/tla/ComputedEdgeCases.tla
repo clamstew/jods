@@ -2,7 +2,7 @@
 (*
  * TLA+ specification covering computed-value edge cases.
  *
- * Status at clamstew/jods main @ 3587633538d549b40d3f9970a4b589090f945583:
+ * Status at clamstew/jods main @ 2f11d16d62d97d2af04785121cff5cc45ccfeb20 (jods@3.1.1):
  *   - Issue #120 item 2 (BUG-120-2): FIXED by PR #121 (merged 2026-12-19).
  *     Array mutators now update the nested "length" signal (proxy.ts:153-159),
  *     so "const arr = s.items; computed(() => arr.length)" is fresh after push.
@@ -15,7 +15,7 @@
  *     (__del, delete.ts:25,27) so a computed stays bound and a re-added
  *     key notifies.
  *
- * Mode = "main"          : main @ 35876335 (after PR #121): all three fixed
+ * Mode = "main"          : main @ 2f11d16d (after PR #121): all three fixed
  * Mode = "main_f4c60f9"  : main @ f4c60f9 (after PR #107, before PR #121):
  *                          #120 items 2 and 3 open, CE-13 fixed
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)

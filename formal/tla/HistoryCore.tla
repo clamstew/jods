@@ -3,13 +3,13 @@
  * HistoryCore - abstract model of jods time-travel history and the computed
  * definition registry it uses to restore computed() properties.
  *
- * Source (clamstew/jods main @ fc01b76f7a5242e782066f299f113bd97dd44bf7, jods@3.1.0):
- *   - src/history/core.ts      History constructor + store subscriber (32-96),
- *       scheduleCapture (99-114), flushPendingCapture (117-134),
- *       cancelPendingCapture (136-142), captureCurrentState (145-188),
- *       addEntry (190-231), travelTo (236-288),
- *       restoreComputedProperties (295-329), back (334-345),
- *       forward (350-361), clear (380-401), destroy (406-417)
+ * Source (clamstew/jods main @ 2f11d16d62d97d2af04785121cff5cc45ccfeb20, jods@3.1.1):
+ *   - src/history/core.ts      History constructor + store subscriber (32-102),
+ *       scheduleCapture (105-120), flushPendingCapture (123-140),
+ *       cancelPendingCapture (142-148), captureCurrentState (151-194),
+ *       addEntry (196-237), travelTo (242-295),
+ *       restoreComputedProperties (302-336), back (341-352),
+ *       forward (357-368), clear (387-408), destroy (413-424)
  *   - src/history/computed-registry.ts recordComputedDefinition (64-82),
  *       getComputedDefinition (103-131), getComputedKeys (140-146),
  *       setStoreHistoryIndex (180-185)
@@ -24,14 +24,14 @@
  *   destroy() unsubscribes and cancels any pending throttle timer, so later
  *   writes are not recorded, while back()/forward()/travelTo() still work.
  *   options.active = false also starts with recording off, but it additionally
- *   disables travelTo (core.ts:241-246 returns early when !this.active);
+ *   disables travelTo (core.ts:247-257 returns early when !this.active);
  *   destroy() leaves active true. Both are modelled through the recording flag,
  *   and Travel is guarded by StartActive, which matches active = false but NOT
  *   destroy() (see limits below).
  *
  * Registry indexes
  *   Stored exactly as in the code: addEntry writes the pre-trim index
- *   (core.ts:214, before trimming at 222-230) and clear() does not touch the
+ *   (core.ts:220, before trimming at 228-236) and clear() does not touch the
  *   registry.
  *   The fixed mode rebases stored indexes when entries are dropped or cleared.
  *
@@ -42,15 +42,19 @@
  *         latest record (in assignment order) among those with the greatest
  *         idx <= t; NoDef if none.
  *
- * Mode = "main"          : behaviour of main @ fc01b76f (jods@3.1.0, includes PR #116
- *     throttleMs coalescing, flush on travel/back/forward/clear, cancel on destroy)
- * Mode = "main_25abae0f" : historical main @ 25abae0f, before PR #116 (7a25a6c0),
- *     where throttleMs was stored but ignored (HIST-8)
- * Mode = "main_40597ec"  : historical main @ 40597ec, before the #94-#101 stack
- *     and before PR #116, where a computed assigned inside store.batch() was not
- *     registered (HIST-9) and throttleMs was ignored (HIST-8)
+ * Mode = "main"          : behaviour of main @ 2f11d16d (jods@3.1.1, includes PR #206
+ *     synchronous isTimeTraveling reset in finally + PR #116 throttleMs coalescing,
+ *     flush on travel/back/forward/clear, cancel on destroy)
+ * Mode = "main_fc01b76f" : historical main @ fc01b76f (jods@3.1.0), before PR #206
+ *     (94119329), where isTimeTraveling was cleared in setTimeout(..., 10) (HIST-1)
+ * Mode = "main_25abae0f" : historical main @ 25abae0f, before PR #116 (7a25a6c0)
+ *     and PR #206, where throttleMs was stored but ignored (HIST-8) and HIST-1 held
+ * Mode = "main_40597ec"  : historical main @ 40597ec, before the #94-#101 stack,
+ *     PR #116, and PR #206, where a computed assigned inside store.batch() was not
+ *     registered (HIST-9), throttleMs was ignored (HIST-8), and HIST-1 held
  * Mode = "fixed"         : proposed fixes for the remaining open history bugs
- *   - throttleMs > 0 coalesces writes inside a window (now also in main @ fc01b76f)
+ *   - synchronous isTimeTraveling reset (now also in main @ 2f11d16d)
+ *   - throttleMs > 0 coalesces writes inside a window (now also in main @ 2f11d16d)
  *   - getComputedDefinition: no definitions[0] fallback, latest record wins on
  *     equal index, tombstone recorded on delete
  *   - registry index kept in retained coordinates (rebased on trim and clear)
@@ -66,7 +70,7 @@
  *     removing the aliased prevState comparison. Still unmodelled here because
  *     the abstract model has one primitive top-level key.
  *   - Undo/back does not remove keys added after the target entry (HIST-11):
- *     travelTo restores with setState (core.ts:266), and setState only writes
+ *     travelTo restores with setState (core.ts:272), and setState only writes
  *     keys present in the snapshot. Top-level deleted keys were restored by
  *     back() in the checks run for HIST-11.
  *   - Plain overwrite of a batch-assigned computed: on main the batch-assigned
@@ -78,16 +82,19 @@
  *     post-destroy travel as a separate flag from recording, except that Travel
  *     is guarded by StartActive rather than recording, so post-destroy travel
  *     is enabled when StartActive = TRUE.
- *   - isTimeTraveling is cleared by setTimeout(..., 10) (core.ts:281-287).
- *     Modelled as boolean ttLock set by Travel and cleared non-deterministically
- *     by Unlock; writes while ttLock = TRUE are not recorded (HIST-1).
+ *   - isTimeTraveling reset (HIST-1 / #201): FIXED on main @ 2f11d16d (PR #206 /
+ *     94119329, jods@3.1.1). travelTo() now clears isTimeTraveling synchronously
+ *     in finally (core.ts:290), and the subscriber reads store.getState() before
+ *     the isTimeTraveling guard (core.ts:72) so whole-store tracking survives
+ *     computed() restoration. Historical modes main_fc01b76f, main_25abae0f, and
+ *     main_40597ec retain ttLock = TRUE on Travel with non-deterministic Unlock.
  *   - Unmodelled API surface: history.diff(), getCurrentEntry(), canGoBack(),
  *     canGoForward(), debug logging, and multiple history instances on one store.
  *)
 EXTENDS Integers, Sequences, FiniteSets
 
 CONSTANTS
-    Mode,          \* "main", "main_25abae0f", "main_40597ec", or "fixed"
+    Mode,          \* "main", "main_fc01b76f", "main_25abae0f", "main_40597ec", or "fixed"
     MaxCount,      \* e.g. 3 or 4
     MaxEntries,    \* e.g. 3 (tests maxEntries trimming)
     ThrottleMs,    \* 0 or > 0
@@ -117,7 +124,13 @@ Fixed == Mode = "fixed"
 \* trailing snapshot when the window elapses, flushes on travel/back/forward/clear,
 \* and cancels on destroy. Historical modes main_25abae0f and main_40597ec preserve
 \* the pre-#116 behaviour where throttleMs was stored but never applied (HIST-8).
-ThrottleCoalesced == Mode \in {"main", "fixed"}
+ThrottleCoalesced == Mode \in {"main", "main_fc01b76f", "fixed"}
+
+\* PR #206 (94119329, jods@3.1.1, fixes #201 / HIST-1): isTimeTraveling is
+\* cleared synchronously in travelTo()'s finally block (core.ts:290) instead of
+\* setTimeout(..., 10). Historical modes main_fc01b76f, main_25abae0f, and
+\* main_40597ec preserve the delayed 10 ms reset window.
+SyncTimeTravelReset == Mode \in {"main", "fixed"}
 
 \* main @ 40597ec only: a computed assigned inside store.batch() was stored as a
 \* plain raw value by the batch branch of setTrap (no ck.add, no history
@@ -189,7 +202,7 @@ Guard == steps < MaxSteps
 
 NoRecord == UNCHANGED <<entries, cur, trimmed, regIdx, lastJson, cleared, reg>>
 
-\* addEntry for new count value v (core.ts:190-231)
+\* addEntry for new count value v (core.ts:196-237)
 RecordEntry(v) ==
     LET trunc  == cur < Len(entries) - 1
         keep   == IF trunc THEN cur + 1 ELSE Len(entries)
@@ -200,8 +213,8 @@ RecordEntry(v) ==
     IN  /\ entries' = newE
         /\ cur'     = Len(newE) - 1
         /\ trimmed' = (trimmed \/ over)
-        \* core.ts:214 setStoreHistoryIndex(store, currentIndex) runs BEFORE trimming
-        \* (core.ts:222-230), so on main the registry keeps the pre-trim index.
+        \* core.ts:220 setStoreHistoryIndex(store, currentIndex) runs BEFORE trimming
+        \* (core.ts:228-236), so on main the registry keeps the pre-trim index.
         /\ regIdx'  = IF Fixed THEN Len(newE) - 1 ELSE Len(e1) - 1
         /\ lastJson' = v
         /\ cleared' = FALSE
@@ -210,9 +223,9 @@ RecordEntry(v) ==
         /\ glog' = LET cut == IF trunc THEN CutLog(glog, cur) ELSE glog
                    IN IF over THEN ShiftLog(cut, drop) ELSE cut
 
-\* Whether flushPendingCapture() (core.ts:117-134) will append a new entry:
+\* Whether flushPendingCapture() (core.ts:123-140) will append a new entry:
 \* pending must be set, recording must still be active (unsubscribe !== null),
-\* and the live store state must differ from the last stored entry (core.ts:169-178).
+\* and the live store state must differ from the last stored entry (core.ts:175-184).
 DoFlush ==
     /\ ThrottleCoalesced
     /\ pending
@@ -245,12 +258,12 @@ Write(v) ==
     /\ v # count
     /\ count' = v
     /\ IF ttLock THEN
-           \* core.ts:67-72: subscriber returns early while isTimeTraveling, so the
+           \* core.ts:74-79 (pre-PR #206): subscriber returns early while isTimeTraveling, so the
            \* write is not recorded and lastProcessedState is not updated.
            /\ UNCHANGED <<pending>>
            /\ NoRecord
        ELSE IF recording /\ ThrottleMs > 0 /\ ThrottleCoalesced THEN
-           \* core.ts:90-94 + scheduleCapture (99-114): subscriber updates
+           \* core.ts:96-99 + scheduleCapture (105-120): subscriber updates
            \* lastProcessedState when state changed and marks throttlePending.
            IF v # lastJson THEN
                /\ pending' = TRUE
@@ -269,7 +282,7 @@ Write(v) ==
        ELSE UNCHANGED <<glog, reg>>
     /\ UNCHANGED <<live, present, ck, recording, ticks, flushes, ttLock>>
 
-\* throttle window elapses -> flushPendingCapture() (core.ts:110-134)
+\* throttle window elapses -> flushPendingCapture() (core.ts:116-140)
 Tick ==
     /\ Guard
     /\ ThrottleMs > 0
@@ -370,8 +383,8 @@ DeleteComputed ==
     /\ lastAction' = "deleteComputed"
     /\ UNCHANGED <<count, histVars, regIdx, trimmed, cleared>>
 
-\* travelTo(target) (core.ts:236-288) + restoreComputedProperties (295-329)
-\* Calls flushPendingCapture() first (core.ts:239) so pending throttled writes
+\* travelTo(target) (core.ts:242-295) + restoreComputedProperties (302-336)
+\* Calls flushPendingCapture() first (core.ts:245) so pending throttled writes
 \* become a real entry before navigating.
 Travel(t) ==
     /\ Guard
@@ -399,9 +412,9 @@ Travel(t) ==
             /\ ck' = IF l # NoDef THEN TRUE ELSE ck
     /\ pending' = FALSE
     /\ flushes' = IF DoFlush THEN flushes + 1 ELSE flushes
-    \* core.ts:253 isTimeTraveling = true; core.ts:281-287 resets it in setTimeout(.., 10),
-    \* so writes in the next ~10 ms are ignored by the history subscriber.
-    /\ ttLock' = TRUE
+    \* core.ts:259 isTimeTraveling = true; on main @ 2f11d16d (PR #206) core.ts:290
+    \* clears it synchronously in finally. Historical modes retain the 10 ms window.
+    /\ ttLock' = IF SyncTimeTravelReset THEN FALSE ELSE TRUE
     /\ steps' = steps + 1
     /\ lastAction' = "travel"
     /\ UNCHANGED <<recording, ticks>>
@@ -409,7 +422,7 @@ Travel(t) ==
 Back    == FlushCur > 0 /\ Travel(FlushCur - 1)
 Forward == Travel(FlushCur + 1)
 
-\* The 10 ms isTimeTraveling window ends (core.ts:281-287).
+\* The 10 ms isTimeTraveling window ends (historical pre-PR #206 modes only).
 Unlock ==
     /\ Guard
     /\ ttLock
@@ -418,7 +431,7 @@ Unlock ==
     /\ lastAction' = "unlock"
     /\ UNCHANGED <<count, live, present, ck, entries, cur, recording, lastJson, pending, ticks, flushes, regVars, ghostVars>>
 
-\* clear() (core.ts:380-401): flushes pending throttled capture first (core.ts:383)
+\* clear() (core.ts:387-408): flushes pending throttled capture first (core.ts:390)
 \* so the kept entry matches the live store, then keeps only the current entry.
 Clear ==
     /\ Guard
@@ -435,7 +448,9 @@ Clear ==
     /\ IF Fixed
        THEN /\ regIdx' = 0
             /\ cleared' = TRUE
-            /\ reg' = [i \in 1..Len(FlushReg) |-> [idx |-> 0, def |-> FlushReg[i].def]]
+            /\ reg' = IF LookupIn(FlushReg, FlushCur) # NoDef
+                      THEN <<[idx |-> 0, def |-> LookupIn(FlushReg, FlushCur)]>>
+                      ELSE <<>>
        ELSE /\ regIdx' = FlushRegIdx
             /\ cleared' = FlushCleared
             /\ reg' = FlushReg
@@ -443,7 +458,7 @@ Clear ==
     /\ lastAction' = "clear"
     /\ UNCHANGED <<count, live, present, ck, recording, ticks, ttLock>>
 
-\* destroy() (core.ts:406-417): cancels any pending throttle timer and unsubscribes
+\* destroy() (core.ts:413-424): cancels any pending throttle timer and unsubscribes
 \* (unlike active = false, travel still works afterwards).
 Destroy ==
     /\ Guard

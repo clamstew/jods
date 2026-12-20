@@ -1,8 +1,8 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `fc01b76f7a5242e782066f299f113bd97dd44bf7` (`fc01b76f`, `jods@3.1.0`, Release PR #191 on 2026-12-20; previous pin `a8e0affb` / `jods@3.0.0`); previous baselines `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
-- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, and `ElementBinding` source lines are refreshed for `fc01b76f` (`jods@3.1.0`).
+- **Pinned Commit:** `2f11d16d62d97d2af04785121cff5cc45ccfeb20` (`2f11d16d`, `jods@3.1.1`, Release PR #207 on 2026-12-20; previous pin `fc01b76f` / `jods@3.1.0`); previous baselines `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, `json`, and `ElementBinding` source lines are refreshed for `2f11d16d` (`jods@3.1.1`).
 - **Total tracked bugs & findings:** 35
   - **Covered by TLA+ models:** 20
   - **Partly covered:** 4
@@ -10,14 +10,18 @@
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
 
-## Status on main @ fc01b76f7a5242e782066f299f113bd97dd44bf7 (`jods@3.1.0`)
+## Status on main @ 2f11d16d62d97d2af04785121cff5cc45ccfeb20 (`jods@3.1.1`)
 
-JS reproductions on `fc01b76f` (`results/repro-bugs.json`, `results/repro-history.json`, `jods@3.1.0`). Core reproductions: **5/18 reproduce** (down from 6/18 at `a8e0affb`: `CE-5` is fixed for subscriber snapshots in PR #199). History: **8/13 reproduce** (+2 controls; down from 9/13 at `a8e0affb`: `HIST-10` is fixed in PR #198). Property-based tests: **10/16 pass** (added `PBT-8` and `PBT-H8`, both PASS 200/200). Changes versus `40597ec` and `a8e0affb`:
+JS reproductions on `2f11d16d` (`results/repro-bugs.json`, `results/repro-history.json`, `jods@3.1.1`). Core reproductions: **5/18 reproduce** (unchanged from `fc01b76f`). History: **7/13 reproduce** (+2 controls; down from 8/13 at `fc01b76f`: `HIST-1` is fixed in PR #206 / #201). Property-based tests: **13/18 pass** (`PBT-H5` flipped PASS; added `PBT-H9` and `PBT-9`, both PASS 200/200). Changes versus `fc01b76f`:
 
-| Bug | Status on a8e0affb (jods@3.0.0) | Status on fc01b76f (jods@3.1.0) |
+| Bug | Status on fc01b76f (jods@3.1.0) | Status on 2f11d16d (jods@3.1.1) |
 |---|---|---|
-| CE-5 subscriber snapshot raw computed fn | reproduced (contract/doc mismatch) | **FIXED for subscriber snapshots** in PR #199 (`8202c425`, `bf2bcfc5`, `bbb1f771`): `snapshotForSubscriber` / `evaluatedWaveSnap` evaluate top-level `computed()` keys with accurate `prev`; `getState()` intentionally stays raw |
-| HIST-10 nested writes / array mutations not recorded | reproduced (4/5 missed) | **FIXED** in PR #198 (`04d6d324`): `History` compares `store.getState()` against detached `lastProcessedState` and deep-cloned `previousEntry.state`; 0/5 missed |
+| HIST-1 / #201 write after back()/travelTo() dropped (+ computed() listener re-attach) | reproduced (10 ms setTimeout window; PBT-H5 FAIL) | **FIXED** in PR #206 (`94119329`): `store.getState()` read before guard (`core.ts:72`), `lastProcessedState` refreshed after restore (`core.ts:283`), `isTimeTraveling = false` cleared synchronously in `finally` (`core.ts:290`). `HIST-1` -> `NOT_REPRO`; `PBT-H5` and `PBT-H9` PASS; `HistoryCore[main]` `StateMatchesCurrentEntry` & `RecordingConsistent` PASS |
+| #203 json(store) stale cross-store computed() on STORE_GEN cache hit | stale until local store gen bumped | **FIXED** in PR #209 (`8507da28`): `src/json/index.ts` tracks computed paths and re-reads them in `refreshComputed()` while keeping cached root when unchanged; verified by `PBT-9` (PASS, 200/200) |
+| #204 jods/persist "Symbol()" leak + computed() on save/load | reproduced (outside current TLA+ scope) | **FIXED** in PR #212 (`6f7c781d`): metadata moved to `WeakMap` and `computed()` skipped on save/load (`src/persist/utils.ts`; outside current TLA+ scope) |
+| #205 jods/sync computed() in diff/patch + throttle:0 array-deletion echo | reproduced (outside current TLA+ scope) | **FIXED** in PR #215 (`0a618535`): `computed()` omitted from sync diffs/patches and remote-patch echo suppressed (`src/sync/{computed,core,patch}.ts`; outside current TLA+ scope) |
+| CE-5 subscriber snapshot raw computed fn | FIXED for subscriber snapshots (PR #199) | FIXED for subscriber snapshots |
+| HIST-10 nested writes / array mutations not recorded | FIXED (PR #198) | FIXED |
 | CE-6 empty / no-op batch notifies | PARTIALLY FIXED (global still notified) | unchanged: dependency-tracking subscriber not notified; global subscriber still notified (low-severity open bug) |
 | HIST-9 computed assigned inside batch not registered | FIXED | FIXED (`traps/set.ts:86-91`) |
 | CE-2 peer write inside other store's batch | FIXED | FIXED |
@@ -25,10 +29,10 @@ JS reproductions on `fc01b76f` (`results/repro-bugs.json`, `results/repro-histor
 | CE-7, CE-8, BUG-95-2 | reproduce | still reproduce (CE-7 documented behavior, CE-8 real open bug, BUG-95-2 genuine bug) |
 | HIST-8 (#116 throttleMs) | FIXED (PR #116, `jods@2.4.0`) | FIXED |
 | ISSUE-118 (node16/nodenext .d.ts) | FIXED (PR #118, `jods@2.4.0`) | FIXED |
-| HIST-1..HIST-7, HIST-11 | reproduce | still reproduce (HIST-11: top-level added key survives `back()`; nested added key is removed by `back()`) |
-| #105 element multi-store initial paint | FIXED (PR #108) | FIXED (PR #190 added unmodeled `JodsElement.define(tag)` helper at `src/element/index.ts:155-159`) |
+| HIST-2..HIST-7, HIST-11 | reproduce | still reproduce (HIST-11: top-level added key survives `back()`; nested added key is removed by `back()`) |
+| #105 element multi-store initial paint | FIXED (PR #108, PR #190 define()) | FIXED |
 
-TLC mode `main` now models `fc01b76f` (`jods@3.1.0`). Historical modes `main_25abae0f` (`HistoryCore` pre-#116) and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours for comparison.
+TLC mode `main` now models `2f11d16d` (`jods@3.1.1`). Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms `isTimeTraveling` window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours for comparison.
 
 ## Status on main @ 40597ec8fb8f202fc3e4bcc6b9bc0f96cbab1615
 
@@ -126,13 +130,13 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 | [FV-CE-14](https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/subscription.ts) | [Not reproduced] Re-entrant write while busy guard is active | `not_reproduced` | **partly_covered** | `tla/StoreCore.tla` (LatestStateWhenIdle) | `src/core/store/subscription.ts:59-86,162-171 (busy guard)` |
 | [PR-101-ARRAY-STALE-INDEX](https://github.com/clamstew/jods/pull/121) | Array mutators (shift/unshift/sort/reverse) leave stale index signals; setState stores raw proxies | `fixed_on_main` | **partly_covered** | `tla/ComputedEdgeCases.tla` (ArrayLengthComputedFresh) | `src/core/store/traps/get.ts:55-95 (array mutators)` |
 | [PR-94-SUBSCRIBER-THROW-SNAP](https://github.com/clamstew/jods/pull/94) | Writes inside subscribers & throwing subscribers during COW snapshot delivery could leave STORE_SNAP stuck | `fixed_on_main` | **partly_covered** | `tla/StoreCore.tla` (CleanFlagsWhenIdle) | `src/core/store/subscription.ts (notifySubscribersForProxySet / COW snapshot delivery)` |
-| [ISSUE-116](https://github.com/clamstew/jods/issues/116) | jods/history throttleMs option is stored but unused | `fixed_on_main (PR #116 / jods@2.4.0)` | **covered** | `tla/HistoryCore.tla` (ThrottleCoalescesWrites) | `src/history/core.ts:40-46,135-178,284,382,398,430,454 (throttleMs coalescing, flush on navigation/clear, cancel on destroy; fixed in 7a25a6c0)` |
-| [PR-46-HISTORY-COMPUTED](https://github.com/clamstew/jods/pull/46) | jods/history time-travel restore lost or misapplied computed definitions | `fixed_on_main` | **covered** | `tla/HistoryCore.tla` (ComputedMatchesHistoryPosition) | `src/history/core.ts:342-376 (re-applying computed definitions on history travel)` |
+| [ISSUE-116](https://github.com/clamstew/jods/issues/116) | jods/history throttleMs option is stored but unused | `fixed_on_main (PR #116 / jods@2.4.0)` | **covered** | `tla/HistoryCore.tla` (ThrottleCoalescesWrites) | `src/history/core.ts:36-42,105-148,245,342,358,390,414 (throttleMs coalescing, flush on navigation/clear, cancel on destroy; fixed in 7a25a6c0)` |
+| [PR-46-HISTORY-COMPUTED](https://github.com/clamstew/jods/pull/46) | jods/history time-travel restore lost or misapplied computed definitions | `fixed_on_main` | **covered** | `tla/HistoryCore.tla` (ComputedMatchesHistoryPosition) | `src/history/core.ts:302-336 (re-applying computed definitions on history travel)` |
 | [PR-100-MOVED-SUBTREE](https://github.com/clamstew/jods/pull/100) | Cached nested child proxy retained stale objectToPath after array move or shared reassignment (s.b = s.a) | `fixed_on_main` | **uncovered** | - | `src/core/store/traps/get.ts (nested proxy cache / objectToPath)` |
 | [PR-97-SETTABLE-COMPUTED-REPLACE](https://github.com/clamstew/jods/pull/97) | Replacing a settable computed inside store.batch() could desync signal and target | `fixed_on_main` | **uncovered** | - | `src/batch/index.ts (settable computed changes Map)` |
 | [ISSUE-124](https://github.com/clamstew/jods/issues/124) | GitHub installs ship without dist/ (jods and jods/element unresolvable) | `fixed_on_main` | **outside_formal_modeling** | - | `package.json (files, prepublishOnly, prepare)` |
 | [ISSUE-118](https://github.com/clamstew/jods/issues/118) | dist/*.d.ts extensionless relative imports break TypeScript moduleResolution node16/nodenext | `fixed_on_main (PR #118 / jods@2.4.0)` | **outside_formal_modeling** | - | `vite.config.ts (vite-plugin-dts)` |
-| [ISSUE-105-HISTORY-ACTIVE](https://github.com/clamstew/jods/issues/105) | jods/history defaulted active to false in production builds due to NODE_ENV replacement | `fixed_on_main` | **outside_formal_modeling** | - | `src/history/core.ts:51 (this.active = options.active ?? true)` |
+| [ISSUE-105-HISTORY-ACTIVE](https://github.com/clamstew/jods/issues/105) | jods/history defaulted active to false in production builds due to NODE_ENV replacement | `fixed_on_main` | **outside_formal_modeling** | - | `src/history/core.ts:47 (this.active = options.active ?? true)` |
 | [ISSUE-105-TYPES-COMPUTED](https://github.com/clamstew/jods/issues/105) | TypeScript rejects assigning computed() onto typed Store<T> properties across entry points | `fixed_on_main` | **outside_formal_modeling** | - | `src/types.ts` |
 | [PR-42-44-45-TYPINGS](https://github.com/clamstew/jods/pull/42) | Broken import paths in React/Preact/Remix TypeScript definitions (v1.1.1-v1.1.4) | `fixed_on_main` | **outside_formal_modeling** | - | `vite.config.ts` |
 | [PR-49-PROCESS-ENV](https://github.com/clamstew/jods/pull/49) | Published dist/ referenced process.env, throwing process is not defined in browsers | `fixed_on_main` | **outside_formal_modeling** | - | `vite.config.ts` |
@@ -321,9 +325,9 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 ### ISSUE-116: jods/history throttleMs option is stored but unused
 - **Link:** https://github.com/clamstew/jods/issues/116 (related: https://github.com/clamstew/jods/issues/105)
 - **Status:** `fixed_on_main` (PR #116 / `7a25a6c0`, `jods@2.4.0`) | **Coverage:** **covered**
-- **Source (`fc01b76f`):** `src/history/core.ts:36-42, 99-142, 239, 335, 351, 383, 407`
+- **Source (`2f11d16d`):** `src/history/core.ts:36-42, 105-148, 245, 342, 358, 390, 414`
 - **Model:** `tla/HistoryCore.tla` | **Actions:** `Write`, `Tick`, `Travel`, `Back`, `Forward`, `Clear`, `Destroy` | **Property:** `ThrottleCoalescesWrites`
-- **TLC Results:** `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`fc01b76f`): PASS; `fixed_throttle100`: PASS.
+- **TLC Results:** `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`2f11d16d`): PASS; `fixed_throttle100`: PASS.
 - **Notes:** Fixed in PR #116 (`7a25a6c0`, `jods@2.4.0`). `throttleMs > 0` now coalesces rapid writes into a trailing snapshot when the window elapses, flushes before `travelTo`/`back`/`forward`/`clear`, and cancels on `destroy`. Trace validated by `H10` and `H14`, property-tested by `PBT-H7`.
 
 ### PR-46-HISTORY-COMPUTED: jods/history time-travel restore lost or misapplied computed definitions
@@ -352,7 +356,7 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 
 ### ISSUE-118: dist/*.d.ts extensionless relative imports break TypeScript moduleResolution node16/nodenext
 - **Link:** https://github.com/clamstew/jods/issues/118
-- **Status:** `open` | **Coverage:** **outside_formal_modeling**
+- **Status:** `fixed_on_main (PR #118 / jods@2.4.0)` | **Coverage:** **outside_formal_modeling**
 - **Source (`e857da1`):** `vite.config.ts (vite-plugin-dts)`; `dist/*.d.ts`
 - **Notes:** TypeScript declaration emit / module resolution issue, outside what TLA+ runtime models check.
 

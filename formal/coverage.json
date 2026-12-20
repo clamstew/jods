@@ -1,25 +1,25 @@
 {
-  "commit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
+  "commit": "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
   "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
   "specHashes": {
-    "tla/StoreCore.tla": "8d1152dcd6f19bbb267ee6315fc56ffc7136b0492f3e79f0cb5cc8a6581fdf18",
+    "tla/StoreCore.tla": "be1182549a6fc5adcdaae77e8f9a6d6ac5ea654157ce2c472d8795251b81b6cd",
     "tla/StoreCore.cfg": "b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae",
-    "tla/ComputedCore.tla": "73b1e801040223872dc1786ca08f0b0f22c853cbe0974d0496cef358546e5a9d",
+    "tla/ComputedCore.tla": "d29035f14fc72bf703ac31b90016d360e0f3ea9b97b912f78c3daa0dc713bebb",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
-    "tla/MultiStoreBatch.tla": "98eb6d01e3b31807ccb91801c8b01b30835641e26fdb78a4f0231e6daeb66795",
+    "tla/MultiStoreBatch.tla": "ef2be8b85765c5ccee8de639ed50acd484657f80b13d5085a40f5cf41eb0e006",
     "tla/MultiStoreBatch.cfg": "6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2",
-    "tla/NestedAndNotify.tla": "3169bf0430045d58d4e660ce39821fba9ae6daecd9b55083ba8a962ac374be11",
+    "tla/NestedAndNotify.tla": "2a2c38544719d6288ebdc07cc326838da66321a93b58b3b6b17f3d534499cf99",
     "tla/NestedAndNotify.cfg": "5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990",
-    "tla/DynamicDeps.tla": "977812c8d231bf8755fb89dffd0b107a000b62a4ccd16e228a841009768df193",
+    "tla/DynamicDeps.tla": "50932b46be207b7ca5056698c50e046c37b2821c4f0ee5d65b83d6415cf53806",
     "tla/DynamicDeps.cfg": "43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c",
-    "tla/ComputedEdgeCases.tla": "ef599c38dce6e1e501d1bc4dfcb6bf3d37fe8985b6586fdcf94aab03c8573af6",
+    "tla/ComputedEdgeCases.tla": "e3506e84f76e28068fc38383f1dc2fe0a4930c8745232c33db0d4bfe05f55d8d",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
-    "tla/ElementBinding.tla": "bc022dae4478cfbfc546f4f5402b18f48c03b7a304ca5220dba9db16ebc8531d",
+    "tla/ElementBinding.tla": "5ac3d0a72e99852d7df1816ae9134947e5ba85bc89085da0e7fd3545a3c80c57",
     "tla/ElementBinding.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
     "tla/MultiStoreBatchTrace.tla": "417b0dd6491e95d6663227206f85e4b9f0341c6b752079d8d50caff0f103f25c",
-    "tla/HistoryCore.tla": "2f6dbcadf5aa86d8bdb95ec8650963467127aa1bd9845eb36b6b8da0cf455c33",
+    "tla/HistoryCore.tla": "e07c6d40d40a481fc51cb71548402b89dc8f1380d3f9eda6eef98dcfe8e2909b",
     "tla/HistoryCore.cfg": "51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a",
     "tla/HistoryCoreTrace.tla": "1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba"
   },
@@ -1676,15 +1676,15 @@
       "file": "src/json/index.ts",
       "function": "json",
       "lines": [
-        104,
-        137
+        149,
+        184
       ],
       "status": "not covered",
       "models": [],
       "actions": [],
       "checkers": [],
-      "notes": "json() snapshot API (planned for next phase).",
-      "lineRef": "a8e0affb"
+      "notes": "json() snapshot API (PR #209 / #203 adds readComputed 24-32 and refreshComputed 90-103 for cross-store computed() refresh; verified by PBT-9; TLA+ model planned for next phase).",
+      "lineRef": "2f11d16d"
     },
     {
       "id": "CORE-075",
@@ -1692,15 +1692,15 @@
       "file": "src/json/index.ts",
       "function": "buildStoreSnapshot",
       "lines": [
-        59,
-        94
+        110,
+        137
       ],
       "status": "not covered",
       "models": [],
       "actions": [],
       "checkers": [],
-      "notes": "buildStoreSnapshot (used by json()).",
-      "lineRef": "a8e0affb"
+      "notes": "buildStoreSnapshot (used by json(); tracks computedPaths).",
+      "lineRef": "2f11d16d"
     },
     {
       "id": "CORE-076",
@@ -1708,15 +1708,15 @@
       "file": "src/json/index.ts",
       "function": "deepClone",
       "lines": [
-        21,
-        41
+        34,
+        54
       ],
       "status": "not covered",
       "models": [],
       "actions": [],
       "checkers": [],
-      "notes": "deepClone (used by json()).",
-      "lineRef": "a8e0affb"
+      "notes": "deepClone (used by json(); records nested computed paths).",
+      "lineRef": "2f11d16d"
     },
     {
       "id": "CORE-077",
@@ -1803,7 +1803,7 @@
     {
       "module": "persist / sync / stream / frameworks",
       "count": 32,
-      "status": "not covered (future phase)"
+      "status": "not covered (future phase; includes PR #212/#204 src/persist/utils.ts and PR #215/#205 src/sync/{computed,core,patch}.ts)"
     },
     {
       "module": "list",
@@ -1962,7 +1962,7 @@
       "bugRef": "FV-CE-14"
     }
   ],
-  "previousCommit": "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6",
+  "previousCommit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
   "historyItems": [
     {
       "id": "HIST-081",
@@ -1973,14 +1973,14 @@
       ],
       "status": "partly covered",
       "notes": "history() installs registry hook; re-export only.",
-      "lineRef": "fc01b76f"
+      "lineRef": "2f11d16d"
     },
     {
       "id": "HIST-082",
       "file": "src/history/core.ts",
       "lines": [
         32,
-        96
+        102
       ],
       "status": "covered",
       "models": [
@@ -1989,14 +1989,14 @@
       "actions": [
         "Init"
       ],
-      "lineRef": "fc01b76f"
+      "lineRef": "2f11d16d"
     },
     {
       "id": "HIST-083",
       "file": "src/history/core.ts",
       "lines": [
-        99,
-        231
+        105,
+        237
       ],
       "status": "covered",
       "models": [
@@ -2005,31 +2005,31 @@
       "actions": [
         "Write/Tick (scheduleCapture, flushPendingCapture, cancelPendingCapture, captureCurrentState, addEntry, truncate, pre-trim index, maxEntries trim)"
       ],
-      "lineRef": "fc01b76f"
+      "lineRef": "2f11d16d"
     },
     {
       "id": "HIST-084",
       "file": "src/history/core.ts",
       "lines": [
-        236,
-        288
+        242,
+        295
       ],
       "status": "covered",
       "models": [
         "HistoryCore"
       ],
       "actions": [
-        "Travel (flushes pending throttle)",
-        "Unlock"
+        "Travel (flushes pending throttle, sync isTimeTraveling = false in finally)",
+        "Unlock (historical pre-#206 modes)"
       ],
-      "lineRef": "fc01b76f"
+      "lineRef": "2f11d16d"
     },
     {
       "id": "HIST-085",
       "file": "src/history/core.ts",
       "lines": [
-        295,
-        329
+        302,
+        336
       ],
       "status": "covered",
       "models": [
@@ -2038,14 +2038,14 @@
       "actions": [
         "Travel (restoreComputedProperties)"
       ],
-      "lineRef": "fc01b76f"
+      "lineRef": "2f11d16d"
     },
     {
       "id": "HIST-086",
       "file": "src/history/core.ts",
       "lines": [
-        334,
-        417
+        341,
+        424
       ],
       "status": "covered",
       "models": [
@@ -2057,18 +2057,18 @@
         "Clear (flushes pending throttle)",
         "Destroy (cancels pending throttle)"
       ],
-      "lineRef": "fc01b76f"
+      "lineRef": "2f11d16d"
     },
     {
       "id": "HIST-087",
       "file": "src/history/test-adapter.ts",
       "lines": [
         1,
-        186
+        185
       ],
       "status": "not covered",
       "notes": "Test-only adapter.",
-      "lineRef": "fc01b76f"
+      "lineRef": "2f11d16d"
     },
     {
       "id": "HIST-088",
@@ -2078,8 +2078,8 @@
         45
       ],
       "status": "partly covered",
-      "notes": "throttleMs (#116) coalescing, navigation/clear flush, and destroy cancel modeled on main @ 7ba791bd.",
-      "lineRef": "fc01b76f"
+      "notes": "throttleMs (#116) coalescing, navigation/clear flush, and destroy cancel modeled on main @ 2f11d16d.",
+      "lineRef": "2f11d16d"
     }
   ],
   "pr107Behaviors": [
@@ -2295,8 +2295,8 @@
       "notes": "Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints."
     }
   ],
-  "lineRefCommit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
-  "tlcModeMain": "main @ fc01b76f (jods@3.1.0, PR #191)",
+  "lineRefCommit": "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
+  "tlcModeMain": "main @ 2f11d16d (jods@3.1.1, PR #207)",
   "specKinds": {
     "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
   }
