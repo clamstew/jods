@@ -34,8 +34,10 @@ function copyFiltered(src, dest) {
     recursive: true,
     filter: (p) => {
       const rel = p.slice(src.length).replace(/^[/\\]/, "");
-      const top = rel.split(/[/\\]/)[0];
-      return !skip.has(top);
+      const parts = rel.split(/[/\\]/).filter(Boolean);
+      const top = parts[0];
+      if (skip.has(top)) return false;
+      return !parts.includes("node_modules") && !parts.includes("dist");
     },
   });
 }
@@ -107,7 +109,7 @@ try {
     process.exit(1);
   }
 
-  console.log("[check-github-install] ok — entry points present after prepare");
+  console.log("[check-github-install] ok - entry points present after prepare");
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

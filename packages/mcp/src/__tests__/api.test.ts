@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { getJodsApi } from "../api.js";
+
+describe("get_jods_api", () => {
+  it("reads main entry exports from dist declarations", () => {
+    const result = getJodsApi({ subpath: "jods" });
+    expect(result.version).toBe("3.2.0");
+    expect(result.subpath).toBe("jods");
+    const names = result.exports.map((item) => item.name);
+    expect(names).toEqual(expect.arrayContaining(["store", "computed", "json", "diff"]));
+    const store = result.exports.find((item) => item.name === "store");
+    expect(store?.signature).toMatch(/store/);
+  });
+
+  it("filters by symbol", () => {
+    const result = getJodsApi({ subpath: "jods/h", symbol: "h" });
+    expect(result.exports).toHaveLength(1);
+    expect(result.exports[0]?.name).toBe("h");
+    expect(result.exports[0]?.signature).toMatch(/function h/);
+  });
+
+  it("reads element, html, list, and persist adapters", () => {
+    expect(getJodsApi({ subpath: "jods/element", symbol: "JodsElement" }).exports[0]?.kind).toBe(
+      "class"
+    );
+    expect(getJodsApi({ subpath: "jods/html", symbol: "html" }).exports[0]?.name).toBe("html");
+    expect(getJodsApi({ subpath: "jods/list", symbol: "reconcileList" }).exports[0]?.name).toBe(
+      "reconcileList"
+    );
+    expect(
+      getJodsApi({ subpath: "jods/persist/adapters" }).exports.map((item) => item.name)
+    ).toEqual(expect.arrayContaining(["createMemoryStorage"]));
+  });
+
+  it("rejects unknown subpaths and symbols", () => {
+    expect(() => getJodsApi({ subpath: "jods/nope" })).toThrow(/Unknown subpath/);
+    expect(() => getJodsApi({ subpath: "jods", symbol: "notARealExport" })).toThrow(
+      /not exported/
+    );
+  });
+});
