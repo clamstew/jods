@@ -84,7 +84,7 @@ Crea `src/components/acorn-counter.ts`:
 
 ```ts
 // src/components/acorn-counter.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 import {
   acorns,
@@ -114,7 +114,7 @@ class AcornCounter extends JodsElement {
   }
 }
 
-define("acorn-counter", AcornCounter);
+AcornCounter.define("acorn-counter");
 ```
 
 Convenciones de este archivo:
@@ -123,7 +123,7 @@ Convenciones de este archivo:
 - Leer `acorns` y `status()` en `render()` hace auto-seguimiento de esos stores. La forma explícita `store = acorns` sigue admitida.
 - Devuelve `html\`...\`` desde `render()`; `JodsElement` lo monta en `this.root`
 - Mantén la plantilla en un solo punto de llamada para que los pintados posteriores actualicen las zonas de inserción in situ
-- `define(name, Class)` registra la etiqueta. `AcornCounter.define(tag)` y `static { this.define(tag); }` también registran y devuelven el constructor de la subclase.
+- Prefiere `AcornCounter.define(tag)` después del cuerpo de la clase (cero riesgo de orden). `define(name, Class)` también funciona. `static { this.define(tag); }` debe ir debajo de `static props` y `static shadow`; en desarrollo se advierte si se invierte (**0 B** en producción).
 
 :::tip 🪶 Sustitución por un bundle más pequeño
 ¿Quieres el ayudante de markup más pequeño posible? Sustituye `jods/html` por `jods/h` (**401 B** standalone / **2.11 kB** con `jods/element`). Los agentes de código suelen elegir `jods/h` cuando cada byte cuenta. Consulta la [guía de Web Components](https://jods.run/es/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
@@ -201,7 +201,7 @@ Prefiere Vite para los tutoriales. Para una demo rápida sin bundler, usa un imp
     <acorn-counter></acorn-counter>
     <script type="module">
       import { store, computed } from "jods";
-      import { JodsElement, define } from "jods/element";
+      import { JodsElement } from "jods/element";
       import { html } from "jods/html";
 
       const acorns = store({ count: 0, goal: 10 });
@@ -219,7 +219,7 @@ Prefiere Vite para los tutoriales. Para una demo rápida sin bundler, usa un imp
         }
       }
 
-      define("acorn-counter", AcornCounter);
+      AcornCounter.define("acorn-counter");
     </script>
   </body>
 </html>

@@ -512,7 +512,7 @@ Optional Web Components base class. Calls `build(root)` once on first connect, a
 ```js
 // counter-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 const counter = store({ count: 0 });
 
@@ -529,10 +529,10 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
-You can also register on the class: `XCounter.define("x-counter")`, or `static { this.define("x-counter"); }` inside the class body. Both return the subclass constructor.
+Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgun). `define("x-counter", XCounter)` also works. Inside the class body, place `static { this.define("x-counter"); }` **below** `static props` and `static shadow`. Development (`process.env.NODE_ENV !== "production"`) warns if that order is reversed; production stays **0 B**. The static forms return the subclass constructor.
 
 | Member | Role |
 | --- | --- |
@@ -546,7 +546,7 @@ You can also register on the class: `XCounter.define("x-counter")`, or `static {
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
 | `onconnect` / `ondisconnect` | Outside resources (window listeners, timers) |
-| `static define(tag)` | Registers the subclass tag and returns the constructor. No-ops if the tag is already registered or `customElements` is missing (HMR / SSR safe). |
+| `static define(tag)` | Prefer after the class body. Registers the subclass tag and returns the constructor. No-ops if the tag is already registered or `customElements` is missing (HMR / SSR safe). For `static { this.define(tag); }`, place it below `static props` and `static shadow`; development warns if reversed (**0 B** in production). |
 | `define(name, Class)` | `customElements.define` that no-ops if already registered |
 
 `static props` example:

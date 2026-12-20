@@ -292,7 +292,7 @@ Rule of thumb: list data stays in `src/stores/chat.ts`. Each row gets plain disp
 
 ```ts
 // src/components/message-bubble.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 
 class MessageBubble extends JodsElement {
@@ -321,14 +321,14 @@ class MessageBubble extends JodsElement {
   }
 }
 
-define("message-bubble", MessageBubble);
+MessageBubble.define("message-bubble");
 ```
 
 👉 `src/components/thread-row.ts`:
 
 ```ts
 // src/components/thread-row.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { deleteThread, selectThread } from "../stores/chat";
 
@@ -393,7 +393,7 @@ class ThreadRow extends JodsElement {
   }
 }
 
-define("thread-row", ThreadRow);
+ThreadRow.define("thread-row");
 ```
 
 You can also set primitives from HTML, for example `<message-bubble role="user" content="Hi">`. Those attributes are observed and parsed. JS property writes still do not reflect back to attributes by default.
@@ -408,7 +408,7 @@ You can also set primitives from HTML, for example `<message-bubble role="user" 
 
 ```ts
 // src/components/chat-composer.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { chat, sendPrompt } from "../stores/chat";
 
@@ -471,14 +471,14 @@ class ChatComposer extends JodsElement {
   }
 }
 
-define("chat-composer", ChatComposer);
+ChatComposer.define("chat-composer");
 ```
 
 👉 `src/components/thread-sidebar.ts` uses `jods/list` for keyed rows:
 
 ```ts
 // src/components/thread-sidebar.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import { chat, createThread, filteredThreads } from "../stores/chat";
@@ -556,14 +556,14 @@ class ThreadSidebar extends JodsElement {
   }
 }
 
-define("thread-sidebar", ThreadSidebar);
+ThreadSidebar.define("thread-sidebar");
 ```
 
 👉 `src/components/chat-app.ts` is the shell and message feed:
 
 ```ts
 // src/components/chat-app.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import {
@@ -642,7 +642,7 @@ class ChatApp extends JodsElement {
   }
 }
 
-define("chat-app", ChatApp);
+ChatApp.define("chat-app");
 ```
 
 👉 `src/main.ts`:
@@ -737,7 +737,7 @@ High-signal rules for humans and AI coding agents. Safe to quote in `llms.txt` /
 - Put shared state in `src/stores/`. Put each `JodsElement` class in its own file under `src/components/`.
 - Read jods stores in `render()`. `JodsElement` auto-tracks those reads and repaints on change. Explicit `store = myStore` / `stores` remain supported.
 - Build DOM once in `build(root)`. Update in `render()`.
-- Register with `define(name, Class)`, or `MyEl.define(tag)` / `static { this.define(tag); }`. The static forms return the subclass constructor and no-op when the tag is already registered.
+- Prefer `MyEl.define(tag)` after the class body (zero ordering footgun). `define(name, Class)` also works. `static { this.define(tag); }` must sit below `static props` and `static shadow`; development warns if reversed (**0 B** in production). The static forms return the subclass constructor and no-op when the tag is already registered.
 - For agents, prefer `jods/h` (**401 B** standalone / **2.11 kB** with `jods/element`). Use `jods/html` (**2.93 kB** standalone / **4.64 kB** with `jods/element`) when a human wants tagged HTML. Plain `jods/element` (**1.71 kB**) is fine for tiny nodes.
 - Primitive `static props` are observed attributes. Props do not reflect back to attributes by default.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.

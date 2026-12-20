@@ -292,7 +292,7 @@ Regla práctica: los datos de lista se quedan en `src/stores/chat.ts`. Cada fila
 
 ```ts
 // src/components/message-bubble.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 
 class MessageBubble extends JodsElement {
@@ -321,14 +321,14 @@ class MessageBubble extends JodsElement {
   }
 }
 
-define("message-bubble", MessageBubble);
+MessageBubble.define("message-bubble");
 ```
 
 👉 `src/components/thread-row.ts`:
 
 ```ts
 // src/components/thread-row.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { deleteThread, selectThread } from "../stores/chat";
 
@@ -393,7 +393,7 @@ class ThreadRow extends JodsElement {
   }
 }
 
-define("thread-row", ThreadRow);
+ThreadRow.define("thread-row");
 ```
 
 También puedes fijar primitivos desde HTML, por ejemplo `<message-bubble role="user" content="Hi">`. Esos atributos se observan y se parsean. Las escrituras de propiedades en JS siguen sin reflejarse a atributos por defecto.
@@ -408,7 +408,7 @@ También puedes fijar primitivos desde HTML, por ejemplo `<message-bubble role="
 
 ```ts
 // src/components/chat-composer.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { chat, sendPrompt } from "../stores/chat";
 
@@ -470,14 +470,14 @@ class ChatComposer extends JodsElement {
   }
 }
 
-define("chat-composer", ChatComposer);
+ChatComposer.define("chat-composer");
 ```
 
 👉 `src/components/thread-sidebar.ts` usa `jods/list` para filas con clave:
 
 ```ts
 // src/components/thread-sidebar.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import { chat, createThread, filteredThreads } from "../stores/chat";
@@ -554,14 +554,14 @@ class ThreadSidebar extends JodsElement {
   }
 }
 
-define("thread-sidebar", ThreadSidebar);
+ThreadSidebar.define("thread-sidebar");
 ```
 
 👉 `src/components/chat-app.ts` es el shell y el feed de mensajes:
 
 ```ts
 // src/components/chat-app.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import {
@@ -639,7 +639,7 @@ class ChatApp extends JodsElement {
   }
 }
 
-define("chat-app", ChatApp);
+ChatApp.define("chat-app");
 ```
 
 👉 `src/main.ts`:
@@ -734,7 +734,7 @@ Reglas de alto valor para humanos y agentes de código con IA. Seguras para cita
 - Pon el estado compartido en `src/stores/`. Pon cada clase `JodsElement` en su propio archivo bajo `src/components/`.
 - Lee stores de jods en `render()`. `JodsElement` hace auto-seguimiento de esas lecturas y se repinta ante cambios. Las formas explícitas `store = myStore` / `stores` siguen admitidas.
 - Construye el DOM una vez en `build(root)`. Actualiza en `render()`.
-- Registra con `define(name, Class)`, o `MyEl.define(tag)` / `static { this.define(tag); }`. Las formas estáticas devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
+- Prefiere `MyEl.define(tag)` después del cuerpo de la clase (cero riesgo de orden). `define(name, Class)` también funciona. `static { this.define(tag); }` debe ir debajo de `static props` y `static shadow`; en desarrollo se advierte si se invierte (**0 B** en producción). Las formas estáticas devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
 - Para agentes, prefiere `jods/h` (**401 B** standalone / **2.11 kB** con `jods/element`). Usa `jods/html` (**2.93 kB** standalone / **4.64 kB** con `jods/element`) cuando un humano quiera HTML etiquetado. `jods/element` plano (**1.71 kB**) vale para nodos pequeños.
 - Las `static props` primitivas son atributos observados. Por defecto, las props no se reflejan de vuelta a atributos.
 - Sustituye arrays y objetos pasados por `static props`. No los mutes in place.

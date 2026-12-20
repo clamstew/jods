@@ -46,7 +46,7 @@ Valor predeterminado recomendado para humanos. Plantillas etiquetadas al estilo 
 ```js
 // counter-card.ts
 import { html } from "jods/html";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
@@ -58,7 +58,7 @@ class XCounter extends JodsElement {
     `;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
 `html` devuelve `{ strings, values }`. `JodsElement.render()` puede devolver ese resultado. El elemento lo monta en `this.root` mediante `Symbol.for("jods.render")`. `jods/element` y `jods/html` siguen siendo entradas independientes. Ninguno importa al otro.
@@ -98,7 +98,7 @@ Sustitución más pequeña cuando tú o un agente de código queréis el bundle 
 ```js
 // counter-card.ts
 import { h } from "jods/h";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
@@ -114,7 +114,7 @@ class XCounter extends JodsElement {
     this.b.textContent = String(counter.count);
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
 `h(tag, props?, ...children)`:
@@ -133,7 +133,7 @@ El mismo contador con DOM en bruto y sin ayudante de markup. `build(root)` se ej
 
 ```js
 // counter-card.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
@@ -151,10 +151,12 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
-Registra con el helper exportado `define(name, Class)`, o con el método estático: `XCounter.define("x-counter")`. Dentro del cuerpo de la clase, `static { this.define("x-counter"); }` también funciona. `static { this.define(tag); }` y `MyEl.define(tag)` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
+Prefiere `XCounter.define("x-counter")` después del cuerpo de la clase. Ese es el patrón por defecto: cero riesgo de orden, porque `static props` y `static shadow` terminan de inicializarse antes del registro.
+
+`define("x-counter", XCounter)` también funciona. Si quieres registrar dentro del cuerpo de la clase, coloca `static { this.define("x-counter"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir el shadow en nodos DOM que ya estén en el documento). En desarrollo (`process.env.NODE_ENV !== "production"`), `jods/element` registra una advertencia; en producción permanece en **0 B**. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
 
 ## Shadow DOM, `static props` y `jods/list` (**+522 B**)
 
@@ -185,6 +187,7 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
+XCounter.define("x-counter");
 ```
 
 `true` significa `{ mode: "open" }`. Pasa un `ShadowRootInit` completo para el modo cerrado. Un `shadowRoot` existente (shadow DOM declarativo) se reutiliza.
@@ -195,7 +198,7 @@ Declara props por instancia con un objeto plano de valores predeterminados. Los 
 
 ```js
 // badge-card.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 class XBadge extends JodsElement {
   static shadow = true;
@@ -213,7 +216,7 @@ class XBadge extends JodsElement {
     this.root.textContent = `${this.label} (${this.maxItems})`;
   }
 }
-define("x-badge", XBadge);
+XBadge.define("x-badge");
 ```
 
 En TypeScript, añade campos `declare` coincidentes en la subclase (`declare label: string`). Las propiedades directas coinciden con los elementos nativos, así que `jods/html` puede enlazar `` .user=${user} `` y `jods/h` puede pasar `{ label, maxItems, ".user": user }`.
@@ -248,7 +251,7 @@ Para colecciones mutables o estado reactivo por instancia, prefiere `store()`:
 ```js
 // list-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 class XList extends JodsElement {
   state = store({ items: [] });
@@ -256,7 +259,7 @@ class XList extends JodsElement {
     this.root.textContent = this.state.items.join(",");
   }
 }
-define("x-list", XList);
+XList.define("x-list");
 ```
 
 ```js
@@ -295,7 +298,7 @@ Conserva un nodo `<ul>` estable. Reconcilia las filas en él y luego coloca ese 
 
 ```js
 import { batch } from "jods/batch";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { html, render } from "jods/html";
 import { reconcileList } from "jods/list";
 import { todos } from "./stores";
@@ -385,7 +388,7 @@ class TodoList extends JodsElement {
     `;
   }
 }
-define("x-todo-list", TodoList);
+TodoList.define("x-todo-list");
 ```
 
 Los arrays hijos de `html` siguen siendo posicionales. El nodo estable `this.ul` es lo que conserva la identidad de las filas.
@@ -398,7 +401,7 @@ La misma lista con `jods/h` (**401 B** standalone / **2.11 kB** con `jods/elemen
 
 ```js
 import { batch } from "jods/batch";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import { todos } from "./stores";
@@ -462,7 +465,7 @@ class TodoList extends JodsElement {
     );
   }
 }
-define("x-todo-list", TodoList);
+TodoList.define("x-todo-list");
 ```
 
 ### La misma lista con `jods/element` plano

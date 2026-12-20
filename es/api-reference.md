@@ -487,7 +487,7 @@ Clase base opcional para Web Components. Llama a `build(root)` una vez en la pri
 ```js
 // counter-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 const counter = store({ count: 0 });
 
@@ -504,10 +504,10 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
-También puedes registrar en la clase: `XCounter.define("x-counter")`, o `static { this.define("x-counter"); }` dentro del cuerpo de la clase. Ambas formas devuelven el constructor de la subclase.
+Prefiere `XCounter.define("x-counter")` después del cuerpo de la clase (cero riesgo de orden). `define("x-counter", XCounter)` también funciona. Dentro del cuerpo de la clase, coloca `static { this.define("x-counter"); }` **debajo** de `static props` y `static shadow`. En desarrollo (`process.env.NODE_ENV !== "production"`) se advierte si ese orden se invierte; en producción permanece en **0 B**. Las formas estáticas devuelven el constructor de la subclase.
 
 | Miembro | Rol |
 | --- | --- |
@@ -521,7 +521,7 @@ También puedes registrar en la clase: `XCounter.define("x-counter")`, o `static
 | `update()` | Programa un rerender agrupado; llámalo desde los setters de propiedades |
 | `attributeChangedCallback` | Sincroniza `static props` desde los atributos y luego llama a `update()` |
 | `onconnect` / `ondisconnect` | Recursos externos (escuchas de window, temporizadores) |
-| `static define(tag)` | Registra la etiqueta de la subclase y devuelve el constructor. No hace nada si la etiqueta ya está registrada o si falta `customElements` (seguro para HMR / SSR). |
+| `static define(tag)` | Prefiere después del cuerpo de la clase. Registra la etiqueta de la subclase y devuelve el constructor. No hace nada si la etiqueta ya está registrada o si falta `customElements` (seguro para HMR / SSR). Para `static { this.define(tag); }`, colócalo debajo de `static props` y `static shadow`; en desarrollo se advierte si se invierte (**0 B** en producción). |
 | `define(name, Class)` | `customElements.define` que no hace nada si ya está registrado |
 
 Ejemplo de `static props`:

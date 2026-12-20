@@ -299,7 +299,7 @@ Créez `src/components/acorn-counter.ts` :
 
 ```ts
 // src/components/acorn-counter.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 import {
   acorns,
@@ -330,7 +330,7 @@ class AcornCounter extends JodsElement {
   }
 }
 
-define("acorn-counter", AcornCounter);
+AcornCounter.define("acorn-counter");
 ```
 
 Conventions dans ce fichier :
@@ -339,7 +339,7 @@ Conventions dans ce fichier :
 - Lire `acorns` et `status()` dans `render()` suit automatiquement ces stores. Un `store = acorns` explicite reste pris en charge.
 - Renvoyez `html\`...\`` depuis `render()` ; `JodsElement` le monte dans `this.root`
 - Gardez le template à un seul point d'appel pour que les peintures suivantes mettent à jour les zones d'insertion sur place
-- `define(name, Class)` enregistre la balise. `AcornCounter.define(tag)` et `static { this.define(tag); }` enregistrent aussi et renvoient le constructeur de la sous-classe.
+- Préférez `AcornCounter.define(tag)` après le corps de la classe (aucun piège d'ordre). `define(name, Class)` fonctionne aussi. `static { this.define(tag); }` doit se placer sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé (**0 B** en production).
 
 :::tip 🪶 Remplacement pour un bundle plus petit
 Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **2.11 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](https://jods.run/fr/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
@@ -417,7 +417,7 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
     <acorn-counter></acorn-counter>
     <script type="module">
       import { store, computed } from "jods";
-      import { JodsElement, define } from "jods/element";
+      import { JodsElement } from "jods/element";
       import { html } from "jods/html";
 
       const acorns = store({ count: 0, goal: 10 });
@@ -435,7 +435,7 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
         }
       }
 
-      define("acorn-counter", AcornCounter);
+      AcornCounter.define("acorn-counter");
     </script>
   </body>
 </html>
@@ -735,7 +735,7 @@ Règle empirique : les données de liste restent dans `src/stores/chat.ts`. Chaq
 
 ```ts
 // src/components/message-bubble.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 
 class MessageBubble extends JodsElement {
@@ -764,14 +764,14 @@ class MessageBubble extends JodsElement {
   }
 }
 
-define("message-bubble", MessageBubble);
+MessageBubble.define("message-bubble");
 ```
 
 👉 `src/components/thread-row.ts` :
 
 ```ts
 // src/components/thread-row.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { deleteThread, selectThread } from "../stores/chat";
 
@@ -836,7 +836,7 @@ class ThreadRow extends JodsElement {
   }
 }
 
-define("thread-row", ThreadRow);
+ThreadRow.define("thread-row");
 ```
 
 Vous pouvez aussi fixer des primitives depuis le HTML, par exemple `<message-bubble role="user" content="Hi">`. Ces attributs sont observés et analysés. Les écritures de propriétés en JS ne se reflètent toujours pas vers les attributs par défaut.
@@ -851,7 +851,7 @@ Vous pouvez aussi fixer des primitives depuis le HTML, par exemple `<message-bub
 
 ```ts
 // src/components/chat-composer.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { chat, sendPrompt } from "../stores/chat";
 
@@ -914,14 +914,14 @@ class ChatComposer extends JodsElement {
   }
 }
 
-define("chat-composer", ChatComposer);
+ChatComposer.define("chat-composer");
 ```
 
 👉 `src/components/thread-sidebar.ts` utilise `jods/list` pour des lignes à clé :
 
 ```ts
 // src/components/thread-sidebar.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import { chat, createThread, filteredThreads } from "../stores/chat";
@@ -999,14 +999,14 @@ class ThreadSidebar extends JodsElement {
   }
 }
 
-define("thread-sidebar", ThreadSidebar);
+ThreadSidebar.define("thread-sidebar");
 ```
 
 👉 `src/components/chat-app.ts` est la coque et le flux de messages :
 
 ```ts
 // src/components/chat-app.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import {
@@ -1085,7 +1085,7 @@ class ChatApp extends JodsElement {
   }
 }
 
-define("chat-app", ChatApp);
+ChatApp.define("chat-app");
 ```
 
 👉 `src/main.ts` :
@@ -1180,7 +1180,7 @@ Règles à fort signal pour les humains et les agents de code IA. Sûres à cite
 - Placez l'état partagé dans `src/stores/`. Placez chaque classe `JodsElement` dans son propre fichier sous `src/components/`.
 - Lisez les stores jods dans `render()`. `JodsElement` suit automatiquement ces lectures et repeint au changement. Les `store = myStore` / `stores` explicites restent pris en charge.
 - Construisez le DOM une fois dans `build(root)`. Mettez à jour dans `render()`.
-- Enregistrez avec `define(name, Class)`, ou `MyEl.define(tag)` / `static { this.define(tag); }`. Les formes statiques renvoient le constructeur de la sous-classe et ne font rien si la balise est déjà enregistrée.
+- Préférez `MyEl.define(tag)` après le corps de la classe (aucun piège d'ordre). `define(name, Class)` fonctionne aussi. `static { this.define(tag); }` doit se placer sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé (**0 B** en production). Les formes statiques renvoient le constructeur de la sous-classe et ne font rien si la balise est déjà enregistrée.
 - Pour les agents, préférez `jods/h` (**401 B** standalone / **2.11 kB** avec `jods/element`). Utilisez `jods/html` (**2.93 kB** standalone / **4.64 kB** avec `jods/element`) quand un humain veut du HTML étiqueté. `jods/element` brut (**1.71 kB**) convient aux petits nœuds.
 - Les `static props` primitives sont des attributs observés. Par défaut, les props ne se reflètent pas vers les attributs.
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas sur place.
@@ -1685,7 +1685,7 @@ Classe de base facultative pour les Web Components. Appelle `build(root)` une fo
 ```js
 // counter-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 const counter = store({ count: 0 });
 
@@ -1702,10 +1702,10 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
-Vous pouvez aussi enregistrer sur la classe : `XCounter.define("x-counter")`, ou `static { this.define("x-counter"); }` dans le corps de la classe. Les deux renvoient le constructeur de la sous-classe.
+Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun piège d'ordre). `define("x-counter", XCounter)` fonctionne aussi. Dans le corps de la classe, placez `static { this.define("x-counter"); }` **sous** `static props` et `static shadow`. En développement (`process.env.NODE_ENV !== "production"`), un avertissement apparaît si cet ordre est inversé ; en production cela reste **0 B**. Les formes statiques renvoient le constructeur de la sous-classe.
 
 | Membre | Rôle |
 | --- | --- |
@@ -1719,7 +1719,7 @@ Vous pouvez aussi enregistrer sur la classe : `XCounter.define("x-counter")`, ou
 | `update()` | Planifie un rerender regroupé ; appelez-le depuis les setters de propriétés |
 | `attributeChangedCallback` | Synchronise `static props` depuis les attributs, puis appelle `update()` |
 | `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs) |
-| `static define(tag)` | Enregistre la balise de la sous-classe et renvoie le constructeur. Ne fait rien si la balise est déjà enregistrée ou si `customElements` est absent (sûr pour HMR / SSR). |
+| `static define(tag)` | Préférez après le corps de la classe. Enregistre la balise de la sous-classe et renvoie le constructeur. Ne fait rien si la balise est déjà enregistrée ou si `customElements` est absent (sûr pour HMR / SSR). Pour `static { this.define(tag); }`, placez-le sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé (**0 B** en production). |
 | `define(name, Class)` | `customElements.define` qui ne fait rien si déjà enregistré |
 
 Exemple de `static props` :
@@ -10362,7 +10362,7 @@ Défaut recommandé pour les humains. Templates étiquetés style Lit. `jods/htm
 ```js
 // counter-card.ts
 import { html } from "jods/html";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
@@ -10374,7 +10374,7 @@ class XCounter extends JodsElement {
     `;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
 `html` renvoie `{ strings, values }`. `JodsElement.render()` peut renvoyer ce résultat. L'élément le monte dans `this.root` via `Symbol.for("jods.render")`. `jods/element` et `jods/html` restent des entrées distinctes. Aucune n'importe l'autre.
@@ -10414,7 +10414,7 @@ Remplacement plus petit lorsque vous ou un agent de code voulez le bundle le plu
 ```js
 // counter-card.ts
 import { h } from "jods/h";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
@@ -10430,7 +10430,7 @@ class XCounter extends JodsElement {
     this.b.textContent = String(counter.count);
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
 `h(tag, props?, ...children)` :
@@ -10449,7 +10449,7 @@ Le même compteur avec du DOM brut et sans aide de markup. `build(root)` s'exéc
 
 ```js
 // counter-card.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
@@ -10467,10 +10467,12 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
-Enregistrez avec le helper exporté `define(name, Class)`, ou avec la méthode statique : `XCounter.define("x-counter")`. Dans le corps de la classe, `static { this.define("x-counter"); }` fonctionne aussi. `static { this.define(tag); }` et `MyEl.define(tag)` renvoient le constructeur de la sous-classe et ne font rien si la balise est déjà enregistrée.
+Préférez `XCounter.define("x-counter")` après le corps de la classe. C'est le motif par défaut : aucun piège d'ordre, car `static props` et `static shadow` finissent de s'initialiser avant l'enregistrement.
+
+`define("x-counter", XCounter)` fonctionne aussi. Si vous voulez enregistrer dans le corps de la classe, placez `static { this.define("x-counter"); }` **sous** `static props` et `static shadow`. Inverser cet ordre casse les props réactives (et peut omettre le shadow pour des nœuds DOM déjà présents dans le document). En développement (`process.env.NODE_ENV !== "production"`), `jods/element` journalise un avertissement ; en production cela reste **0 B**. `MyEl.define(tag)` et `static { this.define(tag); }` renvoient le constructeur de la sous-classe et ne font rien si la balise est déjà enregistrée.
 
 ### Shadow DOM, `static props` et `jods/list` (**+522 B**)
 
@@ -10501,6 +10503,7 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
+XCounter.define("x-counter");
 ```
 
 `true` signifie `{ mode: "open" }`. Passez un `ShadowRootInit` complet pour le mode fermé. Un `shadowRoot` existant (shadow DOM déclaratif) est réutilisé.
@@ -10511,7 +10514,7 @@ Déclarez des props par instance avec un objet simple de valeurs par défaut. Le
 
 ```js
 // badge-card.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 class XBadge extends JodsElement {
   static shadow = true;
@@ -10529,7 +10532,7 @@ class XBadge extends JodsElement {
     this.root.textContent = `${this.label} (${this.maxItems})`;
   }
 }
-define("x-badge", XBadge);
+XBadge.define("x-badge");
 ```
 
 En TypeScript, ajoutez des champs `declare` correspondants sur la sous-classe (`declare label: string`). Les propriétés directes correspondent aux éléments natifs, donc `jods/html` peut lier `` .user=${user} `` et `jods/h` peut passer `{ label, maxItems, ".user": user }`.
@@ -10564,7 +10567,7 @@ Pour des collections mutables ou un état réactif par instance, préférez `sto
 ```js
 // list-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 class XList extends JodsElement {
   state = store({ items: [] });
@@ -10572,7 +10575,7 @@ class XList extends JodsElement {
     this.root.textContent = this.state.items.join(",");
   }
 }
-define("x-list", XList);
+XList.define("x-list");
 ```
 
 ```js
@@ -10611,7 +10614,7 @@ Conservez un nœud `<ul>` stable. Réconciliez les lignes dedans, puis placez ce
 
 ```js
 import { batch } from "jods/batch";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { html, render } from "jods/html";
 import { reconcileList } from "jods/list";
 import { todos } from "./stores";
@@ -10701,7 +10704,7 @@ class TodoList extends JodsElement {
     `;
   }
 }
-define("x-todo-list", TodoList);
+TodoList.define("x-todo-list");
 ```
 
 Les tableaux enfants de `html` restent positionnels. Le nœud stable `this.ul` est ce qui conserve l'identité des lignes.
@@ -10714,7 +10717,7 @@ La même liste avec `jods/h` (**401 B** standalone / **2.11 kB** avec `jods/elem
 
 ```js
 import { batch } from "jods/batch";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import { todos } from "./stores";
@@ -10778,7 +10781,7 @@ class TodoList extends JodsElement {
     );
   }
 }
-define("x-todo-list", TodoList);
+TodoList.define("x-todo-list");
 ```
 
 #### La même liste avec `jods/element` brut
