@@ -11,11 +11,7 @@ import {
 } from "./signal";
 import { subscriberBag, installBag } from "./subscriber-bag";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
-import {
-  getState_impl,
-  snapshotForSubscriber,
-  snapHasComputed,
-} from "./state";
+import { getState_impl, snapshotForSubscriber } from "./state";
 import {
   STORE_GEN,
   STORE_SNAP,
@@ -30,6 +26,7 @@ export interface SubscriptionContext<T extends StoreState> {
   proxy: T & Store<T>;
   pb: { value: T }; // pb: previousStateContainer
   pe?: T; // pe: previous evaluated snapshot
+  hc?: number; // hc: hasComputed
   sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
   globals: Set<Subscriber<T>>;
   busy: Set<Subscriber<T>>;
@@ -55,21 +52,22 @@ function evaluatedWaveSnap<T extends StoreState>(
     | null
     | undefined;
   if (snap?.e) return snap;
-  const needsEval =
-    snapHasComputed(current, new WeakSet()) ||
-    snapHasComputed(previous, new WeakSet());
-  const next = {
-    current: needsEval
-      ? snapshotForSubscriber(current, context.proxy)
-      : current,
-    previous: needsEval
-      ? useCachedPrev && context.pe
+  const needsEval = !!context.hc; // hc: hasComputed
+  let nextCurrent = current;
+  let nextPrevious = previous;
+  if (needsEval) {
+    nextCurrent = snapshotForSubscriber(current, context.proxy);
+    nextPrevious =
+      useCachedPrev && context.pe
         ? context.pe
-        : snapshotForSubscriber(previous, context.proxy)
-      : previous,
+        : snapshotForSubscriber(previous, context.proxy);
+  }
+  const next = {
+    current: nextCurrent,
+    previous: nextPrevious,
     e: 1, // e: evaluated computed keys
   };
-  if (needsEval) context.pe = next.current;
+  context.pe = next.current;
   context[STORE_SNAP] = next;
   return next;
 }
@@ -316,11 +314,9 @@ export const subscribe_impl = <T extends StoreState>(
       );
     } else {
       // No tracking run yet — treat as global so later writes notify.
-      // Still freeze evaluated computed values so the first prev snap is stable.
-      context.pe = snapshotForSubscriber(
-        getState_impl(context.signals, context.ck, context.proxy),
-        context.proxy
-      );
+      // Still freeze the subscribe-time snap so the first prev is stable.
+      const initial = getState_impl(context.signals, context.ck, context.proxy);
+      context.pe = context.hc ? snapshotForSubscriber(initial, context.proxy) : initial;
       context.globals.add(subscriber);
     }
   } catch (err) {

@@ -187,4 +187,51 @@ describe("onUpdate computed snapshots (#197)", () => {
     });
     s.count = 1;
   });
+
+  it("keeps prev in sync after skipInitialCall waves before a computed is attached", () => {
+    const s = store({ n: 1, doubled: 0 as any });
+    const pairs: Array<{ snapN: number; prevN: number | undefined; prevD: unknown }> = [];
+
+    s.subscribe(
+      (snap, prev) => {
+        pairs.push({ snapN: snap.n, prevN: prev?.n, prevD: prev?.doubled });
+      },
+      { skipInitialCall: true }
+    );
+
+    s.n = 2;
+    s.n = 3;
+    s.doubled = computed(() => s.n * 2);
+
+    expect(pairs[0]).toEqual({ snapN: 2, prevN: 1, prevD: 0 });
+    expect(pairs[1]).toEqual({ snapN: 3, prevN: 2, prevD: 0 });
+    expect(pairs[2].snapN).toBe(3);
+    expect(pairs[2].prevN).toBe(3);
+    expect(pairs[2].prevD).toBe(0);
+    expect(typeof pairs[2].prevD).not.toBe("function");
+  });
+
+  it("isolates a throwing computed so later subscribers still run", () => {
+    const s = store({ n: 1, boom: 0 as any });
+    s.boom = computed(() => {
+      if (s.n > 1) throw new Error("computed boom");
+      return s.n;
+    });
+
+    const first = vi.fn((snap: { boom: unknown }) => {
+      void snap.boom;
+    });
+    const second = vi.fn();
+    s.subscribe(first);
+    s.subscribe(second);
+    first.mockClear();
+    second.mockClear();
+
+    expect(() => {
+      s.n = 2;
+    }).not.toThrow();
+    expect(s.n).toBe(2);
+    expect(first).toHaveBeenCalled();
+    expect(second).toHaveBeenCalled();
+  });
 });

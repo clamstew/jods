@@ -10,6 +10,7 @@ import {
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getRawValue } from "./traps/helpers";
+import { STORE_CTX } from "./store-meta";
 
 // Forward declaration for proxy to be used in getState_impl etc.
 // This will need to be passed in or accessed differently once core.ts is refactored.
@@ -77,7 +78,6 @@ export const snapshotForSubscriber = <T extends StoreState>(
   proxy: T & Store<T>
 ): T => {
   if (!state || typeof state !== "object") return state;
-  if (!snapHasComputed(state, new WeakSet())) return state;
   const prev = getCurrentSubscriber();
   if (prev) setCurrentSubscriber(null);
   try {
@@ -87,20 +87,34 @@ export const snapshotForSubscriber = <T extends StoreState>(
     for (const key of Object.keys(state))
       out[key] = unwrapSnapValue((state as any)[key], proxy, seen);
     return out as T;
+  } catch {
+    return state;
   } finally {
     if (prev) setCurrentSubscriber(prev);
   }
 };
+
+/** Sticky flag: store has ever held a computed(), including nested values. */
+export function noteStoreComputed(
+  sc: { hc?: number } | null | undefined,
+  value?: any
+): void {
+  if (!sc || sc.hc) return;
+  if (
+    isComputed(value) ||
+    (value && typeof value === "object" && snapHasComputed(value, new WeakSet()))
+  )
+    sc.hc = 1; // hc: hasComputed
+}
 
 function snapOwnValue(obj: object, key: PropertyKey): any {
   const desc = Object.getOwnPropertyDescriptor(obj, key);
   return desc && "value" in desc ? desc.value : undefined;
 }
 
-export function snapHasComputed(value: any, seen: WeakSet<object>): boolean {
+function snapHasComputed(value: any, seen: WeakSet<object>): boolean {
   if (isComputed(value)) return true;
-  if (value === null || typeof value !== "object") return false;
-  if (seen.has(value)) return false;
+  if (value === null || typeof value !== "object" || seen.has(value)) return false;
   seen.add(value);
   if (Array.isArray(value)) {
     const list = value as any[];
@@ -108,13 +122,19 @@ export function snapHasComputed(value: any, seen: WeakSet<object>): boolean {
       if (i in list && snapHasComputed(list[i], seen)) return true;
     return false;
   }
-  for (const key of Reflect.ownKeys(value))
+  for (const key of Object.keys(value))
     if (snapHasComputed(snapOwnValue(value, key), seen)) return true;
   return false;
 }
 
 function unwrapSnapValue(value: any, proxy: any, seen: WeakMap<object, any>): any {
-  if (isComputed(value)) return value(proxy);
+  if (isComputed(value)) {
+    try {
+      return value(proxy);
+    } catch {
+      return value;
+    }
+  }
   if (value === null || typeof value !== "object") return value;
   if (seen.has(value)) return seen.get(value);
   const arr = Array.isArray(value);
@@ -178,6 +198,7 @@ export const setState_impl = <T extends StoreState>(
     // Read-only computed keys are not writable via setState (json() includes them).
     if (ck.has(key)) continue;
     const raw = getRawValue(value);
+    noteStoreComputed((proxy as any)[STORE_CTX], raw);
     let signal = signals.get(key);
     if (!signal) {
       // New property
@@ -213,11 +234,13 @@ export const setState_impl = <T extends StoreState>(
     notified.add(subscriber);
     try {
       if (callback) callback();
-      else
-        subscriber(
-          snapshotForSubscriber(currentState, proxy),
-          snapshotForSubscriber(prevState, proxy)
-        );
+      else {
+        const sc = (proxy as any)[STORE_CTX];
+        const hc = sc?.hc; // hc: hasComputed
+        const cur = hc ? snapshotForSubscriber(currentState, proxy) : currentState;
+        subscriber(cur, (hc && sc.pe) || prevState);
+        if (sc) sc.pe = cur;
+      }
     } catch (e) {
       firstError ??= e;
     }

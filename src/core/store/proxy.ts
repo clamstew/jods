@@ -26,6 +26,7 @@ import {
   getOwnPropertyDescriptorTrap,
 } from "./traps";
 import { isComputed } from "../computed-value";
+import { noteStoreComputed } from "./state";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
 import { isBatchActive, isBatchingStore } from "../batch-hook";
@@ -128,6 +129,7 @@ export function createProxyHandler<T extends StoreState>(
           return function (...args: any[]) {
             // Args to array mutators should also be raw if they are objects/proxies
             const rawArgs = args.map(getRawValue);
+            noteStoreComputed(context.sc, rawArgs);
             // Dev-only: warn about non-serializable values pushed/spliced into arrays
             if (process.env.NODE_ENV !== "production") {
               const parentPath = objectToPath.get(target) || "state";
@@ -217,8 +219,8 @@ export function createProxyHandler<T extends StoreState>(
           if (context.inst)
             registerComputedDefinition(context.inst, nestedPath, newValue);
         }
-
         const rawNewValue = getRawValue(newValue);
+        noteStoreComputed(context.sc, rawNewValue);
 
         if (process.env.NODE_ENV !== "production") {
           const parentPath = objectToPath.get(target);
