@@ -395,7 +395,7 @@ Persists store snapshots and **auto-saves on proxy writes** after the initial lo
 
 ### 🌐 `sync(socket, store, options?)` (`jods/sync`)
 
-Bidirectional sync over any `SyncSocket`-shaped object (`send` + `onmessage`) - not WebSocket-only. WebSockets, `BroadcastChannel` (via `syncWithBroadcastChannel` or a thin adapter), workers / `MessagePort`, and SSE-in + `fetch` POST-out bridges all work. Import from `jods/sync`. See the [Real-Time Synchronization](#real-time-synchronization) section for details.
+Bidirectional sync over any `SyncSocket`-shaped object (`send` + `onmessage`) - not WebSocket-only. WebSockets, `BroadcastChannel` (via `syncWithBroadcastChannel` or a thin adapter), workers / `MessagePort`, and SSE-in + `fetch` POST-out bridges all work. `computed()` properties are skipped in sync diffs and safely ignored when applying patches. Import from `jods/sync`. See the [Real-Time Synchronization](#real-time-synchronization) section for details.
 
 ```js
 import { sync } from "jods/sync";
@@ -694,7 +694,7 @@ Use the optional batch name parameter for easier debugging.
 
 ## 🌐 Real-Time Synchronization
 
-JODS includes a sync API for bidirectional state synchronization. Any `SyncSocket` (`send` + `onmessage`) works - WebSockets, BroadcastChannel adapters, workers, or custom bridges:
+JODS includes a sync API for bidirectional state synchronization. Any `SyncSocket` (`send` + `onmessage`) works - WebSockets, BroadcastChannel adapters, workers, or custom bridges. `computed()` properties are skipped in outgoing diffs and ignored on incoming patches, so synced stores can keep derived values locally:
 
 ```js
 import { store } from "jods";

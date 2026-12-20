@@ -1,7 +1,7 @@
 import { Store, StoreState } from "../core/store";
 import { diff } from "../diff";
 import { patch, Changes } from "./patch";
-import { json } from "../json";
+import { syncSnapshot } from "./computed";
 import { debug } from "../utils/debug";
 import { onUpdate } from "../life-cycle/on-update";
 import {
@@ -39,8 +39,9 @@ export function sync<T extends StoreState>(
 ): () => void {
   // Basic setup
   const clientId = Math.random().toString(36).substring(2);
-  let lastSnapshot = json(store);
+  let lastSnapshot = syncSnapshot(store);
   let queued = false;
+  let applying = false; // applying: remote patch in progress
   let batchTimeout: ReturnType<typeof setTimeout> | null = null;
   let batchedChanges: Changes<T> | null = null;
   let connectionStatus = SyncConnectionStatus.DISCONNECTED;
@@ -234,16 +235,22 @@ export function sync<T extends StoreState>(
         )}`
       );
 
-      // Check if the store has a patchState method which knows how to handle our change format
-      if (typeof (store as any).patchState === "function") {
-        (store as any).patchState(finalChanges);
-      } else {
-        // Otherwise use the standard patch function
-        patch(store, finalChanges);
-      }
+      // Suppress echo sends while the remote patch mutates the store.
+      applying = true;
+      try {
+        // Check if the store has a patchState method which knows how to handle our change format
+        if (typeof (store as any).patchState === "function") {
+          (store as any).patchState(finalChanges);
+        } else {
+          // Otherwise use the standard patch function
+          patch(store, finalChanges);
+        }
 
-      // Update lastSnapshot to avoid re-sending the changes we just received
-      lastSnapshot = json(store);
+        // Update lastSnapshot to avoid re-sending the changes we just received
+        lastSnapshot = syncSnapshot(store);
+      } finally {
+        applying = false;
+      }
     } catch (err) {
       debug.error("sync", `Error handling message: ${err}`);
       if (options.onError) {
@@ -505,6 +512,7 @@ export function sync<T extends StoreState>(
 
   // Throttled send of patch
   const sendDiff = () => {
+    if (applying) return;
     if (!shouldSendChanges()) {
       debug.log("sync", "Not sending diff: inactive or receiveOnly mode");
       return;
@@ -515,7 +523,7 @@ export function sync<T extends StoreState>(
       return;
     }
 
-    const next = json(store);
+    const next = syncSnapshot(store);
     const rawChanges = diff(lastSnapshot, next);
 
     if (!rawChanges || Object.keys(rawChanges).length === 0) {
@@ -564,7 +572,7 @@ export function sync<T extends StoreState>(
 
   // Throttle function to limit the rate of updates
   const schedule = () => {
-    if (queued) return;
+    if (queued || applying) return;
 
     if (throttleMs <= 0) {
       // Send immediately if throttle is disabled
