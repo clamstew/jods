@@ -9,7 +9,7 @@
 
 <p align="center"><code>state.framework.is = "awesome"</code></p>
 
-> "Set it and forget it."
+> Set it and forget it!
 
 [![CI](https://github.com/clamstew/jods/actions/workflows/ci.yml/badge.svg)](https://github.com/clamstew/jods/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/jods.svg?style=flat-square&color=7dd3e8)](https://www.npmjs.com/package/jods)
