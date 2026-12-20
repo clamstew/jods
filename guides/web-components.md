@@ -21,11 +21,22 @@ What `JodsElement` does for you on every path:
 
 Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers), not for DOM setup.
 
-One shared store for the examples below:
+Shared stores for the examples below:
 
 ```js
-import { store } from "jods";
-const counter = store({ count: 0 });
+// stores.ts
+import { store, computed } from "jods";
+
+export const counter = store({ count: 0 });
+
+export const todos = store({
+  items: [{ id: 1, text: "Try jods", done: false }],
+  draft: "",
+  nextId: 2,
+});
+todos.left = computed(
+  () => todos.items.filter((item) => !item.done).length
+);
 ```
 
 ## 1. `jods/html` (**4.64 kB** with `jods/element`, **2.93 kB** standalone, **0 B** when unused) {#jodshtml-tagged-templates-293-kb-gzip}
@@ -36,6 +47,7 @@ Recommended default for humans. Lit-style tagged templates. `jods/html` alone is
 // counter-card.ts
 import { html } from "jods/html";
 import { JodsElement, define } from "jods/element";
+import { counter } from "./stores";
 
 class XCounter extends JodsElement {
   render() {
@@ -87,6 +99,7 @@ Smaller drop-in swap when you or a coding agent want the smallest possible bundl
 // counter-card.ts
 import { h } from "jods/h";
 import { JodsElement, define } from "jods/element";
+import { counter } from "./stores";
 
 class XCounter extends JodsElement {
   build(root) {
@@ -121,6 +134,7 @@ Same counter with raw DOM and no markup helper. `build(root)` runs **once** per 
 ```js
 // counter-card.ts
 import { JodsElement, define } from "jods/element";
+import { counter } from "./stores";
 
 class XCounter extends JodsElement {
   build(root) {
@@ -151,6 +165,9 @@ Add these when you need encapsulation, parent-to-child props, or keyed rows that
 Only one line changes: `static shadow = true`. Scoped styles stay inside.
 
 ```js
+import { JodsElement } from "jods/element";
+import { counter } from "./stores";
+
 class XCounter extends JodsElement {
   static shadow = true;
   build(root) {
@@ -274,54 +291,18 @@ Put user text in `textContent` or input `.value`. Write a field only when it cha
 
 ### TodoList with `jods/html` (recommended)
 
-Keep one stable `<ul>` node. Reconcile rows into it, then drop that node into the template. Direct store writes (`item.done = !item.done`, `todos.items.push(...)`, `todos.items = next`) schedule one `JodsElement` paint. No hooks.
+Keep one stable `<ul>` node. Reconcile rows into it, then drop that node into the template. `reconcileList` needs a DOM `Element` back per row, while ``render(li, html`...`)`` lets you write and patch row markup with `jods/html` in place. Direct store writes (`item.done = !item.done`, `todos.items.push(...)`, `todos.items = next`) schedule one `JodsElement` paint. No hooks.
 
 ```js
-import { store } from "jods";
 import { batch } from "jods/batch";
 import { JodsElement, define } from "jods/element";
-import { html } from "jods/html";
+import { html, render } from "jods/html";
 import { reconcileList } from "jods/list";
-
-const todos = store({
-  items: [{ id: 1, text: "Try jods", done: false }],
-  draft: "",
-  nextId: 2,
-});
+import { todos } from "./stores";
 
 class TodoList extends JodsElement {
   build() {
     this.ul = document.createElement("ul");
-    this.ul.onclick = (e) => {
-      const t = e.target;
-      const li = t.closest("li");
-      if (!li) return;
-      const id = Number(li.dataset.id);
-      const item = todos.items.find((row) => row.id === id);
-      if (!item) return;
-      if (t.matches("[data-toggle]")) item.done = !item.done;
-      if (t.matches("[data-del]")) {
-        todos.items = todos.items.filter((row) => row.id !== id);
-      }
-      if (t.matches("[data-up]")) {
-        const i = todos.items.indexOf(item);
-        if (i > 0) {
-          const next = todos.items.slice();
-          const swap = next[i - 1];
-          next[i - 1] = next[i];
-          next[i] = swap;
-          todos.items = next;
-        }
-      }
-    };
-    this.ul.oninput = (e) => {
-      const t = e.target;
-      if (!t.matches("[data-edit]")) return;
-      const li = t.closest("li");
-      if (!li) return;
-      const item = todos.items.find((row) => row.id === Number(li.dataset.id));
-      if (item) item.text = t.value;
-    };
   }
   render() {
     reconcileList(
@@ -329,29 +310,49 @@ class TodoList extends JodsElement {
       todos.items,
       (item) => item.id,
       (item, _index, node) => {
-        let li = node;
-        if (!li) {
-          li = document.createElement("li");
-          const box = document.createElement("input");
-          box.type = "checkbox";
-          box.dataset.toggle = "";
-          const edit = document.createElement("input");
-          edit.dataset.edit = "";
-          const up = document.createElement("button");
-          up.type = "button";
-          up.dataset.up = "";
-          up.textContent = "Up";
-          const del = document.createElement("button");
-          del.type = "button";
-          del.dataset.del = "";
-          del.textContent = "Delete";
-          li.append(box, edit, up, del);
-        }
+        const li = node ?? document.createElement("li");
+        render(
+          li,
+          html`
+            <input
+              type="checkbox"
+              .checked=${item.done}
+              @change=${() => {
+                item.done = !item.done;
+              }}
+            />
+            <input
+              .value=${item.text}
+              @input=${(e) => {
+                item.text = e.target.value;
+              }}
+            />
+            <button
+              type="button"
+              @click=${() => {
+                const i = todos.items.indexOf(item);
+                if (i > 0) {
+                  const next = todos.items.slice();
+                  const swap = next[i - 1];
+                  next[i - 1] = next[i];
+                  next[i] = swap;
+                  todos.items = next;
+                }
+              }}
+            >
+              Up
+            </button>
+            <button
+              type="button"
+              @click=${() => {
+                todos.items = todos.items.filter((row) => row.id !== item.id);
+              }}
+            >
+              Delete
+            </button>
+          `
+        );
         li.dataset.id = String(item.id);
-        const box = li.querySelector("[data-toggle]");
-        const edit = li.querySelector("[data-edit]");
-        box.checked = item.done;
-        if (edit.value !== item.text) edit.value = item.text;
         li.classList.toggle("done", item.done);
         return li;
       }
@@ -400,6 +401,7 @@ import { batch } from "jods/batch";
 import { JodsElement, define } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
+import { todos } from "./stores";
 
 class TodoList extends JodsElement {
   build(root) {
@@ -519,6 +521,9 @@ reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ## Several stores
 
 ```js
+import { JodsElement } from "jods/element";
+import { counter, todos } from "./stores";
+
 class Summary extends JodsElement {
   render() {
     this.textContent = `${counter.count} / ${todos.left}`;
@@ -533,6 +538,9 @@ repaint. A change in a read key on either store schedules one re-render.
 Explicit `store` / `stores` remain supported:
 
 ```js
+import { JodsElement } from "jods/element";
+import { counter, todos } from "./stores";
+
 class Summary extends JodsElement {
   stores = [counter, todos];
   render() {
@@ -549,6 +557,7 @@ repaint even if a given `render()` does not read it.
 - Reading a missing key on an undeclared store does not subscribe. Adding that key later does not repaint the element until you call `update()` or an observed attribute changes, unless you declare the store with `store` / `stores`.
 - Calling `json(store)` or `getState()` inside `render()` does not auto-subscribe on undeclared stores. Declare `store` or `stores` when you need whole-store subscription.
 - If `render()` throws before any store read, the element has not subscribed yet and will not recover automatically on later store writes until you call `update()` or an observed attribute changes.
+- A read-modify-write inside `render()` (such as `telemetry.renders += 1`) reads the key and subscribes the element to its own write, so keep writes in event handlers or local counters.
 
 :::
 
@@ -609,6 +618,9 @@ class XCounter extends JodsElement {
 ### `ElementInternals` (form-associated)
 
 ```js
+import { JodsElement } from "jods/element";
+import { counter } from "./stores";
+
 class XScore extends JodsElement {
   static formAssociated = true;
   build() {
