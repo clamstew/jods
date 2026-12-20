@@ -28,6 +28,8 @@ Runs a function that can make multiple store updates, batching them into a singl
 
 **Returns:** The return value of the provided function
 
+`batch()` and `beginBatch()` throw a `TypeError` (`batch expects a jods store root`) when the first argument is not a store root from `store()`, including a plain object, primitive, `null`, `undefined`, or nested proxy.
+
 **Example:**
 
 ```js

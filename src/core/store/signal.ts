@@ -7,33 +7,42 @@ export { getCurrentSubscriber, setCurrentSubscriber };
 
 // When > 0, signal writes update values but defer calling subscribers.
 // Used by jods/batch so N writes notify once at commit.
-let notificationDeferralDepth = 0;
-const pendingSignalCallbacks = new Set<() => void>();
+// Shared on globalThis so mixed ESM/CJS loads defer the same writes.
+type SignalDeferralState = {
+  d: number; // d: notificationDeferralDepth
+  p: Set<() => void>; // p: pendingSignalCallbacks
+  c: Set<() => void>; // c: pendingComputedStoreTrackers
+};
 
-// Store trackers (`._j`) flagged by computed.markDirty. Flushed from every
-// store notify wave and from flushDeferredSignalNotifications so cross-store
-// computed subscribers are not stuck waiting on the writing store's cbs map.
-const pendingComputedStoreTrackers = new Set<() => void>();
+const SIGNAL_DEFERRAL = /*#__PURE__*/ Symbol.for("jods.sd"); // sd: signalDeferral
+
+const signalDeferral: SignalDeferralState = ((globalThis as any)[
+  SIGNAL_DEFERRAL
+] ??= {
+  d: 0,
+  p: new Set(),
+  c: new Set(),
+});
 
 /**
  * True while signal writes should queue subscribers instead of calling them.
  */
 export function isSignalNotificationDeferred(): boolean {
-  return notificationDeferralDepth > 0;
+  return signalDeferral.d > 0;
 }
 
 /**
  * Begin deferring signal subscriber notifications (nestable).
  */
 export function beginSignalNotificationDeferral(): void {
-  notificationDeferralDepth++;
+  signalDeferral.d++;
 }
 
 /**
  * End one level of signal notification deferral.
  */
 export function endSignalNotificationDeferral(): void {
-  if (notificationDeferralDepth) notificationDeferralDepth--;
+  if (signalDeferral.d) signalDeferral.d--;
 }
 
 /**
@@ -44,23 +53,23 @@ export function queueSignalSubscribers(
 ): void {
   const subscribers = read.subscribers;
   if (subscribers)
-    for (const callback of subscribers) pendingSignalCallbacks.add(callback);
+    for (const callback of subscribers) signalDeferral.p.add(callback);
 }
 
 /**
  * Queue a store tracking callback for the deferred flush (batch peer writes).
  */
 export function queuePendingCallback(cb: () => void): void {
-  pendingSignalCallbacks.add(cb);
+  signalDeferral.p.add(cb);
 }
 
 /**
  * Flag a store tracker for a single paint after computed.markDirty.
- * Shared across stores — flushed from every notify wave / deferred flush.
+ * Shared across stores. Flushed from every notify wave / deferred flush.
  */
 export function flagPendingComputedSubscriber(cb: () => void): void {
   (cb as any).__pc = 1; // __pc: pending computed store tracker
-  pendingComputedStoreTrackers.add(cb);
+  signalDeferral.c.add(cb);
 }
 
 /**
@@ -70,9 +79,9 @@ export function flagPendingComputedSubscriber(cb: () => void): void {
 export function flushPendingComputedSubscribers(
   run?: (cb: () => void) => void
 ): void {
-  if (!pendingComputedStoreTrackers.size) return;
-  const callbacks = [...pendingComputedStoreTrackers];
-  pendingComputedStoreTrackers.clear();
+  if (!signalDeferral.c.size) return;
+  const callbacks = [...signalDeferral.c];
+  signalDeferral.c.clear();
   for (const callback of callbacks) {
     // Skip if the tracker already ran (cleared __pc) e.g. via foreign signal.write.
     if (!(callback as any).__pc) continue;
@@ -97,13 +106,13 @@ export function flushPendingComputedSubscribers(
  * computed.subscribers into the pending set (see computed.ts).
  */
 export function flushDeferredMarkDirtyCallbacks(): void {
-  if (!pendingSignalCallbacks.size) return;
-  const pending = [...pendingSignalCallbacks];
-  pendingSignalCallbacks.clear();
+  if (!signalDeferral.p.size) return;
+  const pending = [...signalDeferral.p];
+  signalDeferral.p.clear();
   for (const callback of pending) {
     // #107 store trackers have no `__gen` until first notify. Phase 1 is `__m` only.
     if ((callback as any).__m) callback(); // __m: markDirty brand
-    else pendingSignalCallbacks.add(callback);
+    else signalDeferral.p.add(callback);
   }
 }
 
@@ -115,9 +124,9 @@ export function flushDeferredMarkDirtyCallbacks(): void {
  */
 export function flushDeferredSignalNotifications(): void {
   let firstError: unknown;
-  if (pendingSignalCallbacks.size) {
-    const callbacks = [...pendingSignalCallbacks];
-    pendingSignalCallbacks.clear();
+  if (signalDeferral.p.size) {
+    const callbacks = [...signalDeferral.p];
+    signalDeferral.p.clear();
     for (const callback of callbacks) {
       try {
         callback();
@@ -134,9 +143,9 @@ export function flushDeferredSignalNotifications(): void {
  * Drop deferred callbacks and reset deferral depth (tests / error recovery).
  */
 export function resetSignalNotificationDeferral(): void {
-  notificationDeferralDepth = 0;
-  pendingSignalCallbacks.clear();
-  pendingComputedStoreTrackers.clear();
+  signalDeferral.d = 0;
+  signalDeferral.p.clear();
+  signalDeferral.c.clear();
 }
 
 /**
@@ -167,11 +176,11 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     if (!subscribers.size) return true;
 
     // During jods/batch, queue into a Set (dedupes) for one flush (#90).
-    if (notificationDeferralDepth) {
+    if (signalDeferral.d) {
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
       for (const callback of subscribers) {
         if ((callback as any).__m) callback();
-        else pendingSignalCallbacks.add(callback);
+        else signalDeferral.p.add(callback);
       }
       return true;
     }

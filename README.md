@@ -974,22 +974,22 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 
 | Entry point | Purpose | Notes / Gzip |
 | --- | --- | --- |
-| `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate` | `{ store }` **4.28 kB**; full main **5.83 kB** |
-| `jods/batch` | Coalesced `batch` / `beginBatch` / `commitBatch` | **1.37 kB** |
+| `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate` | `{ store }` **4.37 kB**; full main **5.93 kB** |
+| `jods/batch` | Coalesced `batch` / `beginBatch` / `commitBatch` | **1.5 kB** |
 | `jods/element` | `JodsElement` + `define` | **1.57 kB** |
 | `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
 | `jods/html` | Tagged-template `html` + in-place `render` | **2.93 kB** |
 | `jods/list` | Keyed `reconcileList` for Web Component rows | **522 B** |
-| `jods/history` | Time-travel debugging | **2.8 kB** |
-| `jods/persist` | State persistence | **2.76 kB** |
+| `jods/history` | Time-travel debugging | **2.85 kB** |
+| `jods/persist` | State persistence | **2.81 kB** |
 | `jods/persist/adapters` | Storage adapters | **1.35 kB** |
-| `jods/sync` | Bidirectional sync over any `SyncSocket` | **3.65 kB** |
-| `jods/stream` | One-way streaming from many source types | **2.9 kB** |
+| `jods/sync` | Bidirectional sync over any `SyncSocket` | **3.71 kB** |
+| `jods/stream` | One-way streaming from many source types | **3.01 kB** |
 | `jods/zod` | `j` / `jod` Zod aliases (peer: `zod`) | **1.20 kB** |
-| `jods/react` | React hooks (peers excluded) | **7.8 kB** |
-| `jods/preact` | Preact hooks (peers excluded) | **7.75 kB** |
+| `jods/react` | React hooks (peers excluded) | **7.89 kB** |
+| `jods/preact` | Preact hooks (peers excluded) | **7.85 kB** |
 | `jods/remix` | Remix loaders / forms / hydration | **11.65 kB** |
-| `jods/react-router` | Same model for `react-router` ≥ 7 | **11.04 kB** |
+| `jods/react-router` | Same model for `react-router` ≥ 7 | **11.13 kB** |
 
 ### Modular Entry-Point Map
 

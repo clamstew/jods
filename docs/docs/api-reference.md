@@ -233,6 +233,8 @@ Runs a function that makes multiple store updates, treating them as a single ato
 
 **Returns:** The return value of the provided function
 
+`batch()` and `beginBatch()` throw a `TypeError` (`batch expects a jods store root`) when the first argument is not a store root from `store()`.
+
 **Example:**
 
 ```js

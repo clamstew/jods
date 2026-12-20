@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 855" role="img" aria-labelledby="title desc">
   <title id="title">jods reactive dataflow</title>
-  <desc id="desc">Plain writes notify subscribers synchronously. store.batch coalesces multiple writes into one notification. Proxy dirty tracking feeds computed, json, diff, and UI subscribers.</desc>
+  <desc id="desc">Plain writes notify subscribers synchronously. batch(store, fn) coalesces multiple writes into one notification. Proxy dirty tracking feeds computed, json, diff, and UI subscribers.</desc>
 
   <!-- outer card -->
   <rect x="2" y="2" width="896" height="851" rx="20" fill="#fbf7ef" stroke="#2b2118" stroke-width="2"/>
@@ -37,10 +37,10 @@
   <text x="186" y="292" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="14" font-weight="600" fill="#3b2a05">store.count++</text>
   <text x="186" y="316" text-anchor="middle" font-family='ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="13" font-weight="600" fill="#3b2a05">sync notify each write</text>
 
-  <!-- store.batch (matching gold) -->
+  <!-- batch(store, fn) (matching gold) -->
   <rect x="594" y="234" width="272" height="108" rx="14" fill="#2b2118"/>
   <rect x="590" y="230" width="272" height="108" rx="14" fill="#f5c842" stroke="#2b2118" stroke-width="2.5"/>
-  <text x="726" y="266" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#3b2a05">store.batch()</text>
+  <text x="726" y="266" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#3b2a05">batch(store, fn)</text>
   <text x="726" y="292" text-anchor="middle" font-family='ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="13" font-weight="700" fill="#3b2a05">coalesce many writes</text>
   <text x="726" y="316" text-anchor="middle" font-family='ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="13" font-weight="600" fill="#3b2a05">one notify on commit</text>
 
@@ -99,5 +99,5 @@
   <rect x="50" y="678" width="800" height="140" rx="16" fill="#fff6ea" stroke="#d8b992" stroke-width="1.5"/>
   <text x="450" y="714" text-anchor="middle" font-family='ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="16" font-weight="800" fill="#c2410c">Notify rules</text>
   <text x="450" y="746" text-anchor="middle" font-family='ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="15" font-weight="600" fill="#2b2118">Plain writes fire subscribe / onUpdate synchronously.</text>
-  <text x="450" y="774" text-anchor="middle" font-family='ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="15" font-weight="600" fill="#2b2118">store.batch() collapses many writes into one notify.</text>
+  <text x="450" y="774" text-anchor="middle" font-family='ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="15" font-weight="600" fill="#2b2118">batch(store, fn) collapses many writes into one notify.</text>
 </svg>

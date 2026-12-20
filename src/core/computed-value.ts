@@ -8,7 +8,7 @@
 /**
  * Symbol for identifying computed properties
  */
-export const COMPUTED_SYMBOL = /*#__PURE__*/ Symbol();
+export const COMPUTED_SYMBOL = /*#__PURE__*/ Symbol.for("jods.cv"); // cv: computed
 
 /**
  * Brand symbol for computed values (compile-time identification)

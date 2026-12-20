@@ -7,10 +7,17 @@ export interface BatchStoreContext<T extends StoreState> {
   proxy: T & Store<T>;
 }
 
-export const batchStack: Array<{
+type BatchFrame = {
   changes: Map<string, any>;
   sx: BatchStoreContext<any>; // sx: batchStoreContext
-}> = [];
+};
+
+const BATCH_HOOK = /*#__PURE__*/ Symbol.for("jods.bh"); // bh: batchHook
+
+/** Shared ESM/CJS batch stack. Initialized once on globalThis. */
+export const batchStack: BatchFrame[] = (
+  (globalThis as any)[BATCH_HOOK] ??= { batchStack: [] }
+).batchStack;
 
 export function resetBatchState(): void {
   batchStack.length = 0;
