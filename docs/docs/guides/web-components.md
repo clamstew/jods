@@ -7,6 +7,12 @@ description: Plain custom elements with a jods store. Zero helper, JodsElement, 
 
 A jods store is a plain object you mutate (`counter.count++`). A custom element is a plain class. Connect them with `subscribe`. No hooks, no compiler.
 
+Keep `JodsElement` classes in their own files. Recommended markup order:
+
+1. `jods/h` (**401 B** gzip) - default / recommended
+2. `jods/html` (**2.93 kB** gzip, **0 B** when unused) - Lit-style tagged templates
+3. Plain `jods/element` (**1.57 kB** gzip) - raw DOM, no markup helper
+
 One shared store for the examples below:
 
 ```js
@@ -46,6 +52,7 @@ customElements.define("x-counter", XCounter);
 Same counter. `build(root)` runs **once** per instance; listeners live on the buttons; cache the `<b>`.
 
 ```js
+// counter-card.ts
 import { JodsElement, define } from "jods/element";
 
 class XCounter extends JodsElement {
@@ -104,14 +111,23 @@ class XCounter extends JodsElement {
 
 ## 4. `static props`
 
-Declare per-instance props with a plain object of default values. Types come from `typeof` on each default. Primitive keys become reactive instance properties and kebab-case observed attributes. Object, `null`, `undefined`, and function keys stay JS-only.
+Declare per-instance props with a plain object of default values. Types come from `typeof` on each default. Primitive keys become reactive instance properties and kebab-case observed attributes. Object, `null`, `undefined`, and function keys stay JS-only. Use this for parent-to-child prop passing.
 
 ```js
+// badge-card.ts
 import { JodsElement, define } from "jods/element";
 
 class XBadge extends JodsElement {
   static shadow = true;
-  static props = { label: "", maxItems: 10, disabled: false, user: null };
+  static props = {
+    count: 0,
+    items: [],
+    onSelect: () => {},
+    label: "",
+    maxItems: 10,
+    disabled: false,
+    user: null,
+  };
 
   render() {
     this.root.textContent = `${this.label} (${this.maxItems})`;
@@ -135,19 +151,31 @@ Rules:
 
 Boolean default `true` caveat: removing the attribute yields `false`, even if the default was `true`. That is standard HTML presence behavior.
 
-Array and object defaults are shared by reference across instances. `static props` is a shallow primitive bag. Replace arrays and objects, or back them with a `store()`. In-place mutation such as `.push()` does not call `update()`.
+Array and object defaults are shared by reference across instances. `static props` is a shallow primitive bag. Replace arrays and objects. In-place mutation such as `.push()` does not call `update()`.
 
 ```js
+// Avoid: mutates the shared default and skips update()
+this.items.push(x);
+
+// Prefer: immutable replace triggers update()
+this.items = [...this.items, x];
+```
+
+For mutable collections or per-instance reactive state, prefer `store()`:
+
+```js
+// list-card.ts
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+
 class XList extends JodsElement {
-  static props = { items: [] };
+  state = store({ items: [] });
+  store = this.state;
   render() {
-    this.root.textContent = this.items.join(",");
+    this.root.textContent = this.state.items.join(",");
   }
 }
-const a = new XList();
-const b = new XList();
-a.items.push("x"); // also mutates b.items, and does not re-render
-a.items = a.items.concat("x"); // reactive replace
+define("x-list", XList);
 ```
 
 A subclass without its own `static props` inherits the parent object. A subclass that declares `static props` replaces it. Spread the parent object to extend: `static props = { ...Parent.props, extra: "" }`. If the subclass already defines a getter or setter for a key, `JodsElement` leaves that accessor alone.
@@ -168,6 +196,7 @@ Both require a DOM (`document`). Neither is pulled in by `import { store } from 
 ### `jods/h` hyperscript (**401 B** gzip)
 
 ```js
+// counter-card.ts
 import { h } from "jods/h";
 import { JodsElement, define } from "jods/element";
 
@@ -201,6 +230,7 @@ define("x-counter", XCounter);
 ### `jods/html` tagged templates (**2.93 kB** gzip)
 
 ```js
+// counter-card.ts
 import { html } from "jods/html";
 import { JodsElement, define } from "jods/element";
 
@@ -251,12 +281,12 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 
 | Choice | Use when |
 | --- | --- |
-| Plain `HTMLElement` | You want zero dependency on `jods/element` |
-| `JodsElement` | You want build-once + subscribe + batching for free |
-| `+ static shadow` | You want style / DOM encapsulation |
-| `+ static props` | You want typed instance props and observed attributes |
-| `jods/h` (**401 B**) | You want the smallest markup helper |
-| `jods/html` (**2.93 kB**) | You want readable HTML with in-place updates |
+| `jods/h` (**401 B**) | Default markup path - smallest helper |
+| `jods/html` (**2.93 kB**) | Readable HTML templates with in-place updates |
+| Plain `jods/element` (**1.57 kB**) | Raw DOM with no markup helper |
+| `+ static props` | Parent-to-child props and observed attributes |
+| `+ static shadow` | Style / DOM encapsulation |
+| Plain `HTMLElement` | Zero dependency on `jods/element` |
 | Already on Lit | Call `store.subscribe(() => this.requestUpdate())` and skip `JodsElement` |
 
 ## What gets encapsulated

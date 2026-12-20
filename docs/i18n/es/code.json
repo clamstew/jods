@@ -9,7 +9,7 @@
     "message": " 📊"
   },
   "homepage.comparison.tagline": {
-    "message": "Brillantez en bytes — código compacto con capacidades de escala cósmica 💠",
+    "message": "Brillantez en bytes - código compacto con capacidades de escala cósmica 💠",
     "description": "Tagline for the comparison table section"
   },
   "homepage.comparison.bundle_size_link": {
@@ -405,7 +405,7 @@
     "description": "Element section lead sentence 3 prefix"
   },
   "homepage.element.lead.sentence3.suffix": {
-    "message": "— sin hooks, sin compilador.",
+    "message": ". Sin hooks, sin compilador.",
     "description": "Element section lead sentence 3 suffix"
   },
   "homepage.element.point.build.title": {
@@ -439,6 +439,14 @@
   "homepage.element.point.shadow.description": {
     "message": "mantiene estilos y DOM encapsulados",
     "description": "Shadow DOM feature description"
+  },
+  "homepage.element.point.props.title": {
+    "message": "Props estáticas reactivas",
+    "description": "Element feature: Reactive static props"
+  },
+  "homepage.element.point.props.description": {
+    "message": "pasa campos del padre y observa atributos primitivos",
+    "description": "Static props feature description"
   },
   "homepage.element.usage.label": {
     "message": "Luego úsalo en tu HTML:",

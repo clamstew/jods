@@ -24,10 +24,10 @@ $ yarn build
 
 This command generates static content into the `build` directory and can be served using any static contents hosting service.
 
-Production builds also generate LLM-friendly indexes at the site root via [`docusaurus-plugin-llms`](https://www.npmjs.com/package/docusaurus-plugin-llms):
+Production builds also generate LLM-friendly indexes at the site root via [`docusaurus-plugin-llms`](https://www.npmjs.com/package/docusaurus-plugin-llms). Do not edit `llms.txt` / `llms-full.txt` by hand. They come from `pnpm docs:build` using `docs/scripts/public-api-summary.ts` plus the docs pages.
 
-- `build/llms.txt` — title, summary, compact public API import map, and links to each docs page’s Markdown
-- `build/llms-full.txt` — concatenated clean Markdown for all included docs
+- `build/llms.txt` - title, summary, compact public API import map, and links to each docs page Markdown
+- `build/llms-full.txt` - concatenated clean Markdown for all included docs
 
 After deploy these are available at https://jods.run/llms.txt and https://jods.run/llms-full.txt.
 

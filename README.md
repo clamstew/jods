@@ -95,11 +95,12 @@ console.log(json(user)); // { firstName: "Burt Macklin", lastName: "Macklin", mo
 
 ### 🧱 Web Components
 
-Three paths - pick what fits. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)).
+Three paths in recommended order. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
 #### 1. `jods/h` - default / recommended (**401 B** gzip)
 
 ```js
+// counter-card.ts
 import { store } from "jods";
 import { JodsElement, define } from "jods/element";
 import { h } from "jods/h";
@@ -123,9 +124,10 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-#### 2. `jods/html` - lit-style tagged templates (**2.93 kB** gzip)
+#### 2. `jods/html` - lit-style tagged templates (**2.93 kB** gzip, **0 B** when unused)
 
 ```js
+// counter-card.ts
 import { store } from "jods";
 import { JodsElement, define } from "jods/element";
 import { html } from "jods/html";
@@ -145,9 +147,10 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-#### 3. Plain `jods/element` - no helper package, raw DOM
+#### 3. Plain `jods/element` - no helper package, raw DOM (**1.57 kB** gzip)
 
 ```js
+// counter-card.ts
 import { store } from "jods";
 import { JodsElement, define } from "jods/element";
 
@@ -169,9 +172,43 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-`jods/element` itself is **1.57 kB** gzip. Unused markup helpers stay at **0 B**. Keep `JodsElement` classes in their own files. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+Unused markup helpers stay at **0 B**. Do not pass untrusted strings to `onclick` or `.innerHTML`.
 
-Optional `static props` declares per-instance fields from a plain object of defaults. Primitive keys become kebab-case observed attributes. See [Using jods with Web Components](https://jods.run/guides/web-components) and `examples/web-components-*.ts`.
+#### Reactive `static props` (new in jods@2.3.0)
+
+Declare parent-to-child fields with a plain object of defaults. Primitive keys become reactive instance properties and kebab-case observed attributes. Object, `null`, `undefined`, and function keys stay JS-only. Props do not reflect back to attributes by default.
+
+```js
+// badge-card.ts
+import { JodsElement, define } from "jods/element";
+
+class XBadge extends JodsElement {
+  static props = { count: 0, items: [], onSelect: () => {} };
+
+  render() {
+    this.root.textContent = `${this.count}: ${this.items.join(",")}`;
+  }
+}
+define("x-badge", XBadge);
+```
+
+Replace arrays and objects. In-place mutation does not call `update()`:
+
+```js
+// Avoid: mutates the shared default and skips update()
+this.items.push(x);
+
+// Prefer: immutable replace triggers update()
+this.items = [...this.items, x];
+```
+
+For mutable collections or per-instance reactive state, prefer `store()`:
+
+```js
+state = store({ items: [] });
+```
+
+See [Using jods with Web Components](https://jods.run/guides/web-components) and `examples/web-components-*.ts`.
 
 ### ⚛️ React/Preact Integration
 
@@ -917,20 +954,20 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 
 | Entry point | Purpose | Notes / Gzip |
 | --- | --- | --- |
-| `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate`, batching | `{ store }` **5.00 kB**; full main **6.49 kB** |
+| `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate`, batching | `{ store }` **5.00 kB**; full main **6.50 kB** |
 | `jods/element` | `JodsElement` + `define` | **1.57 kB** |
 | `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
 | `jods/html` | Tagged-template `html` + in-place `render` | **2.93 kB** |
-| `jods/history` | Time-travel debugging | **2.60 kB** |
-| `jods/persist` | State persistence | **2.73 kB** |
+| `jods/history` | Time-travel debugging | **2.63 kB** |
+| `jods/persist` | State persistence | **2.76 kB** |
 | `jods/persist/adapters` | Storage adapters | **1.35 kB** |
-| `jods/sync` | Bidirectional sync over any `SyncSocket` | **3.43 kB** |
+| `jods/sync` | Bidirectional sync over any `SyncSocket` | **3.65 kB** |
 | `jods/stream` | One-way streaming from many source types | **1.86 kB** |
 | `jods/zod` | `j` / `jod` Zod aliases (peer: `zod`) | **1.20 kB** |
-| `jods/react` | React hooks (peers excluded) | **8.48 kB** |
-| `jods/preact` | Preact hooks (peers excluded) | **8.44 kB** |
-| `jods/remix` | Remix loaders / forms / hydration | **11.61 kB** |
-| `jods/react-router` | Same model for `react-router` ≥ 7 | **11.63 kB** |
+| `jods/react` | React hooks (peers excluded) | **8.50 kB** |
+| `jods/preact` | Preact hooks (peers excluded) | **8.47 kB** |
+| `jods/remix` | Remix loaders / forms / hydration | **11.65 kB** |
+| `jods/react-router` | Same model for `react-router` ≥ 7 | **11.67 kB** |
 
 ### Modular Entry-Point Map
 

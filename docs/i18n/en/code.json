@@ -13,7 +13,7 @@
     "message": " 📊"
   },
   "homepage.comparison.tagline": {
-    "message": "Byte-sized brilliance — compact code wielding cosmic-scale capabilities 💠",
+    "message": "Byte-sized brilliance - compact code wielding cosmic-scale capabilities 💠",
     "description": "Tagline for the comparison table section"
   },
   "homepage.comparison.bundle_size_link": {
@@ -388,7 +388,7 @@
     "description": "Element section lead sentence 3 prefix"
   },
   "homepage.element.lead.sentence3.suffix": {
-    "message": "— no hooks, no compiler.",
+    "message": ". No hooks, no compiler.",
     "description": "Element section lead sentence 3 suffix"
   },
   "homepage.element.point.build.title": {
@@ -422,6 +422,14 @@
   "homepage.element.point.shadow.description": {
     "message": "keeps styles and DOM encapsulated",
     "description": "Shadow DOM feature description"
+  },
+  "homepage.element.point.props.title": {
+    "message": "Reactive static props",
+    "description": "Element feature: Reactive static props"
+  },
+  "homepage.element.point.props.description": {
+    "message": "passes parent fields and observes primitive attributes",
+    "description": "Static props feature description"
   },
   "homepage.element.usage.label": {
     "message": "Then use it in your HTML:",

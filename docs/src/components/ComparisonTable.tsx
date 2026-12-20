@@ -27,7 +27,7 @@ export default function ComparisonTable(): React.ReactElement {
             id="homepage.comparison.tagline"
             description="Tagline for the comparison table section"
           >
-            Byte-sized brilliance — compact code wielding cosmic-scale
+            Byte-sized brilliance - compact code wielding cosmic-scale
             capabilities
           </Translate>{" "}
           <span aria-hidden="true">💠</span>
@@ -107,7 +107,7 @@ export default function ComparisonTable(): React.ReactElement {
                       📦 Bundle Size
                     </Translate>
                   ),
-                  jods: "~5 kB gzipped core ({ store })",
+                  jods: "5.00 kB gzipped core ({ store })",
                   zustand: "3.4 KB",
                   redux: "16.4 KB + Redux Toolkit",
                   signals: "4.2 KB",
