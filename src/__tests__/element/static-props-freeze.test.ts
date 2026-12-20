@@ -3,9 +3,10 @@
  * (issue #156). Tests run with NODE_ENV !== "production", so freeze applies.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
 import { store } from "../../core";
 import { JodsElement, define } from "../../element";
 
@@ -301,5 +302,119 @@ describe("JodsElement static props default freeze", () => {
     }).not.toThrow();
     expect(el.onSelect).toBe(onSelect);
     expect(el.onSelect()).toBe("ok");
+  });
+
+  it("shares subscriber-bag between dist index and element.dev for ESM and CJS", async () => {
+    const distIndex = resolve(__dirname, "../../../dist/index.js");
+    const distDev = resolve(__dirname, "../../../dist/element.dev.js");
+    const distIndexCjs = resolve(__dirname, "../../../dist/index.cjs");
+    const distDevCjs = resolve(__dirname, "../../../dist/element.dev.cjs");
+    const bagJs = resolve(__dirname, "../../../dist/subscriber-bag.js");
+    const bagCjs = resolve(__dirname, "../../../dist/subscriber-bag.cjs");
+    if (
+      !existsSync(distIndex) ||
+      !existsSync(distDev) ||
+      !existsSync(distIndexCjs) ||
+      !existsSync(distDevCjs) ||
+      !existsSync(bagJs) ||
+      !existsSync(bagCjs)
+    )
+      return;
+
+    expect(readFileSync(distIndex, "utf8")).toContain("./subscriber-bag.js");
+    expect(readFileSync(distDev, "utf8")).toContain("./subscriber-bag.js");
+    expect(readFileSync(resolve(__dirname, "../../../dist/element.js"), "utf8")).toContain(
+      "./subscriber-bag.js"
+    );
+    expect(readFileSync(distIndexCjs, "utf8")).toContain("./subscriber-bag.cjs");
+    expect(readFileSync(distDevCjs, "utf8")).toContain("./subscriber-bag.cjs");
+    expect(readFileSync(resolve(__dirname, "../../../dist/element.cjs"), "utf8")).toContain(
+      "./subscriber-bag.cjs"
+    );
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.error ?? event.message);
+    };
+    window.addEventListener("error", onError);
+
+    const { store: distStore } = await import(pathToFileURL(distIndex).href);
+    const { JodsElement: DevElement, define: devDefine } = await import(
+      pathToFileURL(distDev).href
+    );
+    const s = distStore({ a: 1, b: 10 });
+    class El extends DevElement {
+      static props = { items: [] as string[] };
+      declare items: string[];
+      store = s;
+      renderCount = 0;
+      render() {
+        this.renderCount++;
+        this.textContent = `${s.a}:${this.items.length}`;
+      }
+    }
+    const tag = uniqueName("freeze-dev-shared-bag");
+    devDefine(tag, El);
+    const el = new El() as unknown as HTMLElement & {
+      items: string[];
+      renderCount: number;
+    };
+    expect(() => document.body.appendChild(el)).not.toThrow();
+    expect(errors).toEqual([]);
+    expect(el.textContent).toBe("1:0");
+    const afterConnect = el.renderCount;
+
+    s.a = 2;
+    await tick();
+    expect(el.textContent).toBe("2:0");
+    expect(el.renderCount).toBe(afterConnect + 1);
+
+    s.b = 20;
+    await tick();
+    expect(el.renderCount).toBe(afterConnect + 1);
+    expect(el.textContent).toBe("2:0");
+
+    const itemWarns = warn.mock.calls.filter((c) =>
+      String(c[0]).includes('static props "items"')
+    );
+    expect(itemWarns).toHaveLength(1);
+    expect(() => el.items.push("x")).toThrow(TypeError);
+
+    const req = createRequire(pathToFileURL(distIndexCjs).href);
+    const { store: cjsStore } = req(distIndexCjs) as {
+      store: (init: { a: number; b: number }) => { a: number; b: number };
+    };
+    const { JodsElement: CjsElement, define: cjsDefine } = req(distDevCjs) as {
+      JodsElement: typeof DevElement;
+      define: typeof devDefine;
+    };
+    const bagFromIndex = req(bagCjs);
+    const bagFromDev = req(bagCjs);
+    expect(bagFromIndex).toBe(bagFromDev);
+
+    const cs = cjsStore({ a: 1, b: 10 });
+    class CjsEl extends CjsElement {
+      store = cs;
+      renderCount = 0;
+      render() {
+        this.renderCount++;
+        this.textContent = String(cs.a);
+      }
+    }
+    cjsDefine(uniqueName("freeze-dev-shared-bag-cjs"), CjsEl);
+    const cjsEl = new CjsEl() as unknown as HTMLElement & { renderCount: number };
+    expect(() => document.body.appendChild(cjsEl)).not.toThrow();
+    expect(cjsEl.textContent).toBe("1");
+    const cjsAfter = cjsEl.renderCount;
+    cs.a = 2;
+    await tick();
+    expect(cjsEl.textContent).toBe("2");
+    expect(cjsEl.renderCount).toBe(cjsAfter + 1);
+    cs.b = 20;
+    await tick();
+    expect(cjsEl.renderCount).toBe(cjsAfter + 1);
+
+    window.removeEventListener("error", onError);
   });
 });
