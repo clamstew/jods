@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.37aabeb7.css">
-<script src="/assets/js/runtime~main.969eb734.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.d4abee1a.js" defer="defer"></script>
 <script src="/assets/js/main.975e9e89.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -73,7 +73,7 @@
 <li>Stores snapshots (with optional diffs) up to <code>maxEntries</code></li>
 <li>Restores snapshots (including computed definitions) when time-traveling</li>
 </ol>
-<p>You keep mutating the proxy store as usual; history observes those updates.</p>
+<p>You keep mutating the proxy store as usual; history observes those updates. In-place nested writes (<code>store.cards[0].title = &quot;t1&quot;</code>) and array mutators (<code>push</code>, <code>pop</code>, <code>splice</code>, and similar) each record a snapshot, the same way a top-level assignment does. Wrap several of those writes in <code>batch()</code> when they should share one undo step.</p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="-best-practices">🧠 Best Practices<a href="#-best-practices" class="hash-link" aria-label="Direct link to 🧠 Best Practices" title="Direct link to 🧠 Best Practices">​</a></h2>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="-memory-considerations">💾 Memory Considerations<a href="#-memory-considerations" class="hash-link" aria-label="Direct link to 💾 Memory Considerations" title="Direct link to 💾 Memory Considerations">​</a></h3>
 <p>History keeps snapshots of store state. For large stores or chatty updates:</p>

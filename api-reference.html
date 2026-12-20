@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.37aabeb7.css">
-<script src="/assets/js/runtime~main.969eb734.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.d4abee1a.js" defer="defer"></script>
 <script src="/assets/js/main.975e9e89.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -69,6 +69,7 @@
 <p><strong>Parameters:</strong></p>
 <table><thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><code>store</code></td><td><code>Object</code></td><td>A jods store created with <code>store()</code></td></tr><tr><td><code>options</code></td><td><code>Object</code></td><td>Optional configuration options</td></tr><tr><td><code>options.maxEntries</code></td><td><code>number</code></td><td>Maximum number of history entries to keep (default: 50)</td></tr><tr><td><code>options.active</code></td><td><code>boolean</code></td><td>Whether to record changes (default: <code>true</code>)</td></tr><tr><td><code>options.throttleMs</code></td><td><code>number</code></td><td>Coalesce rapid mutations into one entry per window (<code>&lt;= 0</code>, omitted, or non-finite records immediately)</td></tr><tr><td><code>options.debug</code></td><td><code>boolean</code></td><td>Extra history debug logs (default: <code>false</code>)</td></tr></tbody></table>
 <p>When <code>throttleMs &gt; 0</code>, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. <code>back()</code>, <code>forward()</code>, <code>travelTo()</code>, and <code>clear()</code> flush a pending window first. <code>destroy()</code> drops any pending timer so it cannot write later.</p>
+<p>History records in-place nested property writes and array mutators (<code>push</code>, <code>splice</code>, <code>pop</code>, and similar) as their own entries. Use <code>batch()</code> to group several of those mutations into one history step.</p>
 <p><strong>Returns:</strong> An <code>IHistory&lt;T&gt;</code> controller:</p>
 <ul>
 <li>⏮️ <code>back()</code>: Move back one step (no-op at the start)</li>
