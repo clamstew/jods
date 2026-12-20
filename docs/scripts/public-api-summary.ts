@@ -24,6 +24,7 @@ const ENTRY_FILES: Record<string, string> = {
   "./persist/adapters": "persist-adapters.ts",
   "./persist/local": "persist/local.ts",
   "./persist/session": "persist/session.ts",
+  "./persist/indexeddb": "persist/indexeddb.ts",
   "./sync": "sync/index.ts",
   "./stream": "stream/index.ts",
   "./element": "element/index.ts",

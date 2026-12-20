@@ -1,0 +1,150 @@
+/**
+ * Lean IndexedDB persistence (`jods/persist/indexeddb`).
+ * Store-first API; SSR, blocked, or failing IndexedDB resolve to a no-op.
+ */
+import { bad, merge, type WebPersistOptions } from "./web-storage";
+
+export interface IndexedDBPersistOptions<T = any> extends WebPersistOptions<T> {
+  dbName?: string;
+  storeName?: string;
+}
+
+const noop = (): void => {};
+
+// r: IndexedDB request
+function done<T>(r: IDBRequest<T>): Promise<T> {
+  return new Promise((ok, fail) => {
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fail(r.error);
+  });
+}
+
+export function persist<T extends object>(
+  store: T,
+  options?: IndexedDBPersistOptions<T>
+): Promise<() => void>;
+export function persist<T extends object>(
+  store: T,
+  key: string,
+  options?: IndexedDBPersistOptions<T>
+): Promise<() => void>;
+export async function persist<T extends object>(
+  store: T,
+  keyOrOptions?: string | IndexedDBPersistOptions<T>,
+  maybeOptions?: IndexedDBPersistOptions<T>
+): Promise<() => void> {
+  // o: persist options
+  const o: IndexedDBPersistOptions<T> =
+    typeof keyOrOptions == "string" ? maybeOptions || {} : keyOrOptions || {};
+  const key = typeof keyOrOptions == "string" ? keyOrOptions : o.key || "jods";
+  const dn = o.dbName || "jods"; // dn: database name
+  const sn = o.storeName || "persist"; // sn: object store name
+
+  let idb: IDBFactory | undefined; // idb: indexedDB factory
+  try {
+    idb = globalThis.indexedDB;
+  } catch {
+    return noop;
+  }
+  if (!idb) return noop;
+
+  let db: IDBDatabase; // db: open database
+  try {
+    db = await new Promise((ok, fail) => {
+      const r = idb!.open(dn, 1); // r: open request
+      r.onupgradeneeded = () => {
+        const d = r.result; // d: upgrading database
+        if (!d.objectStoreNames.contains(sn)) d.createObjectStore(sn);
+      };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = r.onblocked = () => fail(r.error);
+    });
+  } catch {
+    return noop;
+  }
+
+  const inc = o.include; // inc: top-level allow list
+  const exc = o.exclude; // exc: top-level deny list
+  const ver = o.version; // ver: schema version
+  // drop: skip top-level key
+  const drop = (k: string): boolean =>
+    (!!inc && inc.indexOf(k) < 0) ||
+    (!!exc && exc.indexOf(k) >= 0) ||
+    (ver !== undefined && k == "version");
+
+  try {
+    // raw: stored value
+    const raw = await done(db.transaction(sn).objectStore(sn).get(key));
+    if (typeof raw == "string") {
+      let data: any = JSON.parse(raw); // data: parsed snapshot
+      if (data && typeof data == "object" && !Array.isArray(data)) {
+        if (ver !== undefined && data.version !== ver)
+          data = o.migrate ? o.migrate(data) : null;
+        if (data && typeof data == "object" && !Array.isArray(data))
+          merge(store, data, drop);
+      }
+    }
+  } catch {
+    /* ignore missing or corrupt storage */
+  }
+
+  let pending: Promise<void> | 0 = 0; // pending: in-flight save
+  const save = (): Promise<void> =>
+    (pending = (async () => {
+      try {
+        const snap = JSON.parse(JSON.stringify(store)); // snap: JSON snapshot
+        for (const k of Object.keys(snap)) {
+          if (bad(k) || drop(k)) delete snap[k];
+        }
+        if (ver !== undefined) snap.version = ver;
+        await done(
+          db.transaction(sn, "readwrite").objectStore(sn).put(JSON.stringify(snap), key)
+        );
+      } catch {
+        /* quota / transaction / serialization errors */
+      }
+    })());
+
+  let timer: ReturnType<typeof setTimeout> | 0 = 0; // timer: pending debounce handle
+  const ms = o.debounceMs ?? 100; // ms: save delay
+  // unsub: store unsubscribe
+  const unsub = (
+    store as T & {
+      subscribe: (
+        fn: () => void,
+        options?: { skipInitialCall?: boolean }
+      ) => () => void;
+    }
+  ).subscribe(
+    () => {
+      if (!ms) {
+        save();
+        return;
+      }
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = 0;
+        save();
+      }, ms);
+    },
+    { skipInitialCall: true }
+  );
+
+  const close = (): void => {
+    try {
+      db.close();
+    } catch {
+      /* already closed */
+    }
+  };
+
+  return () => {
+    unsub();
+    if (timer) {
+      clearTimeout(timer);
+      timer = 0;
+      save().then(close, close);
+    } else if (pending) pending.then(close, close);
+    else close();
+  };
+}

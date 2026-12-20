@@ -304,7 +304,7 @@ commitBatch();
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Lean browser-only helpers live at `jods/persist/local` and `jods/persist/session`. `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. Rehydration skips `__proto__`, `constructor`, and `prototype` keys. General REST/CRUD stays with `fetch`.
+Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Lean browser-only helpers live at `jods/persist/local`, `jods/persist/session`, and `jods/persist/indexeddb`. `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. Rehydration skips `__proto__`, `constructor`, and `prototype` keys. General REST/CRUD stays with `fetch`.
 
 **Parameters:**
 
@@ -378,6 +378,36 @@ cleanup();
 ```
 
 Use full `jods/persist` for custom adapters, multi-store keys, validation, and nested filters.
+
+### 💾 `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`)
+
+Lean IndexedDB helper with the same store-first options as `jods/persist/local`. Import from `jods/persist/indexeddb` so unused apps pay 0 bytes. `persist()` returns a `Promise` that resolves after the initial load. Missing, blocked, or failing IndexedDB (including SSR) resolves to a no-op unsubscribe. Defaults: `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. Snapshots use `JSON.stringify(store)`. Load merges nested objects and array items so live `computed()` properties stay in place, skips `__proto__`, `constructor`, and `prototype` at every level, and ignores corrupt JSON, `null`, primitives, and arrays.
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `store` | `Object` | Store to persist |
+| `key` | `string` | Optional positional storage key (default: `"jods"`) |
+| `options.key` | `string` | Storage key when the second argument is an options object |
+| `options.dbName` | `string` | IndexedDB database name (default: `"jods"`) |
+| `options.storeName` | `string` | Object store name (default: `"persist"`) |
+| `options.debounceMs` | `number` | Debounce interval for writes in ms (default: `100`; `0` saves immediately) |
+| `options.include` | `string[]` | Top-level keys to persist |
+| `options.exclude` | `string[]` | Top-level keys to skip |
+| `options.version` | `string` or `number` | Schema version stored with the snapshot |
+| `options.migrate` | `Function` | `(stored) => next` when the stored version differs |
+
+**Returns:** `Promise<() => void>`. The cleanup function unsubscribes, clears any pending timer, flushes a pending save once, and closes the database.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/indexeddb";
+
+const settings = store({ theme: "light", fontSize: 16 });
+const cleanup = await persist(settings, "app-settings");
+cleanup();
+```
 
 #### Advanced Usage
 
