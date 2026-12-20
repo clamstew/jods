@@ -482,7 +482,7 @@ Usa `into: "messages"` (push/asignación), `into: (event, store) => { ... }`, un
 
 ### 🧱 `JodsElement` (`jods/element`)
 
-Clase base opcional para Web Components. Llama a `build(root)` una vez en la primera conexión, se suscribe al conectar, cancela la suscripción al desconectar y agrupa los rerenders en una sola microtarea. Opcionales: `static shadow` y `static props`. Impórtalo desde la entrada independiente `jods/element` para que las apps que no lo usan paguen 0 B en el bundle principal.
+Clase base opcional para Web Components. Llama a `build(root)` una vez en la primera conexión, hace auto-seguimiento de las lecturas de stores de jods en `render()`, cancela la suscripción al desconectar y agrupa los rerenders en una sola microtarea. Las declaraciones explícitas `store` / `stores` siguen admitidas. Opcionales: `static shadow` y `static props`. Impórtalo desde la entrada independiente `jods/element` para que las apps que no lo usan paguen 0 B en el bundle principal.
 
 ```js
 // counter-card.ts
@@ -493,7 +493,6 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   // static shadow = true; // shadow root abierto opcional
-  store = counter;
   build(root) {
     const btn = document.createElement("button");
     btn.textContent = "+";
@@ -512,7 +511,7 @@ También puedes registrar en la clase: `XCounter.define("x-counter")`, o `static
 
 | Miembro | Rol |
 | --- | --- |
-| `store` / `stores` | Un store, o varios |
+| `store` / `stores` | Suscripciones explícitas opcionales. `render()` ya hace auto-seguimiento de las lecturas de stores de jods. |
 | `static shadow` | `true` → `{ mode: "open" }`, o un `ShadowRootInit` |
 | `static props` | Objeto plano de valores por defecto. Los primitivos se convierten en campos de instancia y atributos observados en kebab-case. Los objetos permanecen solo en JS. |
 | `observedAttributes` | Se deriva de las claves primitivas de `static props` salvo que la subclase lo sobrescriba |
@@ -534,11 +533,10 @@ class XBadge extends JodsElement {
 }
 ```
 
-Los atributos booleanos usan la presencia HTML. Un valor por defecto `true` sigue pasando a `false` cuando falta el atributo. Las props no se reflejan en los atributos por defecto. Los valores por defecto de arrays y objetos se comparten por referencia. Prefiere `this.items = [...this.items, x]` frente a `this.items.push(x)`. Para colecciones mutables, usa `store()` y asígnalo para que el elemento se suscriba:
+Los atributos booleanos usan la presencia HTML. Un valor por defecto `true` sigue pasando a `false` cuando falta el atributo. Las props no se reflejan en los atributos por defecto. Los valores por defecto de arrays y objetos se comparten por referencia. Prefiere `this.items = [...this.items, x]` frente a `this.items.push(x)`. Para colecciones mutables, usa `store()` y léelo en `render()` para que el auto-seguimiento vuelva a pintar:
 
 ```js
 state = store({ items: [] });
-store = this.state;
 ```
 
 En desarrollo, los valores por defecto de objetos planos y arrays se congelan en profundidad con un aviso. La exportación `development` carga esa build; producción se queda en **0 B**.

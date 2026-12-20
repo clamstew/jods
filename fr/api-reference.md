@@ -482,7 +482,7 @@ Utilisez `into: "messages"` (push/affectation), `into: (event, store) => { ... }
 
 ### 🧱 `JodsElement` (`jods/element`)
 
-Classe de base facultative pour les Web Components. Appelle `build(root)` une fois à la première connexion, s'abonne à la connexion, se désabonne à la déconnexion, et regroupe les rerenders dans une seule microtâche. Facultatifs : `static shadow` et `static props`. Importez-le depuis l'entrée séparée `jods/element` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal.
+Classe de base facultative pour les Web Components. Appelle `build(root)` une fois à la première connexion, suit automatiquement les lectures de stores jods dans `render()`, se désabonne à la déconnexion, et regroupe les rerenders dans une seule microtâche. Les `store` / `stores` explicites restent pris en charge. Facultatifs : `static shadow` et `static props`. Importez-le depuis l'entrée séparée `jods/element` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal.
 
 ```js
 // counter-card.ts
@@ -493,7 +493,6 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   // static shadow = true; // shadow root ouvert facultatif
-  store = counter;
   build(root) {
     const btn = document.createElement("button");
     btn.textContent = "+";
@@ -512,7 +511,7 @@ Vous pouvez aussi enregistrer sur la classe : `XCounter.define("x-counter")`, ou
 
 | Membre | Rôle |
 | --- | --- |
-| `store` / `stores` | Un store, ou plusieurs |
+| `store` / `stores` | Abonnements explicites facultatifs. `render()` suit déjà automatiquement les lectures de stores jods. |
 | `static shadow` | `true` → `{ mode: "open" }`, ou un `ShadowRootInit` |
 | `static props` | Objet simple de valeurs par défaut. Les primitifs deviennent des champs d'instance et des attributs observés en kebab-case. Les objets restent uniquement en JS. |
 | `observedAttributes` | Dérivé des clés primitives de `static props` sauf si la sous-classe le redéfinit |
@@ -534,11 +533,10 @@ class XBadge extends JodsElement {
 }
 ```
 
-Les attributs booléens utilisent la présence HTML. Une valeur par défaut `true` passe quand même à `false` lorsque l'attribut est absent. Les props ne se reflètent pas vers les attributs par défaut. Les valeurs par défaut de tableaux et d'objets sont partagées par référence. Préférez `this.items = [...this.items, x]` à `this.items.push(x)`. Pour les collections mutables, utilisez `store()` et assignez-le afin que l'élément s'abonne :
+Les attributs booléens utilisent la présence HTML. Une valeur par défaut `true` passe quand même à `false` lorsque l'attribut est absent. Les props ne se reflètent pas vers les attributs par défaut. Les valeurs par défaut de tableaux et d'objets sont partagées par référence. Préférez `this.items = [...this.items, x]` à `this.items.push(x)`. Pour les collections mutables, utilisez `store()` et lisez-le dans `render()` pour que le suivi automatique repeigne :
 
 ```js
 state = store({ items: [] });
-store = this.state;
 ```
 
 En développement, les valeurs par défaut d'objets simples et de tableaux sont gelées en profondeur avec un avertissement. L'export `development` charge ce build ; la production reste à **0 B**.
