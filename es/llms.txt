@@ -32,6 +32,8 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 
 - [🐿️ 🦆 Introducción a jods](https://jods.run/es/intro.md): > "¿Estado para rastrear? Simplemente anótalo con jods"
 - [About jods](https://jods.run/es/about.md): History and motivation behind the jods library
+- [Inicio rápido - Contador de bellotas](https://jods.run/es/tutorials/quickstart.md): Construye un contador reactivo de bellotas con store, JodsElement, jods/h y computed en 5-10 minutos
+- [Construye un portal de chat LLM](https://jods.run/es/tutorials/llm-portal.md): Construye un portal al estilo ChatGPT con stores, static props, jods/list, streaming simulado y persist en unos 30 minutos
 - [📚 🐿️ 🦆 API Reference](https://jods.run/es/api-reference.md): jods provides a small but powerful API for state management.
 - [📚 Examples 💡 🐿️ 🦆](https://jods.run/es/examples.md): Here are some practical examples showing how to use jods in different contexts.
 - [Streaming](https://jods.run/es/streaming.md): One-way event streaming from async sources into a jods store with jods.stream()

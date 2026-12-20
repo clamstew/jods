@@ -32,6 +32,8 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 
 - [🐿️ 🦆 Introduction to jods](https://jods.run/intro.md): > "Got state to track? Just jods it down"
 - [About jods](https://jods.run/about.md): History and motivation behind the jods library
+- [Quickstart - Acorn Counter](https://jods.run/tutorials/quickstart.md): Build a reactive acorn counter with store, JodsElement, jods/h, and computed in 5-10 minutes
+- [Build an LLM Chat Portal](https://jods.run/tutorials/llm-portal.md): Build a ChatGPT-style portal with stores, static props, jods/list, mocked streaming, and persist in about 30 minutes
 - [📚 🐿️ 🦆 API Reference](https://jods.run/api-reference.md): jods provides a small but powerful API for state management.
 - [📚 Examples 💡 🐿️ 🦆](https://jods.run/examples.md): Here are some practical examples showing how to use jods in different contexts.
 - [Streaming](https://jods.run/streaming.md): One-way event streaming from async sources into a jods store with jods.stream()

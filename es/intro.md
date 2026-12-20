@@ -59,4 +59,9 @@ console.log(json(user));
 
 jods lleva la gestión de estado a lo esencial. Ofrece una API simple e intuitiva que da la sensación de trabajar con objetos JavaScript ordinarios, a la vez que añade potentes capacidades reactivas.
 
+## 🎓 Tutoriales
+
+- [⚡ Inicio rápido - Contador de bellotas (5-10 min)](https://jods.run/es/tutorials/quickstart.md)
+- [🧠 Construye un portal de chat LLM (~30 min)](https://jods.run/es/tutorials/llm-portal.md)
+
 ¿Listo para saber más? Exploremos jods en profundidad. 🚀 🐿️ 🦆

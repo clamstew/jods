@@ -63,4 +63,9 @@ console.log(json(user));
 
 jods takes state management back to basics. It provides a simple, intuitive API that feels like working with regular JavaScript objects, while adding powerful reactive capabilities.
 
+## 🎓 Tutorials
+
+- [⚡ Quickstart - Acorn Counter (5-10 min)](https://jods.run/tutorials/quickstart.md)
+- [🧠 Build an LLM Chat Portal (~30 min)](https://jods.run/tutorials/llm-portal.md)
+
 Ready to learn more? Let's explore jods in depth. 🚀 🐿️ 🦆
