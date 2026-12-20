@@ -177,7 +177,7 @@ Creates a history tracker with time-travel capabilities for a store. Import from
 | `options`            | `Object`  | Optional configuration options                           |
 | `options.maxEntries` | `number`  | Maximum number of history entries to keep (default: 50)  |
 | `options.active`     | `boolean` | Whether to record changes (default: `true`)              |
-| `options.throttleMs` | `number`  | Accepted option; throttling is not applied today         |
+| `options.throttleMs` | `number`  | Coalesce rapid mutations into one entry per window (`<= 0` or omitted records immediately) |
 | `options.debug`      | `boolean` | Extra history debug logs (default: `false`)              |
 
 **Returns:** An `IHistory<T>` controller:

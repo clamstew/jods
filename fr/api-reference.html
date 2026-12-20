@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.5cf6a07e.css">
-<script src="/fr/assets/js/runtime~main.85726f19.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.295e8391.js" defer="defer"></script>
 <script src="/fr/assets/js/main.e3ef26e4.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -67,7 +67,7 @@
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="️-historystore-options-jodshistory">🕰️ <code>history(store, options?)</code> (<code>jods/history</code>)<a href="#️-historystore-options-jodshistory" class="hash-link" aria-label="Lien direct vers ️-historystore-options-jodshistory" title="Lien direct vers ️-historystore-options-jodshistory">​</a></h3>
 <p>Creates a history tracker with time-travel capabilities for a store. Import from the separate <code>jods/history</code> entry so unused apps pay 0 bytes on the main bundle. Recording is <strong>active by default</strong> (<code>active: true</code>); pass <code>{ active: false }</code> to opt out.</p>
 <p><strong>Parameters:</strong></p>
-<table><thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><code>store</code></td><td><code>Object</code></td><td>A jods store created with <code>store()</code></td></tr><tr><td><code>options</code></td><td><code>Object</code></td><td>Optional configuration options</td></tr><tr><td><code>options.maxEntries</code></td><td><code>number</code></td><td>Maximum number of history entries to keep (default: 50)</td></tr><tr><td><code>options.active</code></td><td><code>boolean</code></td><td>Whether to record changes (default: <code>true</code>)</td></tr><tr><td><code>options.throttleMs</code></td><td><code>number</code></td><td>Accepted option; throttling is not applied today</td></tr><tr><td><code>options.debug</code></td><td><code>boolean</code></td><td>Extra history debug logs (default: <code>false</code>)</td></tr></tbody></table>
+<table><thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><code>store</code></td><td><code>Object</code></td><td>A jods store created with <code>store()</code></td></tr><tr><td><code>options</code></td><td><code>Object</code></td><td>Optional configuration options</td></tr><tr><td><code>options.maxEntries</code></td><td><code>number</code></td><td>Maximum number of history entries to keep (default: 50)</td></tr><tr><td><code>options.active</code></td><td><code>boolean</code></td><td>Whether to record changes (default: <code>true</code>)</td></tr><tr><td><code>options.throttleMs</code></td><td><code>number</code></td><td>Coalesce rapid mutations into one entry per window (<code>&lt;= 0</code> or omitted records immediately)</td></tr><tr><td><code>options.debug</code></td><td><code>boolean</code></td><td>Extra history debug logs (default: <code>false</code>)</td></tr></tbody></table>
 <p><strong>Returns:</strong> An <code>IHistory&lt;T&gt;</code> controller:</p>
 <ul>
 <li>⏮️ <code>back()</code>: Move back one step (no-op at the start)</li>
