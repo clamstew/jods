@@ -4,6 +4,8 @@
  * Optional features are separate subpath entries so unused apps pay 0 bytes:
  * - `jods/history`: time-travel debugging
  * - `jods/persist`: state persistence
+ * - `jods/persist/local`: lean localStorage persistence
+ * - `jods/persist/session`: lean sessionStorage persistence
  * - `jods/persist/adapters`: storage adapters
  * - `jods/sync`: bidirectional socket/BroadcastChannel sync
  * - `jods/stream`: one-way event streaming
