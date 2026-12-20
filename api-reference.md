@@ -507,7 +507,7 @@ Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-a
 
 ### 🧱 `JodsElement` (`jods/element`)
 
-Optional Web Components base class. Calls `build(root)` once on first connect, subscribes on connect, unsubscribes on disconnect, and coalesces re-renders into one microtask. Optional `static shadow` and `static props`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
+Optional Web Components base class. Calls `build(root)` once on first connect, auto-tracks jods store reads in `render()`, unsubscribes on disconnect, and coalesces re-renders into one microtask. Explicit `store` / `stores` remain supported. Optional `static shadow` and `static props`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
 
 ```js
 // counter-card.ts
@@ -518,7 +518,6 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   // static shadow = true; // optional open shadow root
-  store = counter;
   build(root) {
     const btn = document.createElement("button");
     btn.textContent = "+";
@@ -537,7 +536,7 @@ You can also register on the class: `XCounter.define("x-counter")`, or `static {
 
 | Member | Role |
 | --- | --- |
-| `store` / `stores` | One store, or several |
+| `store` / `stores` | Optional explicit subscriptions. `render()` already auto-tracks jods store reads. |
 | `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit` |
 | `static props` | Plain object of default values. Primitives become instance fields and kebab-case observed attributes. Objects stay JS-only. |
 | `observedAttributes` | Derived from primitive `static props` keys unless the subclass overrides it |
@@ -559,11 +558,10 @@ class XBadge extends JodsElement {
 }
 ```
 
-Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Prefer `this.items = [...this.items, x]` over `this.items.push(x)`. For mutable collections, use `store()` and assign it so the element subscribes:
+Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Prefer `this.items = [...this.items, x]` over `this.items.push(x)`. For mutable collections, use `store()` and read it in `render()` so auto-tracking repaints:
 
 ```js
 state = store({ items: [] });
-store = this.state;
 ```
 
 In development, plain-object and array defaults are deep-frozen with a warning. The `development` export loads that build; production stays **0 B**.

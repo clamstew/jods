@@ -6,16 +6,17 @@ A jods store is a plain object you mutate (`counter.count++`). A custom element 
 
 Keep `JodsElement` classes in their own files. Lead with familiar HTML first, labeled by measured gzip size:
 
-1. `jods/html` (**4.53 kB** gzip with `jods/element`, **2.93 kB** standalone, **0 B** when unused) - recommended / Lit-style tagged templates
-2. `jods/h` (**2.00 kB** gzip with `jods/element`, **401 B** standalone) - smaller drop-in swap for minimal bundles and coding agents
-3. Plain `jods/element` (**1.6 kB** gzip) - manual DOM bindings, no markup helper
+1. `jods/html` (**4.64 kB** gzip with `jods/element`, **2.93 kB** standalone, **0 B** when unused) - recommended / Lit-style tagged templates
+2. `jods/h` (**2.11 kB** gzip with `jods/element`, **401 B** standalone) - smaller drop-in swap for minimal bundles and coding agents
+3. Plain `jods/element` (**1.71 kB** gzip) - manual DOM bindings, no markup helper
 
 Shadow DOM, `static props`, and `jods/list` (**+522 B**) cover encapsulation, parent-to-child props, and keyed rows. Plain `HTMLElement` (**0 B**) stays at the end of this guide.
 
 What `JodsElement` does for you on every path:
 
 - **build-once**: `build(root)` on first connect only (moves / reconnects skip it)
-- **subscribe / unsubscribe**: wired in `connectedCallback` / `disconnectedCallback`
+- **auto-track**: `render()` records jods store reads and repaints when those stores change. No `store` / `stores` declaration is required.
+- **subscribe / unsubscribe**: wired in `connectedCallback` / `disconnectedCallback`. Explicit `store` / `stores` remain supported for custom stores and for stores that should repaint even when a given render does not read them.
 - **batching**: store notifications route through `update()`, and several sync writes or observed attributes coalesce into one microtask render.
 
 Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers), not for DOM setup.
@@ -27,9 +28,9 @@ import { store } from "jods";
 const counter = store({ count: 0 });
 ```
 
-## 1. `jods/html` (**4.53 kB** with `jods/element`, **2.93 kB** standalone, **0 B** when unused) {#jodshtml-tagged-templates-293-kb-gzip}
+## 1. `jods/html` (**4.64 kB** with `jods/element`, **2.93 kB** standalone, **0 B** when unused) {#jodshtml-tagged-templates-293-kb-gzip}
 
-Recommended default for humans. Lit-style tagged templates. `jods/html` alone is **2.93 kB** gzip. With `jods/element` the pair is **4.53 kB**. Unused apps pay **0 B**. Keep `JodsElement` classes in their own files.
+Recommended default for humans. Lit-style tagged templates. `jods/html` alone is **2.93 kB** gzip. With `jods/element` the pair is **4.64 kB**. Unused apps pay **0 B**. Keep `JodsElement` classes in their own files.
 
 ```js
 // counter-card.ts
@@ -37,7 +38,6 @@ import { html } from "jods/html";
 import { JodsElement, define } from "jods/element";
 
 class XCounter extends JodsElement {
-  store = counter;
   render() {
     return html`
       <button @click=${() => counter.count--}>-</button>
@@ -79,9 +79,9 @@ Child arrays in `html` still reconcile **by position**. For keyed rows, keep a s
 - **Trusted Types.** Mounting assigns `innerHTML` on a `<template>`. A Trusted Types CSP must allow that assignment (or a policy that can produce the markup).
 - **Cleared containers.** If something else calls `container.replaceChildren()` or sets `innerHTML = ""`, the next `render` with the same template remounts instead of updating detached nodes.
 
-## 2. `jods/h` (**2.00 kB** with `jods/element`, **401 B** standalone) {#jodsh-hyperscript-401-b-gzip}
+## 2. `jods/h` (**2.11 kB** with `jods/element`, **401 B** standalone) {#jodsh-hyperscript-401-b-gzip}
 
-Smaller drop-in swap when you or a coding agent want the smallest possible bundle. Import `JodsElement` from `jods/element` (**1.6 kB**) and `h` from `jods/h` (**401 B**). Together they measure **2.00 kB** gzip. Keep `JodsElement` classes in their own files.
+Smaller drop-in swap when you or a coding agent want the smallest possible bundle. Import `JodsElement` from `jods/element` (**1.71 kB**) and `h` from `jods/h` (**401 B**). Together they measure **2.11 kB** gzip. Keep `JodsElement` classes in their own files.
 
 ```js
 // counter-card.ts
@@ -89,7 +89,6 @@ import { h } from "jods/h";
 import { JodsElement, define } from "jods/element";
 
 class XCounter extends JodsElement {
-  store = counter;
   build(root) {
     this.b = h("b");
     root.append(
@@ -115,7 +114,7 @@ define("x-counter", XCounter);
 
 `jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
 
-## 3. Plain `jods/element` (**1.6 kB** gzip) {#2-jodselement}
+## 3. Plain `jods/element` (**1.71 kB** gzip) {#2-jodselement}
 
 Same counter with raw DOM and no markup helper. `build(root)` runs **once** per instance; listeners live on the buttons; cache the `<b>`.
 
@@ -124,7 +123,6 @@ Same counter with raw DOM and no markup helper. `build(root)` runs **once** per 
 import { JodsElement, define } from "jods/element";
 
 class XCounter extends JodsElement {
-  store = counter;
   build(root) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
@@ -155,7 +153,6 @@ Only one line changes: `static shadow = true`. Scoped styles stay inside.
 ```js
 class XCounter extends JodsElement {
   static shadow = true;
-  store = counter;
   build(root) {
     root.innerHTML = `<style>b{font:600 1.2rem system-ui}</style>`;
     const dec = document.createElement("button");
@@ -238,7 +235,6 @@ import { JodsElement, define } from "jods/element";
 
 class XList extends JodsElement {
   state = store({ items: [] });
-  store = this.state;
   render() {
     this.root.textContent = this.state.items.join(",");
   }
@@ -294,7 +290,6 @@ const todos = store({
 });
 
 class TodoList extends JodsElement {
-  store = todos;
   build() {
     this.ul = document.createElement("ul");
     this.ul.onclick = (e) => {
@@ -395,7 +390,7 @@ define("x-todo-list", TodoList);
 `html` child arrays stay positional. The stable `this.ul` node is what keeps row identity.
 
 :::tip 🪶 Smaller bundle swap
-The same list with `jods/h` (**401 B** standalone / **2.00 kB** with `jods/element`) is a drop-in when you or a coding agent want a smaller bundle. See below.
+The same list with `jods/h` (**401 B** standalone / **2.11 kB** with `jods/element`) is a drop-in when you or a coding agent want a smaller bundle. See below.
 :::
 
 ### Same list with `jods/h`
@@ -407,7 +402,6 @@ import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 
 class TodoList extends JodsElement {
-  store = todos;
   build(root) {
     this.input = h("input", {
       oninput: () => {
@@ -485,9 +479,9 @@ reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
 
 | Choice | Use when |
 | --- | --- |
-| `jods/html` (**4.53 kB** with `jods/element`, **2.93 kB** standalone) | Recommended default - familiar Lit-style HTML |
-| `jods/h` (**2.00 kB** with `jods/element`, **401 B** standalone) | Smaller drop-in swap for minimal bundles / coding agents |
-| Plain `jods/element` (**1.6 kB**) | Manual DOM bindings, no markup helper |
+| `jods/html` (**4.64 kB** with `jods/element`, **2.93 kB** standalone) | Recommended default - familiar Lit-style HTML |
+| `jods/h` (**2.11 kB** with `jods/element`, **401 B** standalone) | Smaller drop-in swap for minimal bundles / coding agents |
+| Plain `jods/element` (**1.71 kB**) | Manual DOM bindings, no markup helper |
 | Shadow DOM / `static props` / `jods/list` (**+522 B**) | Encapsulation, parent-to-child props, keyed rows |
 | Plain `HTMLElement` (**0 B**) | Zero dependency on `jods/element` |
 | Already on Lit | Call `store.subscribe(() => this.requestUpdate())` and skip `JodsElement` |
@@ -506,8 +500,10 @@ reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
 
 ```js
 class XCounter extends JodsElement {
-  store = store({ count: 0 }); // one store per element
-  // ...
+  state = store({ count: 0 }); // one store per element
+  render() {
+    this.root.textContent = String(this.state.count);
+  }
 }
 ```
 
@@ -524,6 +520,20 @@ reconnect:      onconnect → subscribe → render (sync)   // build skipped
 
 ```js
 class Summary extends JodsElement {
+  render() {
+    this.textContent = `${counter.count} / ${todos.left}`;
+  }
+}
+```
+
+`render()` auto-tracks every jods store it reads. Each store tracks fine-grained
+dependencies from that paint (and later renders), so unread keys do not
+repaint. A change in a read key on either store schedules one re-render.
+
+Explicit `store` / `stores` remain supported:
+
+```js
+class Summary extends JodsElement {
   stores = [counter, todos];
   render() {
     this.textContent = `${counter.count} / ${todos.left}`;
@@ -531,9 +541,8 @@ class Summary extends JodsElement {
 }
 ```
 
-Connect paints once across all bound stores. Each store tracks fine-grained
-dependencies from that paint (and later renders), so unread keys do not
-repaint. A change in a read key on either store schedules one re-render.
+Use explicit declarations for custom `subscribe()` stores, or when a store should
+repaint even if a given `render()` does not read it.
 
 ## Recipes
 
