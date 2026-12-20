@@ -1,5 +1,17 @@
 # jods
 
+## 3.3.0
+
+### Minor Changes
+
+- [#237](https://github.com/clamstew/jods/pull/237) [`cc29673`](https://github.com/clamstew/jods/commit/cc29673a5ea471b498cbd84e5a2b845f7fe8733a) Thanks [@clamstew](https://github.com/clamstew)! - Add a lean `jods/persist/indexeddb` subpath for SSR-safe IndexedDB persistence with the same store-first ergonomics as `jods/persist/local`.
+
+- [#234](https://github.com/clamstew/jods/pull/234) [`179ebba`](https://github.com/clamstew/jods/commit/179ebbabd0c351d24c4c70f492a02819d35910ce) Thanks [@clamstew](https://github.com/clamstew)! - Add lean `jods/persist/local` and `jods/persist/session` subpaths for SSR-safe Web Storage persistence, merge nested objects and array items on load so live `computed()` properties stay in place, and skip `__proto__`, `constructor`, and `prototype` keys when rehydrating `jods/persist` snapshots.
+
+### Patch Changes
+
+- [#225](https://github.com/clamstew/jods/pull/225) [`b4b3009`](https://github.com/clamstew/jods/commit/b4b30090b4e570c51903bec37cdddf4dcccd7f74) Thanks [@clamstew](https://github.com/clamstew)! - Warn in development when `JodsElement.define()` runs before `static props` or `static shadow` finishes initializing.
+
 ## 3.2.0
 
 ### Minor Changes
