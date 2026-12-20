@@ -246,6 +246,16 @@ function listDistJsFiles() {
   return walkFiles(distRoot, new Set([".js", ".cjs"]));
 }
 
+const DEV_ELEMENT_FILES = new Set([
+  "dist/element.dev.js",
+  "dist/element.dev.cjs",
+]);
+const FREEZE_WARN = "shared mutable default";
+
+function isDevElementFile(rel) {
+  return DEV_ELEMENT_FILES.has(rel.replace(/\\/g, "/"));
+}
+
 function main() {
   const { debugMessages, allowList } = extractFromSrc();
   const forbidden = [...debugMessages].filter((msg) => !allowList.has(msg));
@@ -270,6 +280,9 @@ function main() {
   for (const file of distFiles) {
     const code = readFileSync(file, "utf8");
     const rel = relative(root, file);
+
+    // Development element builds keep the static-props freeze and warning.
+    if (isDevElementFile(rel)) continue;
 
     if (DEBUG_CALL_LEAK.test(code)) {
       leaks.push({
@@ -296,6 +309,40 @@ function main() {
           detail: JSON.stringify(msg),
         });
       }
+    }
+  }
+
+  const prodElement = ["dist/element.js", "dist/element.cjs"];
+  for (const rel of prodElement) {
+    const abs = join(root, rel);
+    if (!existsSync(abs)) continue;
+    const code = readFileSync(abs, "utf8");
+    if (code.includes(FREEZE_WARN) || code.includes("Object.freeze")) {
+      leaks.push({
+        file: rel,
+        kind: "dev-freeze",
+        detail: "production element build still contains the dev freeze/warning",
+      });
+    }
+  }
+
+  for (const rel of DEV_ELEMENT_FILES) {
+    const abs = join(root, rel);
+    if (!existsSync(abs)) {
+      leaks.push({
+        file: rel,
+        kind: "dev-freeze",
+        detail: "missing development element build",
+      });
+      continue;
+    }
+    const code = readFileSync(abs, "utf8");
+    if (!code.includes(FREEZE_WARN)) {
+      leaks.push({
+        file: rel,
+        kind: "dev-freeze",
+        detail: "development element build is missing the freeze warning",
+      });
     }
   }
 

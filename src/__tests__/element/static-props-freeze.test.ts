@@ -46,7 +46,8 @@ describe("JodsElement static props default freeze", () => {
       /meta/
     );
     expect(String(warn.mock.calls[0][0])).toMatch(/store\(\)/);
-    expect(String(warn.mock.calls[0][0])).toMatch(/\[\.\.\.this\.items/);
+    expect(String(warn.mock.calls[0][0])).toMatch(/this\.items =/);
+    expect(String(warn.mock.calls[1][0])).toMatch(/this\.meta =/);
 
     expect(() => el.items.push("x")).toThrow(TypeError);
     expect(() => {
@@ -245,5 +246,60 @@ describe("JodsElement static props default freeze", () => {
     expect(Object.isFrozen(el.items)).toBe(false);
     el.items.push("x");
     expect(el.items).toEqual(["x"]);
+  });
+
+  it("deep-freezes defaults in the development dist build", async () => {
+    const distDev = resolve(__dirname, "../../../dist/element.dev.js");
+    if (!existsSync(distDev)) return;
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { JodsElement: DevElement, define: devDefine } = await import(
+      pathToFileURL(distDev).href
+    );
+    const s = store({ n: 0 });
+    const onSelect = () => "ok";
+    class El extends DevElement {
+      static props = {
+        items: [] as string[],
+        config: { nested: [] as string[], inner: { a: 0 } },
+        data: s,
+        onSelect,
+      };
+      declare items: string[];
+      declare config: { nested: string[]; inner: { a: number } };
+      declare data: typeof s;
+      declare onSelect: () => string;
+    }
+    devDefine(uniqueName("freeze-dev-dist"), El);
+    const el = new El() as HTMLElement & {
+      items: string[];
+      config: { nested: string[]; inner: { a: number } };
+      data: typeof s;
+      onSelect: () => string;
+    };
+    document.body.appendChild(el);
+
+    expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).toMatch(
+      /items/
+    );
+    expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).toMatch(
+      /this\.items =/
+    );
+    expect(Object.isFrozen(el.items)).toBe(true);
+    expect(Object.isFrozen(el.config)).toBe(true);
+    expect(Object.isFrozen(el.config.nested)).toBe(true);
+    expect(() => el.items.push("x")).toThrow(TypeError);
+    expect(() => el.config.nested.push("x")).toThrow(TypeError);
+    expect(() => {
+      el.config.inner.a = 1;
+    }).toThrow(TypeError);
+
+    expect(el.data).toBe(s);
+    expect(Object.isFrozen(s)).toBe(false);
+    expect(() => {
+      s.n = 1;
+    }).not.toThrow();
+    expect(el.onSelect).toBe(onSelect);
+    expect(el.onSelect()).toBe("ok");
   });
 });
