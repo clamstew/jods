@@ -28,7 +28,7 @@
  *       247-254)
  *   - src/core/store/traps/set.ts (computed key, non-batch 107-140)
  *   - src/core/store/traps/delete.ts (deletePropertyTrap 13-103, tombstone 34-38, 64-69)
- *   - src/core/computed.ts (computed 76-205, markDirty 89-122)
+ *   - src/computed/index.ts (computed 73-197, markDirty 86-121)
  *)
 EXTENDS Integers, FiniteSets
 

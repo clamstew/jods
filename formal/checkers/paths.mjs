@@ -49,6 +49,9 @@ export function JODS_INDEX_URL() {
 export function JODS_HISTORY_URL() {
   return distUrl("history.js");
 }
+export function JODS_BATCH_URL() {
+  return distUrl("batch.js");
+}
 
 export function resolveTla2toolsJar() {
   const candidates = [];

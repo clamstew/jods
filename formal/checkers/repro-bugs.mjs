@@ -1,10 +1,10 @@
-// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ 7ba791bd (earlier baselines f4c60f9, e857da1)
+// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ a8e0affb (earlier baselines f4c60f9, e857da1)
 // Updated per independent-review-1: fixed CE-9 (no hardcoded true), fixed CE-11 (checks missing b=10 update),
 // clarified CE-5 (contract/doc mismatch: types.ts promises a JSON-serializable snapshot), CE-7 (documented behavior / doc clarification per docs/docs/batch.md),
 // CE-14 (does not reproduce), and added #120 array .length / nested computed replace & #95 new key repros.
-import { JODS_INDEX_URL, resultsFile } from "./paths.mjs";
-import { batch } from "../../dist/batch.js";
+import { JODS_INDEX_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
+const { batch } = await import(JODS_BATCH_URL());
 
 const results = [];
 function test(id, name, fn) {
@@ -25,7 +25,7 @@ function test(id, name, fn) {
 // still dropped because its STORE_QUIET stays true (batch.ts:144-145). The old predicate
 // (seenB.length === 1) only matched the e857da1 symptom and is replaced by a check of
 // the subsequent ordinary writes.
-test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner store (STORE_QUIET stuck true; later storeB.batch still flushes)", () => {
+test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner store (STORE_QUIET stuck true; later batch(storeB, ...) still flushes)", () => {
   const storeA = store({ a: 0 });
   const storeB = store({ b: 0 });
   const seenB = [];
@@ -50,7 +50,7 @@ test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner
 });
 
 // CE-2 (MultiStoreBatch.AllStoresNotifiedWhenIdle)
-test("CE-2", "Write to storeB inside storeA.batch drops storeB subscriber notification", () => {
+test("CE-2", "Write to storeB inside batch(storeA, ...) drops storeB subscriber notification", () => {
   const storeA = store({ a: 0 });
   const storeB = store({ b: 0 });
   const seenB = [];
@@ -113,8 +113,8 @@ test("CE-5", "[Contract/doc mismatch] Subscriber snapshot contains raw computed 
   };
 });
 
-// CE-6 (StoreCore.NoSpuriousEmptyBatchNotify): low-severity real open bug on main @ 7ba791bd
-// On main @ 7ba791bd (#94-#101) an empty batch no longer notifies dependency-tracking
+// CE-6 (StoreCore.NoSpuriousEmptyBatchNotify): low-severity real open bug on main @ a8e0affb
+// On main @ a8e0affb (#94-#101) an empty batch no longer notifies dependency-tracking
 // subscribers, but global (snapshot-only) subscribers are still notified, so the
 // case is reported as reproduced while any subscriber is notified spuriously.
 test("CE-6", "[Low-severity open bug] Empty batch(store, () => {}) notifies all subscribers despite zero mutations", () => {
@@ -157,7 +157,7 @@ test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batc
   };
 });
 
-// CE-8 (StoreCore.NoNotifyInsideBatch): real open bug on main @ 7ba791bd
+// CE-8 (StoreCore.NoNotifyInsideBatch): real open bug on main @ a8e0affb
 test("CE-8", "[Open bug] store.setState() inside batch(store, fn) notifies immediately mid-batch and again at commit", () => {
   const s = store({ a: 0, b: 0 });
   const seen = [];
@@ -313,7 +313,7 @@ test("BUG-120-3", "Nested property replaced with computed() stays at old plain v
   };
 });
 
-// BUG-95-2 (#95 item 2): genuine bug; GitHub issue #95 is closed, but this behavior still reproduces on 7ba791bd.
+// BUG-95-2 (#95 item 2): genuine bug; GitHub issue #95 is closed, but this behavior still reproduces on a8e0affb.
 test("BUG-95-2", "Subscriber reading a not-yet-present key (s.c) is skipped when that key is added", () => {
   const s = store({ a: 0 });
   const seen = [];
@@ -341,4 +341,4 @@ test("PBT-2", "First proxy write calls key-tracking subscriber twice (#84 / #105
 
 console.log("\nSummary:", results.filter(r => r.reproduced).length, "of", results.length, "reproduced.");
 import { writeFileSync } from "node:fs";
-writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "7ba791bd54b46aa05ff25382f1faa9a79996a5ea", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));
+writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));

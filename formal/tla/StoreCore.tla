@@ -6,7 +6,7 @@
  * Mode = "main"        : behaviour of main @ 35876335 (after PR #107 and the #94-#101 stack):
  *     - an outer batch commit notifies global subscribers always, but a
  *       dependency-tracking subscriber only if a key it tracks changed during
- *       the batch (set.ts:93-96, batch.ts:79-94; CE-6 partially fixed)
+ *       the batch (set.ts:91-94, src/batch/index.ts:109-123; CE-6 partially fixed)
  *     - skipInitialCall subscribers are added to globals (subscription.ts:279-282)
  *     - subscriber deps are re-tracked on every notification (subscription.ts:98-156)
  *     - a throwing initial subscribe() resets currentSubscriber/busy (finally) and
@@ -16,13 +16,13 @@
  *
  * Maps to:
  *   - src/core/store/core.ts (createStore)
- *   - src/core/store/signal.ts (createSignal, notificationDeferralDepth)
+ *   - src/core/store/signal.ts (createSignal, signalDeferral.d)
  *   - src/core/store/subscription.ts (subscribe_impl, notifySubscribersForProxySet)
  *   - src/core/store/state.ts (setState_impl, getState_impl)
  *   - src/core/store/traps/set.ts (setTrap)
  *   - src/core/store/traps/get.ts (getTrap)
  *   - src/core/store/traps/delete.ts (deletePropertyTrap)
- *   - src/core/batch.ts (batch, beginBatch, commitBatch, flushOuterBatchNotifications)
+ *   - src/batch/index.ts (batch, beginBatch, commitBatch, flushOuterBatchNotifications) + src/core/batch-hook.ts
  *   - src/core/store/store-meta.ts (STORE_GEN, STORE_QUIET)
  *)
 EXTENDS Integers, Sequences, FiniteSets
@@ -104,7 +104,7 @@ EligibleForBatchFlush ==
 
 \* main @ 35876335 (#94-#101 stack, batch dep filter): the commit of an outer batch
 \* always notifies global (snapshot-only) subscribers, even when nothing changed
-\* (batch.ts:79-94 iterates sc.globals), but notifies a dependency-tracking
+\* (src/batch/index.ts:109-123 iterates sc.globals), but notifies a dependency-tracking
 \* subscriber only if a key it tracks changed during the batch. An empty batch or a
 \* batch whose writes were all no-ops therefore notifies globals only (CE-6 partial).
 \* Modes before a2af28f notified every active subscriber at commit.

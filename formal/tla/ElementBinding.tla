@@ -7,12 +7,12 @@
  *   - JodsElement.connectedCallback() paints once per bound store (N stores ->
  *     N synchronous initial _paint() calls) on main e857da1 and main a2af28f.
  *     PR #108 (merged in 9cd55ec) collects the connect-time subscriptions in a
- *     subscriber bag and paints once after subscribing, so main @ 7ba791bd
+ *     subscriber bag and paints once after subscribing, so main @ a8e0affb
  *     paints once.
  *   - Leaving a conditional branch that read a second store (S2) continues
  *     triggering paints on S2 writes until stale deps are cleared.
  *
- * Maps to (clamstew/jods @ 7ba791bd54b46aa05ff25382f1faa9a79996a5ea, jods@2.4.0):
+ * Maps to (clamstew/jods @ a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6, jods@3.0.0):
  *   - src/element/index.ts (connectedCallback 187-223, _paint 234-258; note: static props
  *     and dev-only deep-freeze added in jods@2.3.0/2.3.1 at lines 10-126 are unmodelled)
  *   - src/core/store/subscriber-bag.ts (withSubscriberBag 29-38,
@@ -22,7 +22,7 @@
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ 7ba791bd), or "fixed_pr108"
+    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ a8e0affb), or "fixed_pr108"
     MaxSteps    \* e.g. 5
 
 VARIABLES

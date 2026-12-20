@@ -2,10 +2,10 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync, unlinkSync } from "node:fs";
 import path from "node:path";
-import { JODS_INDEX_URL, JODS_HISTORY_URL, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
-import { batch, beginBatch, commitBatch } from "../../dist/batch.js";
+import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
+const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
 
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
@@ -467,7 +467,7 @@ const historyScenarios = [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }, { type: "wait" }]],
   ["H12: write after back once the 10 ms window elapsed is recorded", {}, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "wait" }, { type: "write", val: 5 }]],
-  // On main @ 7ba791bd a computed assigned inside batch() is registered like one
+  // On main @ a8e0affb a computed assigned inside batch() is registered like one
   // assigned outside it, so replacing it with another computed and travelling
   // back restores the batch-assigned definition (on 40597ec the batch-assigned
   // computed was not registered; HIST-9). A plain overwrite of any computed now
@@ -521,7 +521,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "7ba791bd54b46aa05ff25382f1faa9a79996a5ea",
+      commit: "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6",
       totalTraces: allResults.length,
       admitted,
       diverged,

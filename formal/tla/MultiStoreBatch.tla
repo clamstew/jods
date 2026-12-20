@@ -9,18 +9,18 @@
  *
  * Mode = "main" (main @ 35876335; after PR #107 and the #94-#101 stack, PR #97):
  *   - writes are deferred only while the written store itself is batching
- *     (isBatchingStore, batch.ts:51-53), so a write to B inside A.batch() notifies
+ *     (isBatchingStore, src/core/batch-hook.ts:31-33), so a write to B inside batch(A, ...) notifies
  *     B immediately instead of at the outer commit. CE-2 stays fixed.
- *   - CE-2 (fixed since PR #107): a write to store B inside store A.batch() queues B's trackers
+ *   - CE-2 (fixed since PR #107): a write to store B inside batch(A, ...) queues B's trackers
  *     (set.ts queueStoreTrackersForKey, subscription.ts:406-419) and the outer
  *     flush runs them (signal.ts flushDeferredSignalNotifications), so B is notified.
- *   - CE-1 partially fixed: B.batch() nested inside A.batch() now delivers B's
- *     batched write at the outer commit, BUT the inner B.batch() sets B's
- *     STORE_QUIET = true (batch.ts:116-117) and, because it is not the outer
- *     batch, never restores it (batch.ts:144-145 only restores on the outer
+ *   - CE-1 partially fixed: batch(B, ...) nested inside batch(A, ...) now delivers B's
+ *     batched write at the outer commit, BUT the inner batch(B, ...) sets B's
+ *     STORE_QUIET = true (src/batch/index.ts:177) and, because it is not the outer
+ *     batch, never restores it (src/batch/index.ts:206 only restores on the outer
  *     batch). Later ordinary writes on B see STORE_QUIET and skip notification
- *     (subscription.ts:306). A later B.batch() notifies at its commit
- *     (applyBatchedChanges sets quiet false before flushing, batch.ts:215-216)
+ *     (subscription.ts:306). A later batch(B, ...) notifies at its commit
+ *     (applyBatchedChanges sets quiet false before flushing, src/batch/index.ts:149-150)
  *     and then restores the saved quiet value, which is still true, so B stays
  *     stuck for ordinary writes.
  * Mode = "main_40597ec": main @ 40597ec (PR #107 merged, before #97): any active
@@ -30,10 +30,11 @@
  *   writable afterwards (CE-1).
  *
  * Maps to:
- *   - src/core/batch.ts (global batchStack 17-20, isBatchingStore 54-56,
+ *   - src/core/batch-hook.ts (global batchStack 18-20, isBatchingStore 31-33) +
+ *   - src/batch/index.ts (
  *       batch 105-155, beginBatch 157-166, commitBatch 168-191,
  *       applyBatchedChanges 193-218)
- *   - src/core/store/signal.ts (global notificationDeferralDepth line 10)
+ *   - src/core/store/signal.ts (global signalDeferral.d lines 19-25)
  *   - src/core/store/traps/set.ts (isBatchingStore(sc) line 25, queueStoreTrackersForKey 95)
  *
  * Property note: on main @ 35876335, AllStoresNotifiedWhenIdle fails because of
@@ -84,7 +85,7 @@ StartBatch(s) ==
     /\ UNCHANGED <<val, lastSeen, touched>>
 
 \* Since the #94-#101 stack (PR #97), batching is scoped per store:
-\* isBatchingStore(sc) (batch.ts:51-53) is true only while a batch owned by THIS
+\* isBatchingStore(sc) (src/core/batch-hook.ts:31-33) is true only while a batch owned by THIS
 \* store is on the global batchStack. A write to store s is deferred only while s
 \* itself is batching; a write to B while only A is batching notifies B
 \* immediately (unless B's STORE_QUIET is stuck from CE-1). Modes before a2af28f

@@ -3,8 +3,8 @@
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
 - **Repository:** `clamstew/jods` (default branch `main`)
-- **Pinned Commit SHA:** `7ba791bd54b46aa05ff25382f1faa9a79996a5ea` (`7ba791bd`, `jods@2.4.0`, Release PR #163 on 2026-12-19, bundling PR #116 `jods/history` `throttleMs`, PR #118 `node16`/`nodenext` `.d.ts` exports, PR #112 `jods/list`, plus `jods@2.3.0`/`2.3.1` `static props` and dev-only deep-freeze; previous pin `25abae0f`). Previous baselines `a2af28f` and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `7ba791bd` (`jods@2.4.0`), including PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping from PR #97, and the batch dependency filter. Historical modes `main_25abae0f` (`HistoryCore` pre-#116 unthrottled mode), `main_40597ec` (`StoreCore`, `MultiStoreBatch` and `HistoryCore`), `main_f4c60f9` (`ComputedEdgeCases` only), `main_a2af28f` (`ElementBinding` only), and `main_e857da1` are kept for comparison. See `Checker Results at 7ba791bd` below.
+- **Pinned Commit SHA:** `a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6` (`a8e0affb`, `jods@3.0.0`, Release PR #179 on 2026-12-19, bundling PR #170 `jods/batch` split, ESM/CJS `globalThis` batch/signal deferral sharing, and `src/` folder cleanup; previous pin `7ba791bd`). Previous baselines `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `a8e0affb` (`jods@3.0.0`), including PR #170 `jods/batch` split, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping from PR #97, and the batch dependency filter. Historical modes `main_25abae0f` (`HistoryCore` pre-#116 unthrottled mode), `main_40597ec` (`StoreCore`, `MultiStoreBatch` and `HistoryCore`), `main_f4c60f9` (`ComputedEdgeCases` only), `main_a2af28f` (`ElementBinding` only), and `main_e857da1` are kept for comparison. See `Checker Results at a8e0affb` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -25,7 +25,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 git clone https://github.com/clamstew/jods.git
 cd jods
 git fetch origin
-git checkout --detach 7ba791bd54b46aa05ff25382f1faa9a79996a5ea
+git checkout --detach a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6
 pnpm install
 pnpm build
 
@@ -35,7 +35,7 @@ cd formal
 pnpm install
 ```
 
-The checkers import `<repo>/dist/index.js` and `<repo>/dist/history.js`, where `<repo>` is the parent of `formal/` (the repository root when `formal/` is committed in `clamstew/jods`). Set `JODS_REPO_ROOT=/path/to/jods` to check a different built checkout. Set `TLA2TOOLS_JAR=/path/to/tla2tools.jar` if the jar is not at `formal/tools/tla2tools.jar`.
+The checkers import `<repo>/dist/index.js`, `<repo>/dist/history.js`, and `<repo>/dist/batch.js`, where `<repo>` is the parent of `formal/` (the repository root when `formal/` is committed in `clamstew/jods`). Set `JODS_REPO_ROOT=/path/to/jods` to check a different built checkout. Set `TLA2TOOLS_JAR=/path/to/tla2tools.jar` if the jar is not at `formal/tools/tla2tools.jar`.
 
 ## How to Run
 
@@ -71,7 +71,7 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 
 ## Modes
 
-- `main`: behaviour of `main` @ `7ba791bd` (`jods@2.4.0`), including PR #116 `throttleMs` coalescing in `HistoryCore`.
+- `main`: behaviour of `main` @ `a8e0affb` (`jods@3.0.0`), including PR #170 `jods/batch` split and PR #116 `throttleMs` coalescing in `HistoryCore`.
 - `main_25abae0f`: `HistoryCore` only; behaviour of `main` @ `25abae0f` before PR #116 (unthrottled / `throttleMs` ignored), kept for comparison (used as `main_25abae0f_throttle100` with `ThrottleMs = 100`).
 - `main_a2af28f`: `ElementBinding` only; behaviour of `main` @ `a2af28f` before PR #108 (two initial paints for two stores), kept for comparison.
 - `main_40597ec`: `StoreCore`, `MultiStoreBatch` and `HistoryCore` only; behaviour of `main` @ `40597ec` before the #94-#101 stack, kept for comparison.
@@ -250,7 +250,7 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 | `tla/HistoryCore.cfg` | `51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a` |
 | `tla/HistoryCoreTrace.tla` | `1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba` |
 
-## Checker Results at 7ba791bd (`jods@2.4.0`)
+## Checker Results at a8e0affb (`jods@3.0.0`)
 
 Comparison with the previous pin, `25abae0f`:
 
@@ -265,7 +265,13 @@ Comparison with the previous pin, `25abae0f`:
 - **Core reproductions (`results/repro-bugs.json`):** 6/18 reproduced (unchanged from `25abae0f`: CE-1 partial, CE-5 contract/doc mismatch, CE-6 partial, CE-7 documented behavior, CE-8 open bug, BUG-95-2 open bug).
 - **History reproductions (`results/repro-history.json`):** 9/13 reproduced (2 controls). Down from 10/13 at `25abae0f`: `HIST-8` (`#116` `throttleMs`) no longer reproduces and is fixed on `main` (`7a25a6c0`).
 
-## Changes from 25abae0f to 7ba791bd
+## Changes from 7ba791bd to a8e0affb
+
+- `src/batch/index.ts` & `src/core/batch-hook.ts` (`8f45e4b8`, `dcefee27`, PR #170): moved `batch`, `beginBatch`, and `commitBatch` off the store instance onto optional `jods/batch`; shared `batchStack` (`Symbol.for("jods.bh")`) and `signalDeferral` (`Symbol.for("jods.sd")`) on `globalThis` for mixed ESM/CJS loads. Checkers now resolve `dist/batch.js` via `JODS_BATCH_URL()` in `checkers/paths.mjs`.
+- `src/` layout cleanup (`8f45e4b8`, PR #170): moved `computed`, `diff`, `json`, `history`, and `life-cycle` out of `src/core/` to top-level `src/` folders. All TLA+ comments, `COVERAGE.md`, and `coverage.json` line references are refreshed to `a8e0affb`.
+- Release `jods@3.0.0` (`a8e0affb`, PR #179): zero behavioral regressions vs `7ba791bd` across all 139 TLC checks, 36/36 traces, 8/14 PBTs, 6/18 core repros, and 9/13 history repros.
+
+## Earlier Changes (25abae0f to 7ba791bd)
 
 - `src/core/history/core.ts` (`7a25a6c0`, PR #116): implemented `throttleMs` trailing-snapshot coalescing (`scheduleCapture`, `flushPendingCapture`, `cancelPendingCapture`), flush before `travelTo`/`back`/`forward`/`clear`, and cancel on `destroy`. Modeled in `HistoryCore.tla` (`ThrottleCoalesced`, `DoFlush`, `flushes`); pre-#116 behavior preserved in `Mode = "main_25abae0f"`.
 - `src/element/index.ts` (`bf76d3e4`, `eba93db9`, `e84c870c`, `a4a97e0e`, `0c860cbe`, `jods@2.3.0`/`2.3.1`): added plain-object `static props` with attribute coercion and dev-only deep-freeze of mutable defaults (`dist/element.dev.js`). `ElementBinding.tla` line references refreshed to `7ba791bd`; `static props` is noted as unmodeled surface in `COVERAGE.md` / `coverage.json`.
@@ -274,8 +280,8 @@ Comparison with the previous pin, `25abae0f`:
 - `src/core/*` (`fa4f2ebe`): comments-only audit of shortened internal identifiers (no runtime change).
 
 Council rulings (2026-12-19) remain in effect:
-- BUG-95-2: genuine open bug (GitHub issue #95 is closed, but the behavior still reproduces on `7ba791bd`).
+- BUG-95-2: genuine open bug (GitHub issue #95 is closed, but the behavior still reproduces on `a8e0affb`).
 - CE-5: contract/doc mismatch, not a plain bug. `types.ts:9-11` promises "Get a JSON-serializable snapshot of the current state", while `getState()` returns raw computed functions. Whether to evaluate computeds in `getState()` or update the JSDoc is a call for Clay given the 5 kB `{ store }` bundle cap.
 - CE-7: documented behavior / doc clarification, not a bug (`docs/docs/batch.md` explicitly states pre-throw writes are applied).
-- CE-6 (low-severity, partially fixed) and CE-8: real open bugs on `main` @ `7ba791bd`.
+- CE-6 (low-severity, partially fixed) and CE-8: real open bugs on `main` @ `a8e0affb`.
 - HIST-10: design/bundle trade-off for Clay rather than an unambiguous bug.
