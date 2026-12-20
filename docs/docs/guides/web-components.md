@@ -357,7 +357,7 @@ Keyed lists reuse row nodes by id so an `<input>` inside a row keeps focus acros
 
 - `parent` should contain only list rows (`ul`, `ol`, `tbody`, or a dedicated wrapper).
 - `keyOf(item, index)` should return a stable primitive (`id`).
-- `render(item, index, node)` receives the previous node for that key (`undefined` on first create). Update that node in place and return it.
+- `render(item, index, node)` receives the previous node for that key (`undefined` on first create). Update that node in place and return an `Element` or `Text` node. Do not return a `DocumentFragment` (it empties on the next pass) or an `HtmlResult` (that throws a `TypeError`).
 - Missing (`null` / `undefined`) or duplicate keys skip that item. Unused row nodes are removed.
 
 Put user text in `textContent` or input `.value`. Write a field only when it changed.

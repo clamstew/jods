@@ -9,7 +9,7 @@
 
 export type ListKeyFn<T> = (item: T, index: number) => unknown;
 
-export type ListRenderFn<T, N extends Node = Node> = (
+export type ListRenderFn<T, N extends Element | Text = Element> = (
   item: T,
   index: number,
   node: N | undefined
@@ -22,11 +22,13 @@ const lists = new WeakMap<ParentNode, Map<unknown, Node>>(); // lists: parent to
  *
  * `parent` should contain only list rows. `keyOf` should return a stable
  * primitive. `render(item, index, node)` receives the previous node for that
- * key (`undefined` on first create) and must return the node to keep.
+ * key (`undefined` on first create) and must return an `Element` or `Text`
+ * node to keep. Do not return a `DocumentFragment` (it empties on the next
+ * pass) or an `HtmlResult` (that throws a `TypeError`).
  *
  * Missing or duplicate keys skip that item. Unused row nodes are removed.
  */
-export function reconcileList<T, N extends Node = Node>(
+export function reconcileList<T, N extends Element | Text = Element>(
   parent: ParentNode,
   items: ArrayLike<T> | null | undefined,
   keyOf: ListKeyFn<T>,
