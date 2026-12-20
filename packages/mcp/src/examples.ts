@@ -1,0 +1,413 @@
+import {
+  AGENT_PRECEDENCE,
+  AUTO_TRACK_GUIDANCE,
+  JODS_VERSION,
+  STATIC_PROPS_GUIDANCE,
+} from "./constants.js";
+
+export type ExampleTopic =
+  | "store"
+  | "computed"
+  | "subscribe"
+  | "batch"
+  | "element"
+  | "h"
+  | "html"
+  | "list"
+  | "props"
+  | "history"
+  | "persist"
+  | "sync"
+  | "stream"
+  | "react"
+  | "preact";
+
+const EXAMPLES: Record<
+  ExampleTopic,
+  { subpath: string; imports: string[]; code: string; notes: string[] }
+> = {
+  store: {
+    subpath: "jods",
+    imports: ['import { store } from "jods";'],
+    code: `import { store } from "jods";
+
+const counter = store({ count: 0 });
+counter.count++;
+`,
+    notes: ["Mutate the live proxy. Do not replace the store binding."],
+  },
+  computed: {
+    subpath: "jods",
+    imports: ['import { store, computed } from "jods";'],
+    code: `import { store, computed } from "jods";
+
+const counter = store({ count: 1 });
+counter.double = computed(() => counter.count * 2);
+`,
+    notes: ["Read computed values from the live store or json(store)."],
+  },
+  subscribe: {
+    subpath: "jods",
+    imports: ['import { store } from "jods";'],
+    code: `import { store } from "jods";
+
+const counter = store({ count: 0 });
+const stop = counter.subscribe((state, prevState) => {
+  console.log(prevState?.count, "->", state.count);
+});
+counter.count++;
+stop();
+`,
+    notes: [
+      "subscribe callbacks receive JSON snapshots. Mutate the live store, not state or prevState.",
+    ],
+  },
+  batch: {
+    subpath: "jods/batch",
+    imports: [
+      'import { store } from "jods";',
+      'import { batch } from "jods/batch";',
+    ],
+    code: `import { store } from "jods";
+import { batch } from "jods/batch";
+
+const user = store({ name: "Ada", age: 36 });
+batch(user, () => {
+  user.name = "Grace";
+  user.age = 40;
+});
+`,
+    notes: ["Wrap consecutive mutations of the same store in batch()."],
+  },
+  element: {
+    subpath: "jods/element",
+    imports: [
+      'import { store } from "jods";',
+      'import { JodsElement } from "jods/element";',
+    ],
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+
+const counter = store({ count: 0 });
+
+class CounterSummary extends JodsElement {
+  static shadow = true;
+  static props = { label: "Count" };
+  static { this.define("counter-summary"); }
+
+  render() {
+    this.root.textContent = this.label + ": " + counter.count;
+  }
+}
+`,
+    notes: [
+      AUTO_TRACK_GUIDANCE,
+      "Place static { this.define(\"...\"); } after static props and static shadow.",
+      STATIC_PROPS_GUIDANCE,
+    ],
+  },
+  h: {
+    subpath: "jods/h",
+    imports: [
+      'import { store } from "jods";',
+      'import { JodsElement } from "jods/element";',
+      'import { h } from "jods/h";',
+    ],
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { h } from "jods/h";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  declare b: HTMLElement;
+  static { this.define("x-counter"); }
+
+  build(root: ParentNode) {
+    this.b = h("b");
+    root.append(
+      h("button", { onclick: () => counter.count-- }, "-"),
+      this.b,
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+
+  render() {
+    this.b.textContent = String(counter.count);
+  }
+}
+`,
+    notes: [
+      "jods/h is the #1 default for agents: chrome, layout, and retained hot paths.",
+      AUTO_TRACK_GUIDANCE,
+      "For focused inputs, prefer jods/html or build the input once and update properties in render().",
+    ],
+  },
+  html: {
+    subpath: "jods/html",
+    imports: [
+      'import { store } from "jods";',
+      'import { JodsElement } from "jods/element";',
+      'import { html } from "jods/html";',
+    ],
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+const form = store({ name: "" });
+
+class NameField extends JodsElement {
+  static { this.define("name-field"); }
+
+  render() {
+    return html\`
+      <label>
+        Name
+        <input
+          .value=\${form.name}
+          @input=\${(e: Event) => {
+            form.name = (e.target as HTMLInputElement).value;
+          }}
+        />
+      </label>
+    \`;
+  }
+}
+`,
+    notes: [
+      "jods/html is #2: declarative views, inspectors, modals, and forms that must keep DOM focus.",
+      "Keep the template at one call site so later paints update in place.",
+      AUTO_TRACK_GUIDANCE,
+    ],
+  },
+  list: {
+    subpath: "jods/list",
+    imports: [
+      'import { store } from "jods";',
+      'import { JodsElement } from "jods/element";',
+      'import { h } from "jods/h";',
+      'import { reconcileList } from "jods/list";',
+    ],
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { h } from "jods/h";
+import { reconcileList } from "jods/list";
+
+const todos = store({ items: [{ id: 1, text: "Try jods" }] });
+
+class TodoList extends JodsElement {
+  declare ul: HTMLUListElement;
+  static { this.define("todo-list"); }
+
+  build(root: ParentNode) {
+    this.ul = h("ul");
+    root.append(this.ul);
+  }
+
+  render() {
+    reconcileList(
+      this.ul,
+      todos.items,
+      (item) => item.id,
+      (item, _index, node: HTMLLIElement | undefined) => {
+        const li = node ?? h("li", { "data-id": String(item.id) });
+        li.textContent = item.text;
+        return li;
+      }
+    );
+  }
+}
+`,
+    notes: [
+      "Pair jods/h with jods/list for large keyed lists that must keep row identity.",
+      AUTO_TRACK_GUIDANCE,
+    ],
+  },
+  props: {
+    subpath: "jods/element",
+    imports: ['import { JodsElement } from "jods/element";'],
+    code: `import { JodsElement } from "jods/element";
+import { store } from "jods";
+
+class ItemList extends JodsElement {
+  static props = { items: [] as string[] };
+  static { this.define("item-list"); }
+
+  add(item: string) {
+    this.items = [...this.items, item];
+  }
+
+  render() {
+    this.root.textContent = this.items.join(", ");
+  }
+}
+
+class LiveList extends JodsElement {
+  state = store({ items: [] as string[] });
+  static { this.define("live-list"); }
+
+  render() {
+    this.root.textContent = this.state.items.join(", ");
+  }
+}
+`,
+    notes: [STATIC_PROPS_GUIDANCE],
+  },
+  history: {
+    subpath: "jods/history",
+    imports: [
+      'import { store } from "jods";',
+      'import { history } from "jods/history";',
+    ],
+    code: `import { store } from "jods";
+import { history } from "jods/history";
+
+const counter = store({ count: 0 });
+const counterHistory = history(counter);
+counter.count++;
+counterHistory.back();
+`,
+    notes: ["history() records store snapshots for undo and redo."],
+  },
+  persist: {
+    subpath: "jods/persist",
+    imports: [
+      'import { store } from "jods";',
+      'import { persist } from "jods/persist";',
+    ],
+    code: `import { store } from "jods";
+import { persist } from "jods/persist";
+
+const settings = store({ theme: "light" });
+persist(settings, { key: "settings" });
+`,
+    notes: [
+      "Default persist storage is localStorage in the browser. Use jods/persist/adapters for IndexedDB, API, memory, or encrypted storage.",
+    ],
+  },
+  sync: {
+    subpath: "jods/sync",
+    imports: [
+      'import { store } from "jods";',
+      'import { sync, syncWithBroadcastChannel } from "jods/sync";',
+    ],
+    code: `import { store } from "jods";
+import { sync, syncWithBroadcastChannel } from "jods/sync";
+
+const state = store({ count: 0 });
+const socket = new WebSocket("wss://example.com");
+sync(socket, state, { throttle: 100 });
+syncWithBroadcastChannel(state, "jods-demo");
+`,
+    notes: [
+      "Pass a socket with send/onmessage, or use syncWithBroadcastChannel.",
+      "Use throttle, not throttleMs, on jods/sync.",
+    ],
+  },
+  stream: {
+    subpath: "jods/stream",
+    imports: [
+      'import { store } from "jods";',
+      'import { stream } from "jods/stream";',
+    ],
+    code: `import { store } from "jods";
+import { stream } from "jods/stream";
+
+const chat = store({ messages: [] as string[] });
+const socket = new WebSocket("wss://example.com/chat");
+const stop = stream(socket, chat, {
+  into: "messages",
+  parseJson: true,
+  throttle: 50,
+});
+`,
+    notes: [
+      "stream() accepts WebSocket, EventSource, BroadcastChannel, ReadableStream, async iterables, or a function source.",
+    ],
+  },
+  react: {
+    subpath: "jods/react",
+    imports: [
+      'import { store } from "jods";',
+      'import { useJods } from "jods/react";',
+    ],
+    code: `import { store } from "jods";
+import { useJods } from "jods/react";
+
+const user = store({ name: "Ada" });
+
+export function UserName() {
+  const state = useJods(user);
+  return <div>{state.name}</div>;
+}
+`,
+    notes: ["useJods subscribes a React component to a jods store."],
+  },
+  preact: {
+    subpath: "jods/preact",
+    imports: [
+      'import { store } from "jods";',
+      'import { useJods } from "jods/preact";',
+    ],
+    code: `import { store } from "jods";
+import { useJods } from "jods/preact";
+
+const user = store({ name: "Ada" });
+
+export function UserName() {
+  const state = useJods(user);
+  return <div>{state.name}</div>;
+}
+`,
+    notes: ["useJods subscribes a Preact component to a jods store."],
+  },
+};
+
+const TOPIC_ALIASES: Record<string, ExampleTopic> = {
+  store: "store",
+  computed: "computed",
+  subscribe: "subscribe",
+  batch: "batch",
+  element: "element",
+  "jods/element": "element",
+  h: "h",
+  "jods/h": "h",
+  html: "html",
+  "jods/html": "html",
+  list: "list",
+  "jods/list": "list",
+  props: "props",
+  "static-props": "props",
+  history: "history",
+  "jods/history": "history",
+  persist: "persist",
+  "jods/persist": "persist",
+  sync: "sync",
+  "jods/sync": "sync",
+  stream: "stream",
+  "jods/stream": "stream",
+  react: "react",
+  "jods/react": "react",
+  preact: "preact",
+  "jods/preact": "preact",
+};
+
+export function getJodsExample(input: { topic?: string; subpath?: string }) {
+  const key = (input.topic || input.subpath || "h").trim();
+  const topic = TOPIC_ALIASES[key];
+  if (!topic) {
+    throw new Error(
+      `Unknown topic "${key}". Try store, computed, subscribe, batch, element, h, html, list, props, history, persist, sync, stream, react, or preact.`
+    );
+  }
+  const example = EXAMPLES[topic];
+  return {
+    version: JODS_VERSION,
+    topic,
+    subpath: example.subpath,
+    precedence: AGENT_PRECEDENCE,
+    imports: example.imports,
+    code: example.code.trim() + "\n",
+    notes: example.notes,
+  };
+}

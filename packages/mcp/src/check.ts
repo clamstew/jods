@@ -1,0 +1,271 @@
+export type Finding = {
+  severity: "error" | "warning" | "info";
+  rule: string;
+  message: string;
+  suggestion: string;
+};
+
+const MUTATORS = ["push", "splice", "pop", "shift", "unshift", "sort", "reverse"];
+
+function stripComments(code: string): string {
+  return code
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+
+function importedNames(code: string): Map<string, string> {
+  const map = new Map<string, string>();
+  const re =
+    /import\s+(?:type\s+)?(?:(\w+)|\{([^}]+)\}|\*\s+as\s+(\w+))\s+from\s+["']([^"']+)["']/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(code))) {
+    const source = match[4];
+    if (match[1]) map.set(match[1], source);
+    if (match[3]) map.set(match[3], source);
+    if (match[2]) {
+      for (const part of match[2].split(",")) {
+        const name = part
+          .trim()
+          .replace(/^type\s+/, "")
+          .split(/\s+as\s+/)
+          .pop()
+          ?.trim();
+        if (name) map.set(name, source);
+      }
+    }
+  }
+  return map;
+}
+
+function extractJodsElementBodies(code: string): string[] {
+  const bodies: string[] = [];
+  const re = /class\s+\w+\s+extends\s+JodsElement\s*\{/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(code))) {
+    let depth = 1;
+    let i = match.index + match[0].length;
+    const start = i;
+    while (i < code.length && depth > 0) {
+      const ch = code[i];
+      if (ch === "{") depth++;
+      else if (ch === "}") depth--;
+      i++;
+    }
+    bodies.push(code.slice(start, i - 1));
+  }
+  return bodies;
+}
+
+function usedAsValue(code: string, name: string): boolean {
+  const withoutImports = code.replace(/import[\s\S]*?from\s+["'][^"']+["'];?/g, "");
+  const re = new RegExp(`\\b${name}\\b`);
+  return re.test(withoutImports);
+}
+
+export function checkJodsUsage(input: { snippet: string }): {
+  findings: Finding[];
+  ok: boolean;
+} {
+  const raw = input.snippet ?? "";
+  const code = stripComments(raw);
+  const findings: Finding[] = [];
+  const imports = importedNames(code);
+
+  const subscribeBlocks = [
+    ...code.matchAll(
+      /\.subscribe\(\s*(?:async\s*)?(?:\(([^)]*)\)|([A-Za-z_$][\w$]*))\s*=>\s*\{([\s\S]*?)\}\s*\)/g
+    ),
+  ];
+  for (const block of subscribeBlocks) {
+    const params = (block[1] ?? block[2] ?? "")
+      .split(",")
+      .map((part) => part.trim().split(":")[0]?.trim())
+      .filter(Boolean);
+    const body = block[3] ?? "";
+    for (const param of params) {
+      const mutate = new RegExp(
+        `\\b${param}(?:\\.[A-Za-z_$][\\w$]*|\\[[^\\]]+\\])+\\s*=|\\b${param}\\.[A-Za-z_$][\\w$]*\\.(?:${MUTATORS.join("|")})\\(`
+      );
+      if (mutate.test(body)) {
+        findings.push({
+          severity: "error",
+          rule: "subscribe-snapshot-mutation",
+          message: `subscribe() callback mutates snapshot argument "${param}".`,
+          suggestion:
+            "Treat (state, prevState) as read-only JSON snapshots. Mutate the live store proxy instead.",
+        });
+      }
+    }
+    if (params.length && /=\s*[^=]/.test(body) === false) {
+      const readsSnapshot = params.some((param) =>
+        new RegExp(`\\b${param}\\.`).test(body)
+      );
+      const readsLive = /\b(?:store|state|counter|todos|user)\.[A-Za-z_$]/.test(
+        body
+      );
+      if (readsSnapshot && !readsLive) {
+        findings.push({
+          severity: "info",
+          rule: "subscribe-snapshot-read",
+          message:
+            "subscribe() callback reads (state, prevState) snapshot fields.",
+          suggestion:
+            "Snapshots are fine for logging or diffing. For live UI updates, read the store proxy or use JodsElement auto-tracking.",
+        });
+      }
+    }
+  }
+
+  const assignmentLines = code
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+\s*=/.test(line));
+  if (assignmentLines.length >= 2 && !/\bbatch\s*\(/.test(code)) {
+    const roots = assignmentLines.map((line) => line.split(".")[0]);
+    const repeated = roots.some(
+      (root, index) => roots.indexOf(root) !== index
+    );
+    if (repeated) {
+      findings.push({
+        severity: "warning",
+        rule: "missing-batch",
+        message: "Multiple consecutive store mutations are not wrapped in batch().",
+        suggestion:
+          'Import { batch } from "jods/batch" and wrap the consecutive writes: batch(store, () => { ... }).',
+      });
+    }
+  }
+
+  if (
+    /class\s+\w+\s+extends\s+JodsElement/.test(code) &&
+    /\brender\s*\(/.test(code) &&
+    (/\bstore\s*=/.test(code) || /\bstores\s*=/.test(code))
+  ) {
+    findings.push({
+      severity: "info",
+      rule: "unnecessary-store-declaration",
+      message:
+        "JodsElement declares store or stores even though render() can auto-track store reads.",
+      suggestion:
+        "jods@3.2.0 auto-tracks stores read in render(). Keep store/stores only when a store must repaint even if a given render does not read it.",
+    });
+  }
+
+  const classBodies = extractJodsElementBodies(code);
+  for (const body of classBodies) {
+    const defineAt = body.search(/static\s*\{\s*this\.define\s*\(/);
+    const propsAt = body.search(/static\s+props\s*=/);
+    const shadowAt = body.search(/static\s+shadow\s*=/);
+    if (defineAt >= 0) {
+      if ((propsAt >= 0 && defineAt < propsAt) || (shadowAt >= 0 && defineAt < shadowAt)) {
+        findings.push({
+          severity: "error",
+          rule: "define-before-static-fields",
+          message:
+            'static { this.define("..."); } is placed before static props or static shadow.',
+          suggestion:
+            "Declare static props and static shadow first, then static { this.define(\"...\"); }.",
+        });
+      }
+    }
+
+    const propKeys = [
+      ...body.matchAll(/static\s+props\s*=\s*\{([\s\S]*?)\}/g),
+    ].flatMap((propsMatch) =>
+      [...(propsMatch[1] ?? "").matchAll(/([A-Za-z_$][\w$]*)\s*:/g)].map(
+        (item) => item[1]
+      )
+    );
+    for (const key of propKeys) {
+      const mutate = new RegExp(
+        `this\\.${key}\\.(?:${MUTATORS.join("|")})\\(`
+      );
+      if (mutate.test(body)) {
+        findings.push({
+          severity: "error",
+          rule: "static-props-inplace-mutation",
+          message: `static props field "${key}" is mutated in place on this.`,
+          suggestion: `Treat static props array/object defaults as read-only. Reassign a new value, for example this.${key} = [...this.${key}, item], or keep the collection in store().`,
+        });
+      }
+    }
+  }
+
+  for (const [name, source] of imports) {
+    if (!source.startsWith("jods")) continue;
+    if (!usedAsValue(code, name)) {
+      findings.push({
+        severity: "warning",
+        rule: "unused-jods-import",
+        message: `Imported "${name}" from "${source}" is unused.`,
+        suggestion: `Remove the unused import or call ${name}().`,
+      });
+    }
+  }
+
+  const usesH = /from\s+["']jods\/h["']/.test(code) || /\bh\s*\(/.test(code);
+  const usesHtml =
+    /from\s+["']jods\/html["']/.test(code) || /\bhtml\s*`/.test(code);
+  if (usesH && /h\(\s*["'](?:input|textarea|select)["']/.test(code) && /\brender\s*\(/.test(code)) {
+    findings.push({
+      severity: "warning",
+      rule: "h-recreates-form-controls",
+      message:
+        "jods/h creates <input>, <textarea>, or <select> and the file also has render().",
+      suggestion:
+        "Use jods/html so focused form controls keep DOM identity, or build the control once in build() and update properties in render().",
+    });
+  }
+  if (usesH && usesHtml && /class\s+\w+\s+extends\s+JodsElement/.test(code)) {
+    findings.push({
+      severity: "warning",
+      rule: "mixed-h-and-html",
+      message: "This component mixes jods/h and jods/html.",
+      suggestion:
+        "Avoid mixing helpers in one component unless each branch has a clear reason, such as jods/html for a focused editor and jods/h for retained output.",
+    });
+  }
+
+  if (/from\s+["']jods\/sync["']/.test(code) && /\bthrottleMs\s*:/.test(code)) {
+    findings.push({
+      severity: "error",
+      rule: "sync-throttlems",
+      message: "jods/sync options use throttleMs.",
+      suggestion: "Use throttle on jods/sync. throttleMs is ignored by sync().",
+    });
+  }
+
+  if (/from\s+["']jods\/stream["']/.test(code)) {
+    if (!/\b(WebSocket|EventSource|BroadcastChannel|ReadableStream|into|parseJson)\b/.test(code)) {
+      findings.push({
+        severity: "info",
+        rule: "stream-transport",
+        message: "jods/stream is imported. Confirm the event source and destination.",
+        suggestion:
+          "Pass a WebSocket, EventSource, BroadcastChannel, ReadableStream, async iterable, or function source. Use into, parseJson, and throttle as needed.",
+      });
+    }
+  }
+  if (/from\s+["']jods\/sync["']/.test(code)) {
+    if (!/\b(syncWithBroadcastChannel|WebSocket|BroadcastChannel|send)\b/.test(code)) {
+      findings.push({
+        severity: "info",
+        rule: "sync-transport",
+        message: "jods/sync needs a socket-like transport.",
+        suggestion:
+          "Pass an object with send/onmessage, or call syncWithBroadcastChannel(store, channelName).",
+      });
+    }
+  }
+  if (/from\s+["']jods\/persist["']/.test(code) && !/jods\/persist\/adapters/.test(code)) {
+    findings.push({
+      severity: "info",
+      rule: "persist-adapter",
+      message: "jods/persist uses localStorage/sessionStorage by default.",
+      suggestion:
+        "Import createIndexedDBStorage, createAPIStorage, createMemoryStorage, or createEncryptedStorage from jods/persist/adapters when you need a custom adapter.",
+    });
+  }
+
+  return { findings, ok: findings.every((item) => item.severity !== "error") };
+}

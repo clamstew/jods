@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { getJodsExample } from "../examples.js";
+
+describe("get_jods_example", () => {
+  it("returns the agent-default h example with auto-tracking notes", () => {
+    const example = getJodsExample({ topic: "h" });
+    expect(example.version).toBe("3.2.0");
+    expect(example.subpath).toBe("jods/h");
+    expect(example.code).toContain('from "jods/h"');
+    expect(example.code).toContain("static { this.define");
+    expect(example.notes.join(" ")).toMatch(/auto-tracks/);
+    expect(example.precedence[0]).toMatch(/jods\/h/);
+  });
+
+  it("returns html form guidance and props guidance", () => {
+    const html = getJodsExample({ subpath: "jods/html" });
+    expect(html.code).toContain("html`");
+    expect(html.notes.join(" ")).toMatch(/focus/);
+
+    const props = getJodsExample({ topic: "props" });
+    expect(props.notes.join(" ")).toMatch(/read-only/);
+    expect(props.code).toContain("this.items = [...this.items, item]");
+  });
+
+  it("places static define after props and shadow in the element example", () => {
+    const example = getJodsExample({ topic: "element" });
+    const propsAt = example.code.indexOf("static props");
+    const shadowAt = example.code.indexOf("static shadow");
+    const defineAt = example.code.indexOf("static { this.define");
+    expect(propsAt).toBeGreaterThan(-1);
+    expect(shadowAt).toBeGreaterThan(-1);
+    expect(defineAt).toBeGreaterThan(propsAt);
+    expect(defineAt).toBeGreaterThan(shadowAt);
+    expect(example.code).not.toMatch(/\bstore\s*=/);
+  });
+
+  it("rejects unknown topics", () => {
+    expect(() => getJodsExample({ topic: "unknown-topic" })).toThrow(/Unknown topic/);
+  });
+});

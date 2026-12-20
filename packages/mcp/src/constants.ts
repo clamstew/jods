@@ -1,0 +1,68 @@
+export const JODS_VERSION = "3.2.0";
+export const MCP_NAME = "jods-mcp";
+export const MCP_VERSION = "0.1.0";
+
+export const SUBPATHS = [
+  "jods",
+  "jods/element",
+  "jods/h",
+  "jods/html",
+  "jods/list",
+  "jods/history",
+  "jods/persist",
+  "jods/persist/adapters",
+  "jods/sync",
+  "jods/stream",
+  "jods/batch",
+  "jods/react",
+  "jods/preact",
+  "jods/react-router",
+] as const;
+
+export type JodsSubpath = (typeof SUBPATHS)[number];
+
+export const SUBPATH_DTS: Record<JodsSubpath, string> = {
+  jods: "dist/index.d.ts",
+  "jods/element": "dist/element/index.d.ts",
+  "jods/h": "dist/h/index.d.ts",
+  "jods/html": "dist/html/index.d.ts",
+  "jods/list": "dist/list/index.d.ts",
+  "jods/history": "dist/history/index.d.ts",
+  "jods/persist": "dist/persist/index.d.ts",
+  "jods/persist/adapters": "dist/persist-adapters.d.ts",
+  "jods/sync": "dist/sync/index.d.ts",
+  "jods/stream": "dist/stream/index.d.ts",
+  "jods/batch": "dist/batch/index.d.ts",
+  "jods/react": "dist/react-integration.d.ts",
+  "jods/preact": "dist/preact-integration.d.ts",
+  "jods/react-router": "dist/react-router-integration.d.ts",
+};
+
+export const SUBPATH_JS: Record<JodsSubpath, string> = {
+  jods: "dist/index.js",
+  "jods/element": "dist/element.js",
+  "jods/h": "dist/h.js",
+  "jods/html": "dist/html.js",
+  "jods/list": "dist/list.js",
+  "jods/history": "dist/history.js",
+  "jods/persist": "dist/persist.js",
+  "jods/persist/adapters": "dist/persist-adapters.js",
+  "jods/sync": "dist/sync.js",
+  "jods/stream": "dist/stream.js",
+  "jods/batch": "dist/batch.js",
+  "jods/react": "dist/react.js",
+  "jods/preact": "dist/preact.js",
+  "jods/react-router": "dist/react-router.js",
+};
+
+export const AGENT_PRECEDENCE = [
+  "jods/h (#1 default for agents)",
+  "jods/html (#2)",
+  "plain jods/element (#3)",
+] as const;
+
+export const STATIC_PROPS_GUIDANCE =
+  "Use store() or an id/index into a store for mutable collections. Treat static props array/object defaults as read-only and reassign a new array or object instead of calling .push() or other in-place mutators.";
+
+export const AUTO_TRACK_GUIDANCE =
+  "jods@3.2.0 JodsElement.render() auto-tracks store reads. Do not declare store or stores unless a store must repaint even when a given render does not read it.";

@@ -1136,6 +1136,20 @@ function App() {
 
 </details>
 
+## MCP server for coding agents
+
+A local stdio MCP server lives in [`packages/mcp`](./packages/mcp). It reads installed `jods` declarations and `dist/` files so agents can look up APIs, examples, patterns, usage findings, and gzip sizes without adding bytes to any `jods` runtime entry.
+
+```bash
+pnpm build
+cd packages/mcp
+pnpm install
+pnpm build
+node dist/index.js
+```
+
+See [`packages/mcp/README.md`](./packages/mcp/README.md) for editor setup and the tool list.
+
 ## 🤝 Contributing
 
 We love your input! We want to make contributing to `jods` as easy and transparent as possible, whether it's:
