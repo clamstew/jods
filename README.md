@@ -81,7 +81,7 @@ Native custom elements that bridge plain jods stores into the DOM. `JodsElement.
 
 Three paths in recommended order. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
-#### 1. `jods/html` - recommended default (**2.93 kB** standalone / **4.42 kB** with `jods/element`, **0 B** when unused)
+#### 1. `jods/html` - recommended default (**2.93 kB** standalone / **4.40 kB** with `jods/element`, **0 B** when unused)
 
 ```js
 // counter-card.ts
@@ -101,7 +101,7 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-#### 2. `jods/h` - smaller drop-in swap (**401 B** standalone / **1.93 kB** with `jods/element`)
+#### 2. `jods/h` - smaller drop-in swap (**401 B** standalone / **1.91 kB** with `jods/element`)
 
 ```js
 // counter-card.ts
@@ -179,8 +179,8 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/zod` | `j`, `jod` (peer: `zod`) | **1.20 kB** | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` (peers excluded) | **9.24 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` (peers excluded) | **9.19 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/react-router` | `defineStore`, `useJods` | **12.48 kB** | [React Router](https://jods.run/react-router/) |
-| `jods/remix` | `defineStore`, `useJods` | **12.46 kB** | [Remix](https://jods.run/remix/) |
+| `jods/react-router` | `defineStore`, `useJods` | **12.48 kB** | [React Router](https://jods.run/react-router) |
+| `jods/remix` | `defineStore`, `useJods` | **12.46 kB** | [Remix](https://jods.run/remix) |
 
 ## 🔌 Integrations
 
@@ -199,7 +199,7 @@ function Profile() {
 }
 ```
 
-**Remix / React Router** - loaders, forms, hydration, and optimistic updates via `jods/remix` or `jods/react-router`. [Remix](https://jods.run/remix/) · [React Router](https://jods.run/react-router/)
+**Remix / React Router** - loaders, forms, hydration, and optimistic updates via `jods/remix` or `jods/react-router`. [Remix](https://jods.run/remix) · [React Router](https://jods.run/react-router)
 
 **Zod** - `j` / `jod` aliases from `jods/zod` (install `zod` separately). [Zod integration](https://jods.run/zod-integration)
 
