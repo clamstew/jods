@@ -1,6 +1,6 @@
 # jods
 
-> Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, and stream — plus React/Preact/Remix integrations.
+> Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html). Also React/Preact/Remix integrations.
 
 This file contains all documentation content in a single document following the llmstxt.org standard.
 
@@ -23,8 +23,8 @@ jods is a tiny state management library designed to be simple, flexible, and pow
 - ☁️ Zero dependencies
 - 🧠 Computed values are built-in
 - ⚡ Works with React/Preact via useSyncExternalStore
-- 🧱 Optional `jods/element` helper for plain Web Components (no React hooks)
-- 🧷 Optional `jods/h` (401 B gzip) and `jods/html` (2.93 kB gzip) DOM markup helpers
+- 🧱 Optional `jods/element` (**1.57 kB** gzip) for plain Web Components, including reactive `static props`
+- 🧷 Prefer `jods/h` (**401 B** gzip) for markup, then optional `jods/html` (**2.93 kB** gzip, **0 B** when unused)
 - 📷 Built-in deep cloning with json()
 - 🧬 Minimal API, no boilerplate actions or reducers
 - 🧪 Diff detection baked in
@@ -688,6 +688,7 @@ Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-a
 Optional Web Components base class. Calls `build(root)` once on first connect, subscribes on connect, unsubscribes on disconnect, and coalesces re-renders into one microtask. Optional `static shadow` and `static props`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
 
 ```js
+// counter-card.ts
 import { store } from "jods";
 import { JodsElement, define } from "jods/element";
 
@@ -727,12 +728,13 @@ define("x-counter", XCounter);
 `static props` example:
 
 ```js
+// badge-card.ts
 class XBadge extends JodsElement {
-  static props = { label: "", maxItems: 10, disabled: false, user: null };
+  static props = { count: 0, items: [], onSelect: () => {}, label: "" };
 }
 ```
 
-Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Replace them, or use a `store()`. In-place mutation does not re-render.
+Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Prefer `this.items = [...this.items, x]` over `this.items.push(x)`. For mutable collections, use `store()` (`state = store({ items: [] })`).
 
 See [Using jods with Web Components](/guides/web-components).
 
@@ -9314,6 +9316,12 @@ To understand more about jods internals:
 
 A jods store is a plain object you mutate (`counter.count++`). A custom element is a plain class. Connect them with `subscribe`. No hooks, no compiler.
 
+Keep `JodsElement` classes in their own files. Recommended markup order:
+
+1. `jods/h` (**401 B** gzip) - default / recommended
+2. `jods/html` (**2.93 kB** gzip, **0 B** when unused) - Lit-style tagged templates
+3. Plain `jods/element` (**1.57 kB** gzip) - raw DOM, no markup helper
+
 One shared store for the examples below:
 
 ```js
@@ -9353,6 +9361,7 @@ customElements.define("x-counter", XCounter);
 Same counter. `build(root)` runs **once** per instance; listeners live on the buttons; cache the `<b>`.
 
 ```js
+// counter-card.ts
 import { JodsElement, define } from "jods/element";
 
 class XCounter extends JodsElement {
@@ -9411,14 +9420,23 @@ class XCounter extends JodsElement {
 
 ### 4. `static props`
 
-Declare per-instance props with a plain object of default values. Types come from `typeof` on each default. Primitive keys become reactive instance properties and kebab-case observed attributes. Object, `null`, `undefined`, and function keys stay JS-only.
+Declare per-instance props with a plain object of default values. Types come from `typeof` on each default. Primitive keys become reactive instance properties and kebab-case observed attributes. Object, `null`, `undefined`, and function keys stay JS-only. Use this for parent-to-child prop passing.
 
 ```js
+// badge-card.ts
 import { JodsElement, define } from "jods/element";
 
 class XBadge extends JodsElement {
   static shadow = true;
-  static props = { label: "", maxItems: 10, disabled: false, user: null };
+  static props = {
+    count: 0,
+    items: [],
+    onSelect: () => {},
+    label: "",
+    maxItems: 10,
+    disabled: false,
+    user: null,
+  };
 
   render() {
     this.root.textContent = `${this.label} (${this.maxItems})`;
@@ -9442,19 +9460,31 @@ Rules:
 
 Boolean default `true` caveat: removing the attribute yields `false`, even if the default was `true`. That is standard HTML presence behavior.
 
-Array and object defaults are shared by reference across instances. `static props` is a shallow primitive bag. Replace arrays and objects, or back them with a `store()`. In-place mutation such as `.push()` does not call `update()`.
+Array and object defaults are shared by reference across instances. `static props` is a shallow primitive bag. Replace arrays and objects. In-place mutation such as `.push()` does not call `update()`.
 
 ```js
+// Avoid: mutates the shared default and skips update()
+this.items.push(x);
+
+// Prefer: immutable replace triggers update()
+this.items = [...this.items, x];
+```
+
+For mutable collections or per-instance reactive state, prefer `store()`:
+
+```js
+// list-card.ts
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+
 class XList extends JodsElement {
-  static props = { items: [] };
+  state = store({ items: [] });
+  store = this.state;
   render() {
-    this.root.textContent = this.items.join(",");
+    this.root.textContent = this.state.items.join(",");
   }
 }
-const a = new XList();
-const b = new XList();
-a.items.push("x"); // also mutates b.items, and does not re-render
-a.items = a.items.concat("x"); // reactive replace
+define("x-list", XList);
 ```
 
 A subclass without its own `static props` inherits the parent object. A subclass that declares `static props` replaces it. Spread the parent object to extend: `static props = { ...Parent.props, extra: "" }`. If the subclass already defines a getter or setter for a key, `JodsElement` leaves that accessor alone.
@@ -9475,6 +9505,7 @@ Both require a DOM (`document`). Neither is pulled in by `import { store } from 
 #### `jods/h` hyperscript (**401 B** gzip)
 
 ```js
+// counter-card.ts
 import { h } from "jods/h";
 import { JodsElement, define } from "jods/element";
 
@@ -9508,6 +9539,7 @@ define("x-counter", XCounter);
 #### `jods/html` tagged templates (**2.93 kB** gzip)
 
 ```js
+// counter-card.ts
 import { html } from "jods/html";
 import { JodsElement, define } from "jods/element";
 
@@ -9558,12 +9590,12 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 
 | Choice | Use when |
 | --- | --- |
-| Plain `HTMLElement` | You want zero dependency on `jods/element` |
-| `JodsElement` | You want build-once + subscribe + batching for free |
-| `+ static shadow` | You want style / DOM encapsulation |
-| `+ static props` | You want typed instance props and observed attributes |
-| `jods/h` (**401 B**) | You want the smallest markup helper |
-| `jods/html` (**2.93 kB**) | You want readable HTML with in-place updates |
+| `jods/h` (**401 B**) | Default markup path - smallest helper |
+| `jods/html` (**2.93 kB**) | Readable HTML templates with in-place updates |
+| Plain `jods/element` (**1.57 kB**) | Raw DOM with no markup helper |
+| `+ static props` | Parent-to-child props and observed attributes |
+| `+ static shadow` | Style / DOM encapsulation |
+| Plain `HTMLElement` | Zero dependency on `jods/element` |
 | Already on Lit | Call `store.subscribe(() => this.requestUpdate())` and skip `JodsElement` |
 
 ### What gets encapsulated
@@ -12604,20 +12636,20 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | Entry | Import | Gzipped | Peers excluded |
 | --- | --- | ---: | --- |
 | Core `{ store }` | `import { store } from "jods"` | **5.00 kB** | - |
-| Full main `jods` | `import * from "jods"` | 6.49 kB | - |
+| Full main `jods` | `import * from "jods"` | 6.50 kB | - |
 | `jods/element` | `jods/element` | 1.57 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
-| `jods/history` | `jods/history` | 2.60 kB | - |
-| `jods/persist` | `jods/persist` | 2.73 kB | - |
+| `jods/history` | `jods/history` | 2.63 kB | - |
+| `jods/persist` | `jods/persist` | 2.76 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
-| `jods/sync` | `jods/sync` | 3.43 kB | - |
+| `jods/sync` | `jods/sync` | 3.65 kB | - |
 | `jods/stream` | `jods/stream` | 1.86 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 8.48 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 8.44 kB | `preact` |
-| `jods/remix` | `jods/remix` | 11.61 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 11.63 kB | `react`, `react-router` |
+| `jods/react` | `jods/react` | 8.50 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 8.47 kB | `preact` |
+| `jods/remix` | `jods/remix` | 11.65 kB | `react`, `@remix-run/*` |
+| `jods/react-router` | `jods/react-router` | 11.67 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/element` ≤ **1.6 kB**, `jods/h` ≤ **500 B**, and `jods/html` ≤ **3 kB** budgets.
@@ -12633,7 +12665,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**5.00 kB** gzipped for `{ store }` (full main is **6.49 kB** if you import everything from `"jods"`).
+**5.00 kB** gzipped for `{ store }` (full main is **6.50 kB** if you import everything from `"jods"`).
 
 #### Store + Web Components / HTML templates
 
@@ -12658,7 +12690,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**8.48 kB**, React itself not counted) + persist (**2.73 kB**) + history (**2.60 kB**), on top of the core store you already use.
+React binding (**8.50 kB**, React itself not counted) + persist (**2.76 kB**) + history (**2.63 kB**), on top of the core store you already use.
 
 #### Full-stack React Router / Remix
 
@@ -12670,7 +12702,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**11.63 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, or `jods/stream` only when those features appear in the import graph.
+**11.67 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, or `jods/stream` only when those features appear in the import graph.
 
 ### 🛠️ How to re-measure
 
