@@ -23,7 +23,7 @@
  * Mode = "fixed_all"     : hypothetical fix of all three
  *
  * Maps to (clamstew/jods @ 3587633538d549b40d3f9970a4b589090f945583):
- *   - src/core/store/proxy.ts (nested get: array mutators 151-194, length
+ *   - src/core/store/proxy.ts (nested get: array mutators 122-166, length
  *       signal sync 183-187; nested set 244-297, nested computed assignment
  *       247-254)
  *   - src/core/store/traps/set.ts (computed key, non-batch 107-140)

@@ -1,4 +1,4 @@
-// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ a8e0affb (earlier baselines f4c60f9, e857da1)
+// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ fc01b76f (earlier baselines a8e0affb, f4c60f9, e857da1)
 // Updated per independent-review-1: fixed CE-9 (no hardcoded true), fixed CE-11 (checks missing b=10 update),
 // clarified CE-5 (contract/doc mismatch: types.ts promises a JSON-serializable snapshot), CE-7 (documented behavior / doc clarification per docs/docs/batch.md),
 // CE-14 (does not reproduce), and added #120 array .length / nested computed replace & #95 new key repros.
@@ -99,8 +99,9 @@ test("CE-4", "Reading computed mid-batch after writing dependency returns stale 
   };
 });
 
-// CE-5 (Contract/doc mismatch): getState snapshot holds raw computed function, not evaluated value, while types.ts:9-11 promises a JSON-serializable snapshot
-test("CE-5", "[Contract/doc mismatch] Subscriber snapshot contains raw computed function rather than evaluated number", () => {
+// CE-5 (Fixed for subscriber snapshots in PR #199 / jods@3.1.0): snapshotForSubscriber evaluates
+// tracked top-level computed() keys in subscribe/onUpdate snapshots; getState() intentionally stays raw.
+test("CE-5", "[Fixed for subscriber snapshots in PR #199 / jods@3.1.0] Subscriber snapshot contains raw computed function rather than evaluated number", () => {
   const s = store({ x: 0 });
   s.c1 = computed(() => s.x + 1);
   void s.c1;
@@ -113,8 +114,8 @@ test("CE-5", "[Contract/doc mismatch] Subscriber snapshot contains raw computed 
   };
 });
 
-// CE-6 (StoreCore.NoSpuriousEmptyBatchNotify): low-severity real open bug on main @ a8e0affb
-// On main @ a8e0affb (#94-#101) an empty batch no longer notifies dependency-tracking
+// CE-6 (StoreCore.NoSpuriousEmptyBatchNotify): low-severity real open bug on main @ fc01b76f
+// On main @ fc01b76f (#94-#101) an empty batch no longer notifies dependency-tracking
 // subscribers, but global (snapshot-only) subscribers are still notified, so the
 // case is reported as reproduced while any subscriber is notified spuriously.
 test("CE-6", "[Low-severity open bug] Empty batch(store, () => {}) notifies all subscribers despite zero mutations", () => {
@@ -157,7 +158,7 @@ test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batc
   };
 });
 
-// CE-8 (StoreCore.NoNotifyInsideBatch): real open bug on main @ a8e0affb
+// CE-8 (StoreCore.NoNotifyInsideBatch): real open bug on main @ fc01b76f
 test("CE-8", "[Open bug] store.setState() inside batch(store, fn) notifies immediately mid-batch and again at commit", () => {
   const s = store({ a: 0, b: 0 });
   const seen = [];
@@ -313,7 +314,7 @@ test("BUG-120-3", "Nested property replaced with computed() stays at old plain v
   };
 });
 
-// BUG-95-2 (#95 item 2): genuine bug; GitHub issue #95 is closed, but this behavior still reproduces on a8e0affb.
+// BUG-95-2 (#95 item 2): genuine bug; GitHub issue #95 is closed, but this behavior still reproduces on fc01b76f.
 test("BUG-95-2", "Subscriber reading a not-yet-present key (s.c) is skipped when that key is added", () => {
   const s = store({ a: 0 });
   const seen = [];
@@ -341,4 +342,4 @@ test("PBT-2", "First proxy write calls key-tracking subscriber twice (#84 / #105
 
 console.log("\nSummary:", results.filter(r => r.reproduced).length, "of", results.length, "reproduced.");
 import { writeFileSync } from "node:fs";
-writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));
+writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "fc01b76f7a5242e782066f299f113bd97dd44bf7", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));

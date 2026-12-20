@@ -12,14 +12,14 @@
  *     (isBatchingStore, src/core/batch-hook.ts:31-33), so a write to B inside batch(A, ...) notifies
  *     B immediately instead of at the outer commit. CE-2 stays fixed.
  *   - CE-2 (fixed since PR #107): a write to store B inside batch(A, ...) queues B's trackers
- *     (set.ts queueStoreTrackersForKey, subscription.ts:406-419) and the outer
+ *     (set.ts queueStoreTrackersForKey, subscription.ts:446-450) and the outer
  *     flush runs them (signal.ts flushDeferredSignalNotifications), so B is notified.
  *   - CE-1 partially fixed: batch(B, ...) nested inside batch(A, ...) now delivers B's
  *     batched write at the outer commit, BUT the inner batch(B, ...) sets B's
  *     STORE_QUIET = true (src/batch/index.ts:179) and, because it is not the outer
  *     batch, never restores it (src/batch/index.ts:207 only restores on the outer
  *     batch). Later ordinary writes on B see STORE_QUIET and skip notification
- *     (subscription.ts:306). A later batch(B, ...) notifies at its commit
+ *     (subscription.ts:346). A later batch(B, ...) notifies at its commit
  *     (applyBatchedChanges sets quiet false before flushing, src/batch/index.ts:150-151)
  *     and then restores the saved quiet value, which is still true, so B stays
  *     stuck for ordinary writes.

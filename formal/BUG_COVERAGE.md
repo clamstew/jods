@@ -1,8 +1,8 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6` (`a8e0affb`, `jods@3.0.0`, Release PR #179 on 2026-12-19; previous pin `7ba791bd` / `jods@2.4.0`); previous baselines `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
-- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*) and `ElementBinding` source lines are refreshed for `a8e0affb` (`jods@3.0.0`).
+- **Pinned Commit:** `fc01b76f7a5242e782066f299f113bd97dd44bf7` (`fc01b76f`, `jods@3.1.0`, Release PR #191 on 2026-12-20; previous pin `a8e0affb` / `jods@3.0.0`); previous baselines `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, and `ElementBinding` source lines are refreshed for `fc01b76f` (`jods@3.1.0`).
 - **Total tracked bugs & findings:** 35
   - **Covered by TLA+ models:** 20
   - **Partly covered:** 4
@@ -10,23 +10,25 @@
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
 
-## Status on main @ a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6 (`jods@3.0.0`)
+## Status on main @ fc01b76f7a5242e782066f299f113bd97dd44bf7 (`jods@3.1.0`)
 
-JS reproductions on `a8e0affb` (`results/repro-bugs.json`, `results/repro-history.json`, `jods@3.0.0`). Core reproductions: 6/18 reproduce (unchanged from `7ba791bd` / `25abae0f`). History: 9/13 reproduce (+2 controls; `HIST-8` / PR #116 remains fixed since `7ba791bd`). Changes versus `40597ec` and `7ba791bd`:
+JS reproductions on `fc01b76f` (`results/repro-bugs.json`, `results/repro-history.json`, `jods@3.1.0`). Core reproductions: **5/18 reproduce** (down from 6/18 at `a8e0affb`: `CE-5` is fixed for subscriber snapshots in PR #199). History: **8/13 reproduce** (+2 controls; down from 9/13 at `a8e0affb`: `HIST-10` is fixed in PR #198). Property-based tests: **10/16 pass** (added `PBT-8` and `PBT-H8`, both PASS 200/200). Changes versus `40597ec` and `a8e0affb`:
 
-| Bug | Status on 40597ec | Status on a8e0affb (jods@3.0.0) |
+| Bug | Status on a8e0affb (jods@3.0.0) | Status on fc01b76f (jods@3.1.0) |
 |---|---|---|
-| CE-6 empty / no-op batch notifies | STILL REPRODUCING (dep and global subscribers) | PARTIALLY FIXED: dependency-tracking subscriber no longer notified; global subscriber still notified. Still counted as reproduced; low-severity real open bug |
-| HIST-9 computed assigned inside batch not registered | REPRODUCED | FIXED: computed assignment registers the definition inside a batch too (`traps/set.ts:86-91`) |
-| CE-2 peer write inside other store's batch | FIXED | FIXED; since PR #97 the peer store is notified immediately instead of at the outer commit |
+| CE-5 subscriber snapshot raw computed fn | reproduced (contract/doc mismatch) | **FIXED for subscriber snapshots** in PR #199 (`8202c425`, `bf2bcfc5`, `bbb1f771`): `snapshotForSubscriber` / `evaluatedWaveSnap` evaluate top-level `computed()` keys with accurate `prev`; `getState()` intentionally stays raw |
+| HIST-10 nested writes / array mutations not recorded | reproduced (4/5 missed) | **FIXED** in PR #198 (`04d6d324`): `History` compares `store.getState()` against detached `lastProcessedState` and deep-cloned `previousEntry.state`; 0/5 missed |
+| CE-6 empty / no-op batch notifies | PARTIALLY FIXED (global still notified) | unchanged: dependency-tracking subscriber not notified; global subscriber still notified (low-severity open bug) |
+| HIST-9 computed assigned inside batch not registered | FIXED | FIXED (`traps/set.ts:86-91`) |
+| CE-2 peer write inside other store's batch | FIXED | FIXED |
 | CE-1 nested cross-store batch | PARTLY FIXED | PARTLY FIXED (unchanged): later ordinary writes on the inner store are still dropped |
-| CE-5, CE-7, CE-8, BUG-95-2 | reproduce | still reproduce (CE-5 contract/doc mismatch, CE-7 documented behavior, CE-8 real open bug, BUG-95-2 genuine bug) |
-| HIST-8 (#116 throttleMs) | reproduces | **FIXED** in PR #116 (`7a25a6c0`, `jods@2.4.0`): rapid writes coalesce into a trailing snapshot; flush on travel/back/forward/clear; cancel on destroy |
-| ISSUE-118 (node16/nodenext .d.ts) | open | **FIXED** in PR #118 (`5082a7f9`, `jods@2.4.0`) (outside TLA+ runtime modeling) |
-| HIST-1..HIST-7, HIST-10, HIST-11 | reproduce | still reproduce (HIST-10 design/bundle trade-off) |
-| #105 element multi-store initial paint | 2 initial paints for 2 stores (still on a2af28f) | FIXED by PR #108 (merged in 9cd55ec): a two-store connect paints once; reconnect paints once; no stale branch paint |
+| CE-7, CE-8, BUG-95-2 | reproduce | still reproduce (CE-7 documented behavior, CE-8 real open bug, BUG-95-2 genuine bug) |
+| HIST-8 (#116 throttleMs) | FIXED (PR #116, `jods@2.4.0`) | FIXED |
+| ISSUE-118 (node16/nodenext .d.ts) | FIXED (PR #118, `jods@2.4.0`) | FIXED |
+| HIST-1..HIST-7, HIST-11 | reproduce | still reproduce (HIST-11: top-level added key survives `back()`; nested added key is removed by `back()`) |
+| #105 element multi-store initial paint | FIXED (PR #108) | FIXED (PR #190 added unmodeled `JodsElement.define(tag)` helper at `src/element/index.ts:155-159`) |
 
-TLC mode `main` now models `a8e0affb` (`jods@3.0.0`). Historical modes `main_25abae0f` (`HistoryCore` pre-#116) and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours for comparison. Council rulings (2026-12-19) are unchanged: BUG-95-2 is a genuine bug; CE-5 is a contract/doc mismatch; CE-7 is documented behavior / doc clarification, not a bug; CE-6 and CE-8 are real open bugs; HIST-10 is a design/bundle trade-off for Clay rather than an unambiguous bug.
+TLC mode `main` now models `fc01b76f` (`jods@3.1.0`). Historical modes `main_25abae0f` (`HistoryCore` pre-#116) and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours for comparison.
 
 ## Status on main @ 40597ec8fb8f202fc3e4bcc6b9bc0f96cbab1615
 
@@ -284,13 +286,13 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 - **TLC Results:** `main_e857da1`: FAIL (gen=1580, distinct=1313)
 - **Notes:** Modeled in StoreCore.tla. Council ruling (2026-12-19): documented behavior / doc clarification, NOT a bug. `docs/docs/batch.md` explicitly says pre-throw writes apply; the docs just omit saying subscribers are notified. Suggested follow-up: a doc clarification in `docs/docs/batch.md`. Note: inner-batch throw clearing global batchStack is not yet modeled.
 
-### FV-CE-5: [Contract/doc mismatch] getState snapshot holds raw computed function instead of evaluated value
-- **Link:** https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/state.ts
-- **Status:** `contract_doc_mismatch` | **Coverage:** **partly_covered**
-- **Source (`e857da1`):** `src/core/store/state.ts:52-70 (getState_impl)`
+### FV-CE-5: [Fixed for subscriber snapshots in PR #199 / jods@3.1.0] Subscriber snapshot held raw computed function instead of evaluated value
+- **Link:** https://github.com/clamstew/jods/pull/199 (related: https://github.com/clamstew/jods/issues/197)
+- **Status:** `fixed_for_subscriber_snapshots` | **Coverage:** **partly_covered**
+- **Source (`fc01b76f`):** `src/core/store/state.ts:54-101 (getState_impl, snapshotForSubscriber)`; `src/core/store/subscription.ts:43-72 (evaluatedWaveSnap)`
 - **Model:** `tla/ComputedCore.tla` | **Actions:** `CommitBatch` | **Properties:** `BatchSnapshotFresh`
-- **TLC Results:** `main_e857da1`: FAIL (gen=405, distinct=238)
-- **Notes:** Independent-review-1 showed ComputedCore.tla's snapC1/snapC2 modeled evaluated values, whereas JS getState returns raw computed functions (and json() evaluates them). Kept documented as a model abstraction limit. Council ruling (2026-12-19): contract/doc mismatch. `types.ts:9-11` promises "Get a JSON-serializable snapshot of the current state", while `getState()` returns raw computed functions that `JSON.stringify()` drops. Whether to evaluate computeds in `getState()` or update the JSDoc is a call for Clay given the 5 kB `{ store }` bundle cap.
+- **TLC Results:** `main_e857da1`: FAIL (gen=405, distinct=238); `main`: PASS (gen=2311, distinct=930)
+- **Notes:** Fixed for subscriber snapshots in PR #199 (`8202c425`, `bf2bcfc5`, `bbb1f771`, `jods@3.1.0`): `snapshotForSubscriber` and `evaluatedWaveSnap` evaluate tracked top-level `computed()` keys on `subscribe`/`onUpdate`/`setState` snapshots and reuse the previous evaluated snapshot (`pe`) as `prev`, while `getState()` intentionally stays raw (and `json()` evaluates computeds). Core repro `CE-5` now prints `NOT_REPRO`; verified by `PBT-8` (PASS, 200/200 runs).
 
 ### FV-CE-14: [Not reproduced] Re-entrant write while busy guard is active
 - **Link:** https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/subscription.ts
@@ -319,9 +321,9 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 ### ISSUE-116: jods/history throttleMs option is stored but unused
 - **Link:** https://github.com/clamstew/jods/issues/116 (related: https://github.com/clamstew/jods/issues/105)
 - **Status:** `fixed_on_main` (PR #116 / `7a25a6c0`, `jods@2.4.0`) | **Coverage:** **covered**
-- **Source (`a8e0affb`):** `src/history/core.ts:40-46, 135-178, 284, 382, 398, 430, 454`
+- **Source (`fc01b76f`):** `src/history/core.ts:36-42, 99-142, 239, 335, 351, 383, 407`
 - **Model:** `tla/HistoryCore.tla` | **Actions:** `Write`, `Tick`, `Travel`, `Back`, `Forward`, `Clear`, `Destroy` | **Property:** `ThrottleCoalescesWrites`
-- **TLC Results:** `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`a8e0affb`): PASS; `fixed_throttle100`: PASS.
+- **TLC Results:** `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`fc01b76f`): PASS; `fixed_throttle100`: PASS.
 - **Notes:** Fixed in PR #116 (`7a25a6c0`, `jods@2.4.0`). `throttleMs > 0` now coalesces rapid writes into a trailing snapshot when the window elapses, flushes before `travelTo`/`back`/`forward`/`clear`, and cancels on `destroy`. Trace validated by `H10` and `H14`, property-tested by `PBT-H7`.
 
 ### PR-46-HISTORY-COMPUTED: jods/history time-travel restore lost or misapplied computed definitions

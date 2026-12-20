@@ -23,8 +23,8 @@
  * property of this module depends on empty batches.
  *
  * Maps to (clamstew/jods @ 3587633538d549b40d3f9970a4b589090f945583):
- *   - src/core/store/proxy.ts (nested set 223-261)
- *   - src/core/store/subscription.ts (trackingCallback __gen dedupe 199-207,
+ *   - src/core/store/proxy.ts (nested set 222-260)
+ *   - src/core/store/subscription.ts (trackingCallback __gen dedupe 199-203,
  *       which also requires STORE_SNAP and !__fxn; notifySubscribersForProxySet
  *       347-453)
  *   - src/core/store/state.ts (setState_impl, bumpStoreGen ordering)
