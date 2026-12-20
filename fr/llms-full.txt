@@ -340,6 +340,7 @@ Conventions dans ce fichier :
 - `store = acorns` s'abonne et se désabonne pour vous
 - Renvoyez `html\`...\`` depuis `render()` ; `JodsElement` le monte dans `this.root`
 - Gardez le template à un seul point d'appel pour que les peintures suivantes mettent à jour les zones d'insertion sur place
+- `define(name, Class)` enregistre la balise. `AcornCounter.define(tag)` et `static { this.define(tag); }` enregistrent aussi et renvoient le constructeur de la sous-classe.
 
 :::tip 🪶 Remplacement pour un bundle plus petit
 Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **2.00 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](https://jods.run/fr/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
@@ -1185,6 +1186,7 @@ Règles à fort signal pour les humains et les agents de code IA. Sûres à cite
 - Placez l'état partagé dans `src/stores/`. Placez chaque classe `JodsElement` dans son propre fichier sous `src/components/`.
 - Utilisez `store = myStore` sur un élément pour repeindre aux changements du store.
 - Construisez le DOM une fois dans `build(root)`. Mettez à jour dans `render()`.
+- Enregistrez avec `define(name, Class)`, ou `MyEl.define(tag)` / `static { this.define(tag); }`. Les formes statiques renvoient le constructeur de la sous-classe et ne font rien si la balise est déjà enregistrée.
 - Pour les agents, préférez `jods/h` (**401 B** standalone / **2.00 kB** avec `jods/element`). Utilisez `jods/html` (**2.93 kB** standalone / **4.53 kB** avec `jods/element`) quand un humain veut du HTML étiqueté. `jods/element` brut (**1.6 kB**) convient aux petits nœuds.
 - Les `static props` primitives sont des attributs observés. Par défaut, les props ne se reflètent pas vers les attributs.
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas sur place.
@@ -1710,6 +1712,8 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
+Vous pouvez aussi enregistrer sur la classe : `XCounter.define("x-counter")`, ou `static { this.define("x-counter"); }` dans le corps de la classe. Les deux renvoient le constructeur de la sous-classe.
+
 | Membre | Rôle |
 | --- | --- |
 | `store` / `stores` | Un store, ou plusieurs |
@@ -1722,6 +1726,7 @@ define("x-counter", XCounter);
 | `update()` | Planifie un rerender regroupé ; appelez-le depuis les setters de propriétés |
 | `attributeChangedCallback` | Synchronise `static props` depuis les attributs, puis appelle `update()` |
 | `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs) |
+| `static define(tag)` | Enregistre la balise de la sous-classe et renvoie le constructeur. Ne fait rien si la balise est déjà enregistrée ou si `customElements` est absent (sûr pour HMR / SSR). |
 | `define(name, Class)` | `customElements.define` qui ne fait rien si déjà enregistré |
 
 Exemple de `static props` :
@@ -10460,6 +10465,8 @@ class XCounter extends JodsElement {
 }
 define("x-counter", XCounter);
 ```
+
+Enregistrez avec le helper exporté `define(name, Class)`, ou avec la méthode statique : `XCounter.define("x-counter")`. Dans le corps de la classe, `static { this.define("x-counter"); }` fonctionne aussi. `static { this.define(tag); }` et `MyEl.define(tag)` renvoient le constructeur de la sous-classe et ne font rien si la balise est déjà enregistrée.
 
 ### Shadow DOM, `static props` et `jods/list` (**+522 B**)
 

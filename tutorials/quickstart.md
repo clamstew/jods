@@ -125,6 +125,7 @@ Idioms in this file:
 - `store = acorns` subscribes and unsubscribes for you
 - Return `html\`...\`` from `render()`; `JodsElement` mounts it into `this.root`
 - Keep the template at one call site so later paints update drop zones in place
+- `define(name, Class)` registers the tag. `AcornCounter.define(tag)` and `static { this.define(tag); }` also register and return the subclass constructor.
 
 :::tip 🪶 Smaller bundle swap
 Want the smallest possible markup helper? Swap `jods/html` for `jods/h` (**401 B** standalone / **2.00 kB** with `jods/element`). Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](https://jods.run/guides/web-components.md#jodsh-hyperscript-401-b-gzip).

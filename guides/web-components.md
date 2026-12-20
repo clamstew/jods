@@ -142,7 +142,7 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-Register with the exported `define(name, Class)` helper, or with the static method: `XCounter.define("x-counter")`. Inside the class body, `static { this.define("x-counter"); }` also works. Both forms return the subclass constructor and no-op when the tag is already registered.
+Register with the exported `define(name, Class)` helper, or with the static method: `XCounter.define("x-counter")`. Inside the class body, `static { this.define("x-counter"); }` also works. `static { this.define(tag); }` and `MyEl.define(tag)` return the subclass constructor and no-op when the tag is already registered.
 
 ## Shadow DOM, `static props`, and `jods/list` (**+522 B**)
 

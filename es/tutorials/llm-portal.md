@@ -741,6 +741,7 @@ Reglas de alto valor para humanos y agentes de código con IA. Seguras para cita
 - Pon el estado compartido en `src/stores/`. Pon cada clase `JodsElement` en su propio archivo bajo `src/components/`.
 - Usa `store = myStore` en un elemento para repintar ante cambios del store.
 - Construye el DOM una vez en `build(root)`. Actualiza en `render()`.
+- Registra con `define(name, Class)`, o `MyEl.define(tag)` / `static { this.define(tag); }`. Las formas estáticas devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
 - Para agentes, prefiere `jods/h` (**401 B** standalone / **2.00 kB** con `jods/element`). Usa `jods/html` (**2.93 kB** standalone / **4.53 kB** con `jods/element`) cuando un humano quiera HTML etiquetado. `jods/element` plano (**1.6 kB**) vale para nodos pequeños.
 - Las `static props` primitivas son atributos observados. Por defecto, las props no se reflejan de vuelta a atributos.
 - Sustituye arrays y objetos pasados por `static props`. No los mutes in place.

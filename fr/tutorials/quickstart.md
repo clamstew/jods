@@ -125,6 +125,7 @@ Conventions dans ce fichier :
 - `store = acorns` s'abonne et se désabonne pour vous
 - Renvoyez `html\`...\`` depuis `render()` ; `JodsElement` le monte dans `this.root`
 - Gardez le template à un seul point d'appel pour que les peintures suivantes mettent à jour les zones d'insertion sur place
+- `define(name, Class)` enregistre la balise. `AcornCounter.define(tag)` et `static { this.define(tag); }` enregistrent aussi et renvoient le constructeur de la sous-classe.
 
 :::tip 🪶 Remplacement pour un bundle plus petit
 Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **2.00 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](https://jods.run/fr/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
