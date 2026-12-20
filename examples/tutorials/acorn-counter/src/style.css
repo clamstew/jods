@@ -1,0 +1,75 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+  line-height: 1.5;
+  color: #1f2a1a;
+  background:
+    radial-gradient(circle at top left, #f3e2c7 0%, transparent 45%),
+    radial-gradient(circle at bottom right, #d7ebc8 0%, transparent 40%),
+    #f7f4ef;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+main {
+  width: min(28rem, calc(100% - 2rem));
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  letter-spacing: -0.03em;
+}
+
+acorn-counter {
+  display: block;
+  padding: 1.25rem;
+  border: 1px solid #c9b89a;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+acorn-counter .count {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin: 0.5rem 0;
+}
+
+acorn-counter .status {
+  margin: 0 0 1rem;
+  color: #4d5d3f;
+}
+
+acorn-counter .row {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+acorn-counter button {
+  font: inherit;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #6b7f55;
+  background: #6b7f55;
+  color: #fff;
+  cursor: pointer;
+}
+
+acorn-counter button.secondary {
+  background: transparent;
+  color: #6b7f55;
+}
+
+acorn-counter button:hover {
+  filter: brightness(1.05);
+}

@@ -171,6 +171,8 @@ const config: Config = {
         includeOrder: [
           "intro.md",
           "about.md",
+          "docs/tutorials/quickstart.md",
+          "docs/tutorials/llm-portal.md",
           "docs/api-reference.md",
           "examples.md",
           "streaming.md",
