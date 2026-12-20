@@ -742,6 +742,7 @@ High-signal rules for humans and AI coding agents. Safe to quote in `llms.txt` /
 - Put shared state in `src/stores/`. Put each `JodsElement` class in its own file under `src/components/`.
 - Use `store = myStore` on an element to repaint on store changes.
 - Build DOM once in `build(root)`. Update in `render()`.
+- Register with `define(name, Class)`, or `MyEl.define(tag)` / `static { this.define(tag); }`. The static forms return the subclass constructor and no-op when the tag is already registered.
 - For agents, prefer `jods/h` (**401 B** standalone / **2.00 kB** with `jods/element`). Use `jods/html` (**2.93 kB** standalone / **4.53 kB** with `jods/element`) when a human wants tagged HTML. Plain `jods/element` (**1.6 kB**) is fine for tiny nodes.
 - Primitive `static props` are observed attributes. Props do not reflect back to attributes by default.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.

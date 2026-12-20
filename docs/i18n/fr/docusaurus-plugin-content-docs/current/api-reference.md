@@ -512,6 +512,8 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
+Vous pouvez aussi enregistrer sur la classe : `XCounter.define("x-counter")`, ou `static { this.define("x-counter"); }` dans le corps de la classe. Les deux renvoient le constructeur de la sous-classe.
+
 | Membre | Rôle |
 | --- | --- |
 | `store` / `stores` | Un store, ou plusieurs |
@@ -524,6 +526,7 @@ define("x-counter", XCounter);
 | `update()` | Planifie un rerender regroupé ; appelez-le depuis les setters de propriétés |
 | `attributeChangedCallback` | Synchronise `static props` depuis les attributs, puis appelle `update()` |
 | `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs) |
+| `static define(tag)` | Enregistre la balise de la sous-classe et renvoie le constructeur. Ne fait rien si la balise est déjà enregistrée ou si `customElements` est absent (sûr pour HMR / SSR). |
 | `define(name, Class)` | `customElements.define` qui ne fait rien si déjà enregistré |
 
 Exemple de `static props` :
