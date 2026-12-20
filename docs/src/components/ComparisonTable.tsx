@@ -107,7 +107,7 @@ export default function ComparisonTable(): React.ReactElement {
                       📦 Bundle Size
                     </Translate>
                   ),
-                  jods: "5.00 kB gzipped core ({ store })",
+                  jods: "4.37 kB gzipped core ({ store })",
                   zustand: "3.4 KB",
                   redux: "16.4 KB + Redux Toolkit",
                   signals: "4.2 KB",

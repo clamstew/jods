@@ -4,7 +4,11 @@ sidebar_position: 1
 
 # 🐿️ 🦆 Introducción a jods
 
-> "¿Estado para rastrear? Simplemente anótalo con jods"
+```js
+state.framework.is = "awesome";
+```
+
+> "Configúralo y olvídate."
 
 **jods (JavaScript Object Dynamics System)** es una biblioteca de estado reactiva, divertida e intuitiva que da vida a los objetos JavaScript. Crea almacenes ligeros que reaccionan a los cambios, calculan valores derivados y mantienen sincronizado el estado de tu aplicación.
 
