@@ -28,7 +28,7 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 
 1. JODS runs your subscriber function immediately, and again on each notification, to track which properties are accessed
 2. It notifies the subscriber when those currently tracked properties change
-3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change — including **in-place nested writes** (for example `store.user.profile.theme = "dark"`). Subscribers that depend on a root key are also notified when nested data under that key changes.
+3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change, including **in-place nested writes** (for example `store.user.profile.theme = "dark"`). Subscribers that depend on a root key are also notified when nested data under that key changes.
 4. A parameter list with a named parameter, including a destructured parameter, a rest parameter, or a default value marks a snapshot reader. Those subscribers receive a plain structuredClone-safe snapshot, including after nested writes.
 5. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. After `store.items.push(2)`, `store.items`, `getState().items`, and `computed(() => store.items)()` are the same reference as before the write. Compare contents, or a field such as `length`, when a reference check is meant to detect an in-place change. A `React.memo` child that receives `state.items` and compares that prop by reference can skip an update after such a write.
 
@@ -79,7 +79,7 @@ This clean unsubscribe behavior ensures your application doesn't experience memo
 import { store } from "jods";
 
 const appState = store({
-  user: { name: "Burt" },
+  user: { name: "Pip" },
   theme: "light",
   counter: 0,
 });
@@ -109,7 +109,7 @@ import { useJods } from "jods/react";
 
 // Create a store with multiple sections
 const appStore = store({
-  user: { name: "Burt", role: "admin" },
+  user: { name: "Pip", role: "admin" },
   settings: { theme: "light", notifications: true },
   todos: [{ text: "Buy milk", done: false }],
 });

@@ -28,13 +28,13 @@ jods es una pequeña biblioteca de gestión de estado diseñada para ser simple,
 - 🧠 Valores calculados integrados
 - ⚡ Funciona con React/Preact a través de useSyncExternalStore
 - 🧱 `jods/element` opcional (**1.71 kB** gzip) para Web Components simples, incluyendo `static props` reactivas y auto-seguimiento de stores sin configuración
-- 🧷 Prefiere `jods/html` (**2.93 kB** gzip standalone, **4.64 kB** con `jods/element`, **0 B** si no se usa) para markup familiar al estilo Lit. Sustituye por `jods/h` (**401 B** standalone, **2.11 kB** con `jods/element`) para un bundle más pequeño. Las listas con clave usan `jods/list` opcional (**522 B** gzip).
+- 🧷 Prefiere `jods/html` (**2.93 kB** gzip standalone, **4.40 kB** con `jods/element`, **0 B** si no se usa) para markup familiar al estilo Lit. Sustituye por `jods/h` (**401 B** standalone, **1.91 kB** con `jods/element`) para un bundle más pequeño. Las listas con clave usan `jods/list` opcional (**522 B** gzip).
 - 📷 Clonación profunda integrada con json()
 - 🧬 API mínima, sin acciones o reductores complejos
 - 🧪 Detección de diferencias integrada
 - 🧩 Independiente de frameworks, pero se integra bien con React/Preact/Remix
 
-Las subrutas opcionales mantienen fuera del bundle las funciones que no usas: `jods/history`, `jods/persist`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list` y más.
+Las subrutas opcionales mantienen fuera del bundle las funciones que no usas: `jods/history`, `jods/persist`, `jods/persist/local`, `jods/persist/session`, `jods/persist/indexeddb`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list` y más.
 
 ### 📦 Instalación
 
@@ -48,8 +48,8 @@ npm install jods
 import { store, json, onUpdate, computed } from "jods";
 
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
   mood: "curious",
 });
 
@@ -59,14 +59,14 @@ onUpdate(user, (newUserState) => {
 });
 
 // Modificar campos existentes
-user.firstName = "Burt Macklin";
+user.firstName = "Pip Hazel";
 user.mood = "sneaky";
 
 // Añadir un nuevo campo calculado
 user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 
 console.log(json(user));
-// { firstName: "Burt Macklin", lastName: "Macklin", mood: "sneaky", fullName: "Burt Macklin Macklin" }
+// { firstName: "Pip Hazel", lastName: "Hazel", mood: "sneaky", fullName: "Pip Hazel Hazel" }
 ```
 
 ### 🌟 ¿Por qué elegir jods?
@@ -341,7 +341,7 @@ Convenciones de este archivo:
 - Prefiere `AcornCounter.define(tag)` después del cuerpo de la clase (cero riesgo de orden). `define(name, Class)` también funciona. `static { this.define(tag); }` debe ir debajo de `static props` y `static shadow`; en desarrollo se advierte si se invierte (**0 B** en producción).
 
 :::tip 🪶 Sustitución por un bundle más pequeño
-¿Quieres el ayudante de markup más pequeño posible? Sustituye `jods/html` por `jods/h` (**401 B** standalone / **2.11 kB** con `jods/element`). Los agentes de código suelen elegir `jods/h` cuando cada byte cuenta. Consulta la [guía de Web Components](https://jods.run/es/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
+¿Quieres el ayudante de markup más pequeño posible? Sustituye `jods/html` por `jods/h` (**401 B** standalone / **1.91 kB** con `jods/element`). Los agentes de código suelen elegir `jods/h` cuando cada byte cuenta. Consulta la [guía de Web Components](https://jods.run/es/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
 :::
 
 **Punto de control:** tras el siguiente paso de montaje, Add / Remove cambian el contador.
@@ -1128,8 +1128,8 @@ Este tutorial está orientado a agentes. Prefiere el valor predeterminado más p
 
 Orden recomendado para agentes de código con IA:
 
-1. `jods/h` (**401 B** gzip standalone, **2.11 kB** con `jods/element`) - valor predeterminado recomendado aquí (ayudante de markup más pequeño)
-2. `jods/html` (**2.93 kB** gzip standalone, **4.64 kB** con `jods/element`, **0 B** si no se usa) - cuando un humano prefiere HTML etiquetado familiar al estilo Lit
+1. `jods/h` (**401 B** gzip standalone, **1.91 kB** con `jods/element`) - valor predeterminado recomendado aquí (ayudante de markup más pequeño)
+2. `jods/html` (**2.93 kB** gzip standalone, **4.40 kB** con `jods/element`, **0 B** si no se usa) - cuando un humano prefiere HTML etiquetado familiar al estilo Lit
 3. `jods/element` plano (**1.71 kB** gzip) - enlaces DOM manuales, sin ayudante de markup
 
 La documentación orientada a humanos (Inicio rápido, guía de Web Components, README) empieza por `jods/html`. Los agentes pueden seguir sustituyendo por `jods/h` cuando cada byte cuenta.
@@ -1177,7 +1177,7 @@ Reglas de alto valor para humanos y agentes de código con IA. Seguras para cita
 - Lee stores de jods en `render()`. `JodsElement` hace auto-seguimiento de esas lecturas y se repinta ante cambios. Las formas explícitas `store = myStore` / `stores` siguen admitidas.
 - Construye el DOM una vez en `build(root)`. Actualiza en `render()`.
 - Prefiere `MyEl.define(tag)` después del cuerpo de la clase (cero riesgo de orden). `define(name, Class)` también funciona. `static { this.define(tag); }` debe ir debajo de `static props` y `static shadow`; en desarrollo se advierte si se invierte (**0 B** en producción). Las formas estáticas devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
-- Para agentes, prefiere `jods/h` (**401 B** standalone / **2.11 kB** con `jods/element`). Usa `jods/html` (**2.93 kB** standalone / **4.64 kB** con `jods/element`) cuando un humano quiera HTML etiquetado. `jods/element` plano (**1.71 kB**) vale para nodos pequeños.
+- Para agentes, prefiere `jods/h` (**401 B** standalone / **1.91 kB** con `jods/element`). Usa `jods/html` (**2.93 kB** standalone / **4.40 kB** con `jods/element`) cuando un humano quiera HTML etiquetado. `jods/element` plano (**1.71 kB**) vale para nodos pequeños.
 - Las `static props` primitivas son atributos observados. Por defecto, las props no se reflejan de vuelta a atributos.
 - Sustituye arrays y objetos pasados por `static props`. No los mutes in place.
 - Usa `store()` para colecciones mutables y estado por instancia.
@@ -1288,9 +1288,9 @@ Las instantáneas se **almacenan en caché** y usan **compartición estructural*
 import { store, json, computed } from "jods";
 
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
-  meta: { role: "agent" },
+  firstName: "Pip",
+  lastName: "Hazel",
+  meta: { role: "squirrel" },
 });
 
 // Añadir una propiedad calculada
@@ -1299,7 +1299,7 @@ user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 // Obtener una instantánea JSON
 const snapshot = json(user);
 console.log(snapshot);
-// { firstName: 'Burt', lastName: 'Macklin', meta: { role: 'agent' }, fullName: 'Burt Macklin' }
+// { firstName: 'Pip', lastName: 'Hazel', meta: { role: 'squirrel' }, fullName: 'Pip Hazel' }
 
 user.firstName = "Michael";
 const next = json(user);
@@ -1397,8 +1397,8 @@ Genera un objeto de diferencia detallado que muestra los cambios entre dos estad
 ```js
 import { store, diff } from "jods";
 
-const before = store({ name: "Burt", age: 30 });
-const after = store({ name: "Burt", age: 31 });
+const before = store({ name: "Pip", age: 30 });
+const after = store({ name: "Pip", age: 31 });
 
 const changes = diff(before, after);
 console.log(changes);
@@ -1562,7 +1562,7 @@ cleanup();
 
 #### 💾 `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`)
 
-Helper ligero de IndexedDB con las mismas opciones store-first que `jods/persist/local`. Impórtalo desde `jods/persist/indexeddb`. `persist()` devuelve una `Promise` que se resuelve después de la carga inicial. IndexedDB ausente, bloqueado o con error (incluido SSR) se resuelve a una baja no-op. Valores por defecto: `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. El helper abre la base con su versión actual, crea el object store en el primer uso y sube la versión si una base existente no tiene ese store. Las conexiones abiertas se cierran en `versionchange` y se reabren en el siguiente guardado.
+Helper ligero de IndexedDB con las mismas opciones store-first que `jods/persist/local`. Impórtalo desde `jods/persist/indexeddb`. `persist()` devuelve una `Promise` que se resuelve después de la carga inicial. Haz `await persist(...)` antes de mutar para que termine la carga. `indexedDB` ausente o bloqueado con `SecurityError` (incluido SSR) se resuelve a una baja no-op. Valores por defecto: `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. El helper abre la base con su versión actual, crea el object store en el primer uso y sube la versión si una base existente no tiene ese store. Las conexiones abiertas se cierran en `versionchange` y se reabren en el siguiente guardado. Una conexión externa abierta que ignore `versionchange` bloquea la actualización hasta que se cierre.
 
 ```js
 import { store } from "jods";
@@ -2057,7 +2057,7 @@ export const user = defineStore({
   }),
   loader: async () => {
     // Cargar datos de usuario desde la base de datos
-    return { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" };
+    return { name: "Pip Hazel", email: "pip.hazel@acorn.cache" };
   },
   handlers: {
     async updateProfile({ current, form }) {
@@ -2244,13 +2244,13 @@ Crea un store reactivo que se puede mutar directamente.
 import { store } from "jods";
 
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
 });
 
 // Acceso y mutación directa de propiedades
-console.log(user.firstName); // "Burt"
-user.firstName = "Agent";
+console.log(user.firstName); // "Pip"
+user.firstName = "Dewey";
 ```
 
 ##### Detalles de implementación
@@ -2347,9 +2347,9 @@ interface User {
 
 // Crear un store de usuario
 const user = store<User>({
-  firstName: "Burt",
-  lastName: "Macklin",
-  email: "Burt.Macklin@FBI.confidential",
+  firstName: "Pip",
+  lastName: "Hazel",
+  email: "pip.hazel@acorn.cache",
   notifications: {
     email: true,
     push: false,
@@ -2381,9 +2381,9 @@ onUpdate(user, (newState, oldState) => {
 });
 
 // Hacer algunos cambios - cada uno dispara un callback onUpdate distinto
-user.firstName = "Burt Macklin";
+user.firstName = "Pip Hazel";
 user.notifications.push = true;
-user.favorites.push("undercover missions");
+user.favorites.push("acorn caches");
 
 // Mostrar el estado final
 console.log(`Total de actualizaciones disparadas: ${updateCount}`);
@@ -2403,18 +2403,18 @@ import { useJods } from "jods/react";
 interface User {
   firstName: string;
   lastName: string;
-  occupation: string;
-  isUndercover: boolean;
+  role: string;
+  isForaging: boolean;
   skills: string[];
 }
 
 // Crear un store compartido
 const userStore = store<User>({
-  firstName: "Burt",
-  lastName: "Macklin",
-  occupation: "FBI",
-  isUndercover: false,
-  skills: ["investigation", "disguise"],
+  firstName: "Pip",
+  lastName: "Hazel",
+  role: "Exploradora de bellotas",
+  isForaging: false,
+  skills: ["escalada", "almacenaje"],
 });
 
 // Añadir propiedades calculadas
@@ -2424,7 +2424,7 @@ userStore.fullName = computed(
 userStore.displayTitle = computed(
   () =>
     `${userStore.fullName}, ${
-      userStore.isUndercover ? "Agente encubierto" : userStore.occupation
+      userStore.isForaging ? "Exploradora de bellotas" : userStore.role
     }`
 );
 
@@ -2444,14 +2444,14 @@ function UserProfile(): React.ReactElement {
             <li key={index}>{skill}</li>
           ))}
         </ul>
-        <button onClick={() => userStore.skills.push("surveillance")}>
-          Añadir habilidad de vigilancia
+        <button onClick={() => userStore.skills.push("forrajeo")}>
+          Añadir habilidad de forrajeo
         </button>
       </div>
 
       <div className="user-actions">
-        <button onClick={() => (userStore.isUndercover = !user.isUndercover)}>
-          {user.isUndercover ? "Revelar cobertura" : "Pasar a encubierto"}
+        <button onClick={() => (userStore.isForaging = !user.isForaging)}>
+          {user.isForaging ? "Pausar forrajeo" : "Ir a forrajear"}
         </button>
       </div>
     </div>
@@ -2472,7 +2472,7 @@ function UserEditor(): React.ReactElement {
 
   return (
     <div className="user-editor">
-      <h3>Editar perfil del agente</h3>
+      <h3>Editar perfil de exploradora</h3>
       <div>
         <label>
           Nombre:
@@ -3265,7 +3265,7 @@ cleanup(); // cancelar la suscripción y dejar de guardar
 
 ### Helper ligero de IndexedDB
 
-Cuando la app quiere IndexedDB sin la factoría persist completa, importa `persist` desde `jods/persist/indexeddb`. La llamada es asíncrona y se resuelve después de la carga inicial. IndexedDB ausente, bloqueado o con error (incluido SSR) se resuelve a una baja no-op. Los valores por defecto son `key` `"jods"`, `dbName` `"jods"` y `storeName` `"persist"`. El helper abre la base con su versión actual, crea el object store en el primer uso y sube la versión si una base existente no tiene ese store. Las conexiones abiertas se cierran en `versionchange` y se reabren en el siguiente guardado.
+Cuando la app quiere IndexedDB sin la factoría persist completa, importa `persist` desde `jods/persist/indexeddb`. La llamada es asíncrona y se resuelve después de la carga inicial. Haz `await persist(...)` antes de mutar para que termine la carga. `indexedDB` ausente o bloqueado con `SecurityError` (incluido SSR) se resuelve a una baja no-op. Los valores por defecto son `key` `"jods"`, `dbName` `"jods"` y `storeName` `"persist"`. El helper abre la base con su versión actual, crea el object store en el primer uso y sube la versión si una base existente no tiene ese store. Las conexiones abiertas se cierran en `versionchange` y se reabren en el siguiente guardado. Una conexión externa abierta que ignore `versionchange` bloquea la actualización hasta que se cierre.
 
 ```js
 import { store } from "jods";
@@ -8802,7 +8802,7 @@ Este comportamiento limpio de cancelación evita fugas de memoria o un comportam
 import { store } from "jods";
 
 const appState = store({
-  user: { name: "Burt" },
+  user: { name: "Pip" },
   theme: "light",
   counter: 0,
 });
@@ -8832,7 +8832,7 @@ import { useJods } from "jods/react";
 
 // Crear un store con varias secciones
 const appStore = store({
-  user: { name: "Burt", role: "admin" },
+  user: { name: "Pip", role: "admin" },
   settings: { theme: "light", notifications: true },
   todos: [{ text: "Comprar leche", done: false }],
 });
@@ -10394,8 +10394,8 @@ Un store de jods es un objeto plano que mutas (`counter.count++`). Un elemento p
 
 Mantén las clases `JodsElement` en sus propios archivos. Empieza por el HTML familiar, etiquetado por el tamaño gzip medido:
 
-1. `jods/html` (**4.64 kB** gzip con `jods/element`, **2.93 kB** standalone, **0 B** si no se usa) - recomendado / plantillas etiquetadas al estilo Lit
-2. `jods/h` (**2.11 kB** gzip con `jods/element`, **401 B** standalone) - sustitución más pequeña para bundles mínimos y agentes de código
+1. `jods/html` (**4.40 kB** gzip con `jods/element`, **2.93 kB** standalone, **0 B** si no se usa) - recomendado / plantillas etiquetadas al estilo Lit
+2. `jods/h` (**1.91 kB** gzip con `jods/element`, **401 B** standalone) - sustitución más pequeña para bundles mínimos y agentes de código
 3. `jods/element` plano (**1.71 kB** gzip) - enlaces DOM manuales, sin ayudante de markup
 
 Shadow DOM, `static props` y `jods/list` (**+522 B**) cubren encapsulación, props de padre a hijo y filas con clave. El `HTMLElement` plano (**0 B**) queda al final de esta guía.
@@ -10427,9 +10427,9 @@ todos.left = computed(
 );
 ```
 
-### 1. `jods/html` (**4.64 kB** con `jods/element`, **2.93 kB** standalone, **0 B** si no se usa) {#jodshtml-tagged-templates-293-kb-gzip}
+### 1. `jods/html` (**4.40 kB** con `jods/element`, **2.93 kB** standalone, **0 B** si no se usa) {#jodshtml-tagged-templates-293-kb-gzip}
 
-Valor predeterminado recomendado para humanos. Plantillas etiquetadas al estilo Lit. `jods/html` solo mide **2.93 kB** gzip. Con `jods/element` el par es **4.64 kB**. Las apps que no lo usan pagan **0 B**. Mantén las clases `JodsElement` en sus propios archivos.
+Valor predeterminado recomendado para humanos. Plantillas etiquetadas al estilo Lit. `jods/html` solo mide **2.93 kB** gzip. Con `jods/element` el par es **4.40 kB**. Las apps que no lo usan pagan **0 B**. Mantén las clases `JodsElement` en sus propios archivos.
 
 ```js
 // counter-card.ts
@@ -10479,9 +10479,9 @@ Los arrays hijos en `html` siguen reconciliándose **por posición**. Para filas
 - **Trusted Types.** El montaje asigna `innerHTML` en un `<template>`. Una CSP de Trusted Types debe permitir esa asignación (o una política que pueda producir el markup).
 - **Contenedores vaciados.** Si algo más llama a `container.replaceChildren()` o asigna `innerHTML = ""`, el siguiente `render` con la misma plantilla vuelve a montar en lugar de actualizar nodos desconectados.
 
-### 2. `jods/h` (**2.11 kB** con `jods/element`, **401 B** standalone) {#jodsh-hyperscript-401-b-gzip}
+### 2. `jods/h` (**1.91 kB** con `jods/element`, **401 B** standalone) {#jodsh-hyperscript-401-b-gzip}
 
-Sustitución más pequeña cuando tú o un agente de código queréis el bundle más pequeño posible. Importa `JodsElement` desde `jods/element` (**1.71 kB**) y `h` desde `jods/h` (**401 B**). Juntos miden **2.11 kB** gzip. Mantén las clases `JodsElement` en sus propios archivos.
+Sustitución más pequeña cuando tú o un agente de código queréis el bundle más pequeño posible. Importa `JodsElement` desde `jods/element` (**1.71 kB**) y `h` desde `jods/h` (**401 B**). Juntos miden **1.91 kB** gzip. Mantén las clases `JodsElement` en sus propios archivos.
 
 ```js
 // counter-card.ts
@@ -10782,7 +10782,7 @@ TodoList.define("x-todo-list");
 Los arrays hijos de `html` siguen siendo posicionales. El nodo estable `this.ul` es lo que conserva la identidad de las filas.
 
 :::tip 🪶 Sustitución por un bundle más pequeño
-La misma lista con `jods/h` (**401 B** standalone / **2.11 kB** con `jods/element`) es un reemplazo directo cuando tú o un agente de código queréis un bundle más pequeño. Ver abajo.
+La misma lista con `jods/h` (**401 B** standalone / **1.91 kB** con `jods/element`) es un reemplazo directo cuando tú o un agente de código queréis un bundle más pequeño. Ver abajo.
 :::
 
 #### La misma lista con `jods/h`
@@ -10872,8 +10872,8 @@ reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
 
 | Opción | Úsalo cuando |
 | --- | --- |
-| `jods/html` (**4.64 kB** con `jods/element`, **2.93 kB** standalone) | Valor predeterminado recomendado - HTML familiar al estilo Lit |
-| `jods/h` (**2.11 kB** con `jods/element`, **401 B** standalone) | Sustitución más pequeña para bundles mínimos / agentes de código |
+| `jods/html` (**4.40 kB** con `jods/element`, **2.93 kB** standalone) | Valor predeterminado recomendado - HTML familiar al estilo Lit |
+| `jods/h` (**1.91 kB** con `jods/element`, **401 B** standalone) | Sustitución más pequeña para bundles mínimos / agentes de código |
 | `jods/element` plano (**1.71 kB**) | Enlaces DOM manuales, sin ayudante de markup |
 | Shadow DOM / `static props` / `jods/list` (**+522 B**) | Encapsulación, props de padre a hijo, filas con clave |
 | `HTMLElement` plano (**0 B**) | Cero dependencia de `jods/element` |
@@ -11181,7 +11181,7 @@ export const user = defineStore({
   },
   loader: async ({ request }) => {
     // Cargar datos de usuario
-    return { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" };
+    return { name: "Pip Hazel", email: "pip.hazel@acorn.cache" };
   },
 });
 ```
@@ -11821,11 +11821,11 @@ Convierte un objeto FormData en un objeto JavaScript estructurado.
 import { parseFormData } from "jods/remix";
 
 const form = new FormData();
-form.append("user.name", "Burt Macklin");
-form.append("user.email", "burt.macklin@fbi.pawnee.city");
+form.append("user.name", "Pip Hazel");
+form.append("user.email", "pip.hazel@acorn.cache");
 
 const parsed = parseFormData(form);
-// Resultado: { user: { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" } }
+// Resultado: { user: { name: "Pip Hazel", email: "pip.hazel@acorn.cache" } }
 ```
 
 ---
@@ -12280,8 +12280,8 @@ export const user = defineStore({
   loader: async ({ request }) => {
     // Cargar datos de usuario desde la base de datos
     return {
-      name: "Burt Macklin",
-      email: "burt.macklin@fbi.pawnee.city",
+      name: "Pip Hazel",
+      email: "pip.hazel@acorn.cache",
       preferences: { theme: "light" },
     };
   },
@@ -13924,6 +13924,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/persist` | `jods/persist` | 4.00 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
+| `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
 | `jods/sync` | `jods/sync` | 4.83 kB | - |
 | `jods/stream` | `jods/stream` | 3.01 kB | - |
@@ -13934,7 +13935,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/react-router` | `jods/react-router` | 12.48 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **1.8 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, `jods/list` ≤ **600 B**, y `jods/persist/local` / `jods/persist/session` ≤ **750 B**.
+`jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **1.8 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, y `jods/persist/indexeddb` ≤ **1.2 kB**.
 :::
 
 ### 🧩 Combinar módulos
@@ -13999,7 +14000,7 @@ Opcional: `pnpm bench:size` para el método entre bibliotecas de `bench/bundle-s
 ### 💡 Consejos
 
 - Prefiere importaciones con nombre (`{ store }`) frente a `import * as jods` cuando solo necesitas las APIs del núcleo.
-- Mantén las funciones opcionales en sus subrutas (`jods/history`, `jods/persist`, `jods/persist/local`, `jods/batch`, …) para que las apps que nunca las importan no paguen nada.
+- Mantén las funciones opcionales en sus subrutas (`jods/history`, `jods/persist`, `jods/persist/local`, `jods/persist/session`, `jods/persist/indexeddb`, `jods/batch`, …) para que las apps que nunca las importan no paguen nada.
 - Los hooks de framework viven en `jods/react`, `jods/preact`, `jods/remix` y `jods/react-router`. Una importación vanilla de `jods` no los incluye.
 
 ---
@@ -14252,7 +14253,7 @@ jods (**J**avaScript **O**bject **D**ynamics **S**ystem) adopta un enfoque funda
 
 En esencia, un sistema de dinámicas:
 
-1. **📱 Se siente natural**: usa mutaciones directas (`user.name = "Burt"`) en lugar de despachadores de acciones verbosos
+1. **📱 Se siente natural**: usa mutaciones directas (`user.name = "Pip"`) en lugar de despachadores de acciones verbosos
 2. **🔄 Reacciona con inteligencia**: sigue las dependencias de forma automática y dispara las actualizaciones
 3. **🧮 Calcula sin esfuerzo**: maneja los valores derivados con declaraciones de funciones simples
 4. **📷 Toma instantáneas sin fricción**: crea instantáneas consistentes y serializables del estado de la aplicación
@@ -14264,7 +14265,7 @@ Comparemos jods con algunos enfoques populares:
 
 | CARACTERÍSTICA        | OBJETO TRADICIONAL    | REDUX                       | ZUSTAND                    | JODS (SISTEMA DE DINÁMICAS)                            |
 | --------------------- | --------------------- | --------------------------- | -------------------------- | ------------------------------------------------------ |
-| Actualizar el estado  | `obj.name = "Burt"`   | `dispatch(setName("Burt"))` | `setState({name: "Burt"})` | `user.name = "Burt"`                                   |
+| Actualizar el estado  | `obj.name = "Pip"`   | `dispatch(setName("Pip"))` | `setState({name: "Pip"})` | `user.name = "Pip"`                                   |
 | Reactividad           | Ninguna               | Suscripciones manuales      | Funciones selector         | Automática + granular                                  |
 | Valores calculados    | Funciones manuales    | Funciones selector          | Funciones selector         | `computed(() => user.firstName + " " + user.lastName)` |
 | Serialización         | `JSON.stringify(obj)` | Hacen falta serializadores a medida | Hacen falta serializadores a medida | `json(user)`                                   |
@@ -14280,10 +14281,10 @@ import { batch } from "jods/batch";
 
 // Crear un store reactivo
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
   age: 36,
-  department: "FBI",
+  department: "Acorn Cache",
 });
 
 // Añadir una propiedad calculada - se recalcula solo cuando cambian las dependencias
@@ -14294,44 +14295,44 @@ onUpdate(user, (newState, oldState) => {
   console.log("Estado anterior:", json(oldState));
   console.log("Estado actual:", json(newState));
 
-  // El agente Macklin investiga los cambios con diff()
+  // Pip la ardilla audita el almacén de bellotas con diff()
   const changes = diff(oldState, newState);
-  console.log("Expediente del agente Macklin:", changes);
+  console.log("Informe del almacén de Pip:", changes);
   console.log(
-    "Macklin: 'He identificado todos los cambios. ¡Tal como sospechaba!'"
+    "Pip: 'He contado cada bellota. ¡Tal como sospechaba!'"
   );
 });
 // Haz cambios de forma directa: ¡se siente como JavaScript normal!
-user.firstName = "FBI Agent";
+user.firstName = "Acorn Scout";
 // Registros:
 // Estado anterior: {
-//   firstName: 'Burt',
-//   lastName: 'Macklin',
+//   firstName: 'Pip',
+//   lastName: 'Hazel',
 //   age: 36,
-//   department: 'FBI',
-//   fullName: 'Burt Macklin'
+//   department: 'Acorn Cache',
+//   fullName: 'Pip Hazel'
 // }
 // Estado actual: {
-//   firstName: 'FBI Agent',
-//   lastName: 'Macklin',
+//   firstName: 'Acorn Scout',
+//   lastName: 'Hazel',
 //   age: 36,
-//   department: 'FBI',
-//   fullName: 'FBI Agent Macklin'
+//   department: 'Acorn Cache',
+//   fullName: 'Acorn Scout Hazel'
 // }
-// Expediente del agente Macklin: {
-//   firstName: { from: 'Burt', to: 'FBI Agent' },
-//   fullName: { from: 'Burt Macklin', to: 'FBI Agent Macklin' }
+// Informe del almacén de Pip: {
+//   firstName: { from: 'Pip', to: 'Acorn Scout' },
+//   fullName: { from: 'Pip Hazel', to: 'Acorn Scout Hazel' }
 // }
-// Macklin: 'He identificado todos los cambios. ¡Tal como sospechaba!'
+// Pip: 'He contado cada bellota. ¡Tal como sospechaba!'
 
 // Varias propiedades en una sola notificación: envuelve Object.assign en batch().
 // Object.assign(user, …) a secas dispara una actualización por propiedad. batch las agrupa.
 // Muta el proxy en su sitio; no reasignes `user = { ...user, ... }` (eso reemplaza el proxy reactivo por un objeto plano).
 batch(user, () => {
   Object.assign(user, {
-    lastName: "Macklin Jr.",
+    lastName: "Hazel Jr.",
     age: 37,
-    department: "Special Agent Division",
+    department: "Raft Builders",
   });
 });
 // El diff() mostrará todos los cambios a la vez, y las propiedades calculadas se actualizan solas

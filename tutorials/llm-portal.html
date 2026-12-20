@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.37aabeb7.css">
-<script src="/assets/js/runtime~main.3574297a.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.7815e292.js" defer="defer"></script>
 <script src="/assets/js/main.bb780f51.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -96,8 +96,8 @@
 <p>This tutorial is agent-facing. Prefer the smallest efficient default, then show the human-readable alternative.</p>
 <p>Recommended order for AI coding agents:</p>
 <ol>
-<li><code>jods/h</code> (<strong>401 B</strong> gzip standalone, <strong>2.11 kB</strong> with <code>jods/element</code>) - recommended default here (smallest markup helper)</li>
-<li><code>jods/html</code> (<strong>2.93 kB</strong> gzip standalone, <strong>4.64 kB</strong> with <code>jods/element</code>, <strong>0 B</strong> when unused) - when a human prefers familiar Lit-style tagged HTML</li>
+<li><code>jods/h</code> (<strong>401 B</strong> gzip standalone, <strong>1.91 kB</strong> with <code>jods/element</code>) - recommended default here (smallest markup helper)</li>
+<li><code>jods/html</code> (<strong>2.93 kB</strong> gzip standalone, <strong>4.40 kB</strong> with <code>jods/element</code>, <strong>0 B</strong> when unused) - when a human prefers familiar Lit-style tagged HTML</li>
 <li>Plain <code>jods/element</code> (<strong>1.71 kB</strong> gzip) - manual DOM bindings, no markup helper</li>
 </ol>
 <p>Human-facing docs (Quickstart, Web Components guide, README) lead with <code>jods/html</code> first. Agents can still swap to <code>jods/h</code> when every byte counts.</p>
@@ -114,7 +114,7 @@
 <li>Read jods stores in <code>render()</code>. <code>JodsElement</code> auto-tracks those reads and repaints on change. Explicit <code>store = myStore</code> / <code>stores</code> remain supported.</li>
 <li>Build DOM once in <code>build(root)</code>. Update in <code>render()</code>.</li>
 <li>Prefer <code>MyEl.define(tag)</code> after the class body (zero ordering footgun). <code>define(name, Class)</code> also works. <code>static { this.define(tag); }</code> must sit below <code>static props</code> and <code>static shadow</code>; development warns if reversed (<strong>0 B</strong> in production). The static forms return the subclass constructor and no-op when the tag is already registered.</li>
-<li>For agents, prefer <code>jods/h</code> (<strong>401 B</strong> standalone / <strong>2.11 kB</strong> with <code>jods/element</code>). Use <code>jods/html</code> (<strong>2.93 kB</strong> standalone / <strong>4.64 kB</strong> with <code>jods/element</code>) when a human wants tagged HTML. Plain <code>jods/element</code> (<strong>1.71 kB</strong>) is fine for tiny nodes.</li>
+<li>For agents, prefer <code>jods/h</code> (<strong>401 B</strong> standalone / <strong>1.91 kB</strong> with <code>jods/element</code>). Use <code>jods/html</code> (<strong>2.93 kB</strong> standalone / <strong>4.40 kB</strong> with <code>jods/element</code>) when a human wants tagged HTML. Plain <code>jods/element</code> (<strong>1.71 kB</strong>) is fine for tiny nodes.</li>
 <li>Primitive <code>static props</code> are observed attributes. Props do not reflect back to attributes by default.</li>
 <li>Replace arrays and objects passed through <code>static props</code>. Do not mutate them in place.</li>
 <li>Use <code>store()</code> for mutable collections and per-instance state.</li>

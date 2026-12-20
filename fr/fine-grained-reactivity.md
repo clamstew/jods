@@ -79,7 +79,7 @@ Ce désabonnement propre évite les fuites de mémoire ou un comportement inatte
 import { store } from "jods";
 
 const appState = store({
-  user: { name: "Burt" },
+  user: { name: "Pip" },
   theme: "light",
   counter: 0,
 });
@@ -109,7 +109,7 @@ import { useJods } from "jods/react";
 
 // Créer un store avec plusieurs sections
 const appStore = store({
-  user: { name: "Burt", role: "admin" },
+  user: { name: "Pip", role: "admin" },
   settings: { theme: "light", notifications: true },
   todos: [{ text: "Acheter du lait", done: false }],
 });

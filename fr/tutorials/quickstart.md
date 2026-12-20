@@ -127,7 +127,7 @@ Conventions dans ce fichier :
 - Préférez `AcornCounter.define(tag)` après le corps de la classe (aucun piège d'ordre). `define(name, Class)` fonctionne aussi. `static { this.define(tag); }` doit se placer sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé (**0 B** en production).
 
 :::tip 🪶 Remplacement pour un bundle plus petit
-Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **2.11 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](https://jods.run/fr/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
+Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **1.91 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](https://jods.run/fr/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
 :::
 
 **Point de contrôle :** après l'étape de montage suivante, Add / Remove changent le compteur.

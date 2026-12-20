@@ -686,8 +686,8 @@ Este tutorial está orientado a agentes. Prefiere el valor predeterminado más p
 
 Orden recomendado para agentes de código con IA:
 
-1. `jods/h` (**401 B** gzip standalone, **2.11 kB** con `jods/element`) - valor predeterminado recomendado aquí (ayudante de markup más pequeño)
-2. `jods/html` (**2.93 kB** gzip standalone, **4.64 kB** con `jods/element`, **0 B** si no se usa) - cuando un humano prefiere HTML etiquetado familiar al estilo Lit
+1. `jods/h` (**401 B** gzip standalone, **1.91 kB** con `jods/element`) - valor predeterminado recomendado aquí (ayudante de markup más pequeño)
+2. `jods/html` (**2.93 kB** gzip standalone, **4.40 kB** con `jods/element`, **0 B** si no se usa) - cuando un humano prefiere HTML etiquetado familiar al estilo Lit
 3. `jods/element` plano (**1.71 kB** gzip) - enlaces DOM manuales, sin ayudante de markup
 
 La documentación orientada a humanos (Inicio rápido, guía de Web Components, README) empieza por `jods/html`. Los agentes pueden seguir sustituyendo por `jods/h` cuando cada byte cuenta.
@@ -735,7 +735,7 @@ Reglas de alto valor para humanos y agentes de código con IA. Seguras para cita
 - Lee stores de jods en `render()`. `JodsElement` hace auto-seguimiento de esas lecturas y se repinta ante cambios. Las formas explícitas `store = myStore` / `stores` siguen admitidas.
 - Construye el DOM una vez en `build(root)`. Actualiza en `render()`.
 - Prefiere `MyEl.define(tag)` después del cuerpo de la clase (cero riesgo de orden). `define(name, Class)` también funciona. `static { this.define(tag); }` debe ir debajo de `static props` y `static shadow`; en desarrollo se advierte si se invierte (**0 B** en producción). Las formas estáticas devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
-- Para agentes, prefiere `jods/h` (**401 B** standalone / **2.11 kB** con `jods/element`). Usa `jods/html` (**2.93 kB** standalone / **4.64 kB** con `jods/element`) cuando un humano quiera HTML etiquetado. `jods/element` plano (**1.71 kB**) vale para nodos pequeños.
+- Para agentes, prefiere `jods/h` (**401 B** standalone / **1.91 kB** con `jods/element`). Usa `jods/html` (**2.93 kB** standalone / **4.40 kB** con `jods/element`) cuando un humano quiera HTML etiquetado. `jods/element` plano (**1.71 kB**) vale para nodos pequeños.
 - Las `static props` primitivas son atributos observados. Por defecto, las props no se reflejan de vuelta a atributos.
 - Sustituye arrays y objetos pasados por `static props`. No los mutes in place.
 - Usa `store()` para colecciones mutables y estado por instancia.

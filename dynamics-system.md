@@ -14,7 +14,7 @@ jods (**J**avaScript **O**bject **D**ynamics **S**ystem) takes a fundamentally d
 
 At its core, a Dynamics System:
 
-1. **📱 Feels Natural**: Uses direct mutations (`user.name = "Burt"`) instead of verbose action dispatchers
+1. **📱 Feels Natural**: Uses direct mutations (`user.name = "Pip"`) instead of verbose action dispatchers
 2. **🔄 Reacts Intelligently**: Automatically tracks dependencies and triggers updates
 3. **🧮 Computes Effortlessly**: Handles derived values through simple function declarations
 4. **📷 Snapshots Seamlessly**: Creates consistent, serializable snapshots of application state
@@ -26,7 +26,7 @@ Let's compare jods with some other popular approaches:
 
 | FEATURE               | TRADITIONAL OBJECT    | REDUX                       | ZUSTAND                    | JODS (DYNAMICS SYSTEM)                                 |
 | --------------------- | --------------------- | --------------------------- | -------------------------- | ------------------------------------------------------ |
-| Updating state        | `obj.name = "Burt"`   | `dispatch(setName("Burt"))` | `setState({name: "Burt"})` | `user.name = "Burt"`                                   |
+| Updating state        | `obj.name = "Pip"`   | `dispatch(setName("Pip"))` | `setState({name: "Pip"})` | `user.name = "Pip"`                                   |
 | Reactivity            | None                  | Manual subscriptions        | Selector functions         | Automatic + granular                                   |
 | Computed values       | Manual functions      | Selector functions          | Selector functions         | `computed(() => user.firstName + " " + user.lastName)` |
 | Serialization         | `JSON.stringify(obj)` | Need custom serializers     | Need custom serializers    | `json(user)`                                           |
@@ -42,10 +42,10 @@ import { batch } from "jods/batch";
 
 // Create a reactive store
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
   age: 36,
-  department: "FBI",
+  department: "Acorn Cache",
 });
 
 // Add a computed property - recalculates only when dependencies change
@@ -56,44 +56,44 @@ onUpdate(user, (newState, oldState) => {
   console.log("Previous state:", json(oldState));
   console.log("Current state:", json(newState));
 
-  // Agent Macklin investigates the changes with diff()
+  // Pip the squirrel audits the acorn stash with diff()
   const changes = diff(oldState, newState);
-  console.log("Agent Macklin's case file:", changes);
+  console.log("Pip's stash report:", changes);
   console.log(
-    "Macklin: 'I've identified all the changes. Just as I suspected!'"
+    "Pip: 'I've counted every acorn. Just as I suspected!'"
   );
 });
 // Make changes directly - feels like regular JavaScript!
-user.firstName = "FBI Agent";
+user.firstName = "Acorn Scout";
 // Logs:
 // Previous state: {
-//   firstName: 'Burt',
-//   lastName: 'Macklin',
+//   firstName: 'Pip',
+//   lastName: 'Hazel',
 //   age: 36,
-//   department: 'FBI',
-//   fullName: 'Burt Macklin'
+//   department: 'Acorn Cache',
+//   fullName: 'Pip Hazel'
 // }
 // Current state: {
-//   firstName: 'FBI Agent',
-//   lastName: 'Macklin',
+//   firstName: 'Acorn Scout',
+//   lastName: 'Hazel',
 //   age: 36,
-//   department: 'FBI',
-//   fullName: 'FBI Agent Macklin'
+//   department: 'Acorn Cache',
+//   fullName: 'Acorn Scout Hazel'
 // }
-// Agent Macklin's case file: {
-//   firstName: { from: 'Burt', to: 'FBI Agent' },
-//   fullName: { from: 'Burt Macklin', to: 'FBI Agent Macklin' }
+// Pip's stash report: {
+//   firstName: { from: 'Pip', to: 'Acorn Scout' },
+//   fullName: { from: 'Pip Hazel', to: 'Acorn Scout Hazel' }
 // }
-// Macklin: 'I've identified all the changes. Just as I suspected!'
+// Pip: 'I've counted every acorn. Just as I suspected!'
 
 // Multiple properties in one notification: wrap Object.assign in batch().
 // Bare Object.assign(user, …) fires one update per property. batch coalesces them.
 // Mutate the proxy in place; do not reassign `user = { ...user, ... }` (that replaces the reactive proxy with a plain object).
 batch(user, () => {
   Object.assign(user, {
-    lastName: "Macklin Jr.",
+    lastName: "Hazel Jr.",
     age: 37,
-    department: "Special Agent Division",
+    department: "Raft Builders",
   });
 });
 // The diff() will show all changes at once, and computed properties update automatically

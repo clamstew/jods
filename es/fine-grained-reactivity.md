@@ -79,7 +79,7 @@ Este comportamiento limpio de cancelación evita fugas de memoria o un comportam
 import { store } from "jods";
 
 const appState = store({
-  user: { name: "Burt" },
+  user: { name: "Pip" },
   theme: "light",
   counter: 0,
 });
@@ -109,7 +109,7 @@ import { useJods } from "jods/react";
 
 // Crear un store con varias secciones
 const appStore = store({
-  user: { name: "Burt", role: "admin" },
+  user: { name: "Pip", role: "admin" },
   settings: { theme: "light", notifications: true },
   todos: [{ text: "Comprar leche", done: false }],
 });

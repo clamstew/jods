@@ -58,7 +58,7 @@ export const user = defineStore({
   },
   loader: async ({ request }) => {
     // Cargar datos de usuario
-    return { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" };
+    return { name: "Pip Hazel", email: "pip.hazel@acorn.cache" };
   },
 });
 ```
@@ -698,9 +698,9 @@ Convierte un objeto FormData en un objeto JavaScript estructurado.
 import { parseFormData } from "jods/remix";
 
 const form = new FormData();
-form.append("user.name", "Burt Macklin");
-form.append("user.email", "burt.macklin@fbi.pawnee.city");
+form.append("user.name", "Pip Hazel");
+form.append("user.email", "pip.hazel@acorn.cache");
 
 const parsed = parseFormData(form);
-// Resultado: { user: { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" } }
+// Resultado: { user: { name: "Pip Hazel", email: "pip.hazel@acorn.cache" } }
 ```

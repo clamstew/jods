@@ -24,9 +24,9 @@ interface User {
 
 // Create a user store
 const user = store<User>({
-  firstName: "Burt",
-  lastName: "Macklin",
-  email: "Burt.Macklin@FBI.confidential",
+  firstName: "Pip",
+  lastName: "Hazel",
+  email: "pip.hazel@acorn.cache",
   notifications: {
     email: true,
     push: false,
@@ -58,9 +58,9 @@ onUpdate(user, (newState, oldState) => {
 });
 
 // Make some changes - each one triggers a separate onUpdate callback
-user.firstName = "Burt Macklin";
+user.firstName = "Pip Hazel";
 user.notifications.push = true;
-user.favorites.push("undercover missions");
+user.favorites.push("acorn caches");
 
 // Show the final state
 console.log(`Total updates triggered: ${updateCount}`);
@@ -80,18 +80,18 @@ import { useJods } from "jods/react";
 interface User {
   firstName: string;
   lastName: string;
-  occupation: string;
-  isUndercover: boolean;
+  role: string;
+  isForaging: boolean;
   skills: string[];
 }
 
 // Create a shared store
 const userStore = store<User>({
-  firstName: "Burt",
-  lastName: "Macklin",
-  occupation: "FBI",
-  isUndercover: false,
-  skills: ["investigation", "disguise"],
+  firstName: "Pip",
+  lastName: "Hazel",
+  role: "Acorn Scout",
+  isForaging: false,
+  skills: ["climbing", "caching"],
 });
 
 // Add computed properties
@@ -101,7 +101,7 @@ userStore.fullName = computed(
 userStore.displayTitle = computed(
   () =>
     `${userStore.fullName}, ${
-      userStore.isUndercover ? "Undercover Agent" : userStore.occupation
+      userStore.isForaging ? "Acorn Scout" : userStore.role
     }`
 );
 
@@ -121,14 +121,14 @@ function UserProfile(): React.ReactElement {
             <li key={index}>{skill}</li>
           ))}
         </ul>
-        <button onClick={() => userStore.skills.push("surveillance")}>
-          Add Surveillance Skill
+        <button onClick={() => userStore.skills.push("foraging")}>
+          Add Foraging Skill
         </button>
       </div>
 
       <div className="user-actions">
-        <button onClick={() => (userStore.isUndercover = !user.isUndercover)}>
-          {user.isUndercover ? "Blow Cover" : "Go Undercover"}
+        <button onClick={() => (userStore.isForaging = !user.isForaging)}>
+          {user.isForaging ? "Pause Foraging" : "Go Foraging"}
         </button>
       </div>
     </div>
@@ -149,7 +149,7 @@ function UserEditor(): React.ReactElement {
 
   return (
     <div className="user-editor">
-      <h3>Edit Agent Profile</h3>
+      <h3>Edit Scout Profile</h3>
       <div>
         <label>
           First Name:
