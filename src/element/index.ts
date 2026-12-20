@@ -1,6 +1,8 @@
 import {
   withSubscriberBag,
   runWithSubscriberBag,
+  setCurrentSubscriber,
+  getCurrentSubscriber,
 } from "../core/store/subscriber-bag";
 
 export type JodsStoreLike = {
@@ -159,7 +161,9 @@ export class JodsElement extends HTMLElement {
   }
   _q(): void {
     // _q: teardown subscriptions
-    for (const u of this._s || []) u();
+    const s = this._s as any, a = s && s.a; // s: subscriber bag; a: auto-tracker
+    if (a) for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
+    for (const u of s || []) u();
     this._s = this._subs = null;
     this._n = 0;
   }
@@ -204,17 +208,18 @@ export class JodsElement extends HTMLElement {
     const ss = this.stores || ([].concat as any)(this.store || []); // ss: stores
     const s = (this._s = []) as any; // s: subscriber bag
     s.n = first; // n: paint pending
+    s.u = () => { // u: on store notify
+      if (!s.c) s.n = 0;
+      else if (s.s) s.o = 1; // s: painting; o: paint again
+      else {
+        s.n = 0;
+        this.update();
+      }
+    };
     try {
       s.c = withSubscriberBag(() => { // c: subscriber callbacks
         for (const x of ss) {
-          const u = (x as any).subscribe(() => { // u: unsubscribe; x: store
-            if (!s.c) s.n = 0;
-            else if (s.s) s.o = 1; // s: painting; o: paint again
-            else {
-              s.n = 0;
-              this.update();
-            }
-          }, { j: 1 }); // j: jods subscriber marker
+          const u = (x as any).subscribe(s.u, { j: 1 }); // u: unsubscribe; x: store; j: jods subscriber marker
           if (this._s === s) s.push(u);
           else u();
         }
@@ -243,8 +248,8 @@ export class JodsElement extends HTMLElement {
         console.warn("[jods/element] render spin cap");
       return (this._n = 0);
     }
-    const hold = s.n, q0 = this._queued; // hold: first-paint flag; q0: queued before paint
-    runWithSubscriberBag(s.c || [], () => {
+    const hold = s.n, q0 = this._queued, list = s.c || []; // hold: first-paint flag; q0: queued before paint; list: explicit trackingCallbacks
+    const paint = () => {
       s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
       try {
         const v: any = this.render?.(); // v: render result
@@ -253,7 +258,21 @@ export class JodsElement extends HTMLElement {
         console.error(e);
       }
       s.s = 0;
-    });
+    };
+    // Zero-config auto-track when no explicit jods trackingCallbacks (runWithSubscriberBag([]) would wipe _fx).
+    let a = !list.length && this._s && (s.a || ((s.a = s.u)._j = 1, s.u)); // a: auto-tracker; _j: jods store tracker
+    if (a) {
+      for (const set of a._fx || []) set.delete(a);
+      a._fx = 0;
+    }
+    const prev = a && getCurrentSubscriber(); // prev: outer currentSubscriber
+    if (a) setCurrentSubscriber(a);
+    try {
+      if (list.length) runWithSubscriberBag(list, paint);
+      else paint();
+    } finally {
+      if (a) setCurrentSubscriber(prev);
+    }
     if (this._s === s) this._subs = s;
     if (s.o && !hold) {
       s.n = 1;
