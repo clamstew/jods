@@ -13,6 +13,30 @@ const TABS: readonly {
   code: string;
 }[] = [
   {
+    id: "html",
+    label: "jods/html",
+    shortLabel: "jods/html",
+    // Matches docs/guides/web-components.md + examples/web-components-html.ts
+    code: `// counter-card.ts
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+import { html } from "jods/html";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  store = counter;
+  render() {
+    return html\`
+      <button @click=\${() => counter.count--}>-</button>
+      <b>\${counter.count}</b>
+      <button @click=\${() => counter.count++}>+</button>
+    \`;
+  }
+}
+define("x-counter", XCounter);`,
+  },
+  {
     id: "h",
     label: "jods/h",
     shortLabel: "jods/h",
@@ -36,30 +60,6 @@ class XCounter extends JodsElement {
   }
   render() {
     this.b.textContent = String(counter.count);
-  }
-}
-define("x-counter", XCounter);`,
-  },
-  {
-    id: "html",
-    label: "jods/html",
-    shortLabel: "jods/html",
-    // Matches docs/guides/web-components.md + examples/web-components-html.ts
-    code: `// counter-card.ts
-import { store } from "jods";
-import { JodsElement, define } from "jods/element";
-import { html } from "jods/html";
-
-const counter = store({ count: 0 });
-
-class XCounter extends JodsElement {
-  store = counter;
-  render() {
-    return html\`
-      <button @click=\${() => counter.count--}>-</button>
-      <b>\${counter.count}</b>
-      <button @click=\${() => counter.count++}>+</button>
-    \`;
   }
 }
 define("x-counter", XCounter);`,
@@ -126,7 +126,7 @@ function ElementPoint({
 }
 
 export default function JodsElement(): React.ReactElement {
-  const [activeTab, setActiveTab] = useState<TabId>("h");
+  const [activeTab, setActiveTab] = useState<TabId>("html");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const baseId = useId();
   const active = TABS.find((t) => t.id === activeTab) ?? TABS[0];
@@ -381,11 +381,11 @@ export default function JodsElement(): React.ReactElement {
                     >
                       <code className={styles.tabLabelDesktop}>{tab.label}</code>
                       <code className={styles.tabLabelMobile}>{tab.shortLabel}</code>
-                      {tab.id === "h" ? (
+                      {tab.id === "html" ? (
                         <span className={styles.tabHint}>
                           <Translate
-                            id="homepage.element.tabs.h.hint"
-                            description="Hint that jods/h is the recommended syntax"
+                            id="homepage.element.tabs.html.hint"
+                            description="Hint that jods/html is the recommended syntax for humans"
                           >
                             recommended
                           </Translate>

@@ -99,7 +99,30 @@ console.log(json(user)); // { firstName: "Burt Macklin", lastName: "Macklin", mo
 
 Three paths in recommended order. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
-#### 1. `jods/h` - default / recommended (**401 B** gzip)
+#### 1. `jods/html` - recommended / Lit-style tagged templates (**2.93 kB** gzip standalone, **4.50 kB** with `jods/element`, **0 B** when unused)
+
+```js
+// counter-card.ts
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+import { html } from "jods/html";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  store = counter;
+  render() {
+    return html`
+      <button @click=${() => counter.count--}>-</button>
+      <b>${counter.count}</b>
+      <button @click=${() => counter.count++}>+</button>
+    `;
+  }
+}
+define("x-counter", XCounter);
+```
+
+#### 2. `jods/h` - smaller drop-in swap (**401 B** gzip standalone, **1.97 kB** with `jods/element`)
 
 ```js
 // counter-card.ts
@@ -121,29 +144,6 @@ class XCounter extends JodsElement {
   }
   render() {
     this.b.textContent = String(counter.count);
-  }
-}
-define("x-counter", XCounter);
-```
-
-#### 2. `jods/html` - lit-style tagged templates (**2.93 kB** gzip, **0 B** when unused)
-
-```js
-// counter-card.ts
-import { store } from "jods";
-import { JodsElement, define } from "jods/element";
-import { html } from "jods/html";
-
-const counter = store({ count: 0 });
-
-class XCounter extends JodsElement {
-  store = counter;
-  render() {
-    return html`
-      <button @click=${() => counter.count--}>-</button>
-      <b>${counter.count}</b>
-      <button @click=${() => counter.count++}>+</button>
-    `;
   }
 }
 define("x-counter", XCounter);
