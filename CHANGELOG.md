@@ -1,5 +1,17 @@
 # jods
 
+## 3.1.0
+
+### Minor Changes
+
+- [#190](https://github.com/clamstew/jods/pull/190) [`41d7658`](https://github.com/clamstew/jods/commit/41d76587ee31caaedcc4541743d1312e7fb2dbef) Thanks [@clamstew](https://github.com/clamstew)! - Add `JodsElement.define(tag)`, a static method that registers a custom element tag and returns the subclass constructor. It no-ops when the tag is already registered or when `customElements` is missing, so it is safe for HMR and SSR.
+
+### Patch Changes
+
+- [#198](https://github.com/clamstew/jods/pull/198) [`04d6d32`](https://github.com/clamstew/jods/commit/04d6d324e51ccefd75c40b9016d761ee4a6f0874) Thanks [@clamstew](https://github.com/clamstew)! - Record in-place nested object and array mutations in `jods/history`, so undo and redo restore each step instead of skipping or lagging behind the live store. Fixes [#196](https://github.com/clamstew/jods/issues/196).
+
+- [#199](https://github.com/clamstew/jods/pull/199) [`8202c42`](https://github.com/clamstew/jods/commit/8202c425400063fef78de9b1472c99a27e5c7fb9) Thanks [@clamstew](https://github.com/clamstew)! - Evaluate top-level `computed()` keys on `onUpdate` snapshots so callbacks receive the same values as direct proxy reads ([#197](https://github.com/clamstew/jods/issues/197)). Nested computed keys stay as wrappers; `json(store)` still evaluates them.
+
 ## 3.0.0
 
 ### Major Changes
