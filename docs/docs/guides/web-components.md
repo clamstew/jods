@@ -49,7 +49,7 @@ Recommended default for humans. Lit-style tagged templates. `jods/html` alone is
 ```js
 // counter-card.ts
 import { html } from "jods/html";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
@@ -61,7 +61,7 @@ class XCounter extends JodsElement {
     `;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
 `html` returns `{ strings, values }`. `JodsElement.render()` may return that result. The element mounts it into `this.root` through `Symbol.for("jods.render")`. `jods/element` and `jods/html` stay separate entries. Neither imports the other.
@@ -101,7 +101,7 @@ Smaller drop-in swap when you or a coding agent want the smallest possible bundl
 ```js
 // counter-card.ts
 import { h } from "jods/h";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
@@ -117,7 +117,7 @@ class XCounter extends JodsElement {
     this.b.textContent = String(counter.count);
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
 `h(tag, props?, ...children)`:
@@ -136,7 +136,7 @@ Same counter with raw DOM and no markup helper. `build(root)` runs **once** per 
 
 ```js
 // counter-card.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
@@ -154,10 +154,12 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
-Register with the exported `define(name, Class)` helper, or with the static method: `XCounter.define("x-counter")`. Inside the class body, `static { this.define("x-counter"); }` also works. `static { this.define(tag); }` and `MyEl.define(tag)` return the subclass constructor and no-op when the tag is already registered.
+Prefer `XCounter.define("x-counter")` after the class body. That is the default pattern: zero ordering footgun, because `static props` and `static shadow` finish initializing before registration.
+
+`define("x-counter", XCounter)` also works. If you want registration inside the class body, place `static { this.define("x-counter"); }` **below** `static props` and `static shadow`. Reversing that order breaks reactive props (and can skip shadow for DOM nodes already in the document). In development (`process.env.NODE_ENV !== "production"`), `jods/element` logs a warning; production stays **0 B**. `MyEl.define(tag)` and `static { this.define(tag); }` return the subclass constructor and no-op when the tag is already registered.
 
 ## Shadow DOM, `static props`, and `jods/list` (**+522 B**)
 
@@ -188,6 +190,7 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
+XCounter.define("x-counter");
 ```
 
 `true` means `{ mode: "open" }`. Pass a full `ShadowRootInit` for closed mode. An existing `shadowRoot` (declarative shadow DOM) is reused.
@@ -198,7 +201,7 @@ Declare per-instance props with a plain object of default values. Types come fro
 
 ```js
 // badge-card.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 class XBadge extends JodsElement {
   static shadow = true;
@@ -216,7 +219,7 @@ class XBadge extends JodsElement {
     this.root.textContent = `${this.label} (${this.maxItems})`;
   }
 }
-define("x-badge", XBadge);
+XBadge.define("x-badge");
 ```
 
 In TypeScript, add matching `declare` fields on the subclass (`declare label: string`). Direct properties match native elements, so `jods/html` can bind `` .user=${user} `` and `jods/h` can pass `{ label, maxItems, ".user": user }`.
@@ -251,7 +254,7 @@ For mutable collections or per-instance reactive state, prefer `store()`:
 ```js
 // list-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 class XList extends JodsElement {
   state = store({ items: [] });
@@ -259,7 +262,7 @@ class XList extends JodsElement {
     this.root.textContent = this.state.items.join(",");
   }
 }
-define("x-list", XList);
+XList.define("x-list");
 ```
 
 ```js
@@ -298,7 +301,7 @@ Keep one stable `<ul>` node. Reconcile rows into it, then drop that node into th
 
 ```js
 import { batch } from "jods/batch";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { html, render } from "jods/html";
 import { reconcileList } from "jods/list";
 import { todos } from "./stores";
@@ -388,7 +391,7 @@ class TodoList extends JodsElement {
     `;
   }
 }
-define("x-todo-list", TodoList);
+TodoList.define("x-todo-list");
 ```
 
 `html` child arrays stay positional. The stable `this.ul` node is what keeps row identity.
@@ -401,7 +404,7 @@ The same list with `jods/h` (**401 B** standalone / **2.11 kB** with `jods/eleme
 
 ```js
 import { batch } from "jods/batch";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import { todos } from "./stores";
@@ -465,7 +468,7 @@ class TodoList extends JodsElement {
     );
   }
 }
-define("x-todo-list", TodoList);
+TodoList.define("x-todo-list");
 ```
 
 ### Same list with plain `jods/element`

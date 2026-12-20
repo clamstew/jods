@@ -104,7 +104,7 @@ Three paths in recommended order. Measured gzip sizes from `main` ([bundle size 
 ```js
 // counter-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 
 const counter = store({ count: 0 });
@@ -118,7 +118,7 @@ class XCounter extends JodsElement {
     `;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
 #### 2. `jods/h` - smaller drop-in swap (**401 B** gzip standalone, **2.11 kB** with `jods/element`)
@@ -126,7 +126,7 @@ define("x-counter", XCounter);
 ```js
 // counter-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 
 const counter = store({ count: 0 });
@@ -144,7 +144,7 @@ class XCounter extends JodsElement {
     this.b.textContent = String(counter.count);
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
 #### 3. Plain `jods/element` - no helper package, raw DOM (**1.71 kB** gzip)
@@ -152,7 +152,7 @@ define("x-counter", XCounter);
 ```js
 // counter-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 const counter = store({ count: 0 });
 
@@ -168,12 +168,12 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
 `JodsElement.render()` auto-tracks jods store reads, so the element repaints when those stores change. Explicit `store` / `stores` remain supported for custom stores and for stores that should repaint even when a given render does not read them.
 
-`XCounter.define("x-counter")` and `static { this.define("x-counter"); }` register the same way and return the subclass constructor.
+Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgun). `define("x-counter", XCounter)` also works. Inside the class, place `static { this.define("x-counter"); }` **below** `static props` and `static shadow`. Development (`process.env.NODE_ENV !== "production"`) warns if that order is reversed; production stays **0 B**. The static forms return the subclass constructor.
 
 Unused markup helpers stay at **0 B**. Do not pass untrusted strings to `onclick` or `.innerHTML`.
 
@@ -185,7 +185,7 @@ Declare parent-to-child fields with a plain object of defaults. Primitive keys b
 
 ```js
 // badge-card.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 class XBadge extends JodsElement {
   static props = { count: 0, items: [], onSelect: () => {} };
@@ -194,7 +194,7 @@ class XBadge extends JodsElement {
     this.root.textContent = `${this.count}: ${this.items.join(",")}`;
   }
 }
-define("x-badge", XBadge);
+XBadge.define("x-badge");
 ```
 
 Replace arrays and objects. In-place mutation does not call `update()`:

@@ -491,7 +491,7 @@ Classe de base facultative pour les Web Components. Appelle `build(root)` une fo
 ```js
 // counter-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 const counter = store({ count: 0 });
 
@@ -508,10 +508,10 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
-define("x-counter", XCounter);
+XCounter.define("x-counter");
 ```
 
-Vous pouvez aussi enregistrer sur la classe : `XCounter.define("x-counter")`, ou `static { this.define("x-counter"); }` dans le corps de la classe. Les deux renvoient le constructeur de la sous-classe.
+Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun piège d'ordre). `define("x-counter", XCounter)` fonctionne aussi. Dans le corps de la classe, placez `static { this.define("x-counter"); }` **sous** `static props` et `static shadow`. En développement (`process.env.NODE_ENV !== "production"`), un avertissement apparaît si cet ordre est inversé ; en production cela reste **0 B**. Les formes statiques renvoient le constructeur de la sous-classe.
 
 | Membre | Rôle |
 | --- | --- |
@@ -525,7 +525,7 @@ Vous pouvez aussi enregistrer sur la classe : `XCounter.define("x-counter")`, ou
 | `update()` | Planifie un rerender regroupé ; appelez-le depuis les setters de propriétés |
 | `attributeChangedCallback` | Synchronise `static props` depuis les attributs, puis appelle `update()` |
 | `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs) |
-| `static define(tag)` | Enregistre la balise de la sous-classe et renvoie le constructeur. Ne fait rien si la balise est déjà enregistrée ou si `customElements` est absent (sûr pour HMR / SSR). |
+| `static define(tag)` | Préférez après le corps de la classe. Enregistre la balise de la sous-classe et renvoie le constructeur. Ne fait rien si la balise est déjà enregistrée ou si `customElements` est absent (sûr pour HMR / SSR). Pour `static { this.define(tag); }`, placez-le sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé (**0 B** en production). |
 | `define(name, Class)` | `customElements.define` qui ne fait rien si déjà enregistré |
 
 Exemple de `static props` :

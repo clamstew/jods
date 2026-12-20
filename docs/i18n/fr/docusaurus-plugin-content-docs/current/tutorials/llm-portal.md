@@ -293,7 +293,7 @@ Règle empirique : les données de liste restent dans `src/stores/chat.ts`. Chaq
 
 ```ts
 // src/components/message-bubble.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 
 class MessageBubble extends JodsElement {
@@ -322,14 +322,14 @@ class MessageBubble extends JodsElement {
   }
 }
 
-define("message-bubble", MessageBubble);
+MessageBubble.define("message-bubble");
 ```
 
 👉 `src/components/thread-row.ts` :
 
 ```ts
 // src/components/thread-row.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { deleteThread, selectThread } from "../stores/chat";
 
@@ -394,7 +394,7 @@ class ThreadRow extends JodsElement {
   }
 }
 
-define("thread-row", ThreadRow);
+ThreadRow.define("thread-row");
 ```
 
 Vous pouvez aussi fixer des primitives depuis le HTML, par exemple `<message-bubble role="user" content="Hi">`. Ces attributs sont observés et analysés. Les écritures de propriétés en JS ne se reflètent toujours pas vers les attributs par défaut.
@@ -409,7 +409,7 @@ Vous pouvez aussi fixer des primitives depuis le HTML, par exemple `<message-bub
 
 ```ts
 // src/components/chat-composer.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { chat, sendPrompt } from "../stores/chat";
 
@@ -472,14 +472,14 @@ class ChatComposer extends JodsElement {
   }
 }
 
-define("chat-composer", ChatComposer);
+ChatComposer.define("chat-composer");
 ```
 
 👉 `src/components/thread-sidebar.ts` utilise `jods/list` pour des lignes à clé :
 
 ```ts
 // src/components/thread-sidebar.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import { chat, createThread, filteredThreads } from "../stores/chat";
@@ -557,14 +557,14 @@ class ThreadSidebar extends JodsElement {
   }
 }
 
-define("thread-sidebar", ThreadSidebar);
+ThreadSidebar.define("thread-sidebar");
 ```
 
 👉 `src/components/chat-app.ts` est la coque et le flux de messages :
 
 ```ts
 // src/components/chat-app.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import {
@@ -643,7 +643,7 @@ class ChatApp extends JodsElement {
   }
 }
 
-define("chat-app", ChatApp);
+ChatApp.define("chat-app");
 ```
 
 👉 `src/main.ts` :
@@ -738,7 +738,7 @@ Règles à fort signal pour les humains et les agents de code IA. Sûres à cite
 - Placez l'état partagé dans `src/stores/`. Placez chaque classe `JodsElement` dans son propre fichier sous `src/components/`.
 - Lisez les stores jods dans `render()`. `JodsElement` suit automatiquement ces lectures et repeint au changement. Les `store = myStore` / `stores` explicites restent pris en charge.
 - Construisez le DOM une fois dans `build(root)`. Mettez à jour dans `render()`.
-- Enregistrez avec `define(name, Class)`, ou `MyEl.define(tag)` / `static { this.define(tag); }`. Les formes statiques renvoient le constructeur de la sous-classe et ne font rien si la balise est déjà enregistrée.
+- Préférez `MyEl.define(tag)` après le corps de la classe (aucun piège d'ordre). `define(name, Class)` fonctionne aussi. `static { this.define(tag); }` doit se placer sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé (**0 B** en production). Les formes statiques renvoient le constructeur de la sous-classe et ne font rien si la balise est déjà enregistrée.
 - Pour les agents, préférez `jods/h` (**401 B** standalone / **2.11 kB** avec `jods/element`). Utilisez `jods/html` (**2.93 kB** standalone / **4.64 kB** avec `jods/element`) quand un humain veut du HTML étiqueté. `jods/element` brut (**1.71 kB**) convient aux petits nœuds.
 - Les `static props` primitives sont des attributs observés. Par défaut, les props ne se reflètent pas vers les attributs.
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas sur place.
