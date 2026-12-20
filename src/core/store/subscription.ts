@@ -26,7 +26,6 @@ export interface SubscriptionContext<T extends StoreState> {
   proxy: T & Store<T>;
   pb: { value: T }; // pb: previousStateContainer
   pe?: T; // pe: previous evaluated snapshot
-  hc?: number; // hc: hasComputed
   sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
   globals: Set<Subscriber<T>>;
   busy: Set<Subscriber<T>>;
@@ -52,15 +51,15 @@ function evaluatedWaveSnap<T extends StoreState>(
     | null
     | undefined;
   if (snap?.e) return snap;
-  const needsEval = !!context.hc; // hc: hasComputed
+  const needsEval = context.ck.size > 0; // ck: definedComputedKeys
   let nextCurrent = current;
   let nextPrevious = previous;
   if (needsEval) {
-    nextCurrent = snapshotForSubscriber(current, context.proxy);
+    nextCurrent = snapshotForSubscriber(current, context.proxy, context.ck);
     nextPrevious =
       useCachedPrev && context.pe
         ? context.pe
-        : snapshotForSubscriber(previous, context.proxy);
+        : snapshotForSubscriber(previous, context.proxy, context.ck);
   }
   const next = {
     current: nextCurrent,
@@ -316,7 +315,9 @@ export const subscribe_impl = <T extends StoreState>(
       // No tracking run yet — treat as global so later writes notify.
       // Still freeze the subscribe-time snap so the first prev is stable.
       const initial = getState_impl(context.signals, context.ck, context.proxy);
-      context.pe = context.hc ? snapshotForSubscriber(initial, context.proxy) : initial;
+      context.pe = context.ck.size
+        ? snapshotForSubscriber(initial, context.proxy, context.ck)
+        : initial;
       context.globals.add(subscriber);
     }
   } catch (err) {
