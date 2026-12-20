@@ -1,7 +1,7 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `7ba791bd54b46aa05ff25382f1faa9a79996a5ea` (`7ba791bd`, `jods@2.4.0`, Release PR #163 on 2026-12-19; previous pin `25abae0f`); previous baselines `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Pinned Commit:** `a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6` (`7ba791bd`, `jods@2.4.0`, Release PR #163 on 2026-12-19; previous pin `25abae0f`); previous baselines `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
 - **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*) and `ElementBinding` source lines are refreshed for `7ba791bd` (`jods@2.4.0`).
 - **Total tracked bugs & findings:** 35
   - **Covered by TLA+ models:** 20
@@ -10,11 +10,11 @@
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
 
-## Status on main @ 7ba791bd54b46aa05ff25382f1faa9a79996a5ea (`jods@2.4.0`)
+## Status on main @ a8e0affb54b46aa05ff25382f1faa9a79996a5ea (`jods@2.4.0`)
 
 JS reproductions on `7ba791bd` (`results/repro-bugs.json`, `results/repro-history.json`, `jods@2.4.0`). Core reproductions: 6/18 reproduce (unchanged from `25abae0f`). History: 9/13 reproduce (+2 controls; down from 10/13 because `HIST-8` / PR #116 is now fixed). Changes versus `40597ec` and `25abae0f`:
 
-| Bug | Status on 40597ec | Status on 7ba791bd (jods@2.4.0) |
+| Bug | Status on 40597ec | Status on a8e0affb (jods@2.4.0) |
 |---|---|---|
 | CE-6 empty / no-op batch notifies | STILL REPRODUCING (dep and global subscribers) | PARTIALLY FIXED: dependency-tracking subscriber no longer notified; global subscriber still notified. Still counted as reproduced; low-severity real open bug |
 | HIST-9 computed assigned inside batch not registered | REPRODUCED | FIXED: computed assignment registers the definition inside a batch too (`traps/set.ts:86-91`) |
@@ -112,10 +112,10 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 | [ISSUE-120-3](https://github.com/clamstew/jods/issues/120) | Replacing a nested plain property with computed() leaves readers at the old plain value | `fixed_on_main` | **covered** | `tla/ComputedEdgeCases.tla` (NestedComputedReplaceFresh) | `src/core/store/traps/set.ts:95-115 (nested computed assignment)` |
 | [ISSUE-84-SKIP](https://github.com/clamstew/jods/issues/84) | subscribe(fn, { skipInitialCall: true }) never tracks deps and never fires on proxy writes (CE-10) | `fixed_on_main` | **covered** | `tla/StoreCore.tla` (LatestStateWhenIdle) | `src/core/store/subscription.ts:51,95-106 (skipInitialCall branch)` |
 | [ISSUE-84-DOUBLE](https://github.com/clamstew/jods/issues/84) | First direct proxy write (and s.count++) notifies a key-tracking subscriber twice (PBT-2) | `fixed_on_main` | **covered** | `tla/NestedAndNotify.tla` (AtMostOneNotifyPerWrite) | `src/core/store/subscription.ts:66-71 (trackingCallback __gen check skipped when gen === 0)` |
-| [ISSUE-105-BATCH-OVERNOTIFY](https://github.com/clamstew/jods/issues/105) | store.batch() notifies unrelated subscribers and empty batch notifies all subscribers (CE-6) | `open bug on main @ 7ba791bd (low-severity); PR #97 merged; partially fixed (global subscribers still notified)` | **covered** | `tla/StoreCore.tla` (NoSpuriousEmptyBatchNotify) | `src/core/batch.ts:87-114 (flushOuterBatchNotifications iterates all subscribers)` |
+| [ISSUE-105-BATCH-OVERNOTIFY](https://github.com/clamstew/jods/issues/105) | store.batch() notifies unrelated subscribers and empty batch notifies all subscribers (CE-6) | `open bug on main @ a8e0affb (low-severity); PR #97 merged; partially fixed (global subscribers still notified)` | **covered** | `tla/StoreCore.tla` (NoSpuriousEmptyBatchNotify) | `src/core/batch.ts:87-114 (flushOuterBatchNotifications iterates all subscribers)` |
 | [FV-CE-1](https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/batch.ts) | Nested cross-store batch leaves inner store STORE_QUIET stuck true, dropping later ordinary writes | `open` | **covered** | `tla/MultiStoreBatch.tla` (NoStuckQuietFlag) | `src/core/batch.ts:16-19,124-198 (global batchStack, STORE_QUIET restore)` |
 | [FV-CE-2](https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/batch.ts) | Write to storeB inside storeA.batch() drops storeB subscriber notification | `fixed_on_main` | **covered** | `tla/MultiStoreBatch.tla` (AllStoresNotifiedWhenIdle) | `src/core/batch.ts:16-19,124-198 (global isBatchActive instead of per-store)` |
-| [FV-CE-8](https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/state.ts) | store.setState() inside store.batch() notifies immediately mid-batch and again at commit | `open bug on main @ 7ba791bd; PR #101 merged; still reproduces` | **covered** | `tla/StoreCore.tla` (NoNotifyInsideBatch) | `src/core/store/state.ts (setState_impl notifies without checking batch)` |
+| [FV-CE-8](https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/state.ts) | store.setState() inside store.batch() notifies immediately mid-batch and again at commit | `open bug on main @ a8e0affb; PR #101 merged; still reproduces` | **covered** | `tla/StoreCore.tla` (NoNotifyInsideBatch) | `src/core/store/state.ts (setState_impl notifies without checking batch)` |
 | [FV-CE-12](https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/state.ts) | setState() after a nested write skips whole-store subscriber due to stale __gen | `fixed_on_main` | **covered** | `tla/NestedAndNotify.tla` (SetStateNotifiesAfterNestedWrite) | `src/core/store/state.ts (bumpStoreGen called after setState_impl notifies)` |
 | [FV-CE-13](https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/traps/delete.ts) | delete s.x leaves dependent computed stale even after x is re-added | `fixed_on_main` | **covered** | `tla/ComputedEdgeCases.tla` (DeleteRefreshesComputed) | `src/core/store/traps/delete.ts:48-81 (deletePropertyTrap does not mark dependent computeds dirty)` |
 | [ISSUE-105-ELEMENT-PAINT](https://github.com/clamstew/jods/issues/105) | JodsElement.connectedCallback() paints once per store (N paints) and keeps stale branch deps | `fixed_on_main` (PR #108 merged in 9cd55ec) | **covered** | `tla/ElementBinding.tla` (SingleInitialPaint, NoStaleBranchPaints) | `src/element/index.ts:38-73, 84-107 (connectedCallback, _paint)` |
@@ -222,7 +222,7 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 
 ### ISSUE-105-BATCH-OVERNOTIFY: store.batch() notifies unrelated subscribers and empty batch notifies all subscribers (CE-6)
 - **Link:** https://github.com/clamstew/jods/issues/105 (related: https://github.com/clamstew/jods/pull/97)
-- **Status:** `open bug on main @ 7ba791bd (low-severity); PR #97 merged; partially fixed (global subscribers still notified)` (real open bug) | **Coverage:** **covered**
+- **Status:** `open bug on main @ a8e0affb (low-severity); PR #97 merged; partially fixed (global subscribers still notified)` (real open bug) | **Coverage:** **covered**
 - **Source (`e857da1`):** `src/core/batch.ts:87-114 (flushOuterBatchNotifications iterates all subscribers)`
 - **Model:** `tla/StoreCore.tla` | **Actions:** `BeginBatch`, `EndBatchNormal` | **Properties:** `NoSpuriousEmptyBatchNotify`
 - **TLC Results:** `main_e857da1`: FAIL (gen=1612, distinct=1329)
@@ -246,7 +246,7 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 
 ### FV-CE-8: store.setState() inside store.batch() notifies immediately mid-batch and again at commit
 - **Link:** https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/state.ts (related: https://github.com/clamstew/jods/pull/101)
-- **Status:** `open bug on main @ 7ba791bd; PR #101 merged; still reproduces` (real open bug) | **Coverage:** **covered**
+- **Status:** `open bug on main @ a8e0affb; PR #101 merged; still reproduces` (real open bug) | **Coverage:** **covered**
 - **Source (`e857da1`):** `src/core/store/state.ts (setState_impl notifies without checking batch)`
 - **Model:** `tla/StoreCore.tla` | **Actions:** `BeginBatch`, `SetStateCall`, `EndBatchNormal` | **Properties:** `NoNotifyInsideBatch`
 - **TLC Results:** `main_e857da1`: FAIL (gen=1964, distinct=1600)
@@ -270,8 +270,8 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 
 ### ISSUE-105-ELEMENT-PAINT: JodsElement.connectedCallback() paints once per store (N paints) and keeps stale branch deps
 - **Link:** https://github.com/clamstew/jods/issues/105 (related: https://github.com/clamstew/jods/pull/108)
-- **Status:** `fixed_on_main` (PR #108 merged in 9cd55ec; on 7ba791bd a two-store connect paints once) | **Coverage:** **covered**
-- **Source (`7ba791bd`, `jods@2.4.0`):** `src/element/index.ts:187-223, 234-258 (connectedCallback, _paint)`
+- **Status:** `fixed_on_main` (PR #108 merged in 9cd55ec; on a8e0affb a two-store connect paints once) | **Coverage:** **covered**
+- **Source (`a8e0affb`, `jods@3.0.0`):** `src/element/index.ts:187-223, 234-258 (connectedCallback, _paint)`
 - **Model:** `tla/ElementBinding.tla` | **Actions:** `Connect`, `SwitchToHome`, `WriteDetail` | **Properties:** `SingleInitialPaint`, `NoStaleBranchPaints`
 - **TLC Results:** `main_e857da1`: FAIL (SingleInitialPaint gen=2/2; NoStaleBranchPaints gen=10/10); `main_a2af28f` (historical): SingleInitialPaint FAIL (gen=2/2), NoStaleBranchPaints PASS (gen=11, distinct=11); `main` (= 7ba791bd): PASS (both, gen=11, distinct=11); `fixed_pr108`: PASS (gen=11, distinct=11)
 - **Notes:** Modeled in ElementBinding.tla. TLC fails both invariants on main_e857da1. On historical main_a2af28f, SingleInitialPaint fails and NoStaleBranchPaints passes. On main (= 7ba791bd, after PR #108) and on fixed_pr108 both pass (withSubscriberBag + stale dep clearing). ElementBinding is a regression sketch: the mode switch records the observed outcome, it does not model the subscriber bag step by step.
@@ -319,9 +319,9 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 ### ISSUE-116: jods/history throttleMs option is stored but unused
 - **Link:** https://github.com/clamstew/jods/issues/116 (related: https://github.com/clamstew/jods/issues/105)
 - **Status:** `fixed_on_main` (PR #116 / `7a25a6c0`, `jods@2.4.0`) | **Coverage:** **covered**
-- **Source (`7ba791bd`):** `src/core/history/core.ts:40-46, 135-178, 284, 382, 398, 430, 454`
+- **Source (`a8e0affb`):** `src/history/core.ts:40-46, 135-178, 284, 382, 398, 430, 454`
 - **Model:** `tla/HistoryCore.tla` | **Actions:** `Write`, `Tick`, `Travel`, `Back`, `Forward`, `Clear`, `Destroy` | **Property:** `ThrottleCoalescesWrites`
-- **TLC Results:** `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`7ba791bd`): PASS; `fixed_throttle100`: PASS.
+- **TLC Results:** `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`a8e0affb`): PASS; `fixed_throttle100`: PASS.
 - **Notes:** Fixed in PR #116 (`7a25a6c0`, `jods@2.4.0`). `throttleMs > 0` now coalesces rapid writes into a trailing snapshot when the window elapses, flushes before `travelTo`/`back`/`forward`/`clear`, and cancels on `destroy`. Trace validated by `H10` and `H14`, property-tested by `PBT-H7`.
 
 ### PR-46-HISTORY-COMPUTED: jods/history time-travel restore lost or misapplied computed definitions

@@ -15,12 +15,12 @@
  *     pendingC1Mark and the commit left chained c2 clean but stale.
  *
  * Maps to:
- *   - src/core/computed.ts (computed 73-193, markDirty 86-110)
- *   - src/core/computed-value.ts (markAllComputedDirty, lines 50-61)
- *   - src/core/store/signal.ts (createSignal, notificationDeferralDepth,
+ *   - src/computed/index.ts (computed 73-197, markDirty 86-121)
+ *   - src/core/computed-value.ts (markAllComputedDirty, lines 54-63)
+ *   - src/core/store/signal.ts (createSignal, signalDeferral.d,
  *       pendingSignalCallbacks, flushDeferredSignalNotifications; read 141-150,
  *       write 152-178, deferral 31-49, deferred flush 54-62 and 112-121)
- *   - src/core/batch.ts (flushOuterBatchNotifications 67-116, batch 122-193)
+ *   - src/batch/index.ts (flushOuterBatchNotifications 94-128, batch 162-219)
  *)
 EXTENDS Integers, FiniteSets
 

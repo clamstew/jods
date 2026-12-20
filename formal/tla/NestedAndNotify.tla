@@ -29,7 +29,7 @@
  *       347-453)
  *   - src/core/store/state.ts (setState_impl, bumpStoreGen ordering)
  *   - src/core/store/store-meta.ts (STORE_GEN, bumpStoreGen)
- *   - src/core/batch.ts (batch, flushOuterBatchNotifications)
+ *   - src/batch/index.ts (batch, flushOuterBatchNotifications)
  *)
 EXTENDS Integers, FiniteSets
 
@@ -42,7 +42,7 @@ VARIABLES
     count,              \* top-level key s.count
     nestedName,         \* nested key s.user.name
     storeGen,           \* STORE_GEN counter
-    inBatch,            \* whether inside store.batch()
+    inBatch,            \* whether inside batch(store, ...)
     batchDirty,         \* whether any write occurred in current batch
     batchWriteCount,    \* number of writes in current batch
     batchNotifyCount,   \* notifications delivered during current batch

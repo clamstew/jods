@@ -1,12 +1,12 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 7ba791bd (earlier baselines f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ a8e0affb (earlier baselines f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
-import { JODS_INDEX_URL, JODS_HISTORY_URL, resultsFile } from "./paths.mjs";
-import { batch } from "../../dist/batch.js";
+import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
+const { batch } = await import(JODS_BATCH_URL());
 
-const COMMIT = "7ba791bd54b46aa05ff25382f1faa9a79996a5ea";
+const COMMIT = "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 

@@ -3,14 +3,14 @@
  * HistoryCore - abstract model of jods time-travel history and the computed
  * definition registry it uses to restore computed() properties.
  *
- * Source (clamstew/jods main @ 7ba791bd54b46aa05ff25382f1faa9a79996a5ea, jods@2.4.0):
- *   - src/core/history/core.ts      History constructor + store subscriber (35-132),
+ * Source (clamstew/jods main @ a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6, jods@3.0.0):
+ *   - src/history/core.ts      History constructor + store subscriber (35-132),
  *       scheduleCapture (135-150), flushPendingCapture (153-170),
  *       cancelPendingCapture (172-178), captureCurrentState (181-224),
  *       addEntry (226-267), travelTo (281-335),
  *       restoreComputedProperties (342-376), back (381-392),
  *       forward (397-408), clear (427-448), destroy (453-464)
- *   - src/core/computed-registry.ts recordComputedDefinition (64-82),
+ *   - src/history/computed-registry.ts recordComputedDefinition (64-82),
  *       getComputedDefinition (103-131), getComputedKeys (140-146),
  *       setStoreHistoryIndex (180-185)
  *   - src/core/computed-hooks.ts    registerComputedDefinition (33-39)
@@ -42,7 +42,7 @@
  *         latest record (in assignment order) among those with the greatest
  *         idx <= t; NoDef if none.
  *
- * Mode = "main"          : behaviour of main @ 7ba791bd (jods@2.4.0, includes PR #116
+ * Mode = "main"          : behaviour of main @ a8e0affb (jods@3.0.0, includes PR #116
  *     throttleMs coalescing, flush on travel/back/forward/clear, cancel on destroy)
  * Mode = "main_25abae0f" : historical main @ 25abae0f, before PR #116 (7a25a6c0),
  *     where throttleMs was stored but ignored (HIST-8)
@@ -50,7 +50,7 @@
  *     and before PR #116, where a computed assigned inside store.batch() was not
  *     registered (HIST-9) and throttleMs was ignored (HIST-8)
  * Mode = "fixed"         : proposed fixes for the remaining open history bugs
- *   - throttleMs > 0 coalesces writes inside a window (now also in main @ 7ba791bd)
+ *   - throttleMs > 0 coalesces writes inside a window (now also in main @ a8e0affb)
  *   - getComputedDefinition: no definitions[0] fallback, latest record wins on
  *     equal index, tombstone recorded on delete
  *   - registry index kept in retained coordinates (rebased on trim and clear)

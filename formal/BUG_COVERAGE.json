@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "7ba791bd54b46aa05ff25382f1faa9a79996a5ea",
+  "pinnedCommit": "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6",
   "summary": {
     "total": 35,
     "covered": 20,
@@ -349,7 +349,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/97"
       ],
-      "status": "partially fixed on main @ 7ba791bd (low-severity): dependency-tracking subscribers no longer notified by empty/no-op batches, global subscribers still notified; PR #97 merged",
+      "status": "partially fixed on main @ a8e0affb (low-severity): dependency-tracking subscribers no longer notified by empty/no-op batches, global subscribers still notified; PR #97 merged",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -442,7 +442,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/101"
       ],
-      "status": "open bug on main @ 7ba791bd; PR #101 merged, still reproduces",
+      "status": "open bug on main @ a8e0affb; PR #101 merged, still reproduces",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -539,7 +539,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/108"
       ],
-      "status": "fixed_on_main (PR #108 merged in 9cd55ec; on 7ba791bd a two-store connect paints once)",
+      "status": "fixed_on_main (PR #108 merged in 9cd55ec; on a8e0affb a two-store connect paints once)",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -731,7 +731,8 @@
       "modelCoverage": "HistoryCore",
       "explanation": "Fixed on main in PR #116 / jods@2.4.0 (commit 7a25a6c0). Modeled in HistoryCore.tla: ThrottleCoalescesWrites now passes in mode main (with ThrottleMs > 0) and mode fixed, and fails in historical mode main_25abae0f (pre-#116).",
       "statusAtF4c60f9": "open; documented limitation (\"Reserved / accepted; not applied as throttling today\"); HIST-8 duplicates #116",
-      "statusAt7ba791bd": "fixed_on_main (PR #116 / 7a25a6c0, jods@2.4.0); HIST-8 no longer reproduces"
+      "statusAt7ba791bd": "fixed_on_main (PR #116 / 7a25a6c0, jods@2.4.0); HIST-8 no longer reproduces",
+      "sourceLocation": "src/history/core.ts:40-46, 135-178, 284, 382, 398, 430, 454"
     },
     {
       "id": "PR-46-HISTORY-COMPUTED",
@@ -957,7 +958,7 @@
       "explanation": "Documentation site content and Docusaurus build."
     }
   ],
-  "previousPinnedCommit": "25abae0f0d4a9c2c9845a0afe281a844c58dd285",
+  "previousPinnedCommit": "7ba791bd54b46aa05ff25382f1faa9a79996a5ea",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1163,5 +1164,10 @@
     "ISSUE-118": "FIXED on main @ 7ba791bd (PR #118 / 5082a7f9, jods@2.4.0): node16/nodenext .d.ts/.d.cts declaration resolution",
     "tlcModeMain": "TLC mode main models 7ba791bd (jods@2.4.0); historical main_25abae0f (HistoryCore pre-#116), main_40597ec (StoreCore, MultiStoreBatch, HistoryCore), main_f4c60f9 (ComputedEdgeCases), and main_a2af28f (ElementBinding) kept for comparison",
     "historySourceLines": "HIST-* source lines refreshed for 7ba791bd; bug source lines labelled e857da1 cite e857da1 lines"
+  },
+  "statusAtA8e0affb": {
+    "commit": "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6",
+    "release": "jods@3.0.0 (Release PR #179)",
+    "notes": "PR #170 (8f45e4b8, dcefee27) moved batch/beginBatch/commitBatch onto optional jods/batch, shared batchStack and signalDeferral on globalThis for mixed ESM/CJS loads, and moved computed/diff/json/history/life-cycle out of src/core/. All bug statuses, TLC outcomes (87 pass / 52 expected CE), trace validations (36/36), PBTs (8/14), core repros (6/18), and history repros (9/13) are unchanged from 7ba791bd."
   }
 }
