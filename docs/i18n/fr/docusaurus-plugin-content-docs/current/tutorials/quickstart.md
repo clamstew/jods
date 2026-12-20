@@ -13,7 +13,7 @@ Construisez un petit compteur d'écureuil avec jods. Vous créerez un store, un 
 
 - Créer un `store()` réactif et le muter comme un objet simple
 - Garder chaque classe `JodsElement` dans son propre fichier
-- Brancher `store = acorns` pour que l'élément se repeigne aux changements
+- Lire `acorns` dans `render()` pour que l'élément suive automatiquement les changements et se repeigne
 - Renvoyer un markup style Lit depuis `render()` avec `jods/html`
 - Dériver le texte de l'UI avec `computed()`
 
@@ -96,7 +96,6 @@ import {
 } from "../stores/acorns";
 
 class AcornCounter extends JodsElement {
-  store = acorns;
 
   render() {
     return html`
@@ -123,13 +122,13 @@ define("acorn-counter", AcornCounter);
 Conventions dans ce fichier :
 
 - Une classe `JodsElement` par fichier
-- `store = acorns` s'abonne et se désabonne pour vous
+- Lire `acorns` et `status()` dans `render()` suit automatiquement ces stores. Un `store = acorns` explicite reste pris en charge.
 - Renvoyez `html\`...\`` depuis `render()` ; `JodsElement` le monte dans `this.root`
 - Gardez le template à un seul point d'appel pour que les peintures suivantes mettent à jour les zones d'insertion sur place
 - `define(name, Class)` enregistre la balise. `AcornCounter.define(tag)` et `static { this.define(tag); }` enregistrent aussi et renvoient le constructeur de la sous-classe.
 
 :::tip 🪶 Remplacement pour un bundle plus petit
-Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **2.00 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](../guides/web-components#jodsh-hyperscript-401-b-gzip).
+Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **2.11 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](../guides/web-components#jodsh-hyperscript-401-b-gzip).
 :::
 
 **Point de contrôle :** après l'étape de montage suivante, Add / Remove changent le compteur.
@@ -213,7 +212,6 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
       );
 
       class AcornCounter extends JodsElement {
-        store = acorns;
         render() {
           return html`
             <p>${acorns.count}</p>

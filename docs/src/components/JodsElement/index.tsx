@@ -25,7 +25,6 @@ import { html } from "jods/html";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  store = counter;
   render() {
     return html\`
       <button @click=\${() => counter.count--}>-</button>
@@ -49,7 +48,6 @@ import { h } from "jods/h";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  store = counter;
   build(root) {
     this.b = h("b");
     root.append(
@@ -76,7 +74,6 @@ import { JodsElement } from "jods/element";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  store = counter;
   build(root) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
@@ -270,6 +267,19 @@ export default function JodsElement(): React.ReactElement {
                   </Translate>
                 </ElementPoint>
                 <ElementPoint
+                  icon="🔄"
+                  titleId="homepage.element.point.autotrack.title"
+                  titleDefault="Auto-track store reads"
+                >
+                  <Translate
+                    id="homepage.element.point.autotrack.description"
+                    description="Auto-track store reads feature description"
+                  >
+                    render() records jods store reads and repaints on change. No
+                    store / stores declaration is required
+                  </Translate>
+                </ElementPoint>
+                <ElementPoint
                   icon="🔌"
                   titleId="homepage.element.point.subscribe.title"
                   titleDefault="Subscribe and unsubscribe"
@@ -278,8 +288,8 @@ export default function JodsElement(): React.ReactElement {
                     id="homepage.element.point.subscribe.description"
                     description="Subscribe feature description"
                   >
-                    Subscribes when the element connects and unsubscribes when it
-                    disconnects
+                    Explicit store / stores remain supported. Unsubscribes when
+                    the element disconnects
                   </Translate>
                 </ElementPoint>
                 <ElementPoint

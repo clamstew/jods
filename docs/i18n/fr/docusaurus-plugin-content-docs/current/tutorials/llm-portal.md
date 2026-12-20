@@ -285,7 +285,6 @@ Pour des collections mutables ou un état réactif par instance, utilisez un sto
 
 ```ts
 state = store({ tags: [] as string[] });
-store = this.state;
 ```
 
 Règle empirique : les données de liste restent dans `src/stores/chat.ts`. Chaque ligne reçoit des props d'affichage simples.
@@ -415,7 +414,6 @@ import { h } from "jods/h";
 import { chat, sendPrompt } from "../stores/chat";
 
 class ChatComposer extends JodsElement {
-  store = chat;
 
   declare textarea: HTMLTextAreaElement;
   declare sendBtn: HTMLButtonElement;
@@ -487,7 +485,6 @@ import { reconcileList } from "jods/list";
 import { chat, createThread, filteredThreads } from "../stores/chat";
 
 class ThreadSidebar extends JodsElement {
-  store = chat;
 
   declare filterInput: HTMLInputElement;
   declare listEl: HTMLElement;
@@ -582,7 +579,6 @@ import "./message-bubble";
 import "./chat-composer";
 
 class ChatApp extends JodsElement {
-  store = chat;
 
   declare titleEl: HTMLElement;
   declare statsEl: HTMLElement;
@@ -694,9 +690,9 @@ Ce tutoriel est orienté agents. Préférez le défaut le plus petit et efficace
 
 Ordre recommandé pour les agents de code IA :
 
-1. `jods/h` (**401 B** gzip standalone, **2.00 kB** avec `jods/element`) - défaut recommandé ici (aide de markup la plus petite)
-2. `jods/html` (**2.93 kB** gzip standalone, **4.53 kB** avec `jods/element`, **0 B** s'il n'est pas utilisé) - quand un humain préfère du HTML étiqueté familier style Lit
-3. `jods/element` brut (**1.6 kB** gzip) - liaisons DOM manuelles, sans aide de markup
+1. `jods/h` (**401 B** gzip standalone, **2.11 kB** avec `jods/element`) - défaut recommandé ici (aide de markup la plus petite)
+2. `jods/html` (**2.93 kB** gzip standalone, **4.64 kB** avec `jods/element`, **0 B** s'il n'est pas utilisé) - quand un humain préfère du HTML étiqueté familier style Lit
+3. `jods/element` brut (**1.71 kB** gzip) - liaisons DOM manuelles, sans aide de markup
 
 La documentation orientée humains (Démarrage rapide, guide Web Components, README) commence par `jods/html`. Les agents peuvent toujours passer à `jods/h` quand chaque octet compte.
 
@@ -740,10 +736,10 @@ build(root) {
 Règles à fort signal pour les humains et les agents de code IA. Sûres à citer dans `llms.txt` / `llms-full.txt`.
 
 - Placez l'état partagé dans `src/stores/`. Placez chaque classe `JodsElement` dans son propre fichier sous `src/components/`.
-- Utilisez `store = myStore` sur un élément pour repeindre aux changements du store.
+- Lisez les stores jods dans `render()`. `JodsElement` suit automatiquement ces lectures et repeint au changement. Les `store = myStore` / `stores` explicites restent pris en charge.
 - Construisez le DOM une fois dans `build(root)`. Mettez à jour dans `render()`.
 - Enregistrez avec `define(name, Class)`, ou `MyEl.define(tag)` / `static { this.define(tag); }`. Les formes statiques renvoient le constructeur de la sous-classe et ne font rien si la balise est déjà enregistrée.
-- Pour les agents, préférez `jods/h` (**401 B** standalone / **2.00 kB** avec `jods/element`). Utilisez `jods/html` (**2.93 kB** standalone / **4.53 kB** avec `jods/element`) quand un humain veut du HTML étiqueté. `jods/element` brut (**1.6 kB**) convient aux petits nœuds.
+- Pour les agents, préférez `jods/h` (**401 B** standalone / **2.11 kB** avec `jods/element`). Utilisez `jods/html` (**2.93 kB** standalone / **4.64 kB** avec `jods/element`) quand un humain veut du HTML étiqueté. `jods/element` brut (**1.71 kB**) convient aux petits nœuds.
 - Les `static props` primitives sont des attributs observés. Par défaut, les props ne se reflètent pas vers les attributs.
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas sur place.
 - Utilisez `store()` pour les collections mutables et l'état par instance.
