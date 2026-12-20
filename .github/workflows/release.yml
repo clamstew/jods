@@ -20,6 +20,7 @@ permissions:
 jobs:
   release:
     name: Release
+    if: github.repository == 'clamstew/jods'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

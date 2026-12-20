@@ -26,8 +26,11 @@ jobs:
   # Automatic review when a PR is opened or updated
   review:
     if: >
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.draft == false
+      github.repository == 'clamstew/jods' &&
+      (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.draft == false
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -77,10 +80,13 @@ jobs:
   # Respond when someone mentions @claude in issues/PRs
   mention:
     if: >
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      github.repository == 'clamstew/jods' &&
+      (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: write
