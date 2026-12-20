@@ -1,5 +1,15 @@
 # jods
 
+## 3.2.0
+
+### Minor Changes
+
+- [#217](https://github.com/clamstew/jods/pull/217) [`36c5088`](https://github.com/clamstew/jods/commit/36c5088dbfa365cd7414693bd251cb36d12b47e8) Thanks [@clamstew](https://github.com/clamstew)! - Auto-track jods store reads in `JodsElement.render()` so elements repaint without declaring `store` or `stores`. Explicit `store` and `stores` stay supported.
+
+### Patch Changes
+
+- [#221](https://github.com/clamstew/jods/pull/221) [`145f99a`](https://github.com/clamstew/jods/commit/145f99a0046b9a80422ba1c5c350da4b0470ec5d) Thanks [@clamstew](https://github.com/clamstew)! - Bump `STORE_GEN` before `store.setState()` notifies subscribers so `json(store)` inside `subscribe()`, `onUpdate()`, `jods/persist`, and `jods/sync` with `throttle: 0` sees the post-`setState` snapshot, including during `jods/history` `back()` / `forward()` / `travelTo()`. Fixes [#218](https://github.com/clamstew/jods/issues/218).
+
 ## 3.1.1
 
 ### Patch Changes
