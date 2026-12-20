@@ -22,6 +22,8 @@ const ENTRY_FILES: Record<string, string> = {
   "./history": "history/index.ts",
   "./persist": "persist/index.ts",
   "./persist/adapters": "persist-adapters.ts",
+  "./persist/local": "persist/local.ts",
+  "./persist/session": "persist/session.ts",
   "./sync": "sync/index.ts",
   "./stream": "stream/index.ts",
   "./element": "element/index.ts",

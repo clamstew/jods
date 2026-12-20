@@ -10,6 +10,8 @@
     "src/history/index.ts",
     "src/persist/index.ts",
     "src/persist-adapters.ts",
+    "src/persist/local.ts",
+    "src/persist/session.ts",
     "src/sync/index.ts",
     "src/stream/index.ts",
     "src/element/index.ts",
