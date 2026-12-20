@@ -41,7 +41,8 @@
     "valtio",
     "zustand",
     "@preact/signals-core",
-    "valtio-reactive"
+    "valtio-reactive",
+    "fake-indexeddb"
   ],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": [

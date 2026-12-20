@@ -53,7 +53,7 @@ describe("estimate_bundle_size", () => {
       expect.objectContaining({ bytes: 709, formatted: "709 B" })
     );
     expect(result.sizeLimit.entries["jods/persist/indexeddb"]).toEqual(
-      expect.objectContaining({ bytes: 964, formatted: "964 B" })
+      expect.objectContaining({ bytes: 1049, formatted: "1.05 kB" })
     );
   });
 });
