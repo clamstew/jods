@@ -46,6 +46,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Check consumer types under node16/nodenext
+        run: pnpm check:consumer-types
+
       - name: Verify debug calls stripped from dist
         run: pnpm check:debug-stripped
 

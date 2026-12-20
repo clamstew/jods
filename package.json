@@ -12,79 +12,155 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./react": {
-      "types": "./dist/react-integration.d.ts",
-      "import": "./dist/react.js",
-      "require": "./dist/react.cjs"
+      "import": {
+        "types": "./dist/react-integration.d.ts",
+        "default": "./dist/react.js"
+      },
+      "require": {
+        "types": "./dist/react-integration.d.cts",
+        "default": "./dist/react.cjs"
+      }
     },
     "./preact": {
-      "types": "./dist/preact-integration.d.ts",
-      "import": "./dist/preact.js",
-      "require": "./dist/preact.cjs"
+      "import": {
+        "types": "./dist/preact-integration.d.ts",
+        "default": "./dist/preact.js"
+      },
+      "require": {
+        "types": "./dist/preact-integration.d.cts",
+        "default": "./dist/preact.cjs"
+      }
     },
     "./remix": {
-      "types": "./dist/remix-integration.d.ts",
-      "import": "./dist/remix.js",
-      "require": "./dist/remix.cjs"
+      "import": {
+        "types": "./dist/remix-integration.d.ts",
+        "default": "./dist/remix.js"
+      },
+      "require": {
+        "types": "./dist/remix-integration.d.cts",
+        "default": "./dist/remix.cjs"
+      }
     },
     "./react-router": {
-      "types": "./dist/react-router-integration.d.ts",
-      "import": "./dist/react-router.js",
-      "require": "./dist/react-router.cjs"
+      "import": {
+        "types": "./dist/react-router-integration.d.ts",
+        "default": "./dist/react-router.js"
+      },
+      "require": {
+        "types": "./dist/react-router-integration.d.cts",
+        "default": "./dist/react-router.cjs"
+      }
     },
     "./zod": {
-      "types": "./dist/zod.d.ts",
-      "import": "./dist/zod.js",
-      "require": "./dist/zod.cjs"
+      "import": {
+        "types": "./dist/zod.d.ts",
+        "default": "./dist/zod.js"
+      },
+      "require": {
+        "types": "./dist/zod.d.cts",
+        "default": "./dist/zod.cjs"
+      }
     },
     "./history": {
-      "types": "./dist/history/index.d.ts",
-      "import": "./dist/history.js",
-      "require": "./dist/history.cjs"
+      "import": {
+        "types": "./dist/history/index.d.ts",
+        "default": "./dist/history.js"
+      },
+      "require": {
+        "types": "./dist/history/index.d.cts",
+        "default": "./dist/history.cjs"
+      }
     },
     "./persist": {
-      "types": "./dist/persist/index.d.ts",
-      "import": "./dist/persist.js",
-      "require": "./dist/persist.cjs"
+      "import": {
+        "types": "./dist/persist/index.d.ts",
+        "default": "./dist/persist.js"
+      },
+      "require": {
+        "types": "./dist/persist/index.d.cts",
+        "default": "./dist/persist.cjs"
+      }
     },
     "./persist/adapters": {
-      "types": "./dist/persist-adapters.d.ts",
-      "import": "./dist/persist-adapters.js",
-      "require": "./dist/persist-adapters.cjs"
+      "import": {
+        "types": "./dist/persist-adapters.d.ts",
+        "default": "./dist/persist-adapters.js"
+      },
+      "require": {
+        "types": "./dist/persist-adapters.d.cts",
+        "default": "./dist/persist-adapters.cjs"
+      }
     },
     "./sync": {
-      "types": "./dist/sync/index.d.ts",
-      "import": "./dist/sync.js",
-      "require": "./dist/sync.cjs"
+      "import": {
+        "types": "./dist/sync/index.d.ts",
+        "default": "./dist/sync.js"
+      },
+      "require": {
+        "types": "./dist/sync/index.d.cts",
+        "default": "./dist/sync.cjs"
+      }
     },
     "./stream": {
-      "types": "./dist/stream/index.d.ts",
-      "import": "./dist/stream.js",
-      "require": "./dist/stream.cjs"
+      "import": {
+        "types": "./dist/stream/index.d.ts",
+        "default": "./dist/stream.js"
+      },
+      "require": {
+        "types": "./dist/stream/index.d.cts",
+        "default": "./dist/stream.cjs"
+      }
     },
     "./element": {
-      "types": "./dist/element/index.d.ts",
       "development": {
-        "import": "./dist/element.dev.js",
-        "require": "./dist/element.dev.cjs"
+        "import": {
+          "types": "./dist/element/index.d.ts",
+          "default": "./dist/element.dev.js"
+        },
+        "require": {
+          "types": "./dist/element/index.d.cts",
+          "default": "./dist/element.dev.cjs"
+        }
       },
-      "import": "./dist/element.js",
-      "require": "./dist/element.cjs",
+      "import": {
+        "types": "./dist/element/index.d.ts",
+        "default": "./dist/element.js"
+      },
+      "require": {
+        "types": "./dist/element/index.d.cts",
+        "default": "./dist/element.cjs"
+      },
       "default": "./dist/element.js"
     },
     "./h": {
-      "types": "./dist/h/index.d.ts",
-      "import": "./dist/h.js",
-      "require": "./dist/h.cjs"
+      "import": {
+        "types": "./dist/h/index.d.ts",
+        "default": "./dist/h.js"
+      },
+      "require": {
+        "types": "./dist/h/index.d.cts",
+        "default": "./dist/h.cjs"
+      }
     },
     "./html": {
-      "types": "./dist/html/index.d.ts",
-      "import": "./dist/html.js",
-      "require": "./dist/html.cjs"
+      "import": {
+        "types": "./dist/html/index.d.ts",
+        "default": "./dist/html.js"
+      },
+      "require": {
+        "types": "./dist/html/index.d.cts",
+        "default": "./dist/html.cjs"
+      }
     }
   },
   "files": [
@@ -136,9 +212,9 @@
   "sideEffects": false,
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --config vite.element-dev.config.ts && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --config vite.element-dev.config.ts && tsc -p tsconfig.build.json && node scripts/fix-dts-extensions.mjs",
     "build:js": "vite build && vite build --config vite.element-dev.config.ts",
-    "build:types": "tsc -p tsconfig.build.json",
+    "build:types": "tsc -p tsconfig.build.json && node scripts/fix-dts-extensions.mjs",
     "check:debug-stripped": "node scripts/check-debug-stripped.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -160,6 +236,7 @@
     "prepare": "node scripts/prepare.mjs",
     "check:github-install": "node scripts/check-github-install.mjs",
     "check:integration-dts": "node scripts/check-integration-dts.mjs",
+    "check:consumer-types": "node scripts/check-consumer-types.mjs",
     "prepublishOnly": "pnpm run build",
     "docs:dev": "cd docs && pnpm start",
     "docs:build": "cd docs && pnpm build",
