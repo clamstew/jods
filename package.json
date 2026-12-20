@@ -171,6 +171,16 @@
         "types": "./dist/list/index.d.cts",
         "default": "./dist/list.cjs"
       }
+    },
+    "./batch": {
+      "import": {
+        "types": "./dist/batch/index.d.ts",
+        "default": "./dist/batch.js"
+      },
+      "require": {
+        "types": "./dist/batch/index.d.cts",
+        "default": "./dist/batch.cjs"
+      }
     }
   },
   "files": [
@@ -219,6 +229,9 @@
       ],
       "list": [
         "./dist/list/index.d.ts"
+      ],
+      "batch": [
+        "./dist/batch/index.d.ts"
       ]
     }
   },

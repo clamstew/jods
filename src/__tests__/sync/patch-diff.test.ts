@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { store } from "../../core/store";
-import { diff } from "../../core/diff";
-import { json } from "../../core/json";
+import { diff } from "../../diff";
+import { json } from "../../json";
 import { patch } from "../../sync/patch";
 import { sync, syncWithBroadcastChannel } from "../../sync";
 

@@ -8,14 +8,14 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
 } from "../../../core/store/signal";
-import { computed } from "../../../core/computed";
+import { computed } from "../../../computed";
 import { getState_impl } from "../../../core/store/state";
 import {
   notifySubscribersForProxySet,
   subscribe_impl,
 } from "../../../core/store/subscription";
-import { COMPUTED_SYMBOL } from "../../../core/computed";
-import { ComputedValue } from "../../../core/computed";
+import { COMPUTED_SYMBOL } from "../../../computed";
+import { ComputedValue } from "../../../computed";
 
 vi.mock("../../../core/store/state", async (importOriginal) => {
   const actual = await importOriginal<

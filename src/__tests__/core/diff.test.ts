@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { diff } from "../../core/diff";
+import { diff } from "../../diff";
 import { store } from "../../core/store";
-import { computed } from "../../core/computed";
+import { computed } from "../../computed";
 
 describe("diff", () => {
   it("should return undefined for identical objects", () => {

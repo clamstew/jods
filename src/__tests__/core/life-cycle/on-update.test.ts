@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { store } from "../../../core/store";
-import { onUpdate } from "../../../core/life-cycle/on-update";
-import { computed } from "../../../core/computed";
+import { onUpdate } from "../../../life-cycle/on-update";
+import { computed } from "../../../computed";
 import { StoreState } from "../../../core/store";
-import { ComputedValue } from "../../../core/computed";
+import { ComputedValue } from "../../../computed";
 
 describe("onUpdate", () => {
   // Reset all mocks before each test

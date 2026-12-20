@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store";
-import { diff } from "../../../core/diff";
+import { diff } from "../../../diff";
 
 describe("Resilience: Circular Reference in Diff Operations", () => {
   it("should detect differences between objects with circular references", () => {

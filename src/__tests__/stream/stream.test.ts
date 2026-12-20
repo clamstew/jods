@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { store } from "../../core/store";
-import { json } from "../../core";
-import { isBatchActive } from "../../core/batch";
+import { json } from "../../json";
+import { isBatchActive } from "../../core/batch-hook";
 import { stream, fromLineStream } from "../../stream";
 
 /**
@@ -320,7 +320,7 @@ describe("stream", () => {
       expect(json(s).items).toEqual([1, 2]);
     });
 
-    it("runs a throttled flush inside store.batch() (one notify)", async () => {
+    it("runs a throttled flush inside jods/batch (one notify)", async () => {
       const s = store({ items: [] as any[] });
       const mockSubscriber = vi.fn();
       s.subscribe(mockSubscriber);
@@ -336,11 +336,11 @@ describe("stream", () => {
       src.emit("b");
       await tick(50);
       expect(json(s).items).toEqual(["a", "b"]);
-      // Throttled flush is wrapped in store.batch → one subscriber call
+      // Throttled flush is wrapped in jods/batch, one subscriber call
       expect(mockSubscriber).toHaveBeenCalledTimes(1);
     });
 
-    it("runs a batch:true flush inside store.batch() (one notify)", async () => {
+    it("runs a batch:true flush inside jods/batch (one notify)", async () => {
       const s = store({ a: 0, b: 0 });
       const mockSubscriber = vi.fn();
       s.subscribe(mockSubscriber);
@@ -356,7 +356,7 @@ describe("stream", () => {
 
       await tick(20);
       expect(json(s)).toMatchObject({ a: 1, b: 2 });
-      // Both events flush in one store.batch → one subscriber call
+      // Both events flush in one jods/batch call, one subscriber call
       expect(mockSubscriber).toHaveBeenCalledTimes(1);
     });
 

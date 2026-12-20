@@ -42,8 +42,11 @@
  */
 
 // Re-export core functionality with namespaces
-import * as JodsCore from "../../core";
-export { JodsCore };
+import * as StoreCore from "../../core";
+import * as ComputedApi from "../../computed";
+import * as JsonApi from "../../json";
+import * as DiffApi from "../../diff";
+export const JodsCore = { ...StoreCore, ...ComputedApi, ...JsonApi, ...DiffApi };
 
 // Re-export j and jod from utils/zod for convenience in React Router apps
 export { j, jod } from "../../utils/zod";

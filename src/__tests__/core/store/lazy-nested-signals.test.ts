@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
-import { computed } from "../../../core/computed";
-import { json } from "../../../core/json";
+import { computed } from "../../../computed";
+import { json } from "../../../json";
 
 /**
  * Regression coverage for #92 lazy nested signals + version bumps:

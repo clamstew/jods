@@ -7,6 +7,7 @@ import { JodsElement, define } from "../../element";
 import { h } from "../../h";
 import { html, render as renderHtml } from "../../html";
 import { reconcileList } from "../../list";
+import { batch } from "../../batch/index";
 
 type Item = { id: string; label: string };
 
@@ -319,7 +320,7 @@ describe("jods/list", () => {
               e.preventDefault();
               const text = todos.draft.trim();
               if (!text) return;
-              todos.batch(() => {
+              batch(todos, () => {
                 todos.items.push({
                   id: todos.nextId++,
                   text,

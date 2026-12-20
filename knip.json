@@ -16,6 +16,7 @@
     "src/h/index.ts",
     "src/html/index.ts",
     "src/list/index.ts",
+    "src/batch/index.ts",
     "vite.config.ts"
   ],
   "project": [

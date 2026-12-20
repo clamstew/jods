@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { batch } from "../../../batch/index";
 import { store } from "../../../core/store";
 
 describe("notify subscribers with shared state (#69)", () => {
@@ -105,7 +106,7 @@ describe("notify subscribers with shared state (#69)", () => {
     testStore.subscribe(sub);
     sub.mockClear();
 
-    testStore.batch(() => {
+    batch(testStore, () => {
       testStore.count = 1;
       testStore.name = "b";
       testStore.count = 2;

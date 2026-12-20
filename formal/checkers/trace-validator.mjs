@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
+import { batch, beginBatch, commitBatch } from "../../dist/batch.js";
 const { store, computed } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 
@@ -168,10 +169,10 @@ function runStoreScenario(name, ops) {
     } else if (op.type === "delete") {
       delete s[op.key];
     } else if (op.type === "beginBatch") {
-      s.beginBatch();
+      beginBatch(s);
       batchDepth++;
     } else if (op.type === "commitBatch") {
-      s.commitBatch();
+      commitBatch();
       batchDepth = Math.max(0, batchDepth - 1);
     }
     trace.push(snap());
@@ -201,8 +202,8 @@ function runComputedScenario(name, ops) {
     if (op.type === "readC1") lastReadC1 = s.c1;
     else if (op.type === "readC2") lastReadC2 = s.c2;
     else if (op.type === "writeX") s.x = op.val;
-    else if (op.type === "beginBatch") { s.beginBatch(); inBatch = true; }
-    else if (op.type === "commitBatch") { s.commitBatch(); inBatch = false; }
+    else if (op.type === "beginBatch") { beginBatch(s); inBatch = true; }
+    else if (op.type === "commitBatch") { commitBatch(); inBatch = false; }
     trace.push(snap());
   }
 
@@ -231,11 +232,11 @@ function runMultiStoreScenario(name, ops) {
 
   for (const op of ops) {
     if (op.type === "startBatch") {
-      stores[op.store].beginBatch();
+      beginBatch(stores[op.store]);
       stack.push(op.store);
     } else if (op.type === "endBatch") {
       const top = stack.pop();
-      stores[top].commitBatch();
+      commitBatch();
     } else if (op.type === "write") {
       stores[op.store].v = op.val;
     }
@@ -421,7 +422,7 @@ async function runHistoryScenario(name, opts, ops, mode = "main") {
     if (op.type === "write") s.count = op.val;
     else if (op.type === "def") {
       const c = computed(() => s.count * op.m);
-      if (op.batch) s.batch(() => { s.dbl = c; }); else s.dbl = c;
+      if (op.batch) batch(s, () => { s.dbl = c; }); else s.dbl = c;
     } else if (op.type === "del") delete s.dbl;
     else if (op.type === "plain") s.dbl = op.val;
     else if (op.type === "back") h.back();

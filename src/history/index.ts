@@ -21,16 +21,29 @@
  * @packageDocumentation
  */
 
-import { ensureComputedRegistryInstalled } from "../core/computed-registry";
+import { Store, StoreState } from "../core/store";
+import { History } from "./core";
+import { HistoryOptions, HistoryEntry, IHistory } from "./types";
+import { ensureComputedRegistryInstalled } from "./computed-registry";
 
 // Install eagerly when the history entry is imported (before user code that
 // assigns computed properties), so definitions are recorded for time-travel.
 ensureComputedRegistryInstalled();
 
-export {
-  history,
-  History,
-  type HistoryOptions,
-  type HistoryEntry,
-  type IHistory,
-} from "../core/history";
+/**
+ * Creates a history tracker for a store
+ * @param store The store to track
+ * @param options Configuration options
+ * @returns A History instance
+ */
+export function history<T extends StoreState>(
+  store: T & Store<T>,
+  options?: HistoryOptions
+): History<T> {
+  // Install registry hook before tracking so later computed assignments are recorded.
+  ensureComputedRegistryInstalled();
+  return new History<T>(store, options);
+}
+
+export type { HistoryOptions, HistoryEntry, IHistory };
+export { History };

@@ -6,19 +6,19 @@ import {
   flagPendingComputedSubscriber,
   flushPendingComputedSubscribers,
   queuePendingCallback,
-} from "./store/signal";
+} from "../core/store/signal";
 import {
   COMPUTED_SYMBOL,
   isComputed,
   type ComputedValue,
-} from "./computed-value";
+} from "../core/computed-value";
 
 export {
   COMPUTED_SYMBOL,
   isComputed,
   markAllComputedDirty,
   type ComputedValue,
-} from "./computed-value";
+} from "../core/computed-value";
 
 /**
  * Symbol for accessing isDirty flag on computed
@@ -93,7 +93,7 @@ export function computed<T, S = any>(
 
       if (!subscribers.size) return;
 
-      // During store.batch, queue store trackers (`._j`) for the flush phase —
+      // During jods/batch, queue store trackers (`._j`) for the flush phase:
       // they are not on root signals. Still cascade branded markDirty (`__m`)
       // so chained computeds stay fresh for mid-batch reads.
       const deferred = isSignalNotificationDeferred();

@@ -1,9 +1,9 @@
 import { Store, StoreState } from "../core/store";
-import { diff } from "../core/diff";
+import { diff } from "../diff";
 import { patch, Changes } from "./patch";
-import { json } from "../core/json";
+import { json } from "../json";
 import { debug } from "../utils/debug";
-import { onUpdate } from "../core/life-cycle/on-update";
+import { onUpdate } from "../life-cycle/on-update";
 import {
   SyncMessage,
   SyncSocket,

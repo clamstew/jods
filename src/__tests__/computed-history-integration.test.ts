@@ -9,7 +9,7 @@
 import { describe, it, expect } from "vitest";
 import { store, computed } from "../index";
 import { history } from "../history";
-import { ComputedValue } from "../core/computed";
+import { ComputedValue } from "../computed";
 
 describe("Computed Properties + History Integration", () => {
   describe("basic computed restoration after time-travel", () => {

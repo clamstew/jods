@@ -6,7 +6,7 @@ import {
 } from "../subscription";
 import { getState_impl } from "../state";
 import { isComputed } from "../../computed-value";
-import { isBatchingStore, recordBatchChange } from "../../batch";
+import { isBatchingStore, recordBatchChange } from "../../batch-hook";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
@@ -26,10 +26,7 @@ export function setTrap<T extends StoreState>(
 
   if (
     process.env.NODE_ENV !== "production" &&
-    !isComputed(value) &&
-    key !== "batch" &&
-    key !== "beginBatch" &&
-    key !== "commitBatch"
+    !isComputed(value)
   ) {
     checkStoreStateSerializable(raw, key);
   }

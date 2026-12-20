@@ -5,10 +5,10 @@
 import { vi } from "vitest";
 import type { StoreState } from "../core/store";
 import type { DiffResult } from "../types";
-import { HistoryOptions, HistoryEntry, IHistory } from "../core/history/types";
+import { HistoryOptions, HistoryEntry, IHistory } from "../history/types";
 // Don't import from core implementations directly to avoid circular dependencies
-import type { History } from "../core/history";
-import { createTestHistory } from "../core/history/test-adapter";
+import type { History } from "../history";
+import { createTestHistory } from "../history/test-adapter";
 
 /**
  * Available test modes for the history module

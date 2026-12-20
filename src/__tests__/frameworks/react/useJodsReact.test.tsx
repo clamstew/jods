@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { useJods } from "../../../frameworks/react/useJods";
 import { store } from "../../../core/store";
-import { computed, ComputedValue } from "../../../core/computed";
+import { computed, ComputedValue } from "../../../computed";
 import * as React from "react";
 import { Store } from "../../../core/store";
 

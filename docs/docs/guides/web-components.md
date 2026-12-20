@@ -368,6 +368,7 @@ Put user text in `textContent` or input `.value`. Write a field only when it cha
 
 ```js
 import { store } from "jods";
+import { batch } from "jods/batch";
 import { JodsElement, define } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
@@ -394,7 +395,7 @@ class TodoList extends JodsElement {
           e.preventDefault();
           const text = todos.draft.trim();
           if (!text) return;
-          todos.batch(() => {
+          batch(todos, () => {
             todos.items.push({
               id: todos.nextId++,
               text,
@@ -648,5 +649,5 @@ class LitCounter extends LitElement {
 
 - [Framework Integrations](./framework-integrations): React, Preact, Remix
 - [Fine-Grained Reactivity](../fine-grained-reactivity): what `subscribe` tracks
-- [Batch Updates](../batch): `store.batch()`
+- [Batch Updates](../batch): `batch(store, fn)` from `jods/batch`
 - [Comparison](../comparison)

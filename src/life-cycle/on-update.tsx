@@ -1,4 +1,4 @@
-import { Store, StoreState } from "../store";
+import { Store, StoreState } from "../core/store";
 
 /**
  * Subscribe to updates from a store, with type safety for the callback

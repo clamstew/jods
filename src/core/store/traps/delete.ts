@@ -3,7 +3,7 @@ import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
 } from "../subscription";
-import { isBatchingStore } from "../../batch";
+import { isBatchingStore } from "../../batch-hook";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
 import { bumpStoreGen, STORE_QUIET } from "../store-meta";

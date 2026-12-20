@@ -98,5 +98,12 @@
     "import": "*",
     "gzip": true,
     "limit": "600 B"
+  },
+  {
+    "name": "batch entry",
+    "path": "dist/batch.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "1.5 kB"
   }
 ]

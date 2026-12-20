@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
-import { computed } from "../../../core/computed";
-import { json } from "../../../core/json";
+import { computed } from "../../../computed";
+import { json } from "../../../json";
 
 /**
  * Regression tests for #88: shallow writes must not require eager getState
