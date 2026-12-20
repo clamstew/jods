@@ -1,5 +1,5 @@
 // History reproductions for TLC counterexamples of tla/HistoryCore.tla against
-// clamstew/jods main @ 25abae0f0d4a9c2c9845a0afe281a844c58dd285 (dist/history.js).
+// clamstew/jods main @ 7ba791bd54b46aa05ff25382f1faa9a79996a5ea (dist/history.js).
 // Each case prints REPRODUCED / NOT_REPRO plus the observed values.
 import { JODS_INDEX_URL, JODS_HISTORY_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
@@ -7,7 +7,7 @@ const { history } = await import(JODS_HISTORY_URL());
 import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const COMMIT = "25abae0f0d4a9c2c9845a0afe281a844c58dd285";
+const COMMIT = "7ba791bd54b46aa05ff25382f1faa9a79996a5ea";
 const E = (h) => JSON.stringify(h.getEntries().map((e) => e.state)) + "@" + h.getCurrentIndex();
 const D = (s, k = "dbl") => {
   const raw = s.getState()[k];
@@ -159,15 +159,23 @@ await test("HIST-7", "Computed defined on a future branch that is truncated by a
   };
 });
 
-// HIST-8: throttleMs stored but unused. Documented limitation / existing issue #116, not a new bug.
-await test("HIST-8", "[Documented limitation / existing issue #116, not a new bug] options.throttleMs > 0 does not coalesce writes; every write creates an entry", "core.ts:20,34 (throttleMs stored, never read); docs say reserved / not applied (#116)", async () => {
+// HIST-8: fixed in PR #116 / jods@2.4.0 (7a25a6c0). options.throttleMs > 0 now coalesces
+// rapid writes into a trailing snapshot when the window elapses (scheduleCapture 135-150,
+// flushPendingCapture 153-170).
+await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 does not coalesce writes; every write creates an entry", "core.ts:40-46,135-170 (throttleMs coalesces into trailing snapshot; fixed in 7a25a6c0)", async () => {
   const s = store({ count: 0 });
-  const h = history(s, { throttleMs: 1000 });
+  const h = history(s, { throttleMs: 40 });
   s.count = 1; s.count = 2; s.count = 3;
+  const duringWindow = h.getEntries().length;
+  await sleep(70);
+  const afterWindow = h.getEntries().length;
+  const finalState = E(h);
+  const trailingCount = h.getEntries()[1]?.state.count;
+  h.destroy();
   return {
-    reproduced: h.getEntries().length === 4,
-    classification: "documented limitation; duplicate of existing issue #116 (docs: 'Reserved / accepted; not applied as throttling today')",
-    detail: `throttleMs=1000, three synchronous writes: ${E(h)} (entries=${h.getEntries().length}, expected coalesced < 4)`
+    reproduced: duringWindow !== 1 || afterWindow !== 2 || trailingCount !== 3,
+    classification: "fixed on main in PR #116 / jods@2.4.0 (7a25a6c0)",
+    detail: `throttleMs=40, three synchronous writes: during window entries=${duringWindow}, after window ${finalState} (expected 1 during window, 2 after with trailing count=3)`
   };
 });
 

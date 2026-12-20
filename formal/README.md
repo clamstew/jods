@@ -3,8 +3,8 @@
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
 - **Repository:** `clamstew/jods` (default branch `main`)
-- **Pinned Commit SHA:** `25abae0f0d4a9c2c9845a0afe281a844c58dd285` (`25abae0f`, origin/main on 2026-12-19, after PR #150 and PR #151; previous pin `35876335` after PR #108 / release/docs). Previous baselines `a2af28f` and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `25abae0f`, including per-store batch scoping from PR #97 and the batch dependency filter. Historical modes `main_40597ec` (`StoreCore`, `MultiStoreBatch` and `HistoryCore`), `main_f4c60f9` (`ComputedEdgeCases` only) and `main_e857da1` are kept for comparison. Historical mode `main_a2af28f` (`ElementBinding` only) keeps the `a2af28f` double initial paint. See the sections `Checker Results at 25abae0f` and `Changes from a2af28f to 25abae0f` below.
+- **Pinned Commit SHA:** `7ba791bd54b46aa05ff25382f1faa9a79996a5ea` (`7ba791bd`, `jods@2.4.0`, Release PR #163 on 2026-12-19, bundling PR #116 `jods/history` `throttleMs`, PR #118 `node16`/`nodenext` `.d.ts` exports, PR #112 `jods/list`, plus `jods@2.3.0`/`2.3.1` `static props` and dev-only deep-freeze; previous pin `25abae0f`). Previous baselines `a2af28f` and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `7ba791bd` (`jods@2.4.0`), including PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping from PR #97, and the batch dependency filter. Historical modes `main_25abae0f` (`HistoryCore` pre-#116 unthrottled mode), `main_40597ec` (`StoreCore`, `MultiStoreBatch` and `HistoryCore`), `main_f4c60f9` (`ComputedEdgeCases` only), `main_a2af28f` (`ElementBinding` only), and `main_e857da1` are kept for comparison. See `Checker Results at 7ba791bd` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -25,7 +25,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 git clone https://github.com/clamstew/jods.git
 cd jods
 git fetch origin
-git checkout --detach 25abae0f0d4a9c2c9845a0afe281a844c58dd285
+git checkout --detach 7ba791bd54b46aa05ff25382f1faa9a79996a5ea
 pnpm install
 pnpm build
 
@@ -42,7 +42,7 @@ The checkers import `<repo>/dist/index.js` and `<repo>/dist/history.js`, where `
 Run these from `formal/`. `pnpm trace`, `pnpm pbt`, `pnpm repro` and `pnpm repro:history` need a built `dist/`; `pnpm tlc` / `pnpm all` only run TLC and do not need `dist/`.
 
 ```bash
-# All 134 TLC checks across 8 specs -> results/tlc-results.json (about 2 minutes)
+# All 139 TLC checks across 8 specs -> results/tlc-results.json (about 2 minutes)
 pnpm tlc        # same as: pnpm all
 
 # TLC trace validation against dist/ -> results/trace-validation.json
@@ -235,75 +235,41 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
 | `tla/ComputedEdgeCases.tla` | `64f258fe1a49ae9cf886ecd430b61e9649e92bf722a3bbe55292038046abef27` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `fbbc2ced6ab7d8144590aa8a8fd8c6c71f7001ba23591343e45478b4a67873ec` |
+| `tla/ElementBinding.tla` | `585aaee17af227e4d83f77d91935b5a03fb06912c76f3fc48f3353a8c4d5b2cc` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `417b0dd6491e95d6663227206f85e4b9f0341c6b752079d8d50caff0f103f25c` |
-| `tla/HistoryCore.tla` | `9437d9619aece96f1ebddf855ac09966525644636ade0e6d6718d848127142cb` |
+| `tla/HistoryCore.tla` | `1686627f18961789bae7dd66c3e3287c7a7678420aab41eb0c2084503c85c30f` |
 | `tla/HistoryCore.cfg` | `51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a` |
-| `tla/HistoryCoreTrace.tla` | `85625bb002183c2f778fe48d7593955fe7e45574ca73a884fd6c22732512d4ec` |
+| `tla/HistoryCoreTrace.tla` | `1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba` |
 
-## Checker Results at 25abae0f
+## Checker Results at 7ba791bd (`jods@2.4.0`)
 
-Comparison with the previous pin, `a2af28f`:
+Comparison with the previous pin, `25abae0f`:
 
-| Checker | `a2af28f` | `25abae0f` |
-|---|---|---|
-| TLC | 131 checks: 81 pass, 50 fail | 134 checks: 84 pass, 50 fail (adds 3 historical `main_a2af28f` checks for `ElementBinding`; `ElementBinding` `main` `SingleInitialPaint` changed from FAIL to PASS) |
-| Trace validation | 35/35 admitted (160 JS transitions) | 35/35 admitted (160 JS transitions); every trace has `initialStates >= 1`, `distinctStates >= traceLength`, `reachedEnd = true` |
-| Property tests | 7/13 pass | 7/13 pass; still failing: PBT-3, PBT-4, PBT-6, PBT-H3, PBT-H4, PBT-H5 |
-| Core reproductions | 6/18 reproduce | 6/18 reproduce (CE-1 partial, CE-5, CE-6 partial, CE-7, CE-8, BUG-95-2) |
-| History reproductions | 10/13 reproduce (+2 controls) | 10/13 reproduce (+2 controls); HIST-1 to HIST-8, HIST-10, HIST-11 |
+- **TLC model checks (`results/tlc-results.json`):** 139 checks total (87 PASS, 52 FAIL; all failures are expected counterexamples for open bugs or historical pre-fix modes).
+  - `HistoryCore[main_throttle100].ThrottleCoalescesWrites` flipped from **FAIL** to **PASS** (PR #116 / commit `7a25a6c0` implemented `throttleMs` coalescing, flush on `travelTo`/`back`/`forward`/`clear`, and cancel on `destroy`).
+  - Added 5 historical checks under `HistoryCore[main_25abae0f_throttle100]` preserving the pre-#116 `HIST-8` counterexample (`ThrottleCoalescesWrites` **FAIL**).
+- **Trace validation (`results/trace-validation.json`):** 36/36 traces admitted (163 total JS transitions), 0 diverged, 0 vacuous passes (`initialStates >= 1`, `reachedEnd = true`, `distinctStates >= traceLength` on every trace).
+  - `H10` updated to validate `throttleMs=40` coalescing during the window plus trailing snapshot capture on window elapse.
+  - Added `H14` validating `throttleMs=1000` flush-before-`back()`.
+- **Property-based tests (`results/property-tests.json`):** 8/14 passed, 6 failed (200 runs per property, deterministic seeds).
+  - Added `PBT-H7` verifying `throttleMs > 0` coalescing, flush on `back()`/`clear()`, and cancel on `destroy()` (PASS, 200/200 runs).
+- **Core reproductions (`results/repro-bugs.json`):** 6/18 reproduced (unchanged from `25abae0f`: CE-1 partial, CE-5 contract/doc mismatch, CE-6 partial, CE-7 documented behavior, CE-8 open bug, BUG-95-2 open bug).
+- **History reproductions (`results/repro-history.json`):** 9/13 reproduced (2 controls). Down from 10/13 at `25abae0f`: `HIST-8` (`#116` `throttleMs`) no longer reproduces and is fixed on `main` (`7a25a6c0`).
 
-Before the models were updated, the unmodified `a2af28f` suite run against `25abae0f` gave the same results as on `a2af28f`, except that `ElementBinding` mode `main` still modelled the pre-#108 double initial paint while the JavaScript on `25abae0f` paints once. A jsdom probe with an element bound to two stores showed 2 initial paints on `a2af28f` and 1 on `25abae0f`, and 1 paint on reconnect on `25abae0f` (2 on `a2af28f`). After updating `ElementBinding`, `SingleInitialPaint` passes in mode `main`.
+## Changes from 25abae0f to 7ba791bd
 
-Commits from `a2af28f` to `25abae0f`: `aa930e8`, `3a390f2`, `4a7a7a6` (PR #108 branch), `6c19288`, `c2c8334` (README SVGs), `9cd55ec` (merge PR #108), `ac8c73a`, `057caa0` (version packages, merge PR #147), `3587633` (docs). Source changes under `src/` are in `src/core/batch.ts`, `computed.ts`, `json.ts`, `signal.ts`, `state.ts`, `subscription.ts`, `traps/get.ts`, the new `src/core/store/subscriber-bag.ts`, and `src/element/index.ts`. `src/core/history`, `traps/set.ts`, `traps/delete.ts` and `proxy.ts` are unchanged.
+- `src/core/history/core.ts` (`7a25a6c0`, PR #116): implemented `throttleMs` trailing-snapshot coalescing (`scheduleCapture`, `flushPendingCapture`, `cancelPendingCapture`), flush before `travelTo`/`back`/`forward`/`clear`, and cancel on `destroy`. Modeled in `HistoryCore.tla` (`ThrottleCoalesced`, `DoFlush`, `flushes`); pre-#116 behavior preserved in `Mode = "main_25abae0f"`.
+- `src/element/index.ts` (`bf76d3e4`, `eba93db9`, `e84c870c`, `a4a97e0e`, `0c860cbe`, `jods@2.3.0`/`2.3.1`): added plain-object `static props` with attribute coercion and dev-only deep-freeze of mutable defaults (`dist/element.dev.js`). `ElementBinding.tla` line references refreshed to `7ba791bd`; `static props` is noted as unmodeled surface in `COVERAGE.md` / `coverage.json`.
+- `src/list/index.ts` (`a636d8bf`, `de67639c`, PR #112): added optional standalone `jods/list` keyed DOM reconciliation helper (600 B cap, 0 core imports). Inventoried as unmodeled in `COVERAGE.md` / `coverage.json`.
+- `package.json` / build (`5082a7f9`, PR #118): fixed `node16`/`nodenext` `.d.ts`/`.d.cts` declaration resolution. `ISSUE-118` marked `fixed_on_main` in `BUG_COVERAGE.md` / `BUG_COVERAGE.json`.
+- `src/core/*` (`fa4f2ebe`): comments-only audit of shortened internal identifiers (no runtime change).
 
-Council classification of the reproducing items (2026-12-19), still applied at `25abae0f`: CE-1 (partial), CE-6 (low-severity, partially fixed), CE-8 and BUG-95-2 are real open bugs; CE-5 is a contract/doc mismatch; CE-7 is documented behavior; HIST-10 is a design/bundle trade-off.
-
-## Changes from a2af28f to 25abae0f
-
-- `ElementBinding.tla` (regression sketch): mode `main` now uses the single initial paint of PR #108 (`connectedCallback` collects the connect-time subscriptions with `withSubscriberBag` and calls `_paint()` once, `src/element/index.ts:38-73`). The old double initial paint is kept as historical mode `main_a2af28f`, and `checkers/run-all.mjs` adds its 3 checks.
-- Source line references in the coverage maps, checker comments and spec comments were remapped from `a2af28f` to `25abae0f` and checked by hand where lines were rewritten or moved (`detachBatchState` call moved before `batchStack.push` in `batch.ts`; `currentSubscriber` moved from `signal.ts` to `subscriber-bag.ts`; rewritten `src/element/index.ts`). Bug source lines labelled `e857da1` in `BUG_COVERAGE` still cite `e857da1`.
-- ISSUE-105-ELEMENT-PAINT status changed from `fixed_in_open_pr` to `fixed_on_main` because PR #108 merged.
-
-## Checker Results at a2af28f
-
-Comparison with the previous pin, `40597ec` (before the #94-#101 performance stack):
-
-| Checker | `40597ec` | `a2af28f` |
-|---|---|---|
-| TLC | 115 checks: 73 pass, 42 fail | 131 checks: 81 pass, 50 fail (adds 16 historical `main_40597ec` checks) |
-| Trace validation | 35/35 admitted (160 JS transitions) | 35/35 admitted (160 JS transitions); every trace has `initialStates >= 1`, `distinctStates >= traceLength`, `reachedEnd = true` |
-| Property tests | 7/13 pass | 7/13 pass; still failing: PBT-3, PBT-4, PBT-6, PBT-H3, PBT-H4, PBT-H5 |
-| Core reproductions | 6/18 reproduce | 6/18 reproduce, but CE-6 only partially (see below) |
-| History reproductions | 11/13 reproduce (+2 controls) | 10/13 reproduce (+2 controls); HIST-9 no longer reproduces |
-
-Before the models were updated, the unmodified `40597ec` suite run against `a2af28f` diverged on StoreCore trace S5 (empty batch, CE-6) and MultiStoreBatch trace M2 (write to store B inside `A.batch()`), and the history trace run crashed because a plain overwrite of a computed now throws. After updating `Mode = "main"` for `a2af28f`, all 35 traces are admitted.
-
-What #94-#101 changed in the reproduced behaviour:
-
-- **CE-6 (partially fixed):** an empty `store.batch(() => {})`, or a batch whose writes are all no-ops, no longer notifies dependency-tracking subscribers, but global (snapshot-only) subscribers are still notified at commit (`flushOuterBatchNotifications` iterates `sc.globals`, `batch.ts:79-94`). CE-6 is still counted as reproduced because a subscriber is still notified spuriously.
-- **CE-2 stays fixed,** but the mechanism changed: since PR #97 a write to store B while only store A is batching notifies B immediately, instead of queueing it until the outer commit.
-- **HIST-9 fixed:** a computed assigned inside `store.batch()` is now registered for history (`set.ts:86-91`), like one assigned outside a batch. A plain overwrite of any computed now throws, so the HIST-9 check replaces the batch-assigned computed with another computed and travels back; on `a2af28f` the original definition is restored.
-- **Still reproduce:** CE-1 (partial: a nested `B.batch()` inside `A.batch()` still leaves B's `STORE_QUIET` stuck, so later ordinary writes on B are dropped), CE-5 (contract/doc mismatch), CE-7 (documented behavior), CE-8 (`setState()` inside a batch still notifies mid-batch, and the global subscriber is notified again at commit), BUG-95-2, HIST-1 to HIST-8, HIST-10 and HIST-11.
-
-- Council classification of the reproducing items (2026-12-19), still applied at `a2af28f`:
-  - Real open bugs on `main` @ `a2af28f`: CE-1 (partial), CE-6 (low-severity, partially fixed), CE-8, and BUG-95-2, "Subscriber reading a not-yet-present key (s.c) is skipped when that key is added" (genuine bug; GitHub issue #95 is closed, but this behavior still reproduces on `a2af28f`).
-  - CE-5: contract/doc mismatch, not a plain bug. `types.ts:9-11` promises "Get a JSON-serializable snapshot of the current state", while `getState()` returns raw computed functions. Whether to evaluate computeds or update the JSDoc is a call for Clay given the 5 kB `{ store }` bundle cap.
-  - CE-7: documented behavior / doc clarification, NOT a bug. `docs/docs/batch.md` explicitly says pre-throw writes apply; the docs just omit saying subscribers are notified.
-  - History: HIST-1 to HIST-7 and HIST-11 are bugs; HIST-9 is fixed on `a2af28f`; HIST-8 is a documented limitation (#116); HIST-10 (nested/array changes not recorded in history in 4 of 5 cases) is a design/bundle trade-off for Clay rather than an unambiguous bug.
-  - These rulings change classifications only; the coverage counts in `BUG_COVERAGE.md` (35 tracked, 20 covered, 4 partly covered, 2 uncovered, 9 outside formal modeling) are unchanged.
-- BUG-120-2 and BUG-120-3 were fixed by PR #121 and still do not reproduce on `a2af28f`.
-
-## Changes from 40597ec to a2af28f
-
-- `StoreCore.tla`: added the variable `batchChanged` (keys whose value changed during the current outer batch) and `CommitNotify`. In mode `main`, an outer batch commit notifies every global subscriber and notifies a dependency-tracking subscriber only if one of its tracked keys changed (`set.ts:93-96`, `batch.ts:79-94`). Historical mode `main_40597ec` keeps the old commit behaviour, where every active subscriber was notified.
-- `MultiStoreBatch.tla`: in mode `main`, a write is deferred only while the written store itself is batching (`isBatchingStore(sc)`, `batch.ts:51-53`), matching PR #97. Historical mode `main_40597ec` keeps global deferral. `AllStoresNotifiedWhenIdle` still fails in mode `main`; the remaining stuck-quiet behaviour of CE-1 is the cause.
-- `HistoryCore.tla`: in mode `main`, a computed assigned inside a batch is registered. `OverwritePlain` is reachable only in historical mode `main_40597ec`; on `a2af28f` a plain overwrite of a computed throws. The trace H13 now replaces the batch-assigned computed with another computed instead of a plain value.
-- Trace spec `StoreCoreTrace.tla` includes `batchChanged` in its variable tuples.
-- Source line references in the coverage maps and comments were remapped to `a2af28f` and checked by hand where the automatic remap landed inside rewritten code. Bug source lines labelled `e857da1` in `BUG_COVERAGE` still cite `e857da1`.
-- Earlier fixes kept: `StoreCore` `selfReentered` is no longer both assigned and listed in `UNCHANGED`; `HistoryCore.Init` starts `count` at 1; trace admission rejects runs that explore no states. No TLC run in this suite reports a variable changed while specified as `UNCHANGED`.
-
-TLC pass/fail verdicts of the checks that existed at `40597ec` are unchanged at `a2af28f`. The suite now runs 131 checks: 81 pass, 50 fail; the 16 added checks are the historical `main_40597ec` modes, whose verdicts match the old `40597ec` `main` mode. State counts of failing checks vary between runs because TLC uses parallel workers and stops at the first violation.
+Council rulings (2026-12-19) remain in effect:
+- BUG-95-2: genuine open bug (GitHub issue #95 is closed, but the behavior still reproduces on `7ba791bd`).
+- CE-5: contract/doc mismatch, not a plain bug. `types.ts:9-11` promises "Get a JSON-serializable snapshot of the current state", while `getState()` returns raw computed functions. Whether to evaluate computeds in `getState()` or update the JSDoc is a call for Clay given the 5 kB `{ store }` bundle cap.
+- CE-7: documented behavior / doc clarification, not a bug (`docs/docs/batch.md` explicitly states pre-throw writes are applied).
+- CE-6 (low-severity, partially fixed) and CE-8: real open bugs on `main` @ `7ba791bd`.
+- HIST-10: design/bundle trade-off for Clay rather than an unambiguous bug.

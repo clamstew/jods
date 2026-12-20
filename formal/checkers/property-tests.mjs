@@ -1,11 +1,11 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 25abae0f (earlier baselines f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 7ba791bd (earlier baselines f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 
-const COMMIT = "25abae0f0d4a9c2c9845a0afe281a844c58dd285";
+const COMMIT = "7ba791bd54b46aa05ff25382f1faa9a79996a5ea";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -498,6 +498,48 @@ await runAsyncProperty(
     return true;
   }),
   16
+);
+
+await runAsyncProperty(
+  "PBT-H7",
+  "throttleMs > 0 coalesces rapid writes, flushes before back()/clear(), and cancels on destroy()",
+  "HistoryCore.ThrottleCoalescesWrites (#116)",
+  fc.asyncProperty(
+    fc.array(fc.integer({ min: 2, max: 9 }), { minLength: 2, maxLength: 6 }),
+    fc.constantFrom("back", "clear", "destroy"),
+    async (vals, endOp) => {
+      const s = store({ count: 1 });
+      const h = history(s, { throttleMs: 1000 });
+      for (const v of vals) s.count = v;
+      if (h.getEntries().length !== 1) {
+        h.destroy();
+        throw new Error(`uncoalesced entries during throttle window: ${h.getEntries().length}`);
+      }
+      const last = vals[vals.length - 1];
+      if (endOp === "back") {
+        h.back();
+        const ents = h.getEntries().map((e) => e.state.count);
+        h.destroy();
+        if (JSON.stringify(ents) !== JSON.stringify([1, last]) || h.getCurrentIndex() !== 0 || s.count !== 1) {
+          throw new Error(`back() flush mismatch: entries=${JSON.stringify(ents)}@${h.getCurrentIndex()} count=${s.count}`);
+        }
+      } else if (endOp === "clear") {
+        h.clear();
+        const ents = h.getEntries().map((e) => e.state.count);
+        h.destroy();
+        if (JSON.stringify(ents) !== JSON.stringify([last]) || h.getCurrentIndex() !== 0) {
+          throw new Error(`clear() flush mismatch: entries=${JSON.stringify(ents)}@${h.getCurrentIndex()}`);
+        }
+      } else {
+        h.destroy();
+        if (h.getEntries().length !== 1) {
+          throw new Error(`destroy() did not cancel pending capture: entries=${h.getEntries().length}`);
+        }
+      }
+      return true;
+    }
+  ),
+  17
 );
 
 writeFileSync(resultsFile("property-tests.json"), JSON.stringify(report, null, 2));

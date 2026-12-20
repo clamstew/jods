@@ -409,6 +409,7 @@ async function runHistoryScenario(name, opts, ops, mode = "main") {
     clear: "clear",
     destroy: "destroy",
     wait: "unlock",
+    tick: "tick",
   })[op.type];
   // By default each step waits 15 ms so the ~10 ms isTimeTraveling window from a
   // preceding travel has elapsed (modelled by Unlock). An op flagged
@@ -429,10 +430,13 @@ async function runHistoryScenario(name, opts, ops, mode = "main") {
     else if (op.type === "clear") h.clear();
     else if (op.type === "destroy") h.destroy();
     else if (op.type === "wait") { /* let the 10 ms isTimeTraveling window expire */ }
-    // Skip the wait when the NEXT op must run inside the window opened by this op.
-    if (!ops[i + 1]?.inWindow) await sleep(15);
+    else if (op.type === "tick") { await sleep(op.ms || 70); }
+    // Skip the wait when the NEXT op must run inside the window opened by this op
+    // or when this op already waited for a throttle window (tick).
+    if (op.type !== "tick" && !ops[i + 1]?.inWindow) await sleep(15);
     trace.push(snap(actionOf(op)));
   }
+  h.destroy();
   const seq = (a) => "<<" + a.join(", ") + ">>";
   const records = trace.map((t) => `[entries |-> ${seq(t.entries)}, cur |-> ${t.cur}, count |-> ${t.count}, dbl |-> ${t.dbl}, action |-> ${JSON.stringify(t.action)}]`);
   const dataTla = `---- MODULE HistoryCoreTraceData ----\nEXTENDS Integers, Sequences\nTraceMaxEntries == ${opts.maxEntries || 50}\nTrace == <<\n  ${records.join(",\n  ")}\n>>\n====\n`;
@@ -462,15 +466,17 @@ const historyScenarios = [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }, { type: "wait" }]],
   ["H12: write after back once the 10 ms window elapsed is recorded", {}, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "wait" }, { type: "write", val: 5 }]],
-  // On main @ 25abae0f a computed assigned inside batch() is registered like one
+  // On main @ 7ba791bd a computed assigned inside batch() is registered like one
   // assigned outside it, so replacing it with another computed and travelling
   // back restores the batch-assigned definition (on 40597ec the batch-assigned
   // computed was not registered; HIST-9). A plain overwrite of any computed now
   // throws, so the old "plain overwrite" step is no longer a legal JS operation.
   ["H13: computed assigned inside batch() is registered; back() after replacing it restores the batch-assigned definition", {}, [
     { type: "def", m: 3, batch: true }, { type: "def", m: 4 }, { type: "write", val: 2 }, { type: "back" }]],
-  ["H10: throttleMs=1000 does not coalesce writes (#116)", { throttleMs: 1000 }, [
-    { type: "write", val: 2 }, { type: "write", val: 3 }]],
+  ["H10: throttleMs=40 coalesces rapid writes and records trailing snapshot on window elapse (#116 fixed)", { throttleMs: 40 }, [
+    { type: "write", val: 2, inWindow: true }, { type: "write", val: 3, inWindow: true }, { type: "tick", ms: 70 }]],
+  ["H14: throttleMs=1000 flushes pending write before back() (#116)", { throttleMs: 1000 }, [
+    { type: "write", val: 2, inWindow: true }, { type: "back" }]],
   ["H11: active:false records nothing", { active: false }, [
     { type: "write", val: 2 }, { type: "write", val: 3 }]],
 ];
@@ -514,7 +520,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "25abae0f0d4a9c2c9845a0afe281a844c58dd285",
+      commit: "7ba791bd54b46aa05ff25382f1faa9a79996a5ea",
       totalTraces: allResults.length,
       admitted,
       diverged,
