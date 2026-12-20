@@ -31,7 +31,7 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 
 ## Table of Contents
 
-- [🐿️ 🦆 Introduction à jods](https://jods.run/fr/intro.md): > "De l'état à suivre ? Il suffit de le noter avec jods"
+- [🐿️ 🦆 Introduction à jods](https://jods.run/fr/intro.md): > "Réglez-le et oubliez-le."
 - [À propos de jods](https://jods.run/fr/about.md): Histoire et motivation derrière la bibliothèque jods
 - [Démarrage rapide - Compteur de glands](https://jods.run/fr/tutorials/quickstart.md): Construisez un compteur réactif de glands avec store, JodsElement, jods/h et computed en 5-10 minutes
 - [Construire un portail de chat LLM](https://jods.run/fr/tutorials/llm-portal.md): Construisez un portail façon ChatGPT avec stores, static props, jods/list, streaming simulé et persist en environ 30 minutes
@@ -51,7 +51,7 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 - [Guide des intégrations de frameworks](https://jods.run/fr/guides/framework-integrations.md): Ce guide documente la façon dont jods s'intègre aux frameworks frontend populaires et propose des bonnes pratiques pour utiliser ces intégrations.
 - [Bonnes pratiques de performance](https://jods.run/fr/guides/performance-best-practices.md): Optimisez votre implémentation jods pour des performances maximales
 - [Flux de mise à jour de l'état](https://jods.run/fr/guides/state-update-flow.md): Guide visuel pour comprendre comment jods gère les mises à jour d'état
-- [Utiliser jods avec les Web Components](https://jods.run/fr/guides/web-components.md): Éléments personnalisés simples avec un store jods. Sans aide de markup, avec JodsElement, ou avec shadow
+- [Utiliser jods avec les Web Components](https://jods.run/fr/guides/web-components.md): Éléments personnalisés simples avec un store jods. Sans aide, avec JodsElement ou avec shadow
 - [Référence de l'API](https://jods.run/fr/remix/api-reference.md): Documentation complète de l'API de jods/remix
 - [Motifs courants](https://jods.run/fr/remix/common-patterns.md): Bonnes pratiques et motifs courants pour utiliser jods avec Remix
 - [Aperçu de l'intégration Remix](https://jods.run/fr/remix.md): Guide complet pour utiliser jods avec Remix

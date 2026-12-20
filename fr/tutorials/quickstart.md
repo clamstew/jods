@@ -202,9 +202,9 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://esm.sh/jods@2.4.0",
-          "jods/element": "https://esm.sh/jods@2.4.0/element",
-          "jods/h": "https://esm.sh/jods@2.4.0/h"
+          "jods": "https://esm.sh/jods@3.0.0",
+          "jods/element": "https://esm.sh/jods@3.0.0/element",
+          "jods/h": "https://esm.sh/jods@3.0.0/h"
         }
       }
     </script>
