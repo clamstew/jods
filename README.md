@@ -331,7 +331,7 @@ Returns a plain JSON snapshot of the store (cached; unchanged nested objects kee
 
 ### 👂 `onUpdate(store, callback)`
 
-Calls `callback(newState)` whenever any key is updated.
+Calls `callback(newState, oldState)` whenever the store changes. Snapshot `computed()` keys are evaluated values, matching `json(store)` and `store.computedKey`.
 
 ### 🧮 `computed(fn)`
 

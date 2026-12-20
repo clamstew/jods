@@ -68,6 +68,93 @@ export const getState_impl = <T extends StoreState>(
 };
 
 /**
+ * Evaluate `computed()` keys on a subscriber snapshot without tracking.
+ * Nested objects keep identity unless a nested computed must be unwrapped.
+ * Plain functions are left as-is. `getState()` stays raw.
+ */
+export const snapshotForSubscriber = <T extends StoreState>(
+  state: T,
+  proxy: T & Store<T>
+): T => {
+  if (!state || typeof state !== "object") return state;
+  if (!snapHasComputed(state, new WeakSet())) return state;
+  const prev = getCurrentSubscriber();
+  if (prev) setCurrentSubscriber(null);
+  try {
+    const seen = new WeakMap<object, any>();
+    const out: Record<string, any> = {};
+    seen.set(state as object, out);
+    for (const key of Object.keys(state))
+      out[key] = unwrapSnapValue((state as any)[key], proxy, seen);
+    return out as T;
+  } finally {
+    if (prev) setCurrentSubscriber(prev);
+  }
+};
+
+function snapOwnValue(obj: object, key: PropertyKey): any {
+  const desc = Object.getOwnPropertyDescriptor(obj, key);
+  return desc && "value" in desc ? desc.value : undefined;
+}
+
+export function snapHasComputed(value: any, seen: WeakSet<object>): boolean {
+  if (isComputed(value)) return true;
+  if (value === null || typeof value !== "object") return false;
+  if (seen.has(value)) return false;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    const list = value as any[];
+    for (let i = 0; i < list.length; i++)
+      if (i in list && snapHasComputed(list[i], seen)) return true;
+    return false;
+  }
+  for (const key of Reflect.ownKeys(value))
+    if (snapHasComputed(snapOwnValue(value, key), seen)) return true;
+  return false;
+}
+
+function unwrapSnapValue(value: any, proxy: any, seen: WeakMap<object, any>): any {
+  if (isComputed(value)) return value(proxy);
+  if (value === null || typeof value !== "object") return value;
+  if (seen.has(value)) return seen.get(value);
+  const arr = Array.isArray(value);
+  if (!arr) {
+    const proto = Object.getPrototypeOf(value);
+    if (proto && proto !== Object.prototype) return value;
+  }
+  let copy: any;
+  if (arr) {
+    const list = value as any[];
+    for (let i = 0; i < list.length; i++) {
+      if (!(i in list)) continue;
+      const next = unwrapSnapValue(list[i], proxy, seen);
+      if (next !== list[i]) {
+        if (!copy) {
+          copy = list.slice();
+          seen.set(list, copy);
+        }
+        copy[i] = next;
+      }
+    }
+  } else {
+    const obj = value as Record<string, any>;
+    for (const key of Object.keys(obj)) {
+      const raw = snapOwnValue(obj, key);
+      const next = unwrapSnapValue(raw, proxy, seen);
+      if (next !== raw) {
+        if (!copy) {
+          copy = { ...obj };
+          seen.set(obj, copy);
+        }
+        copy[key] = next;
+      }
+    }
+  }
+  if (!copy) seen.set(value, value);
+  return copy || value;
+}
+
+/**
  * Update multiple properties at once
  */
 export const setState_impl = <T extends StoreState>(
@@ -126,7 +213,11 @@ export const setState_impl = <T extends StoreState>(
     notified.add(subscriber);
     try {
       if (callback) callback();
-      else subscriber(currentState, prevState);
+      else
+        subscriber(
+          snapshotForSubscriber(currentState, proxy),
+          snapshotForSubscriber(prevState, proxy)
+        );
     } catch (e) {
       firstError ??= e;
     }

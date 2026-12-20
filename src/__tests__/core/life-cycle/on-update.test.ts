@@ -115,11 +115,10 @@ describe("onUpdate", () => {
 
     // For the test, we'll create a subscribing callback
     const callback = vi.fn((state: any) => {
-      // Access the computed property to establish a dependency
-      if (typeof state.fullName === "function") {
-        // Just access it to establish dependency, don't need to return it
-        state.fullName();
-      }
+      // Snapshot computed keys are evaluated values, matching json() / proxy reads
+      expect(state.fullName).toBe(
+        `${testStore.firstName} ${testStore.lastName}`
+      );
     });
 
     // Subscribe to changes
