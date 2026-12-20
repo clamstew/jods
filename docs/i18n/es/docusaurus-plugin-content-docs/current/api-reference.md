@@ -512,6 +512,8 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
+También puedes registrar en la clase: `XCounter.define("x-counter")`, o `static { this.define("x-counter"); }` dentro del cuerpo de la clase. Ambas formas devuelven el constructor de la subclase.
+
 | Miembro | Rol |
 | --- | --- |
 | `store` / `stores` | Un store, o varios |
@@ -524,6 +526,7 @@ define("x-counter", XCounter);
 | `update()` | Programa un rerender agrupado; llámalo desde los setters de propiedades |
 | `attributeChangedCallback` | Sincroniza `static props` desde los atributos y luego llama a `update()` |
 | `onconnect` / `ondisconnect` | Recursos externos (escuchas de window, temporizadores) |
+| `static define(tag)` | Registra la etiqueta de la subclase y devuelve el constructor. No hace nada si la etiqueta ya está registrada o si falta `customElements` (seguro para HMR / SSR). |
 | `define(name, Class)` | `customElements.define` que no hace nada si ya está registrado |
 
 Ejemplo de `static props`:

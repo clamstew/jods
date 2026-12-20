@@ -145,6 +145,8 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
+Registra con el helper exportado `define(name, Class)`, o con el método estático: `XCounter.define("x-counter")`. Dentro del cuerpo de la clase, `static { this.define("x-counter"); }` también funciona. `static { this.define(tag); }` y `MyEl.define(tag)` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
+
 ## Shadow DOM, `static props` y `jods/list` (**+522 B**)
 
 Añade esto cuando necesites encapsulación, props de padre a hijo o filas con clave que conserven la identidad del DOM y el foco. `jods/list` suma **+522 B** gzip. Las apps que no lo usan pagan **0 B**.

@@ -19,7 +19,7 @@ const TABS: readonly {
     // Matches docs/guides/web-components.md + examples/web-components-html.ts
     code: `// counter-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 
 const counter = store({ count: 0 });
@@ -34,7 +34,7 @@ class XCounter extends JodsElement {
     \`;
   }
 }
-define("x-counter", XCounter);`,
+XCounter.define("x-counter");`,
   },
   {
     id: "h",
@@ -43,7 +43,7 @@ define("x-counter", XCounter);`,
     // Matches docs/guides/web-components.md + examples/web-components-h.ts
     code: `// counter-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 
 const counter = store({ count: 0 });
@@ -62,7 +62,7 @@ class XCounter extends JodsElement {
     this.b.textContent = String(counter.count);
   }
 }
-define("x-counter", XCounter);`,
+XCounter.define("x-counter");`,
   },
   {
     id: "element",
@@ -71,7 +71,7 @@ define("x-counter", XCounter);`,
     // Matches docs/guides/web-components.md (plain JodsElement, no helper)
     code: `// counter-card.ts
 import { store } from "jods";
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 
 const counter = store({ count: 0 });
 
@@ -91,7 +91,7 @@ class XCounter extends JodsElement {
     this.b.textContent = counter.count;
   }
 }
-define("x-counter", XCounter);`,
+XCounter.define("x-counter");`,
   },
 ];
 
