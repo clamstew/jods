@@ -391,6 +391,14 @@
     "message": ". No hooks, no compiler.",
     "description": "Element section lead sentence 3 suffix"
   },
+  "homepage.element.lead.sentence4.prefix": {
+    "message": "Keyed lists use optional",
+    "description": "Element section lead sentence 4 about keyed lists"
+  },
+  "homepage.element.lead.sentence4.suffix": {
+    "message": "(522 B gzip).",
+    "description": "Element section lead sentence 4 size note"
+  },
   "homepage.element.point.build.title": {
     "message": "Build once",
     "description": "Element feature: Build once"

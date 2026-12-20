@@ -208,6 +208,7 @@ For mutable collections or per-instance reactive state, prefer `store()`:
 
 ```js
 state = store({ items: [] });
+store = this.state;
 ```
 
 See [Using jods with Web Components](https://jods.run/guides/web-components) and `examples/web-components-*.ts`.
@@ -383,7 +384,7 @@ Returns a deep diff object of changes between two snapshots.
 
 ### 🕰️ `history(store, options?)` (`jods/history`)
 
-Creates a history tracker with time-travel capabilities. Import from `jods/history` so unused apps pay 0 bytes on the main bundle. See the [Time-Travel Debugging](#time-travel-debugging) section for details.
+Creates a history tracker with time-travel capabilities. Import from `jods/history` so unused apps pay 0 bytes on the main bundle. Use `throttleMs` to coalesce rapid mutations into one trailing entry per window. See the [Time-Travel Debugging](#time-travel-debugging) section for details.
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
@@ -538,7 +539,7 @@ Please visit the [full documentation site](https://jods.run/) for complete detai
 
 ## 🕰️ Time-Travel Debugging
 
-JODS includes time-travel debugging capability, allowing you to track state changes and jump back to previous states:
+JODS includes time-travel debugging capability, allowing you to track state changes and jump back to previous states. Import from `jods/history`. Pass `throttleMs` to coalesce rapid mutations into one trailing entry per window.
 
 ```js
 import { store, json } from "jods";
@@ -567,6 +568,18 @@ console.log(json(counter)); // { count: 1 }
 counterHistory.travelTo(counterHistory.getEntries().length - 1);
 console.log(json(counter)); // { count: 3 }
 ```
+
+Coalesce typing or other bursty updates:
+
+```js
+const counterHistory = history(counter, { throttleMs: 50 });
+counter.count = 1;
+counter.count = 2;
+counter.count = 3;
+// After 50ms: one trailing entry with count 3 (plus the initial snapshot)
+```
+
+`throttleMs` omitted, `<= 0`, or non-finite records immediately. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer.
 
 <details>
 <summary>React Debugger component</summary>

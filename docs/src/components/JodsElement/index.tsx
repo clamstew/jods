@@ -185,6 +185,9 @@ export default function JodsElement(): React.ReactElement {
               <span className={styles.chip}>
                 <code>jods/element</code>
               </span>
+              <span className={styles.chip}>
+                <code>jods/list</code>
+              </span>
             </p>
             <h2 id="element-title" className={styles.title}>
               <span aria-hidden="true">🧩</span>{" "}
@@ -224,12 +227,27 @@ export default function JodsElement(): React.ReactElement {
                 >
                   Connect them with
                 </Translate>{" "}
-                <code className={styles.inlineCode}>subscribe</code>{" "}
+                <code className={styles.inlineCode}>subscribe</code>
                 <Translate
                   id="homepage.element.lead.sentence3.suffix"
                   description="Element section lead sentence 3 suffix"
                 >
                   . No hooks, no compiler.
+                </Translate>
+              </span>{" "}
+              <span className={styles.leadSentence}>
+                <Translate
+                  id="homepage.element.lead.sentence4.prefix"
+                  description="Element section lead sentence 4 about keyed lists"
+                >
+                  Keyed lists use optional
+                </Translate>{" "}
+                <code className={styles.inlineCode}>jods/list</code>{" "}
+                <Translate
+                  id="homepage.element.lead.sentence4.suffix"
+                  description="Element section lead sentence 4 size note"
+                >
+                  (522 B gzip).
                 </Translate>
               </span>
             </p>

@@ -181,8 +181,10 @@ Creates a history tracker with time-travel capabilities for a store. Import from
 | `options`            | `Object`  | Optional configuration options                           |
 | `options.maxEntries` | `number`  | Maximum number of history entries to keep (default: 50)  |
 | `options.active`     | `boolean` | Whether to record changes (default: `true`)              |
-| `options.throttleMs` | `number`  | Coalesce rapid mutations into one entry per window (`<= 0` or omitted records immediately) |
+| `options.throttleMs` | `number`  | Coalesce rapid mutations into one entry per window (`<= 0`, omitted, or non-finite records immediately) |
 | `options.debug`      | `boolean` | Extra history debug logs (default: `false`)              |
+
+When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later.
 
 **Returns:** An `IHistory<T>` controller:
 
@@ -201,16 +203,18 @@ import { store, json } from "jods";
 import { history } from "jods/history";
 
 const counter = store({ count: 0 });
-const counterHistory = history(counter);
+const counterHistory = history(counter, { throttleMs: 50 });
 
 counter.count = 1;
 counter.count = 2;
+counter.count = 3;
+// After 50ms: initial snapshot + one entry with count 3
 
 counterHistory.travelTo(0);
 console.log(json(counter)); // { count: 0 }
 
 counterHistory.forward();
-console.log(json(counter)); // { count: 1 }
+console.log(json(counter)); // { count: 3 }
 ```
 
 For more details on time-travel debugging, see the [Time-Travel Debugging](/time-travel-debugging) page.
@@ -530,7 +534,14 @@ class XBadge extends JodsElement {
 }
 ```
 
-Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Prefer `this.items = [...this.items, x]` over `this.items.push(x)`. For mutable collections, use `store()` (`state = store({ items: [] })`). In development, plain-object and array defaults are deep-frozen with a warning. The `development` export loads that build; production stays **0 B**.
+Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Prefer `this.items = [...this.items, x]` over `this.items.push(x)`. For mutable collections, use `store()` and assign it so the element subscribes:
+
+```js
+state = store({ items: [] });
+store = this.state;
+```
+
+In development, plain-object and array defaults are deep-frozen with a warning. The `development` export loads that build; production stays **0 B**.
 
 See [Using jods with Web Components](/guides/web-components).
 
