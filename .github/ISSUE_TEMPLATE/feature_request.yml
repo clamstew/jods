@@ -1,0 +1,75 @@
+name: Feature request
+description: Propose a new capability or API change for jods.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement. Please describe the problem first, then sketch the API you have in mind. jods keeps the core small, so optional features usually belong in a `jods/*` subpath.
+
+        Docs: https://jods.run
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Select every area that applies. Maintainers can add matching labels after triage.
+      multiple: true
+      options:
+        - performance
+        - bundle-size
+        - web-components
+        - ergonomics
+        - integrations
+        - ai-agents
+        - moonshot
+        - ci
+        - i18n
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and motivation
+      description: What is hard, missing, or awkward today? Who runs into this, and how often?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API and before/after sketch
+      description: Show the API you want, plus a short before and after example if you can.
+      placeholder: |
+        // Before
+        import { store } from "jods";
+
+        // After
+        import { store } from "jods";
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: guardrails
+    attributes:
+      label: Guardrails and bundle-size impact
+      description: "Say whether this would affect gzipped `{ store }` core size, or whether it belongs in an optional subpath such as `jods/batch` or `jods/element`. Note if the change looks breaking or non-breaking."
+      placeholder: |
+        Core `{ store }` size: no change / possible growth
+        Suggested home: core / jods/<subpath>
+        Compatibility: non-breaking / breaking
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other APIs, workarounds, or libraries you tried, and why they were not enough.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true

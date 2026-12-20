@@ -1,0 +1,70 @@
+name: Documentation
+description: Report unclear, outdated, or missing docs, including translations and llms.txt.
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve the jods docs. Please point to the page or file, and describe what is unclear, outdated, or missing.
+
+        Docs: https://jods.run
+  - type: input
+    id: location
+    attributes:
+      label: Page, URL, or file path
+      description: Link the docs page or give the repository path, for example `docs/docs/intro.md`.
+      placeholder: https://jods.run/docs/intro
+    validations:
+      required: true
+  - type: dropdown
+    id: locale
+    attributes:
+      label: Locale
+      description: Which docs surface is affected?
+      options:
+        - en
+        - es
+        - fr
+        - llms.txt
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Select every area that applies. Maintainers can add matching labels after triage.
+      multiple: true
+      options:
+        - performance
+        - bundle-size
+        - web-components
+        - ergonomics
+        - integrations
+        - ai-agents
+        - moonshot
+        - ci
+        - i18n
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is unclear, outdated, or missing
+      description: Quote the current text if you can, and explain the gap.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested fix or improvement
+      description: Proposed wording, outline, or links that would make the docs clearer.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true

@@ -1,0 +1,58 @@
+name: Question or discussion
+description: Ask a usage question or start a discussion about jods behavior or design.
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for usage questions and design discussion. For open-ended investigation, prefer the research form. For docs gaps, prefer the documentation form.
+
+        You can also start a thread in GitHub Discussions: https://github.com/clamstew/jods/discussions
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Select every area that applies. Maintainers can add matching labels after triage.
+      multiple: true
+      options:
+        - performance
+        - bundle-size
+        - web-components
+        - ergonomics
+        - integrations
+        - ai-agents
+        - moonshot
+        - ci
+        - i18n
+    validations:
+      required: true
+  - type: textarea
+    id: topic
+    attributes:
+      label: Topic or question
+      description: What do you want to know or discuss?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and code snippet
+      description: Share the relevant code, setup, or docs page.
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you already tried
+      description: Docs pages, experiments, or workarounds you already checked.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and discussions and did not find an answer.
+          required: true
