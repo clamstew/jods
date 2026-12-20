@@ -17,7 +17,7 @@ export type HChild =
 
 export type HProps = Record<string, unknown> | null;
 
-const hasOwn = Object.prototype.hasOwnProperty;
+const hasOwn = Object.prototype.hasOwnProperty; // hasOwn: hasOwnProperty
 
 function append(el: HTMLElement, children: readonly unknown[]): void {
   for (let i = 0; i < children.length; i++) {

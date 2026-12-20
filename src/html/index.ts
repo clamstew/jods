@@ -23,20 +23,20 @@ const htmlProto = {
 };
 
 type AttrPart = {
-  t: 1;
-  i: number;
+  t: 1; // t: part kind
+  i: number; // i: template value index
   name: string;
-  el: number;
+  el: number; // el: element index
   holes: number[];
-  strs: string[];
+  strs: string[]; // strs: string segments
   whole: boolean;
 };
 
 type BoundPart = {
-  t: 0 | 2 | 3 | 4;
-  i: number;
+  t: 0 | 2 | 3 | 4; // t: part kind
+  i: number; // i: template value index
   name?: string;
-  el?: number;
+  el?: number; // el: element index
 };
 
 type TplPart = AttrPart | BoundPart;
@@ -47,13 +47,13 @@ type Compiled = {
 };
 
 type Slot =
-  | { k: 0; n: Text }
+  | { k: 0; n: Text } // k: slot kind; n: DOM node
   | { k: 1; n: Node }
-  | { k: 2; inst: Inst };
+  | { k: 2; inst: Inst }; // inst: nested template instance
 
 type PartInst = {
-  t: number;
-  i: number;
+  t: number; // t: part kind
+  i: number; // i: template value index
   prev: unknown;
   name?: string;
   el?: Element;
@@ -73,11 +73,11 @@ type Inst = {
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const M = "j" + Math.random().toString(36).slice(2, 8);
-const MARK = "data-" + M;
-const START = M + "#";
-const END = "/" + START;
-const NO_VAL = {};
+const M = "j" + Math.random().toString(36).slice(2, 8); // M: marker prefix
+const MARK = "data-" + M; // MARK: marker attribute
+const START = M + "#"; // START: start comment prefix
+const END = "/" + START; // END: end comment prefix
+const NO_VAL = {}; // NO_VAL: no previous value
 const branded = new WeakSet<object>();
 const compiled = new WeakMap<TemplateStringsArray, Compiled>();
 const views = new WeakMap<Node, Inst>();
@@ -115,7 +115,7 @@ function compile(strings: TemplateStringsArray): Compiled {
   let curMark = -1;
   // 0 text, 1 tag, 2 attr name, 3 after '=', 4 dq, 5 sq, 6 unquoted value,
   // 7 comment, 8 <!...>/<?...>, 9 space after attr name (maybe '=')
-  let st = 0;
+  let st = 0; // st: lexer state
   let attrName = "";
   let holes: number[] = [];
   let strs: string[] = [""];

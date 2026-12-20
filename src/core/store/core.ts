@@ -33,19 +33,19 @@ export function createStore<T extends StoreState>(
   // Signals for reactive state
   const signals = new Map<string, Signal<any>>();
   // Keys that are getters that return computed values
-  const ck = new Set<string>();
+  const ck = new Set<string>(); // ck: definedComputedKeys
 
   // Initialize signals and computed properties
   initializeStateAndSignals(initialState, signals, ck);
 
   // Subscriber tracking
-  const sd = new Map<Subscriber<T>, Set<string>>();
+  const sd = new Map<Subscriber<T>, Set<string>>(); // sd: subscriberDeps
   const globals = new Set<Subscriber<T>>();
   const busy = new Set<Subscriber<T>>();
-  const cbs = new Map<Subscriber<T>, () => void>();
-  const cbMap = new Map<() => void, Subscriber<T>>();
+  const cbs = new Map<Subscriber<T>, () => void>(); // cbs: subscriberCallbacks
+  const cbMap = new Map<() => void, Subscriber<T>>(); // cbMap: callbackToSubscriber
   const active = new Set<Subscriber<T>>();
-  const pb = { value: {} as T };
+  const pb = { value: {} as T }; // pb: previousStateContainer
 
   // Placeholder for the store proxy, which will be created below
   let proxy: T & Store<T>;
@@ -53,13 +53,13 @@ export function createStore<T extends StoreState>(
   // This context will be passed to the proxy handler.
   // It needs inst, which is the proxy itself. We set it after the proxy is created.
   const liveProxyHandlerContext: ProxyContext<T> & {
-    sc: SubscriptionContext<T>;
+    sc: SubscriptionContext<T>; // sc: subscriptionContext
   } = {
     signals,
     ck,
     sd,
     pb,
-    inst: null as any,
+    inst: null as any, // inst: storeInstance
     sc: null as any,
   };
 
@@ -90,7 +90,7 @@ export function createStore<T extends StoreState>(
 
   // Create the batch store context
   const batchStoreContext: BatchStoreContext<T> = {
-    pc: liveProxyHandlerContext,
+    pc: liveProxyHandlerContext, // pc: proxyContext
     proxy,
   };
 

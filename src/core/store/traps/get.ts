@@ -60,9 +60,9 @@ export function getTrap<T extends StoreState>(
       // Accessing getState during a subscriber run means the callback depends
       // on the whole snapshot — promote to global even if it also read a
       // computed (which alone would stay fine-grained / `__pc`-only).
-      const c: any = getCurrentSubscriber();
+      const c: any = getCurrentSubscriber(); // c: currentSubscriber
       if (c) {
-        c.__g = c.rec = 1;
+        c.__g = c.rec = 1; // __g: global dependency flag; rec: recorded own-store dependency
         if (cbMap.get(c) === c) globals.add(c);
       }
       return getState_impl(signals, ck, inst);
@@ -106,7 +106,7 @@ export function getTrap<T extends StoreState>(
   if (!signal) {
     // Computed recompute reading a deleted/missing key — stay dirty so a
     // later re-add re-subscribes markDirty to the new signal.
-    if ((currentSub as any)?.__m) (currentSub as any).__miss = 1;
+    if ((currentSub as any)?.__m) (currentSub as any).__miss = 1; // __m: markDirty brand; __miss: recompute saw missing key
     if (key in target) {
       const raw = (target as any)[key];
       if (typeof raw === "function" && !Object.hasOwn(target, key))
@@ -145,7 +145,7 @@ export function getTrap<T extends StoreState>(
     : context.makeReactive(valueFromSignal, () => {
         const sig = signals.get(key);
         if (sig) {
-          (sig[0] as any).N = 1;
+          (sig[0] as any).N = 1; // N: force write after revive
           sig[1](sig[0]());
         }
       }, key);

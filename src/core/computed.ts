@@ -81,7 +81,7 @@ export function computed<T, S = any>(
 
   const subscribers = new Set<() => void>();
   // Tag so subscribe retrack can tell computed fx apart from foreign-store fx.
-  (subscribers as any)._c = 1;
+  (subscribers as any)._c = 1; // _c: computed subscriber-set tag
 
   const markDirty = () => {
     // True A↔B cycles re-enter while still dirty. After a subscriber recomputes
@@ -119,7 +119,7 @@ export function computed<T, S = any>(
       dirtyCascadeDepth--;
     }
   };
-  (markDirty as any).__m = 1;
+  (markDirty as any).__m = 1; // __m: markDirty brand
 
   const getter = function (this: any, inst?: S) {
     // Prefer an explicit `this` (store property access). Unbound calls land on
@@ -140,7 +140,7 @@ export function computed<T, S = any>(
       // detach when the subscriber stops reading this computed.
       if ((currentOuterSubscriber as any)._j) {
         const sub = currentOuterSubscriber as any;
-        (sub._fx || (sub._fx = new Set())).add(subscribers);
+        (sub._fx || (sub._fx = new Set())).add(subscribers); // _fx: foreign subscription sets
       }
     }
 
@@ -153,7 +153,7 @@ export function computed<T, S = any>(
     while (isDirty && recomputeLoopCounter < 5) {
       recomputeLoopCounter++;
       isDirty = false;
-      (markDirty as any).__g = 0;
+      (markDirty as any).__g = 0; // __g: global dependency flag
 
       setCurrentSubscriber(markDirty);
 
@@ -166,7 +166,7 @@ export function computed<T, S = any>(
       // (see getTrap). Stay dirty so a later re-add of that key re-pulls and
       // re-subscribes markDirty to the new signal.
       if ((markDirty as any).__miss) {
-        (markDirty as any).__miss = 0;
+        (markDirty as any).__miss = 0; // __miss: recompute saw missing key
         isDirty = true;
       }
     }

@@ -60,7 +60,7 @@ function ensureProps(ctor: PropsCtor): void {
     return;
   ensureProps(Object.getPrototypeOf(ctor) as PropsCtor);
   const props = ctor.props;
-  const a2k: Record<string, string> = (ctor._a2k = {});
+  const a2k: Record<string, string> = (ctor._a2k = {}); // a2k: attribute-to-key map
   if (!props) return;
   const proto = ctor.prototype as any; // proto: subclass prototype
   const own = hop.call(ctor, "props"); // own: own static props

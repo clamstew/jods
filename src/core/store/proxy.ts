@@ -57,7 +57,7 @@ export function createProxyHandler<T extends StoreState>(
   function notifyRootKeySubscribers(rootKey: string): void {
     // Whole-store readers (getState/toJSON/json) sit on every root signal.
     const rootSubs = (context.signals.get(rootKey)?.[0] as any)?.subscribers;
-    if (rootSubs) for (const cb of rootSubs) if ((cb as any).__g) cb();
+    if (rootSubs) for (const cb of rootSubs) if ((cb as any).__g) cb(); // __g: global dependency flag
     const sc = context.sc;
     if (!sc) return;
 
@@ -116,7 +116,7 @@ export function createProxyHandler<T extends StoreState>(
     const handler: ProxyHandler<any> = {
       get(target, prop, _receiver) {
         // target is rawValue
-        if (prop === "__raw" || prop === "__isProxy")
+        if (prop === "__raw" || prop === "__isProxy") // __raw: raw nested value; __isProxy: nested proxy marker
           return prop === "__raw" ? target : true;
 
         if (
@@ -198,7 +198,7 @@ export function createProxyHandler<T extends StoreState>(
           valueFromLocalSignal,
           () => {
             if (localSignal) {
-              (localSignal[0] as any).N = 1;
+              (localSignal[0] as any).N = 1; // N: force write after revive
               localSignal[1](localSignal[0]());
             } else notifyParent?.();
           },

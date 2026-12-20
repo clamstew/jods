@@ -64,13 +64,13 @@ import { Signal, Subscriber, Unsubscribe } from "../../types"; // For types used
 
 export interface ProxyContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
-  ck: Set<string>;
-  sd: Map<Subscriber<T>, Set<string>>; // From SubscriptionContext, needed for dep tracking in get
-  pb: { value: T };
-  inst: T & Store<T>; // The proxy instance itself, for internal calls like getState
+  ck: Set<string>; // ck: definedComputedKeys
+  sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps; From SubscriptionContext, needed for dep tracking in get
+  pb: { value: T }; // pb: previousStateContainer
+  inst: T & Store<T>; // inst: storeInstance; The proxy instance itself, for internal calls like getState
   // Reference to the fuller subscription context for calling subscribe/unsubscribe on the main store instance
   // This creates a circular dependency if SubscriptionContext also holds ProxyContext.
   // Better: The main createStore function will have access to both contexts.
   // The proxy handler will be created with references to specific functions or smaller contexts if needed.
-  // For now, let sc be passed separately to createProxyHandler.
+  // For now, let sc be passed separately to createProxyHandler. // sc: subscriptionContext
 }

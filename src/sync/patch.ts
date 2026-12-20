@@ -15,7 +15,7 @@ export type Changes<T extends StoreState> = {
     | Changes<any>;
 };
 
-const hasOwn = Object.prototype.hasOwnProperty;
+const hasOwn = Object.prototype.hasOwnProperty; // hasOwn: hasOwnProperty
 
 function isUnsafeKey(key: string): boolean {
   return key === "__proto__" || key === "constructor" || key === "prototype";
