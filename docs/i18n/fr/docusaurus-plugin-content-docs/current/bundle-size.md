@@ -18,7 +18,7 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](./benchmarks). 
 | Cœur `{ store }` | `import { store } from "jods"` | **4.37 kB** | - |
 | `jods` principal complet | `import * from "jods"` | 5.93 kB | - |
 | `jods/batch` | `jods/batch` | 1.5 kB | - |
-| `jods/element` | `jods/element` | 1.6 kB | - |
+| `jods/element` | `jods/element` | 1.71 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
@@ -34,7 +34,7 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](./benchmarks). 
 | `jods/react-router` | `jods/react-router` | 11.13 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` et `jods/remix` sont mesurés avec la même méthode size-limit que les entrées CI (ils ne figurent pas dans `.size-limit.json` aujourd'hui). La CI applique les budgets `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **1.6 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB** et `jods/list` ≤ **600 B**.
+`jods/zod` et `jods/remix` sont mesurés avec la même méthode size-limit que les entrées CI (ils ne figurent pas dans `.size-limit.json` aujourd'hui). La CI applique les budgets `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **1.8 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB** et `jods/list` ≤ **600 B**.
 :::
 
 ## 🧩 Combiner les modules
@@ -60,7 +60,7 @@ import { define } from "jods/element";
 // import { reconcileList } from "jods/list"; // +522 B
 ```
 
-Store cœur + **1.6 kB** pour `jods/element`. Ajoutez `jods/h` (**401 B**) pour l'hyperscript ou `jods/html` (**2.93 kB**) pour les tagged templates. Ajoutez `jods/list` (**522 B**) pour les lignes avec clé. Les helpers inutilisés restent à 0 octet.
+Store cœur + **1.71 kB** pour `jods/element`. Ajoutez `jods/h` (**401 B**) pour l'hyperscript ou `jods/html` (**2.93 kB**) pour les tagged templates. Ajoutez `jods/list` (**522 B**) pour les lignes avec clé. Les helpers inutilisés restent à 0 octet.
 
 `JodsElement.render()` peut renvoyer un résultat `html\`...\``. L'élément le monte via `Symbol.for("jods.render")`. Importer `jods/element` n'entraîne ni `jods/html` ni `jods/list`.
 

@@ -432,12 +432,20 @@
     "message": "se ejecuta una vez por instancia; movimientos y reconexiones lo omiten",
     "description": "Build once feature description"
   },
+  "homepage.element.point.autotrack.title": {
+    "message": "Seguimiento automático de lecturas del store",
+    "description": "Element feature: Auto-track store reads"
+  },
+  "homepage.element.point.autotrack.description": {
+    "message": "render() registra las lecturas de stores jods y repinta al cambiar. No hace falta declarar store / stores",
+    "description": "Auto-track store reads feature description"
+  },
   "homepage.element.point.subscribe.title": {
     "message": "Suscribir y cancelar suscripción",
     "description": "Element feature: Subscribe and unsubscribe"
   },
   "homepage.element.point.subscribe.description": {
-    "message": "Se suscribe al conectar el elemento y se da de baja al desconectar",
+    "message": "store / stores explícitos siguen siendo compatibles. Se da de baja al desconectar el elemento",
     "description": "Subscribe feature description"
   },
   "homepage.element.point.batched.title": {

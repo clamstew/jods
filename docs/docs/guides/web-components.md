@@ -547,6 +547,14 @@ class Summary extends JodsElement {
 Use explicit declarations for custom `subscribe()` stores, or when a store should
 repaint even if a given `render()` does not read it.
 
+:::note ⚠️ Auto-tracking caveats
+
+- Reading a missing key on an undeclared store does not subscribe. Adding that key later does not repaint the element until you call `update()` or an observed attribute changes, unless you declare the store with `store` / `stores`.
+- Calling `json(store)` or `getState()` inside `render()` does not auto-subscribe on undeclared stores. Declare `store` or `stores` when you need whole-store subscription.
+- If `render()` throws before any store read, the element has not subscribed yet and will not recover automatically on later store writes until you call `update()` or an observed attribute changes.
+
+:::
+
 ## Recipes
 
 These stay in your component, not in `jods/element`.
@@ -670,7 +678,7 @@ class LitCounter extends LitElement {
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters. `static props` setters and observed attributes already do this.
-- A `render()` that throws is caught and logged with `console.error`. Fix the bug. The element keeps working.
+- A `render()` that throws is caught and logged with `console.error`. Fix the bug. If it threw before any store read, call `update()` (or change an observed attribute) so the element can subscribe and paint again.
 - `update()` and observed attributes during the connect paint do not schedule another paint.
 - A jods store write during the first connect paint does not repaint. The display can stay behind that store.
 - A custom store that notifies during `subscribe()` and is written during the first connect paint follows up. The display matches.

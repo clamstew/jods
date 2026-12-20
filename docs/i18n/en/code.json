@@ -415,12 +415,20 @@
     "message": "runs once per instance; moves and reconnects skip it",
     "description": "Build once feature description"
   },
+  "homepage.element.point.autotrack.title": {
+    "message": "Auto-track store reads",
+    "description": "Element feature: Auto-track store reads"
+  },
+  "homepage.element.point.autotrack.description": {
+    "message": "render() records jods store reads and repaints on change. No store / stores declaration is required",
+    "description": "Auto-track store reads feature description"
+  },
   "homepage.element.point.subscribe.title": {
     "message": "Subscribe and unsubscribe",
     "description": "Element feature: Subscribe and unsubscribe"
   },
   "homepage.element.point.subscribe.description": {
-    "message": "Subscribes when the element connects and unsubscribes when it disconnects",
+    "message": "Explicit store / stores remain supported. Unsubscribes when the element disconnects",
     "description": "Subscribe feature description"
   },
   "homepage.element.point.batched.title": {
