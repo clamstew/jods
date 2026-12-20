@@ -34,7 +34,7 @@ jods is a tiny state management library designed to be simple, flexible, and pow
 - 🧪 Diff detection baked in
 - 🧩 Framework agnostic, but integrates well with React/Preact/Remix
 
-Optional subpaths keep unused features out of your bundle: `jods/history`, `jods/persist`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, and more.
+Optional subpaths keep unused features out of your bundle: `jods/history`, `jods/persist`, `jods/persist/local`, `jods/persist/session`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, and more.
 
 ### 📦 Installation
 
@@ -1185,7 +1185,7 @@ High-signal rules for humans and AI coding agents. Safe to quote in `llms.txt` /
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
 - Use `reconcileList` from `jods/list` (**522 B**) when rows contain inputs or must keep focus.
-- Add `jods/persist` (**2.76 kB**) for auto-save. Add `jods/history` (**2.79 kB**) for undo and redo. Unused subpaths add **0 B**.
+- Add `jods/persist` (**2.76 kB**) for auto-save, or `jods/persist/local` when you only need `localStorage`. Add `jods/history` (**2.79 kB**) for undo and redo. Unused subpaths add **0 B**.
 
 ### 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
@@ -1543,7 +1543,7 @@ commitBatch();
 
 #### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. General REST/CRUD stays with `fetch`.
+Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Lean browser-only helpers live at `jods/persist/local` and `jods/persist/session`. `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. Rehydration skips `__proto__`, `constructor`, and `prototype` keys. General REST/CRUD stays with `fetch`.
 
 **Parameters:**
 
@@ -1587,6 +1587,36 @@ const cleanup = persist(localStorage, settings, {
 // Later, stop persistence
 cleanup();
 ```
+
+#### 💾 `persist(store, keyOrOptions?)` (`jods/persist/local`, `jods/persist/session`)
+
+Lean Web Storage helpers for apps that only need `localStorage` or `sessionStorage`. Import from `jods/persist/local` or `jods/persist/session` so unused apps pay 0 bytes. The store comes first. Pass a string key or an options object. Missing or blocked storage (including SSR) returns a no-op unsubscribe. Snapshots use `JSON.stringify(store)`, which drops `computed()` functions. Load merges nested objects and array items so live `computed()` properties stay in place, skips `__proto__`, `constructor`, and `prototype` at every level, and ignores corrupt JSON, `null`, primitives, and arrays. `version` is treated as persistence metadata only when `options.version` is set; otherwise a store `version` key is saved and restored like any other property.
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `store` | `Object` | Store to persist |
+| `key` | `string` | Optional positional storage key (default: `"jods"`) |
+| `options.key` | `string` | Storage key when the second argument is an options object |
+| `options.debounceMs` | `number` | Debounce interval for writes in ms (default: `100`; `0` saves immediately) |
+| `options.include` | `string[]` | Top-level keys to persist |
+| `options.exclude` | `string[]` | Top-level keys to skip |
+| `options.version` | `string` or `number` | Schema version stored with the snapshot |
+| `options.migrate` | `Function` | `(stored) => next` when the stored version differs |
+
+**Returns:** Cleanup function that unsubscribes, clears any pending timer, and flushes a pending save once.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+
+const settings = store({ theme: "light", fontSize: 16 });
+const cleanup = persist(settings, "app-settings");
+cleanup();
+```
+
+Use full `jods/persist` for custom adapters, multi-store keys, validation, and nested filters.
 
 ##### Advanced Usage
 
@@ -3254,7 +3284,8 @@ jods includes built-in persistence capabilities. You can save and restore state 
 
 Local adapters cover the browser:
 
-- `localStorage` / `sessionStorage` - pass them directly
+- `jods/persist/local` / `jods/persist/session` - lean store-first helpers for `localStorage` / `sessionStorage`
+- `localStorage` / `sessionStorage` - pass them directly to full `jods/persist`
 - `createIndexedDBStorage` - larger structured data (`jods/persist/adapters`)
 - `createFallbackStorage` - try several backends in order (`jods/persist/adapters`)
 
@@ -3278,6 +3309,23 @@ counter.count = 5; // schedules a save - no manual persist call
 
 cleanup(); // unsubscribe and stop saving
 ```
+
+### Lean local and session helpers
+
+When the app only needs browser Web Storage, import `persist` from `jods/persist/local` or `jods/persist/session`. These entries read storage inside `try/catch` (safe for SSR and blocked storage), serialize with `JSON.stringify(store)`, merge nested objects and array items on load so live `computed()` properties stay in place, and skip `__proto__`, `constructor`, and `prototype` at every level. A store `version` key is persisted unless `options.version` is set.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+
+const counter = store({ count: 0 });
+const cleanup = persist(counter, "counter-app");
+
+counter.count = 5;
+cleanup(); // unsubscribe, clear the debounce timer, flush a pending save
+```
+
+Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, and `version` / `migrate`. Use full `jods/persist` for IndexedDB, custom adapters, multi-store keys, validation, and nested filters.
 
 ### Basic Usage
 
@@ -13923,6 +13971,8 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | `jods/list` | `jods/list` | 522 B | - |
 | `jods/history` | `jods/history` | 2.85 kB | - |
 | `jods/persist` | `jods/persist` | 2.81 kB | - |
+| `jods/persist/local` | `jods/persist/local` | 709 B | - |
+| `jods/persist/session` | `jods/persist/session` | 709 B | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
 | `jods/sync` | `jods/sync` | 3.71 kB | - |
 | `jods/stream` | `jods/stream` | 3.01 kB | - |
@@ -13933,7 +13983,7 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | `jods/react-router` | `jods/react-router` | 11.13 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **1.8 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, and `jods/list` ≤ **600 B** budgets.
+`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **1.8 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, `jods/list` ≤ **600 B**, and `jods/persist/local` / `jods/persist/session` ≤ **750 B** budgets.
 :::
 
 ### 🧩 Mix and match
@@ -13998,7 +14048,7 @@ Optional: `pnpm bench:size` for the cross-library `bench/bundle-size.mjs` method
 ### 💡 Tips
 
 - Prefer named imports (`{ store }`) over `import * as jods` when you only need core APIs.
-- Keep optional features on their subpaths (`jods/history`, `jods/persist`, `jods/batch`, …) so apps that never import them pay nothing.
+- Keep optional features on their subpaths (`jods/history`, `jods/persist`, `jods/persist/local`, `jods/batch`, …) so apps that never import them pay nothing.
 - Framework hooks live on `jods/react`, `jods/preact`, `jods/remix`, and `jods/react-router`. They are not pulled in by a vanilla `jods` import.
 
 ---

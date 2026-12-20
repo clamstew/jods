@@ -23,6 +23,8 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - `jods/history`: `history`, `History`
 - `jods/persist`: `ALWAYS_PERSIST`, `applySecurityFiltering`, `clearPersisted`, `defaultErrorHandler`, `filterNestedObject`, `getPersisted`, `getPersistMeta`, `isPersistAvailable`, `isPersisted`, `isPersistStorage`, `loadDataAsync`, `loadDataSync`, `NEVER_PERSIST`, `persist`, `saveStateToStorage`, `shouldPersistProperty`
 - `jods/persist/adapters`: `createAPIStorage`, `createEncryptedStorage`, `createFallbackStorage`, `createIndexedDBStorage`, `createMemoryStorage`
+- `jods/persist/local`: `persist`
+- `jods/persist/session`: `persist`
 - `jods/sync`: `createSyncStatusTracker`, `patch`, `sync`, `SyncConnectionStatus`, `syncWithBroadcastChannel`
 - `jods/stream`: `attachSource`, `fromLineStream`, `stream`, `streamFromBroadcastChannel`
 - `jods/element`: `define`, `JodsElement`

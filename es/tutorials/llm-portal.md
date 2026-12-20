@@ -740,7 +740,7 @@ Reglas de alto valor para humanos y agentes de código con IA. Seguras para cita
 - Sustituye arrays y objetos pasados por `static props`. No los mutes in place.
 - Usa `store()` para colecciones mutables y estado por instancia.
 - Usa `reconcileList` de `jods/list` (**522 B**) cuando las filas tengan inputs o deban conservar el foco.
-- Añade `jods/persist` (**2.76 kB**) para autoguardado. Añade `jods/history` (**2.79 kB**) para undo y redo. Las subrutas sin usar añaden **0 B**.
+- Añade `jods/persist` (**2.76 kB**) para autoguardado, o `jods/persist/local` cuando solo necesites `localStorage`. Añade `jods/history` (**2.79 kB**) para undo y redo. Las subrutas sin usar añaden **0 B**.
 
 ## 🔌 Servidor MCP local (`jods-mcp`)
 
