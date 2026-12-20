@@ -536,6 +536,14 @@
     "message": "Click to make friends with the squirrel!",
     "description": "Title for squirrel mascot"
   },
+  "homepage.layout.title": {
+    "message": "JSON Dynamics System",
+    "description": "Homepage document and Open Graph title"
+  },
+  "homepage.layout.description": {
+    "message": "Set it and forget it!",
+    "description": "Homepage meta description and Open Graph description"
+  },
   "homepage.hero.subtitle": {
     "message": "JSON Dynamics System",
     "description": "Subtitle of the homepage hero section"

@@ -556,6 +556,14 @@
     "message": "Cliquez pour vous faire ami avec l'écureuil!",
     "description": "Title for squirrel mascot"
   },
+  "homepage.layout.title": {
+    "message": "JSON Dynamics System",
+    "description": "Titre du document et Open Graph de la page d'accueil"
+  },
+  "homepage.layout.description": {
+    "message": "Réglez-le et oubliez-le !",
+    "description": "Meta description et description Open Graph de la page d'accueil"
+  },
   "homepage.hero.subtitle": {
     "message": "Système de Dynamique JSON",
     "description": "Subtitle of the homepage hero section"

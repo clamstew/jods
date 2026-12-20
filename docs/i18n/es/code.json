@@ -556,6 +556,14 @@
     "message": "¡Haz clic para hacerte amigo de la ardilla!",
     "description": "Title for squirrel mascot"
   },
+  "homepage.layout.title": {
+    "message": "JSON Dynamics System",
+    "description": "Título del documento y Open Graph de la página de inicio"
+  },
+  "homepage.layout.description": {
+    "message": "¡Configúralo y olvídate!",
+    "description": "Meta descripción y descripción Open Graph de la página de inicio"
+  },
   "homepage.hero.subtitle": {
     "message": "Sistema de Dinámica JSON",
     "description": "Subtitle of the homepage hero section"
