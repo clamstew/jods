@@ -45,6 +45,7 @@ const PUBLIC_SUBPATHS = [
   "./element",
   "./h",
   "./html",
+  "./list",
 ];
 
 function walk(dir, acc = []) {

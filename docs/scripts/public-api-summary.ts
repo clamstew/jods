@@ -27,6 +27,7 @@ const ENTRY_FILES: Record<string, string> = {
   "./element": "element/index.ts",
   "./h": "h/index.ts",
   "./html": "html/index.ts",
+  "./list": "list/index.ts",
 };
 
 const SKIP_EXPORT_NAMES = new Set([

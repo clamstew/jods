@@ -161,6 +161,16 @@
         "types": "./dist/html/index.d.cts",
         "default": "./dist/html.cjs"
       }
+    },
+    "./list": {
+      "import": {
+        "types": "./dist/list/index.d.ts",
+        "default": "./dist/list.js"
+      },
+      "require": {
+        "types": "./dist/list/index.d.cts",
+        "default": "./dist/list.cjs"
+      }
     }
   },
   "files": [
@@ -206,6 +216,9 @@
       ],
       "html": [
         "./dist/html/index.d.ts"
+      ],
+      "list": [
+        "./dist/list/index.d.ts"
       ]
     }
   },
