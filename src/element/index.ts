@@ -158,6 +158,52 @@ export class JodsElement extends HTMLElement {
   static define<T extends typeof JodsElement>(this: T, tag: string): T {
     if (typeof customElements !== "undefined")
       define(tag, this as unknown as CustomElementConstructor);
+    if (
+      process.env.NODE_ENV !== "production" &&
+      typeof customElements !== "undefined"
+    ) {
+      const ctor = this as unknown as PropsCtor & { shadow?: unknown }; // ctor: element constructor
+      const s0 = ctor.shadow; // s0: shadow at define time
+      const k0 = ctor._a2k; // k0: _a2k at define time
+      const p0 = ctor.props; // p0: props at define time
+      const check = () => {
+        try {
+          const props = ctor.props;
+          const a2k = ctor._a2k || k0; // a2k: attribute-to-key map
+          const miss: string[] = []; // miss: props missing from _a2k
+          if (props) {
+            const late = props !== p0; // late: static props assigned after define
+            for (const key in props) {
+              if (
+                late ||
+                (prim(props[key]) && (!a2k || a2k[kebab(key)] != key))
+              )
+                miss.push(key);
+            }
+          }
+          const lateS = ctor.shadow !== s0; // lateS: static shadow assigned after define
+          if (!miss.length && !lateS) return;
+          const what =
+            (miss.length ? "static props (" + miss.join(", ") + ")" : "") +
+            (miss.length && lateS ? " and " : "") +
+            (lateS ? "static shadow" : ""); // what: late static fields
+          console.warn(
+            "[jods/element] <" +
+              tag +
+              "> ran define() before " +
+              what +
+              ' finished initializing. Call MyEl.define("' +
+              tag +
+              '") after the class body, or place static { this.define("' +
+              tag +
+              '"); } below static props and static shadow.'
+          );
+        } catch {
+          // console.warn may be mocked; never throw from the microtask
+        }
+      };
+      if (typeof queueMicrotask == "function") queueMicrotask(check);
+    }
     return this;
   }
   _q(): void {
