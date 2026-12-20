@@ -6,6 +6,14 @@ import { store, computed, onUpdate } from "jods";
 import { history } from "jods/history";
 import { persist } from "jods/persist";
 import { createMemoryStorage } from "jods/persist/adapters";
+import {
+  persist as persistLocal,
+  type WebPersistOptions as LocalWebPersistOptions,
+} from "jods/persist/local";
+import {
+  persist as persistSession,
+  type WebPersistOptions as SessionWebPersistOptions,
+} from "jods/persist/session";
 import { sync } from "jods/sync";
 import { stream } from "jods/stream";
 import { JodsElement, define } from "jods/element";
@@ -43,6 +51,10 @@ const historyIndex: number = historyApi.getCurrentIndex();
 
 const memory = createMemoryStorage();
 const persisted = persist(memory, counter);
+const localOptions: LocalWebPersistOptions = { key: "local-counter" };
+const sessionOptions: SessionWebPersistOptions = { key: "session-counter" };
+const stopLocal = persistLocal(counter, localOptions);
+const stopSession = persistSession(counter, "session-counter", sessionOptions);
 
 const socket = {
   send(_data: string) {},
@@ -106,6 +118,8 @@ type _Div = Expect<Equal<typeof div, HTMLDivElement>>;
 type _View = Expect<Equal<typeof view, HtmlResult>>;
 
 void persisted;
+void stopLocal;
+void stopSession;
 void stopSync;
 void stopStream;
 void definedDemo;

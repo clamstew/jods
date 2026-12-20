@@ -86,7 +86,7 @@ export function getJodsApi(input: GetJodsApiInput = {}) {
   const subpath = (input.subpath ?? "jods") as string;
   if (!isJodsSubpath(subpath)) {
     throw new Error(
-      `Unknown subpath "${subpath}". Use one of: jods, jods/element, jods/h, jods/html, jods/list, jods/history, jods/persist, jods/persist/adapters, jods/sync, jods/stream, jods/batch, jods/react, jods/preact, jods/react-router.`
+      `Unknown subpath "${subpath}". Use one of: jods, jods/element, jods/h, jods/html, jods/list, jods/history, jods/persist, jods/persist/adapters, jods/persist/local, jods/persist/session, jods/sync, jods/stream, jods/batch, jods/react, jods/preact, jods/react-router.`
     );
   }
   const resolved = resolveJods(input.projectDir);

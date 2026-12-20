@@ -744,7 +744,7 @@ High-signal rules for humans and AI coding agents. Safe to quote in `llms.txt` /
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
 - Use `reconcileList` from `jods/list` (**522 B**) when rows contain inputs or must keep focus.
-- Add `jods/persist` (**2.76 kB**) for auto-save. Add `jods/history` (**2.79 kB**) for undo and redo. Unused subpaths add **0 B**.
+- Add `jods/persist` (**2.76 kB**) for auto-save, or `jods/persist/local` when you only need `localStorage`. Add `jods/history` (**2.79 kB**) for undo and redo. Unused subpaths add **0 B**.
 
 ## 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
