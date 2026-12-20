@@ -8,7 +8,7 @@ import { getState_impl, setState_impl } from "../state";
 import { isComputed, type ComputedValue } from "../../computed-value";
 import { subscribe_impl } from "../subscription";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
-import { bumpStoreGen, STORE_QUIET } from "../store-meta";
+import { STORE_QUIET } from "../store-meta";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -85,11 +85,9 @@ export function getTrap<T extends StoreState>(
             sc[STORE_QUIET] = quiet;
           }
         }
-        const result = setState_impl(
+        return setState_impl(
           partialState, signals, ck, inst, pb, sd, globals, active, cbs
         );
-        if (result) bumpStoreGen(sc);
-        return result;
       } finally {
         // setState writes signals (markDirty may flag `.__pc`) but notifies via
         // its own sd/globals loop. Always flush — including when a subscriber
