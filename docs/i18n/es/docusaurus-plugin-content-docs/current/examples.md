@@ -84,8 +84,8 @@ import { useJods } from "jods/react";
 interface User {
   firstName: string;
   lastName: string;
-  occupation: string;
-  isUndercover: boolean;
+  role: string;
+  isForaging: boolean;
   skills: string[];
 }
 
@@ -93,9 +93,9 @@ interface User {
 const userStore = store<User>({
   firstName: "Pip",
   lastName: "Hazel",
-  occupation: "FBI",
-  isUndercover: false,
-  skills: ["investigation", "disguise"],
+  role: "Exploradora de bellotas",
+  isForaging: false,
+  skills: ["escalada", "almacenaje"],
 });
 
 // Añadir propiedades calculadas
@@ -105,7 +105,7 @@ userStore.fullName = computed(
 userStore.displayTitle = computed(
   () =>
     `${userStore.fullName}, ${
-      userStore.isUndercover ? "Agente encubierto" : userStore.occupation
+      userStore.isForaging ? "Exploradora de bellotas" : userStore.role
     }`
 );
 
@@ -125,14 +125,14 @@ function UserProfile(): React.ReactElement {
             <li key={index}>{skill}</li>
           ))}
         </ul>
-        <button onClick={() => userStore.skills.push("surveillance")}>
-          Añadir habilidad de vigilancia
+        <button onClick={() => userStore.skills.push("forrajeo")}>
+          Añadir habilidad de forrajeo
         </button>
       </div>
 
       <div className="user-actions">
-        <button onClick={() => (userStore.isUndercover = !user.isUndercover)}>
-          {user.isUndercover ? "Revelar cobertura" : "Pasar a encubierto"}
+        <button onClick={() => (userStore.isForaging = !user.isForaging)}>
+          {user.isForaging ? "Pausar forrajeo" : "Ir a forrajear"}
         </button>
       </div>
     </div>
@@ -153,7 +153,7 @@ function UserEditor(): React.ReactElement {
 
   return (
     <div className="user-editor">
-      <h3>Editar perfil del agente</h3>
+      <h3>Editar perfil de exploradora</h3>
       <div>
         <label>
           Nombre:

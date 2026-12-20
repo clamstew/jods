@@ -1086,7 +1086,7 @@ const user = store({
 
 // Direct property access & mutation
 console.log(user.firstName); // "Pip"
-user.firstName = "Agent";
+user.firstName = "Dewey";
 ```
 
 #### Implementation Details
