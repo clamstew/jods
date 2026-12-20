@@ -1,16 +1,18 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit 3587633538d549b40d3f9970a4b589090f945583 (after the #94-#101 performance stack).
+ * at clamstew/jods main commit fc01b76f7a5242e782066f299f113bd97dd44bf7 (jods@3.1.0).
  *
- * Mode = "main"        : behaviour of main @ 35876335 (after PR #107 and the #94-#101 stack):
+ * Mode = "main"        : behaviour of main @ fc01b76f (jods@3.1.0, after PR #107, #94-#101, #170, #199):
  *     - an outer batch commit notifies global subscribers always, but a
  *       dependency-tracking subscriber only if a key it tracks changed during
  *       the batch (set.ts:91-94, src/batch/index.ts:109-123; CE-6 partially fixed)
- *     - skipInitialCall subscribers are added to globals (subscription.ts:279-282)
- *     - subscriber deps are re-tracked on every notification (subscription.ts:98-156)
+ *     - skipInitialCall subscribers are added to globals (subscription.ts:315-322)
+ *     - subscriber deps are re-tracked on every notification (subscription.ts:131-189)
  *     - a throwing initial subscribe() resets currentSubscriber/busy (finally) and
- *       unsubscribes the throwing subscriber (subscription.ts:254-295)
+ *       unsubscribes the throwing subscriber (subscription.ts:291-332)
+ *     - subscriber snapshots evaluate top-level computed() keys via
+ *       snapshotForSubscriber / evaluatedWaveSnap (state.ts:76-101, subscription.ts:43-72)
  * Mode = "main_40597ec": behaviour of main @ 40597ec, before #94-#101 (kept for comparison)
  * Mode = "main_e857da1": behaviour of the earlier baseline e857da1 (kept for audit)
  *
@@ -33,7 +35,7 @@ CONSTANTS
     Subs,          \* Set of subscriber IDs, e.g. {"s1", "s2"}
     MaxBatchDepth, \* Maximum nested batch depth, e.g. 2
     MaxSteps,      \* Step bound for exhaustive finite state exploration
-    Mode           \* "main" (= main @ 35876335), "main_40597ec" (historical main @ 40597ec), or "main_e857da1"
+    Mode           \* "main" (= main @ fc01b76f), "main_40597ec" (historical main @ 40597ec), or "main_e857da1"
 
 \* Modes of a subscriber's read behavior:
 \*   "key_a"   - reads store.a unconditionally
@@ -92,7 +94,7 @@ EligibleForKey(k, oldVal, newVal) ==
         /\ (k \in deps[s] \/ (s \in globals /\ oldVal # newVal)) }
 
 \* f4c60f9: retrack() re-runs the subscriber on every notification and records
-\* the keys it reads this time (subscription.ts:98-156). Only conditional
+\* the keys it reads this time (subscription.ts:131-189). Only conditional
 \* subscribers change their dependency set in this abstraction.
 DepsAfterNotify(s, v) ==
     IF MainF4 /\ subMode[s] = "cond" THEN
@@ -161,7 +163,7 @@ SubscribeNormal(s, mode) ==
 
 (*
  * SubscribeSkipInitial(s):
- * Models subscribe_impl(sub, ctx, { skipInitialCall: true }) (subscription.ts:63-70, 279-282).
+ * Models subscribe_impl(sub, ctx, { skipInitialCall: true }) (subscription.ts:96-103, 315-322).
  * Faithful detail: globals.add(s) is inside if (!options?.skipInitialCall), so s
  * gets empty deps AND is NOT added to globals!
  *)
@@ -257,7 +259,7 @@ ProxySetInsideBatch(k, v) ==
 
 (*
  * SetStateCall(k, v):
- * Models store.setState({ [k]: v }) (state.ts:73-150).
+ * Models store.setState({ [k]: v }) (state.ts:106-187).
  * Faithful detail: setState_impl does NOT check isBatchActive() or STORE_QUIET,
  * so it notifies subscribers immediately even when inside a batch!
  *)

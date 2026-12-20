@@ -3,8 +3,8 @@
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
 - **Repository:** `clamstew/jods` (default branch `main`)
-- **Pinned Commit SHA:** `a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6` (`a8e0affb`, `jods@3.0.0`, Release PR #179 on 2026-12-19, bundling PR #170 `jods/batch` split, ESM/CJS `globalThis` batch/signal deferral sharing, and `src/` folder cleanup; previous pin `7ba791bd`). Previous baselines `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `a8e0affb` (`jods@3.0.0`), including PR #170 `jods/batch` split, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping from PR #97, and the batch dependency filter. Historical modes `main_25abae0f` (`HistoryCore` pre-#116 unthrottled mode), `main_40597ec` (`StoreCore`, `MultiStoreBatch` and `HistoryCore`), `main_f4c60f9` (`ComputedEdgeCases` only), `main_a2af28f` (`ElementBinding` only), and `main_e857da1` are kept for comparison. See `Checker Results at a8e0affb` below.
+- **Pinned Commit SHA:** `fc01b76f7a5242e782066f299f113bd97dd44bf7` (`fc01b76f`, `jods@3.1.0`, Release PR #191 on 2026-12-20, bundling PR #190 `JodsElement.define(tag)`, PR #198/#196 `jods/history` nested/array mutations fix for `HIST-10`, and PR #199/#197 `onUpdate`/`subscribe` top-level `computed()` snapshot evaluation fix for `CE-5`; previous pin `a8e0affb`). Previous baselines `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `fc01b76f` (`jods@3.1.0`), including PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping from PR #97, and the batch dependency filter. Historical modes `main_25abae0f` (`HistoryCore` pre-#116 unthrottled mode), `main_40597ec` (`StoreCore`, `MultiStoreBatch` and `HistoryCore`), `main_f4c60f9` (`ComputedEdgeCases` only), `main_a2af28f` (`ElementBinding` only), and `main_e857da1` are kept for comparison. See `Checker Results at fc01b76f` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -25,7 +25,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 git clone https://github.com/clamstew/jods.git
 cd jods
 git fetch origin
-git checkout --detach a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6
+git checkout --detach fc01b76f7a5242e782066f299f113bd97dd44bf7
 pnpm install
 pnpm build
 
@@ -229,59 +229,61 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 
 | File | SHA-256 |
 |---|---|
-| `tla/StoreCore.tla` | `31b09fd4b26c709b9a5be801c8a7fa65166794ceb89a1def18eac2f6bf04196c` |
+| `tla/StoreCore.tla` | `8d1152dcd6f19bbb267ee6315fc56ffc7136b0492f3e79f0cb5cc8a6581fdf18` |
 | `tla/StoreCore.cfg` | `b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae` |
-| `tla/ComputedCore.tla` | `c77ef688e90e6e157c30a752074df0ac9e583c03cbf12945017a0a0efa2df570` |
+| `tla/ComputedCore.tla` | `73b1e801040223872dc1786ca08f0b0f22c853cbe0974d0496cef358546e5a9d` |
 | `tla/ComputedCore.cfg` | `c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55` |
-| `tla/MultiStoreBatch.tla` | `6aea5e20b86c352d74afe70b03a7f5b18a3bae4bf2b17c6636937803383d4007` |
+| `tla/MultiStoreBatch.tla` | `98eb6d01e3b31807ccb91801c8b01b30835641e26fdb78a4f0231e6daeb66795` |
 | `tla/MultiStoreBatch.cfg` | `6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2` |
-| `tla/NestedAndNotify.tla` | `e4185acadcc1238e475cc31852c1acba13b2d193d4bbd237c4e1f89abeeededb` |
+| `tla/NestedAndNotify.tla` | `3169bf0430045d58d4e660ce39821fba9ae6daecd9b55083ba8a962ac374be11` |
 | `tla/NestedAndNotify.cfg` | `5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990` |
-| `tla/DynamicDeps.tla` | `8b801a7bba172cd03792ff7a0208de53e1e80062ce63fdf94197ae2ba7ae3ec5` |
+| `tla/DynamicDeps.tla` | `977812c8d231bf8755fb89dffd0b107a000b62a4ccd16e228a841009768df193` |
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
-| `tla/ComputedEdgeCases.tla` | `f3070129ec25f9dee08bf31cb43618c6f0d06cb0612b33c338676a2e423fd9f6` |
+| `tla/ComputedEdgeCases.tla` | `ef599c38dce6e1e501d1bc4dfcb6bf3d37fe8985b6586fdcf94aab03c8573af6` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `aeac1789dbb5f93fd4954b22e4ff433f002c68b5f19911b07275aa99c180cd8b` |
+| `tla/ElementBinding.tla` | `bc022dae4478cfbfc546f4f5402b18f48c03b7a304ca5220dba9db16ebc8531d` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `417b0dd6491e95d6663227206f85e4b9f0341c6b752079d8d50caff0f103f25c` |
-| `tla/HistoryCore.tla` | `cf1b54ea093ff95b76727a5591d6e8023de7727dc945c2d848f711bf17a9ac3f` |
+| `tla/HistoryCore.tla` | `2f6dbcadf5aa86d8bdb95ec8650963467127aa1bd9845eb36b6b8da0cf455c33` |
 | `tla/HistoryCore.cfg` | `51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a` |
 | `tla/HistoryCoreTrace.tla` | `1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba` |
 
-## Checker Results at a8e0affb (`jods@3.0.0`)
+## Checker Results at fc01b76f (`jods@3.1.0`)
 
-Comparison with the previous pin, `25abae0f`:
+Comparison with the previous pin, `a8e0affb` (`jods@3.0.0`):
 
 - **TLC model checks (`results/tlc-results.json`):** 139 checks total (87 PASS, 52 FAIL; all failures are expected counterexamples for open bugs or historical pre-fix modes).
-  - `HistoryCore[main_throttle100].ThrottleCoalescesWrites` flipped from **FAIL** to **PASS** (PR #116 / commit `7a25a6c0` implemented `throttleMs` coalescing, flush on `travelTo`/`back`/`forward`/`clear`, and cancel on `destroy`).
-  - Added 5 historical checks under `HistoryCore[main_25abae0f_throttle100]` preserving the pre-#116 `HIST-8` counterexample (`ThrottleCoalescesWrites` **FAIL**).
 - **Trace validation (`results/trace-validation.json`):** 36/36 traces admitted (163 total JS transitions), 0 diverged, 0 vacuous passes (`initialStates >= 1`, `reachedEnd = true`, `distinctStates >= traceLength` on every trace).
-  - `H10` updated to validate `throttleMs=40` coalescing during the window plus trailing snapshot capture on window elapse.
-  - Added `H14` validating `throttleMs=1000` flush-before-`back()`.
-- **Property-based tests (`results/property-tests.json`):** 8/14 passed, 6 failed (200 runs per property, deterministic seeds).
-  - Added `PBT-H7` verifying `throttleMs > 0` coalescing, flush on `back()`/`clear()`, and cancel on `destroy()` (PASS, 200/200 runs).
-- **Core reproductions (`results/repro-bugs.json`):** 6/18 reproduced (unchanged from `25abae0f`: CE-1 partial, CE-5 contract/doc mismatch, CE-6 partial, CE-7 documented behavior, CE-8 open bug, BUG-95-2 open bug).
-- **History reproductions (`results/repro-history.json`):** 9/13 reproduced (2 controls). Down from 10/13 at `25abae0f`: `HIST-8` (`#116` `throttleMs`) no longer reproduces and is fixed on `main` (`7a25a6c0`).
+- **Property-based tests (`results/property-tests.json`):** 10/16 passed, 6 failed (200 runs per property, deterministic seeds).
+  - Added `PBT-8` verifying PR #199 top-level `computed()` evaluation in `subscribe`/`onUpdate` snapshots with accurate `prev` while `getState()` stays raw (PASS, 200/200 runs).
+  - Added `PBT-H8` verifying PR #198 nested object writes, nested deletes, and array mutations record history entries and undo cleanly via `back()` (PASS, 200/200 runs).
+- **Core reproductions (`results/repro-bugs.json`):** 5/18 reproduced (down from 6/18 at `a8e0affb`): `CE-5` no longer reproduces on subscriber snapshots after PR #199 (`typeof state.c1 in snapshots=["number","number"]`). Remaining 5: `CE-1` partial, `CE-6` partial, `CE-7` documented behavior, `CE-8` open bug, `BUG-95-2` open bug.
+- **History reproductions (`results/repro-history.json`):** 8/13 reproduced (2 controls; down from 9/13 at `a8e0affb`): `HIST-10` (nested writes, nested deletes, and array mutations) no longer reproduces after PR #198 (`0/5` missed). Remaining 8: `HIST-1` through `HIST-7` and `HIST-11` (top-level added key survives `back()`; nested added key is removed by `back()`).
 
-## Changes from 7ba791bd to a8e0affb
+## Changes from a8e0affb to fc01b76f (`jods@3.1.0`)
 
-- `src/batch/index.ts` & `src/core/batch-hook.ts` (`8f45e4b8`, `dcefee27`, PR #170): moved `batch`, `beginBatch`, and `commitBatch` off the store instance onto optional `jods/batch`; shared `batchStack` (`Symbol.for("jods.bh")`) and `signalDeferral` (`Symbol.for("jods.sd")`) on `globalThis` for mixed ESM/CJS loads. Checkers now resolve `dist/batch.js` via `JODS_BATCH_URL()` in `checkers/paths.mjs`.
-- `src/` layout cleanup (`8f45e4b8`, PR #170): moved `computed`, `diff`, `json`, `history`, and `life-cycle` out of `src/core/` to top-level `src/` folders. All TLA+ comments, `COVERAGE.md`, and `coverage.json` line references are refreshed to `a8e0affb`.
-- Release `jods@3.0.0` (`a8e0affb`, PR #179): zero behavioral regressions vs `7ba791bd` across all 139 TLC checks, 36/36 traces, 8/14 PBTs, 6/18 core repros, and 9/13 history repros.
+- `src/core/store/state.ts` & `src/core/store/subscription.ts` (`8202c425`, `bf2bcfc5`, `bbb1f771`, PR #199 / #197): added `snapshotForSubscriber` (`state.ts:76-101`) and `evaluatedWaveSnap` (`subscription.ts:43-72`) so `onUpdate`/`subscribe`/`setState` snapshots evaluate tracked top-level `computed()` keys and reuse the prior evaluated snapshot (`pe`) as `prev`. `getState()` intentionally stays raw, nested objects keep identity, and nested computed keys remain wrappers. Resolves `CE-5` for subscriber snapshots; verified by `repro-bugs.mjs` (`CE-5` -> `NOT_REPRO`) and new `PBT-8`.
+- `src/history/core.ts` (`04d6d324`, PR #198 / #196): `History` now subscribes via `store.subscribe(() => { ... })` and compares `store.getState()` against the detached `lastProcessedState` JSON and deep-cloned `previousEntry.state`, removing `aliasArmed`/`observedState`/`sharesContainer`. Fixes `HIST-10` (all 5 nested/array mutation cases now record entries); verified by `repro-history.mjs` (`HIST-10` -> `NOT_REPRO`) and new `PBT-H8`.
+- `src/element/index.ts` (`41d76587`, PR #190): added `JodsElement.define(tag)` static registration helper (`lines 155-159`). Noted as unmodeled convenience helper in `ElementBinding.tla`, `COVERAGE.md`, and `coverage.json`.
+- All TLA+ header comments, `COVERAGE.md`, `coverage.json`, `BUG_COVERAGE.md`, and `BUG_COVERAGE.json` line references are refreshed to `fc01b76f`.
 
-## Earlier Changes (25abae0f to 7ba791bd)
+## Earlier Changes (7ba791bd to a8e0affb, `jods@3.0.0`)
 
-- `src/core/history/core.ts` (`7a25a6c0`, PR #116): implemented `throttleMs` trailing-snapshot coalescing (`scheduleCapture`, `flushPendingCapture`, `cancelPendingCapture`), flush before `travelTo`/`back`/`forward`/`clear`, and cancel on `destroy`. Modeled in `HistoryCore.tla` (`ThrottleCoalesced`, `DoFlush`, `flushes`); pre-#116 behavior preserved in `Mode = "main_25abae0f"`.
-- `src/element/index.ts` (`bf76d3e4`, `eba93db9`, `e84c870c`, `a4a97e0e`, `0c860cbe`, `jods@2.3.0`/`2.3.1`): added plain-object `static props` with attribute coercion and dev-only deep-freeze of mutable defaults (`dist/element.dev.js`). `ElementBinding.tla` line references refreshed to `7ba791bd`; `static props` is noted as unmodeled surface in `COVERAGE.md` / `coverage.json`.
+- `src/batch/index.ts` & `src/core/batch-hook.ts` (`8f45e4b8`, `dcefee27`, PR #170): moved `batch`, `beginBatch`, and `commitBatch` off the store instance onto optional `jods/batch`; shared `batchStack` (`Symbol.for("jods.bh")`) and `signalDeferral` (`Symbol.for("jods.sd")`) on `globalThis` for mixed ESM/CJS loads. Checkers resolve `dist/batch.js` via `JODS_BATCH_URL()` in `checkers/paths.mjs`.
+- `src/` layout cleanup (`8f45e4b8`, PR #170): moved `computed`, `diff`, `json`, `history`, and `life-cycle` out of `src/core/` to top-level `src/` folders.
+
+## Earlier Changes (25abae0f to 7ba791bd, `jods@2.4.0`)
+
+- `src/history/core.ts` (`7a25a6c0`, PR #116): implemented `throttleMs` trailing-snapshot coalescing (`scheduleCapture`, `flushPendingCapture`, `cancelPendingCapture`), flush before `travelTo`/`back`/`forward`/`clear`, and cancel on `destroy`. Modeled in `HistoryCore.tla` (`ThrottleCoalesced`, `DoFlush`, `flushes`); pre-#116 behavior preserved in `Mode = "main_25abae0f"`.
+- `src/element/index.ts` (`bf76d3e4`, `eba93db9`, `e84c870c`, `a4a97e0e`, `0c860cbe`, `jods@2.3.0`/`2.3.1`): added plain-object `static props` with attribute coercion and dev-only deep-freeze of mutable defaults (`dist/element.dev.js`).
 - `src/list/index.ts` (`a636d8bf`, `de67639c`, PR #112): added optional standalone `jods/list` keyed DOM reconciliation helper (600 B cap, 0 core imports). Inventoried as unmodeled in `COVERAGE.md` / `coverage.json`.
 - `package.json` / build (`5082a7f9`, PR #118): fixed `node16`/`nodenext` `.d.ts`/`.d.cts` declaration resolution. `ISSUE-118` marked `fixed_on_main` in `BUG_COVERAGE.md` / `BUG_COVERAGE.json`.
-- `src/core/*` (`fa4f2ebe`): comments-only audit of shortened internal identifiers (no runtime change).
 
-Council rulings (2026-12-19) remain in effect:
-- BUG-95-2: genuine open bug (GitHub issue #95 is closed, but the behavior still reproduces on `a8e0affb`).
-- CE-5: contract/doc mismatch, not a plain bug. `types.ts:9-11` promises "Get a JSON-serializable snapshot of the current state", while `getState()` returns raw computed functions. Whether to evaluate computeds in `getState()` or update the JSDoc is a call for Clay given the 5 kB `{ store }` bundle cap.
+Council rulings (2026-12-19, updated for `jods@3.1.0`):
+- BUG-95-2: genuine open bug (GitHub issue #95 is closed, but the behavior still reproduces on `fc01b76f`).
+- CE-5: **FIXED for subscriber snapshots** in PR #199 (`jods@3.1.0`); `getState()` intentionally stays raw (and `json()` evaluates computeds).
 - CE-7: documented behavior / doc clarification, not a bug (`docs/docs/batch.md` explicitly states pre-throw writes are applied).
-- CE-6 (low-severity, partially fixed) and CE-8: real open bugs on `main` @ `a8e0affb`.
-- HIST-10: design/bundle trade-off for Clay rather than an unambiguous bug.
+- CE-6 (low-severity, partially fixed) and CE-8: real open bugs on `main` @ `fc01b76f`.
+- HIST-10: **FIXED** in PR #198 (`04d6d324`, `jods@3.1.0`); nested writes, nested deletes, and array mutations now record history entries.

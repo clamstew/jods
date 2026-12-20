@@ -1,4 +1,4 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ a8e0affb (earlier baselines f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ fc01b76f (earlier baselines a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
@@ -6,7 +6,7 @@ const { store, computed } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch } = await import(JODS_BATCH_URL());
 
-const COMMIT = "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6";
+const COMMIT = "fc01b76f7a5242e782066f299f113bd97dd44bf7";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -541,6 +541,107 @@ await runAsyncProperty(
     }
   ),
   17
+);
+
+// PBT-8: Top-level computed() keys are evaluated in subscribe/onUpdate snapshots (PR #199 / jods@3.1.0),
+// prev carries the prior evaluated value, and getState() remains raw.
+runProperty(
+  "PBT-8",
+  "Subscriber snapshots evaluate top-level computed() keys with accurate prev while getState() stays raw",
+  "ComputedCore.BatchSnapshotFresh / CE-5 (#199)",
+  fc.property(
+    fc.array(fc.integer({ min: 1, max: 20 }), { minLength: 1, maxLength: 8 }),
+    fc.boolean(),
+    (vals, useBatch) => {
+      const s = store({ x: 0 });
+      s.c1 = computed(() => s.x + 1);
+      s.c2 = computed(() => s.c1 * 2);
+      const snaps = [];
+      s.subscribe((cur, prev) => {
+        snaps.push({
+          curC1: cur.c1,
+          curC2: cur.c2,
+          prevC1: prev.c1,
+          prevC2: prev.c2,
+          curType: typeof cur.c1,
+          prevType: typeof prev.c1,
+        });
+      });
+      if (typeof s.getState().c1 !== "function") {
+        throw new Error("getState().c1 should stay raw computed function");
+      }
+      let expectedPrevX = 0;
+      for (const v of vals) {
+        if (v === s.x) continue;
+        const prevLen = snaps.length;
+        if (useBatch) {
+          batch(s, () => { s.x = v; });
+        } else {
+          s.x = v;
+        }
+        if (snaps.length !== prevLen + 1) {
+          throw new Error(`Expected 1 snapshot for write x=${v}, got ${snaps.length - prevLen}`);
+        }
+        const last = snaps[snaps.length - 1];
+        if (last.curType !== "number" || last.prevType !== "number") {
+          throw new Error(`Expected evaluated number snapshots, got cur=${last.curType}, prev=${last.prevType}`);
+        }
+        if (last.curC1 !== v + 1 || last.curC2 !== (v + 1) * 2) {
+          throw new Error(`Stale current snapshot: cur=(${last.curC1},${last.curC2}) for x=${v}`);
+        }
+        if (last.prevC1 !== expectedPrevX + 1 || last.prevC2 !== (expectedPrevX + 1) * 2) {
+          throw new Error(`Stale prev snapshot: prev=(${last.prevC1},${last.prevC2}) for prevX=${expectedPrevX}`);
+        }
+        expectedPrevX = v;
+      }
+      return true;
+    }
+  ),
+  18
+);
+
+// PBT-H8: Nested object writes, nested deletes, and array mutations are recorded in history and undo cleanly (PR #198 / jods@3.1.0)
+await runAsyncProperty(
+  "PBT-H8",
+  "Nested object writes, nested deletes, and array mutations record history entries and undo via back()",
+  "HIST-10 (#198)",
+  fc.asyncProperty(
+    fc.array(
+      fc.oneof(
+        fc.record({ type: fc.constant("nestedSet"), val: fc.integer({ min: 1, max: 9 }) }),
+        fc.record({ type: fc.constant("arrayPush"), val: fc.integer({ min: 1, max: 9 }) }),
+        fc.record({ type: fc.constant("nestedDel") })
+      ),
+      { minLength: 1, maxLength: 5 }
+    ),
+    async (ops) => {
+      const s = store({ o: { x: 0 }, a: [0] });
+      const h = history(s);
+      const expectedStates = [JSON.stringify({ o: { x: 0 }, a: [0] })];
+      for (const op of ops) {
+        const before = JSON.stringify(s.getState());
+        if (op.type === "nestedSet") s.o.x = op.val;
+        else if (op.type === "arrayPush") s.a.push(op.val);
+        else delete s.o.x;
+        const after = JSON.stringify(s.getState());
+        if (after !== before) expectedStates.push(after);
+      }
+      const recorded = h.getEntries().map((e) => JSON.stringify(e.state));
+      if (JSON.stringify(recorded) !== JSON.stringify(expectedStates)) {
+        throw new Error(`History mismatch: got ${JSON.stringify(recorded)}, expected ${JSON.stringify(expectedStates)}`);
+      }
+      if (expectedStates.length > 1) {
+        h.back();
+        const afterBack = JSON.stringify(s.getState());
+        const target = expectedStates[expectedStates.length - 2];
+        if (afterBack !== target) {
+          throw new Error(`After back(): live=${afterBack}, expected=${target}`);
+        }
+      }
+      return true;
+    }
+  ),
+  19
 );
 
 writeFileSync(resultsFile("property-tests.json"), JSON.stringify(report, null, 2));

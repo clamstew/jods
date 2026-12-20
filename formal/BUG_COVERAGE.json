@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6",
+  "pinnedCommit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
   "summary": {
     "total": 35,
     "covered": 20,
@@ -602,8 +602,11 @@
       "id": "FV-CE-5",
       "title": "[Contract/doc mismatch] getState snapshot holds raw computed function instead of evaluated value",
       "url": "https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/store/state.ts",
-      "relatedUrls": [],
-      "status": "contract_doc_mismatch",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/199",
+        "https://github.com/clamstew/jods/issues/197"
+      ],
+      "status": "fixed_for_subscriber_snapshots",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -623,8 +626,9 @@
           "main_e857da1": "FAIL (gen=405, distinct=238)"
         }
       },
-      "explanation": "Independent-review-1 showed ComputedCore.tla's snapC1/snapC2 modeled evaluated values, whereas JS getState returns raw computed functions (and json() evaluates them). Kept documented as a model abstraction limit. Council ruling (2026-12-19): contract/doc mismatch. types.ts:9-11 promises \"Get a JSON-serializable snapshot of the current state\", while getState() returns raw computed functions that JSON.stringify() drops. Whether to evaluate computeds in getState() or update the JSDoc is a call for Clay given the 5 kB { store } bundle cap.",
-      "classification": "contract/doc mismatch (council ruling 2026-12-19)"
+      "explanation": "Fixed for subscriber snapshots in PR #199 (8202c425, bf2bcfc5, bbb1f771, jods@3.1.0): snapshotForSubscriber (state.ts:76-101) and evaluatedWaveSnap (subscription.ts:43-72) evaluate tracked top-level computed() keys on subscribe/onUpdate/setState snapshots and reuse the previous evaluated snapshot as prev, while getState() intentionally remains raw (and json() evaluates it). Core repro CE-5 now prints NOT_REPRO and PBT-8 passes (200/200 runs).",
+      "classification": "contract/doc mismatch (council ruling 2026-12-19)",
+      "statusAtFc01b76f": "fixed_for_subscriber_snapshots_pr199"
     },
     {
       "id": "FV-CE-14",
@@ -722,9 +726,9 @@
       ],
       "status": "fixed_on_main",
       "source": {
-        "commit": "7ba791bd54b46aa05ff25382f1faa9a79996a5ea",
+        "commit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
         "files": [
-          "src/core/history/core.ts:40-46,135-178,284,382,398,430,454 (throttleMs coalescing, flush on navigation/clear, cancel on destroy; fixed in 7a25a6c0)"
+          "src/history/core.ts:36-42, 99-142, 239, 335, 351, 383, 407"
         ]
       },
       "coverageStatus": "covered",
@@ -958,7 +962,7 @@
       "explanation": "Documentation site content and Docusaurus build."
     }
   ],
-  "previousPinnedCommit": "7ba791bd54b46aa05ff25382f1faa9a79996a5ea",
+  "previousPinnedCommit": "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1062,21 +1066,21 @@
     {
       "id": "HIST-10",
       "title": "Nested writes, nested deletes and array mutations are not recorded as history entries",
-      "status": "design_bundle_tradeoff_for_clay",
+      "status": "fixed_on_main_fc01b76f",
       "coverageStatus": "not modeled (HistoryCore has one primitive top-level key)",
       "modelCoverage": null,
-      "source": "core.ts:140-159 (captureCurrentState compares JSON.stringify(getState()) with prevState = shallow pb.value, which shares nested references)",
-      "jsReproduced": true,
-      "jsDetail": "nested s.o.x=1 -> [{\"o\":{\"x\":0}}]@0 (live {\"o\":{\"x\":1}}); s.a.push(2) -> [{\"a\":[1]}]@0; delete s.o.x -> [{\"o\":{\"x\":0}}]@0; s.o.p.x=1 -> [{\"o\":{\"p\":{\"x\":0}}}]@0; nested-only batch -> [{\"o\":{\"x\":0}}]@0; 5/5 nested/array changes not recorded (expected a new entry each). Contrast: nested write after setState -> [{\"o\":{\"x\":0}},{\"o\":{\"x\":5}},{\"o\":{\"x\":6}}]@2 (recorded).",
-      "classification": "design/bundle trade-off for Clay (not an unambiguous bug); still reproduces on 25abae0f, but a nested-only batch is now recorded (4/5 nested/array changes unrecorded, was 5/5)"
+      "source": "core.ts:66-95,145-188 (PR #198 / 04d6d324 compares detached lastProcessedState and deep-cloned previousEntry.state)",
+      "jsReproduced": false,
+      "jsDetail": "0/5 nested/array changes missed on fc01b76f (nested write, array push, nested delete, deep nested write, nested-only batch all recorded)",
+      "classification": "FIXED in PR #198 / jods@3.1.0 (not modeled by HistoryCore: one primitive top-level key)"
     },
     {
       "id": "HIST-11",
       "title": "back()/travelTo() does not remove keys that were added after the target entry; the next write then records an entry containing the leftover key",
-      "status": "open_on_main_25abae0f",
+      "status": "open_on_main_fc01b76f",
       "coverageStatus": "not modeled (HistoryCore has one primitive top-level key)",
       "modelCoverage": null,
-      "source": "core.ts:254 (travelTo restores with setState); state.ts:90-114 (setState only writes keys present in the snapshot)",
+      "source": "core.ts:266 (travelTo restores with setState); state.ts:106-187 (setState only writes keys present in the snapshot)",
       "jsReproduced": true,
       "jsDetail": "store({count:0}); s.extra=1; back() -> [{\"count\":0},{\"count\":0,\"extra\":1}]@0 live={\"count\":0,\"extra\":1} (extra removed: NOT removed); next write s.count=3 -> [{\"count\":0},{\"count\":3,\"extra\":1}]@1 (current entry contains leftover extra: true). Nested added key s.o.y=2 survives back(): false -> [{\"count\":0,\"o\":{\"x\":1}},{\"count\":1,\"o\":{\"x\":1,\"y\":2}}]@0 live={\"count\":0,\"o\":{\"x\":1}}. Deleted top-level key restored by back(): true -> [{\"count\":0,\"a\":1},{\"count\":5,\"a\":1},{\"count\":5}]@1 live={\"count\":5,\"a\":1}.",
       "classification": "new history bug found by independent review 2"
@@ -1133,12 +1137,12 @@
   ],
   "councilRulings": {
     "date": "2026-12-19",
-    "BUG-95-2": "genuine bug; title tightened; GitHub issue #95 is closed but the behavior still reproduces on 7ba791bd",
-    "CE-5": "contract/doc mismatch",
-    "CE-6": "partially fixed real open bug on main @ 7ba791bd (low-severity)",
+    "BUG-95-2": "genuine bug; title tightened; GitHub issue #95 is closed but the behavior still reproduces on fc01b76f",
+    "CE-5": "fixed for subscriber snapshots in PR #199 (jods@3.1.0); getState() intentionally remains raw",
+    "CE-6": "partially fixed real open bug on main @ fc01b76f (low-severity)",
     "CE-7": "documented behavior / doc clarification, not a bug",
-    "CE-8": "real open bug on main @ 7ba791bd",
-    "HIST-10": "design/bundle trade-off for Clay, not an unambiguous bug",
+    "CE-8": "real open bug on main @ fc01b76f",
+    "HIST-10": "FIXED in PR #198 (04d6d324, jods@3.1.0): nested writes, nested deletes, and array mutations now record history entries",
     "note": "Coverage counts in summary are unchanged by these rulings (they count model coverage, not bug/non-bug classification)."
   },
   "statusAt40597ec": {
@@ -1169,5 +1173,17 @@
     "commit": "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6",
     "release": "jods@3.0.0 (Release PR #179)",
     "notes": "PR #170 (8f45e4b8, dcefee27) moved batch/beginBatch/commitBatch onto optional jods/batch, shared batchStack and signalDeferral on globalThis for mixed ESM/CJS loads, and moved computed/diff/json/history/life-cycle out of src/core/. All bug statuses, TLC outcomes (87 pass / 52 expected CE), trace validations (36/36), PBTs (8/14), core repros (6/18), and history repros (9/13) are unchanged from 7ba791bd."
+  },
+  "statusAtFc01b76f": {
+    "commit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
+    "release": "jods@3.1.0 (Release PR #191)",
+    "coreReproductions": "5/18 reproduce: CE-1 (partial), CE-6 (partial), CE-7 (documented behavior), CE-8, BUG-95-2 (CE-5 no longer reproduces after PR #199)",
+    "historyReproductions": "8/13 reproduce (+2 controls): HIST-1..HIST-7, HIST-11 (HIST-8 fixed in PR #116, HIST-9 fixed in #94-#101, HIST-10 fixed in PR #198)",
+    "propertyTests": "10/16 pass, 6 fail (added PBT-8 for PR #199 top-level computed snapshots and PBT-H8 for PR #198 nested/array history recording; both pass 200/200 runs)",
+    "traces": "36/36 admitted (163 JS transitions), 0 diverged, 0 vacuous",
+    "tlc": "139 checks (87 pass, 52 expected CE)",
+    "CE5": "FIXED for subscriber snapshots on main @ fc01b76f (PR #199 / #197, commits 8202c425, bf2bcfc5, bbb1f771): top-level computed() keys are evaluated on onUpdate/subscribe/setState snapshots with accurate prev; getState() stays raw",
+    "HIST10": "FIXED on main @ fc01b76f (PR #198 / #196, commit 04d6d324): History subscribes without relying on aliased prevState and compares store.getState() against detached lastProcessedState and deep-cloned previousEntry.state, recording all nested writes, nested deletes, and array mutations",
+    "PR190": "Added JodsElement.define(tag) static registration helper in src/element/index.ts:155-159 (unmodeled convenience wrapper; ElementBinding line refs refreshed)"
   }
 }
