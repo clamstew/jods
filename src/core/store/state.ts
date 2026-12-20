@@ -21,13 +21,13 @@ import { getRawValue } from "./traps/helpers";
  */
 export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
   signals: Map<string, Signal<any>>,
-  ck: Set<string>,
+  ck: Set<string>, // ck: definedComputedKeys
   proxy: T & Store<T> // Pass proxy as an argument
 ): T => {
   const state: Record<string, any> = {};
   // Process signals (skip tombstoned keys kept for computed rebind after delete)
   for (const [key, signal] of signals) {
-    if ((signal[0] as any).__del) continue;
+    if ((signal[0] as any).__del) continue; // __del: deleted tombstone
     const valueFromSignal = signal[0]();
     // Unwrap computed values stored in signals (e.g., from initialState)
     if (isComputed(valueFromSignal)) {
@@ -52,7 +52,7 @@ export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
  */
 export const getState_impl = <T extends StoreState>(
   signals: Map<string, Signal<any>>,
-  ck: Set<string>,
+  ck: Set<string>, // ck: definedComputedKeys
   proxy: T & Store<T> // Pass proxy as an argument
 ): T => {
   const state: Record<string, any> = {};
@@ -73,13 +73,13 @@ export const getState_impl = <T extends StoreState>(
 export const setState_impl = <T extends StoreState>(
   partial: Partial<T>,
   signals: Map<string, Signal<any>>,
-  ck: Set<string>,
+  ck: Set<string>, // ck: definedComputedKeys
   proxy: T & Store<T>, // Pass proxy
-  pb: { value: T }, // Use a container for previousState
-  sd: Map<any, Set<string>>, // For globals, busy, active
+  pb: { value: T }, // pb: previousStateContainer
+  sd: Map<any, Set<string>>, // sd: subscriberDeps
   globals: Set<any>,
   active: Set<any>,
-  cbs: Map<any, () => void>
+  cbs: Map<any, () => void> // cbs: subscriberCallbacks
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
   const prevState = getState_impl(signals, ck, proxy);
   pb.value = { ...prevState };
@@ -103,7 +103,7 @@ export const setState_impl = <T extends StoreState>(
       const wasDeleted = !!(signal[0] as any).__del;
       if (wasDeleted) {
         delete (signal[0] as any).__del;
-        (signal[0] as any).N = 1;
+        (signal[0] as any).N = 1; // N: force write after revive
       }
       const currentValue = signal[0]();
       if (wasDeleted || !Object.is(currentValue, raw)) {
@@ -152,7 +152,7 @@ export const setState_impl = <T extends StoreState>(
 export function initializeStateAndSignals<T extends StoreState>(
   initialState: T,
   signals: Map<string, Signal<any>>,
-  ck: Set<string>
+  ck: Set<string> // ck: definedComputedKeys
 ) {
   for (const key of Object.keys(initialState)) {
     const descriptor = Object.getOwnPropertyDescriptor(initialState, key);

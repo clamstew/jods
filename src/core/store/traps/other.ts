@@ -49,7 +49,7 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
       enumerable: true,
       writable: true,
       value: context.makeReactive(rawValue, () => {
-        (signal[0] as any).N = 1;
+        (signal[0] as any).N = 1; // N: force write after revive
         signal[1](signal[0]());
       }),
     };

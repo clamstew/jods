@@ -3,12 +3,12 @@ import { Store, StoreState } from "./store";
 import { getCurrentSubscriber } from "./store/signal";
 import { STORE_CTX, STORE_GEN, STORE_NESTED, STORE_QUIET } from "./store/store-meta";
 
-type Ctx = {
+type Ctx = { // Ctx: store subscription context
   [STORE_GEN]?: number;
   [STORE_NESTED]?: string | true;
   [STORE_QUIET]?: boolean;
   signals: Map<string, { 0: () => any }>;
-  ck: Set<string>;
+  ck: Set<string>; // ck: definedComputedKeys
   proxy: any;
 };
 
@@ -61,7 +61,7 @@ function buildStoreSnapshot(ctx: Ctx, prev: any): any {
   const nested = ctx[STORE_NESTED];
   ctx[STORE_NESTED] = undefined;
 
-  let raws = lastRaws.get(proxy);
+  let raws = lastRaws.get(proxy); // raws: last raw top-level values
   if (!raws) {
     raws = new Map();
     lastRaws.set(proxy, raws);
@@ -110,12 +110,12 @@ export function json<T extends StoreState>(
       : undefined;
 
   if (ctx && ctx.signals) {
-    const c: any = getCurrentSubscriber();
+    const c: any = getCurrentSubscriber(); // c: currentSubscriber
     if (c) {
-      c.__g = 1;
+      c.__g = 1; // __g: global dependency flag
       // Paint bags restore globals per store (`cbMap` identity).
       if ((ctx as any).cbMap.get(c) === c) {
-        c.rec = 1;
+        c.rec = 1; // rec: recorded own-store dependency
         (ctx as any).globals.add(c);
       }
     }

@@ -59,7 +59,7 @@ export function queuePendingCallback(cb: () => void): void {
  * Shared across stores — flushed from every notify wave / deferred flush.
  */
 export function flagPendingComputedSubscriber(cb: () => void): void {
-  (cb as any).__pc = 1;
+  (cb as any).__pc = 1; // __pc: pending computed store tracker
   pendingComputedStoreTrackers.add(cb);
 }
 
@@ -102,7 +102,7 @@ export function flushDeferredMarkDirtyCallbacks(): void {
   pendingSignalCallbacks.clear();
   for (const callback of pending) {
     // #107 store trackers have no `__gen` until first notify. Phase 1 is `__m` only.
-    if ((callback as any).__m) callback();
+    if ((callback as any).__m) callback(); // __m: markDirty brand
     else pendingSignalCallbacks.add(callback);
   }
 }
@@ -159,7 +159,7 @@ export function createSignal<T>(initialValue: T): Signal<T> {
   function write(newValue: T): boolean {
     // Revive-after-delete may rewrite the tombstone value (`undefined`).
     // Object.is would skip markDirty and leave in-check computeds stale.
-    const force = (read as any).N;
+    const force = (read as any).N; // N: force write after revive
     if (force) (read as any).N = 0;
     else if (Object.is(value, newValue)) return false;
     value = newValue;

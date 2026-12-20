@@ -53,7 +53,7 @@ export function isComputed(value: any): value is ComputedValue<any, any> {
  */
 export function markAllComputedDirty<T extends object>(
   proxy: T,
-  ck: Set<string>
+  ck: Set<string> // ck: definedComputedKeys
 ): void {
   for (const key of ck) {
     try {

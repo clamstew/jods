@@ -22,14 +22,14 @@ import {
 
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
-  ck: Set<string>;
+  ck: Set<string>; // ck: definedComputedKeys
   proxy: T & Store<T>;
-  pb: { value: T };
-  sd: Map<Subscriber<T>, Set<string>>;
+  pb: { value: T }; // pb: previousStateContainer
+  sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
   globals: Set<Subscriber<T>>;
   busy: Set<Subscriber<T>>;
-  cbs: Map<Subscriber<T>, () => void>;
-  cbMap: Map<() => void, Subscriber<T>>;
+  cbs: Map<Subscriber<T>, () => void>; // cbs: subscriberCallbacks
+  cbMap: Map<() => void, Subscriber<T>>; // cbMap: callbackToSubscriber
   active: Set<Subscriber<T>>;
   [STORE_QUIET]?: boolean;
   [STORE_QUIET0]?: boolean;
@@ -49,7 +49,7 @@ function detachFx(
   fx: Set<Set<() => void>> | undefined
 ): void {
   if (!fx) return;
-  const wrap = ((callback as any).__fw as (() => void) | undefined) || callback;
+  const wrap = ((callback as any).__fw as (() => void) | undefined) || callback; // __fw: foreign wrapper
   for (const subs of fx) {
     subs.delete(wrap);
     subs.delete(callback);
@@ -86,7 +86,7 @@ export const subscribe_impl = <T extends StoreState>(
     if (prev || prevFx) {
       if (prev) for (const k of prev) deps.add(k);
       if (prevFx) {
-        const fw = (trackingCallback as any).__fw || trackingCallback;
+        const fw = (trackingCallback as any).__fw || trackingCallback; // fw: foreign wrapper
         for (const subs of prevFx) {
           subs.add((subs as any)._c ? trackingCallback : fw);
           fx.add(subs);
@@ -101,11 +101,11 @@ export const subscribe_impl = <T extends StoreState>(
     const prev = deps.size ? [...deps] : null;
     const fx = (((trackingCallback as any)._fx ||= new Set()) as Set<
       Set<() => void>
-    >);
+    >); // fx/_fx: foreign subscription sets
     const prevFx = fx.size ? [...fx] : null;
     deps.clear();
     context.globals.delete(subscriber);
-    (trackingCallback as any).__g = 0;
+    (trackingCallback as any).__g = 0; // __g: global dependency flag
     detachFx(trackingCallback, fx);
     // Nest-safe: a subscribe() inside `run` must not clobber the outer tracker.
     const prevSub = getCurrentSubscriber();
@@ -156,15 +156,15 @@ export const subscribe_impl = <T extends StoreState>(
   };
 
   const trackingCallback = () => {
-    const tc = trackingCallback as any;
+    const tc = trackingCallback as any; // tc: trackingCallback
     if (!context.active.has(subscriber)) return;
     if (context.busy.has(subscriber)) {
-      tc.__rq = 1;
+      tc.__rq = 1; // __rq: requeue during busy subscribe
       return;
     }
-    tc.__pc = 0;
+    tc.__pc = 0; // __pc: pending computed store tracker
     const gen = context[STORE_GEN] ?? 0;
-    if (!tc.__fxn && context[STORE_SNAP] && tc.__gen === gen && gen !== 0) return;
+    if (!tc.__fxn && context[STORE_SNAP] && tc.__gen === gen && gen !== 0) return; // __fxn: inside foreign wrapper; __gen: notify generation
     tc.__gen = gen;
 
     context.busy.add(subscriber);
@@ -186,7 +186,7 @@ export const subscribe_impl = <T extends StoreState>(
       context.busy.delete(subscriber);
       if (tc.__rq && context.active.has(subscriber) && !tc.__rd) {
         tc.__rq = 0;
-        tc.__rd = (tc.__rd || 0) + 1;
+        tc.__rd = (tc.__rd || 0) + 1; // __rd: requeue depth
         const prevSnap = context[STORE_SNAP];
         context[STORE_SNAP] = null;
         try {
@@ -199,7 +199,7 @@ export const subscribe_impl = <T extends StoreState>(
       tc.__gen = context[STORE_GEN] ?? gen;
     }
   };
-  (trackingCallback as any)._j = 1; // skip signal.subscribers (see signal.read)
+  (trackingCallback as any)._j = 1; // _j: jods store tracker; skip signal.subscribers (see signal.read)
   // Foreign signals call this wrapper so `__fxn` bypasses own-wave __gen dedupe.
   (trackingCallback as any).__fw = () => {
     (trackingCallback as any).__fxn = 1;
@@ -243,7 +243,7 @@ export const subscribe_impl = <T extends StoreState>(
   // nested `subscribe()` calls without that mark run normally.
   // Paint-time `render()` does not pass the mark, so plain `store.subscribe()`
   // calls there are not collected.
-  if ((options as any)?.j) {
+  if ((options as any)?.j) { // j: jods subscriber marker
     installBag(trackingCallback, context, subscriber, detachFx);
     context.globals.add(subscriber);
     subscriberBag.push(trackingCallback);
@@ -313,7 +313,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       ...(previous as object),
       [changedKey]: read?.(),
     } as T;
-    if (read?.__del) delete (current as any)[changedKey];
+    if (read?.__del) delete (current as any)[changedKey]; // __del: deleted tombstone
     for (const k of context.ck)
       if (!(k in current)) {
         const sig = context.signals.get(k);

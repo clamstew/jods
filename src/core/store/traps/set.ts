@@ -74,7 +74,7 @@ export function setTrap<T extends StoreState>(
     const wasDeleted = !!(signal[0] as any).__del;
     if (wasDeleted) {
       delete (signal[0] as any).__del;
-      (signal[0] as any).N = 1;
+      (signal[0] as any).N = 1; // N: force write after revive
     }
     if (wasDeleted || (signal[1] as (v: unknown) => boolean)(raw)) {
       if (wasDeleted) signal[1](raw);

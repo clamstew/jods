@@ -16,11 +16,11 @@ import { isPlainObject } from "./store/traps/helpers";
 
 const batchStack: Array<{
   changes: Map<string, any>;
-  sx: BatchStoreContext<any>;
+  sx: BatchStoreContext<any>; // sx: batchStoreContext
 }> = [];
 
 export interface BatchStoreContext<T extends StoreState> {
-  pc: ProxyContext<T> & { sc: SubscriptionContext<T> };
+  pc: ProxyContext<T> & { sc: SubscriptionContext<T> }; // pc: proxyContext; sc: subscriptionContext
   proxy: T & Store<T>;
 }
 
@@ -48,7 +48,7 @@ function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
   return Object.setPrototypeOf(copy, Object.getPrototypeOf(value));
 }
 
-export function isBatchingStore(sc: object): boolean {
+export function isBatchingStore(sc: object): boolean { // sc: subscriptionContext
   return batchStack.some((b) => b.sx.pc.sc === sc);
 }
 
@@ -64,7 +64,7 @@ export function recordBatchChange(key: string, value: any): void {
 }
 
 function flushOuterBatchNotifications<T extends StoreState>(
-  sx: BatchStoreContext<T>
+  sx: BatchStoreContext<T> // sx: batchStoreContext
 ): void {
   const { pc, proxy } = sx;
   const { sc, signals, ck } = pc;
@@ -88,7 +88,7 @@ function flushOuterBatchNotifications<T extends StoreState>(
         const callback = sc.cbs.get(sub);
         notified.add(sub);
         if (callback) {
-          if ((callback as any).__gen !== gen) callback();
+          if ((callback as any).__gen !== gen) callback(); // __gen: notify generation
         } else if (typeof sub === "function") sub(current, previous);
       };
       for (const sub of sc.globals) run(sub);
@@ -100,7 +100,7 @@ function flushOuterBatchNotifications<T extends StoreState>(
 }
 
 export function batch<T extends StoreState, R>(
-  sx: BatchStoreContext<T>,
+  sx: BatchStoreContext<T>, // sx: batchStoreContext
   fn: () => R
 ): R {
   const isOuterBatch = !batchStack.length;
@@ -156,7 +156,7 @@ export function batch<T extends StoreState, R>(
   return result;
 }
 
-export function beginBatch<T extends StoreState>(sx: BatchStoreContext<T>): void {
+export function beginBatch<T extends StoreState>(sx: BatchStoreContext<T>): void { // sx: batchStoreContext
   const { sc: context } = sx.pc;
   if (!batchStack.length) {
     sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
@@ -193,7 +193,7 @@ export function commitBatch(): void {
 }
 
 function applyBatchedChanges<T extends StoreState>(
-  sx: BatchStoreContext<T>,
+  sx: BatchStoreContext<T>, // sx: batchStoreContext
   changes: Map<string, any>
 ): void {
   const { pc, proxy } = sx;
