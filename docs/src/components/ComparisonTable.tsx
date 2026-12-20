@@ -325,17 +325,40 @@ export default function ComparisonTable(): React.ReactElement {
           </table>
         </div>
 
-        <p className={styles.bundleSizeLink}>
-          <Link to="/bundle-size">
+        <div className={styles.ctaBlock}>
+          <p className={styles.ctaLead}>
             <Translate
-              id="homepage.comparison.bundle_size_link"
-              description="Link under comparison table to the bundle size guide"
+              id="homepage.comparison.cta.lead"
+              description="Short lead-in under the comparison table"
             >
-              See the per-module bundle size breakdown and how to mix and match
-              subpath imports →
+              Dig into how they stack up:
             </Translate>
-          </Link>
-        </p>
+          </p>
+          <div className={styles.ctaButtons}>
+            <Link
+              to="/bundle-size"
+              className={`${styles.ctaBtn} ${styles.ctaBtnPrimary}`}
+            >
+              <Translate
+                id="homepage.comparison.cta.bundle_size"
+                description="Button linking to the bundle size guide"
+              >
+                Bundle Size
+              </Translate>
+            </Link>
+            <Link
+              to="/benchmarks"
+              className={`${styles.ctaBtn} ${styles.ctaBtnSecondary}`}
+            >
+              <Translate
+                id="homepage.comparison.cta.benchmarks"
+                description="Button linking to the benchmarks page"
+              >
+                Benchmarks
+              </Translate>
+            </Link>
+          </div>
+        </div>
       </div>
     </section>
   );
