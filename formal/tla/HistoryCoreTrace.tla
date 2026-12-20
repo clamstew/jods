@@ -1,25 +1,24 @@
-------------------------- MODULE HistoryCoreTrace -------------------------
+-------------------------- MODULE HistoryCoreTrace --------------------------
 (*
- * Trace validation module for HistoryCore against recorded JS executions
- * (checkers/trace-validator.mjs). Observations: entries (count snapshots),
- * current index, live count, and the computed slot (-1 = absent/plain,
- * otherwise the multiplier).
+ * Trace validation harness for HistoryCore.tla against recorded JS runs of
+ * clamstew/jods dist/history.js.
  *)
-EXTENDS Integers, Sequences, FiniteSets, HistoryCoreTraceData
+EXTENDS Integers, Sequences, HistoryCoreTraceData
 
 CONSTANTS Mode, ThrottleMs, StartActive
 
 VARIABLES
     pc,
     count, live, present, ck,
-    entries, cur, recording, lastJson, pending, ticks, ttLock,
+    entries, cur, recording, lastJson,
+    pending, ticks, flushes, ttLock,
     reg, regIdx, trimmed, cleared,
     glog,
     steps, lastAction
 
 HC == INSTANCE HistoryCore WITH
     Mode <- Mode,
-    MaxCount <- 9,
+    MaxCount <- 5,
     MaxEntries <- TraceMaxEntries,
     ThrottleMs <- ThrottleMs,
     MaxSteps <- 40,
@@ -54,7 +53,8 @@ TraceInit ==
 
 \* One model action per JS observation. Observations recorded after the 10 ms
 \* isTimeTraveling window has elapsed ("wait" ops in the checker) correspond to
-\* the Unlock action.
+\* the Unlock action; observations after a throttle window elapses ("tick" ops)
+\* correspond to Tick.
 TraceStep ==
     /\ pc < Len(Trace)
     /\ HC!Next
@@ -64,7 +64,7 @@ TraceStep ==
 TraceDone ==
     /\ pc = Len(Trace)
     /\ UNCHANGED <<pc, count, live, present, ck, entries, cur, recording, lastJson,
-                   pending, ticks, ttLock, reg, regIdx, trimmed, cleared, glog, steps, lastAction>>
+                   pending, ticks, flushes, ttLock, reg, regIdx, trimmed, cleared, glog, steps, lastAction>>
 
 TraceNext == TraceStep \/ TraceDone
 
@@ -74,5 +74,5 @@ TraceNext == TraceStep \/ TraceDone
 TraceComplete == pc = Len(Trace) \/ ENABLED TraceStep
 
 TraceSpec == TraceInit /\ [][TraceNext]_<<pc, count, live, present, ck, entries, cur,
-    recording, lastJson, pending, ticks, ttLock, reg, regIdx, trimmed, cleared, glog, steps, lastAction>>
+    recording, lastJson, pending, ticks, flushes, ttLock, reg, regIdx, trimmed, cleared, glog, steps, lastAction>>
 =============================================================================
