@@ -1,6 +1,6 @@
 {
   "name": "jods",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "A minimal, reactive JSON state layer for Node.js and the browser",
   "repository": {
     "type": "git",
