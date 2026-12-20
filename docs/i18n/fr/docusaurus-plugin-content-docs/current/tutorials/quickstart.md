@@ -128,7 +128,7 @@ Conventions dans ce fichier :
 - Gardez le template à un seul point d'appel pour que les peintures suivantes mettent à jour les zones d'insertion sur place
 
 :::tip 🪶 Remplacement pour un bundle plus petit
-Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **1.97 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](../guides/web-components#jodsh-hyperscript-401-b-gzip).
+Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **2.00 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](../guides/web-components#jodsh-hyperscript-401-b-gzip).
 :::
 
 **Point de contrôle :** après l'étape de montage suivante, Add / Remove changent le compteur.
