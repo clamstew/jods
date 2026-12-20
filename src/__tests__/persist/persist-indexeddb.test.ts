@@ -1,10 +1,16 @@
+import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
 import { computed } from "../../computed";
 import { persist } from "../../persist/indexeddb";
 
 type RowMap = Map<string, unknown>;
-type MemoryDb = { version: number; stores: Map<string, RowMap> };
+type MemoryConn = { closed: boolean; db: any };
+type MemoryDb = {
+  version: number;
+  stores: Map<string, RowMap>;
+  connections: MemoryConn[];
+};
 
 function notFound(_storeName: string) {
   return new DOMException(
@@ -19,53 +25,80 @@ function createMemoryIndexedDB(options?: {
   blocked?: boolean;
 }) {
   const databases = new Map<string, MemoryDb>();
-  const openConnections: Array<{ closed: boolean }> = [];
+  const openConnections: MemoryConn[] = [];
+  const blockedWaiters: Array<() => void> = [];
 
   const later = (fn: () => void) => {
     queueMicrotask(fn);
   };
 
+  const liveConnections = (rec: MemoryDb) =>
+    rec.connections.filter((conn) => !conn.closed);
+
   const factory = {
     open(name: string, version?: number) {
+      let pending = true;
+      let storedError: unknown = options?.failOpen ? new Error("open failed") : null;
       const req: any = {
         result: undefined,
-        error: options?.failOpen ? new Error("open failed") : null,
         onupgradeneeded: null,
         onsuccess: null,
         onerror: null,
         onblocked: null,
+        get error() {
+          if (pending) {
+            throw new DOMException(
+              "Failed to read the 'error' property from 'IDBRequest': The request has not finished.",
+              "InvalidStateError"
+            );
+          }
+          return storedError;
+        },
       };
 
-      later(() => {
-        if (options?.blocked) {
-          req.onblocked?.({ target: req });
-          return;
-        }
-        if (options?.failOpen) {
-          req.onerror?.({ target: req });
-          return;
-        }
+      const finish = (error?: unknown) => {
+        pending = false;
+        if (error) storedError = error;
+      };
 
+      const completeOpen = () => {
         const existing = databases.get(name);
         const currentVersion = existing?.version ?? 0;
         if (version != null && currentVersion > 0 && version < currentVersion) {
-          req.error = new DOMException(
-            "The requested version is less than the existing version.",
-            "VersionError"
+          finish(
+            new DOMException(
+              "The requested version is less than the existing version.",
+              "VersionError"
+            )
           );
           req.onerror?.({ target: req });
           return;
         }
 
         const created = !existing;
-        const rec = existing ?? { version: version ?? 1, stores: new Map() };
+        const rec: MemoryDb =
+          existing ?? { version: version ?? 1, stores: new Map(), connections: [] };
         databases.set(name, rec);
         const needsUpgrade =
           created || (version != null && version > currentVersion);
+
+        if (needsUpgrade && liveConnections(rec).length) {
+          for (const conn of liveConnections(rec)) {
+            conn.db.onversionchange?.({ target: conn.db });
+          }
+          if (liveConnections(rec).length) {
+            req.onblocked?.({ target: req });
+            blockedWaiters.push(completeOpen);
+            return;
+          }
+        }
+
         if (needsUpgrade) rec.version = version ?? rec.version;
 
+        const conn: MemoryConn = { closed: false, db: undefined };
         const db = {
           version: rec.version,
+          onversionchange: null as null | ((event: unknown) => void),
           objectStoreNames: {
             contains: (storeName: string) => rec.stores.has(storeName),
           },
@@ -74,6 +107,12 @@ function createMemoryIndexedDB(options?: {
             return {};
           },
           transaction(storeName: string, _mode?: string) {
+            if (conn.closed) {
+              throw new DOMException(
+                "Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing.",
+                "InvalidStateError"
+              );
+            }
             const rows = rec.stores.get(storeName);
             if (!rows) throw notFound(storeName);
             const tx: any = {
@@ -124,14 +163,31 @@ function createMemoryIndexedDB(options?: {
           },
           close() {
             conn.closed = true;
+            const waiters = blockedWaiters.splice(0);
+            for (const waiter of waiters) later(waiter);
           },
         };
 
-        const conn = { closed: false };
+        conn.db = db;
+        rec.connections.push(conn);
         openConnections.push(conn);
         req.result = db;
         if (needsUpgrade) req.onupgradeneeded?.({ target: req });
+        finish();
         req.onsuccess?.({ target: req });
+      };
+
+      later(() => {
+        if (options?.blocked) {
+          req.onblocked?.({ target: req });
+          return;
+        }
+        if (options?.failOpen) {
+          finish(storedError);
+          req.onerror?.({ target: req });
+          return;
+        }
+        completeOpen();
       });
 
       return req;
@@ -141,7 +197,7 @@ function createMemoryIndexedDB(options?: {
     seed(dbName: string, storeName: string, version = 1) {
       let rec = databases.get(dbName);
       if (!rec) {
-        rec = { version, stores: new Map() };
+        rec = { version, stores: new Map(), connections: [] };
         databases.set(dbName, rec);
       } else if (version > rec.version) {
         rec.version = version;
@@ -286,16 +342,32 @@ describe("jods/persist/indexeddb", () => {
     expect(testStore.count).toBe(1);
   });
 
-  it("resolves to a no-op when indexedDB.open is blocked", async () => {
-    idb = createMemoryIndexedDB({ blocked: true });
-    Object.defineProperty(globalThis, "indexedDB", {
-      configurable: true,
-      value: idb,
+  it("waits for a blocked upgrade until the other connection closes", async () => {
+    const blocker = await new Promise<any>((resolve, reject) => {
+      const req = idb.open("blocked-db");
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore("hold");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
     });
+
     const testStore = store({ count: 1 });
-    const stop = await persist(testStore, "blocked-open");
+    const pending = persist(testStore, "blocked-open", {
+      dbName: "blocked-db",
+      storeName: "persist",
+      debounceMs: 0,
+    });
+    await wait(10);
+    blocker.close();
+    const stop = await pending;
     expect(stop).toEqual(expect.any(Function));
-    expect(() => stop()).not.toThrow();
+    testStore.count = 4;
+    await wait(10);
+    expect(JSON.parse(idb.read("blocked-db", "persist", "blocked-open") as string).count).toBe(
+      4
+    );
+    stop();
   });
 
   it("skips top-level computed() properties on save and load", async () => {
@@ -721,5 +793,163 @@ describe("jods/persist/indexeddb", () => {
     });
     expect(reload.count).toBe(8);
     expect(idb.version("v2-upgrade")).toBe(3);
+  });
+});
+
+const requestToPromise = <T>(req: IDBRequest<T>) =>
+  new Promise<T>((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+
+async function seedFakeDb(
+  factory: IDBFactory,
+  dbName: string,
+  version: number,
+  stores: Record<string, Record<string, unknown>>
+) {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const req = factory.open(dbName, version);
+    req.onupgradeneeded = () => {
+      for (const storeName of Object.keys(stores)) {
+        if (!req.result.objectStoreNames.contains(storeName)) {
+          req.result.createObjectStore(storeName);
+        }
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  for (const [storeName, rows] of Object.entries(stores)) {
+    const tx = db.transaction(storeName, "readwrite");
+    for (const [key, value] of Object.entries(rows)) {
+      tx.objectStore(storeName).put(value, key);
+    }
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  db.close();
+}
+
+async function readFake(
+  factory: IDBFactory,
+  dbName: string,
+  storeName: string,
+  key: string
+) {
+  const db = await requestToPromise(factory.open(dbName));
+  try {
+    return await requestToPromise(db.transaction(storeName).objectStore(storeName).get(key));
+  } finally {
+    db.close();
+  }
+}
+
+describe("jods/persist/indexeddb with fake-indexeddb", () => {
+  let factory: IDBFactory;
+  let descriptor: PropertyDescriptor | undefined;
+
+  beforeEach(() => {
+    descriptor = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+    factory = new IDBFactory();
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      writable: true,
+      value: factory,
+    });
+  });
+
+  afterEach(() => {
+    if (descriptor) Object.defineProperty(globalThis, "indexedDB", descriptor);
+    else delete (globalThis as any).indexedDB;
+  });
+
+  it("upgrades while the first persist stays active and both keep saving", async () => {
+    await seedFakeDb(factory, "shared", 1, {
+      alpha: { ka: JSON.stringify({ n: 1 }) },
+    });
+    const a = store({ n: 0 });
+    const b = store({ n: 0 });
+    const stopA = await persist(a, "ka", {
+      dbName: "shared",
+      storeName: "alpha",
+      debounceMs: 0,
+    });
+    const stopB = await persist(b, "kb", {
+      dbName: "shared",
+      storeName: "beta",
+      debounceMs: 0,
+    });
+
+    expect(a.n).toBe(1);
+    a.n = 3;
+    b.n = 4;
+    await wait(20);
+    expect(JSON.parse((await readFake(factory, "shared", "alpha", "ka")) as string).n).toBe(
+      3
+    );
+    expect(JSON.parse((await readFake(factory, "shared", "beta", "kb")) as string).n).toBe(
+      4
+    );
+    stopA();
+    stopB();
+  });
+
+  it("resolves concurrent persist calls on the same dbName with different stores", async () => {
+    const a = store({ n: 1 });
+    const b = store({ n: 2 });
+    const [stopA, stopB] = await Promise.all([
+      persist(a, "k1", { dbName: "conc", storeName: "one", debounceMs: 0 }),
+      persist(b, "k2", { dbName: "conc", storeName: "two", debounceMs: 0 }),
+    ]);
+
+    a.n = 5;
+    b.n = 6;
+    await wait(20);
+    expect(JSON.parse((await readFake(factory, "conc", "one", "k1")) as string).n).toBe(5);
+    expect(JSON.parse((await readFake(factory, "conc", "two", "k2")) as string).n).toBe(6);
+    stopA();
+    stopB();
+
+    const reloadA = store({ n: 0 });
+    const reloadB = store({ n: 0 });
+    await persist(reloadA, "k1", { dbName: "conc", storeName: "one" });
+    await persist(reloadB, "k2", { dbName: "conc", storeName: "two" });
+    expect(reloadA.n).toBe(5);
+    expect(reloadB.n).toBe(6);
+  });
+
+  it("adds a store on a v2 database while another persist stays active", async () => {
+    await seedFakeDb(factory, "v2-live", 2, {
+      existing: { keep: JSON.stringify({ count: 7 }) },
+    });
+    const first = store({ count: 0 });
+    const second = store({ count: 0 });
+    const stopFirst = await persist(first, "keep", {
+      dbName: "v2-live",
+      storeName: "existing",
+      debounceMs: 0,
+    });
+    const stopSecond = await persist(second, "added-key", {
+      dbName: "v2-live",
+      storeName: "added",
+      debounceMs: 0,
+    });
+
+    expect(first.count).toBe(7);
+    first.count = 8;
+    second.count = 9;
+    await wait(20);
+    expect(
+      JSON.parse((await readFake(factory, "v2-live", "existing", "keep")) as string).count
+    ).toBe(8);
+    expect(
+      JSON.parse((await readFake(factory, "v2-live", "added", "added-key")) as string)
+        .count
+    ).toBe(9);
+    stopFirst();
+    stopSecond();
   });
 });

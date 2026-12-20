@@ -48,25 +48,42 @@ export async function persist<T extends object>(
   }
   if (!idb) return noop;
 
-  let db: IDBDatabase; // db: open database
-  try {
-    // open: versionless open, or open at v when creating a missing store
-    const open = (v?: number) =>
-      new Promise<IDBDatabase>((ok, fail) => {
-        const r = v ? idb!.open(dn, v) : idb!.open(dn); // r: open request
-        r.onupgradeneeded = () => {
-          const d = r.result; // d: upgrading database
-          if (!d.objectStoreNames.contains(sn)) d.createObjectStore(sn);
+  let db: IDBDatabase | undefined; // db: open database
+  // open: versionless open, or open at v when creating a missing store
+  const open = (v?: number) =>
+    new Promise<IDBDatabase>((ok, fail) => {
+      const r = v ? idb!.open(dn, v) : idb!.open(dn); // r: open request
+      r.onupgradeneeded = () => {
+        const d = r.result; // d: upgrading database
+        if (!d.objectStoreNames.contains(sn)) d.createObjectStore(sn);
+      };
+      r.onsuccess = () => {
+        const d = r.result; // d: opened database
+        d.onversionchange = () => {
+          d.close();
+          if (db == d) db = undefined;
         };
-        r.onsuccess = () => ok(r.result);
-        r.onerror = r.onblocked = () => fail(r.error);
-      });
-    db = await open();
-    if (!db.objectStoreNames.contains(sn)) {
-      const v = db.version + 1; // v: next database version
-      db.close();
-      db = await open(v);
+        ok((db = d));
+      };
+      r.onerror = () => fail(r.error);
+    });
+  // ready: reopen until this object store exists
+  const ready = async (v?: number): Promise<IDBDatabase> => {
+    try {
+      const d = db || (await open(v)); // d: current connection
+      if (d.objectStoreNames.contains(sn)) return d;
+      db = undefined;
+      d.close();
+      return ready(d.version + 1);
+    } catch (e: any) {
+      db = undefined;
+      if (e?.name == "VersionError") return ready();
+      throw e;
     }
+  };
+
+  try {
+    db = await ready();
   } catch {
     return noop;
   }
@@ -105,8 +122,9 @@ export async function persist<T extends object>(
           if (bad(k) || drop(k)) delete snap[k];
         }
         if (ver !== undefined) snap.version = ver;
+        const d = await ready(); // d: connection for this save
         await done(
-          db.transaction(sn, "readwrite").objectStore(sn).put(JSON.stringify(snap), key)
+          d.transaction(sn, "readwrite").objectStore(sn).put(JSON.stringify(snap), key)
         );
       } catch {
         /* quota / transaction / serialization errors */
@@ -140,10 +158,11 @@ export async function persist<T extends object>(
 
   const close = (): void => {
     try {
-      db.close();
+      if (db) db.close();
     } catch {
       /* already closed */
     }
+    db = undefined;
   };
 
   return () => {
