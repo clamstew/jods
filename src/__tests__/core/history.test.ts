@@ -79,44 +79,151 @@ describe("history", () => {
     expect(testStore.count).toBe(1);
   });
 
-  it("does not record a single in-place array mutation as its own undo step", () => {
-    const s = store({ items: [1, 2] as number[] });
-    const h = history(s);
+  it("records a single in-place nested object edit", () => {
+    const board = store({
+      cards: [{ id: "1", title: "t0" }],
+    });
+    const h = history(board);
 
-    s.items.push(3);
-    expect(h.getEntries().map((entry) => entry.state)).toEqual([{ items: [1, 2] }]);
+    board.cards[0].title = "t1";
+
+    expect(h.getCurrentIndex()).toBe(1);
+    expect(h.getEntries().map((entry) => entry.state)).toEqual([
+      { cards: [{ id: "1", title: "t0" }] },
+      { cards: [{ id: "1", title: "t1" }] },
+    ]);
+
     h.back();
-    expect(s.getState()).toEqual({ items: [1, 2, 3] });
+    expect(board.cards[0].title).toBe("t0");
+    expect(h.getCurrentIndex()).toBe(0);
+
+    h.forward();
+    expect(board.cards[0].title).toBe("t1");
+    expect(h.getCurrentIndex()).toBe(1);
   });
 
-  it("undoes repeated top-level array mutations", () => {
+  it("records sequential in-place nested edits for undo and redo", () => {
+    const board = store({
+      cards: [{ id: "1", title: "t0" }],
+    });
+    const h = history(board);
+
+    board.cards[0].title = "t1";
+    board.cards[0].title = "t2";
+    board.cards[0].title = "t3";
+
+    expect(h.getCurrentIndex()).toBe(3);
+    expect(h.getEntries().map((entry) => entry.state.cards[0].title)).toEqual([
+      "t0",
+      "t1",
+      "t2",
+      "t3",
+    ]);
+
+    h.back();
+    expect(board.cards[0].title).toBe("t2");
+    h.back();
+    expect(board.cards[0].title).toBe("t1");
+    h.back();
+    expect(board.cards[0].title).toBe("t0");
+
+    h.forward();
+    expect(board.cards[0].title).toBe("t1");
+    h.forward();
+    expect(board.cards[0].title).toBe("t2");
+    h.forward();
+    expect(board.cards[0].title).toBe("t3");
+  });
+
+  it("records in-place nested object property writes", () => {
+    const s = store({ user: { name: "Ada", visits: 0 } });
+    const h = history(s);
+
+    s.user.name = "Grace";
+    s.user.visits = 1;
+
+    expect(h.getEntries().map((entry) => entry.state)).toEqual([
+      { user: { name: "Ada", visits: 0 } },
+      { user: { name: "Grace", visits: 0 } },
+      { user: { name: "Grace", visits: 1 } },
+    ]);
+    h.back();
+    expect(s.getState()).toEqual({ user: { name: "Grace", visits: 0 } });
+    h.back();
+    expect(s.getState()).toEqual({ user: { name: "Ada", visits: 0 } });
+  });
+
+  it("records a single in-place array mutation as its own undo step", () => {
     const s = store({ items: [1, 2] as number[] });
     const h = history(s);
 
     s.items.push(3);
-    s.items.push(3);
+    expect(h.getCurrentIndex()).toBe(1);
     expect(h.getEntries().map((entry) => entry.state)).toEqual([
       { items: [1, 2] },
-      { items: [1, 2, 3, 3] },
+      { items: [1, 2, 3] },
     ]);
     h.back();
     expect(s.getState()).toEqual({ items: [1, 2] });
     h.forward();
-    expect(s.getState()).toEqual({ items: [1, 2, 3, 3] });
+    expect(s.getState()).toEqual({ items: [1, 2, 3] });
+  });
 
-    const popped = store({ items: [1, 2] as number[] });
+  it("records sequential in-place array mutations", () => {
+    const s = store({ items: [1, 2] as number[] });
+    const h = history(s);
+
+    s.items.push(3);
+    s.items.splice(0, 1);
+    expect(h.getEntries().map((entry) => entry.state)).toEqual([
+      { items: [1, 2] },
+      { items: [1, 2, 3] },
+      { items: [2, 3] },
+    ]);
+    h.back();
+    expect(s.getState()).toEqual({ items: [1, 2, 3] });
+    h.back();
+    expect(s.getState()).toEqual({ items: [1, 2] });
+    h.forward();
+    expect(s.getState()).toEqual({ items: [1, 2, 3] });
+    h.forward();
+    expect(s.getState()).toEqual({ items: [2, 3] });
+
+    const popped = store({ items: [1, 2, 3] as number[] });
     const poppedHistory = history(popped);
     popped.items.pop();
     popped.items.pop();
+    expect(poppedHistory.getEntries().map((entry) => entry.state)).toEqual([
+      { items: [1, 2, 3] },
+      { items: [1, 2] },
+      { items: [1] },
+    ]);
     poppedHistory.back();
     expect(popped.getState()).toEqual({ items: [1, 2] });
+    poppedHistory.back();
+    expect(popped.getState()).toEqual({ items: [1, 2, 3] });
 
     const spliced = store({ items: [1, 2, 3] as number[] });
     const splicedHistory = history(spliced);
     spliced.items.splice(1, 1);
     spliced.items.splice(1, 1);
+    expect(splicedHistory.getEntries().map((entry) => entry.state)).toEqual([
+      { items: [1, 2, 3] },
+      { items: [1, 3] },
+      { items: [1] },
+    ]);
     splicedHistory.back();
-    expect(spliced.getState()).toEqual({ items: [1, 2, 3] });
+    expect(spliced.getState()).toEqual({ items: [1, 3] });
+
+    const shifted = store({ items: [1, 2] as number[] });
+    const shiftedHistory = history(shifted);
+    shifted.items.unshift(0);
+    shifted.items.shift();
+    expect(shiftedHistory.getEntries().map((entry) => entry.state)).toEqual([
+      { items: [1, 2] },
+      { items: [0, 1, 2] },
+      { items: [1, 2] },
+    ]);
 
     const roundTrip = store({ items: [1, 2] as number[] });
     const roundTripHistory = history(roundTrip);
@@ -124,24 +231,14 @@ describe("history", () => {
     roundTrip.items.pop();
     expect(roundTripHistory.getEntries().map((entry) => entry.state)).toEqual([
       { items: [1, 2] },
+      { items: [1, 2, 3] },
       { items: [1, 2] },
     ]);
-
-    const batched = store({ items: [1, 2] as number[] });
-    const batchedHistory = history(batched);
-    batch(batched, () => {
-      batched.items.push(3);
-      batched.items.push(3);
-    });
-    expect(batchedHistory.getEntries().map((entry) => entry.state)).toEqual([
-      { items: [1, 2] },
-      { items: [1, 2, 3, 3] },
-    ]);
-    batchedHistory.back();
-    expect(batched.getState()).toEqual({ items: [1, 2] });
+    roundTripHistory.back();
+    expect(roundTrip.getState()).toEqual({ items: [1, 2, 3] });
   });
 
-  it("records later in-place array mutations after the first", () => {
+  it("records later in-place array mutations including the first", () => {
     const pushed = store({ items: [1] as number[] });
     const pushedHistory = history(pushed);
     pushed.items.push(2);
@@ -149,6 +246,7 @@ describe("history", () => {
     pushed.items.push(4);
     expect(pushedHistory.getEntries().map((entry) => entry.state)).toEqual([
       { items: [1] },
+      { items: [1, 2] },
       { items: [1, 2, 3] },
       { items: [1, 2, 3, 4] },
     ]);
@@ -164,6 +262,7 @@ describe("history", () => {
     pushedFive.items.push(6);
     expect(pushedFiveHistory.getEntries().map((entry) => entry.state)).toEqual([
       { items: [1] },
+      { items: [1, 2] },
       { items: [1, 2, 3] },
       { items: [1, 2, 3, 4] },
       { items: [1, 2, 3, 4, 5] },
@@ -180,6 +279,7 @@ describe("history", () => {
     popped.items.pop();
     expect(poppedHistory.getEntries().map((entry) => entry.state)).toEqual([
       { items: [1, 2, 3, 4, 5, 6] },
+      { items: [1, 2, 3, 4, 5] },
       { items: [1, 2, 3, 4] },
       { items: [1, 2, 3] },
       { items: [1, 2] },
@@ -194,11 +294,59 @@ describe("history", () => {
     spliced.items.splice(0, 1);
     expect(splicedHistory.getEntries().map((entry) => entry.state)).toEqual([
       { items: [1, 2, 3, 4, 5, 6] },
+      { items: [2, 3, 4, 5, 6] },
       { items: [3, 4, 5, 6] },
       { items: [4, 5, 6] },
     ]);
     splicedHistory.back();
     expect(spliced.getState()).toEqual({ items: [3, 4, 5, 6] });
+  });
+
+  it("groups in-place nested and array mutations inside batch()", () => {
+    const board = store({
+      cards: [{ id: "1", title: "t0" }],
+    });
+    const h = history(board);
+
+    batch(board, () => {
+      board.cards[0].title = "t1";
+      board.cards.push({ id: "2", title: "t2" });
+    });
+
+    expect(h.getCurrentIndex()).toBe(1);
+    expect(h.getEntries().map((entry) => entry.state)).toEqual([
+      { cards: [{ id: "1", title: "t0" }] },
+      {
+        cards: [
+          { id: "1", title: "t1" },
+          { id: "2", title: "t2" },
+        ],
+      },
+    ]);
+    h.back();
+    expect(board.getState()).toEqual({
+      cards: [{ id: "1", title: "t0" }],
+    });
+    h.forward();
+    expect(board.getState()).toEqual({
+      cards: [
+        { id: "1", title: "t1" },
+        { id: "2", title: "t2" },
+      ],
+    });
+
+    const batched = store({ items: [1, 2] as number[] });
+    const batchedHistory = history(batched);
+    batch(batched, () => {
+      batched.items.push(3);
+      batched.items.push(3);
+    });
+    expect(batchedHistory.getEntries().map((entry) => entry.state)).toEqual([
+      { items: [1, 2] },
+      { items: [1, 2, 3, 3] },
+    ]);
+    batchedHistory.back();
+    expect(batched.getState()).toEqual({ items: [1, 2] });
   });
 
   it("should allow going backward in history", () => {

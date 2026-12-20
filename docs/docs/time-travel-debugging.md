@@ -212,7 +212,7 @@ The `history()` helper:
 3. Stores snapshots (with optional diffs) up to `maxEntries`
 4. Restores snapshots (including computed definitions) when time-traveling
 
-You keep mutating the proxy store as usual; history observes those updates.
+You keep mutating the proxy store as usual; history observes those updates. In-place nested writes (`store.cards[0].title = "t1"`) and array mutators (`push`, `pop`, `splice`, and similar) each record a snapshot, the same way a top-level assignment does. Wrap several of those writes in `batch()` when they should share one undo step.
 
 ## 🧠 Best Practices
 

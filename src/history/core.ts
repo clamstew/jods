@@ -25,12 +25,9 @@ export class History<T extends StoreState> implements IHistory<T> {
   private isTimeTraveling = false;
   private throttleTimer: ReturnType<typeof setTimeout> | null = null;
   private throttlePending = false;
-  // Keep track of last processed state to avoid duplicate entries
+  // Detached JSON of the last state history observed. Subscriber `prev` and
+  // `getState()` share nested object identity, so in-place writes rewrite both.
   private lastProcessedState: string = "";
-  // Detached snapshot of the last state history observed. In-place array
-  // mutations can rewrite the subscriber `prev` object before this callback.
-  private observedState: string = "";
-  private aliasArmed = false;
 
   constructor(store: T & Store<T>, options: HistoryOptions = {}) {
     this.store = store;
@@ -56,7 +53,6 @@ export class History<T extends StoreState> implements IHistory<T> {
       // Record initial state immediately
       const initialState = store.getState();
       this.lastProcessedState = JSON.stringify(initialState);
-      this.observedState = this.lastProcessedState;
 
       // Debug log
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
@@ -67,7 +63,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       this.addEntry(initialState, null);
 
       // Subscribe to store changes - global subscriber to catch all signal changes
-      this.unsubscribe = store.subscribe((newState, prevState) => {
+      this.unsubscribe = store.subscribe(() => {
         if (this.isTimeTraveling) {
           if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
             debug.log("history", "Ignoring update during time travel");
@@ -75,31 +71,11 @@ export class History<T extends StoreState> implements IHistory<T> {
           return;
         }
 
-        // In signal-based store, we need to get the full state
+        // Compare against a detached snapshot. Nested in-place mutations keep
+        // the same array/object identity on both subscriber arguments.
         const currentState = store.getState();
         const currentStateJson = JSON.stringify(currentState);
-        const prevStateJson = prevState ? JSON.stringify(prevState) : "";
-        const prevOverwritten =
-          !!prevState &&
-          prevStateJson === currentStateJson &&
-          History.sharesContainer(prevState, currentState);
 
-        // The first in-place mutation can rewrite `prev` to the new contents.
-        // Match main: skip that overwritten snapshot, but remember it so the
-        // next mutation compares against a detached copy.
-        if (
-          prevOverwritten &&
-          currentStateJson !== this.observedState &&
-          !this.aliasArmed
-        ) {
-          this.aliasArmed = true;
-          this.observedState = currentStateJson;
-          this.lastProcessedState = currentStateJson;
-          return;
-        }
-        if (!prevOverwritten) this.aliasArmed = false;
-
-        // Check if we've already processed this exact state to avoid duplicate entries
         if (currentStateJson === this.lastProcessedState) {
           if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
             debug.log("history", "Duplicate state detected, skipping");
@@ -108,33 +84,21 @@ export class History<T extends StoreState> implements IHistory<T> {
         }
 
         if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-          debug.log(
-            "history",
-            "Store updated:",
-            currentState,
-            "Previous:",
-            prevState
-          );
+          debug.log("history", "Store updated:", currentState);
         }
 
-        const previousSnapshot = prevOverwritten
-          ? (JSON.parse(this.observedState) as T)
-          : prevState;
-
-        // Update the last processed state
         this.lastProcessedState = currentStateJson;
-        this.observedState = currentStateJson;
 
         // Capture current state (or coalesce into the open throttle window)
-        this.scheduleCapture(previousSnapshot);
+        this.scheduleCapture();
       });
     }
   }
 
   // Immediate path when throttleMs is disabled; otherwise coalesce until the window ends.
-  private scheduleCapture(prevState?: T): void {
+  private scheduleCapture(): void {
     if (this.throttleMs <= 0) {
-      this.captureCurrentState(prevState);
+      this.captureCurrentState();
       return;
     }
 
@@ -178,7 +142,7 @@ export class History<T extends StoreState> implements IHistory<T> {
   }
 
   // Capture the current state and add it to history if it's different
-  private captureCurrentState(prevState?: T): void {
+  private captureCurrentState(): void {
     // Get current state
     const currentState = this.store.getState();
 
@@ -186,12 +150,12 @@ export class History<T extends StoreState> implements IHistory<T> {
       debug.log("history", "Capturing state:", currentState);
     }
 
-    // Find last entry or use prevState
+    // Last stored entry is already a deep clone, so nested identity cannot
+    // make the previous snapshot look identical to the live state.
     const previousEntry =
       this.entries.length > 0 ? this.entries[this.currentIndex] : null;
 
-    const previousState =
-      prevState || (previousEntry ? previousEntry.state : null);
+    const previousState = previousEntry ? previousEntry.state : null;
 
     if (!previousState) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
@@ -266,15 +230,6 @@ export class History<T extends StoreState> implements IHistory<T> {
     }
   }
 
-  private static sharesContainer(prev: object, current: object): boolean {
-    for (const key of Object.keys(current)) {
-      const value = (current as any)[key];
-      if (value !== null && typeof value === "object" && (prev as any)[key] === value)
-        return true;
-    }
-    return false;
-  }
-
   /**
    * Travel to a specific point in history
    */
@@ -312,8 +267,6 @@ export class History<T extends StoreState> implements IHistory<T> {
 
       // Update last processed state to avoid duplicate entries
       this.lastProcessedState = JSON.stringify(stateCopy);
-      this.observedState = this.lastProcessedState;
-      this.aliasArmed = false;
 
       // Update the current index
       this.currentIndex = index;
