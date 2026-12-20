@@ -1,0 +1,90 @@
+/**
+ * Consumer fixture for published `jods` types.
+ * Instantiated as `.mts` (ESM) and `.cts` (CJS) by check-consumer-types.mjs.
+ */
+import { store, computed, onUpdate } from "jods";
+import { history } from "jods/history";
+import { persist } from "jods/persist";
+import { createMemoryStorage } from "jods/persist/adapters";
+import { sync } from "jods/sync";
+import { stream } from "jods/stream";
+import { JodsElement, define } from "jods/element";
+import { h } from "jods/h";
+import { html, render, type HtmlResult } from "jods/html";
+import { useJods as useJodsReact } from "jods/react";
+import { useJods as useJodsPreact } from "jods/preact";
+import { defineStore as defineRemixStore } from "jods/remix";
+import { defineStore as defineReactRouterStore } from "jods/react-router";
+import { j } from "jods/zod";
+
+type Expect<T extends true> = T;
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;
+
+const counter = store({ count: 1, label: "n" });
+const count: number = counter.count;
+const label: string = counter.label;
+const doubled = computed(() => counter.count * 2);
+const doubledValue: number = doubled;
+const stop = onUpdate(counter, (state, prev) => {
+  const next: number = state.count;
+  const before: number | undefined = prev?.count;
+  void next;
+  void before;
+});
+
+const historyApi = history(counter);
+historyApi.back();
+const historyIndex: number = historyApi.getCurrentIndex();
+
+const memory = createMemoryStorage();
+const persisted = persist(memory, counter);
+
+const socket = {
+  send(_data: string) {},
+  onmessage: null,
+};
+const stopSync = sync(socket, counter);
+
+const stopStream = stream({ addEventListener() {} }, counter);
+
+class DemoElement extends JodsElement {}
+define("jods-consumer-demo", DemoElement);
+const elementCtor: typeof JodsElement = JodsElement;
+
+const div: HTMLDivElement = h("div", { id: "app" }, "hello");
+const view: HtmlResult = html`<p>${count}</p>`;
+render(div, view);
+
+const reactHook: typeof useJodsReact = useJodsReact;
+const preactHook: typeof useJodsPreact = useJodsPreact;
+const remixFactory: typeof defineRemixStore = defineRemixStore;
+const routerFactory: typeof defineReactRouterStore = defineReactRouterStore;
+const schema = j.object({ count: j.number() });
+
+type _Count = Expect<Equal<typeof count, number>>;
+type _Label = Expect<Equal<typeof label, string>>;
+type _Doubled = Expect<Equal<typeof doubledValue, number>>;
+type _Stop = Expect<Equal<typeof stop, () => void>>;
+type _HistoryIndex = Expect<Equal<typeof historyIndex, number>>;
+type _Div = Expect<Equal<typeof div, HTMLDivElement>>;
+type _View = Expect<Equal<typeof view, HtmlResult>>;
+
+void persisted;
+void stopSync;
+void stopStream;
+void elementCtor;
+void reactHook;
+void preactHook;
+void remixFactory;
+void routerFactory;
+void schema;
+void (0 as unknown as _Count);
+void (0 as unknown as _Label);
+void (0 as unknown as _Doubled);
+void (0 as unknown as _Stop);
+void (0 as unknown as _HistoryIndex);
+void (0 as unknown as _Div);
+void (0 as unknown as _View);

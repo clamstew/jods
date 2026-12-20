@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Verify published integration entry points have matching .d.ts files
+ * Verify published integration entry points have matching declaration files
  * referenced by package.json `exports` / `typesVersions`.
  *
- * Does not fix moduleResolution node16/nodenext extensionless relative
- * imports inside those .d.ts files (tracked separately as #118).
+ * ESM `import` resolves `.d.ts`; CJS `require` resolves `.d.cts` so node16 /
+ * nodenext consumers do not load ESM declarations from this `"type": "module"`
+ * package.
  */
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -15,27 +16,44 @@ const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 
 const failures = [];
 
+function conditionTypes(condition) {
+  if (!condition) return undefined;
+  if (typeof condition === "string") return undefined;
+  if (typeof condition.types === "string") return condition.types;
+  return undefined;
+}
+
 for (const [subpath, conditions] of Object.entries(pkg.exports ?? {})) {
   if (!conditions || typeof conditions !== "object") continue;
-  const typesPath = conditions.types;
-  if (!typesPath) {
-    failures.push(`${subpath}: missing exports.types`);
-    continue;
-  }
-  const abs = resolve(root, typesPath);
-  if (!existsSync(abs)) {
-    failures.push(`${subpath}: types file missing at ${typesPath}`);
+
+  const importTypes =
+    conditionTypes(conditions.import) ??
+    (typeof conditions.types === "string" ? conditions.types : undefined);
+  const requireTypes = conditionTypes(conditions.require);
+
+  if (!importTypes) {
+    failures.push(`${subpath}: missing exports import types`);
+  } else if (!existsSync(resolve(root, importTypes))) {
+    failures.push(`${subpath}: import types file missing at ${importTypes}`);
   }
 
-  // typesVersions mirror for non-root subpaths
+  if (!requireTypes) {
+    failures.push(`${subpath}: missing exports require types`);
+  } else if (!requireTypes.endsWith(".d.cts")) {
+    failures.push(`${subpath}: require types should end with .d.cts`);
+  } else if (!existsSync(resolve(root, requireTypes))) {
+    failures.push(`${subpath}: require types file missing at ${requireTypes}`);
+  }
+
+  // typesVersions mirror for non-root subpaths (classic resolution)
   if (subpath !== ".") {
     const key = subpath.replace(/^\.\//, "");
     const tv = pkg.typesVersions?.["*"]?.[key];
     if (!tv || !tv.length) {
       failures.push(`${subpath}: missing typesVersions["*"]["${key}"]`);
-    } else if (tv[0] !== typesPath) {
+    } else if (importTypes && tv[0] !== importTypes) {
       failures.push(
-        `${subpath}: typesVersions ${tv[0]} !== exports.types ${typesPath}`
+        `${subpath}: typesVersions ${tv[0]} !== exports import types ${importTypes}`
       );
     }
   }

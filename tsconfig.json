@@ -4,8 +4,8 @@
     "module": "ESNext",
     "lib": ["DOM", "ESNext"],
     // Vite + React Router 8 package exports need modern resolution.
-    // Published dist/*.d.ts extensionless imports under node16/nodenext are
-    // tracked separately in #118 and are not addressed here.
+    // Published dist declarations add explicit .js/.cjs extensions in
+    // scripts/fix-dts-extensions.mjs so node16/nodenext consumers resolve.
     "moduleResolution": "bundler",
     "strict": true,
     "declaration": true,
