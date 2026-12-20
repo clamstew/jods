@@ -205,6 +205,7 @@ Keep `JodsElement` classes in their own files. Markup helpers are **separate opt
 | --- | --- | --- | --- |
 | `jods/h` | `import { h } from "jods/h"` | **401 B** | Smallest path; agents and tiny UIs |
 | `jods/html` | `import { html } from "jods/html"` | **2.93 kB** | Readable HTML templates with in-place updates |
+| `jods/list` | `import { reconcileList } from "jods/list"` | **522 B** | Keyed rows with stable DOM identity |
 
 Both require a DOM (`document`). Neither is pulled in by `import { store } from "jods"` or `import { JodsElement } from "jods/element"`.
 
@@ -279,12 +280,12 @@ Drop zones:
 | `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus. Attribute forms (`value=${v}`) leave user edits alone. |
 | `` @click=${fn} `` | Event listener. Swaps when the function identity changes; removes on `null` / `undefined` / `false`; no-ops when the same reference is passed again. |
 
-Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https://github.com/clamstew/jods/issues/112).
+Child arrays in `html` still reconcile **by position**. For keyed rows, keep a stable container node and call `reconcileList` from `jods/list` (see [Lists and inputs](#lists-and-inputs)).
 
 ### `jods/html` caveats
 
 - **Call-site identity.** Parsing is cached on the `TemplateStringsArray` object. Keep the template at one call site (a function or method). Two identical-looking templates in different places are different templates and remount.
-- **Positional lists.** Reordering items moves content by index, not by key.
+- **Positional lists.** Child arrays move content by index. Use `jods/list` when rows must keep identity across reorder.
 - **Raw-text elements.** Holes inside `<textarea>`, `<style>`, `<title>`, and `<script>` are not reliable. Those elements treat markup as text. Set `.value` / `textContent` instead.
 - **`<template>` content.** Holes inside a nested `<template>` element are not walked.
 - **Comment markers.** Child holes leave nonce comment markers in the live DOM (`innerHTML` will show them). Internal comment and attribute markers use a per-load nonce so static comments such as `<!--j#0-->` do not collide.
@@ -299,6 +300,7 @@ Lists reconcile **by position** in v1. Keyed lists are planned in [#112](https:/
 | `jods/h` (**401 B**) | Default markup path - smallest helper |
 | `jods/html` (**2.93 kB**) | Readable HTML templates with in-place updates |
 | Plain `jods/element` (**1.57 kB**) | Raw DOM with no markup helper |
+| `+ jods/list` | Keyed rows that must keep DOM identity and focus |
 | `+ static props` | Parent-to-child props and observed attributes |
 | `+ static shadow` | Style / DOM encapsulation |
 | Plain `HTMLElement` | Zero dependency on `jods/element` |
@@ -349,9 +351,25 @@ repaint. A change in a read key on either store schedules one re-render.
 
 ## Lists and inputs
 
-Keyed list: reuse `<li>` nodes by id so an `<input>` inside a row keeps focus. Put user text in `textContent`. Write the draft input only when the value changed.
+Keyed lists reuse row nodes by id so an `<input>` inside a row keeps focus across reorder, insert, and delete. Import `reconcileList` from optional `jods/list` (**522 B** gzip). Unused apps pay **0 B** on `jods`, `jods/element`, `jods/h`, and `jods/html`.
+
+`reconcileList(parent, items, keyOf, render)`:
+
+- `parent` should contain only list rows (`ul`, `ol`, `tbody`, or a dedicated wrapper).
+- `keyOf(item, index)` should return a stable primitive (`id`).
+- `render(item, index, node)` receives the previous node for that key (`undefined` on first create). Update that node in place and return it.
+- Missing (`null` / `undefined`) or duplicate keys skip that item. Unused row nodes are removed.
+
+Put user text in `textContent` or input `.value`. Write a field only when it changed.
+
+### TodoList with `jods/h` (recommended)
 
 ```js
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+import { h } from "jods/h";
+import { reconcileList } from "jods/list";
+
 const todos = store({
   items: [{ id: 1, text: "Try jods", done: false }],
   draft: "",
@@ -360,56 +378,137 @@ const todos = store({
 
 class TodoList extends JodsElement {
   store = todos;
-  rows = new Map(); // id → <li>
   build(root) {
-    this.form = document.createElement("form");
-    this.input = document.createElement("input");
-    this.ul = document.createElement("ul");
-    this.form.append(this.input);
-    this.form.onsubmit = (e) => {
-      e.preventDefault();
-      if (!todos.draft.trim()) return;
-      todos.batch(() => {
-        todos.items.push({
-          id: todos.nextId++,
-          text: todos.draft,
-          done: false,
-        });
-        todos.draft = "";
-      });
-    };
-    this.input.oninput = () => (todos.draft = this.input.value);
+    this.input = h("input", {
+      oninput: () => {
+        todos.draft = this.input.value;
+      },
+    });
+    this.ul = h("ul");
+    const form = h(
+      "form",
+      {
+        onsubmit: (e) => {
+          e.preventDefault();
+          const text = todos.draft.trim();
+          if (!text) return;
+          todos.batch(() => {
+            todos.items.push({
+              id: todos.nextId++,
+              text,
+              done: false,
+            });
+            todos.draft = "";
+          });
+        },
+      },
+      this.input,
+      h("button", { type: "submit" }, "Add")
+    );
     this.ul.onclick = (e) => {
-      const li = e.target.closest("li");
+      const t = e.target;
+      const li = t.closest("li");
       if (!li) return;
-      const t = todos.items.find((i) => i.id === +li.dataset.id);
-      if (t) t.done = !t.done;
+      const id = Number(li.dataset.id);
+      const item = todos.items.find((row) => row.id === id);
+      if (!item) return;
+      if (t.matches("[data-toggle]")) item.done = !item.done;
+      if (t.matches("[data-del]")) {
+        todos.items = todos.items.filter((row) => row.id !== id);
+      }
+      if (t.matches("[data-up]")) {
+        const i = todos.items.indexOf(item);
+        if (i > 0) {
+          const next = todos.items.slice();
+          const swap = next[i - 1];
+          next[i - 1] = next[i];
+          next[i] = swap;
+          todos.items = next;
+        }
+      }
     };
-    root.append(this.form, this.ul);
+    this.ul.oninput = (e) => {
+      const t = e.target;
+      if (!t.matches("[data-edit]")) return;
+      const li = t.closest("li");
+      if (!li) return;
+      const item = todos.items.find((row) => row.id === Number(li.dataset.id));
+      if (item) item.text = t.value;
+    };
+    root.append(form, this.ul);
   }
   render() {
     if (this.input.value !== todos.draft) this.input.value = todos.draft;
-    const seen = new Set();
-    for (const t of todos.items) {
-      seen.add(t.id);
-      let li = this.rows.get(t.id);
-      if (!li) {
-        li = document.createElement("li");
-        li.dataset.id = t.id;
-        this.rows.set(t.id, li);
-        this.ul.append(li);
+    reconcileList(
+      this.ul,
+      todos.items,
+      (item) => item.id,
+      (item, _index, node) => {
+        const li =
+          node ??
+          h(
+            "li",
+            { "data-id": String(item.id) },
+            h("input", { type: "checkbox", "data-toggle": "" }),
+            h("input", { "data-edit": "" }),
+            h("button", { type: "button", "data-up": "" }, "Up"),
+            h("button", { type: "button", "data-del": "" }, "Delete")
+          );
+        const box = li.querySelector("[data-toggle]");
+        const edit = li.querySelector("[data-edit]");
+        box.checked = item.done;
+        if (edit.value !== item.text) edit.value = item.text;
+        li.classList.toggle("done", item.done);
+        return li;
       }
-      if (li.firstChild?.nodeValue !== t.text) li.textContent = t.text;
-      li.classList.toggle("done", t.done);
-    }
-    for (const [id, li] of this.rows) {
-      if (!seen.has(id)) {
-        li.remove();
-        this.rows.delete(id);
-      }
-    }
+    );
   }
 }
+define("x-todo-list", TodoList);
+```
+
+Direct store writes (`item.done = !item.done`, `todos.items.push(...)`, `todos.items = next`) schedule one `JodsElement` paint. No hooks.
+
+### Same list with `jods/html`
+
+Keep one stable `<ul>` node. Reconcile rows into it, then drop that node into the template:
+
+```js
+import { html } from "jods/html";
+import { reconcileList } from "jods/list";
+
+class TodoList extends JodsElement {
+  store = todos;
+  build() {
+    this.ul = document.createElement("ul");
+  }
+  render() {
+    reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
+      const li = node ?? document.createElement("li");
+      li.dataset.id = String(item.id);
+      if (li.textContent !== item.text) li.textContent = item.text;
+      return li;
+    });
+    return html`
+      <form>...</form>
+      ${this.ul}
+    `;
+  }
+}
+```
+
+`html` child arrays stay positional. The stable `this.ul` node is what keeps row identity.
+
+### Same list with plain `jods/element`
+
+```js
+reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
+  const li = node ?? document.createElement("li");
+  li.dataset.id = String(item.id);
+  if (li.textContent !== item.text) li.textContent = item.text;
+  li.classList.toggle("done", item.done);
+  return li;
+});
 ```
 
 ## Recipes

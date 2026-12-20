@@ -46,6 +46,7 @@ From `package.json` `exports` (import as `jods`, `jods/react`, etc.):
 - `./zod`
 - `./history`, `./persist`, `./persist/adapters`
 - `./sync`, `./stream`, `./element`
+- `./h`, `./html`, `./list`
 
 Framework hooks live under `src/frameworks/{react,preact,remix}/` with thin `src/*-integration.ts` entry files. Optional peers: `react`, `preact`, `@remix-run/react`, `zod`.
 

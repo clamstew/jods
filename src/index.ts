@@ -8,6 +8,9 @@
  * - `jods/sync` — bidirectional socket/BroadcastChannel sync
  * - `jods/stream` — one-way event streaming
  * - `jods/element` — minimal Web Components helper (`JodsElement`)
+ * - `jods/h` - tiny hyperscript helper
+ * - `jods/html` - tagged-template HTML
+ * - `jods/list` - keyed list reconcile
  * - `jods/react` / `jods/preact` / `jods/remix` — framework integrations
  * - `jods/zod` — Zod schema helpers
  */

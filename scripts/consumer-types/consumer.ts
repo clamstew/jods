@@ -11,6 +11,7 @@ import { stream } from "jods/stream";
 import { JodsElement, define } from "jods/element";
 import { h } from "jods/h";
 import { html, render, type HtmlResult } from "jods/html";
+import { reconcileList } from "jods/list";
 import { useJods as useJodsReact } from "jods/react";
 import { useJods as useJodsPreact } from "jods/preact";
 import { defineStore as defineRemixStore } from "jods/remix";
@@ -57,6 +58,16 @@ const elementCtor: typeof JodsElement = JodsElement;
 const div: HTMLDivElement = h("div", { id: "app" }, "hello");
 const view: HtmlResult = html`<p>${count}</p>`;
 render(div, view);
+reconcileList(
+  div,
+  [{ id: 1 }],
+  (item) => item.id,
+  (item, _index, node) => {
+    const row = node ?? document.createElement("div");
+    row.textContent = String(item.id);
+    return row;
+  }
+);
 
 const reactHook: typeof useJodsReact = useJodsReact;
 const preactHook: typeof useJodsPreact = useJodsPreact;

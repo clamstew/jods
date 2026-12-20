@@ -43,6 +43,7 @@ export default defineConfig(({ command }) => ({
         element: resolve(__dirname, "src/element/index.ts"),
         h: resolve(__dirname, "src/h/index.ts"),
         html: resolve(__dirname, "src/html/index.ts"),
+        list: resolve(__dirname, "src/list/index.ts"),
       },
       formats: ["es", "cjs"],
     },

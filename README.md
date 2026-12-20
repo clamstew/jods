@@ -38,7 +38,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 | 📸 **`json()` snapshots** | Cached, structural sharing |
 | 🔍 **`diff()`** | Change detection baked in |
 | 🔋 **Batched updates** | `store.batch()` (and manual begin/commit) |
-| 🧱 **Web Components** | `jods/element` + optional `jods/h` / `jods/html` |
+| 🧱 **Web Components** | `jods/element` + optional `jods/h` / `jods/html` / `jods/list` |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💿 **Remix / React Router** | Loaders, forms, hydration, optimistic updates |
 | 💾 **Persist** | `jods/persist` + storage adapters |
@@ -173,6 +173,8 @@ define("x-counter", XCounter);
 ```
 
 Unused markup helpers stay at **0 B**. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+
+Keyed lists (TodoList, feeds) use optional `jods/list`. `reconcileList(parent, items, keyOf, render)` reuses row nodes across reorder, insert, and delete. See the [Web Components guide](https://jods.run/guides/web-components#lists-and-inputs).
 
 #### Reactive `static props` (new in jods@2.3.0)
 
@@ -958,6 +960,7 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 | `jods/element` | `JodsElement` + `define` | **1.57 kB** |
 | `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
 | `jods/html` | Tagged-template `html` + in-place `render` | **2.93 kB** |
+| `jods/list` | Keyed `reconcileList` for Web Component rows | **522 B** |
 | `jods/history` | Time-travel debugging | **2.79 kB** |
 | `jods/persist` | State persistence | **2.76 kB** |
 | `jods/persist/adapters` | Storage adapters | **1.35 kB** |
