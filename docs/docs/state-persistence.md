@@ -267,6 +267,8 @@ persist(localStorage, appState, { key: "app-state" });
 
 ### Selective Persistence
 
+`computed()` properties are skipped on save, including nested computed values. On load, persist ignores any `computed()` keys that are still present in storage (for example from older snapshots) and continues restoring the remaining writable keys. Persistence metadata is kept off the store, so `json(store)`, `getState()`, and `JSON.stringify(store)` do not gain extra keys after `persist()`.
+
 #### Include Only Specific Properties
 
 ```js
@@ -721,7 +723,7 @@ persist(localStorage, cart, {
   key: "shopping-cart",
 });
 
-// Add computed properties that don't get persisted
+// Computed properties are skipped on save and ignored on load
 cart.itemCount = computed(() => cart.items.length);
 ```
 
