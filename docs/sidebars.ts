@@ -25,6 +25,23 @@ const sidebars: SidebarsConfig = {
       label: "🚀 Introduction",
     },
     {
+      type: "category",
+      label: "🎓 Tutorials",
+      collapsed: false,
+      items: [
+        {
+          type: "doc",
+          id: "tutorials/quickstart",
+          label: "⚡ Quickstart (5-10 min)",
+        },
+        {
+          type: "doc",
+          id: "tutorials/llm-portal",
+          label: "🧠 Build an LLM Chat Portal (30 min)",
+        },
+      ],
+    },
+    {
       type: "doc",
       id: "api-reference",
       label: "📚 API Reference",

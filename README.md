@@ -523,6 +523,11 @@ pnpm start
 
 ### Available Documentation
 
+- **Tutorials**
+
+  - [Quickstart - Acorn Counter (5-10 min)](https://jods.run/tutorials/quickstart)
+  - [Build an LLM Chat Portal (~30 min)](https://jods.run/tutorials/llm-portal)
+
 - **Core Guides**
 
   - [Getting Started](https://jods.run/intro)

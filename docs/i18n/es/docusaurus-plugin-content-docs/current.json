@@ -23,6 +23,18 @@
     "message": "🚀 Introduction",
     "description": "The label for the doc item 🚀 Introduction in sidebar jodsSidebar, linking to the doc intro"
   },
+  "sidebar.jodsSidebar.category.🎓 Tutorials": {
+    "message": "🎓 Tutoriales",
+    "description": "The label for category 🎓 Tutorials in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.⚡ Quickstart (5-10 min)": {
+    "message": "⚡ Inicio rápido (5-10 min)",
+    "description": "The label for the doc item ⚡ Quickstart (5-10 min) in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🧠 Build an LLM Chat Portal (30 min)": {
+    "message": "🧠 Construye un portal de chat LLM (30 min)",
+    "description": "The label for the doc item 🧠 Build an LLM Chat Portal (30 min) in sidebar jodsSidebar"
+  },
   "sidebar.jodsSidebar.doc.📚 API Reference": {
     "message": "📚 API Reference",
     "description": "The label for the doc item 📚 API Reference in sidebar jodsSidebar, linking to the doc remix/api-reference"
