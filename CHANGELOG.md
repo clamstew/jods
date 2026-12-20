@@ -1,5 +1,28 @@
 # jods
 
+## 3.0.0
+
+### Major Changes
+
+- [#170](https://github.com/clamstew/jods/pull/170) [`8f45e4b`](https://github.com/clamstew/jods/commit/8f45e4b8575a986d4ca8fb8ff89085036b1fd88e) Thanks [@clamstew](https://github.com/clamstew)! - Move batching off the store proxy onto optional `jods/batch` (v3 breaking change). `store.batch`, `store.beginBatch`, and `store.commitBatch` are removed. Import `batch`, `beginBatch`, `commitBatch`, and `isBatchActive` from `jods/batch`. `{ store }` no longer includes the batch runtime.
+  
+  ```js
+  // before
+  userStore.batch(() => {
+    userStore.name = "Ada";
+    userStore.age = 36;
+  });
+  
+  // after
+  import { batch } from "jods/batch";
+  batch(userStore, () => {
+    userStore.name = "Ada";
+    userStore.age = 36;
+  });
+  ```
+  
+  Manual batches use `beginBatch(store)` and `commitBatch()` from the same entry.
+
 ## 2.4.0
 
 ### Minor Changes
