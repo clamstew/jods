@@ -448,9 +448,9 @@ async function runHistoryScenario(name, opts, ops, mode = "main") {
 
 const historyScenarios = [
   ["H1: writes append entries; back/forward move current index", {}, [
-    { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "wait" }, { type: "forward" }]],
-  ["H2: write after back (after window) truncates future entries", {}, [
-    { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "wait" }, { type: "write", val: 4 }]],
+    { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "forward" }]],
+  ["H2: write after back truncates future entries", {}, [
+    { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 4 }]],
   ["H3: maxEntries=3 trims oldest entries", { maxEntries: 3 }, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "write", val: 4 }, { type: "write", val: 5 }]],
   ["H4: clear keeps only current entry; next write appends", {}, [
@@ -460,14 +460,14 @@ const historyScenarios = [
   ["H6: computed defined at idx 1, back to idx 0 (computed restored before definition)", {}, [
     { type: "write", val: 2 }, { type: "def", m: 2 }, { type: "back" }]],
   ["H7: computed defined at idx 0, forward/back keeps it", {}, [
-    { type: "def", m: 3 }, { type: "write", val: 2 }, { type: "back" }, { type: "wait" }, { type: "forward" }]],
+    { type: "def", m: 3 }, { type: "write", val: 2 }, { type: "back" }, { type: "forward" }]],
   ["H8: delete computed then travel away and back resurrects it", {}, [
-    { type: "def", m: 2 }, { type: "write", val: 2 }, { type: "del" }, { type: "write", val: 3 }, { type: "travel", idx: 1 }, { type: "wait" }, { type: "travel", idx: 2 }]],
-  ["H9: write synchronously right after back (inside the 10 ms isTimeTraveling window) is not recorded (HIST-1)", {}, [
-    { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }, { type: "wait" }]],
-  ["H12: write after back once the 10 ms window elapsed is recorded", {}, [
-    { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "wait" }, { type: "write", val: 5 }]],
-  // On main @ fc01b76f a computed assigned inside batch() is registered like one
+    { type: "def", m: 2 }, { type: "write", val: 2 }, { type: "del" }, { type: "write", val: 3 }, { type: "travel", idx: 1 }, { type: "travel", idx: 2 }]],
+  ["H9: write synchronously right after back is recorded immediately (#201 / HIST-1 fixed)", {}, [
+    { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }]],
+  ["H12: write synchronously right after back with computed() defined is recorded (#201 fixed)", {}, [
+    { type: "def", m: 2 }, { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }]],
+  // On main @ 2f11d16d a computed assigned inside batch() is registered like one
   // assigned outside it, so replacing it with another computed and travelling
   // back restores the batch-assigned definition (on 40597ec the batch-assigned
   // computed was not registered; HIST-9). A plain overwrite of any computed now
@@ -521,7 +521,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "fc01b76f7a5242e782066f299f113bd97dd44bf7",
+      commit: "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
       totalTraces: allResults.length,
       admitted,
       diverged,

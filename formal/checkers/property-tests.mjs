@@ -1,12 +1,12 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ fc01b76f (earlier baselines a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 2f11d16d (earlier baselines fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
-const { store, computed } = await import(JODS_INDEX_URL());
+const { store, computed, json } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch } = await import(JODS_BATCH_URL());
 
-const COMMIT = "fc01b76f7a5242e782066f299f113bd97dd44bf7";
+const COMMIT = "2f11d16d62d97d2af04785121cff5cc45ccfeb20";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -642,6 +642,85 @@ await runAsyncProperty(
     }
   ),
   19
+);
+
+
+// PBT-H9: History keeps recording unrelated writes after back()/forward()/travelTo()
+// even when a computed() property is active on the store (PR #206 / #201 / jods@3.1.1).
+await runAsyncProperty(
+  "PBT-H9",
+  "History keeps recording unrelated writes after back()/forward()/travelTo() with computed() defined",
+  "HistoryCore.StateMatchesCurrentEntry / #201 (#206)",
+  fc.asyncProperty(
+    fc.integer({ min: 1, max: 10 }),
+    fc.integer({ min: 11, max: 20 }),
+    fc.integer({ min: 21, max: 30 }),
+    async (v1, v2, v3) => {
+      const s = store({ count: 0, note: "a" });
+      s.doubled = computed(() => s.count * 2);
+      const h = history(s);
+      s.count = v1;
+      s.note = "b";
+      s.count = v2;
+      h.back(); // undo count=v2
+      // Unrelated write (does not touch computed dependency 'count') right after back()
+      s.note = "c" + v3;
+      const entries = h.getEntries();
+      const cur = entries[h.getCurrentIndex()];
+      if (!cur || cur.state.note !== "c" + v3) {
+        throw new Error(`Post-back unrelated write dropped with computed(): cur=${JSON.stringify(cur?.state)}`);
+      }
+      // Forward/travelTo then another unrelated write
+      h.travelTo(0);
+      s.note = "d" + v3;
+      const cur2 = h.getEntries()[h.getCurrentIndex()];
+      if (!cur2 || cur2.state.note !== "d" + v3) {
+        throw new Error(`Post-travelTo unrelated write dropped with computed(): cur=${JSON.stringify(cur2?.state)}`);
+      }
+      h.destroy();
+      return true;
+    }
+  ),
+  20
+);
+
+// PBT-9: json(store) refreshes cross-store computed() values on foreign store writes
+// and keeps cached root identity when computed values are unchanged (PR #209 / #203 / jods@3.1.1).
+runProperty(
+  "PBT-9",
+  "json(store) refreshes cross-store computed() values on foreign writes and reuses root when unchanged",
+  "src/json/index.ts refreshComputed / #203 (#209)",
+  fc.property(
+    fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 6 }),
+    (foreignVals) => {
+      const foreign = store({ rate: 2 });
+      const local = store({ qty: 3, nested: { label: "x" } });
+      local.total = computed(() => local.qty * foreign.rate);
+      let snap = json(local);
+      if (snap.total !== 6) {
+        throw new Error(`Initial json().total=${snap.total}, expected 6`);
+      }
+      // Re-reading without changes must keep cached root reference
+      const snapSame = json(local);
+      if (snapSame !== snap) {
+        throw new Error("Expected cached json() root reference when no values changed");
+      }
+      for (const r of foreignVals) {
+        const prevRate = foreign.rate;
+        foreign.rate = r;
+        const nextSnap = json(local);
+        if (nextSnap.total !== local.qty * r) {
+          throw new Error(`Stale cross-store computed in json(): got ${nextSnap.total}, expected ${local.qty * r}`);
+        }
+        if (r === prevRate && nextSnap !== snap) {
+          throw new Error("Expected cached json() root reference on no-op foreign write");
+        }
+        snap = nextSnap;
+      }
+      return true;
+    }
+  ),
+  21
 );
 
 writeFileSync(resultsFile("property-tests.json"), JSON.stringify(report, null, 2));

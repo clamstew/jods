@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
+  "pinnedCommit": "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
   "summary": {
     "total": 35,
     "covered": 20,
@@ -726,9 +726,9 @@
       ],
       "status": "fixed_on_main",
       "source": {
-        "commit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
+        "commit": "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
         "files": [
-          "src/history/core.ts:36-42, 99-142, 239, 335, 351, 383, 407"
+          "src/history/core.ts:36-42, 105-148, 245, 342, 358, 390, 414"
         ]
       },
       "coverageStatus": "covered",
@@ -736,7 +736,7 @@
       "explanation": "Fixed on main in PR #116 / jods@2.4.0 (commit 7a25a6c0). Modeled in HistoryCore.tla: ThrottleCoalescesWrites now passes in mode main (with ThrottleMs > 0) and mode fixed, and fails in historical mode main_25abae0f (pre-#116).",
       "statusAtF4c60f9": "open; documented limitation (\"Reserved / accepted; not applied as throttling today\"); HIST-8 duplicates #116",
       "statusAt7ba791bd": "fixed_on_main (PR #116 / 7a25a6c0, jods@2.4.0); HIST-8 no longer reproduces",
-      "sourceLocation": "src/history/core.ts:40-46, 135-178, 284, 382, 398, 430, 454"
+      "sourceLocation": "src/history/core.ts:36-42, 105-148, 245, 342, 358, 390, 414"
     },
     {
       "id": "PR-46-HISTORY-COMPUTED",
@@ -962,7 +962,7 @@
       "explanation": "Documentation site content and Docusaurus build."
     }
   ],
-  "previousPinnedCommit": "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6",
+  "previousPinnedCommit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1092,7 +1092,7 @@
       "findings": [
         "HIST-1"
       ],
-      "classification": "confirmed bug"
+      "classification": "fixed on main in PR #206 / jods@3.1.1 (94119329)"
     },
     {
       "group": "Time-travel restore of computed definitions does not match the definition live at the target index",
@@ -1125,7 +1125,7 @@
       "findings": [
         "HIST-10"
       ],
-      "classification": "design/bundle trade-off for Clay (not an unambiguous bug)"
+      "classification": "fixed on main in PR #198 / jods@3.1.0 (04d6d324)"
     },
     {
       "group": "Undo does not remove top-level keys added later",
@@ -1137,13 +1137,14 @@
   ],
   "councilRulings": {
     "date": "2026-12-19",
-    "BUG-95-2": "genuine bug; title tightened; GitHub issue #95 is closed but the behavior still reproduces on fc01b76f",
+    "BUG-95-2": "genuine bug; title tightened; GitHub issue #95 is closed but the behavior still reproduces on 2f11d16d",
     "CE-5": "fixed for subscriber snapshots in PR #199 (jods@3.1.0); getState() intentionally remains raw",
-    "CE-6": "partially fixed real open bug on main @ fc01b76f (low-severity)",
+    "CE-6": "partially fixed real open bug on main @ 2f11d16d (low-severity)",
     "CE-7": "documented behavior / doc clarification, not a bug",
-    "CE-8": "real open bug on main @ fc01b76f",
+    "CE-8": "real open bug on main @ 2f11d16d",
     "HIST-10": "FIXED in PR #198 (04d6d324, jods@3.1.0): nested writes, nested deletes, and array mutations now record history entries",
-    "note": "Coverage counts in summary are unchanged by these rulings (they count model coverage, not bug/non-bug classification)."
+    "note": "Coverage counts in summary are unchanged by these rulings (they count model coverage, not bug/non-bug classification).",
+    "HIST-1": "FIXED in PR #206 (94119329, jods@3.1.1, #201): isTimeTraveling is cleared synchronously in finally and store.getState() runs before the guard"
   },
   "statusAt40597ec": {
     "BUG-120-2": "FIXED on 40597ec (PR #121); reproduced on f4c60f9",
@@ -1185,5 +1186,18 @@
     "CE5": "FIXED for subscriber snapshots on main @ fc01b76f (PR #199 / #197, commits 8202c425, bf2bcfc5, bbb1f771): top-level computed() keys are evaluated on onUpdate/subscribe/setState snapshots with accurate prev; getState() stays raw",
     "HIST10": "FIXED on main @ fc01b76f (PR #198 / #196, commit 04d6d324): History subscribes without relying on aliased prevState and compares store.getState() against detached lastProcessedState and deep-cloned previousEntry.state, recording all nested writes, nested deletes, and array mutations",
     "PR190": "Added JodsElement.define(tag) static registration helper in src/element/index.ts:155-159 (unmodeled convenience wrapper; ElementBinding line refs refreshed)"
+  },
+  "statusAt2f11d16d": {
+    "commit": "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
+    "release": "jods@3.1.1 (Release PR #207)",
+    "coreReproductions": "5/18 reproduce: CE-1 (partial), CE-6 (partial), CE-7 (documented behavior), CE-8, BUG-95-2 (unchanged from fc01b76f)",
+    "historyReproductions": "7/13 reproduce (+2 controls): HIST-2..HIST-7, HIST-11 (HIST-1 fixed in PR #206 / #201, HIST-8 fixed in PR #116, HIST-9 fixed in #94-#101, HIST-10 fixed in PR #198)",
+    "propertyTests": "13/18 pass, 5 fail (PBT-H5 flipped PASS; added PBT-H9 for #201 and PBT-9 for #203, both pass 200/200 runs)",
+    "traces": "36/36 admitted (158 JS transitions), 0 diverged, 0 vacuous",
+    "tlc": "144 checks (95 pass, 49 expected CE; added 5 historical HistoryCore[main_fc01b76f] checks; HistoryCore[main] StateMatchesCurrentEntry and RecordingConsistent and HistoryCore[main_throttle100] StateMatchesCurrentEntry now PASS)",
+    "ISSUE201": "FIXED on main @ 2f11d16d (PR #206, commit 94119329): History reads store.getState() before the isTimeTraveling guard (core.ts:72), refreshes lastProcessedState after restoreComputedProperties() (core.ts:283), and clears isTimeTraveling = false synchronously in finally (core.ts:290). Fixes HIST-1; verified by repro-history.mjs (NOT_REPRO), PBT-H5 (PASS), PBT-H9 (PASS), traces H9/H12, and HistoryCore.tla SyncTimeTravelReset.",
+    "ISSUE203": "FIXED on main @ 2f11d16d (PR #209, commit 8507da28): json(store) tracks computed() paths in storeSnapshots and refreshes cross-store computed() values on STORE_GEN cache hits in refreshComputed() (src/json/index.ts:90-103) while reusing cached root identity when unchanged. Verified by PBT-9 (PASS, 200/200).",
+    "ISSUE204": "FIXED on main @ 2f11d16d (PR #212, commit 6f7c781d): jods/persist moved metadata into a WeakMap (stopping 'Symbol()' key leak) and skips computed() on save/load (src/persist/utils.ts; outside current TLA+ model scope).",
+    "ISSUE205": "FIXED on main @ 2f11d16d (PR #215, commit 0a618535): jods/sync skips computed() keys in diff/patch and suppresses remote-patch echo sends to fix throttle:0 array-deletion loop (src/sync/{computed,core,patch}.ts; outside current TLA+ model scope)."
   }
 }

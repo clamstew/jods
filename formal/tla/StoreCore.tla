@@ -1,9 +1,9 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit fc01b76f7a5242e782066f299f113bd97dd44bf7 (jods@3.1.0).
+ * at clamstew/jods main commit 2f11d16d62d97d2af04785121cff5cc45ccfeb20 (jods@3.1.1).
  *
- * Mode = "main"        : behaviour of main @ fc01b76f (jods@3.1.0, after PR #107, #94-#101, #170, #199):
+ * Mode = "main"        : behaviour of main @ 2f11d16d (jods@3.1.1, after PR #107, #94-#101, #170, #199):
  *     - an outer batch commit notifies global subscribers always, but a
  *       dependency-tracking subscriber only if a key it tracks changed during
  *       the batch (set.ts:91-94, src/batch/index.ts:109-123; CE-6 partially fixed)
@@ -35,7 +35,7 @@ CONSTANTS
     Subs,          \* Set of subscriber IDs, e.g. {"s1", "s2"}
     MaxBatchDepth, \* Maximum nested batch depth, e.g. 2
     MaxSteps,      \* Step bound for exhaustive finite state exploration
-    Mode           \* "main" (= main @ fc01b76f), "main_40597ec" (historical main @ 40597ec), or "main_e857da1"
+    Mode           \* "main" (= main @ 2f11d16d), "main_40597ec" (historical main @ 40597ec), or "main_e857da1"
 
 \* Modes of a subscriber's read behavior:
 \*   "key_a"   - reads store.a unconditionally

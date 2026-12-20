@@ -1,5 +1,5 @@
 // History reproductions for TLC counterexamples of tla/HistoryCore.tla against
-// clamstew/jods main @ fc01b76f7a5242e782066f299f113bd97dd44bf7 (dist/history.js).
+// clamstew/jods main @ 2f11d16d62d97d2af04785121cff5cc45ccfeb20 (dist/history.js).
 // Each case prints REPRODUCED / NOT_REPRO plus the observed values.
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
@@ -8,7 +8,7 @@ const { batch } = await import(JODS_BATCH_URL());
 import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const COMMIT = "fc01b76f7a5242e782066f299f113bd97dd44bf7";
+const COMMIT = "2f11d16d62d97d2af04785121cff5cc45ccfeb20";
 const E = (h) => JSON.stringify(h.getEntries().map((e) => e.state)) + "@" + h.getCurrentIndex();
 const D = (s, k = "dbl") => {
   const raw = s.getState()[k];
@@ -35,7 +35,7 @@ async function test(id, name, source, fn) {
 }
 
 // HIST-1: StateMatchesCurrentEntry / RecordingConsistent (main)
-await test("HIST-1", "Write within ~10ms after back()/travelTo() is silently not recorded (isTimeTraveling reset via setTimeout 10ms)", "HistoryCore.StateMatchesCurrentEntry; core.ts:253,281-287,67-72", async () => {
+await test("HIST-1", "[Fixed in PR #206 / jods@3.1.1] Write synchronously after back()/travelTo() is silently not recorded (isTimeTraveling now cleared synchronously in finally)", "HistoryCore.StateMatchesCurrentEntry; core.ts:72-79,259,283,290 (fixed in 94119329 / #201)", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1; s.count = 2;
@@ -49,12 +49,12 @@ await test("HIST-1", "Write within ~10ms after back()/travelTo() is silently not
   const next = E(h);
   return {
     reproduced: h.getEntries().every((e) => e.state.count !== 5),
-    detail: `entries [0,1,2]@2; back -> @1; sync s.count=5 -> ${immediate}; after 25ms -> ${after} (count=${countAfter}); s.count=6 -> ${next}. The state count=5 never became an entry.`
+    detail: `entries [0,1,2]@2; back -> @1; sync s.count=5 -> ${immediate}; after 25ms -> ${after} (count=${countAfter}); s.count=6 -> ${next}. Recorded count=5: ${h.getEntries().some((e) => e.state.count === 5)}.`
   };
 });
 
 // HIST-2: ComputedMatchesHistoryPosition (fallback to definitions[0])
-await test("HIST-2", "back() to an entry before a computed was defined still restores that computed (definitions[0] fallback; restore never removes)", "HistoryCore.ComputedMatchesHistoryPosition; computed-registry.ts:125-128, core.ts:312", async () => {
+await test("HIST-2", "back() to an entry before a computed was defined still restores that computed (definitions[0] fallback; restore never removes)", "HistoryCore.ComputedMatchesHistoryPosition; computed-registry.ts:125-128, core.ts:319", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1;                                   // idx 1
@@ -69,7 +69,7 @@ await test("HIST-2", "back() to an entry before a computed was defined still res
 });
 
 // HIST-3: deleted computed resurrected by travel to an index after the delete
-await test("HIST-3", "travelTo() an index after delete s.dbl resurrects the deleted computed (no tombstone recorded)", "HistoryCore.ComputedMatchesHistoryPosition; traps/delete.ts:27 (ck.delete, no registry tombstone), core.ts:307-320", async () => {
+await test("HIST-3", "travelTo() an index after delete s.dbl resurrects the deleted computed (no tombstone recorded)", "HistoryCore.ComputedMatchesHistoryPosition; traps/delete.ts:27 (ck.delete, no registry tombstone), core.ts:314-327", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.dbl = computed(() => s.count * 2);   // idx 0
@@ -108,7 +108,7 @@ await test("HIST-4", "Two computed definitions assigned at the same history inde
 });
 
 // HIST-5: clear() leaves registry index stale
-await test("HIST-5", "After clear(), a redefined computed is stamped with the stale pre-clear registry index; back() restores the old definition", "core.ts:380-401 (clear does not call setStoreHistoryIndex), computed-registry.ts:70", async () => {
+await test("HIST-5", "After clear(), a redefined computed is stamped with the stale pre-clear registry index; back() restores the old definition", "core.ts:387-408 (clear does not call setStoreHistoryIndex), computed-registry.ts:70", async () => {
   const s = store({ count: 1 });
   const h = history(s);
   s.dbl = computed(() => s.count * 2);   // idx 0
@@ -126,7 +126,7 @@ await test("HIST-5", "After clear(), a redefined computed is stamped with the st
 });
 
 // HIST-6: maxEntries trimming keeps pre-trim registry index
-await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry is stamped with the pre-trim index; travel to older entries restores it", "core.ts:214 (setStoreHistoryIndex before trim) vs core.ts:222-230 (trim)", async () => {
+await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry is stamped with the pre-trim index; travel to older entries restores it", "core.ts:220 (setStoreHistoryIndex before trim) vs core.ts:228-236 (trim)", async () => {
   const s = store({ count: 0 });
   const h = history(s, { maxEntries: 3 });
   s.count = 1; s.count = 2; s.count = 3;   // trimmed to [1,2,3]@2, registry index 3
@@ -143,7 +143,7 @@ await test("HIST-6", "After maxEntries trimming, a computed defined at the newes
 });
 
 // HIST-7: truncated future branch definitions survive
-await test("HIST-7", "Computed defined on a future branch that is truncated by a new write is still restored on the new branch", "core.ts:204-206 (truncate future entries; registry not truncated)", async () => {
+await test("HIST-7", "Computed defined on a future branch that is truncated by a new write is still restored on the new branch", "core.ts:208-210 (truncate future entries; registry not truncated)", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1; s.count = 2;              // idx 2
@@ -163,7 +163,7 @@ await test("HIST-7", "Computed defined on a future branch that is truncated by a
 // HIST-8: fixed in PR #116 / jods@2.4.0 (7a25a6c0). options.throttleMs > 0 now coalesces
 // rapid writes into a trailing snapshot when the window elapses (scheduleCapture 135-150,
 // flushPendingCapture 153-170).
-await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 does not coalesce writes; every write creates an entry", "core.ts:36-42,99-134 (throttleMs coalesces into trailing snapshot; fixed in 7a25a6c0)", async () => {
+await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 does not coalesce writes; every write creates an entry", "core.ts:36-42,105-140 (throttleMs coalesces into trailing snapshot; fixed in 7a25a6c0)", async () => {
   const s = store({ count: 0 });
   const h = history(s, { throttleMs: 40 });
   s.count = 1; s.count = 2; s.count = 3;
@@ -219,7 +219,7 @@ await test("HIST-9", "Computed assigned inside batch(store, fn) is not registere
 
 // HIST-10 (blind review H-NEW-A): FIXED in PR #198 / 04d6d324 (jods@3.1.0).
 // History now compares store.getState() against the detached lastProcessedState JSON and deep-cloned previousEntry.state.
-await test("HIST-10", "[Fixed in PR #198 / jods@3.1.0] Nested writes, nested deletes and array mutations are not recorded as history entries", "core.ts:66-95,145-188 (compares detached lastProcessedState and deep-cloned previousEntry.state; fixed in 04d6d324)", async () => {
+await test("HIST-10", "[Fixed in PR #198 / jods@3.1.0] Nested writes, nested deletes and array mutations are not recorded as history entries", "core.ts:66-100,151-194 (compares detached lastProcessedState and deep-cloned previousEntry.state; fixed in 04d6d324)", async () => {
   const obs = {};
   const count = (k) => JSON.parse(obs[k].split("@")[0]).length;
   {
@@ -277,7 +277,7 @@ await test("HIST-10", "[Fixed in PR #198 / jods@3.1.0] Nested writes, nested del
 });
 
 // HIST-11 (blind review H-NEW-B): undo does not remove keys added after the target entry
-await test("HIST-11", "back()/travelTo() does not remove keys that were added after the target entry; the next write then records an entry containing the leftover key", "core.ts:266 (travelTo restores with setState); state.ts:106-187 (setState only writes keys present in the snapshot)", async () => {
+await test("HIST-11", "back()/travelTo() does not remove keys that were added after the target entry; the next write then records an entry containing the leftover key", "core.ts:272 (travelTo restores with setState); state.ts:106-187 (setState only writes keys present in the snapshot)", async () => {
   const obs = {};
   let addedKeySurvives = false;
   let leftoverRecorded = false;
@@ -328,7 +328,7 @@ await test("HIST-11", "back()/travelTo() does not remove keys that were added af
 });
 
 // Control checks
-await test("HIST-C1", "Control: destroy() stops recording while back() still works", "core.ts:406-417", async () => {
+await test("HIST-C1", "Control: destroy() stops recording while back() still works", "core.ts:413-424", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1; s.count = 2; h.destroy(); s.count = 3;
@@ -336,7 +336,7 @@ await test("HIST-C1", "Control: destroy() stops recording while back() still wor
   h.back(); await sleep(20);
   return { reproduced: false, detail: `after destroy+write ${a}; back -> ${E(h)} count=${s.count}` };
 });
-await test("HIST-C2", "Control: { active: false } records nothing and travel is disabled", "core.ts:35,44,241-246", async () => {
+await test("HIST-C2", "Control: { active: false } records nothing and travel is disabled", "core.ts:34,47,247-257", async () => {
   const s = store({ count: 0 });
   const h = history(s, { active: false });
   s.count = 1;

@@ -1,10 +1,10 @@
-// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ fc01b76f behaviour; historical modes main_f4c60f9 and main_e857da1, and fixed modes)
+// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ 2f11d16d behaviour; historical modes main_f4c60f9 and main_e857da1, and fixed modes)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const COMMIT = "fc01b76f7a5242e782066f299f113bd97dd44bf7";
+const COMMIT = "2f11d16d62d97d2af04785121cff5cc45ccfeb20";
 import { FORMAL_ROOT as ROOT, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
@@ -145,6 +145,7 @@ const historyProps = ["TypeOK", "StateMatchesCurrentEntry", "ComputedMatchesHist
 const historyChecks = [];
 for (const [mode, thr, act, label] of [
   ["main", 0, "TRUE", "main"],
+  ["main_fc01b76f", 0, "TRUE", "main_fc01b76f"],
   ["main_40597ec", 0, "TRUE", "main_40597ec"],
   ["main", 100, "TRUE", "main_throttle100"],
   ["main_25abae0f", 100, "TRUE", "main_25abae0f_throttle100"],
