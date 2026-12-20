@@ -13,7 +13,7 @@
 
 [![CI](https://github.com/clamstew/jods/actions/workflows/ci.yml/badge.svg)](https://github.com/clamstew/jods/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/jods.svg?style=flat-square&color=7dd3e8)](https://www.npmjs.com/package/jods)
-[![minzipped size](https://img.shields.io/bundlephobia/minzip/jods?style=flat-square&color=f5c842)](https://bundlephobia.com/package/jods)
+[![minzipped size](https://img.shields.io/bundlejs/size/jods?exports=store&style=flat-square&color=f5c842)](https://bundlejs.com/?q=jods&treeshake=%5B%7B+store+%7D%5D)
 [![npm downloads](https://img.shields.io/npm/dm/jods.svg?style=flat-square&color=7dd3e8)](https://www.npmjs.com/package/jods)
 [![TypeScript](https://img.shields.io/badge/TypeScript-4.9%2B-2c241b?style=flat-square)](https://www.typescriptlang.org/)
 [![Docs](https://img.shields.io/badge/docs-jods.run-f5c842?style=flat-square)](https://jods.run)
