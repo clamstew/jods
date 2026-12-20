@@ -91,5 +91,12 @@
     "import": "*",
     "gzip": true,
     "limit": "3 kB"
+  },
+  {
+    "name": "list entry",
+    "path": "dist/list.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "600 B"
   }
 ]
