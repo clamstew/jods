@@ -125,13 +125,13 @@ export interface StreamOptions<T extends StoreState> {
   /**
    * Minimum time (ms) between applying batches of events. Events that
    * arrive within the window are queued and applied together on the next
-   * flush (wrapped in `store.batch()`). `0` (default) applies immediately.
+   * flush (wrapped in `batch()` from `jods/batch`). `0` (default) applies immediately.
    */
   throttle?: number;
 
   /**
    * Coalesce queued applies into a single store notification when they
-   * are flushed (wrapped in `store.batch()`). With no `throttle`, events
+   * are flushed (wrapped in `batch()` from `jods/batch`). With no `throttle`, events
    * are coalesced within a microtask.
    * @default false
    */

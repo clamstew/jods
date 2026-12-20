@@ -2,9 +2,12 @@
  * Web Components pattern + `jods/element` helper tests (issue #81 + follow-up).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { store, computed, json } from "../../core";
+import { store } from "../../core";
+import { computed } from "../../computed";
+import { json } from "../../json";
 import { JodsElement, define } from "../../element";
 import { STORE_CTX } from "../../core/store/store-meta";
+import { batch } from "../../batch/index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -368,7 +371,7 @@ describe("JodsElement helper (jods/element)", () => {
     document.body.appendChild(new El());
     expect(renders).toBe(1);
     // Same-turn writes coalesce through update(); batch also yields one paint.
-    s.batch(() => {
+    batch(s, () => {
       s.a = 1;
       s.b = 2;
       s.count++;
@@ -562,7 +565,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("10");
   });
 
-  it("store.batch() gives one render", async () => {
+  it("batch(store, fn) gives one render", async () => {
     const s = store({ a: 0, b: 0 });
     let renders = 0;
     class El extends JodsElement {
@@ -574,7 +577,7 @@ describe("JodsElement helper (jods/element)", () => {
     }
     define(uniqueName("je-sbatch"), El);
     document.body.appendChild(new El());
-    s.batch(() => {
+    batch(s, () => {
       s.a = 1;
       s.b = 2;
     });

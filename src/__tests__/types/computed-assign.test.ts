@@ -4,7 +4,8 @@
  * stores without `as any`.
  */
 import { describe, it, expect } from "vitest";
-import { store, computed } from "../../core";
+import { store } from "../../core";
+import { computed } from "../../computed";
 import type {
   ComputedValue as CVFromTypes,
   UnwrapComputedValue as UnwrapFromTypes,

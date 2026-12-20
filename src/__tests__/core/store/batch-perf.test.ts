@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { batch, beginBatch, commitBatch } from "../../../batch/index";
 import { store } from "../../../core/store";
-import { json } from "../../../core/json";
-import { computed } from "../../../core/computed";
-import { resetBatchState } from "../../../core/batch";
+import { json } from "../../../json";
+import { computed } from "../../../computed";
+import { resetBatchState } from "../../../core/batch-hook";
 
 /**
  * Regression coverage for #90 batch hot-path changes:
@@ -22,7 +23,7 @@ describe("batch performance semantics (#90)", () => {
     s.subscribe(sub);
     sub.mockClear();
 
-    s.batch(() => {
+    batch(s, () => {
       for (let i = 0; i < 1000; i++) {
         s.count = i;
       }
@@ -35,7 +36,7 @@ describe("batch performance semantics (#90)", () => {
   it("json() inside a batch sees live values after each write", () => {
     const s = store({ count: 0, name: "a" });
 
-    s.batch(() => {
+    batch(s, () => {
       s.count = 1;
       expect(json(s).count).toBe(1);
       expect(json(s).name).toBe("a");
@@ -57,7 +58,7 @@ describe("batch performance semantics (#90)", () => {
       profile: { prefs: { theme: "light" } },
     });
 
-    s.batch(() => {
+    batch(s, () => {
       s.profile.prefs.theme = "dark";
       expect(json(s).profile.prefs.theme).toBe("dark");
       s.profile.prefs.theme = "system";
@@ -75,7 +76,7 @@ describe("batch performance semantics (#90)", () => {
     s.subscribe(sub);
     sub.mockClear();
 
-    s.batch(() => {
+    batch(s, () => {
       s.user.profile.age = 2;
       s.user.profile.age = 3;
     });
@@ -99,7 +100,7 @@ describe("batch performance semantics (#90)", () => {
     s.subscribe(sub);
     sub.mockClear();
 
-    s.batch(() => {
+    batch(s, () => {
       (s as any).sum = 20;
       // Setter deferred — a/b unchanged until commit.
       expect(s.a).toBe(1);
@@ -119,11 +120,11 @@ describe("batch performance semantics (#90)", () => {
     s.subscribe(sub);
     sub.mockClear();
 
-    s.beginBatch();
+    beginBatch(s);
     s.x = 1;
     expect(json(s).x).toBe(1);
     s.y = 2;
-    s.commitBatch();
+    commitBatch();
 
     expect(s.getState()).toEqual({ x: 1, y: 2 });
     expect(sub).toHaveBeenCalledTimes(1);
@@ -136,7 +137,7 @@ describe("batch performance semantics (#90)", () => {
     const x = computed(() => s.a + 100);
     x();
     const y = computed(() => s.a * 2);
-    s.batch(() => {
+    batch(s, () => {
       s.a = 1;
       y();
       s.a = 2;
@@ -154,8 +155,8 @@ describe("batch performance semantics (#90)", () => {
     s.subscribe(() => {
       void s.x;
     });
-    s.batch(() => {
-      s.batch(() => {
+    batch(s, () => {
+      batch(s, () => {
         s.x = 2;
       });
       s.x = 3;
@@ -173,7 +174,7 @@ describe("batch performance semantics (#90)", () => {
     });
     s2.b = 1;
     calls = 0;
-    s1.batch(() => {
+    batch(s1, () => {
       s2.b = 2;
     });
     expect(calls).toBe(1);
@@ -195,7 +196,7 @@ describe("batch performance semantics (#90)", () => {
     };
 
     const s = store({ a: 1, b: 2, sum: c1 });
-    s.batch(() => {
+    batch(s, () => {
       (s as any).sum = c2;
       (s as any).sum = 10;
     });

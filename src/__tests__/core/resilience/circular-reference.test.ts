@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store"; // Import from store directly
-import { json } from "../../../core/json"; // Adjust import based on actual file structure
-import { diff } from "../../../core/diff"; // Adjust import based on actual file structure
+import { json } from "../../../json"; // Adjust import based on actual file structure
+import { diff } from "../../../diff"; // Adjust import based on actual file structure
 
 describe("Edge Cases: Circular References", () => {
   it("should handle creating store with circular references", () => {

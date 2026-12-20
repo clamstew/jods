@@ -1,6 +1,6 @@
 import { DiffResult } from "../types";
-import { json } from "./json";
-import { Store, StoreState } from "./store";
+import { json } from "../json";
+import { Store, StoreState } from "../core/store";
 
 /**
  * Compares two objects and returns their differences

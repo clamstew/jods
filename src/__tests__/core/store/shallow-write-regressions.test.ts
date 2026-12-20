@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
-import { computed } from "../../../core/computed";
-import { json } from "../../../core/json";
+import { computed } from "../../../computed";
+import { json } from "../../../json";
 
 /**
  * Regressions for #88 follow-ups: pb / notify correctness and setState

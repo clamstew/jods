@@ -16,12 +16,12 @@ Implemented **Option 1** (Track and Re-apply Computed Definitions) with full ver
 
 ### New Files
 
-- `src/core/computed-registry.ts` - Registry for tracking computed definitions per store
+- `src/history/computed-registry.ts` - Registry for tracking computed definitions per store
 
 ### Modified Files
 
 - `src/core/store/traps/set.ts` - Register computed on assignment
-- `src/core/history/core.ts` - Re-apply computed after time-travel
+- `src/history/core.ts` - Re-apply computed after time-travel
 
 ### Tests
 
@@ -202,9 +202,9 @@ Document this as expected behavior and recommend the workaround.
 
 ## Related Files
 
-- `src/core/computed.ts` - Computed property implementation
-- `src/core/history/core.ts` - History/time-travel implementation
-- `src/core/json.ts` - JSON serialization
+- `src/computed/index.ts` - Computed property implementation
+- `src/history/core.ts` - History/time-travel implementation
+- `src/json/index.ts` - JSON serialization
 
 ## Notes
 

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
+import { batch } from "../../../batch/index";
 import { store } from "../../../core/store";
-import { computed } from "../../../core/computed";
-import { json } from "../../../core/json";
+import { computed } from "../../../computed";
+import { json } from "../../../json";
 
 /**
  * Computed freshness: mid-batch reads, array length deps, nested computed replace.
@@ -29,7 +30,7 @@ describe("computed stale / freshness", () => {
       void s2.b;
       subSaw = s2.dbl as number;
     });
-    s1.batch(() => {
+    batch(s1, () => {
       s2.b = 5;
       mid = s2.dbl as number;
     });
@@ -47,7 +48,7 @@ describe("computed stale / freshness", () => {
       }),
     });
     let mid: number | undefined;
-    s1.batch(() => {
+    batch(s1, () => {
       s2.b = 5;
       mid = s2.dbl as number;
     });
@@ -66,7 +67,7 @@ describe("computed stale / freshness", () => {
     s.subscribe(() => {
       void s.b;
     });
-    s.batch(() => {
+    batch(s, () => {
       s.b = 5;
       mid = s.dbl as number;
     });
@@ -276,7 +277,7 @@ describe("computed stale / freshness", () => {
     unrelatedRuns = 0;
 
     const beforeUnrelated = s.unrelated;
-    s.batch(() => {
+    batch(s, () => {
       s.a = 3;
       // Mid-batch reads of unrelated must not recompute.
       expect(s.unrelated).toBe(beforeUnrelated);
@@ -304,7 +305,7 @@ describe("computed stale / freshness", () => {
     expect(s2.outer).toBe(3);
 
     let midOuter: number | undefined;
-    s1.batch(() => {
+    batch(s1, () => {
       s2.b = 5;
       midOuter = s2.outer as number;
       s2.b = 7;
@@ -622,7 +623,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    s1.batch(() => {
+    batch(s1, () => {
       s2.b = 5;
     });
     expect(seen).toEqual([10]);
@@ -808,7 +809,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    s.batch(() => {
+    batch(s, () => {
       s.b = 5;
     });
     expect(seen).toEqual([10]);
@@ -830,7 +831,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    s1.batch(() => {
+    batch(s1, () => {
       s2.b = 5;
     });
     expect(seen).toEqual([10]);
@@ -919,7 +920,7 @@ describe("computed stale / freshness", () => {
     });
     seenGlobal.length = 0;
 
-    s1.batch(() => {
+    batch(s1, () => {
       s2.b = 5;
     });
     s2.b = 9;
@@ -942,10 +943,10 @@ describe("computed stale / freshness", () => {
       seenAgain.push(cur.b);
     });
     seenAgain.length = 0;
-    a.batch(() => {
+    batch(a, () => {
       b.b = 5;
     });
-    a.batch(() => {
+    batch(a, () => {
       b.b = 9;
     });
     expect(seenAgain).toEqual([5, 9]);
@@ -960,7 +961,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    s1.batch(() => {
+    batch(s1, () => {
       s1.a = 5;
     });
     expect(seen).toEqual([5]);
@@ -986,7 +987,7 @@ describe("computed stale / freshness", () => {
     seenGlobal.length = 0;
     seenWhole.length = 0;
 
-    s1.batch(() => {
+    batch(s1, () => {
       s1.a = 5;
     });
     expect(seen1).toEqual([5]);
@@ -1316,7 +1317,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    s1.batch(() => {
+    batch(s1, () => {
       s1.a = 5;
     });
     expect(seen).toEqual([10]);
@@ -1336,7 +1337,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    s1.batch(() => {
+    batch(s1, () => {
       s1.a = 5;
     });
     expect(seen).toEqual([10]);
@@ -1403,7 +1404,7 @@ describe("computed stale / freshness", () => {
     expect(s.c).toBe(1);
 
     let mid: number | undefined;
-    s.batch(() => {
+    batch(s, () => {
       delete s.a;
       mid = s.c as number;
     });
@@ -1840,7 +1841,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    s1.batch(() => {
+    batch(s1, () => {
       s2.b = 1;
     });
     expect(s2.b).toBe(1);

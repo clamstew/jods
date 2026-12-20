@@ -12,6 +12,7 @@ import { JodsElement, define } from "jods/element";
 import { h } from "jods/h";
 import { html, render, type HtmlResult } from "jods/html";
 import { reconcileList } from "jods/list";
+import { batch, beginBatch, commitBatch, isBatchActive } from "jods/batch";
 import { useJods as useJodsReact } from "jods/react";
 import { useJods as useJodsPreact } from "jods/preact";
 import { defineStore as defineRemixStore } from "jods/remix";
@@ -68,6 +69,13 @@ reconcileList(
     return row;
   }
 );
+batch(counter, () => {
+  counter.count = 2;
+});
+beginBatch(counter);
+counter.count = 3;
+commitBatch();
+const batching: boolean = isBatchActive();
 
 const reactHook: typeof useJodsReact = useJodsReact;
 const preactHook: typeof useJodsPreact = useJodsPreact;
@@ -92,6 +100,7 @@ void preactHook;
 void remixFactory;
 void routerFactory;
 void schema;
+void batching;
 void (0 as unknown as _Count);
 void (0 as unknown as _Label);
 void (0 as unknown as _Doubled);

@@ -7,7 +7,7 @@ import {
   isPersisted,
   isPersistAvailable,
 } from "../../persist";
-import { computed } from "../../core/computed";
+import { computed } from "../../computed";
 
 describe("💾 persist API", () => {
   // Mock storage implementations for testing

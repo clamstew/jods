@@ -18,7 +18,7 @@ try {
 // Import types for TypeScript
 import type { StoreState } from "../../../core/store";
 // Import values
-import { History } from "../../../core/history";
+import { History } from "../../../history";
 import type { Store } from "../../../core/store";
 
 // Check if we're in a browser environment

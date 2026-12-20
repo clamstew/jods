@@ -219,14 +219,15 @@ console.log(json(counter)); // { count: 3 }
 
 For more details on time-travel debugging, see the [Time-Travel Debugging](/time-travel-debugging) page.
 
-### 🔋 `store.batch(fn, batchName?)`
+### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
 
-Executes a function that makes multiple store updates, treating them as a single atomic update. Subscribers are notified only once after all changes are complete.
+Runs a function that makes multiple store updates, treating them as a single atomic update. Subscribers are notified only once after all changes are complete. Import from `jods/batch` so unused apps pay 0 bytes on the main entry.
 
 **Parameters:**
 
 | Name        | Type       | Description                                    |
 | ----------- | ---------- | ---------------------------------------------- |
+| `store`     | `Store`    | Store whose writes should coalesce             |
 | `fn`        | `Function` | Function containing multiple store updates     |
 | `batchName` | `string`   | Optional name for debugging (default: unnamed) |
 
@@ -236,6 +237,7 @@ Executes a function that makes multiple store updates, treating them as a single
 
 ```js
 import { store } from "jods";
+import { batch } from "jods/batch";
 
 const user = store({
   firstName: "John",
@@ -243,8 +245,7 @@ const user = store({
   isActive: false,
 });
 
-// All updates as one atomic change
-user.batch(() => {
+batch(user, () => {
   user.firstName = "Jane";
   user.lastName = "Smith";
   user.isActive = true;
@@ -253,7 +254,7 @@ user.batch(() => {
 
 For more details on batch operations, see the [Batch Updates](/batch) page.
 
-### 🔋 `store.beginBatch()` and `store.commitBatch()`
+### 🔋 `beginBatch(store)` and `commitBatch()` (`jods/batch`)
 
 Manual control functions for starting and committing batch operations.
 
@@ -261,19 +262,17 @@ Manual control functions for starting and committing batch operations.
 
 ```js
 import { store } from "jods";
+import { beginBatch, commitBatch } from "jods/batch";
 
 const cart = store({ items: [], total: 0 });
 
-// Start batch manually
-cart.beginBatch();
+beginBatch(cart);
 
-// Multiple updates...
 cart.items.push({ id: 1, name: "Widget", price: 10 });
 cart.items.push({ id: 2, name: "Gadget", price: 20 });
 cart.total = 30;
 
-// Commit all changes as a single update
-cart.commitBatch();
+commitBatch();
 ```
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
@@ -1058,9 +1057,6 @@ interface Store<T> {
     subscriber: (state: T, prevState: T) => void,
     options?: { skipInitialCall?: boolean }
   ): () => void;
-  batch<R>(fn: () => R, batchName?: string): R;
-  beginBatch(batchName?: string): void;
-  commitBatch(): void;
 }
 ```
 
@@ -1070,6 +1066,3 @@ interface Store<T> {
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `getState()`                   | Returns the current state object. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. |
 | `subscribe(fn, options?)`      | Subscribes to state changes with automatic dependency tracking              |
-| `batch(fn, batchName?)`        | Runs multiple updates as one notification; subscribers fire once afterward  |
-| `beginBatch(batchName?)`       | Starts a manual batch; updates are held until `commitBatch()`               |
-| `commitBatch()`                | Commits a manual batch and notifies subscribers once                        |

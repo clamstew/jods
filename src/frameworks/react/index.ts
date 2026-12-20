@@ -19,8 +19,11 @@
  */
 
 // Re-export core functionality
-export { store, computed, isComputed, json, diff } from "../../core";
-export { onUpdate } from "../../core/life-cycle/on-update";
+export { store } from "../../core";
+export { computed, isComputed } from "../../computed";
+export { json } from "../../json";
+export { diff } from "../../diff";
+export { onUpdate } from "../../life-cycle/on-update";
 export type {
   Subscriber,
   Unsubscribe,

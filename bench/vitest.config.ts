@@ -12,6 +12,7 @@ export default defineConfig({
     alias: {
       // Benchmark source against the local package, not published dist.
       jods: resolve(__dirname, "../src/index.ts"),
+      "jods/batch": resolve(__dirname, "../src/batch/index.ts"),
     },
   },
   test: {

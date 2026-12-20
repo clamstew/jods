@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { json } from "../../core/json";
+import { batch } from "../../batch/index";
+import { json } from "../../json";
 import { store } from "../../core/store";
-import { computed } from "../../core/computed";
+import { computed } from "../../computed";
 
 // Define interface with index signature
 interface UserWithDynamicProps {
@@ -157,7 +158,7 @@ describe("json", () => {
         user: { name: "a" },
       });
       json(batched);
-      batched.batch(() => {
+      batch(batched, () => {
         batched.items.push(3);
         batched.user.name = "b";
       });

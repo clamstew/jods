@@ -3,10 +3,11 @@
  */
 import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store";
-import { computed, markComputedDirty } from "../../../core/computed";
-import { history } from "../../../core/history";
+import { computed, markComputedDirty } from "../../../computed";
+import { history } from "../../../history";
 import { getCurrentSubscriber } from "../../../core/store/signal";
 import { STORE_CTX } from "../../../core/store/store-meta";
+import { batch } from "../../../batch/index";
 
 describe("subscribe dynamic dependency re-tracking", () => {
   it("picks up conditional reads after a branch flips", () => {
@@ -300,7 +301,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     s2.subscribe(() => {
       saw = s2.b;
     });
-    s1.batch(() => {
+    batch(s1, () => {
       s2.b = 5;
     });
     expect(saw).toBe(5);
@@ -538,7 +539,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       seen.push(s2.nested.x);
     });
     seen.length = 0;
-    s1.batch(() => {
+    batch(s1, () => {
       s1.a = 2;
       s2.nested.x = 10;
     });
@@ -553,7 +554,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       seen.push(s3.x);
     });
     seen.length = 0;
-    s1.batch(() => {
+    batch(s1, () => {
       s1.a = 2;
       delete s3.x;
     });
@@ -568,7 +569,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       seen.push(s2.items.length);
     });
     seen.length = 0;
-    s1.batch(() => {
+    batch(s1, () => {
       s1.a = 2;
       s2.items.push(2);
     });
@@ -583,7 +584,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       seen.push(s2.nested.x);
     });
     seen.length = 0;
-    s1.batch(() => {
+    batch(s1, () => {
       s1.a = 2;
       delete s2.nested.x;
     });
@@ -1094,7 +1095,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       if (s.x > 10) s.x = 10;
     });
     seen.length = 0;
-    s.batch(() => {
+    batch(s, () => {
       s.x = 20;
     });
     expect(seen).toEqual([20, 10]);

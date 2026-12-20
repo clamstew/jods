@@ -1,13 +1,8 @@
-// Re-export core functionality only (history lives at jods/history)
+// Re-export core functionality only (history lives at jods/history, batch at jods/batch)
 export * from "./store";
-export * from "./computed";
-export * from "./diff";
-export * from "./json";
 
-// Add batch exports
-export { isBatchActive } from "./batch";
+// Tiny batch-status helper; the batch runtime lives on jods/batch
+export { isBatchActive } from "./batch-hook";
 
 // Export types
 export type { Store, StoreState, StoreContextOptions } from "./store";
-export type { ComputedValue } from "./computed";
-export type { DiffResult } from "../types"; // Keep this one from root since we haven't moved types.ts yet

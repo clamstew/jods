@@ -1,5 +1,5 @@
-import { StoreState } from "../store";
-import { DiffResult } from "../../types";
+import { StoreState } from "../core/store";
+import { DiffResult } from "../types";
 
 /**
  * History entry storing a state snapshot with timestamp and diff info

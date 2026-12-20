@@ -1,4 +1,5 @@
 import { h } from "preact";
+import { batch } from "../src/batch/index";
 import { useState } from "preact/hooks";
 import { store, computed } from "../src/index";
 import { useJods, useJodsBatching } from "../src/frameworks/preact";
@@ -43,7 +44,7 @@ function OptimizedCounter() {
 
   // Function to increment counter with batch updates
   const incrementWithBatch = () => {
-    counterStore.batch(() => {
+    batch(counterStore, () => {
       counterStore.count += 1;
       counterStore.lastUpdate = Date.now();
       counterStore.operations.push("increment");
@@ -118,7 +119,7 @@ function StandardCounter() {
 // Reset button to clear all counters
 function ResetButton() {
   const resetAll = () => {
-    counterStore.batch(() => {
+    batch(counterStore, () => {
       counterStore.count = 0;
       counterStore.lastUpdate = Date.now();
       counterStore.operations = [];

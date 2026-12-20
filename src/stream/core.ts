@@ -1,4 +1,5 @@
 import { Store, StoreState } from "../core/store";
+import { batch as runBatch } from "../batch";
 import { debug } from "../utils/debug";
 import { applyEvent } from "./apply";
 import { attachSource, isBrowserOnlySource } from "./source";
@@ -138,7 +139,7 @@ export function stream<T extends StoreState>(
   let rafId: number | null = null;
   const canRAF = useRAF && typeof requestAnimationFrame === "function";
   // Any coalesced flush (throttle window or batch mode) goes through
-  // store.batch() so subscribers fire once per flush.
+  // jods/batch so subscribers fire once per flush.
   const coalesce = throttle > 0 || batch;
 
   const flush = () => {
@@ -159,8 +160,8 @@ export function stream<T extends StoreState>(
       }
     };
 
-    if (coalesce && typeof store.batch === "function") {
-      store.batch(applyAll, "jods-stream-flush");
+    if (coalesce) {
+      runBatch(store as Store<T>, applyAll, "jods-stream-flush");
     } else {
       applyAll();
     }

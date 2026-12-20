@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
-import { computed } from "../../../core/computed";
+import { computed } from "../../../computed";
 
 describe("Resilience: Computed Dependency Tracking", () => {
   it("should track dependencies correctly through deep access paths", () => {

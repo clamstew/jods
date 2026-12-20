@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { batch } from "../../batch/index";
 import { existsSync } from "fs";
 import { resolve } from "path";
 import { pathToFileURL } from "url";
 import { store } from "../../core/store";
-import { history, History } from "../../core/history";
+import { history, History } from "../../history";
 
 describe("history", () => {
   const originalNodeEnv = process.env.NODE_ENV;
@@ -128,7 +129,7 @@ describe("history", () => {
 
     const batched = store({ items: [1, 2] as number[] });
     const batchedHistory = history(batched);
-    batched.batch(() => {
+    batch(batched, () => {
       batched.items.push(3);
       batched.items.push(3);
     });

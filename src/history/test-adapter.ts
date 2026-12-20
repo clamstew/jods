@@ -3,10 +3,10 @@
  * This file bridges the gap between the clean core implementation and test-specific behavior
  * It should only be imported in test files, not in production code
  */
-import { StoreState, Store } from "../store";
+import { StoreState, Store } from "../core/store";
 import { History } from "./core";
 import { HistoryOptions } from "./types";
-import { DiffResult } from "../../types";
+import { DiffResult } from "../types";
 import {
   HistoryTestMode,
   isHistoryTestMode,
@@ -14,7 +14,7 @@ import {
   getMaxEntriesTestEntries,
   handleBackTest,
   handleDirectPropertyAccess,
-} from "../../test/historyTestUtils";
+} from "../test/historyTestUtils";
 
 /**
  * Creates a test-aware history instance that includes special test behavior
