@@ -121,6 +121,16 @@
         "default": "./dist/persist-session.cjs"
       }
     },
+    "./persist/indexeddb": {
+      "import": {
+        "types": "./dist/persist/indexeddb.d.ts",
+        "default": "./dist/persist-indexeddb.js"
+      },
+      "require": {
+        "types": "./dist/persist/indexeddb.d.cts",
+        "default": "./dist/persist-indexeddb.cjs"
+      }
+    },
     "./sync": {
       "import": {
         "types": "./dist/sync/index.d.ts",
@@ -237,6 +247,9 @@
       ],
       "persist/session": [
         "./dist/persist/session.d.ts"
+      ],
+      "persist/indexeddb": [
+        "./dist/persist/indexeddb.d.ts"
       ],
       "sync": [
         "./dist/sync/index.d.ts"

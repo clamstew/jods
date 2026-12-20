@@ -41,4 +41,19 @@ describe("estimate_bundle_size", () => {
   it("rejects unknown subpaths", () => {
     expect(() => estimateBundleSize({ subpaths: ["jods/nope"] })).toThrow(/Unknown subpath/);
   });
+
+  it("includes size-limit figures for lean persist subpaths", () => {
+    const result = estimateBundleSize({
+      subpaths: ["jods/persist/local", "jods/persist/session", "jods/persist/indexeddb"],
+    });
+    expect(result.sizeLimit.entries["jods/persist/local"]).toEqual(
+      expect.objectContaining({ bytes: 709, formatted: "709 B" })
+    );
+    expect(result.sizeLimit.entries["jods/persist/session"]).toEqual(
+      expect.objectContaining({ bytes: 709, formatted: "709 B" })
+    );
+    expect(result.sizeLimit.entries["jods/persist/indexeddb"]).toEqual(
+      expect.objectContaining({ bytes: 933, formatted: "933 B" })
+    );
+  });
 });

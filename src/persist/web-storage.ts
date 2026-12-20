@@ -1,7 +1,7 @@
 /**
- * Shared Web Storage helper for `jods/persist/local` and `jods/persist/session`.
- * Serializes with `JSON.stringify(store)` so `computed()` getters drop out
- * without importing `json()`.
+ * Shared persist helpers for `jods/persist/local`, `jods/persist/session`,
+ * and `jods/persist/indexeddb`. Serializes with `JSON.stringify(store)` so
+ * `computed()` getters drop out without importing `json()`.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -17,11 +17,13 @@ export interface WebPersistOptions<T = any> {
 const noop = (): void => {};
 const cv = /*#__PURE__*/ Symbol.for("jods.cv"); // cv: computed
 
-function bad(k: string): boolean {
+// bad: unsafe prototype key
+export function bad(k: string): boolean {
   return k == "__proto__" || k == "constructor" || k == "prototype";
 }
 
-function merge(t: any, d: any, drop?: (k: string) => boolean): void {
+// t: live target, d: stored data
+export function merge(t: any, d: any, drop?: (k: string) => boolean): void {
   for (const k in d) {
     if (!bad(k) && !drop?.(k)) put(t, k, d[k]);
   }
@@ -104,6 +106,7 @@ export function persistWebStorage<T extends object>(
 
   let timer: ReturnType<typeof setTimeout> | 0 = 0; // timer: pending debounce handle
   const ms = o.debounceMs ?? 100; // ms: save delay
+  // unsub: store unsubscribe
   const unsub = (
     store as T & {
       subscribe: (

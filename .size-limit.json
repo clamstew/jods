@@ -48,6 +48,13 @@
     "limit": "750 B"
   },
   {
+    "name": "persist/indexeddb entry",
+    "path": "dist/persist-indexeddb.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "1 kB"
+  },
+  {
     "name": "sync entry",
     "path": "dist/sync.js",
     "import": "*",
