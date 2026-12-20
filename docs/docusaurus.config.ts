@@ -7,8 +7,7 @@ import { buildPublicApiRootContent } from "./scripts/public-api-summary";
 
 const config: Config = {
   title: "{ jods }",
-  tagline:
-    "JavaScript Object Dynamics System - A fun, intuitive reactive state library",
+  tagline: "JSON Dynamics System - Set it and forget it!",
   favicon: "img/favicon/light/favicon-light-32.png", // Default favicon, will be replaced by JS
 
   // Custom domain for GitHub Pages (also used for absolute links in llms.txt)
@@ -221,8 +220,7 @@ const config: Config = {
   ],
 
   themeConfig: {
-    // Replace with your project's social card
-    image: "img/docusaurus-social-card.jpg",
+    image: "img/jods-social-card.png",
     navbar: {
       title: "jods",
       logo: {
