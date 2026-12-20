@@ -14,6 +14,7 @@ const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const entries = [
   join(root, "dist", "index.js"),
   join(root, "dist", "element.js"),
+  join(root, "dist", "element.dev.js"),
 ];
 
 function hasDist() {

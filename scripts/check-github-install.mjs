@@ -44,6 +44,8 @@ const required = [
   join("dist", "index.js"),
   join("dist", "index.d.ts"),
   join("dist", "element.js"),
+  join("dist", "element.dev.js"),
+  join("dist", "element.dev.cjs"),
   join("dist", "element", "index.d.ts"),
 ];
 

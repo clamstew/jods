@@ -68,8 +68,13 @@
     },
     "./element": {
       "types": "./dist/element/index.d.ts",
+      "development": {
+        "import": "./dist/element.dev.js",
+        "require": "./dist/element.dev.cjs"
+      },
       "import": "./dist/element.js",
-      "require": "./dist/element.cjs"
+      "require": "./dist/element.cjs",
+      "default": "./dist/element.js"
     },
     "./h": {
       "types": "./dist/h/index.d.ts",
@@ -131,8 +136,8 @@
   "sideEffects": false,
   "scripts": {
     "dev": "vite",
-    "build": "vite build && tsc -p tsconfig.build.json",
-    "build:js": "vite build",
+    "build": "vite build && vite build --config vite.element-dev.config.ts && tsc -p tsconfig.build.json",
+    "build:js": "vite build && vite build --config vite.element-dev.config.ts",
     "build:types": "tsc -p tsconfig.build.json",
     "check:debug-stripped": "node scripts/check-debug-stripped.mjs",
     "test": "vitest run",
