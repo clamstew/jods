@@ -212,6 +212,7 @@ interface SyncMessage<T extends StoreState> {
 - Nested object and array-index diffs recurse into the current value
 - `{ removed: null }` still deletes a key for older callers
 - `__proto__`, `constructor`, and `prototype` keys are ignored
+- Read-only `computed()` keys are skipped in outgoing sync diffs and ignored when applying patches, including nested objects and array elements. Incoming patches from older peers that still contain `computed()` keys do not throw, and remaining writable keys still apply. Array elements that already hold `computed()` properties are merged in place so those properties stay attached and reactive.
 
 ```javascript
 import { store, diff, json } from "jods";
