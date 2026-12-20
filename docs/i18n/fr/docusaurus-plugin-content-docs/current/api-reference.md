@@ -1014,7 +1014,7 @@ const user = store({
 
 // Accès et mutation directe des propriétés
 console.log(user.firstName); // "Pip"
-user.firstName = "Agent";
+user.firstName = "Dewey";
 ```
 
 #### Détails d'implémentation

@@ -208,7 +208,7 @@ Lean browser persistence without the full adapter stack:
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist/local"; // or session / indexeddb
+import { persist } from "jods/persist/local"; // or "jods/persist/session"; "jods/persist/indexeddb" is async
 
 const settings = store({ theme: "dark" });
 persist(settings, "app-settings"); // SSR-safe; no-op when storage is unavailable

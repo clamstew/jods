@@ -84,8 +84,8 @@ import { useJods } from "jods/react";
 interface User {
   firstName: string;
   lastName: string;
-  occupation: string;
-  isUndercover: boolean;
+  role: string;
+  isForaging: boolean;
   skills: string[];
 }
 
@@ -93,9 +93,9 @@ interface User {
 const userStore = store<User>({
   firstName: "Pip",
   lastName: "Hazel",
-  occupation: "FBI",
-  isUndercover: false,
-  skills: ["investigation", "disguise"],
+  role: "Éclaireuse des glands",
+  isForaging: false,
+  skills: ["escalade", "mise en réserve"],
 });
 
 // Ajouter des propriétés calculées
@@ -105,7 +105,7 @@ userStore.fullName = computed(
 userStore.displayTitle = computed(
   () =>
     `${userStore.fullName}, ${
-      userStore.isUndercover ? "Agent infiltré" : userStore.occupation
+      userStore.isForaging ? "Éclaireuse des glands" : userStore.role
     }`
 );
 
@@ -125,14 +125,14 @@ function UserProfile(): React.ReactElement {
             <li key={index}>{skill}</li>
           ))}
         </ul>
-        <button onClick={() => userStore.skills.push("surveillance")}>
-          Ajouter la compétence surveillance
+        <button onClick={() => userStore.skills.push("butinage")}>
+          Ajouter la compétence de butinage
         </button>
       </div>
 
       <div className="user-actions">
-        <button onClick={() => (userStore.isUndercover = !user.isUndercover)}>
-          {user.isUndercover ? "Lever la couverture" : "Passer sous couverture"}
+        <button onClick={() => (userStore.isForaging = !user.isForaging)}>
+          {user.isForaging ? "Mettre en pause le butinage" : "Partir butiner"}
         </button>
       </div>
     </div>
@@ -153,7 +153,7 @@ function UserEditor(): React.ReactElement {
 
   return (
     <div className="user-editor">
-      <h3>Modifier le profil de l'agent</h3>
+      <h3>Modifier le profil d'éclaireuse</h3>
       <div>
         <label>
           Prénom :
