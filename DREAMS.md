@@ -5,7 +5,7 @@ This file lives ONLY on the `cursor/dreams` scratch branch — never merge it to
 
 ---
 
-## 2026-12-20 — Native JavaScript Getters (and Setters) in `store({ ... })`
+## 2026-12-20 - Native JavaScript Getters (and Setters) in `store({ ... })`
 
 - **Direction:** First-class native JS getters (and optional setters) inside `store({ ... })` without importing `computed()` into core - keep `{ store }` tree-shakeable and tiny.
 - **Scratch branch:** `cursor/dream-native-getters` (commit `e69fb7a900c0aad4abd64e21e559689060a9bf15`, off `main` @ `9411932996abf6a957d51ddf0ba55e0d6ee3a276`).
