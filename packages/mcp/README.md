@@ -66,7 +66,7 @@ Agent rendering precedence:
 
 `estimate_bundle_size` gzips each published `dist/` file, including local ESM chunks. Those figures are unbundled estimates. The same response includes size-limit production numbers: `{ store }` is 4.58 kB and the full main entry is 6.47 kB. The unbundled jods main entry is larger (about 11.54 kB) because unused exports and separate chunks remain.
 
-`compare_migration_size` baselines are versioned minified+gzipped production bundles: React + Zustand 69.26 kB, React + Redux Toolkit 73.43 kB, Lit 5.84 kB, Preact + Signals 7.93 kB. They are not single-file `node_modules` gzip sizes.
+`compare_migration_size` baselines are versioned minified+gzipped production bundles: React + Zustand 69.26 kB, React + Redux Toolkit 73.43 kB, Lit 5.83 kB, Preact + Signals 7.93 kB. They are not single-file `node_modules` gzip sizes.
 
 ## Resource
 
