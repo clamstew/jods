@@ -40,6 +40,7 @@ export default defineConfig(({ command }) => ({
         "persist-adapters": resolve(__dirname, "src/persist-adapters.ts"),
         "persist-local": resolve(__dirname, "src/persist/local.ts"),
         "persist-session": resolve(__dirname, "src/persist/session.ts"),
+        "persist-indexeddb": resolve(__dirname, "src/persist/indexeddb.ts"),
         sync: resolve(__dirname, "src/sync/index.ts"),
         stream: resolve(__dirname, "src/stream/index.ts"),
         element: resolve(__dirname, "src/element/index.ts"),

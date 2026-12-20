@@ -6,6 +6,7 @@
  * - `jods/persist`: state persistence
  * - `jods/persist/local`: lean localStorage persistence
  * - `jods/persist/session`: lean sessionStorage persistence
+ * - `jods/persist/indexeddb`: lean IndexedDB persistence
  * - `jods/persist/adapters`: storage adapters
  * - `jods/sync`: bidirectional socket/BroadcastChannel sync
  * - `jods/stream`: one-way event streaming

@@ -30,6 +30,9 @@ describe("get_jods_api", () => {
     expect(
       getJodsApi({ subpath: "jods/persist/adapters" }).exports.map((item) => item.name)
     ).toEqual(expect.arrayContaining(["createMemoryStorage"]));
+    expect(
+      getJodsApi({ subpath: "jods/persist/indexeddb", symbol: "persist" }).exports[0]?.name
+    ).toBe("persist");
   });
 
   it("rejects unknown subpaths and symbols", () => {
