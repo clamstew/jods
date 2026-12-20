@@ -41,7 +41,7 @@ cleanup(); // se désabonner et arrêter la sauvegarde
 
 ## Helper IndexedDB léger
 
-Quand l'application veut IndexedDB sans la fabrique persist complète, importez `persist` depuis `jods/persist/indexeddb`. L'appel est asynchrone et se résout après le chargement initial. Un IndexedDB absent, bloqué ou en échec (y compris en SSR) se résout en un désabonnement no-op. Les valeurs par défaut sont `key` `"jods"`, `dbName` `"jods"` et `storeName` `"persist"`.
+Quand l'application veut IndexedDB sans la fabrique persist complète, importez `persist` depuis `jods/persist/indexeddb`. L'appel est asynchrone et se résout après le chargement initial. Un IndexedDB absent, bloqué ou en échec (y compris en SSR) se résout en un désabonnement no-op. Les valeurs par défaut sont `key` `"jods"`, `dbName` `"jods"` et `storeName` `"persist"`. Le helper ouvre la base à sa version actuelle, crée l'object store au premier usage et incrémente la version si une base existante n'a pas ce store.
 
 ```js
 import { store } from "jods";

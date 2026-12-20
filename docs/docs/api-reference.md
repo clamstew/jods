@@ -381,7 +381,7 @@ Use full `jods/persist` for custom adapters, multi-store keys, validation, and n
 
 ### 💾 `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`)
 
-Lean IndexedDB helper with the same store-first options as `jods/persist/local`. Import from `jods/persist/indexeddb` so unused apps pay 0 bytes. `persist()` returns a `Promise` that resolves after the initial load. Missing, blocked, or failing IndexedDB (including SSR) resolves to a no-op unsubscribe. Defaults: `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. Snapshots use `JSON.stringify(store)`. Load merges nested objects and array items so live `computed()` properties stay in place, skips `__proto__`, `constructor`, and `prototype` at every level, and ignores corrupt JSON, `null`, primitives, and arrays.
+Lean IndexedDB helper with the same store-first options as `jods/persist/local`. Import from `jods/persist/indexeddb` so unused apps pay 0 bytes. `persist()` returns a `Promise` that resolves after the initial load. Missing, blocked, or failing IndexedDB (including SSR) resolves to a no-op unsubscribe. Defaults: `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. The helper opens the named database at its current version, creates the object store on first use, and bumps the database version when an existing database is missing that store. Snapshots use `JSON.stringify(store)`. Load merges nested objects and array items so live `computed()` properties stay in place, skips `__proto__`, `constructor`, and `prototype` at every level, and ignores corrupt JSON, `null`, primitives, and arrays.
 
 **Parameters:**
 

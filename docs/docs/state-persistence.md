@@ -58,7 +58,7 @@ Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `incl
 
 ## Lean IndexedDB helper
 
-When the app wants IndexedDB without the full persist factory, import `persist` from `jods/persist/indexeddb`. The call is async and resolves after the initial load. Missing, blocked, or failing IndexedDB (including SSR) resolves to a no-op unsubscribe. Defaults are `key` `"jods"`, `dbName` `"jods"`, and `storeName` `"persist"`. Snapshots, nested `computed()` merges, prototype-key skipping, `include` / `exclude`, and `version` / `migrate` match the lean Web Storage helpers.
+When the app wants IndexedDB without the full persist factory, import `persist` from `jods/persist/indexeddb`. The call is async and resolves after the initial load. Missing, blocked, or failing IndexedDB (including SSR) resolves to a no-op unsubscribe. Defaults are `key` `"jods"`, `dbName` `"jods"`, and `storeName` `"persist"`. The helper opens the named database at its current version, creates the object store on first use, and bumps the database version when an existing database is missing that store. Snapshots, nested `computed()` merges, prototype-key skipping, `include` / `exclude`, and `version` / `migrate` match the lean Web Storage helpers.
 
 ```js
 import { store } from "jods";
