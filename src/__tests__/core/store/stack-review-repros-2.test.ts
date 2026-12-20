@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { batch } from "../../../batch/index";
 import { store } from "../../../core/store";
-import { computed } from "../../../core/computed";
-import { json } from "../../../core/json";
+import { computed } from "../../../computed";
+import { json } from "../../../json";
 
 /**
  * Second-wave review repros (Opus/Gemini/Grok on the perf stack tip).
@@ -80,7 +81,7 @@ describe("stack review repros (wave 2)", () => {
     (c2 as any).set = function (this: { b: number }, v: number) {
       this.b = v;
     };
-    s2.batch(() => {
+    batch(s2, () => {
       s2.sum = c2;
     });
     expect(typeof s2.getState().sum).toBe("function");
@@ -100,7 +101,7 @@ describe("stack review repros (wave 2)", () => {
       bn++;
     });
     bn = 0;
-    s.batch(() => {
+    batch(s, () => {
       s.a = 2;
     });
     expect(s.b).toBe(99);
@@ -168,7 +169,7 @@ describe("stack review repros (wave 2)", () => {
       n++;
     });
     n = 0;
-    s.batch(() => {
+    batch(s, () => {
       s.b = 3;
     });
     expect(n).toBe(0);

@@ -1,36 +1,69 @@
-import type { Store, StoreState } from "./store";
-import { ProxyContext } from "./store/types";
-import { SubscriptionContext } from "./store/subscription";
-import { getState_impl } from "./store/state";
-import { isComputed, markAllComputedDirty } from "./computed-value";
+/**
+ * Optional batch helpers (`jods/batch`).
+ *
+ * Import from `jods/batch` so apps that never batch pay 0 bytes on the main
+ * `jods` entry. Core keeps only a tiny stack hook so writes still coalesce
+ * when a batch is open.
+ *
+ * @example
+ * ```ts
+ * import { store } from "jods";
+ * import { batch } from "jods/batch";
+ *
+ * const user = store({ name: "Ada", age: 36 });
+ * batch(user, () => {
+ *   user.name = "Grace";
+ *   user.age = 40;
+ * });
+ * ```
+ *
+ * @packageDocumentation
+ */
+
+import type { Store, StoreState } from "../core/store";
+import { getState_impl } from "../core/store/state";
+import { isComputed, markAllComputedDirty } from "../core/computed-value";
 import {
   beginSignalNotificationDeferral,
   endSignalNotificationDeferral,
   flushDeferredMarkDirtyCallbacks,
   flushDeferredSignalNotifications,
   resetSignalNotificationDeferral,
-} from "./store/signal";
+} from "../core/store/signal";
 import type { Subscriber } from "../types";
-import { STORE_GEN, STORE_SNAP, bumpStoreGen, STORE_QUIET, STORE_QUIET0 } from "./store/store-meta";
-import { isPlainObject } from "./store/traps/helpers";
+import {
+  STORE_CTX,
+  STORE_GEN,
+  STORE_SNAP,
+  bumpStoreGen,
+  STORE_QUIET,
+  STORE_QUIET0,
+} from "../core/store/store-meta";
+import { isPlainObject } from "../core/store/traps/helpers";
+import {
+  batchStack,
+  isBatchActive,
+  type BatchStoreContext,
+} from "../core/batch-hook";
+import type { SubscriptionContext } from "../core/store/subscription";
 
-const batchStack: Array<{
-  changes: Map<string, any>;
-  sx: BatchStoreContext<any>; // sx: batchStoreContext
-}> = [];
+export { isBatchActive };
 
-export interface BatchStoreContext<T extends StoreState> {
-  pc: ProxyContext<T> & { sc: SubscriptionContext<T> }; // pc: proxyContext; sc: subscriptionContext
-  proxy: T & Store<T>;
-}
-
-export function resetBatchState(): void {
-  batchStack.length = 0;
-  resetSignalNotificationDeferral();
-}
-
-export function isBatchActive(): boolean {
-  return !!batchStack.length;
+function batchContext<T extends StoreState>(
+  store: T & Store<T>
+): BatchStoreContext<T> {
+  const sc = (store as any)[STORE_CTX] as SubscriptionContext<T>; // sc: subscriptionContext
+  return {
+    pc: {
+      signals: sc.signals,
+      ck: sc.ck, // ck: definedComputedKeys
+      sd: sc.sd, // sd: subscriberDeps
+      pb: sc.pb, // pb: previousStateContainer
+      inst: sc.proxy, // inst: storeInstance
+      sc,
+    },
+    proxy: sc.proxy ?? store,
+  };
 }
 
 function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
@@ -48,19 +81,11 @@ function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
   return Object.setPrototypeOf(copy, Object.getPrototypeOf(value));
 }
 
-export function isBatchingStore(sc: object): boolean { // sc: subscriptionContext
-  return batchStack.some((b) => b.sx.pc.sc === sc);
-}
-
 function mergeNestedBatch(
   child: (typeof batchStack)[number],
   parent: (typeof batchStack)[number]
 ): void {
   child.changes.forEach((value, key) => parent.changes.set(key, value));
-}
-
-export function recordBatchChange(key: string, value: any): void {
-  if (batchStack.length) batchStack[batchStack.length - 1].changes.set(key, value);
 }
 
 function flushOuterBatchNotifications<T extends StoreState>(
@@ -99,10 +124,44 @@ function flushOuterBatchNotifications<T extends StoreState>(
   }
 }
 
-export function batch<T extends StoreState, R>(
+function applyBatchedChanges<T extends StoreState>(
   sx: BatchStoreContext<T>, // sx: batchStoreContext
-  fn: () => R
+  changes: Map<string, any>
+): void {
+  const { pc, proxy } = sx;
+  const { sc: context } = pc;
+  const prevQuiet = context[STORE_QUIET];
+  context[STORE_QUIET] = true;
+
+  try {
+    for (const [key, value] of changes) {
+      if (!pc.ck.has(key)) continue;
+      const computedDefinition = pc.signals.get(key)?.[0]();
+      if (
+        isComputed(computedDefinition) &&
+        typeof (computedDefinition as any).set === "function"
+      ) {
+        (computedDefinition as any).set.call(proxy, value);
+      }
+    }
+    context[STORE_QUIET] = false;
+    flushOuterBatchNotifications(sx);
+  } finally {
+    context[STORE_QUIET] = prevQuiet;
+  }
+}
+
+/**
+ * Run `fn` and coalesce store writes into one subscriber notification.
+ * Nested batches merge into the parent. Throws rethrow after cleanup.
+ * `batchName` is accepted for debugging labels and is currently unused.
+ */
+export function batch<T extends object, R>(
+  store: Store<T>,
+  fn: () => R,
+  _batchName?: string
 ): R {
+  const sx = batchContext(store as T & Store<T & StoreState>); // sx: batchStoreContext
   const isOuterBatch = !batchStack.length;
   const { sc: context } = sx.pc;
   const prevQuiet = context[STORE_QUIET];
@@ -156,7 +215,15 @@ export function batch<T extends StoreState, R>(
   return result;
 }
 
-export function beginBatch<T extends StoreState>(sx: BatchStoreContext<T>): void { // sx: batchStoreContext
+/**
+ * Start a manual batch. Pair with {@link commitBatch}.
+ * `batchName` is accepted for debugging labels and is currently unused.
+ */
+export function beginBatch<T extends object>(
+  store: Store<T>,
+  _batchName?: string
+): void {
+  const sx = batchContext(store as T & Store<T & StoreState>); // sx: batchStoreContext
   const { sc: context } = sx.pc;
   if (!batchStack.length) {
     sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
@@ -167,6 +234,7 @@ export function beginBatch<T extends StoreState>(sx: BatchStoreContext<T>): void
   batchStack.push({ changes: new Map(), sx });
 }
 
+/** Commit the innermost open batch and notify once at the outer commit. */
 export function commitBatch(): void {
   if (!batchStack.length) return;
 
@@ -189,32 +257,5 @@ export function commitBatch(): void {
   if (context[STORE_QUIET0] !== undefined) {
     context[STORE_QUIET] = context[STORE_QUIET0];
     delete context[STORE_QUIET0];
-  }
-}
-
-function applyBatchedChanges<T extends StoreState>(
-  sx: BatchStoreContext<T>, // sx: batchStoreContext
-  changes: Map<string, any>
-): void {
-  const { pc, proxy } = sx;
-  const { sc: context } = pc;
-  const prevQuiet = context[STORE_QUIET];
-  context[STORE_QUIET] = true;
-
-  try {
-    for (const [key, value] of changes) {
-      if (!pc.ck.has(key)) continue;
-      const computedDefinition = pc.signals.get(key)?.[0]();
-      if (
-        isComputed(computedDefinition) &&
-        typeof (computedDefinition as any).set === "function"
-      ) {
-        (computedDefinition as any).set.call(proxy, value);
-      }
-    }
-    context[STORE_QUIET] = false;
-    flushOuterBatchNotifications(sx);
-  } finally {
-    context[STORE_QUIET] = prevQuiet;
   }
 }

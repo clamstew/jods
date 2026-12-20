@@ -1,7 +1,7 @@
-import { isComputed } from "./computed-value";
-import { Store, StoreState } from "./store";
-import { getCurrentSubscriber } from "./store/signal";
-import { STORE_CTX, STORE_GEN, STORE_NESTED, STORE_QUIET } from "./store/store-meta";
+import { isComputed } from "../core/computed-value";
+import { Store, StoreState } from "../core/store";
+import { getCurrentSubscriber } from "../core/store/signal";
+import { STORE_CTX, STORE_GEN, STORE_NESTED, STORE_QUIET } from "../core/store/store-meta";
 
 type Ctx = { // Ctx: store subscription context
   [STORE_GEN]?: number;

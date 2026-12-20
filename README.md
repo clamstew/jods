@@ -37,7 +37,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 | 🧮 **`computed()`** | Built-in derived values |
 | 📸 **`json()` snapshots** | Cached, structural sharing |
 | 🔍 **`diff()`** | Change detection baked in |
-| 🔋 **Batched updates** | `store.batch()` (and manual begin/commit) |
+| 🔋 **Batched updates** | `batch(store, fn)` from `jods/batch` (and manual begin/commit) |
 | 🧱 **Web Components** | `jods/element` + optional `jods/h` / `jods/html` / `jods/list` |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💿 **Remix / React Router** | Loaders, forms, hydration, optimistic updates |
@@ -89,7 +89,7 @@ console.log(json(user)); // { firstName: "Burt Macklin", lastName: "Macklin", mo
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme-dataflow-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/readme-dataflow-light.svg">
-    <img alt="jods reactive dataflow: plain writes notify synchronously; store.batch coalesces into one notify" src="assets/readme-dataflow-light.svg" width="100%">
+    <img alt="jods reactive dataflow: plain writes notify synchronously; batch(store, fn) coalesces into one notify" src="assets/readme-dataflow-light.svg" width="100%">
   </picture>
 </div>
 
@@ -333,13 +333,15 @@ Calls `callback(newState)` whenever any key is updated.
 
 Returns a reactive getter. Automatically re-runs when deps change.
 
-### 🔋 `store.batch(fn, batchName?)`
+### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
 
-Batches multiple store updates into a single notification. Useful for performance optimization when making several state changes.
+Batches multiple store updates into a single notification. Import from `jods/batch` so unused apps pay 0 bytes on the main bundle.
 
 ```js
-// Updates are batched - subscribers only notified once after all changes
-userStore.batch(() => {
+import { batch } from "jods/batch";
+
+// Updates are batched: subscribers are notified once after all changes
+batch(userStore, () => {
   userStore.name = "Alice";
   userStore.age = 32;
   userStore.location = "San Francisco";
@@ -353,19 +355,16 @@ userStore.batch(() => {
 Alternative API for manual batching when a functional approach isn't suitable. Useful for cases where you need to perform operations over time before committing changes.
 
 ```js
-// Start batching updates
-userStore.beginBatch("profile-update"); // Optional batch name for debugging
+import { beginBatch, commitBatch } from "jods/batch";
 
-// These operations won't trigger notifications yet
+beginBatch(userStore, "profile-update"); // Optional batch name for debugging
+
 userStore.name = "Bob";
 userStore.age = 40;
 
-// You can do other work between updates
 setTimeout(() => {
   userStore.location = "Chicago";
-
-  // Apply all changes and notify subscribers once
-  userStore.commitBatch();
+  commitBatch();
 }, 1000);
 ```
 
@@ -621,6 +620,7 @@ When making multiple updates to a store, use batching to improve performance by 
 
 ```ts
 import { store, onUpdate } from "jods";
+import { batch, beginBatch, commitBatch } from "jods/batch";
 
 const userProfile = store({
   name: "John",
@@ -640,7 +640,7 @@ userProfile.age = 32; // Second update
 userProfile.location = "Chicago"; // Third update
 
 // With batching, all changes are applied in a single update
-userProfile.batch(() => {
+batch(userProfile, () => {
   userProfile.name = "Bob";
   userProfile.age = 35;
   userProfile.location = "San Francisco";
@@ -655,7 +655,7 @@ userProfile.batch(() => {
 
 ```ts
 // Start batching updates but don't apply them immediately
-userProfile.beginBatch("profile-update");
+beginBatch(userProfile, "profile-update");
 
 // Make some changes (no notifications yet)
 userProfile.name = "Charlie";
@@ -668,7 +668,7 @@ setTimeout(() => {
   userProfile.preferences.notifications = false;
 
   // Now commit all changes at once and notify subscribers
-  userProfile.commitBatch();
+  commitBatch();
 }, 1000);
 ```
 
@@ -969,21 +969,22 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 
 | Entry point | Purpose | Notes / Gzip |
 | --- | --- | --- |
-| `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate`, batching | `{ store }` **5.00 kB**; full main **6.50 kB** |
+| `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate` | `{ store }` **4.28 kB**; full main **5.83 kB** |
+| `jods/batch` | Coalesced `batch` / `beginBatch` / `commitBatch` | **1.37 kB** |
 | `jods/element` | `JodsElement` + `define` | **1.57 kB** |
 | `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
 | `jods/html` | Tagged-template `html` + in-place `render` | **2.93 kB** |
 | `jods/list` | Keyed `reconcileList` for Web Component rows | **522 B** |
-| `jods/history` | Time-travel debugging | **2.79 kB** |
+| `jods/history` | Time-travel debugging | **2.8 kB** |
 | `jods/persist` | State persistence | **2.76 kB** |
 | `jods/persist/adapters` | Storage adapters | **1.35 kB** |
 | `jods/sync` | Bidirectional sync over any `SyncSocket` | **3.65 kB** |
-| `jods/stream` | One-way streaming from many source types | **1.86 kB** |
+| `jods/stream` | One-way streaming from many source types | **2.9 kB** |
 | `jods/zod` | `j` / `jod` Zod aliases (peer: `zod`) | **1.20 kB** |
-| `jods/react` | React hooks (peers excluded) | **8.50 kB** |
-| `jods/preact` | Preact hooks (peers excluded) | **8.47 kB** |
+| `jods/react` | React hooks (peers excluded) | **7.8 kB** |
+| `jods/preact` | Preact hooks (peers excluded) | **7.75 kB** |
 | `jods/remix` | Remix loaders / forms / hydration | **11.65 kB** |
-| `jods/react-router` | Same model for `react-router` ≥ 7 | **11.67 kB** |
+| `jods/react-router` | Same model for `react-router` ≥ 7 | **11.04 kB** |
 
 ### Modular Entry-Point Map
 

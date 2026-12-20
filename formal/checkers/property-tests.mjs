@@ -2,6 +2,7 @@
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, resultsFile } from "./paths.mjs";
+import { batch } from "../../dist/batch.js";
 const { store, computed } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 
@@ -79,7 +80,7 @@ runProperty(
 
     for (const op of ops) {
       if (op.type === "write") s[op.key] = op.val;
-      else if (op.type === "batch") s.batch(() => { s[op.key] = op.val; });
+      else if (op.type === "batch") batch(s, () => { s[op.key] = op.val; });
       else if (op.type === "setState") s.setState({ [op.key]: op.val });
       else if (op.type === "unsub") {
         if (unsubs[op.idx]) {
@@ -139,7 +140,7 @@ runProperty(
       calls++;
     });
     const before = calls;
-    s.batch(() => {});
+    batch(s, () => {});
     if (calls !== before) {
       throw new Error(`Empty batch triggered ${calls - before} spurious notification(s)`);
     }
@@ -165,7 +166,7 @@ runProperty(
     s.subscribe(() => {
       if (inBatch) notifiedInBatch = true;
     });
-    s.batch(() => {
+    batch(s, () => {
       inBatch = true;
       for (const op of innerOps) {
         if (op.type === "set") s[op.key] = op.val;
@@ -212,7 +213,7 @@ runProperty(
         const exp = (s.x + 1) * 2;
         if (got !== exp) throw new Error(`Stale c2 outside batch: got ${got}, expected ${exp} (x=${s.x})`);
       } else if (op.type === "batch") {
-        s.batch(() => {
+        batch(s, () => {
           for (const v of op.writes) {
             s.x = v;
             if (op.readMidBatch) {
@@ -255,9 +256,9 @@ runProperty(
       if (op.type === "write") {
         stores[op.target].v = op.val;
       } else if (op.type === "batch") {
-        stores[op.owner].batch(() => {
+        batch(stores[op.owner], () => {
           if (op.nestedBatch) {
-            stores[op.innerTarget].batch(() => {
+            batch(stores[op.innerTarget], () => {
               stores[op.innerTarget].v = op.val;
             });
           } else {
@@ -374,7 +375,7 @@ async function runHistory(ops, maxEntries, checkComputed) {
       }
     } else if (op.type === "def") {
       const c = computed(() => s.count * op.m);
-      if (op.batch) s.batch(() => { s.dbl = c; }); else s.dbl = c;
+      if (op.batch) batch(s, () => { s.dbl = c; }); else s.dbl = c;
       live = op.m;
       glog.push({ idx: cur, def: op.m });
     } else if (op.type === "del") {

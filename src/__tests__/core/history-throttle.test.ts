@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { store } from "../../core/store";
-import { history } from "../../core/history";
+import { history } from "../../history";
 
 describe("history throttleMs", () => {
   beforeEach(() => {

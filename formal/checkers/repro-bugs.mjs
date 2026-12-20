@@ -3,6 +3,7 @@
 // clarified CE-5 (contract/doc mismatch: types.ts promises a JSON-serializable snapshot), CE-7 (documented behavior / doc clarification per docs/docs/batch.md),
 // CE-14 (does not reproduce), and added #120 array .length / nested computed replace & #95 new key repros.
 import { JODS_INDEX_URL, resultsFile } from "./paths.mjs";
+import { batch } from "../../dist/batch.js";
 const { store, computed } = await import(JODS_INDEX_URL());
 
 const results = [];
@@ -29,8 +30,8 @@ test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner
   const storeB = store({ b: 0 });
   const seenB = [];
   storeB.subscribe((s) => seenB.push(s.b));
-  storeA.batch(() => {
-    storeB.batch(() => {
+  batch(storeA, () => {
+    batch(storeB, () => {
       storeB.b = 1;
     });
   });
@@ -38,13 +39,13 @@ test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner
   storeB.b = 2;
   storeB.b = 3;
   const missedOrdinaryWrites = seenB[seenB.length - 1] !== 3;
-  storeB.batch(() => { storeB.b = 4; });
+  batch(storeB, () => { storeB.b = 4; });
   return {
     reproduced: missedOrdinaryWrites,
     status: missedOrdinaryWrites
       ? (afterBatch.includes(1) ? "PARTIALLY FIXED: inner batched write delivered, later ordinary writes still dropped" : "REPRODUCED as on e857da1")
       : "FIXED",
-    detail: `seenB after nested batch=${JSON.stringify(afterBatch)}, after subsequent normal writes b=2,b=3: ${JSON.stringify(seenB.slice(0, seenB.length - (seenB[seenB.length-1] === 4 ? 1 : 0)))}, after later storeB.batch(b=4): ${JSON.stringify(seenB)} (expected ...3 before the final batch)`
+    detail: `seenB after nested batch=${JSON.stringify(afterBatch)}, after subsequent normal writes b=2,b=3: ${JSON.stringify(seenB.slice(0, seenB.length - (seenB[seenB.length-1] === 4 ? 1 : 0)))}, after later batch(storeB, b=4): ${JSON.stringify(seenB)} (expected ...3 before the final batch)`
   };
 });
 
@@ -54,7 +55,7 @@ test("CE-2", "Write to storeB inside storeA.batch drops storeB subscriber notifi
   const storeB = store({ b: 0 });
   const seenB = [];
   storeB.subscribe((s) => seenB.push(s.b));
-  storeA.batch(() => {
+  batch(storeA, () => {
     storeA.a = 1;
     storeB.b = 42;
   });
@@ -71,7 +72,7 @@ test("CE-3", "Chained computed (c2 -> c1 -> x) stays stale after batch commit un
   s.c2 = computed(() => s.c1 * 2);
   const initC1 = s.c1;
   const initC2 = s.c2;
-  s.batch(() => {
+  batch(s, () => {
     s.x = 5;
   });
   const afterC2 = s.c2;
@@ -88,7 +89,7 @@ test("CE-4", "Reading computed mid-batch after writing dependency returns stale 
   s.c1 = computed(() => s.x + 1);
   const initC1 = s.c1;
   let midBatchC1 = -1;
-  s.batch(() => {
+  batch(s, () => {
     s.x = 10;
     midBatchC1 = s.c1;
   });
@@ -105,7 +106,7 @@ test("CE-5", "[Contract/doc mismatch] Subscriber snapshot contains raw computed 
   void s.c1;
   const types = [];
   s.subscribe((state) => types.push(typeof state.c1));
-  s.batch(() => { s.x = 7; });
+  batch(s, () => { s.x = 7; });
   return {
     reproduced: types.every((t) => t === "function"),
     detail: `typeof state.c1 in snapshots=${JSON.stringify(types)} (getState returns raw computed fn; json() evaluates it)`
@@ -116,13 +117,13 @@ test("CE-5", "[Contract/doc mismatch] Subscriber snapshot contains raw computed 
 // On main @ 25abae0f (#94-#101) an empty batch no longer notifies dependency-tracking
 // subscribers, but global (snapshot-only) subscribers are still notified, so the
 // case is reported as reproduced while any subscriber is notified spuriously.
-test("CE-6", "[Low-severity open bug] Empty store.batch(() => {}) notifies all subscribers despite zero mutations", () => {
+test("CE-6", "[Low-severity open bug] Empty batch(store, () => {}) notifies all subscribers despite zero mutations", () => {
   const s = store({ a: 0, b: 0 });
   let depCalls = 0;
   let globalCalls = 0;
   s.subscribe(() => { void s.a; depCalls++; });
   s.subscribe((_state) => { globalCalls++; });
-  s.batch(() => {});
+  batch(s, () => {});
   return {
     reproduced: depCalls > 1 || globalCalls > 1,
     status: depCalls > 1 && globalCalls > 1
@@ -137,13 +138,13 @@ test("CE-6", "[Low-severity open bug] Empty store.batch(() => {}) notifies all s
 });
 
 // CE-7 (Documented behavior / doc clarification per docs/docs/batch.md; not a bug)
-test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing store.batch() applies pre-throw writes and notifies subscribers before rethrowing", () => {
+test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batch(store, ) applies pre-throw writes and notifies subscribers before rethrowing", () => {
   const s = store({ a: 0 });
   const seen = [];
   s.subscribe((st) => seen.push(st.a));
   let caught = false;
   try {
-    s.batch(() => {
+    batch(s, () => {
       s.a = 99;
       throw new Error("boom");
     });
@@ -157,12 +158,12 @@ test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing stor
 });
 
 // CE-8 (StoreCore.NoNotifyInsideBatch): real open bug on main @ 25abae0f
-test("CE-8", "[Open bug] store.setState() inside store.batch() notifies immediately mid-batch and again at commit", () => {
+test("CE-8", "[Open bug] store.setState() inside batch(store, ) notifies immediately mid-batch and again at commit", () => {
   const s = store({ a: 0, b: 0 });
   const seen = [];
   s.subscribe((st) => seen.push({ a: st.a, b: st.b }));
   let countDuringBatch = 0;
-  s.batch(() => {
+  batch(s, () => {
     s.setState({ a: 1 });
     countDuringBatch = seen.length;
     s.b = 2;

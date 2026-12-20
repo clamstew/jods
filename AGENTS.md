@@ -6,7 +6,7 @@ Human contributors: see [CONTRIBUTING.md](./CONTRIBUTING.md) for the full proces
 
 ## What this is
 
-jods is a **zero-dependency**, experimental reactive state library for Node.js and the browser. Core ideas: tiny `store`, subscriptions, `computed`, `json()` snapshots, `diff`, plus optional entries for history, persist, sync, stream, Zod, React/Preact/Remix, and Web Components (`jods/element`).
+jods is a **zero-dependency**, experimental reactive state library for Node.js and the browser. Core ideas: tiny `store`, subscriptions, `computed`, `json()` snapshots, `diff`, plus optional entries for batch, history, persist, sync, stream, Zod, React/Preact/Remix, and Web Components (`jods/element`).
 
 Maintainer: **Clay Stewart**. He merges pull requests. **Do not merge PRs or change repository settings** (visibility, branch protection, required checks, approvals) unless he explicitly asks.
 
@@ -23,7 +23,10 @@ pnpm install
 | Path | Role |
 | --- | --- |
 | `src/` | Library source (`src/index.ts` is the main entry) |
-| `src/core/` | Core store / reactivity |
+| `src/core/` | Store runtime only (`store`, traps, `batch-hook`, computed helpers) |
+| `src/computed/`, `src/json/`, `src/diff/`, `src/life-cycle/` | Main-entry helpers re-exported from `src/index.ts` |
+| `src/batch/` | Optional `jods/batch` runtime |
+| `src/history/` | Optional `jods/history` runtime |
 | `src/frameworks/` | React, Preact, Remix hooks |
 | `src/__tests__/` | Unit and integration tests (Vitest) |
 | `src/test/` | Shared test helpers |
@@ -41,12 +44,12 @@ pnpm install
 
 From `package.json` `exports` (import as `jods`, `jods/react`, etc.):
 
-- `.` — main (`store`, `json`, `computed`, `diff`, …)
+- `.`: main (`store`, `json`, `computed`, `diff`, …)
 - `./react`, `./preact`, `./remix`
 - `./zod`
 - `./history`, `./persist`, `./persist/adapters`
 - `./sync`, `./stream`, `./element`
-- `./h`, `./html`, `./list`
+- `./h`, `./html`, `./list`, `./batch`
 
 Framework hooks live under `src/frameworks/{react,preact,remix}/` with thin `src/*-integration.ts` entry files. Optional peers: `react`, `preact`, `@remix-run/react`, `zod`.
 
@@ -150,7 +153,7 @@ When adding a feature:
 3. Update README and/or `docs/docs/` as needed; add an `examples/` file when it helps.
 4. Update framework integrations under `src/frameworks/` when the feature is framework-facing.
 5. Add a changeset when the published package changes.
-6. Watch bundle size — especially `{ store }` and `jods/element`.
+6. Watch bundle size, especially `{ store }` and `jods/element`.
 
 Keep implementations small, composable, and zero-dependency at the core. ESM and CJS builds must both include new public APIs.
 

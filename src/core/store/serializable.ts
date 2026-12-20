@@ -13,9 +13,6 @@ import { getRawValue, isPlainObject } from "./traps/helpers";
 
 /** Store API methods attached to the proxy — not user state. */
 const STORE_API_KEYS = new Set([
-  "batch",
-  "beginBatch",
-  "commitBatch",
   "getState",
   "subscribe",
   "setState",

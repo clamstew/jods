@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { store } from "../../../core/store";
-import { computed } from "../../../core/computed";
-import { markComputedDirty } from "../../../core/computed";
+import { computed } from "../../../computed";
+import { markComputedDirty } from "../../../computed";
 
 /**
  * Helper function to generate large nested state objects

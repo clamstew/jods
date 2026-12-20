@@ -5,6 +5,7 @@ import { JODS_INDEX_URL, JODS_HISTORY_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 import { writeFileSync } from "node:fs";
+import { batch } from "../../dist/batch.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const COMMIT = "25abae0f0d4a9c2c9845a0afe281a844c58dd285";
@@ -179,10 +180,10 @@ await test("HIST-8", "[Documented limitation / existing issue #116, not a new bu
 // check therefore also replaces the batch-assigned computed with another computed
 // and travels back, which restores the batch-assigned definition only if it was
 // registered.
-await test("HIST-9", "Computed assigned inside store.batch() is not registered for history; replacing or overwriting it and travelling back does not restore it", "traps/set.ts:86-91 (computed assignment registers the definition, also inside a batch since a2af28f)", async () => {
+await test("HIST-9", "Computed assigned inside batch(store, ) is not registered for history; replacing or overwriting it and travelling back does not restore it", "traps/set.ts:86-91 (computed assignment registers the definition, also inside a batch since a2af28f)", async () => {
   const s = store({ count: 1 });                           // count 1 so dbl / count reveals the multiplier
   const h = history(s);
-  s.batch(() => { s.dbl = computed(() => s.count * 3); });  // idx 0
+  batch(s, () => { s.dbl = computed(() => s.count * 3); });  // idx 0
   const assigned = D(s);
   s.count = 2;                                             // idx 1
   await sleep(20);
@@ -244,7 +245,7 @@ await test("HIST-10", "Nested writes, nested deletes and array mutations are not
   {
     const s = store({ o: { x: 0 } });
     const h = history(s);
-    s.batch(() => { s.o.x = 1; });
+    batch(s, () => { s.o.x = 1; });
     await sleep(20);
     obs.nestedOnlyBatch = E(h);
   }

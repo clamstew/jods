@@ -5,7 +5,7 @@ import {
   ComputedValue,
   COMPUTED_IS_DIRTY,
   markComputedDirty,
-} from "../../core/computed";
+} from "../../computed";
 import { store } from "../../core/store";
 
 // Define an interface for the store state

@@ -14,8 +14,10 @@ import {
   act,
 } from "@testing-library/preact";
 import { useJods } from "../../../frameworks/preact/useJodsPreact";
-import { store, computed, StoreState } from "../../../core";
-import { resetBatchState } from "../../../core/batch";
+import { store, StoreState } from "../../../core";
+import { computed } from "../../../computed";
+import { resetBatchState } from "../../../core/batch-hook";
+import { batch } from "../../../batch/index";
 
 // Force environment to identify as test
 process.env.NODE_ENV = "test";
@@ -201,7 +203,7 @@ describe("useJodsPreact hook", () => {
             "data-testid": "batch-update",
             onClick: () => {
               // Perform a batch update
-              batchStore.batch(() => {
+              batch(batchStore, () => {
                 batchStore.count += 5;
                 batchStore.message = "Updated";
               });

@@ -6,7 +6,7 @@ import {
 export { getCurrentSubscriber, setCurrentSubscriber };
 
 // When > 0, signal writes update values but defer calling subscribers.
-// Used by store.batch / beginBatch so N writes notify once at commit.
+// Used by jods/batch so N writes notify once at commit.
 let notificationDeferralDepth = 0;
 const pendingSignalCallbacks = new Set<() => void>();
 
@@ -166,7 +166,7 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
     if (!subscribers.size) return true;
 
-    // During store.batch, queue into a Set (dedupes) for one flush (#90).
+    // During jods/batch, queue into a Set (dedupes) for one flush (#90).
     if (notificationDeferralDepth) {
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
       for (const callback of subscribers) {

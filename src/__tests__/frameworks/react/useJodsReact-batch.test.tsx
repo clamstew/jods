@@ -10,6 +10,7 @@ import {
 import { useJods } from "../../../frameworks/react/useJods";
 import { store } from "../../../core/store";
 import * as React from "react";
+import { batch } from "../../../batch/index";
 
 // Mock the example from documentation
 interface TodoItem {
@@ -33,7 +34,7 @@ const todoStore = store<TodoStore>({
 
 // Actions that use batching - from the documentation example
 function addTodo(text: string) {
-  todoStore.batch(() => {
+  batch(todoStore, () => {
     todoStore.loading = true;
     todoStore.todos = [
       ...todoStore.todos,
@@ -44,7 +45,7 @@ function addTodo(text: string) {
 }
 
 function toggleTodo(id: number) {
-  todoStore.batch(() => {
+  batch(todoStore, () => {
     todoStore.todos = todoStore.todos.map((todo) =>
       todo.id === id ? { ...todo, completed: !todo.completed } : todo
     );
@@ -161,7 +162,7 @@ describe("React Batching Integration", () => {
     // Add a todo first
     act(() => {
       // Simulate addTodo with a fixed ID for testing
-      todoStore.batch(() => {
+      batch(todoStore, () => {
         todoStore.todos = [{ id: 123, text: "Test Todo", completed: false }];
       });
     });
@@ -211,7 +212,7 @@ describe("React Batching Integration", () => {
 
     // Perform a batch operation
     act(() => {
-      todoStore.batch(() => {
+      batch(todoStore, () => {
         todoStore.loading = true;
         todoStore.todos = [{ id: 1, text: "Test", completed: false }];
         todoStore.loading = false;

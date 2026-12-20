@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { batch } from "../../../batch/index";
 import { store } from "../../../core/store";
-import { json } from "../../../core/json";
-import { computed } from "../../../core/computed";
-import { resetBatchState } from "../../../core/batch";
+import { json } from "../../../json";
+import { computed } from "../../../computed";
+import { resetBatchState } from "../../../core/batch-hook";
 
 describe("stack review repros", () => {
   beforeEach(() => {
@@ -19,7 +20,7 @@ describe("stack review repros", () => {
     n = 0;
     s.b = 2;
     expect(n).toBe(0);
-    s.batch(() => {
+    batch(s, () => {
       s.b = 3;
     });
     expect(n).toBe(0);
@@ -44,7 +45,7 @@ describe("stack review repros", () => {
     expect(n).toBe(1);
     expect(last).toBe(5);
     n = 0;
-    s.batch(() => {
+    batch(s, () => {
       s.a = 4;
     });
     expect(n).toBe(1);
@@ -83,7 +84,7 @@ describe("stack review repros", () => {
     sumN = 0;
     otherN = 0;
     keyN = 0;
-    s.batch(() => {
+    batch(s, () => {
       s.a = 4;
     });
     expect(sumN).toBe(1);
@@ -107,7 +108,7 @@ describe("stack review repros", () => {
       n++;
     });
     n = 0;
-    s.batch(() => {
+    batch(s, () => {
       s.a = 2;
       s.b = 6;
       s.a = 4;
@@ -150,12 +151,12 @@ describe("stack review repros", () => {
       n++;
     });
     n = 0;
-    s.batch(() => {
+    batch(s, () => {
       s.user.age = 2;
     });
     expect(n).toBe(1);
     n = 0;
-    s.batch(() => {
+    batch(s, () => {
       s.other = 1;
     });
     expect(n).toBe(0);

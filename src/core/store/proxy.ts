@@ -28,7 +28,7 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
-import { isBatchActive, isBatchingStore } from "../batch";
+import { isBatchActive, isBatchingStore } from "../batch-hook";
 
 /**
  * Creates the proxy handler for the store instance.
@@ -299,9 +299,7 @@ export function createProxyHandler<T extends StoreState>(
   // Return the proxy handler with all traps delegating to specialized functions
   return {
     get: (target: T, prop: string | symbol, receiver: any) => {
-      // Always bind the live proxy as inst. Batch API methods are
-      // attached via defineProperty (non-enumerable) and no longer go through
-      // the set trap, so we can't rely on a prior set to populate this.
+      // Always bind the live proxy as inst.
       extendedContext.inst = receiver;
       return getTrap(extendedContext, target, prop, receiver);
     },

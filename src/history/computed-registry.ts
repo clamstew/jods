@@ -12,9 +12,9 @@
  * @module computed-registry
  */
 
-import type { ComputedValue } from "./computed-value";
-import { Store, StoreState } from "./store/types";
-import { setComputedRegisterHook } from "./computed-hooks";
+import type { ComputedValue } from "../core/computed-value";
+import { Store, StoreState } from "../core/store/types";
+import { setComputedRegisterHook } from "../core/computed-hooks";
 
 /**
  * A single computed definition entry

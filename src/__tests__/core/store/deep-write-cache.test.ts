@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
-import { json } from "../../../core/json";
+import { json } from "../../../json";
 
 /**
  * Regression coverage for #89 nested child-proxy caching:

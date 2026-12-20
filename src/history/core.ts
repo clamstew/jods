@@ -1,14 +1,14 @@
-import { Store, StoreState } from "../store";
+import { Store, StoreState } from "../core/store";
 import { diff } from "../diff";
-import { DiffResult } from "../../types";
-import { debug } from "../../utils/debug";
+import { DiffResult } from "../types";
+import { debug } from "../utils/debug";
 import { HistoryEntry, HistoryOptions, IHistory } from "./types";
 import {
   getComputedKeys,
   getComputedDefinition,
   setStoreHistoryIndex,
   setNestedValue,
-} from "../computed-registry";
+} from "./computed-registry";
 
 /**
  * History implementation providing time-travel capabilities for stores

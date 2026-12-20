@@ -10,7 +10,7 @@
  * - Subscriber benches use synchronous notifications where the library allows
  *   it (jods always; Valtio via `notifyInSync: true`) so we measure write +
  *   notify in the same tick. Valtio's default async subscribe is noted in docs.
- * - "1,000 writes in a batch": jods uses `store.batch`; Valtio has no batch
+ * - "1,000 writes in a batch": jods uses `batch(store, fn)` from `jods/batch`; Valtio has no batch
  *   API, so we apply 1,000 sync mutations (default async subscribe coalesces
  *   notifications — we measure the mutation loop with a sync subscriber to
  *   show notification cost honestly); Zustand uses one `setState` that applies
@@ -22,6 +22,7 @@
 
 import { bench, describe } from "vitest";
 import { store, json, computed } from "jods";
+import { batch } from "jods/batch";
 import { proxy, subscribe as valtioSubscribe, snapshot } from "valtio";
 import { computed as valtioReactiveComputed } from "valtio-reactive";
 import { createStore } from "zustand/vanilla";
@@ -180,8 +181,8 @@ describe("1,000 writes in a batch", () => {
   const preactSig = signal(createNestedState());
   preactSig.subscribe(noop);
 
-  bench("jods store.batch (1000 writes → 1 notify)", () => {
-    jodsStore.batch(() => {
+  bench("jods batch(store, fn) (1000 writes → 1 notify)", () => {
+    batch(jodsStore, () => {
       for (let i = 0; i < 1000; i++) {
         jodsStore.count = i;
       }

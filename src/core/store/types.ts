@@ -30,24 +30,6 @@ export interface Store<T extends StoreState> {
     subscriber: Subscriber<T>,
     options?: { skipInitialCall?: boolean }
   ): Unsubscribe;
-
-  /**
-   * Batch multiple updates into a single notification
-   * @param fn Function that performs multiple updates
-   * @param batchName Optional name for debugging
-   */
-  batch<R>(fn: () => R, batchName?: string): R;
-
-  /**
-   * Begin a manual batch update sequence
-   * @param batchName Optional name for the batch operation
-   */
-  beginBatch(batchName?: string): void;
-
-  /**
-   * Commit changes from a manual batch update
-   */
-  commitBatch(): void;
 }
 
 /**

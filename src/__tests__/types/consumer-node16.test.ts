@@ -20,7 +20,10 @@ describe("published types under node16/nodenext", () => {
 
     const indexDts = readFileSync(resolve(root, "dist/index.d.ts"), "utf8");
     expect(indexDts).toContain('from "./core/index.js"');
-    expect(indexDts).toContain('from "./core/life-cycle/on-update.js"');
+    expect(indexDts).toContain('from "./life-cycle/on-update.js"');
+    expect(indexDts).toContain('from "./computed');
+    expect(indexDts).toContain('from "./json');
+    expect(indexDts).toContain('from "./diff');
     expect(indexDts).not.toMatch(/from "\.\/core"/);
 
     const result = spawnSync("node", ["scripts/check-consumer-types.mjs"], {

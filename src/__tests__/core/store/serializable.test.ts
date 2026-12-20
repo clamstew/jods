@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { store } from "../../../core/store";
-import { computed } from "../../../core/computed";
+import { computed } from "../../../computed";
 import { defineStore } from "../../../frameworks/remix/defineStore";
 import { j } from "../../../utils/zod";
 import { debug } from "../../../utils/debug";

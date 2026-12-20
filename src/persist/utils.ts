@@ -1,5 +1,5 @@
-import { json } from "../core/json";
-import { onUpdate } from "../core/life-cycle/on-update";
+import { json } from "../json";
+import { onUpdate } from "../life-cycle/on-update";
 import { debug } from "../utils/debug";
 import type { Store } from "../core/store";
 import type {

@@ -5,6 +5,7 @@
  * to optimize state updates and reduce the number of notifications.
  */
 import { store, onUpdate } from "../src";
+import { batch, beginBatch, commitBatch } from "../src/batch/index";
 
 // Create a test store with multiple fields
 const userStore = store({
@@ -33,7 +34,7 @@ userStore.preferences.theme = "dark"; // Third update
 
 // With functional batching - all changes are applied in a single update
 console.log("\n--- WITH FUNCTIONAL BATCHING ---");
-userStore.batch(() => {
+batch(userStore, () => {
   userStore.name = "Alice Smith";
   userStore.email = "alice@example.com";
   userStore.preferences.theme = "system";
@@ -42,7 +43,7 @@ userStore.batch(() => {
 
 // With manual batching - useful for cases where operations might happen over time
 console.log("\n--- WITH MANUAL BATCHING ---");
-userStore.beginBatch("multi-step-update");
+beginBatch(userStore, "multi-step-update");
 
 // These operations don't trigger notifications yet
 userStore.name = "Bob Johnson";
@@ -55,7 +56,7 @@ setTimeout(() => {
   userStore.preferences.notifications = false;
 
   // Now apply all changes and notify subscribers once
-  userStore.commitBatch();
+  commitBatch();
 }, 1000);
 
 // Clean up

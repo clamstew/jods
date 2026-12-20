@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { batch } from "../src/batch/index";
 import { store, computed } from "../src/index";
 import { useJods, useJodsBatching } from "../src/frameworks/react";
 import type { ComputedValue } from "../src/types";
@@ -42,7 +43,7 @@ function OptimizedCounter() {
 
   // Function to increment counter with batch updates
   const incrementWithBatch = () => {
-    counterStore.batch(() => {
+    batch(counterStore, () => {
       counterStore.count += 1;
       counterStore.lastUpdate = Date.now();
       counterStore.operations.push("increment");
@@ -117,7 +118,7 @@ function StandardCounter() {
 // Reset button to clear all counters
 function ResetButton() {
   const resetAll = () => {
-    counterStore.batch(() => {
+    batch(counterStore, () => {
       counterStore.count = 0;
       counterStore.lastUpdate = Date.now();
       counterStore.operations = [];

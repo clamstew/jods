@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
-import { computed } from "../../../core/computed";
+import { computed } from "../../../computed";
 
 /**
  * Regression coverage for #91 computed getTrap fast paths:
