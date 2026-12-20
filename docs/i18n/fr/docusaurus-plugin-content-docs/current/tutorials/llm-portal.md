@@ -140,7 +140,8 @@ function uid(prefix: string) {
   return `${prefix}-${id}`;
 }
 
-export function createThread(title = "New chat") {
+export function createThread(title = "New chat"): ChatThread | undefined {
+  if (chat.generating) return;
   const thread: ChatThread = {
     id: uid("thread"),
     title,
@@ -173,7 +174,9 @@ export async function sendPrompt(prompt: string) {
 
   let thread = activeThread();
   if (!thread) {
-    thread = createThread(text.slice(0, 42) || "New chat");
+    const created = createThread(text.slice(0, 42) || "New chat");
+    if (!created) return;
+    thread = created;
   } else if (thread.messages.length === 0) {
     thread.title = text.slice(0, 42) || thread.title;
   }
@@ -574,6 +577,7 @@ import {
   messageCount,
 } from "../stores/chat";
 import "./thread-sidebar";
+import "./thread-row";
 import "./message-bubble";
 import "./chat-composer";
 

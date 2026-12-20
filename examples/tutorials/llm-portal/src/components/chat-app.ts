@@ -9,6 +9,7 @@ import {
   messageCount,
 } from "../stores/chat";
 import "./thread-sidebar";
+import "./thread-row";
 import "./message-bubble";
 import "./chat-composer";
 
