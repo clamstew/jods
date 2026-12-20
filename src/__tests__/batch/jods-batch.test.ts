@@ -156,4 +156,30 @@ describe("jods/batch", () => {
     expect(isBatchActive()).toBe(false);
     stop();
   });
+
+  it.each([
+    ["a plain object", { n: 0 }],
+    ["a primitive", 1],
+    ["null", null],
+    ["undefined", undefined],
+    ["a nested proxy", store({ nested: { n: 0 } }).nested],
+  ])("batch() throws TypeError for %s", (_label, value) => {
+    expect(() => batch(value as any, () => {})).toThrow(TypeError);
+    expect(() => batch(value as any, () => {})).toThrow(
+      /batch expects a jods store root/
+    );
+  });
+
+  it.each([
+    ["a plain object", { n: 0 }],
+    ["a primitive", 1],
+    ["null", null],
+    ["undefined", undefined],
+    ["a nested proxy", store({ nested: { n: 0 } }).nested],
+  ])("beginBatch() throws TypeError for %s", (_label, value) => {
+    expect(() => beginBatch(value as any)).toThrow(TypeError);
+    expect(() => beginBatch(value as any)).toThrow(
+      /batch expects a jods store root/
+    );
+  });
 });

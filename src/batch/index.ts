@@ -50,9 +50,12 @@ import type { SubscriptionContext } from "../core/store/subscription";
 export { isBatchActive };
 
 function batchContext<T extends StoreState>(
-  store: T & Store<T>
+  store: unknown
 ): BatchStoreContext<T> {
-  const sc = (store as any)[STORE_CTX] as SubscriptionContext<T>; // sc: subscriptionContext
+  const sc = (store as any)?.[STORE_CTX] as SubscriptionContext<T> | undefined; // sc: subscriptionContext
+  if (!sc?.signals) {
+    throw new TypeError("batch expects a jods store root");
+  }
   return {
     pc: {
       signals: sc.signals,
@@ -62,7 +65,7 @@ function batchContext<T extends StoreState>(
       inst: sc.proxy, // inst: storeInstance
       sc,
     },
-    proxy: sc.proxy ?? store,
+    proxy: sc.proxy ?? (store as T & Store<T>),
   };
 }
 
@@ -161,7 +164,7 @@ export function batch<T extends object, R>(
   fn: () => R,
   _batchName?: string
 ): R {
-  const sx = batchContext(store as T & Store<T & StoreState>); // sx: batchStoreContext
+  const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
   const isOuterBatch = !batchStack.length;
   const { sc: context } = sx.pc;
   const prevQuiet = context[STORE_QUIET];
@@ -223,7 +226,7 @@ export function beginBatch<T extends object>(
   store: Store<T>,
   _batchName?: string
 ): void {
-  const sx = batchContext(store as T & Store<T & StoreState>); // sx: batchStoreContext
+  const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
   const { sc: context } = sx.pc;
   if (!batchStack.length) {
     sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
