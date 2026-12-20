@@ -18,7 +18,6 @@ const todos = store({
 });
 
 class TodoList extends JodsElement {
-  store = todos;
   declare input: HTMLInputElement;
   declare ul: HTMLUListElement;
 

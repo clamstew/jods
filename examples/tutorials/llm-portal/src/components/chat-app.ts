@@ -14,8 +14,6 @@ import "./message-bubble";
 import "./chat-composer";
 
 class ChatApp extends JodsElement {
-  store = chat;
-
   declare titleEl: HTMLElement;
   declare statsEl: HTMLElement;
   declare feedEl: HTMLElement;

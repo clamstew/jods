@@ -1,5 +1,5 @@
 /**
- * Optional `jods/element` helper — counter + shared summary + shadowed twin.
+ * Optional `jods/element` helper: counter + shared summary + shadowed twin.
  *
  * Run in a browser (or any DOM environment) after building:
  *   import from "../dist/index.js" and "../dist/element.js"
@@ -11,7 +11,6 @@ const counter = store({ count: 0 });
 counter.double = computed(() => counter.count * 2);
 
 class XCounter extends JodsElement {
-  store = counter;
   declare b: HTMLElement;
   declare small: HTMLElement;
 
@@ -35,7 +34,6 @@ class XCounter extends JodsElement {
 
 class ShadowCounter extends JodsElement {
   static shadow = true;
-  store = counter;
   declare b: HTMLElement;
 
   build(root: ParentNode) {
@@ -54,7 +52,6 @@ class ShadowCounter extends JodsElement {
 }
 
 class CounterSummary extends JodsElement {
-  store = counter;
   render() {
     this.textContent = `summary: ${counter.count}`;
   }

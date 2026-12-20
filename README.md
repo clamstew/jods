@@ -99,7 +99,7 @@ console.log(json(user)); // { firstName: "Burt Macklin", lastName: "Macklin", mo
 
 Three paths in recommended order. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
-#### 1. `jods/html` - recommended / Lit-style tagged templates (**2.93 kB** gzip standalone, **4.53 kB** with `jods/element`, **0 B** when unused)
+#### 1. `jods/html` - recommended / Lit-style tagged templates (**2.93 kB** gzip standalone, **4.64 kB** with `jods/element`, **0 B** when unused)
 
 ```js
 // counter-card.ts
@@ -110,7 +110,6 @@ import { html } from "jods/html";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  store = counter;
   render() {
     return html`
       <button @click=${() => counter.count--}>-</button>
@@ -122,7 +121,7 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-#### 2. `jods/h` - smaller drop-in swap (**401 B** gzip standalone, **2.00 kB** with `jods/element`)
+#### 2. `jods/h` - smaller drop-in swap (**401 B** gzip standalone, **2.11 kB** with `jods/element`)
 
 ```js
 // counter-card.ts
@@ -133,7 +132,6 @@ import { h } from "jods/h";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  store = counter;
   build(root) {
     this.b = h("b");
     root.append(
@@ -149,7 +147,7 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-#### 3. Plain `jods/element` - no helper package, raw DOM (**1.6 kB** gzip)
+#### 3. Plain `jods/element` - no helper package, raw DOM (**1.71 kB** gzip)
 
 ```js
 // counter-card.ts
@@ -159,7 +157,6 @@ import { JodsElement, define } from "jods/element";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  store = counter;
   build(root) {
     const btn = document.createElement("button");
     btn.textContent = "+";
@@ -173,6 +170,8 @@ class XCounter extends JodsElement {
 }
 define("x-counter", XCounter);
 ```
+
+`JodsElement.render()` auto-tracks jods store reads, so the element repaints when those stores change. Explicit `store` / `stores` remain supported for custom stores and for stores that should repaint even when a given render does not read them.
 
 `XCounter.define("x-counter")` and `static { this.define("x-counter"); }` register the same way and return the subclass constructor.
 
@@ -212,7 +211,7 @@ For mutable collections or per-instance reactive state, prefer `store()`:
 
 ```js
 state = store({ items: [] });
-store = this.state;
+// render() reads this.state.items, so auto-tracking repaints on change
 ```
 
 See [Using jods with Web Components](https://jods.run/guides/web-components) and `examples/web-components-*.ts`.
@@ -980,7 +979,7 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 | --- | --- | --- |
 | `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate` | `{ store }` **4.37 kB**; full main **5.93 kB** |
 | `jods/batch` | Coalesced `batch` / `beginBatch` / `commitBatch` | **1.5 kB** |
-| `jods/element` | `JodsElement` + `define` | **1.6 kB** |
+| `jods/element` | `JodsElement` + `define` | **1.71 kB** |
 | `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
 | `jods/html` | Tagged-template `html` + in-place `render` | **2.93 kB** |
 | `jods/list` | Keyed `reconcileList` for Web Component rows | **522 B** |

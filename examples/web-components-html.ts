@@ -14,7 +14,6 @@ import { html } from "../dist/html.js";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  store = counter;
   render() {
     return html`
       <button @click=${() => counter.count--}>-</button>
