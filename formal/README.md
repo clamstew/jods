@@ -3,8 +3,8 @@
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
 - **Repository:** `clamstew/jods` (default branch `main`)
-- **Pinned Commit SHA:** `2f11d16d62d97d2af04785121cff5cc45ccfeb20` (`2f11d16d`, `jods@3.1.1`, Release PR #207 on 2026-12-20, bundling #201 / PR #206 `jods/history` synchronous `isTimeTraveling` reset and `computed()` recording fix for `HIST-1`, #203 / PR #209 `json(store)` cross-store `computed()` refresh, #204 / PR #212 `jods/persist` `"Symbol()"` leak removal + skip `computed()`, and #205 / PR #215 `jods/sync` skip `computed()` + `throttle: 0` array-deletion echo fix; previous pin `fc01b76f`). Previous baselines `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `2f11d16d` (`jods@3.1.1`), including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping from PR #97, and the batch dependency filter. Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms `isTimeTraveling` window), `main_25abae0f` (`HistoryCore` pre-#116 unthrottled mode), `main_40597ec` (`StoreCore`, `MultiStoreBatch` and `HistoryCore`), `main_f4c60f9` (`ComputedEdgeCases` only), `main_a2af28f` (`ElementBinding` only), and `main_e857da1` are kept for comparison. See `Checker Results at 2f11d16d` below.
+- **Pinned Commit SHA:** `81a06e9c4cfea8043bdfdd049664fc71c220f1c8` (`81a06e9c`, `jods@3.2.0`, Release PR #220 on 2026-12-20, bundling #213 / PR #217 zero-config automatic store tracking in `JodsElement.render()` and #218 / PR #221 `setState_impl` `STORE_GEN` bump before notifying subscribers; previous pin `2f11d16d`). Previous baselines `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `81a06e9c` (`jods@3.2.0`), including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping from PR #97, and the batch dependency filter. Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms `isTimeTraveling` window), `main_25abae0f` (`HistoryCore` pre-#116 unthrottled mode), `main_40597ec` (`StoreCore`, `MultiStoreBatch` and `HistoryCore`), `main_f4c60f9` (`ComputedEdgeCases` only), `main_a2af28f` (`ElementBinding` only), and `main_e857da1` are kept for comparison. See `Checker Results at 81a06e9c` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -25,7 +25,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 git clone https://github.com/clamstew/jods.git
 cd jods
 git fetch origin
-git checkout --detach 2f11d16d62d97d2af04785121cff5cc45ccfeb20
+git checkout --detach 81a06e9c4cfea8043bdfdd049664fc71c220f1c8
 pnpm install
 pnpm build
 
@@ -71,7 +71,7 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 
 ## Modes
 
-- `main`: behaviour of `main` @ `2f11d16d` (`jods@3.1.1`), including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split, and PR #116 `throttleMs` coalescing in `HistoryCore`.
+- `main`: behaviour of `main` @ `81a06e9c` (`jods@3.2.0`), including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split, and PR #116 `throttleMs` coalescing in `HistoryCore`.
 - `main_fc01b76f`: `HistoryCore` only; behaviour of `main` @ `fc01b76f` (`jods@3.1.0`) before PR #206 (10 ms `setTimeout` `isTimeTraveling` reset window, `HIST-1`), kept for comparison.
 - `main_25abae0f`: `HistoryCore` only; behaviour of `main` @ `25abae0f` before PR #116 (unthrottled / `throttleMs` ignored), kept for comparison (used as `main_25abae0f_throttle100` with `ThrottleMs = 100`).
 - `main_a2af28f`: `ElementBinding` only; behaviour of `main` @ `a2af28f` before PR #108 (two initial paints for two stores), kept for comparison.
@@ -235,26 +235,45 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 
 | File | SHA-256 |
 |---|---|
-| `tla/StoreCore.tla` | `be1182549a6fc5adcdaae77e8f9a6d6ac5ea654157ce2c472d8795251b81b6cd` |
+| `tla/StoreCore.tla` | `9be7c0e53e0af5f9c4753c4e35e36571a7e3b698b3fc8ca12d7da36e7818f52a` |
 | `tla/StoreCore.cfg` | `b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae` |
-| `tla/ComputedCore.tla` | `d29035f14fc72bf703ac31b90016d360e0f3ea9b97b912f78c3daa0dc713bebb` |
+| `tla/ComputedCore.tla` | `6d9d334e63b105ac3fc6eac8defbcb9c300b0394dd89a1bec29b4df310c51757` |
 | `tla/ComputedCore.cfg` | `c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55` |
-| `tla/MultiStoreBatch.tla` | `ef2be8b85765c5ccee8de639ed50acd484657f80b13d5085a40f5cf41eb0e006` |
+| `tla/MultiStoreBatch.tla` | `fb8e848a3ef46c6b618420e4357da1989f7c2801a97ac1627ef40c21c404bba8` |
 | `tla/MultiStoreBatch.cfg` | `6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2` |
-| `tla/NestedAndNotify.tla` | `2a2c38544719d6288ebdc07cc326838da66321a93b58b3b6b17f3d534499cf99` |
+| `tla/NestedAndNotify.tla` | `4c6062dc834fee062393fe0508953203d28005371bd199be40525b6614166949` |
 | `tla/NestedAndNotify.cfg` | `5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990` |
-| `tla/DynamicDeps.tla` | `50932b46be207b7ca5056698c50e046c37b2821c4f0ee5d65b83d6415cf53806` |
+| `tla/DynamicDeps.tla` | `15e464b48b7b466b765f5992cabde0cfc21560d9877a9a9a84fc6dbb830cdd8e` |
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
-| `tla/ComputedEdgeCases.tla` | `e3506e84f76e28068fc38383f1dc2fe0a4930c8745232c33db0d4bfe05f55d8d` |
+| `tla/ComputedEdgeCases.tla` | `da35372704cd16d0ad566ecfb0f3b33eb97d84f32c8f2e24e0a41de707208f36` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `5ac3d0a72e99852d7df1816ae9134947e5ba85bc89085da0e7fd3545a3c80c57` |
+| `tla/ElementBinding.tla` | `ed790afb241782d94edeb159c202428d6d75a96ad6e175f560e0102261b65da7` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `417b0dd6491e95d6663227206f85e4b9f0341c6b752079d8d50caff0f103f25c` |
-| `tla/HistoryCore.tla` | `e07c6d40d40a481fc51cb71548402b89dc8f1380d3f9eda6eef98dcfe8e2909b` |
+| `tla/HistoryCore.tla` | `0fbe186831c2c8c5a09e92c174a56340e2773134841ce52b55b807403874def1` |
 | `tla/HistoryCore.cfg` | `51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a` |
 | `tla/HistoryCoreTrace.tla` | `1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba` |
+
+## Checker Results at 81a06e9c (`jods@3.2.0`)
+
+Comparison with the previous pin, `2f11d16d` (`jods@3.1.1`):
+
+- **TLC model checks (`results/tlc-results.json`):** 144 checks total (95 PASS, 49 FAIL; all failures are expected counterexamples for open bugs or historical pre-fix modes; unchanged pass/fail matrix from `2f11d16d`).
+- **Trace validation (`results/trace-validation.json`):** 36/36 traces admitted (158 total JS transitions), 0 diverged, 0 vacuous passes (`initialStates >= 1`, `reachedEnd = true`, `distinctStates >= traceLength` on every trace).
+- **Property-based tests (`results/property-tests.json`):** 14/19 passed, 5 failed (200 runs per property, deterministic seeds).
+  - Added `PBT-10` verifying PR #221 (#218) bumps `STORE_GEN` inside `setState_impl` before notifying subscribers so `json(store)` inside `subscribe()` and `onUpdate()` sees the updated state rather than stale cached JSON (PASS, 200/200 runs).
+  - Expanded `PBT-H9` to exercise `forward()` alongside `back()` and `travelTo(0)` with `computed()` defined (PASS, 200/200 runs).
+- **Core reproductions (`results/repro-bugs.json`):** 5/18 reproduced (unchanged from `2f11d16d`): `CE-1` partial, `CE-6` partial, `CE-7` documented behavior, `CE-8` open bug, `BUG-95-2` open bug.
+- **History reproductions (`results/repro-history.json`):** 7/13 reproduced (2 controls; unchanged from `2f11d16d`): `HIST-2` through `HIST-7` and `HIST-11`.
+
+## Changes from 2f11d16d to 81a06e9c (`jods@3.2.0`)
+
+- `src/element/index.ts` (`36c5088d`, PR #217 / #213): added zero-config automatic store tracking in `JodsElement.render()` (`_paint` lines `264-277`, teardown in `_q` lines `163-170`, render subscriber stack `rs` at line `21`) when no explicit `store`/`stores` are declared (`0 B` core delta). Refreshed `ElementBinding.tla`, `COVERAGE.md`, and `coverage.json` line references (`connectedCallback` `197-234`, `_paint` `245-283`, `static props` `10-129`, `static define()` `158-162`); auto-tracking fallback is documented as outside current `ElementBinding` model scope.
+- `src/core/store/state.ts` & `src/core/store/traps/get.ts` (`145f99a0`, PR #221 / #218): moved `bumpStoreGen(sc)` into `setState_impl` (`state.ts:151-153`) before the subscriber notification loop so `json(store)` inside `subscribe()`/`onUpdate()`/`jods/persist`/`jods/history`/`jods/sync` sees the updated generation. Refreshed `state.ts`/`traps/get.ts` line ranges across TLA+ headers, `COVERAGE.md`, and `coverage.json`; verified by new `PBT-10` (PASS, 200/200 runs).
+- `formal/COVERAGE.md` & `formal/checkers/property-tests.mjs`: fixed `HistoryCore` `Init` row `addEntry` line reference (`61` -> `63`) and expanded `PBT-H9` to also test `forward()`.
+- All 20 pinned specification SHA-256 hashes in `formal/README.md` and `formal/coverage.json` recomputed and verified against `sha256sum`.
 
 ## Checker Results at 2f11d16d (`jods@3.1.1`)
 
@@ -295,10 +314,10 @@ Comparison with the previous pin, `fc01b76f` (`jods@3.1.0`):
 - `src/list/index.ts` (`a636d8bf`, `de67639c`, PR #112): added optional standalone `jods/list` keyed DOM reconciliation helper (600 B cap, 0 core imports). Inventoried as unmodeled in `COVERAGE.md` / `coverage.json`.
 - `package.json` / build (`5082a7f9`, PR #118): fixed `node16`/`nodenext` `.d.ts`/`.d.cts` declaration resolution. `ISSUE-118` marked `fixed_on_main` in `BUG_COVERAGE.md` / `BUG_COVERAGE.json`.
 
-Council rulings (2026-12-19, updated for `jods@3.1.1`):
-- BUG-95-2: genuine open bug (GitHub issue #95 is closed, but the behavior still reproduces on `2f11d16d`).
+Council rulings (2026-12-19, updated for `jods@3.2.0`):
+- BUG-95-2: genuine open bug (GitHub issue #95 is closed, but the behavior still reproduces on `81a06e9c`).
 - CE-5: **FIXED for subscriber snapshots** in PR #199 (`jods@3.1.0`); `getState()` intentionally stays raw (and `json()` evaluates computeds).
 - CE-7: documented behavior / doc clarification, not a bug (`docs/docs/batch.md` explicitly states pre-throw writes are applied).
-- CE-6 (low-severity, partially fixed) and CE-8: real open bugs on `main` @ `2f11d16d`.
+- CE-6 (low-severity, partially fixed) and CE-8: real open bugs on `main` @ `81a06e9c`.
 - HIST-1: **FIXED** in PR #206 (`94119329`, `jods@3.1.1`, #201); `isTimeTraveling` is now cleared synchronously in `finally` and `store.getState()` runs before the guard.
 - HIST-10: **FIXED** in PR #198 (`04d6d324`, `jods@3.1.0`); nested writes, nested deletes, and array mutations now record history entries.

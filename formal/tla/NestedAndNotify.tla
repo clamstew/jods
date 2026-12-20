@@ -17,7 +17,7 @@
  *     trackingCallback runs via signal + notifySubscribersForProxySet while
  *     gen === 0 skips __gen dedupe.
  *
- * Status at main @ 2f11d16d62d97d2af04785121cff5cc45ccfeb20 (jods@3.1.1): CE-12 and PBT-2 are
+ * Status at main @ 81a06e9c4cfea8043bdfdd049664fc71c220f1c8 (jods@3.2.0): CE-12 and PBT-2 are
  * fixed (PR #107). Limit: CommitBatch of an empty batch does not notify in this
  * model, but JS notifies on an empty batch (CE-6, modelled in StoreCore). No
  * property of this module depends on empty batches.
@@ -27,7 +27,7 @@
  *   - src/core/store/subscription.ts (trackingCallback __gen dedupe 199-203,
  *       which also requires STORE_SNAP and !__fxn; notifySubscribersForProxySet
  *       347-453)
- *   - src/core/store/state.ts (setState_impl, bumpStoreGen ordering)
+ *   - src/core/store/state.ts (setState_impl 106-194, bumpStoreGen 151-153 before notify; PR #221 / #218)
  *   - src/core/store/store-meta.ts (STORE_GEN, bumpStoreGen)
  *   - src/batch/index.ts (batch, flushOuterBatchNotifications)
  *)

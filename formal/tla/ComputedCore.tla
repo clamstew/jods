@@ -2,11 +2,11 @@
 (*
  * Faithful abstract TLA+ specification of Jods computed values, memoization,
  * dirty propagation, and batch interaction at clamstew/jods main @
- * 2f11d16d62d97d2af04785121cff5cc45ccfeb20 (jods@3.1.1; PR #199 now also
+ * 81a06e9c4cfea8043bdfdd049664fc71c220f1c8 (jods@3.2.0; PR #199 now also
  * evaluates top-level computed() keys in subscriber snapshots while getState()
  * stays raw, matching snapC1/snapC2 for subscriber-delivered snapshots).
  *
- * Mode = "main"        : main @ 2f11d16d. Signal writes mark dependent computeds
+ * Mode = "main"        : main @ 81a06e9c. Signal writes mark dependent computeds
  *     dirty immediately even while a batch defers notifications, and computed
  *     markDirty flags store trackers into a shared pending set that the batch
  *     flush paints (computed.ts markDirty, signal.ts flagPendingComputedSubscriber).
