@@ -1,25 +1,25 @@
 {
-  "commit": "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
+  "commit": "81a06e9c4cfea8043bdfdd049664fc71c220f1c8",
   "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
   "specHashes": {
-    "tla/StoreCore.tla": "be1182549a6fc5adcdaae77e8f9a6d6ac5ea654157ce2c472d8795251b81b6cd",
+    "tla/StoreCore.tla": "9be7c0e53e0af5f9c4753c4e35e36571a7e3b698b3fc8ca12d7da36e7818f52a",
     "tla/StoreCore.cfg": "b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae",
-    "tla/ComputedCore.tla": "d29035f14fc72bf703ac31b90016d360e0f3ea9b97b912f78c3daa0dc713bebb",
+    "tla/ComputedCore.tla": "6d9d334e63b105ac3fc6eac8defbcb9c300b0394dd89a1bec29b4df310c51757",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
-    "tla/MultiStoreBatch.tla": "ef2be8b85765c5ccee8de639ed50acd484657f80b13d5085a40f5cf41eb0e006",
+    "tla/MultiStoreBatch.tla": "fb8e848a3ef46c6b618420e4357da1989f7c2801a97ac1627ef40c21c404bba8",
     "tla/MultiStoreBatch.cfg": "6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2",
-    "tla/NestedAndNotify.tla": "2a2c38544719d6288ebdc07cc326838da66321a93b58b3b6b17f3d534499cf99",
+    "tla/NestedAndNotify.tla": "4c6062dc834fee062393fe0508953203d28005371bd199be40525b6614166949",
     "tla/NestedAndNotify.cfg": "5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990",
-    "tla/DynamicDeps.tla": "50932b46be207b7ca5056698c50e046c37b2821c4f0ee5d65b83d6415cf53806",
+    "tla/DynamicDeps.tla": "15e464b48b7b466b765f5992cabde0cfc21560d9877a9a9a84fc6dbb830cdd8e",
     "tla/DynamicDeps.cfg": "43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c",
-    "tla/ComputedEdgeCases.tla": "e3506e84f76e28068fc38383f1dc2fe0a4930c8745232c33db0d4bfe05f55d8d",
+    "tla/ComputedEdgeCases.tla": "da35372704cd16d0ad566ecfb0f3b33eb97d84f32c8f2e24e0a41de707208f36",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
-    "tla/ElementBinding.tla": "5ac3d0a72e99852d7df1816ae9134947e5ba85bc89085da0e7fd3545a3c80c57",
+    "tla/ElementBinding.tla": "ed790afb241782d94edeb159c202428d6d75a96ad6e175f560e0102261b65da7",
     "tla/ElementBinding.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
     "tla/MultiStoreBatchTrace.tla": "417b0dd6491e95d6663227206f85e4b9f0341c6b752079d8d50caff0f103f25c",
-    "tla/HistoryCore.tla": "e07c6d40d40a481fc51cb71548402b89dc8f1380d3f9eda6eef98dcfe8e2909b",
+    "tla/HistoryCore.tla": "0fbe186831c2c8c5a09e92c174a56340e2773134841ce52b55b807403874def1",
     "tla/HistoryCore.cfg": "51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a",
     "tla/HistoryCoreTrace.tla": "1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba"
   },
@@ -122,8 +122,8 @@
       "file": "src/core/store/state.ts",
       "function": "initializeStateAndSignals",
       "lines": [
-        192,
-        238
+        196,
+        241
       ],
       "status": "partly covered",
       "models": [
@@ -364,8 +364,8 @@
       "lines": [
         58,
         69,
-        102,
-        103
+        100,
+        101
       ],
       "status": "not covered",
       "models": [],
@@ -381,7 +381,7 @@
       "function": "getTrap: setState",
       "lines": [
         75,
-        100
+        98
       ],
       "status": "covered",
       "models": [
@@ -395,7 +395,7 @@
         "property-tests",
         "repro-bugs"
       ],
-      "notes": "store.setState() exposure, post-call bumpStoreGen, and flushPendingComputedSubscribers in finally (98).",
+      "notes": "store.setState() exposure, bumpStoreGen in state.ts:151-153, and flushPendingComputedSubscribers in finally (get.ts:96).",
       "lineRef": "a8e0affb"
     },
     {
@@ -405,7 +405,7 @@
       "function": "setState_impl",
       "lines": [
         106,
-        187
+        194
       ],
       "status": "covered",
       "models": [
@@ -419,7 +419,7 @@
         "property-tests",
         "repro-bugs"
       ],
-      "notes": "setState_impl ignores batching/STORE_QUIET (CE-8) and suffers stale-gen skip after nested write (CE-12).",
+      "notes": "setState_impl ignores batching/STORE_QUIET (CE-8) and suffers stale-gen skip after nested write (CE-12). PR #221 (#218) moved bumpStoreGen(sc) into setState_impl (151-153) before subscriber notification so json(store) inside setState subscribers sees the new gen (verified by PBT-10).",
       "lineRef": "a8e0affb"
     },
     {
@@ -485,8 +485,8 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: no signal",
       "lines": [
-        105,
-        117
+        103,
+        115
       ],
       "status": "not covered",
       "models": [],
@@ -501,8 +501,8 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: computed stored in signal",
       "lines": [
-        121,
-        125
+        119,
+        123
       ],
       "status": "covered",
       "models": [
@@ -526,8 +526,8 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: dependency recording",
       "lines": [
-        129,
-        141
+        127,
+        139
       ],
       "status": "covered",
       "models": [
@@ -542,7 +542,7 @@
         "property-tests",
         "repro-bugs"
       ],
-      "notes": "Dependency recording on get; includes foreign ._j tracker registration (135-140, PR107-P4).",
+      "notes": "Dependency recording on get; includes foreign ._j tracker registration (get.ts:133-138, PR107-P4).",
       "lineRef": "a8e0affb"
     },
     {
@@ -551,8 +551,8 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: makeReactive return",
       "lines": [
-        143,
-        151
+        141,
+        150
       ],
       "status": "not covered",
       "models": [],
@@ -1684,7 +1684,7 @@
       "actions": [],
       "checkers": [],
       "notes": "json() snapshot API (PR #209 / #203 adds readComputed 24-32 and refreshComputed 90-103 for cross-store computed() refresh; verified by PBT-9; TLA+ model planned for next phase).",
-      "lineRef": "2f11d16d"
+      "lineRef": "81a06e9c"
     },
     {
       "id": "CORE-075",
@@ -1700,7 +1700,7 @@
       "actions": [],
       "checkers": [],
       "notes": "buildStoreSnapshot (used by json(); tracks computedPaths).",
-      "lineRef": "2f11d16d"
+      "lineRef": "81a06e9c"
     },
     {
       "id": "CORE-076",
@@ -1716,7 +1716,7 @@
       "actions": [],
       "checkers": [],
       "notes": "deepClone (used by json(); records nested computed paths).",
-      "lineRef": "2f11d16d"
+      "lineRef": "81a06e9c"
     },
     {
       "id": "CORE-077",
@@ -1798,7 +1798,7 @@
     {
       "module": "element",
       "count": 4,
-      "status": "ELEM-110 partly covered by ElementBinding (connectedCallback 192-228, _paint 239-263); update/disconnect, static props + dev-only deep-freeze (lines 10-126), and PR #190 static define() (lines 155-159) not modeled"
+      "status": "ELEM-110 partly covered by ElementBinding (connectedCallback 197-234, _paint 245-283); update/disconnect, static props + dev-only deep-freeze (lines 10-129), PR #190 static define() (lines 158-162), and PR #217 (#213) zero-config auto-tracking fallback (_paint 264-277, _q 163-170) not modeled"
     },
     {
       "module": "persist / sync / stream / frameworks",
@@ -1838,7 +1838,7 @@
     {
       "model": "StoreCore.tla",
       "permutation": "BeginBatch -> SetStateCall -> EndBatchNormal",
-      "source": "src/core/store/state.ts:106-187 (setState_impl ignores batching)",
+      "source": "src/core/store/state.ts:106-194 (setState_impl ignores batching)",
       "property": "NoNotifyInsideBatch (FAIL on main_e857da1 and main)",
       "bugRef": "FV-CE-8"
     },
@@ -1950,7 +1950,7 @@
     {
       "model": "ElementBinding.tla",
       "permutation": "Connect -> SwitchToHome -> WriteDetail",
-      "source": "src/element/index.ts:192-228, 239-263 (connectedCallback, _paint)",
+      "source": "src/element/index.ts:197-234, 245-283 (connectedCallback, _paint)",
       "property": "SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main)",
       "bugRef": "ISSUE-105-ELEMENT-PAINT"
     },
@@ -1962,7 +1962,7 @@
       "bugRef": "FV-CE-14"
     }
   ],
-  "previousCommit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
+  "previousCommit": "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
   "historyItems": [
     {
       "id": "HIST-081",
@@ -1973,7 +1973,7 @@
       ],
       "status": "partly covered",
       "notes": "history() installs registry hook; re-export only.",
-      "lineRef": "2f11d16d"
+      "lineRef": "81a06e9c"
     },
     {
       "id": "HIST-082",
@@ -1989,7 +1989,7 @@
       "actions": [
         "Init"
       ],
-      "lineRef": "2f11d16d"
+      "lineRef": "81a06e9c"
     },
     {
       "id": "HIST-083",
@@ -2005,7 +2005,7 @@
       "actions": [
         "Write/Tick (scheduleCapture, flushPendingCapture, cancelPendingCapture, captureCurrentState, addEntry, truncate, pre-trim index, maxEntries trim)"
       ],
-      "lineRef": "2f11d16d"
+      "lineRef": "81a06e9c"
     },
     {
       "id": "HIST-084",
@@ -2022,7 +2022,7 @@
         "Travel (flushes pending throttle, sync isTimeTraveling = false in finally)",
         "Unlock (historical pre-#206 modes)"
       ],
-      "lineRef": "2f11d16d"
+      "lineRef": "81a06e9c"
     },
     {
       "id": "HIST-085",
@@ -2038,7 +2038,7 @@
       "actions": [
         "Travel (restoreComputedProperties)"
       ],
-      "lineRef": "2f11d16d"
+      "lineRef": "81a06e9c"
     },
     {
       "id": "HIST-086",
@@ -2057,7 +2057,7 @@
         "Clear (flushes pending throttle)",
         "Destroy (cancels pending throttle)"
       ],
-      "lineRef": "2f11d16d"
+      "lineRef": "81a06e9c"
     },
     {
       "id": "HIST-087",
@@ -2068,7 +2068,7 @@
       ],
       "status": "not covered",
       "notes": "Test-only adapter.",
-      "lineRef": "2f11d16d"
+      "lineRef": "81a06e9c"
     },
     {
       "id": "HIST-088",
@@ -2078,8 +2078,8 @@
         45
       ],
       "status": "partly covered",
-      "notes": "throttleMs (#116) coalescing, navigation/clear flush, and destroy cancel modeled on main @ 2f11d16d.",
-      "lineRef": "2f11d16d"
+      "notes": "throttleMs (#116) coalescing, navigation/clear flush, and destroy cancel modeled on main @ 81a06e9c.",
+      "lineRef": "81a06e9c"
     }
   ],
   "pr107Behaviors": [
@@ -2250,7 +2250,7 @@
       "id": "PR107-P14",
       "behavior": "setState flushes __pc in finally; getState marks __g",
       "file": "src/core/store/traps/get.ts",
-      "location": "setState (75-100, flush 98), getState (58-69, __g at 65)",
+      "location": "setState (75-98, flush 96), getState (58-69, __g at 65)",
       "lines": [
         75,
         100
@@ -2286,7 +2286,7 @@
       "id": "PR107-P17",
       "behavior": "element connectedCallback paints inside subscribe (no first-flag)",
       "file": "src/element/index.ts",
-      "location": "connectedCallback (192-228), _paint (239-263); subscriber-bag.ts (29-38, 40-62)",
+      "location": "connectedCallback (197-234), _paint (245-283); subscriber-bag.ts (29-38, 40-62)",
       "lines": [
         192,
         263
@@ -2295,8 +2295,8 @@
       "notes": "Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints."
     }
   ],
-  "lineRefCommit": "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
-  "tlcModeMain": "main @ 2f11d16d (jods@3.1.1, PR #207)",
+  "lineRefCommit": "81a06e9c4cfea8043bdfdd049664fc71c220f1c8",
+  "tlcModeMain": "main @ 81a06e9c (jods@3.2.0, PR #220)",
   "specKinds": {
     "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
   }

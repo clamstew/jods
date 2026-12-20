@@ -1,9 +1,9 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit 2f11d16d62d97d2af04785121cff5cc45ccfeb20 (jods@3.1.1).
+ * at clamstew/jods main commit 81a06e9c4cfea8043bdfdd049664fc71c220f1c8 (jods@3.2.0).
  *
- * Mode = "main"        : behaviour of main @ 2f11d16d (jods@3.1.1, after PR #107, #94-#101, #170, #199):
+ * Mode = "main"        : behaviour of main @ 81a06e9c (jods@3.2.0, after PR #107, #94-#101, #170, #199):
  *     - an outer batch commit notifies global subscribers always, but a
  *       dependency-tracking subscriber only if a key it tracks changed during
  *       the batch (set.ts:91-94, src/batch/index.ts:109-123; CE-6 partially fixed)
@@ -20,9 +20,9 @@
  *   - src/core/store/core.ts (createStore)
  *   - src/core/store/signal.ts (createSignal, signalDeferral.d)
  *   - src/core/store/subscription.ts (subscribe_impl, notifySubscribersForProxySet)
- *   - src/core/store/state.ts (setState_impl, getState_impl)
+ *   - src/core/store/state.ts (setState_impl 106-194, bumpStoreGen 151-153, getState_impl 54-71)
  *   - src/core/store/traps/set.ts (setTrap)
- *   - src/core/store/traps/get.ts (getTrap)
+ *   - src/core/store/traps/get.ts (getTrap 13-150)
  *   - src/core/store/traps/delete.ts (deletePropertyTrap)
  *   - src/batch/index.ts (batch, beginBatch, commitBatch, flushOuterBatchNotifications) + src/core/batch-hook.ts
  *   - src/core/store/store-meta.ts (STORE_GEN, STORE_QUIET)
@@ -35,7 +35,7 @@ CONSTANTS
     Subs,          \* Set of subscriber IDs, e.g. {"s1", "s2"}
     MaxBatchDepth, \* Maximum nested batch depth, e.g. 2
     MaxSteps,      \* Step bound for exhaustive finite state exploration
-    Mode           \* "main" (= main @ 2f11d16d), "main_40597ec" (historical main @ 40597ec), or "main_e857da1"
+    Mode           \* "main" (= main @ 81a06e9c), "main_40597ec" (historical main @ 40597ec), or "main_e857da1"
 
 \* Modes of a subscriber's read behavior:
 \*   "key_a"   - reads store.a unconditionally

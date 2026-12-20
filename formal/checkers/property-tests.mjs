@@ -1,12 +1,12 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 2f11d16d (earlier baselines fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 81a06e9c (earlier baselines 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
-const { store, computed, json } = await import(JODS_INDEX_URL());
+const { store, computed, json, onUpdate } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch } = await import(JODS_BATCH_URL());
 
-const COMMIT = "2f11d16d62d97d2af04785121cff5cc45ccfeb20";
+const COMMIT = "81a06e9c4cfea8043bdfdd049664fc71c220f1c8";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -663,6 +663,14 @@ await runAsyncProperty(
       s.note = "b";
       s.count = v2;
       h.back(); // undo count=v2
+      h.forward(); // redo count=v2
+      // Unrelated write right after forward()
+      s.note = "f" + v3;
+      const curFwd = h.getEntries()[h.getCurrentIndex()];
+      if (!curFwd || curFwd.state.note !== "f" + v3) {
+        throw new Error(`Post-forward unrelated write dropped with computed(): cur=${JSON.stringify(curFwd?.state)}`);
+      }
+      h.back(); // undo note="f"+v3
       // Unrelated write (does not touch computed dependency 'count') right after back()
       s.note = "c" + v3;
       const entries = h.getEntries();
@@ -670,7 +678,7 @@ await runAsyncProperty(
       if (!cur || cur.state.note !== "c" + v3) {
         throw new Error(`Post-back unrelated write dropped with computed(): cur=${JSON.stringify(cur?.state)}`);
       }
-      // Forward/travelTo then another unrelated write
+      // travelTo(0) then another unrelated write
       h.travelTo(0);
       s.note = "d" + v3;
       const cur2 = h.getEntries()[h.getCurrentIndex()];
@@ -721,6 +729,77 @@ runProperty(
     }
   ),
   21
+);
+
+// PBT-10: store.setState() bumps STORE_GEN before notifying subscribers so json(store)
+// inside subscribe() and onUpdate() sees the updated state (PR #221 / #218 / jods@3.2.0).
+runProperty(
+  "PBT-10",
+  "store.setState() bumps STORE_GEN before notifying subscribers so json(store) is fresh inside subscribe()/onUpdate()",
+  "src/core/store/state.ts:151-153 bumpStoreGen / #218 (#221)",
+  fc.property(
+    fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 6 }),
+    (vals) => {
+      const s = store({ count: 0, label: "init" });
+      // Prime json(s) cache before subscribing and calling setState()
+      const initSnap = json(s);
+      if (initSnap.count !== 0 || initSnap.label !== "init") {
+        throw new Error(`Unexpected initial json(s): ${JSON.stringify(initSnap)}`);
+      }
+      let expectedCount = 0;
+      let expectedLabel = "init";
+      let subCalls = 0;
+      let updateCalls = 0;
+      let subError = null;
+      const unsub1 = s.subscribe(() => {
+        subCalls++;
+        const snap = json(s);
+        if (snap.count !== expectedCount || snap.label !== expectedLabel) {
+          subError ??= new Error(
+            `Stale json(s) in subscribe(): got ${JSON.stringify(snap)}, expected {count:${expectedCount},label:${expectedLabel}}`
+          );
+        }
+      });
+      const unsub2 = onUpdate(s, () => {
+        updateCalls++;
+        const snap = json(s);
+        if (snap.count !== expectedCount || snap.label !== expectedLabel) {
+          subError ??= new Error(
+            `Stale json(s) in onUpdate(): got ${JSON.stringify(snap)}, expected {count:${expectedCount},label:${expectedLabel}}`
+          );
+        }
+      });
+      let changedCount = 0;
+      for (let i = 0; i < vals.length; i++) {
+        const nextCount = vals[i];
+        const nextLabel = "v" + i + "_" + nextCount;
+        // Prime json(s) right before setState() so cache matches current STORE_GEN
+        json(s);
+        expectedCount = nextCount;
+        expectedLabel = nextLabel;
+        changedCount++;
+        s.setState({ count: nextCount, label: nextLabel });
+        if (subError) {
+          unsub1();
+          unsub2();
+          throw subError;
+        }
+        const postSnap = json(s);
+        if (postSnap.count !== nextCount || postSnap.label !== nextLabel) {
+          unsub1();
+          unsub2();
+          throw new Error(`Stale json(s) after setState(): got ${JSON.stringify(postSnap)}`);
+        }
+      }
+      unsub1();
+      unsub2();
+      if (subCalls < changedCount || updateCalls < changedCount) {
+        throw new Error(`Expected at least ${changedCount} callbacks, got subscribe=${subCalls}, onUpdate=${updateCalls}`);
+      }
+      return true;
+    }
+  ),
+  22
 );
 
 writeFileSync(resultsFile("property-tests.json"), JSON.stringify(report, null, 2));

@@ -467,7 +467,7 @@ const historyScenarios = [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }]],
   ["H12: write synchronously right after back with computed() defined is recorded (#201 fixed)", {}, [
     { type: "def", m: 2 }, { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }]],
-  // On main @ 2f11d16d a computed assigned inside batch() is registered like one
+  // On main @ 81a06e9c a computed assigned inside batch() is registered like one
   // assigned outside it, so replacing it with another computed and travelling
   // back restores the batch-assigned definition (on 40597ec the batch-assigned
   // computed was not registered; HIST-9). A plain overwrite of any computed now
@@ -521,7 +521,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
+      commit: "81a06e9c4cfea8043bdfdd049664fc71c220f1c8",
       totalTraces: allResults.length,
       admitted,
       diverged,

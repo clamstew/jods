@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "2f11d16d62d97d2af04785121cff5cc45ccfeb20",
+  "pinnedCommit": "81a06e9c4cfea8043bdfdd049664fc71c220f1c8",
   "summary": {
     "total": 35,
     "covered": 20,
@@ -1137,11 +1137,11 @@
   ],
   "councilRulings": {
     "date": "2026-12-19",
-    "BUG-95-2": "genuine bug; title tightened; GitHub issue #95 is closed but the behavior still reproduces on 2f11d16d",
+    "BUG-95-2": "genuine bug; title tightened; GitHub issue #95 is closed but the behavior still reproduces on 81a06e9c",
     "CE-5": "fixed for subscriber snapshots in PR #199 (jods@3.1.0); getState() intentionally remains raw",
-    "CE-6": "partially fixed real open bug on main @ 2f11d16d (low-severity)",
+    "CE-6": "partially fixed real open bug on main @ 81a06e9c (low-severity)",
     "CE-7": "documented behavior / doc clarification, not a bug",
-    "CE-8": "real open bug on main @ 2f11d16d",
+    "CE-8": "real open bug on main @ 81a06e9c",
     "HIST-10": "FIXED in PR #198 (04d6d324, jods@3.1.0): nested writes, nested deletes, and array mutations now record history entries",
     "note": "Coverage counts in summary are unchanged by these rulings (they count model coverage, not bug/non-bug classification).",
     "HIST-1": "FIXED in PR #206 (94119329, jods@3.1.1, #201): isTimeTraveling is cleared synchronously in finally and store.getState() runs before the guard"
@@ -1199,5 +1199,16 @@
     "ISSUE203": "FIXED on main @ 2f11d16d (PR #209, commit 8507da28): json(store) tracks computed() paths in storeSnapshots and refreshes cross-store computed() values on STORE_GEN cache hits in refreshComputed() (src/json/index.ts:90-103) while reusing cached root identity when unchanged. Verified by PBT-9 (PASS, 200/200).",
     "ISSUE204": "FIXED on main @ 2f11d16d (PR #212, commit 6f7c781d): jods/persist moved metadata into a WeakMap (stopping 'Symbol()' key leak) and skips computed() on save/load (src/persist/utils.ts; outside current TLA+ model scope).",
     "ISSUE205": "FIXED on main @ 2f11d16d (PR #215, commit 0a618535): jods/sync skips computed() keys in diff/patch and suppresses remote-patch echo sends to fix throttle:0 array-deletion loop (src/sync/{computed,core,patch}.ts; outside current TLA+ model scope)."
+  },
+  "statusAt81a06e9c": {
+    "commit": "81a06e9c4cfea8043bdfdd049664fc71c220f1c8",
+    "release": "jods@3.2.0 (Release PR #220)",
+    "coreReproductions": "5/18 reproduce (unchanged from 2f11d16d): CE-1 partial, CE-6 partial, CE-7 documented behavior, CE-8 open bug, BUG-95-2 open bug",
+    "historyReproductions": "7/13 reproduce (+2 controls, unchanged from 2f11d16d): HIST-2..HIST-7, HIST-11",
+    "propertyTests": "14/19 pass, 5 fail (added PBT-10 for #218, passes 200/200 runs; expanded PBT-H9 to also test forward(), passes 200/200 runs)",
+    "traces": "36/36 admitted (158 JS transitions), 0 diverged, 0 vacuous",
+    "tlc": "144 checks (95 pass, 49 expected CE; unchanged pass/fail matrix from 2f11d16d)",
+    "ISSUE213": "SHIPPED on main @ 81a06e9c (PR #217, commit 36c5088d): zero-config automatic store tracking in JodsElement.render() (src/element/index.ts:264-277, teardown in _q 163-170) when no explicit store/stores are declared. ElementBinding.tla line refs refreshed (connectedCallback 197-234, _paint 245-283); auto-tracking fallback is documented as outside current ElementBinding model scope.",
+    "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:151-153) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
   }
 }

@@ -1,14 +1,26 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `2f11d16d62d97d2af04785121cff5cc45ccfeb20` (`2f11d16d`, `jods@3.1.1`, Release PR #207 on 2026-12-20; previous pin `fc01b76f` / `jods@3.1.0`); previous baselines `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
-- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, `json`, and `ElementBinding` source lines are refreshed for `2f11d16d` (`jods@3.1.1`).
+- **Pinned Commit:** `81a06e9c4cfea8043bdfdd049664fc71c220f1c8` (`81a06e9c`, `jods@3.2.0`, Release PR #220 on 2026-12-20; previous pin `2f11d16d` / `jods@3.1.1`); previous baselines `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, `json`, `state.ts`/`traps/get.ts`, and `ElementBinding` source lines are refreshed for `81a06e9c` (`jods@3.2.0`).
 - **Total tracked bugs & findings:** 35
   - **Covered by TLA+ models:** 20
   - **Partly covered:** 4
   - **Uncovered (modelable runtime bugs):** 2
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
+
+## Status on main @ 81a06e9c4cfea8043bdfdd049664fc71c220f1c8 (`jods@3.2.0`)
+
+JS reproductions on `81a06e9c` (`results/repro-bugs.json`, `results/repro-history.json`, `jods@3.2.0`). Core reproductions: **5/18 reproduce** (unchanged from `2f11d16d`). History: **7/13 reproduce** (+2 controls, unchanged from `2f11d16d`). Property-based tests: **14/19 pass, 5 fail** (added `PBT-10` for #218 / PR #221, PASS 200/200; expanded `PBT-H9` to also exercise `forward()`, PASS 200/200). Changes versus `2f11d16d`:
+
+| Bug / Feature | Status on 2f11d16d (jods@3.1.1) | Status on 81a06e9c (jods@3.2.0) |
+|---|---|---|
+| #218 `store.setState()` stale `json(store)` inside subscribers (`subscribe()`/`onUpdate()`/`persist`/`history`/`sync`) | `bumpStoreGen(sc)` ran in `get.ts` after `setState_impl` notified subscribers | **FIXED** in PR #221 (`145f99a0`): `bumpStoreGen(sc)` moved into `setState_impl` (`src/core/store/state.ts:151-153`) before subscriber notification; verified by `PBT-10` (PASS, 200/200) |
+| #213 `JodsElement.render()` zero-config auto-tracking | required explicit `store`/`stores` declaration | **SHIPPED** in PR #217 (`36c5088d`, `0 B` core delta): auto-tracking fallback in `src/element/index.ts:264-277` and teardown in `_q` (`163-170`); `ElementBinding.tla` line refs refreshed (`connectedCallback` `197-234`, `_paint` `245-283`); auto-tracking fallback noted as outside current model scope |
+| All prior tracked bugs (CE-1..CE-14, BUG-95-2, BUG-120-2/3, HIST-1..HIST-11, #201/#203/#204/#205) | see table below | unchanged (core 5/18 reproduce, history 7/13 reproduce, 144 TLC checks 95 PASS / 49 expected CE, 36/36 traces admitted) |
+
+TLC mode `main` now models `81a06e9c` (`jods@3.2.0`). Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms `isTimeTraveling` window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours for comparison.
 
 ## Status on main @ 2f11d16d62d97d2af04785121cff5cc45ccfeb20 (`jods@3.1.1`)
 
@@ -31,8 +43,6 @@ JS reproductions on `2f11d16d` (`results/repro-bugs.json`, `results/repro-histor
 | ISSUE-118 (node16/nodenext .d.ts) | FIXED (PR #118, `jods@2.4.0`) | FIXED |
 | HIST-2..HIST-7, HIST-11 | reproduce | still reproduce (HIST-11: top-level added key survives `back()`; nested added key is removed by `back()`) |
 | #105 element multi-store initial paint | FIXED (PR #108, PR #190 define()) | FIXED |
-
-TLC mode `main` now models `2f11d16d` (`jods@3.1.1`). Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms `isTimeTraveling` window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours for comparison.
 
 ## Status on main @ 40597ec8fb8f202fc3e4bcc6b9bc0f96cbab1615
 
@@ -325,9 +335,9 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 ### ISSUE-116: jods/history throttleMs option is stored but unused
 - **Link:** https://github.com/clamstew/jods/issues/116 (related: https://github.com/clamstew/jods/issues/105)
 - **Status:** `fixed_on_main` (PR #116 / `7a25a6c0`, `jods@2.4.0`) | **Coverage:** **covered**
-- **Source (`2f11d16d`):** `src/history/core.ts:36-42, 105-148, 245, 342, 358, 390, 414`
+- **Source (`81a06e9c`):** `src/history/core.ts:36-42, 105-148, 245, 342, 358, 390, 414`
 - **Model:** `tla/HistoryCore.tla` | **Actions:** `Write`, `Tick`, `Travel`, `Back`, `Forward`, `Clear`, `Destroy` | **Property:** `ThrottleCoalescesWrites`
-- **TLC Results:** `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`2f11d16d`): PASS; `fixed_throttle100`: PASS.
+- **TLC Results:** `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`81a06e9c`): PASS; `fixed_throttle100`: PASS.
 - **Notes:** Fixed in PR #116 (`7a25a6c0`, `jods@2.4.0`). `throttleMs > 0` now coalesces rapid writes into a trailing snapshot when the window elapses, flushes before `travelTo`/`back`/`forward`/`clear`, and cancels on `destroy`. Trace validated by `H10` and `H14`, property-tested by `PBT-H7`.
 
 ### PR-46-HISTORY-COMPUTED: jods/history time-travel restore lost or misapplied computed definitions
