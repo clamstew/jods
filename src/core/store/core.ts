@@ -2,7 +2,7 @@ import { Signal, Subscriber } from "../../types";
 // import { isComputed, ComputedValue } from "../computed"; // Removed as no longer used
 import { Store, StoreState, ProxyContext } from "./types";
 
-import { initializeStateAndSignals, noteStoreComputed } from "./state";
+import { initializeStateAndSignals } from "./state";
 import { SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
 import { checkStoreStateSerializable } from "./serializable";
@@ -91,8 +91,6 @@ export function createStore<T extends StoreState>(
   for (const [key, signal] of signals)
     (initialSnapshot as any)[key] = signal[0]();
   pb.value = initialSnapshot;
-  if (ck.size) subscriptionCtx.hc = 1; // hc: hasComputed
-  else noteStoreComputed(subscriptionCtx, initialState);
 
   // Hidden context brand for tree-shakeable json() (symbol get passthrough)
   Object.defineProperty(proxyTarget, STORE_CTX, { value: subscriptionCtx });

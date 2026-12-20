@@ -69,110 +69,36 @@ export const getState_impl = <T extends StoreState>(
 };
 
 /**
- * Evaluate `computed()` keys on a subscriber snapshot without tracking.
- * Nested objects keep identity unless a nested computed must be unwrapped.
- * Plain functions are left as-is. `getState()` stays raw.
+ * Evaluate tracked top-level `computed()` keys on a subscriber snapshot
+ * without tracking. Nested objects keep identity. Nested computed keys
+ * stay as wrappers. Plain functions are left as-is. `getState()` stays raw.
  */
 export const snapshotForSubscriber = <T extends StoreState>(
   state: T,
-  proxy: T & Store<T>
+  proxy: T & Store<T>,
+  ck: Set<string> // ck: definedComputedKeys
 ): T => {
-  if (!state || typeof state !== "object") return state;
+  if (!ck.size || !state || typeof state !== "object") return state;
   const prev = getCurrentSubscriber();
   if (prev) setCurrentSubscriber(null);
   try {
-    const seen = new WeakMap<object, any>();
-    const out: Record<string, any> = {};
-    seen.set(state as object, out);
-    for (const key of Object.keys(state))
-      out[key] = unwrapSnapValue((state as any)[key], proxy, seen);
-    return out as T;
+    const out = { ...(state as object) } as T;
+    for (const key of ck) {
+      const value = (state as any)[key];
+      if (!isComputed(value)) continue;
+      try {
+        (out as any)[key] = value(proxy);
+      } catch {
+        (out as any)[key] = value;
+      }
+    }
+    return out;
   } catch {
     return state;
   } finally {
     if (prev) setCurrentSubscriber(prev);
   }
 };
-
-/** Sticky flag: store has ever held a computed(), including nested values. */
-export function noteStoreComputed(
-  sc: { hc?: number } | null | undefined,
-  value?: any
-): void {
-  if (!sc || sc.hc) return;
-  if (
-    isComputed(value) ||
-    (value && typeof value === "object" && snapHasComputed(value, new WeakSet()))
-  )
-    sc.hc = 1; // hc: hasComputed
-}
-
-function snapOwnValue(obj: object, key: PropertyKey): any {
-  const desc = Object.getOwnPropertyDescriptor(obj, key);
-  return desc && "value" in desc ? desc.value : undefined;
-}
-
-function snapHasComputed(value: any, seen: WeakSet<object>): boolean {
-  if (isComputed(value)) return true;
-  if (value === null || typeof value !== "object" || seen.has(value)) return false;
-  seen.add(value);
-  if (Array.isArray(value)) {
-    const list = value as any[];
-    for (let i = 0; i < list.length; i++)
-      if (i in list && snapHasComputed(list[i], seen)) return true;
-    return false;
-  }
-  for (const key of Object.keys(value))
-    if (snapHasComputed(snapOwnValue(value, key), seen)) return true;
-  return false;
-}
-
-function unwrapSnapValue(value: any, proxy: any, seen: WeakMap<object, any>): any {
-  if (isComputed(value)) {
-    try {
-      return value(proxy);
-    } catch {
-      return value;
-    }
-  }
-  if (value === null || typeof value !== "object") return value;
-  if (seen.has(value)) return seen.get(value);
-  const arr = Array.isArray(value);
-  if (!arr) {
-    const proto = Object.getPrototypeOf(value);
-    if (proto && proto !== Object.prototype) return value;
-  }
-  let copy: any;
-  if (arr) {
-    const list = value as any[];
-    for (let i = 0; i < list.length; i++) {
-      if (!(i in list)) continue;
-      const next = unwrapSnapValue(list[i], proxy, seen);
-      if (next !== list[i]) {
-        if (!copy) {
-          copy = list.slice();
-          seen.set(list, copy);
-        }
-        copy[i] = next;
-      }
-    }
-  } else {
-    const obj = value as Record<string, any>;
-    for (const key of Object.keys(obj)) {
-      const raw = snapOwnValue(obj, key);
-      const next = unwrapSnapValue(raw, proxy, seen);
-      if (next !== raw) {
-        if (!copy) {
-          copy = { ...obj };
-          seen.set(obj, copy);
-        }
-        copy[key] = next;
-      }
-    }
-  }
-  if (!copy) seen.set(value, value);
-  return copy || value;
-}
 
 /**
  * Update multiple properties at once
@@ -198,7 +124,6 @@ export const setState_impl = <T extends StoreState>(
     // Read-only computed keys are not writable via setState (json() includes them).
     if (ck.has(key)) continue;
     const raw = getRawValue(value);
-    noteStoreComputed((proxy as any)[STORE_CTX], raw);
     let signal = signals.get(key);
     if (!signal) {
       // New property
@@ -236,9 +161,10 @@ export const setState_impl = <T extends StoreState>(
       if (callback) callback();
       else {
         const sc = (proxy as any)[STORE_CTX];
-        const hc = sc?.hc; // hc: hasComputed
-        const cur = hc ? snapshotForSubscriber(currentState, proxy) : currentState;
-        subscriber(cur, (hc && sc.pe) || prevState);
+        const cur = ck.size
+          ? snapshotForSubscriber(currentState, proxy, ck)
+          : currentState;
+        subscriber(cur, (ck.size && sc?.pe) || prevState);
         if (sc) sc.pe = cur;
       }
     } catch (e) {
