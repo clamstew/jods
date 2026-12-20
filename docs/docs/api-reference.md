@@ -87,6 +87,8 @@ Registers a callback function that is triggered whenever the store changes.
 
 **Dependency tracking:** Snapshot evaluation does not subscribe the callback. jods tracks properties the callback reads on the **live store proxy**. Reading `newState.total` uses the evaluated snapshot value, but it does not subscribe to foreign stores that the computed depends on. A bare `onUpdate(analytics, () => ...)` that never reads `analytics.total` on the proxy will not fire when those foreign stores change. To react to cross-store computed updates, read the computed on the proxy inside the callback (`analytics.total`).
 
+**Foreign-store `prev` caveat:** `prev` is the snapshot from the previous delivered wave for this callback. If the callback does not read the computed on the proxy, foreign-store writes do not notify it. A later own-store write can then deliver a `prev.total` that already includes those intervening foreign updates, because `prev` is the last delivered snapshot rather than a rebuild of the computed at the previous foreign-store state.
+
 **Example:**
 
 ```js

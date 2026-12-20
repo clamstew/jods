@@ -4,7 +4,7 @@ import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
 } from "../subscription";
-import { getState_impl } from "../state";
+import { getState_impl, noteStoreComputed } from "../state";
 import { isComputed } from "../../computed-value";
 import { isBatchingStore, recordBatchChange } from "../../batch-hook";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
@@ -23,6 +23,7 @@ export function setTrap<T extends StoreState>(
   const key = String(prop);
   const raw = getRawValue(value);
   const batching = isBatchingStore(sc);
+  noteStoreComputed(sc, raw);
 
   if (
     process.env.NODE_ENV !== "production" &&
