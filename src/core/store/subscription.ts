@@ -11,7 +11,11 @@ import {
 } from "./signal";
 import { subscriberBag, installBag } from "./subscriber-bag";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
-import { getState_impl } from "./state";
+import {
+  getState_impl,
+  snapshotForSubscriber,
+  snapHasComputed,
+} from "./state";
 import {
   STORE_GEN,
   STORE_SNAP,
@@ -25,6 +29,7 @@ export interface SubscriptionContext<T extends StoreState> {
   ck: Set<string>; // ck: definedComputedKeys
   proxy: T & Store<T>;
   pb: { value: T }; // pb: previousStateContainer
+  pe?: T; // pe: previous evaluated snapshot
   sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
   globals: Set<Subscriber<T>>;
   busy: Set<Subscriber<T>>;
@@ -36,6 +41,37 @@ export interface SubscriptionContext<T extends StoreState> {
   [STORE_SNAP]?: { current: T; previous: T } | null;
   [STORE_GEN]?: number;
   [STORE_NESTED]?: string | true;
+}
+
+/** Evaluate computed keys once per notify wave and reuse the last snap as prev. */
+function evaluatedWaveSnap<T extends StoreState>(
+  context: SubscriptionContext<T>,
+  current: T,
+  previous: T,
+  useCachedPrev: boolean
+): { current: T; previous: T } {
+  const snap = context[STORE_SNAP] as
+    | { current: T; previous: T; e?: number }
+    | null
+    | undefined;
+  if (snap?.e) return snap;
+  const needsEval =
+    snapHasComputed(current, new WeakSet()) ||
+    snapHasComputed(previous, new WeakSet());
+  const next = {
+    current: needsEval
+      ? snapshotForSubscriber(current, context.proxy)
+      : current,
+    previous: needsEval
+      ? useCachedPrev && context.pe
+        ? context.pe
+        : snapshotForSubscriber(previous, context.proxy)
+      : previous,
+    e: 1, // e: evaluated computed keys
+  };
+  if (needsEval) context.pe = next.current;
+  context[STORE_SNAP] = next;
+  return next;
 }
 
 /** Snapshot intent comes only from the formal parameter list. */
@@ -178,6 +214,7 @@ export const subscribe_impl = <T extends StoreState>(
         };
         context[STORE_SNAP] = snap;
       }
+      snap = evaluatedWaveSnap(context, snap.current, snap.previous, true);
       retrack(() => {
         subscriber(snap!.current, snap!.previous);
       });
@@ -257,14 +294,15 @@ export const subscribe_impl = <T extends StoreState>(
       // Snapshot via signals WITHOUT registering trackingCallback on them.
       // Store subscribers are notified explicitly after writes (so computed
       // markDirty runs first during signal.write). Deps come from getTrap if
-      // the subscriber reads the live proxy; getState snapshots stay raw.
+      // the subscriber reads the live proxy. Delivered snaps evaluate computed()
+      // keys; getState() itself stays raw.
       const previous = context.pb.value;
       const current = getState_impl(context.signals, context.ck, context.proxy);
-      context[STORE_SNAP] = { current, previous };
+      const snap = evaluatedWaveSnap(context, current, previous, false);
 
       try {
         retrack(() => {
-          subscriber(current, previous);
+          subscriber(snap.current, snap.previous);
         });
       } finally {
         context[STORE_SNAP] = null;
@@ -278,6 +316,11 @@ export const subscribe_impl = <T extends StoreState>(
       );
     } else {
       // No tracking run yet — treat as global so later writes notify.
+      // Still freeze evaluated computed values so the first prev snap is stable.
+      context.pe = snapshotForSubscriber(
+        getState_impl(context.signals, context.ck, context.proxy),
+        context.proxy
+      );
       context.globals.add(subscriber);
     }
   } catch (err) {

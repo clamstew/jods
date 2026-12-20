@@ -74,6 +74,8 @@ const next = json(user);
 
 Registers a callback function that is triggered whenever the store changes.
 
+`onUpdate` is a thin wrapper around `store.subscribe()`. The callback receives `(newState, oldState)` snapshots. `computed()` keys on those snapshots are **evaluated values**, matching `json(store)` and direct proxy reads such as `store.total`. Plain function properties are left as functions and are not invoked. `getState()` stays raw and may still hold computed wrapper functions.
+
 **Parameters:**
 
 | Name       | Type       | Description                                                                   |
@@ -82,6 +84,8 @@ Registers a callback function that is triggered whenever the store changes.
 | `callback` | `Function` | Function called when the store state changes with both new and previous state |
 
 **Returns:** Unsubscribe function that can be called to stop listening for updates
+
+**Dependency tracking:** Snapshot evaluation does not subscribe the callback. jods tracks properties the callback reads on the **live store proxy**. Reading `newState.total` uses the evaluated snapshot value, but it does not subscribe to foreign stores that the computed depends on. A bare `onUpdate(analytics, () => ...)` that never reads `analytics.total` on the proxy will not fire when those foreign stores change. To react to cross-store computed updates, read the computed on the proxy inside the callback (`analytics.total`).
 
 **Example:**
 
@@ -103,6 +107,23 @@ counter.count = 1; // Logs changes and diff information
 
 // To stop listening for updates
 unsubscribe();
+```
+
+```js
+import { store, computed, onUpdate } from "jods";
+
+const orders = store({ subtotal: 200 });
+const analytics = store({ total: 0 });
+analytics.total = computed(() => orders.subtotal * 1.1);
+
+onUpdate(analytics, (snap) => {
+  console.log(snap.total); // 220, not the raw computed wrapper
+});
+
+// Foreign-store writes notify this callback because it reads the proxy:
+onUpdate(analytics, () => {
+  console.log(analytics.total);
+});
 ```
 
 ### 🧮 `computed(fn)`
