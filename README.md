@@ -43,7 +43,7 @@ A fun, intuitive reactive state library that makes JavaScript objects come alive
 | 🧱 **Web Components** | `jods/element` + optional `jods/h` / `jods/html` / `jods/list` |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💿 **Remix / React Router** | Loaders, forms, hydration, optimistic updates |
-| 💾 **Persist** | `jods/persist` + storage adapters |
+| 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `jods/persist/session`, storage adapters |
 | 🕰️ **History** | Time-travel debugging (`jods/history`) |
 | 🌐 **Sync / Stream** | Bidirectional sync + one-way event streaming |
 | 🧩 **Zod-friendly** | `j` / `jod` aliases (`jods/zod`) |
@@ -390,7 +390,7 @@ Creates a history tracker with time-travel capabilities. Import from `jods/histo
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store snapshots and **auto-saves on proxy writes** after the initial load. Pass `localStorage` / `sessionStorage` directly, or adapters from `jods/persist/adapters` (`createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. General REST/CRUD stays with `fetch`. See the [State Persistence](#state-persistence) section for details.
+Persists store snapshots and **auto-saves on proxy writes** after the initial load. Pass `localStorage` / `sessionStorage` directly, or adapters from `jods/persist/adapters` (`createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). For a smaller browser-only bundle, import `persist` from `jods/persist/local` or `jods/persist/session`. `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. General REST/CRUD stays with `fetch`. See the [State Persistence](#state-persistence) section for details.
 
 ### 🌐 `sync(socket, store, options?)` (`jods/sync`)
 
@@ -985,6 +985,8 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 | `jods/list` | Keyed `reconcileList` for Web Component rows | **522 B** |
 | `jods/history` | Time-travel debugging | **2.85 kB** |
 | `jods/persist` | State persistence | **2.81 kB** |
+| `jods/persist/local` | Lean `localStorage` persistence | **709 B** |
+| `jods/persist/session` | Lean `sessionStorage` persistence | **709 B** |
 | `jods/persist/adapters` | Storage adapters | **1.35 kB** |
 | `jods/sync` | Bidirectional sync over any `SyncSocket` | **3.71 kB** |
 | `jods/stream` | One-way streaming from many source types | **3.01 kB** |
@@ -1008,25 +1010,31 @@ Always import from the specific module path rather than relying on nested import
 
 ## 💾 State Persistence
 
-`persist()` loads a snapshot, then **auto-saves on proxy writes**. Use `localStorage`, `sessionStorage`, or adapters from `jods/persist/adapters` (`createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`). `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. General REST/CRUD stays with `fetch`.
+`persist()` loads a snapshot, then **auto-saves on proxy writes**. Use `localStorage`, `sessionStorage`, or adapters from `jods/persist/adapters` (`createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`). For simple browser storage, `jods/persist/local` and `jods/persist/session` ship a store-first API with a smaller bundle. `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. General REST/CRUD stays with `fetch`.
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/persist/local";
 
 // Create a store
 const counter = store({ count: 0 });
 
-// Persist to localStorage
-const cleanup = persist(localStorage, counter, {
-  key: "counter-app", // Storage key
-});
+// Persist to localStorage (SSR-safe; returns a no-op when storage is unavailable)
+const cleanup = persist(counter, "counter-app");
 
 // Update the store - changes automatically persist to localStorage
 counter.count = 5;
 
 // To stop persistence
 cleanup();
+```
+
+Use full `jods/persist` when you need custom adapters, multi-store keys, validation, or nested filters:
+
+```js
+import { persist } from "jods/persist";
+
+const cleanupFull = persist(localStorage, counter, { key: "counter-app" });
 ```
 
 <details>

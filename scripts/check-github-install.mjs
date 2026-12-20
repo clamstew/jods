@@ -45,6 +45,10 @@ function copyFiltered(src, dest) {
 const required = [
   join("dist", "index.js"),
   join("dist", "index.d.ts"),
+  join("dist", "persist-local.js"),
+  join("dist", "persist-session.js"),
+  join("dist", "persist", "local.d.ts"),
+  join("dist", "persist", "session.d.ts"),
   join("dist", "element.js"),
   join("dist", "element.dev.js"),
   join("dist", "element.dev.cjs"),

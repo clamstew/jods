@@ -38,6 +38,8 @@ export default defineConfig(({ command }) => ({
         history: resolve(__dirname, "src/history/index.ts"),
         persist: resolve(__dirname, "src/persist/index.ts"),
         "persist-adapters": resolve(__dirname, "src/persist-adapters.ts"),
+        "persist-local": resolve(__dirname, "src/persist/local.ts"),
+        "persist-session": resolve(__dirname, "src/persist/session.ts"),
         sync: resolve(__dirname, "src/sync/index.ts"),
         stream: resolve(__dirname, "src/stream/index.ts"),
         element: resolve(__dirname, "src/element/index.ts"),

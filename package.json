@@ -101,6 +101,26 @@
         "default": "./dist/persist-adapters.cjs"
       }
     },
+    "./persist/local": {
+      "import": {
+        "types": "./dist/persist/local.d.ts",
+        "default": "./dist/persist-local.js"
+      },
+      "require": {
+        "types": "./dist/persist/local.d.cts",
+        "default": "./dist/persist-local.cjs"
+      }
+    },
+    "./persist/session": {
+      "import": {
+        "types": "./dist/persist/session.d.ts",
+        "default": "./dist/persist-session.js"
+      },
+      "require": {
+        "types": "./dist/persist/session.d.cts",
+        "default": "./dist/persist-session.cjs"
+      }
+    },
     "./sync": {
       "import": {
         "types": "./dist/sync/index.d.ts",
@@ -211,6 +231,12 @@
       ],
       "persist/adapters": [
         "./dist/persist-adapters.d.ts"
+      ],
+      "persist/local": [
+        "./dist/persist/local.d.ts"
+      ],
+      "persist/session": [
+        "./dist/persist/session.d.ts"
       ],
       "sync": [
         "./dist/sync/index.d.ts"

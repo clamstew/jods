@@ -48,6 +48,11 @@ function rawTarget(value: any): any {
   return value?.__isProxy ? value.__raw : value; // __isProxy: nested proxy marker; __raw: raw nested value
 }
 
+/** Skip prototype-mutating keys when rehydrating untrusted persisted JSON. */
+function isUnsafePersistKey(key: string): boolean {
+  return key === "__proto__" || key === "constructor" || key === "prototype";
+}
+
 function isPlainDataObject(value: any): value is Record<string, any> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value); // proto: object prototype
@@ -164,7 +169,7 @@ function omitComputedFromSnapshot(snapshot: any, raw: any): any {
   const result: Record<string, any> = {};
   const rawObj = raw && typeof raw === "object" ? rawTarget(raw) : undefined;
   for (const key of Object.keys(snapshot)) {
-    if (key === LEGACY_META_KEY) continue;
+    if (key === LEGACY_META_KEY || isUnsafePersistKey(key)) continue;
     if (rawObj && isComputed(rawObj[key])) continue;
     result[key] = omitComputedFromSnapshot(snapshot[key], rawObj?.[key]);
   }
@@ -237,7 +242,7 @@ function applyDataToTarget(
   for (const key in data) {
     if (!Object.prototype.hasOwnProperty.call(data, key)) continue;
     if (isRoot && key === "version") continue;
-    if (key === LEGACY_META_KEY) continue;
+    if (key === LEGACY_META_KEY || isUnsafePersistKey(key)) continue;
     if (isComputedKey(target, key)) continue;
 
     try {
@@ -279,6 +284,7 @@ function applyPlainDataToStore<T>(
     if (
       key !== "version" &&
       key !== LEGACY_META_KEY &&
+      !isUnsafePersistKey(key) &&
       Object.prototype.hasOwnProperty.call(data, key)
     ) {
       try {
@@ -347,6 +353,7 @@ function applyDataToMultipleStores<T>(
       if (
         key !== "version" &&
         key !== LEGACY_META_KEY &&
+        !isUnsafePersistKey(key) &&
         Object.prototype.hasOwnProperty.call(data, key) &&
         key in store &&
         !appliedProps.has(key)
