@@ -10,7 +10,7 @@ import {
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getRawValue } from "./traps/helpers";
-import { STORE_CTX } from "./store-meta";
+import { STORE_CTX, bumpStoreGen } from "./store-meta";
 
 // Forward declaration for proxy to be used in getState_impl etc.
 // This will need to be passed in or accessed differently once core.ts is refactored.
@@ -147,6 +147,10 @@ export const setState_impl = <T extends StoreState>(
   }
 
   if (!changedKeys.size) return null;
+
+  // Bump before notify so json() inside setState subscribers sees the new gen.
+  const sc = (proxy as any)[STORE_CTX]; // sc: storeCtx
+  if (sc) bumpStoreGen(sc);
 
   const currentState = getState_impl(signals, ck, proxy);
 
