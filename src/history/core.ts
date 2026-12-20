@@ -64,6 +64,13 @@ export class History<T extends StoreState> implements IHistory<T> {
 
       // Subscribe to store changes - global subscriber to catch all signal changes
       this.unsubscribe = store.subscribe(() => {
+        // Read getState() before the time-travel guard. Capture later calls
+        // json()/diff(), which evaluates computed() keys and can leave this
+        // listener attached only to those computeds. Returning first would
+        // skip the whole-store read and drop unrelated writes after travel
+        // until a computed dependency changes. (#201)
+        const currentState = store.getState();
+
         if (this.isTimeTraveling) {
           if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
             debug.log("history", "Ignoring update during time travel");
@@ -73,7 +80,6 @@ export class History<T extends StoreState> implements IHistory<T> {
 
         // Compare against a detached snapshot. Nested in-place mutations keep
         // the same array/object identity on both subscriber arguments.
-        const currentState = store.getState();
         const currentStateJson = JSON.stringify(currentState);
 
         if (currentStateJson === this.lastProcessedState) {
@@ -265,25 +271,26 @@ export class History<T extends StoreState> implements IHistory<T> {
       // Update store state
       this.store.setState(stateCopy);
 
-      // Update last processed state to avoid duplicate entries
-      this.lastProcessedState = JSON.stringify(stateCopy);
-
       // Update the current index
       this.currentIndex = index;
 
       // Re-apply computed property definitions that were active at this history index
       // This ensures computed properties work correctly after time-travel
       this.restoreComputedProperties(index);
+
+      // Snapshot after restore so later comparisons match the live store,
+      // including computed keys that JSON snapshots omit as functions.
+      this.lastProcessedState = JSON.stringify(this.store.getState());
     } catch (error) {
       debug.error("history", "Travel error:", error);
     } finally {
-      // Use setTimeout to ensure this happens after any state updates
-      setTimeout(() => {
-        this.isTimeTraveling = false;
-        if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-          debug.log("history", "Time travel complete");
-        }
-      }, 10);
+      // Store writes during travel notify synchronously, so recording can
+      // resume as soon as restore finishes. A delayed clear dropped the next
+      // edit when it landed in the same turn as back()/forward()/travelTo().
+      this.isTimeTraveling = false;
+      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
+        debug.log("history", "Time travel complete");
+      }
     }
   }
 
