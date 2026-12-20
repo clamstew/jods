@@ -63,4 +63,9 @@ console.log(json(user));
 
 jods ramène la gestion d'état à l'essentiel. Il offre une API simple et intuitive qui donne l'impression de travailler avec des objets JavaScript ordinaires, tout en ajoutant de puissantes capacités réactives.
 
+## 🎓 Tutoriels
+
+- [⚡ Démarrage rapide - Compteur de glands (5-10 min)](./tutorials/quickstart)
+- [🧠 Construire un portail de chat LLM (~30 min)](./tutorials/llm-portal)
+
 Prêt à en savoir plus ? Explorons jods en profondeur. 🚀 🐿️ 🦆
