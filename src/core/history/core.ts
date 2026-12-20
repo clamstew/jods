@@ -23,8 +23,8 @@ export class History<T extends StoreState> implements IHistory<T> {
   private unsubscribe: (() => void) | null = null;
   private store: T & Store<T>;
   private isTimeTraveling = false;
-  // private lastUpdateTime = 0;
-  // private pendingUpdate = false;
+  private throttleTimer: ReturnType<typeof setTimeout> | null = null;
+  private throttlePending = false;
   // Keep track of last processed state to avoid duplicate entries
   private lastProcessedState: string = "";
   // Detached snapshot of the last state history observed. In-place array
@@ -35,10 +35,17 @@ export class History<T extends StoreState> implements IHistory<T> {
   constructor(store: T & Store<T>, options: HistoryOptions = {}) {
     this.store = store;
     this.maxEntries = options.maxEntries || 50;
-    this.throttleMs = options.throttleMs || 0;
+    // Non-finite and <= 0 keep the original immediate, timer-free recording path.
+    const throttleMs = options.throttleMs;
+    this.throttleMs =
+      typeof throttleMs === "number" &&
+      Number.isFinite(throttleMs) &&
+      throttleMs > 0
+        ? throttleMs
+        : 0;
     // Default active: importing jods/history opts into recording (undo/redo in
     // production too). Pass `{ active: false }` to disable. Do not key off
-    // NODE_ENV — the library build replaces it with "production", which would
+    // NODE_ENV - the library build replaces it with "production", which would
     // silently disable history in every consumer bundle. (#106)
     this.active = options.active ?? true;
     // Gate debug so production builds can DCE debug.log paths. (#103)
@@ -118,9 +125,55 @@ export class History<T extends StoreState> implements IHistory<T> {
         this.lastProcessedState = currentStateJson;
         this.observedState = currentStateJson;
 
-        // Capture current state
-        this.captureCurrentState(previousSnapshot);
+        // Capture current state (or coalesce into the open throttle window)
+        this.scheduleCapture(previousSnapshot);
       });
+    }
+  }
+
+  // Immediate path when throttleMs is disabled; otherwise coalesce until the window ends.
+  private scheduleCapture(prevState?: T): void {
+    if (this.throttleMs <= 0) {
+      this.captureCurrentState(prevState);
+      return;
+    }
+
+    this.throttlePending = true;
+    if (this.throttleTimer !== null) {
+      return;
+    }
+
+    this.throttleTimer = setTimeout(() => {
+      this.throttleTimer = null;
+      this.flushPendingCapture();
+    }, this.throttleMs);
+  }
+
+  // Record the latest live state against the last stored entry, not a dropped mutation.
+  private flushPendingCapture(): void {
+    if (!this.throttlePending) {
+      return;
+    }
+
+    this.throttlePending = false;
+    if (this.throttleTimer !== null) {
+      clearTimeout(this.throttleTimer);
+      this.throttleTimer = null;
+    }
+
+    // destroy() unsubscribes; never write history after teardown.
+    if (!this.unsubscribe) {
+      return;
+    }
+
+    this.captureCurrentState();
+  }
+
+  private cancelPendingCapture(): void {
+    this.throttlePending = false;
+    if (this.throttleTimer !== null) {
+      clearTimeout(this.throttleTimer);
+      this.throttleTimer = null;
     }
   }
 
@@ -226,6 +279,10 @@ export class History<T extends StoreState> implements IHistory<T> {
    * Travel to a specific point in history
    */
   travelTo(index: number): void {
+    // Commit any coalesced mutation first so travel cannot be overwritten by a
+    // stale timer, and so undo/redo see the latest store state as a real entry.
+    this.flushPendingCapture();
+
     if (
       index < 0 ||
       index >= this.entries.length ||
@@ -322,6 +379,7 @@ export class History<T extends StoreState> implements IHistory<T> {
    * Go back one step in history
    */
   back(): void {
+    this.flushPendingCapture();
     if (this.currentIndex > 0) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log(
@@ -337,6 +395,7 @@ export class History<T extends StoreState> implements IHistory<T> {
    * Go forward one step in history
    */
   forward(): void {
+    this.flushPendingCapture();
     if (this.currentIndex < this.entries.length - 1) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log(
@@ -366,6 +425,10 @@ export class History<T extends StoreState> implements IHistory<T> {
    * Clear all history entries except the current one
    */
   clear(): void {
+    // Drop the timer so a late flush cannot append after the reset. Capture the
+    // live state first so the kept entry matches the store.
+    this.flushPendingCapture();
+
     if (this.currentIndex >= 0) {
       const currentEntry = this.entries[this.currentIndex];
       this.entries = [currentEntry];
@@ -388,6 +451,8 @@ export class History<T extends StoreState> implements IHistory<T> {
    * Remove subscription to store updates
    */
   destroy(): void {
+    this.cancelPendingCapture();
+
     if (this.unsubscribe) {
       this.unsubscribe();
       this.unsubscribe = null;
