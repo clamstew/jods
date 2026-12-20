@@ -1,22 +1,22 @@
-# useJods - The Unified Hook
+# useJods - Le hook unifié
 
-> Combine store data access and form handlers in one elegant hook
+> Combinez l'accès aux données du store et les handlers de formulaires dans un seul hook élégant
 
 # useJods
 
-The unified way to access jods data and actions in Remix applications.
+Le moyen unifié d'accéder aux données et actions jods dans les applications Remix.
 
-## 🤯 Direct Mutation Magic: The jods Way!
+## 🤯 Magie des mutations directes : la façon jods !
 
-When working with jods in Remix applications, you typically need two things:
+Lorsque vous travaillez avec jods dans des applications Remix, vous avez généralement besoin de deux choses :
 
-1. Access to your reactive store data
-2. Form handlers to update your data
+1. Accès aux données réactives de votre store
+2. Handlers de formulaires pour mettre à jour vos données
 
-The `useJods` hook provides a clean, unified API for both, with a powerful direct mutation model that will change how you think about state management:
+Le hook `useJods` fournit une API propre et unifiée pour les deux, avec un puissant modèle de mutation directe qui changera votre façon de penser la gestion d'état :
 
 ```tsx
-// Multiple stores with direct mutation
+// Plusieurs stores avec mutation directe
 import { useJods } from "jods/remix";
 
 const { stores, actions } = useJods([userStore, todoStore], {
@@ -24,25 +24,25 @@ const { stores, actions } = useJods([userStore, todoStore], {
   todos: ["addTodo"],
 });
 
-// Access state from different stores
+// Accéder à l'état de différents stores
 console.log(stores.user.name);
 console.log(stores.todos.items);
 
-// Directly mutate properties (the jods way!)
-stores.user.name = "New Name"; // Not setState()
-stores.todos.items.push(newTodo); // Direct array mutation
-stores.todos.completed = !stores.todos.completed; // Toggle boolean
+// Muter directement les propriétés (la façon jods !)
+stores.user.name = "New Name"; // Pas setState()
+stores.todos.items.push(newTodo); // Mutation directe de tableau
+stores.todos.completed = !stores.todos.completed; // Basculer un booléen
 ```
 
-This unified approach replaces multiple separate hooks with one elegant API:
+Cette approche unifiée remplace plusieurs hooks séparés par une API élégante :
 
 ```tsx
-// Unified approach
+// Approche unifiée
 import { useJods } from "jods/remix";
 import todoStore from "todos.jods";
 
 function TodoPage() {
-  // Get both store data and actions in one hook call
+  // Obtenir à la fois les données du store et les actions en un seul appel de hook
   const { stores, actions, loaderData } = useJods(todoStore, [
     "addTodo",
     "deleteTodo",
@@ -72,21 +72,21 @@ function TodoPage() {
 }
 ```
 
-## 👴 The Old Way: Multiple Hooks and More Code
+## 👴 L'ancienne façon : plusieurs hooks et plus de code
 
-This replaces the previous approach that required multiple separate hooks:
+Ceci remplace l'approche précédente qui nécessitait plusieurs hooks séparés :
 
 ```tsx
-// Previous approach
+// Approche précédente
 import { useJodsStore, useJodsForm } from "jods/remix";
 
 function TodoPage() {
-  // Access store data
+  // Accéder aux données du store
   const todoData = useJodsStore(todoStore);
-  // Get loader data separately
+  // Obtenir les données du loader séparément
   const loaderData = useLoaderData();
 
-  // Access form handlers separately
+  // Accéder aux handlers de formulaire séparément
   const addTodoForm = useJodsForm(todoStore, "addTodo");
   const deleteTodoForm = useJodsForm(todoStore, "deleteTodo");
 
@@ -114,34 +114,34 @@ function TodoPage() {
 }
 ```
 
-## 📚 API Reference
+## 📚 Référence de l'API
 
-### 🔄 Basic Usage
+### 🔄 Utilisation de base
 
 ```tsx
 const { stores, actions, loaderData } = useJods(store, handlers?);
 ```
 
-- `store`: A jods store or array of stores
-- `handlers`: Optional. A handler name, array of handler names, or a mapping of store names to handler names
-- Returns:
-  - `stores`: Enhanced store object(s) with reactive state and original methods
-  - `actions`: Form handlers and other actions
-  - `loaderData`: Data from the route loader
+- `store` : Un store jods ou un tableau de stores
+- `handlers` : Facultatif. Un nom de handler, un tableau de noms de handlers, ou un mapping des noms de stores vers les noms de handlers
+- Retourne :
+  - `stores` : Objet(s) store enrichi(s) avec l'état réactif et les méthodes d'origine
+  - `actions` : Handlers de formulaires et autres actions
+  - `loaderData` : Données du loader de la route
 
-### 🔍 Single Store Examples
+### 🔍 Exemples avec un seul store
 
-**With a single handler:**
+**Avec un seul handler :**
 
 ```tsx
 const { stores, actions } = useJods(todoStore, "addTodo");
 
-// Use stores.items to access store data
-// Use stores.setState to call original store methods
-// Use actions.addTodo.Form for the form
+// Utilisez stores.items pour accéder aux données du store
+// Utilisez stores.setState pour appeler les méthodes d'origine du store
+// Utilisez actions.addTodo.Form pour le formulaire
 ```
 
-**With multiple handlers:**
+**Avec plusieurs handlers :**
 
 ```tsx
 const { stores, actions } = useJods(todoStore, [
@@ -150,12 +150,12 @@ const { stores, actions } = useJods(todoStore, [
   "toggleTodo",
 ]);
 
-// Access all forms via actions.addTodo, actions.deleteTodo, etc.
+// Accéder à tous les formulaires via actions.addTodo, actions.deleteTodo, etc.
 ```
 
-### 🔀 Multiple Stores
+### 🔀 Plusieurs stores
 
-When working with multiple stores, you can specify handlers for each store:
+Lorsque vous travaillez avec plusieurs stores, vous pouvez préciser les handlers pour chaque store :
 
 ```tsx
 const { stores, actions } = useJods([userStore, todoStore], {
@@ -163,92 +163,92 @@ const { stores, actions } = useJods([userStore, todoStore], {
   todos: ["addTodo", "deleteTodo"],
 });
 
-// Access data and methods via stores.user and stores.todos
-// Example: stores.user.name, stores.todos.items
-// Example: stores.user.setState({ name: "New Name" })
-// Access forms via actions.user.updateProfile.Form, actions.todos.addTodo.Form, etc.
+// Accéder aux données et méthodes via stores.user et stores.todos
+// Exemple : stores.user.name, stores.todos.items
+// Exemple : stores.user.setState({ name: "New Name" })
+// Accéder aux formulaires via actions.user.updateProfile.Form, actions.todos.addTodo.Form, etc.
 ```
 
-## 🔌 Integration with Loaders
+## 🔌 Intégration avec les loaders
 
-The `useJods` hook automatically gives you access to loader data:
+Le hook `useJods` vous donne automatiquement accès aux données du loader :
 
 ```tsx
-// In your loader
+// Dans votre loader
 export const loader = withJods([todoStore], async () => {
   return { title: "Todo List" };
 });
 
-// In your component
+// Dans votre composant
 function TodoPage() {
   const { stores, actions, loaderData } = useJods(todoStore, "addTodo");
 
   return (
     <>
       <h1>{loaderData.title}</h1>
-      {/* Rest of the component */}
+      {/* Reste du composant */}
     </>
   );
 }
 ```
 
-## ⚡ Enhanced Store Functionality
+## ⚡ Fonctionnalité enrichie du store
 
-The `stores` object returned by `useJods` combines the reactive state with all the methods from the original store:
+L'objet `stores` retourné par `useJods` combine l'état réactif avec toutes les méthodes du store d'origine :
 
 ```tsx
 const { stores } = useJods(todoStore);
 
-// Access reactive state
+// Accéder à l'état réactif
 console.log(stores.items);
 
-// Call original store methods
+// Appeler les méthodes d'origine du store
 stores.setState({ items: [...stores.items, newItem] });
 
-// Or use direct mutations
-stores.items.push(newItem); // Direct array mutation
-stores.theme = "dark"; // Direct property assignment
+// Ou utiliser des mutations directes
+stores.items.push(newItem); // Mutation directe de tableau
+stores.theme = "dark"; // Affectation directe de propriété
 ```
 
-This means you don't need to keep a reference to both the original store and its state - everything is available in one place.
+Cela signifie que vous n'avez pas besoin de conserver une référence à la fois au store d'origine et à son état : tout est disponible au même endroit.
 
-### 🪄 Direct Mutations
+### 🪄 Mutations directes
 
-One of the most powerful features of jods is the ability to directly mutate your store properties:
+L'une des fonctionnalités les plus puissantes de jods est la capacité de muter directement les propriétés de votre store :
 
 ```tsx
 const { stores } = useJods([userStore, todoStore]);
 
-// Directly assign to primitive values
+// Assigner directement des valeurs primitives
 stores.user.name = "New Name";
 stores.user.isAdmin = true;
 
-// Directly mutate arrays
+// Muter directement des tableaux
 stores.todos.items.push({ id: "new", text: "New todo", completed: false });
-stores.todos.items.splice(2, 1); // Remove an item
+stores.todos.items.splice(2, 1); // Retirer un élément
 
-// Directly mutate nested objects
+// Muter directement des objets imbriqués
 stores.user.preferences.theme = "dark";
 stores.user.preferences.notifications = false;
 
-// Toggle boolean values
+// Basculer des valeurs booléennes
 stores.ui.sidebarOpen = !stores.ui.sidebarOpen;
 ```
 
-Unlike traditional React state management solutions that require immutable updates with `setState`, jods automatically tracks these mutations and triggers re-renders as needed. This gives you a more natural programming model while maintaining all the benefits of reactivity.
+Contrairement aux solutions traditionnelles de gestion d'état React qui exigent des mises à jour immuables avec `setState`, jods suit automatiquement ces mutations et déclenche des rerenders selon les besoins. Cela vous donne un modèle de programmation plus naturel tout en conservant tous les avantages de la réactivité.
 
-## 🎯 Why Use This Approach?
+## 🎯 Pourquoi utiliser cette approche ?
 
-1. 📉 **Less Boilerplate**: Combine multiple hook calls into one
-2. 💪 **Enhanced Store Objects**: Get reactive state and store methods in one place
-3. 🛡️ **Type Safety**: Fully type-safe with TypeScript
-4. 📈 **Better Scalability**: Easily add more handlers without cluttering your component
-5. 🔄 **Unified Access**: Get loader data alongside your store data in one place
-6. ✏️ **Direct Mutations**: Update your state naturally with direct property assignments
+1. 📉 **Moins de boilerplate** : Combinez plusieurs appels de hooks en un seul
+2. 💪 **Objets store enrichis** : Obtenez l'état réactif et les méthodes du store au même endroit
+3. 🛡️ **Sécurité de types** : Entièrement typé avec TypeScript
+4. 📈 **Meilleure scalabilité** : Ajoutez facilement plus de handlers sans encombrer votre composant
+5. 🔄 **Accès unifié** : Obtenez les données du loader à côté des données du store au même endroit
+6. ✏️ **Mutations directes** : Mettez à jour votre état naturellement avec des affectations directes de propriétés
 
-## 🚀 Full Example
+## 🚀 Exemple complet
 
-Here's a complete example with multiple stores and handlers:
+Voici un exemple complet avec plusieurs stores et handlers :
 
 ```tsx
 import { useJods } from "jods/remix";
@@ -260,18 +260,18 @@ function TodoApp() {
     ui: ["setTheme", "toggleSidebar"],
   });
 
-  // Example of directly manipulating store properties
+  // Exemple de manipulation directe des propriétés du store
   const toggleDarkMode = () => {
-    // Direct mutation of store properties
+    // Mutation directe des propriétés du store
     stores.ui.theme = stores.ui.theme === "dark" ? "light" : "dark";
 
-    // You can also directly mutate nested properties or arrays
+    // Vous pouvez aussi muter directement des propriétés imbriquées ou des tableaux
     if (stores.ui.recentThemes) {
       stores.ui.recentThemes.push(stores.ui.theme);
     }
   };
 
-  // Use the direct store access for conditional logic
+  // Utiliser l'accès direct au store pour la logique conditionnelle
   const isNewUser = stores.todos.items.length === 0;
   const showWelcome = isNewUser && !stores.ui.welcomeDismissed;
 
@@ -340,8 +340,8 @@ function TodoApp() {
 }
 ```
 
-## 🤔 Wait, Did We Just...?
+## 🤔 Attendez, venons-nous de... ?
 
-_"Did I just obsolete forms for client-side updates? 🤦 The data syncs back to the main store either way... Forms or direct mutations, jods handles it all!"_
+_"Ai-je simplement rendu les formulaires obsolètes pour les mises à jour côté client ? 🤦 Les données se synchronisent de toute façon vers le store principal... Formulaires ou mutations directes, jods gère tout !"_
 
-With jods, you get the best of both worlds 🙌 - server-side form submissions for permanent data changes and direct client-side mutations for responsive UI updates. Direct mutations give you that immediate reactive feel 🤷, while forms handle the heavy lifting of server persistence. Use whichever fits your needs at the moment! 🙇
+Avec jods, vous avez le meilleur des deux mondes 🙌 : soumissions de formulaires côté serveur pour les changements de données permanents et mutations directes côté client pour des mises à jour d'UI réactives. Les mutations directes vous donnent cette sensation réactive immédiate 🤷, tandis que les formulaires prennent en charge le travail lourd de la persistance serveur. Utilisez ce qui correspond à vos besoins du moment ! 🙇

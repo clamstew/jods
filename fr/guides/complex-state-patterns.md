@@ -1,21 +1,21 @@
-# Complex State Patterns
+# Motifs d'état complexe
 
-> Best practices for managing complex state structures in jods
+> Bonnes pratiques pour gérer des structures d'état complexes dans jods
 
 ## Introduction
 
-As applications grow in complexity, managing state becomes increasingly challenging. This guide explores optimal patterns for structuring and managing complex state in jods, helping you avoid common pitfalls and leverage the library's strengths.
+À mesure que les applications gagnent en complexité, gérer l'état devient de plus en plus difficile. Ce guide explore des motifs efficaces pour structurer et gérer un état complexe dans jods, afin de vous aider à éviter les pièges courants et à tirer parti des forces de la bibliothèque.
 
-## Structuring Complex State
+## Structurer un état complexe
 
-### Domain-Based Organization
+### Organisation par domaine
 
-Organize your state based on domain concepts rather than UI components:
+Organisez votre état selon des concepts du domaine plutôt que selon des composants d'UI :
 
 ```js
 import { store } from "jods";
 
-// ✅ Domain-based organization
+// ✅ Organisation par domaine
 const appStore = store({
   users: {
     current: null,
@@ -40,14 +40,14 @@ const appStore = store({
 });
 ```
 
-This approach makes your state more navigable and conceptually clear.
+Cette approche rend l'état plus facile à parcourir et plus clair conceptuellement.
 
-### Normalized State
+### État normalisé
 
-For complex relational data, consider a normalized approach:
+Pour des données relationnelles complexes, envisagez une approche normalisée :
 
 ```js
-// ❌ Nested and redundant
+// ❌ Imbriqué et redondant
 const messyStore = store({
   posts: [
     {
@@ -61,7 +61,7 @@ const messyStore = store({
   ],
 });
 
-// ✅ Normalized
+// ✅ Normalisé
 const normalizedStore = store({
   entities: {
     users: {
@@ -81,15 +81,15 @@ const normalizedStore = store({
 });
 ```
 
-Benefits of normalization:
+Avantages de la normalisation :
 
-- Eliminates data duplication
-- Makes updates more predictable
-- Improves performance for large datasets
+- Élimine la duplication des données
+- Rend les mises à jour plus prévisibles
+- Améliore les performances pour les grands jeux de données
 
-### State Slices for Large Applications
+### Tranches d'état pour les grandes applications
 
-For very large applications, consider splitting state into logical slices:
+Pour de très grandes applications, envisagez de découper l'état en tranches logiques :
 
 ```js
 import { store } from "jods";
@@ -113,7 +113,7 @@ const cartStore = store({
   payment: {},
 });
 
-// Connect stores when needed
+// Relier les stores lorsque c'est nécessaire
 userStore.subscribe(() => {
   if (userStore.current && userStore.current.cart) {
     cartStore.hydrate(userStore.current.cart);
@@ -121,11 +121,11 @@ userStore.subscribe(() => {
 });
 ```
 
-## Managing Complex State Updates
+## Gérer des mises à jour d'état complexes
 
-### Computed Properties for Derived State
+### Propriétés calculées pour l'état dérivé
 
-Use computed properties for any state that can be derived from other state:
+Utilisez des propriétés calculées pour tout état qui peut être dérivé d'un autre état :
 
 ```js
 import { store, computed } from "jods";
@@ -137,7 +137,7 @@ const appStore = store({
   },
 });
 
-// Add computed properties for derived values
+// Ajouter des propriétés calculées pour les valeurs dérivées
 appStore.cart.subtotal = computed(() => {
   return appStore.cart.items.reduce(
     (sum, item) => sum + item.price * item.quantity,
@@ -154,9 +154,9 @@ appStore.cart.total = computed(() => {
 });
 ```
 
-### State Mutations with Helper Functions
+### Mutations d'état avec des fonctions utilitaires
 
-For complex mutations, create helper functions:
+Pour des mutations complexes, créez des fonctions utilitaires :
 
 ```js
 function addToCart(productId, quantity = 1) {
@@ -168,14 +168,14 @@ function addToCart(productId, quantity = 1) {
   );
 
   if (existingItem) {
-    // Update existing item
+    // Mettre à jour l'article existant
     const index = appStore.cart.items.indexOf(existingItem);
     appStore.cart.items[index] = {
       ...existingItem,
       quantity: existingItem.quantity + quantity,
     };
   } else {
-    // Add new item
+    // Ajouter un nouvel article
     appStore.cart.items.push({
       id: product.id,
       name: product.name,
@@ -188,9 +188,9 @@ function addToCart(productId, quantity = 1) {
 }
 ```
 
-### Handling Asynchronous Updates
+### Gérer les mises à jour asynchrones
 
-Pattern for handling async operations:
+Motif pour gérer les opérations asynchrones :
 
 ```js
 import { store } from "jods";
@@ -204,7 +204,7 @@ const appStore = store({
 });
 
 async function fetchUsers() {
-  // Set loading state
+  // Activer l'état de chargement
   appStore.users.loading = true;
   appStore.users.error = null;
 
@@ -213,53 +213,53 @@ async function fetchUsers() {
     if (!response.ok) throw new Error("Failed to fetch users");
 
     const data = await response.json();
-    // Update store with fetched data
+    // Mettre à jour le store avec les données récupérées
     appStore.users.list = data;
     appStore.users.loading = false;
   } catch (err) {
-    // Handle error state
+    // Gérer l'état d'erreur
     appStore.users.error = err.message;
     appStore.users.loading = false;
   }
 }
 ```
 
-## Handling Edge Cases
+## Gérer les cas limites
 
-### Deep Objects with Circular References
+### Objets profonds avec références circulaires
 
-jods handles circular references properly:
+jods gère correctement les références circulaires :
 
 ```js
 const teamStore = store({
   members: [],
 });
 
-// Create a circular reference
+// Créer une référence circulaire
 const alice = { id: 1, name: "Alice" };
 const bob = { id: 2, name: "Bob", manager: alice };
 alice.reports = [bob];
 
-// jods handles this correctly
+// jods gère cela correctement
 teamStore.members = [alice, bob];
 
-// Even snapshots work properly
+// Même les instantanés fonctionnent correctement
 const snapshot = teamStore.json();
-// Circular references are preserved with special marking
+// Les références circulaires sont conservées avec un marquage spécial
 ```
 
-### Large Collections
+### Grandes collections
 
-For large collections, consider pagination or virtualization strategies:
+Pour de grandes collections, envisagez des stratégies de pagination ou de virtualisation :
 
 ```js
 const dataStore = store({
-  allItems: [], // Full dataset (could be thousands of items)
+  allItems: [], // Jeu de données complet (peut compter des milliers d'éléments)
   pagination: {
     pageSize: 20,
     currentPage: 1,
   },
-  // Computed property for current page items
+  // Propriété calculée pour les éléments de la page courante
   currentPageItems: computed(() => {
     const { pageSize, currentPage } = dataStore.pagination;
     const startIndex = (currentPage - 1) * pageSize;
@@ -268,9 +268,9 @@ const dataStore = store({
 });
 ```
 
-## Real-World Patterns
+## Motifs du monde réel
 
-### Form State Management
+### Gestion de l'état de formulaire
 
 ```js
 const formStore = store({
@@ -287,7 +287,7 @@ const formStore = store({
   errors: {},
 });
 
-// Computed validation
+// Validation calculée
 formStore.errors = computed(() => {
   const errors = {};
   const { username, email, password } = formStore.values;
@@ -306,14 +306,14 @@ formStore.isValid = computed(() => {
   return Object.keys(formStore.errors).length === 0;
 });
 
-// Field update function
+// Fonction de mise à jour des champs
 function updateField(field, value) {
   formStore.values[field] = value;
   formStore.touched[field] = true;
 }
 ```
 
-### Authentication State
+### État d'authentification
 
 ```js
 const authStore = store({
@@ -327,7 +327,7 @@ authStore.isAuthenticated = computed(() => {
   return !!authStore.token && !!authStore.user;
 });
 
-// Auth operations
+// Opérations d'authentification
 async function login(credentials) {
   authStore.loading = true;
   authStore.error = null;
@@ -353,14 +353,14 @@ async function login(credentials) {
 }
 ```
 
-## Testing Complex State
+## Tester un état complexe
 
-Creating testable state structures:
+Créer des structures d'état testables :
 
 ```js
 import { store } from "jods";
 
-// Create a factory function for consistent store initialization
+// Créer une fonction fabrique pour initialiser le store de façon cohérente
 function createAppStore(initialState = {}) {
   return store({
     users: { list: [], current: null },
@@ -369,7 +369,7 @@ function createAppStore(initialState = {}) {
   });
 }
 
-// In tests
+// Dans les tests
 describe("App Store", () => {
   let testStore;
 
@@ -391,18 +391,18 @@ describe("App Store", () => {
 
 ## Conclusion
 
-Building complex applications with jods is straightforward when following these patterns. Remember that:
+Construire des applications complexes avec jods est simple lorsque vous suivez ces motifs. Retenez que :
 
-1. State organization should reflect your domain
-2. Computed properties should handle derived state
-3. Normalized state improves maintainability for relational data
-4. Helper functions can encapsulate complex state transitions
-5. Clear patterns for async operations keep your code predictable
+1. L'organisation de l'état doit refléter votre domaine
+2. Les propriétés calculées doivent prendre en charge l'état dérivé
+3. L'état normalisé améliore la maintenabilité des données relationnelles
+4. Les fonctions utilitaires peuvent encapsuler des transitions d'état complexes
+5. Des motifs clairs pour les opérations asynchrones gardent votre code prévisible
 
-By following these guidelines, you can build robust, maintainable applications of any complexity while leveraging jods' reactive capabilities.
+En suivant ces recommandations, vous pouvez construire des applications robustes et maintenables, quelle que soit leur complexité, tout en tirant parti des capacités réactives de jods.
 
-## See Also
+## Voir aussi
 
-- [Performance Best Practices](https://jods.run/fr/guides/performance-best-practices.md)
-- [API Reference](https://jods.run/fr/api-reference.md)
-- [Fine-Grained Reactivity](https://jods.run/fr/fine-grained-reactivity.md)
+- [Bonnes pratiques de performance](https://jods.run/fr/guides/performance-best-practices.md)
+- [Référence de l'API](https://jods.run/fr/api-reference.md)
+- [Réactivité à grain fin](https://jods.run/fr/fine-grained-reactivity.md)

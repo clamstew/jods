@@ -1,79 +1,79 @@
-# 🧬 Fine-grained Reactivity
+# 🧬 Reactividad de grano fino
 
-> JODS uses a signal-based reactive system to provide efficient, fine-grained updates to subscribers. This optimization ensures that subscribers are only notified when the specific data they depend on changes.
+> JODS usa un sistema reactivo basado en señales para ofrecer actualizaciones eficientes y de grano fino a los suscriptores. Esta optimización garantiza que los suscriptores solo se notifiquen cuando cambian los datos concretos de los que dependen.
 
-## 🤔 How It Works
+## 🤔 Cómo funciona
 
-Unlike many state management libraries that notify all subscribers whenever any part of the state changes, JODS tracks which properties each subscriber actually uses and only triggers updates when those specific properties change.
+A diferencia de muchas bibliotecas de gestión de estado que notifican a todos los suscriptores cuando cambia cualquier parte del estado, JODS sigue qué propiedades usa realmente cada suscriptor y solo dispara actualizaciones cuando cambian esas propiedades concretas.
 
-### 📡 Signal-based Architecture
+### 📡 Arquitectura basada en señales
 
-The store implementation uses these key concepts:
+La implementación del store usa estos conceptos clave:
 
-1. **Signals**: Each property in your store is backed by a signal (a read/write pair of functions)
-2. **Dependency Tracking**: JODS automatically tracks which properties are accessed during a subscriber function
-3. **Fine-grained Notifications**: Updates only trigger for subscribers that depend on changed properties
+1. **Señales**: cada propiedad de tu store está respaldada por una señal (un par de funciones de lectura/escritura)
+2. **Seguimiento de dependencias**: JODS sigue de forma automática qué propiedades se acceden durante una función suscriptora
+3. **Notificaciones de grano fino**: las actualizaciones solo se disparan para los suscriptores que dependen de las propiedades que cambiaron
 
-## 🚀 Benefits
+## 🚀 Beneficios
 
-This approach provides several advantages:
+Este enfoque aporta varias ventajas:
 
-- ✅ **Reduced Re-renders**: Components only re-render when data they actually use changes
-- ⚡ **Better Performance**: Fewer wasted update cycles, especially in larger applications
-- 🪄 **Automatic Optimization**: No manual selector functions needed - dependencies are tracked automatically
+- ✅ **Menos rerenderizados**: los componentes solo se vuelven a renderizar cuando cambian los datos que realmente usan
+- ⚡ **Mejor rendimiento**: menos ciclos de actualización desperdiciados, sobre todo en aplicaciones más grandes
+- 🪄 **Optimización automática**: no hace falta escribir funciones selector a mano; las dependencias se siguen de forma automática
 
-## 🔄 Subscription Behavior
+## 🔄 Comportamiento de las suscripciones
 
-When you subscribe to a store, JODS uses an automatic dependency tracking mechanism:
+Cuando te suscribes a un store, JODS usa un mecanismo automático de seguimiento de dependencias:
 
-1. JODS runs your subscriber function immediately, and again on each notification, to track which properties are accessed
-2. It notifies the subscriber when those currently tracked properties change
-3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change — including **in-place nested writes** (for example `store.user.profile.theme = "dark"`). Subscribers that depend on a root key are also notified when nested data under that key changes.
-4. A parameter list with a named parameter, including a destructured parameter, a rest parameter, or a default value marks a snapshot reader. Those subscribers receive a plain structuredClone-safe snapshot, including after nested writes.
-5. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. After `store.items.push(2)`, `store.items`, `getState().items`, and `computed(() => store.items)()` are the same reference as before the write. Compare contents, or a field such as `length`, when a reference check is meant to detect an in-place change. A `React.memo` child that receives `state.items` and compares that prop by reference can skip an update after such a write.
+1. JODS ejecuta tu función suscriptora de inmediato, y de nuevo en cada notificación, para seguir qué propiedades se acceden
+2. Notifica al suscriptor cuando cambian esas propiedades que se están siguiendo
+3. Si tu suscriptor no accede a ninguna propiedad, se convierte en un suscriptor global que se notifica ante cualquier cambio, incluidas las **escrituras anidadas en su sitio** (por ejemplo `store.user.profile.theme = "dark"`). Los suscriptores que dependen de una clave raíz también se notifican cuando cambian datos anidados bajo esa clave.
+4. Una lista de parámetros con un parámetro con nombre, incluido un parámetro desestructurado, un parámetro rest o un valor por defecto, marca un lector de instantáneas. Esos suscriptores reciben una instantánea plana segura para structuredClone, también después de escrituras anidadas.
+5. Las escrituras anidadas mantienen la misma identidad de array u objeto en el store, en `getState()` y en las lecturas de `computed()` de esa clave. Después de `store.items.push(2)`, `store.items`, `getState().items` y `computed(() => store.items)()` son la misma referencia que antes de la escritura. Compara el contenido, o un campo como `length`, cuando una comprobación de referencia pretende detectar un cambio en su sitio. Un hijo con `React.memo` que recibe `state.items` y compara esa prop por referencia puede saltarse una actualización después de una escritura así.
 
-### 🎯 Dependency tracking scope
+### 🎯 Alcance del seguimiento de dependencias
 
-For `store.subscribe()`, dependencies are **re-tracked on every notification** (and on the initial call). The callback runs under the tracking subscriber, previous signal and computed subscriptions are detached, and only the keys and computeds read on that run are registered again. Keys you start reading after a condition flips receive later updates, and keys you stop reading no longer notify that subscriber. (`computed()` also re-tracks on each recompute.)
+Para `store.subscribe()`, las dependencias se **vuelven a seguir en cada notificación** (y en la llamada inicial). El callback se ejecuta bajo el suscriptor de seguimiento, se desconectan las suscripciones anteriores a señales y computed, y solo se registran de nuevo las claves y los computed leídos en esa ejecución. Las claves que empiezas a leer después de que una condición cambie reciben actualizaciones posteriores, y las claves que dejas de leer ya no notifican a ese suscriptor. (`computed()` también vuelve a seguir dependencias en cada recálculo.)
 
-If a subscriber schedules work (for example with `queueMicrotask`) and does **not** read the proxy during the notify callback itself, jods keeps the previous dep set so deferred UI paints stay fine-grained. `JodsElement` re-tracks dependencies on every paint (including when you override `update()` to use `requestAnimationFrame` and still call `_paint()`), so conditional reads in `render()` stay fine-grained across one or more bound stores. `getState()` or `json()` during `render()` keeps that store globally subscribed, including when `render()` also reads a specific key.
+Si un suscriptor programa trabajo (por ejemplo con `queueMicrotask`) y **no** lee el proxy durante el propio callback de notificación, jods conserva el conjunto anterior de dependencias para que los pintados diferidos de UI sigan siendo de grano fino. `JodsElement` vuelve a seguir dependencias en cada pintado (también cuando sobrescribes `update()` para usar `requestAnimationFrame` y sigues llamando a `_paint()`), así que las lecturas condicionales en `render()` se mantienen de grano fino en uno o varios stores enlazados. `getState()` o `json()` durante `render()` deja ese store suscrito de forma global, también cuando `render()` lee además una clave concreta.
 
 ```js
-// Tracks `title` on every run. After showDetails flips to true, `description` is also tracked.
-// If showDetails flips back to false, later `description` writes no longer notify this subscriber.
+// Sigue `title` en cada ejecución. Cuando showDetails pasa a true, también se sigue `description`.
+// Si showDetails vuelve a false, las escrituras posteriores de `description` ya no notifican a este suscriptor.
 store.subscribe(() => {
-  console.log("Always shows:", store.title);
+  console.log("Siempre se muestra:", store.title);
   if (store.showDetails) {
-    console.log("Only when details shown:", store.description);
+    console.log("Solo cuando se muestran los detalles:", store.description);
   }
 });
 ```
 
-### 🗑️ Unsubscribe Behavior
+### 🗑️ Comportamiento al cancelar la suscripción
 
-The `subscribe` method returns an unsubscribe function that you can call to stop receiving updates:
+El método `subscribe` devuelve una función de cancelación que puedes llamar para dejar de recibir actualizaciones:
 
 ```js
 const unsubscribe = store.subscribe((state) => {
-  console.log("Count:", state.count);
+  console.log("Contador:", state.count);
 });
 
-// Later, when you want to stop receiving updates
+// Más tarde, cuando quieras dejar de recibir actualizaciones
 unsubscribe();
 ```
 
-When you call the unsubscribe function:
+Cuando llamas a la función de cancelación:
 
-1. The subscriber is immediately removed from the notification list
-2. All signal subscriptions associated with this subscriber are properly cleaned up
-3. The subscriber will never be called again when properties change
-4. Memory usage is optimized by removing all references to the subscriber
+1. El suscriptor se elimina de inmediato de la lista de notificaciones
+2. Todas las suscripciones a señales asociadas a este suscriptor se limpian correctamente
+3. El suscriptor no se volverá a llamar nunca cuando cambien las propiedades
+4. El uso de memoria se optimiza al quitar todas las referencias al suscriptor
 
-This clean unsubscribe behavior ensures your application doesn't experience memory leaks or unexpected behavior when components are unmounted or subscriptions are no longer needed.
+Este comportamiento limpio de cancelación evita fugas de memoria o un comportamiento inesperado cuando se desmontan componentes o las suscripciones ya no hacen falta.
 
-## 💡 Examples
+## 💡 Ejemplos
 
-### 🟢 Basic Example
+### 🟢 Ejemplo básico
 
 ```js
 import { store } from "jods";
@@ -84,72 +84,72 @@ const appState = store({
   counter: 0,
 });
 
-// This subscriber only depends on counter
+// Este suscriptor solo depende de counter
 appState.subscribe((state) => {
-  console.log("Counter:", state.counter);
+  console.log("Contador:", state.counter);
 });
 
-// This subscriber only depends on theme
+// Este suscriptor solo depende de theme
 appState.subscribe((state) => {
-  console.log("Theme:", state.theme);
+  console.log("Tema:", state.theme);
 });
 
-// Updating counter only notifies the first subscriber
+// Actualizar counter solo notifica al primer suscriptor
 appState.counter++;
 
-// Updating theme only notifies the second subscriber
+// Actualizar theme solo notifica al segundo suscriptor
 appState.theme = "dark";
 ```
 
-### ⚛️ React Component Example
+### ⚛️ Ejemplo de componente React
 
 ```jsx
 import { store } from "jods";
 import { useJods } from "jods/react";
 
-// Create a store with multiple sections
+// Crear un store con varias secciones
 const appStore = store({
   user: { name: "Burt", role: "admin" },
   settings: { theme: "light", notifications: true },
-  todos: [{ text: "Buy milk", done: false }],
+  todos: [{ text: "Comprar leche", done: false }],
 });
 
-// UserProfile component only re-renders when user data changes
+// El componente UserProfile solo se rerenderiza cuando cambian los datos de user
 function UserProfile() {
   const state = useJods(appStore);
-  console.log("UserProfile render");
+  console.log("Render de UserProfile");
 
-  return <div>User: {state.user.name}</div>;
+  return <div>Usuario: {state.user.name}</div>;
 }
 
-// SettingsPanel component only re-renders when settings change
+// El componente SettingsPanel solo se rerenderiza cuando cambian settings
 function SettingsPanel() {
   const state = useJods(appStore);
-  console.log("SettingsPanel render");
+  console.log("Render de SettingsPanel");
 
   return (
     <div>
-      <div>Theme: {state.settings.theme}</div>
+      <div>Tema: {state.settings.theme}</div>
       <button
         onClick={() =>
           (appStore.settings.theme =
             state.settings.theme === "light" ? "dark" : "light")
         }
       >
-        Toggle Theme
+        Alternar tema
       </button>
     </div>
   );
 }
 
-// TodoList component only re-renders when todos change
+// El componente TodoList solo se rerenderiza cuando cambian los todos
 function TodoList() {
   const state = useJods(appStore);
-  console.log("TodoList render");
+  console.log("Render de TodoList");
 
   return (
     <div>
-      <h3>Todos:</h3>
+      <h3>Tareas:</h3>
       <ul>
         {state.todos.map((todo, i) => (
           <li key={i}>{todo.text}</li>
@@ -158,48 +158,48 @@ function TodoList() {
       <button
         onClick={() =>
           appStore.todos.push({
-            text: "New todo",
+            text: "Nueva tarea",
             done: false,
           })
         }
       >
-        Add Todo
+        Añadir tarea
       </button>
     </div>
   );
 }
 ```
 
-## 🛠️ Technical Implementation
+## 🛠️ Implementación técnica
 
-Under the hood, JODS implements this optimization using a combination of JavaScript's Proxy and a dependency tracking system:
+Por debajo, JODS implementa esta optimización combinando el Proxy de JavaScript y un sistema de seguimiento de dependencias:
 
-1. When a subscriber runs, on the initial call and on every later notification, JODS tracks which properties are accessed
-2. These dependencies are stored in a map for that specific subscriber and replaced on each run
-3. When properties are updated, JODS only notifies subscribers that currently depend on those properties
+1. Cuando un suscriptor se ejecuta, en la llamada inicial y en cada notificación posterior, JODS sigue qué propiedades se acceden
+2. Esas dependencias se guardan en un mapa de ese suscriptor concreto y se reemplazan en cada ejecución
+3. Cuando se actualizan propiedades, JODS solo notifica a los suscriptores que dependen en ese momento de esas propiedades
 
-This approach is similar to the reactivity systems in modern frameworks like Vue 3 and SolidJS, but it's packaged in a framework-agnostic way that feels like working with plain JavaScript objects.
+Este enfoque es similar a los sistemas de reactividad de frameworks modernos como Vue 3 y SolidJS, pero se empaqueta de forma independiente del framework y se siente como trabajar con objetos JavaScript planos.
 
-## ⚖️ Comparison with Other Approaches
+## ⚖️ Comparación con otros enfoques
 
-| Approach                  | Update Strategy                                       | Performance                    |
-| ------------------------- | ----------------------------------------------------- | ------------------------------ |
-| Redux                     | Notify all subscribers, components must use selectors | Requires manual optimization   |
-| Zustand                   | Store-wide updates, selector functions needed         | Requires manual optimization   |
-| Signals (SolidJS, Preact) | Property-level granularity                            | Automatic fine-grained updates |
-| JODS                      | Property-level granularity with automatic tracking    | Automatic fine-grained updates |
+| Enfoque                   | Estrategia de actualización                                   | Rendimiento                         |
+| ------------------------- | ------------------------------------------------------------- | ----------------------------------- |
+| Redux                     | Notifica a todos los suscriptores; los componentes deben usar selectores | Requiere optimización manual |
+| Zustand                   | Actualizaciones de todo el store; hacen falta funciones selector | Requiere optimización manual     |
+| Signals (SolidJS, Preact) | Granularidad a nivel de propiedad                             | Actualizaciones automáticas de grano fino |
+| JODS                      | Granularidad a nivel de propiedad con seguimiento automático  | Actualizaciones automáticas de grano fino |
 
-## 👍 Best Practices
+## 👍 Buenas prácticas
 
-To get the most out of JODS's fine-grained reactivity:
+Para sacar el máximo partido a la reactividad de grano fino de JODS:
 
-1. **Keep subscriber functions focused**: Access only the properties you need
-2. **Structure your state logically**: Group related data together
-3. **Use computed values**: These automatically track their dependencies too
+1. **Mantén enfocadas las funciones suscriptoras**: accede solo a las propiedades que necesitas
+2. **Estructura el estado de forma lógica**: agrupa los datos relacionados
+3. **Usa valores calculados**: también siguen sus dependencias de forma automática
 
-## 🌳 Deep Nesting and Arrays
+## 🌳 Anidamiento profundo y arrays
 
-JODS's fine-grained tracking works with deeply nested properties and arrays. When you access a nested property or array element, JODS tracks that specific path as a dependency.
+El seguimiento de grano fino de JODS funciona con propiedades y arrays muy anidados. Cuando accedes a una propiedad anidada o a un elemento de array, JODS sigue esa ruta concreta como dependencia.
 
 ```js
 const store = createStore({
@@ -211,11 +211,11 @@ const store = createStore({
   items: [1, 2, 3],
 });
 
-// This only tracks nested.deeply.value as a dependency
+// Esto solo sigue nested.deeply.value como dependencia
 store.subscribe((state) => console.log(state.nested.deeply.value));
 
-// This only tracks items as a dependency
+// Esto solo sigue items como dependencia
 store.subscribe((state) => console.log(state.items.length));
 ```
 
-A plain `store.subscribe(fn)` that does not read a specific nested path (a whole-store / global subscriber) is still notified when nested data changes in place. jods bubbles nested writes to the root key's subscribers without cloning parent objects on every write.
+Un `store.subscribe(fn)` plano que no lee una ruta anidada concreta (un suscriptor de todo el store / global) sigue notificándose cuando los datos anidados cambian en su sitio. jods propaga las escrituras anidadas a los suscriptores de la clave raíz sin clonar los objetos padre en cada escritura.

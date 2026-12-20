@@ -1,29 +1,29 @@
-# Migrating to jods
+# Migrer vers jods
 
-> Step-by-step guide to migrate from Remix loaders/actions to jods
+> Guide étape par étape pour migrer des loaders/actions Remix vers jods
 
-# 🚀 Migrating from Loaders/Actions to jods
+# 🚀 Migrer des loaders/actions vers jods
 
-This guide helps you incrementally migrate your existing Remix application to use jods stores for state management.
+Ce guide vous aide à migrer progressivement votre application Remix existante pour utiliser des stores jods pour la gestion d'état.
 
-## 🛣️ Step-by-Step Migration
+## 🛣️ Migration étape par étape
 
-### 🔍 1. Identify Loaders to Convert
+### 🔍 1. Identifier les loaders à convertir
 
-Look for loaders that fetch and return data that would benefit from reactivity:
+Cherchez les loaders qui récupèrent et retournent des données qui bénéficieraient de la réactivité :
 
 ```typescript
-// Before: Traditional loader
+// Avant : loader traditionnel
 export const loader = async ({ request }) => {
   const user = await getUserFromDatabase();
   return json({ user });
 };
 ```
 
-### 🏗️ 2. Create a jods Store
+### 🏗️ 2. Créer un store jods
 
 ```typescript
-// After: jods store
+// Après : store jods
 import { defineStore } from "jods/remix";
 import { z } from "zod";
 
@@ -32,22 +32,22 @@ export const user = defineStore({
   schema: z.object({
     name: z.string(),
     email: z.string().email(),
-    // other fields
+    // autres champs
   }),
   loader: async ({ request }) => {
     return await getUserFromDatabase();
   },
 });
 
-// Simplified loader
+// Loader simplifié
 import { withJods } from "jods/remix";
 export const loader = withJods([user]);
 ```
 
-### 🔄 3. Convert Actions to Handlers
+### 🔄 3. Convertir les actions en handlers
 
 ```typescript
-// Before: Traditional action
+// Avant : action traditionnelle
 export const action = async ({ request }) => {
   const form = await request.formData();
   const name = form.get("name");
@@ -55,9 +55,9 @@ export const action = async ({ request }) => {
   return redirect("/profile");
 };
 
-// After: jods handler
+// Après : handler jods
 export const user = defineStore({
-  // ...existing store config
+  // ...configuration existante du store
   handlers: {
     async updateProfile({ current, form }) {
       const name = form.get("name");
@@ -68,10 +68,10 @@ export const user = defineStore({
 });
 ```
 
-### 🧩 4. Update Components
+### 🧩 4. Mettre à jour les composants
 
 ```tsx
-// Before: Using useLoaderData
+// Avant : utilisation de useLoaderData
 import { useLoaderData } from "@remix-run/react";
 
 export default function Profile() {
@@ -88,7 +88,7 @@ export default function Profile() {
   );
 }
 
-// After: Using jods with the recommended useJods hook
+// Après : utilisation de jods avec le hook recommandé useJods
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
@@ -107,15 +107,15 @@ export default function Profile() {
 }
 ```
 
-## 🔄 Incremental Adoption with `connectActionToJods`
+## 🔄 Adoption progressive avec `connectActionToJods`
 
-Sometimes you can't migrate a whole action at once. Use `connectActionToJods` to gradually adopt jods:
+Parfois vous ne pouvez pas migrer une action entière d'un coup. Utilisez `connectActionToJods` pour adopter jods progressivement :
 
 ```typescript
 import { connectActionToJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
-// Keep your existing action
+// Conserver votre action existante
 const existingAction = async ({ request }) => {
   const form = await request.formData();
   const name = form.get("name");
@@ -123,22 +123,22 @@ const existingAction = async ({ request }) => {
   return updatedUser;
 };
 
-// Connect it to jods
+// La relier à jods
 export const action = connectActionToJods(user, existingAction);
 ```
 
-## ✅ Migration Checklist
+## ✅ Liste de contrôle de la migration
 
-- [x] 🔍 **Identify state** that would benefit from reactivity
-- [x] 📝 **Define schemas** using Zod for type safety
-- [x] 🏗️ **Create jods stores** for each data domain
-- [x] 🔄 **Convert loaders** to use `withJods`
-- [x] 🛠️ **Migrate actions** to store handlers
-- [x] 🧩 **Update components** to use `useJods` hook
+- [x] 🔍 **Identifier l'état** qui bénéficierait de la réactivité
+- [x] 📝 **Définir des schémas** avec Zod pour la sécurité de types
+- [x] 🏗️ **Créer des stores jods** pour chaque domaine de données
+- [x] 🔄 **Convertir les loaders** pour utiliser `withJods`
+- [x] 🛠️ **Migrer les actions** vers des handlers du store
+- [x] 🧩 **Mettre à jour les composants** pour utiliser le hook `useJods`
 
-## 🔀 Handling Redirects
+## 🔀 Gestion des redirections
 
-When you need to redirect after a form submission:
+Lorsque vous devez rediriger après une soumission de formulaire :
 
 ```typescript
 import { redirect } from "@remix-run/node";
@@ -152,17 +152,17 @@ export const user = defineStore({
         email: form.get("email"),
       });
 
-      // Throw a redirect instead of returning state
-      // This will be handled by Remix
+      // Lever une redirection au lieu de retourner l'état
+      // Remix s'en chargera
       throw redirect(`/users/${user.id}`);
     },
   },
 });
 ```
 
-## 🔒 Handling Authorization
+## 🔒 Gestion de l'autorisation
 
-For protected routes and data:
+Pour les routes et données protégées :
 
 ```typescript
 export const protectedData = defineStore({
@@ -171,23 +171,23 @@ export const protectedData = defineStore({
     /* ... */
   }),
   loader: async ({ request }) => {
-    // Check authentication
+    // Vérifier l'authentification
     const user = await authenticateUser(request);
     if (!user) {
       throw redirect("/login");
     }
 
-    // Get data for authenticated user
+    // Obtenir les données de l'utilisateur authentifié
     return getProtectedData(user.id);
   },
 });
 ```
 
-## 🔄 Migrating from Individual Hooks to useJods
+## 🔄 Migrer des hooks individuels vers useJods
 
-If you're already using jods with the individual hooks (`useJodsStore` and `useJodsForm`), here's how to migrate to the new unified `useJods` hook:
+Si vous utilisez déjà jods avec les hooks individuels (`useJodsStore` et `useJodsForm`), voici comment migrer vers le nouveau hook unifié `useJods` :
 
-### Before: Using Individual Hooks
+### Avant : utilisation des hooks individuels
 
 ```tsx
 import { useJodsStore, useJodsForm } from "jods/remix";
@@ -195,13 +195,13 @@ import { user } from "~/jods/user.jods";
 import { useLoaderData } from "@remix-run/react";
 
 export default function Profile() {
-  // Access store data
+  // Accéder aux données du store
   const userData = useJodsStore(user);
 
-  // Get loader data separately
+  // Obtenir les données du loader séparément
   const loaderData = useLoaderData();
 
-  // Access form handlers separately
+  // Accéder aux handlers de formulaire séparément
   const updateProfileForm = useJodsForm(user, "updateProfile");
   const changePasswordForm = useJodsForm(user, "changePassword");
 
@@ -224,14 +224,14 @@ export default function Profile() {
 }
 ```
 
-### After: Using the Unified useJods Hook
+### Après : utilisation du hook unifié useJods
 
 ```tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
 export default function Profile() {
-  // Get everything in one hook call
+  // Tout obtenir en un seul appel de hook
   const { stores, actions, loaderData } = useJods(user, [
     "updateProfile",
     "changePassword",
@@ -256,10 +256,10 @@ export default function Profile() {
 }
 ```
 
-### Benefits of Using the Unified Hook
+### Avantages du hook unifié
 
-- ✅ **Less Code**: Fewer imports and hook calls
-- ✅ **Better Organization**: All related functionality grouped together
-- ✅ **Direct Mutations**: Ability to directly update properties (`stores.name = "New Name"`)
-- ✅ **Automatic Access to Loader Data**: No need for separate `useLoaderData`
-- ✅ **Improved DX**: Actions organized by name for better discoverability
+- ✅ **Moins de code** : Moins d'imports et d'appels de hooks
+- ✅ **Meilleure organisation** : Toute la fonctionnalité liée regroupée
+- ✅ **Mutations directes** : Capacité de mettre à jour des propriétés directement (`stores.name = "New Name"`)
+- ✅ **Accès automatique aux données du loader** : Pas besoin d'un `useLoaderData` séparé
+- ✅ **Meilleure DX** : Actions organisées par nom pour une meilleure découvrabilité

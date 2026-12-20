@@ -1,12 +1,12 @@
-# Framework Integration Examples
+# Exemples d'intégration frameworks
 
-> This page provides practical, ready-to-use examples of the `sync` API with different frameworks. Each example demonstrates a common use case that you can adapt for your own applications.
+> Cette page propose des exemples pratiques et prêts à l'emploi de l'API `sync` avec différents frameworks. Chaque exemple illustre un cas d'usage courant que vous pouvez adapter à vos propres applications.
 
-## React Examples
+## Exemples React
 
-### Real-time Chat Application
+### Application de chat en temps réel
 
-This example shows how to build a simple real-time chat application using React and the `sync` API:
+Cet exemple montre comment construire une application de chat simple en temps réel avec React et l'API `sync` :
 
 ```tsx
 import React, { useState, useEffect, useRef } from "react";
@@ -14,7 +14,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
-// Define our chat store structure
+// Définir la structure du store de chat
 interface Message {
   id: string;
   user: string;
@@ -34,7 +34,7 @@ interface ChatStore {
   currentUser: User;
 }
 
-// Create the store
+// Créer le store
 const chatStore = store<ChatStore>({
   messages: [],
   users: [],
@@ -45,28 +45,28 @@ const chatStore = store<ChatStore>({
   },
 });
 
-// Chat component
+// Composant de chat
 function ChatApp() {
   const state = useJods(chatStore);
   const [connected, setConnected] = useState(false);
   const [inputText, setInputText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom of messages
+  // Faire défiler automatiquement vers le bas des messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [state.messages.length]);
 
-  // Setup WebSocket and sync
+  // Configurer WebSocket et sync
   useEffect(() => {
-    // Real app would use a server URL here
+    // Une vraie application utiliserait ici l'URL du serveur
     const socket = new WebSocket("wss://chat-server.example.com/ws");
 
-    // Connection status handlers
+    // Gestionnaires de l'état de connexion
     socket.addEventListener("open", () => {
       setConnected(true);
 
-      // Announce our user joined
+      // Annoncer que notre utilisateur a rejoint
       socket.send(
         JSON.stringify({
           type: "user-joined",
@@ -79,23 +79,23 @@ function ChatApp() {
       setConnected(false);
     });
 
-    // Setup sync when socket is ready
+    // Configurer sync lorsque le socket est prêt
     let stopSync: (() => void) | null = null;
 
     socket.addEventListener("open", () => {
       stopSync = sync(socket, chatStore, {
-        // Only sync these props for security
+        // Synchroniser uniquement ces propriétés pour la sécurité
         allowKeys: ["messages", "users"],
-        // Don't sync too frequently
+        // Ne pas synchroniser trop souvent
         throttleMs: 300,
       });
     });
 
-    // Clean up
+    // Nettoyer
     return () => {
       if (stopSync) stopSync();
 
-      // Tell server we're leaving
+      // Informer le serveur que nous partons
       if (socket.readyState === WebSocket.OPEN) {
         socket.send(
           JSON.stringify({
@@ -109,13 +109,13 @@ function ChatApp() {
     };
   }, []);
 
-  // Send a new message
+  // Envoyer un nouveau message
   const sendMessage = (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!inputText.trim()) return;
 
-    // Add to local store
+    // Ajouter au store local
     chatStore.messages.push({
       id: `msg-${Date.now()}`,
       user: chatStore.currentUser.name,
@@ -126,11 +126,11 @@ function ChatApp() {
     setInputText("");
   };
 
-  // Set typing status
+  // Définir le statut de saisie
   const handleTyping = () => {
     chatStore.currentUser.status = "typing";
 
-    // Reset status after a delay
+    // Réinitialiser le statut après un délai
     setTimeout(() => {
       if (chatStore.currentUser.status === "typing") {
         chatStore.currentUser.status = "online";
@@ -141,9 +141,9 @@ function ChatApp() {
   return (
     <div className="chat-container">
       <div className="chat-header">
-        <h2>Chat Room</h2>
+        <h2>Salon de chat</h2>
         <div className={`status ${connected ? "connected" : "disconnected"}`}>
-          {connected ? "Connected" : "Disconnected"}
+          {connected ? "Connecté" : "Déconnecté"}
         </div>
       </div>
 
@@ -169,12 +169,12 @@ function ChatApp() {
         </div>
 
         <div className="users-list">
-          <h3>Online Users ({state.users.length})</h3>
+          <h3>Utilisateurs en ligne ({state.users.length})</h3>
           <ul>
             {state.users.map((user) => (
               <li key={user.id}>
                 {user.name}
-                {user.status === "typing" && <span> (typing...)</span>}
+                {user.status === "typing" && <span> (en train d'écrire...)</span>}
               </li>
             ))}
           </ul>
@@ -187,11 +187,11 @@ function ChatApp() {
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={handleTyping}
-          placeholder="Type a message..."
+          placeholder="Saisissez un message..."
           disabled={!connected}
         />
         <button type="submit" disabled={!connected}>
-          Send
+          Envoyer
         </button>
       </form>
     </div>
@@ -199,9 +199,9 @@ function ChatApp() {
 }
 ```
 
-### Collaborative Todo Application with Real-time Updates
+### Application collaborative de tâches avec mises à jour en temps réel
 
-This example demonstrates a collaborative todo application where multiple users can work on the same todo list:
+Cet exemple présente une application collaborative de tâches où plusieurs utilisateurs peuvent travailler sur la même liste :
 
 ```tsx
 import React, { useEffect, useState } from "react";
@@ -209,7 +209,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
-// Define todo types
+// Définir les types de tâches
 interface Todo {
   id: string;
   text: string;
@@ -225,14 +225,14 @@ interface TodoStore {
   users: string[];
 }
 
-// Create the store
+// Créer le store
 const todoStore = store<TodoStore>({
   todos: [],
   filter: "all",
   users: [],
 });
 
-// Generate a user ID (in a real app, this would come from authentication)
+// Générer un ID utilisateur (dans une vraie application, il viendrait de l'authentification)
 const userId = `user-${Math.random().toString(36).substr(2, 9)}`;
 
 function TodoApp() {
@@ -240,14 +240,14 @@ function TodoApp() {
   const [isConnected, setIsConnected] = useState(false);
   const [newTodoText, setNewTodoText] = useState("");
 
-  // Setup WebSocket and sync
+  // Configurer WebSocket et sync
   useEffect(() => {
-    // Add current user
+    // Ajouter l'utilisateur actuel
     if (!todoStore.users.includes(userId)) {
       todoStore.users.push(userId);
     }
 
-    // Connect to WebSocket
+    // Se connecter au WebSocket
     const socket = new WebSocket("wss://todos-api.example.com/collab");
 
     socket.addEventListener("open", () => {
@@ -258,16 +258,16 @@ function TodoApp() {
       setIsConnected(false);
     });
 
-    // Start syncing
+    // Commencer à synchroniser
     let stopSync: (() => void) | null = null;
 
     socket.addEventListener("open", () => {
       stopSync = sync(socket, todoStore);
     });
 
-    // Clean up
+    // Nettoyer
     return () => {
-      // Remove this user
+      // Retirer cet utilisateur
       todoStore.users = todoStore.users.filter((id) => id !== userId);
 
       if (stopSync) stopSync();
@@ -275,14 +275,14 @@ function TodoApp() {
     };
   }, []);
 
-  // Get filtered todos
+  // Obtenir les tâches filtrées
   const filteredTodos = state.todos.filter((todo) => {
     if (state.filter === "active") return !todo.completed;
     if (state.filter === "completed") return todo.completed;
     return true;
   });
 
-  // Add a new todo
+  // Ajouter une nouvelle tâche
   const addTodo = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -300,7 +300,7 @@ function TodoApp() {
     setNewTodoText("");
   };
 
-  // Toggle todo completion
+  // Basculer l'état d'achèvement d'une tâche
   const toggleTodo = (id: string) => {
     const todo = todoStore.todos.find((t) => t.id === id);
     if (todo) {
@@ -308,7 +308,7 @@ function TodoApp() {
     }
   };
 
-  // Assign todo to yourself
+  // Vous assigner la tâche
   const assignToMe = (id: string) => {
     const todo = todoStore.todos.find((t) => t.id === id);
     if (todo) {
@@ -319,12 +319,12 @@ function TodoApp() {
   return (
     <div className="todo-app">
       <header>
-        <h1>Collaborative Todo List</h1>
+        <h1>Liste collaborative de tâches</h1>
         <div className={`status ${isConnected ? "online" : "offline"}`}>
-          {isConnected ? "Online" : "Offline"}
+          {isConnected ? "En ligne" : "Hors ligne"}
         </div>
         <div className="active-users">
-          {state.users.length} user{state.users.length !== 1 ? "s" : ""} online
+          {state.users.length} utilisateur{state.users.length !== 1 ? "s" : ""} en ligne
         </div>
       </header>
 
@@ -335,7 +335,7 @@ function TodoApp() {
             todoStore.filter = "all";
           }}
         >
-          All
+          Toutes
         </button>
         <button
           className={state.filter === "active" ? "active" : ""}
@@ -343,7 +343,7 @@ function TodoApp() {
             todoStore.filter = "active";
           }}
         >
-          Active
+          Actives
         </button>
         <button
           className={state.filter === "completed" ? "active" : ""}
@@ -351,7 +351,7 @@ function TodoApp() {
             todoStore.filter = "completed";
           }}
         >
-          Completed
+          Terminées
         </button>
       </div>
 
@@ -360,9 +360,9 @@ function TodoApp() {
           type="text"
           value={newTodoText}
           onChange={(e) => setNewTodoText(e.target.value)}
-          placeholder="What needs to be done?"
+          placeholder="Que faut-il faire ?"
         />
-        <button type="submit">Add</button>
+        <button type="submit">Ajouter</button>
       </form>
 
       <ul className="todo-list">
@@ -378,10 +378,10 @@ function TodoApp() {
               className={`assign ${todo.assignee === userId ? "assigned" : ""}`}
               onClick={() => assignToMe(todo.id)}
             >
-              {todo.assignee === userId ? "Assigned to me" : "Assign to me"}
+              {todo.assignee === userId ? "Assignée à moi" : "M'assigner"}
             </button>
             <span className="created-by">
-              Created by: {todo.createdBy === userId ? "you" : todo.createdBy}
+              Créée par : {todo.createdBy === userId ? "vous" : todo.createdBy}
             </span>
           </li>
         ))}
@@ -391,11 +391,11 @@ function TodoApp() {
 }
 ```
 
-## Preact Examples
+## Exemples Preact
 
-### Cross-Tab Synchronization with BroadcastChannel
+### Synchronisation entre onglets avec BroadcastChannel
 
-This example demonstrates how to synchronize data between different browser tabs using Preact and BroadcastChannel:
+Cet exemple montre comment synchroniser des données entre différents onglets du navigateur avec Preact et BroadcastChannel :
 
 ```tsx
 import { h } from "preact";
@@ -404,7 +404,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
-// Define the store structure
+// Définir la structure du store
 interface PreferencesStore {
   theme: "light" | "dark" | "system";
   fontSize: number;
@@ -413,7 +413,7 @@ interface PreferencesStore {
   updatedBy: string;
 }
 
-// Create a store with initial values
+// Créer un store avec des valeurs initiales
 const preferencesStore = store<PreferencesStore>({
   theme: "system",
   fontSize: 16,
@@ -422,23 +422,23 @@ const preferencesStore = store<PreferencesStore>({
   updatedBy: "default",
 });
 
-// Generate a unique ID for this tab
+// Générer un ID unique pour cet onglet
 const tabId = `tab-${Math.random().toString(36).substr(2, 9)}`;
 
 function PreferencesApp() {
   const state = useJods(preferencesStore);
   const [syncActive, setSyncActive] = useState(false);
 
-  // Set up cross-tab sync with BroadcastChannel
+  // Configurer la sync entre onglets avec BroadcastChannel
   useEffect(() => {
-    // Create a broadcast channel
+    // Créer un canal de diffusion
     const channel = new BroadcastChannel("app-preferences");
 
-    // Start syncing
+    // Commencer à synchroniser
     const stopSync = sync(channel, preferencesStore);
     setSyncActive(true);
 
-    // Clean up on unmount
+    // Nettoyer au démontage
     return () => {
       stopSync();
       channel.close();
@@ -446,7 +446,7 @@ function PreferencesApp() {
     };
   }, []);
 
-  // Update a preference and mark who updated it
+  // Mettre à jour une préférence et indiquer qui l'a mise à jour
   const updatePreference = (key: keyof PreferencesStore, value: any) => {
     preferencesStore[key] = value;
     preferencesStore.lastUpdated = Date.now();
@@ -456,36 +456,36 @@ function PreferencesApp() {
   return (
     <div class={`preferences-panel theme-${state.theme}`}>
       <header>
-        <h1>User Preferences</h1>
+        <h1>Préférences utilisateur</h1>
         <div class="sync-status">
-          {syncActive ? "Synced across tabs" : "Not synced"}
+          {syncActive ? "Synchronisé entre les onglets" : "Non synchronisé"}
         </div>
         {state.updatedBy !== tabId && (
           <div class="updated-notice">
-            Updated by another tab at{" "}
+            Mis à jour par un autre onglet à{" "}
             {new Date(state.lastUpdated).toLocaleTimeString()}
           </div>
         )}
       </header>
 
       <div class="preference-group">
-        <h2>Appearance</h2>
+        <h2>Apparence</h2>
 
         <div class="preference-item">
-          <label for="theme">Theme:</label>
+          <label for="theme">Thème :</label>
           <select
             id="theme"
             value={state.theme}
             onChange={(e) => updatePreference("theme", e.target.value)}
           >
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-            <option value="system">System</option>
+            <option value="light">Clair</option>
+            <option value="dark">Sombre</option>
+            <option value="system">Système</option>
           </select>
         </div>
 
         <div class="preference-item">
-          <label for="font-size">Font Size: {state.fontSize}px</label>
+          <label for="font-size">Taille de police : {state.fontSize}px</label>
           <input
             id="font-size"
             type="range"
@@ -503,7 +503,7 @@ function PreferencesApp() {
         <h2>Notifications</h2>
 
         <div class="preference-item">
-          <label for="notifications">Enable Notifications:</label>
+          <label for="notifications">Activer les notifications :</label>
           <input
             id="notifications"
             type="checkbox"
@@ -516,11 +516,11 @@ function PreferencesApp() {
       </div>
 
       <div class="preview-panel">
-        <h3>Preview</h3>
+        <h3>Aperçu</h3>
         <p style={{ fontSize: `${state.fontSize}px` }}>
-          This text will display at {state.fontSize}px size with the{" "}
-          {state.theme} theme. Notifications are{" "}
-          {state.notifications ? "enabled" : "disabled"}.
+          Ce texte s'affichera en {state.fontSize}px avec le thème{" "}
+          {state.theme}. Les notifications sont{" "}
+          {state.notifications ? "activées" : "désactivées"}.
         </p>
       </div>
     </div>
@@ -528,9 +528,9 @@ function PreferencesApp() {
 }
 ```
 
-### Real-time Kanban Board
+### Tableau Kanban en temps réel
 
-This example shows a real-time kanban board with Preact and the sync API:
+Cet exemple montre un tableau Kanban en temps réel avec Preact et l'API sync :
 
 ```tsx
 import { h } from "preact";
@@ -539,7 +539,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
-// Define types
+// Définir les types
 interface Task {
   id: string;
   title: string;
@@ -554,13 +554,13 @@ interface KanbanStore {
   users: string[];
 }
 
-// Create the store
+// Créer le store
 const kanbanStore = store<KanbanStore>({
   tasks: [],
   users: [],
 });
 
-// Current user ID (in real app, from authentication)
+// ID de l'utilisateur actuel (dans une vraie application, depuis l'authentification)
 const userId = `user-${Math.random().toString(36).substr(2, 9)}`;
 const userName = `User ${userId.slice(-4)}`;
 
@@ -569,14 +569,14 @@ function KanbanBoard() {
   const [isConnected, setIsConnected] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState("");
 
-  // Connect to WebSocket and set up sync
+  // Se connecter au WebSocket et configurer sync
   useEffect(() => {
-    // Add current user to users list
+    // Ajouter l'utilisateur actuel à la liste des utilisateurs
     if (!kanbanStore.users.includes(userName)) {
       kanbanStore.users.push(userName);
     }
 
-    // Connect to WebSocket
+    // Se connecter au WebSocket
     const socket = new WebSocket("wss://kanban-api.example.com/board");
 
     socket.addEventListener("open", () => {
@@ -587,30 +587,30 @@ function KanbanBoard() {
       setIsConnected(false);
     });
 
-    // Set up sync
+    // Configurer sync
     let stopSync: (() => void) | null = null;
 
     socket.addEventListener("open", () => {
       stopSync = sync(socket, kanbanStore);
     });
 
-    // Clean up
+    // Nettoyer
     return () => {
-      // Remove user from the list
+      // Retirer l'utilisateur de la liste
       kanbanStore.users = kanbanStore.users.filter((u) => u !== userName);
 
-      // Stop syncing and close socket
+      // Arrêter la synchronisation et fermer le socket
       if (stopSync) stopSync();
       socket.close();
     };
   }, []);
 
-  // Group tasks by status
+  // Grouper les tâches par statut
   const todoTasks = state.tasks.filter((task) => task.status === "todo");
   const doingTasks = state.tasks.filter((task) => task.status === "doing");
   const doneTasks = state.tasks.filter((task) => task.status === "done");
 
-  // Add a new task
+  // Ajouter une nouvelle tâche
   const addTask = (e: Event) => {
     e.preventDefault();
 
@@ -628,7 +628,7 @@ function KanbanBoard() {
     setNewTaskTitle("");
   };
 
-  // Move a task to a different status
+  // Déplacer une tâche vers un autre statut
   const moveTask = (taskId: string, newStatus: Task["status"]) => {
     const task = kanbanStore.tasks.find((t) => t.id === taskId);
     if (task) {
@@ -636,24 +636,24 @@ function KanbanBoard() {
     }
   };
 
-  // Render a task card
+  // Afficher une carte de tâche
   const TaskCard = ({ task }: { task: Task }) => (
     <div class="task-card">
       <h3>{task.title}</h3>
       {task.description && <p>{task.description}</p>}
       <div class="task-footer">
-        <span class="assignee">{task.assignee || "Unassigned"}</span>
+        <span class="assignee">{task.assignee || "Non assignée"}</span>
         <div class="actions">
           {task.status !== "todo" && (
-            <button onClick={() => moveTask(task.id, "todo")}>← To Do</button>
+            <button onClick={() => moveTask(task.id, "todo")}>← À faire</button>
           )}
           {task.status !== "doing" && (
             <button onClick={() => moveTask(task.id, "doing")}>
-              In Progress
+              En cours
             </button>
           )}
           {task.status !== "done" && (
-            <button onClick={() => moveTask(task.id, "done")}>Done →</button>
+            <button onClick={() => moveTask(task.id, "done")}>Terminé →</button>
           )}
         </div>
       </div>
@@ -663,12 +663,12 @@ function KanbanBoard() {
   return (
     <div class="kanban-board">
       <header class="board-header">
-        <h1>Kanban Board</h1>
+        <h1>Tableau Kanban</h1>
         <div class={`connection-status ${isConnected ? "online" : "offline"}`}>
-          {isConnected ? "Online" : "Offline"}
+          {isConnected ? "En ligne" : "Hors ligne"}
         </div>
         <div class="users-online">
-          {state.users.length} user{state.users.length !== 1 ? "s" : ""} online:
+          {state.users.length} utilisateur{state.users.length !== 1 ? "s" : ""} en ligne :
           {state.users.map((user) => (
             <span class="user-badge" key={user}>
               {user}
@@ -682,28 +682,28 @@ function KanbanBoard() {
           type="text"
           value={newTaskTitle}
           onChange={(e) => setNewTaskTitle(e.target.value)}
-          placeholder="New task title..."
+          placeholder="Titre de la nouvelle tâche..."
         />
-        <button type="submit">Add Task</button>
+        <button type="submit">Ajouter une tâche</button>
       </form>
 
       <div class="board-columns">
         <div class="column todo-column">
-          <h2>To Do ({todoTasks.length})</h2>
+          <h2>À faire ({todoTasks.length})</h2>
           {todoTasks.map((task) => (
             <TaskCard task={task} key={task.id} />
           ))}
         </div>
 
         <div class="column doing-column">
-          <h2>In Progress ({doingTasks.length})</h2>
+          <h2>En cours ({doingTasks.length})</h2>
           {doingTasks.map((task) => (
             <TaskCard task={task} key={task.id} />
           ))}
         </div>
 
         <div class="column done-column">
-          <h2>Done ({doneTasks.length})</h2>
+          <h2>Terminé ({doneTasks.length})</h2>
           {doneTasks.map((task) => (
             <TaskCard task={task} key={task.id} />
           ))}
@@ -714,11 +714,11 @@ function KanbanBoard() {
 }
 ```
 
-## Remix Examples
+## Exemples Remix
 
-### Collaborative Document Editor with Server Persistence
+### Éditeur collaboratif de documents avec persistance serveur
 
-This example demonstrates a collaborative document editor in Remix that syncs changes in real-time between clients and persists to the server:
+Cet exemple présente un éditeur collaboratif de documents dans Remix qui synchronise les changements en temps réel entre les clients et les persiste sur le serveur :
 
 ```tsx
 import { json } from "@remix-run/node";
@@ -728,7 +728,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/remix";
 
-// Define our document structure
+// Définir la structure de notre document
 interface Document {
   id: string;
   title: string;
@@ -738,17 +738,17 @@ interface Document {
   collaborators: string[];
 }
 
-// Server-side loader function
+// Fonction loader côté serveur
 export async function loader({ params }) {
   const docId = params.docId;
 
-  // In a real app, fetch from database
+  // Dans une vraie application, récupérer depuis la base de données
   const document = await fetchDocumentFromDatabase(docId);
 
   return json({ document });
 }
 
-// Server-side action function
+// Fonction action côté serveur
 export async function action({ request, params }) {
   const formData = await request.formData();
   const intent = formData.get("intent");
@@ -758,7 +758,7 @@ export async function action({ request, params }) {
     const title = formData.get("title");
     const content = formData.get("content");
 
-    // In a real app, save to database
+    // Dans une vraie application, enregistrer dans la base de données
     await saveDocumentToDatabase(docId, { title, content });
 
     return json({ success: true });
@@ -767,7 +767,7 @@ export async function action({ request, params }) {
   return json({ success: false });
 }
 
-// Create the document store (outside component to persist between renders)
+// Créer le store du document (en dehors du composant pour persister entre les rendus)
 const documentStore = store<Document>({
   id: "",
   title: "",
@@ -777,7 +777,7 @@ const documentStore = store<Document>({
   collaborators: [],
 });
 
-// Current user (in a real app, from authentication)
+// Utilisateur actuel (dans une vraie application, depuis l'authentification)
 const currentUser = `user-${Math.random().toString(36).substr(2, 9)}`;
 
 export default function DocumentEditor() {
@@ -787,13 +787,13 @@ export default function DocumentEditor() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
 
-  // Use the store
+  // Utiliser le store
   const state = useJods(documentStore);
 
-  // Initialize the store with data from the server
+  // Initialiser le store avec les données du serveur
   useEffect(() => {
     if (!isHydrated) {
-      // Initialize with server data
+      // Initialiser avec les données serveur
       documentStore.id = document.id;
       documentStore.title = document.title;
       documentStore.content = document.content;
@@ -801,7 +801,7 @@ export default function DocumentEditor() {
       documentStore.lastEditedAt = document.lastEditedAt;
       documentStore.collaborators = [...document.collaborators];
 
-      // Add current user to collaborators if not already there
+      // Ajouter l'utilisateur actuel aux collaborateurs s'il n'y est pas déjà
       if (!documentStore.collaborators.includes(currentUser)) {
         documentStore.collaborators.push(currentUser);
       }
@@ -810,11 +810,11 @@ export default function DocumentEditor() {
     }
   }, [document]);
 
-  // Set up WebSocket connection and sync AFTER hydration
+  // Configurer la connexion WebSocket et sync APRÈS l'hydratation
   useEffect(() => {
     if (!isHydrated) return;
 
-    // WebSocket connection
+    // Connexion WebSocket
     const socket = new WebSocket(
       `wss://docs-api.example.com/documents/${documentStore.id}`
     );
@@ -827,17 +827,17 @@ export default function DocumentEditor() {
       setIsConnected(false);
     });
 
-    // Set up sync
+    // Configurer sync
     let stopSync: (() => void) | null = null;
 
     socket.addEventListener("open", () => {
       stopSync = sync(socket, documentStore, {
-        // Don't sync too frequently (typing can generate many changes)
+        // Ne pas synchroniser trop souvent (la saisie peut générer beaucoup de changements)
         throttleMs: 500,
       });
     });
 
-    // Auto-save after changes are made
+    // Enregistrement automatique après les modifications
     let autoSaveTimeout: number | null = null;
 
     const setupAutoSave = () => {
@@ -847,26 +847,26 @@ export default function DocumentEditor() {
 
       autoSaveTimeout = window.setTimeout(() => {
         saveDocument();
-      }, 3000); // Save 3 seconds after last edit
+      }, 3000); // Enregistrer 3 secondes après la dernière édition
     };
 
-    // Subscribe to store changes
+    // S'abonner aux changements du store
     const unsubscribe = documentStore.subscribe((newState) => {
-      // Update last edited
+      // Mettre à jour la dernière édition
       documentStore.lastEditedBy = currentUser;
       documentStore.lastEditedAt = Date.now();
 
-      // Schedule auto-save
+      // Planifier l'enregistrement automatique
       setupAutoSave();
     });
 
-    // Clean up
+    // Nettoyer
     return () => {
       if (stopSync) stopSync();
       if (unsubscribe) unsubscribe();
       if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
 
-      // Remove from collaborators when leaving
+      // Retirer des collaborateurs en partant
       documentStore.collaborators = documentStore.collaborators.filter(
         (user) => user !== currentUser
       );
@@ -875,10 +875,10 @@ export default function DocumentEditor() {
     };
   }, [isHydrated]);
 
-  // Save document to server
+  // Enregistrer le document sur le serveur
   const saveDocument = async () => {
     setIsSaving(true);
-    setSaveStatus("Saving...");
+    setSaveStatus("Enregistrement...");
 
     try {
       const formData = new FormData();
@@ -894,17 +894,17 @@ export default function DocumentEditor() {
       const result = await response.json();
 
       if (result.success) {
-        setSaveStatus("Saved");
+        setSaveStatus("Enregistré");
       } else {
-        setSaveStatus("Error saving");
+        setSaveStatus("Erreur d'enregistrement");
       }
     } catch (error) {
-      setSaveStatus("Error saving");
+      setSaveStatus("Erreur d'enregistrement");
       console.error("Error saving document:", error);
     } finally {
       setIsSaving(false);
 
-      // Clear the status after a while
+      // Effacer le statut après un moment
       setTimeout(() => {
         setSaveStatus("");
       }, 3000);
@@ -921,18 +921,18 @@ export default function DocumentEditor() {
           onChange={(e) => {
             documentStore.title = e.target.value;
           }}
-          placeholder="Document Title"
+          placeholder="Titre du document"
         />
 
         <div className="status-indicators">
           <div className={`connection ${isConnected ? "online" : "offline"}`}>
-            {isConnected ? "Connected" : "Offline"}
+            {isConnected ? "Connecté" : "Hors ligne"}
           </div>
 
           <div className="save-status">{saveStatus}</div>
 
           <div className="collaborators">
-            {state.collaborators.length} editing now
+            {state.collaborators.length} en train d'éditer
           </div>
         </div>
 
@@ -941,7 +941,7 @@ export default function DocumentEditor() {
           disabled={isSaving}
           className="save-button"
         >
-          {isSaving ? "Saving..." : "Save"}
+          {isSaving ? "Enregistrement..." : "Enregistrer"}
         </button>
       </header>
 
@@ -952,7 +952,7 @@ export default function DocumentEditor() {
           onChange={(e) => {
             documentStore.content = e.target.value;
           }}
-          placeholder="Start typing here..."
+          placeholder="Commencez à écrire ici..."
         />
       </div>
 
@@ -960,16 +960,16 @@ export default function DocumentEditor() {
         <div className="last-edited">
           {state.lastEditedBy && (
             <>
-              Last edited by{" "}
-              {state.lastEditedBy === currentUser ? "you" : state.lastEditedBy}
-              {" at "}
+              Dernière édition par{" "}
+              {state.lastEditedBy === currentUser ? "vous" : state.lastEditedBy}
+              {" à "}
               {new Date(state.lastEditedAt).toLocaleString()}
             </>
           )}
         </div>
 
         <div className="word-count">
-          {state.content.split(/\s+/).filter(Boolean).length} words
+          {state.content.split(/\s+/).filter(Boolean).length} mots
         </div>
       </footer>
     </div>
@@ -977,9 +977,9 @@ export default function DocumentEditor() {
 }
 ```
 
-### Real-time Dashboard with Server-Sent Events and WebSockets
+### Tableau de bord en temps réel avec Server-Sent Events et WebSockets
 
-This example shows how to build a dashboard in Remix that receives real-time updates through both SSE and WebSockets:
+Cet exemple montre comment construire un tableau de bord dans Remix qui reçoit des mises à jour en temps réel à la fois via SSE et WebSockets :
 
 ```tsx
 import { json } from "@remix-run/node";
@@ -989,7 +989,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/remix";
 
-// Define dashboard data types
+// Définir les types de données du tableau de bord
 interface DashboardStats {
   activeUsers: number;
   totalSales: number;
@@ -1011,9 +1011,9 @@ interface DashboardStore {
   isDataStale: boolean;
 }
 
-// Server-side loader function
+// Fonction loader côté serveur
 export async function loader() {
-  // Fetch initial data from database or API
+  // Récupérer les données initiales depuis la base de données ou l'API
   const dashboardStats = await fetchDashboardStats();
   const recentAlerts = await fetchRecentAlerts();
 
@@ -1023,7 +1023,7 @@ export async function loader() {
   });
 }
 
-// Dashboard store (outside component to persist between renders)
+// Store du tableau de bord (en dehors du composant pour persister entre les rendus)
 const dashboardStore = store<DashboardStore>({
   stats: {
     activeUsers: 0,
@@ -1043,10 +1043,10 @@ export default function Dashboard() {
   const [wsConnected, setWsConnected] = useState(false);
   const [sseConnected, setSseConnected] = useState(false);
 
-  // Use the store with Remix hook
+  // Utiliser le store avec le hook Remix
   const state = useJods(dashboardStore);
 
-  // Initialize store with server data
+  // Initialiser le store avec les données serveur
   useEffect(() => {
     if (!isHydrated) {
       dashboardStore.stats = initialData.stats;
@@ -1056,7 +1056,7 @@ export default function Dashboard() {
     }
   }, [initialData]);
 
-  // Set up SSE for real-time statistics updates
+  // Configurer SSE pour les mises à jour de statistiques en temps réel
   useEffect(() => {
     if (!isHydrated) return;
 
@@ -1070,7 +1070,7 @@ export default function Dashboard() {
       setSseConnected(false);
     };
 
-    // Listen for stats updates
+    // Écouter les mises à jour de statistiques
     eventSource.addEventListener("stats-update", (event) => {
       try {
         const data = JSON.parse(event.data);
@@ -1085,14 +1085,14 @@ export default function Dashboard() {
       }
     });
 
-    // Clean up
+    // Nettoyer
     return () => {
       eventSource.close();
       setSseConnected(false);
     };
   }, [isHydrated]);
 
-  // Set up WebSocket for alerts and interactive features
+  // Configurer WebSocket pour les alertes et les fonctionnalités interactives
   useEffect(() => {
     if (!isHydrated) return;
 
@@ -1106,17 +1106,17 @@ export default function Dashboard() {
       setWsConnected(false);
     });
 
-    // Set up sync for bidirectional communication
+    // Configurer sync pour la communication bidirectionnelle
     let stopSync: (() => void) | null = null;
 
     socket.addEventListener("open", () => {
       stopSync = sync(socket, dashboardStore, {
-        // Only sync alerts, not stats (those come from SSE)
+        // Synchroniser uniquement les alertes, pas les statistiques (celles-ci viennent de SSE)
         allowKeys: ["alerts"],
       });
     });
 
-    // After 60 seconds of no SSE updates, mark data as stale
+    // Après 60 secondes sans mise à jour SSE, marquer les données comme obsolètes
     const staleDataCheck = setInterval(() => {
       const lastUpdateTime = new Date(
         dashboardStore.stats.lastUpdated
@@ -1125,12 +1125,12 @@ export default function Dashboard() {
       const timeSinceUpdate = now - lastUpdateTime;
 
       if (timeSinceUpdate > 60000) {
-        // 60 seconds
+        // 60 secondes
         dashboardStore.isDataStale = true;
       }
-    }, 10000); // Check every 10 seconds
+    }, 10000); // Vérifier toutes les 10 secondes
 
-    // Clean up
+    // Nettoyer
     return () => {
       if (stopSync) stopSync();
       socket.close();
@@ -1138,11 +1138,11 @@ export default function Dashboard() {
     };
   }, [isHydrated]);
 
-  // Manual refresh button handler
+  // Gestionnaire du bouton d'actualisation manuelle
   const refreshData = () => {
     fetcher.load("/dashboard?fresh=1");
 
-    // When the data comes back, update our store
+    // Lorsque les données reviennent, mettre à jour notre store
     if (fetcher.data) {
       dashboardStore.stats = fetcher.data.stats;
       dashboardStore.alerts = fetcher.data.alerts;
@@ -1150,7 +1150,7 @@ export default function Dashboard() {
     }
   };
 
-  // Dismiss an alert
+  // Ignorer une alerte
   const dismissAlert = (alertId: string) => {
     dashboardStore.alerts = dashboardStore.alerts.filter(
       (alert) => alert.id !== alertId
@@ -1160,7 +1160,7 @@ export default function Dashboard() {
   return (
     <div className="dashboard">
       <header className="dashboard-header">
-        <h1>Real-time Dashboard</h1>
+        <h1>Tableau de bord en temps réel</h1>
 
         <div className="connection-status">
           <div
@@ -1168,14 +1168,14 @@ export default function Dashboard() {
               sseConnected ? "connected" : "disconnected"
             }`}
           >
-            Stats: {sseConnected ? "Live" : "Offline"}
+            Statistiques : {sseConnected ? "En direct" : "Hors ligne"}
           </div>
           <div
             className={`ws-status ${
               wsConnected ? "connected" : "disconnected"
             }`}
           >
-            Alerts: {wsConnected ? "Live" : "Offline"}
+            Alertes : {wsConnected ? "En direct" : "Hors ligne"}
           </div>
         </div>
 
@@ -1184,37 +1184,37 @@ export default function Dashboard() {
           onClick={refreshData}
           disabled={fetcher.state === "loading"}
         >
-          {fetcher.state === "loading" ? "Refreshing..." : "Refresh"}
+          {fetcher.state === "loading" ? "Actualisation..." : "Actualiser"}
         </button>
       </header>
 
       <div className="dashboard-content">
         <div className="stats-panel">
           <h2>
-            Live Statistics
-            {state.isDataStale && <span className="stale-badge">Stale</span>}
+            Statistiques en direct
+            {state.isDataStale && <span className="stale-badge">Obsolètes</span>}
           </h2>
 
           <div className="stats-grid">
             <div className="stat-card">
-              <h3>Active Users</h3>
+              <h3>Utilisateurs actifs</h3>
               <div className="stat-value">{state.stats.activeUsers}</div>
             </div>
 
             <div className="stat-card">
-              <h3>Total Sales</h3>
+              <h3>Ventes totales</h3>
               <div className="stat-value">
                 ${state.stats.totalSales.toLocaleString()}
               </div>
             </div>
 
             <div className="stat-card">
-              <h3>Conversion Rate</h3>
+              <h3>Taux de conversion</h3>
               <div className="stat-value">{state.stats.conversionRate}%</div>
             </div>
 
             <div className="stat-card">
-              <h3>Page Views</h3>
+              <h3>Pages vues</h3>
               <div className="stat-value">
                 {state.stats.pageViews.toLocaleString()}
               </div>
@@ -1222,15 +1222,15 @@ export default function Dashboard() {
           </div>
 
           <div className="last-updated">
-            Last updated: {new Date(state.stats.lastUpdated).toLocaleString()}
+            Dernière mise à jour : {new Date(state.stats.lastUpdated).toLocaleString()}
           </div>
         </div>
 
         <div className="alerts-panel">
-          <h2>Alerts ({state.alerts.length})</h2>
+          <h2>Alertes ({state.alerts.length})</h2>
 
           {state.alerts.length === 0 ? (
-            <div className="no-alerts">No alerts at this time</div>
+            <div className="no-alerts">Aucune alerte pour le moment</div>
           ) : (
             <ul className="alerts-list">
               {state.alerts.map((alert) => (
@@ -1256,22 +1256,22 @@ export default function Dashboard() {
 }
 ```
 
-## Customizing Sync Behavior
+## Personnaliser le comportement de sync
 
-These examples demonstrate basic integration, but the sync API offers many customization options:
+Ces exemples illustrent l'intégration de base, mais l'API sync offre de nombreuses options de personnalisation :
 
-### Security and Selective Syncing
+### Sécurité et synchronisation sélective
 
 ```tsx
-// Only sync specific properties
+// Synchroniser uniquement des propriétés précises
 const stopSync = sync(socket, store, {
-  // Only sync these top-level keys
+  // Synchroniser uniquement ces clés de premier niveau
   allowKeys: ["publicData", "sharedSettings"],
 
-  // Block these specific paths
+  // Bloquer ces chemins précis
   sensitiveKeys: ["user.password", "user.email", "paymentInfo"],
 
-  // Validate against schema
+  // Valider par rapport au schéma
   validateSchema: (changes) => {
     try {
       mySchema.parse(changes);
@@ -1284,20 +1284,20 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-### Performance Optimization
+### Optimisation des performances
 
 ```tsx
-// Throttle updates for better performance
+// Limiter les mises à jour pour de meilleures performances
 const stopSync = sync(socket, store, {
-  // Only send updates at most every 500ms
+  // N'envoyer des mises à jour qu'au plus toutes les 500 ms
   throttleMs: 500,
 
-  // Limit message size
-  maxMessageSize: 100 * 1024, // 100KB
+  // Limiter la taille du message
+  maxMessageSize: 100 * 1024, // 100 kB
 
-  // Custom filter to prevent unnecessary updates
+  // Filtre personnalisé pour éviter les mises à jour inutiles
   filter: (changes) => {
-    // Only sync if changes match certain criteria
+    // Synchroniser uniquement si les changements répondent à certains critères
     if (Object.keys(changes).length === 0) return false;
     if (changes.debugData) return false;
     return true;
@@ -1305,14 +1305,14 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-### Custom Transformations
+### Transformations personnalisées
 
 ```tsx
-// Transform data before sending/receiving
+// Transformer les données avant l'envoi ou la réception
 const stopSync = sync(socket, store, {
-  // Transform outgoing patches
+  // Transformer les patches sortants
   mapToPatch: (changes) => {
-    // Add metadata
+    // Ajouter des métadonnées
     return {
       ...changes,
       _meta: {
@@ -1322,9 +1322,9 @@ const stopSync = sync(socket, store, {
     };
   },
 
-  // Transform incoming patches
+  // Transformer les patches entrants
   mapFromPatch: (changes) => {
-    // Extract and use metadata
+    // Extraire et utiliser les métadonnées
     const { _meta, ...actualChanges } = changes;
     console.log("Received update from version:", _meta?.clientVersion);
     return actualChanges;
@@ -1332,10 +1332,10 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-### Debugging and Monitoring
+### Débogage et supervision
 
 ```tsx
-// Add callbacks for debugging
+// Ajouter des callbacks pour le débogage
 const stopSync = sync(socket, store, {
   onDiffSend: (message) => {
     console.log("Sending update:", message);

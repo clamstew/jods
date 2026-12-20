@@ -1,32 +1,32 @@
-# 🔋 Batch Updates
+# 🔋 Actualizaciones por lotes
 
-> Batching groups multiple state updates and defers subscriber notifications until the batch ends. Import the helpers from optional `jods/batch` so apps that never batch pay 0 bytes on the main `jods` entry.
+> El agrupamiento por lotes reúne varias actualizaciones de estado y aplaza las notificaciones a los suscriptores hasta que el lote termina. Importa las funciones auxiliares desde la subruta opcional `jods/batch` para que las apps que nunca usan lotes paguen 0 bytes en la entrada principal `jods`.
 
-## Why Use Batching?
+## ¿Por qué usar lotes?
 
-- **Performance**: Subscribers are notified once after the batch
-- **Consistency**: `computed()` reads during the batch see fresh values
-- **Atomicity**: Updates to multiple properties land as a single notification
+- **Rendimiento**: los suscriptores se notifican una sola vez después del lote
+- **Consistencia**: las lecturas de `computed()` durante el lote ven valores actualizados
+- **Atomicidad**: las actualizaciones de varias propiedades llegan como una sola notificación
 
-## 🧰 API Reference
+## 🧰 Referencia de la API
 
 ### 📦 `batch(store, fn, batchName?)`
 
-Runs a function that can make multiple store updates, batching them into a single notification.
+Ejecuta una función que puede hacer varias actualizaciones del store y las agrupa en una sola notificación.
 
-**Parameters:**
+**Parámetros:**
 
-| Name        | Type       | Description                                                |
-| ----------- | ---------- | ---------------------------------------------------------- |
-| `store`     | `Store`    | The jods store whose writes should coalesce                |
-| `fn`        | `Function` | A function containing multiple store updates to be batched |
-| `batchName` | `string?`  | Optional name for debugging purposes (defaults to unnamed) |
+| Nombre      | Tipo       | Descripción                                                              |
+| ----------- | ---------- | ------------------------------------------------------------------------ |
+| `store`     | `Store`    | El store de jods cuyas escrituras deben fusionarse                       |
+| `fn`        | `Function` | Una función con varias actualizaciones del store que se agrupan en un lote |
+| `batchName` | `string?`  | Nombre opcional para depuración (por defecto queda sin nombre)           |
 
-**Returns:** The return value of the provided function
+**Devuelve:** el valor de retorno de la función proporcionada
 
-`batch()` and `beginBatch()` throw a `TypeError` (`batch expects a jods store root`) when the first argument is not a store root from `store()`, including a plain object, primitive, `null`, `undefined`, or nested proxy.
+`batch()` y `beginBatch()` lanzan un `TypeError` (`batch expects a jods store root`) cuando el primer argumento no es una raíz de store de `store()`, incluidos un objeto plano, un valor primitivo, `null`, `undefined` o un proxy anidado.
 
-**Example:**
+**Ejemplo:**
 
 ```js
 import { store } from "jods";
@@ -47,11 +47,11 @@ batch(userStore, () => {
 });
 ```
 
-### 📦 `beginBatch(store)` and `commitBatch()`
+### 📦 `beginBatch(store)` y `commitBatch()`
 
-Manual control when a batch must start now and commit later.
+Control manual cuando un lote debe empezar ahora y confirmarse más tarde.
 
-**Example:**
+**Ejemplo:**
 
 ```js
 import { store } from "jods";
@@ -71,15 +71,15 @@ updateCartTotals();
 commitBatch();
 ```
 
-`isBatchActive()` reports whether any batch is currently open.
+`isBatchActive()` indica si hay algún lote abierto en este momento.
 
-## Best Practices
+## Buenas prácticas
 
-### ✅ Move Batch Logic Outside Components
+### ✅ Saca la lógica de lotes fuera de los componentes
 
-Keep batching next to store logic, not inside UI event handlers.
+Mantén el agrupamiento por lotes junto a la lógica del store, no dentro de los manejadores de eventos de la UI.
 
-**Before:**
+**Antes:**
 
 ```jsx
 function ProfileForm({ userData }) {
@@ -93,11 +93,11 @@ function ProfileForm({ userData }) {
     });
   };
 
-  return <form onSubmit={handleSubmit}>{/* form fields */}</form>;
+  return <form onSubmit={handleSubmit}>{/* campos del formulario */}</form>;
 }
 ```
 
-**After:**
+**Después:**
 
 ```jsx
 // userStore.js
@@ -124,11 +124,11 @@ function ProfileForm() {
     });
   };
 
-  return <form onSubmit={handleSubmit}>{/* form fields */}</form>;
+  return <form onSubmit={handleSubmit}>{/* campos del formulario */}</form>;
 }
 ```
 
-### ✅ Use Custom Hooks for Batched Operations
+### ✅ Usa hooks personalizados para las operaciones por lotes
 
 ```jsx
 import { batch } from "jods/batch";
@@ -154,9 +154,9 @@ export function useUserActions() {
 }
 ```
 
-## Examples
+## Ejemplos
 
-### Complex Form Submission
+### Envío de un formulario complejo
 
 ```js
 import { store } from "jods";
@@ -184,7 +184,7 @@ export function updateCart(newItems) {
 }
 ```
 
-### Multi-Step Process
+### Proceso de varios pasos
 
 ```js
 import { batch } from "jods/batch";
@@ -204,11 +204,11 @@ export function advanceToNextStep(stepData) {
 }
 ```
 
-## Batching and Framework Integration
+## Lotes e integración con frameworks
 
-React and Preact already batch state updates within event handlers. jods batching complements that by coalescing store subscriber notifications.
+React y Preact ya agrupan las actualizaciones de estado dentro de los manejadores de eventos. El agrupamiento de jods lo complementa al fusionar las notificaciones a los suscriptores del store.
 
-### React Example
+### Ejemplo con React
 
 ```jsx
 import { store } from "jods";
@@ -241,11 +241,11 @@ export function toggleTodo(id) {
 }
 ```
 
-## Advanced Usage
+## Uso avanzado
 
-### Error Handling in Batches
+### Manejo de errores en los lotes
 
-If `fn` throws, writes made before the throw stay applied, the batch stack is cleared, and the error is rethrown:
+Si `fn` lanza una excepción, las escrituras hechas antes del lanzamiento se mantienen aplicadas, la pila de lotes se limpia y el error se relanza:
 
 ```js
 import { batch } from "jods/batch";
@@ -253,17 +253,17 @@ import { batch } from "jods/batch";
 try {
   batch(userStore, () => {
     userStore.name = "New Name";
-    throw new Error("Something went wrong");
+    throw new Error("Algo salió mal");
     userStore.email = "new@example.com";
   });
 } catch (error) {
-  console.error("Error during batch update:", error);
+  console.error("Error durante la actualización por lotes:", error);
 }
 ```
 
-### Nested Batches
+### Lotes anidados
 
-Inner batches merge into the parent. Subscribers fire once when the outer batch ends:
+Los lotes internos se fusionan con el padre. Los suscriptores se disparan una vez cuando termina el lote exterior:
 
 ```js
 import { batch } from "jods/batch";
@@ -280,17 +280,17 @@ batch(userStore, () => {
 });
 ```
 
-## Migrating from `store.batch`
+## Migración desde `store.batch`
 
 ```js
-// before
+// antes
 userStore.batch(() => {
   userStore.name = "Ada";
 });
 userStore.beginBatch();
 userStore.commitBatch();
 
-// after
+// después
 import { batch, beginBatch, commitBatch } from "jods/batch";
 batch(userStore, () => {
   userStore.name = "Ada";

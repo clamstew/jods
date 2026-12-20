@@ -1,10 +1,10 @@
-# React Router API Reference
+# Référence de l'API React Router
 
-> All exports are available from `jods/react-router`.
+> Tous les exports sont disponibles depuis `jods/react-router`.
 
 ## `defineStore(config)`
 
-Creates a named store with schema validation, optional handlers, and Remix/RR-style `loader` / `action` methods.
+Crée un store nommé avec validation de schéma, handlers facultatifs et méthodes `loader` / `action` de style Remix/RR.
 
 ```ts
 const user = defineStore({
@@ -25,11 +25,11 @@ export const loader = user.loader;
 export const action = user.action;
 ```
 
-`action` reads `_jods_handler` from `FormData`, runs the named handler, validates with `schema.parse`, and returns `{ [name]: json(store) }`.
+`action` lit `_jods_handler` depuis `FormData`, exécute le handler nommé, valide avec `schema.parse` et retourne `{ [name]: json(store) }`.
 
 ## `withJods(stores, loaderFn?)`
 
-Higher-order loader that runs each store’s `loader`, then merges user loader data with `__jods`:
+Loader d'ordre supérieur qui exécute le `loader` de chaque store, puis fusionne les données du loader utilisateur avec `__jods` :
 
 ```ts
 export const loader = withJods([user, cart], async ({ request }) => {
@@ -40,28 +40,28 @@ export const loader = withJods([user, cart], async ({ request }) => {
 
 ## `rehydrateClient(snapshot, stores)`
 
-Applies `__jods` snapshot data onto client `defineStore` wrappers via `Object.assign(store.store, snap)`.
+Applique les données d'instantané `__jods` sur les wrappers `defineStore` client via `Object.assign(store.store, snap)`.
 
 ## `useJods(storeOrStores, handlers?)`
 
-Returns `{ stores, actions, loaderData }`.
+Retourne `{ stores, actions, loaderData }`.
 
-- Single store: `stores` is the reactive state + store methods; `actions[handler]` is `{ fetcher, Form }` from `useJodsForm`.
-- Multiple stores: pass a handler map `{ [storeName]: string[] }`.
+- Un seul store : `stores` est l'état réactif + les méthodes du store ; `actions[handler]` est `{ fetcher, Form }` depuis `useJodsForm`.
+- Plusieurs stores : passez une carte de handlers `{ [storeName]: string[] }`.
 
-## Forms and pending UI
+## Formulaires et UI en attente
 
-- `useJodsForm(store, handler)` — fetcher `Form` with `_jods_handler` and `__jods_action` (`${store.name}.${handler}`).
-- `useJodsFetchers(actionId)` — filters `useFetchers()` by `__jods_action`.
-- `useJodsTransition(actionId?)` — filters `useNavigation()` the same way.
-- `useOptimisticUpdate(store, actionName, optimisticData)` — optimistic state while matching fetchers submit.
+- `useJodsForm(store, handler)` - `Form` fetcher avec `_jods_handler` et `__jods_action` (`${store.name}.${handler}`).
+- `useJodsFetchers(actionId)` - filtre `useFetchers()` par `__jods_action`.
+- `useJodsTransition(actionId?)` - filtre `useNavigation()` de la même façon.
+- `useOptimisticUpdate(store, actionName, optimisticData)` - état optimiste pendant que les fetchers correspondants soumettent.
 
-## Persistence
+## Persistance
 
-- `createCookieStorage({ cookie, request, limits? })` — `PersistStorage` backed by a React Router `Cookie` (`createCookie` from `react-router`).
-- `createPersistedStore(options)` — request/response helpers around a jods store.
-- `useClientPersist(storage, store, options?)` — browser-only persist hook (SSR-safe).
+- `createCookieStorage({ cookie, request, limits? })` - `PersistStorage` adossé à un `Cookie` React Router (`createCookie` depuis `react-router`).
+- `createPersistedStore(options)` - aides requête/réponse autour d'un store jods.
+- `useClientPersist(storage, store, options?)` - hook de persistance uniquement navigateur (sûr pour le SSR).
 
-## Core re-exports
+## Réexports principaux
 
-`store`, `computed`, `json`, `diff`, persist helpers, and `j` / `jod` are re-exported for convenience. Prefer importing core APIs from `jods` / `jods/zod` when you want maximum tree-shaking of unused framework code.
+`store`, `computed`, `json`, `diff`, les aides persist et `j` / `jod` sont réexportés par commodité. Préférez importer les APIs principales depuis `jods` / `jods/zod` lorsque vous voulez le maximum de tree-shaking du code framework inutilisé.

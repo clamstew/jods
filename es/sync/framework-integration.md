@@ -1,12 +1,12 @@
-# Framework Integration
+# Integración con frameworks
 
-> The `sync` API is designed to work seamlessly with all jods framework integrations. This page shows how to integrate the sync API with React, Preact, and Remix frameworks.
+> La API `sync` está diseñada para funcionar de forma fluida con todas las integraciones de frameworks de jods. Esta página muestra cómo integrar la API de sync con React, Preact y Remix.
 
-## React Integration
+## Integración con React
 
-### Basic Component-level Integration
+### Integración básica a nivel de componente
 
-In a React application, you typically want to set up the sync connection when your component mounts and clean it up when it unmounts:
+En una aplicación React, lo habitual es configurar la conexión de sync cuando el componente se monta y limpiarla cuando se desmonta:
 
 ```tsx
 import React, { useEffect, useState } from "react";
@@ -14,7 +14,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
-// Create your store
+// Crear tu store
 const counterStore = store({
   count: 0,
   user: {
@@ -28,26 +28,26 @@ function Counter() {
   const [syncActive, setSyncActive] = useState(false);
   const [socket, setSocket] = useState(null);
 
-  // Set up WebSocket and sync on mount
+  // Configurar WebSocket y sync al montar
   useEffect(() => {
-    // Create WebSocket connection
+    // Crear la conexión WebSocket
     const ws = new WebSocket("wss://yourapidomain.com/counters");
 
-    // Wait for connection to open
+    // Esperar a que se abra la conexión
     ws.addEventListener("open", () => {
-      // Set up sync and get cleanup function
+      // Configurar sync y obtener la función de limpieza
       const stopSync = sync(ws, counterStore, {
-        // Only sync the count, not user information
+        // Sincronizar solo count, no la información del usuario
         allowKeys: ["count"],
-        // Throttle updates to reduce network traffic
+        // Limitar las actualizaciones para reducir el tráfico de red
         throttleMs: 300,
       });
 
-      // Store socket for later and mark sync as active
+      // Guardar el socket para más tarde y marcar sync como activo
       setSocket(ws);
       setSyncActive(true);
 
-      // Return cleanup function for useEffect
+      // Devolver la función de limpieza para useEffect
       return () => {
         stopSync();
         ws.close();
@@ -55,12 +55,12 @@ function Counter() {
       };
     });
 
-    // Handle socket closure
+    // Manejar el cierre del socket
     ws.addEventListener("close", () => {
       setSyncActive(false);
     });
 
-    // Clean up on unmount
+    // Limpiar al desmontar
     return () => {
       if (ws) ws.close();
     };
@@ -68,20 +68,20 @@ function Counter() {
 
   return (
     <div>
-      <div>{syncActive ? "Connected" : "Disconnected"}</div>
+      <div>{syncActive ? "Conectado" : "Desconectado"}</div>
       <h1>Count: {state.count}</h1>
-      <button onClick={() => counterStore.count++}>Increment</button>
+      <button onClick={() => counterStore.count++}>Incrementar</button>
       <p>
-        User: {state.user.name} ({state.user.status})
+        Usuario: {state.user.name} ({state.user.status})
       </p>
     </div>
   );
 }
 ```
 
-### Custom Hook Pattern
+### Patrón de hook personalizado
 
-For reusable sync functionality across components, create a custom hook:
+Para reutilizar la funcionalidad de sync entre componentes, crea un hook personalizado:
 
 ```tsx
 import { useEffect, useState } from "react";
@@ -89,7 +89,7 @@ import { Store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
-// Custom hook for syncing a store with a WebSocket
+// Hook personalizado para sincronizar un store con un WebSocket
 function useSyncedStore<T>(store: T & Store<T>, url: string, options = {}) {
   const storeValue = useJods(store);
   const [isConnected, setIsConnected] = useState(false);
@@ -128,7 +128,7 @@ function useSyncedStore<T>(store: T & Store<T>, url: string, options = {}) {
   return { value: storeValue, isConnected, error };
 }
 
-// Usage in component
+// Uso en un componente
 function ChatApp() {
   const chatStore = store({
     messages: [],
@@ -144,7 +144,7 @@ function ChatApp() {
   return (
     <div>
       <div className={isConnected ? "status-connected" : "status-disconnected"}>
-        {isConnected ? "Connected" : "Disconnected"}
+        {isConnected ? "Conectado" : "Desconectado"}
       </div>
 
       <ul>
@@ -154,7 +154,7 @@ function ChatApp() {
       </ul>
 
       <div>
-        <h3>Active Users ({value.activeUsers.length})</h3>
+        <h3>Usuarios activos ({value.activeUsers.length})</h3>
         <ul>
           {value.activeUsers.map((user) => (
             <li key={user.id}>{user.name}</li>
@@ -166,9 +166,9 @@ function ChatApp() {
 }
 ```
 
-### Cross-Tab Synchronization
+### Sincronización entre pestañas
 
-Sync state across multiple tabs in the same browser using BroadcastChannel:
+Sincroniza el estado entre varias pestañas del mismo navegador con BroadcastChannel:
 
 ```tsx
 import { useEffect } from "react";
@@ -176,7 +176,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
-// Create a store with initial data
+// Crear un store con datos iniciales
 const appStore = store({
   theme: "light",
   sidebarOpen: true,
@@ -186,15 +186,15 @@ const appStore = store({
 function AppSettings() {
   const state = useJods(appStore);
 
-  // Set up cross-tab sync on mount
+  // Configurar sync entre pestañas al montar
   useEffect(() => {
-    // Create a channel with a unique name for your app
+    // Crear un canal con un nombre único para tu app
     const channel = new BroadcastChannel("app-state-sync");
 
-    // Start syncing
+    // Empezar a sincronizar
     const stopSync = sync(channel, appStore);
 
-    // Clean up on unmount
+    // Limpiar al desmontar
     return () => {
       stopSync();
       channel.close();
@@ -203,38 +203,38 @@ function AppSettings() {
 
   return (
     <div>
-      <h1>Settings</h1>
+      <h1>Ajustes</h1>
       <div>
         <label>
-          Theme:
+          Tema:
           <select
             value={state.theme}
             onChange={(e) => {
               appStore.theme = e.target.value;
             }}
           >
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-            <option value="system">System</option>
+            <option value="light">Claro</option>
+            <option value="dark">Oscuro</option>
+            <option value="system">Sistema</option>
           </select>
         </label>
       </div>
 
       <button onClick={() => (appStore.sidebarOpen = !state.sidebarOpen)}>
-        {state.sidebarOpen ? "Hide" : "Show"} Sidebar
+        {state.sidebarOpen ? "Ocultar" : "Mostrar"} barra lateral
       </button>
 
       <div>
-        <h3>Notifications ({state.notifications.length})</h3>
+        <h3>Notificaciones ({state.notifications.length})</h3>
         <button
           onClick={() => {
             appStore.notifications.push({
               id: Date.now(),
-              text: "New notification at " + new Date().toLocaleTimeString(),
+              text: "Nueva notificación a las " + new Date().toLocaleTimeString(),
             });
           }}
         >
-          Add Notification
+          Añadir notificación
         </button>
       </div>
     </div>
@@ -242,11 +242,11 @@ function AppSettings() {
 }
 ```
 
-## Preact Integration
+## Integración con Preact
 
-The Preact integration follows the same patterns as React but uses Preact's hooks and components.
+La integración con Preact sigue los mismos patrones que React, pero usa los hooks y componentes de Preact.
 
-### Basic Component Example
+### Ejemplo básico de componente
 
 ```tsx
 import { h } from "preact";
@@ -255,7 +255,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
-// Create store
+// Crear el store
 const taskStore = store({
   tasks: [],
   filter: "all",
@@ -265,7 +265,7 @@ function TaskList() {
   const state = useJods(taskStore);
   const [isConnected, setIsConnected] = useState(false);
 
-  // Set up sync on mount
+  // Configurar sync al montar
   useEffect(() => {
     const socket = new WebSocket("wss://tasks-api.example.com");
 
@@ -288,7 +288,7 @@ function TaskList() {
     };
   }, []);
 
-  // Filter tasks based on the current filter
+  // Filtrar tareas según el filtro actual
   const filteredTasks = state.tasks.filter((task) => {
     if (state.filter === "all") return true;
     if (state.filter === "active") return !task.completed;
@@ -299,29 +299,29 @@ function TaskList() {
   return (
     <div>
       <div class={isConnected ? "connected" : "disconnected"}>
-        {isConnected ? "Connected" : "Disconnected"}
+        {isConnected ? "Conectado" : "Desconectado"}
       </div>
 
-      <h1>Tasks</h1>
+      <h1>Tareas</h1>
 
       <div class="filters">
         <button
           class={state.filter === "all" ? "active" : ""}
           onClick={() => (taskStore.filter = "all")}
         >
-          All
+          Todas
         </button>
         <button
           class={state.filter === "active" ? "active" : ""}
           onClick={() => (taskStore.filter = "active")}
         >
-          Active
+          Activas
         </button>
         <button
           class={state.filter === "completed" ? "active" : ""}
           onClick={() => (taskStore.filter = "completed")}
         >
-          Completed
+          Completadas
         </button>
       </div>
 
@@ -357,17 +357,17 @@ function TaskList() {
           }
         }}
       >
-        <input name="task" placeholder="Add a task" />
-        <button type="submit">Add</button>
+        <input name="task" placeholder="Añadir una tarea" />
+        <button type="submit">Añadir</button>
       </form>
     </div>
   );
 }
 ```
 
-### Custom Hook for Preact
+### Hook personalizado para Preact
 
-Similar to the React custom hook, but using Preact's hooks:
+Similar al hook personalizado de React, pero usando los hooks de Preact:
 
 ```tsx
 import { useEffect, useState } from "preact/hooks";
@@ -375,7 +375,7 @@ import { Store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
-// Custom hook for syncing a store with a WebSocket in Preact
+// Hook personalizado para sincronizar un store con un WebSocket en Preact
 function useSyncedStore<T>(store: T & Store<T>, url: string, options = {}) {
   const storeValue = useJods(store);
   const [isConnected, setIsConnected] = useState(false);
@@ -415,11 +415,11 @@ function useSyncedStore<T>(store: T & Store<T>, url: string, options = {}) {
 }
 ```
 
-## Remix Integration
+## Integración con Remix
 
-Remix requires special handling due to its server-side rendering (SSR) and hydration process. The key is to only enable sync after hydration is complete.
+Remix requiere un tratamiento especial por su renderizado en el servidor (SSR) y el proceso de hidratación. La clave es activar sync solo cuando la hidratación haya terminado.
 
-### Basic Remix Integration
+### Integración básica con Remix
 
 ```tsx
 import { useEffect, useState } from "react";
@@ -429,57 +429,57 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/remix";
 
-// Server-side loader
+// Loader del servidor
 export async function loader() {
-  // Fetch initial data from API/database
+  // Obtener datos iniciales de la API/base de datos
   const todos = await fetchTodosFromDatabase();
 
   return json({ todos });
 }
 
-// Client store - create outside component
+// Store del cliente - créalo fuera del componente
 const todoStore = store({
   todos: [],
   filter: "all",
 });
 
 export default function TodoApp() {
-  // Get initial data from loader
+  // Obtener datos iniciales del loader
   const initialData = useLoaderData();
 
-  // Track hydration status
+  // Seguir el estado de hidratación
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // Track sync status
+  // Seguir el estado de sync
   const [isConnected, setIsConnected] = useState(false);
 
-  // Use the store with Remix's useJods hook
+  // Usar el store con el hook useJods de Remix
   const state = useJods(todoStore);
 
-  // Initialize store with server data on mount
+  // Inicializar el store con datos del servidor al montar
   useEffect(() => {
-    // Only do this once on initial load
+    // Hacer esto solo una vez en la carga inicial
     if (!isHydrated) {
-      // Populate store with server data
+      // Rellenar el store con datos del servidor
       todoStore.todos = initialData.todos;
       todoStore.filter = "all";
 
-      // Mark as hydrated
+      // Marcar como hidratado
       setIsHydrated(true);
     }
   }, [initialData]);
 
-  // ONLY set up sync AFTER hydration is complete
+  // Configurar sync SOLO DESPUÉS de que termine la hidratación
   useEffect(() => {
-    // Skip if not hydrated yet
+    // Omitir si aún no está hidratado
     if (!isHydrated) return;
 
-    // Now it's safe to set up WebSocket and sync
+    // Ahora es seguro configurar WebSocket y sync
     const socket = new WebSocket("wss://remix-todos-api.example.com");
 
     socket.addEventListener("open", () => {
       const stopSync = sync(socket, todoStore, {
-        // Sync options here
+        // Opciones de sync aquí
         throttleMs: 100,
       });
 
@@ -499,19 +499,19 @@ export default function TodoApp() {
     return () => {
       socket.close();
     };
-  }, [isHydrated]); // Only run when hydration state changes
+  }, [isHydrated]); // Ejecutar solo cuando cambie el estado de hidratación
 
   return (
     <div>
       <div className="status">
         {!isHydrated
-          ? "Hydrating..."
+          ? "Hidratando..."
           : isConnected
-          ? "Connected"
-          : "Disconnected"}
+          ? "Conectado"
+          : "Desconectado"}
       </div>
 
-      <h1>Todo List</h1>
+      <h1>Lista de tareas</h1>
 
       <ul>
         {state.todos.map((todo) => (
@@ -529,7 +529,7 @@ export default function TodoApp() {
         ))}
       </ul>
 
-      {/* Form to add todos */}
+      {/* Formulario para añadir tareas */}
       <form
         method="post"
         onSubmit={(e) => {
@@ -537,28 +537,28 @@ export default function TodoApp() {
           const formData = new FormData(e.currentTarget);
           const text = formData.get("text") as string;
 
-          // Update local store
+          // Actualizar el store local
           todoStore.todos.push({
             id: Date.now().toString(),
             text,
             completed: false,
           });
 
-          // Reset form
+          // Reiniciar el formulario
           e.currentTarget.reset();
         }}
       >
-        <input name="text" placeholder="What needs to be done?" />
-        <button type="submit">Add Todo</button>
+        <input name="text" placeholder="¿Qué hay que hacer?" />
+        <button type="submit">Añadir tarea</button>
       </form>
     </div>
   );
 }
 ```
 
-### Integration with Remix Form Actions
+### Integración con acciones de formulario de Remix
 
-For a more complete Remix integration with form actions:
+Para una integración más completa con las acciones de formulario de Remix:
 
 ```tsx
 import { useEffect, useState } from "react";
@@ -568,15 +568,15 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/remix";
 
-// Server-side loader
+// Loader del servidor
 export async function loader() {
-  // Fetch todos from database
+  // Obtener tareas de la base de datos
   const todos = await fetchTodosFromDatabase();
 
   return json({ todos });
 }
 
-// Server-side action handler
+// Manejador de acciones del servidor
 export async function action({ request }) {
   const formData = await request.formData();
   const intent = formData.get("intent");
@@ -584,7 +584,7 @@ export async function action({ request }) {
   if (intent === "add-todo") {
     const text = formData.get("text");
 
-    // Create in database
+    // Crear en la base de datos
     const newTodo = await createTodoInDatabase({
       text,
       completed: false,
@@ -597,7 +597,7 @@ export async function action({ request }) {
     const id = formData.get("id");
     const completed = formData.get("completed") === "true";
 
-    // Update in database
+    // Actualizar en la base de datos
     await updateTodoInDatabase(id, { completed: !completed });
 
     return json({ success: true });
@@ -606,7 +606,7 @@ export async function action({ request }) {
   return json({ success: false, error: "Unknown intent" });
 }
 
-// Client store
+// Store del cliente
 const todoStore = store({
   todos: [],
   filter: "all",
@@ -619,10 +619,10 @@ export default function TodoApp() {
   const [isHydrated, setIsHydrated] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
 
-  // Use the store with Remix's useJods hook
+  // Usar el store con el hook useJods de Remix
   const state = useJods(todoStore);
 
-  // Initialize store with server data on mount
+  // Inicializar el store con datos del servidor al montar
   useEffect(() => {
     if (!isHydrated) {
       todoStore.todos = loaderData.todos;
@@ -630,10 +630,10 @@ export default function TodoApp() {
     }
   }, [loaderData]);
 
-  // Handle action data updates
+  // Manejar actualizaciones de los datos de la acción
   useEffect(() => {
     if (actionData?.success && actionData?.todo) {
-      // Check if todo already exists (to avoid duplicates from sync)
+      // Comprobar si la tarea ya existe (para evitar duplicados de sync)
       const exists = todoStore.todos.some((t) => t.id === actionData.todo.id);
 
       if (!exists) {
@@ -642,7 +642,7 @@ export default function TodoApp() {
     }
   }, [actionData]);
 
-  // Set up sync AFTER hydration
+  // Configurar sync DESPUÉS de la hidratación
   useEffect(() => {
     if (!isHydrated) return;
 
@@ -672,13 +672,13 @@ export default function TodoApp() {
     <div>
       <div className="status">
         {!isHydrated
-          ? "Hydrating..."
+          ? "Hidratando..."
           : isConnected
-          ? "Connected"
-          : "Disconnected"}
+          ? "Conectado"
+          : "Desconectado"}
       </div>
 
-      <h1>Todo List</h1>
+      <h1>Lista de tareas</h1>
 
       <ul>
         {state.todos.map((todo) => (
@@ -695,14 +695,14 @@ export default function TodoApp() {
                 type="submit"
                 className={todo.completed ? "completed" : ""}
                 onClick={(e) => {
-                  // Optimistic UI update
+                  // Actualización optimista de la UI
                   e.preventDefault();
 
-                  // Update local state immediately
+                  // Actualizar el estado local de inmediato
                   const t = todoStore.todos.find((t) => t.id === todo.id);
                   if (t) t.completed = !t.completed;
 
-                  // Then submit the form programmatically
+                  // Luego enviar el formulario de forma programática
                   e.currentTarget.form.submit();
                 }}
               >
@@ -716,19 +716,19 @@ export default function TodoApp() {
 
       <Form method="post" className="add-form">
         <input type="hidden" name="intent" value="add-todo" />
-        <input name="text" placeholder="What needs to be done?" required />
-        <button type="submit">Add Todo</button>
+        <input name="text" placeholder="¿Qué hay que hacer?" required />
+        <button type="submit">Añadir tarea</button>
       </Form>
     </div>
   );
 }
 ```
 
-## Best Practices
+## Mejores prácticas
 
-### Connection Management
+### Gestión de la conexión
 
-1. **Always clean up connections** when components unmount:
+1. **Limpia siempre las conexiones** cuando los componentes se desmontan:
 
    ```jsx
    useEffect(() => {
@@ -736,13 +736,13 @@ export default function TodoApp() {
      const stopSync = sync(socket, store);
 
      return () => {
-       stopSync(); // First stop syncing
-       socket.close(); // Then close the socket
+       stopSync(); // Primero detener la sincronización
+       socket.close(); // Luego cerrar el socket
      };
    }, []);
    ```
 
-2. **Handle connection errors and reconnection**:
+2. **Maneja los errores de conexión y la reconexión**:
    ```jsx
    useEffect(() => {
      let socket = null;
@@ -759,7 +759,7 @@ export default function TodoApp() {
 
        socket.addEventListener("close", () => {
          setIsConnected(false);
-         // Try to reconnect after 3 seconds
+         // Intentar reconectar a los 3 segundos
          reconnectTimer = setTimeout(connect, 3000);
        });
 
@@ -778,33 +778,33 @@ export default function TodoApp() {
    }, [url]);
    ```
 
-### Security Best Practices
+### Mejores prácticas de seguridad
 
-1. **Only sync necessary data** using the `allowKeys` option:
+1. **Sincroniza solo los datos necesarios** con la opción `allowKeys`:
 
    ```jsx
    const stopSync = sync(socket, userStore, {
-     // Only sync these properties
+     // Sincronizar solo estas propiedades
      allowKeys: ["preferences", "publicProfile"],
-     // Never sync sensitive properties
+     // Nunca sincronizar propiedades sensibles
      sensitiveKeys: ["password", "authTokens", "personalData.ssn"],
    });
    ```
 
-2. **Use `receiveOnly` mode** for untrusted sources:
+2. **Usa el modo `receiveOnly`** para fuentes no confiables:
 
    ```jsx
-   // For public displays that should never send data back
+   // Para pantallas públicas que nunca deben devolver datos
    const stopSync = sync(publicSocket, displayStore, {
      receiveOnly: true,
    });
    ```
 
-3. **Validate incoming data**:
+3. **Valida los datos entrantes**:
    ```jsx
    const stopSync = sync(socket, store, {
      validateSchema: (changes) => {
-       // Use Zod, Yup, or custom validation
+       // Usar Zod, Yup o validación personalizada
        try {
          mySchema.parse(changes);
          return true;
@@ -816,27 +816,27 @@ export default function TodoApp() {
    });
    ```
 
-### Performance Optimization
+### Optimización del rendimiento
 
-1. **Adjust throttling** based on your application's needs:
+1. **Ajusta el throttling** según las necesidades de tu aplicación:
 
    ```jsx
-   // For real-time collaborative editing, use low throttle
+   // Para edición colaborativa en tiempo real, usa un throttle bajo
    const stopSync = sync(socket, documentStore, {
-     throttleMs: 50, // Send updates quickly
+     throttleMs: 50, // Enviar actualizaciones con rapidez
    });
 
-   // For less critical updates, use higher throttle
+   // Para actualizaciones menos críticas, usa un throttle más alto
    const stopSync = sync(socket, analyticsStore, {
-     throttleMs: 1000, // Only send every second
+     throttleMs: 1000, // Enviar solo cada segundo
    });
    ```
 
-2. **Filter unnecessary changes**:
+2. **Filtra los cambios innecesarios**:
    ```jsx
    const stopSync = sync(socket, store, {
      filter: (changes) => {
-       // Only sync if changes are significant
+       // Sincronizar solo si los cambios son significativos
        return Object.keys(changes).some(
          (key) =>
            key === "important" ||
@@ -848,24 +848,24 @@ export default function TodoApp() {
    });
    ```
 
-### Framework-Specific Recommendations
+### Recomendaciones específicas por framework
 
-1. **For React/Preact**: Create reusable custom hooks for sync functionality.
+1. **Para React/Preact**: Crea hooks personalizados reutilizables para la funcionalidad de sync.
 
-2. **For Remix**:
+2. **Para Remix**:
 
-   - Always wait for hydration to complete before enabling sync
-   - Coordinate with form submissions to avoid duplicate updates
-   - Consider optimistic UI updates for better UX
+   - Espera siempre a que termine la hidratación antes de activar sync
+   - Coordina con los envíos de formularios para evitar actualizaciones duplicadas
+   - Considera actualizaciones optimistas de la UI para una mejor experiencia
 
-3. **For all frameworks**:
-   - Keep socket and sync logic in top-level components
-   - Use connection status for visual feedback to users
-   - Implement proper error handling and reconnection logic
+3. **Para todos los frameworks**:
+   - Mantén la lógica del socket y de sync en componentes de nivel superior
+   - Usa el estado de la conexión para dar información visual a los usuarios
+   - Implementa un manejo de errores y una lógica de reconexión adecuados
 
-## Debugging Tips
+## Consejos de depuración
 
-To help debug sync issues, use the `onDiffSend` and `onPatchReceive` callbacks:
+Para ayudar a depurar problemas de sync, usa los callbacks `onDiffSend` y `onPatchReceive`:
 
 ```jsx
 const stopSync = sync(socket, store, {
@@ -881,20 +881,20 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-For more advanced debugging, enable jods debug logging:
+Para una depuración más avanzada, activa el registro de depuración de jods:
 
 ```jsx
 import { debug } from "jods";
 
-// Enable debug logging for sync operations
+// Activar el registro de depuración para las operaciones de sync
 debug.configure({
   enabled: true,
   categories: ["sync"],
 });
 ```
 
-## Next Steps
+## Siguientes pasos
 
-- Check the [Sync API Reference](https://jods.run/es/sync/api-reference.md) for all available options
-- See the [sync API reference](https://jods.run/es/sync/api-reference.md) for transport options and configuration
-- Prefer authenticated channels and least-privilege tokens when syncing with remote servers
+- Consulta la [referencia de la API de sync](https://jods.run/es/sync/api-reference.md) para ver todas las opciones disponibles
+- Consulta la [referencia de la API de sync](https://jods.run/es/sync/api-reference.md) para las opciones de transporte y la configuración
+- Prefiere canales autenticados y tokens con el mínimo privilegio al sincronizar con servidores remotos

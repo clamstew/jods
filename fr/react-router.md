@@ -1,31 +1,31 @@
-# React Router Integration
+# Intégration React Router
 
-> `jods/react-router` wires jods stores into [React Router](https://reactrouter.com) framework-mode apps: loaders, actions, client hydration, and fetcher forms.
+> `jods/react-router` relie les stores jods aux apps [React Router](https://reactrouter.com) en mode framework : loaders, actions, hydratation client et formulaires fetcher.
 
-It mirrors the existing [`jods/remix`](https://jods.run/fr/remix.md) API against the `react-router` package instead of `@remix-run/*`. **Remix support remains** (`jods/remix` is not removed or deprecated).
+Il reflète l'API existante de [`jods/remix`](https://jods.run/fr/remix.md) contre le paquet `react-router` plutôt que `@remix-run/*`. **Le support Remix reste** (`jods/remix` n'est ni retiré ni déprécié).
 
-Related discussion: [#27](https://github.com/clamstew/jods/issues/27) (SPA / React Router vs Remix). A simplified one-call setup helper is tracked separately for Remix as [#28](https://github.com/clamstew/jods/issues/28) and is not part of this entry yet.
+Discussion associée : [#27](https://github.com/clamstew/jods/issues/27) (SPA / React Router vs Remix). Un utilitaire de configuration simplifié en un seul appel est suivi séparément pour Remix sous [#28](https://github.com/clamstew/jods/issues/28) et ne fait pas encore partie de cette entrée.
 
-## Supported versions
+## Versions prises en charge
 
-Optional peer: **`react-router >= 7.0.0`**.
+Peer facultatif : **`react-router >= 7.0.0`**.
 
-| Line | Status |
+| Ligne | Statut |
 | --- | --- |
-| React Router **7** (e.g. 7.18.x) | Supported — Remix “framework mode” lineage |
-| React Router **8** (e.g. 8.5.x) | Supported — current latest; peers React ≥ 19.2.7 |
+| React Router **7** (p. ex. 7.18.x) | Prise en charge - lignée « framework mode » de Remix |
+| React Router **8** (p. ex. 8.5.x) | Prise en charge - dernière version actuelle ; peer React ≥ 19.2.7 |
 
-This package develops and tests against React Router 8. SPA-only React Router usage without loaders/actions can keep using `jods/react`; this entry targets loader/action + hydration flows.
+Ce paquet est développé et testé contre React Router 8. L'usage SPA de React Router seul, sans loaders/actions, peut continuer d'utiliser `jods/react` ; cette entrée cible les flux loader/action + hydratation.
 
 ## Installation
 
 ```bash
 npm install jods react-router
-# React Router 8 also needs a recent React 19:
+# React Router 8 a aussi besoin d'un React 19 récent :
 npm install react react-dom
 ```
 
-## Quick start
+## Démarrage rapide
 
 ```tsx
 // app/stores/todo.ts
@@ -48,7 +48,7 @@ export const todoStore = defineStore({
     },
   },
   async loader() {
-    // load from DB / cookies / etc.
+    // charger depuis la DB / cookies / etc.
     return { items: [] };
   },
 });
@@ -81,11 +81,11 @@ export default function TodosRoute() {
 }
 ```
 
-### Hydration
+### Hydratation
 
-1. Root loader wraps stores with `withJods` so loader data includes `__jods`.
-2. Root document serializes that snapshot (for example `window.__JODS_DATA__ = …`).
-3. Client entry calls `rehydrateClient(window.__JODS_DATA__, [todoStore])` before hydrate.
+1. Le loader racine enveloppe les stores avec `withJods` afin que les données du loader incluent `__jods`.
+2. Le document racine sérialise cet instantané (par exemple `window.__JODS_DATA__ = …`).
+3. L'entrée client appelle `rehydrateClient(window.__JODS_DATA__, [todoStore])` avant d'hydrater.
 
 ```tsx
 // app/entry.client.tsx
@@ -95,31 +95,31 @@ import { todoStore } from "./stores/todo";
 rehydrateClient((window as any).__JODS_DATA__, [todoStore]);
 ```
 
-## API overview
+## Aperçu de l'API
 
-| Export | Role |
+| Export | Rôle |
 | --- | --- |
-| `defineStore` | Named store + Zod-like schema + handlers + `loader` / `action` |
-| `withJods` | Loader HOF that merges `{ __jods: … }` into loader data |
-| `getJodsSnapshot` | Snapshot map from an array of defineStore wrappers |
-| `rehydrateClient` | Apply server snapshot onto client stores |
-| `useJods` | Reactive state + action forms + loader data |
-| `useJodsStore` / `useJodsForm` | Lower-level hooks |
-| `useJodsFetchers` / `useJodsTransition` / `useOptimisticUpdate` | Pending UI |
-| `createCookieStorage` / `createPersistedStore` / `useClientPersist` | Persistence helpers |
-| `j` / `jod`, `store`, `computed`, `json`, `diff` | Convenience re-exports |
+| `defineStore` | Store nommé + schéma de type Zod + handlers + `loader` / `action` |
+| `withJods` | HOF de loader qui fusionne `{ __jods: … }` dans les données du loader |
+| `getJodsSnapshot` | Carte d'instantanés à partir d'un tableau de wrappers defineStore |
+| `rehydrateClient` | Appliquer l'instantané serveur aux stores client |
+| `useJods` | État réactif + formulaires d'action + données du loader |
+| `useJodsStore` / `useJodsForm` | Hooks de plus bas niveau |
+| `useJodsFetchers` / `useJodsTransition` / `useOptimisticUpdate` | UI en attente |
+| `createCookieStorage` / `createPersistedStore` / `useClientPersist` | Aides de persistance |
+| `j` / `jod`, `store`, `computed`, `json`, `diff` | Réexports de commodité |
 
-Form submissions set `_jods_handler` (for `defineStore.action`) and `__jods_action` (for fetcher/transition helpers).
+Les soumissions de formulaires définissent `_jods_handler` (pour `defineStore.action`) et `__jods_action` (pour les aides fetcher/transition).
 
-See [API Reference](https://jods.run/fr/react-router/api-reference.md) for signatures and hydration details.
+Voir la [référence de l'API](https://jods.run/fr/react-router/api-reference.md) pour les signatures et les détails d'hydratation.
 
 ## Remix vs React Router
 
-| Concern | `jods/remix` | `jods/react-router` |
+| Sujet | `jods/remix` | `jods/react-router` |
 | --- | --- | --- |
-| Package peer | `@remix-run/react` | `react-router` |
-| Cookie types | `@remix-run/node` | `react-router` (`createCookie`) |
-| API shape | Same conceptual surface | Same conceptual surface |
-| Status | Kept and maintained | New optional entry |
+| Peer du paquet | `@remix-run/react` | `react-router` |
+| Types de cookie | `@remix-run/node` | `react-router` (`createCookie`) |
+| Forme de l'API | Même surface conceptuelle | Même surface conceptuelle |
+| Statut | Conservé et maintenu | Nouvelle entrée facultative |
 
-Pick **one** integration per app. Remix apps that already use `jods/remix` should keep it; new React Router framework apps should use `jods/react-router`.
+Choisissez **une** intégration par app. Les apps Remix qui utilisent déjà `jods/remix` doivent le conserver ; les nouvelles apps React Router en mode framework doivent utiliser `jods/react-router`.

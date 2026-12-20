@@ -1,29 +1,29 @@
-# Migrating to jods
+# Migrar a jods
 
-> Step-by-step guide to migrate from Remix loaders/actions to jods
+> Guía paso a paso para migrar de loaders/actions de Remix a jods
 
-# 🚀 Migrating from Loaders/Actions to jods
+# 🚀 Migrar de loaders/actions a jods
 
-This guide helps you incrementally migrate your existing Remix application to use jods stores for state management.
+Esta guía te ayuda a migrar de forma incremental tu aplicación Remix existente para usar stores de jods en la gestión de estado.
 
-## 🛣️ Step-by-Step Migration
+## 🛣️ Migración paso a paso
 
-### 🔍 1. Identify Loaders to Convert
+### 🔍 1. Identificar loaders a convertir
 
-Look for loaders that fetch and return data that would benefit from reactivity:
+Busca loaders que obtienen y devuelven datos que se beneficiarían de la reactividad:
 
 ```typescript
-// Before: Traditional loader
+// Antes: loader tradicional
 export const loader = async ({ request }) => {
   const user = await getUserFromDatabase();
   return json({ user });
 };
 ```
 
-### 🏗️ 2. Create a jods Store
+### 🏗️ 2. Crear un store de jods
 
 ```typescript
-// After: jods store
+// Después: store de jods
 import { defineStore } from "jods/remix";
 import { z } from "zod";
 
@@ -32,22 +32,22 @@ export const user = defineStore({
   schema: z.object({
     name: z.string(),
     email: z.string().email(),
-    // other fields
+    // otros campos
   }),
   loader: async ({ request }) => {
     return await getUserFromDatabase();
   },
 });
 
-// Simplified loader
+// Loader simplificado
 import { withJods } from "jods/remix";
 export const loader = withJods([user]);
 ```
 
-### 🔄 3. Convert Actions to Handlers
+### 🔄 3. Convertir actions en handlers
 
 ```typescript
-// Before: Traditional action
+// Antes: action tradicional
 export const action = async ({ request }) => {
   const form = await request.formData();
   const name = form.get("name");
@@ -55,9 +55,9 @@ export const action = async ({ request }) => {
   return redirect("/profile");
 };
 
-// After: jods handler
+// Después: handler de jods
 export const user = defineStore({
-  // ...existing store config
+  // ...configuración existente del store
   handlers: {
     async updateProfile({ current, form }) {
       const name = form.get("name");
@@ -68,10 +68,10 @@ export const user = defineStore({
 });
 ```
 
-### 🧩 4. Update Components
+### 🧩 4. Actualizar componentes
 
 ```tsx
-// Before: Using useLoaderData
+// Antes: usando useLoaderData
 import { useLoaderData } from "@remix-run/react";
 
 export default function Profile() {
@@ -88,7 +88,7 @@ export default function Profile() {
   );
 }
 
-// After: Using jods with the recommended useJods hook
+// Después: usando jods con el hook recomendado useJods
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
@@ -107,15 +107,15 @@ export default function Profile() {
 }
 ```
 
-## 🔄 Incremental Adoption with `connectActionToJods`
+## 🔄 Adopción incremental con `connectActionToJods`
 
-Sometimes you can't migrate a whole action at once. Use `connectActionToJods` to gradually adopt jods:
+A veces no puedes migrar una action completa de una vez. Usa `connectActionToJods` para adoptar jods de forma gradual:
 
 ```typescript
 import { connectActionToJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
-// Keep your existing action
+// Conservar tu action existente
 const existingAction = async ({ request }) => {
   const form = await request.formData();
   const name = form.get("name");
@@ -123,22 +123,22 @@ const existingAction = async ({ request }) => {
   return updatedUser;
 };
 
-// Connect it to jods
+// Conectarla a jods
 export const action = connectActionToJods(user, existingAction);
 ```
 
-## ✅ Migration Checklist
+## ✅ Lista de comprobación de la migración
 
-- [x] 🔍 **Identify state** that would benefit from reactivity
-- [x] 📝 **Define schemas** using Zod for type safety
-- [x] 🏗️ **Create jods stores** for each data domain
-- [x] 🔄 **Convert loaders** to use `withJods`
-- [x] 🛠️ **Migrate actions** to store handlers
-- [x] 🧩 **Update components** to use `useJods` hook
+- [x] 🔍 **Identificar el estado** que se beneficiaría de la reactividad
+- [x] 📝 **Definir esquemas** con Zod para seguridad de tipos
+- [x] 🏗️ **Crear stores de jods** para cada dominio de datos
+- [x] 🔄 **Convertir loaders** para usar `withJods`
+- [x] 🛠️ **Migrar actions** a handlers del store
+- [x] 🧩 **Actualizar componentes** para usar el hook `useJods`
 
-## 🔀 Handling Redirects
+## 🔀 Manejo de redirecciones
 
-When you need to redirect after a form submission:
+Cuando necesitas redirigir después de un envío de formulario:
 
 ```typescript
 import { redirect } from "@remix-run/node";
@@ -152,17 +152,17 @@ export const user = defineStore({
         email: form.get("email"),
       });
 
-      // Throw a redirect instead of returning state
-      // This will be handled by Remix
+      // Lanzar una redirección en lugar de devolver el estado
+      // Remix se encargará de gestionarla
       throw redirect(`/users/${user.id}`);
     },
   },
 });
 ```
 
-## 🔒 Handling Authorization
+## 🔒 Manejo de autorización
 
-For protected routes and data:
+Para rutas y datos protegidos:
 
 ```typescript
 export const protectedData = defineStore({
@@ -171,23 +171,23 @@ export const protectedData = defineStore({
     /* ... */
   }),
   loader: async ({ request }) => {
-    // Check authentication
+    // Comprobar autenticación
     const user = await authenticateUser(request);
     if (!user) {
       throw redirect("/login");
     }
 
-    // Get data for authenticated user
+    // Obtener datos del usuario autenticado
     return getProtectedData(user.id);
   },
 });
 ```
 
-## 🔄 Migrating from Individual Hooks to useJods
+## 🔄 Migrar de hooks individuales a useJods
 
-If you're already using jods with the individual hooks (`useJodsStore` and `useJodsForm`), here's how to migrate to the new unified `useJods` hook:
+Si ya usas jods con los hooks individuales (`useJodsStore` y `useJodsForm`), así puedes migrar al nuevo hook unificado `useJods`:
 
-### Before: Using Individual Hooks
+### Antes: usando hooks individuales
 
 ```tsx
 import { useJodsStore, useJodsForm } from "jods/remix";
@@ -195,13 +195,13 @@ import { user } from "~/jods/user.jods";
 import { useLoaderData } from "@remix-run/react";
 
 export default function Profile() {
-  // Access store data
+  // Acceder a los datos del store
   const userData = useJodsStore(user);
 
-  // Get loader data separately
+  // Obtener los datos del loader por separado
   const loaderData = useLoaderData();
 
-  // Access form handlers separately
+  // Acceder a los handlers de formulario por separado
   const updateProfileForm = useJodsForm(user, "updateProfile");
   const changePasswordForm = useJodsForm(user, "changePassword");
 
@@ -224,14 +224,14 @@ export default function Profile() {
 }
 ```
 
-### After: Using the Unified useJods Hook
+### Después: usando el hook unificado useJods
 
 ```tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
 export default function Profile() {
-  // Get everything in one hook call
+  // Obtener todo en una sola llamada al hook
   const { stores, actions, loaderData } = useJods(user, [
     "updateProfile",
     "changePassword",
@@ -256,10 +256,10 @@ export default function Profile() {
 }
 ```
 
-### Benefits of Using the Unified Hook
+### Ventajas de usar el hook unificado
 
-- ✅ **Less Code**: Fewer imports and hook calls
-- ✅ **Better Organization**: All related functionality grouped together
-- ✅ **Direct Mutations**: Ability to directly update properties (`stores.name = "New Name"`)
-- ✅ **Automatic Access to Loader Data**: No need for separate `useLoaderData`
-- ✅ **Improved DX**: Actions organized by name for better discoverability
+- ✅ **Menos código**: Menos imports y llamadas a hooks
+- ✅ **Mejor organización**: Toda la funcionalidad relacionada agrupada
+- ✅ **Mutaciones directas**: Capacidad de actualizar propiedades directamente (`stores.name = "New Name"`)
+- ✅ **Acceso automático a los datos del loader**: Sin necesidad de un `useLoaderData` aparte
+- ✅ **Mejor DX**: Actions organizadas por nombre para una mejor descubribilidad

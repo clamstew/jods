@@ -1,28 +1,28 @@
-# Migrating to 2.0
+# Migración a 2.0
 
-> Breaking import-path changes and new features in jods 2.0
+> Cambios incompatibles en las rutas de importación y nuevas funciones de jods 2.0
 
-# Migrating to jods 2.0
+# Migración a jods 2.0
 
-jods **2.0.0** is a breaking release relative to **1.1.6**. Optional APIs moved out of the main `jods` entry into subpath imports so typical apps only pay for what they use. Behavior of `history`, `persist`, and `sync` is otherwise the same. Only the import paths changed.
+jods **2.0.0** es una versión incompatible respecto a **1.1.6**. Las APIs opcionales salieron de la entrada principal `jods` hacia importaciones por subruta, de modo que las apps típicas solo pagan por lo que usan. El comportamiento de `history`, `persist` y `sync` permanece igual. Solo cambiaron las rutas de importación.
 
-## Import path changes
+## Cambios en las rutas de importación
 
-| Before (1.x) | After (2.0) |
+| Antes (1.x) | Después (2.0) |
 | --- | --- |
 | `import { history } from "jods"` | `import { history } from "jods/history"` |
 | `import { persist, getPersisted, clearPersisted, … } from "jods"` | `import { persist, getPersisted, clearPersisted, … } from "jods/persist"` |
-| `import { createIndexedDBStorage, createAPIStorage, … } from "jods"` (or via persist) | `import { … } from "jods/persist/adapters"` |
+| `import { createIndexedDBStorage, createAPIStorage, … } from "jods"` (o mediante persist) | `import { … } from "jods/persist/adapters"` |
 | `import { sync, patch, … } from "jods"` | `import { sync, patch, … } from "jods/sync"` |
 
-### Examples
+### Ejemplos
 
 ```ts
-// Before
+// Antes
 import { store, history, persist, sync } from "jods";
-import { createIndexedDBStorage } from "jods"; // or from persist re-exports
+import { createIndexedDBStorage } from "jods"; // o desde las reexportaciones de persist
 
-// After
+// Después
 import { store } from "jods";
 import { history } from "jods/history";
 import { persist } from "jods/persist";
@@ -30,38 +30,38 @@ import { createIndexedDBStorage } from "jods/persist/adapters";
 import { sync } from "jods/sync";
 ```
 
-Still on the main entry: `store`, `onUpdate`, `computed` / `isComputed`, `json`, `diff`, and related core types. Batch helpers live on `jods/batch`.
+Siguen en la entrada principal: `store`, `onUpdate`, `computed` / `isComputed`, `json`, `diff` y los tipos de núcleo relacionados. Los helpers de lote viven en `jods/batch`.
 
-Framework entries (`jods/react`, `jods/preact`, `jods/remix`) and `jods/zod` were already separate and stay that way.
+Las entradas de frameworks (`jods/react`, `jods/preact`, `jods/remix`) y `jods/zod` ya eran independientes y se mantienen así.
 
-## New in 2.0
+## Novedades en 2.0
 
 ### `jods/stream`
 
-One-way event streaming (NDJSON / custom transports). Not part of the main entry:
+Streaming unidireccional de eventos (NDJSON / transportes personalizados). No forma parte de la entrada principal:
 
 ```ts
 import { store } from "jods";
 import { stream } from "jods/stream";
 ```
 
-See [Streaming](https://jods.run/es/streaming.md).
+Consulta [Streaming](https://jods.run/es/streaming.md).
 
-### Development serializability warnings
+### Advertencias de serialización en desarrollo
 
-In development, `store()` warns (does not throw) when non-JSON-serializable values are assigned: functions (except `computed()`), `Map` / `Set` / `Date`, symbols, `BigInt`, `undefined`, `NaN` / `Infinity`, and circular references. Production builds strip these checks.
+En desarrollo, `store()` advierte (sin lanzar una excepción) cuando se asignan valores que no se pueden serializar a JSON: funciones (excepto `computed()`), `Map` / `Set` / `Date`, símbolos, `BigInt`, `undefined`, `NaN` / `Infinity` y referencias circulares. Las compilaciones de producción eliminan estas comprobaciones.
 
-## Bundle size
+## Tamaño del bundle
 
-Moving optional APIs out of the main entry roughly halves the full main bundle:
+Sacar las APIs opcionales de la entrada principal reduce aproximadamente a la mitad el bundle principal completo:
 
-| Entry | ~1.1.6 | 2.0 |
+| Entrada | ~1.1.6 | 2.0 |
 | --- | ---: | ---: |
-| Full main `jods` (gzip) | ~11.4 kB | ~5.7–5.8 kB |
-| `jods/history` | (in main) | ~2.2 kB |
-| `jods/persist` | (in main) | ~2.4 kB |
-| `jods/persist/adapters` | (in main / broken entry) | ~1.4 kB |
-| `jods/sync` | (in main) | ~3.2 kB |
-| `jods/stream` | (not in 1.1.6) | ~1.9 kB |
+| `jods` principal completo (gzip) | ~11.4 kB | ~5.7-5.8 kB |
+| `jods/history` | (en la principal) | ~2.2 kB |
+| `jods/persist` | (en la principal) | ~2.4 kB |
+| `jods/persist/adapters` | (en la principal / entrada rota) | ~1.4 kB |
+| `jods/sync` | (en la principal) | ~3.2 kB |
+| `jods/stream` | (no en 1.1.6) | ~1.9 kB |
 
-If you only use `store` / `computed` / `json`, you get the smaller main entry automatically after upgrading. Fix imports for optional APIs you use.
+Si solo usas `store` / `computed` / `json`, obtienes la entrada principal más pequeña de forma automática tras actualizar. Corrige las importaciones de las APIs opcionales que uses.

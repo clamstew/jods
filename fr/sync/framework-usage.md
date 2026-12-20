@@ -1,14 +1,14 @@
-# Framework Integration
+# Intégration frameworks
 
-> Using the sync API with React, Preact, and Remix
+> Utiliser l'API sync avec React, Preact et Remix
 
-This guide shows how to use the jods `sync` API with React, Preact, and Remix frameworks.
+Ce guide montre comment utiliser l'API `sync` de jods avec les frameworks React, Preact et Remix.
 
-## React Integration
+## Intégration React
 
-React applications can leverage the jods sync API to create real-time collaborative experiences and cross-tab synchronization.
+Les applications React peuvent tirer parti de l'API sync de jods pour créer des expériences collaboratives en temps réel et une synchronisation entre onglets.
 
-### Basic React Setup
+### Configuration React de base
 
 ```jsx
 import { useEffect, useState } from "react";
@@ -16,7 +16,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/react";
 
-// Create a store
+// Créer un store
 const chatStore = store({
   messages: [],
   users: [],
@@ -27,24 +27,24 @@ function ChatApp() {
   const state = useJods(chatStore);
   const [syncActive, setSyncActive] = useState(false);
 
-  // Set up WebSocket connection and sync
+  // Configurer la connexion WebSocket et sync
   useEffect(() => {
-    // Create WebSocket connection
+    // Créer la connexion WebSocket
     const socket = new WebSocket("wss://chat-server.example.com");
 
-    // Start syncing when socket is connected
+    // Commencer à synchroniser lorsque le socket est connecté
     const stopSync = sync(socket, chatStore, {
-      // Secure sync by only allowing specific properties
+      // Sync sécurisée en n'autorisant que des propriétés précises
       allowKeys: ["messages", "users", "status"],
-      // Reduce network traffic by throttling updates
+      // Réduire le trafic réseau en limitant les mises à jour
       throttleMs: 300,
-      // Error handling
+      // Gestion des erreurs
       onError: (err) => console.error("Sync error:", err),
     });
 
     setSyncActive(true);
 
-    // Update connection status based on socket state
+    // Mettre à jour l'état de connexion selon l'état du socket
     socket.addEventListener("open", () => {
       chatStore.status = "connected";
     });
@@ -53,7 +53,7 @@ function ChatApp() {
       chatStore.status = "disconnected";
     });
 
-    // Clean up on component unmount
+    // Nettoyer au démontage du composant
     return () => {
       stopSync();
       socket.close();
@@ -64,14 +64,14 @@ function ChatApp() {
   return (
     <div>
       <div className={`status ${state.status}`}>
-        {state.status === "connected" ? "Connected" : "Disconnected"}
-        {syncActive && " (Sync Active)"}
+        {state.status === "connected" ? "Connecté" : "Déconnecté"}
+        {syncActive && " (Sync actif)"}
       </div>
 
       <div className="messages">
         {state.messages.map((msg) => (
           <div key={msg.id} className="message">
-            <strong>{msg.user}:</strong> {msg.text}
+            <strong>{msg.user} :</strong> {msg.text}
           </div>
         ))}
       </div>
@@ -81,20 +81,20 @@ function ChatApp() {
           chatStore.messages.push({
             id: Date.now(),
             user: "Local User",
-            text: `Message at ${new Date().toLocaleTimeString()}`,
+            text: `Message à ${new Date().toLocaleTimeString()}`,
           });
         }}
       >
-        Send Message
+        Envoyer un message
       </button>
     </div>
   );
 }
 ```
 
-### Connection Status Hook
+### Hook d'état de connexion
 
-For reusable connection status management, you can create a custom hook:
+Pour une gestion réutilisable de l'état de connexion, vous pouvez créer un hook personnalisé :
 
 ```jsx
 function useSyncConnection(store, socketUrl, options = {}) {
@@ -108,7 +108,7 @@ function useSyncConnection(store, socketUrl, options = {}) {
       setStatus("connected");
       store.connectionStatus = "connected";
 
-      // Start sync when connected
+      // Démarrer sync une fois connecté
       stopSync = sync(socket, store, options);
     };
 
@@ -120,7 +120,7 @@ function useSyncConnection(store, socketUrl, options = {}) {
     socket.addEventListener("open", handleOpen);
     socket.addEventListener("close", handleClose);
 
-    // If already open, handle immediately
+    // S'il est déjà ouvert, gérer immédiatement
     if (socket.readyState === WebSocket.OPEN) {
       handleOpen();
     }
@@ -137,9 +137,9 @@ function useSyncConnection(store, socketUrl, options = {}) {
 }
 ```
 
-## Preact Integration
+## Intégration Preact
 
-The Preact integration is very similar to React, with minor differences in imports and hook usage.
+L'intégration Preact est très proche de React, avec de légères différences dans les imports et l'usage des hooks.
 
 ```jsx
 import { useEffect, useState } from "preact/hooks";
@@ -147,7 +147,7 @@ import { store } from "jods";
 import { sync } from "jods/sync";
 import { useJods } from "jods/preact";
 
-// Create a store
+// Créer un store
 const todoStore = store({
   todos: [],
   filter: "all",
@@ -157,12 +157,12 @@ const todoStore = store({
 function TodoApp() {
   const state = useJods(todoStore);
 
-  // Set up sync with BroadcastChannel for cross-tab sync
+  // Configurer sync avec BroadcastChannel pour la sync entre onglets
   useEffect(() => {
-    // Create a channel with a unique name for this app
+    // Créer un canal avec un nom unique pour cette application
     const channel = new BroadcastChannel("todo-app-sync");
 
-    // Start syncing between tabs
+    // Commencer à synchroniser entre les onglets
     const stopSync = sync(channel, todoStore, {
       throttleMs: 100,
       onError: (err) => {
@@ -183,9 +183,9 @@ function TodoApp() {
   return (
     <div>
       <div class="sync-status">
-        Sync Status: {state.syncStatus}
+        État de sync : {state.syncStatus}
         {state.syncStatus === "active" && (
-          <span> (Changes sync across browser tabs)</span>
+          <span> (Les changements se synchronisent entre les onglets du navigateur)</span>
         )}
       </div>
 
@@ -194,7 +194,7 @@ function TodoApp() {
           .filter((todo) => {
             if (state.filter === "completed") return todo.completed;
             if (state.filter === "active") return !todo.completed;
-            return true; // 'all' filter
+            return true; // filtre 'all'
           })
           .map((todo) => (
             <li key={todo.id}>
@@ -217,10 +217,10 @@ function TodoApp() {
       </ul>
 
       <div class="filters">
-        <button onClick={() => (todoStore.filter = "all")}>All</button>
-        <button onClick={() => (todoStore.filter = "active")}>Active</button>
+        <button onClick={() => (todoStore.filter = "all")}>Toutes</button>
+        <button onClick={() => (todoStore.filter = "active")}>Actives</button>
         <button onClick={() => (todoStore.filter = "completed")}>
-          Completed
+          Terminées
         </button>
       </div>
     </div>
@@ -228,11 +228,11 @@ function TodoApp() {
 }
 ```
 
-## Remix Integration
+## Intégration Remix
 
-Remix has special considerations for server-side rendering (SSR) and client hydration. The sync API should only activate after hydration is complete.
+Remix a des considérations particulières pour le rendu côté serveur (SSR) et l'hydratation client. L'API sync ne doit s'activer qu'une fois l'hydratation terminée.
 
-### Setting Up Sync in Remix
+### Configurer sync dans Remix
 
 ```jsx
 import { useEffect, useState } from "react";
@@ -242,7 +242,7 @@ import { defineStore } from "jods/remix";
 import { useJodsStore } from "jods/remix";
 import { sync } from "jods/sync";
 
-// Define a jods store for Remix
+// Définir un store jods pour Remix
 export const chatStore = defineStore({
   name: "chat",
   schema: z.object({
@@ -263,14 +263,14 @@ export const chatStore = defineStore({
     ),
     syncStatus: z.enum(["connected", "disconnected", "error"]).optional(),
   }),
-  // Load initial data from server
+  // Charger les données initiales depuis le serveur
   loader: async () => {
     return {
       messages: await loadMessagesFromDb(),
       users: await loadUsersFromDb(),
     };
   },
-  // Handle form submissions
+  // Gérer les soumissions de formulaires
   handlers: {
     async addMessage({ current, form }) {
       const text = form.get("message");
@@ -308,19 +308,19 @@ export default function ChatRoute() {
   const [isHydrated, setIsHydrated] = useState(false);
   const [syncActive, setSyncActive] = useState(false);
 
-  // Detect client-side hydration
+  // Détecter l'hydratation côté client
   useEffect(() => {
     setIsHydrated(true);
   }, []);
 
-  // Only set up sync AFTER hydration is complete
+  // Configurer sync UNIQUEMENT APRÈS la fin de l'hydratation
   useEffect(() => {
     if (!isHydrated) return;
 
     const socket = new WebSocket("wss://chat-server.example.com");
 
     const stopSync = sync(socket, chatStore, {
-      // Don't sync syncStatus property to server
+      // Ne pas synchroniser la propriété syncStatus vers le serveur
       allowKeys: ["messages", "users"],
       throttleMs: 300,
       onError: (err) => {
@@ -348,18 +348,18 @@ export default function ChatRoute() {
   return (
     <div>
       <div className="hydration-status">
-        {isHydrated ? "Client Hydrated" : "Server Rendered"}
+        {isHydrated ? "Client hydraté" : "Rendu serveur"}
       </div>
 
       <div className="sync-status">
-        {syncActive ? "Real-time sync active" : "Sync inactive"}
+        {syncActive ? "Sync temps réel actif" : "Sync inactif"}
         {state.syncStatus && ` (${state.syncStatus})`}
       </div>
 
       <div className="messages">
         {state.messages.map((msg) => (
           <div key={msg.id} className="message">
-            <strong>{msg.user}:</strong> {msg.text}
+            <strong>{msg.user} :</strong> {msg.text}
             <span className="timestamp">
               {new Date(msg.timestamp).toLocaleTimeString()}
             </span>
@@ -368,33 +368,33 @@ export default function ChatRoute() {
       </div>
 
       <form method="post">
-        <input name="message" placeholder="Type message..." />
-        <button type="submit">Send</button>
+        <input name="message" placeholder="Saisissez un message..." />
+        <button type="submit">Envoyer</button>
       </form>
     </div>
   );
 }
 ```
 
-### Remix Integration with Multiple Synced Stores
+### Intégration Remix avec plusieurs stores synchronisés
 
-For more complex Remix applications, you may need to sync multiple stores with different sockets or channels:
+Pour des applications Remix plus complexes, vous pouvez avoir besoin de synchroniser plusieurs stores avec des sockets ou des canaux différents :
 
 ```jsx
-// In your route component
+// Dans votre composant de route
 export default function Dashboard() {
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // Detect client hydration
+  // Détecter l'hydratation client
   useEffect(() => {
     setIsHydrated(true);
   }, []);
 
   return (
     <div>
-      <h1>Dashboard</h1>
+      <h1>Tableau de bord</h1>
 
-      {/* Each component manages its own sync */}
+      {/* Chaque composant gère sa propre sync */}
       <UserList isHydrated={isHydrated} />
       <ChatPanel isHydrated={isHydrated} />
       <NotificationCenter isHydrated={isHydrated} />
@@ -402,18 +402,18 @@ export default function Dashboard() {
   );
 }
 
-// User list component with sync
+// Composant de liste d'utilisateurs avec sync
 function UserList({ isHydrated }) {
   const state = useJodsStore(userStore);
 
-  // Only set up sync after hydration
+  // Configurer sync seulement après l'hydratation
   useEffect(() => {
     if (!isHydrated) return;
 
     const socket = new WebSocket('wss://users-api.example.com');
     const stopSync = sync(socket, userStore, {
       allowKeys: ['users', 'filter'],
-      prefix: 'users', // Use prefix for multiplexing
+      prefix: 'users', // Utiliser prefix pour multiplexer
     });
 
     return () => {
@@ -422,62 +422,62 @@ function UserList({ isHydrated }) {
     };
   }, [isHydrated]);
 
-  return (/* Component JSX */);
+  return (/* JSX du composant */);
 }
 ```
 
-## Best Practices
+## Bonnes pratiques
 
-### Security Considerations
+### Considérations de sécurité
 
-1. **Always use `allowKeys` option** to limit which properties can be synced:
+1. **Utilisez toujours l'option `allowKeys`** pour limiter les propriétés qui peuvent être synchronisées :
 
 ```jsx
 const stopSync = sync(socket, store, {
   allowKeys: ["publicData", "sharedSettings"],
-  // Don't sync these even if nested under allowKeys
+  // Ne pas synchroniser celles-ci même si elles sont imbriquées sous allowKeys
   sensitiveKeys: ["publicData.apiKeys", "sharedSettings.tokens"],
 });
 ```
 
-2. **Never sync sensitive data** like authentication tokens, passwords, or personal information.
+2. **Ne synchronisez jamais de données sensibles** comme les jetons d'authentification, les mots de passe ou les informations personnelles.
 
-3. **Validate incoming data** before applying changes:
+3. **Validez les données entrantes** avant d'appliquer les changements :
 
 ```jsx
 const stopSync = sync(socket, store, {
   onPatchReceive: (patch) => {
-    // Validate patch before applying
+    // Valider le patch avant de l'appliquer
     try {
       MySchema.parse(patch.changes);
-      return patch; // Valid, proceed with sync
+      return patch; // Valide, poursuivre la sync
     } catch (error) {
       console.error("Invalid incoming data:", error);
-      return null; // Reject the patch
+      return null; // Rejeter le patch
     }
   },
 });
 ```
 
-### Performance Optimization
+### Optimisation des performances
 
-1. **Use throttling** to reduce network traffic:
+1. **Utilisez le throttling** pour réduire le trafic réseau :
 
 ```jsx
 const stopSync = sync(socket, store, {
-  throttleMs: 300, // Only send updates every 300ms at most
+  throttleMs: 300, // N'envoyer les mises à jour qu'au plus toutes les 300 ms
 });
 ```
 
-2. **Sync only what's needed** to minimize payload size:
+2. **Synchronisez uniquement ce qui est nécessaire** pour minimiser la taille de la charge utile :
 
 ```jsx
-// For fine-grained control over what gets synced
+// Pour un contrôle fin de ce qui est synchronisé
 const stopSync = sync(socket, store, {
   filter: (changes) => {
-    // Only sync changes that meet certain criteria
+    // Synchroniser uniquement les changements qui répondent à certains critères
     if (changes.hugeDataArray) {
-      // Don't sync the entire array, just a summary
+      // Ne pas synchroniser tout le tableau, seulement un résumé
       changes.hugeDataSummary = summarizeData(changes.hugeDataArray);
       delete changes.hugeDataArray;
     }
@@ -486,10 +486,10 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-3. **Consider syncing status separately** from data for more responsive UIs:
+3. **Envisagez de synchroniser le statut séparément** des données pour des interfaces plus réactives :
 
 ```jsx
-// Separate stores for data and status
+// Stores séparés pour les données et le statut
 const dataStore = store({
   /* ... */
 });
@@ -498,7 +498,7 @@ const statusStore = store({
   lastSync: null,
 });
 
-// In component
+// Dans le composant
 useEffect(() => {
   const socket = new WebSocket("wss://example.com");
 
@@ -523,9 +523,9 @@ useEffect(() => {
 }, []);
 ```
 
-### Error Handling and Reconnection
+### Gestion des erreurs et reconnexion
 
-For robust error handling and automatic reconnection:
+Pour une gestion d'erreurs robuste et une reconnexion automatique :
 
 ```jsx
 function ChatApp() {
@@ -533,7 +533,7 @@ function ChatApp() {
   const [socket, setSocket] = useState(null);
   const [stopSyncFn, setStopSyncFn] = useState(null);
 
-  // Connect and setup sync
+  // Se connecter et configurer sync
   const connectAndSync = useCallback(() => {
     if (socket) {
       socket.close();
@@ -560,18 +560,18 @@ function ChatApp() {
 
     newSocket.addEventListener('close', () => {
       chatStore.status = 'disconnected';
-      // Attempt reconnection after delay
+      // Tenter une reconnexion après un délai
       setTimeout(connectAndSync, 3000);
     });
 
     newSocket.addEventListener('error', (err) => {
       console.error('Socket error:', err);
       chatStore.status = 'error';
-      // Socket will close automatically after error
+      // Le socket se fermera automatiquement après l'erreur
     });
   }, [socket, stopSyncFn]);
 
-  // Initial connection
+  // Connexion initiale
   useEffect(() => {
     connectAndSync();
 
@@ -581,22 +581,22 @@ function ChatApp() {
     };
   }, []);
 
-  return (/* Component JSX */);
+  return (/* JSX du composant */);
 }
 ```
 
-## Custom Transport Adapters
+## Adaptateurs de transport personnalisés
 
-You can create custom adapters for different transport mechanisms:
+Vous pouvez créer des adaptateurs personnalisés pour différents mécanismes de transport :
 
 ```jsx
-// Socket.io adapter
+// Adaptateur Socket.io
 function createSocketIOAdapter(socket) {
   return {
     send: (message) => {
       socket.emit("jods-sync", message);
     },
-    // Set up event listener
+    // Configurer l'écouteur d'événements
     addEventListener: (type, listener) => {
       if (type === "message") {
         socket.on("jods-sync", (data) => {
@@ -612,7 +612,7 @@ function createSocketIOAdapter(socket) {
   };
 }
 
-// Usage
+// Utilisation
 const socket = io("https://example.com");
 const socketAdapter = createSocketIOAdapter(socket);
 const stopSync = sync(socketAdapter, store);

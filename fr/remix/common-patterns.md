@@ -1,14 +1,14 @@
-# Common Patterns
+# Motifs courants
 
-> Best practices and common patterns for using jods with Remix
+> Bonnes pratiques et motifs courants pour utiliser jods avec Remix
 
-# 🧩 Common Patterns with jods and Remix
+# 🧩 Motifs courants avec jods et Remix
 
-This guide covers common patterns and best practices for using jods with Remix applications.
+Ce guide couvre les motifs courants et les bonnes pratiques pour utiliser jods avec des applications Remix.
 
-## 🚨 Error Handling
+## 🚨 Gestion des erreurs
 
-Handling errors gracefully in form submissions and loaders:
+Gérer les erreurs avec élégance dans les soumissions de formulaires et les loaders :
 
 ```typescript
 export const user = defineStore({
@@ -16,7 +16,7 @@ export const user = defineStore({
   handlers: {
     async updateProfile({ current, form }) {
       try {
-        // Validate input
+        // Valider la saisie
         const name = form.get("name");
         if (!name || typeof name !== "string") {
           return {
@@ -26,7 +26,7 @@ export const user = defineStore({
           };
         }
 
-        // Attempt update
+        // Tenter la mise à jour
         await updateUserInDb({ name });
         return {
           ...current,
@@ -36,7 +36,7 @@ export const user = defineStore({
           updated: true,
         };
       } catch (error) {
-        // Return error state
+        // Retourner un état d'erreur
         return {
           ...current,
           error: error.message,
@@ -48,7 +48,7 @@ export const user = defineStore({
   },
 });
 
-// In your component
+// Dans votre composant
 function ProfileForm() {
   const userData = useJodsStore(user);
   const { Form } = useJodsForm(user, "updateProfile");
@@ -64,9 +64,9 @@ function ProfileForm() {
 }
 ```
 
-## 🔄 Dependent Data Loading
+## 🔄 Chargement de données dépendantes
 
-When one store depends on another:
+Lorsqu'un store dépend d'un autre :
 
 ```typescript
 export const user = defineStore({
@@ -79,7 +79,7 @@ export const posts = defineStore({
   name: "posts",
   schema: postsSchema,
   loader: async ({ getState }) => {
-    // Get data from another store
+    // Obtenir les données d'un autre store
     const userData = getState("user");
     if (!userData?.id) {
       return [];
@@ -88,13 +88,13 @@ export const posts = defineStore({
   },
 });
 
-// Use both stores in your route
+// Utiliser les deux stores dans votre route
 export const loader = withJods([user, posts]);
 ```
 
-## ✅ Form Validation
+## ✅ Validation de formulaires
 
-Using Zod for form validation:
+Utiliser Zod pour la validation de formulaires :
 
 ```typescript
 import { z } from "zod";
@@ -108,7 +108,7 @@ const contactSchema = z.object({
 export const contact = defineStore({
   name: "contact",
   schema: contactSchema.extend({
-    // Add additional fields for form state
+    // Ajouter des champs supplémentaires pour l'état du formulaire
     errors: z.record(z.string()).optional(),
     success: z.boolean().optional(),
   }),
@@ -125,11 +125,11 @@ export const contact = defineStore({
         message: form.get("message"),
       };
 
-      // Validate using Zod
+      // Valider avec Zod
       const result = contactSchema.safeParse(data);
 
       if (!result.success) {
-        // Return validation errors
+        // Retourner les erreurs de validation
         return {
           ...data,
           errors: result.error.flatten().fieldErrors,
@@ -137,7 +137,7 @@ export const contact = defineStore({
         };
       }
 
-      // Process valid submission
+      // Traiter une soumission valide
       await sendContactForm(result.data);
 
       return {
@@ -152,9 +152,9 @@ export const contact = defineStore({
 });
 ```
 
-## ⚡ Optimistic UI Updates
+## ⚡ Mises à jour d'UI optimistes
 
-Implementing optimistic UI for better user experience:
+Implémenter une UI optimiste pour une meilleure expérience utilisateur :
 
 ```tsx
 import { useOptimisticUpdate, useJodsForm, useJodsStore } from "jods/remix";
@@ -164,7 +164,7 @@ function TodoList() {
   const todoData = useJodsStore(todo);
   const { Form, fetcher } = useJodsForm(todo, "toggleComplete");
 
-  // Create optimistic UI updates when toggling todo items
+  // Créer des mises à jour d'UI optimistes lors du basculement des éléments todo
   const optimisticTodos = useOptimisticUpdate(
     todo,
     "toggleComplete",
@@ -201,9 +201,9 @@ function TodoList() {
 }
 ```
 
-## 📋 Nested Forms
+## 📋 Formulaires imbriqués
 
-Handling nested data structures in forms:
+Gérer des structures de données imbriquées dans les formulaires :
 
 ```tsx
 export const profile = defineStore({
@@ -230,7 +230,7 @@ export const profile = defineStore({
   },
 });
 
-// In your component
+// Dans votre composant
 function AddressForm() {
   const profileData = useJodsStore(profile);
   const { Form } = useJodsForm(profile, "updateAddress");
@@ -246,9 +246,9 @@ function AddressForm() {
 }
 ```
 
-## 🔄 Tracking Loading/Submission State
+## 🔄 Suivre l'état de chargement/soumission
 
-Using `useJodsFetchers` and `useJodsTransition` to provide feedback:
+Utiliser `useJodsFetchers` et `useJodsTransition` pour fournir un retour visuel :
 
 ```tsx
 import { useJodsFetchers, useJodsTransition } from "jods/remix";
@@ -270,9 +270,9 @@ function SubmitButton() {
 }
 ```
 
-## 💾 Caching Strategies
+## 💾 Stratégies de cache
 
-Using the cache control utilities:
+Utiliser les utilitaires de contrôle de cache :
 
 ```typescript
 import { setJodsCacheControl } from "jods/remix";
@@ -281,14 +281,14 @@ export const products = defineStore({
   name: "products",
   schema: productsSchema,
   loader: async ({ request }) => {
-    // Get headers from request
+    // Obtenir les en-têtes de la requête
     const url = new URL(request.url);
     const headers = new Headers();
 
-    // Get products data
+    // Obtenir les données produits
     const products = await getProducts();
 
-    // Set cache control headers - cache for 5 minutes
+    // Définir les en-têtes de contrôle de cache - cache pendant 5 minutes
     setJodsCacheControl(headers, {
       maxAge: 300,
       staleWhileRevalidate: 600,
@@ -300,9 +300,9 @@ export const products = defineStore({
 });
 ```
 
-## 📝 Sequential Form Submissions
+## 📝 Soumissions séquentielles de formulaires
 
-Handling forms that should be submitted in a specific order:
+Gérer des formulaires qui doivent être soumis dans un ordre précis :
 
 ```tsx
 import { useEffect, useRef, useState } from "react";
@@ -316,16 +316,16 @@ function MultiStepForm() {
   const [step, setStep] = useState(1);
   const formData = useJodsStore(formStore);
 
-  // Different form for each step
+  // Un formulaire différent pour chaque étape
   const step1Form = useJodsForm(formStore, "saveStep1");
   const step2Form = useJodsForm(formStore, "saveStep2");
   const submitForm = useJodsForm(formStore, "submit");
 
-  // Track submission state
+  // Suivre l'état de soumission
   const { isSubmitting } = useJodsFetchers("formStore.submit");
 
-  // Remember which fetcher results already advanced the wizard so Back
-  // does not immediately jump forward while fetcher.data is still set.
+  // Se souvenir quels résultats de fetcher ont déjà avancé l'assistant pour que Back
+  // ne saute pas immédiatement en avant tant que fetcher.data est encore défini.
   const advancedForStep1Data = useRef<unknown>(undefined);
   const advancedForStep2Data = useRef<unknown>(undefined);
 
@@ -360,14 +360,14 @@ function MultiStepForm() {
     <div>
       {step === 1 && (
         <step1Form.Form>
-          {/* Step 1 fields */}
+          {/* Champs de l'étape 1 */}
           <button type="submit">Next</button>
         </step1Form.Form>
       )}
 
       {step === 2 && (
         <step2Form.Form>
-          {/* Step 2 fields */}
+          {/* Champs de l'étape 2 */}
           <button type="button" onClick={() => setStep(1)}>
             Back
           </button>
@@ -377,7 +377,7 @@ function MultiStepForm() {
 
       {step === 3 && (
         <submitForm.Form>
-          <div className="summary">{/* Show summary of entered data */}</div>
+          <div className="summary">{/* Afficher un résumé des données saisies */}</div>
           <button type="button" onClick={() => setStep(2)}>
             Back
           </button>

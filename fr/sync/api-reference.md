@@ -1,25 +1,25 @@
-# API Reference
+# Référence de l'API
 
-> Complete reference for the jods sync API
+> Référence complète de l'API sync de jods
 
-# Sync API Reference
+# Référence de l'API sync
 
-The `sync` API enables bidirectional state synchronization between jods stores. It is **not WebSocket-only**. Any object shaped like `SyncSocket` (`send` + `onmessage`, optionally `addEventListener` / `removeEventListener`) works.
+L'API `sync` permet la synchronisation bidirectionnelle de l'état entre des stores jods. Elle **ne se limite pas à WebSocket**. Tout objet ayant la forme de `SyncSocket` (`send` + `onmessage`, et éventuellement `addEventListener` / `removeEventListener`) fonctionne.
 
-That includes WebSockets, a thin `BroadcastChannel` adapter, `MessagePort` / workers, SSE-in plus `fetch` POST-out bridges, and custom transports.
+Cela inclut les WebSockets, un adaptateur léger pour `BroadcastChannel`, `MessagePort` / les workers, des ponts SSE en entrée plus `fetch` POST en sortie, et des transports personnalisés.
 
 ```javascript
 import { store } from "jods";
 import { sync } from "jods/sync";
 ```
 
-## Basic Usage
+## Utilisation de base
 
 ```javascript
 import { store } from "jods";
 import { sync } from "jods/sync";
 
-// Create a store
+// Créer un store
 const myStore = store({
   count: 0,
   text: "Hello World",
@@ -31,17 +31,17 @@ const myStore = store({
   },
 });
 
-// Connect to a WebSocket
+// Se connecter à un WebSocket
 const socket = new WebSocket("wss://example.com");
 
-// Start syncing store with the socket
+// Commencer à synchroniser le store avec le socket
 const stopSync = sync(socket, myStore);
 
-// Later, to stop syncing
+// Plus tard, pour arrêter la synchronisation
 stopSync();
 ```
 
-## API Signature
+## Signature de l'API
 
 ```typescript
 function sync<T extends StoreState>(
@@ -51,28 +51,28 @@ function sync<T extends StoreState>(
 ): () => void;
 ```
 
-### Parameters
+### Paramètres
 
-- **socket** (`SyncSocket`): A socket-like object with messaging capabilities
-- **store** (`T`): A jods store created with the `store` function
-- **options** (`SyncOptions<T>`): Optional configuration options
-- **Returns**: A function that stops syncing and removes all listeners
+- **socket** (`SyncSocket`) : Un objet de type socket capable d'envoyer et de recevoir des messages
+- **store** (`T`) : Un store jods créé avec la fonction `store`
+- **options** (`SyncOptions<T>`) : Options de configuration facultatives
+- **Retourne** : Une fonction qui arrête la synchronisation et retire tous les écouteurs
 
-## Type Definitions
+## Définitions de types
 
 ### SyncSocket
 
-Any object that provides the following methods:
+Tout objet qui fournit les méthodes suivantes :
 
 ```typescript
 interface SyncSocket {
-  // Send a message as a string
+  // Envoyer un message sous forme de chaîne
   send: (msg: string) => void;
 
-  // Optional onmessage handler
+  // Gestionnaire onmessage facultatif
   onmessage?: ((event: { data: string }) => void) | null;
 
-  // Optional addEventListener/removeEventListener methods
+  // Méthodes addEventListener/removeEventListener facultatives
   addEventListener?: (
     type: "message",
     fn: (event: { data: string }) => void
@@ -83,94 +83,94 @@ interface SyncSocket {
     fn: (event: { data: string }) => void
   ) => void;
 
-  // Optional readyState property (like WebSocket)
+  // Propriété readyState facultative (comme WebSocket)
   readyState?: number;
 }
 ```
 
-This interface is compatible with:
+Cette interface est compatible avec :
 
 - WebSocket
-- BroadcastChannel via `syncWithBroadcastChannel` or a thin `send`/`postMessage` adapter
-- Worker / `MessagePort` messaging
-- iframe postMessage (with an adapter)
-- SSE-in + `fetch` POST-out bridges for serverless hosts
-- Custom transport mechanisms
+- BroadcastChannel via `syncWithBroadcastChannel` ou un adaptateur léger `send`/`postMessage`
+- La messagerie Worker / `MessagePort`
+- postMessage d'iframe (avec un adaptateur)
+- Des ponts SSE en entrée + `fetch` POST en sortie pour les hôtes serverless
+- Des mécanismes de transport personnalisés
 
-A raw browser `BroadcastChannel` has `postMessage`, not `send`. Use `syncWithBroadcastChannel` from `jods/sync`, or wrap the channel so `send` calls `postMessage`.
+Un `BroadcastChannel` natif du navigateur dispose de `postMessage`, et non de `send`. Utilisez `syncWithBroadcastChannel` depuis `jods/sync`, ou enveloppez le canal pour que `send` appelle `postMessage`.
 
 ### SyncOptions
 
 ```typescript
 interface SyncOptions<T extends StoreState> {
   /**
-   * Number of milliseconds to wait before sending updates (throttling)
+   * Nombre de millisecondes à attendre avant d'envoyer les mises à jour (throttling)
    * @default 100
    */
   throttleMs?: number;
 
   /**
-   * Prefix for message type, useful for multiplexing multiple stores on one socket
+   * Préfixe du type de message, utile pour multiplexer plusieurs stores sur un seul socket
    * @default "jods-sync"
    */
   prefix?: string;
 
   /**
-   * Filter function to selectively sync parts of the store
-   * Return true to allow changes, false to block them
+   * Fonction de filtre pour synchroniser sélectivement des parties du store
+   * Retourner true pour autoriser les changements, false pour les bloquer
    */
   filter?: (changes: Changes<T>) => boolean;
 
   /**
-   * Called when a diff is sent to the remote
+   * Appelé lorsqu'un diff est envoyé au pair distant
    */
   onDiffSend?: (message: SyncMessage<T>) => void;
 
   /**
-   * Called when a patch is received from the remote
-   * Return modified patch or null to prevent applying
+   * Appelé lorsqu'un patch est reçu du pair distant
+   * Retourner un patch modifié ou null pour empêcher son application
    */
   onPatchReceive?: (message: SyncMessage<T>) => SyncMessage<T> | null;
 
   /**
-   * Error handler for sync operations
+   * Gestionnaire d'erreurs pour les opérations de sync
    */
   onError?: (err: Error) => void;
 
   /**
-   * Only receive updates, never send local changes
+   * Recevoir uniquement les mises à jour, sans jamais envoyer les changements locaux
    * @default false
    */
   receiveOnly?: boolean;
 
   /**
-   * Array of top-level keys that are allowed to be synced (for security)
-   * If provided, only these properties will be synced
+   * Tableau des clés de premier niveau autorisées à être synchronisées (pour la sécurité)
+   * Si fourni, seules ces propriétés seront synchronisées
    */
   allowKeys?: Array<keyof T>;
 
   /**
-   * Array of nested property paths that are allowed to be synced
-   * Examples: ["user.settings", "preferences.*"]
+   * Tableau des chemins de propriétés imbriquées autorisés à être synchronisés
+   * Exemples : ["user.settings", "preferences.*"]
    */
   allowPaths?: string[];
 
   /**
-   * Array of property paths that should never be synced
-   * Takes precedence over allowKeys and allowPaths
-   * Examples: ["user.apiKey", "secrets"]
+   * Tableau des chemins de propriétés qui ne doivent jamais être synchronisés
+   * Prend le pas sur allowKeys et allowPaths
+   * Exemples : ["user.apiKey", "secrets"]
    */
   sensitiveKeys?: string[];
 
   /**
-   * Maximum size of messages in bytes
-   * @default 1048576 (1MB)
+   * Taille maximale des messages en octets
+   * @default 1048576 (1 Mo)
    */
   maxMessageSize?: number;
 
   /**
-   * Schema to validate incoming patches
-   * Must have a parse() method (like Zod schemas)
+   * Schéma pour valider les patches entrants
+   * Doit avoir une méthode parse() (comme les schémas Zod)
    */
   validateSchema?: {
     parse: (data: any) => any;
@@ -180,36 +180,36 @@ interface SyncOptions<T extends StoreState> {
 
 ### SyncMessage
 
-The message format used by the sync API:
+Le format de message utilisé par l'API sync :
 
 ```typescript
 interface SyncMessage<T extends StoreState> {
-  /** Unique ID for the client that sent the message */
+  /** ID unique du client qui a envoyé le message */
   clientId: string;
 
-  /** Changes to apply to the store */
+  /** Changements à appliquer au store */
   changes: Changes<T>;
 
-  /** Optional message namespace/channel */
+  /** Espace de noms/canal facultatif du message */
   prefix?: string;
 
-  /** Optional timestamp for debugging */
+  /** Horodatage facultatif pour le débogage */
   timestamp?: number;
 }
 ```
 
 ## `patch(target, changes)`
 
-`sync()` applies remote updates with `patch()`. You can also call `patch()` yourself. It mutates `target` in place and returns it.
+`sync()` applique les mises à jour distantes avec `patch()`. Vous pouvez aussi appeler `patch()` vous-même. Cette fonction mute `target` sur place et le retourne.
 
-`patch()` accepts plain nested updates and the marker objects produced by `diff()`:
+`patch()` accepte des mises à jour imbriquées simples et les objets marqueurs produits par `diff()` :
 
-- `{ __old, __new }` replaces a value, including `null`, `false`, `0`, `""`, arrays, and nested objects
-- `{ __added: value }` writes a new object key or array item
-- `{ __removed: value }` deletes an object key or array item
-- Nested object and array-index diffs recurse into the current value
-- `{ removed: null }` still deletes a key for older callers
-- `__proto__`, `constructor`, and `prototype` keys are ignored
+- `{ __old, __new }` remplace une valeur, y compris `null`, `false`, `0`, `""`, les tableaux et les objets imbriqués
+- `{ __added: value }` écrit une nouvelle clé d'objet ou un nouvel élément de tableau
+- `{ __removed: value }` supprime une clé d'objet ou un élément de tableau
+- Les diffs d'objets imbriqués et d'index de tableau parcourent la valeur actuelle
+- `{ removed: null }` supprime encore une clé pour les anciens appelants
+- Les clés `__proto__`, `constructor` et `prototype` sont ignorées
 
 ```javascript
 import { store, diff, json } from "jods";
@@ -220,21 +220,21 @@ const remote = store({ cards: [] });
 
 local.cards.push("c1");
 patch(remote, diff(json({ cards: [] }), json(local)));
-// remote.cards is ["c1"]
+// remote.cards vaut ["c1"]
 ```
 
-Array diffs keep a dense array. Trailing removals shrink `length`. Reorders and splices rewrite the affected indices.
+Les diffs de tableaux conservent un tableau dense. Les suppressions en fin de liste réduisent `length`. Les réordonnancements et les splices réécrivent les index concernés.
 
-## Options Reference
+## Référence des options
 
-### Security Options
+### Options de sécurité
 
 #### `allowKeys`
 
-Limits which top-level properties can be synced:
+Limite les propriétés de premier niveau qui peuvent être synchronisées :
 
 ```javascript
-// Only sync these properties
+// Synchroniser uniquement ces propriétés
 const stopSync = sync(socket, store, {
   allowKeys: ["messages", "users", "status"],
 });
@@ -242,25 +242,25 @@ const stopSync = sync(socket, store, {
 
 #### `allowPaths`
 
-Controls which nested properties can be synced:
+Contrôle les propriétés imbriquées qui peuvent être synchronisées :
 
 ```javascript
-// Only sync these nested paths
+// Synchroniser uniquement ces chemins imbriqués
 const stopSync = sync(socket, store, {
   allowPaths: [
-    "user.profile", // Allow all of user.profile
-    "settings.theme", // Allow only settings.theme
-    "messages.*", // Allow all properties under messages
+    "user.profile", // Autoriser tout user.profile
+    "settings.theme", // Autoriser uniquement settings.theme
+    "messages.*", // Autoriser toutes les propriétés sous messages
   ],
 });
 ```
 
 #### `sensitiveKeys`
 
-Prevents specific properties from being synced:
+Empêche la synchronisation de propriétés spécifiques :
 
 ```javascript
-// Never sync these properties, even if they're under allowKeys
+// Ne jamais synchroniser ces propriétés, même si elles sont sous allowKeys
 const stopSync = sync(socket, store, {
   allowKeys: ["user", "settings"],
   sensitiveKeys: ["user.apiKey", "user.password", "settings.authToken"],
@@ -269,11 +269,11 @@ const stopSync = sync(socket, store, {
 
 #### `validateSchema`
 
-Validates incoming data against a schema:
+Valide les données entrantes par rapport à un schéma :
 
 ```javascript
 import { z } from "zod";
-// or import { j } from "jods/zod";
+// ou import { j } from "jods/zod";
 
 const schema = z.object({
   messages: z.array(
@@ -296,60 +296,60 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-### Performance Options
+### Options de performance
 
 #### `throttleMs`
 
-Controls how frequently updates are sent:
+Contrôle la fréquence d'envoi des mises à jour :
 
 ```javascript
 const stopSync = sync(socket, store, {
-  throttleMs: 300, // Send at most one update every 300ms
+  throttleMs: 300, // Envoyer au plus une mise à jour toutes les 300 ms
 });
 ```
 
 #### `maxMessageSize`
 
-Prevents transmitting excessively large messages:
+Empêche la transmission de messages trop volumineux :
 
 ```javascript
 const stopSync = sync(socket, store, {
-  maxMessageSize: 100 * 1024, // 100KB max
+  maxMessageSize: 100 * 1024, // 100 kB max
 });
 ```
 
-### Event Handlers
+### Gestionnaires d'événements
 
 #### `onDiffSend`
 
-Called before sending changes to the remote:
+Appelé avant d'envoyer les changements au pair distant :
 
 ```javascript
 const stopSync = sync(socket, store, {
   onDiffSend: (message) => {
     console.log("Sending changes:", message.changes);
-    // Optionally modify message
+    // Modifier le message si besoin
   },
 });
 ```
 
 #### `onPatchReceive`
 
-Called when receiving changes, before applying them:
+Appelé à la réception des changements, avant de les appliquer :
 
 ```javascript
 const stopSync = sync(socket, store, {
   onPatchReceive: (message) => {
     console.log("Received changes:", message.changes);
 
-    // Optionally modify the message
+    // Modifier le message si besoin
     if (message.changes.count < 0) {
-      message.changes.count = 0; // Enforce non-negative count
+      message.changes.count = 0; // Imposer un count non négatif
     }
 
-    return message; // Return modified message
+    return message; // Retourner le message modifié
 
-    // Or return null to prevent applying the changes
+    // Ou retourner null pour empêcher l'application des changements
     // if (hasInvalidData(message.changes)) return null;
   },
 });
@@ -357,7 +357,7 @@ const stopSync = sync(socket, store, {
 
 #### `onError`
 
-Called when synchronization encounters an error:
+Appelé lorsque la synchronisation rencontre une erreur :
 
 ```javascript
 const stopSync = sync(socket, store, {
@@ -368,14 +368,14 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-### Special Options
+### Options spéciales
 
 #### `prefix`
 
-Multiplexes multiple stores over the same socket:
+Multiplexe plusieurs stores sur le même socket :
 
 ```javascript
-// Same socket, different prefixes
+// Même socket, préfixes différents
 const stopUserSync = sync(socket, userStore, {
   prefix: "users",
 });
@@ -387,10 +387,10 @@ const stopMessageSync = sync(socket, messageStore, {
 
 #### `receiveOnly`
 
-Creates a read-only sync that never sends changes:
+Crée une synchronisation en lecture seule qui n'envoie jamais de changements :
 
 ```javascript
-// Only receive updates, never send
+// Recevoir uniquement les mises à jour, jamais envoyer
 const stopSync = sync(socket, store, {
   receiveOnly: true,
 });
@@ -398,67 +398,67 @@ const stopSync = sync(socket, store, {
 
 #### `filter`
 
-Provides custom filtering logic:
+Fournit une logique de filtrage personnalisée :
 
 ```javascript
 const stopSync = sync(socket, store, {
   filter: (changes) => {
-    // Only sync if certain conditions are met
+    // Synchroniser uniquement si certaines conditions sont remplies
     if (changes.hugeArray && changes.hugeArray.length > 1000) {
-      return false; // Don't sync huge arrays
+      return false; // Ne pas synchroniser les tableaux énormes
     }
-    return true; // Sync everything else
+    return true; // Synchroniser tout le reste
   },
 });
 ```
 
-## Example: Secure Chat Application
+## Exemple : application de chat sécurisée
 
 ```javascript
 import { store } from "jods";
 import { sync } from "jods/sync";
 
-// Create chat store
+// Créer le store du chat
 const chatStore = store({
   messages: [],
   users: [],
-  privateNotes: {}, // Should not be synced
-  authToken: "", // Should not be synced
+  privateNotes: {}, // Ne doit pas être synchronisé
+  authToken: "", // Ne doit pas être synchronisé
   status: "disconnected",
 });
 
-// Connect to chat server
+// Se connecter au serveur de chat
 const socket = new WebSocket("wss://chat.example.com");
 
-// Start secure sync
+// Démarrer une sync sécurisée
 const stopSync = sync(socket, chatStore, {
-  // Only sync messages, users and status
+  // Synchroniser uniquement messages, users et status
   allowKeys: ["messages", "users", "status"],
 
-  // Never sync these sensitive paths
+  // Ne jamais synchroniser ces chemins sensibles
   sensitiveKeys: ["messages.*.privateFlag", "users.*.email"],
 
-  // Limit update frequency
+  // Limiter la fréquence des mises à jour
   throttleMs: 300,
 
-  // Handle connection errors
+  // Gérer les erreurs de connexion
   onError: (err) => {
     console.error("Sync error:", err);
     chatStore.status = "error";
   },
 
-  // Filter outgoing messages
+  // Filtrer les messages sortants
   onDiffSend: (message) => {
-    // Log outgoing data
+    // Journaliser les données sortantes
     console.log("Syncing:", Object.keys(message.changes));
   },
 
-  // Validate incoming data
+  // Valider les données entrantes
   onPatchReceive: (message) => {
-    // Sanitize incoming messages
+    // Assainir les messages entrants
     if (message.changes.messages) {
       message.changes.messages.forEach((msg) => {
-        // Remove any HTML to prevent XSS
+        // Retirer tout HTML pour empêcher le XSS
         if (msg.text) {
           msg.text = msg.text.replace(/<[^>]*>/g, "");
         }
@@ -468,7 +468,7 @@ const stopSync = sync(socket, chatStore, {
   },
 });
 
-// Update store - changes will be synced
+// Mettre à jour le store - les changements seront synchronisés
 chatStore.status = "connected";
 chatStore.messages.push({
   id: 1,
@@ -476,18 +476,18 @@ chatStore.messages.push({
   timestamp: Date.now(),
 });
 
-// Won't be synced (not in allowKeys)
+// Ne sera pas synchronisé (absent de allowKeys)
 chatStore.privateNotes = { todo: "Remember to buy milk" };
 chatStore.authToken = "jwt-token-123";
 
-// Clean up when done
+// Nettoyer une fois terminé
 stopSync();
 socket.close();
 ```
 
-## 🧪 Non-WebSocket transports
+## 🧪 Transports hors WebSocket
 
-### 1. `BroadcastChannel` (tab-to-tab)
+### 1. `BroadcastChannel` (d'onglet à onglet)
 
 ```javascript
 import { store } from "jods";
@@ -498,16 +498,16 @@ const sharedStore = store({
   count: 0,
 });
 
-// Opens a BroadcastChannel, adapts it to SyncSocket, and syncs
+// Ouvre un BroadcastChannel, l'adapte à SyncSocket et synchronise
 const stopSync = syncWithBroadcastChannel(sharedStore, "app-state", {
   allowKeys: ["theme", "count"],
 });
 
 sharedStore.count++;
-// later: stopSync();
+// plus tard : stopSync();
 ```
 
-Manual adapter if you already own the channel:
+Adaptateur manuel si vous possédez déjà le canal :
 
 ```javascript
 import { sync } from "jods/sync";
@@ -527,7 +527,7 @@ const stopSync = sync(channelSocket, sharedStore, { autoReconnect: false });
 
 ### 2. `MessagePort` / workers
 
-Prefer the `onmessage` path when adapting a worker or `MessagePort`. `sync` assigns `socket.onmessage` when `addEventListener` is absent:
+Préférez le chemin `onmessage` lorsque vous adaptez un worker ou un `MessagePort`. `sync` assigne `socket.onmessage` lorsque `addEventListener` est absent :
 
 ```javascript
 import { store } from "jods";
@@ -541,7 +541,7 @@ const portSocket = {
   onmessage: null,
 };
 
-// Forward worker messages into the SyncSocket onmessage hook
+// Transmettre les messages du worker au hook onmessage de SyncSocket
 worker.onmessage = (event) => {
   if (!portSocket.onmessage) return;
   const data =
@@ -554,11 +554,11 @@ const stopSync = sync(portSocket, workerStore, {
 });
 ```
 
-The same pattern works with a `MessagePort` from `MessageChannel` or a SharedWorker port. `sync` expects string payloads on `event.data` (JSON sync messages).
+Le même schéma fonctionne avec un `MessagePort` issu de `MessageChannel` ou un port SharedWorker. `sync` attend des charges utiles sous forme de chaînes dans `event.data` (messages sync en JSON).
 
-### 3. SSE-in + `fetch` POST-out (serverless-friendly)
+### 3. SSE en entrée + `fetch` POST en sortie (adapté au serverless)
 
-Many hosts expose Server-Sent Events inbound and plain HTTP outbound. Bridge them into one `SyncSocket`:
+De nombreux hôtes exposent les Server-Sent Events en entrée et le HTTP simple en sortie. Reliez-les dans un seul `SyncSocket` :
 
 ```javascript
 import { store } from "jods";
@@ -580,7 +580,7 @@ function createSseFetchSocket(sseUrl, postUrl) {
 
   const socket = {
     send: (msg) => {
-      // Fire-and-forget POST; sync already serialized the SyncMessage
+      // POST sans attendre la réponse ; sync a déjà sérialisé le SyncMessage
       void fetch(postUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -611,9 +611,9 @@ const stopSync = sync(socket, board, {
 });
 ```
 
-## Transport Adapters
+## Adaptateurs de transport
 
-### Socket.io Adapter
+### Adaptateur Socket.io
 
 ```javascript
 function createSocketIOAdapter(socket) {
@@ -636,14 +636,14 @@ function createSocketIOAdapter(socket) {
   };
 }
 
-// Usage
+// Utilisation
 import io from "socket.io-client";
 const socket = io("https://example.com");
 const adapter = createSocketIOAdapter(socket);
 const stopSync = sync(adapter, store);
 ```
 
-### iframe postMessage Adapter
+### Adaptateur postMessage pour iframe
 
 ```javascript
 function createIframeAdapter(iframe) {
@@ -708,7 +708,7 @@ function createIframeAdapter(iframe) {
   return adapter;
 }
 
-// Usage
+// Utilisation
 const iframe = document.getElementById("my-iframe");
 const adapter = createIframeAdapter(iframe);
 const stopSync = sync(adapter, store);

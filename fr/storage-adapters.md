@@ -1,14 +1,14 @@
-# 🗄️ Storage Adapters
+# 🗄️ Adaptateurs de stockage
 
-> jods persistence works with any storage mechanism that implements the standard storage interface. This document covers the various storage adapters you can use with the `persist()` API.
+> La persistance de jods fonctionne avec tout mécanisme de stockage qui implémente l'interface de stockage standard. Ce document couvre les différents adaptateurs de stockage que vous pouvez utiliser avec l'API `persist()`.
 
-Once `persist(storage, store, options?)` is connected, **proxy writes auto-save** through that adapter after the initial load. Import adapters from `jods/persist/adapters`.
+Une fois `persist(storage, store, options?)` connecté, **les écritures du proxy se sauvegardent automatiquement** via cet adaptateur après le chargement initial. Importez les adaptateurs depuis `jods/persist/adapters`.
 
-**General REST/CRUD stays with `fetch`.** Adapters like `createAPIStorage` store jods snapshots, not arbitrary resource collections.
+**Le REST/CRUD général reste avec `fetch`.** Des adaptateurs comme `createAPIStorage` stockent des instantanés jods, pas des collections de ressources arbitraires.
 
-## Storage Interface
+## Interface de stockage
 
-A valid storage adapter must implement this interface:
+Un adaptateur de stockage valide doit implémenter cette interface :
 
 ```typescript
 interface PersistStorage {
@@ -18,13 +18,13 @@ interface PersistStorage {
 }
 ```
 
-The storage interface supports both synchronous and asynchronous implementations - jods automatically detects which mode to use based on the return type of the methods.
+L'interface de stockage prend en charge les implémentations synchrones et asynchrones : jods détecte automatiquement quel mode utiliser selon le type de retour des méthodes.
 
-## Built-in Browser Storage
+## Stockage navigateur intégré
 
 ### localStorage
 
-Persists data indefinitely until explicitly cleared. Mutations auto-save after `persist` subscribes:
+Persiste les données indéfiniment jusqu'à un effacement explicite. Les mutations se sauvegardent automatiquement après que `persist` s'est abonné :
 
 ```js
 import { store } from "jods";
@@ -34,14 +34,14 @@ const settings = store({
   fontSize: 16,
 });
 
-// Persist to localStorage
+// Persister dans localStorage
 persist(localStorage, settings, { key: "app-settings" });
-settings.theme = "dark"; // schedules an auto-save
+settings.theme = "dark"; // planifie une sauvegarde automatique
 ```
 
 ### sessionStorage
 
-Persists data for the duration of the page session (until the tab is closed):
+Persiste les données pendant la durée de la session de page (jusqu'à la fermeture de l'onglet) :
 
 ```js
 import { store } from "jods";
@@ -52,15 +52,15 @@ const temporaryState = store({
   formValues: {},
 });
 
-// Persist to sessionStorage
+// Persister dans sessionStorage
 persist(sessionStorage, temporaryState, { key: "wizard-state" });
 ```
 
-## Custom Storage Adapters
+## Adaptateurs de stockage personnalisés
 
-### IndexedDB Adapter
+### Adaptateur IndexedDB
 
-You can use the built-in adapter:
+Vous pouvez utiliser l'adaptateur intégré :
 
 ```js
 import { store } from "jods";
@@ -73,12 +73,12 @@ const dbStorage = createIndexedDBStorage("myAppDB", "userSettings");
 persist(dbStorage, userStore, { key: "user-data" });
 ```
 
-Or implement your own custom version:
+Ou implémenter votre propre version personnalisée :
 
 ```js
-// IndexedDB storage adapter
+// Adaptateur de stockage IndexedDB
 const createIndexedDBStorage = (dbName, storeName) => {
-  // Open database connection
+  // Ouvrir la connexion à la base de données
   const openDB = () => {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(dbName, 1);
@@ -106,7 +106,7 @@ const createIndexedDBStorage = (dbName, storeName) => {
         request.onsuccess = () => resolve(request.result || null);
         request.onerror = () => reject(request.error);
 
-        // Clean up by closing the database once transaction completes
+        // Nettoyer en fermant la base de données une fois la transaction terminée
         transaction.oncomplete = () => db.close();
       });
     },
@@ -121,7 +121,7 @@ const createIndexedDBStorage = (dbName, storeName) => {
         request.onsuccess = () => resolve();
         request.onerror = () => reject(request.error);
 
-        // Clean up by closing the database once transaction completes
+        // Nettoyer en fermant la base de données une fois la transaction terminée
         transaction.oncomplete = () => db.close();
       });
     },
@@ -136,21 +136,21 @@ const createIndexedDBStorage = (dbName, storeName) => {
         request.onsuccess = () => resolve();
         request.onerror = () => reject(request.error);
 
-        // Clean up by closing the database once transaction completes
+        // Nettoyer en fermant la base de données une fois la transaction terminée
         transaction.oncomplete = () => db.close();
       });
     },
   };
 };
 
-// Usage
+// Utilisation
 const indexedDBStorage = createIndexedDBStorage("myAppDB", "appState");
 persist(indexedDBStorage, myStore, { key: "state" });
 ```
 
-### Web API Storage Adapter
+### Adaptateur de stockage API web
 
-Use `createAPIStorage` when the server should hold the same JSON snapshot that localStorage would. Proxy writes still auto-save. For ordinary REST resources, use `fetch` directly.
+Utilisez `createAPIStorage` lorsque le serveur doit conserver le même instantané JSON que localStorage. Les écritures du proxy se sauvegardent toujours automatiquement. Pour les ressources REST ordinaires, utilisez `fetch` directement.
 
 ```js
 import { store } from "jods";
@@ -164,13 +164,13 @@ const apiStorage = createAPIStorage(
 );
 
 persist(apiStorage, settingsStore, { key: "settings" });
-settingsStore.theme = "light"; // schedules a PUT to endpoint/key
+settingsStore.theme = "light"; // planifie un PUT vers endpoint/key
 ```
 
-Or implement your own custom version:
+Ou implémenter votre propre version personnalisée :
 
 ```js
-// REST API storage adapter
+// Adaptateur de stockage API REST
 const createAPIStorage = (endpoint, authToken) => {
   return {
     async getItem(key) {
@@ -184,7 +184,7 @@ const createAPIStorage = (endpoint, authToken) => {
 
         if (!response.ok) {
           if (response.status === 404) {
-            return null; // Item not found
+            return null; // Élément introuvable
           }
           throw new Error(`API error: ${response.status}`);
         }
@@ -192,7 +192,7 @@ const createAPIStorage = (endpoint, authToken) => {
         const data = await response.text();
         return data;
       } catch (error) {
-        console.error("Failed to get item:", error);
+        console.error("Échec de la lecture de l'élément :", error);
         return null;
       }
     },
@@ -212,7 +212,7 @@ const createAPIStorage = (endpoint, authToken) => {
           throw new Error(`API error: ${response.status}`);
         }
       } catch (error) {
-        console.error("Failed to set item:", error);
+        console.error("Échec de l'écriture de l'élément :", error);
         throw error;
       }
     },
@@ -231,14 +231,14 @@ const createAPIStorage = (endpoint, authToken) => {
           throw new Error(`API error: ${response.status}`);
         }
       } catch (error) {
-        console.error("Failed to remove item:", error);
+        console.error("Échec de la suppression de l'élément :", error);
         throw error;
       }
     },
   };
 };
 
-// Usage
+// Utilisation
 const apiStorage = createAPIStorage(
   "https://api.example.com/state",
   "user-auth-token"
@@ -246,11 +246,11 @@ const apiStorage = createAPIStorage(
 persist(apiStorage, userSettings, { key: "settings" });
 ```
 
-### In-Memory Storage Adapter
+### Adaptateur de stockage en mémoire
 
-Useful for testing or temporary storage:
+Utile pour les tests ou le stockage temporaire :
 
-You can use the built-in adapter:
+Vous pouvez utiliser l'adaptateur intégré :
 
 ```js
 import { store } from "jods";
@@ -262,15 +262,15 @@ const memoryStorage = createMemoryStorage();
 
 persist(memoryStorage, tempStore, { key: "temp" });
 
-// The memory storage has additional helper methods
-memoryStorage.clear(); // Clear all data
-const allData = memoryStorage.getAll(); // Get all stored data
+// Le stockage en mémoire a des méthodes utilitaires supplémentaires
+memoryStorage.clear(); // Effacer toutes les données
+const allData = memoryStorage.getAll(); // Obtenir toutes les données stockées
 ```
 
-Or implement your own custom version:
+Ou implémenter votre propre version personnalisée :
 
 ```js
-// In-memory storage adapter
+// Adaptateur de stockage en mémoire
 const createMemoryStorage = (initialData = {}) => {
   let storage = { ...initialData };
 
@@ -287,65 +287,65 @@ const createMemoryStorage = (initialData = {}) => {
       delete storage[key];
     },
 
-    // Helper method to clear all data (not required by the interface)
+    // Méthode utilitaire pour effacer toutes les données (non exigée par l'interface)
     clear() {
       storage = {};
     },
   };
 };
 
-// Usage
+// Utilisation
 const memoryStorage = createMemoryStorage();
 persist(memoryStorage, tempStore, { key: "temp" });
 ```
 
-## Framework-Specific Storage Adapters
+## Adaptateurs de stockage spécifiques aux frameworks
 
-### Remix Cookie Storage
+### Stockage par cookie Remix
 
-For server-side persistence in Remix applications:
+Pour une persistance côté serveur dans les applications Remix :
 
 ```js
 import { createCookieStorage } from "jods/remix";
 import { json } from "@remix-run/node";
 
-// Create cookie storage
+// Créer le stockage par cookie
 const cookieStorage = createCookieStorage({
   cookie: {
     name: "app_session",
     secrets: ["your-secret-key"],
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7, // 1 week
+    maxAge: 60 * 60 * 24 * 7, // 1 semaine
   },
 });
 
-// In your loader
+// Dans votre loader
 export async function loader({ request }) {
-  // Load persisted data from cookie
+  // Charger les données persistées depuis le cookie
   const persistedData = await cookieStorage.getItem("user-prefs");
 
-  // Parse and use the data
+  // Analyser et utiliser les données
   if (persistedData) {
     try {
       const parsedData = JSON.parse(persistedData);
-      // Do something with the data...
+      // Faire quelque chose avec les données...
     } catch (e) {
-      console.error("Failed to parse persisted data", e);
+      console.error("Échec de l'analyse des données persistées", e);
     }
   }
 
   return json({
-    /* your response */
+    /* votre réponse */
   });
 }
 
-// In your action
+// Dans votre action
 export async function action({ request }) {
-  // Update data
+  // Mettre à jour les données
   const formData = await request.formData();
 
-  // Create response with headers
+  // Créer la réponse avec les headers
   const headers = new Headers();
   await cookieStorage.setItem(
     "user-prefs",
@@ -359,13 +359,13 @@ export async function action({ request }) {
 }
 ```
 
-## Storage Patterns
+## Modèles de stockage
 
-### Composite Storage
+### Stockage composite
 
-Combine multiple storage mechanisms:
+Combinez plusieurs mécanismes de stockage :
 
-You can use the built-in adapter:
+Vous pouvez utiliser l'adaptateur intégré :
 
 ```js
 import { store } from "jods";
@@ -375,8 +375,8 @@ import {
   createMemoryStorage,
 } from "jods/persist/adapters";
 
-// Create a storage that tries localStorage first, falls back to sessionStorage,
-// and finally falls back to memory storage
+// Créer un stockage qui essaie d'abord localStorage, se rabat sur sessionStorage,
+// et enfin se rabat sur le stockage en mémoire
 const fallbackStorage = createFallbackStorage([
   localStorage,
   sessionStorage,
@@ -391,11 +391,11 @@ const appState = store({
 persist(fallbackStorage, appState, { key: "app-state" });
 ```
 
-Or implement your own custom version:
+Ou implémenter votre propre version personnalisée :
 
 ```js
-// Storage that tries localStorage first, falls back to sessionStorage,
-// and finally falls back to memory storage
+// Stockage qui essaie d'abord localStorage, se rabat sur sessionStorage,
+// et enfin se rabat sur le stockage en mémoire
 const createFallbackStorage = () => {
   const memoryStorage = createMemoryStorage();
 
@@ -436,7 +436,7 @@ const createFallbackStorage = () => {
           return;
         } catch (e) {
           console.warn(
-            "localStorage setItem failed, falling back to sessionStorage"
+            "Échec de setItem de localStorage, repli sur sessionStorage"
           );
         }
       }
@@ -447,7 +447,7 @@ const createFallbackStorage = () => {
           return;
         } catch (e) {
           console.warn(
-            "sessionStorage setItem failed, falling back to memory storage"
+            "Échec de setItem de sessionStorage, repli sur le stockage en mémoire"
           );
         }
       }
@@ -469,26 +469,26 @@ const createFallbackStorage = () => {
   };
 };
 
-// Usage
+// Utilisation
 const fallbackStorage = createFallbackStorage();
 persist(fallbackStorage, appState, { key: "app-state" });
 ```
 
-### Encrypted Storage
+### Stockage chiffré
 
-Add encryption for sensitive data:
+Ajoutez le chiffrement pour les données sensibles :
 
-You can use the built-in adapter (note that the built-in encryption is basic and for demonstration purposes only):
+Vous pouvez utiliser l'adaptateur intégré (notez que le chiffrement intégré est basique et destiné uniquement à la démonstration) :
 
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist";
 import { createEncryptedStorage } from "jods/persist/adapters";
 
-// Basic usage with built-in encryption (for non-sensitive data only)
+// Utilisation de base avec le chiffrement intégré (uniquement pour des données non sensibles)
 const secureStorage = createEncryptedStorage(localStorage, "my-secret-key");
 
-// For production/sensitive data, use a proper encryption library
+// Pour la production ou des données sensibles, utilisez une bibliothèque de chiffrement appropriée
 import CryptoJS from "crypto-js";
 
 const productionSecureStorage = createEncryptedStorage(
@@ -515,15 +515,15 @@ const appSettings = store({
 persist(productionSecureStorage, appSettings, { key: "secure-settings" });
 ```
 
-Or implement your own custom version:
+Ou implémenter votre propre version personnalisée :
 
 ```js
-// Simple encryption example (NOTE: not production-ready)
+// Exemple simple de chiffrement (NOTE : pas prêt pour la production)
 const createEncryptedStorage = (baseStorage, secret) => {
-  // Simple encryption/decryption functions
+  // Fonctions simples de chiffrement/déchiffrement
   const encrypt = (text) => {
-    // In a real app, use a proper encryption library
-    // This is just a demonstration
+    // Dans une vraie app, utilisez une bibliothèque de chiffrement appropriée
+    // Ceci n'est qu'une démonstration
     return btoa(
       text
         .split("")
@@ -536,8 +536,8 @@ const createEncryptedStorage = (baseStorage, secret) => {
 
   const decrypt = (encryptedText) => {
     try {
-      // In a real app, use a proper encryption library
-      // This is just a demonstration
+      // Dans une vraie app, utilisez une bibliothèque de chiffrement appropriée
+      // Ceci n'est qu'une démonstration
       return atob(encryptedText)
         .split("")
         .map((char) =>
@@ -545,7 +545,7 @@ const createEncryptedStorage = (baseStorage, secret) => {
         )
         .join("");
     } catch (e) {
-      console.error("Failed to decrypt data");
+      console.error("Échec du déchiffrement des données");
       return null;
     }
   };
@@ -568,17 +568,17 @@ const createEncryptedStorage = (baseStorage, secret) => {
   };
 };
 
-// Usage
+// Utilisation
 const encryptedStorage = createEncryptedStorage(localStorage, "my-secret-key");
 persist(encryptedStorage, appSettings, { key: "secure-settings" });
 ```
 
-### Quota Management Storage
+### Stockage avec gestion de quota
 
-Handle storage quota limits:
+Gérez les limites de quota de stockage :
 
 ```js
-// Storage adapter that handles quota exceeded errors
+// Adaptateur de stockage qui gère les erreurs de quota dépassé
 const createQuotaManagementStorage = (baseStorage, quotaErrorHandler) => {
   return {
     async getItem(key) {
@@ -589,7 +589,7 @@ const createQuotaManagementStorage = (baseStorage, quotaErrorHandler) => {
       try {
         await baseStorage.setItem(key, value);
       } catch (error) {
-        // Check if it's a quota error
+        // Vérifier s'il s'agit d'une erreur de quota
         if (
           error instanceof DOMException &&
           (error.code === 22 ||
@@ -597,14 +597,14 @@ const createQuotaManagementStorage = (baseStorage, quotaErrorHandler) => {
             error.name === "QuotaExceededError" ||
             error.name === "NS_ERROR_DOM_QUOTA_REACHED")
         ) {
-          // Call the handler to deal with the quota error
+          // Appeler le gestionnaire pour traiter l'erreur de quota
           if (quotaErrorHandler) {
             await quotaErrorHandler(key, value, baseStorage);
           } else {
-            throw error; // Re-throw if no handler
+            throw error; // Relancer s'il n'y a pas de gestionnaire
           }
         } else {
-          throw error; // Other errors
+          throw error; // Autres erreurs
         }
       }
     },
@@ -615,34 +615,34 @@ const createQuotaManagementStorage = (baseStorage, quotaErrorHandler) => {
   };
 };
 
-// Example handler that removes old items to make space
+// Gestionnaire d'exemple qui retire d'anciens éléments pour faire de la place
 const handleQuotaError = async (key, value, storage) => {
   try {
-    // Get a list of all keys (implementation depends on your storage)
+    // Obtenir une liste de toutes les clés (l'implémentation dépend de votre stockage)
     const allKeys = Object.keys(localStorage);
 
-    // Sort by some priority (example: older items first)
+    // Trier selon une priorité (exemple : les plus anciens d'abord)
     const oldestKey = allKeys
       .filter((k) => k !== key && k.startsWith("app-"))
       .sort()[0];
 
     if (oldestKey) {
-      // Remove an old item to make space
+      // Retirer un ancien élément pour faire de la place
       await storage.removeItem(oldestKey);
-      console.log(`Removed ${oldestKey} to make space`);
+      console.log(`Suppression de ${oldestKey} pour faire de la place`);
 
-      // Try again
+      // Réessayer
       await storage.setItem(key, value);
     } else {
-      throw new Error("Storage quota exceeded and no items to remove");
+      throw new Error("Quota de stockage dépassé et aucun élément à retirer");
     }
   } catch (e) {
-    console.error("Failed to handle quota error:", e);
+    console.error("Échec de la gestion de l'erreur de quota :", e);
     throw e;
   }
 };
 
-// Usage
+// Utilisation
 const quotaStorage = createQuotaManagementStorage(
   localStorage,
   handleQuotaError
@@ -650,11 +650,11 @@ const quotaStorage = createQuotaManagementStorage(
 persist(quotaStorage, largeDataStore, { key: "large-data" });
 ```
 
-## Best Practices
+## Bonnes pratiques
 
-### Error Handling
+### Gestion des erreurs
 
-Always include error handling with your storage adapters:
+Incluez toujours une gestion des erreurs avec vos adaptateurs de stockage :
 
 ```js
 const createRobustStorage = (baseStorage) => {
@@ -663,7 +663,7 @@ const createRobustStorage = (baseStorage) => {
       try {
         return await baseStorage.getItem(key);
       } catch (error) {
-        console.error(`Failed to get item ${key}:`, error);
+        console.error(`Échec de la lecture de l'élément ${key} :`, error);
         return null;
       }
     },
@@ -672,8 +672,8 @@ const createRobustStorage = (baseStorage) => {
       try {
         await baseStorage.setItem(key, value);
       } catch (error) {
-        console.error(`Failed to set item ${key}:`, error);
-        // You might want to retry, fallback to another storage, or notify the user
+        console.error(`Échec de l'écriture de l'élément ${key} :`, error);
+        // Vous pourriez vouloir réessayer, vous rabattre sur un autre stockage, ou avertir l'utilisateur
         throw error;
       }
     },
@@ -682,17 +682,17 @@ const createRobustStorage = (baseStorage) => {
       try {
         await baseStorage.removeItem(key);
       } catch (error) {
-        console.error(`Failed to remove item ${key}:`, error);
-        // Handle error appropriately
+        console.error(`Échec de la suppression de l'élément ${key} :`, error);
+        // Gérer l'erreur de façon appropriée
       }
     },
   };
 };
 ```
 
-### Storage Availability Detection
+### Détection de disponibilité du stockage
 
-Always check if storage is available before using it:
+Vérifiez toujours si le stockage est disponible avant de l'utiliser :
 
 ```js
 const isStorageAvailable = (type) => {
@@ -707,19 +707,19 @@ const isStorageAvailable = (type) => {
   }
 };
 
-// Usage
+// Utilisation
 const storage = isStorageAvailable("localStorage")
   ? localStorage
   : createMemoryStorage();
 persist(storage, myStore, { key: "app-data" });
 ```
 
-### Data Compression
+### Compression des données
 
-For large state objects, consider compressing the data:
+Pour de grands objets d'état, envisagez de compresser les données :
 
 ```js
-// Example using a simple compression library (you would need to include such a library)
+// Exemple avec une bibliothèque de compression simple (vous devrez inclure une telle bibliothèque)
 const createCompressedStorage = (baseStorage) => {
   return {
     async getItem(key) {
@@ -727,21 +727,21 @@ const createCompressedStorage = (baseStorage) => {
       if (!compressedData) return null;
 
       try {
-        // Use your compression library here
+        // Utilisez ici votre bibliothèque de compression
         return decompressData(compressedData);
       } catch (error) {
-        console.error("Failed to decompress data:", error);
+        console.error("Échec de la décompression des données :", error);
         return null;
       }
     },
 
     async setItem(key, value) {
       try {
-        // Use your compression library here
+        // Utilisez ici votre bibliothèque de compression
         const compressed = compressData(value);
         await baseStorage.setItem(key, compressed);
       } catch (error) {
-        console.error("Failed to compress or save data:", error);
+        console.error("Échec de la compression ou de la sauvegarde des données :", error);
         throw error;
       }
     },
@@ -752,24 +752,24 @@ const createCompressedStorage = (baseStorage) => {
   };
 };
 
-// These functions would use your chosen compression library
+// Ces fonctions utiliseraient la bibliothèque de compression que vous avez choisie
 function compressData(data) {
-  // Example implementation with a hypothetical compression library
+  // Implémentation d'exemple avec une bibliothèque de compression hypothétique
   return LZString.compress(data);
 }
 
 function decompressData(compressedData) {
-  // Example implementation with a hypothetical compression library
+  // Implémentation d'exemple avec une bibliothèque de compression hypothétique
   return LZString.decompress(compressedData);
 }
 ```
 
-## Testing Storage Adapters
+## Tests des adaptateurs de stockage
 
-Create mock storage adapters for testing:
+Créez des adaptateurs de stockage simulés pour les tests :
 
 ```js
-// Mock storage for testing
+// Stockage simulé pour les tests
 const createMockStorage = (initialData = {}) => {
   let storage = { ...initialData };
 
@@ -782,7 +782,7 @@ const createMockStorage = (initialData = {}) => {
       delete storage[key];
     }),
 
-    // Helper methods for testing
+    // Méthodes utilitaires pour les tests
     _getData: () => ({ ...storage }),
     _clear: () => {
       storage = {};
@@ -793,8 +793,8 @@ const createMockStorage = (initialData = {}) => {
   };
 };
 
-// Usage in tests
-describe("persistence tests", () => {
+// Utilisation dans les tests
+describe("tests de persistance", () => {
   let mockStorage;
   let testStore;
 
@@ -803,13 +803,13 @@ describe("persistence tests", () => {
     testStore = store({ count: 0 });
   });
 
-  test("should persist store changes to storage", () => {
+  test("devrait persister les changements du store dans le stockage", () => {
     persist(mockStorage, testStore, { key: "test-store" });
 
-    // Modify the store
+    // Modifier le store
     testStore.count = 42;
 
-    // Check that setItem was called with the correct data
+    // Vérifier que setItem a été appelé avec les bonnes données
     expect(mockStorage.setItem).toHaveBeenCalled();
     expect(JSON.parse(mockStorage.setItem.mock.calls[0][1])).toEqual({
       count: 42,
@@ -820,4 +820,4 @@ describe("persistence tests", () => {
 
 ## Conclusion
 
-By implementing custom storage adapters, you can persist jods state to virtually any storage mechanism, from browser storage to remote APIs, databases, or even custom systems. The flexible interface makes it easy to add persistence to your application while maintaining control over where and how your data is stored.
+En implémentant des adaptateurs de stockage personnalisés, vous pouvez persister l'état jods vers pratiquement n'importe quel mécanisme de stockage, du stockage navigateur aux API distantes, bases de données, ou même des systèmes personnalisés. L'interface flexible facilite l'ajout de la persistance à votre application tout en gardant le contrôle sur l'endroit et la façon dont vos données sont stockées.

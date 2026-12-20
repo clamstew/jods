@@ -1,17 +1,17 @@
-# Performance Tips
+# Consejos de rendimiento
 
-> Optimize your Remix application with jods
+> Optimiza tu aplicación Remix con jods
 
-# 🚀 Performance Optimization
+# 🚀 Optimización del rendimiento
 
-This guide provides tips and techniques for optimizing performance when using jods with Remix applications.
+Esta guía ofrece consejos y técnicas para optimizar el rendimiento al usar jods con aplicaciones Remix.
 
-## 💧 Selective Hydration
+## 💧 Hidratación selectiva
 
-Only hydrate stores that are needed for the current route:
+Hidrata solo los stores necesarios para la ruta actual:
 
 ```tsx
-// In root.tsx
+// En root.tsx
 import { RehydrateJodsStores } from "jods/remix";
 
 export default function App() {
@@ -19,7 +19,7 @@ export default function App() {
     <html>
       <head>{/* ... */}</head>
       <body>
-        {/* Only hydrate stores relevant to the current route */}
+        {/* Hidratar solo los stores relevantes para la ruta actual */}
         <RehydrateJodsStores hydrate={["user", "settings"]} />
         <Outlet />
         <Scripts />
@@ -29,21 +29,21 @@ export default function App() {
 }
 ```
 
-You can make the hydration dynamic based on the route:
+Puedes hacer la hidratación dinámica según la ruta:
 
 ```tsx
-// In root.tsx
+// En root.tsx
 export default function App() {
   const location = useLocation();
   const storesForRoute = useCallback(() => {
-    // Determine which stores to hydrate based on route
+    // Determinar qué stores hidratar según la ruta
     if (location.pathname.startsWith("/admin")) {
       return ["user", "adminSettings", "permissions"];
     } else if (location.pathname.startsWith("/shop")) {
       return ["user", "cart", "products"];
     }
 
-    // Default stores to hydrate
+    // Stores por defecto a hidratar
     return ["user", "settings"];
   }, [location.pathname]);
 
@@ -60,12 +60,12 @@ export default function App() {
 }
 ```
 
-## 🦥 Lazy Loading Stores
+## 🦥 Carga diferida de stores
 
-Dynamically import stores only when needed:
+Importa stores de forma dinámica solo cuando se necesiten:
 
 ```tsx
-// Lazy load components that use jods stores
+// Carga diferida de componentes que usan stores de jods
 import { lazy, Suspense } from "react";
 
 const AdminDashboard = lazy(() => import("./AdminDashboard"));
@@ -78,45 +78,45 @@ export default function AdminRoute() {
   );
 }
 
-// In AdminDashboard.tsx, import the store
+// En AdminDashboard.tsx, importar el store
 import { adminStore } from "~/jods/admin.jods";
 ```
 
-## 🗜️ Minimizing State Size
+## 🗜️ Minimizar el tamaño del estado
 
-Keep your store state lean to optimize performance:
+Mantén el estado del store ligero para optimizar el rendimiento:
 
 ```typescript
 export const userStore = defineStore({
   name: "user",
   schema: z.object({
-    // Include only what you need
+    // Incluir solo lo que necesitas
     id: z.string(),
     name: z.string(),
     email: z.string().email(),
-    // Avoid including large blobs of data
-    // avatar: z.string(), // Don't include large base64 encoded images
-    // preferences: z.object({ ... }) // Split into separate store if large
+    // Evitar incluir grandes bloques de datos
+    // avatar: z.string(), // No incluir imágenes grandes codificadas en base64
+    // preferences: z.object({ ... }) // Separar en un store aparte si es grande
   }),
   // ...
 });
 
-// Create separate stores for related but less frequently used data
+// Crear stores separados para datos relacionados pero menos usados
 export const userPreferencesStore = defineStore({
   name: "userPreferences",
   schema: z.object({
     userId: z.string(),
     theme: z.enum(["light", "dark", "system"]),
     notifications: z.boolean(),
-    // ... other preferences
+    // ... otras preferencias
   }),
   // ...
 });
 ```
 
-## ⚡ Optimizing Computed Values
+## ⚡ Optimizar valores calculados
 
-Use computed values efficiently:
+Usa los valores calculados de forma eficiente:
 
 ```typescript
 export const cart = defineStore({
@@ -134,16 +134,16 @@ export const cart = defineStore({
   // ...
 });
 
-// Define computed values outside the component to avoid recreation
+// Definir valores calculados fuera del componente para evitar recrearlos
 cart.itemCount = computed(() => cart.items.length);
 
-// For expensive calculations, add memoization
+// Para cálculos costosos, añadir memoización
 cart.totalPrice = computed(() => {
-  // This will only recalculate when cart.items changes
+  // Esto solo se recalculará cuando cambie cart.items
   return cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 });
 
-// In your component
+// En tu componente
 function CartSummary() {
   const cartData = useJodsStore(cart);
 
@@ -156,13 +156,13 @@ function CartSummary() {
 }
 ```
 
-## 📦 Optimizing Bundle Size
+## 📦 Optimizar el tamaño del bundle
 
-Split your jods configuration to minimize bundle size:
+Divide tu configuración de jods para minimizar el tamaño del bundle:
 
 ```typescript
-// Instead of one large file with all stores
-// Split into domain-specific files
+// En lugar de un archivo grande con todos los stores
+// Dividir en archivos específicos por dominio
 
 // user.jods.ts
 export const user = defineStore({
@@ -176,14 +176,14 @@ export const cart = defineStore({
   // ...
 });
 
-// Only import the stores you need in each route
+// Importar solo los stores que necesitas en cada ruta
 import { user } from "~/jods/user.jods";
-// No need to import cart store in user profile route
+// No hace falta importar el store cart en la ruta del perfil de usuario
 ```
 
-## 💾 Caching Strategies
+## 💾 Estrategias de caché
 
-Implement appropriate caching for your data:
+Implementa un caché adecuado para tus datos:
 
 ```typescript
 export const productCatalog = defineStore({
@@ -193,11 +193,11 @@ export const productCatalog = defineStore({
     const url = new URL(request.url);
     const headers = new Headers();
 
-    // Add cache headers for static data that rarely changes
+    // Añadir cabeceras de caché para datos estáticos que rara vez cambian
     setJodsCacheControl(headers, {
-      maxAge: 3600, // 1 hour
-      staleWhileRevalidate: 86400, // 1 day
-      private: false, // Can be cached by CDNs
+      maxAge: 3600, // 1 hora
+      staleWhileRevalidate: 86400, // 1 día
+      private: false, // Puede cachearse en CDNs
     });
 
     return getProductCatalog();
@@ -210,10 +210,10 @@ export const userCart = defineStore({
   loader: async ({ request }) => {
     const headers = new Headers();
 
-    // For user-specific dynamic data
+    // Para datos dinámicos específicos del usuario
     setJodsCacheControl(headers, {
-      maxAge: 0, // Don't cache
-      private: true, // User-specific data
+      maxAge: 0, // No cachear
+      private: true, // Datos específicos del usuario
     });
 
     return getUserCart(request);
@@ -221,9 +221,9 @@ export const userCart = defineStore({
 });
 ```
 
-## 🔮 Prefetching Data
+## 🔮 Precarga de datos
 
-Prefetch data for routes the user is likely to visit next:
+Precarga datos de rutas que el usuario probablemente visitará a continuación:
 
 ```tsx
 import { prefetchJodsRoutes } from "jods/remix";
@@ -231,7 +231,7 @@ import { prefetchJodsRoutes } from "jods/remix";
 function ProductPage() {
   const { products } = useJodsStore(productStore);
 
-  // Prefetch data for product detail pages
+  // Precargar datos para páginas de detalle de producto
   const prefetchProduct = (productId) => {
     prefetchJodsRoutes(`/products/${productId}`);
   };
@@ -251,9 +251,9 @@ function ProductPage() {
 }
 ```
 
-## 📝 Optimizing Form Submissions
+## 📝 Optimizar envíos de formularios
 
-Reduce unnecessary form submissions:
+Reduce envíos innecesarios de formularios:
 
 ```tsx
 function ProfileForm() {
@@ -261,13 +261,13 @@ function ProfileForm() {
   const { Form } = useJodsForm(user, "updateProfile");
   const { isSubmitting } = useJodsFetchers("user.updateProfile");
 
-  // Track form state to prevent unnecessary submissions
+  // Seguir el estado del formulario para evitar envíos innecesarios
   const [formState, setFormState] = useState({
     name: userData.name,
     email: userData.email,
   });
 
-  // Only enable submit if values have changed
+  // Habilitar el envío solo si los valores han cambiado
   const hasChanges =
     formState.name !== userData.name || formState.email !== userData.email;
 
@@ -291,9 +291,9 @@ function ProfileForm() {
 }
 ```
 
-## ⏱️ Debouncing and Throttling
+## ⏱️ Debounce y throttle
 
-For real-time search or filtering, implement debouncing:
+Para búsqueda o filtrado en tiempo real, implementa debounce:
 
 ```tsx
 import { useCallback, useState } from "react";
@@ -304,7 +304,7 @@ function SearchBar() {
   const [searchTerm, setSearchTerm] = useState("");
   const searchStore = useJodsStore(search);
 
-  // Debounce the search function to avoid too many requests
+  // Aplicar debounce a la función de búsqueda para evitar demasiadas peticiones
   const debouncedSearch = useCallback(
     debounce((term) => {
       search.actions.search(term);
@@ -333,24 +333,24 @@ function SearchBar() {
 }
 ```
 
-## 📊 Performance Monitoring
+## 📊 Monitorización del rendimiento
 
-Add monitoring to identify performance bottlenecks:
+Añade monitorización para identificar cuellos de botella:
 
 ```tsx
 import { onUpdate } from "jods/remix";
 
-// Monitor store update performance
+// Monitorizar el rendimiento de las actualizaciones del store
 onUpdate(userStore, (newState, oldState) => {
   const updateTime = performance.now();
 
-  // Log large state changes
+  // Registrar cambios de estado grandes
   const stateSize = JSON.stringify(newState).length;
   if (stateSize > 10000) {
     console.warn(`Large state update: ${stateSize} bytes`);
   }
 
-  // Check for expensive updates
+  // Comprobar actualizaciones costosas
   const endTime = performance.now();
   const duration = endTime - updateTime;
 
@@ -360,4 +360,4 @@ onUpdate(userStore, (newState, oldState) => {
 });
 ```
 
-By applying these performance optimization techniques, you can ensure your Remix application with jods remains fast and responsive, even as your application grows in complexity.
+Al aplicar estas técnicas de optimización del rendimiento, puedes asegurar que tu aplicación Remix con jods siga siendo rápida y receptiva, incluso a medida que crece en complejidad.

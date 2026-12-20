@@ -1,20 +1,20 @@
-# 💾 State Persistence
+# 💾 Persistance d'état
 
-> jods includes built-in persistence capabilities. You can save and restore state across page reloads, browser sessions, or devices.
+> jods inclut des capacités de persistance intégrées. Vous pouvez sauvegarder et restaurer l'état entre les rechargements de page, les sessions du navigateur ou les appareils.
 
-## Proxy-driven auto-saving
+## Sauvegarde automatique pilotée par le proxy
 
-`persist()` loads any existing snapshot into the store, then **subscribes to the reactive proxy**. Every later mutation schedules a save through the storage adapter. You do not call `save` yourself for ordinary updates.
+`persist()` charge tout instantané existant dans le store, puis **s'abonne au proxy réactif**. Chaque mutation ultérieure planifie une sauvegarde via l'adaptateur de stockage. Vous n'appelez pas `save` vous-même pour les mises à jour habituelles.
 
-Local adapters cover the browser:
+Les adaptateurs locaux couvrent le navigateur :
 
-- `localStorage` / `sessionStorage` - pass them directly
-- `createIndexedDBStorage` - larger structured data (`jods/persist/adapters`)
-- `createFallbackStorage` - try several backends in order (`jods/persist/adapters`)
+- `localStorage` / `sessionStorage` - passez-les directement
+- `createIndexedDBStorage` - données structurées plus volumineuses (`jods/persist/adapters`)
+- `createFallbackStorage` - essaie plusieurs backends dans l'ordre (`jods/persist/adapters`)
 
-Server snapshots use `createAPIStorage` from `jods/persist/adapters`. It PUTs the serialized store under `endpoint/key`.
+Les instantanés serveur utilisent `createAPIStorage` de `jods/persist/adapters`. Il fait un PUT du store sérialisé sous `endpoint/key`.
 
-**General REST/CRUD stays with `fetch`.** Persist is for store snapshots, not a replacement for resource APIs.
+**Le REST/CRUD général reste avec `fetch`.** Persist est destiné aux instantanés de stores, pas à remplacer les API de ressources.
 
 ```js
 import { store } from "jods";
@@ -22,61 +22,61 @@ import { persist } from "jods/persist";
 
 const counter = store({ count: 0 });
 
-// Load once, then auto-save on every proxy write
+// Charger une fois, puis sauvegarder automatiquement à chaque écriture du proxy
 const cleanup = persist(localStorage, counter, {
   key: "counter-app",
-  debounceMs: 100, // default; coalesces rapid writes
+  debounceMs: 100, // par défaut ; regroupe les écritures rapides
 });
 
-counter.count = 5; // schedules a save - no manual persist call
+counter.count = 5; // planifie une sauvegarde : pas d'appel persist manuel
 
-cleanup(); // unsubscribe and stop saving
+cleanup(); // se désabonner et arrêter la sauvegarde
 ```
 
-## Basic Usage
+## Utilisation de base
 
-The `persist` function connects a jods store to a storage backend:
+La fonction `persist` connecte un store jods à un backend de stockage :
 
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist";
 
-// Create a store
+// Créer un store
 const counter = store({ count: 0 });
 
-// Persist to localStorage
+// Persister dans localStorage
 const cleanup = persist(localStorage, counter, {
-  key: "counter-app", // Storage key
+  key: "counter-app", // Clé de stockage
 });
 
-// Update the store - changes automatically persist
+// Mettre à jour le store : les changements sont persistés automatiquement
 counter.count = 5;
 
-// To stop persistence
+// Pour arrêter la persistance
 cleanup();
 ```
 
-This simple example:
+Cet exemple simple :
 
-1. Creates a store for a counter
-2. Persists it to localStorage under the key "counter-app"
-3. Automatically saves and reloads the state
+1. Crée un store pour un compteur
+2. Le persiste dans localStorage sous la clé "counter-app"
+3. Sauvegarde et recharge automatiquement l'état
 
-## Storage Adapters
+## Adaptateurs de stockage
 
-jods works with any storage mechanism that implements the standard storage interface. Prefer the helpers from `jods/persist/adapters` when you need IndexedDB, API, fallback, memory, or encrypted storage.
+jods fonctionne avec tout mécanisme de stockage qui implémente l'interface de stockage standard. Préférez les helpers de `jods/persist/adapters` lorsque vous avez besoin d'IndexedDB, d'une API, d'un fallback, de la mémoire ou d'un stockage chiffré.
 
-### Built-in Browser Storage
+### Stockage navigateur intégré
 
 ```js
-// Local storage (persists until cleared)
+// Stockage local (persiste jusqu'à effacement)
 persist(localStorage, myStore);
 
-// Session storage (persists until tab is closed)
+// Stockage de session (persiste jusqu'à la fermeture de l'onglet)
 persist(sessionStorage, myStore);
 ```
 
-### IndexedDB, fallback, and API (built-in adapters)
+### IndexedDB, fallback et API (adaptateurs intégrés)
 
 ```js
 import { store } from "jods";
@@ -90,19 +90,19 @@ import {
 
 const settings = store({ theme: "light", draft: "" });
 
-// Larger local payloads
+// Charges locales plus volumineuses
 persist(createIndexedDBStorage("myAppDB", "settings"), settings, {
   key: "settings",
 });
 
-// Try localStorage, then sessionStorage, then memory
+// Essayer localStorage, puis sessionStorage, puis la mémoire
 persist(
   createFallbackStorage([localStorage, sessionStorage, createMemoryStorage()]),
   settings,
   { key: "settings" }
 );
 
-// Auto-save snapshots to your server (PUT/GET/DELETE under endpoint/key)
+// Sauvegarder automatiquement les instantanés sur votre serveur (PUT/GET/DELETE sous endpoint/key)
 persist(
   createAPIStorage("https://api.example.com/state", "user-auth-token"),
   settings,
@@ -110,14 +110,14 @@ persist(
 );
 ```
 
-Use plain `fetch` for ordinary REST resources. Use `createAPIStorage` when the server should hold the same JSON snapshot shape that localStorage would.
+Utilisez un `fetch` simple pour les ressources REST ordinaires. Utilisez `createAPIStorage` lorsque le serveur doit conserver la même forme d'instantané JSON que localStorage.
 
-### Custom Storage Adapters
+### Adaptateurs de stockage personnalisés
 
-You can create custom adapters for any storage system:
+Vous pouvez créer des adaptateurs personnalisés pour tout système de stockage :
 
 ```js
-// Synchronous custom storage (like localStorage)
+// Stockage personnalisé synchrone (comme localStorage)
 const customStorage = {
   getItem: (key) => {
     return window.customDB.get(key);
@@ -130,16 +130,16 @@ const customStorage = {
   },
 };
 
-// Use the custom storage
+// Utiliser le stockage personnalisé
 persist(customStorage, myStore);
 ```
 
-### Async Storage
+### Stockage asynchrone
 
-jods automatically detects async storage methods:
+jods détecte automatiquement les méthodes de stockage asynchrones :
 
 ```js
-// IndexedDB adapter example
+// Exemple d'adaptateur IndexedDB
 const indexedDBStorage = {
   getItem: async (key) => {
     return new Promise((resolve) => {
@@ -168,17 +168,17 @@ const indexedDBStorage = {
     });
   },
   removeItem: async (key) => {
-    // Similar implementation to delete the item
+    // Implémentation similaire pour supprimer l'élément
   },
 };
 
-// Use async storage
+// Utiliser le stockage asynchrone
 persist(indexedDBStorage, myStore);
 ```
 
-### API or Server-side Storage
+### Stockage API ou côté serveur
 
-For remote persistence:
+Pour une persistance distante :
 
 ```js
 const apiStorage = {
@@ -203,67 +203,67 @@ const apiStorage = {
   },
 };
 
-// Use the API storage
+// Utiliser le stockage API
 persist(apiStorage, myStore);
 ```
 
-## Configuration Options
+## Options de configuration
 
-The persist function accepts several options for fine-tuning behavior:
+La fonction persist accepte plusieurs options pour affiner le comportement :
 
 ```js
 persist(localStorage, myStore, {
-  // Storage key (default: "jods")
+  // Clé de stockage (par défaut : "jods")
   key: "my-app-state",
 
-  // Selective persistence
-  allowList: ["theme", "fontSize"], // Only persist these properties
-  denyList: ["tempData"], // Don't persist these properties
-  sensitiveKeys: ["authToken"], // Never persist (supports dot notation)
+  // Persistance sélective
+  allowList: ["theme", "fontSize"], // Ne persister que ces propriétés
+  denyList: ["tempData"], // Ne pas persister ces propriétés
+  sensitiveKeys: ["authToken"], // Ne jamais persister (prend en charge la notation à points)
 
-  // Or pick a subset with a function:
+  // Ou choisir un sous-ensemble avec une fonction :
   // partial: (state) => ({ theme: state.theme, fontSize: state.fontSize }),
 
-  // Advanced options
-  version: 2, // Schema version for migrations
+  // Options avancées
+  version: 2, // Version du schéma pour les migrations
   migrate: (oldState) => {
-    // Read the previous version from oldState.version
+    // Lire la version précédente depuis oldState.version
     if (oldState.version === 1) {
       return {
         ...oldState,
-        theme: oldState.theme || "system", // Add default
-        fontSize: oldState.textSize, // Rename property
+        theme: oldState.theme || "system", // Ajouter une valeur par défaut
+        fontSize: oldState.textSize, // Renommer la propriété
       };
     }
     return oldState;
   },
 
-  // Performance options
-  debounceMs: 200, // Debounce writes (ms); or use throttleMs instead
+  // Options de performance
+  debounceMs: 200, // Différer les écritures (ms) ; ou utilisez throttleMs à la place
 
-  // Mode options
-  loadOnlyMode: false, // Only load, don't save changes
+  // Options de mode
+  loadOnlyMode: false, // Charger uniquement, sans sauvegarder les changements
 
-  // Error handling
+  // Gestion des erreurs
   onError: (error, operation) => {
-    console.error(`Persistence error during ${operation}:`, error);
+    console.error(`Erreur de persistance pendant ${operation} :`, error);
   },
 });
 ```
 
-### Key Option
+### Option de clé
 
-The `key` option defines where data is stored:
+L'option `key` définit où les données sont stockées :
 
 ```js
-// Store different app sections separately
+// Stocker séparément différentes sections de l'app
 persist(localStorage, userSettings, { key: "user-settings" });
 persist(localStorage, appState, { key: "app-state" });
 ```
 
-### Selective Persistence
+### Persistance sélective
 
-#### Include Only Specific Properties
+#### Inclure uniquement des propriétés spécifiques
 
 ```js
 persist(localStorage, userStore, {
@@ -272,7 +272,7 @@ persist(localStorage, userStore, {
 });
 ```
 
-Or shape the persisted payload with `partial`:
+Ou façonner le payload persisté avec `partial` :
 
 ```js
 persist(localStorage, userStore, {
@@ -285,7 +285,7 @@ persist(localStorage, userStore, {
 });
 ```
 
-#### Exclude Sensitive Data
+#### Exclure les données sensibles
 
 ```js
 persist(localStorage, userStore, {
@@ -295,18 +295,18 @@ persist(localStorage, userStore, {
 });
 ```
 
-#### Dynamic Property Selection
+#### Sélection dynamique des propriétés
 
-Use `persistenceFilter` to decide per property (supports nested paths):
+Utilisez `persistenceFilter` pour décider propriété par propriété (prend en charge les chemins imbriqués) :
 
 ```js
 persist(localStorage, stateStore, {
   key: "app-state",
   persistenceFilter: (key, value, path) => {
-    // Only persist properties that:
-    // - Don't start with underscore (private)
-    // - Aren't functions
-    // - Aren't sensitive data
+    // Ne persister que les propriétés qui :
+    // - Ne commencent pas par un underscore (privées)
+    // - Ne sont pas des fonctions
+    // - Ne sont pas des données sensibles
     return (
       !key.startsWith("_") &&
       typeof value !== "function" &&
@@ -316,39 +316,39 @@ persist(localStorage, stateStore, {
 });
 ```
 
-### Versioning and Migrations
+### Versionnage et migrations
 
-When your state schema changes, use versioning to migrate old data:
+Lorsque le schéma de votre état change, utilisez le versionnage pour migrer les anciennes données :
 
 ```js
 persist(localStorage, appStore, {
   key: "app-state",
-  version: 3, // Current schema version
+  version: 3, // Version actuelle du schéma
   migrate: (oldState) => {
     let next = { ...oldState };
     let fromVersion = oldState.version;
 
-    // Handle migrations for each version
+    // Gérer les migrations de chaque version
     if (fromVersion === 1) {
-      // Version 1 to 2 migration
+      // Migration de la version 1 vers 2
       next = {
         ...next,
-        theme: next.theme || "light", // Add missing field
-        preferences: { fontSize: next.fontSize }, // Restructure
+        theme: next.theme || "light", // Ajouter le champ manquant
+        preferences: { fontSize: next.fontSize }, // Restructurer
       };
       fromVersion = 2;
     }
 
     if (fromVersion === 2) {
-      // Version 2 to 3 migration
+      // Migration de la version 2 vers 3
       next = {
         ...next,
         preferences: {
           ...next.preferences,
-          colorScheme: next.theme, // Move property
+          colorScheme: next.theme, // Déplacer la propriété
         },
       };
-      delete next.theme; // Remove old property
+      delete next.theme; // Retirer l'ancienne propriété
     }
 
     return next;
@@ -356,59 +356,59 @@ persist(localStorage, appStore, {
 });
 ```
 
-### Performance Tuning
+### Réglage des performances
 
-Control how frequently state is persisted:
+Contrôlez la fréquence à laquelle l'état est persisté :
 
 ```js
 persist(localStorage, myStore, {
-  // Write at most once every 500ms
+  // Écrire au plus une fois toutes les 500 ms
   debounceMs: 500,
 });
 ```
 
-### Load-Only Mode
+### Mode chargement uniquement
 
-Sometimes you only want to load state without persisting changes:
+Parfois, vous voulez seulement charger l'état sans persister les changements :
 
 ```js
-// Load initial state but don't persist changes
+// Charger l'état initial mais ne pas persister les changements
 persist(localStorage, initialState, {
   loadOnlyMode: true,
 });
 ```
 
-This is useful for:
+C'est utile pour :
 
-- One-time imports of configuration
-- Loading defaults that might be modified without saving
-- Testing with persistent data
+- Les imports ponctuels de configuration
+- Charger des valeurs par défaut qui peuvent être modifiées sans sauvegarde
+- Tester avec des données persistantes
 
-### Error Handling
+### Gestion des erreurs
 
-Handle storage errors gracefully:
+Gérez les erreurs de stockage avec élégance :
 
 ```js
 persist(localStorage, myStore, {
   onError: (error, operation) => {
     if (operation === "load") {
-      // Handle load errors (corrupt data, migration failures)
-      console.error("Failed to load persisted state:", error);
-      // Maybe show a notification to the user
-      notifyUser("Could not restore your previous settings");
+      // Gérer les erreurs de chargement (données corrompues, échecs de migration)
+      console.error("Échec du chargement de l'état persisté :", error);
+      // Peut-être afficher une notification à l'utilisateur
+      notifyUser("Impossible de restaurer vos réglages précédents");
     } else if (operation === "save") {
-      // Handle save errors (quota exceeded, permission denied)
-      console.error("Failed to save state:", error);
-      // Maybe show a notification
-      notifyUser("Could not save your settings (storage full?)");
+      // Gérer les erreurs de sauvegarde (quota dépassé, permission refusée)
+      console.error("Échec de la sauvegarde de l'état :", error);
+      // Peut-être afficher une notification
+      notifyUser("Impossible de sauvegarder vos réglages (stockage plein ?)");
     }
   },
 });
 ```
 
-## Multiple Stores
+## Plusieurs stores
 
-You can persist multiple stores under a single storage key:
+Vous pouvez persister plusieurs stores sous une seule clé de stockage :
 
 ```js
 const userProfile = store({
@@ -421,66 +421,66 @@ const appSettings = store({
   fontSize: 16,
 });
 
-// Persist both stores under one key
+// Persister les deux stores sous une clé
 persist(localStorage, [userProfile, appSettings], {
   key: "app-data",
 });
 
-// Changes to either store will be persisted
+// Les changements de l'un ou l'autre store seront persistés
 userProfile.name = "New User";
 appSettings.theme = "light";
 ```
 
-This is useful for:
+C'est utile pour :
 
-- Grouping related stores
-- Ensuring atomic updates across stores
-- Simplifying storage key management
+- Regrouper des stores liés
+- Garantir des mises à jour atomiques entre stores
+- Simplifier la gestion des clés de stockage
 
-## Helper Functions
+## Fonctions utilitaires
 
-jods provides additional utility functions for working with persisted state.
+jods fournit des fonctions utilitaires supplémentaires pour travailler avec l'état persisté.
 
-### Getting Persisted Data
+### Obtenir les données persistées
 
 ```js
 import { getPersisted } from "jods/persist";
 
-// Get persisted data without affecting any store
+// Obtenir les données persistées sans affecter aucun store
 const savedState = getPersisted(localStorage, "app-state");
-console.log("Saved state:", savedState);
+console.log("État sauvegardé :", savedState);
 ```
 
-### Clearing Persisted Data
+### Effacer les données persistées
 
 ```js
 import { clearPersisted } from "jods/persist";
 
-// Clear persisted data
+// Effacer les données persistées
 clearPersisted(localStorage, "app-state");
 ```
 
-### Checking Persistence Status
+### Vérifier le statut de persistance
 
 ```js
 import { isPersisted, isPersistAvailable } from "jods/persist";
 
-// Check if a store is being persisted
+// Vérifier si un store est persisté
 if (isPersisted(myStore)) {
-  console.log("Store is persisted");
+  console.log("Le store est persisté");
 }
 
-// Check if persistence is available in this environment
+// Vérifier si la persistance est disponible dans cet environnement
 if (isPersistAvailable()) {
-  // Safe to use persistence
+  // Il est sûr d'utiliser la persistance
   setupPersistence();
 } else {
-  // Fall back to non-persistent mode
+  // Se rabattre sur un mode non persistant
   setupNonPersistentMode();
 }
 ```
 
-## Framework Integration
+## Intégration aux frameworks
 
 ### React
 
@@ -488,17 +488,17 @@ if (isPersistAvailable()) {
 import { store } from "jods";
 import { useJods, usePersist } from "jods/react";
 
-// Create a store
+// Créer un store
 const settings = store({
   theme: "light",
   fontSize: 16,
 });
 
 function SettingsComponent() {
-  // Use the store
+  // Utiliser le store
   const state = useJods(settings);
 
-  // Persist with localStorage - only runs once when component mounts
+  // Persister avec localStorage : ne s'exécute qu'une fois au montage du composant
   usePersist(localStorage, settings, {
     key: "user-settings",
   });
@@ -509,8 +509,8 @@ function SettingsComponent() {
         value={state.theme}
         onChange={(e) => (state.theme = e.target.value)}
       >
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
+        <option value="light">Clair</option>
+        <option value="dark">Sombre</option>
       </select>
     </div>
   );
@@ -523,17 +523,17 @@ function SettingsComponent() {
 import { store } from "jods";
 import { useJods, usePersist } from "jods/preact";
 
-// Create a store
+// Créer un store
 const settings = store({
   theme: "light",
   fontSize: 16,
 });
 
 function SettingsComponent() {
-  // Use the store
+  // Utiliser le store
   const state = useJods(settings);
 
-  // Persist with localStorage
+  // Persister avec localStorage
   usePersist(localStorage, settings, {
     key: "user-settings",
   });
@@ -544,131 +544,131 @@ function SettingsComponent() {
         value={state.theme}
         onChange={(e) => (state.theme = e.target.value)}
       >
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
+        <option value="light">Clair</option>
+        <option value="dark">Sombre</option>
       </select>
     </div>
   );
 }
 ```
 
-### Server-Side Rendering (SSR)
+### Rendu côté serveur (SSR)
 
-When using persistence with SSR frameworks like Next.js or Remix, follow these patterns:
+Lorsque vous utilisez la persistance avec des frameworks SSR comme Next.js ou Remix, suivez ces modèles :
 
 ```jsx
 import { useEffect } from "react";
 import { store } from "jods";
 import { useJods, usePersist } from "jods/react";
 
-// Create store outside component
+// Créer le store en dehors du composant
 const appStore = store({ count: 0 });
 
 export default function Page({ initialData }) {
-  // First hydrate from SSR data
+  // D'abord hydrater depuis les données SSR
   useEffect(() => {
     if (initialData) {
       Object.assign(appStore, initialData);
     }
   }, [initialData]);
 
-  // Then set up client-side persistence
+  // Puis configurer la persistance côté client
   usePersist(
-    // Only use localStorage in browser
+    // Utiliser localStorage uniquement dans le navigateur
     typeof window !== "undefined" ? localStorage : null,
     appStore,
     { key: "app-data" }
   );
 
-  return <div>{/* Your component */}</div>;
+  return <div>{/* Votre composant */}</div>;
 }
 ```
 
-For Remix-specific persistence patterns, see the [Remix Integration Guide](/remix).
+Pour les modèles de persistance spécifiques à Remix, voir le [Guide d'intégration Remix](/remix).
 
-## Security Considerations
+## Considérations de sécurité
 
-### Sensitive Data
+### Données sensibles
 
-Never store sensitive data like authentication tokens in localStorage or sessionStorage:
+Ne stockez jamais de données sensibles comme des jetons d'authentification dans localStorage ou sessionStorage :
 
 ```js
-// BAD: storing sensitive data in localStorage
+// MAUVAIS : stocker des données sensibles dans localStorage
 persist(localStorage, userStore);
 
-// GOOD: excluding sensitive data
+// BON : exclure les données sensibles
 persist(localStorage, userStore, {
   sensitiveKeys: ["authToken", "password", "personalInfo"],
 });
 ```
 
-### Data Validation
+### Validation des données
 
-Always validate loaded data before using it:
+Validez toujours les données chargées avant de les utiliser :
 
 ```js
 import { z } from "zod";
-// Or use jods' aliases
+// Ou utilisez les alias de jods
 // import { j, jod } from "jods/zod";
 
-// Define a schema for your data
+// Définir un schéma pour vos données
 const SettingsSchema = z.object({
   theme: z.enum(["light", "dark", "system"]),
   fontSize: z.number().min(8).max(32),
   notifications: z.boolean(),
 });
 
-// Use with persistence
+// Utiliser avec la persistance
 persist(localStorage, settingsStore, {
   onError: (error, operation) => {
-    console.error(`Persistence error: ${error}`);
+    console.error(`Erreur de persistance : ${error}`);
   },
-  // Reject invalid persisted data on load
+  // Rejeter les données persistées invalides au chargement
   validate: (state) => {
     const result = SettingsSchema.safeParse(state);
     if (!result.success) {
-      console.error("Invalid persisted data:", result.error);
-      return { valid: false, message: "Invalid persisted settings" };
+      console.error("Données persistées invalides :", result.error);
+      return { valid: false, message: "Réglages persistés invalides" };
     }
     return true;
   },
 });
 ```
 
-## Best Practices
+## Bonnes pratiques
 
-1. **Selective Persistence**: Only persist what's needed using `allowList`, `denyList`, `sensitiveKeys`, or `partial`.
+1. **Persistance sélective** : Ne persistez que ce qui est nécessaire avec `allowList`, `denyList`, `sensitiveKeys` ou `partial`.
 
-2. **Version Your State**: Always include a `version` option for future-proofing your state schema.
+2. **Versionnez votre état** : Incluez toujours une option `version` pour préparer l'avenir du schéma d'état.
 
-3. **Handle Errors**: Provide an `onError` handler to gracefully handle storage failures.
+3. **Gérez les erreurs** : Fournissez un gestionnaire `onError` pour gérer élégamment les échecs de stockage.
 
-4. **Security First**: Exclude sensitive data from persistence, especially with localStorage.
+4. **La sécurité d'abord** : Excluez les données sensibles de la persistance, surtout avec localStorage.
 
-5. **Use Debouncing**: For frequently changing state, use `debounceMs` to prevent excessive writes.
+5. **Utilisez le debounce** : Pour un état qui change souvent, utilisez `debounceMs` afin d'éviter les écritures excessives.
 
-6. **Clean Up**: Always store and use the cleanup function to prevent memory leaks:
+6. **Nettoyez** : Stockez et utilisez toujours la fonction de nettoyage pour éviter les fuites de mémoire :
 
    ```js
    const cleanup = persist(localStorage, myStore);
 
-   // Later when component unmounts or when no longer needed
+   // Plus tard, lorsque le composant se démonte ou n'est plus nécessaire
    cleanup();
    ```
 
-7. **SSR Compatibility**: When using with SSR, always check for browser environment:
+7. **Compatibilité SSR** : Lorsque vous utilisez le SSR, vérifiez toujours l'environnement navigateur :
 
    ```js
-   // Only use browser storage on the client
+   // Utiliser le stockage navigateur uniquement côté client
    const storage = typeof window !== "undefined" ? localStorage : null;
    persist(storage, myStore);
    ```
 
-8. **Test Resilience**: Test your application with corrupt or missing persistence data to ensure it recovers gracefully.
+8. **Testez la résilience** : Testez votre application avec des données de persistance corrompues ou manquantes pour vous assurer qu'elle se rétablit élégamment.
 
-## Use Cases
+## Cas d'usage
 
-### User Preferences
+### Préférences utilisateur
 
 ```js
 const preferences = store({
@@ -683,7 +683,7 @@ persist(localStorage, preferences, {
 });
 ```
 
-### Form State
+### État de formulaire
 
 ```js
 const formState = store({
@@ -696,15 +696,15 @@ const formState = store({
   submitted: false,
 });
 
-// Save draft as user types
+// Sauvegarder le brouillon pendant que l'utilisateur tape
 persist(localStorage, formState, {
   key: "contact-form-draft",
-  // Don't persist submission status
+  // Ne pas persister le statut d'envoi
   denyList: ["submitted", "errors"],
 });
 ```
 
-### Shopping Cart
+### Panier d'achat
 
 ```js
 const cart = store({
@@ -717,11 +717,11 @@ persist(localStorage, cart, {
   key: "shopping-cart",
 });
 
-// Add computed properties that don't get persisted
+// Ajouter des propriétés calculées qui ne sont pas persistées
 cart.itemCount = computed(() => cart.items.length);
 ```
 
-### Multi-App State
+### État multi-app
 
 ```js
 const userProfile = store({
@@ -740,12 +740,12 @@ const uiState = store({
   activeTab: "profile",
 });
 
-// Group related stores under one key
+// Regrouper les stores liés sous une clé
 persist(localStorage, [userProfile, orderHistory], {
   key: "user-data",
 });
 
-// Keep UI state separate
+// Garder l'état d'UI séparé
 persist(localStorage, uiState, {
   key: "ui-state",
 });

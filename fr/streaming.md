@@ -1,25 +1,25 @@
 # Streaming
 
-> One-way event streaming from async sources into a jods store with jods.stream()
+> Streaming d'événements unidirectionnel depuis des sources asynchrones vers un store jods avec jods.stream()
 
-# 📡 Streaming with `stream()`
+# 📡 Streaming avec `stream()`
 
-`stream()` is a one-way, append-only transport. It is **not WebSocket-only**. Any supported source can push events into a jods store by **mutating the store proxy directly**.
+`stream()` est un transport unidirectionnel et en ajout seulement. Il n'est **pas limité à WebSocket**. Toute source prise en charge peut pousser des événements dans un store jods en **mutant directement le proxy du store**.
 
-Supported sources include `WebSocket`, `EventSource` (SSE), `BroadcastChannel`, DOM `EventTarget`, Node `EventEmitter`, `ReadableStream`, `AsyncIterable`, and a plain callback function.
+Les sources prises en charge comprennent `WebSocket`, `EventSource` (SSE), `BroadcastChannel`, `EventTarget` du DOM, `EventEmitter` de Node, `ReadableStream`, `AsyncIterable` et une simple fonction de callback.
 
-It ships as a **separate entry** so apps that never stream pay nothing:
+Il est livré comme **entrée séparée** pour que les apps qui ne font jamais de streaming ne paient rien :
 
 ```javascript
 import { store } from "jods";
 import { stream } from "jods/stream";
 ```
 
-It complements the other transport primitives:
+Il complète les autres primitives de transport :
 
-- **`stream()`** - receives only. Append-only and transformable. Great for chat feeds, telemetry, file chunks, and multi-tab fan-out.
-- **`sync()`** - bidirectional. Detects local changes and sends them while applying remote ones.
-- **`persist()`** - snapshots and restores full state to storage.
+- **`stream()`** - reçoit uniquement. En ajout seulement et transformable. Idéal pour les fils de discussion, la télémétrie, les fragments de fichiers et la diffusion multi-onglets.
+- **`sync()`** - bidirectionnel. Détecte les changements locaux et les envoie tout en appliquant ceux qui arrivent à distance.
+- **`persist()`** - capture et restaure l'état complet vers le stockage.
 
 ```javascript
 import { store } from "jods";
@@ -33,29 +33,29 @@ const stop = stream(socket, chat, {
   transform: (m) => JSON.parse(m.data),
 });
 
-// later, when you're done:
+// plus tard, lorsque vous avez terminé :
 stop();
 ```
 
-## How it works
+## Fonctionnement
 
-Every event flows through an optional pipeline before it touches the store:
+Chaque événement passe par un pipeline optionnel avant de toucher le store :
 
 ```
 parseJson → filter → transform → schema → apply
 ```
 
-Each stage is optional. Anything that throws - a malformed JSON payload, a rejecting schema, a buggy `transform` - is reported through `onError` and skipped. A single bad message never tears down the stream.
+Chaque étape est optionnelle. Tout ce qui lève une exception (un payload JSON mal formé, un schéma qui rejette, un `transform` défectueux) est signalé via `onError` et ignoré. Un seul message incorrect ne fait jamais tomber le stream.
 
-### Where data goes (`into`)
+### Où vont les données (`into`)
 
-| `into` | Behavior |
+| `into` | Comportement |
 | --- | --- |
-| `"messages"` / `"chat.messages"` / `["chat","messages"]` | If the target is an **array**, **push** the event; otherwise **assign** it |
-| `(event, store) => { ... }` | Mutate the store yourself |
-| omitted | **Shallow-merge** the event object into the store |
+| `"messages"` / `"chat.messages"` / `["chat","messages"]` | Si la cible est un **tableau**, **pousse** l'événement ; sinon l'**assigne** |
+| `(event, store) => { ... }` | Mutez le store vous-même |
+| omis | **Fusion superficielle** de l'objet événement dans le store |
 
-You can also pass the mutate handler as the 3rd argument (options as 4th):
+Vous pouvez aussi passer le gestionnaire de mutation comme 3e argument (les options comme 4e) :
 
 ```javascript
 stream(socket, chat, (msg, store) => {
@@ -64,40 +64,40 @@ stream(socket, chat, (msg, store) => {
 });
 ```
 
-## Supported sources
+## Sources prises en charge
 
 | Source | Notes |
 | --- | --- |
-| `WebSocket`, `EventSource` | Listens for `message` events; payload is on `event.data` |
-| `BroadcastChannel` | Same `message`-event shape; ideal for multi-tab |
-| DOM `EventTarget` | Pass a custom `eventName` |
-| Node `EventEmitter` | Pass a custom `eventName` (defaults to `"message"`) |
-| `ReadableStream` | Consumed via a reader until the stream closes |
-| `AsyncIterable` | Consumed with `for await` |
-| `function` | `(emit, onError) => teardown` - fully pluggable |
+| `WebSocket`, `EventSource` | Écoute les événements `message` ; le payload est sur `event.data` |
+| `BroadcastChannel` | Même forme d'événement `message` ; idéal pour le multi-onglets |
+| `EventTarget` du DOM | Passez un `eventName` personnalisé |
+| `EventEmitter` de Node | Passez un `eventName` personnalisé (par défaut `"message"`) |
+| `ReadableStream` | Consommé via un reader jusqu'à la fermeture du stream |
+| `AsyncIterable` | Consommé avec `for await` |
+| `function` | `(emit, onError) => teardown` - entièrement branchable |
 
 ## Options
 
 | Option | Type | Description |
 | --- | --- | --- |
-| `into` | `string \| string[] \| (event, store) => void` | Where each event lands (see above) |
-| `filter` | `(event) => boolean` | Drop events that return `false` |
-| `transform` | `(event) => any` | Reshape or coerce before validation |
-| `schema` | Zod-like or predicate | Validate each event; invalid events are skipped |
-| `throttle` | `number` (ms) | Queue events and flush together at most once per window |
-| `batch` | `boolean` | Coalesce each flush into one `batch(store, fn)` from `jods/batch` |
-| `parseJson` | `boolean` | `JSON.parse` string `event.data` payloads automatically |
-| `eventName` | `string` | Event name for `EventTarget` / `EventEmitter` sources |
-| `ssrSafe` | `boolean` (default `true`) | Skip browser-only sources during SSR |
-| `useRAF` | `boolean` | Schedule throttled flushes with `requestAnimationFrame` |
-| `onMessage` | `(event) => void` | Observability hook for surviving events |
-| `onError` | `(err, event?) => void` | Called on any per-event failure |
+| `into` | `string \| string[] \| (event, store) => void` | Où atterrit chaque événement (voir ci-dessus) |
+| `filter` | `(event) => boolean` | Écarte les événements qui renvoient `false` |
+| `transform` | `(event) => any` | Remodèle ou convertit avant la validation |
+| `schema` | Type Zod ou prédicat | Valide chaque événement ; les événements invalides sont ignorés |
+| `throttle` | `number` (ms) | Met les événements en file et les vide ensemble au plus une fois par fenêtre |
+| `batch` | `boolean` | Regroupe chaque vidage dans un seul `batch(store, fn)` depuis `jods/batch` |
+| `parseJson` | `boolean` | Applique automatiquement `JSON.parse` aux payloads `event.data` de type chaîne |
+| `eventName` | `string` | Nom d'événement pour les sources `EventTarget` / `EventEmitter` |
+| `ssrSafe` | `boolean` (par défaut `true`) | Ignore les sources uniquement navigateur pendant le SSR |
+| `useRAF` | `boolean` | Planifie les vidages avec throttle via `requestAnimationFrame` |
+| `onMessage` | `(event) => void` | Crochet d'observabilité pour les événements conservés |
+| `onError` | `(err, event?) => void` | Appelé à toute défaillance par événement |
 
-## 🧪 Transport examples
+## 🧪 Exemples de transport
 
-### 1. HTTP streaming (`ReadableStream` / NDJSON)
+### 1. Streaming HTTP (`ReadableStream` / NDJSON)
 
-`fromLineStream` turns a byte `ReadableStream` into an async generator of JSON values, one per newline-delimited line:
+`fromLineStream` transforme un `ReadableStream` d'octets en générateur asynchrone de valeurs JSON, une par ligne délimitée par un saut de ligne :
 
 ```javascript
 import { store } from "jods";
@@ -113,7 +113,7 @@ const stop = stream(fromLineStream(res.body), eventStore, {
 });
 ```
 
-You can also pass `res.body` itself when chunks are already decoded objects. For UTF-8 NDJSON over HTTP, prefer `fromLineStream`.
+Vous pouvez aussi passer `res.body` lui-même lorsque les fragments sont déjà des objets décodés. Pour du NDJSON UTF-8 en HTTP, préférez `fromLineStream`.
 
 ### 2. `EventSource` (SSE)
 
@@ -126,7 +126,7 @@ const source = new EventSource("/api/ticks");
 
 const stop = stream(source, live, {
   into: "ticks",
-  parseJson: true, // JSON.parse string event.data
+  parseJson: true, // JSON.parse sur event.data de type chaîne
 });
 ```
 
@@ -138,13 +138,13 @@ import { stream, streamFromBroadcastChannel } from "jods/stream";
 
 const shared = store({ tabState: null });
 
-// Convenience helper (opens and closes the channel for you)
+// Helper de commodité (ouvre et ferme le canal pour vous)
 const stop = streamFromBroadcastChannel(shared, "tabs", {
   into: "tabState",
   transform: (event) => event.data,
 });
 
-// Or wire the channel yourself
+// Ou branchez le canal vous-même
 const channel = new BroadcastChannel("tabs");
 stream(channel, shared, {
   into: "tabState",
@@ -170,9 +170,9 @@ async function* poll() {
 const stop = stream(poll(), feed, { into: "items" });
 ```
 
-### 5. Callback sources
+### 5. Sources de callback
 
-A function source receives `emit` and `onError`. Return a teardown if you need cleanup:
+Une source fonction reçoit `emit` et `onError`. Renvoyez un teardown si vous avez besoin d'un nettoyage :
 
 ```javascript
 import { store } from "jods";
@@ -198,9 +198,9 @@ const stop = stream(
 );
 ```
 
-## More examples
+## Autres exemples
 
-### File upload chunks
+### Fragments d'envoi de fichier
 
 ```javascript
 const fileStore = store({ chunks: [] });
@@ -208,7 +208,7 @@ const fileStore = store({ chunks: [] });
 stream(file.stream(), fileStore, { into: "chunks" });
 ```
 
-### Schema-validated telemetry
+### Télémétrie validée par schéma
 
 ```javascript
 import { z } from "zod";
@@ -221,13 +221,13 @@ stream(socket, telemetry, {
   into: (msg, store) => {
     store.readings[msg.id] = msg;
   },
-  onError: (err) => console.warn("dropped bad reading", err),
+  onError: (err) => console.warn("lecture incorrecte ignorée", err),
 });
 ```
 
-## Backpressure
+## Contre-pression
 
-High-volume streams can overwhelm the UI. Use `throttle` to queue events and apply them in periodic flushes. Every coalesced flush (throttle or `batch: true`) runs inside `batch(store, fn)` from `jods/batch`, so subscribers fire **once per flush**:
+Les streams à fort volume peuvent saturer l'UI. Utilisez `throttle` pour mettre les événements en file et les appliquer lors de vidages périodiques. Chaque vidage regroupé (throttle ou `batch: true`) s'exécute dans `batch(store, fn)` depuis `jods/batch`, de sorte que les abonnés se déclenchent **une fois par vidage** :
 
 ```javascript
 stream(socket, store, {
@@ -237,15 +237,15 @@ stream(socket, store, {
 });
 ```
 
-Queued events are **not** dropped - they are applied together on the next flush, preserving ordering.
+Les événements en file **ne sont pas** écartés : ils sont appliqués ensemble au vidage suivant, en conservant l'ordre.
 
-## SSR safety
+## Sécurité SSR
 
-`stream()` is client-oriented. By default (`ssrSafe: true`) browser-only transports (`WebSocket`, `EventSource`, `BroadcastChannel`) are skipped on the server and return a no-op teardown. Initialize streams on the client, for example inside `useEffect` or `entry.client.tsx`. Async iterables, readable streams, Node `EventEmitter`s, and function sources still run on the server.
+`stream()` est orienté client. Par défaut (`ssrSafe: true`), les transports uniquement navigateur (`WebSocket`, `EventSource`, `BroadcastChannel`) sont ignorés sur le serveur et renvoient un teardown sans effet. Initialisez les streams côté client, par exemple dans `useEffect` ou `entry.client.tsx`. Les itérables asynchrones, les readable streams, les `EventEmitter` Node et les sources fonction s'exécutent toujours sur le serveur.
 
-## Cleanup
+## Nettoyage
 
-`stream()` returns a teardown function. Call it to detach listeners, cancel readers, and clear any pending throttle/batch timers. It is safe to call multiple times.
+`stream()` renvoie une fonction de teardown. Appelez-la pour détacher les listeners, annuler les readers et vider tout timer throttle/batch en attente. Il est sûr de l'appeler plusieurs fois.
 
 ```javascript
 const stop = stream(source, store, options);

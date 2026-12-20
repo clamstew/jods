@@ -1,99 +1,99 @@
-# State Update Flow
+# Flujo de actualización de estado
 
-> Visual guide to understanding how jods handles state updates
+> Guía visual para entender cómo jods gestiona las actualizaciones de estado
 
-This guide provides a visual explanation of how jods processes state updates, helping you understand the internal mechanics of the library.
+Esta guía ofrece una explicación visual de cómo jods procesa las actualizaciones de estado, para ayudarte a entender la mecánica interna de la biblioteca.
 
-## Basic State Update Flow
+## Flujo básico de actualización de estado
 
-When you update a value in a jods store, several steps occur in sequence:
+Cuando actualizas un valor en un store de jods, ocurren varios pasos en secuencia:
 
 ```
 ┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
 │                 │         │                 │         │                 │
-│  Property       │         │  Proxy Handler  │         │  State Update   │
-│  Assignment     │────────▶│  Intercepts     │────────▶│  Processing     │
-│                 │         │                 │         │                 │
+│  Asignación     │         │  El manejador   │         │  Procesamiento  │
+│  de propiedad   │────────▶│  de proxy       │────────▶│  de la          │
+│                 │         │  intercepta     │         │  actualización  │
 └─────────────────┘         └─────────────────┘         └─────────────────┘
                                                                 │
                                                                 │
                                                                 ▼
 ┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
 │                 │         │                 │         │                 │
-│  Subscriber     │◀────────│  Dependency     │◀────────│  Value Change   │
-│  Notifications  │         │  Tracking       │         │  Detection      │
+│  Notificaciones │◀────────│  Seguimiento    │◀────────│  Detección de   │
+│  a suscriptores │         │  de dependencias│         │  cambio de valor│
 │                 │         │                 │         │                 │
 └─────────────────┘         └─────────────────┘         └─────────────────┘
 ```
 
-### 1. Property Assignment
+### 1. Asignación de propiedad
 
-It all begins when you assign a value to a property in your store:
+Todo empieza cuando asignas un valor a una propiedad de tu store:
 
 ```js
 store.user.name = "Alice";
 ```
 
-### 2. Proxy Handler Intercepts
+### 2. El manejador de proxy intercepta
 
-The jods proxy handler intercepts this assignment operation:
+El manejador de proxy de jods intercepta esta operación de asignación:
 
 ```js
-// Inside jods proxy handler
+// Dentro del manejador de proxy de jods
 set(target, prop, value, receiver) {
-  // Check if the value is actually changing
+  // Comprobar si el valor realmente cambia
   const currentVal = Reflect.get(target, prop, receiver);
   const valueActuallyChanged = !Object.is(currentVal, value);
 
-  // Proceed with update if the value is changing
+  // Continuar con la actualización si el valor cambia
   if (valueActuallyChanged) {
-    // ...processing continues
+    // ...el procesamiento continúa
   }
 
   return true;
 }
 ```
 
-### 3. State Update Processing
+### 3. Procesamiento de la actualización de estado
 
-jods processes the update, handling special cases like:
+jods procesa la actualización y gestiona casos especiales como:
 
-- Computed properties
-- Circular references
-- Type changes (e.g., from object to primitive)
+- Propiedades calculadas
+- Referencias circulares
+- Cambios de tipo (por ejemplo, de objeto a primitivo)
 
-### 4. Value Change Detection
+### 4. Detección de cambio de valor
 
-The library determines if the value actually changed:
+La biblioteca determina si el valor realmente cambió:
 
 ```js
-// Only if the value truly changed (not just same reference)
-// will we proceed to notify subscribers
+// Solo si el valor realmente cambió (y no es solo la misma referencia)
+// se procede a notificar a los suscriptores
 if (valueActuallyChanged) {
   notifySubscribers(path);
 }
 ```
 
-### 5. Dependency Tracking
+### 5. Seguimiento de dependencias
 
-jods identifies which computed properties and subscribers depend on the changed value:
+jods identifica qué propiedades calculadas y qué suscriptores dependen del valor que cambió:
 
 ```
 ┌───────────────────┐
 │ store.user.name   │──────┐
 └───────────────────┘      │
-                           │  depends on
+                           │  depende de
 ┌───────────────────┐      │
 │ store.displayName │◀─────┘
 └───────────────────┘
 ```
 
-### 6. Subscriber Notifications
+### 6. Notificaciones a suscriptores
 
-Finally, all affected subscribers are notified about the change:
+Por último, se notifica el cambio a todos los suscriptores afectados:
 
 ```js
-// Pseudocode for notification
+// Pseudocódigo de la notificación
 function notifySubscribers(path) {
   for (const subscriber of subscribers) {
     if (subscriber.watchesPath(path)) {
@@ -103,46 +103,46 @@ function notifySubscribers(path) {
 }
 ```
 
-## Computed Properties Flow
+## Flujo de las propiedades calculadas
 
-Computed properties add another layer to the update flow:
+Las propiedades calculadas añaden otra capa al flujo de actualización:
 
 ```
 ┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
 │                 │         │                 │         │                 │
-│  State Value    │         │  Computed       │         │  Dependency     │
-│  Changes        │────────▶│  Property       │────────▶│  Tracking       │
-│                 │         │  Triggered      │         │  System         │
+│  El valor de    │         │  Se dispara la  │         │  Sistema de     │
+│  estado cambia  │────────▶│  propiedad      │────────▶│  seguimiento de │
+│                 │         │  calculada      │         │  dependencias   │
 └─────────────────┘         └─────────────────┘         └─────────────────┘
                                                                 │
                                                                 │
                                                                 ▼
 ┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
 │                 │         │                 │         │                 │
-│  Subscriber     │◀────────│  Computed       │◀────────│  Computed Value │
-│  Notifications  │         │  Value Cache    │         │  Recalculation  │
+│  Notificaciones │◀────────│  Caché del      │◀────────│  Recálculo del  │
+│  a suscriptores │         │  valor calculado│         │  valor calculado│
 │                 │         │                 │         │                 │
 └─────────────────┘         └─────────────────┘         └─────────────────┘
 ```
 
-When a computed property's dependencies change:
+Cuando cambian las dependencias de una propiedad calculada:
 
-1. The dependecy tracking system identifies affected computed properties
-2. jods recalculates the computed value only if dependencies changed
-3. The new computed value is cached
-4. Subscribers to the computed property are notified
+1. El sistema de seguimiento de dependencias identifica las propiedades calculadas afectadas
+2. jods recalcula el valor calculado solo si cambiaron las dependencias
+3. El nuevo valor calculado se guarda en caché
+4. Se notifica a los suscriptores de la propiedad calculada
 
-## Nested Updates
+## Actualizaciones anidadas
 
-For nested updates, the flow is similar but includes path tracking:
+En las actualizaciones anidadas, el flujo es similar, pero incluye el seguimiento de la ruta:
 
 ```
 store.user.contact.address.city = 'New York';
 
-Path: ['user', 'contact', 'address', 'city']
+Ruta: ['user', 'contact', 'address', 'city']
 ```
 
-This generates multiple update paths:
+Esto genera varias rutas de actualización:
 
 ```
 ['user', 'contact', 'address', 'city']
@@ -151,16 +151,16 @@ This generates multiple update paths:
 ['user']
 ```
 
-Each path is processed for dependency tracking.
+Cada ruta se procesa para el seguimiento de dependencias.
 
-## Circular Reference Handling
+## Gestión de referencias circulares
 
-jods handles circular references with special tracking:
+jods gestiona las referencias circulares con un seguimiento especial:
 
 ```
 ┌─────────────────┐                  ┌─────────────────┐
 │                 │                  │                 │
-│  Object A       │                  │  Object B       │
+│  Objeto A       │                  │  Objeto B       │
 │                 │──────────────────▶                 │
 │                 │                  │                 │
 └─────────────────┘                  └─────────────────┘
@@ -169,65 +169,65 @@ jods handles circular references with special tracking:
          └────────────────────────────────────┘
 ```
 
-During operations like `json()` or `diff()`, jods detects cycles:
+Durante operaciones como `json()` o `diff()`, jods detecta ciclos:
 
 ```js
-// Simplified pseudocode
+// Pseudocódigo simplificado
 function processValue(value, visited = new WeakMap()) {
   if (typeof value !== 'object' || value === null) {
     return value;
   }
 
-  // Check for circular reference
+  // Comprobar si hay una referencia circular
   if (visited.has(value)) {
-    return { __circular: true, reference: /* reference path */ };
+    return { __circular: true, reference: /* ruta de referencia */ };
   }
 
-  // Mark as visited
+  // Marcar como visitado
   visited.set(value, true);
 
-  // Process object properties
+  // Procesar las propiedades del objeto
   // ...
 }
 ```
 
-## Batch Update Flow (Coming Soon)
+## Flujo de actualización agrupada (próximamente)
 
-The upcoming batching feature will change the flow slightly:
+La función de agrupación que llegará cambiará un poco el flujo:
 
 ```
 ┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
 │                 │         │                 │         │                 │
-│  Multiple       │         │  Batch          │         │  Collect All    │
-│  State Updates  │────────▶│  Context        │────────▶│  Changes        │
-│                 │         │                 │         │                 │
+│  Varias         │         │  Contexto       │         │  Recoger todos  │
+│  actualizaciones│────────▶│  de agrupación  │────────▶│  los cambios    │
+│  de estado      │         │                 │         │                 │
 └─────────────────┘         └─────────────────┘         └─────────────────┘
                                                                 │
                                                                 │
                                                                 ▼
 ┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
 │                 │         │                 │         │                 │
-│  Subscriber     │◀────────│  Apply All      │◀────────│  Optimize       │
-│  Notifications  │         │  Changes        │         │  Changes        │
-│  (Once)         │         │  At Once        │         │                 │
+│  Notificaciones │◀────────│  Aplicar todos  │◀────────│  Optimizar      │
+│  a suscriptores │         │  los cambios    │         │  los cambios    │
+│  (una sola vez) │         │  de una vez     │         │                 │
 └─────────────────┘         └─────────────────┘         └─────────────────┘
 ```
 
-This pattern will:
+Este patrón:
 
-1. Collect multiple changes in a queue
-2. Optimize changes (e.g., remove redundant operations)
-3. Apply all changes in a single operation
-4. Notify subscribers only once after all changes are applied
+1. Recogerá varios cambios en una cola
+2. Optimizará los cambios (por ejemplo, eliminará operaciones redundantes)
+3. Aplicará todos los cambios en una sola operación
+4. Notificará a los suscriptores una sola vez, después de aplicar todos los cambios
 
-## Complete Internal Flow Diagram
+## Diagrama completo del flujo interno
 
-This more detailed diagram shows the complete internal flow:
+Este diagrama más detallado muestra el flujo interno completo:
 
 ```
 ┌───────────────────────────────────────────────────────────────┐
 │                                                               │
-│                      User Code                                │
+│                      Código de usuario                        │
 │                                                               │
 │   store.user.name = 'Alice';     console.log(store.fullName)  │
 │         │                                  │                  │
@@ -235,94 +235,96 @@ This more detailed diagram shows the complete internal flow:
           ▼                                  ▼
 ┌─────────────────────┐             ┌──────────────────────┐
 │                     │             │                      │
-│  Proxy Set Handler  │             │  Proxy Get Handler   │
+│  Manejador set      │             │  Manejador get       │
+│  del proxy          │             │  del proxy           │
 │                     │             │                      │
 └─────────┬───────────┘             └──────────┬───────────┘
           │                                    │
           ▼                                    ▼
 ┌─────────────────────┐             ┌──────────────────────┐
 │                     │             │                      │
-│  Value Change       │             │  Signal Tracker      │
-│  Detection          │             │                      │
+│  Detección de       │             │  Rastreador de       │
+│  cambio de valor    │             │  señales             │
 │                     │             │                      │
 └─────────┬───────────┘             └──────────┬───────────┘
           │                                    │
           ▼                                    │
 ┌─────────────────────┐                        │
 │                     │                        │
-│  Dependency         │◀───────────────────────┘
-│  Tracking System    │
-│                     │
+│  Sistema de         │◀───────────────────────┘
+│  seguimiento de     │
+│  dependencias       │
 └─────────┬───────────┘
           │
           ▼
 ┌─────────────────────┐             ┌──────────────────────┐
 │                     │             │                      │
-│  Affected Computed  │────────────▶│  Compute Value       │
-│  Properties         │             │                      │
-│                     │             │                      │
+│  Propiedades        │────────────▶│  Calcular valor      │
+│  calculadas         │             │                      │
+│  afectadas          │             │                      │
 └─────────┬───────────┘             └──────────┬───────────┘
           │                                    │
           ▼                                    │
 ┌─────────────────────┐                        │
 │                     │◀───────────────────────┘
-│  Subscription       │
-│  System             │
+│  Sistema de         │
+│  suscripciones      │
 │                     │
 └─────────┬───────────┘
           │
           ▼
 ┌───────────────────────────────────────────────────────────────┐
 │                                                               │
-│                    Subscriber Callbacks                       │
+│                 Devoluciones de llamada de suscriptores       │
 │                                                               │
-│   UI Updates         Side Effects        Other Computations   │
+│   Actualizaciones   Efectos secundarios   Otros cálculos      │
+│   de UI                                                       │
 │                                                               │
 └───────────────────────────────────────────────────────────────┘
 ```
 
-## Key Insights
+## Ideas clave
 
-Understanding this flow helps you optimize your jods usage:
+Entender este flujo te ayuda a optimizar el uso de jods:
 
-1. **Value Change Detection**: jods only triggers updates when values actually change
-2. **Computed Property Efficiency**: Computed properties only recalculate when dependencies change
-3. **Path-Based Subscriptions**: Subscribe to specific paths for more efficient updates
-4. **Circular Reference Safety**: Circular references are handled gracefully
-5. **Batch Updates (Coming)**: Will group changes for more efficient processing
+1. **Detección de cambio de valor**: jods solo dispara actualizaciones cuando los valores realmente cambian
+2. **Eficiencia de las propiedades calculadas**: las propiedades calculadas solo se recalculan cuando cambian las dependencias
+3. **Suscripciones basadas en rutas**: suscríbete a rutas concretas para actualizaciones más eficientes
+4. **Seguridad ante referencias circulares**: las referencias circulares se gestionan con elegancia
+5. **Actualizaciones agrupadas (próximamente)**: agruparán cambios para un procesamiento más eficiente
 
-## Framework Integration Flow
+## Flujo de integración con frameworks
 
-When using jods with React, Preact, or other frameworks, the update flow extends:
+Al usar jods con React, Preact u otros frameworks, el flujo de actualización se extiende:
 
 ```
 ┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
 │                 │         │                 │         │                 │
-│  jods Store     │         │  Framework      │         │  Component      │
-│  Update         │────────▶│  Integration    │────────▶│  Re-render      │
-│                 │         │  Hook           │         │                 │
+│  Actualización  │         │  Hook de        │         │  Re-renderizado │
+│  del store      │────────▶│  integración    │────────▶│  del componente │
+│  jods           │         │  del framework  │         │                 │
 └─────────────────┘         └─────────────────┘         └─────────────────┘
 ```
 
-For example, with React:
+Por ejemplo, con React:
 
 ```jsx
 import { useStore } from "jods/react";
 
 function UserProfile() {
-  // Subscribe component to store changes
+  // Suscribir el componente a los cambios del store
   const store = useStore(userStore);
 
-  // Component re-renders when relevant store parts change
+  // El componente se vuelve a renderizar cuando cambian las partes relevantes del store
   return <div>{store.user.name}</div>;
 }
 ```
 
-## Further Reading
+## Lectura adicional
 
-To understand more about jods internals:
+Para entender más sobre los internos de jods:
 
-- [API Reference](https://jods.run/es/api-reference.md)
-- [Performance Best Practices](https://jods.run/es/guides/performance-best-practices.md)
-- [Complex State Patterns](https://jods.run/es/guides/complex-state-patterns.md)
-- [Fine-Grained Reactivity](https://jods.run/es/fine-grained-reactivity.md)
+- [Referencia de la API](https://jods.run/es/api-reference.md)
+- [Mejores prácticas de rendimiento](https://jods.run/es/guides/performance-best-practices.md)
+- [Patrones de estado complejo](https://jods.run/es/guides/complex-state-patterns.md)
+- [Reactividad de grano fino](https://jods.run/es/fine-grained-reactivity.md)

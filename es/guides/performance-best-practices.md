@@ -1,54 +1,54 @@
-# Performance Best Practices
+# Mejores prácticas de rendimiento
 
-> Optimize your jods implementation for maximum performance
+> Optimiza tu implementación de jods para el máximo rendimiento
 
-## Introduction
+## Introducción
 
-jods is designed to be lightweight and efficient, but like any reactive state management system, improper usage can lead to performance issues. This guide covers best practices to ensure your jods implementation remains performant, even with complex state structures.
+jods está diseñado para ser ligero y eficiente, pero, como en cualquier sistema de gestión de estado reactivo, un uso inadecuado puede provocar problemas de rendimiento. Esta guía cubre las mejores prácticas para que tu implementación de jods siga siendo eficiente, incluso con estructuras de estado complejas.
 
-## Understanding Reactivity in jods
+## Entender la reactividad en jods
 
-jods uses a proxy-based reactivity system to track property access and mutations. When you update a property, jods:
+jods usa un sistema de reactividad basado en proxies para rastrear el acceso y las mutaciones de propiedades. Cuando actualizas una propiedad, jods:
 
-1. Detects the change through its proxy handler
-2. Compares the new value with the old value
-3. Updates internal state
-4. Notifies subscribers of the change
+1. Detecta el cambio a través de su manejador de proxy
+2. Compara el valor nuevo con el valor anterior
+3. Actualiza el estado interno
+4. Notifica a los suscriptores del cambio
 
-Understanding this flow helps optimize your usage patterns.
+Entender este flujo ayuda a optimizar tus patrones de uso.
 
-## Key Performance Principles
+## Principios clave de rendimiento
 
-### 1. Minimize Unnecessary Subscriptions
+### 1. Minimiza las suscripciones innecesarias
 
-Each subscription adds overhead to state updates. Consider these practices:
+Cada suscripción añade sobrecarga a las actualizaciones de estado. Ten en cuenta estas prácticas:
 
 ```js
-// ❌ Subscribing to everything
+// ❌ Suscribirse a todo
 store.subscribe(() => {
-  // Re-runs on ANY state change
+  // Se vuelve a ejecutar ante CUALQUIER cambio de estado
   doSomething();
 });
 
-// ✅ Subscribe to specific paths
+// ✅ Suscribirse a rutas concretas
 store.subscribe(() => {
-  // Only runs when user.preferences changes
+  // Solo se ejecuta cuando cambia user.preferences
   doSomething();
 }, [["user", "preferences"]]);
 ```
 
-### 2. Use Computed Properties Effectively
+### 2. Usa las propiedades calculadas de forma eficaz
 
-Computed properties are recalculated only when their dependencies change:
+Las propiedades calculadas solo se recalculan cuando cambian sus dependencias:
 
 ```js
-// ❌ Recalculating in a subscriber
+// ❌ Recalcular en un suscriptor
 store.subscribe(() => {
   const total = store.items.reduce((sum, item) => sum + item.price, 0);
   updateTotal(total);
 });
 
-// ✅ Using computed properties
+// ✅ Usar propiedades calculadas
 store.total = computed(() => {
   return store.items.reduce((sum, item) => sum + item.price, 0);
 });
@@ -57,60 +57,60 @@ store.subscribe(() => {
 }, [["total"]]);
 ```
 
-### 3. Avoid Deep Nesting When Possible
+### 3. Evita el anidamiento profundo cuando sea posible
 
-Deeply nested state can cause performance issues:
+Un estado muy anidado puede causar problemas de rendimiento:
 
 ```js
-// ❌ Very deep nesting
+// ❌ Anidamiento muy profundo
 store.level1.level2.level3.level4.level5.value = newValue;
 
-// ✅ Flatter structures
+// ✅ Estructuras más planas
 store.settings = {
   ui: {
-    /* UI settings */
+    /* Ajustes de UI */
   },
   data: {
-    /* Data settings */
+    /* Ajustes de datos */
   },
   permissions: {
-    /* Permission settings */
+    /* Ajustes de permisos */
   },
 };
 ```
 
-### 4. Handle Complex Data Structures Correctly
+### 4. Gestiona correctamente las estructuras de datos complejas
 
-jods has optimized handling for circular references and complex objects:
+jods tiene un manejo optimizado de referencias circulares y objetos complejos:
 
 ```js
-// ✅ jods handles circular references gracefully
+// ✅ jods gestiona las referencias circulares con elegancia
 const user = { name: "Alice" };
-user.self = user; // Circular reference
-store.user = user; // This works fine in jods
+user.self = user; // Referencia circular
+store.user = user; // Esto funciona bien en jods
 ```
 
-However, avoid creating circular references unnecessarily as they add complexity.
+Aun así, evita crear referencias circulares sin necesidad, porque añaden complejidad.
 
-### 5. Batch Updates When Possible
+### 5. Agrupa las actualizaciones cuando sea posible
 
-When making multiple related updates, batching can improve performance:
+Cuando hagas varias actualizaciones relacionadas, agruparlas puede mejorar el rendimiento:
 
 ```js
-// ❌ Multiple individual updates
+// ❌ Varias actualizaciones individuales
 store.user.firstName = "John";
 store.user.lastName = "Doe";
 store.user.email = "john@example.com";
 
-// ✅ Single batch update (future enhancement)
-// Batching API coming soon:
+// ✅ Una sola actualización agrupada (mejora futura)
+// API de agrupación próximamente:
 // batch(() => {
 //   store.user.firstName = 'John';
 //   store.user.lastName = 'Doe';
 //   store.user.email = 'john@example.com';
 // });
 
-// ✅ Alternative approach with object assignment
+// ✅ Enfoque alternativo con asignación de objeto
 store.user = {
   ...store.user,
   firstName: "John",
@@ -119,13 +119,13 @@ store.user = {
 };
 ```
 
-### 6. Optimize State Structure for Access Patterns
+### 6. Optimiza la estructura del estado según los patrones de acceso
 
-Structure your state based on how it's accessed:
+Estructura el estado según cómo se accede a él:
 
 ```js
-// ❌ Misaligned structure for access patterns
-// If you frequently access user permissions but rarely access user preferences
+// ❌ Estructura desalineada con los patrones de acceso
+// Si accedes a menudo a los permisos de usuario pero rara vez a sus preferencias
 store.user = {
   info: {
     /* ... */
@@ -138,35 +138,35 @@ store.user = {
   },
 };
 
-// ✅ Structure aligned with access patterns
+// ✅ Estructura alineada con los patrones de acceso
 store.userInfo = {
   /* ... */
 };
 store.userPreferences = {
   /* ... */
-}; // Rarely accessed
+}; // Acceso poco frecuente
 store.userPermissions = {
   /* ... */
-}; // Frequently accessed
+}; // Acceso frecuente
 ```
 
-## Advanced Performance Techniques
+## Técnicas avanzadas de rendimiento
 
-### Use Selector Functions for Precise Subscriptions
+### Usa funciones selectoras para suscripciones precisas
 
-Create selector functions to target specific parts of your state:
+Crea funciones selectoras para apuntar a partes concretas de tu estado:
 
 ```js
 const selectActiveUsers = (store) =>
   store.users.filter((user) => user.status === "active");
 
-// In a React component:
+// En un componente React:
 const activeUsers = useSelector(store, selectActiveUsers);
 ```
 
-### Memoize Expensive Computations
+### Memoriza cálculos costosos
 
-For computations that are expensive but don't change often:
+Para cálculos que son costosos pero no cambian a menudo:
 
 ```js
 let lastInputs = null;
@@ -175,7 +175,7 @@ let lastResult = null;
 store.expensiveComputation = computed(() => {
   const inputs = [store.data1, store.data2];
 
-  // If inputs haven't changed, return cached result
+  // Si las entradas no han cambiado, devolver el resultado en caché
   if (
     lastInputs &&
     lastInputs[0] === inputs[0] &&
@@ -184,22 +184,22 @@ store.expensiveComputation = computed(() => {
     return lastResult;
   }
 
-  // Calculate new result
+  // Calcular el resultado nuevo
   lastInputs = [...inputs];
   lastResult = performExpensiveCalculation(inputs);
   return lastResult;
 });
 ```
 
-### Consider Data Structure Size
+### Ten en cuenta el tamaño de las estructuras de datos
 
-Large arrays or deeply nested objects can impact performance:
+Los arrays grandes o los objetos muy anidados pueden afectar al rendimiento:
 
 ```js
-// ❌ Storing too much in a single store
+// ❌ Guardar demasiado en un solo store
 store.allItems = [...thousandsOfItems];
 
-// ✅ Pagination or virtualization
+// ✅ Paginación o virtualización
 store.currentPageItems = items.slice(pageStart, pageEnd);
 store.pagination = {
   currentPage: 1,
@@ -208,26 +208,26 @@ store.pagination = {
 };
 ```
 
-## Upcoming Performance Features
+## Funciones de rendimiento próximas
 
-The jods team is working on several performance-focused enhancements:
+El equipo de jods trabaja en varias mejoras centradas en el rendimiento:
 
-1. **Batched Updates API**: Group multiple updates to reduce notification overhead
-2. **Middleware Support**: Intercept store operations for custom optimization
-3. **Enhanced Selector API**: More targeted subscriptions for precise reactivity
+1. **API de actualizaciones agrupadas**: agrupa varias actualizaciones para reducir la sobrecarga de notificaciones
+2. **Soporte de middleware**: intercepta operaciones del store para optimizaciones personalizadas
+3. **API de selectores mejorada**: suscripciones más específicas para una reactividad precisa
 
-## Performance Debugging
+## Depuración de rendimiento
 
-If you encounter performance issues:
+Si encuentras problemas de rendimiento:
 
-1. Check the number and scope of your subscriptions
-2. Review the structure of your state object
-3. Look for unnecessary deep nesting or circular references
-4. Consider using more granular computed properties
-5. Verify that you're not running expensive calculations in subscription callbacks
+1. Revisa el número y el alcance de tus suscripciones
+2. Revisa la estructura de tu objeto de estado
+3. Busca anidamiento profundo innecesario o referencias circulares
+4. Considera usar propiedades calculadas más granulares
+5. Verifica que no estés ejecutando cálculos costosos en las devoluciones de llamada de las suscripciones
 
-## Further Reading
+## Lectura adicional
 
-- [API Reference](https://jods.run/es/api-reference.md) - Detailed API information
-- [Fine-Grained Reactivity](https://jods.run/es/fine-grained-reactivity.md) - Deep dive into the reactivity system
-- [Examples](https://jods.run/es/examples.md) - Code examples demonstrating best practices
+- [Referencia de la API](https://jods.run/es/api-reference.md) - Información detallada de la API
+- [Reactividad de grano fino](https://jods.run/es/fine-grained-reactivity.md) - Análisis en profundidad del sistema de reactividad
+- [Ejemplos](https://jods.run/es/examples.md) - Ejemplos de código que muestran las mejores prácticas

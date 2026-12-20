@@ -1,43 +1,43 @@
-# 🕰️ Time-Travel Debugging with jods
+# 🕰️ Débogage par voyage dans le temps avec jods
 
-> jods provides time-travel debugging through the optional `jods/history` entry. Importing `history()` opts into recording so you can move back and forth through store snapshots (including undo/redo in production builds).
+> jods fournit le débogage par voyage dans le temps via l'entrée optionnelle `jods/history`. Importer `history()` active l'enregistrement pour que vous puissiez avancer et reculer parmi les instantanés du store (y compris annuler/rétablir dans les builds de production).
 
-## 🔍 Understanding Time-Travel Debugging
+## 🔍 Comprendre le débogage par voyage dans le temps
 
-Time-travel debugging lets you:
+Le débogage par voyage dans le temps vous permet de :
 
-1. Record state changes over time
-2. Inspect a list of history entries
-3. Jump backward or forward to any recorded index
-4. See what changed between states (optional `diff` on each entry)
+1. Enregistrer les changements d'état au fil du temps
+2. Inspecter une liste d'entrées d'historique
+3. Sauter en arrière ou en avant vers n'importe quel index enregistré
+4. Voir ce qui a changé entre les états (`diff` optionnel sur chaque entrée)
 
-This is particularly valuable for:
+C'est particulièrement utile pour :
 
-- Debugging complex state transitions
-- Implementing undo/redo
-- Tracking user interactions
-- Understanding the sequence of events in your application
+- Déboguer des transitions d'état complexes
+- Implémenter annuler/rétablir
+- Suivre les interactions de l'utilisateur
+- Comprendre la séquence d'événements de votre application
 
-## 🛠️ Basic Usage
+## 🛠️ Utilisation de base
 
-### 📝 Creating a History Tracker
+### 📝 Créer un suivi d'historique
 
 ```js
 import { store } from "jods";
 import { history } from "jods/history";
 
 const counter = store({ count: 0 });
-const counterHistory = history(counter); // active by default
+const counterHistory = history(counter); // actif par défaut
 
 counter.count = 1;
 counter.count = 2;
 counter.count = 3;
 
 console.log(counterHistory.getCurrentIndex()); // 3
-console.log(counterHistory.getEntries().length); // 4 (initial + 3 changes)
+console.log(counterHistory.getEntries().length); // 4 (initial + 3 changements)
 ```
 
-### ⏳ Traveling Through Time
+### ⏳ Voyager dans le temps
 
 ```js
 counterHistory.travelTo(0);
@@ -49,35 +49,35 @@ console.log(counter.count); // 1
 counterHistory.back();
 console.log(counter.count); // 0
 
-// Jump to the latest recorded entry
+// Aller à la dernière entrée enregistrée
 const last = counterHistory.getEntries().length - 1;
 counterHistory.travelTo(last);
 ```
 
-## 🌐 API Reference
+## 🌐 Référence de l'API
 
-For the complete jods API documentation, see the [📚 API Reference](/api-reference).
+Pour la documentation complète de l'API jods, voir la [📚 Référence de l'API](/api-reference).
 
 ### 🔄 `history(store, options?)`
 
-Creates a history tracker for the given store (`jods/history`).
+Crée un suivi d'historique pour le store indiqué (`jods/history`).
 
 #### ⚙️ Options
 
 ```typescript
 interface HistoryOptions {
-  maxEntries?: number; // Max entries to keep (default: 50)
-  active?: boolean; // Record changes (default: true). Pass false to disable.
-  throttleMs?: number; // Coalesce rapid mutations; <= 0, omitted, or non-finite records immediately
-  debug?: boolean; // Extra history debug logs (default: false)
+  maxEntries?: number; // Nombre max d'entrées à conserver (par défaut : 50)
+  active?: boolean; // Enregistrer les changements (par défaut : true). Passez false pour désactiver.
+  throttleMs?: number; // Regroupe les mutations rapides ; <= 0, omis ou non fini enregistre immédiatement
+  debug?: boolean; // Journaux de débogage supplémentaires de l'historique (par défaut : false)
 }
 ```
 
-`active` defaults to **`true`**. Importing `jods/history` opts into recording in development and production. Pass `{ active: false }` if you want a no-op tracker.
+`active` vaut **`true`** par défaut. Importer `jods/history` active l'enregistrement en développement et en production. Passez `{ active: false }` si vous voulez un suivi sans effet.
 
-`throttleMs` coalesces rapid mutations. When it is omitted, `<= 0`, or non-finite, every change is recorded immediately. When it is `> 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later.
+`throttleMs` regroupe les mutations rapides. Lorsqu'il est omis, `<= 0` ou non fini, chaque changement est enregistré immédiatement. Lorsqu'il est `> 0`, les mutations dans la fenêtre partagent une entrée finale qui fait un diff par rapport au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout timer en attente pour qu'il ne puisse plus écrire plus tard.
 
-#### 📊 Return Value (`IHistory<T>`)
+#### 📊 Valeur de retour (`IHistory<T>`)
 
 ```typescript
 interface HistoryEntry<T> {
@@ -90,28 +90,28 @@ interface IHistory<T> {
   getEntries(): HistoryEntry<T>[];
   getCurrentIndex(): number;
   travelTo(index: number): void;
-  back(): void; // no-op at the start of history
-  forward(): void; // no-op at the end of history
+  back(): void; // no-op au début de l'historique
+  forward(): void; // no-op à la fin de l'historique
   clear(): void;
-  destroy(): void; // unsubscribe and release
+  destroy(): void; // se désabonner et libérer
 }
 ```
 
-## 💡 Advanced Examples
+## 💡 Exemples avancés
 
-### 📏 Limiting History Size
+### 📏 Limiter la taille de l'historique
 
 ```js
 import { store } from "jods";
 import { history } from "jods/history";
 
 const bigStore = store({
-  /* lots of data */
+  /* beaucoup de données */
 });
 const limitedHistory = history(bigStore, { maxEntries: 50 });
 ```
 
-### ⏸️ Opting Out of Recording
+### ⏸️ Désactiver l'enregistrement
 
 ```js
 import { store } from "jods";
@@ -119,10 +119,10 @@ import { history } from "jods/history";
 
 const userStore = store({ name: "", email: "" });
 const userHistory = history(userStore, { active: false });
-// Mutations are not recorded until you create an active history instance
+// Les mutations ne sont pas enregistrées tant que vous ne créez pas une instance d'historique active
 ```
 
-### ⏱️ Throttling Rapid Mutations
+### ⏱️ Limiter les mutations rapides
 
 ```js
 import { store } from "jods";
@@ -134,11 +134,11 @@ const draftHistory = history(draft, { throttleMs: 50 });
 draft.text = "h";
 draft.text = "he";
 draft.text = "hello";
-// Until the window elapses: only the initial snapshot is recorded
-// After 50ms: one trailing entry with text "hello"
+// Jusqu'à la fin de la fenêtre : seul l'instantané initial est enregistré
+// Après 50 ms : une entrée finale avec text "hello"
 ```
 
-### ↩️ Creating an Undo/Redo Feature
+### ↩️ Créer une fonction annuler/rétablir
 
 ```js
 import { store, onUpdate } from "jods";
@@ -160,7 +160,7 @@ function TextEditor() {
   };
 
   useEffect(() => {
-    // Store mutations (typing) update the buttons; also refresh after travel.
+    // Les mutations du store (saisie) mettent à jour les boutons ; rafraîchir aussi après un voyage.
     const unsubscribe = onUpdate(documentStore, syncButtons);
     syncButtons();
     return unsubscribe;
@@ -182,7 +182,7 @@ function TextEditor() {
             syncButtons();
           }}
         >
-          Undo
+          Annuler
         </button>
         <button
           disabled={!canRedo}
@@ -191,7 +191,7 @@ function TextEditor() {
             syncButtons();
           }}
         >
-          Redo
+          Rétablir
         </button>
       </div>
     </div>
@@ -199,30 +199,30 @@ function TextEditor() {
 }
 ```
 
-## 🔄 How It Works
+## 🔄 Fonctionnement
 
-The `history()` helper:
+Le helper `history()` :
 
-1. Captures the initial store state when `active` is true
-2. Subscribes to store changes
-3. Stores snapshots (with optional diffs) up to `maxEntries`
-4. Restores snapshots (including computed definitions) when time-traveling
+1. Capture l'état initial du store lorsque `active` est true
+2. S'abonne aux changements du store
+3. Stocke des instantanés (avec des diffs optionnels) jusqu'à `maxEntries`
+4. Restaure les instantanés (y compris les définitions calculées) lors du voyage dans le temps
 
-You keep mutating the proxy store as usual; history observes those updates.
+Vous continuez à muter le store proxy comme d'habitude ; l'historique observe ces mises à jour.
 
-## 🧠 Best Practices
+## 🧠 Bonnes pratiques
 
-### 💾 Memory Considerations
+### 💾 Considérations de mémoire
 
-History keeps snapshots of store state. For large stores or chatty updates:
+L'historique conserve des instantanés de l'état du store. Pour de grands stores ou des mises à jour fréquentes :
 
-- Use `maxEntries` to cap length
-- Apply history to focused stores rather than the entire app tree
-- Call `clear()` or `destroy()` when finished
+- Utilisez `maxEntries` pour plafonner la longueur
+- Appliquez l'historique à des stores ciblés plutôt qu'à tout l'arbre de l'app
+- Appelez `clear()` ou `destroy()` lorsque vous avez terminé
 
-### 🧩 Complex State
+### 🧩 État complexe
 
-Computed values are restored across time travel:
+Les valeurs calculées sont restaurées lors du voyage dans le temps :
 
 ```js
 import { store, computed, json } from "jods";
@@ -248,7 +248,7 @@ console.log(json(userData));
 // { firstName: "Ada", lastName: "Lovelace", visits: 0, fullName: "Ada Lovelace" }
 ```
 
-### 🧰 Framework Integration
+### 🧰 Intégration aux frameworks
 
 ```jsx
 import { store } from "jods";
@@ -263,15 +263,15 @@ function Counter() {
 
   return (
     <div>
-      <p>Count: {counter.count}</p>
+      <p>Compteur : {counter.count}</p>
       <button
         onClick={() => {
           counter.count++;
         }}
       >
-        Increment
+        Incrémenter
       </button>
-      <button onClick={() => counterHistory.back()}>Undo</button>
+      <button onClick={() => counterHistory.back()}>Annuler</button>
     </div>
   );
 }

@@ -1,76 +1,76 @@
-# The Philosophy Behind Remixing Remix
+# La filosofía detrás de Remixing Remix
 
-> How jods brings Rails-like conventions to Remix for a more seamless full-stack experience
+> Cómo jods aporta convenciones al estilo Rails a Remix para una experiencia full-stack más fluida
 
-## A Brief History of Web Development Patterns
+## Una breve historia de los patrones de desarrollo web
 
-The evolution of web development has taken us through several paradigms:
+La evolución del desarrollo web nos ha llevado por varios paradigmas:
 
-1. **Traditional Server Rendering** - PHP, Rails, Django (2000s)
+1. **Renderizado tradicional en el servidor** - PHP, Rails, Django (años 2000)
 
-   - Server generated all HTML
-   - Forms submitted to endpoints that returned new pages
-   - Simple mental model with clear data flow
+   - El servidor generaba todo el HTML
+   - Los formularios se enviaban a endpoints que devolvían páginas nuevas
+   - Modelo mental simple con un flujo de datos claro
 
-2. **Client-Side SPA Revolution** (2010s)
+2. **Revolución SPA del lado del cliente** (años 2010)
 
-   - JavaScript frameworks took over rendering
-   - API-based data fetching
-   - Powerful UX, but complex state management
-   - Often disconnected from server-side logic
+   - Los frameworks de JavaScript asumieron el renderizado
+   - Obtención de datos basada en APIs
+   - UX potente, pero gestión de estado compleja
+   - A menudo desconectada de la lógica del servidor
 
-3. **Remix's Return to Server Principles** (2020s)
-   - Brought back forms, progressive enhancement
-   - Server-side rendering with client hydration
-   - Nested routing with data loading
-   - Simplified mental model with clear boundaries
+3. **El retorno de Remix a los principios del servidor** (años 2020)
+   - Recuperó los formularios y la mejora progresiva
+   - Renderizado del lado del servidor con hidratación en el cliente
+   - Enrutamiento anidado con carga de datos
+   - Modelo mental simplificado con límites claros
 
-## Where jods Fits In: Remixing the Remix
+## Dónde encaja jods: Remixing the Remix
 
-Remix reintroduced many of the benefits of traditional server-side rendering while maintaining modern frontend capabilities. But we saw an opportunity to take it further by adding Rails-like "convention over configuration" principles:
+Remix reintrodujo muchos de los beneficios del renderizado tradicional del lado del servidor sin perder las capacidades modernas del frontend. Pero vimos la oportunidad de ir más lejos al añadir principios al estilo Rails de "convención sobre configuración":
 
-### The Rails Philosophy Applied to Remix
+### La filosofía de Rails aplicada a Remix
 
-[Ruby on Rails](https://rubyonrails.org/) revolutionized web development with its opinionated approach and emphasis on developer happiness. Key principles included:
+[Ruby on Rails](https://rubyonrails.org/) revolucionó el desarrollo web con su enfoque opinado y su énfasis en la felicidad del desarrollador. Entre sus principios clave estaban:
 
-- **Convention over Configuration** - Sensible defaults that "just work"
-- **Don't Repeat Yourself (DRY)** - Minimize redundancy in your codebase
-- **Active Record Pattern** - Models that know how to persist themselves
+- **Convención sobre configuración** - Valores por defecto sensatos que "simplemente funcionan"
+- **No te repitas (DRY)** - Minimiza la redundancia en tu código
+- **Patrón Active Record** - Modelos que saben cómo persistirse
 
-jods brings these principles to Remix through:
+jods lleva estos principios a Remix a través de:
 
-1. **Durable, Reusable Objects**
+1. **Objetos duraderos y reutilizables**
 
-   - Server and client state unified in one model
-   - Objects that know how to hydrate, persist, and validate themselves
-   - Automatically synchronized across the full stack
+   - El estado del servidor y del cliente unificado en un solo modelo
+   - Objetos que saben hidratarse, persistirse y validarse
+   - Sincronizados automáticamente en todo el stack
 
-2. **Declarative Data Layer**
+2. **Capa de datos declarativa**
 
-   - Define your data model once, use it everywhere
-   - Type-safe across the entire application
-   - Implicit actions that don't require manual handlers
+   - Define tu modelo de datos una vez y úsalo en todas partes
+   - Seguro en tipos en toda la aplicación
+   - Acciones implícitas que no requieren manejadores manuales
 
-3. **Convention-Based Form Handling**
-   - Forms that automatically dispatch to the right actions
-   - Built-in validation using Zod schemas
-   - Progressive enhancement that works with or without JavaScript
+3. **Manejo de formularios basado en convenciones**
+   - Formularios que despachan automáticamente a las acciones correctas
+   - Validación integrada con esquemas de Zod
+   - Mejora progresiva que funciona con o sin JavaScript
 
-## The Best of All Worlds
+## Lo mejor de todos los mundos
 
-jods aims to combine:
+jods busca combinar:
 
-- Remix's server-first approach and nested routing
-- Rails' convention over configuration philosophy
-- Modern TypeScript's strong typing and developer experience
-- React's component model and client-side capabilities
+- El enfoque server-first de Remix y el enrutamiento anidado
+- La filosofía de convención sobre configuración de Rails
+- El tipado fuerte y la experiencia de desarrollo de TypeScript moderno
+- El modelo de componentes de React y las capacidades del lado del cliente
 
-The result is a development experience that feels both familiar to those who remember the simplicity of Rails/PHP development, yet fully equipped for modern application requirements.
+El resultado es una experiencia de desarrollo que resulta familiar a quienes recuerdan la simplicidad del desarrollo con Rails/PHP, y a la vez está plenamente equipada para los requisitos de las aplicaciones modernas.
 
-## Getting Started with Remix on jods
+## Primeros pasos con Remix sobre jods
 
-If you're ready to experience this unified approach:
+Si estás listo para probar este enfoque unificado:
 
-- [Remix Integration Guide](/remix)
-- [Remix Integration Overview](/remix)
-- [Remix Common Patterns](/remix/common-patterns)
+- [Guía de integración con Remix](/remix)
+- [Visión general de la integración con Remix](/remix)
+- [Patrones habituales de Remix](/remix/common-patterns)

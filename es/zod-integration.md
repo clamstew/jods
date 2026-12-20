@@ -1,92 +1,92 @@
-# Zod Integration with jods
+# Integración de Zod con jods
 
-> jods provides a lightweight integration with [Zod](https://github.com/colinhacks/zod), the TypeScript-first schema validation library. This enables you to validate your store data with powerful schemas.
+> jods ofrece una integración ligera con [Zod](https://github.com/colinhacks/zod), la biblioteca de validación de esquemas pensada primero para TypeScript. Esto te permite validar los datos de tu store con esquemas potentes.
 
-## Installation
+## Instalación
 
-To use Zod with jods, you need to install Zod as a dependency:
+Para usar Zod con jods, debes instalar Zod como dependencia:
 
 ```bash
 npm install zod
-# or
+# o
 yarn add zod
-# or
+# o
 pnpm add zod
 ```
 
-### Supported Zod versions
+### Versiones de Zod compatibles
 
-This package develops and tests against **Zod 4**. `jods` declares an optional peer dependency of **`zod >= 3.0.0`**.
+Este paquete se desarrolla y prueba con **Zod 4**. `jods` declara una dependencia peer opcional de **`zod >= 3.0.0`**.
 
-`j` / `jod` forward through Zod's `z` export. Prefer importing Zod's own `z` for APIs that jods does not re-export.
+`j` / `jod` reenvían a través de la exportación `z` de Zod. Prefiere importar el `z` propio de Zod para las APIs que jods no reexporta.
 
-Notable Zod 4 differences that affect schemas used with jods:
+Diferencias notables de Zod 4 que afectan a los esquemas usados con jods:
 
-- Object `.deepPartial()` was removed; use `z.deepPartial(schema)` (Zod 4.6+) or Zod's recommended alternatives.
-- Some string helpers are preferred as top-level APIs (`z.email()`, `z.uuid()`, …). Method forms like `z.string().email()` still work but are deprecated in Zod 4.
-- Error customization APIs were unified under `error` (see the [Zod 4 migration guide](https://zod.dev/v4/changelog)).
-- Zod 4 ships dual `.d.ts` / `.d.cts` entry points. With TypeScript `moduleResolution: "bundler"`, `"node16"`, or `"nodenext"`, `import { z } from "zod"` type-checks cleanly. Classic `"node"` resolution can struggle with Zod 4's typed exports; prefer a modern `moduleResolution` in apps, or import via jods' `j`/`jod` / runtime `getZ()` path.
+- El `.deepPartial()` de objetos se eliminó; usa `z.deepPartial(schema)` (Zod 4.6+) o las alternativas recomendadas por Zod.
+- Algunos helpers de cadena se prefieren como APIs de nivel superior (`z.email()`, `z.uuid()`, …). Las formas de método como `z.string().email()` siguen funcionando, pero están deprecadas en Zod 4.
+- Las APIs de personalización de errores se unificaron bajo `error` (consulta la [guía de migración a Zod 4](https://zod.dev/v4/changelog)).
+- Zod 4 publica puntos de entrada duales `.d.ts` / `.d.cts`. Con TypeScript `moduleResolution: "bundler"`, `"node16"` o `"nodenext"`, `import { z } from "zod"` comprueba tipos sin problemas. La resolución clásica `"node"` puede tener dificultades con las exportaciones tipadas de Zod 4; prefiere un `moduleResolution` moderno en las apps, o importa mediante `j`/`jod` de jods / la ruta de runtime `getZ()`.
 
-## Basic Usage
+## Uso básico
 
-There are two ways to use Zod with jods:
+Hay dos formas de usar Zod con jods:
 
-### 1. Standard Zod Import
+### 1. Importación estándar de Zod
 
-The most direct and **recommended way for full functionality** is to import Zod's `z` directly:
+La forma más directa y **recomendada para la funcionalidad completa** es importar el `z` de Zod directamente:
 
 ```typescript
 import { store } from "jods";
 import { z } from "zod";
 
-// Define your schema with Zod
+// Define tu esquema con Zod
 const TodoSchema = z.object({
   id: z.string(),
   title: z.string().min(3),
   completed: z.boolean().default(false),
 });
 
-// Create a store
+// Crear un store
 const todoStore = store({
   id: "1",
   title: "Learn jods",
   completed: false,
 });
 
-// Validate data when needed
+// Validar los datos cuando haga falta
 function validateTodo() {
   const todoData = todoStore.json();
   return TodoSchema.parse(todoData);
 }
 ```
 
-### 2. Using j/jod Aliases (Curated Subset)
+### 2. Uso de los alias j/jod (subconjunto seleccionado)
 
-jods provides `j` and `jod` exports that are aliases for a **curated subset** of Zod's `z` API. This is a playful feature that makes the jods name make more sense (j/jod is to jods as z is to zod). These aliases provide convenient access to the most commonly used Zod functionalities directly through jods.
+jods proporciona las exportaciones `j` y `jod`, que son alias de un **subconjunto seleccionado** de la API `z` de Zod. Es una función juguetona que hace que el nombre jods tenga más sentido (j/jod es a jods como z es a zod). Estos alias ofrecen un acceso cómodo a las funcionalidades de Zod más usadas directamente a través de jods.
 
 ```typescript
 import { store } from "jods";
-// Updated: Import j/jod from jods/zod
+// Actualizado: importa j/jod desde jods/zod
 import { j } from "jods/zod";
-// OR
+// O
 import { jod } from "jods/zod";
-import { z } from "zod"; // You still need to install and import Zod!
+import { z } from "zod"; // ¡Aún tienes que instalar e importar Zod!
 
-// Define schema using j (accesses a subset of Zod's z API)
+// Define el esquema con j (accede a un subconjunto de la API z de Zod)
 const TodoSchema = j.object({
   id: j.string(),
-  title: j.string().min(3), // .min() is an example of an exposed method
+  title: j.string().min(3), // .min() es un ejemplo de método expuesto
   completed: j.boolean().default(false),
 });
 
-// OR using jod
+// O usando jod
 const TodoSchemaJod = jod.object({
   id: jod.string(),
   title: jod.string().min(3),
   completed: jod.boolean().default(false),
 });
 
-// The rest of your code remains the same
+// El resto de tu código permanece igual
 const todoStore = store({
   id: "1",
   title: "Learn jods",
@@ -94,36 +94,36 @@ const todoStore = store({
 });
 ```
 
-**Important**:
+**Importante**:
 
-- The `j` and `jod` exports are proxies that forward to Zod's `z` when Zod is installed and the accessed method/property is part of the exposed set.
-- You **must still install Zod separately** as a dependency (`pnpm install zod`).
-- **For advanced or less common Zod features not exposed by `j`/`jod`, you should import and use `z` directly from Zod.**
-- If you attempt to access a Zod method or property via `j` or `jod` that is not part of the curated set, jods will throw an error. This error message will list all available properties/methods through the alias and guide you to use Zod directly for the requested functionality.
+- Las exportaciones `j` y `jod` son proxies que reenvían al `z` de Zod cuando Zod está instalado y el método/propiedad accedido forma parte del conjunto expuesto.
+- **Aun así debes instalar Zod por separado** como dependencia (`pnpm install zod`).
+- **Para funciones avanzadas o menos comunes de Zod que `j`/`jod` no exponen, debes importar y usar `z` directamente desde Zod.**
+- Si intentas acceder a un método o propiedad de Zod mediante `j` o `jod` que no forma parte del conjunto seleccionado, jods lanzará un error. Este mensaje de error enumerará todas las propiedades/métodos disponibles a través del alias y te guiará a usar Zod directamente para la funcionalidad solicitada.
 
-This approach helps keep the jods wrapper lightweight and focused, reducing maintenance an encouraging direct use of Zod for its full power when needed.
+Este enfoque ayuda a mantener el envoltorio de jods ligero y enfocado, reduce el mantenimiento y anima a usar Zod directamente cuando se necesita toda su potencia.
 
-## With Remix Integration
+## Con la integración de Remix
 
-jods' Remix integration works seamlessly with Zod schemas. You can use Zod directly or the `j`/`jod` aliases (keeping in mind the curated API) when defining schemas for `defineStore`.
+La integración de Remix de jods funciona sin problemas con los esquemas de Zod. Puedes usar Zod directamente o los alias `j`/`jod` (teniendo en cuenta la API seleccionada) al definir esquemas para `defineStore`.
 
 ```typescript
 import { defineStore } from "jods/remix";
 import { z } from "zod";
-// Or use the aliases (updated import path)
+// O usa los alias (ruta de importación actualizada)
 import { j, jod } from "jods/zod";
 
-// Define schema with Zod
+// Definir el esquema con Zod
 const todoSchema = z.object({
   id: z.string(),
   title: z.string().min(3),
   completed: z.boolean().default(false),
 });
 
-// Create a store with schema validation
+// Crear un store con validación de esquema
 const todoStore = defineStore({
   name: "todos",
-  schema: todoSchema, // Use Zod schema for validation
+  schema: todoSchema, // Usar el esquema de Zod para la validación
   defaults: {
     id: "",
     title: "",
@@ -131,7 +131,7 @@ const todoStore = defineStore({
   },
   handlers: {
     create: ({ form }) => {
-      // Return data will be validated against the schema
+      // Los datos de retorno se validarán contra el esquema
       return {
         id: crypto.randomUUID(),
         title: form.get("title"),
@@ -142,26 +142,26 @@ const todoStore = defineStore({
 });
 ```
 
-## How It Works
+## Cómo funciona
 
-The `j` and `jod` exports in jods are designed to offer convenient, albeit limited, access to Zod's API:
+Las exportaciones `j` y `jod` de jods están diseñadas para ofrecer un acceso cómodo, aunque limitado, a la API de Zod:
 
-1.  They look for Zod in your environment.
-2.  If Zod is available and you access an **exposed** method or property (e.g., `j.string()`, `j.object()`, `j.optional()`), they forward the call to Zod's `z`.
-3.  If Zod is available but you attempt to access a method or property **not exposed** through the `j`/`jod` alias, an error is thrown. The error message will list the available functionalities and recommend using Zod directly.
-4.  If Zod is **not available**:
-    - Accessing an **exposed** method will result in a console warning and a chainable fallback object (where further allowed chained calls also use this fallback behavior).
-    - Attempting to access a method or property **not exposed** will throw an error immediately.
+1.  Buscan Zod en tu entorno.
+2.  Si Zod está disponible y accedes a un método o propiedad **expuesto** (por ejemplo, `j.string()`, `j.object()`, `j.optional()`), reenvían la llamada al `z` de Zod.
+3.  Si Zod está disponible pero intentas acceder a un método o propiedad **no expuesto** a través del alias `j`/`jod`, se lanza un error. El mensaje de error enumerará las funcionalidades disponibles y recomendará usar Zod directamente.
+4.  Si Zod **no está disponible**:
+    - Acceder a un método **expuesto** produce una advertencia en la consola y un objeto de fallback encadenable (donde las llamadas encadenadas posteriores permitidas también usan este comportamiento de fallback).
+    - Intentar acceder a un método o propiedad **no expuesto** lanza un error de inmediato.
 
-This implementation ensures that:
+Esta implementación garantiza que:
 
-- You get easy access to common Zod features through `j`/`jod`.
-- You get clear error messages if Zod is missing or if you try to use a non-exposed feature via the alias.
-- You are guided to use Zod directly (`import { z } from 'zod';`) for the full range of Zod's capabilities and for any features not part of the curated `j`/`jod` API.
+- Obtienes un acceso fácil a las funciones comunes de Zod a través de `j`/`jod`.
+- Recibes mensajes de error claros si falta Zod o si intentas usar una función no expuesta mediante el alias.
+- Se te guía a usar Zod directamente (`import { z } from 'zod';`) para toda la gama de capacidades de Zod y para cualquier función que no forme parte de la API seleccionada `j`/`jod`.
 
-## Type Inference
+## Inferencia de tipos
 
-Zod's powerful type inference works with the `j` and `jod` aliases as well, provided you are using exposed methods and properties. Since `j` and `jod` proxy to actual Zod objects (when Zod is present), and critically expose the `_def` property, type inference with `z.infer` should work as expected for schemas constructed with `j` or `jod`.
+La potente inferencia de tipos de Zod también funciona con los alias `j` y `jod`, siempre que uses métodos y propiedades expuestos. Como `j` y `jod` hacen de proxy a objetos Zod reales (cuando Zod está presente), y de forma crítica exponen la propiedad `_def`, la inferencia de tipos con `z.infer` debería funcionar como se espera para esquemas construidos con `j` o `jod`.
 
 ```typescript
 import { j } from "jods/zod";
@@ -173,9 +173,9 @@ const UserSchema = j.object({
   role: j.enum(["user", "admin"]),
 });
 
-// Infer the type from the schema
+// Inferir el tipo a partir del esquema
 type User = z.infer<typeof UserSchema>;
-// Equivalent to:
+// Equivalente a:
 // type User = {
 //   id: string;
 //   name: string;
@@ -184,11 +184,11 @@ type User = z.infer<typeof UserSchema>;
 // };
 ```
 
-## Important Notes
+## Notas importantes
 
-- `j` and `jod` provide access to a **curated subset** of Zod's `z` API.
-- **For full Zod functionality, always use the main `z` export from Zod directly.**
-- You must install Zod as a dependency: `npm install zod`.
-- If Zod is not installed, `j`/`jod` will issue warnings for allowed methods and return fallback objects; errors will be thrown for non-allowed methods.
-- If Zod is installed, attempting to use a non-exposed Zod feature via `j`/`jod` will result in an error guiding you to use `z` directly. The error message will list the exposed API.
-- This feature is primarily a playful homage to Zod's naming convention, providing a convenient but intentionally limited wrapper.
+- `j` y `jod` ofrecen acceso a un **subconjunto seleccionado** de la API `z` de Zod.
+- **Para la funcionalidad completa de Zod, usa siempre la exportación principal `z` de Zod directamente.**
+- Debes instalar Zod como dependencia: `npm install zod`.
+- Si Zod no está instalado, `j`/`jod` emitirán advertencias para los métodos permitidos y devolverán objetos de fallback; se lanzarán errores para los métodos no permitidos.
+- Si Zod está instalado, intentar usar una función de Zod no expuesta mediante `j`/`jod` producirá un error que te guiará a usar `z` directamente. El mensaje de error enumerará la API expuesta.
+- Esta función es principalmente un homenaje juguetón a la convención de nombres de Zod, y ofrece un envoltorio cómodo pero limitado a propósito.

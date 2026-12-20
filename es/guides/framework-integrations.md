@@ -1,58 +1,58 @@
-# Framework Integrations Guide
+# Guía de integraciones con frameworks
 
-> This guide documents how jods integrates with popular frontend frameworks and provides best practices for using these integrations.
+> Esta guía documenta cómo jods se integra con frameworks frontend populares y ofrece mejores prácticas para usar esas integraciones.
 
-## Framework Integration Architecture
+## Arquitectura de la integración con frameworks
 
-jods provides first-class support for several frontend frameworks through dedicated integration modules:
+jods ofrece soporte de primera clase para varios frameworks frontend mediante módulos de integración dedicados:
 
 ```
 src/
-  ├── frameworks/        # Framework integrations
-  │   ├── react/         # React integration
-  │   ├── preact/        # Preact integration
-  │   ├── remix/         # Remix integration
-  │   └── react-router/  # React Router integration
+  ├── frameworks/        # Integraciones con frameworks
+  │   ├── react/         # Integración con React
+  │   ├── preact/        # Integración con Preact
+  │   ├── remix/         # Integración con Remix
+  │   └── react-router/  # Integración con React Router
   │
-  └── utils/ # Utility functions
+  └── utils/ # Funciones de utilidad
 ```
 
-Each framework integration follows a consistent pattern:
+Cada integración con un framework sigue un patrón coherente:
 
-1. **Entry point**: `frameworks/{framework}/index.ts` exports all integration features
-2. **Hooks**: Framework-specific hooks are located within their respective `src/frameworks/{framework}/` directories (e.g., `useJods.ts`, `useJodsPreact.ts`).
-3. **Additional utilities**: Framework-specific utilities in their respective directories
+1. **Punto de entrada**: `frameworks/{framework}/index.ts` exporta todas las funciones de la integración
+2. **Hooks**: los hooks específicos de cada framework están en sus directorios `src/frameworks/{framework}/` respectivos (por ejemplo, `useJods.ts`, `useJodsPreact.ts`).
+3. **Utilidades adicionales**: utilidades específicas de cada framework en sus directorios respectivos
 
-## React Integration
+## Integración con React
 
-React integration provides a seamless way to use jods stores in React components.
+La integración con React ofrece una forma fluida de usar stores de jods en componentes React.
 
-### Core Features
+### Funciones principales
 
-- **useJods hook**: Automatically subscribes to store changes and updates components
-- **Computed value resolution**: Automatically resolves computed properties when accessed
-- **React lifecycle integration**: Handles subscriptions with proper lifecycle methods
+- **Hook useJods**: se suscribe automáticamente a los cambios del store y actualiza los componentes
+- **Resolución de valores calculados**: resuelve automáticamente las propiedades calculadas al acceder a ellas
+- **Integración con el ciclo de vida de React**: gestiona las suscripciones con los métodos de ciclo de vida adecuados
 
-### Usage Example
+### Ejemplo de uso
 
 ```tsx
 import { store } from "jods";
 import { useJods } from "jods/react";
 
-// Create a store
+// Crear un store
 const userStore = store({
   firstName: "John",
   lastName: "Doe",
   fullName: computed(() => `${userStore.firstName} ${userStore.lastName}`),
 });
 
-// Use in a component
+// Usarlo en un componente
 function UserProfile() {
   const user = useJods(userStore);
 
   return (
     <div>
-      <h1>{user.fullName}</h1> {/* Computed property auto-resolved */}
+      <h1>{user.fullName}</h1> {/* Propiedad calculada resuelta automáticamente */}
       <input
         value={user.firstName}
         onChange={(e) => (user.firstName = e.target.value)}
@@ -62,61 +62,61 @@ function UserProfile() {
 }
 ```
 
-### Type Safety
+### Seguridad de tipos
 
-When using the `useJods` hook with TypeScript, ensure proper type annotations:
+Al usar el hook `useJods` con TypeScript, asegúrate de anotar los tipos correctamente:
 
 ```tsx
 interface UserStore {
   firstName: string;
   lastName: string;
-  fullName: string; // Type representing the computed value result
+  fullName: string; // Tipo que representa el resultado del valor calculado
 }
 
-// Properly type the useJods hook
+// Tipar correctamente el hook useJods
 const user = useJods<UserStore>(userStore);
 ```
 
-When rendering computed values, it's recommended to ensure they're the expected type:
+Al renderizar valores calculados, se recomienda asegurarse de que tengan el tipo esperado:
 
 ```tsx
-// Explicit conversion to string for computed values
+// Conversión explícita a string para valores calculados
 return <div>{String(user.fullName)}</div>;
 ```
 
-#### Enhanced Type Safety Patterns
+#### Patrones de seguridad de tipos mejorados
 
-For even better type safety with the `useJods` hook, follow these patterns:
+Para una seguridad de tipos aún mejor con el hook `useJods`, sigue estos patrones:
 
-1. **Explicit Type Imports**
+1. **Importaciones de tipos explícitas**
 
-   Import React types explicitly for maximum clarity:
+   Importa los tipos de React de forma explícita para máxima claridad:
 
    ```tsx
    import type { Dispatch, SetStateAction } from "react";
    ```
 
-2. **Explicit Type Assertions for State Management**
+2. **Aserciones de tipo explícitas para la gestión de estado**
 
-   When defining state with `useState`, use explicit type assertions:
+   Al definir estado con `useState`, usa aserciones de tipo explícitas:
 
    ```tsx
-   // Properly typed with explicit type assertion
+   // Tipado correcto con aserción de tipo explícita
    const [state, setState] = useState(() => store.getState()) as [
      T,
      Dispatch<SetStateAction<T>>
    ];
    ```
 
-3. **Thorough Type Checking for Computed Values**
+3. **Comprobación de tipos exhaustiva para valores calculados**
 
-   When handling computed values in proxies, use comprehensive type checking:
+   Al tratar valores calculados en proxies, usa una comprobación de tipos completa:
 
    ```tsx
    get(obj, prop) {
      const value = Reflect.get(obj, prop);
 
-     // Thorough type checking before resolving computed value
+     // Comprobación de tipos exhaustiva antes de resolver el valor calculado
      if (value && typeof value === "function" && isComputed(value)) {
        return (value as any)();
      }
@@ -125,9 +125,9 @@ For even better type safety with the `useJods` hook, follow these patterns:
    }
    ```
 
-4. **Type Guards for Computed Values**
+4. **Guardas de tipo para valores calculados**
 
-   Create type guards to safely check for computed values:
+   Crea guardas de tipo para comprobar valores calculados de forma segura:
 
    ```tsx
    function isComputedFunction<T>(
@@ -140,32 +140,32 @@ For even better type safety with the `useJods` hook, follow these patterns:
      );
    }
 
-   // Then use the guard
+   // Luego usa la guarda
    if (isComputedFunction<string>(value)) {
      return value();
    }
    ```
 
-## Preact Integration
+## Integración con Preact
 
-Preact integration follows a similar pattern to React but is optimized for Preact's specific hooks API.
+La integración con Preact sigue un patrón similar al de React, pero está optimizada para la API de hooks específica de Preact.
 
-### Core Features
+### Funciones principales
 
-- **useJods hook**: Similar to React but using Preact's hooks
-- **Smaller bundle size**: Optimized for Preact's smaller footprint
-- **Equivalent API**: Same API as React integration for consistency
+- **Hook useJods**: similar a React, pero usa los hooks de Preact
+- **Tamaño de bundle menor**: optimizado para el footprint más pequeño de Preact
+- **API equivalente**: la misma API que la integración con React, para mantener la coherencia
 
-### Usage Example
+### Ejemplo de uso
 
 ```jsx
 import { store } from "jods";
 import { useJods } from "jods/preact";
 
-// Create a store
+// Crear un store
 const counterStore = store({ count: 0 });
 
-// Use in a Preact component
+// Usarlo en un componente Preact
 function Counter() {
   const state = useJods(counterStore);
 
@@ -178,22 +178,22 @@ function Counter() {
 }
 ```
 
-## Remix Integration
+## Integración con Remix
 
-Remix integration provides more complex features for server-side rendering support.
+La integración con Remix ofrece funciones más complejas para el soporte de renderizado en el servidor.
 
-### Core Features
+### Funciones principales
 
-- **defineStore**: Creates a named store that can be registered with the Remix system
-- **useJods**: Unified hook combining store state with form handlers
-- **useJodsStore**: Provides reactive state updates with property tracking
-- **useJodsForm**: Creates form components that connect to store handlers
-- **Server-side rendering**: Supports hydration and dehydration of state
+- **defineStore**: crea un store con nombre que se puede registrar en el sistema de Remix
+- **useJods**: hook unificado que combina el estado del store con los manejadores de formularios
+- **useJodsStore**: proporciona actualizaciones reactivas de estado con seguimiento de propiedades
+- **useJodsForm**: crea componentes de formulario que se conectan a los manejadores del store
+- **Renderizado en el servidor**: admite hidratación y deshidratación del estado
 
-### Usage Example
+### Ejemplo de uso
 
 ```tsx
-// Define a store
+// Definir un store
 import { defineStore } from "jods/remix";
 import { j } from "jods/zod";
 
@@ -212,7 +212,7 @@ const todoStore = defineStore({
     items: [],
   },
   handlers: {
-    // Action handlers
+    // Manejadores de acciones
     addTodo: (store, { text }) => {
       store.items.push({
         id: Math.random().toString(36).substr(2, 9),
@@ -227,7 +227,7 @@ const todoStore = defineStore({
   },
 });
 
-// Use in a Remix component
+// Usarlo en un componente Remix
 import { useJods } from "jods/remix";
 
 export default function TodoApp() {
@@ -259,11 +259,11 @@ export default function TodoApp() {
 }
 ```
 
-## React Router Integration
+## Integración con React Router
 
-`jods/react-router` mirrors the Remix integration against the `react-router` package (peer `>=7`, tested on 8). Use it for React Router framework-mode loaders/actions and client rehydration. Remix apps should keep using `jods/remix`.
+`jods/react-router` replica la integración con Remix sobre el paquete `react-router` (peer `>=7`, probado en 8). Úsalo para loaders/actions del modo framework de React Router y para la rehidratación en el cliente. Las apps Remix deben seguir usando `jods/remix`.
 
-See [React Router Integration](https://jods.run/es/react-router.md) for install, hydration, and API details. Related: [#27](https://github.com/clamstew/jods/issues/27).
+Consulta [Integración con React Router](https://jods.run/es/react-router.md) para la instalación, la hidratación y los detalles de la API. Relacionado: [#27](https://github.com/clamstew/jods/issues/27).
 
 ```tsx
 import { defineStore, withJods, useJods, j } from "jods/react-router";
@@ -298,45 +298,45 @@ export default function Todos() {
 }
 ```
 
-## AI-Optimized Framework Hooks
+## Hooks de frameworks optimizados para IA
 
-jods provides AI-optimized versions of framework hooks to improve context window efficiency when using AI assistants to work with the codebase.
+jods ofrece versiones de los hooks de frameworks optimizadas para IA, para mejorar la eficiencia de la ventana de contexto cuando se usan asistentes de IA al trabajar con el código.
 
-### Available AI-Optimized Files
+### Archivos optimizados para IA disponibles
 
-- `src/ai/react-useJods.ai.ts`: Simplified version of React hook
-- `src/ai/preact-useJods.ai.ts`: Simplified version of Preact hook
-- `src/ai/remix-useJods.ai.tsx`: Simplified version of Remix hook
-- `src/ai/remix-useJodsStore.ai.tsx`: Simplified version of Remix store hook
-- `src/ai/remix-useJodsForm.ai.tsx`: Simplified version of Remix form hook
+- `src/ai/react-useJods.ai.ts`: versión simplificada del hook de React
+- `src/ai/preact-useJods.ai.ts`: versión simplificada del hook de Preact
+- `src/ai/remix-useJods.ai.tsx`: versión simplificada del hook de Remix
+- `src/ai/remix-useJodsStore.ai.tsx`: versión simplificada del hook de store de Remix
+- `src/ai/remix-useJodsForm.ai.tsx`: versión simplificada del hook de formulario de Remix
 
-### Key Differences in AI-Optimized Files
+### Diferencias clave en los archivos optimizados para IA
 
-1. **Simplified implementations**: Less code with the same functionality
-2. **Removal of test-specific code**: Clean production-focused code
-3. **Consistent debug utilities**: Using the `debug` utility instead of console.log
-4. **More concise comments**: Focusing on "why" not "what"
+1. **Implementaciones simplificadas**: menos código con la misma funcionalidad
+2. **Eliminación de código específico de pruebas**: código limpio orientado a producción
+3. **Utilidades de depuración coherentes**: usan la utilidad `debug` en lugar de console.log
+4. **Comentarios más concisos**: se centran en el "por qué", no en el "qué"
 
-### When to Reference AI-Optimized Files
+### Cuándo consultar los archivos optimizados para IA
 
-- **For understanding core concepts**: AI-optimized files are easier to understand
-- **When working with AI assistants**: Reduces token usage for better responses
-- **Learning the codebase**: Clearer picture of how integrations work
+- **Para entender los conceptos clave**: los archivos optimizados para IA son más fáciles de entender
+- **Al trabajar con asistentes de IA**: reduce el uso de tokens para obtener mejores respuestas
+- **Para aprender el código**: ofrece una imagen más clara de cómo funcionan las integraciones
 
-The standard implementation files should be referenced for:
+Los archivos de implementación estándar deben consultarse para:
 
-- Implementation details that might be simplified in AI-optimized versions
-- Test-specific behavior and edge cases
-- Complete API surface area
+- Detalles de implementación que pueden haberse simplificado en las versiones optimizadas para IA
+- Comportamiento específico de pruebas y casos límite
+- Superficie completa de la API
 
-## Common Integration Patterns
+## Patrones habituales de integración
 
-When working with framework integrations, you'll observe these common patterns:
+Al trabajar con integraciones de frameworks, observarás estos patrones habituales:
 
-### 1. Framework Detection
+### 1. Detección del framework
 
 ```typescript
-// Detecting if running in a specific framework context
+// Detectar si se ejecuta en el contexto de un framework concreto
 function isReactContext() {
   return (
     (typeof window !== "undefined" && !!(window as any).React) ||
@@ -344,47 +344,47 @@ function isReactContext() {
   );
 }
 
-// Using framework detection
+// Usar la detección del framework
 if (isReactContext()) {
-  // Handle React-specific behavior
+  // Gestionar el comportamiento específico de React
 }
 ```
 
-### 2. Hook Patterns
+### 2. Patrones de hooks
 
-All framework hooks follow a consistent pattern:
+Todos los hooks de frameworks siguen un patrón coherente:
 
 ```typescript
 function useFrameworkHook(store) {
-  // 1. Initialize state with current store state
+  // 1. Inicializar el estado con el estado actual del store
   const [state, setState] = useState(() => store.getState());
 
-  // 2. Subscribe to store changes on mount
+  // 2. Suscribirse a los cambios del store al montar
   useEffect(() => {
     const unsubscribe = store.subscribe((newState) => {
       setState(newState);
     });
 
-    // 3. Unsubscribe on unmount
+    // 3. Cancelar la suscripción al desmontar
     return unsubscribe;
   }, [store]);
 
-  // 4. Return state or enhanced state
+  // 4. Devolver el estado o un estado enriquecido
   return state;
 }
 ```
 
-### 3. Computed Value Resolution
+### 3. Resolución de valores calculados
 
-Automatic resolution of computed values using proxies:
+Resolución automática de valores calculados mediante proxies:
 
 ```typescript
-// Create a proxy to auto-resolve computed values
+// Crear un proxy para resolver automáticamente los valores calculados
 const proxiedState = new Proxy(state, {
   get(obj, prop) {
     const value = Reflect.get(obj, prop);
 
-    // If property is a computed value, call it
+    // Si la propiedad es un valor calculado, invocarlo
     if (isComputed(value)) {
       return value();
     }
@@ -394,73 +394,73 @@ const proxiedState = new Proxy(state, {
 });
 ```
 
-### 4. Debug Utilities
+### 4. Utilidades de depuración
 
-Framework integration code uses the debug utility with framework-specific categories:
+El código de integración con frameworks usa la utilidad debug con categorías específicas de cada framework:
 
 ```typescript
 import { debug } from "../utils/debug";
 
-// React-specific logging
+// Registro específico de React
 debug.log("react", "Setting up store subscription");
 
-// Preact-specific logging
+// Registro específico de Preact
 debug.log("preact", "Store changed, updating component");
 
-// Remix-specific logging
+// Registro específico de Remix
 debug.log("remix", "Creating form for handler: " + handler);
 ```
 
-## Best Practices
+## Mejores prácticas
 
-When working with framework integrations:
+Al trabajar con integraciones de frameworks:
 
-1. **Use the appropriate hook for your framework**:
+1. **Usa el hook adecuado para tu framework**:
 
    - React: `import { useJods } from 'jods/react'`
    - Preact: `import { useJods } from 'jods/preact'`
    - Remix: `import { useJods } from 'jods/remix'`
 
-2. **Handle type safety explicitly**:
+2. **Gestiona la seguridad de tipos de forma explícita**:
 
-   - Provide generic type parameters to `useJods<T>`
-   - Convert computed values to appropriate types before rendering
-   - Use TypeScript interfaces to document expected store structure
+   - Proporciona parámetros de tipo genéricos a `useJods<T>`
+   - Convierte los valores calculados a los tipos adecuados antes de renderizarlos
+   - Usa interfaces de TypeScript para documentar la estructura esperada del store
 
-3. **Maintain framework-specific patterns**:
+3. **Mantén los patrones específicos de cada framework**:
 
-   - Follow React's rules of hooks when working with the React integration
-   - Use Preact's specific imports (`preact/hooks`) for Preact integration
-   - Follow Remix conventions for Remix integration
+   - Sigue las reglas de hooks de React al trabajar con la integración con React
+   - Usa las importaciones específicas de Preact (`preact/hooks`) para la integración con Preact
+   - Sigue las convenciones de Remix para la integración con Remix
 
-4. **Debug efficiently with debug utility**:
-   - Enable debug for specific framework categories as needed
-   - Use consistent debug message formats
-   - Provide meaningful context in debug messages
+4. **Depura de forma eficiente con la utilidad debug**:
+   - Activa debug para las categorías de framework concretas que necesites
+   - Usa formatos de mensajes de debug coherentes
+   - Incluye contexto significativo en los mensajes de debug
 
-## Troubleshooting
+## Solución de problemas
 
-Common issues when working with framework integrations:
+Problemas habituales al trabajar con integraciones de frameworks:
 
-1. **Component not updating when store changes**:
+1. **El componente no se actualiza cuando cambia el store**:
 
-   - Check that you're using the `useJods` hook, not accessing the store directly
-   - Verify the component is actually re-rendering when expected
-   - Confirm you're not creating a new store on each render
+   - Comprueba que usas el hook `useJods` y que no accedes al store directamente
+   - Verifica que el componente realmente se vuelve a renderizar cuando se espera
+   - Confirma que no estás creando un store nuevo en cada renderizado
 
-2. **Type errors with computed values**:
+2. **Errores de tipos con valores calculados**:
 
-   - Ensure computed values are properly typed
-   - Use explicit type conversions when rendering (`String()`, etc.)
-   - Define proper TypeScript interfaces for your stores
+   - Asegúrate de que los valores calculados estén tipados correctamente
+   - Usa conversiones de tipo explícitas al renderizar (`String()`, etc.)
+   - Define interfaces de TypeScript adecuadas para tus stores
 
-3. **React DevTools showing incorrect values**:
+3. **React DevTools muestra valores incorrectos**:
 
-   - This is expected behavior for proxied values
-   - The store itself contains the canonical state
-   - Use the jods debugger for more accurate debugging
+   - Es el comportamiento esperado para valores proxied
+   - El store en sí contiene el estado canónico
+   - Usa el depurador de jods para una depuración más precisa
 
-4. **Server/client hydration issues in Remix**:
-   - Ensure proper hydration by using `withJods` in loaders
-   - Check that your store definition is consistent between server and client
-   - Use the rehydration utilities provided by jods/remix
+4. **Problemas de hidratación servidor/cliente en Remix**:
+   - Asegura una hidratación correcta usando `withJods` en los loaders
+   - Comprueba que la definición del store sea coherente entre servidor y cliente
+   - Usa las utilidades de rehidratación que proporciona jods/remix

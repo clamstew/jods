@@ -1,30 +1,30 @@
-# Remix Integration Overview
+# Resumen de la integración con Remix
 
-> Complete guide to using jods with Remix
+> Guía completa para usar jods con Remix
 
-# 💿 🐿️ 🦆 Remix Integration Guide
+# 💿 🐿️ 🦆 Guía de integración de Remix
 
-## 🌟 Overview
+## 🌟 Resumen
 
-The jods Remix 💿 integration provides a seamless way to manage your application state across server and client, replacing traditional loaders and actions with reactive stores.
+La integración de jods con Remix 💿 ofrece una forma fluida de gestionar el estado de tu aplicación entre servidor y cliente, sustituyendo los loaders y actions tradicionales por stores reactivos.
 
-## 🚀 Getting Started
+## 🚀 Primeros pasos
 
-### 📦 Installation
+### 📦 Instalación
 
 ```bash
 pnpm install jods zod
 ```
 
-### 🔌 Basic Setup
+### 🔌 Configuración básica
 
-1. Create a jods directory in your app root
-2. Define your stores using `defineStore`
-3. Use the `useJods` hook in your components
+1. Crea un directorio jods en la raíz de tu app
+2. Define tus stores con `defineStore`
+3. Usa el hook `useJods` en tus componentes
 
-## 💭 Core Concepts
+## 💭 Conceptos clave
 
-### 📦 Defining Stores
+### 📦 Definir stores
 
 ```typescript
 // app/jods/user.jods.ts
@@ -55,7 +55,7 @@ export const user = defineStore({
     },
   },
   loader: async ({ request }) => {
-    // Load user data from database
+    // Cargar datos de usuario desde la base de datos
     return {
       name: "Burt Macklin",
       email: "burt.macklin@fbi.pawnee.city",
@@ -65,7 +65,7 @@ export const user = defineStore({
 });
 ```
 
-### 🛣️ Using in Routes
+### 🛣️ Uso en rutas
 
 ```tsx
 // app/routes/profile.tsx
@@ -94,9 +94,9 @@ export default function Profile() {
 }
 ```
 
-## 🔄 Direct Mutations - The jods Way
+## 🔄 Mutaciones directas - El estilo jods
 
-One of the most powerful features of jods is the ability to directly mutate your store properties:
+Una de las funciones más potentes de jods es la capacidad de mutar directamente las propiedades de tu store:
 
 ```tsx
 import { useJods } from "jods/remix";
@@ -108,7 +108,7 @@ function ThemeToggle() {
   return (
     <button
       onClick={() => {
-        // Direct property mutation! 🪄
+        // ¡Mutación directa de propiedad! 🪄
         stores.preferences.theme =
           stores.preferences.theme === "dark" ? "light" : "dark";
       }}
@@ -119,9 +119,9 @@ function ThemeToggle() {
 }
 ```
 
-## 🔧 Advanced Usage
+## 🔧 Uso avanzado
 
-### ⚡ Optimistic UI
+### ⚡ UI optimista
 
 ```tsx
 import { useOptimisticUpdate, useJods } from "jods/remix";
@@ -155,7 +155,7 @@ export function AddToCartButton({ productId, productName }) {
 }
 ```
 
-### 📊 Tracking Submission State
+### 📊 Seguir el estado de envío
 
 ```tsx
 import { useJodsFetchers } from "jods/remix";
@@ -171,7 +171,7 @@ function SubmitButton() {
 }
 ```
 
-### 🔄 Form Transition States
+### 🔄 Estados de transición de formularios
 
 ```tsx
 import { useJodsTransition } from "jods/remix";
@@ -187,12 +187,12 @@ function FormStatus() {
 }
 ```
 
-### 👴 Individual Hooks (Legacy Approach)
+### 👴 Hooks individuales (enfoque legado)
 
-While `useJods` is the recommended way to access jods data and actions, you can still use the individual hooks for specialized cases:
+Aunque `useJods` es la forma recomendada de acceder a los datos y actions de jods, aún puedes usar los hooks individuales para casos especializados:
 
 ```tsx
-// Legacy approach with separate hooks
+// Enfoque legado con hooks separados
 import { useJodsStore, useJodsForm } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
@@ -219,17 +219,17 @@ export default function ProfileLegacy() {
 }
 ```
 
-## ✨ Key Features
+## ✨ Características clave
 
-- **🔄 Server-Client Synchronization**: State is automatically hydrated from server to client
-- **📝 Form Handling**: Built-in form utilities with validation
-- **🛡️ Type Safety**: Full TypeScript and schema support with `j`/`jod` aliases
-- **⚡ Optimistic Updates**: Manage pending state with useJodsFetchers
-- **✏️ Direct Mutations**: Update your state naturally with direct property assignments
+- **🔄 Sincronización servidor-cliente**: El estado se hidrata automáticamente del servidor al cliente
+- **📝 Manejo de formularios**: Utilidades de formulario integradas con validación
+- **🛡️ Seguridad de tipos**: Soporte completo de TypeScript y esquemas con los alias `j`/`jod`
+- **⚡ Actualizaciones optimistas**: Gestiona el estado pendiente con useJodsFetchers
+- **✏️ Mutaciones directas**: Actualiza tu estado de forma natural con asignaciones directas de propiedades
 
-## 🔐 Privacy Considerations
+## 🔐 Consideraciones de privacidad
 
-When using jods with Remix, it's important to understand how data flows between server and client:
+Al usar jods con Remix, es importante entender cómo fluyen los datos entre servidor y cliente:
 
 ```typescript
 // app/jods/user.jods.ts
@@ -241,7 +241,7 @@ export const user = defineStore({
   schema: j.object({
     name: j.string(),
     email: j.string().email(),
-    // Sensitive data that shouldn't be exposed to client
+    // Datos sensibles que no deben exponerse al cliente
     role: j.string(),
     securityKey: j.string().optional(),
   }),
@@ -249,64 +249,64 @@ export const user = defineStore({
 });
 ```
 
-:::danger Security Warning
-By default, all store data loaded on the server is hydrated to the client. This means any sensitive data in your store will be available in client-side JavaScript.
+:::danger Advertencia de seguridad
+Por defecto, todos los datos del store cargados en el servidor se hidratan al cliente. Esto significa que cualquier dato sensible de tu store estará disponible en el JavaScript del lado del cliente.
 :::
 
-### Handling Sensitive Data
+### Manejo de datos sensibles
 
-To protect sensitive information:
+Para proteger la información sensible:
 
-1. **Server-only properties**: Consider using a separate store for server-only data
-2. **Data filtering**: Filter sensitive data before returning it from loaders
-3. **Use jods persist** (coming in future release, see issue #57): Will allow specifying which properties should be persisted to client
+1. **Propiedades solo del servidor**: Considera usar un store aparte para datos exclusivos del servidor
+2. **Filtrado de datos**: Filtra los datos sensibles antes de devolverlos desde los loaders
+3. **Usar jods persist** (próximamente en una versión futura, ver el issue #57): Permitirá especificar qué propiedades deben persistirse en el cliente
 
 ```typescript
-// Example: Filtering sensitive data in loader
+// Ejemplo: filtrar datos sensibles en el loader
 loader: async ({ request }) => {
   const userData = await getUserData();
 
-  // Don't send sensitive fields to client
+  // No enviar campos sensibles al cliente
   const { securityKey, internalNotes, ...safeUserData } = userData;
 
   return safeUserData;
 };
 ```
 
-## 📚 API Reference
+## 📚 Referencia de la API
 
 ### 🔌 `useJods`
 
-The recommended unified hook for accessing both store data and actions. [Read more](/remix/useJods)
+El hook unificado recomendado para acceder tanto a los datos del store como a las actions. [Leer más](/remix/useJods)
 
 ### 📦 `defineStore`
 
-Creates a jods store with server-side handlers and loaders. [Read more](/remix/api-reference#definestoreoptions)
+Crea un store de jods con handlers y loaders del lado del servidor. [Leer más](/remix/api-reference#definestoreoptions)
 
 ### 🔗 `withJods`
 
-Higher-order function to integrate jods with Remix 💿 loaders and actions. [Read more](/remix/api-reference#withjodsstores-loaderfn)
+Función de orden superior para integrar jods con los loaders y actions de Remix 💿. [Leer más](/remix/api-reference#withjodsstores-loaderfn)
 
 ### 💧 `rehydrateClient`
 
-Component to rehydrate jods stores on the client from server state. [Read more](/remix/api-reference#rehydrateclientjodssnapshot-stores)
+Componente para rehidratar stores de jods en el cliente a partir del estado del servidor. [Leer más](/remix/api-reference#rehydrateclientjodssnapshot-stores)
 
 ### 🏪 `useJodsStore`
 
-React hook to access the current state of a jods store. [Read more](/remix/api-reference#usejodsstorestore)
+Hook de React para acceder al estado actual de un store de jods. [Leer más](/remix/api-reference#usejodsstorestore)
 
 ### 📋 `useJodsForm`
 
-React hook to create form bindings for a jods store action. [Read more](/remix/api-reference#usejodsformstore-handlername)
+Hook de React para crear enlaces de formulario para una action de un store de jods. [Leer más](/remix/api-reference#usejodsformstore-handlername)
 
 ### 🔍 `useJodsFetchers`
 
-React hook to track the state of all fetchers for a specific jods store action. [Read more](/remix/api-reference#usejodsfetchersactionid)
+Hook de React para seguir el estado de todos los fetchers de una action concreta de un store de jods. [Leer más](/remix/api-reference#usejodsfetchersactionid)
 
 ### 🚦 `useJodsTransition`
 
-React hook to track transition state for jods action submissions. [Read more](/remix/api-reference#usejodstransitionactionid)
+Hook de React para seguir el estado de transición de los envíos de actions de jods. [Leer más](/remix/api-reference#usejodstransitionactionid)
 
 ### 🚀 `useOptimisticUpdate`
 
-React hook for implementing optimistic UI updates with jods stores. [Read more](/remix/api-reference#useoptimisticupdatestore-actionname-optimisticdatafn)
+Hook de React para implementar actualizaciones de UI optimistas con stores de jods. [Leer más](/remix/api-reference#useoptimisticupdatestore-actionname-optimisticdatafn)

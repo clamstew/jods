@@ -1,46 +1,46 @@
-# What is a Dynamics System?
+# Qu'est-ce qu'un système de dynamiques ?
 
-> Understanding jods as a JavaScript Object Dynamics System
+> Comprendre jods comme un JavaScript Object Dynamics System
 
-# 🧠 What is a Dynamics System?
+# 🧠 Qu'est-ce qu'un système de dynamiques ?
 
-## 🔄 Beyond Traditional State Management
+## 🔄 Au-delà de la gestion d'état traditionnelle
 
-A **Dynamics System** represents a significant evolution in how we think about state management in JavaScript applications. Unlike traditional state management solutions that focus solely on storing and updating values, a Dynamics System creates a _living, responsive ecosystem_ where objects intuitively react to changes, compute derived values, and maintain consistency across your application.
+Un **système de dynamiques** représente une évolution importante dans la façon dont nous pensons la gestion d'état dans les applications JavaScript. Contrairement aux solutions traditionnelles, qui se concentrent uniquement sur le stockage et la mise à jour de valeurs, un système de dynamiques crée un _écosystème vivant et réactif_ où les objets réagissent de façon intuitive aux changements, calculent des valeurs dérivées et maintiennent la cohérence dans toute votre application.
 
-## 💡 The jods Philosophy
+## 💡 La philosophie de jods
 
-jods (**J**avaScript **O**bject **D**ynamics **S**ystem) takes a fundamentally different approach than other state libraries. Rather than requiring you to learn complex patterns, middlewares, or actions/reducers, jods embraces the natural way developers already work with JavaScript objects.
+jods (**J**avaScript **O**bject **D**ynamics **S**ystem) adopte une approche fondamentalement différente des autres bibliothèques d'état. Au lieu de vous demander d'apprendre des motifs complexes, des middlewares ou des actions/reducers, jods embrasse la façon naturelle dont les développeurs travaillent déjà avec les objets JavaScript.
 
-At its core, a Dynamics System:
+Au fond, un système de dynamiques :
 
-1. **📱 Feels Natural**: Uses direct mutations (`user.name = "Burt"`) instead of verbose action dispatchers
-2. **🔄 Reacts Intelligently**: Automatically tracks dependencies and triggers updates
-3. **🧮 Computes Effortlessly**: Handles derived values through simple function declarations
-4. **📷 Snapshots Seamlessly**: Creates consistent, serializable snapshots of application state
-5. **🧬 Bridges Environments**: Works the same way on client, server, or any JavaScript environment
+1. **📱 Se sent naturel** : utilise des mutations directes (`user.name = "Burt"`) plutôt que des dispatchers d'actions verbeux
+2. **🔄 Réagit avec intelligence** : suit automatiquement les dépendances et déclenche les mises à jour
+3. **🧮 Calcule sans effort** : gère les valeurs dérivées via de simples déclarations de fonctions
+4. **📷 Prend des instantanés sans friction** : crée des instantanés cohérents et sérialisables de l'état de l'application
+5. **🧬 Relie les environnements** : fonctionne de la même façon côté client, côté serveur ou dans tout environnement JavaScript
 
-## 🔍 How is a Dynamics System Different?
+## 🔍 En quoi un système de dynamiques est-il différent ?
 
-Let's compare jods with some other popular approaches:
+Comparons jods à quelques approches populaires :
 
-| FEATURE               | TRADITIONAL OBJECT    | REDUX                       | ZUSTAND                    | JODS (DYNAMICS SYSTEM)                                 |
+| FONCTIONNALITÉ        | OBJET TRADITIONNEL    | REDUX                       | ZUSTAND                    | JODS (SYSTÈME DE DYNAMIQUES)                           |
 | --------------------- | --------------------- | --------------------------- | -------------------------- | ------------------------------------------------------ |
-| Updating state        | `obj.name = "Burt"`   | `dispatch(setName("Burt"))` | `setState({name: "Burt"})` | `user.name = "Burt"`                                   |
-| Reactivity            | None                  | Manual subscriptions        | Selector functions         | Automatic + granular                                   |
-| Computed values       | Manual functions      | Selector functions          | Selector functions         | `computed(() => user.firstName + " " + user.lastName)` |
-| Serialization         | `JSON.stringify(obj)` | Need custom serializers     | Need custom serializers    | `json(user)`                                           |
-| Framework integration | None                  | Requires connectors         | Hooks                      | Lightweight direct hooks                               |
+| Mettre à jour l'état  | `obj.name = "Burt"`   | `dispatch(setName("Burt"))` | `setState({name: "Burt"})` | `user.name = "Burt"`                                   |
+| Réactivité            | Aucune                | Abonnements manuels         | Fonctions sélecteur        | Automatique + granulaire                               |
+| Valeurs calculées     | Fonctions manuelles   | Fonctions sélecteur         | Fonctions sélecteur        | `computed(() => user.firstName + " " + user.lastName)` |
+| Sérialisation         | `JSON.stringify(obj)` | Sérialiseurs personnalisés nécessaires | Sérialiseurs personnalisés nécessaires | `json(user)`                              |
+| Intégration de frameworks | Aucune            | Nécessite des connecteurs   | Hooks                      | Hooks directs et légers                                |
 
-## ⚡ The Power of Dynamics: Code Examples
+## ⚡ La puissance des dynamiques : exemples de code
 
-Let's see how a Dynamics System makes development more intuitive:
+Voyons comment un système de dynamiques rend le développement plus intuitif :
 
 ```typescript
 import { store, computed, onUpdate, json, diff } from "jods";
 import { batch } from "jods/batch";
 
-// Create a reactive store
+// Créer un store réactif
 const user = store({
   firstName: "Burt",
   lastName: "Macklin",
@@ -48,47 +48,47 @@ const user = store({
   department: "FBI",
 });
 
-// Add a computed property - recalculates only when dependencies change
+// Ajouter une propriété calculée - elle se recalcule seulement quand les dépendances changent
 user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 
-// Subscribe to changes with both new and old state
+// S'abonner aux changements avec le nouvel état et l'ancien
 onUpdate(user, (newState, oldState) => {
-  console.log("Previous state:", json(oldState));
-  console.log("Current state:", json(newState));
+  console.log("État précédent :", json(oldState));
+  console.log("État actuel :", json(newState));
 
-  // Agent Macklin investigates the changes with diff()
+  // L'agent Macklin enquête sur les changements avec diff()
   const changes = diff(oldState, newState);
-  console.log("Agent Macklin's case file:", changes);
+  console.log("Dossier de l'agent Macklin :", changes);
   console.log(
-    "Macklin: 'I've identified all the changes. Just as I suspected!'"
+    "Macklin : 'J'ai identifié tous les changements. Comme je le soupçonnais !'"
   );
 });
-// Make changes directly - feels like regular JavaScript!
+// Faites des changements directement : on dirait du JavaScript ordinaire !
 user.firstName = "FBI Agent";
-// Logs:
-// Previous state: {
+// Journaux :
+// État précédent : {
 //   firstName: 'Burt',
 //   lastName: 'Macklin',
 //   age: 36,
 //   department: 'FBI',
 //   fullName: 'Burt Macklin'
 // }
-// Current state: {
+// État actuel : {
 //   firstName: 'FBI Agent',
 //   lastName: 'Macklin',
 //   age: 36,
 //   department: 'FBI',
 //   fullName: 'FBI Agent Macklin'
 // }
-// Agent Macklin's case file: {
+// Dossier de l'agent Macklin : {
 //   firstName: { from: 'Burt', to: 'FBI Agent' },
 //   fullName: { from: 'Burt Macklin', to: 'FBI Agent Macklin' }
 // }
-// Macklin: 'I've identified all the changes. Just as I suspected!'
+// Macklin : 'J'ai identifié tous les changements. Comme je le soupçonnais !'
 
-// Multiple properties in one notification: wrap Object.assign in batch().
-// Bare Object.assign(user, …) fires one update per property. batch coalesces them.
-// Mutate the proxy in place; do not reassign `user = { ...user, ... }` (that replaces the reactive proxy with a plain object).
+// Plusieurs propriétés dans une seule notification : enveloppez Object.assign dans batch().
+// Object.assign(user, …) seul déclenche une mise à jour par propriété. batch les regroupe.
+// Mutez le proxy sur place ; ne réassignez pas `user = { ...user, ... }` (cela remplace le proxy réactif par un objet simple).
 batch(user, () => {
   Object.assign(user, {
     lastName: "Macklin Jr.",
@@ -96,25 +96,25 @@ batch(user, () => {
     department: "Special Agent Division",
   });
 });
-// The diff() will show all changes at once, and computed properties update automatically
+// Le diff() montrera tous les changements d'un coup, et les propriétés calculées se mettent à jour automatiquement
 ```
 
-## 🦋 Dynamic Adaptability
+## 🦋 Adaptabilité dynamique
 
-A key aspect of a Dynamics System is its ability to adapt to how developers and AI work together 🧑‍💻🤖. As AI becomes increasingly important for code generation and maintenance, jods provides a model that:
+Un aspect clé d'un système de dynamiques est sa capacité à s'adapter à la façon dont les développeurs et l'IA travaillent ensemble 🧑‍💻🤖. À mesure que l'IA devient plus importante pour la génération et la maintenance de code, jods fournit un modèle qui :
 
-1. **🤖 Works with AI coding**: Predictable patterns make it easy for AI tools to understand and modify
-2. **📝 Requires minimal boilerplate**: Focus on business logic, not plumbing
-3. **⚡ Integrates anywhere**: Works with React, Preact, Remix, or vanilla JS
-4. **🔍 Makes debugging easy**: Time-travel debugging with `history(store)`
-5. **🧩 Composes naturally**: Build complex state by combining simple pieces
+1. **🤖 Fonctionne avec le code assisté par IA** : des motifs prévisibles aident les outils d'IA à comprendre et modifier le code
+2. **📝 Exige peu de boilerplate** : concentrez-vous sur la logique métier, pas sur la plomberie
+3. **⚡ S'intègre partout** : fonctionne avec React, Preact, Remix ou JS vanilla
+4. **🔍 Facilite le débogage** : débogage par voyage dans le temps avec `history(store)`
+5. **🧩 Se compose naturellement** : construisez un état complexe en combinant des pièces simples
 
-## 🏗️ Dynamics in a Full-Stack Context
+## 🏗️ Les dynamiques dans un contexte full-stack
 
-In a full-stack application, particularly with frameworks like Remix, a Dynamics System serves as the perfect bridge between server and client state:
+Dans une application full-stack, en particulier avec des frameworks comme Remix, un système de dynamiques sert de pont parfait entre l'état serveur et l'état client :
 
 ```js
-// Define a model once with jods/remix
+// Définir un modèle une seule fois avec jods/remix
 export const todoStore = defineStore({
   name: "todos",
   schema: z.object({
@@ -127,7 +127,7 @@ export const todoStore = defineStore({
     ),
     filter: z.enum(["all", "active", "completed"]),
   }),
-  // Server-side handler
+  // Gestionnaire côté serveur
   handlers: {
     async addTodo({ current, form }) {
       return {
@@ -145,7 +145,7 @@ export const todoStore = defineStore({
   },
 });
 
-// Use in component with the same simple API
+// Utiliser dans un composant avec la même API simple
 function TodoApp() {
   const todos = useJodsStore(todoStore);
   const { Form } = useJodsForm(todoStore, "addTodo");
@@ -154,7 +154,7 @@ function TodoApp() {
     <div>
       <Form>
         <input name="text" />
-        <button type="submit">Add</button>
+        <button type="submit">Ajouter</button>
       </Form>
       <ul>
         {todos.items.map((item) => (
@@ -173,20 +173,20 @@ function TodoApp() {
 }
 ```
 
-## 🤝 Why "Dynamics" Matters for AI Collaboration 🤖 🧠
+## 🤝 Pourquoi les « dynamiques » comptent pour la collaboration avec l'IA 🤖 🧠
 
-In the age of AI-assisted coding, the Dynamics System approach unlocks new possibilities. When you and AI tools collaborate on code, jods provides a mental model that:
+À l'ère du code assisté par IA, l'approche système de dynamiques ouvre de nouvelles possibilités. Quand vous et les outils d'IA collaborez sur le code, jods fournit un modèle mental qui :
 
-- 🗣️ Is easy to explain to AI ("update this state directly")
-- 💻 Is easy for AI to generate correct code for
-- 📉 Minimizes boilerplate that AI has to generate
-- 🔄 Provides consistent patterns that AI can understand and maintain
-- 🧩 Allows AI to focus on business logic, not state plumbing
+- 🗣️ Est facile à expliquer à l'IA (« mets à jour cet état directement »)
+- 💻 Est facile pour l'IA à générer correctement
+- 📉 Minimise le boilerplate que l'IA doit générer
+- 🔄 Fournit des motifs cohérents que l'IA peut comprendre et maintenir
+- 🧩 Permet à l'IA de se concentrer sur la logique métier, pas sur la plomberie de l'état
 
-## 🌟 A living model of your application
+## 🌟 Un modèle vivant de votre application
 
-A **Dynamics System** is more than just a state container - it's a living model of your application that reacts, computes, and synchronizes automatically. By embracing the natural way JavaScript works while adding reactivity and computed values, jods creates a development experience that is both simpler and more powerful.
+Un **système de dynamiques** est plus qu'un simple conteneur d'état : c'est un modèle vivant de votre application, qui réagit, calcule et se synchronise automatiquement. En embrassant la façon naturelle dont JavaScript fonctionne, tout en ajoutant réactivité et valeurs calculées, jods crée une expérience de développement à la fois plus simple et plus puissante.
 
-The days of complex state management are coming to an end. 🎬
+Les jours de la gestion d'état complexe touchent à leur fin. 🎬
 
-👋 Welcome to the era of Dynamics Systems, where your objects come alive. 🐿️ 🦆
+👋 Bienvenue dans l'ère des systèmes de dynamiques, où vos objets prennent vie. 🐿️ 🦆

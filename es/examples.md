@@ -1,15 +1,15 @@
-# 📚 Examples 💡 🐿️ 🦆
+# 📚 Ejemplos 💡 🐿️ 🦆
 
-> Here are some practical examples showing how to use jods in different contexts.
+> Aquí tienes algunos ejemplos prácticos que muestran cómo usar jods en distintos contextos.
 
-## 🧩 Basic Usage
+## 🧩 Uso básico
 
-This example demonstrates the core features of jods, including store creation, computed properties, change tracking, and JSON snapshots.
+Este ejemplo muestra las funciones núcleo de jods, incluida la creación del store, las propiedades calculadas, el seguimiento de cambios y las instantáneas JSON.
 
 ```ts
 import { store, json, onUpdate, computed, diff } from "jods";
 
-// Define the User interface
+// Definir la interfaz User
 interface User {
   firstName: string;
   lastName: string;
@@ -19,10 +19,10 @@ interface User {
     push: boolean;
   };
   favorites: string[];
-  // Don't specify the type for fullName, let TypeScript infer it
+  // No especifiques el tipo de fullName; deja que TypeScript lo infiera
 }
 
-// Create a user store
+// Crear un store de usuario
 const user = store<User>({
   firstName: "Burt",
   lastName: "Macklin",
@@ -34,49 +34,49 @@ const user = store<User>({
   favorites: [],
 });
 
-// Add a computed property
+// Añadir una propiedad calculada
 user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 
-// Get a JSON snapshot
-console.log("Initial state:", json(user));
+// Obtener una instantánea JSON
+console.log("Estado inicial:", json(user));
 
-// Create a reference to previous state
+// Crear una referencia al estado anterior
 let lastState = json(user);
 
-// Track update count to demonstrate granular updates
+// Contar actualizaciones para mostrar las actualizaciones granulares
 let updateCount = 0;
 
-// Subscribe to changes - onUpdate fires ONCE for EACH property change
+// Suscribirse a los cambios - onUpdate se dispara UNA VEZ por CADA cambio de propiedad
 onUpdate(user, (newState, oldState) => {
   updateCount++;
-  console.log(`User updated! (Update #${updateCount})`);
-  console.log("Changes:", diff(oldState, newState));
-  console.log("New state:", json(newState));
+  console.log(`¡Usuario actualizado! (Actualización n.º ${updateCount})`);
+  console.log("Cambios:", diff(oldState, newState));
+  console.log("Estado nuevo:", json(newState));
 
   lastState = json(user);
-  console.log("Last state:", lastState);
+  console.log("Último estado:", lastState);
 });
 
-// Make some changes - each one triggers a separate onUpdate callback
+// Hacer algunos cambios - cada uno dispara un callback onUpdate distinto
 user.firstName = "Burt Macklin";
 user.notifications.push = true;
 user.favorites.push("undercover missions");
 
-// Show the final state
-console.log(`Total updates triggered: ${updateCount}`);
-console.log("Final state with computed values:", json(user));
+// Mostrar el estado final
+console.log(`Total de actualizaciones disparadas: ${updateCount}`);
+console.log("Estado final con valores calculados:", json(user));
 ```
 
-## ⚛️ React Integration
+## ⚛️ Integración con React
 
-This example shows how to use jods with React components using the `useJods` hook.
+Este ejemplo muestra cómo usar jods con componentes React mediante el hook `useJods`.
 
 ```tsx
 import React, { ChangeEvent } from "react";
 import { store, computed } from "jods";
 import { useJods } from "jods/react";
 
-// Define the User interface
+// Definir la interfaz User
 interface User {
   firstName: string;
   lastName: string;
@@ -85,7 +85,7 @@ interface User {
   skills: string[];
 }
 
-// Create a shared store
+// Crear un store compartido
 const userStore = store<User>({
   firstName: "Burt",
   lastName: "Macklin",
@@ -94,20 +94,20 @@ const userStore = store<User>({
   skills: ["investigation", "disguise"],
 });
 
-// Add computed properties
+// Añadir propiedades calculadas
 userStore.fullName = computed(
   () => `${userStore.firstName} ${userStore.lastName}`
 );
 userStore.displayTitle = computed(
   () =>
     `${userStore.fullName}, ${
-      userStore.isUndercover ? "Undercover Agent" : userStore.occupation
+      userStore.isUndercover ? "Agente encubierto" : userStore.occupation
     }`
 );
 
-// A component that displays user info
+// Un componente que muestra la información del usuario
 function UserProfile(): React.ReactElement {
-  // Use the hook to get the latest state
+  // Usar el hook para obtener el estado más reciente
   const user = useJods(userStore);
 
   return (
@@ -115,27 +115,27 @@ function UserProfile(): React.ReactElement {
       <h2>{user.displayTitle}</h2>
 
       <div className="user-skills">
-        <h3>Skills:</h3>
+        <h3>Habilidades:</h3>
         <ul>
           {user.skills.map((skill, index) => (
             <li key={index}>{skill}</li>
           ))}
         </ul>
         <button onClick={() => userStore.skills.push("surveillance")}>
-          Add Surveillance Skill
+          Añadir habilidad de vigilancia
         </button>
       </div>
 
       <div className="user-actions">
         <button onClick={() => (userStore.isUndercover = !user.isUndercover)}>
-          {user.isUndercover ? "Blow Cover" : "Go Undercover"}
+          {user.isUndercover ? "Revelar cobertura" : "Pasar a encubierto"}
         </button>
       </div>
     </div>
   );
 }
 
-// A component that edits user info
+// Un componente que edita la información del usuario
 function UserEditor(): React.ReactElement {
   const user = useJods(userStore);
 
@@ -149,10 +149,10 @@ function UserEditor(): React.ReactElement {
 
   return (
     <div className="user-editor">
-      <h3>Edit Agent Profile</h3>
+      <h3>Editar perfil del agente</h3>
       <div>
         <label>
-          First Name:
+          Nombre:
           <input
             type="text"
             value={user.firstName}
@@ -162,7 +162,7 @@ function UserEditor(): React.ReactElement {
       </div>
       <div>
         <label>
-          Last Name:
+          Apellido:
           <input
             type="text"
             value={user.lastName}
@@ -174,11 +174,11 @@ function UserEditor(): React.ReactElement {
   );
 }
 
-// Main app component
+// Componente principal de la app
 function App(): React.ReactElement {
   return (
     <div className="app">
-      <h1>JODS React Example</h1>
+      <h1>Ejemplo de JODS con React</h1>
       <UserProfile />
       <UserEditor />
     </div>
@@ -186,9 +186,9 @@ function App(): React.ReactElement {
 }
 ```
 
-## ⚡️ Preact Integration
+## ⚡️ Integración con Preact
 
-jods includes native Preact support through a dedicated entry point. The API is identical to the React integration, making it easy to use in Preact applications.
+jods incluye soporte nativo de Preact a través de un punto de entrada dedicado. La API es idéntica a la integración con React, lo que facilita su uso en aplicaciones Preact.
 
 ```tsx
 import { h } from "preact";
@@ -196,13 +196,13 @@ import { useState } from "preact/hooks";
 import { store, computed } from "jods";
 import { useJods } from "jods/preact";
 
-// Define a cart store
+// Definir un store de carrito
 const cart = store({
   items: [],
   couponCode: "",
 });
 
-// Add computed properties
+// Añadir propiedades calculadas
 cart.itemCount = computed(() => cart.items.length);
 cart.subtotal = computed(() =>
   cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
@@ -212,7 +212,7 @@ cart.discount = computed(() =>
 );
 cart.total = computed(() => cart.subtotal - cart.discount);
 
-// Product list component
+// Componente de lista de productos
 function ProductList() {
   const products = [
     { id: 1, name: "Widget", price: 9.99 },
@@ -237,19 +237,19 @@ function ProductList() {
 
   return (
     <div class="products">
-      <h2>Products</h2>
+      <h2>Productos</h2>
       {products.map((product) => (
         <div key={product.id} class="product">
           <h3>{product.name}</h3>
           <p>${product.price.toFixed(2)}</p>
-          <button onClick={() => addToCart(product)}>Add to Cart</button>
+          <button onClick={() => addToCart(product)}>Añadir al carrito</button>
         </div>
       ))}
     </div>
   );
 }
 
-// Shopping cart component
+// Componente del carrito de compra
 function ShoppingCart() {
   const cartState = useJods(cart);
   const [coupon, setCoupon] = useState("");
@@ -264,17 +264,17 @@ function ShoppingCart() {
 
   return (
     <div class="cart">
-      <h2>Shopping Cart ({cartState.itemCount} items)</h2>
+      <h2>Carrito de compra ({cartState.itemCount} artículos)</h2>
 
       {cartState.items.length === 0 ? (
-        <p>Your cart is empty</p>
+        <p>Tu carrito está vacío</p>
       ) : (
         <>
           <ul>
             {cartState.items.map((item) => (
               <li key={item.id}>
                 {item.name} - ${item.price.toFixed(2)} x {item.quantity}
-                <button onClick={() => removeItem(item.id)}>Remove</button>
+                <button onClick={() => removeItem(item.id)}>Quitar</button>
               </li>
             ))}
           </ul>
@@ -284,15 +284,15 @@ function ShoppingCart() {
               type="text"
               value={coupon}
               onInput={(e) => setCoupon(e.target.value)}
-              placeholder="Coupon code"
+              placeholder="Código de cupón"
             />
-            <button onClick={applyCoupon}>Apply</button>
+            <button onClick={applyCoupon}>Aplicar</button>
           </div>
 
           <div class="summary">
             <p>Subtotal: ${cartState.subtotal.toFixed(2)}</p>
             {cartState.discount > 0 && (
-              <p>Discount: -${cartState.discount.toFixed(2)}</p>
+              <p>Descuento: -${cartState.discount.toFixed(2)}</p>
             )}
             <p class="total">Total: ${cartState.total.toFixed(2)}</p>
           </div>
@@ -302,11 +302,11 @@ function ShoppingCart() {
   );
 }
 
-// Main app component
+// Componente principal de la app
 export function App() {
   return (
     <div class="app">
-      <h1>JODS Preact Shopping Cart Example</h1>
+      <h1>Ejemplo de carrito de compra con JODS y Preact</h1>
       <div class="container">
         <ProductList />
         <ShoppingCart />
@@ -316,20 +316,20 @@ export function App() {
 }
 ```
 
-## 👂 Using `onUpdate` for Event Handling
+## 👂 Usar `onUpdate` para el manejo de eventos
 
-This example shows how to use the `onUpdate` function to track state changes.
+Este ejemplo muestra cómo usar la función `onUpdate` para seguir los cambios de estado.
 
 ```js
 import { store, onUpdate } from "jods";
 
-// Create a store
+// Crear un store
 const todoStore = store({
   items: [],
   filter: "all",
 });
 
-// Add a task to the store
+// Añadir una tarea al store
 function addTask(title) {
   todoStore.items.push({
     id: Date.now(),
@@ -338,29 +338,29 @@ function addTask(title) {
   });
 }
 
-// Track changes and perform side effects
+// Seguir los cambios y realizar efectos secundarios
 onUpdate(todoStore, (newState) => {
-  // Save to localStorage whenever state changes
+  // Guardar en localStorage cada vez que cambia el estado
   localStorage.setItem("todos", JSON.stringify(newState.items));
 
-  // You could also sync with a server, log changes, etc.
-  console.log("Todo state updated:", newState);
+  // También podrías sincronizar con un servidor, registrar cambios, etc.
+  console.log("Estado de todos actualizado:", newState);
 });
 
-// Add some tasks
-addTask("Learn jods");
-addTask("Build an app");
+// Añadir algunas tareas
+addTask("Aprender jods");
+addTask("Construir una app");
 ```
 
-## 💿 Remix Integration
+## 💿 Integración con Remix
 
-jods provides a first-class integration with 💿 Remix that simplifies state management across server and client. The integration combines loaders, actions, schema validation, and reactive client state.
+jods ofrece una integración de primera clase con 💿 Remix que simplifica la gestión de estado entre servidor y cliente. La integración combina loaders, actions, validación de esquema y estado reactivo en el cliente.
 
-Check out the 💿 [Remix Integration](/remix) section for detailed examples and documentation, including:
+Consulta la sección 💿 [Integración con Remix](/remix) para ejemplos y documentación detallados, incluyendo:
 
-- 🔄 Defining stores with server-side data loading
-- ✅ Creating form handlers with automatic validation
-- ⚡ Implementing optimistic UI updates
-- 🛣️ Integrating with Remix's routing system
+- 🔄 Definir stores con carga de datos en el servidor
+- ✅ Crear manejadores de formulario con validación automática
+- ⚡ Implementar actualizaciones de UI optimistas
+- 🛣️ Integrar con el sistema de enrutado de Remix
 
-For more examples, check out the [GitHub repository](https://github.com/clamstew/jods/tree/main/examples) 🐿️ 🦆.
+Para más ejemplos, visita el [repositorio de GitHub](https://github.com/clamstew/jods/tree/main/examples) 🐿️ 🦆.

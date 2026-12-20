@@ -1,185 +1,185 @@
 # Benchmarks
 
-> Reproducible runtime and bundle-size comparisons of **jods** against **Valtio** (closest peer: mutable deep proxies), with **Zustand** and **Preact signals** as lighter reference points.
+> Comparaisons reproductibles de runtime et de taille de bundle de **jods** face à **Valtio** (le pair le plus proche : proxies profonds mutables), avec **Zustand** et **Preact signals** comme points de référence plus légers.
 
-These numbers are **medians of 5 runs** of `pnpm bench:runtime` on the machine described below (plus one `pnpm bench:size` / `pnpm size` pass), measured at the top of the #88→#90→#91→#89→#92 performance stack. Review fixes on #97/#99/#100 (including the batch computed-only notify fix) trade the global-only notify fast path for correctness, so expect lower shallow/fan-out/deep than older pre-fix tips; batch/`json()` gains remain. Tables below are refreshed when this tip is re-benched after rebasing onto current main. Re-run before trusting them on another host. Microbenchmarks vary.
+Ces chiffres sont des **médianes de 5 exécutions** de `pnpm bench:runtime` sur la machine décrite ci-dessous (plus une passe `pnpm bench:size` / `pnpm size`), mesurés au sommet de la pile de performance #88→#90→#91→#89→#92. Les correctifs de revue sur #97/#99/#100 (dont le correctif de notification computed-only en lot) échangent le chemin rapide de notification globale seule contre la correction. Attendez des valeurs plus basses en shallow/fan-out/deep que sur les pointes antérieures à ces correctifs ; les gains de batch/`json()` restent. Les tableaux ci-dessous sont actualisés quand cette pointe est remesurée après rebase sur main actuel. Relancez-les avant de vous y fier sur un autre hôte : les microbenchmarks varient.
 
-For a narrative competitors overview, see the [Comparison](https://jods.run/fr/comparison.md) page.
+Pour une vue narrative des concurrents, voir la page [Comparaison](https://jods.run/fr/comparison.md).
 
-## How to run
+## Comment les lancer
 
-From the repo root (requires `pnpm install`; bundle size also needs `pnpm build`):
+Depuis la racine du dépôt (nécessite `pnpm install` ; la taille de bundle nécessite aussi `pnpm build`) :
 
 ```bash
-pnpm build   # needed for jods dist in bench:size
-pnpm bench   # runtime + bundle size
+pnpm build   # nécessaire pour le dist de jods dans bench:size
+pnpm bench   # runtime + taille de bundle
 ```
 
-Or separately:
+Ou séparément :
 
 ```bash
 pnpm bench:runtime   # vitest bench (DEBUG=none / NODE_ENV=production)
 pnpm bench:size      # esbuild minify + gzip
 ```
 
-There is an optional GitHub Actions workflow (`.github/workflows/bench.yml`) gated on `workflow_dispatch`. It is **not** part of required CI.
+Il existe un workflow GitHub Actions optionnel (`.github/workflows/bench.yml`) déclenché par `workflow_dispatch`. Il **ne** fait **pas** partie de la CI obligatoire.
 
-Sources live in [`bench/`](https://github.com/clamstew/jods/tree/main/bench) and are excluded from the published npm package (`"files": ["dist"]`).
+Les sources vivent dans [`bench/`](https://github.com/clamstew/jods/tree/main/bench) et sont exclues du paquet npm publié (`"files": ["dist"]`).
 
-## Environment (this run)
+## Environnement (cette exécution)
 
 | | |
 | --- | --- |
 | Date | 2026-12-18 |
 | OS | Ubuntu 24.04.5 LTS (linux 6.12.120+, x64) |
 | CPU | Intel Xeon (4 vCPUs) |
-| Memory | ~15.6 GiB |
+| Mémoire | ~15.6 GiB |
 | Node | v22.24.0 |
-| Tooling | vitest `1.6.1` bench, esbuild `0.21.5`, zlib gzip level 9 |
-| Library versions | jods `1.1.6`, valtio `2.3.2`, `valtio-reactive` `0.2.0`, zustand `5.1.0`, `@preact/signals-core` `1.15.0` |
-| Aggregation | median of 5 `pnpm bench:runtime` runs (hz) |
-| Stack tip | `#92` lazy nested signals + per-object versions (on `#89` / `#91` / `#90` / `#88`), including review fixes |
+| Outils | vitest `1.6.1` bench, esbuild `0.21.5`, zlib gzip niveau 9 |
+| Versions des bibliothèques | jods `1.1.6`, valtio `2.3.2`, `valtio-reactive` `0.2.0`, zustand `5.1.0`, `@preact/signals-core` `1.15.0` |
+| Agrégation | médiane de 5 exécutions `pnpm bench:runtime` (hz) |
+| Pointe de la pile | `#92` signaux imbriqués paresseux + versions par objet (sur `#89` / `#91` / `#90` / `#88`), correctifs de revue inclus |
 
-Runtime benches import jods from source with production `define` (debug logging off). Bundle size measures jods from built `dist/index.js`.
+Les benches runtime importent jods depuis les sources avec le `define` de production (journalisation de débogage désactivée). La taille de bundle mesure jods depuis `dist/index.js` déjà compilé.
 
-## Caveats (read before the tables)
+## Mises en garde (à lire avant les tableaux)
 
-- **jods vs Valtio** are the fairest pair (mutable deep proxies + subscribe). Zustand and Preact signals are included as references, not drop-in equivalents.
-- **Zustand** stores a plain object and updates immutably via `setState`. Deep writes pay for spreading; there is no deep proxy.
-- **Preact signals** here use a single `signal(object)` (not a tree of nested signals). Nested updates replace object slices. `@preact/signals-core` also exposes `batch()` / `computed()`.
-- **Subscriber benches** use **synchronous** notification where possible (jods always; Valtio via `subscribe(..., true)`). Valtio’s **default** subscribe is async and coalesces, which matters for the batch suite.
-- **Batch (1,000 writes):** jods uses `batch(store, fn)` from `jods/batch` (one notify). Valtio has **no** `batch` API; the bench applies 1,000 sync mutations with default async subscribe (notifications coalesce after the loop). Zustand runs 1,000 `setState` calls (no batch API). Preact uses `batch()`.
-- **Snapshots:** jods `json()` and Valtio `snapshot()` both use structural sharing / caching. We mutate before each sample so each op does real work. Zustand / Preact clone with `structuredClone` after a write so the work is comparable to producing a plain tree (raw `getState()` / `.value` would be near-free reference reads).
-- **Computed (like-for-like):** only first-class memoized engines: jods `computed`, Preact `computed`, and [`valtio-reactive`](https://github.com/valtiojs/valtio-reactive) `computed` (vanilla Valtio has no built-in memoized compute). Each is measured **with and without** a root subscriber so notify cost is visible separately from recompute cost.
-- **Manual derive (reference ceiling):** a plain Valtio function read and a Zustand selector are kept in a separate table. They are **not** memoized computed engines. Treat them as ceilings, not peers.
-- **Fan-out:** with current notify path, jods beats Valtio on the 100-subscriber row in this suite; Zustand still leads among the reference libs.
-- Ops/sec are higher-is-better. Treat ratios as approximate (±RME in the raw vitest output).
+- **jods face à Valtio** forment le couple le plus juste (proxies profonds mutables + subscribe). Zustand et Preact signals sont inclus comme références, pas comme équivalents interchangeables.
+- **Zustand** stocke un objet simple et met à jour de façon immuable via `setState`. Les écritures profondes paient le coût du spread ; il n'y a pas de proxy profond.
+- **Preact signals** ici utilisent un seul `signal(object)` (pas un arbre de signaux imbriqués). Les mises à jour imbriquées remplacent des tranches d'objet. `@preact/signals-core` expose aussi `batch()` / `computed()`.
+- **Les benches d'abonnés** utilisent une notification **synchrone** quand c'est possible (jods toujours ; Valtio via `subscribe(..., true)`). Le subscribe **par défaut** de Valtio est asynchrone et coalesce, ce qui compte pour la suite de lots.
+- **Lot (1 000 écritures) :** jods utilise `batch(store, fn)` depuis `jods/batch` (une notification). Valtio n'a **pas** d'API `batch` ; la bench applique 1 000 mutations synchrones avec le subscribe asynchrone par défaut (les notifications coalescent après la boucle). Zustand lance 1 000 appels `setState` (pas d'API de lot). Preact utilise `batch()`.
+- **Instantanés :** `json()` de jods et `snapshot()` de Valtio utilisent tous deux le partage structurel / le cache. Nous mutons avant chaque échantillon pour que chaque opération fasse un vrai travail. Zustand / Preact clonent avec `structuredClone` après une écriture, afin que le travail soit comparable à la production d'un arbre simple (les lectures brutes de `getState()` / `.value` seraient des lectures de référence quasi gratuites).
+- **Computed (à égalité) :** uniquement les moteurs mémoïsés de premier rang : `computed` de jods, `computed` de Preact, et `computed` de [`valtio-reactive`](https://github.com/valtiojs/valtio-reactive) (Valtio vanilla n'a pas de computed mémoïsé intégré). Chacun est mesuré **avec et sans** un abonné racine, pour voir le coût de notification séparément du coût de recalcul.
+- **Dérivation manuelle (plafond de référence) :** une lecture de fonction simple Valtio et un sélecteur Zustand sont gardés dans un tableau à part. Ce **ne** sont **pas** des moteurs computed mémoïsés : traitez-les comme des plafonds, pas comme des pairs.
+- **Fan-out :** avec le chemin de notification actuel, jods bat Valtio sur la ligne des 100 abonnés dans cette suite ; Zustand mène encore parmi les bibliothèques de référence.
+- Les ops/s : plus c'est haut, mieux c'est. Traitez les ratios comme approximatifs (±RME dans la sortie brute de vitest).
 
-## Runtime results
+## Résultats runtime
 
-Ops per second (hz) from `pnpm bench:runtime`, **median of 5 runs**. Highest in each row is bolded.
+Opérations par seconde (hz) de `pnpm bench:runtime` : **médiane de 5 exécutions**. La valeur la plus haute de chaque ligne est en gras.
 
-### Store creation (medium nested object)
+### Création du store (objet imbriqué moyen)
 
-| Library | API | ops/sec (hz) |
+| Bibliothèque | API | ops/s (hz) |
 | --- | --- | ---: |
 | jods | `store(state)` | 155,896 |
 | valtio | `proxy(state)` | 3,141 |
 | zustand | `createStore(() => state)` | 315,754 |
 | preact | `signal(state)` | **324,184** |
 
-**Takeaway:** jods creates a medium nested proxy ~**50×** faster than Valtio here. Zustand / Preact win easily because they do not walk the tree installing proxies.
+**À retenir :** jods crée ici un proxy imbriqué moyen environ **50×** plus vite que Valtio. Zustand / Preact gagnent facilement : ils ne parcourent pas l'arbre pour installer des proxies.
 
-### Shallow write + subscriber notification
+### Écriture superficielle + notification d'abonné
 
-| Library | API | ops/sec (hz) |
+| Bibliothèque | API | ops/s (hz) |
 | --- | --- | ---: |
 | jods | `store.count = n` + `subscribe` | 1,465,042 |
-| valtio | `state.count = n` + sync `subscribe` | 2,029,762 |
+| valtio | `state.count = n` + `subscribe` synchrone | 2,029,762 |
 | zustand | `setState({ count })` + `subscribe` | 4,939,485 |
-| preact | replace `{ ...value, count }` + `subscribe` | **7,093,004** |
+| preact | remplacer `{ ...value, count }` + `subscribe` | **7,093,004** |
 
-**Takeaway:** **Valtio still leads** among the proxy libraries (~**1.4×** jods here). jods is past 1M ops/s after the #88 shallow-write work, but notify + dependency tracking still trail Valtio.
+**À retenir :** **Valtio mène encore** parmi les bibliothèques à proxy (environ **1.4×** jods ici). jods dépasse 1M ops/s après le travail d'écriture superficielle de #88, mais la notification + le suivi des dépendances restent derrière Valtio.
 
-### Deep nested write
+### Écriture imbriquée profonde
 
-| Library | API | ops/sec (hz) |
+| Bibliothèque | API | ops/s (hz) |
 | --- | --- | ---: |
 | jods | `store.profile.prefs.nested.meta.version = n` | 785,937 |
-| valtio | same path mutation + sync notify | 1,223,419 |
-| zustand | immutable nested `setState` | 3,967,251 |
-| preact | immutable nested replace | **4,943,812** |
+| valtio | mutation sur le même chemin + notification synchrone | 1,223,419 |
+| zustand | `setState` imbriqué immuable | 3,967,251 |
+| preact | remplacement imbriqué immuable | **4,943,812** |
 
-**Takeaway:** **Valtio remains faster** than jods on deep proxy writes (~**1.6×**). Child-proxy caching (#89) helped; lazy nested signals (#92) do not yet close the gap when a whole-store subscriber is present. Notify still dominates. Immutable libraries look faster because they are not maintaining nested proxies.
+**À retenir :** **Valtio reste plus rapide** que jods sur les écritures profondes par proxy (environ **1.6×**). Le cache des proxies enfants (#89) a aidé ; les signaux imbriqués paresseux (#92) ne ferment pas encore l'écart quand un abonné de tout le store est présent : la notification domine encore. Les bibliothèques immuables paraissent plus rapides parce qu'elles ne maintiennent pas de proxies imbriqués.
 
-### 1,000 writes in a batch
+### 1 000 écritures dans un lot
 
-| Library | API | ops/sec (hz) |
+| Bibliothèque | API | ops/s (hz) |
 | --- | --- | ---: |
-| jods | `batch(store, () => { …1000 writes })` | **3,071** |
-| valtio | 1000 writes, async coalesce (no batch API) | 3,008 |
-| zustand | 1000 `setState` calls (no batch API) | 8,794 |
-| preact | `batch(() => { …1000 writes })` | 34,890 |
+| jods | `batch(store, () => { …1000 écritures })` | **3,071** |
+| valtio | 1000 écritures, coalesce asynchrone (pas d'API de lot) | 3,008 |
+| zustand | 1000 appels `setState` (pas d'API de lot) | 8,794 |
+| preact | `batch(() => { …1000 écritures })` | 34,890 |
 
-**Takeaway:** jods `batch` is now **roughly tied** with Valtio’s coalesced mutation loop on this machine (after #90). Preact’s `batch` remains fastest among these APIs. jods still guarantees a single sync notification; Valtio’s notify is deferred.
+**À retenir :** le `batch` de jods est désormais **à peu près à égalité** avec la boucle de mutation coalescée de Valtio sur cette machine (après #90). Le `batch` de Preact reste le plus rapide parmi ces API. jods garantit encore une seule notification synchrone ; celle de Valtio est reportée.
 
-### Snapshot / JSON serialization
+### Instantané / sérialisation JSON
 
-| Library | API | ops/sec (hz) |
+| Bibliothèque | API | ops/s (hz) |
 | --- | --- | ---: |
-| jods | `json(store)` after write | **775,431** |
-| valtio | `snapshot(state)` after write | 230,549 |
-| zustand | `structuredClone(getState())` after write | 26,496 |
-| preact | `structuredClone(signal.peek())` after write | 25,813 |
+| jods | `json(store)` après écriture | **775,431** |
+| valtio | `snapshot(state)` après écriture | 230,549 |
+| zustand | `structuredClone(getState())` après écriture | 26,496 |
+| preact | `structuredClone(signal.peek())` après écriture | 25,813 |
 
-**Takeaway:** **jods wins** here (~**3.4×** Valtio on this machine) with cached roots plus reference-equality structural sharing under the `{ store }` ≤ 5 kB CI boundary. Treat snapshots as read-only.
+**À retenir :** **jods gagne** ici (environ **3.4×** Valtio sur cette machine) : racines en cache plus partage structurel par égalité de référence, sous la limite CI `{ store }` ≤ 5 kB. Traitez les instantanés comme en lecture seule.
 
-### Computed engines (like-for-like)
+### Moteurs computed (à égalité)
 
-Write + memoized computed read. Compare only engines that cache and track dependencies.
+Écriture + lecture computed mémoïsée. Comparez uniquement les moteurs qui mettent en cache et suivent les dépendances.
 
-| Library | API | Subscribers | ops/sec (hz) |
+| Bibliothèque | API | Abonnés | ops/s (hz) |
 | --- | --- | ---: | ---: |
-| jods | `computed` read after write | 1 | 785,199 |
-| jods | `computed` read after write | 0 | 951,897 |
-| preact | `computed` read after write | 1 | 6,883,839 |
-| preact | `computed` read after write | 0 | **9,631,709** |
-| valtio-reactive | `computed` read after write | 1 | 443,899 |
-| valtio-reactive | `computed` read after write | 0 | 422,163 |
+| jods | lecture `computed` après écriture | 1 | 785,199 |
+| jods | lecture `computed` après écriture | 0 | 951,897 |
+| preact | lecture `computed` après écriture | 1 | 6,883,839 |
+| preact | lecture `computed` après écriture | 0 | **9,631,709** |
+| valtio-reactive | lecture `computed` après écriture | 1 | 443,899 |
+| valtio-reactive | lecture `computed` après écriture | 0 | 422,163 |
 
-**Takeaway:** Against real computed engines (not manual functions), jods is ahead of `valtio-reactive` (~**2.3×** with no subscribers here) after #91, and still far behind Preact. With **one subscriber**, notify overhead still matters but is much closer to the no-subscriber case than older builds.
+**À retenir :** face à de vrais moteurs computed (pas des fonctions manuelles), jods est devant `valtio-reactive` (environ **2.3×** sans abonnés ici) après #91, et reste loin derrière Preact. Avec **un abonné**, le surcoût de notification compte encore, mais il est beaucoup plus proche du cas sans abonné que dans les anciennes builds.
 
-### Manual derive (not like-for-like; reference ceiling)
+### Dérivation manuelle (pas à égalité ; plafond de référence)
 
-| Library | API | ops/sec (hz) |
+| Bibliothèque | API | ops/s (hz) |
 | --- | --- | ---: |
-| valtio | manual function after write | 1,996,903 |
-| zustand | selector after `setState` | **6,770,385** |
+| valtio | fonction manuelle après écriture | 1,996,903 |
+| zustand | sélecteur après `setState` | **6,770,385** |
 
-**Takeaway:** These are **not** memoized computed engines. Keep them as a ceiling / selector reference only.
+**À retenir :** ce **ne** sont **pas** des moteurs computed mémoïsés. Gardez-les seulement comme plafond / référence de sélecteur.
 
-### Subscriber fan-out (100 subscribers)
+### Fan-out d'abonnés (100 abonnés)
 
-| Library | API | ops/sec (hz) |
+| Bibliothèque | API | ops/s (hz) |
 | --- | --- | ---: |
-| jods | write + 100 subscribers | 1,148,325 |
-| valtio | write + 100 sync subscribers | 311,928 |
-| zustand | `setState` + 100 subscribers | **4,979,041** |
-| preact | write + 100 subscribers | 328,366 |
+| jods | écriture + 100 abonnés | 1,148,325 |
+| valtio | écriture + 100 abonnés synchrones | 311,928 |
+| zustand | `setState` + 100 abonnés | **4,979,041** |
+| preact | écriture + 100 abonnés | 328,366 |
 
-**Takeaway:** Among proxy peers, **jods beats Valtio** on fan-out. Zustand still leads the row among the reference libs.
+**À retenir :** parmi les pairs à proxy, **jods bat Valtio** sur le fan-out. Zustand mène encore la ligne parmi les bibliothèques de référence.
 
-## Bundle size
+## Taille de bundle
 
-Measured with the **same** method for every library (`bench/bundle-size.mjs`):
+Mesurée avec la **même** méthode pour chaque bibliothèque (`bench/bundle-size.mjs`) :
 
-1. Tiny ESM entry importing only the store/create symbol.
+1. Une petite entrée ESM qui n'importe que le symbole store/create.
 2. `esbuild --bundle --minify --format=esm --platform=browser`.
 3. `zlib.gzipSync(buffer, { level: 9 })`.
 
-jods is bundled from `dist/index.js`. Competitors use their vanilla / core package entries (`valtio/vanilla`, `zustand/vanilla`, `@preact/signals-core`).
+jods est bundlé depuis `dist/index.js`. Les concurrents utilisent les entrées de leur paquet vanilla / cœur (`valtio/vanilla`, `zustand/vanilla`, `@preact/signals-core`).
 
-| Library | Import | Minified | Gzipped |
+| Bibliothèque | Import | Minifié | Gzip |
 | --- | --- | ---: | ---: |
 | jods | `{ store }` | 10.26 kB | 4.03 kB |
 | valtio | `{ proxy }` | 2.05 kB | **1.01 kB** |
-| zustand | `{ createStore }` | 0.34 kB | **0.26 kB** |
+| zustand | `{ createStore }` | 340 B | **260 B** |
 | @preact/signals-core | `{ signal }` | 4.55 kB | 1.64 kB |
 
-`pnpm size` (size-limit) measures the same jods `{ store }` import against the **5 kB** CI limit (raised on main via #126). The table above is the cross-library `bench:size` method. Re-run `pnpm size` / `pnpm bench:size` on this tip for the exact byte count after rebase and review fixes.
+`pnpm size` (size-limit) mesure le même import jods `{ store }` face à la limite CI de **5 kB** (relevée sur main via #126). Le tableau ci-dessus est la méthode inter-bibliothèques de `bench:size`. Relancez `pnpm size` / `pnpm bench:size` sur cette pointe pour le décompte exact d'octets après rebase et correctifs de revue.
 
-**Takeaway:** On minimal core import size, **Valtio, Zustand, and Preact signals are still smaller** than jods. jods’s `{ store }` tree pulls a larger reactive runtime (signals, subscription, batch helpers, structural-sharing `json`, etc.), and stays under the ≤ 5 kB gzip CI boundary.
+**À retenir :** sur la taille minimale d'import du cœur, **Valtio, Zustand et Preact signals restent plus petits** que jods. L'arbre `{ store }` de jods tire un runtime réactif plus grand (signaux, abonnement, helpers de lot, `json` à partage structurel, etc.), et reste sous la limite CI gzip ≤ 5 kB.
 
-## Headline summary
+## Résumé phare
 
-| Area | Winner (this run) | Honest note |
+| Domaine | Gagnant (cette exécution) | Note honnête |
 | --- | --- | --- |
-| Nested proxy **creation** | **jods** over Valtio | Zustand/Preact faster (no deep proxy setup) |
-| Shallow / deep **writes** | **Valtio** (vs jods) | jods past 1M shallow; deep still short of Valtio |
-| **Batch** of 1,000 writes | **jods ≈ Valtio** / Preact `batch` | #90 made jods competitive with Valtio coalesce |
-| **Snapshot** | **jods** (~3.4× Valtio) | Cached + dirty-path structural sharing; treat as read-only |
-| **Computed (like-for-like)** | Preact; jods > valtio-reactive | #91 closed most of the old gap vs valtio-reactive |
-| **Fan-out** (100 subs) | Zustand; **jods over Valtio** | Proxy-peer win for jods; Zustand still fastest overall |
-| **Gzipped core size** | Zustand / Valtio | jods larger minimal `{ store }` (≤ 5 kB CI) |
+| **Création** de proxy imbriqué | **jods** sur Valtio | Zustand/Preact plus rapides (pas d'installation de proxy profond) |
+| **Écritures** superficielles / profondes | **Valtio** (face à jods) | jods dépasse 1M en superficiel ; le profond reste en deçà de Valtio |
+| **Lot** de 1 000 écritures | **jods ≈ Valtio** / Preact `batch` | #90 a rendu jods compétitif avec le coalesce de Valtio |
+| **Instantané** | **jods** (~3.4× Valtio) | Cache + partage structurel sur les chemins sales ; à traiter en lecture seule |
+| **Computed (à égalité)** | Preact ; jods > valtio-reactive | #91 a fermé l'essentiel de l'ancien écart face à valtio-reactive |
+| **Fan-out** (100 abonnés) | Zustand ; **jods sur Valtio** | Victoire de pair à proxy pour jods ; Zustand reste le plus rapide au global |
+| **Taille gzip du cœur** | Zustand / Valtio | `{ store }` minimal de jods plus grand (≤ 5 kB CI) |
 
-jods’s clearest measured wins against Valtio in this suite are **creating** a medium nested proxy store, **`json()` after write**, **computed** (like-for-like vs `valtio-reactive`), and **100-subscriber fan-out**. Prefer these benches as a map of tradeoffs (dependency-tracked subscribers, batch semantics, size), not as a claim that jods is universally faster.
+Les victoires mesurées les plus nettes de jods face à Valtio dans cette suite sont la **création** d'un store proxy imbriqué moyen, **`json()` après écriture**, **computed** (à égalité face à `valtio-reactive`) et le **fan-out à 100 abonnés**. Préférez ces benches comme une carte des compromis (abonnés au suivi de dépendances, sémantique de lot, taille), plutôt que comme une affirmation que jods serait plus rapide partout.

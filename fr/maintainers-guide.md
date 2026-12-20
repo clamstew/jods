@@ -1,113 +1,113 @@
-# Maintainer's Guide
+# Guide du mainteneur
 
-> This guide outlines all the places that need to be updated when adding a new feature to jods.
+> Ce guide recense tous les endroits à mettre à jour lors de l'ajout d'une nouvelle fonctionnalité à jods.
 
-## Checklist for Adding New Features
+## Liste de contrôle pour ajouter de nouvelles fonctionnalités
 
-When adding a new feature to jods, make sure to update all of these components:
+Quand vous ajoutez une nouvelle fonctionnalité à jods, veillez à mettre à jour tous ces composants :
 
-### 1. Core Implementation
+### 1. Implémentation cœur
 
-- [ ] Add the feature implementation in `src/`
-- [ ] Export the feature in `src/index.ts`
-- [ ] Add type definitions for the feature
+- [ ] Ajouter l'implémentation de la fonctionnalité dans `src/`
+- [ ] Exporter la fonctionnalité dans `src/index.ts`
+- [ ] Ajouter les définitions de types de la fonctionnalité
 
-### 2. Testing
+### 2. Tests
 
-- [ ] Add unit tests in `src/__tests__/`
-- [ ] Update existing tests if the feature changes current behavior
+- [ ] Ajouter des tests unitaires dans `src/__tests__/`
+- [ ] Mettre à jour les tests existants si la fonctionnalité change le comportement actuel
 
 ### 3. Documentation
 
-- [ ] Update the README.md:
+- [ ] Mettre à jour README.md :
 
-  - Add the feature to the "Features" section
-  - Add the feature to the "API" section
-  - Add an example if appropriate
-  - Update the Roadmap section if the feature was listed there
+  - Ajouter la fonctionnalité à la section « Features »
+  - Ajouter la fonctionnalité à la section « API »
+  - Ajouter un exemple si c'est pertinent
+  - Mettre à jour la section Roadmap si la fonctionnalité y figurait
 
-- [ ] Update or create documentation pages:
-  - Add a dedicated documentation page for significant features
-  - Update the API reference page
-  - Add examples showing the feature in action
+- [ ] Mettre à jour ou créer des pages de documentation :
+  - Ajouter une page de documentation dédiée pour les fonctionnalités importantes
+  - Mettre à jour la page de référence de l'API
+  - Ajouter des exemples montrant la fonctionnalité en action
 
-### 4. Examples
+### 4. Exemples
 
-- [ ] Add an example file in the `examples/` directory
-- [ ] Ensure the example is well-commented and shows best practices
+- [ ] Ajouter un fichier d'exemple dans le répertoire `examples/`
+- [ ] S'assurer que l'exemple est bien commenté et montre les bonnes pratiques
 
-### 5. Framework Integration
+### 5. Intégration de frameworks
 
-If the feature interacts with frameworks:
+Si la fonctionnalité interagit avec des frameworks :
 
-- [ ] Update React integration in `src/react/`
-- [ ] Update Preact integration in `src/preact/`
-- [ ] Add examples showing framework integration
+- [ ] Mettre à jour l'intégration React dans `src/react/`
+- [ ] Mettre à jour l'intégration Preact dans `src/preact/`
+- [ ] Ajouter des exemples montrant l'intégration de frameworks
 
-## Common Gotchas
+## Pièges courants
 
-- When adding a new export, make sure it's included in both ESM and CJS builds
-- Don't forget to update TypeScript types and interfaces
-- Keep the bundle size minimal - consider whether the feature should be in the core or a separate module
+- Quand vous ajoutez un nouvel export, assurez-vous qu'il est inclus à la fois dans les builds ESM et CJS
+- N'oubliez pas de mettre à jour les types et interfaces TypeScript
+- Gardez la taille du bundle minimale ; évaluez si la fonctionnalité doit vivre dans le cœur ou dans un module séparé
 
-## Documentation Site Updates
+## Mises à jour du site de documentation
 
-After making local changes to the documentation:
+Après des changements locaux dans la documentation :
 
-1. Run the development server to test locally:
+1. Lancez le serveur de développement pour tester en local :
 
    ```bash
    pnpm run docs:dev
    ```
 
-2. Production builds (`pnpm run docs:build`) regenerate `llms.txt` and `llms-full.txt` via `docusaurus-plugin-llms`, including a compact public-API import map from package exports. No hand-editing of those files.
+2. Les builds de production (`pnpm run docs:build`) régénèrent `llms.txt` et `llms-full.txt` via `docusaurus-plugin-llms`, y compris une carte compacte d'imports de l'API publique à partir des exports du paquet. Pas d'édition manuelle de ces fichiers.
 
-3. The GitHub Action will automatically deploy the updated docs when changes are pushed to the main branch.
+3. La GitHub Action déploiera automatiquement la documentation mise à jour quand les changements sont poussés sur la branche main.
 
-## Version Bumping / Releases
+## Montée de version / Releases
 
-Releases are automated with Changesets — do **not** hand-edit `package.json` version or publish locally for normal releases.
+Les releases sont automatisées avec Changesets. **Ne** modifiez **pas** à la main la version de `package.json` et ne publiez pas en local pour une release normale.
 
-1. On each user-facing PR, add a changeset: `pnpm changeset` (patch / minor / major).
-2. After merge to `main`, the **Release** workflow opens or updates a **Version Packages** PR (changelog + version bump).
-3. Merge the Version Packages PR. CI runs lint, tests, production `pnpm build` (with `vite.strip-debug.js`), and `pnpm size`, then `changeset publish` to npm and creates a GitHub Release/tag.
+1. Sur chaque PR visible pour les utilisateurs, ajoutez un changeset : `pnpm changeset` (patch / minor / major).
+2. Après le merge vers `main`, le workflow **Release** ouvre ou met à jour une PR **Version Packages** (changelog + montée de version).
+3. Fusionnez la PR Version Packages. La CI lance lint, tests, `pnpm build` de production (avec `vite.strip-debug.js`) et `pnpm size`, puis `changeset publish` vers npm et crée une GitHub Release/tag.
 
-**One-time setup (npm + GitHub):**
+**Configuration unique (npm + GitHub) :**
 
-- Prefer [npm trusted publishing](https://docs.npmjs.com/trusted-publishers): on npmjs.com → package `jods` → Access → Trusted Publisher → GitHub Actions, with repository `clamstew/jods` and workflow filename `release.yml`.
-- Or add a classic automation `NPM_TOKEN` as a repository secret (fallback).
-- GitHub → Settings → Actions → General → Workflow permissions: allow read and write (so the action can open the Version Packages PR and create releases).
+- Préférez [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) : sur npmjs.com → paquet `jods` → Access → Trusted Publisher → GitHub Actions, avec le dépôt `clamstew/jods` et le nom de workflow `release.yml`.
+- Ou ajoutez un `NPM_TOKEN` d'automatisation classique comme secret du dépôt (repli).
+- GitHub → Settings → Actions → General → Workflow permissions : autorisez la lecture et l'écriture (pour que l'action puisse ouvrir la PR Version Packages et créer des releases).
 
-# jods Feature Implementation Rule
+# Règle d'implémentation de fonctionnalités jods
 
-You're helping add a new feature to jods (JSON On Demand Store), a minimal reactive state library. When implementing a new feature:
+Vous aidez à ajouter une nouvelle fonctionnalité à jods (JSON On Demand Store), une bibliothèque d'état réactive minimale. Quand vous implémentez une nouvelle fonctionnalité :
 
-## Required Updates
+## Mises à jour requises
 
-1. Add core implementation in src/ directory
-2. Export the feature from src/index.ts
-3. Add TypeScript types & interfaces
-4. Add tests in src/**tests**/
-5. Update README.md:
-   - Features section
-   - API section
-   - Examples (if applicable)
-   - Update roadmap
-6. Add documentation:
-   - Create dedicated markdown page for significant features
-   - Update API reference
-7. Add examples in examples/ directory
-8. For framework integration:
-   - Update src/react/ (if applicable)
-   - Update src/preact/ (if applicable)
+1. Ajouter l'implémentation cœur dans le répertoire src/
+2. Exporter la fonctionnalité depuis src/index.ts
+3. Ajouter les types et interfaces TypeScript
+4. Ajouter des tests dans src/**tests**/
+5. Mettre à jour README.md :
+   - Section Features
+   - Section API
+   - Exemples (si applicable)
+   - Mettre à jour la roadmap
+6. Ajouter de la documentation :
+   - Créer une page markdown dédiée pour les fonctionnalités importantes
+   - Mettre à jour la référence de l'API
+7. Ajouter des exemples dans le répertoire examples/
+8. Pour l'intégration de frameworks :
+   - Mettre à jour src/react/ (si applicable)
+   - Mettre à jour src/preact/ (si applicable)
 
-## Style Guidelines
+## Directives de style
 
-- Keep core functionality small and focused
-- Maintain zero dependencies
-- Follow existing patterns for reactivity
-- Make sure types are comprehensive
-- Examples should be well-commented
-- Tests should cover edge cases
+- Gardez la fonctionnalité cœur petite et ciblée
+- Conservez zéro dépendance
+- Suivez les motifs existants de réactivité
+- Assurez-vous que les types sont complets
+- Les exemples doivent être bien commentés
+- Les tests doivent couvrir les cas limites
 
-Follow the existing maintainers-guide.md for complete details.
+Suivez la maintainers-guide.md existante pour tous les détails.

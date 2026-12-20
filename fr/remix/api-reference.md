@@ -1,37 +1,37 @@
-# API Reference
+# Référence de l'API
 
-> Complete API documentation for jods/remix
+> Documentation complète de l'API de jods/remix
 
-# 📚 API Reference: jods/remix
+# 📚 Référence de l'API : jods/remix
 
-This document provides detailed API documentation for all exports from the `jods/remix` package.
+Ce document fournit une documentation détaillée de l'API pour tous les exports du paquet `jods/remix`.
 
-## 🧩 Core Functions
+## 🧩 Fonctions principales
 
 ### 🏗️ `defineStore(options)` {#definestoreoptions}
 
-Creates a reactive store with server-side handlers and loaders.
+Crée un store réactif avec des handlers et loaders côté serveur.
 
-**Parameters:**
+**Paramètres :**
 
-| Name               | Type        | Description                                                     |
+| Nom                | Type        | Description                                                     |
 | ------------------ | ----------- | --------------------------------------------------------------- |
-| `options`          | `Object`    | Configuration options for the store                             |
-| `options.name`     | `string`    | Unique name for the store (required)                            |
-| `options.schema`   | `ZodSchema` | Zod schema for type validation                                  |
-| `options.defaults` | `Object`    | Default values for store properties                             |
-| `options.handlers` | `Object`    | Form handler functions that process form submissions            |
-| `options.loader`   | `Function`  | Async function that loads server data, similar to Remix loaders |
+| `options`          | `Object`    | Options de configuration du store                               |
+| `options.name`     | `string`    | Nom unique du store (obligatoire)                               |
+| `options.schema`   | `ZodSchema` | Schéma Zod pour la validation de types                          |
+| `options.defaults` | `Object`    | Valeurs par défaut des propriétés du store                      |
+| `options.handlers` | `Object`    | Fonctions handler de formulaires qui traitent les soumissions   |
+| `options.loader`   | `Function`  | Fonction asynchrone qui charge les données serveur, similaire aux loaders Remix |
 
-**Returns:** A store object with the following properties:
+**Retourne :** Un objet store avec les propriétés suivantes :
 
-- 📦 `name`: The store name
-- 🔍 `getState()`: Function to get the current state
-- 🔄 `setState(newState)`: Function to update the state
-- ⚡ `actions`: Object containing all handler functions
-- 🗄️ `store`: The underlying reactive store
+- 📦 `name` : Le nom du store
+- 🔍 `getState()` : Fonction pour obtenir l'état actuel
+- 🔄 `setState(newState)` : Fonction pour mettre à jour l'état
+- ⚡ `actions` : Objet contenant toutes les fonctions handler
+- 🗄️ `store` : Le store réactif sous-jacent
 
-**Example:**
+**Exemple :**
 
 ```typescript
 import { defineStore } from "jods/remix";
@@ -57,31 +57,31 @@ export const user = defineStore({
     },
   },
   loader: async ({ request }) => {
-    // Load user data
+    // Charger les données utilisateur
     return { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" };
   },
 });
 ```
 
-## 🪝 React Hooks
+## 🪝 Hooks React
 
 ### 🔌 `useJodsStore(store)` {#usejodsstorestore}
 
-React hook for subscribing to a jods store. This is the primary way to access jods data reactively in your components.
+Hook React pour s'abonner à un store jods. C'est le moyen principal d'accéder aux données jods de façon réactive dans vos composants.
 
-**Parameters:**
+**Paramètres :**
 
-| Name    | Type     | Description                           |
-| ------- | -------- | ------------------------------------- |
-| `store` | `Object` | A jods store created with defineStore |
+| Nom     | Type     | Description                             |
+| ------- | -------- | --------------------------------------- |
+| `store` | `Object` | Un store jods créé avec defineStore     |
 
-**Returns:** The current state of the store, updated reactively when:
+**Retourne :** L'état actuel du store, mis à jour de façon réactive lorsque :
 
-- 📝 Form submissions happen via `useJodsForm()`
-- 🖱️ Client-side store mutations occur
-- 🌐 Server fetches update the store
+- 📝 Des soumissions de formulaires ont lieu via `useJodsForm()`
+- 🖱️ Des mutations du store côté client se produisent
+- 🌐 Des lectures serveur mettent à jour le store
 
-**Example:**
+**Exemple :**
 
 ```tsx
 import { useJodsStore } from "jods/remix";
@@ -101,21 +101,21 @@ function ProfilePage() {
 
 ### 📋 `useJodsForm(store, handlerName)` {#usejodsformstore-handlername}
 
-Creates a Remix `fetcher.Form` wrapper wired to a jods store handler.
+Crée un wrapper `fetcher.Form` de Remix relié à un handler de store jods.
 
-**Parameters:**
+**Paramètres :**
 
-| Name          | Type     | Description                                      |
-| ------------- | -------- | ------------------------------------------------ |
-| `store`       | `Store`  | A jods store created with `defineStore`          |
-| `handlerName` | `string` | The name of the handler to invoke on form submit |
+| Nom           | Type     | Description                                          |
+| ------------- | -------- | ---------------------------------------------------- |
+| `store`       | `Store`  | Un store jods créé avec `defineStore`                |
+| `handlerName` | `string` | Le nom du handler à invoquer à la soumission du formulaire |
 
-**Returns:** An object with the following properties:
+**Retourne :** Un objet avec les propriétés suivantes :
 
-- 🔧 `Form`: A form component that posts via Remix's `useFetcher` and includes the hidden `_jods_handler` field
-- 📡 `fetcher`: The underlying Remix fetcher (for loading state, programmatic `submit`, etc.)
+- 🔧 `Form` : Un composant de formulaire qui envoie via `useFetcher` de Remix et inclut le champ caché `_jods_handler`
+- 📡 `fetcher` : Le fetcher Remix sous-jacent (pour l'état de chargement, `submit` programmatique, etc.)
 
-**Example:**
+**Exemple :**
 
 ```tsx
 import { useJodsForm } from "jods/remix";
@@ -136,22 +136,22 @@ function ProfileForm() {
 
 ### 📡 `useJodsFetchers(actionId)` {#usejodsfetchersactionid}
 
-Hook to track the state of all fetchers for a specific jods store action.
+Hook pour suivre l'état de tous les fetchers d'une action spécifique d'un store jods.
 
-**Parameters:**
+**Paramètres :**
 
-| Name       | Type     | Description                                  |
-| ---------- | -------- | -------------------------------------------- |
-| `actionId` | `string` | The action identifier (storeName.actionName) |
+| Nom        | Type     | Description                                          |
+| ---------- | -------- | ---------------------------------------------------- |
+| `actionId` | `string` | L'identifiant de l'action (storeName.actionName)     |
 
-**Returns:** An object with the following properties:
+**Retourne :** Un objet avec les propriétés suivantes :
 
-- 🔄 `isSubmitting`: Boolean indicating if any fetchers are submitting
-- ✅ `isComplete`: Boolean indicating if all fetchers are complete
-- 🔢 `count`: Number of fetchers for this action
-- 📦 `fetchers`: Array of fetcher objects
+- 🔄 `isSubmitting` : Booléen indiquant si des fetchers sont en cours de soumission
+- ✅ `isComplete` : Booléen indiquant si tous les fetchers sont terminés
+- 🔢 `count` : Nombre de fetchers pour cette action
+- 📦 `fetchers` : Tableau d'objets fetcher
 
-**Example:**
+**Exemple :**
 
 ```tsx
 import { useJodsFetchers } from "jods/remix";
@@ -169,21 +169,21 @@ function SubmitButton() {
 
 ### 🔄 `useJodsTransition(actionId?)` {#usejodstransitionactionid}
 
-Hook to track transition state for jods action submissions.
+Hook pour suivre l'état de transition des soumissions d'actions jods.
 
-**Parameters:**
+**Paramètres :**
 
-| Name       | Type     | Description                                      |
-| ---------- | -------- | ------------------------------------------------ |
-| `actionId` | `string` | Optional action identifier to filter transitions |
+| Nom        | Type     | Description                                                 |
+| ---------- | -------- | ----------------------------------------------------------- |
+| `actionId` | `string` | Identifiant d'action facultatif pour filtrer les transitions |
 
-**Returns:** An object with the following properties:
+**Retourne :** Un objet avec les propriétés suivantes :
 
-- 📤 `isSubmitting`: Boolean indicating if the transition is submitting
-- ⏳ `isPending`: Boolean indicating if the transition is pending
-- 📝 `formData`: The form data being submitted
+- 📤 `isSubmitting` : Booléen indiquant si la transition est en soumission
+- ⏳ `isPending` : Booléen indiquant si la transition est en attente
+- 📝 `formData` : Les données du formulaire en cours de soumission
 
-**Example:**
+**Exemple :**
 
 ```tsx
 import { useJodsTransition } from "jods/remix";
@@ -197,19 +197,19 @@ function FormStatus() {
 
 ### ⚡ `useOptimisticUpdate(store, actionName, optimisticDataFn)` {#useoptimisticupdatestore-actionname-optimisticdatafn}
 
-Hook for implementing optimistic UI updates with jods stores.
+Hook pour implémenter des mises à jour d'UI optimistes avec des stores jods.
 
-**Parameters:**
+**Paramètres :**
 
-| Name               | Type       | Description                                       |
-| ------------------ | ---------- | ------------------------------------------------- |
-| `store`            | `Object`   | A jods store created with defineStore             |
-| `actionName`       | `string`   | The name of the action being performed            |
-| `optimisticDataFn` | `Function` | Function that returns the optimistic state update |
+| Nom                | Type       | Description                                              |
+| ------------------ | ---------- | -------------------------------------------------------- |
+| `store`            | `Object`   | Un store jods créé avec defineStore                      |
+| `actionName`       | `string`   | Le nom de l'action en cours                              |
+| `optimisticDataFn` | `Function` | Fonction qui retourne la mise à jour d'état optimiste    |
 
-**Returns:** Either the optimistic state or the current state if not submitting
+**Retourne :** L'état optimiste ou l'état actuel s'il n'y a pas de soumission
 
-**Example:**
+**Exemple :**
 
 ```tsx
 import { useOptimisticUpdate } from "jods/remix";
@@ -236,13 +236,13 @@ function TodoList() {
 }
 ```
 
-## 🔋 Batching with Remix
+## 🔋 Lots avec Remix
 
-When using jods with Remix, you should organize batch operations in a way that separates UI components from store logic. This pattern works especially well with Remix's form-based architecture.
+Lorsque vous utilisez jods avec Remix, vous devez organiser les opérations par lots de façon à séparer les composants d'UI de la logique du store. Ce motif fonctionne particulièrement bien avec l'architecture basée sur les formulaires de Remix.
 
-### 📦 Store Actions Pattern
+### 📦 Motif d'actions du store
 
-The recommended pattern is to create a module with store actions that use batching, then import these into your Remix route components.
+Le motif recommandé est de créer un module avec des actions du store qui utilisent les lots, puis d'importer celles-ci dans vos composants de route Remix.
 
 ```tsx
 // app/jods/todo.jods.js
@@ -268,12 +268,12 @@ export const todo = defineStore({
     filter: "all",
     loading: false,
   },
-  // Handler for form submissions
+  // Handler pour les soumissions de formulaires
   handlers: {
     async addTodo({ current, form }) {
       const text = form.get("text")?.toString() || "";
 
-      // Use batching for consistent state updates
+      // Utiliser les lots pour des mises à jour d'état cohérentes
       batch(current.store, () => {
         current.loading = true;
         current.items = [
@@ -288,7 +288,7 @@ export const todo = defineStore({
   },
 });
 
-// Client-side actions that use batching
+// Actions côté client qui utilisent les lots
 export function toggleTodo(id) {
   batch(todo.store, () => {
     const items = [...todo.store.items];
@@ -307,7 +307,7 @@ export function clearCompleted() {
 }
 ```
 
-This approach keeps components clean and focused on the UI:
+Cette approche garde les composants propres et centrés sur l'UI :
 
 ```tsx
 // app/routes/todos.tsx
@@ -315,9 +315,9 @@ import { useJodsStore, useJodsForm } from "jods/remix";
 import { todo, toggleTodo, clearCompleted } from "~/jods/todo.jods";
 
 export default function TodosRoute() {
-  // Get the current state
+  // Obtenir l'état actuel
   const todoState = useJodsStore(todo);
-  // Create form bindings for the addTodo handler
+  // Créer les liaisons de formulaire pour le handler addTodo
   const { Form } = useJodsForm(todo, "addTodo");
 
   return (
@@ -348,24 +348,24 @@ export default function TodosRoute() {
 }
 ```
 
-## 🔄 Integration with Remix
+## 🔄 Intégration avec Remix
 
 ### 🔗 `withJods(stores, loaderFn?)` {#withjodsstores-loaderfn}
 
-Creates a Remix loader that integrates jods stores with Remix's data loading system. This enables server-loaded data to be available reactively on the client through `useJodsStore`.
+Crée un loader Remix qui intègre les stores jods au système de chargement de données de Remix. Cela permet aux données chargées côté serveur d'être disponibles de façon réactive côté client via `useJodsStore`.
 
-**Parameters:**
+**Paramètres :**
 
-| Name       | Type       | Description                                   |
-| ---------- | ---------- | --------------------------------------------- |
-| `stores`   | `Array`    | Array of jods stores created with defineStore |
-| `loaderFn` | `Function` | Optional function to provide additional data  |
+| Nom        | Type       | Description                                       |
+| ---------- | ---------- | ------------------------------------------------- |
+| `stores`   | `Array`    | Tableau de stores jods créés avec defineStore     |
+| `loaderFn` | `Function` | Fonction facultative pour fournir des données supplémentaires |
 
-**Returns:** A Remix-compatible loader function
+**Retourne :** Une fonction loader compatible Remix
 
-**Simplified Usage Pattern:**
+**Motif d'utilisation simplifié :**
 
-The most common pattern is to define a store in a dedicated jods file and export ready-to-use loader and action functions:
+Le motif le plus courant est de définir un store dans un fichier jods dédié et d'exporter des fonctions loader et action prêtes à l'emploi :
 
 ```typescript
 // app/jods/cart.jods.ts
@@ -376,23 +376,23 @@ export const cart = defineStore({
   defaults: { items: [] },
   handlers: {
     async addItem({ current, form }) {
-      // Implementation
+      // Implémentation
     },
   },
   loader: async ({ request }) => {
-    // Load cart items
+    // Charger les articles du panier
     return { items: await fetchCartItems(request) };
   },
 });
 
-// Export ready-to-use loader and action for routes
-// You can export the loader in two equivalent ways:
-export const loader = withJods([cart]); // Method 1: Using withJods
-// export const loader = cart.loader;    // Method 2: Direct export (simpler for single store)
+// Exporter un loader et une action prêts pour les routes
+// Vous pouvez exporter le loader de deux façons équivalentes :
+export const loader = withJods([cart]); // Méthode 1 : Utiliser withJods
+// export const loader = cart.loader;    // Méthode 2 : Export direct (plus simple pour un seul store)
 export const action = cart.action;
 ```
 
-Then in your route file:
+Puis dans votre fichier de route :
 
 ```typescript
 // app/routes/cart.tsx
@@ -406,14 +406,14 @@ export default function CartRoute() {
   const { Form: AddItemForm } = useJodsForm(cart, "addItem");
 
   return (
-    // UI implementation
+    // Implémentation de l'UI
   );
 }
 ```
 
-This pattern eliminates the need to write loader and action functions in your route files, making them much cleaner.
+Ce motif élimine le besoin d'écrire des fonctions loader et action dans vos fichiers de route, ce qui les rend bien plus propres.
 
-**Example with Additional Data:**
+**Exemple avec des données supplémentaires :**
 
 ```typescript
 import { withJods } from "jods/remix";
@@ -421,61 +421,61 @@ import { user } from "~/jods/user.jods";
 import { cart } from "~/jods/cart.jods";
 
 export const loader = withJods([user, cart], async ({ request }) => {
-  // Return additional data
+  // Retourner des données supplémentaires
   return {
     flash: getFlashMessage(request),
   };
 });
 
-// In your component
+// Dans votre composant
 import { useJodsStore } from "jods/remix";
 
 export default function MyComponent() {
   const userData = useJodsStore(user);
   const cartData = useJodsStore(cart);
 
-  // Use userData and cartData reactively
+  // Utiliser userData et cartData de façon réactive
   return (
-    // UI implementation
+    // Implémentation de l'UI
   );
 }
 ```
 
-## 🖥️ Server Components
+## 🖥️ Composants serveur
 
 ### 🔁 `rehydrateClient(jodsSnapshot, stores)` {#rehydrateclientjodssnapshot-stores}
 
-A crucial client-side function to rehydrate jods stores from server-generated snapshots. This function should be called in your app's entry client file to ensure that server-rendered state is properly synchronized with client-side jods stores.
+Fonction cruciale côté client pour réhydrater les stores jods à partir d'instantanés générés par le serveur. Cette fonction doit être appelée dans le fichier d'entrée client de votre app pour garantir que l'état rendu côté serveur soit correctement synchronisé avec les stores jods côté client.
 
-**Why is this needed?**
-**You must use this function in every Remix app that uses jods stores.** During the Remix SSR lifecycle, data is loaded on the server through loaders, then sent to the client as part of the initial HTML. Without explicit hydration, your client-side jods stores would start empty, regardless of what was loaded on the server. The `rehydrateClient` function establishes this critical server-to-client data bridge.
+**Pourquoi est-ce nécessaire ?**
+**Vous devez utiliser cette fonction dans toute app Remix qui utilise des stores jods.** Pendant le cycle de vie SSR de Remix, les données sont chargées sur le serveur via les loaders, puis envoyées au client dans le HTML initial. Sans hydratation explicite, vos stores jods côté client démarreraient vides, quel que soit ce qui a été chargé sur le serveur. La fonction `rehydrateClient` établit ce pont critique de données du serveur vers le client.
 
-**When do you need this?**
+**Quand en avez-vous besoin ?**
 
-- ✅ **Always required** when using any jods stores with Remix, even with a single store
-- ✅ Add it to your `entry.client.tsx` file as shown in the example below
-- ✅ Include all your jods stores in the stores array parameter
-- ❌ There is no "batteries-included" version that does this automatically
+- ✅ **Toujours requis** lorsque vous utilisez des stores jods avec Remix, même avec un seul store
+- ✅ Ajoutez-le à votre fichier `entry.client.tsx` comme dans l'exemple ci-dessous
+- ✅ Incluez tous vos stores jods dans le paramètre tableau de stores
+- ❌ Il n'existe pas de version « piles incluses » qui le fasse automatiquement
 
-**Alternative approaches:**
+**Approches alternatives :**
 
-- For simpler projects, you could create a custom wrapper function in your app that imports all stores and calls `rehydrateClient` automatically
-- A future version of jods may provide a simplified API like `setupJodsRemix()` that handles this automatically. (see [issue jods#28](https://github.com/clamstew/jods/issues/28))
+- Pour des projets plus simples, vous pourriez créer une fonction wrapper personnalisée dans votre app qui importe tous les stores et appelle `rehydrateClient` automatiquement
+- Une version future de jods pourra fournir une API simplifiée comme `setupJodsRemix()` qui gère cela automatiquement. (voir [issue jods#28](https://github.com/clamstew/jods/issues/28))
 
-**Parameters:**
+**Paramètres :**
 
-| Name           | Type                  | Description                                               |
-| -------------- | --------------------- | --------------------------------------------------------- |
-| `jodsSnapshot` | `Record<string, any>` | An object mapping store names to their initial state data |
-| `stores`       | `Array<Store>`        | Array of jods store instances to be hydrated              |
+| Nom            | Type                  | Description                                                    |
+| -------------- | --------------------- | -------------------------------------------------------------- |
+| `jodsSnapshot` | `Record<string, any>` | Un objet qui associe les noms de stores à leurs données d'état initial |
+| `stores`       | `Array<Store>`        | Tableau d'instances de stores jods à hydrater                  |
 
-**When to use:**
+**Quand l'utiliser :**
 
-- In your app's entry client file (`entry.client.tsx`)
-- After the initial render, to hydrate jods stores with server data
-- Before user interactions that might depend on reactive store data
+- Dans le fichier d'entrée client de votre app (`entry.client.tsx`)
+- Après le rendu initial, pour hydrater les stores jods avec les données serveur
+- Avant les interactions utilisateur qui pourraient dépendre des données réactives du store
 
-**Implementation Example:**
+**Exemple d'implémentation :**
 
 ```tsx
 // app/entry.client.tsx
@@ -485,20 +485,20 @@ import { rehydrateClient } from "jods/remix";
 import { user } from "./jods/user.jods";
 import { cart } from "./jods/cart.jods";
 
-// Get the server snapshot from window.__JODS_DATA__
-// This is typically injected by the server renderer
+// Obtenir l'instantané serveur depuis window.__JODS_DATA__
+// Ceci est généralement injecté par le moteur de rendu serveur
 const jodsSnapshot = window.__JODS_DATA__ || {};
 
-// Rehydrate all jods stores with their initial server data
+// Réhydrater tous les stores jods avec leurs données serveur initiales
 rehydrateClient(jodsSnapshot, [user, cart]);
 
-// Then proceed with standard Remix hydration
+// Puis poursuivre avec l'hydratation Remix standard
 hydrateRoot(document, <RemixBrowser />);
 ```
 
-**Root Layout Component Example:**
+**Exemple de composant de layout racine :**
 
-To make the server snapshot available on the client, include it in your root layout:
+Pour rendre l'instantané serveur disponible côté client, incluez-le dans votre layout racine :
 
 ```tsx
 // app/root.tsx
@@ -508,7 +508,7 @@ import { withJods } from "jods/remix";
 import { user } from "./jods/user.jods";
 import { cart } from "./jods/cart.jods";
 
-// Integrate jods with your root loader
+// Intégrer jods à votre loader racine
 export const loader = withJods([user, cart]);
 
 export default function App() {
@@ -523,7 +523,7 @@ export default function App() {
       <body>
         <Outlet />
 
-        {/* This makes the jods data available to the client */}
+        {/* Ceci rend les données jods disponibles côté client */}
         <script
           dangerouslySetInnerHTML={{
             __html: `window.__JODS_DATA__ = ${JSON.stringify(
@@ -538,30 +538,30 @@ export default function App() {
 }
 ```
 
-**Technical Details:**
+**Détails techniques :**
 
-- The `rehydrateClient` function uses `Object.assign` to update store properties, which properly triggers signals in the reactive system
-- It handles missing or partial snapshots gracefully, only updating stores that have matching data
-- This is essential for the "hydration" phase of a Remix application, where server-rendered HTML becomes interactive
+- La fonction `rehydrateClient` utilise `Object.assign` pour mettre à jour les propriétés du store, ce qui déclenche correctement les signaux du système réactif
+- Elle gère avec élégance les instantanés manquants ou partiels, en ne mettant à jour que les stores qui ont des données correspondantes
+- Ceci est essentiel pour la phase d'« hydratation » d'une application Remix, où le HTML rendu côté serveur devient interactif
 
-## 🛠️ Utility Functions
+## 🛠️ Fonctions utilitaires
 
 ### 📸 `getJodsSnapshot()`
 
-Creates a snapshot of all registered jods stores.
+Crée un instantané de tous les stores jods enregistrés.
 
-**Returns:** An object containing all store states by name
+**Retourne :** Un objet contenant tous les états des stores par nom
 
-**Example:**
+**Exemple :**
 
 ```typescript
 import { getJodsSnapshot } from "jods/remix";
 
-// In your loader
+// Dans votre loader
 export const loader = async () => {
-  // ...load data and update stores
+  // ...charger les données et mettre à jour les stores
 
-  // Get snapshot of all stores
+  // Obtenir un instantané de tous les stores
   const storeSnapshot = getJodsSnapshot();
 
   return { snapshot: storeSnapshot };
@@ -570,49 +570,49 @@ export const loader = async () => {
 
 ### 🔌 `connectActionToJods(store, actionHandler)`
 
-Connects an existing Remix action to a jods store.
+Relie une action Remix existante à un store jods.
 
-**Parameters:**
+**Paramètres :**
 
-| Name            | Type       | Description                           |
-| --------------- | ---------- | ------------------------------------- |
-| `store`         | `Object`   | A jods store created with defineStore |
-| `actionHandler` | `Function` | The existing Remix action handler     |
+| Nom             | Type       | Description                             |
+| --------------- | ---------- | --------------------------------------- |
+| `store`         | `Object`   | Un store jods créé avec defineStore     |
+| `actionHandler` | `Function` | Le handler d'action Remix existant      |
 
-**Returns:** A new action handler that updates the jods store
+**Retourne :** Un nouveau handler d'action qui met à jour le store jods
 
-**Example:**
+**Exemple :**
 
 ```typescript
 import { connectActionToJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
-// Existing action
+// Action existante
 const existingAction = async ({ request }) => {
   const form = await request.formData();
   const updatedUser = await updateUser(form);
   return updatedUser;
 };
 
-// Connect to jods
+// Relier à jods
 export const action = connectActionToJods(user, existingAction);
 ```
 
 ### 🔒 `setJodsCacheControl(headers, options)`
 
-Utility to set cache control headers for jods store loaders.
+Utilitaire pour définir les en-têtes de contrôle de cache des loaders de stores jods.
 
-**Parameters:**
+**Paramètres :**
 
-| Name                           | Type      | Description                                         |
-| ------------------------------ | --------- | --------------------------------------------------- |
-| `headers`                      | `Headers` | The headers object from the loader                  |
-| `options`                      | `Object`  | Cache configuration options                         |
-| `options.maxAge`               | `number`  | Maximum age in seconds (default: 0)                 |
-| `options.staleWhileRevalidate` | `number`  | Stale-while-revalidate time in seconds (default: 0) |
-| `options.private`              | `boolean` | Whether the response is private (default: true)     |
+| Nom                            | Type      | Description                                                 |
+| ------------------------------ | --------- | ----------------------------------------------------------- |
+| `headers`                      | `Headers` | L'objet headers du loader                                   |
+| `options`                      | `Object`  | Options de configuration du cache                           |
+| `options.maxAge`               | `number`  | Âge maximal en secondes (par défaut : 0)                    |
+| `options.staleWhileRevalidate` | `number`  | Durée stale-while-revalidate en secondes (par défaut : 0)   |
+| `options.private`              | `boolean` | Indique si la réponse est privée (par défaut : true)        |
 
-**Example:**
+**Exemple :**
 
 ```typescript
 import { setJodsCacheControl } from "jods/remix";
@@ -623,7 +623,7 @@ export const products = defineStore({
   loader: async ({ request }) => {
     const headers = new Headers();
 
-    // Set cache for 5 minutes
+    // Définir un cache de 5 minutes
     setJodsCacheControl(headers, {
       maxAge: 300,
       staleWhileRevalidate: 600,
@@ -635,17 +635,17 @@ export const products = defineStore({
 });
 ```
 
-## 🧠 Advanced Techniques
+## 🧠 Techniques avancées
 
-### 🔍 Accessing Initial Server Data via `useLoaderData()`
+### 🔍 Accéder aux données serveur initiales via `useLoaderData()`
 
-While `useJodsStore` is the recommended way to access jods data, you can also access the initial server-loaded data via `useLoaderData().__jods`. This is primarily useful for debugging and specialized use cases.
+Bien que `useJodsStore` soit le moyen recommandé d'accéder aux données jods, vous pouvez aussi accéder aux données initiales chargées côté serveur via `useLoaderData().__jods`. Ceci est surtout utile pour le débogage et les cas spécialisés.
 
-**When to use `useLoaderData().__jods`:**
+**Quand utiliser `useLoaderData().__jods` :**
 
-- 🐞 For debugging server/client state differences
-- 🔄 When implementing "reset to initial values" functionality
-- 🔎 When you specifically need to know what data was initially rendered by the server
+- 🐞 Pour déboguer les différences d'état serveur/client
+- 🔄 Lors de l'implémentation d'une fonctionnalité « réinitialiser aux valeurs initiales »
+- 🔎 Lorsque vous avez précisément besoin de savoir quelles données ont été initialement rendues par le serveur
 
 ```tsx
 import { useLoaderData } from "@remix-run/react";
@@ -653,24 +653,24 @@ import { useJodsStore } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
 export default function DebugComponent() {
-  // Reactive store data that updates with form submissions/mutations
+  // Données réactives du store qui se mettent à jour avec les soumissions/mutations
   const userData = useJodsStore(user);
 
-  // Static snapshot of initial server data (never changes)
+  // Instantané statique des données serveur initiales (ne change jamais)
   const data = useLoaderData();
   const initialUserData = data.__jods?.user;
 
-  // Compare current state to initial server state
+  // Comparer l'état actuel à l'état serveur initial
   const hasChanged =
     JSON.stringify(userData) !== JSON.stringify(initialUserData);
 
   return (
     <div>
-      <div>Current state: {JSON.stringify(userData)}</div>
-      <div>Initial state: {JSON.stringify(initialUserData)}</div>
+      <div>État actuel : {JSON.stringify(userData)}</div>
+      <div>État initial : {JSON.stringify(initialUserData)}</div>
       {hasChanged && (
         <button onClick={() => user.setState(initialUserData)}>
-          Reset to initial state
+          Réinitialiser à l'état initial
         </button>
       )}
     </div>
@@ -678,21 +678,21 @@ export default function DebugComponent() {
 }
 ```
 
-## 🧰 Internal Utilities
+## 🧰 Utilitaires internes
 
 ### 🔄 `parseFormData(formData)`
 
-Converts a FormData object into a structured JavaScript object.
+Convertit un objet FormData en objet JavaScript structuré.
 
-**Parameters:**
+**Paramètres :**
 
-| Name       | Type       | Description                  |
-| ---------- | ---------- | ---------------------------- |
-| `formData` | `FormData` | The FormData object to parse |
+| Nom        | Type       | Description                    |
+| ---------- | ---------- | ------------------------------ |
+| `formData` | `FormData` | L'objet FormData à analyser    |
 
-**Returns:** Parsed JavaScript object
+**Retourne :** Objet JavaScript analysé
 
-**Example:**
+**Exemple :**
 
 ```typescript
 import { parseFormData } from "jods/remix";
@@ -702,5 +702,5 @@ form.append("user.name", "Burt Macklin");
 form.append("user.email", "burt.macklin@fbi.pawnee.city");
 
 const parsed = parseFormData(form);
-// Result: { user: { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" } }
+// Résultat : { user: { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" } }
 ```
