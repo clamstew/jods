@@ -66,5 +66,9 @@
   "footer.animation.pause": {
     "message": "Mettre en pause les animations",
     "description": "Accessible label for the pause button"
+  },
+  "footer.animation.play": {
+    "message": "Lire les animations",
+    "description": "Accessible label for the play button"
   }
 }

@@ -1,0 +1,653 @@
+---
+title: Utiliser jods avec les Web Components
+description: Éléments personnalisés simples avec un store jods. Sans aide de markup, avec JodsElement, ou avec shadow
+---
+
+# Utiliser jods avec les Web Components
+
+Un store jods est un objet simple que vous mutez (`counter.count++`). Un élément personnalisé est une classe simple. Reliez-les avec `subscribe`. Pas de hooks, pas de compilateur.
+
+Gardez les classes `JodsElement` dans leurs propres fichiers. Ordre de markup recommandé :
+
+1. `jods/h` (**401 B** gzip) - défaut / recommandé
+2. `jods/html` (**2.93 kB** gzip, **0 B** s'il n'est pas utilisé) - templates étiquetés façon Lit
+3. `jods/element` brut (**1.57 kB** gzip) - DOM nu, sans aide de markup
+
+Ajoutez le `jods/list` optionnel (**522 B** gzip) lorsque des lignes avec clé doivent conserver l'identité du DOM et le focus. Ce n'est pas une aide de markup et cela ne change pas l'ordre ci-dessus.
+
+Un store partagé pour les exemples ci-dessous :
+
+```js
+import { store } from "jods";
+const counter = store({ count: 0 });
+```
+
+## 1. `HTMLElement` brut
+
+Recette minimale (~15 lignes). Vous gérez vous-même la garde de construction et le regroupement.
+
+```js
+class XCounter extends HTMLElement {
+  connectedCallback() {
+    if (!this.built) {
+      this.built = true;
+      this.innerHTML = `<button id="dec">-</button><b></b><button id="inc">+</button>`;
+      this.querySelector("#inc").onclick = () => counter.count++;
+      this.querySelector("#dec").onclick = () => counter.count--;
+    }
+    this.stop = counter.subscribe(() => this.render());
+  }
+  disconnectedCallback() {
+    this.stop?.();
+  }
+  render() {
+    this.querySelector("b").textContent = counter.count;
+  }
+}
+customElements.define("x-counter", XCounter);
+```
+
+`subscribe()` rappelle immédiatement, donc le premier rendu est synchrone. Le regroupement (fusionner plusieurs mutations en un seul rendu) est quelque chose que vous ajouteriez vous-même avec `queueMicrotask`.
+
+## 2. `JodsElement`
+
+Le même compteur. `build(root)` s'exécute **une fois** par instance ; les écouteurs vivent sur les boutons ; mettez le `<b>` en cache.
+
+```js
+// counter-card.ts
+import { JodsElement, define } from "jods/element";
+
+class XCounter extends JodsElement {
+  store = counter;
+  build(root) {
+    const dec = document.createElement("button");
+    const inc = document.createElement("button");
+    dec.textContent = "-";
+    inc.textContent = "+";
+    dec.onclick = () => counter.count--;
+    inc.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(dec, this.b, inc);
+  }
+  render() {
+    this.b.textContent = counter.count;
+  }
+}
+define("x-counter", XCounter);
+```
+
+Ce que la classe de base fait pour vous :
+
+- **construction unique** : `build(root)` uniquement à la première connexion (les déplacements / reconnexions l'ignorent)
+- **abonnement / désabonnement** : câblés dans `connectedCallback` / `disconnectedCallback`
+- **regroupement** : les notifications du store passent par `update()`, et plusieurs écritures synchrones ou attributs observés se fusionnent en un rendu de microtâche.
+
+Utilisez `onconnect` / `ondisconnect` pour les ressources externes (écouteurs window, timers), pas pour configurer le DOM.
+
+## 3. `JodsElement` + shadow
+
+Une seule ligne change : `static shadow = true`. Les styles à portée restent à l'intérieur.
+
+```js
+class XCounter extends JodsElement {
+  static shadow = true;
+  store = counter;
+  build(root) {
+    root.innerHTML = `<style>b{font:600 1.2rem system-ui}</style>`;
+    const dec = document.createElement("button");
+    const inc = document.createElement("button");
+    dec.textContent = "-";
+    inc.textContent = "+";
+    dec.onclick = () => counter.count--;
+    inc.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(dec, this.b, inc);
+  }
+  render() {
+    this.b.textContent = counter.count;
+  }
+}
+```
+
+`true` signifie `{ mode: "open" }`. Passez un `ShadowRootInit` complet pour le mode fermé. Un `shadowRoot` existant (shadow DOM déclaratif) est réutilisé.
+
+## 4. `static props`
+
+Déclarez des props par instance avec un objet simple de valeurs par défaut. Les types viennent de `typeof` sur chaque valeur par défaut. Les clés primitives deviennent des propriétés réactives de l'instance et des attributs observés en kebab-case. Les clés objet, `null`, `undefined` et fonction restent uniquement en JS. Utilisez ceci pour passer des props du parent à l'enfant.
+
+```js
+// badge-card.ts
+import { JodsElement, define } from "jods/element";
+
+class XBadge extends JodsElement {
+  static shadow = true;
+  static props = {
+    count: 0,
+    items: [],
+    onSelect: () => {},
+    label: "",
+    maxItems: 10,
+    disabled: false,
+    user: null,
+  };
+
+  render() {
+    this.root.textContent = `${this.label} (${this.maxItems})`;
+  }
+}
+define("x-badge", XBadge);
+```
+
+En TypeScript, ajoutez des champs `declare` correspondants sur la sous-classe (`declare label: string`). Les propriétés directes correspondent aux éléments natifs, donc `jods/html` peut lier `` .user=${user} `` et `jods/h` peut passer `{ label, maxItems, ".user": user }`.
+
+Règles :
+
+- `string` : attribut observé. Un attribut manquant conserve la valeur par défaut.
+- `number` : attribut observé. `null`, `""` et `NaN` reviennent à la valeur par défaut. `"0"`, `"-5"` et `"3.14"` sont convertis avec `Number`.
+- `boolean` : présence HTML. Présent signifie `true`, y compris `disabled="false"`. Absent signifie `false`.
+- Affecter `el.maxItems = 20` ou `el.user = next` ignore les no-ops de `Object.is` et appelle `update()`.
+- Les attributs ne se reflètent pas par défaut. Les écritures JS restent hors du DOM.
+- Les propriétés propres antérieures à l'upgrade (`el.items = [...]` avant `customElements.define()`) sont récupérées à la connexion.
+- Une propriété JS définie avant la connexion l'emporte sur la valeur par défaut.
+- Les attributs HTML initiaux sont lus avant le premier rendu. La connexion peint tout de même une fois.
+
+Mise en garde pour un `boolean` par défaut à `true` : retirer l'attribut donne `false`, même si la valeur par défaut était `true`. C'est le comportement HTML standard de présence.
+
+Les valeurs par défaut de tableau et d'objet sont partagées par référence entre les instances. `static props` est un sac superficiel de primitifs. Remplacez les tableaux et les objets. Une mutation en place telle que `.push()` n'appelle pas `update()`.
+
+En développement, les valeurs par défaut objet simple et tableau dans `static props` sont gelées en profondeur, et `jods/element` avertit une fois par valeur mutable. Les objets et tableaux imbriqués sont aussi gelés. Les proxies de `store()`, les callbacks et les instances de classe (`Date`, `Map`, `Set`, nœuds DOM, classes personnalisées) restent intacts. Node et les bundlers chargent `dist/element.dev.js` via la condition d'export `development`. Le `jods/element` de production reste dépouillé (**0 B**).
+
+```js
+// À éviter : mute la valeur par défaut partagée et ignore update()
+this.items.push(x);
+
+// À préférer : le remplacement immuable déclenche update()
+this.items = [...this.items, x];
+```
+
+Pour des collections mutables ou un état réactif par instance, préférez `store()` :
+
+```js
+// list-card.ts
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+
+class XList extends JodsElement {
+  state = store({ items: [] });
+  store = this.state;
+  render() {
+    this.root.textContent = this.state.items.join(",");
+  }
+}
+define("x-list", XList);
+```
+
+```js
+class XItems extends JodsElement {
+  static props = { items: [] };
+  render() {
+    this.root.textContent = this.items.join(",");
+  }
+}
+const a = new XItems();
+const b = new XItems();
+a.items.push("x"); // TypeError en développement (valeur par défaut partagée gelée)
+a.items = [...a.items, "x"]; // remplacement réactif
+```
+
+Une sous-classe sans son propre `static props` hérite de l'objet parent. Une sous-classe qui déclare `static props` le remplace. Étendez en étalant l'objet parent : `static props = { ...Parent.props, extra: "" }`. Si la sous-classe définit déjà un getter ou un setter pour une clé, `JodsElement` laisse cet accesseur intact.
+
+Évitez les noms intégrés de `HTMLElement` tels que `id`, `title` et `hidden`.
+
+## Aides de markup (`jods/h` et `jods/html`)
+
+Gardez les classes `JodsElement` dans leurs propres fichiers. Les aides de markup sont des **entrées optionnelles distinctes**, de sorte que `jods/element` reste à **1.57 kB** gzip et que `{ store }` ne change pas lorsque vous ne les importez pas.
+
+| Entrée | Import | gzip mesuré | Utiliser quand |
+| --- | --- | --- | --- |
+| `jods/h` | `import { h } from "jods/h"` | **401 B** | Chemin le plus petit ; agents et UI minuscules |
+| `jods/html` | `import { html } from "jods/html"` | **2.93 kB** | Templates HTML lisibles avec mises à jour en place |
+| `jods/list` | `import { reconcileList } from "jods/list"` | **522 B** | Lignes avec clé et identité DOM stable |
+
+Les deux exigent un DOM (`document`). Aucune n'est tirée par `import { store } from "jods"` ni par `import { JodsElement } from "jods/element"`.
+
+### Hyperscript `jods/h` (**401 B** gzip)
+
+```js
+// counter-card.ts
+import { h } from "jods/h";
+import { JodsElement, define } from "jods/element";
+
+class XCounter extends JodsElement {
+  store = counter;
+  build(root) {
+    this.b = h("b");
+    root.append(
+      h("button", { onclick: () => counter.count-- }, "-"),
+      this.b,
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+  render() {
+    this.b.textContent = String(counter.count);
+  }
+}
+define("x-counter", XCounter);
+```
+
+`h(tag, props?, ...children)` :
+
+- Passez `null` pour `props` lorsque vous n'avez que des enfants : `h("div", null, "hi")`.
+- Les clés `on*` avec une valeur fonction appellent `addEventListener(name.slice(2), fn)` (`onclick` → `"click"`). Utilisez des noms d'événement en minuscules (`onclick`, pas `onClick`).
+- Les clés qui commencent par `"."` définissent une propriété DOM **après** l'ajout des enfants, donc `h("select", { ".value": "b" }, optionA, optionB)` fonctionne.
+- Les autres clés sont des attributs HTML : `null` / `undefined` / `false` retirent l'attribut ; `true` définit `""` ; sinon `String(value)`. `style` est un attribut chaîne (`style: "color:red"`), pas un objet de style.
+- Enfants : `null` / `undefined` / `false` / `true` sont ignorés (ainsi `cond && h(...)` ne rend rien). Les tableaux s'aplatissent à n'importe quelle profondeur. Les `Node` sont ajoutés tels quels. Les autres primitifs deviennent des nœuds texte.
+
+`jods/h` crée **uniquement des éléments HTML**. Pour le SVG, utilisez `jods/html` ou `document.createElementNS`. Ne passez pas de chaînes non fiables à `onclick` ou à `.innerHTML`. Placez le texte utilisateur dans les enfants / `textContent`.
+
+### Templates étiquetés `jods/html` (**2.93 kB** gzip)
+
+```js
+// counter-card.ts
+import { html } from "jods/html";
+import { JodsElement, define } from "jods/element";
+
+class XCounter extends JodsElement {
+  store = counter;
+  render() {
+    return html`
+      <button @click=${() => counter.count--}>-</button>
+      <b>${counter.count}</b>
+      <button @click=${() => counter.count++}>+</button>
+    `;
+  }
+}
+define("x-counter", XCounter);
+```
+
+`html` renvoie `{ strings, values }`. `JodsElement.render()` peut renvoyer ce résultat. L'élément le monte dans `this.root` via `Symbol.for("jods.render")`. `jods/element` et `jods/html` restent des entrées distinctes. Aucune n'importe l'autre.
+
+Vous pouvez toujours appeler `render(container, result)` vous-même. Au premier appel, il monte. Lorsque le **même `TemplateStringsArray` du point d'appel** est réutilisé, il ne met à jour en place que les zones d'insertion qui ont changé. Les nœuds DOM, le focus, la sélection et l'état des `<input>` restent en place.
+
+Gardez le template à un seul point d'appel pour que les rendus suivants mettent à jour en place.
+
+Zones d'insertion :
+
+| Syntaxe | Rôle |
+| --- | --- |
+| `` html`<p>${v}</p>` `` | Texte / enfant. Chaînes, nombres, `Node`, résultats `html` imbriqués, tableaux imbriqués. Ignore `null` / `undefined` / `false` / `true`. |
+| `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. |
+| `` class="card ${active ? "on" : ""}" `` | Attribut partiel / à plusieurs trous. Segments statiques + valeurs converties en chaîne ; `null` / `undefined` / `false` deviennent `""`. Aussi `style="width:${w}%"` et `href="/items/${id}/${slug}"`. |
+| `` ?disabled=${cond} `` | Attribut booléen. Une valeur truthy définit `""` ; une valeur falsy le retire. |
+| `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
+| `` @click=${fn} `` | Écouteur d'événement. Se remplace lorsque l'identité de la fonction change ; se retire avec `null` / `undefined` / `false` ; ne fait rien lorsque la même référence est passée à nouveau. |
+
+Les tableaux enfants dans `html` se réconcilient toujours **par position**. Pour des lignes avec clé, conservez un nœud conteneur stable et appelez `reconcileList` depuis `jods/list` (voir [Listes et inputs](#lists-and-inputs)).
+
+### Mises en garde de `jods/html`
+
+- **Identité du point d'appel.** L'analyse est mise en cache sur l'objet `TemplateStringsArray`. Gardez le template à un seul point d'appel (une fonction ou une méthode). Deux templates qui se ressemblent à des endroits différents sont des templates différents et se remontent.
+- **Listes positionnelles.** Les tableaux enfants déplacent le contenu par index. Utilisez `jods/list` lorsque les lignes doivent conserver leur identité lors d'un réordonnancement.
+- **Éléments à texte brut.** Les trous à l'intérieur de `<textarea>`, `<style>`, `<title>` et `<script>` ne sont pas fiables. Ces éléments traitent le markup comme du texte. Définissez plutôt `.value` / `textContent`.
+- **Contenu de `<template>`.** Les trous à l'intérieur d'un élément `<template>` imbriqué ne sont pas parcourus.
+- **Marqueurs de commentaire.** Les trous d'enfant laissent des marqueurs de commentaire avec nonce dans le DOM vivant (`innerHTML` les affichera). Les marqueurs internes de commentaire et d'attribut utilisent un nonce par chargement, afin que des commentaires statiques tels que `<!--j#0-->` n'entrent pas en collision.
+- **Navigateur uniquement.** `render` a besoin de `document`.
+- **Trusted Types.** Le montage assigne `innerHTML` sur un `<template>`. Une CSP Trusted Types doit autoriser cette assignation (ou une politique capable de produire le markup).
+- **Conteneurs vidés.** Si autre chose appelle `container.replaceChildren()` ou définit `innerHTML = ""`, le `render` suivant avec le même template remonte au lieu de mettre à jour des nœuds détachés.
+
+## Quand utiliser quoi
+
+| Choix | Utiliser quand |
+| --- | --- |
+| `jods/h` (**401 B**) | Chemin de markup par défaut - aide la plus petite |
+| `jods/html` (**2.93 kB**) | Templates HTML lisibles avec mises à jour en place |
+| `jods/element` brut (**1.57 kB**) | DOM nu sans aide de markup |
+| `+ jods/list` (**522 B**) | Lignes avec clé qui doivent conserver l'identité du DOM et le focus |
+| `+ static props` | Props parent-enfant et attributs observés |
+| `+ static shadow` | Encapsulation des styles / du DOM |
+| `HTMLElement` brut | Zéro dépendance à `jods/element` |
+| Déjà sur Lit | Appelez `store.subscribe(() => this.requestUpdate())` et ignorez `JodsElement` |
+
+## Ce qui est encapsulé
+
+| | Light DOM | Shadow DOM |
+| --- | --- | --- |
+| Le CSS de la page entre | oui | non (sauf `::part` / `::slotted`) |
+| Vos styles sortent | oui | non |
+| `document.querySelector` trouve les enfants | oui | non |
+| Enfants / slots existants | facile | utilisez `<slot>` |
+| Reciblage de `target` d'événement | non | oui. Écoutez sur les nœuds à l'intérieur de `root`, pas sur l'hôte |
+
+`JodsElement` encapsule uniquement le **cycle de vie**, pas l'état, pas les styles. Un `const counter = store(...)` au niveau module est partagé par toutes les instances. Pour un état par instance :
+
+```js
+class XCounter extends JodsElement {
+  store = store({ count: 0 }); // un store par élément
+  // ...
+}
+```
+
+## Cycle de vie
+
+```
+première connexion :  build(root) → onconnect → subscribe → render (sync)
+changement de store : schedule → render (une microtâche)
+déconnexion :         unsubscribe → ondisconnect
+reconnexion :         onconnect → subscribe → render (sync)   // build ignoré
+```
+
+## Plusieurs stores
+
+```js
+class Summary extends JodsElement {
+  stores = [counter, todos];
+  render() {
+    this.textContent = `${counter.count} / ${todos.left}`;
+  }
+}
+```
+
+La connexion peint une fois pour tous les stores liés. Chaque store suit les
+dépendances à grain fin à partir de ce rendu (et des rendus suivants), de sorte
+que les clés non lues ne repeignent pas. Un changement d'une clé lue sur l'un ou
+l'autre store programme un seul re-rendu.
+
+## Listes et inputs {#lists-and-inputs}
+
+Les listes avec clé réutilisent les nœuds de ligne par id, de sorte qu'un `<input>` à l'intérieur d'une ligne conserve le focus lors d'un réordonnancement, d'une insertion et d'une suppression. Importez `reconcileList` depuis le `jods/list` optionnel (**522 B** gzip). Les apps qui ne l'utilisent pas paient **0 B** sur `jods`, `jods/element`, `jods/h` et `jods/html`.
+
+`reconcileList(parent, items, keyOf, render)` :
+
+- `parent` doit contenir uniquement des lignes de liste (`ul`, `ol`, `tbody`, ou un enveloppeur dédié).
+- `keyOf(item, index)` doit renvoyer un primitif stable (`id`).
+- `render(item, index, node)` reçoit le nœud précédent pour cette clé (`undefined` à la première création). Mettez ce nœud à jour en place et renvoyez un nœud `Element` ou `Text`. Ne renvoyez pas un `DocumentFragment` (il se vide au passage suivant) ni un `HtmlResult` (cela lance une `TypeError`).
+- Les clés manquantes (`null` / `undefined`) ou en double ignorent cet élément. Les nœuds de ligne inutilisés sont retirés.
+
+Placez le texte utilisateur dans `textContent` ou dans le `.value` de l'input. N'écrivez un champ que lorsqu'il a changé.
+
+### TodoList avec `jods/h` (recommandé)
+
+```js
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+import { h } from "jods/h";
+import { reconcileList } from "jods/list";
+
+const todos = store({
+  items: [{ id: 1, text: "Try jods", done: false }],
+  draft: "",
+  nextId: 2,
+});
+
+class TodoList extends JodsElement {
+  store = todos;
+  build(root) {
+    this.input = h("input", {
+      oninput: () => {
+        todos.draft = this.input.value;
+      },
+    });
+    this.ul = h("ul");
+    const form = h(
+      "form",
+      {
+        onsubmit: (e) => {
+          e.preventDefault();
+          const text = todos.draft.trim();
+          if (!text) return;
+          todos.batch(() => {
+            todos.items.push({
+              id: todos.nextId++,
+              text,
+              done: false,
+            });
+            todos.draft = "";
+          });
+        },
+      },
+      this.input,
+      h("button", { type: "submit" }, "Add")
+    );
+    this.ul.onclick = (e) => {
+      const t = e.target;
+      const li = t.closest("li");
+      if (!li) return;
+      const id = Number(li.dataset.id);
+      const item = todos.items.find((row) => row.id === id);
+      if (!item) return;
+      if (t.matches("[data-toggle]")) item.done = !item.done;
+      if (t.matches("[data-del]")) {
+        todos.items = todos.items.filter((row) => row.id !== id);
+      }
+      if (t.matches("[data-up]")) {
+        const i = todos.items.indexOf(item);
+        if (i > 0) {
+          const next = todos.items.slice();
+          const swap = next[i - 1];
+          next[i - 1] = next[i];
+          next[i] = swap;
+          todos.items = next;
+        }
+      }
+    };
+    this.ul.oninput = (e) => {
+      const t = e.target;
+      if (!t.matches("[data-edit]")) return;
+      const li = t.closest("li");
+      if (!li) return;
+      const item = todos.items.find((row) => row.id === Number(li.dataset.id));
+      if (item) item.text = t.value;
+    };
+    root.append(form, this.ul);
+  }
+  render() {
+    if (this.input.value !== todos.draft) this.input.value = todos.draft;
+    reconcileList(
+      this.ul,
+      todos.items,
+      (item) => item.id,
+      (item, _index, node) => {
+        const li =
+          node ??
+          h(
+            "li",
+            { "data-id": String(item.id) },
+            h("input", { type: "checkbox", "data-toggle": "" }),
+            h("input", { "data-edit": "" }),
+            h("button", { type: "button", "data-up": "" }, "Up"),
+            h("button", { type: "button", "data-del": "" }, "Delete")
+          );
+        const box = li.querySelector("[data-toggle]");
+        const edit = li.querySelector("[data-edit]");
+        box.checked = item.done;
+        if (edit.value !== item.text) edit.value = item.text;
+        li.classList.toggle("done", item.done);
+        return li;
+      }
+    );
+  }
+}
+define("x-todo-list", TodoList);
+```
+
+Les écritures directes dans le store (`item.done = !item.done`, `todos.items.push(...)`, `todos.items = next`) programment un seul rendu de `JodsElement`. Pas de hooks.
+
+### La même liste avec `jods/html`
+
+Conservez un nœud `<ul>` stable. Réconciliez les lignes dedans, puis placez ce nœud dans le template :
+
+```js
+import { html } from "jods/html";
+import { reconcileList } from "jods/list";
+
+class TodoList extends JodsElement {
+  store = todos;
+  build() {
+    this.ul = document.createElement("ul");
+  }
+  render() {
+    reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
+      const li = node ?? document.createElement("li");
+      li.dataset.id = String(item.id);
+      if (li.textContent !== item.text) li.textContent = item.text;
+      return li;
+    });
+    return html`
+      <form>...</form>
+      ${this.ul}
+    `;
+  }
+}
+```
+
+Les tableaux enfants de `html` restent positionnels. Le nœud stable `this.ul` est ce qui conserve l'identité des lignes.
+
+### La même liste avec `jods/element` brut
+
+```js
+reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
+  const li = node ?? document.createElement("li");
+  li.dataset.id = String(item.id);
+  if (li.textContent !== item.text) li.textContent = item.text;
+  li.classList.toggle("done", item.done);
+  return li;
+});
+```
+
+## Recettes
+
+Ceci reste dans votre composant, pas dans `jods/element`.
+
+### Planification avec `requestAnimationFrame`
+
+Le regroupement par microtâche est le comportement par défaut. Préférez rAF lorsque vous voulez vous aligner sur le rendu (par ex. une UI liée au défilement).
+`update()` est le point de surcharge pris en charge ; les champs ci-dessous sont des détails d'implémentation de `JodsElement`
+et peuvent changer. Préférez copier cette recette avec soin, ou ouvrez une issue si vous avez besoin d'un hook public de planification.
+Un `update()` surchargé doit appeler `this._paint()` (pas `this.render()`) afin que les lectures conditionnelles dans `render()` soient à nouveau suivies :
+
+```js
+// dans une sous-classe : remplacer la microtâche de update par rAF
+update() {
+  if (this._queued || !this._subs) return;
+  this._queued = true;
+  requestAnimationFrame(() => {
+    if (!this._queued) return;
+    this._queued = false;
+    if (this._subs) this._paint();
+  });
+}
+```
+
+### Nettoyage avec `AbortSignal`
+
+```js
+onconnect() {
+  this.ac = new AbortController();
+  window.addEventListener("resize", () => this.update(), {
+    signal: this.ac.signal,
+  });
+  fetch("/api", { signal: this.ac.signal });
+}
+ondisconnect() {
+  this.ac.abort();
+}
+```
+
+### `adoptedStyleSheets`
+
+```js
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(`b { font-weight: 600 }`);
+
+class XCounter extends JodsElement {
+  static shadow = true;
+  build(root) {
+    root.adoptedStyleSheets = [sheet];
+    // ...
+  }
+}
+```
+
+### `ElementInternals` (associé à un formulaire)
+
+```js
+class XScore extends JodsElement {
+  static formAssociated = true;
+  build() {
+    this.internals = this.attachInternals();
+  }
+  render() {
+    this.internals.setFormValue(String(counter.count));
+  }
+}
+```
+
+### Props via getters / setters
+
+Préférez `static props` pour le cas courant. Utilisez des accesseurs manuels lorsque vous avez besoin d'une coercition personnalisée ou d'une réflexion d'attributs.
+
+`attributeChangedCallback` appelle déjà `update()`. Reflétez les attributs avec des setters :
+
+```js
+class XLabel extends JodsElement {
+  static observedAttributes = ["caption"];
+  get caption() {
+    return this.getAttribute("caption") || "";
+  }
+  set caption(v) {
+    this.setAttribute("caption", v); // → attributeChangedCallback → update()
+  }
+  render() {
+    this.textContent = this.caption;
+  }
+}
+```
+
+Pour les props qui ne sont pas des attributs, appelez vous-même `this.update()` depuis le setter.
+
+### Shadow DOM déclaratif (DSD)
+
+Si l'hôte a déjà un `shadowRoot` (depuis le SSR / `<template shadowrootmode="open">`), `JodsElement` le réutilise et n'appelle pas `attachShadow` à nouveau. Placez le markup dans ce template. `build(root)` s'exécute tout de même une fois pour câbler les écouteurs et mettre les nœuds en cache.
+
+## Interopérabilité avec Lit
+
+```js
+import { LitElement, html } from "lit";
+
+class LitCounter extends LitElement {
+  connectedCallback() {
+    super.connectedCallback();
+    this.stop = counter.subscribe(() => this.requestUpdate());
+  }
+  disconnectedCallback() {
+    this.stop?.();
+    super.disconnectedCallback();
+  }
+  render() {
+    return html`<button @click=${() => counter.count++}>${counter.count}</button>`;
+  }
+}
+```
+
+## Cela reste votre responsabilité
+
+- Lisez le store **vivant** dans `render()` (`counter.count`), pas les arguments d'instantané de `subscribe`. Lire un instantané (ou ne lire aucune clé) ne suit rien, donc vous redessinez à chaque changement jusqu'à ce qu'un rendu enregistre des dépendances à grain fin.
+- Les dépendances sont **resuivies à chaque notification** (et à chaque rendu de `JodsElement`). Les clés que vous commencez à lire après qu'une condition a changé plus tard sont suivies lors de cette exécution, et les clés que vous cessez de lire ne notifient plus cet abonné.
+- Corrigez les nœuds dans `render()`, ou renvoyez `html\`...\``. Ne réassignez pas `innerHTML` (cela perd le focus / l'état des inputs). Préférez les mises à jour de listes avec clé à l'effacement des enfants.
+- Placez le texte utilisateur dans `textContent`, jamais comme HTML.
+- En shadow DOM, écoutez sur les nœuds à l'intérieur de `root`, pas sur l'hôte (`event.target` est reciblé).
+- Appelez `this.update()` depuis les setters de propriétés personnalisées. Les setters de `static props` et les attributs observés le font déjà.
+- Un `render()` qui lève une erreur est capturé et journalisé avec `console.error`. Corrigez le bug. L'élément continue de fonctionner.
+- `update()` et les attributs observés pendant le rendu de connexion ne programment pas un autre rendu.
+- Une écriture dans un store jods pendant le premier rendu de connexion ne repeint pas. L'affichage peut rester en retard par rapport à ce store.
+- Un store personnalisé qui notifie pendant `subscribe()` et qui est écrit pendant le premier rendu de connexion fait un suivi. L'affichage correspond.
+- Une reconnexion ou un rendu ultérieur qui écrit un store qu'il lit fait un suivi une fois.
+- Préférez écrire depuis les gestionnaires d'événements.
+- Le plafond de 8 tours arrête tout de même un `render()` ultérieur qui continue d'appeler `update()`.
+
+## Voir aussi
+
+- [Intégrations de frameworks](./framework-integrations) : React, Preact, Remix
+- [Réactivité à grain fin](../fine-grained-reactivity) : ce que suit `subscribe`
+- [Mises à jour groupées](../batch) : `store.batch()`
+- [Comparaison](../comparison)

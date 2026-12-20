@@ -3,29 +3,41 @@
     "message": "Siguiente",
     "description": "The label for version current"
   },
-  "sidebar.jodsSidebar.category.💿 Remix Integration": {
-    "message": "💿 Remix Integration",
-    "description": "The label for category 💿 Remix Integration in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.category.🎨 Design Iterations": {
-    "message": "🎨 Design Iterations",
-    "description": "The label for category 🎨 Design Iterations in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.category.📸 Screenshot System": {
-    "message": "📸 Screenshot System",
-    "description": "The label for category 📸 Screenshot System in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.✨ About jods": {
-    "message": "✨ About jods",
-    "description": "The label for the doc item ✨ About jods in sidebar jodsSidebar, linking to the doc about"
-  },
-  "sidebar.jodsSidebar.doc.🚀 Introduction": {
-    "message": "🚀 Introduction",
-    "description": "The label for the doc item 🚀 Introduction in sidebar jodsSidebar, linking to the doc intro"
-  },
   "sidebar.jodsSidebar.category.🎓 Tutorials": {
     "message": "🎓 Tutoriales",
     "description": "The label for category 🎓 Tutorials in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.category.📖 Guides": {
+    "message": "📖 Guías",
+    "description": "The label for category 📖 Guides in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.category.🔄 sync": {
+    "message": "🔄 sync",
+    "description": "The label for category 🔄 sync in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.category.💿 Remix Integration": {
+    "message": "💿 Integración con Remix",
+    "description": "The label for category 💿 Remix Integration in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.category.🧭 React Router Integration": {
+    "message": "🧭 Integración con React Router",
+    "description": "The label for category 🧭 React Router Integration in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.category.🎨 Design Iterations": {
+    "message": "🎨 Iteraciones de diseño",
+    "description": "The label for category 🎨 Design Iterations in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.category.📸 Screenshot System": {
+    "message": "📸 Sistema de capturas",
+    "description": "The label for category 📸 Screenshot System in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.✨ About jods": {
+    "message": "✨ Acerca de jods",
+    "description": "The label for the doc item ✨ About jods in sidebar jodsSidebar, linking to the doc about"
+  },
+  "sidebar.jodsSidebar.doc.🚀 Introduction": {
+    "message": "🚀 Introducción",
+    "description": "The label for the doc item 🚀 Introduction in sidebar jodsSidebar, linking to the doc intro"
   },
   "sidebar.jodsSidebar.doc.⚡ Quickstart (5-10 min)": {
     "message": "⚡ Inicio rápido (5-10 min)",
@@ -36,83 +48,163 @@
     "description": "The label for the doc item 🧠 Build an LLM Chat Portal (30 min) in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.📚 API Reference": {
-    "message": "📚 API Reference",
-    "description": "The label for the doc item 📚 API Reference in sidebar jodsSidebar, linking to the doc remix/api-reference"
+    "message": "📚 Referencia de la API",
+    "description": "The label for the doc item 📚 API Reference in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.💡 Examples": {
-    "message": "💡 Examples",
+    "message": "💡 Ejemplos",
     "description": "The label for the doc item 💡 Examples in sidebar jodsSidebar, linking to the doc examples"
   },
+  "sidebar.jodsSidebar.doc.🧱 Web Components": {
+    "message": "🧱 Web Components",
+    "description": "The label for the doc item 🧱 Web Components in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🔌 Framework Integrations": {
+    "message": "🔌 Integraciones con frameworks",
+    "description": "The label for the doc item 🔌 Framework Integrations in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🧩 Complex State Patterns": {
+    "message": "🧩 Patrones de estado complejos",
+    "description": "The label for the doc item 🧩 Complex State Patterns in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.⚡ Performance Best Practices": {
+    "message": "⚡ Mejores prácticas de rendimiento",
+    "description": "The label for the doc item ⚡ Performance Best Practices in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🔁 State Update Flow": {
+    "message": "🔁 Flujo de actualización de estado",
+    "description": "The label for the doc item 🔁 State Update Flow in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🧬 Fine-Grained Reactivity": {
+    "message": "🧬 Reactividad de grano fino",
+    "description": "The label for the doc item 🧬 Fine-Grained Reactivity in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🔋 Batch Updates": {
+    "message": "🔋 Actualizaciones por lotes",
+    "description": "The label for the doc item 🔋 Batch Updates in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🌀 Dynamics System": {
+    "message": "🌀 Sistema Dynamics",
+    "description": "The label for the doc item 🌀 Dynamics System in sidebar jodsSidebar"
+  },
   "sidebar.jodsSidebar.doc.🕰️ Time-Travel Debugging": {
-    "message": "🕰️ Time-Travel Debugging",
+    "message": "🕰️ Depuración con viaje en el tiempo",
     "description": "The label for the doc item 🕰️ Time-Travel Debugging in sidebar jodsSidebar, linking to the doc time-travel-debugging"
   },
   "sidebar.jodsSidebar.doc.🕰️ Time-Travel Debugging (Old)": {
-    "message": "🕰️ Depuración en el Tiempo (Antiguo)",
+    "message": "🕰️ Depuración en el tiempo (antiguo)",
     "description": "The label for the doc item 🕰️ Time-Travel Debugging (Old) in sidebar jodsSidebar, linking to the doc time-travel-debugging-old"
   },
+  "sidebar.jodsSidebar.doc.💾 State Persistence": {
+    "message": "💾 Persistencia de estado",
+    "description": "The label for the doc item 💾 State Persistence in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🗄️ Storage Adapters": {
+    "message": "🗄️ Adaptadores de almacenamiento",
+    "description": "The label for the doc item 🗄️ Storage Adapters in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🧪 Zod Integration": {
+    "message": "🧪 Integración con Zod",
+    "description": "The label for the doc item 🧪 Zod Integration in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🔌 Framework Integration": {
+    "message": "🔌 Integración con frameworks",
+    "description": "The label for the doc item 🔌 Framework Integration in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🛠️ Framework Usage": {
+    "message": "🛠️ Uso con frameworks",
+    "description": "The label for the doc item 🛠️ Framework Usage in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🖼️ Framework Examples": {
+    "message": "🖼️ Ejemplos con frameworks",
+    "description": "The label for the doc item 🖼️ Framework Examples in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.📡 Streaming": {
+    "message": "📡 Streaming",
+    "description": "The label for the doc item 📡 Streaming in sidebar jodsSidebar"
+  },
   "sidebar.jodsSidebar.doc.🌐 Overview": {
-    "message": "🌐 Overview",
-    "description": "The label for the doc item 🌐 Overview in sidebar jodsSidebar, linking to the doc remix/index"
+    "message": "🌐 Resumen",
+    "description": "The label for the doc item 🌐 Overview in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.💭 Remix Philosophy": {
+    "message": "💭 Filosofía de Remix",
+    "description": "The label for the doc item 💭 Remix Philosophy in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🪝 useJods - Unified Hook": {
+    "message": "🪝 useJods - Hook unificado",
+    "description": "The label for the doc item 🪝 useJods - Unified Hook in sidebar jodsSidebar, linking to the doc remix/useJods"
   },
   "sidebar.jodsSidebar.doc.🔄 Migration Guide": {
-    "message": "🔄 Migration Guide",
+    "message": "🔄 Guía de migración",
     "description": "The label for the doc item 🔄 Migration Guide in sidebar jodsSidebar, linking to the doc remix/migration-guide"
   },
   "sidebar.jodsSidebar.doc.🧩 Common Patterns": {
-    "message": "🧩 Common Patterns",
+    "message": "🧩 Patrones comunes",
     "description": "The label for the doc item 🧩 Common Patterns in sidebar jodsSidebar, linking to the doc remix/common-patterns"
   },
   "sidebar.jodsSidebar.doc.⚡ Performance Tips": {
-    "message": "⚡ Performance Tips",
+    "message": "⚡ Consejos de rendimiento",
     "description": "The label for the doc item ⚡ Performance Tips in sidebar jodsSidebar, linking to the doc remix/performance-tips"
   },
+  "sidebar.jodsSidebar.doc.🧠 Comparison": {
+    "message": "🧠 Comparación",
+    "description": "The label for the doc item 🧠 Comparison in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🪶 Bundle Size": {
+    "message": "🪶 Tamaño del bundle",
+    "description": "The label for the doc item 🪶 Bundle Size in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.📊 Benchmarks": {
+    "message": "📊 Benchmarks",
+    "description": "The label for the doc item 📊 Benchmarks in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.📦 Migrating to 2.0": {
+    "message": "📦 Migración a 2.0",
+    "description": "The label for the doc item 📦 Migrating to 2.0 in sidebar jodsSidebar"
+  },
   "sidebar.jodsSidebar.doc.🛠️ Maintainer's Guide": {
-    "message": "🛠️ Maintainer's Guide",
+    "message": "🛠️ Guía del mantenedor",
     "description": "The label for the doc item 🛠️ Maintainer's Guide in sidebar jodsSidebar, linking to the doc maintainers-guide"
   },
   "sidebar.jodsSidebar.doc.🌟 Overview": {
-    "message": "🌟 Overview",
+    "message": "🌟 Resumen",
     "description": "The label for the doc item 🌟 Overview in sidebar jodsSidebar, linking to the doc design-iterations/index"
   },
   "sidebar.jodsSidebar.doc.🔮 Vision": {
-    "message": "🔮 Vision",
+    "message": "🔮 Visión",
     "description": "The label for the doc item 🔮 Vision in sidebar jodsSidebar, linking to the doc design-iterations/vision"
   },
   "sidebar.jodsSidebar.doc.🔄 Complete Workflow": {
-    "message": "🔄 Complete Workflow",
+    "message": "🔄 Flujo de trabajo completo",
     "description": "The label for the doc item 🔄 Complete Workflow in sidebar jodsSidebar, linking to the doc design-iterations/workflow"
   },
   "sidebar.jodsSidebar.doc.✨ With AI": {
-    "message": "✨ With AI",
+    "message": "✨ Con IA",
     "description": "The label for the doc item ✨ With AI in sidebar jodsSidebar, linking to the doc design-iterations/with-ai"
   },
   "sidebar.jodsSidebar.doc.🔍 Command Reference": {
-    "message": "🔍 Referencia de Comandos",
+    "message": "🔍 Referencia de comandos",
     "description": "The label for the doc item 🔍 Command Reference in sidebar jodsSidebar, linking to the doc design-iterations/commands"
   },
   "sidebar.jodsSidebar.doc.📝 Feedback System": {
-    "message": "📝 Feedback System",
+    "message": "📝 Sistema de feedback",
     "description": "The label for the doc item 📝 Feedback System in sidebar jodsSidebar, linking to the doc design-iterations/feedback"
   },
   "sidebar.jodsSidebar.doc.📷 Overview": {
-    "message": "📷 Overview",
+    "message": "📷 Resumen",
     "description": "The label for the doc item 📷 Overview in sidebar jodsSidebar, linking to the doc design-iterations/screenshot-system/index"
   },
   "sidebar.jodsSidebar.doc.🚀 Getting Started": {
-    "message": "🚀 Primeros Pasos",
+    "message": "🚀 Primeros pasos",
     "description": "The label for the doc item 🚀 Getting Started in sidebar jodsSidebar, linking to the doc design-iterations/screenshot-system/getting-started"
   },
   "sidebar.jodsSidebar.doc.🧩 TestID Guidelines": {
-    "message": "🧩 TestID Guidelines",
+    "message": "🧩 Guías de TestID",
     "description": "The label for the doc item 🧩 TestID Guidelines in sidebar jodsSidebar, linking to the doc design-iterations/screenshot-system/testid-guidelines"
   },
   "sidebar.jodsSidebar.doc.⚙️ Advanced Usage": {
-    "message": "⚙️ Uso Avanzado",
+    "message": "⚙️ Uso avanzado",
     "description": "The label for the doc item ⚙️ Advanced Usage in sidebar jodsSidebar, linking to the doc design-iterations/screenshot-system/advanced"
-  },
-  "sidebar.jodsSidebar.doc.🪝 useJods - Unified Hook": {
-    "message": "🪝 useJods - Unified Hook",
-    "description": "The label for the doc item 🪝 useJods - Unified Hook in sidebar jodsSidebar, linking to the doc remix/useJods"
   }
 }
