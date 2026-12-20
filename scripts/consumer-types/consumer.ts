@@ -54,7 +54,21 @@ const stopStream = stream({ addEventListener() {} }, counter);
 
 class DemoElement extends JodsElement {}
 define("jods-consumer-demo", DemoElement);
+class StaticDemoElement extends JodsElement {
+  static {
+    this.define("jods-consumer-demo-static");
+  }
+}
+class DefinedDemoElement extends JodsElement {}
+const definedDemo: typeof DefinedDemoElement = DefinedDemoElement.define(
+  "jods-consumer-demo-defined"
+);
+const ChainedDemo = class extends JodsElement {}.define(
+  "jods-consumer-demo-chained"
+);
+const chainedDemo: typeof ChainedDemo = ChainedDemo;
 const elementCtor: typeof JodsElement = JodsElement;
+const elementDefine: typeof JodsElement.define = JodsElement.define;
 
 const div: HTMLDivElement = h("div", { id: "app" }, "hello");
 const view: HtmlResult = html`<p>${count}</p>`;
@@ -94,7 +108,10 @@ type _View = Expect<Equal<typeof view, HtmlResult>>;
 void persisted;
 void stopSync;
 void stopStream;
+void definedDemo;
+void chainedDemo;
 void elementCtor;
+void elementDefine;
 void reactHook;
 void preactHook;
 void remixFactory;

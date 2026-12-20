@@ -512,6 +512,8 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
+You can also register on the class: `XCounter.define("x-counter")`, or `static { this.define("x-counter"); }` inside the class body. Both return the subclass constructor.
+
 | Member | Role |
 | --- | --- |
 | `store` / `stores` | One store, or several |
@@ -524,6 +526,7 @@ define("x-counter", XCounter);
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
 | `onconnect` / `ondisconnect` | Outside resources (window listeners, timers) |
+| `static define(tag)` | Registers the subclass tag and returns the constructor. No-ops if the tag is already registered or `customElements` is missing (HMR / SSR safe). |
 | `define(name, Class)` | `customElements.define` that no-ops if already registered |
 
 `static props` example:

@@ -128,7 +128,7 @@ Convenciones de este archivo:
 - Mantén la plantilla en un solo punto de llamada para que los pintados posteriores actualicen las zonas de inserción in situ
 
 :::tip 🪶 Sustitución por un bundle más pequeño
-¿Quieres el ayudante de markup más pequeño posible? Sustituye `jods/html` por `jods/h` (**401 B** standalone / **1.97 kB** con `jods/element`). Los agentes de código suelen elegir `jods/h` cuando cada byte cuenta. Consulta la [guía de Web Components](../guides/web-components#jodsh-hyperscript-401-b-gzip).
+¿Quieres el ayudante de markup más pequeño posible? Sustituye `jods/html` por `jods/h` (**401 B** standalone / **2.00 kB** con `jods/element`). Los agentes de código suelen elegir `jods/h` cuando cada byte cuenta. Consulta la [guía de Web Components](../guides/web-components#jodsh-hyperscript-401-b-gzip).
 :::
 
 **Punto de control:** tras el siguiente paso de montaje, Add / Remove cambian el contador.

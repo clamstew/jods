@@ -99,7 +99,7 @@ console.log(json(user)); // { firstName: "Burt Macklin", lastName: "Macklin", mo
 
 Three paths in recommended order. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
-#### 1. `jods/html` - recommended / Lit-style tagged templates (**2.93 kB** gzip standalone, **4.50 kB** with `jods/element`, **0 B** when unused)
+#### 1. `jods/html` - recommended / Lit-style tagged templates (**2.93 kB** gzip standalone, **4.53 kB** with `jods/element`, **0 B** when unused)
 
 ```js
 // counter-card.ts
@@ -122,7 +122,7 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-#### 2. `jods/h` - smaller drop-in swap (**401 B** gzip standalone, **1.97 kB** with `jods/element`)
+#### 2. `jods/h` - smaller drop-in swap (**401 B** gzip standalone, **2.00 kB** with `jods/element`)
 
 ```js
 // counter-card.ts
@@ -149,7 +149,7 @@ class XCounter extends JodsElement {
 define("x-counter", XCounter);
 ```
 
-#### 3. Plain `jods/element` - no helper package, raw DOM (**1.57 kB** gzip)
+#### 3. Plain `jods/element` - no helper package, raw DOM (**1.6 kB** gzip)
 
 ```js
 // counter-card.ts
@@ -173,6 +173,8 @@ class XCounter extends JodsElement {
 }
 define("x-counter", XCounter);
 ```
+
+`XCounter.define("x-counter")` and `static { this.define("x-counter"); }` register the same way and return the subclass constructor.
 
 Unused markup helpers stay at **0 B**. Do not pass untrusted strings to `onclick` or `.innerHTML`.
 
@@ -978,7 +980,7 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 | --- | --- | --- |
 | `jods` | Core `store`, `computed`, `json`, `diff`, `onUpdate` | `{ store }` **4.37 kB**; full main **5.93 kB** |
 | `jods/batch` | Coalesced `batch` / `beginBatch` / `commitBatch` | **1.5 kB** |
-| `jods/element` | `JodsElement` + `define` | **1.57 kB** |
+| `jods/element` | `JodsElement` + `define` | **1.6 kB** |
 | `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
 | `jods/html` | Tagged-template `html` + in-place `render` | **2.93 kB** |
 | `jods/list` | Keyed `reconcileList` for Web Component rows | **522 B** |

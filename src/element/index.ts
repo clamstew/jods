@@ -152,6 +152,11 @@ export class JodsElement extends HTMLElement {
       writable: true,
     });
   }
+  static define<T extends typeof JodsElement>(this: T, tag: string): T {
+    if (typeof customElements !== "undefined")
+      define(tag, this as unknown as CustomElementConstructor);
+    return this;
+  }
   _q(): void {
     // _q: teardown subscriptions
     for (const u of this._s || []) u();
