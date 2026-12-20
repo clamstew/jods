@@ -746,8 +746,54 @@ Règles à fort signal pour les humains et les agents de code IA. Sûres à cite
 - Utilisez `reconcileList` de `jods/list` (**522 B**) quand les lignes contiennent des inputs ou doivent garder le focus.
 - Ajoutez `jods/persist` (**2.76 kB**) pour la sauvegarde auto. Ajoutez `jods/history` (**2.79 kB**) pour undo et redo. Les sous-chemins inutilisés ajoutent **0 B**.
 
+## 🔌 Serveur MCP local (`jods-mcp`)
+
+Les agents de code peuvent utiliser le serveur MCP local en stdio dans [`packages/mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) (bin `jods-mcp`). Il lit les déclarations `jods` installées et les fichiers `dist/`, renvoie des réponses structurées et concises, et ajoute **0 B** à chaque entrée runtime de `jods`.
+
+Compilez et lancez depuis ce dépôt :
+
+```bash
+pnpm build
+cd packages/mcp
+pnpm install
+pnpm build
+node dist/index.js
+```
+
+Les clients d'éditeur (Cursor, Claude Desktop et autres) peuvent lancer le binaire compilé :
+
+```json
+{
+  "mcpServers": {
+    "jods": {
+      "command": "node",
+      "args": ["/absolute/path/to/jods/packages/mcp/dist/index.js"]
+    }
+  }
+}
+```
+
+Raccourci CLI après publication : `npx jods-mcp`. En attendant, pointez le client vers `packages/mcp/dist/index.js`.
+
+| Outil | Rôle |
+| --- | --- |
+| `get_jods_api` | Exports TypeScript exacts depuis `dist/*.d.ts` |
+| `get_jods_example` | Exemples courts jods@3.2.0 |
+| `recommend_jods_pattern` | Choix d'aide selon le rôle et impact bundle |
+| `plan_jods_setup` | Questions de setup, imports, budget gzip, snippet de démarrage |
+| `check_jods_usage` | Constats structurés sur un snippet |
+| `estimate_bundle_size` | Estimations gzip `dist/` non bundlées plus chiffres de production size-limit |
+| `compare_migration_size` | Gzip + LOC avant/après, tailles jods, baseline de production versionnée optionnelle |
+
+Ressource : `jods://llms.txt` renvoie le `llms.txt` du dépôt quand il est présent (aussi publié sur https://jods.run/llms.txt).
+
+La précédence de rendu pour les agents reste la même que ci-dessus : `#1` `jods/h`, puis `jods/html`, puis `jods/element` brut.
+
+Voir [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) pour les notes de setup complètes.
+
 ## Prochaines étapes
 
 - Revisitez le [Démarrage rapide](./quickstart)
 - Approfondissez [Web Components](../guides/web-components), [Référence de l'API](../api-reference) et [Streaming](../streaming)
 - Comparez les tailles d'entrée sur [Taille du bundle](../bundle-size)
+- Branchez [`jods-mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) pour les outils d'agents

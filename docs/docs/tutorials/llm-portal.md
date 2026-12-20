@@ -746,8 +746,54 @@ High-signal rules for humans and AI coding agents. Safe to quote in `llms.txt` /
 - Use `reconcileList` from `jods/list` (**522 B**) when rows contain inputs or must keep focus.
 - Add `jods/persist` (**2.76 kB**) for auto-save. Add `jods/history` (**2.79 kB**) for undo and redo. Unused subpaths add **0 B**.
 
+## 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
+
+Coding agents can use the local stdio MCP server in [`packages/mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) (bin `jods-mcp`). It reads installed `jods` declarations and `dist/` files, returns concise structured answers, and adds **0 B** to every `jods` runtime entry.
+
+Build and run from this repository:
+
+```bash
+pnpm build
+cd packages/mcp
+pnpm install
+pnpm build
+node dist/index.js
+```
+
+Editor clients (Cursor, Claude Desktop, and others) can launch the built binary:
+
+```json
+{
+  "mcpServers": {
+    "jods": {
+      "command": "node",
+      "args": ["/absolute/path/to/jods/packages/mcp/dist/index.js"]
+    }
+  }
+}
+```
+
+CLI shorthand after publish: `npx jods-mcp`. Until then, point the client at `packages/mcp/dist/index.js`.
+
+| Tool | Purpose |
+| --- | --- |
+| `get_jods_api` | Exact TypeScript exports from `dist/*.d.ts` |
+| `get_jods_example` | Short jods@3.2.0 examples |
+| `recommend_jods_pattern` | Role-based helper choice and bundle impact |
+| `plan_jods_setup` | Setup questions, imports, gzip budget, starter snippet |
+| `check_jods_usage` | Structured snippet findings |
+| `estimate_bundle_size` | Unbundled `dist/` gzip estimates plus size-limit production figures |
+| `compare_migration_size` | Before/after gzip + LOC, jods sizes, optional versioned production baseline |
+
+Resource: `jods://llms.txt` returns the repo `llms.txt` when present (also published at https://jods.run/llms.txt).
+
+Agent rendering precedence stays the same as above: `#1` `jods/h`, then `jods/html`, then plain `jods/element`.
+
+See [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) for full setup notes.
+
 ## Next steps
 
 - Revisit the [Quickstart](./quickstart)
 - Dig into [Web Components](../guides/web-components), [API Reference](../api-reference), and [Streaming](../streaming)
 - Compare entry sizes on [Bundle Size](../bundle-size)
+- Wire up [`jods-mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) for agent tooling
