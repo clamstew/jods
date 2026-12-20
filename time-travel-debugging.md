@@ -207,6 +207,7 @@ The `history()` helper:
 2. Subscribes to store changes
 3. Stores snapshots (with optional diffs) up to `maxEntries`
 4. Restores snapshots (including computed definitions) when time-traveling
+5. Continues recording later edits after time travel, including stores with `computed()` properties
 
 You keep mutating the proxy store as usual; history observes those updates. In-place nested writes (`store.cards[0].title = "t1"`) and array mutators (`push`, `pop`, `splice`, and similar) each record a snapshot, the same way a top-level assignment does. Wrap several of those writes in `batch()` when they should share one undo step.
 
@@ -247,6 +248,8 @@ userHistory.travelTo(0);
 console.log(json(userData));
 // { firstName: "Ada", lastName: "Lovelace", visits: 0, fullName: "Ada Lovelace" }
 ```
+
+After `back()`, `forward()`, or `travelTo()`, later edits keep recording even when the store has `computed()` properties. Computed values stay reactive after time travel and after those later edits.
 
 ### 🧰 Framework Integration
 
