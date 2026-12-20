@@ -1,8 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { batch } from "../../batch/index";
 import { json } from "../../json";
 import { store } from "../../core/store";
 import { computed } from "../../computed";
+import { onUpdate } from "../../life-cycle/on-update";
 
 // Define interface with index signature
 interface UserWithDynamicProps {
@@ -279,6 +280,218 @@ describe("json", () => {
       expect(b).not.toBe(a);
       expect(b.name).toBe("updated");
       expect(b.nested.parent).toBeDefined();
+    });
+  });
+
+  describe("cross-store computed freshness (#203)", () => {
+    it("refreshes initial cross-store computed after foreign array push and splice", () => {
+      const orders = store({ items: [10, 20] as number[] });
+      const analytics = store({
+        total: computed(() => orders.items.reduce((a, b) => a + b, 0)),
+      });
+
+      expect(json(analytics)).toEqual({ total: 30 });
+
+      orders.items.push(30);
+      expect(analytics.total).toBe(60);
+      expect(json(analytics)).toEqual({ total: 60 });
+
+      orders.items.splice(0, 1);
+      expect(analytics.total).toBe(50);
+      expect(json(analytics)).toEqual({ total: 50 });
+    });
+
+    it("refreshes post-assigned cross-store computed after foreign nested in-place edit", () => {
+      const products = store({ items: [{ price: 10 }] });
+      const analytics = store({ total: 0 as any, note: "cart" });
+      analytics.total = computed(() => products.items[0].price);
+
+      expect(json(analytics).total).toBe(10);
+
+      products.items[0].price = 9;
+      expect(analytics.total).toBe(9);
+      expect(json(analytics).total).toBe(9);
+      expect(json(analytics).note).toBe("cart");
+    });
+
+    it("refreshes nested computed inside an object that reads a foreign store", () => {
+      const products = store({ items: [{ price: 10 }] });
+      const cart = store({
+        summary: {
+          total: computed(() => products.items[0].price),
+        },
+        meta: { currency: "USD" },
+      });
+
+      const before = json(cart);
+      expect(before.summary.total).toBe(10);
+
+      products.items[0].price = 9;
+      const after = json(cart);
+      expect(after.summary.total).toBe(9);
+      expect(after.meta).toBe(before.meta);
+    });
+
+    it("refreshes chained cross-store computeds (C -> B -> A)", () => {
+      const a = store({ n: 1 });
+      const b = store({ v: computed(() => a.n) });
+      const c = store({ v: computed(() => b.v as number) });
+
+      expect(json(c)).toEqual({ v: 1 });
+      a.n = 2;
+      expect(b.v).toBe(2);
+      expect(c.v).toBe(2);
+      expect(json(c)).toEqual({ v: 2 });
+    });
+
+    it("follows dynamic foreign store dependency switching", () => {
+      const mode = store({ useOrders: true });
+      const orders = store({ n: 1 });
+      const other = store({ n: 10 });
+      const analytics = store({
+        total: computed(() => (mode.useOrders ? orders.n : other.n)),
+      });
+
+      expect(json(analytics).total).toBe(1);
+
+      other.n = 11;
+      expect(json(analytics).total).toBe(1);
+
+      mode.useOrders = false;
+      expect(analytics.total).toBe(11);
+      expect(json(analytics).total).toBe(11);
+
+      other.n = 12;
+      expect(json(analytics).total).toBe(12);
+
+      orders.n = 99;
+      expect(json(analytics).total).toBe(12);
+    });
+
+    it("returns consistent values on repeated json() calls and keeps the plain-store cache", () => {
+      const orders = store({ items: [10, 20] as number[] });
+      const analytics = store({
+        total: computed(() => orders.items.reduce((a, b) => a + b, 0)),
+      });
+      const plain = store({ count: 0, nested: { keep: true } });
+
+      const first = json(analytics);
+      const second = json(analytics);
+      expect(second).toBe(first);
+      expect(second.total).toBe(30);
+
+      const plainA = json(plain);
+      const plainB = json(plain);
+      expect(plainB).toBe(plainA);
+
+      orders.items.push(30);
+      const after = json(analytics);
+      expect(after.total).toBe(60);
+      expect(after).not.toBe(first);
+      expect(json(analytics)).toBe(after);
+      expect(json(plain)).toBe(plainA);
+    });
+
+    it("rethrows a throwing computed on json() without corrupting a cached snapshot", () => {
+      const throwing = store({
+        boom: computed(() => {
+          throw new Error("boom");
+        }),
+      });
+      expect(() => json(throwing)).toThrow("boom");
+      // A throwing computed clears its dirty flag, so a repeated json()
+      // call follows the existing fallback and does not throw again.
+      expect(json(throwing).boom).toBeUndefined();
+
+      let fail = false;
+      const foreign = store({ n: 2 });
+      const s = store({
+        n: 2,
+        boom: computed(() => {
+          if (fail) throw new Error("boom");
+          return foreign.n;
+        }),
+      });
+      const cached = json(s);
+      expect(cached).toEqual({ n: 2, boom: 2 });
+      expect(json(s)).toBe(cached);
+
+      fail = true;
+      foreign.n = 3;
+      expect(() => json(s)).toThrow("boom");
+      fail = false;
+      foreign.n = 4;
+      const after = json(s);
+      expect(after.boom).toBe(4);
+      expect(cached).toEqual({ n: 2, boom: 2 });
+    });
+
+    it("does not rewalk plain keys on repeated json() for a large computed store", () => {
+      const foreign = store({ n: 1 });
+      const init: Record<string, unknown> = {
+        total: computed(() => foreign.n),
+        box: { nested: computed(() => foreign.n * 2), keep: true },
+      };
+      for (let i = 0; i < 1000; i++) init["k" + i] = { n: i };
+      const big = store(init);
+
+      const first = json(big);
+      const second = json(big);
+      expect(second).toBe(first);
+      expect(second.total).toBe(1);
+      expect((second.box as { nested: number }).nested).toBe(2);
+      expect((second.k999 as { n: number }).n).toBe(999);
+
+      foreign.n = 7;
+      const after = json(big);
+      expect(after).not.toBe(first);
+      expect(after.total).toBe(7);
+      expect((after.box as { nested: number }).nested).toBe(14);
+      expect(after.k0).toBe(first.k0);
+      expect(json(big)).toBe(after);
+    });
+
+    it("refreshes nested array computeds and object-returning computeds", () => {
+      const foreign = store({ n: 1 });
+      const s = store({
+        items: [{ v: computed(() => foreign.n) }],
+        obj: computed(() => ({ n: foreign.n })),
+      });
+
+      const first = json(s);
+      expect(first.items[0].v).toBe(1);
+      expect(first.obj).toEqual({ n: 1 });
+      expect(json(s)).toBe(first);
+
+      foreign.n = 4;
+      const after = json(s);
+      expect(after.items[0].v).toBe(4);
+      expect(after.obj).toEqual({ n: 4 });
+      expect(after).not.toBe(first);
+    });
+
+    it("does not leak dependency tracking into an outer onUpdate subscriber", () => {
+      const orders = store({ items: [10, 20] as number[] });
+      const analytics = store({
+        total: computed(() => orders.items.reduce((a, b) => a + b, 0)),
+        note: "a",
+      });
+
+      const seen: number[] = [];
+      const spy = vi.fn(() => {
+        seen.push(json(analytics).total as number);
+      });
+      onUpdate(analytics, spy);
+      spy.mockClear();
+      seen.length = 0;
+
+      orders.items.push(30);
+      expect(spy).not.toHaveBeenCalled();
+      expect(json(analytics).total).toBe(60);
+
+      analytics.note = "b";
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(seen).toEqual([60]);
     });
   });
 });
