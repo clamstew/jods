@@ -408,6 +408,14 @@
     "message": ". Sin hooks, sin compilador.",
     "description": "Element section lead sentence 3 suffix"
   },
+  "homepage.element.lead.sentence4.prefix": {
+    "message": "Las listas con clave usan el opcional",
+    "description": "Element section lead sentence 4 about keyed lists"
+  },
+  "homepage.element.lead.sentence4.suffix": {
+    "message": "(522 B gzip).",
+    "description": "Element section lead sentence 4 size note"
+  },
   "homepage.element.point.build.title": {
     "message": "Construir una vez",
     "description": "Element feature: Build once"
