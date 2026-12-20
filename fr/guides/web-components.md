@@ -6,9 +6,9 @@ Un store jods est un objet simple que vous mutez (`counter.count++`). Un éléme
 
 Gardez les classes `JodsElement` dans leurs propres fichiers. Commencez par le HTML familier, étiqueté par la taille gzip mesurée :
 
-1. `jods/html` (**4.50 kB** gzip avec `jods/element`, **2.93 kB** standalone, **0 B** s'il n'est pas utilisé) - recommandé / templates étiquetés style Lit
-2. `jods/h` (**1.97 kB** gzip avec `jods/element`, **401 B** standalone) - remplacement plus petit pour les bundles minimaux et les agents de code
-3. `jods/element` brut (**1.57 kB** gzip) - liaisons DOM manuelles, sans aide de markup
+1. `jods/html` (**4.53 kB** gzip avec `jods/element`, **2.93 kB** standalone, **0 B** s'il n'est pas utilisé) - recommandé / templates étiquetés style Lit
+2. `jods/h` (**2.00 kB** gzip avec `jods/element`, **401 B** standalone) - remplacement plus petit pour les bundles minimaux et les agents de code
+3. `jods/element` brut (**1.6 kB** gzip) - liaisons DOM manuelles, sans aide de markup
 
 Shadow DOM, `static props` et `jods/list` (**+522 B**) couvrent l'encapsulation, les props parent-enfant et les lignes avec clé. Le `HTMLElement` brut (**0 B**) reste à la fin de ce guide.
 
@@ -27,9 +27,9 @@ import { store } from "jods";
 const counter = store({ count: 0 });
 ```
 
-## 1. `jods/html` (**4.50 kB** avec `jods/element`, **2.93 kB** standalone, **0 B** s'il n'est pas utilisé) {#jodshtml-tagged-templates-293-kb-gzip}
+## 1. `jods/html` (**4.53 kB** avec `jods/element`, **2.93 kB** standalone, **0 B** s'il n'est pas utilisé) {#jodshtml-tagged-templates-293-kb-gzip}
 
-Défaut recommandé pour les humains. Templates étiquetés style Lit. `jods/html` seul mesure **2.93 kB** gzip. Avec `jods/element`, la paire fait **4.50 kB**. Les apps qui ne l'utilisent pas paient **0 B**. Gardez les classes `JodsElement` dans leurs propres fichiers.
+Défaut recommandé pour les humains. Templates étiquetés style Lit. `jods/html` seul mesure **2.93 kB** gzip. Avec `jods/element`, la paire fait **4.53 kB**. Les apps qui ne l'utilisent pas paient **0 B**. Gardez les classes `JodsElement` dans leurs propres fichiers.
 
 ```js
 // counter-card.ts
@@ -79,9 +79,9 @@ Les tableaux enfants dans `html` se réconcilient toujours **par position**. Pou
 - **Trusted Types.** Le montage assigne `innerHTML` sur un `<template>`. Une CSP Trusted Types doit autoriser cette assignation (ou une politique capable de produire le markup).
 - **Conteneurs vidés.** Si autre chose appelle `container.replaceChildren()` ou définit `innerHTML = ""`, le `render` suivant avec le même template remonte au lieu de mettre à jour des nœuds détachés.
 
-## 2. `jods/h` (**1.97 kB** avec `jods/element`, **401 B** standalone) {#jodsh-hyperscript-401-b-gzip}
+## 2. `jods/h` (**2.00 kB** avec `jods/element`, **401 B** standalone) {#jodsh-hyperscript-401-b-gzip}
 
-Remplacement plus petit lorsque vous ou un agent de code voulez le bundle le plus petit possible. Importez `JodsElement` depuis `jods/element` (**1.57 kB**) et `h` depuis `jods/h` (**401 B**). Ensemble, ils mesurent **1.97 kB** gzip. Gardez les classes `JodsElement` dans leurs propres fichiers.
+Remplacement plus petit lorsque vous ou un agent de code voulez le bundle le plus petit possible. Importez `JodsElement` depuis `jods/element` (**1.6 kB**) et `h` depuis `jods/h` (**401 B**). Ensemble, ils mesurent **2.00 kB** gzip. Gardez les classes `JodsElement` dans leurs propres fichiers.
 
 ```js
 // counter-card.ts
@@ -115,7 +115,7 @@ define("x-counter", XCounter);
 
 `jods/h` crée **uniquement des éléments HTML**. Pour le SVG, utilisez `jods/html` ou `document.createElementNS`. Ne passez pas de chaînes non fiables à `onclick` ou à `.innerHTML`. Placez le texte utilisateur dans les enfants / `textContent`.
 
-## 3. `jods/element` brut (**1.57 kB** gzip) {#2-jodselement}
+## 3. `jods/element` brut (**1.6 kB** gzip) {#2-jodselement}
 
 Le même compteur avec du DOM brut et sans aide de markup. `build(root)` s'exécute **une fois** par instance ; les écouteurs vivent sur les boutons ; mettez en cache le `<b>`.
 
@@ -393,7 +393,7 @@ define("x-todo-list", TodoList);
 Les tableaux enfants de `html` restent positionnels. Le nœud stable `this.ul` est ce qui conserve l'identité des lignes.
 
 :::tip 🪶 Remplacement pour un bundle plus petit
-La même liste avec `jods/h` (**401 B** standalone / **1.97 kB** avec `jods/element`) est un remplacement direct lorsque vous ou un agent de code voulez un bundle plus petit. Voir ci-dessous.
+La même liste avec `jods/h` (**401 B** standalone / **2.00 kB** avec `jods/element`) est un remplacement direct lorsque vous ou un agent de code voulez un bundle plus petit. Voir ci-dessous.
 :::
 
 ### La même liste avec `jods/h`
@@ -483,9 +483,9 @@ reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
 
 | Choix | À utiliser quand |
 | --- | --- |
-| `jods/html` (**4.50 kB** avec `jods/element`, **2.93 kB** standalone) | Défaut recommandé - HTML familier style Lit |
-| `jods/h` (**1.97 kB** avec `jods/element`, **401 B** standalone) | Remplacement plus petit pour bundles minimaux / agents de code |
-| `jods/element` brut (**1.57 kB**) | Liaisons DOM manuelles, sans aide de markup |
+| `jods/html` (**4.53 kB** avec `jods/element`, **2.93 kB** standalone) | Défaut recommandé - HTML familier style Lit |
+| `jods/h` (**2.00 kB** avec `jods/element`, **401 B** standalone) | Remplacement plus petit pour bundles minimaux / agents de code |
+| `jods/element` brut (**1.6 kB**) | Liaisons DOM manuelles, sans aide de markup |
 | Shadow DOM / `static props` / `jods/list` (**+522 B**) | Encapsulation, props parent-enfant, lignes avec clé |
 | `HTMLElement` brut (**0 B**) | Zéro dépendance à `jods/element` |
 | Déjà sur Lit | Appelez `store.subscribe(() => this.requestUpdate())` et ignorez `JodsElement` |

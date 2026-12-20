@@ -17,7 +17,7 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](https://jods.ru
 | Cœur `{ store }` | `import { store } from "jods"` | **4.37 kB** | - |
 | `jods` principal complet | `import * from "jods"` | 5.93 kB | - |
 | `jods/batch` | `jods/batch` | 1.5 kB | - |
-| `jods/element` | `jods/element` | 1.57 kB | - |
+| `jods/element` | `jods/element` | 1.6 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
@@ -59,7 +59,7 @@ import { define } from "jods/element";
 // import { reconcileList } from "jods/list"; // +522 B
 ```
 
-Store cœur + **1.57 kB** pour `jods/element`. Ajoutez `jods/h` (**401 B**) pour l'hyperscript ou `jods/html` (**2.93 kB**) pour les tagged templates. Ajoutez `jods/list` (**522 B**) pour les lignes avec clé. Les helpers inutilisés restent à 0 octet.
+Store cœur + **1.6 kB** pour `jods/element`. Ajoutez `jods/h` (**401 B**) pour l'hyperscript ou `jods/html` (**2.93 kB**) pour les tagged templates. Ajoutez `jods/list` (**522 B**) pour les lignes avec clé. Les helpers inutilisés restent à 0 octet.
 
 `JodsElement.render()` peut renvoyer un résultat `html\`...\``. L'élément le monte via `Symbol.for("jods.render")`. Importer `jods/element` n'entraîne ni `jods/html` ni `jods/list`.
 

@@ -127,7 +127,7 @@ Idioms in this file:
 - Keep the template at one call site so later paints update drop zones in place
 
 :::tip 🪶 Smaller bundle swap
-Want the smallest possible markup helper? Swap `jods/html` for `jods/h` (**401 B** standalone / **1.97 kB** with `jods/element`). Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](https://jods.run/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
+Want the smallest possible markup helper? Swap `jods/html` for `jods/h` (**401 B** standalone / **2.00 kB** with `jods/element`). Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](https://jods.run/guides/web-components.md#jodsh-hyperscript-401-b-gzip).
 :::
 
 **Checkpoint:** after the next mount step, Add / Remove change the count.

@@ -693,9 +693,9 @@ Este tutorial está orientado a agentes. Prefiere el valor predeterminado más p
 
 Orden recomendado para agentes de código con IA:
 
-1. `jods/h` (**401 B** gzip standalone, **1.97 kB** con `jods/element`) - valor predeterminado recomendado aquí (ayudante de markup más pequeño)
-2. `jods/html` (**2.93 kB** gzip standalone, **4.50 kB** con `jods/element`, **0 B** si no se usa) - cuando un humano prefiere HTML etiquetado familiar al estilo Lit
-3. `jods/element` plano (**1.57 kB** gzip) - enlaces DOM manuales, sin ayudante de markup
+1. `jods/h` (**401 B** gzip standalone, **2.00 kB** con `jods/element`) - valor predeterminado recomendado aquí (ayudante de markup más pequeño)
+2. `jods/html` (**2.93 kB** gzip standalone, **4.53 kB** con `jods/element`, **0 B** si no se usa) - cuando un humano prefiere HTML etiquetado familiar al estilo Lit
+3. `jods/element` plano (**1.6 kB** gzip) - enlaces DOM manuales, sin ayudante de markup
 
 La documentación orientada a humanos (Inicio rápido, guía de Web Components, README) empieza por `jods/html`. Los agentes pueden seguir sustituyendo por `jods/h` cuando cada byte cuenta.
 
@@ -741,7 +741,7 @@ Reglas de alto valor para humanos y agentes de código con IA. Seguras para cita
 - Pon el estado compartido en `src/stores/`. Pon cada clase `JodsElement` en su propio archivo bajo `src/components/`.
 - Usa `store = myStore` en un elemento para repintar ante cambios del store.
 - Construye el DOM una vez en `build(root)`. Actualiza en `render()`.
-- Para agentes, prefiere `jods/h` (**401 B** standalone / **1.97 kB** con `jods/element`). Usa `jods/html` (**2.93 kB** standalone / **4.50 kB** con `jods/element`) cuando un humano quiera HTML etiquetado. `jods/element` plano (**1.57 kB**) vale para nodos pequeños.
+- Para agentes, prefiere `jods/h` (**401 B** standalone / **2.00 kB** con `jods/element`). Usa `jods/html` (**2.93 kB** standalone / **4.53 kB** con `jods/element`) cuando un humano quiera HTML etiquetado. `jods/element` plano (**1.6 kB**) vale para nodos pequeños.
 - Las `static props` primitivas son atributos observados. Por defecto, las props no se reflejan de vuelta a atributos.
 - Sustituye arrays y objetos pasados por `static props`. No los mutes in place.
 - Usa `store()` para colecciones mutables y estado por instancia.
