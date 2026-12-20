@@ -10,8 +10,8 @@ import { store, json, computed, onUpdate } from "jods";
 
 // Initialize a store outside the component to persist between renders
 const userStore = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
   mood: "curious",
 });
 
@@ -279,8 +279,8 @@ export default function InteractiveDemo(): React.ReactElement {
         localStorage.removeItem("jodsLastUpdateTimestamp");
         localStorage.removeItem("jodsUserStore");
         // Reset store to defaults
-        userStore.firstName = "Burt";
-        userStore.lastName = "Macklin";
+        userStore.firstName = "Pip";
+        userStore.lastName = "Hazel";
         userStore.mood = "curious";
       } else {
         // Load store data from localStorage
@@ -323,8 +323,8 @@ export default function InteractiveDemo(): React.ReactElement {
       // If no saved data or data has expired, use default values
       if (!savedStoreData || isDataExpired(lastUpdateTimestamp)) {
         // Reset to defaults
-        userStore.firstName = "Burt";
-        userStore.lastName = "Macklin";
+        userStore.firstName = "Pip";
+        userStore.lastName = "Hazel";
         userStore.mood = "curious";
 
         // Save these defaults to localStorage

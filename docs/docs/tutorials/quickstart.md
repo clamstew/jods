@@ -127,7 +127,7 @@ Idioms in this file:
 - Prefer `AcornCounter.define(tag)` after the class body (zero ordering footgun). `define(name, Class)` also works. `static { this.define(tag); }` must sit below `static props` and `static shadow`; development warns if reversed (**0 B** in production).
 
 :::tip 🪶 Smaller bundle swap
-Want the smallest possible markup helper? Swap `jods/html` for `jods/h` (**401 B** standalone / **2.11 kB** with `jods/element`). Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](../guides/web-components#jodsh-hyperscript-401-b-gzip).
+Want the smallest possible markup helper? Swap `jods/html` for `jods/h` (**401 B** standalone / **1.91 kB** with `jods/element`). Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](../guides/web-components#jodsh-hyperscript-401-b-gzip).
 :::
 
 **Checkpoint:** after the next mount step, Add / Remove change the count.

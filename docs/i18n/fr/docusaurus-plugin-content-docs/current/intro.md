@@ -26,13 +26,13 @@ jods est une petite bibliothèque de gestion d'état conçue pour être simple, 
 - 🧠 Valeurs calculées intégrées
 - ⚡ Fonctionne avec React/Preact via useSyncExternalStore
 - 🧱 `jods/element` optionnel (**1.71 kB** gzip) pour des Web Components simples, y compris des `static props` réactives et un suivi automatique des stores sans configuration
-- 🧷 Préférez `jods/html` (**2.93 kB** gzip standalone, **4.64 kB** avec `jods/element`, **0 B** s'il n'est pas utilisé) pour un markup familier style Lit. Remplacez par `jods/h` (**401 B** standalone, **2.11 kB** avec `jods/element`) pour un bundle plus petit. Les listes avec clé utilisent `jods/list` optionnel (**522 B** gzip).
+- 🧷 Préférez `jods/html` (**2.93 kB** gzip standalone, **4.40 kB** avec `jods/element`, **0 B** s'il n'est pas utilisé) pour un markup familier style Lit. Remplacez par `jods/h` (**401 B** standalone, **1.91 kB** avec `jods/element`) pour un bundle plus petit. Les listes avec clé utilisent `jods/list` optionnel (**522 B** gzip).
 - 📷 Clonage profond intégré avec json()
 - 🧬 API minimale, pas d'actions ou de reducers complexes
 - 🧪 Détection de différences intégrée
 - 🧩 Indépendant des frameworks, mais s'intègre bien avec React/Preact/Remix
 
-Les sous-chemins optionnels gardent hors de votre bundle les fonctionnalités inutilisées : `jods/history`, `jods/persist`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, et plus encore.
+Les sous-chemins optionnels gardent hors de votre bundle les fonctionnalités inutilisées : `jods/history`, `jods/persist`, `jods/persist/local`, `jods/persist/session`, `jods/persist/indexeddb`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, et plus encore.
 
 ## 📦 Installation
 
@@ -46,8 +46,8 @@ npm install jods
 import { store, json, onUpdate, computed } from "jods";
 
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
   mood: "curious",
 });
 
@@ -57,14 +57,14 @@ onUpdate(user, (newUserState) => {
 });
 
 // Modifier les champs existants
-user.firstName = "Burt Macklin";
+user.firstName = "Pip Hazel";
 user.mood = "sneaky";
 
 // Ajouter un nouveau champ calculé
 user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 
 console.log(json(user));
-// { firstName: "Burt Macklin", lastName: "Macklin", mood: "sneaky", fullName: "Burt Macklin Macklin" }
+// { firstName: "Pip Hazel", lastName: "Hazel", mood: "sneaky", fullName: "Pip Hazel Hazel" }
 ```
 
 ## 🌟 Pourquoi choisir jods ?

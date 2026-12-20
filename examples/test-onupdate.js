@@ -2,8 +2,8 @@ import { store, json, onUpdate, computed } from "../dist/index.js";
 
 // Create a user store
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
   mood: "curious",
 });
 
@@ -22,7 +22,7 @@ console.log("Initial state:", json(user));
 console.log("\n--- Making 3 changes, expect 3 separate updates ---\n");
 
 // Each of these changes should trigger a separate update
-user.firstName = "Burt Macklin";
+user.firstName = "Pip Hazel";
 user.mood = "sneaky";
 user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 

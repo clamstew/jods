@@ -26,6 +26,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | `jods/persist` | `jods/persist` | 4.00 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
+| `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
 | `jods/sync` | `jods/sync` | 4.83 kB | - |
 | `jods/stream` | `jods/stream` | 3.01 kB | - |
@@ -36,7 +37,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | `jods/react-router` | `jods/react-router` | 12.48 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **1.8 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, `jods/list` ≤ **600 B**, y `jods/persist/local` / `jods/persist/session` ≤ **750 B**.
+`jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **1.8 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, `jods/list` ≤ **600 B**, y `jods/persist/local` / `jods/persist/session` ≤ **750 B**, y `jods/persist/indexeddb` ≤ **1.2 kB**.
 :::
 
 ## 🧩 Combinar módulos
@@ -101,5 +102,5 @@ Opcional: `pnpm bench:size` para el método entre bibliotecas de `bench/bundle-s
 ## 💡 Consejos
 
 - Prefiere importaciones con nombre (`{ store }`) frente a `import * as jods` cuando solo necesitas las APIs del núcleo.
-- Mantén las funciones opcionales en sus subrutas (`jods/history`, `jods/persist`, `jods/persist/local`, `jods/batch`, …) para que las apps que nunca las importan no paguen nada.
+- Mantén las funciones opcionales en sus subrutas (`jods/history`, `jods/persist`, `jods/persist/local`, `jods/persist/session`, `jods/persist/indexeddb`, `jods/batch`, …) para que las apps que nunca las importan no paguen nada.
 - Los hooks de framework viven en `jods/react`, `jods/preact`, `jods/remix` y `jods/react-router`. Una importación vanilla de `jods` no los incluye.

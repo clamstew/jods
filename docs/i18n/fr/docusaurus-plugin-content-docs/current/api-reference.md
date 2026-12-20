@@ -52,9 +52,9 @@ Les instantanés sont **mis en cache** et utilisent le **partage structurel** : 
 import { store, json, computed } from "jods";
 
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
-  meta: { role: "agent" },
+  firstName: "Pip",
+  lastName: "Hazel",
+  meta: { role: "squirrel" },
 });
 
 // Ajouter une propriété calculée
@@ -63,7 +63,7 @@ user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 // Obtenir un instantané JSON
 const snapshot = json(user);
 console.log(snapshot);
-// { firstName: 'Burt', lastName: 'Macklin', meta: { role: 'agent' }, fullName: 'Burt Macklin' }
+// { firstName: 'Pip', lastName: 'Hazel', meta: { role: 'squirrel' }, fullName: 'Pip Hazel' }
 
 user.firstName = "Michael";
 const next = json(user);
@@ -161,8 +161,8 @@ Génère un objet de différence détaillé montrant les changements entre deux 
 ```js
 import { store, diff } from "jods";
 
-const before = store({ name: "Burt", age: 30 });
-const after = store({ name: "Burt", age: 31 });
+const before = store({ name: "Pip", age: 30 });
+const after = store({ name: "Pip", age: 31 });
 
 const changes = diff(before, after);
 console.log(changes);
@@ -326,7 +326,7 @@ cleanup();
 
 ### 💾 `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`)
 
-Helper IndexedDB léger avec les mêmes options store-first que `jods/persist/local`. Importez-le depuis `jods/persist/indexeddb`. `persist()` renvoie une `Promise` résolue après le chargement initial. Un IndexedDB absent, bloqué ou en échec (y compris en SSR) se résout en un désabonnement no-op. Valeurs par défaut : `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. Le helper ouvre la base à sa version actuelle, crée l'object store au premier usage et incrémente la version si une base existante n'a pas ce store. Les connexions ouvertes se ferment sur `versionchange` et se rouvrent à la sauvegarde suivante.
+Helper IndexedDB léger avec les mêmes options store-first que `jods/persist/local`. Importez-le depuis `jods/persist/indexeddb`. `persist()` renvoie une `Promise` résolue après le chargement initial. Faites `await persist(...)` avant de muter pour que le chargement se termine. Un `indexedDB` absent ou bloqué par `SecurityError` (y compris en SSR) se résout en un désabonnement no-op. Valeurs par défaut : `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. Le helper ouvre la base à sa version actuelle, crée l'object store au premier usage et incrémente la version si une base existante n'a pas ce store. Les connexions ouvertes se ferment sur `versionchange` et se rouvrent à la sauvegarde suivante. Une connexion externe ouverte qui ignore `versionchange` bloque la mise à niveau jusqu'à sa fermeture.
 
 ```js
 import { store } from "jods";
@@ -821,7 +821,7 @@ export const user = defineStore({
   }),
   loader: async () => {
     // Charger les données utilisateur depuis la base de données
-    return { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" };
+    return { name: "Pip Hazel", email: "pip.hazel@acorn.cache" };
   },
   handlers: {
     async updateProfile({ current, form }) {
@@ -1008,12 +1008,12 @@ Crée un store réactif que l'on peut muter directement.
 import { store } from "jods";
 
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
 });
 
 // Accès et mutation directe des propriétés
-console.log(user.firstName); // "Burt"
+console.log(user.firstName); // "Pip"
 user.firstName = "Agent";
 ```
 

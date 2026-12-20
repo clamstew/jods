@@ -28,9 +28,9 @@ interface User {
 
 // Créer un store utilisateur
 const user = store<User>({
-  firstName: "Burt",
-  lastName: "Macklin",
-  email: "Burt.Macklin@FBI.confidential",
+  firstName: "Pip",
+  lastName: "Hazel",
+  email: "pip.hazel@acorn.cache",
   notifications: {
     email: true,
     push: false,
@@ -62,9 +62,9 @@ onUpdate(user, (newState, oldState) => {
 });
 
 // Faire quelques changements - chacun déclenche un callback onUpdate distinct
-user.firstName = "Burt Macklin";
+user.firstName = "Pip Hazel";
 user.notifications.push = true;
-user.favorites.push("undercover missions");
+user.favorites.push("acorn caches");
 
 // Afficher l'état final
 console.log(`Total des mises à jour déclenchées : ${updateCount}`);
@@ -91,8 +91,8 @@ interface User {
 
 // Créer un store partagé
 const userStore = store<User>({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
   occupation: "FBI",
   isUndercover: false,
   skills: ["investigation", "disguise"],

@@ -37,16 +37,16 @@ Thin Web Components (`jods/element` plus optional markup helpers) sit on the sam
 ```js
 import { store, computed, json, onUpdate } from "jods";
 
-const user = store({ firstName: "Burt", lastName: "Macklin", mood: "curious" });
+const user = store({ firstName: "Pip", lastName: "Hazel", mood: "curious" });
 user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 
 onUpdate(user, (next) => {
   console.log(json(next));
 });
 
-user.firstName = "Burt Macklin";
+user.firstName = "Pip Hazel";
 user.mood = "sneaky";
-// -> { firstName: "Burt Macklin", lastName: "Macklin", mood: "sneaky", fullName: "Burt Macklin Macklin" }
+// -> { firstName: "Pip Hazel", lastName: "Hazel", mood: "sneaky", fullName: "Pip Hazel Hazel" }
 ```
 
 ## 📦 Installation
@@ -69,7 +69,7 @@ npm install jods
 | 🧱 **Web Components** | `jods/element` + optional `jods/html` / `jods/h` / `jods/list` |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💿 **Remix / React Router** | Loaders, forms, hydration, optimistic updates |
-| 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `jods/persist/session`, adapters |
+| 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `session` / `indexeddb`, adapters |
 | 🕰️ **History** | Time-travel debugging (`jods/history`) |
 | 🌐 **Sync / Stream** | Bidirectional sync + one-way event streaming |
 | 🧩 **Zod-friendly** | `j` / `jod` aliases (`jods/zod`) |
@@ -173,6 +173,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/persist` | `persist` | **4.00 kB** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/local` | `persist` (lean `localStorage`) | **709 B** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/session` | `persist` (lean `sessionStorage`) | **709 B** | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | **1.05 kB** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/adapters` | IndexedDB / fallback / API adapters | **1.35 kB** | [Storage adapters](https://jods.run/storage-adapters) |
 | `jods/sync` | `sync` | **4.83 kB** | [Sync](https://jods.run/sync/api-reference) |
 | `jods/stream` | `stream` | **3.01 kB** | [Streaming](https://jods.run/streaming) |
@@ -190,7 +191,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 import { store, computed } from "jods";
 import { useJods } from "jods/react"; // or "jods/preact"
 
-const user = store({ firstName: "Burt", lastName: "Macklin" });
+const user = store({ firstName: "Pip", lastName: "Hazel" });
 user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 
 function Profile() {
@@ -207,7 +208,7 @@ Lean browser persistence without the full adapter stack:
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist/local"; // or "jods/persist/session"
+import { persist } from "jods/persist/local"; // or session / indexeddb
 
 const settings = store({ theme: "dark" });
 persist(settings, "app-settings"); // SSR-safe; no-op when storage is unavailable

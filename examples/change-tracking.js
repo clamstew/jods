@@ -2,8 +2,8 @@ import { store, onUpdate, diff } from "../dist/index.js";
 
 // Create a user store
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
   mood: "curious",
   age: 32,
 });
@@ -20,7 +20,7 @@ const unsubscribe = onUpdate(user, (newUserState, oldUserState) => {
 
 // Make some changes
 console.log("Changing firstName...");
-user.firstName = "Burt Macklin";
+user.firstName = "Pip Hazel";
 
 console.log("\nChanging mood...");
 user.mood = "sneaky";

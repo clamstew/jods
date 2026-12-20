@@ -15,9 +15,9 @@ interface User {
 
 // Create a user store
 const user = store<User>({
-  firstName: "Burt",
-  lastName: "Macklin",
-  email: "Burt.Macklin@FBI.confidential",
+  firstName: "Pip",
+  lastName: "Hazel",
+  email: "pip.hazel@acorn.cache",
   notifications: {
     email: true,
     push: false,
@@ -32,12 +32,12 @@ user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 console.log("Initial state:", json(user));
 // Expected output:
 // Initial state: {
-//   firstName: 'Burt',
-//   lastName: 'Macklin',
-//   email: 'Burt.Macklin@FBI.confidential',
+//   firstName: 'Pip',
+//   lastName: 'Hazel',
+//   email: 'pip.hazel@acorn.cache',
 //   notifications: { email: true, push: false },
 //   favorites: [],
-//   fullName: 'Burt Macklin'
+//   fullName: 'Pip Hazel'
 // }
 
 // Create a reference to previous state
@@ -56,16 +56,16 @@ onUpdate(user, (newState) => {
   // Example for firstName change (first update):
   // User updated! (Update #1)
   // Changes: {
-  //   firstName: { __old: 'Burt', __new: 'Burt Macklin' },
-  //   fullName: { __old: 'Burt Macklin', __new: 'Burt Macklin Macklin' }
+  //   firstName: { __old: 'Pip', __new: 'Pip Hazel' },
+  //   fullName: { __old: 'Pip Hazel', __new: 'Pip Hazel Hazel' }
   // }
   // New state: {
-  //   firstName: 'Burt Macklin',
-  //   lastName: 'Macklin',
-  //   email: 'Burt.Macklin@FBI.confidential',
+  //   firstName: 'Pip Hazel',
+  //   lastName: 'Hazel',
+  //   email: 'pip.hazel@acorn.cache',
   //   notifications: { email: true, push: false },
   //   favorites: [],
-  //   fullName: 'Burt Macklin Macklin'
+  //   fullName: 'Pip Hazel Hazel'
   // }
 
   oldState = json(newState); // Update oldState for next change
@@ -73,19 +73,19 @@ onUpdate(user, (newState) => {
 
 // Make some changes - each one triggers a separate onUpdate callback
 console.log("\n--- Making 3 changes, expect 3 separate updates ---\n");
-user.firstName = "Burt Macklin";
+user.firstName = "Pip Hazel";
 user.notifications.push = true;
-user.favorites.push("undercover missions");
+user.favorites.push("acorn caches");
 
 // Show the final state
 console.log(`\nTotal updates triggered: ${updateCount}`);
 console.log("Final state with computed values:", json(user));
 // Expected output:
 // Final state with computed values: {
-//   firstName: 'Burt Macklin',
-//   lastName: 'Macklin',
-//   email: 'Burt.Macklin@FBI.confidential',
+//   firstName: 'Pip Hazel',
+//   lastName: 'Hazel',
+//   email: 'pip.hazel@acorn.cache',
 //   notifications: { email: true, push: true },
-//   favorites: [ 'undercover missions' ],
-//   fullName: 'Burt Macklin Macklin'
+//   favorites: [ 'acorn caches' ],
+//   fullName: 'Pip Hazel Hazel'
 // }

@@ -28,16 +28,16 @@
     "description": "JSON snippet in hero background (mascots)"
   },
   "homepage.hero.background.json8": {
-    "message": "{ \"agent\": \"Burt Macklin, FBI\" }",
-    "description": "JSON snippet in hero background (agent)"
+    "message": "{ \"écureuil\": \"Pip Hazel, éclaireuse des glands\" }",
+    "description": "JSON snippet in hero background (écureuil)"
   },
   "homepage.hero.background.json9": {
-    "message": "{ \"niveau_menace\": \"Minuit\" }",
-    "description": "JSON snippet in hero background (threat level)"
+    "message": "{ \"niveau_réserve\": \"débordant\" }",
+    "description": "JSON snippet in hero background (niveau de réserve)"
   },
   "homepage.hero.background.json10": {
-    "message": "{ \"agent\": \"Michael Scarn\" }",
-    "description": "JSON snippet in hero background (agent 2)"
+    "message": "{ \"canard\": \"Dewey Mallard, débogueur d'étangs\" }",
+    "description": "JSON snippet in hero background (canard)"
   },
   "homepage.hero.background.json11": {
     "message": "{ \"voyage_temps\": true }",

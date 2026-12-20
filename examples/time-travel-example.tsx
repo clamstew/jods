@@ -7,7 +7,7 @@ import { createDebugger } from "jods/react";
 const appStore = store({
   counter: 0,
   user: {
-    name: "Burt",
+    name: "Pip",
     role: "admin",
     preferences: {
       theme: "light",
