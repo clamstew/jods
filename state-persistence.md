@@ -9,8 +9,9 @@
 Local adapters cover the browser:
 
 - `jods/persist/local` / `jods/persist/session` - lean store-first helpers for `localStorage` / `sessionStorage`
+- `jods/persist/indexeddb` - lean store-first helper for IndexedDB
 - `localStorage` / `sessionStorage` - pass them directly to full `jods/persist`
-- `createIndexedDBStorage` - larger structured data (`jods/persist/adapters`)
+- `createIndexedDBStorage` - IndexedDB adapter for full `jods/persist` (`jods/persist/adapters`)
 - `createFallbackStorage` - try several backends in order (`jods/persist/adapters`)
 
 Server snapshots use `createAPIStorage` from `jods/persist/adapters`. It PUTs the serialized store under `endpoint/key`.
@@ -49,7 +50,25 @@ counter.count = 5;
 cleanup(); // unsubscribe, clear the debounce timer, flush a pending save
 ```
 
-Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, and `version` / `migrate`. Use full `jods/persist` for IndexedDB, custom adapters, multi-store keys, validation, and nested filters.
+Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, and `version` / `migrate`. Use full `jods/persist` for custom adapters, multi-store keys, validation, and nested filters.
+
+## Lean IndexedDB helper
+
+When the app wants IndexedDB without the full persist factory, import `persist` from `jods/persist/indexeddb`. The call is async and resolves after the initial load. Missing, blocked, or failing IndexedDB (including SSR) resolves to a no-op unsubscribe. Defaults are `key` `"jods"`, `dbName` `"jods"`, and `storeName` `"persist"`. The helper opens the named database at its current version, creates the object store on first use, and bumps the database version when an existing database is missing that store. Open connections close on `versionchange` and reopen on the next save. Snapshots, nested `computed()` merges, prototype-key skipping, `include` / `exclude`, and `version` / `migrate` match the lean Web Storage helpers.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/indexeddb";
+
+const counter = store({ count: 0 });
+const cleanup = await persist(counter, "counter-app", {
+  dbName: "counter-db",
+  storeName: "state",
+});
+
+counter.count = 5;
+cleanup(); // unsubscribe, flush a pending save, close the database
+```
 
 ## Basic Usage
 

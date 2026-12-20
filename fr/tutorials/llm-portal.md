@@ -743,7 +743,7 @@ Règles à fort signal pour les humains et les agents de code IA. Sûres à cite
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas sur place.
 - Utilisez `store()` pour les collections mutables et l'état par instance.
 - Utilisez `reconcileList` de `jods/list` (**522 B**) quand les lignes contiennent des inputs ou doivent garder le focus.
-- Ajoutez `jods/persist` (**2.76 kB**) pour la sauvegarde auto, ou `jods/persist/local` quand vous n'avez besoin que de `localStorage`. Ajoutez `jods/history` (**2.79 kB**) pour undo et redo. Les sous-chemins inutilisés ajoutent **0 B**.
+- Ajoutez `jods/persist` (**2.76 kB**) pour la sauvegarde auto, `jods/persist/local` quand vous n'avez besoin que de `localStorage`, ou `jods/persist/indexeddb` pour une persistance IndexedDB légère. Ajoutez `jods/history` (**2.79 kB**) pour undo et redo. Les sous-chemins inutilisés ajoutent **0 B**.
 
 ## 🔌 Serveur MCP local (`jods-mcp`)
 

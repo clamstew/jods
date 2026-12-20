@@ -1182,7 +1182,7 @@ Reglas de alto valor para humanos y agentes de código con IA. Seguras para cita
 - Sustituye arrays y objetos pasados por `static props`. No los mutes in place.
 - Usa `store()` para colecciones mutables y estado por instancia.
 - Usa `reconcileList` de `jods/list` (**522 B**) cuando las filas tengan inputs o deban conservar el foco.
-- Añade `jods/persist` (**2.76 kB**) para autoguardado, o `jods/persist/local` cuando solo necesites `localStorage`. Añade `jods/history` (**2.79 kB**) para undo y redo. Las subrutas sin usar añaden **0 B**.
+- Añade `jods/persist` (**2.76 kB**) para autoguardado, `jods/persist/local` cuando solo necesites `localStorage`, o `jods/persist/indexeddb` para persistencia IndexedDB ligera. Añade `jods/history` (**2.79 kB**) para undo y redo. Las subrutas sin usar añaden **0 B**.
 
 ### 🔌 Servidor MCP local (`jods-mcp`)
 
@@ -1515,7 +1515,7 @@ commitBatch();
 
 #### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persiste instantáneas del store y **guarda automáticamente en las escrituras del proxy** después de la carga inicial. Impórtalo desde la entrada independiente `jods/persist` para que las apps que no lo usan paguen 0 B en el bundle principal. Los adaptadores de almacenamiento viven en `jods/persist/adapters` (`localStorage` / `sessionStorage` de forma directa, más `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). El REST/CRUD general sigue haciéndose con `fetch`.
+Persiste instantáneas del store y **guarda automáticamente en las escrituras del proxy** después de la carga inicial. Impórtalo desde la entrada independiente `jods/persist` para que las apps que no lo usan paguen 0 B en el bundle principal. Los adaptadores de almacenamiento viven en `jods/persist/adapters` (`localStorage` / `sessionStorage` de forma directa, más `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Los helpers ligeros viven en `jods/persist/local`, `jods/persist/session` y `jods/persist/indexeddb`. El REST/CRUD general sigue haciéndose con `fetch`.
 
 **Parámetros:**
 
@@ -1557,6 +1557,19 @@ const cleanup = persist(localStorage, settings, {
 });
 
 // Más tarde, detener la persistencia
+cleanup();
+```
+
+#### 💾 `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`)
+
+Helper ligero de IndexedDB con las mismas opciones store-first que `jods/persist/local`. Impórtalo desde `jods/persist/indexeddb`. `persist()` devuelve una `Promise` que se resuelve después de la carga inicial. IndexedDB ausente, bloqueado o con error (incluido SSR) se resuelve a una baja no-op. Valores por defecto: `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. El helper abre la base con su versión actual, crea el object store en el primer uso y sube la versión si una base existente no tiene ese store. Las conexiones abiertas se cierran en `versionchange` y se reabren en el siguiente guardado.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/indexeddb";
+
+const settings = store({ theme: "light", fontSize: 16 });
+const cleanup = await persist(settings, "app-settings");
 cleanup();
 ```
 
@@ -3223,8 +3236,10 @@ jods incluye capacidades de persistencia integradas. Puedes guardar y restaurar 
 
 Los adaptadores locales cubren el navegador:
 
-- `localStorage` / `sessionStorage` - pásalos directamente
-- `createIndexedDBStorage` - datos estructurados más grandes (`jods/persist/adapters`)
+- `jods/persist/local` / `jods/persist/session` - helpers ligeros store-first para `localStorage` / `sessionStorage`
+- `jods/persist/indexeddb` - helper ligero store-first para IndexedDB
+- `localStorage` / `sessionStorage` - pásalos directamente a `jods/persist`
+- `createIndexedDBStorage` - adaptador IndexedDB para `jods/persist` (`jods/persist/adapters`)
 - `createFallbackStorage` - prueba varios backends en orden (`jods/persist/adapters`)
 
 Las instantáneas del servidor usan `createAPIStorage` de `jods/persist/adapters`. Hace PUT del store serializado bajo `endpoint/key`.
@@ -3246,6 +3261,21 @@ const cleanup = persist(localStorage, counter, {
 counter.count = 5; // programa un guardado: sin llamada manual a persist
 
 cleanup(); // cancelar la suscripción y dejar de guardar
+```
+
+### Helper ligero de IndexedDB
+
+Cuando la app quiere IndexedDB sin la factoría persist completa, importa `persist` desde `jods/persist/indexeddb`. La llamada es asíncrona y se resuelve después de la carga inicial. IndexedDB ausente, bloqueado o con error (incluido SSR) se resuelve a una baja no-op. Los valores por defecto son `key` `"jods"`, `dbName` `"jods"` y `storeName` `"persist"`. El helper abre la base con su versión actual, crea el object store en el primer uso y sube la versión si una base existente no tiene ese store. Las conexiones abiertas se cierran en `versionchange` y se reabren en el siguiente guardado.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/indexeddb";
+
+const counter = store({ count: 0 });
+const cleanup = await persist(counter, "counter-app");
+
+counter.count = 5;
+cleanup(); // cancelar la suscripción, volcar un guardado pendiente y cerrar la base
 ```
 
 ### Uso básico
