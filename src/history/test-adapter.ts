@@ -156,10 +156,8 @@ export function createTestHistory<T extends StoreState>(
       } catch (error) {
         console.error("History travel error:", error);
       } finally {
-        // Use setTimeout to ensure this happens after any state updates
-        setTimeout(() => {
-          this.isTimeTraveling = false;
-        }, 10);
+        // Match History.travelTo: store notifications during restore are sync.
+        this.isTimeTraveling = false;
       }
     };
 
