@@ -94,7 +94,9 @@ function ensureProps(ctor: PropsCtor): void {
         console.warn(
           '[jods/element] static props "' +
             key +
-            '" is a shared mutable default. Replace it immutably (this.items = [...this.items, x]) or use a store() for mutable collections.'
+            '" is a shared mutable default. Replace it immutably (this.' +
+            key +
+            " = ...) or use a store() for mutable collections."
         );
       frz(v, seen);
     }
