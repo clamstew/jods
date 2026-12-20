@@ -4,43 +4,46 @@ sidebar_position: 5
 
 # 🔋 Mises à jour par lots
 
-Le regroupement par lots permet de rassembler plusieurs mises à jour d'état et de reporter les notifications aux abonnés jusqu'à ce que tous les changements soient terminés. C'est particulièrement utile pour des transitions d'état complexes qui doivent être traitées comme une seule mise à jour atomique.
+Le regroupement par lots rassemble plusieurs mises à jour d'état et reporte les notifications aux abonnés jusqu'à la fin du lot. Importez les fonctions utilitaires depuis le sous-chemin optionnel `jods/batch` afin que les apps qui n'utilisent jamais les lots paient 0 octet sur l'entrée principale `jods`.
 
 ## Pourquoi utiliser les lots ?
 
-- **Performance** : évite les re-rendus inutiles en ne notifiant les abonnés qu'une seule fois
-- **Cohérence** : les abonnés sont notifiés une fois après le lot ; les lectures de `computed()` pendant le lot voient des valeurs à jour
-- **Atomicité** : met à jour plusieurs propriétés comme une seule transaction
+- **Performance** : les abonnés sont notifiés une seule fois après le lot
+- **Cohérence** : les lectures de `computed()` pendant le lot voient des valeurs à jour
+- **Atomicité** : les mises à jour de plusieurs propriétés arrivent comme une seule notification
 
 ## 🧰 Référence de l'API
 
-### 📦 `store.batch(fn)`
+### 📦 `batch(store, fn, batchName?)`
 
 Exécute une fonction qui peut faire plusieurs mises à jour du store, et les regroupe en une seule notification.
 
 **Paramètres :**
 
-| Nom         | Type       | Description                                                                  |
-| ----------- | ---------- | ---------------------------------------------------------------------------- |
-| `fn`        | `Function` | Une fonction contenant plusieurs mises à jour du store à regrouper           |
-| `batchName` | `string?`  | Nom optionnel à des fins de débogage (sans nom par défaut)                   |
+| Nom         | Type       | Description                                                                    |
+| ----------- | ---------- | ------------------------------------------------------------------------------ |
+| `store`     | `Store`    | Le store jods dont les écritures doivent fusionner                             |
+| `fn`        | `Function` | Une fonction contenant plusieurs mises à jour du store à regrouper en un lot   |
+| `batchName` | `string?`  | Nom optionnel à des fins de débogage (sans nom par défaut)                     |
 
 **Retourne :** la valeur de retour de la fonction fournie
+
+`batch()` et `beginBatch()` lèvent un `TypeError` (`batch expects a jods store root`) lorsque le premier argument n'est pas une racine de store issue de `store()`, y compris un objet simple, une primitive, `null`, `undefined` ou un proxy imbriqué.
 
 **Exemple :**
 
 ```js
 import { store } from "jods";
+import { batch } from "jods/batch";
 
 const userStore = store({
   firstName: "John",
   lastName: "Doe",
-  fullName: "", // Sera mis à jour dans le lot
+  fullName: "",
   isActive: false,
 });
 
-// Plusieurs mises à jour comme un seul lot
-userStore.batch(() => {
+batch(userStore, () => {
   userStore.firstName = "Jane";
   userStore.lastName = "Smith";
   userStore.fullName = "Jane Smith";
@@ -48,14 +51,15 @@ userStore.batch(() => {
 });
 ```
 
-### 📦 `store.beginBatch()` et `store.commitBatch()`
+### 📦 `beginBatch(store)` et `commitBatch()`
 
-Pour un contrôle manuel des opérations par lots, quand vous devez démarrer un lot et le valider plus tard.
+Contrôle manuel lorsqu'un lot doit démarrer maintenant et être validé plus tard.
 
 **Exemple :**
 
 ```js
 import { store } from "jods";
+import { beginBatch, commitBatch } from "jods/batch";
 
 const cartStore = store({
   items: [],
@@ -63,34 +67,30 @@ const cartStore = store({
   itemCount: 0,
 });
 
-// Démarrer le lot manuellement
-cartStore.beginBatch();
+beginBatch(cartStore);
 
-// Ajouter plusieurs articles (ils ne déclenchent pas encore de mises à jour)
 addItemsToCart(items);
-
-// Mettre à jour les valeurs dérivées
 updateCartTotals();
 
-// Valider tous les changements comme une seule mise à jour
-cartStore.commitBatch();
+commitBatch();
 ```
+
+`isBatchActive()` indique si un lot est actuellement ouvert.
 
 ## Bonnes pratiques
 
 ### ✅ Sortez la logique de lots des composants
 
-Les opérations par lots devraient en général vivre hors des composants d'UI. La logique du composant reste ainsi propre et centrée sur l'interface, tandis que la logique du store reste auprès du store.
+Gardez le regroupement par lots près de la logique du store, pas dans les gestionnaires d'événements de l'UI.
 
-**Mauvais motif :**
+**Avant :**
 
 ```jsx
 function ProfileForm({ userData }) {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // Regroupement par lots dans le composant
-    userStore.batch(() => {
+    batch(userStore, () => {
       userStore.firstName = e.target.firstName.value;
       userStore.lastName = e.target.lastName.value;
       userStore.email = e.target.email.value;
@@ -101,12 +101,14 @@ function ProfileForm({ userData }) {
 }
 ```
 
-**Bon motif :**
+**Après :**
 
 ```jsx
 // userStore.js
+import { batch } from "jods/batch";
+
 export function updateUserProfile(userData) {
-  userStore.batch(() => {
+  batch(userStore, () => {
     userStore.firstName = userData.firstName;
     userStore.lastName = userData.lastName;
     userStore.email = userData.email;
@@ -132,14 +134,13 @@ function ProfileForm() {
 
 ### ✅ Utilisez des hooks personnalisés pour les opérations par lots
 
-Créez des hooks personnalisés qui encapsulent les opérations par lots, pour les réutiliser dans plusieurs composants :
-
 ```jsx
-// useUserActions.js
+import { batch } from "jods/batch";
+
 export function useUserActions() {
   return {
     updateProfile: (userData) => {
-      userStore.batch(() => {
+      batch(userStore, () => {
         userStore.firstName = userData.firstName;
         userStore.lastName = userData.lastName;
         userStore.email = userData.email;
@@ -147,19 +148,13 @@ export function useUserActions() {
     },
 
     resetProfile: () => {
-      userStore.batch(() => {
+      batch(userStore, () => {
         userStore.firstName = "";
         userStore.lastName = "";
         userStore.email = "";
       });
     },
   };
-}
-
-// Utilisation dans un composant
-function ProfilePage() {
-  const { updateProfile, resetProfile } = useUserActions();
-  // Utilisez ces actions dans les gestionnaires d'événements
 }
 ```
 
@@ -168,7 +163,9 @@ function ProfilePage() {
 ### Soumission d'un formulaire complexe
 
 ```js
-// cartStore.js
+import { store } from "jods";
+import { batch } from "jods/batch";
+
 export const cartStore = store({
   items: [],
   subtotal: 0,
@@ -178,63 +175,32 @@ export const cartStore = store({
 });
 
 export function updateCart(newItems) {
-  cartStore.batch(() => {
-    // Mettre à jour les articles
+  batch(cartStore, () => {
     cartStore.items = newItems;
-
-    // Calculer le sous-total
     cartStore.subtotal = newItems.reduce(
       (sum, item) => sum + item.price * item.quantity,
       0
     );
-
-    // Calculer la taxe
     cartStore.tax = cartStore.subtotal * 0.08;
-
-    // Calculer la livraison (gratuite au-delà de 100 $)
     cartStore.shipping = cartStore.subtotal > 100 ? 0 : 10;
-
-    // Calculer le total
     cartStore.total = cartStore.subtotal + cartStore.tax + cartStore.shipping;
   });
 }
-
-// Utilisation
-updateCart([
-  { id: 1, name: "Widget", price: 10, quantity: 2 },
-  { id: 2, name: "Gadget", price: 25, quantity: 1 },
-]);
 ```
 
 ### Processus en plusieurs étapes
 
 ```js
-// orderStore.js
-export const orderStore = store({
-  status: "idle",
-  currentStep: 0,
-  steps: ["cart", "shipping", "payment", "confirmation"],
-  shipping: {},
-  payment: {},
-  errors: {},
-});
+import { batch } from "jods/batch";
 
 export function advanceToNextStep(stepData) {
-  orderStore.batch(() => {
-    // Enregistrer les données de l'étape en cours
+  batch(orderStore, () => {
     const currentStepName = orderStore.steps[orderStore.currentStep];
     orderStore[currentStepName] = stepData;
-
-    // Effacer les erreurs précédentes
     orderStore.errors = {};
-
-    // Mettre à jour le statut
     orderStore.status = "advancing";
-
-    // Passer à l'étape suivante
     orderStore.currentStep += 1;
 
-    // Si nous sommes arrivés à la fin, terminer la commande
     if (orderStore.currentStep >= orderStore.steps.length) {
       orderStore.status = "complete";
     }
@@ -244,27 +210,23 @@ export function advanceToNextStep(stepData) {
 
 ## Lots et intégration de frameworks
 
-Quand vous utilisez jods avec des frameworks comme React ou Preact, les mécanismes de regroupement du framework lui-même fonctionnent aux côtés du regroupement de jods.
-
-- **React/Preact** : ces frameworks regroupent déjà les mises à jour d'état dans les gestionnaires d'événements. Le regroupement de jods le complète en garantissant que toutes les mises à jour du store sont traitées comme un seul changement.
-- **Mises à jour du framework et mises à jour du store** : le regroupement du framework vise à réduire les rendus. Celui de jods vise à assurer la cohérence du store et à optimiser les notifications aux abonnés.
+React et Preact regroupent déjà les mises à jour d'état dans les gestionnaires d'événements. Le regroupement de jods le complète en fusionnant les notifications aux abonnés du store.
 
 ### Exemple React
 
 ```jsx
 import { store } from "jods";
+import { batch } from "jods/batch";
 import { useStore } from "jods/react";
 
-// Store avec des actions
 const todoStore = store({
   todos: [],
   filter: "all",
   loading: false,
 });
 
-// Actions qui utilisent le regroupement par lots
 export function addTodo(text) {
-  todoStore.batch(() => {
+  batch(todoStore, () => {
     todoStore.loading = true;
     todoStore.todos = [
       ...todoStore.todos,
@@ -275,27 +237,11 @@ export function addTodo(text) {
 }
 
 export function toggleTodo(id) {
-  todoStore.batch(() => {
+  batch(todoStore, () => {
     todoStore.todos = todoStore.todos.map((todo) =>
       todo.id === id ? { ...todo, completed: !todo.completed } : todo
     );
   });
-}
-
-// Composant qui utilise les actions
-function TodoApp() {
-  const { todos, filter, loading } = useStore(todoStore);
-
-  const handleAddTodo = (text) => {
-    addTodo(text); // Utilise le regroupement par lots
-  };
-
-  return (
-    <div>
-      <TodoInput onAdd={handleAddTodo} disabled={loading} />
-      <TodoList todos={todos} onToggle={toggleTodo} />
-    </div>
-  );
 }
 ```
 
@@ -303,36 +249,56 @@ function TodoApp() {
 
 ### Gestion des erreurs dans les lots
 
-Les lots se nettoient automatiquement si une erreur survient pendant l'exécution, et appliquent les changements survenus avant l'erreur :
+Si `fn` lève une erreur, les écritures effectuées avant l'erreur restent appliquées, la pile de lots est vidée et l'erreur est relancée :
 
 ```js
+import { batch } from "jods/batch";
+
 try {
-  userStore.batch(() => {
-    userStore.name = "New Name"; // Cette mise à jour sera appliquée
+  batch(userStore, () => {
+    userStore.name = "New Name";
     throw new Error("Quelque chose s'est mal passé");
-    userStore.email = "new@example.com"; // Cette ligne ne sera pas atteinte
+    userStore.email = "new@example.com";
   });
 } catch (error) {
   console.error("Erreur pendant la mise à jour par lots :", error);
-  // Le store aura name="New Name", mais email ne changera pas
 }
 ```
 
 ### Lots imbriqués
 
-Les lots peuvent être imbriqués. Les changements des lots internes sont collectés dans le lot parent :
+Les lots internes fusionnent dans le parent. Les abonnés se déclenchent une fois lorsque le lot externe se termine :
 
 ```js
-userStore.batch(() => {
+import { batch } from "jods/batch";
+
+batch(userStore, () => {
   userStore.firstName = "Jane";
 
-  // Lot imbriqué
-  userStore.batch(() => {
+  batch(userStore, () => {
     userStore.lastName = "Smith";
     userStore.role = "Admin";
   });
 
   userStore.isActive = true;
 });
-// Les quatre propriétés sont mises à jour dans un seul lot
+```
+
+## Migration depuis `store.batch`
+
+```js
+// avant
+userStore.batch(() => {
+  userStore.name = "Ada";
+});
+userStore.beginBatch();
+userStore.commitBatch();
+
+// après
+import { batch, beginBatch, commitBatch } from "jods/batch";
+batch(userStore, () => {
+  userStore.name = "Ada";
+});
+beginBatch(userStore);
+commitBatch();
 ```

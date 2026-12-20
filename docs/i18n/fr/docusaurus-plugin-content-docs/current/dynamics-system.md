@@ -44,6 +44,7 @@ Voyons comment un système de dynamiques rend le développement plus intuitif :
 
 ```typescript
 import { store, computed, onUpdate, json, diff } from "jods";
+import { batch } from "jods/batch";
 
 // Créer un store réactif
 const user = store({
@@ -92,9 +93,9 @@ user.firstName = "FBI Agent";
 // Macklin : 'J'ai identifié tous les changements. Comme je le soupçonnais !'
 
 // Plusieurs propriétés dans une seule notification : enveloppez Object.assign dans batch().
-// Object.assign(user, …) seul déclenche une mise à jour par propriété ; batch les regroupe.
+// Object.assign(user, …) seul déclenche une mise à jour par propriété. batch les regroupe.
 // Mutez le proxy sur place ; ne réassignez pas `user = { ...user, ... }` (cela remplace le proxy réactif par un objet simple).
-user.batch(() => {
+batch(user, () => {
   Object.assign(user, {
     lastName: "Macklin Jr.",
     age: 37,

@@ -14,7 +14,7 @@ Ce document compare jods à un éventail de bibliothèques de gestion d'état et
 - 📡 Primitives de streaming et de sync pour les flux de données du monde réel
 - 🛠️ Ergonomie développeur et DX
 
-La surface cœur de jods aujourd'hui comprend `store`, `computed`, `json`, `diff`, `batch`, les mises à jour fines basées sur les signaux, `history` pour le débogage par voyage dans le temps, plus des helpers de transport comme `jods/stream` (et `sync` / `persist` quand vous en avez besoin).
+La surface cœur de jods aujourd'hui comprend `store`, `computed`, `json`, `diff`, les mises à jour fines basées sur les signaux, plus `jods/batch` optionnel, `jods/history` pour le débogage par voyage dans le temps, et des aides de transport comme `jods/stream` (et `sync` / `persist` quand vous en avez besoin).
 
 ---
 
@@ -40,7 +40,7 @@ Redux est éprouvé et capable de SSR, mais il n'est pas réactif (pas de proxie
 **Description :** La façon officielle et recommandée d'utiliser Redux. Inclut `createSlice`, Immer, les thunks, et plus. 🚀
 
 **Analyse concurrentielle :**
-Meilleure DX que Redux vanilla, mais toujours pas réactif par proxies ni piloté par signaux. Il ne vous donne pas d'emblée les mutations directes de jods + les instantanés `json()` + l'ergonomie de `batch()`.
+Meilleure DX que Redux vanilla, mais toujours pas réactif par proxies ni piloté par signaux. Il ne vous donne pas d'emblée les mutations directes de jods + les instantanés `json()` + l'ergonomie de `jods/batch`.
 
 ---
 
@@ -79,7 +79,7 @@ Excellente DX et re-rendus efficaces. Mais pas d'instantanés JSON de premier ra
 **Description :** État réactif via observables et valeurs calculées. Réactivité transparente. 🧼
 
 **Analyse concurrentielle :**
-Basé sur des proxies comme jods, mais plus lourd et plus « magique ». jods garde une API plus petite (`store`, `computed`, `json`, `diff`, `batch`) et associe les proxies à un runtime de signaux explicite pour les mises à jour fines.
+Basé sur des proxies comme jods, mais plus lourd et plus « magique ». jods garde une API plus petite (`store`, `computed`, `json`, `diff`, plus `jods/batch` optionnel) et associe les proxies à un runtime de signaux explicite pour les mises à jour fines.
 
 ---
 
@@ -157,7 +157,7 @@ Client uniquement. Pas réactif en interne (pas de proxies/signaux). jods est pl
 **Description :** Petit état atomique pour React. Hooks + atomes = bonheur. 🧬
 
 **Analyse concurrentielle :**
-Élégant, simple, favorable à React, mais toujours centré sur les atomes React. jods est indépendant des frameworks au cœur et ajoute `json()`, `diff()`, `batch()`, `history()` et `jods/stream`.
+Élégant, simple, favorable à React, mais toujours centré sur les atomes React. jods est indépendant des frameworks au cœur et ajoute `json()`, `diff()`, `jods/batch`, `jods/history` et `jods/stream`.
 
 ---
 
@@ -187,7 +187,7 @@ Le plus proche de jods en interne au premier regard : les deux utilisent des pro
 
 Valtio a construit des proxies **sans** système interne de signaux. Il accroche une couche Proxy au modèle traditionnel de re-rendu de React via des **instantanés** (`useSnapshot` / `useSyncExternalStore`). À chaque mutation, Valtio parcourt l'arbre pour produire un nouvel instantané immuable par partage structurel, puis React re-rend quand les propriétés que vous avez lues ont changé. Cela fonctionne bien, mais chaque retouche peut allouer des objets d'instantané intermédiaires, un coût particulièrement élevé pour des arbres très imbriqués ou mis à jour rapidement.
 
-jods associe **proxies et signaux** : une mutation notifie les abonnés via un runtime réactif fin, sans régénérer un instantané immuable complet à chaque changement. Vous avez toujours `json()` quand vous *voulez* un instantané (sérialisation, SSR, débogage), plus `diff()`, `batch()`, `history()` et `jods/stream` pour le transport. En bref : Valtio est un traducteur malin d'immuabilité pour React ; jods vise à être un vrai runtime réactif sur lequel vous pouvez poser des hooks React, Preact, des intégrations Remix ou des web components.
+jods associe **proxies et signaux** : une mutation notifie les abonnés via un runtime réactif fin, sans régénérer un instantané immuable complet à chaque changement. Vous avez toujours `json()` quand vous *voulez* un instantané (sérialisation, SSR, débogage), plus `diff()`, `jods/batch`, `jods/history` et `jods/stream` pour le transport. En bref : Valtio est un traducteur malin d'immuabilité pour React ; jods vise à être un vrai runtime réactif sur lequel vous pouvez poser des hooks React, Preact, des intégrations Remix ou des web components.
 
 Note sur la durée de vie provider/ref (issue de la [discussion Valtio dans #47](https://github.com/clamstew/jods/issues/47)) : si l'état Valtio vit dans un ref React sous un provider, il survit au démontage des enfants, mais est détruit quand ce provider se démonte. Une vraie persistance globale implique encore de déclarer le proxy hors de l'arbre. Les stores jods sont par défaut des objets simples au niveau du module (ou autrement possédés), donc leur durée de vie n'est pas liée à un provider React sauf si vous le choisissez.
 
@@ -224,7 +224,7 @@ Ce n'est pas un store. Ce n'est pas réactif par proxies. Excellent pour les str
 jods occupe un point d'équilibre :
 
 - Réactivité par proxies appuyée sur des signaux
-- Stores déclaratifs et mutables (`store`, `computed`, `batch`)
+- Stores déclaratifs et mutables (`store`, `computed`, plus `jods/batch` optionnel)
 - Instantanés et outils de changement de premier rang (`json`, `diff`, `history`)
 - Primitives de transport (`jods/stream`, plus sync/persist)
 - Un petit cœur que vous pouvez piloter depuis React, Preact, Remix ou des [web components](./guides/web-components)

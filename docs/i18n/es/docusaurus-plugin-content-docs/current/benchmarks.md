@@ -52,7 +52,7 @@ Las benches de ejecución importan jods desde el código fuente con `define` de 
 - **Zustand** guarda un objeto plano y actualiza de forma inmutable vía `setState`. Las escrituras profundas pagan el coste de hacer spread; no hay proxy profundo.
 - **Preact signals** aquí usan un único `signal(object)` (no un árbol de señales anidadas). Las actualizaciones anidadas reemplazan porciones del objeto. `@preact/signals-core` también expone `batch()` / `computed()`.
 - **Las benches de suscriptores** usan notificación **síncrona** cuando es posible (jods siempre; Valtio vía `subscribe(..., true)`). El subscribe **por defecto** de Valtio es asíncrono y coalesce, algo importante para la suite de lotes.
-- **Lote (1.000 escrituras):** jods usa `store.batch` (una notificación). Valtio **no** tiene API `batch`; la bench aplica 1.000 mutaciones síncronas con el subscribe asíncrono por defecto (las notificaciones se coalecen después del bucle). Zustand ejecuta 1.000 llamadas a `setState` (sin API de lote). Preact usa `batch()`.
+- **Lote (1.000 escrituras):** jods usa `batch(store, fn)` de `jods/batch` (una notificación). Valtio **no** tiene API `batch`; la bench aplica 1.000 mutaciones síncronas con el subscribe asíncrono por defecto (las notificaciones se coalecen después del bucle). Zustand ejecuta 1.000 llamadas a `setState` (sin API de lote). Preact usa `batch()`.
 - **Instantáneas:** `json()` de jods y `snapshot()` de Valtio usan ambos compartición estructural / caché. Mutamos antes de cada muestra para que cada operación haga trabajo real. Zustand / Preact clonan con `structuredClone` después de una escritura, para que el trabajo sea comparable a producir un árbol plano (las lecturas crudas de `getState()` / `.value` serían referencias casi gratuitas).
 - **Computed (igual a igual):** solo motores memoizados de primera clase: `computed` de jods, `computed` de Preact y `computed` de [`valtio-reactive`](https://github.com/valtiojs/valtio-reactive) (Valtio vanilla no trae computed memoizado integrado). Cada uno se mide **con y sin** un suscriptor raíz, para ver el coste de notificación aparte del coste de recálculo.
 - **Derivación manual (techo de referencia):** una lectura de función plana de Valtio y un selector de Zustand se mantienen en una tabla aparte. **No** son motores computed memoizados: trátalos como techos, no como pares.
@@ -100,7 +100,7 @@ Operaciones por segundo (hz) de `pnpm bench:runtime`: **mediana de 5 ejecuciones
 
 | Biblioteca | API | ops/seg (hz) |
 | --- | --- | ---: |
-| jods | `store.batch(() => { …1000 escrituras })` | **3,071** |
+| jods | `batch(store, () => { …1000 escrituras })` | **3,071** |
 | valtio | 1000 escrituras, coalesce asíncrono (sin API de lote) | 3,008 |
 | zustand | 1000 llamadas a `setState` (sin API de lote) | 8,794 |
 | preact | `batch(() => { …1000 escrituras })` | 34,890 |

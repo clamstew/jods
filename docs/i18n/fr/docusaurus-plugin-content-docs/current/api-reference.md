@@ -219,23 +219,27 @@ console.log(json(counter)); // { count: 3 }
 
 Pour plus de détails sur le débogage par voyage dans le temps, voir la page [Débogage par voyage dans le temps](/time-travel-debugging).
 
-### 🔋 `store.batch(fn, batchName?)`
+### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
 
-Exécute une fonction qui effectue plusieurs mises à jour du store, en les traitant comme une seule mise à jour atomique. Les abonnés ne sont notifiés qu'une fois, lorsque tous les changements sont terminés.
+Exécute une fonction qui effectue plusieurs mises à jour du store, en les traitant comme une seule mise à jour atomique. Les abonnés ne sont notifiés qu'une seule fois après la fin de tous les changements. Importez depuis `jods/batch` pour que les apps qui ne l'utilisent pas paient 0 octet sur l'entrée principale.
 
 **Paramètres :**
 
-| Nom         | Type       | Description                                           |
-| ----------- | ---------- | ----------------------------------------------------- |
-| `fn`        | `Function` | Fonction contenant plusieurs mises à jour du store    |
-| `batchName` | `string`   | Nom facultatif pour le débogage (par défaut : sans nom) |
+| Nom         | Type       | Description                                        |
+| ----------- | ---------- | -------------------------------------------------- |
+| `store`     | `Store`    | Store dont les écritures doivent être coalescées   |
+| `fn`        | `Function` | Fonction contenant plusieurs mises à jour du store |
+| `batchName` | `string`   | Nom optionnel pour le débogage (par défaut : sans nom) |
 
-**Retourne :** La valeur de retour de la fonction fournie
+**Renvoie :** La valeur de retour de la fonction fournie
+
+`batch()` et `beginBatch()` lèvent un `TypeError` (`batch expects a jods store root`) lorsque le premier argument n'est pas une racine de store issue de `store()`.
 
 **Exemple :**
 
 ```js
 import { store } from "jods";
+import { batch } from "jods/batch";
 
 const user = store({
   firstName: "John",
@@ -243,17 +247,16 @@ const user = store({
   isActive: false,
 });
 
-// Toutes les mises à jour comme un seul changement atomique
-user.batch(() => {
+batch(user, () => {
   user.firstName = "Jane";
   user.lastName = "Smith";
   user.isActive = true;
 });
 ```
 
-Pour plus de détails sur les opérations par lots, voir la page [Mises à jour par lots](/batch).
+Pour plus de détails sur les opérations par lots, consultez la page [Mises à jour par lots](/batch).
 
-### 🔋 `store.beginBatch()` et `store.commitBatch()`
+### 🔋 `beginBatch(store)` et `commitBatch()` (`jods/batch`)
 
 Fonctions de contrôle manuel pour démarrer et valider des opérations par lots.
 
@@ -261,19 +264,17 @@ Fonctions de contrôle manuel pour démarrer et valider des opérations par lots
 
 ```js
 import { store } from "jods";
+import { beginBatch, commitBatch } from "jods/batch";
 
 const cart = store({ items: [], total: 0 });
 
-// Démarrer le lot manuellement
-cart.beginBatch();
+beginBatch(cart);
 
-// Plusieurs mises à jour...
 cart.items.push({ id: 1, name: "Widget", price: 10 });
 cart.items.push({ id: 2, name: "Gadget", price: 20 });
 cart.total = 30;
 
-// Valider tous les changements comme une seule mise à jour
-cart.commitBatch();
+commitBatch();
 ```
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
@@ -1058,9 +1059,6 @@ interface Store<T> {
     subscriber: (state: T, prevState: T) => void,
     options?: { skipInitialCall?: boolean }
   ): () => void;
-  batch<R>(fn: () => R, batchName?: string): R;
-  beginBatch(batchName?: string): void;
-  commitBatch(): void;
 }
 ```
 
@@ -1070,6 +1068,3 @@ interface Store<T> {
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `getState()`                   | Retourne l'objet d'état actuel. Les écritures imbriquées conservent la même identité de tableau ou d'objet sur le store, `getState()` et les lectures `computed()` de cette clé. |
 | `subscribe(fn, options?)`      | S'abonne aux changements d'état avec suivi automatique des dépendances      |
-| `batch(fn, batchName?)`        | Exécute plusieurs mises à jour comme une seule notification ; les abonnés se déclenchent une fois ensuite |
-| `beginBatch(batchName?)`       | Démarre un lot manuel ; les mises à jour sont retenues jusqu'à `commitBatch()` |
-| `commitBatch()`                | Valide un lot manuel et notifie les abonnés une fois                        |

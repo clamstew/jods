@@ -249,6 +249,7 @@ El patrón recomendado es crear un módulo con actions del store que usen lotes,
 ```tsx
 // app/jods/todo.jods.js
 import { defineStore } from "jods/remix";
+import { batch } from "jods/batch";
 import { z } from "zod";
 
 export const todo = defineStore({
@@ -275,7 +276,7 @@ export const todo = defineStore({
       const text = form.get("text")?.toString() || "";
 
       // Usar lotes para actualizaciones de estado consistentes
-      current.store.batch(() => {
+      batch(current.store, () => {
         current.loading = true;
         current.items = [
           ...current.items,
@@ -291,7 +292,7 @@ export const todo = defineStore({
 
 // Actions del lado del cliente que usan lotes
 export function toggleTodo(id) {
-  todo.store.batch(() => {
+  batch(todo.store, () => {
     const items = [...todo.store.items];
     const index = items.findIndex((item) => item.id === id);
     if (index !== -1) {
@@ -302,7 +303,7 @@ export function toggleTodo(id) {
 }
 
 export function clearCompleted() {
-  todo.store.batch(() => {
+  batch(todo.store, () => {
     todo.store.items = todo.store.items.filter((item) => !item.completed);
   });
 }

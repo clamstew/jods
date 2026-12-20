@@ -16,12 +16,12 @@ L'**Option 1** (Suivre et réappliquer les définitions calculées) a été impl
 
 ### Nouveaux fichiers
 
-- `src/core/computed-registry.ts` - Registre pour suivre les définitions calculées par store
+- `src/history/computed-registry.ts` - Registre pour suivre les définitions calculées par store
 
 ### Fichiers modifiés
 
 - `src/core/store/traps/set.ts` - Enregistrer computed à l'assignation
-- `src/core/history/core.ts` - Réappliquer computed après le voyage dans le temps
+- `src/history/core.ts` - Réappliquer computed après le voyage dans le temps
 
 ### Tests
 
@@ -202,9 +202,9 @@ Documenter ceci comme un comportement attendu et recommander le contournement.
 
 ## Fichiers associés
 
-- `src/core/computed.ts` - Implémentation des propriétés calculées
-- `src/core/history/core.ts` - Implémentation historique/voyage dans le temps
-- `src/core/json.ts` - Sérialisation JSON
+- `src/computed/index.ts` - Implémentation des propriétés calculées
+- `src/history/core.ts` - Implémentation historique/voyage dans le temps
+- `src/json/index.ts` - Sérialisation JSON
 
 ## Notes
 
