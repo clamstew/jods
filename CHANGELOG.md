@@ -1,5 +1,17 @@
 # jods
 
+## 2.4.0
+
+### Minor Changes
+
+- [#165](https://github.com/clamstew/jods/pull/165) [`a636d8b`](https://github.com/clamstew/jods/commit/a636d8bf8b3f01f46cbc59d2915ba4294f56ec4b) Thanks [@clamstew](https://github.com/clamstew)! - Add optional `jods/list` with `reconcileList()` for keyed Web Component lists. Rows keep DOM identity across reorder, insert, and delete. Unused apps pay 0 bytes on `jods`, `jods/element`, `jods/h`, and `jods/html`.
+
+### Patch Changes
+
+- [#164](https://github.com/clamstew/jods/pull/164) [`7a25a6c`](https://github.com/clamstew/jods/commit/7a25a6c05d98116ea06d2879c77095e1256a2f3c) Thanks [@clamstew](https://github.com/clamstew)! - Apply `jods/history` `throttleMs` so rapid store mutations coalesce into one trailing history entry per window, with accurate diffs and timer cleanup on navigation, `clear()`, and `destroy()`.
+
+- [#162](https://github.com/clamstew/jods/pull/162) [`5082a7f`](https://github.com/clamstew/jods/commit/5082a7f9af4fd47c9f1f0aae6362dcb7d48a6ff4) Thanks [@clamstew](https://github.com/clamstew)! - Emit published declaration files with explicit `.js` / `.cjs` extensions so TypeScript `moduleResolution: "node16"` and `"nodenext"` can import every `jods` subpath from ESM and CJS consumers.
+
 ## 2.3.1
 
 ### Patch Changes
