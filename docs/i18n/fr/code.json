@@ -9,7 +9,7 @@
     "message": " 📊"
   },
   "homepage.comparison.tagline": {
-    "message": "Brillance compacte — code léger aux capacités d'échelle cosmique 💠",
+    "message": "Brillance compacte - code léger aux capacités d'échelle cosmique 💠",
     "description": "Tagline for the comparison table section"
   },
   "homepage.comparison.bundle_size_link": {
@@ -405,7 +405,7 @@
     "description": "Element section lead sentence 3 prefix"
   },
   "homepage.element.lead.sentence3.suffix": {
-    "message": "— pas de hooks, pas de compilateur.",
+    "message": ". Pas de hooks, pas de compilateur.",
     "description": "Element section lead sentence 3 suffix"
   },
   "homepage.element.point.build.title": {
@@ -439,6 +439,14 @@
   "homepage.element.point.shadow.description": {
     "message": "garde les styles et le DOM encapsulés",
     "description": "Shadow DOM feature description"
+  },
+  "homepage.element.point.props.title": {
+    "message": "Props statiques réactives",
+    "description": "Element feature: Reactive static props"
+  },
+  "homepage.element.point.props.description": {
+    "message": "passe les champs parent et observe les attributs primitifs",
+    "description": "Static props feature description"
   },
   "homepage.element.usage.label": {
     "message": "Puis utilisez-le dans votre HTML :",

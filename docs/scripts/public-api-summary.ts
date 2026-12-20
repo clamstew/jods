@@ -17,12 +17,16 @@ const ENTRY_FILES: Record<string, string> = {
   "./react": "react-integration.ts",
   "./preact": "preact-integration.ts",
   "./remix": "remix-integration.ts",
+  "./react-router": "react-router-integration.ts",
   "./zod": "zod.ts",
   "./history": "history/index.ts",
   "./persist": "persist/index.ts",
   "./persist/adapters": "persist-adapters.ts",
   "./sync": "sync/index.ts",
   "./stream": "stream/index.ts",
+  "./element": "element/index.ts",
+  "./h": "h/index.ts",
+  "./html": "html/index.ts",
 };
 
 const SKIP_EXPORT_NAMES = new Set([
@@ -158,6 +162,8 @@ export function buildPublicApiRootContent(): string {
 
   const lines = [
     "Optional modules are separate import paths so unused features add 0 bytes.",
+    "Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (2.93 kB gzip), then plain jods/element (1.57 kB gzip).",
+    "JodsElement supports plain-object static props for parent-to-child fields and observed attributes.",
     "Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/",
     "",
     "### Public API (import paths)",

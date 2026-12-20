@@ -17,7 +17,8 @@ const TABS: readonly {
     label: "jods/h",
     shortLabel: "jods/h",
     // Matches docs/guides/web-components.md + examples/web-components-h.ts
-    code: `import { store } from "jods";
+    code: `// counter-card.ts
+import { store } from "jods";
 import { JodsElement, define } from "jods/element";
 import { h } from "jods/h";
 
@@ -44,7 +45,8 @@ define("x-counter", XCounter);`,
     label: "jods/html",
     shortLabel: "jods/html",
     // Matches docs/guides/web-components.md + examples/web-components-html.ts
-    code: `import { store } from "jods";
+    code: `// counter-card.ts
+import { store } from "jods";
 import { JodsElement, define } from "jods/element";
 import { html } from "jods/html";
 
@@ -67,7 +69,8 @@ define("x-counter", XCounter);`,
     label: "jods/element",
     shortLabel: "element",
     // Matches docs/guides/web-components.md (plain JodsElement, no helper)
-    code: `import { store } from "jods";
+    code: `// counter-card.ts
+import { store } from "jods";
 import { JodsElement, define } from "jods/element";
 
 const counter = store({ count: 0 });
@@ -286,6 +289,19 @@ export default function JodsElement(): React.ReactElement {
                     keeps styles and DOM encapsulated
                   </Translate>
                 </ElementPoint>
+                <ElementPoint
+                  icon="📎"
+                  titleId="homepage.element.point.props.title"
+                  titleDefault="Reactive static props"
+                >
+                  <code>static props = {"{ count: 0 }"}</code>{" "}
+                  <Translate
+                    id="homepage.element.point.props.description"
+                    description="Static props feature description"
+                  >
+                    passes parent fields and observes primitive attributes
+                  </Translate>
+                </ElementPoint>
               </ul>
               <div className={styles.usage}>
                 <p className={styles.usageLabel}>
@@ -305,7 +321,7 @@ export default function JodsElement(): React.ReactElement {
             <div className={styles.codePanel} data-testid="jods-element-code-panel">
               <div className={styles.codeBar}>
                 <span aria-hidden="true">🧱</span>
-                <code>counter.js</code>
+                <code>counter-card.ts</code>
                 <span className={styles.codeBarTag}>{active.label}</span>
               </div>
 

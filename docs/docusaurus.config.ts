@@ -164,7 +164,7 @@ const config: Config = {
         removeDuplicateHeadings: true,
         title: "jods",
         description:
-          "Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, and stream — plus React/Preact/Remix integrations.",
+          "Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html). Also React/Preact/Remix integrations.",
         rootContent: buildPublicApiRootContent(),
         // Patterns with a slash match full paths (plugin uses matchBase: true,
         // so bare "api-reference.md" would also match remix/ and sync/ copies).

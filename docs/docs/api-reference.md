@@ -484,6 +484,7 @@ Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-a
 Optional Web Components base class. Calls `build(root)` once on first connect, subscribes on connect, unsubscribes on disconnect, and coalesces re-renders into one microtask. Optional `static shadow` and `static props`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
 
 ```js
+// counter-card.ts
 import { store } from "jods";
 import { JodsElement, define } from "jods/element";
 
@@ -523,12 +524,13 @@ define("x-counter", XCounter);
 `static props` example:
 
 ```js
+// badge-card.ts
 class XBadge extends JodsElement {
-  static props = { label: "", maxItems: 10, disabled: false, user: null };
+  static props = { count: 0, items: [], onSelect: () => {}, label: "" };
 }
 ```
 
-Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Replace them, or use a `store()`. In-place mutation does not re-render.
+Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Prefer `this.items = [...this.items, x]` over `this.items.push(x)`. For mutable collections, use `store()` (`state = store({ items: [] })`).
 
 See [Using jods with Web Components](/guides/web-components).
 
