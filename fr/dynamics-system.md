@@ -38,6 +38,7 @@ Let's see how a Dynamics System makes development more intuitive:
 
 ```typescript
 import { store, computed, onUpdate, json, diff } from "jods";
+import { batch } from "jods/batch";
 
 // Create a reactive store
 const user = store({
@@ -86,9 +87,9 @@ user.firstName = "FBI Agent";
 // Macklin: 'I've identified all the changes. Just as I suspected!'
 
 // Multiple properties in one notification: wrap Object.assign in batch().
-// Bare Object.assign(user, …) fires one update per property — batch coalesces them.
+// Bare Object.assign(user, …) fires one update per property. batch coalesces them.
 // Mutate the proxy in place; do not reassign `user = { ...user, ... }` (that replaces the reactive proxy with a plain object).
-user.batch(() => {
+batch(user, () => {
   Object.assign(user, {
     lastName: "Macklin Jr.",
     age: 37,

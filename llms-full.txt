@@ -30,7 +30,7 @@ jods is a tiny state management library designed to be simple, flexible, and pow
 - 🧪 Diff detection baked in
 - 🧩 Framework agnostic, but integrates well with React/Preact/Remix
 
-Optional subpaths keep unused features out of your bundle: `jods/history`, `jods/persist`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, and more.
+Optional subpaths keep unused features out of your bundle: `jods/history`, `jods/persist`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, and more.
 
 ### 📦 Installation
 
@@ -1426,23 +1426,27 @@ console.log(json(counter)); // { count: 3 }
 
 For more details on time-travel debugging, see the [Time-Travel Debugging](/time-travel-debugging) page.
 
-#### 🔋 `store.batch(fn, batchName?)`
+#### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
 
-Executes a function that makes multiple store updates, treating them as a single atomic update. Subscribers are notified only once after all changes are complete.
+Runs a function that makes multiple store updates, treating them as a single atomic update. Subscribers are notified only once after all changes are complete. Import from `jods/batch` so unused apps pay 0 bytes on the main entry.
 
 **Parameters:**
 
 | Name        | Type       | Description                                    |
 | ----------- | ---------- | ---------------------------------------------- |
+| `store`     | `Store`    | Store whose writes should coalesce             |
 | `fn`        | `Function` | Function containing multiple store updates     |
 | `batchName` | `string`   | Optional name for debugging (default: unnamed) |
 
 **Returns:** The return value of the provided function
 
+`batch()` and `beginBatch()` throw a `TypeError` (`batch expects a jods store root`) when the first argument is not a store root from `store()`.
+
 **Example:**
 
 ```js
 import { store } from "jods";
+import { batch } from "jods/batch";
 
 const user = store({
   firstName: "John",
@@ -1450,8 +1454,7 @@ const user = store({
   isActive: false,
 });
 
-// All updates as one atomic change
-user.batch(() => {
+batch(user, () => {
   user.firstName = "Jane";
   user.lastName = "Smith";
   user.isActive = true;
@@ -1460,7 +1463,7 @@ user.batch(() => {
 
 For more details on batch operations, see the [Batch Updates](/batch) page.
 
-#### 🔋 `store.beginBatch()` and `store.commitBatch()`
+#### 🔋 `beginBatch(store)` and `commitBatch()` (`jods/batch`)
 
 Manual control functions for starting and committing batch operations.
 
@@ -1468,19 +1471,17 @@ Manual control functions for starting and committing batch operations.
 
 ```js
 import { store } from "jods";
+import { beginBatch, commitBatch } from "jods/batch";
 
 const cart = store({ items: [], total: 0 });
 
-// Start batch manually
-cart.beginBatch();
+beginBatch(cart);
 
-// Multiple updates...
 cart.items.push({ id: 1, name: "Widget", price: 10 });
 cart.items.push({ id: 2, name: "Gadget", price: 20 });
 cart.total = 30;
 
-// Commit all changes as a single update
-cart.commitBatch();
+commitBatch();
 ```
 
 #### 💾 `persist(storage, store, options?)` (`jods/persist`)
@@ -2265,9 +2266,6 @@ interface Store<T> {
     subscriber: (state: T, prevState: T) => void,
     options?: { skipInitialCall?: boolean }
   ): () => void;
-  batch<R>(fn: () => R, batchName?: string): R;
-  beginBatch(batchName?: string): void;
-  commitBatch(): void;
 }
 ```
 
@@ -2277,9 +2275,6 @@ interface Store<T> {
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `getState()`                   | Returns the current state object. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. |
 | `subscribe(fn, options?)`      | Subscribes to state changes with automatic dependency tracking              |
-| `batch(fn, batchName?)`        | Runs multiple updates as one notification; subscribers fire once afterward  |
-| `beginBatch(batchName?)`       | Starts a manual batch; updates are held until `commitBatch()`               |
-| `commitBatch()`                | Commits a manual batch and notifies subscribers once                        |
 
 ---
 
@@ -2737,7 +2732,7 @@ stream(socket, chat, (msg, store) => {
 | `transform` | `(event) => any` | Reshape or coerce before validation |
 | `schema` | Zod-like or predicate | Validate each event; invalid events are skipped |
 | `throttle` | `number` (ms) | Queue events and flush together at most once per window |
-| `batch` | `boolean` | Coalesce each flush into one `store.batch()` |
+| `batch` | `boolean` | Coalesce each flush into one `batch(store, fn)` from `jods/batch` |
 | `parseJson` | `boolean` | `JSON.parse` string `event.data` payloads automatically |
 | `eventName` | `string` | Event name for `EventTarget` / `EventEmitter` sources |
 | `ssrSafe` | `boolean` (default `true`) | Skip browser-only sources during SSR |
@@ -2879,7 +2874,7 @@ stream(socket, telemetry, {
 
 ### Backpressure
 
-High-volume streams can overwhelm the UI. Use `throttle` to queue events and apply them in periodic flushes. Every coalesced flush (throttle or `batch: true`) runs inside `store.batch()`, so subscribers fire **once per flush**:
+High-volume streams can overwhelm the UI. Use `throttle` to queue events and apply them in periodic flushes. Every coalesced flush (throttle or `batch: true`) runs inside `batch(store, fn)` from `jods/batch`, so subscribers fire **once per flush**:
 
 ```javascript
 stream(socket, store, {
@@ -8365,43 +8360,46 @@ const stopSync = sync(socketAdapter, store);
 
 ## 🔋 Batch Updates
 
-Batching allows you to group multiple state updates together, deferring notifications to subscribers until all changes are complete. This is especially useful for complex state transitions that should be treated as a single atomic update.
+Batching groups multiple state updates and defers subscriber notifications until the batch ends. Import the helpers from optional `jods/batch` so apps that never batch pay 0 bytes on the main `jods` entry.
 
 ### Why Use Batching?
 
-- **Performance**: Prevents unnecessary re-renders by notifying subscribers only once
-- **Consistency**: Subscribers are notified once after the batch; `computed()` reads during the batch see fresh values
-- **Atomicity**: Updates multiple properties as a single transaction
+- **Performance**: Subscribers are notified once after the batch
+- **Consistency**: `computed()` reads during the batch see fresh values
+- **Atomicity**: Updates to multiple properties land as a single notification
 
 ### 🧰 API Reference
 
-#### 📦 `store.batch(fn)`
+#### 📦 `batch(store, fn, batchName?)`
 
-Executes a function that can make multiple store updates, batching them into a single notification.
+Runs a function that can make multiple store updates, batching them into a single notification.
 
 **Parameters:**
 
 | Name        | Type       | Description                                                |
 | ----------- | ---------- | ---------------------------------------------------------- |
+| `store`     | `Store`    | The jods store whose writes should coalesce                |
 | `fn`        | `Function` | A function containing multiple store updates to be batched |
 | `batchName` | `string?`  | Optional name for debugging purposes (defaults to unnamed) |
 
 **Returns:** The return value of the provided function
 
+`batch()` and `beginBatch()` throw a `TypeError` (`batch expects a jods store root`) when the first argument is not a store root from `store()`, including a plain object, primitive, `null`, `undefined`, or nested proxy.
+
 **Example:**
 
 ```js
 import { store } from "jods";
+import { batch } from "jods/batch";
 
 const userStore = store({
   firstName: "John",
   lastName: "Doe",
-  fullName: "", // Will be updated in batch
+  fullName: "",
   isActive: false,
 });
 
-// Multiple updates as a single batch
-userStore.batch(() => {
+batch(userStore, () => {
   userStore.firstName = "Jane";
   userStore.lastName = "Smith";
   userStore.fullName = "Jane Smith";
@@ -8409,14 +8407,15 @@ userStore.batch(() => {
 });
 ```
 
-#### 📦 `store.beginBatch()` and `store.commitBatch()`
+#### 📦 `beginBatch(store)` and `commitBatch()`
 
-For manual control of batch operations when you need to start a batch and commit it later.
+Manual control when a batch must start now and commit later.
 
 **Example:**
 
 ```js
 import { store } from "jods";
+import { beginBatch, commitBatch } from "jods/batch";
 
 const cartStore = store({
   items: [],
@@ -8424,34 +8423,30 @@ const cartStore = store({
   itemCount: 0,
 });
 
-// Start batch manually
-cartStore.beginBatch();
+beginBatch(cartStore);
 
-// Add multiple items (these don't trigger updates yet)
 addItemsToCart(items);
-
-// Update derived values
 updateCartTotals();
 
-// Commit all changes as a single update
-cartStore.commitBatch();
+commitBatch();
 ```
+
+`isBatchActive()` reports whether any batch is currently open.
 
 ### Best Practices
 
 #### ✅ Move Batch Logic Outside Components
 
-Batching operations should generally live outside of UI components. This keeps component logic clean and focused on UI concerns, while store-related logic stays with the store.
+Keep batching next to store logic, not inside UI event handlers.
 
-**Bad Pattern:**
+**Before:**
 
 ```jsx
 function ProfileForm({ userData }) {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // Batching inside component
-    userStore.batch(() => {
+    batch(userStore, () => {
       userStore.firstName = e.target.firstName.value;
       userStore.lastName = e.target.lastName.value;
       userStore.email = e.target.email.value;
@@ -8462,12 +8457,14 @@ function ProfileForm({ userData }) {
 }
 ```
 
-**Good Pattern:**
+**After:**
 
 ```jsx
 // userStore.js
+import { batch } from "jods/batch";
+
 export function updateUserProfile(userData) {
-  userStore.batch(() => {
+  batch(userStore, () => {
     userStore.firstName = userData.firstName;
     userStore.lastName = userData.lastName;
     userStore.email = userData.email;
@@ -8493,14 +8490,13 @@ function ProfileForm() {
 
 #### ✅ Use Custom Hooks for Batched Operations
 
-Create custom hooks that encapsulate batched operations for reuse across components:
-
 ```jsx
-// useUserActions.js
+import { batch } from "jods/batch";
+
 export function useUserActions() {
   return {
     updateProfile: (userData) => {
-      userStore.batch(() => {
+      batch(userStore, () => {
         userStore.firstName = userData.firstName;
         userStore.lastName = userData.lastName;
         userStore.email = userData.email;
@@ -8508,19 +8504,13 @@ export function useUserActions() {
     },
 
     resetProfile: () => {
-      userStore.batch(() => {
+      batch(userStore, () => {
         userStore.firstName = "";
         userStore.lastName = "";
         userStore.email = "";
       });
     },
   };
-}
-
-// Usage in component
-function ProfilePage() {
-  const { updateProfile, resetProfile } = useUserActions();
-  // Use these actions in event handlers
 }
 ```
 
@@ -8529,7 +8519,9 @@ function ProfilePage() {
 #### Complex Form Submission
 
 ```js
-// cartStore.js
+import { store } from "jods";
+import { batch } from "jods/batch";
+
 export const cartStore = store({
   items: [],
   subtotal: 0,
@@ -8539,63 +8531,32 @@ export const cartStore = store({
 });
 
 export function updateCart(newItems) {
-  cartStore.batch(() => {
-    // Update items
+  batch(cartStore, () => {
     cartStore.items = newItems;
-
-    // Calculate subtotal
     cartStore.subtotal = newItems.reduce(
       (sum, item) => sum + item.price * item.quantity,
       0
     );
-
-    // Calculate tax
     cartStore.tax = cartStore.subtotal * 0.08;
-
-    // Calculate shipping (free if over $100)
     cartStore.shipping = cartStore.subtotal > 100 ? 0 : 10;
-
-    // Calculate total
     cartStore.total = cartStore.subtotal + cartStore.tax + cartStore.shipping;
   });
 }
-
-// Usage
-updateCart([
-  { id: 1, name: "Widget", price: 10, quantity: 2 },
-  { id: 2, name: "Gadget", price: 25, quantity: 1 },
-]);
 ```
 
 #### Multi-Step Process
 
 ```js
-// orderStore.js
-export const orderStore = store({
-  status: "idle",
-  currentStep: 0,
-  steps: ["cart", "shipping", "payment", "confirmation"],
-  shipping: {},
-  payment: {},
-  errors: {},
-});
+import { batch } from "jods/batch";
 
 export function advanceToNextStep(stepData) {
-  orderStore.batch(() => {
-    // Save current step data
+  batch(orderStore, () => {
     const currentStepName = orderStore.steps[orderStore.currentStep];
     orderStore[currentStepName] = stepData;
-
-    // Clear any previous errors
     orderStore.errors = {};
-
-    // Update status
     orderStore.status = "advancing";
-
-    // Move to next step
     orderStore.currentStep += 1;
 
-    // If we've reached the end, complete the order
     if (orderStore.currentStep >= orderStore.steps.length) {
       orderStore.status = "complete";
     }
@@ -8605,27 +8566,23 @@ export function advanceToNextStep(stepData) {
 
 ### Batching and Framework Integration
 
-When using jods with frameworks like React or Preact, the framework's own batching mechanisms work alongside jods batching.
-
-- **React/Preact**: These frameworks already batch state updates within event handlers. jods batching complements this by ensuring all store updates are treated as a single change.
-- **Framework Updates vs. Store Updates**: Framework batching is about reducing renders, while jods batching is about ensuring store consistency and optimizing subscriber notifications.
+React and Preact already batch state updates within event handlers. jods batching complements that by coalescing store subscriber notifications.
 
 #### React Example
 
 ```jsx
 import { store } from "jods";
+import { batch } from "jods/batch";
 import { useStore } from "jods/react";
 
-// Store with actions
 const todoStore = store({
   todos: [],
   filter: "all",
   loading: false,
 });
 
-// Actions that use batching
 export function addTodo(text) {
-  todoStore.batch(() => {
+  batch(todoStore, () => {
     todoStore.loading = true;
     todoStore.todos = [
       ...todoStore.todos,
@@ -8636,27 +8593,11 @@ export function addTodo(text) {
 }
 
 export function toggleTodo(id) {
-  todoStore.batch(() => {
+  batch(todoStore, () => {
     todoStore.todos = todoStore.todos.map((todo) =>
       todo.id === id ? { ...todo, completed: !todo.completed } : todo
     );
   });
-}
-
-// Component using actions
-function TodoApp() {
-  const { todos, filter, loading } = useStore(todoStore);
-
-  const handleAddTodo = (text) => {
-    addTodo(text); // Uses batching
-  };
-
-  return (
-    <div>
-      <TodoInput onAdd={handleAddTodo} disabled={loading} />
-      <TodoList todos={todos} onToggle={toggleTodo} />
-    </div>
-  );
 }
 ```
 
@@ -8664,38 +8605,58 @@ function TodoApp() {
 
 #### Error Handling in Batches
 
-Batches automatically clean up if an error occurs during execution, and will apply any changes that happened before the error:
+If `fn` throws, writes made before the throw stay applied, the batch stack is cleared, and the error is rethrown:
 
 ```js
+import { batch } from "jods/batch";
+
 try {
-  userStore.batch(() => {
-    userStore.name = "New Name"; // This update will be applied
+  batch(userStore, () => {
+    userStore.name = "New Name";
     throw new Error("Something went wrong");
-    userStore.email = "new@example.com"; // This won't be reached
+    userStore.email = "new@example.com";
   });
 } catch (error) {
   console.error("Error during batch update:", error);
-  // Store will have name="New Name" but email won't be changed
 }
 ```
 
 #### Nested Batches
 
-Batches can be nested, with changes from inner batches being collected in the parent batch:
+Inner batches merge into the parent. Subscribers fire once when the outer batch ends:
 
 ```js
-userStore.batch(() => {
+import { batch } from "jods/batch";
+
+batch(userStore, () => {
   userStore.firstName = "Jane";
 
-  // Nested batch
-  userStore.batch(() => {
+  batch(userStore, () => {
     userStore.lastName = "Smith";
     userStore.role = "Admin";
   });
 
   userStore.isActive = true;
 });
-// All four properties are updated in a single batch
+```
+
+### Migrating from `store.batch`
+
+```js
+// before
+userStore.batch(() => {
+  userStore.name = "Ada";
+});
+userStore.beginBatch();
+userStore.commitBatch();
+
+// after
+import { batch, beginBatch, commitBatch } from "jods/batch";
+batch(userStore, () => {
+  userStore.name = "Ada";
+});
+beginBatch(userStore);
+commitBatch();
 ```
 
 ---
@@ -10730,6 +10691,7 @@ Put user text in `textContent` or input `.value`. Write a field only when it cha
 
 ```js
 import { store } from "jods";
+import { batch } from "jods/batch";
 import { JodsElement, define } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
@@ -10756,7 +10718,7 @@ class TodoList extends JodsElement {
           e.preventDefault();
           const text = todos.draft.trim();
           if (!text) return;
-          todos.batch(() => {
+          batch(todos, () => {
             todos.items.push({
               id: todos.nextId++,
               text,
@@ -11010,7 +10972,7 @@ class LitCounter extends LitElement {
 
 - [Framework Integrations](https://jods.run/guides/framework-integrations.md): React, Preact, Remix
 - [Fine-Grained Reactivity](https://jods.run/fine-grained-reactivity.md): what `subscribe` tracks
-- [Batch Updates](https://jods.run/batch.md): `store.batch()`
+- [Batch Updates](https://jods.run/batch.md): `batch(store, fn)` from `jods/batch`
 - [Comparison](https://jods.run/comparison.md)
 
 ---
@@ -11262,6 +11224,7 @@ The recommended pattern is to create a module with store actions that use batchi
 ```tsx
 // app/jods/todo.jods.js
 import { defineStore } from "jods/remix";
+import { batch } from "jods/batch";
 import { z } from "zod";
 
 export const todo = defineStore({
@@ -11288,7 +11251,7 @@ export const todo = defineStore({
       const text = form.get("text")?.toString() || "";
 
       // Use batching for consistent state updates
-      current.store.batch(() => {
+      batch(current.store, () => {
         current.loading = true;
         current.items = [
           ...current.items,
@@ -11304,7 +11267,7 @@ export const todo = defineStore({
 
 // Client-side actions that use batching
 export function toggleTodo(id) {
-  todo.store.batch(() => {
+  batch(todo.store, () => {
     const items = [...todo.store.items];
     const index = items.findIndex((item) => item.id === id);
     if (index !== -1) {
@@ -11315,7 +11278,7 @@ export function toggleTodo(id) {
 }
 
 export function clearCompleted() {
-  todo.store.batch(() => {
+  batch(todo.store, () => {
     todo.store.items = todo.store.items.filter((item) => !item.completed);
   });
 }
@@ -13606,7 +13569,7 @@ type User = z.infer<typeof UserSchema>;
 
 Reproducible runtime and bundle-size comparisons of **jods** against **Valtio** (closest peer: mutable deep proxies), with **Zustand** and **Preact signals** as lighter reference points.
 
-These numbers are **medians of 5 runs** of `pnpm bench:runtime` on the machine described below (plus one `pnpm bench:size` / `pnpm size` pass), measured at the top of the #88→#90→#91→#89→#92 performance stack. Review fixes on #97/#99/#100 (including the batch computed-only notify fix) trade the global-only notify fast path for correctness — expect lower shallow/fan-out/deep than older pre-fix tips; batch/`json()` gains remain. Tables below are refreshed when this tip is re-benched after rebasing onto current main. Re-run before trusting them on another host — microbenchmarks vary.
+These numbers are **medians of 5 runs** of `pnpm bench:runtime` on the machine described below (plus one `pnpm bench:size` / `pnpm size` pass), measured at the top of the #88→#90→#91→#89→#92 performance stack. Review fixes on #97/#99/#100 (including the batch computed-only notify fix) trade the global-only notify fast path for correctness, so expect lower shallow/fan-out/deep than older pre-fix tips; batch/`json()` gains remain. Tables below are refreshed when this tip is re-benched after rebasing onto current main. Re-run before trusting them on another host. Microbenchmarks vary.
 
 For a narrative competitors overview, see the [Comparison](https://jods.run/comparison.md) page.
 
@@ -13626,7 +13589,7 @@ pnpm bench:runtime   # vitest bench (DEBUG=none / NODE_ENV=production)
 pnpm bench:size      # esbuild minify + gzip
 ```
 
-There is an optional GitHub Actions workflow (`.github/workflows/bench.yml`) gated on `workflow_dispatch` — it is **not** part of required CI.
+There is an optional GitHub Actions workflow (`.github/workflows/bench.yml`) gated on `workflow_dispatch`. It is **not** part of required CI.
 
 Sources live in [`bench/`](https://github.com/clamstew/jods/tree/main/bench) and are excluded from the published npm package (`"files": ["dist"]`).
 
@@ -13651,17 +13614,17 @@ Runtime benches import jods from source with production `define` (debug logging 
 - **jods vs Valtio** are the fairest pair (mutable deep proxies + subscribe). Zustand and Preact signals are included as references, not drop-in equivalents.
 - **Zustand** stores a plain object and updates immutably via `setState`. Deep writes pay for spreading; there is no deep proxy.
 - **Preact signals** here use a single `signal(object)` (not a tree of nested signals). Nested updates replace object slices. `@preact/signals-core` also exposes `batch()` / `computed()`.
-- **Subscriber benches** use **synchronous** notification where possible (jods always; Valtio via `subscribe(..., true)`). Valtio’s **default** subscribe is async and coalesces — important for the batch suite.
-- **Batch (1,000 writes):** jods uses `store.batch` (one notify). Valtio has **no** `batch` API; the bench applies 1,000 sync mutations with default async subscribe (notifications coalesce after the loop). Zustand runs 1,000 `setState` calls (no batch API). Preact uses `batch()`.
-- **Snapshots:** jods `json()` and Valtio `snapshot()` both use structural sharing / caching — we mutate before each sample so each op does real work. Zustand / Preact clone with `structuredClone` after a write so the work is comparable to producing a plain tree (raw `getState()` / `.value` would be near-free reference reads).
-- **Computed (like-for-like):** only first-class memoized engines — jods `computed`, Preact `computed`, and [`valtio-reactive`](https://github.com/valtiojs/valtio-reactive) `computed` (vanilla Valtio has no built-in memoized compute). Each is measured **with and without** a root subscriber so notify cost is visible separately from recompute cost.
-- **Manual derive (reference ceiling):** a plain Valtio function read and a Zustand selector are kept in a separate table. They are **not** memoized computed engines — treat them as ceilings, not peers.
+- **Subscriber benches** use **synchronous** notification where possible (jods always; Valtio via `subscribe(..., true)`). Valtio’s **default** subscribe is async and coalesces, which matters for the batch suite.
+- **Batch (1,000 writes):** jods uses `batch(store, fn)` from `jods/batch` (one notify). Valtio has **no** `batch` API; the bench applies 1,000 sync mutations with default async subscribe (notifications coalesce after the loop). Zustand runs 1,000 `setState` calls (no batch API). Preact uses `batch()`.
+- **Snapshots:** jods `json()` and Valtio `snapshot()` both use structural sharing / caching. We mutate before each sample so each op does real work. Zustand / Preact clone with `structuredClone` after a write so the work is comparable to producing a plain tree (raw `getState()` / `.value` would be near-free reference reads).
+- **Computed (like-for-like):** only first-class memoized engines: jods `computed`, Preact `computed`, and [`valtio-reactive`](https://github.com/valtiojs/valtio-reactive) `computed` (vanilla Valtio has no built-in memoized compute). Each is measured **with and without** a root subscriber so notify cost is visible separately from recompute cost.
+- **Manual derive (reference ceiling):** a plain Valtio function read and a Zustand selector are kept in a separate table. They are **not** memoized computed engines. Treat them as ceilings, not peers.
 - **Fan-out:** with current notify path, jods beats Valtio on the 100-subscriber row in this suite; Zustand still leads among the reference libs.
 - Ops/sec are higher-is-better. Treat ratios as approximate (±RME in the raw vitest output).
 
 ### Runtime results
 
-Ops per second (hz) from `pnpm bench:runtime` — **median of 5 runs**. Highest in each row is bolded.
+Ops per second (hz) from `pnpm bench:runtime`, **median of 5 runs**. Highest in each row is bolded.
 
 #### Store creation (medium nested object)
 
@@ -13672,7 +13635,7 @@ Ops per second (hz) from `pnpm bench:runtime` — **median of 5 runs**. Highest 
 | zustand | `createStore(() => state)` | 315,754 |
 | preact | `signal(state)` | **324,184** |
 
-**Takeaway:** jods creates a medium nested proxy ~**50×** faster than Valtio here. Zustand / Preact win easily — they do not walk the tree installing proxies.
+**Takeaway:** jods creates a medium nested proxy ~**50×** faster than Valtio here. Zustand / Preact win easily because they do not walk the tree installing proxies.
 
 #### Shallow write + subscriber notification
 
@@ -13694,13 +13657,13 @@ Ops per second (hz) from `pnpm bench:runtime` — **median of 5 runs**. Highest 
 | zustand | immutable nested `setState` | 3,967,251 |
 | preact | immutable nested replace | **4,943,812** |
 
-**Takeaway:** **Valtio remains faster** than jods on deep proxy writes (~**1.6×**). Child-proxy caching (#89) helped; lazy nested signals (#92) do not yet close the gap when a whole-store subscriber is present — notify still dominates. Immutable libraries look faster because they are not maintaining nested proxies.
+**Takeaway:** **Valtio remains faster** than jods on deep proxy writes (~**1.6×**). Child-proxy caching (#89) helped; lazy nested signals (#92) do not yet close the gap when a whole-store subscriber is present. Notify still dominates. Immutable libraries look faster because they are not maintaining nested proxies.
 
 #### 1,000 writes in a batch
 
 | Library | API | ops/sec (hz) |
 | --- | --- | ---: |
-| jods | `store.batch(() => { …1000 writes })` | **3,071** |
+| jods | `batch(store, () => { …1000 writes })` | **3,071** |
 | valtio | 1000 writes, async coalesce (no batch API) | 3,008 |
 | zustand | 1000 `setState` calls (no batch API) | 8,794 |
 | preact | `batch(() => { …1000 writes })` | 34,890 |
@@ -13716,7 +13679,7 @@ Ops per second (hz) from `pnpm bench:runtime` — **median of 5 runs**. Highest 
 | zustand | `structuredClone(getState())` after write | 26,496 |
 | preact | `structuredClone(signal.peek())` after write | 25,813 |
 
-**Takeaway:** **jods wins** here (~**3.4×** Valtio on this machine) — cached roots plus reference-equality structural sharing under the `{ store }` ≤ 5 kB CI boundary. Treat snapshots as read-only.
+**Takeaway:** **jods wins** here (~**3.4×** Valtio on this machine) with cached roots plus reference-equality structural sharing under the `{ store }` ≤ 5 kB CI boundary. Treat snapshots as read-only.
 
 #### Computed engines (like-for-like)
 
@@ -13770,7 +13733,7 @@ jods is bundled from `dist/index.js`. Competitors use their vanilla / core packa
 | zustand | `{ createStore }` | 0.34 kB | **0.26 kB** |
 | @preact/signals-core | `{ signal }` | 4.55 kB | 1.64 kB |
 
-`pnpm size` (size-limit) measures the same jods `{ store }` import against the **5 kB** CI limit (raised on main via #126). The table above is the cross-library `bench:size` method — re-run `pnpm size` / `pnpm bench:size` on this tip for the exact byte count after rebase and review fixes.
+`pnpm size` (size-limit) measures the same jods `{ store }` import against the **5 kB** CI limit (raised on main via #126). The table above is the cross-library `bench:size` method. Re-run `pnpm size` / `pnpm bench:size` on this tip for the exact byte count after rebase and review fixes.
 
 **Takeaway:** On minimal core import size, **Valtio, Zustand, and Preact signals are still smaller** than jods. jods’s `{ store }` tree pulls a larger reactive runtime (signals, subscription, batch helpers, structural-sharing `json`, etc.), and stays under the ≤ 5 kB gzip CI boundary.
 
@@ -13804,25 +13767,26 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 
 | Entry | Import | Gzipped | Peers excluded |
 | --- | --- | ---: | --- |
-| Core `{ store }` | `import { store } from "jods"` | **5.00 kB** | - |
-| Full main `jods` | `import * from "jods"` | 6.50 kB | - |
+| Core `{ store }` | `import { store } from "jods"` | **4.37 kB** | - |
+| Full main `jods` | `import * from "jods"` | 5.93 kB | - |
+| `jods/batch` | `jods/batch` | 1.5 kB | - |
 | `jods/element` | `jods/element` | 1.57 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 2.79 kB | - |
-| `jods/persist` | `jods/persist` | 2.76 kB | - |
+| `jods/history` | `jods/history` | 2.85 kB | - |
+| `jods/persist` | `jods/persist` | 2.81 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
-| `jods/sync` | `jods/sync` | 3.65 kB | - |
-| `jods/stream` | `jods/stream` | 1.86 kB | - |
+| `jods/sync` | `jods/sync` | 3.71 kB | - |
+| `jods/stream` | `jods/stream` | 3.01 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 8.50 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 8.47 kB | `preact` |
+| `jods/react` | `jods/react` | 7.89 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 7.85 kB | `preact` |
 | `jods/remix` | `jods/remix` | 11.65 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 11.67 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 11.13 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/element` ≤ **1.6 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, and `jods/list` ≤ **600 B** budgets.
+`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **1.6 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, and `jods/list` ≤ **600 B** budgets.
 :::
 
 ### 🧩 Mix and match
@@ -13835,7 +13799,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**5.00 kB** gzipped for `{ store }` (full main is **6.50 kB** if you import everything from `"jods"`).
+**4.37 kB** gzipped for `{ store }` (full main is **5.93 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.5 kB**) only when you need coalesced updates.
 
 #### Store + Web Components / HTML templates
 
@@ -13861,7 +13825,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**8.50 kB**, React itself not counted) + persist (**2.76 kB**) + history (**2.79 kB**), on top of the core store you already use.
+React binding (**7.89 kB**, React itself not counted) + persist (**2.81 kB**) + history (**2.85 kB**), on top of the core store you already use.
 
 #### Full-stack React Router / Remix
 
@@ -13873,7 +13837,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**11.67 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, or `jods/stream` only when those features appear in the import graph.
+**11.13 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
 
 ### 🛠️ How to re-measure
 
@@ -13887,7 +13851,7 @@ Optional: `pnpm bench:size` for the cross-library `bench/bundle-size.mjs` method
 ### 💡 Tips
 
 - Prefer named imports (`{ store }`) over `import * as jods` when you only need core APIs.
-- Keep optional features on their subpaths (`jods/history`, `jods/persist`, …) so apps that never import them pay nothing.
+- Keep optional features on their subpaths (`jods/history`, `jods/persist`, `jods/batch`, …) so apps that never import them pay nothing.
 - Framework hooks live on `jods/react`, `jods/preact`, `jods/remix`, and `jods/react-router`. They are not pulled in by a vanilla `jods` import.
 
 ---
@@ -13905,7 +13869,7 @@ This document compares jods to a range of state management and reactivity librar
 - 📡 Streaming and sync primitives for real-world data flows
 - 🛠️ Developer ergonomics & DX
 
-jods’s core surface area today includes `store`, `computed`, `json`, `diff`, `batch`, signals-based fine-grained updates, `history` for time-travel debugging, plus transport helpers like `jods/stream` (and `sync` / `persist` where you need them).
+jods’s core surface area today includes `store`, `computed`, `json`, `diff`, signals-based fine-grained updates, plus optional `jods/batch`, `jods/history` for time-travel debugging, and transport helpers like `jods/stream` (and `sync` / `persist` where you need them).
 
 ---
 
@@ -13931,7 +13895,7 @@ Redux is battle-tested and SSR-capable, but it’s not reactive (no proxies), ha
 **Description:** The official, recommended way to use Redux. Comes with `createSlice`, Immer, thunks, and more. 🚀
 
 **Competitive Analysis:**  
-Better DX than vanilla Redux, but still not proxy-reactive or signal-driven. It doesn’t give you jods’s direct mutations + `json()` snapshots + `batch()` ergonomics out of the box.
+Better DX than vanilla Redux, but still not proxy-reactive or signal-driven. It doesn’t give you jods’s direct mutations + `json()` snapshots + `jods/batch` ergonomics out of the box.
 
 ---
 
@@ -13944,7 +13908,7 @@ Better DX than vanilla Redux, but still not proxy-reactive or signal-driven. It 
 **Description:** GraphQL-first data layer for React. Declarative, cache-heavy, and tightly coupled to GraphQL. 🧬
 
 **Competitive Analysis:**  
-Relay is awesome for GraphQL, but doesn’t handle general local state, form sync, or non-GraphQL loaders/actions. jods is more general-purpose — a reactive store you can wire into whatever data layer you already have.
+Relay is awesome for GraphQL, but doesn’t handle general local state, form sync, or non-GraphQL loaders/actions. jods is more general-purpose: a reactive store you can wire into whatever data layer you already have.
 
 ---
 
@@ -13970,7 +13934,7 @@ Great DX and re-renders are efficient. But no first-class JSON snapshots, diffin
 **Description:** Reactive state via observables and computed values. Transparent reactivity. 🧼
 
 **Competitive Analysis:**  
-Proxy-based like jods but heavier and more “magical.” jods keeps a smaller API (`store`, `computed`, `json`, `diff`, `batch`) and pairs proxies with an explicit signals runtime for fine-grained updates.
+Proxy-based like jods but heavier and more “magical.” jods keeps a smaller API (`store`, `computed`, `json`, `diff`, plus optional `jods/batch`) and pairs proxies with an explicit signals runtime for fine-grained updates.
 
 ---
 
@@ -14009,7 +13973,7 @@ Fine for local needs, but doesn’t scale to shared, reactive, serializable app 
 **Description:** Fine-grained UI reactivity using `.value`. Surprisingly powerful. ⚡
 
 **Competitive Analysis:**  
-Closest in spirit to jods’s signals layer, but UI-oriented and `.value` is clunky for object graphs. jods wraps proxies around signals so you mutate plain objects, then layer React/Preact hooks — or web components — on top.
+Closest in spirit to jods’s signals layer, but UI-oriented and `.value` is clunky for object graphs. jods wraps proxies around signals so you mutate plain objects, then layer React/Preact hooks or web components on top.
 
 ---
 
@@ -14048,7 +14012,7 @@ Client-only. Not reactive under the hood (no proxies/signals). jods is broader: 
 **Description:** Tiny atomic state for React. Hooks + atoms = happiness. 🧬
 
 **Competitive Analysis:**  
-Elegant, simple, React-friendly — but still centered on React atoms. jods is framework-agnostic at the core and adds `json()`, `diff()`, `batch()`, `history()`, and `jods/stream`.
+Elegant, simple, React-friendly, but still centered on React atoms. jods is framework-agnostic at the core and adds `json()`, `diff()`, `jods/batch`, `jods/history`, and `jods/stream`.
 
 ---
 
@@ -14074,13 +14038,13 @@ Compositional and powerful, but heavier mental model (events, effects, stores). 
 **Description:** Reactive state via proxies + `useSnapshot`. Auto-tracking and minimal API. 🪞
 
 **Competitive Analysis:**  
-Closest to jods under the hood at first glance — both use proxies and mutable-looking APIs. The architectures diverge in an important way:
+Closest to jods under the hood at first glance: both use proxies and mutable-looking APIs. The architectures diverge in an important way:
 
-Valtio built proxies **without** an internal signal system. It hooks a Proxy layer into React’s traditional re-render model using **snapshotting** (`useSnapshot` / `useSyncExternalStore`). On each mutation, Valtio walks the tree to produce a new immutable snapshot via structural sharing, then React re-renders when the properties you read changed. That works well, but it means every tweak can allocate intermediate snapshot objects — especially costly for deeply nested or rapidly updating trees.
+Valtio built proxies **without** an internal signal system. It hooks a Proxy layer into React’s traditional re-render model using **snapshotting** (`useSnapshot` / `useSyncExternalStore`). On each mutation, Valtio walks the tree to produce a new immutable snapshot via structural sharing, then React re-renders when the properties you read changed. That works well, but it means every tweak can allocate intermediate snapshot objects, especially costly for deeply nested or rapidly updating trees.
 
-jods pairs **proxies with signals**: a mutation notifies subscribers through a fine-grained reactive runtime instead of regenerating a full immutable snapshot on every change. You still get `json()` when you *want* a snapshot (serialization, SSR, debugging), plus `diff()`, `batch()`, `history()`, and `jods/stream` for transport. In short: Valtio is a clever immutability translator for React; jods aims to be a true reactive runtime you can hang React hooks, Preact, Remix integrations, or web components on top of.
+jods pairs **proxies with signals**: a mutation notifies subscribers through a fine-grained reactive runtime instead of regenerating a full immutable snapshot on every change. You still get `json()` when you *want* a snapshot (serialization, SSR, debugging), plus `diff()`, `jods/batch`, `jods/history`, and `jods/stream` for transport. In short: Valtio is a clever immutability translator for React; jods aims to be a true reactive runtime you can hang React hooks, Preact, Remix integrations, or web components on top of.
 
-Provider/ref lifetime note (from the [Valtio discussion in #47](https://github.com/clamstew/jods/issues/47)): if Valtio state lives in a React ref under a provider, it survives child unmounts but is destroyed when that provider unmounts — true global persistence still means declaring the proxy outside the tree. jods stores are plain module-level (or otherwise owned) objects by default, so lifetime isn’t tied to a React provider unless you choose that.
+Provider/ref lifetime note (from the [Valtio discussion in #47](https://github.com/clamstew/jods/issues/47)): if Valtio state lives in a React ref under a provider, it survives child unmounts but is destroyed when that provider unmounts. True global persistence still means declaring the proxy outside the tree. jods stores are plain module-level (or otherwise owned) objects by default, so lifetime isn’t tied to a React provider unless you choose that.
 
 ---
 
@@ -14106,7 +14070,7 @@ Powerful React-local reactivity; plugin support is nice. But it’s React-centri
 **Description:** Observables for async and data streams. Power tool for events. 🧪
 
 **Competitive Analysis:**  
-Not a store. Not proxy reactive. Great for streams. jods overlaps only lightly via `jods/stream`, which injects external events into a mutable store — a narrower, store-first streaming story rather than a full observable toolkit.
+Not a store. Not proxy reactive. Great for streams. jods overlaps only lightly via `jods/stream`, which injects external events into a mutable store. That is a narrower, store-first streaming story rather than a full observable toolkit.
 
 ---
 
@@ -14115,14 +14079,14 @@ Not a store. Not proxy reactive. Great for streams. jods overlaps only lightly v
 jods lives in a sweet spot:
 
 - Proxy reactivity backed by signals
-- Declarative, mutable stores (`store`, `computed`, `batch`)
+- Declarative, mutable stores (`store`, `computed`, plus optional `jods/batch`)
 - First-class snapshots and change tools (`json`, `diff`, `history`)
 - Transport primitives (`jods/stream`, plus sync/persist)
 - A small core you can drive from React, Preact, Remix, or [web components](https://jods.run/guides/web-components.md)
 
 No other library combines all of these in quite the same way. Others do parts well. jods aims to do them together, intuitively.
 
-✨ jods isn’t just another signals wrapper or store lib. It’s a tiny reactive runtime with JSON-native ergonomics — built so you can compose the UI layer (hooks, frameworks, or web components) on top without rewriting your state model.
+✨ jods isn’t just another signals wrapper or store lib. It’s a tiny reactive runtime with JSON-native ergonomics, built so you can compose the UI layer (hooks, frameworks, or web components) on top without rewriting your state model.
 
 ---
 
@@ -14164,6 +14128,7 @@ Let's see how a Dynamics System makes development more intuitive:
 
 ```typescript
 import { store, computed, onUpdate, json, diff } from "jods";
+import { batch } from "jods/batch";
 
 // Create a reactive store
 const user = store({
@@ -14212,9 +14177,9 @@ user.firstName = "FBI Agent";
 // Macklin: 'I've identified all the changes. Just as I suspected!'
 
 // Multiple properties in one notification: wrap Object.assign in batch().
-// Bare Object.assign(user, …) fires one update per property — batch coalesces them.
+// Bare Object.assign(user, …) fires one update per property. batch coalesces them.
 // Mutate the proxy in place; do not reassign `user = { ...user, ... }` (that replaces the reactive proxy with a plain object).
-user.batch(() => {
+batch(user, () => {
   Object.assign(user, {
     lastName: "Macklin Jr.",
     age: 37,
@@ -14438,7 +14403,7 @@ Follow the existing maintainers-guide.md for complete details.
 
 ## Migrating to jods 2.0
 
-jods **2.0.0** is a breaking release relative to **1.1.6**. Optional APIs moved out of the main `jods` entry into subpath imports so typical apps only pay for what they use. Behavior of `history`, `persist`, and `sync` is otherwise the same — only the import paths changed.
+jods **2.0.0** is a breaking release relative to **1.1.6**. Optional APIs moved out of the main `jods` entry into subpath imports so typical apps only pay for what they use. Behavior of `history`, `persist`, and `sync` is otherwise the same. Only the import paths changed.
 
 ### Import path changes
 
@@ -14464,7 +14429,7 @@ import { createIndexedDBStorage } from "jods/persist/adapters";
 import { sync } from "jods/sync";
 ```
 
-Still on the main entry: `store`, `onUpdate`, `computed` / `isComputed`, `json`, `diff`, batch helpers, and related core types.
+Still on the main entry: `store`, `onUpdate`, `computed` / `isComputed`, `json`, `diff`, and related core types. Batch helpers live on `jods/batch`.
 
 Framework entries (`jods/react`, `jods/preact`, `jods/remix`) and `jods/zod` were already separate and stay that way.
 
@@ -14483,7 +14448,7 @@ See [Streaming](https://jods.run/streaming.md).
 
 #### Development serializability warnings
 
-In development, `store()` warns (does not throw) when non-JSON-serializable values are assigned — functions (except `computed()`), `Map` / `Set` / `Date`, symbols, `BigInt`, `undefined`, `NaN` / `Infinity`, and circular references. Production builds strip these checks.
+In development, `store()` warns (does not throw) when non-JSON-serializable values are assigned: functions (except `computed()`), `Map` / `Set` / `Date`, symbols, `BigInt`, `undefined`, `NaN` / `Infinity`, and circular references. Production builds strip these checks.
 
 ### Bundle size
 
@@ -14496,9 +14461,9 @@ Moving optional APIs out of the main entry roughly halves the full main bundle:
 | `jods/persist` | (in main) | ~2.4 kB |
 | `jods/persist/adapters` | (in main / broken entry) | ~1.4 kB |
 | `jods/sync` | (in main) | ~3.2 kB |
-| `jods/stream` | — | ~1.9 kB |
+| `jods/stream` | (not in 1.1.6) | ~1.9 kB |
 
-If you only use `store` / `computed` / `json`, you get the smaller main entry automatically after upgrading — no further action beyond fixing imports for optional APIs you use.
+If you only use `store` / `computed` / `json`, you get the smaller main entry automatically after upgrading. Fix imports for optional APIs you use.
 
 ---
 

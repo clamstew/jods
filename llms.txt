@@ -26,6 +26,7 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 - `jods/h`: `h`
 - `jods/html`: `html`, `render`
 - `jods/list`: `reconcileList`
+- `jods/batch`: `batch`, `beginBatch`, `commitBatch`, `isBatchActive`
 
 
 ## Table of Contents
@@ -44,7 +45,7 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 - [Framework Integration Examples](https://jods.run/sync/framework-examples.md): This page provides practical, ready-to-use examples of the `sync` API with different frameworks. Each example demonstrates a common use case that y...
 - [Framework Integration](https://jods.run/sync/framework-integration.md): The `sync` API is designed to work seamlessly with all jods framework integrations. This page shows how to integrate the sync API with React, Preac...
 - [Framework Integration](https://jods.run/sync/framework-usage.md): Using the sync API with React, Preact, and Remix
-- [🔋 Batch Updates](https://jods.run/batch.md): Batching allows you to group multiple state updates together, deferring notifications to subscribers until all changes are complete. This is especi...
+- [🔋 Batch Updates](https://jods.run/batch.md): Batching groups multiple state updates and defers subscriber notifications until the batch ends. Import the helpers from optional `jods/batch` so a...
 - [🧬 Fine-grained Reactivity](https://jods.run/fine-grained-reactivity.md): JODS uses a signal-based reactive system to provide efficient, fine-grained updates to subscribers. This optimization ensures that subscribers are ...
 - [Complex State Patterns](https://jods.run/guides/complex-state-patterns.md): Best practices for managing complex state structures in jods
 - [Framework Integrations Guide](https://jods.run/guides/framework-integrations.md): This guide documents how jods integrates with popular frontend frameworks and provides best practices for using these integrations.

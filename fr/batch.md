@@ -1,42 +1,45 @@
 # 🔋 Batch Updates
 
-> Batching allows you to group multiple state updates together, deferring notifications to subscribers until all changes are complete. This is especially useful for complex state transitions that should be treated as a single atomic update.
+> Batching groups multiple state updates and defers subscriber notifications until the batch ends. Import the helpers from optional `jods/batch` so apps that never batch pay 0 bytes on the main `jods` entry.
 
 ## Why Use Batching?
 
-- **Performance**: Prevents unnecessary re-renders by notifying subscribers only once
-- **Consistency**: Subscribers are notified once after the batch; `computed()` reads during the batch see fresh values
-- **Atomicity**: Updates multiple properties as a single transaction
+- **Performance**: Subscribers are notified once after the batch
+- **Consistency**: `computed()` reads during the batch see fresh values
+- **Atomicity**: Updates to multiple properties land as a single notification
 
 ## 🧰 API Reference
 
-### 📦 `store.batch(fn)`
+### 📦 `batch(store, fn, batchName?)`
 
-Executes a function that can make multiple store updates, batching them into a single notification.
+Runs a function that can make multiple store updates, batching them into a single notification.
 
 **Parameters:**
 
 | Name        | Type       | Description                                                |
 | ----------- | ---------- | ---------------------------------------------------------- |
+| `store`     | `Store`    | The jods store whose writes should coalesce                |
 | `fn`        | `Function` | A function containing multiple store updates to be batched |
 | `batchName` | `string?`  | Optional name for debugging purposes (defaults to unnamed) |
 
 **Returns:** The return value of the provided function
 
+`batch()` and `beginBatch()` throw a `TypeError` (`batch expects a jods store root`) when the first argument is not a store root from `store()`, including a plain object, primitive, `null`, `undefined`, or nested proxy.
+
 **Example:**
 
 ```js
 import { store } from "jods";
+import { batch } from "jods/batch";
 
 const userStore = store({
   firstName: "John",
   lastName: "Doe",
-  fullName: "", // Will be updated in batch
+  fullName: "",
   isActive: false,
 });
 
-// Multiple updates as a single batch
-userStore.batch(() => {
+batch(userStore, () => {
   userStore.firstName = "Jane";
   userStore.lastName = "Smith";
   userStore.fullName = "Jane Smith";
@@ -44,14 +47,15 @@ userStore.batch(() => {
 });
 ```
 
-### 📦 `store.beginBatch()` and `store.commitBatch()`
+### 📦 `beginBatch(store)` and `commitBatch()`
 
-For manual control of batch operations when you need to start a batch and commit it later.
+Manual control when a batch must start now and commit later.
 
 **Example:**
 
 ```js
 import { store } from "jods";
+import { beginBatch, commitBatch } from "jods/batch";
 
 const cartStore = store({
   items: [],
@@ -59,34 +63,30 @@ const cartStore = store({
   itemCount: 0,
 });
 
-// Start batch manually
-cartStore.beginBatch();
+beginBatch(cartStore);
 
-// Add multiple items (these don't trigger updates yet)
 addItemsToCart(items);
-
-// Update derived values
 updateCartTotals();
 
-// Commit all changes as a single update
-cartStore.commitBatch();
+commitBatch();
 ```
+
+`isBatchActive()` reports whether any batch is currently open.
 
 ## Best Practices
 
 ### ✅ Move Batch Logic Outside Components
 
-Batching operations should generally live outside of UI components. This keeps component logic clean and focused on UI concerns, while store-related logic stays with the store.
+Keep batching next to store logic, not inside UI event handlers.
 
-**Bad Pattern:**
+**Before:**
 
 ```jsx
 function ProfileForm({ userData }) {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // Batching inside component
-    userStore.batch(() => {
+    batch(userStore, () => {
       userStore.firstName = e.target.firstName.value;
       userStore.lastName = e.target.lastName.value;
       userStore.email = e.target.email.value;
@@ -97,12 +97,14 @@ function ProfileForm({ userData }) {
 }
 ```
 
-**Good Pattern:**
+**After:**
 
 ```jsx
 // userStore.js
+import { batch } from "jods/batch";
+
 export function updateUserProfile(userData) {
-  userStore.batch(() => {
+  batch(userStore, () => {
     userStore.firstName = userData.firstName;
     userStore.lastName = userData.lastName;
     userStore.email = userData.email;
@@ -128,14 +130,13 @@ function ProfileForm() {
 
 ### ✅ Use Custom Hooks for Batched Operations
 
-Create custom hooks that encapsulate batched operations for reuse across components:
-
 ```jsx
-// useUserActions.js
+import { batch } from "jods/batch";
+
 export function useUserActions() {
   return {
     updateProfile: (userData) => {
-      userStore.batch(() => {
+      batch(userStore, () => {
         userStore.firstName = userData.firstName;
         userStore.lastName = userData.lastName;
         userStore.email = userData.email;
@@ -143,19 +144,13 @@ export function useUserActions() {
     },
 
     resetProfile: () => {
-      userStore.batch(() => {
+      batch(userStore, () => {
         userStore.firstName = "";
         userStore.lastName = "";
         userStore.email = "";
       });
     },
   };
-}
-
-// Usage in component
-function ProfilePage() {
-  const { updateProfile, resetProfile } = useUserActions();
-  // Use these actions in event handlers
 }
 ```
 
@@ -164,7 +159,9 @@ function ProfilePage() {
 ### Complex Form Submission
 
 ```js
-// cartStore.js
+import { store } from "jods";
+import { batch } from "jods/batch";
+
 export const cartStore = store({
   items: [],
   subtotal: 0,
@@ -174,63 +171,32 @@ export const cartStore = store({
 });
 
 export function updateCart(newItems) {
-  cartStore.batch(() => {
-    // Update items
+  batch(cartStore, () => {
     cartStore.items = newItems;
-
-    // Calculate subtotal
     cartStore.subtotal = newItems.reduce(
       (sum, item) => sum + item.price * item.quantity,
       0
     );
-
-    // Calculate tax
     cartStore.tax = cartStore.subtotal * 0.08;
-
-    // Calculate shipping (free if over $100)
     cartStore.shipping = cartStore.subtotal > 100 ? 0 : 10;
-
-    // Calculate total
     cartStore.total = cartStore.subtotal + cartStore.tax + cartStore.shipping;
   });
 }
-
-// Usage
-updateCart([
-  { id: 1, name: "Widget", price: 10, quantity: 2 },
-  { id: 2, name: "Gadget", price: 25, quantity: 1 },
-]);
 ```
 
 ### Multi-Step Process
 
 ```js
-// orderStore.js
-export const orderStore = store({
-  status: "idle",
-  currentStep: 0,
-  steps: ["cart", "shipping", "payment", "confirmation"],
-  shipping: {},
-  payment: {},
-  errors: {},
-});
+import { batch } from "jods/batch";
 
 export function advanceToNextStep(stepData) {
-  orderStore.batch(() => {
-    // Save current step data
+  batch(orderStore, () => {
     const currentStepName = orderStore.steps[orderStore.currentStep];
     orderStore[currentStepName] = stepData;
-
-    // Clear any previous errors
     orderStore.errors = {};
-
-    // Update status
     orderStore.status = "advancing";
-
-    // Move to next step
     orderStore.currentStep += 1;
 
-    // If we've reached the end, complete the order
     if (orderStore.currentStep >= orderStore.steps.length) {
       orderStore.status = "complete";
     }
@@ -240,27 +206,23 @@ export function advanceToNextStep(stepData) {
 
 ## Batching and Framework Integration
 
-When using jods with frameworks like React or Preact, the framework's own batching mechanisms work alongside jods batching.
-
-- **React/Preact**: These frameworks already batch state updates within event handlers. jods batching complements this by ensuring all store updates are treated as a single change.
-- **Framework Updates vs. Store Updates**: Framework batching is about reducing renders, while jods batching is about ensuring store consistency and optimizing subscriber notifications.
+React and Preact already batch state updates within event handlers. jods batching complements that by coalescing store subscriber notifications.
 
 ### React Example
 
 ```jsx
 import { store } from "jods";
+import { batch } from "jods/batch";
 import { useStore } from "jods/react";
 
-// Store with actions
 const todoStore = store({
   todos: [],
   filter: "all",
   loading: false,
 });
 
-// Actions that use batching
 export function addTodo(text) {
-  todoStore.batch(() => {
+  batch(todoStore, () => {
     todoStore.loading = true;
     todoStore.todos = [
       ...todoStore.todos,
@@ -271,27 +233,11 @@ export function addTodo(text) {
 }
 
 export function toggleTodo(id) {
-  todoStore.batch(() => {
+  batch(todoStore, () => {
     todoStore.todos = todoStore.todos.map((todo) =>
       todo.id === id ? { ...todo, completed: !todo.completed } : todo
     );
   });
-}
-
-// Component using actions
-function TodoApp() {
-  const { todos, filter, loading } = useStore(todoStore);
-
-  const handleAddTodo = (text) => {
-    addTodo(text); // Uses batching
-  };
-
-  return (
-    <div>
-      <TodoInput onAdd={handleAddTodo} disabled={loading} />
-      <TodoList todos={todos} onToggle={toggleTodo} />
-    </div>
-  );
 }
 ```
 
@@ -299,36 +245,56 @@ function TodoApp() {
 
 ### Error Handling in Batches
 
-Batches automatically clean up if an error occurs during execution, and will apply any changes that happened before the error:
+If `fn` throws, writes made before the throw stay applied, the batch stack is cleared, and the error is rethrown:
 
 ```js
+import { batch } from "jods/batch";
+
 try {
-  userStore.batch(() => {
-    userStore.name = "New Name"; // This update will be applied
+  batch(userStore, () => {
+    userStore.name = "New Name";
     throw new Error("Something went wrong");
-    userStore.email = "new@example.com"; // This won't be reached
+    userStore.email = "new@example.com";
   });
 } catch (error) {
   console.error("Error during batch update:", error);
-  // Store will have name="New Name" but email won't be changed
 }
 ```
 
 ### Nested Batches
 
-Batches can be nested, with changes from inner batches being collected in the parent batch:
+Inner batches merge into the parent. Subscribers fire once when the outer batch ends:
 
 ```js
-userStore.batch(() => {
+import { batch } from "jods/batch";
+
+batch(userStore, () => {
   userStore.firstName = "Jane";
 
-  // Nested batch
-  userStore.batch(() => {
+  batch(userStore, () => {
     userStore.lastName = "Smith";
     userStore.role = "Admin";
   });
 
   userStore.isActive = true;
 });
-// All four properties are updated in a single batch
+```
+
+## Migrating from `store.batch`
+
+```js
+// before
+userStore.batch(() => {
+  userStore.name = "Ada";
+});
+userStore.beginBatch();
+userStore.commitBatch();
+
+// after
+import { batch, beginBatch, commitBatch } from "jods/batch";
+batch(userStore, () => {
+  userStore.name = "Ada";
+});
+beginBatch(userStore);
+commitBatch();
 ```

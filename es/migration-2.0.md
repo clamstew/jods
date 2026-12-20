@@ -4,7 +4,7 @@
 
 # Migrating to jods 2.0
 
-jods **2.0.0** is a breaking release relative to **1.1.6**. Optional APIs moved out of the main `jods` entry into subpath imports so typical apps only pay for what they use. Behavior of `history`, `persist`, and `sync` is otherwise the same — only the import paths changed.
+jods **2.0.0** is a breaking release relative to **1.1.6**. Optional APIs moved out of the main `jods` entry into subpath imports so typical apps only pay for what they use. Behavior of `history`, `persist`, and `sync` is otherwise the same. Only the import paths changed.
 
 ## Import path changes
 
@@ -30,7 +30,7 @@ import { createIndexedDBStorage } from "jods/persist/adapters";
 import { sync } from "jods/sync";
 ```
 
-Still on the main entry: `store`, `onUpdate`, `computed` / `isComputed`, `json`, `diff`, batch helpers, and related core types.
+Still on the main entry: `store`, `onUpdate`, `computed` / `isComputed`, `json`, `diff`, and related core types. Batch helpers live on `jods/batch`.
 
 Framework entries (`jods/react`, `jods/preact`, `jods/remix`) and `jods/zod` were already separate and stay that way.
 
@@ -49,7 +49,7 @@ See [Streaming](https://jods.run/es/streaming.md).
 
 ### Development serializability warnings
 
-In development, `store()` warns (does not throw) when non-JSON-serializable values are assigned — functions (except `computed()`), `Map` / `Set` / `Date`, symbols, `BigInt`, `undefined`, `NaN` / `Infinity`, and circular references. Production builds strip these checks.
+In development, `store()` warns (does not throw) when non-JSON-serializable values are assigned: functions (except `computed()`), `Map` / `Set` / `Date`, symbols, `BigInt`, `undefined`, `NaN` / `Infinity`, and circular references. Production builds strip these checks.
 
 ## Bundle size
 
@@ -62,6 +62,6 @@ Moving optional APIs out of the main entry roughly halves the full main bundle:
 | `jods/persist` | (in main) | ~2.4 kB |
 | `jods/persist/adapters` | (in main / broken entry) | ~1.4 kB |
 | `jods/sync` | (in main) | ~3.2 kB |
-| `jods/stream` | — | ~1.9 kB |
+| `jods/stream` | (not in 1.1.6) | ~1.9 kB |
 
-If you only use `store` / `computed` / `json`, you get the smaller main entry automatically after upgrading — no further action beyond fixing imports for optional APIs you use.
+If you only use `store` / `computed` / `json`, you get the smaller main entry automatically after upgrading. Fix imports for optional APIs you use.
