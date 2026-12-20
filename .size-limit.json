@@ -34,6 +34,20 @@
     "limit": "3 kB"
   },
   {
+    "name": "persist/local entry",
+    "path": "dist/persist-local.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "650 B"
+  },
+  {
+    "name": "persist/session entry",
+    "path": "dist/persist-session.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "650 B"
+  },
+  {
     "name": "sync entry",
     "path": "dist/sync.js",
     "import": "*",

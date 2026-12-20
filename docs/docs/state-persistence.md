@@ -12,7 +12,8 @@ jods includes built-in persistence capabilities. You can save and restore state 
 
 Local adapters cover the browser:
 
-- `localStorage` / `sessionStorage` - pass them directly
+- `jods/persist/local` / `jods/persist/session` - lean store-first helpers for `localStorage` / `sessionStorage`
+- `localStorage` / `sessionStorage` - pass them directly to full `jods/persist`
 - `createIndexedDBStorage` - larger structured data (`jods/persist/adapters`)
 - `createFallbackStorage` - try several backends in order (`jods/persist/adapters`)
 
@@ -36,6 +37,23 @@ counter.count = 5; // schedules a save - no manual persist call
 
 cleanup(); // unsubscribe and stop saving
 ```
+
+## Lean local and session helpers
+
+When the app only needs browser Web Storage, import `persist` from `jods/persist/local` or `jods/persist/session`. These entries stay under the 650 B gzip budget, read storage inside `try/catch` (safe for SSR and blocked storage), serialize with `JSON.stringify(store)`, and skip `computed()` keys plus `__proto__`, `constructor`, and `prototype` on load.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+
+const counter = store({ count: 0 });
+const cleanup = persist(counter, "counter-app");
+
+counter.count = 5;
+cleanup(); // unsubscribe, clear the debounce timer, flush a pending save
+```
+
+Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, and `version` / `migrate`. Use full `jods/persist` for IndexedDB, custom adapters, multi-store keys, validation, and nested filters.
 
 ## Basic Usage
 

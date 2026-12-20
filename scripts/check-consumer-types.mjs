@@ -40,6 +40,8 @@ const PUBLIC_SUBPATHS = [
   "./history",
   "./persist",
   "./persist/adapters",
+  "./persist/local",
+  "./persist/session",
   "./sync",
   "./stream",
   "./element",

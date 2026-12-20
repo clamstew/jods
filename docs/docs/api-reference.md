@@ -304,7 +304,7 @@ commitBatch();
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. General REST/CRUD stays with `fetch`.
+Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Lean browser-only helpers live at `jods/persist/local` and `jods/persist/session`. `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. Rehydration skips `__proto__`, `constructor`, and `prototype` keys. General REST/CRUD stays with `fetch`.
 
 **Parameters:**
 
@@ -348,6 +348,36 @@ const cleanup = persist(localStorage, settings, {
 // Later, stop persistence
 cleanup();
 ```
+
+### 💾 `persist(store, keyOrOptions?)` (`jods/persist/local`, `jods/persist/session`)
+
+Lean Web Storage helpers for apps that only need `localStorage` or `sessionStorage`. Import from `jods/persist/local` or `jods/persist/session` so unused apps pay 0 bytes. The store comes first. Pass a string key or an options object. Missing or blocked storage (including SSR) returns a no-op unsubscribe. Snapshots use `JSON.stringify(store)`, which drops `computed()` functions. Load skips `version`, `__proto__`, `constructor`, and `prototype`, and ignores corrupt JSON, `null`, primitives, and arrays.
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `store` | `Object` | Store to persist |
+| `key` | `string` | Optional positional storage key (default: `"jods"`) |
+| `options.key` | `string` | Storage key when the second argument is an options object |
+| `options.debounceMs` | `number` | Debounce interval for writes in ms (default: `100`; `0` saves immediately) |
+| `options.include` | `string[]` | Top-level keys to persist |
+| `options.exclude` | `string[]` | Top-level keys to skip |
+| `options.version` | `string` or `number` | Schema version stored with the snapshot |
+| `options.migrate` | `Function` | `(stored) => next` when the stored version differs |
+
+**Returns:** Cleanup function that unsubscribes, clears any pending timer, and flushes a pending save once.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+
+const settings = store({ theme: "light", fontSize: 16 });
+const cleanup = persist(settings, "app-settings");
+cleanup();
+```
+
+Use full `jods/persist` for custom adapters, multi-store keys, validation, and nested filters.
 
 #### Advanced Usage
 

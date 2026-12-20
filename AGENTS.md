@@ -47,7 +47,7 @@ From `package.json` `exports` (import as `jods`, `jods/react`, etc.):
 - `.`: main (`store`, `json`, `computed`, `diff`, …)
 - `./react`, `./preact`, `./remix`
 - `./zod`
-- `./history`, `./persist`, `./persist/adapters`
+- `./history`, `./persist`, `./persist/local`, `./persist/session`, `./persist/adapters`
 - `./sync`, `./stream`, `./element`
 - `./h`, `./html`, `./list`, `./batch`
 
