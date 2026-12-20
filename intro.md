@@ -1,6 +1,6 @@
 # 🐿️ 🦆 Introduction to jods
 
-> > "Set it and forget it."
+> > Set it and forget it!
 
 ```js
 state.framework.is = "awesome";

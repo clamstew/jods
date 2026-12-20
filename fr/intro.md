@@ -1,6 +1,6 @@
 # 🐿️ 🦆 Introduction à jods
 
-> > "Réglez-le et oubliez-le."
+> > Réglez-le et oubliez-le !
 
 ```js
 state.framework.is = "awesome";

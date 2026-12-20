@@ -31,7 +31,7 @@ Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.r
 
 ## Table of Contents
 
-- [🐿️ 🦆 Introduction to jods](https://jods.run/intro.md): > "Set it and forget it."
+- [🐿️ 🦆 Introduction to jods](https://jods.run/intro.md): > Set it and forget it!
 - [About jods](https://jods.run/about.md): History and motivation behind the jods library
 - [Quickstart - Acorn Counter](https://jods.run/tutorials/quickstart.md): Build a reactive acorn counter with store, JodsElement, jods/h, and computed in 5-10 minutes
 - [Build an LLM Chat Portal](https://jods.run/tutorials/llm-portal.md): Build a ChatGPT-style portal with stores, static props, jods/list, mocked streaming, and persist in about 30 minutes

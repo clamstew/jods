@@ -1,6 +1,6 @@
 # 🐿️ 🦆 Introducción a jods
 
-> > "Configúralo y olvídate."
+> > ¡Configúralo y olvídate!
 
 ```js
 state.framework.is = "awesome";
