@@ -85,7 +85,7 @@ Create `src/components/acorn-counter.ts`:
 
 ```ts
 // src/components/acorn-counter.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 import {
   acorns,
@@ -115,7 +115,7 @@ class AcornCounter extends JodsElement {
   }
 }
 
-define("acorn-counter", AcornCounter);
+AcornCounter.define("acorn-counter");
 ```
 
 Idioms in this file:
@@ -124,7 +124,7 @@ Idioms in this file:
 - Reading `acorns` and `status()` in `render()` auto-tracks those stores. Explicit `store = acorns` remains supported.
 - Return `html\`...\`` from `render()`; `JodsElement` mounts it into `this.root`
 - Keep the template at one call site so later paints update drop zones in place
-- `define(name, Class)` registers the tag. `AcornCounter.define(tag)` and `static { this.define(tag); }` also register and return the subclass constructor.
+- Prefer `AcornCounter.define(tag)` after the class body (zero ordering footgun). `define(name, Class)` also works. `static { this.define(tag); }` must sit below `static props` and `static shadow`; development warns if reversed (**0 B** in production).
 
 :::tip 🪶 Smaller bundle swap
 Want the smallest possible markup helper? Swap `jods/html` for `jods/h` (**401 B** standalone / **2.11 kB** with `jods/element`). Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](../guides/web-components#jodsh-hyperscript-401-b-gzip).
@@ -202,7 +202,7 @@ Prefer Vite for the tutorials. For a quick demo without a bundler, use an import
     <acorn-counter></acorn-counter>
     <script type="module">
       import { store, computed } from "jods";
-      import { JodsElement, define } from "jods/element";
+      import { JodsElement } from "jods/element";
       import { html } from "jods/html";
 
       const acorns = store({ count: 0, goal: 10 });
@@ -220,7 +220,7 @@ Prefer Vite for the tutorials. For a quick demo without a bundler, use an import
         }
       }
 
-      define("acorn-counter", AcornCounter);
+      AcornCounter.define("acorn-counter");
     </script>
   </body>
 </html>
