@@ -16,7 +16,7 @@ jods (**J**avaScript **O**bject **D**ynamics **S**ystem) adopte une approche fon
 
 Au fond, un système de dynamiques :
 
-1. **📱 Se sent naturel** : utilise des mutations directes (`user.name = "Burt"`) plutôt que des dispatchers d'actions verbeux
+1. **📱 Se sent naturel** : utilise des mutations directes (`user.name = "Pip"`) plutôt que des dispatchers d'actions verbeux
 2. **🔄 Réagit avec intelligence** : suit automatiquement les dépendances et déclenche les mises à jour
 3. **🧮 Calcule sans effort** : gère les valeurs dérivées via de simples déclarations de fonctions
 4. **📷 Prend des instantanés sans friction** : crée des instantanés cohérents et sérialisables de l'état de l'application
@@ -30,7 +30,7 @@ Comparons jods à quelques approches populaires :
 
 | FONCTIONNALITÉ        | OBJET TRADITIONNEL    | REDUX                       | ZUSTAND                    | JODS (SYSTÈME DE DYNAMIQUES)                           |
 | --------------------- | --------------------- | --------------------------- | -------------------------- | ------------------------------------------------------ |
-| Mettre à jour l'état  | `obj.name = "Burt"`   | `dispatch(setName("Burt"))` | `setState({name: "Burt"})` | `user.name = "Burt"`                                   |
+| Mettre à jour l'état  | `obj.name = "Pip"`   | `dispatch(setName("Pip"))` | `setState({name: "Pip"})` | `user.name = "Pip"`                                   |
 | Réactivité            | Aucune                | Abonnements manuels         | Fonctions sélecteur        | Automatique + granulaire                               |
 | Valeurs calculées     | Fonctions manuelles   | Fonctions sélecteur         | Fonctions sélecteur        | `computed(() => user.firstName + " " + user.lastName)` |
 | Sérialisation         | `JSON.stringify(obj)` | Sérialiseurs personnalisés nécessaires | Sérialiseurs personnalisés nécessaires | `json(user)`                              |
@@ -48,10 +48,10 @@ import { batch } from "jods/batch";
 
 // Créer un store réactif
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
   age: 36,
-  department: "FBI",
+  department: "Acorn Cache",
 });
 
 // Ajouter une propriété calculée - elle se recalcule seulement quand les dépendances changent
@@ -62,44 +62,44 @@ onUpdate(user, (newState, oldState) => {
   console.log("État précédent :", json(oldState));
   console.log("État actuel :", json(newState));
 
-  // L'agent Macklin enquête sur les changements avec diff()
+  // Pip l'écureuil audite la réserve de glands avec diff()
   const changes = diff(oldState, newState);
-  console.log("Dossier de l'agent Macklin :", changes);
+  console.log("Rapport de réserve de Pip :", changes);
   console.log(
-    "Macklin : 'J'ai identifié tous les changements. Comme je le soupçonnais !'"
+    "Pip : 'J'ai compté chaque gland. Comme je le soupçonnais !'"
   );
 });
 // Faites des changements directement : on dirait du JavaScript ordinaire !
-user.firstName = "FBI Agent";
+user.firstName = "Acorn Scout";
 // Journaux :
 // État précédent : {
-//   firstName: 'Burt',
-//   lastName: 'Macklin',
+//   firstName: 'Pip',
+//   lastName: 'Hazel',
 //   age: 36,
-//   department: 'FBI',
-//   fullName: 'Burt Macklin'
+//   department: 'Acorn Cache',
+//   fullName: 'Pip Hazel'
 // }
 // État actuel : {
-//   firstName: 'FBI Agent',
-//   lastName: 'Macklin',
+//   firstName: 'Acorn Scout',
+//   lastName: 'Hazel',
 //   age: 36,
-//   department: 'FBI',
-//   fullName: 'FBI Agent Macklin'
+//   department: 'Acorn Cache',
+//   fullName: 'Acorn Scout Hazel'
 // }
-// Dossier de l'agent Macklin : {
-//   firstName: { from: 'Burt', to: 'FBI Agent' },
-//   fullName: { from: 'Burt Macklin', to: 'FBI Agent Macklin' }
+// Rapport de réserve de Pip : {
+//   firstName: { from: 'Pip', to: 'Acorn Scout' },
+//   fullName: { from: 'Pip Hazel', to: 'Acorn Scout Hazel' }
 // }
-// Macklin : 'J'ai identifié tous les changements. Comme je le soupçonnais !'
+// Pip : 'J'ai compté chaque gland. Comme je le soupçonnais !'
 
 // Plusieurs propriétés dans une seule notification : enveloppez Object.assign dans batch().
 // Object.assign(user, …) seul déclenche une mise à jour par propriété. batch les regroupe.
 // Mutez le proxy sur place ; ne réassignez pas `user = { ...user, ... }` (cela remplace le proxy réactif par un objet simple).
 batch(user, () => {
   Object.assign(user, {
-    lastName: "Macklin Jr.",
+    lastName: "Hazel Jr.",
     age: 37,
-    department: "Special Agent Division",
+    department: "Raft Builders",
   });
 });
 // Le diff() montrera tous les changements d'un coup, et les propriétés calculées se mettent à jour automatiquement

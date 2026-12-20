@@ -1140,16 +1140,16 @@
     "description": "JSON snippet in hero background (mascots)"
   },
   "homepage.hero.background.json8": {
-    "message": "{ \"agente\": \"Burt Macklin, FBI\" }",
-    "description": "JSON snippet in hero background (agent)"
+    "message": "{ \"ardilla\": \"Pip Hazel, exploradora de bellotas\" }",
+    "description": "JSON snippet in hero background (ardilla)"
   },
   "homepage.hero.background.json9": {
-    "message": "{ \"nivel_amenaza\": \"Medianoche\" }",
-    "description": "JSON snippet in hero background (threat level)"
+    "message": "{ \"nivel_almacen\": \"rebosante\" }",
+    "description": "JSON snippet in hero background (nivel de almacén)"
   },
   "homepage.hero.background.json10": {
-    "message": "{ \"agente\": \"Michael Scarn\" }",
-    "description": "JSON snippet in hero background (agent 2)"
+    "message": "{ \"pato\": \"Dewey Mallard, depurador de estanques\" }",
+    "description": "JSON snippet in hero background (pato)"
   },
   "homepage.hero.background.json11": {
     "message": "{ \"viaje_tiempo\": true }",

@@ -66,8 +66,8 @@ export const user = defineStore({
     // This would typically fetch user data from a database
     // For this example, just set the last login time
     return {
-      name: "Burt Macklin",
-      email: "burt.macklin@fbi.pawnee.city",
+      name: "Pip Hazel",
+      email: "pip.hazel@acorn.cache",
       role: "user" as const,
       preferences: {
         theme: "light" as const,

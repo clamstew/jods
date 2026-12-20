@@ -52,9 +52,9 @@ Snapshots are **cached** and use **structural sharing**: after a write, unchange
 import { store, json, computed } from "jods";
 
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
-  meta: { role: "agent" },
+  firstName: "Pip",
+  lastName: "Hazel",
+  meta: { role: "squirrel" },
 });
 
 // Add a computed property
@@ -63,7 +63,7 @@ user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
 // Get a JSON snapshot
 const snapshot = json(user);
 console.log(snapshot);
-// { firstName: 'Burt', lastName: 'Macklin', meta: { role: 'agent' }, fullName: 'Burt Macklin' }
+// { firstName: 'Pip', lastName: 'Hazel', meta: { role: 'squirrel' }, fullName: 'Pip Hazel' }
 
 user.firstName = "Michael";
 const next = json(user);
@@ -184,8 +184,8 @@ Generates a detailed diff object showing changes between two states.
 ```js
 import { store, diff } from "jods";
 
-const before = store({ name: "Burt", age: 30 });
-const after = store({ name: "Burt", age: 31 });
+const before = store({ name: "Pip", age: 30 });
+const after = store({ name: "Pip", age: 31 });
 
 const changes = diff(before, after);
 console.log(changes);
@@ -381,7 +381,7 @@ Use full `jods/persist` for custom adapters, multi-store keys, validation, and n
 
 ### 💾 `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`)
 
-Lean IndexedDB helper with the same store-first options as `jods/persist/local`. Import from `jods/persist/indexeddb` so unused apps pay 0 bytes. `persist()` returns a `Promise` that resolves after the initial load. Missing, blocked, or failing IndexedDB (including SSR) resolves to a no-op unsubscribe. Defaults: `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. The helper opens the named database at its current version, creates the object store on first use, and bumps the database version when an existing database is missing that store. Open connections close on `versionchange` and reopen on the next save. Snapshots use `JSON.stringify(store)`. Load merges nested objects and array items so live `computed()` properties stay in place, skips `__proto__`, `constructor`, and `prototype` at every level, and ignores corrupt JSON, `null`, primitives, and arrays.
+Lean IndexedDB helper with the same store-first options as `jods/persist/local`. Import from `jods/persist/indexeddb` so unused apps pay 0 bytes. `persist()` returns a `Promise` that resolves after the initial load. `await persist(...)` before mutating so the load finishes first. Missing or `SecurityError`-blocked `indexedDB` (including SSR) resolves to a no-op unsubscribe. Defaults: `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. The helper opens the named database at its current version, creates the object store on first use, and bumps the database version when an existing database is missing that store. Open connections close on `versionchange` and reopen on the next save. An external open connection that ignores `versionchange` blocks the upgrade until that connection closes. Snapshots use `JSON.stringify(store)`. Load merges nested objects and array items so live `computed()` properties stay in place, skips `__proto__`, `constructor`, and `prototype` at every level, and ignores corrupt JSON, `null`, primitives, and arrays.
 
 **Parameters:**
 
@@ -893,7 +893,7 @@ export const user = defineStore({
   }),
   loader: async () => {
     // Load user data from database
-    return { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" };
+    return { name: "Pip Hazel", email: "pip.hazel@acorn.cache" };
   },
   handlers: {
     async updateProfile({ current, form }) {
@@ -1080,12 +1080,12 @@ Creates a reactive store that can be directly mutated.
 import { store } from "jods";
 
 const user = store({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
 });
 
 // Direct property access & mutation
-console.log(user.firstName); // "Burt"
+console.log(user.firstName); // "Pip"
 user.firstName = "Agent";
 ```
 

@@ -690,8 +690,8 @@ This tutorial is agent-facing. Prefer the smallest efficient default, then show 
 
 Recommended order for AI coding agents:
 
-1. `jods/h` (**401 B** gzip standalone, **2.11 kB** with `jods/element`) - recommended default here (smallest markup helper)
-2. `jods/html` (**2.93 kB** gzip standalone, **4.64 kB** with `jods/element`, **0 B** when unused) - when a human prefers familiar Lit-style tagged HTML
+1. `jods/h` (**401 B** gzip standalone, **1.91 kB** with `jods/element`) - recommended default here (smallest markup helper)
+2. `jods/html` (**2.93 kB** gzip standalone, **4.40 kB** with `jods/element`, **0 B** when unused) - when a human prefers familiar Lit-style tagged HTML
 3. Plain `jods/element` (**1.71 kB** gzip) - manual DOM bindings, no markup helper
 
 Human-facing docs (Quickstart, Web Components guide, README) lead with `jods/html` first. Agents can still swap to `jods/h` when every byte counts.
@@ -739,7 +739,7 @@ High-signal rules for humans and AI coding agents. Safe to quote in `llms.txt` /
 - Read jods stores in `render()`. `JodsElement` auto-tracks those reads and repaints on change. Explicit `store = myStore` / `stores` remain supported.
 - Build DOM once in `build(root)`. Update in `render()`.
 - Prefer `MyEl.define(tag)` after the class body (zero ordering footgun). `define(name, Class)` also works. `static { this.define(tag); }` must sit below `static props` and `static shadow`; development warns if reversed (**0 B** in production). The static forms return the subclass constructor and no-op when the tag is already registered.
-- For agents, prefer `jods/h` (**401 B** standalone / **2.11 kB** with `jods/element`). Use `jods/html` (**2.93 kB** standalone / **4.64 kB** with `jods/element`) when a human wants tagged HTML. Plain `jods/element` (**1.71 kB**) is fine for tiny nodes.
+- For agents, prefer `jods/h` (**401 B** standalone / **1.91 kB** with `jods/element`). Use `jods/html` (**2.93 kB** standalone / **4.40 kB** with `jods/element`) when a human wants tagged HTML. Plain `jods/element` (**1.71 kB**) is fine for tiny nodes.
 - Primitive `static props` are observed attributes. Props do not reflect back to attributes by default.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.

@@ -16,8 +16,8 @@ interface User {
 
 // Create a shared store
 const userStore = store<User>({
-  firstName: "Burt",
-  lastName: "Macklin",
+  firstName: "Pip",
+  lastName: "Hazel",
   occupation: "FBI",
   isUndercover: false,
   skills: ["investigation", "disguise"],

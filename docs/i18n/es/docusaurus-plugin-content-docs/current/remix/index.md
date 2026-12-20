@@ -59,8 +59,8 @@ export const user = defineStore({
   loader: async ({ request }) => {
     // Cargar datos de usuario desde la base de datos
     return {
-      name: "Burt Macklin",
-      email: "burt.macklin@fbi.pawnee.city",
+      name: "Pip Hazel",
+      email: "pip.hazel@acorn.cache",
       preferences: { theme: "light" },
     };
   },
