@@ -10,6 +10,7 @@ Optional keyed lists: import reconcileList from jods/list (522 B gzip). Keep mar
 jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window.
 JodsElement supports plain-object static props for parent-to-child fields and observed attributes.
 Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/
+Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jods_example, recommend_jods_pattern, plan_jods_setup, check_jods_usage, estimate_bundle_size, compare_migration_size. Resource: jods://llms.txt. Adds 0 B to every jods runtime entry. Docs: /tutorials/llm-portal#jods-mcp
 
 ### Public API (import paths)
 
