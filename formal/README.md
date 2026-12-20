@@ -65,20 +65,21 @@ printf 'SPECIFICATION Spec\nCONSTANTS\n    Mode = \"fixed\"\n    MaxCount = 3\n 
 java -cp ../tools/tla2tools.jar tlc2.TLC -deadlock -cleanup -config /tmp/hc.cfg HistoryCore.tla
 ```
 
-Local runs write their JSON outputs to `formal/results/`, which is gitignored (together with `formal/tools/`, `formal/tla/states/` and `formal/node_modules/`; see `formal/.gitignore`), so a run does not dirty `git status`. `results/` is created automatically if it does not exist. The pinned `25abae0f` TLC state counts and summary tables are kept in this README and in `BUG_COVERAGE.md`. Checkers exit 0 even when a reproduction reproduces or a property fails: read the printed summary. In TLC output, FAIL means the invariant has a counterexample, which is expected for bug-tracking invariants (see BUG_COVERAGE.md).
+Local runs write their JSON outputs to `formal/results/`, which is gitignored (together with `formal/tools/`, `formal/tla/states/` and `formal/node_modules/`; see `formal/.gitignore`), so a run does not dirty `git status`. `results/` is created automatically if it does not exist. The pinned `7ba791bd` (`jods@2.4.0`) TLC state counts and summary tables are kept in this README and in `BUG_COVERAGE.md` (with historical `25abae0f` / `main_25abae0f_throttle100` rows retained for comparison). Checkers exit 0 even when a reproduction reproduces or a property fails: read the printed summary. In TLC output, FAIL means the invariant has a counterexample, which is expected for bug-tracking invariants (see BUG_COVERAGE.md).
 
 A trace counts as admitted only if TLC computed at least one initial state, explored at least one distinct state per recorded observation, and reached `pc = Len(Trace)` (checked with the `TraceComplete` invariant). A run that explores no states, for example because the trace initial observation does not match the model `Init`, is reported as DIVERGED, not admitted. Each `results/trace-validation.json` entry records `initialStates`, `distinctStates`, `traceLength` and `reachedEnd`.
 
 ## Modes
 
-- `main`: behaviour of `main` @ `25abae0f`.
+- `main`: behaviour of `main` @ `7ba791bd` (`jods@2.4.0`), including PR #116 `throttleMs` coalescing in `HistoryCore`.
+- `main_25abae0f`: `HistoryCore` only; behaviour of `main` @ `25abae0f` before PR #116 (unthrottled / `throttleMs` ignored), kept for comparison (used as `main_25abae0f_throttle100` with `ThrottleMs = 100`).
 - `main_a2af28f`: `ElementBinding` only; behaviour of `main` @ `a2af28f` before PR #108 (two initial paints for two stores), kept for comparison.
 - `main_40597ec`: `StoreCore`, `MultiStoreBatch` and `HistoryCore` only; behaviour of `main` @ `40597ec` before the #94-#101 stack, kept for comparison.
 - `main_f4c60f9`: `ComputedEdgeCases` only; behaviour of `main` @ `f4c60f9` before PR #121, kept for comparison.
 - `main_e857da1`: earlier baseline behaviour, kept so previous results can be reproduced.
 - `fixed`, `fixed_pr107`, `fixed_pr108`, `fixed_pr121`, `fixed_all`, `pre_77`, `pre_79`: proposed fixes / historical versions.
 
-## TLC Results (134 checks, 84 pass, 50 fail)
+## TLC Results (139 checks, 87 pass, 52 fail)
 
 FAIL means the invariant is violated, which for bug-tracking invariants is the expected counterexample; see BUG_COVERAGE.md for interpretation. State counts can vary slightly between runs when TLC stops at the first violation.
 
@@ -193,11 +194,16 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 | `HistoryCore` | `main_40597ec` | `ComputedMatchesHistoryPosition` | **FAIL** | 312 / 301 |
 | `HistoryCore` | `main_40597ec` | `RecordingConsistent` | **FAIL** | 812 / 762 |
 | `HistoryCore` | `main_40597ec` | `ThrottleCoalescesWrites` | **PASS** | 2651245 / 1895259 |
-| `HistoryCore` | `main_throttle100` | `TypeOK` | **PASS** | 1012871 / 511467 |
+| `HistoryCore` | `main_throttle100` | `TypeOK` | **PASS** | 352256 / 139237 |
 | `HistoryCore` | `main_throttle100` | `StateMatchesCurrentEntry` | **FAIL** | 628 / 495 |
 | `HistoryCore` | `main_throttle100` | `ComputedMatchesHistoryPosition` | **FAIL** | 485 / 389 |
-| `HistoryCore` | `main_throttle100` | `RecordingConsistent` | **PASS** | 1012871 / 511467 |
-| `HistoryCore` | `main_throttle100` | `ThrottleCoalescesWrites` | **FAIL** | 133 / 94 |
+| `HistoryCore` | `main_throttle100` | `RecordingConsistent` | **PASS** | 352256 / 139237 |
+| `HistoryCore` | `main_throttle100` | `ThrottleCoalescesWrites` | **PASS** | 352256 / 139237 |
+| `HistoryCore` | `main_25abae0f_throttle100` | `TypeOK` | **PASS** | 1012871 / 511467 |
+| `HistoryCore` | `main_25abae0f_throttle100` | `StateMatchesCurrentEntry` | **FAIL** | 628 / 495 |
+| `HistoryCore` | `main_25abae0f_throttle100` | `ComputedMatchesHistoryPosition` | **FAIL** | 485 / 389 |
+| `HistoryCore` | `main_25abae0f_throttle100` | `RecordingConsistent` | **PASS** | 1012871 / 511467 |
+| `HistoryCore` | `main_25abae0f_throttle100` | `ThrottleCoalescesWrites` | **FAIL** | 2 / 2 |
 | `HistoryCore` | `main_inactive` | `TypeOK` | **PASS** | 43450 / 16818 |
 | `HistoryCore` | `main_inactive` | `StateMatchesCurrentEntry` | **PASS** | 43450 / 16818 |
 | `HistoryCore` | `main_inactive` | `ComputedMatchesHistoryPosition` | **PASS** | 43450 / 16818 |
