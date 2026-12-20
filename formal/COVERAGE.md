@@ -1,10 +1,10 @@
 # Jods Core Formal Verification Coverage Map
 
 - **Repository:** `clamstew/jods` (`main`)
-- **Pinned Commit SHA:** `25abae0f0d4a9c2c9845a0afe281a844c58dd285` (`25abae0f`, origin/main on 2026-12-19, after PR #150 and PR #151; previous pin `35876335`). Previous baselines `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
-- **TLC mode `main`:** models `25abae0f` behaviour, including per-store batch scoping (PR #97) and the batch dependency filter; model outcomes quoted below as `main` are outcomes for that mode. Historical mode `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keeps the `40597ec` behaviour.
-- **Line numbers:** every `file:lines` reference in this document is for `25abae0f` (element lines refreshed after PR #150), remapped from the `a2af28f` references. Lines whose text changed between the two commits were matched by hand.
-- **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `25abae0f` (124 items; 80 in `src/core` reactive core)
+- **Pinned Commit SHA:** `7ba791bd54b46aa05ff25382f1faa9a79996a5ea` (`7ba791bd`, `jods@2.4.0`, Release PR #163 on 2026-12-19; previous pin `25abae0f`). Previous baselines `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
+- **TLC mode `main`:** models `7ba791bd` (`jods@2.4.0`) behaviour, including PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter; model outcomes quoted below as `main` are outcomes for that mode. Historical modes `main_25abae0f` (`HistoryCore` pre-#116) and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours.
+- **Line numbers:** every `file:lines` reference in this document is for `7ba791bd` (element lines refreshed after PR #150), remapped from the `a2af28f` references. Lines whose text changed between the two commits were matched by hand.
+- **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `7ba791bd` (125 items; 80 in `src/core` reactive core)
 
 ## Spec kinds
 
@@ -12,7 +12,7 @@
 
 ## Summary
 
-All line numbers in this document refer to `clamstew/jods` @ `25abae0f0d4a9c2c9845a0afe281a844c58dd285`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
+All line numbers in this document refer to `clamstew/jods` @ `7ba791bd54b46aa05ff25382f1faa9a79996a5ea`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
 
 | Scope | Covered | Partly covered | Not covered | Total |
 |---|---:|---:|---:|---:|
@@ -20,26 +20,27 @@ All line numbers in this document refer to `clamstew/jods` @ `25abae0f0d4a9c2c98
 | `history` (`HIST-081`..`HIST-088`) | 5 | 2 | 1 | 8 |
 | `element` (`ELEM-110`..`ELEM-113`) | 0 | 1 | 3 | 4 |
 | `persist`, `sync`, `stream`, `frameworks` | 0 | 0 | 32 | 32 |
-| **Total inventory** | **39** | **13** | **72** | **124** |
-| PR #107 behaviors (`PR107-P1`..`PR107-P17`, tracked separately, not part of the 124 inventory items) | 0 | 10 | 7 | 17 |
+| `list` (`jods/list`, PR #112) | 0 | 0 | 1 | 1 |
+| **Total inventory** | **39** | **13** | **73** | **125** |
+| PR #107 behaviors (`PR107-P1`..`PR107-P17`, tracked separately, not part of the 125 inventory items) | 0 | 10 | 7 | 17 |
 
-## HistoryCore action -> source mapping (line numbers @ 25abae0f; TLC mode main = 25abae0f behaviour)
+## HistoryCore action -> source mapping (line numbers @ 7ba791bd; TLC mode main = 7ba791bd behaviour)
 
 | TLA+ action | Source file & lines | Function(s) | Inventory IDs | Notes |
 |---|---|---|---|---|
-| `Init` | `src/core/history/core.ts:35-125`, `src/history/index.ts:12-19` | `History` constructor, `history()` | HIST-082, HIST-081 | `active` (43), `maxEntries` (37, `|| 50`), `throttleMs` stored (38) but never read (#116); initial entry via `addEntry` (60); subscriber (63-123) ignores updates while `isTimeTraveling` (64-69) and duplicates (95-100). |
-| `Write` | `src/core/history/core.ts:63-123, 128-171, 173-214` | subscriber, `captureCurrentState`, `addEntry` | HIST-083 | Truncates future entries (186-189), pushes, `setStoreHistoryIndex(store, currentIndex)` BEFORE trimming (197), trims to `maxEntries` (204-213). While `ttLock` (isTimeTraveling window) the write is not recorded. |
+| `Init` | `src/core/history/core.ts:35-132`, `src/history/index.ts:24-36` | `History` constructor, `history()` | HIST-082, HIST-081 | `maxEntries` (37, `|| 50`), `throttleMs` parsed and stored (39-46; PR #116 / #147), `active` (51); initial entry via `addEntry` (67); subscriber (71-132) ignores updates while `isTimeTraveling` (72-77) and schedules capture via `scheduleCapture` (129). |
+| `Write` | `src/core/history/core.ts:135-267` | `scheduleCapture`, `flushPendingCapture`, `cancelPendingCapture`, `captureCurrentState`, `addEntry` | HIST-083 | Immediate path when `throttleMs <= 0` (136-138); otherwise coalesce until the window ends (140-149). Truncates future entries (247-249), pushes, `setStoreHistoryIndex(store, currentIndex)` BEFORE trimming (253), trims to `maxEntries` (258-267). While `ttLock` (isTimeTraveling window) the write is not recorded. |
 | `AssignComputed` | `src/core/store/traps/set.ts:43, 89`, `src/core/computed-hooks.ts:33-39`, `src/core/computed-registry.ts:64-82` | `registerComputedDefinition`, `recordComputedDefinition` | CORE-072, CORE-073 | Definition stamped with current registry index (80). |
 | `AssignComputedInBatch` | `src/core/store/traps/set.ts:86-91` | computed assignment of `setTrap` | CORE-073 | On 40597ec the batch branch stored the raw computed without `ck.add` or registration (HIST-9); since a2af28f computed assignment (86-91) runs `ck.add` and registers the definition inside a batch too, so HIST-9 no longer reproduces. |
 | `OverwritePlain` | `src/core/store/traps/set.ts:37-49, 50-64` | `setTrap` | CORE-038, CORE-039 | Plain overwrite of a batch-assigned computed succeeds (not in `ck`) and IS recorded as a new entry in JS; the model records it (entries hold only `count`, so the entry repeats the count). |
 | nested computed assignment | `src/core/store/proxy.ts:208-262` (computed assignment 214-218) | nested `set` | CORE-029, CORE-073 | Registers under dotted path; restore uses `setNestedValue` (155-171). Does not notify, so no entry is added. Nested paths abstracted as one slot. |
 | `DeleteComputed` | `src/core/store/traps/delete.ts:27` | `deletePropertyTrap` | CORE-042 | Removes from `ck`; no tombstone in registry (HIST-3). |
-| `Travel` / `Back` / `Forward` | `src/core/history/core.ts:228-278, 324-334, 339-349` | `travelTo`, `back`, `forward` | HIST-084, HIST-086 | `isTimeTraveling` set (241), `setState` of snapshot (254), reset in `setTimeout(..., 10)` (270-276) (HIST-1). `travelTo` is a no-op when `active` is false (229-238). |
-| restore | `src/core/history/core.ts:285-319`, `src/core/computed-registry.ts:103-131, 140-146, 180-185` | `restoreComputedProperties`, `getComputedDefinition`, `getComputedKeys` | HIST-085, CORE-073 | Lookup picks greatest `historyIndex <= t`, first on ties (117-122), falls back to `definitions[0]` (125-128); only assigns when a definition is returned, never removes (304). |
-| `Clear` | `src/core/history/core.ts:368-385` | `clear` | HIST-086 | Keeps current entry; does not touch registry or registry index (HIST-5). |
-| `Destroy` | `src/core/history/core.ts:390-399` | `destroy` | HIST-086 | Unsubscribes; `active` stays true, so travel still works. Modeled as recording off. Not equivalent to `active: false`, which also disables travel. |
-| `Tick` | `src/core/history/core.ts:20, 26-27, 38` | unused `throttleMs` | HIST-088 | Only the `fixed` mode coalesces; main ignores `throttleMs` (documented limitation, #116). |
-| `Unlock` | `src/core/history/core.ts:271-276` | timeout callback | HIST-084 | Ends the 10 ms window. |
+| `Travel` / `Back` / `Forward` | `src/core/history/core.ts:281-335, 381-411` | `travelTo`, `back`, `forward` | HIST-084, HIST-086 | Flushes pending throttle before travel (284, 382, 398). `isTimeTraveling` set (298), `setState` of snapshot (311), reset in `setTimeout(..., 10)` (329-335) (HIST-1). `travelTo` is a no-op when `active` is false (286-295). |
+| restore | `src/core/history/core.ts:342-376`, `src/core/computed-registry.ts:103-131, 140-146, 180-185` | `restoreComputedProperties`, `getComputedDefinition`, `getComputedKeys` | HIST-085, CORE-073 | Lookup picks greatest `historyIndex <= t`, first on ties (117-122), falls back to `definitions[0]` (125-128); only assigns when a definition is returned, never removes. |
+| `Clear` | `src/core/history/core.ts:426-448` | `clear` | HIST-086 | Flushes pending throttle first (430); keeps current entry; does not touch registry or registry index (HIST-5). |
+| `Destroy` | `src/core/history/core.ts:453-464` | `destroy` | HIST-086 | Cancels pending throttle (454); unsubscribes; `active` stays true, so travel still works. Modeled as recording off. Not equivalent to `active: false`, which also disables travel. |
+| `Tick` | `src/core/history/core.ts:20, 26-28, 39-46, 135-178` | `throttleMs`, `scheduleCapture`, `flushPendingCapture`, `cancelPendingCapture` | HIST-088 | On `main` @ `7ba791bd` (PR #116 / #147), `throttleMs > 0` coalesces rapid writes into a trailing snapshot, flushes on navigation/clear, and cancels on destroy. Historical mode `main_25abae0f` still ignores `throttleMs`. |
+| `Unlock` | `src/core/history/core.ts:329-335` | timeout callback | HIST-084 | Ends the 10 ms window. |
 
 ### Honest limits of HistoryCore
 
@@ -56,10 +57,10 @@ All line numbers in this document refer to `clamstew/jods` @ `25abae0f0d4a9c2c98
 - The 10 ms `isTimeTraveling` window is modeled as a nondeterministic lock released by `Unlock`; real time is not modeled.
 - The ghost log defines the intended versioning rule (latest assignment with greatest retained index <= t, tombstones for delete/plain overwrite); disagreements are reported as counterexamples, and each was reproduced in JS.
 - `StateMatchesCurrentEntry` and `RecordingConsistent` both fail only because of the 10 ms window (HIST-1); they report the same bug. In `fixed` mode both still fail for the same reason, because the proposed fixes do not address HIST-1.
-- `ThrottleCoalescesWrites` is vacuous whenever `ThrottleMs = 0` (its antecedent is false), including the default cfg. It is meaningful only in `main_throttle100`, where it fails (HIST-8, documented limitation / #116). It is weak: it allows up to 2 entries and says nothing about writes after a `Tick`.
+- `ThrottleCoalescesWrites` is vacuous whenever `ThrottleMs = 0` (its antecedent is false), including the default cfg. It is meaningful in `main_throttle100`, where it **PASS**es on `main` @ `7ba791bd` (PR #116 / #147 implemented coalescing), and still **FAIL**s in historical `main_25abae0f_throttle100` (pre-#116 `HIST-8`). It is weak: it allows up to 2 entries and says nothing about writes after a `Tick`.
 - `fixed` mode is a proposed design, not an implemented PR; it still shows the 10 ms lock bug because the proposed fixes did not address it.
 
-## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ 25abae0f; TLC mode main = 25abae0f behaviour)
+## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ 7ba791bd; TLC mode main = 7ba791bd behaviour)
 
 | TLA+ Model | Action / Transition | Source File & Lines | Function(s) | Inventory IDs |
 |---|---|---|---|---|
@@ -79,7 +80,7 @@ All line numbers in this document refer to `clamstew/jods` @ `25abae0f0d4a9c2c98
 | `ComputedCore.tla` | `BeginBatch` / `CommitBatch` | `src/core/batch.ts:66-100, 159-193`, `src/core/computed-value.ts:54-63`, `src/core/store/signal.ts:42-48, 116-129` | `flushOuterBatchNotifications`, `markAllComputedDirty`, `flushDeferredSignalNotifications` | CORE-008, 009, 058, 065, 071, PR107-P9 |
 | `MultiStoreBatch.tla` | `StartBatch` / `WriteStore` / `EndBatch` | `src/core/batch.ts:17-20, 102-157`, `src/core/store/traps/set.ts:93-96`, `src/core/store/subscription.ts:406-419` | global `batchStack`, `isBatchActive`, `batch`, `queueStoreTrackersForKey` | CORE-004, 007, 008, 036, 037, 055, 058..061, PR107-P8 |
 
-### Property notes for TLC mode `main` (models `main` @ `25abae0f`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
+### Property notes for TLC mode `main` (models `main` @ `7ba791bd`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
 
 - `StoreCore.LatestStateWhenIdle`: the earlier failure on `main` came from the re-entrant abstraction (a key-tracking subscriber that reverted its own key was not re-notified in the model, while JS re-notifies it through the `__rq` follow-up, `[0,1,0]`). The model now re-notifies such subscribers, notifies the other eligible subscribers of the triggering write, and treats a `skipInitialCall` subscriber as not yet called. A global subscriber is not re-notified by its own re-entrant write in JS; the specification variable `selfReentered` records that case until the subscriber is notified again. With these changes the invariant passes on `main`.
 - `ComputedCore.BatchSnapshotFresh`: previously compared the batch-commit snapshot with `x` after later writes, so it failed on `main` for `BeginBatch -> CommitBatch -> WriteX`. It now compares against `snapX`, the value of `x` at commit time, and passes on `main`. It still fails on `main_e857da1` (CE-3/CE-4 era staleness).
@@ -88,7 +89,7 @@ All line numbers in this document refer to `clamstew/jods` @ `25abae0f0d4a9c2c98
 
 ## Per-Item Coverage Table (`CORE-001`..`CORE-080`)
 
-| ID | Area | Source (`file:lines` @ 25abae0f) | Function | Status | Models / Checkers | Notes |
+| ID | Area | Source (`file:lines` @ 7ba791bd) | Function | Status | Models / Checkers | Notes |
 |---|---|---|---|---|---|---|
 | CORE-001 | store creation | `src/core/store/index.ts:31-39` | `store` | **covered** | StoreCore, trace-validator, property-tests | Store creation via store() -> createStore(). |
 | CORE-002 | store creation | `src/core/store/core.ts:24-133` | `createStore` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests | Per-store signals, ck, sd, globals, busy, active, pb, STORE_QUIET. |
@@ -171,24 +172,24 @@ All line numbers in this document refer to `clamstew/jods` @ `25abae0f0d4a9c2c98
 | CORE-079 | dev checks | `src/core/store/serializable.ts:1-164` | `checkStoreStateSerializable / walk` | **not covered** | - | Dev-only checkStoreStateSerializable. |
 | CORE-080 | test hooks | `src/utils/core/store.test-hook-harness.ts:70-95` | `activeTestHooks` | **not covered** | - | Dev-only activeTestHooks harness. |
 
-## History inventory items (line numbers @ 25abae0f; TLC mode main = 25abae0f behaviour)
+## History inventory items (line numbers @ 7ba791bd; TLC mode main = 7ba791bd behaviour)
 
 | ID | Source (`file:lines`) | Status | Notes |
 |---|---|---|---|
 | HIST-081 | `src/history/index.ts:24-36` | **partly covered** | history() installs registry hook; re-export only. |
-| HIST-082 | `src/core/history/core.ts:35-125` | **covered** | Init |
-| HIST-083 | `src/core/history/core.ts:128-214` | **covered** | Write (captureCurrentState/addEntry, truncate, pre-trim index, maxEntries trim) |
-| HIST-084 | `src/core/history/core.ts:228-278` | **covered** | Travel, Unlock |
-| HIST-085 | `src/core/history/core.ts:285-319` | **covered** | Travel (restoreComputedProperties) |
-| HIST-086 | `src/core/history/core.ts:324-399` | **covered** | Back, Forward, Clear, Destroy |
+| HIST-082 | `src/core/history/core.ts:35-132` | **covered** | Init |
+| HIST-083 | `src/core/history/core.ts:135-267` | **covered** | Write/Tick (`scheduleCapture`, `flushPendingCapture`, `cancelPendingCapture`, `captureCurrentState`, `addEntry`, truncate, pre-trim index, maxEntries trim) |
+| HIST-084 | `src/core/history/core.ts:281-335` | **covered** | Travel (flushes pending throttle), Unlock |
+| HIST-085 | `src/core/history/core.ts:342-376` | **covered** | Travel (restoreComputedProperties) |
+| HIST-086 | `src/core/history/core.ts:381-464` | **covered** | Back, Forward, Clear (flushes pending throttle), Destroy (cancels pending throttle) |
 | HIST-087 | `src/core/history/test-adapter.ts:1-186` | **not covered** | Test-only adapter. |
-| HIST-088 | `src/core/history/types.ts:1-38` | **partly covered** | throttleMs (#116) modeled as unused on main. |
+| HIST-088 | `src/core/history/types.ts:1-45` | **partly covered** | throttleMs (#116 / #147) coalescing, navigation/clear flush, and destroy cancel modeled on main @ `7ba791bd`. |
 
-## PR #107 behaviors (line numbers @ 25abae0f; TLC mode main = 25abae0f behaviour)
+## PR #107 behaviors (line numbers @ 7ba791bd; TLC mode main = 7ba791bd behaviour)
 
 Behaviors added or changed by PR #107. Status is honest: `partial` means some model touches the surrounding behavior; `uncovered` means no model covers it.
 
-| ID | Behavior | Location @ 25abae0f | Status | Notes |
+| ID | Behavior | Location @ 7ba791bd | Status | Notes |
 |---|---|---|---|---|
 | PR107-P1 | retrack / restorePrev / detachFx: deps re-collected on every notification; previous own deps and foreign _fx restored on throw; no revival if unsubscribed during run | `src/core/store/subscription.ts`: retrack (98-156), restorePrev (78-96), detachFx (47-58) | **partial** | StoreCore and DynamicDeps model conditional re-tracking on notification; throw-restore and foreign _fx handling are not modelled. |
 | PR107-P2 | Empty-read rules: __g (getState read) promotes to global; prior deps restored for deferred UI; snapshot-style subscriber with computed-only _fx becomes global; foreign-only fx never globalizes | `src/core/store/subscription.ts`: retrack empty-read rules (127-155), isSnapshotStyleSubscriber (42-44); get.ts:58-69 (__g) | **uncovered** | Not modelled. |
@@ -221,11 +222,11 @@ The following `src/core` behaviors are explicitly out of scope for this first ve
 
 ---
 
-## Model Permutations -> Source Code (line numbers @ 25abae0f; TLC mode main = 25abae0f behaviour)
+## Model Permutations -> Source Code (line numbers @ 7ba791bd; TLC mode main = 7ba791bd behaviour)
 
-Outcomes are stated for TLC mode `main` (which models `main` @ 25abae0f) and, where relevant, the earlier baseline `main_e857da1`. Line numbers are 25abae0f.
+Outcomes are stated for TLC mode `main` (which models `main` @ 7ba791bd) and, where relevant, the earlier baseline `main_e857da1`. Line numbers are 7ba791bd.
 
-| Model | Permutation / Interleaving | Source (`file:lines` @ 25abae0f) | Property / Outcome | Bug Ref |
+| Model | Permutation / Interleaving | Source (`file:lines` @ 7ba791bd) | Property / Outcome | Bug Ref |
 |---|---|---|---|---|
 | `StoreCore.tla` | `SubscribeThrows -> idle` | `src/core/store/subscription.ts:254-296 (initial call in try/catch/finally on f4c60f9; leak only on main_e857da1)` | CleanFlagsWhenIdle (FAIL on main_e857da1; PASS on main) | ISSUE-95-3 / CE-9 |
 | `StoreCore.tla` | `BeginBatch -> EndBatchNormal (0 writes)` | `src/core/batch.ts:66-100 (flushOuterBatchNotifications)` | NoSpuriousEmptyBatchNotify (FAIL on main_e857da1 and main) | ISSUE-105-BATCH-OVERNOTIFY / CE-6 |
@@ -246,5 +247,11 @@ Outcomes are stated for TLC mode `main` (which models `main` @ 25abae0f) and, wh
 | `ComputedEdgeCases.tla` | `ReadCLen -> ArrayPush` | `src/core/store/proxy.ts:122-166 (nested get: array mutators)` | ArrayLengthComputedFresh (FAIL on main_e857da1; PASS on fixed_pr121 & fixed_all) | ISSUE-120-2 |
 | `ComputedEdgeCases.tla` | `ReplaceNestedWithComputed (-> DeleteX)` | `src/core/store/proxy.ts:208-262 (nested set, computed assignment 214-218), src/core/store/traps/delete.ts:20-40` | NestedComputedReplaceFresh (FAIL on main_e857da1 & on DeleteX in fixed_pr121; PASS on fixed_all) | ISSUE-120-3 |
 | `ComputedEdgeCases.tla` | `ReadCDel -> DeleteX` | `src/core/store/traps/delete.ts:20-40 (deletePropertyTrap)` | DeleteRefreshesComputed (FAIL on main_e857da1 & fixed_pr121; PASS on main and fixed_all) | FV-CE-13 |
-| `ElementBinding.tla` | `Connect -> SwitchToHome -> WriteDetail` | `src/element/index.ts:38-73, 84-107 (connectedCallback, _paint)` | SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main) | ISSUE-105-ELEMENT-PAINT |
+| `ElementBinding.tla` | `Connect -> SwitchToHome -> WriteDetail` | `src/element/index.ts:187-223, 234-258 (connectedCallback, _paint)` | SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main) | ISSUE-105-ELEMENT-PAINT |
 | `StoreCore.tla` | `SubscribeNormal(s1, key_a) -> ReentrantWriteStart(s1, a, 1) -> ReentrantWriteFinish(s1, a, 0)` | `src/core/store/subscription.ts:161-164, 187-198 (__rq follow-up re-notify)` | LatestStateWhenIdle (PASS on main after modelling the follow-up re-notify; the earlier failure was a model artifact) | FV-CE-14 |
+
+## Updates at `7ba791bd` (`jods@2.4.0`)
+
+- `src/core/history/core.ts` (PR #116, `7a25a6c0`): `throttleMs` coalescing (`scheduleCapture`, `flushPendingCapture`, `cancelPendingCapture`), flush before `travelTo`/`back`/`forward`/`clear`, and cancel on `destroy` are now modeled in `HistoryCore.tla` mode `main` (pre-#116 behavior retained in `main_25abae0f`).
+- `src/element/index.ts` (`jods@2.3.0`/`2.3.1`): `connectedCallback` (187-223) and `_paint` (234-258) line numbers refreshed; plain-object `static props` and dev-only deep-freeze (10-126) are currently unmodeled.
+- `src/list/index.ts` (PR #112, `jods@2.4.0`): optional standalone keyed DOM reconciliation helper `reconcileList` (105 lines, 600 B cap, 0 core imports) added to inventory as unmodeled.

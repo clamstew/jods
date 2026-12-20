@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "25abae0f0d4a9c2c9845a0afe281a844c58dd285",
+  "pinnedCommit": "7ba791bd54b46aa05ff25382f1faa9a79996a5ea",
   "summary": {
     "total": 35,
     "covered": 20,
@@ -140,7 +140,7 @@
       },
       "explanation": "Modeled dynamic addition of top-level key c after key a is tracked. Reproduced in JS (BUG-95-2) on e857da1; TLC fails on main_e857da1 and passes on hypothetical_fix_all_95.",
       "statusAt40597ec": "BUG-95-2 still reproduces on 40597ec although PR #107 is merged; GitHub issue #95 is closed",
-      "classification": "genuine bug (council ruling 2026-12-19); GitHub issue #95 is closed, but the behavior still reproduces on 25abae0f"
+      "classification": "genuine bug (council ruling 2026-12-19); GitHub issue #95 is closed, but the behavior still reproduces on 7ba791bd"
     },
     {
       "id": "ISSUE-95-3",
@@ -349,7 +349,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/97"
       ],
-      "status": "partially fixed on main @ 25abae0f (low-severity): dependency-tracking subscribers no longer notified by empty/no-op batches, global subscribers still notified; PR #97 merged",
+      "status": "partially fixed on main @ 7ba791bd (low-severity): dependency-tracking subscribers no longer notified by empty/no-op batches, global subscribers still notified; PR #97 merged",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -371,7 +371,7 @@
         }
       },
       "explanation": "Modeled in StoreCore.tla and reproduced in CE-6. Fixed in PR #97.",
-      "classification": "partially fixed real open bug on main @ 25abae0f (low-severity)"
+      "classification": "partially fixed real open bug on main @ 7ba791bd (low-severity)"
     },
     {
       "id": "FV-CE-1",
@@ -442,7 +442,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/101"
       ],
-      "status": "open bug on main @ 25abae0f; PR #101 merged, still reproduces",
+      "status": "open bug on main @ 7ba791bd; PR #101 merged, still reproduces",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -465,7 +465,7 @@
         }
       },
       "explanation": "Found by TLC and reproduced in CE-8. Still an open bug on main: PR #101 merged, but setState inside store.batch() still notifies mid-batch (and again at commit).",
-      "classification": "real open bug on main @ 25abae0f"
+      "classification": "real open bug on main @ 7ba791bd"
     },
     {
       "id": "FV-CE-12",
@@ -539,7 +539,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/108"
       ],
-      "status": "fixed_on_main (PR #108 merged in 9cd55ec; on 25abae0f a two-store connect paints once)",
+      "status": "fixed_on_main (PR #108 merged in 9cd55ec; on 7ba791bd a two-store connect paints once)",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -561,11 +561,11 @@
         "tlcResult": {
           "main_e857da1": "FAIL (SingleInitialPaint gen=2/2; NoStaleBranchPaints gen=10/10)",
           "main_a2af28f": "SingleInitialPaint FAIL (gen=2/2); NoStaleBranchPaints PASS (gen=11, distinct=11)",
-          "main": "PASS (both, gen=11, distinct=11) on 25abae0f",
+          "main": "PASS (both, gen=11, distinct=11) on 7ba791bd",
           "fixed_pr108": "PASS (gen=11, distinct=11)"
         }
       },
-      "explanation": "Modeled in ElementBinding.tla (regression sketch). TLC fails both invariants on main_e857da1. On historical main_a2af28f, SingleInitialPaint fails and NoStaleBranchPaints passes. On main (= 25abae0f, after PR #108) and on fixed_pr108 both pass (withSubscriberBag + stale dep clearing).",
+      "explanation": "Modeled in ElementBinding.tla (regression sketch). TLC fails both invariants on main_e857da1. On historical main_a2af28f, SingleInitialPaint fails and NoStaleBranchPaints passes. On main (= 7ba791bd, after PR #108) and on fixed_pr108 both pass (withSubscriberBag + stale dep clearing).",
       "statusAtF4c60f9": "partly_fixed_on_main_f4c60f9 (stale branch deps fixed by retracking; multi-store connect still paints once per store, #108)",
       "statusAt25abae0f": "fixed_on_main (PR #108)"
     },
@@ -720,17 +720,18 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/issues/105"
       ],
-      "status": "open",
+      "status": "fixed_on_main",
       "source": {
-        "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
+        "commit": "7ba791bd54b46aa05ff25382f1faa9a79996a5ea",
         "files": [
-          "src/core/history/core.ts:20,34 (this.throttleMs = options.throttleMs || 0)"
+          "src/core/history/core.ts:40-46,135-178,284,382,398,430,454 (throttleMs coalescing, flush on navigation/clear, cancel on destroy; fixed in 7a25a6c0)"
         ]
       },
       "coverageStatus": "covered",
       "modelCoverage": "HistoryCore",
-      "explanation": "Documented limitation: throttleMs is stored but never applied (HIST-8 duplicates #116). Modeled in HistoryCore.tla: ThrottleCoalescesWrites fails in mode main with ThrottleMs > 0 and passes in mode fixed.",
-      "statusAtF4c60f9": "open; documented limitation (\"Reserved / accepted; not applied as throttling today\"); HIST-8 duplicates #116"
+      "explanation": "Fixed on main in PR #116 / jods@2.4.0 (commit 7a25a6c0). Modeled in HistoryCore.tla: ThrottleCoalescesWrites now passes in mode main (with ThrottleMs > 0) and mode fixed, and fails in historical mode main_25abae0f (pre-#116).",
+      "statusAtF4c60f9": "open; documented limitation (\"Reserved / accepted; not applied as throttling today\"); HIST-8 duplicates #116",
+      "statusAt7ba791bd": "fixed_on_main (PR #116 / 7a25a6c0, jods@2.4.0); HIST-8 no longer reproduces"
     },
     {
       "id": "PR-46-HISTORY-COMPUTED",
@@ -805,7 +806,7 @@
       "title": "dist/*.d.ts extensionless relative imports break TypeScript moduleResolution node16/nodenext",
       "url": "https://github.com/clamstew/jods/issues/118",
       "relatedUrls": [],
-      "status": "open",
+      "status": "fixed_on_main",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -815,7 +816,8 @@
       },
       "coverageStatus": "outside_formal_modeling",
       "modelCoverage": null,
-      "explanation": "TypeScript declaration emit / module resolution issue, outside what TLA+ runtime models check."
+      "explanation": "Fixed on main in PR #118 / jods@2.4.0 (commit 5082a7f9, .d.ts/.d.cts extension fix). TypeScript declaration emit / module resolution issue, outside what TLA+ runtime models check.",
+      "statusAt7ba791bd": "fixed_on_main (PR #118 / 5082a7f9, jods@2.4.0)"
     },
     {
       "id": "ISSUE-105-HISTORY-ACTIVE",
@@ -955,7 +957,7 @@
       "explanation": "Documentation site content and Docusaurus build."
     }
   ],
-  "previousPinnedCommit": "40597ec8fb8f202fc3e4bcc6b9bc0f96cbab1615",
+  "previousPinnedCommit": "25abae0f0d4a9c2c9845a0afe281a844c58dd285",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1107,11 +1109,11 @@
       "classification": "confirmed bug"
     },
     {
-      "group": "throttleMs unused",
+      "group": "throttleMs coalescing",
       "findings": [
         "HIST-8"
       ],
-      "classification": "documented limitation, duplicate of existing issue #116"
+      "classification": "fixed on main in PR #116 / jods@2.4.0 (7a25a6c0)"
     },
     {
       "group": "Nested writes / array mutations not recorded",
@@ -1130,11 +1132,11 @@
   ],
   "councilRulings": {
     "date": "2026-12-19",
-    "BUG-95-2": "genuine bug; title tightened; GitHub issue #95 is closed but the behavior still reproduces on 25abae0f",
+    "BUG-95-2": "genuine bug; title tightened; GitHub issue #95 is closed but the behavior still reproduces on 7ba791bd",
     "CE-5": "contract/doc mismatch",
-    "CE-6": "partially fixed real open bug on main @ 25abae0f (low-severity)",
+    "CE-6": "partially fixed real open bug on main @ 7ba791bd (low-severity)",
     "CE-7": "documented behavior / doc clarification, not a bug",
-    "CE-8": "real open bug on main @ 25abae0f",
+    "CE-8": "real open bug on main @ 7ba791bd",
     "HIST-10": "design/bundle trade-off for Clay, not an unambiguous bug",
     "note": "Coverage counts in summary are unchanged by these rulings (they count model coverage, not bug/non-bug classification)."
   },
@@ -1153,5 +1155,13 @@
     "CE-2": "FIXED; since PR #97 a peer store written inside another store batch is notified immediately",
     "tlcModeMain": "TLC mode main models 25abae0f; historical main_40597ec (StoreCore, MultiStoreBatch, HistoryCore) and main_f4c60f9 (ComputedEdgeCases) kept for comparison",
     "historySourceLines": "HIST-* source lines are for 25abae0f (history source unchanged since 40597ec except state.ts line shifts); bug source lines labelled e857da1 are e857da1 lines"
+  },
+  "statusAt7ba791bd": {
+    "coreReproductions": "6/18 reproduce: CE-1 (partial), CE-5, CE-6 (partial), CE-7, CE-8, BUG-95-2",
+    "historyReproductions": "9/13 reproduce (+2 controls): HIST-1..HIST-7, HIST-10, HIST-11",
+    "HIST-8": "FIXED on main @ 7ba791bd (PR #116 / 7a25a6c0, jods@2.4.0): throttleMs > 0 coalesces rapid writes into a trailing snapshot, flushes on travelTo/back/forward/clear, and cancels on destroy",
+    "ISSUE-118": "FIXED on main @ 7ba791bd (PR #118 / 5082a7f9, jods@2.4.0): node16/nodenext .d.ts/.d.cts declaration resolution",
+    "tlcModeMain": "TLC mode main models 7ba791bd (jods@2.4.0); historical main_25abae0f (HistoryCore pre-#116), main_40597ec (StoreCore, MultiStoreBatch, HistoryCore), main_f4c60f9 (ComputedEdgeCases), and main_a2af28f (ElementBinding) kept for comparison",
+    "historySourceLines": "HIST-* source lines refreshed for 7ba791bd; bug source lines labelled e857da1 cite e857da1 lines"
   }
 }
