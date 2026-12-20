@@ -219,23 +219,27 @@ console.log(json(counter)); // { count: 3 }
 
 Para más detalles sobre la depuración con viaje en el tiempo, consulta la página [Depuración con viaje en el tiempo](/time-travel-debugging).
 
-### 🔋 `store.batch(fn, batchName?)`
+### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
 
-Ejecuta una función que realiza varias actualizaciones del store, tratándolas como una única actualización atómica. Los suscriptores se notifican una sola vez cuando todos los cambios han terminado.
+Ejecuta una función que realiza varias actualizaciones del store, tratándolas como una única actualización atómica. Los suscriptores se notifican una sola vez cuando todos los cambios han terminado. Impórtalo desde `jods/batch` para que las apps que no lo usan paguen 0 bytes en la entrada principal.
 
 **Parámetros:**
 
 | Nombre      | Tipo       | Descripción                                        |
 | ----------- | ---------- | -------------------------------------------------- |
+| `store`     | `Store`    | Store cuyas escrituras deben coalescerse           |
 | `fn`        | `Function` | Función que contiene varias actualizaciones del store |
 | `batchName` | `string`   | Nombre opcional para depuración (por defecto: sin nombre) |
 
 **Devuelve:** El valor de retorno de la función proporcionada
 
+`batch()` y `beginBatch()` lanzan un `TypeError` (`batch expects a jods store root`) cuando el primer argumento no es una raíz de store de `store()`.
+
 **Ejemplo:**
 
 ```js
 import { store } from "jods";
+import { batch } from "jods/batch";
 
 const user = store({
   firstName: "John",
@@ -243,8 +247,7 @@ const user = store({
   isActive: false,
 });
 
-// Todas las actualizaciones como un único cambio atómico
-user.batch(() => {
+batch(user, () => {
   user.firstName = "Jane";
   user.lastName = "Smith";
   user.isActive = true;
@@ -253,7 +256,7 @@ user.batch(() => {
 
 Para más detalles sobre las operaciones por lotes, consulta la página [Actualizaciones por lotes](/batch).
 
-### 🔋 `store.beginBatch()` y `store.commitBatch()`
+### 🔋 `beginBatch(store)` y `commitBatch()` (`jods/batch`)
 
 Funciones de control manual para iniciar y confirmar operaciones por lotes.
 
@@ -261,19 +264,17 @@ Funciones de control manual para iniciar y confirmar operaciones por lotes.
 
 ```js
 import { store } from "jods";
+import { beginBatch, commitBatch } from "jods/batch";
 
 const cart = store({ items: [], total: 0 });
 
-// Iniciar el lote manualmente
-cart.beginBatch();
+beginBatch(cart);
 
-// Varias actualizaciones...
 cart.items.push({ id: 1, name: "Widget", price: 10 });
 cart.items.push({ id: 2, name: "Gadget", price: 20 });
 cart.total = 30;
 
-// Confirmar todos los cambios como una sola actualización
-cart.commitBatch();
+commitBatch();
 ```
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
@@ -1058,9 +1059,6 @@ interface Store<T> {
     subscriber: (state: T, prevState: T) => void,
     options?: { skipInitialCall?: boolean }
   ): () => void;
-  batch<R>(fn: () => R, batchName?: string): R;
-  beginBatch(batchName?: string): void;
-  commitBatch(): void;
 }
 ```
 
@@ -1070,6 +1068,3 @@ interface Store<T> {
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `getState()`                   | Devuelve el objeto de estado actual. Las escrituras anidadas conservan la misma identidad de array u objeto en el store, `getState()` y las lecturas de `computed()` de esa clave. |
 | `subscribe(fn, options?)`      | Se suscribe a los cambios de estado con rastreo automático de dependencias  |
-| `batch(fn, batchName?)`        | Ejecuta varias actualizaciones como una notificación; los suscriptores se disparan una vez después |
-| `beginBatch(batchName?)`       | Inicia un lote manual; las actualizaciones se retienen hasta `commitBatch()` |
-| `commitBatch()`                | Confirma un lote manual y notifica a los suscriptores una vez               |

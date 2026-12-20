@@ -28,7 +28,7 @@ jods est une petite bibliothèque de gestion d'état conçue pour être simple, 
 - 🧪 Détection de différences intégrée
 - 🧩 Indépendant des frameworks, mais s'intègre bien avec React/Preact/Remix
 
-Les sous-chemins optionnels gardent hors de votre bundle les fonctionnalités inutilisées : `jods/history`, `jods/persist`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, et plus encore.
+Les sous-chemins optionnels gardent hors de votre bundle les fonctionnalités inutilisées : `jods/history`, `jods/persist`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, et plus encore.
 
 ## 📦 Installation
 

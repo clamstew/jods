@@ -369,6 +369,7 @@ Pon el texto de usuario en `textContent` o en el `.value` del input. Escribe un 
 
 ```js
 import { store } from "jods";
+import { batch } from "jods/batch";
 import { JodsElement, define } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
@@ -395,7 +396,7 @@ class TodoList extends JodsElement {
           e.preventDefault();
           const text = todos.draft.trim();
           if (!text) return;
-          todos.batch(() => {
+          batch(todos, () => {
             todos.items.push({
               id: todos.nextId++,
               text,
@@ -649,5 +650,5 @@ class LitCounter extends LitElement {
 
 - [Integraciones con frameworks](./framework-integrations): React, Preact, Remix
 - [Reactividad de grano fino](../fine-grained-reactivity): qué rastrea `subscribe`
-- [Actualizaciones agrupadas](../batch): `store.batch()`
+- [Actualizaciones agrupadas](../batch): `batch(store, fn)` de `jods/batch`
 - [Comparación](../comparison)

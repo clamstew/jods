@@ -6,7 +6,7 @@ description: Cambios incompatibles en las rutas de importación y nuevas funcion
 
 # Migración a jods 2.0
 
-jods **2.0.0** es una versión incompatible respecto a **1.1.6**. Las APIs opcionales salieron de la entrada principal `jods` hacia importaciones por subruta, de modo que las apps típicas solo pagan por lo que usan. El comportamiento de `history`, `persist` y `sync` permanece igual: solo cambiaron las rutas de importación.
+jods **2.0.0** es una versión incompatible respecto a **1.1.6**. Las APIs opcionales salieron de la entrada principal `jods` hacia importaciones por subruta, de modo que las apps típicas solo pagan por lo que usan. El comportamiento de `history`, `persist` y `sync` permanece igual. Solo cambiaron las rutas de importación.
 
 ## Cambios en las rutas de importación
 
@@ -32,7 +32,7 @@ import { createIndexedDBStorage } from "jods/persist/adapters";
 import { sync } from "jods/sync";
 ```
 
-Siguen en la entrada principal: `store`, `onUpdate`, `computed` / `isComputed`, `json`, `diff`, los helpers de lote y los tipos de núcleo relacionados.
+Siguen en la entrada principal: `store`, `onUpdate`, `computed` / `isComputed`, `json`, `diff` y los tipos de núcleo relacionados. Los helpers de lote viven en `jods/batch`.
 
 Las entradas de frameworks (`jods/react`, `jods/preact`, `jods/remix`) y `jods/zod` ya eran independientes y se mantienen así.
 
@@ -59,11 +59,11 @@ Sacar las APIs opcionales de la entrada principal reduce aproximadamente a la mi
 
 | Entrada | ~1.1.6 | 2.0 |
 | --- | ---: | ---: |
-| `jods` principal completo (gzip) | ~11.4 kB | ~5.7–5.8 kB |
+| `jods` principal completo (gzip) | ~11.4 kB | ~5.7-5.8 kB |
 | `jods/history` | (en la principal) | ~2.2 kB |
 | `jods/persist` | (en la principal) | ~2.4 kB |
 | `jods/persist/adapters` | (en la principal / entrada rota) | ~1.4 kB |
 | `jods/sync` | (en la principal) | ~3.2 kB |
-| `jods/stream` | - | ~1.9 kB |
+| `jods/stream` | (no en 1.1.6) | ~1.9 kB |
 
-Si solo usas `store` / `computed` / `json`, obtienes la entrada principal más pequeña de forma automática tras actualizar. No hace falta ninguna acción adicional salvo corregir las importaciones de las APIs opcionales que uses.
+Si solo usas `store` / `computed` / `json`, obtienes la entrada principal más pequeña de forma automática tras actualizar. Corrige las importaciones de las APIs opcionales que uses.

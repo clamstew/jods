@@ -15,25 +15,26 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 
 | Entrada | Importación | Gzip | Peers excluidos |
 | --- | --- | ---: | --- |
-| Núcleo `{ store }` | `import { store } from "jods"` | **5.00 kB** | - |
-| `jods` principal completo | `import * from "jods"` | 6.50 kB | - |
+| Núcleo `{ store }` | `import { store } from "jods"` | **4.37 kB** | - |
+| `jods` principal completo | `import * from "jods"` | 5.93 kB | - |
+| `jods/batch` | `jods/batch` | 1.5 kB | - |
 | `jods/element` | `jods/element` | 1.57 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 2.79 kB | - |
-| `jods/persist` | `jods/persist` | 2.76 kB | - |
+| `jods/history` | `jods/history` | 2.85 kB | - |
+| `jods/persist` | `jods/persist` | 2.81 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
-| `jods/sync` | `jods/sync` | 3.65 kB | - |
-| `jods/stream` | `jods/stream` | 1.86 kB | - |
+| `jods/sync` | `jods/sync` | 3.71 kB | - |
+| `jods/stream` | `jods/stream` | 3.01 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 8.50 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 8.47 kB | `preact` |
+| `jods/react` | `jods/react` | 7.89 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 7.85 kB | `preact` |
 | `jods/remix` | `jods/remix` | 11.65 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 11.67 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 11.13 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/element` ≤ **1.6 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB** y `jods/list` ≤ **600 B**.
+`jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **1.6 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB** y `jods/list` ≤ **600 B**.
 :::
 
 ## 🧩 Combinar módulos
@@ -46,7 +47,7 @@ Las importaciones por subruta son amigables con el tree-shaking e independientes
 import { store, computed, json } from "jods";
 ```
 
-**5.00 kB** gzip para `{ store }` (la entrada principal completa es **6.50 kB** si importas todo desde `"jods"`).
+**4.37 kB** gzip para `{ store }` (la entrada principal completa es **5.93 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.5 kB**) solo cuando necesites actualizaciones coalescidas.
 
 ### Store + Web Components / plantillas HTML
 
@@ -72,7 +73,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Enlace con React (**8.50 kB**, sin contar React) + persist (**2.76 kB**) + history (**2.79 kB**), encima del store núcleo que ya usas.
+Enlace con React (**7.89 kB**, sin contar React) + persist (**2.81 kB**) + history (**2.85 kB**), encima del store núcleo que ya usas.
 
 ### React Router / Remix full-stack
 
@@ -84,7 +85,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**11.67 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync` o `jods/stream` solo cuando esas funciones aparezcan en el grafo de importaciones.
+**11.13 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync`, `jods/stream` o `jods/batch` solo cuando esas funciones aparezcan en el grafo de importaciones.
 
 ## 🛠️ Cómo volver a medir
 
@@ -98,5 +99,5 @@ Opcional: `pnpm bench:size` para el método entre bibliotecas de `bench/bundle-s
 ## 💡 Consejos
 
 - Prefiere importaciones con nombre (`{ store }`) frente a `import * as jods` cuando solo necesitas las APIs del núcleo.
-- Mantén las funciones opcionales en sus subrutas (`jods/history`, `jods/persist`, …) para que las apps que nunca las importan no paguen nada.
+- Mantén las funciones opcionales en sus subrutas (`jods/history`, `jods/persist`, `jods/batch`, …) para que las apps que nunca las importan no paguen nada.
 - Los hooks de framework viven en `jods/react`, `jods/preact`, `jods/remix` y `jods/react-router`. Una importación vanilla de `jods` no los incluye.

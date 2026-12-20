@@ -52,7 +52,7 @@ Les benches runtime importent jods depuis les sources avec le `define` de produc
 - **Zustand** stocke un objet simple et met à jour de façon immuable via `setState`. Les écritures profondes paient le coût du spread ; il n'y a pas de proxy profond.
 - **Preact signals** ici utilisent un seul `signal(object)` (pas un arbre de signaux imbriqués). Les mises à jour imbriquées remplacent des tranches d'objet. `@preact/signals-core` expose aussi `batch()` / `computed()`.
 - **Les benches d'abonnés** utilisent une notification **synchrone** quand c'est possible (jods toujours ; Valtio via `subscribe(..., true)`). Le subscribe **par défaut** de Valtio est asynchrone et coalesce, ce qui compte pour la suite de lots.
-- **Lot (1 000 écritures) :** jods utilise `store.batch` (une notification). Valtio n'a **pas** d'API `batch` ; la bench applique 1 000 mutations synchrones avec le subscribe asynchrone par défaut (les notifications coalescent après la boucle). Zustand lance 1 000 appels `setState` (pas d'API de lot). Preact utilise `batch()`.
+- **Lot (1 000 écritures) :** jods utilise `batch(store, fn)` depuis `jods/batch` (une notification). Valtio n'a **pas** d'API `batch` ; la bench applique 1 000 mutations synchrones avec le subscribe asynchrone par défaut (les notifications coalescent après la boucle). Zustand lance 1 000 appels `setState` (pas d'API de lot). Preact utilise `batch()`.
 - **Instantanés :** `json()` de jods et `snapshot()` de Valtio utilisent tous deux le partage structurel / le cache. Nous mutons avant chaque échantillon pour que chaque opération fasse un vrai travail. Zustand / Preact clonent avec `structuredClone` après une écriture, afin que le travail soit comparable à la production d'un arbre simple (les lectures brutes de `getState()` / `.value` seraient des lectures de référence quasi gratuites).
 - **Computed (à égalité) :** uniquement les moteurs mémoïsés de premier rang : `computed` de jods, `computed` de Preact, et `computed` de [`valtio-reactive`](https://github.com/valtiojs/valtio-reactive) (Valtio vanilla n'a pas de computed mémoïsé intégré). Chacun est mesuré **avec et sans** un abonné racine, pour voir le coût de notification séparément du coût de recalcul.
 - **Dérivation manuelle (plafond de référence) :** une lecture de fonction simple Valtio et un sélecteur Zustand sont gardés dans un tableau à part. Ce **ne** sont **pas** des moteurs computed mémoïsés : traitez-les comme des plafonds, pas comme des pairs.
@@ -100,7 +100,7 @@ Opérations par seconde (hz) de `pnpm bench:runtime` : **médiane de 5 exécutio
 
 | Bibliothèque | API | ops/s (hz) |
 | --- | --- | ---: |
-| jods | `store.batch(() => { …1000 écritures })` | **3,071** |
+| jods | `batch(store, () => { …1000 écritures })` | **3,071** |
 | valtio | 1000 écritures, coalesce asynchrone (pas d'API de lot) | 3,008 |
 | zustand | 1000 appels `setState` (pas d'API de lot) | 8,794 |
 | preact | `batch(() => { …1000 écritures })` | 34,890 |
