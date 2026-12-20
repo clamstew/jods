@@ -50,15 +50,23 @@ export async function persist<T extends object>(
 
   let db: IDBDatabase; // db: open database
   try {
-    db = await new Promise((ok, fail) => {
-      const r = idb!.open(dn, 1); // r: open request
-      r.onupgradeneeded = () => {
-        const d = r.result; // d: upgrading database
-        if (!d.objectStoreNames.contains(sn)) d.createObjectStore(sn);
-      };
-      r.onsuccess = () => ok(r.result);
-      r.onerror = r.onblocked = () => fail(r.error);
-    });
+    // open: versionless open, or open at v when creating a missing store
+    const open = (v?: number) =>
+      new Promise<IDBDatabase>((ok, fail) => {
+        const r = v ? idb!.open(dn, v) : idb!.open(dn); // r: open request
+        r.onupgradeneeded = () => {
+          const d = r.result; // d: upgrading database
+          if (!d.objectStoreNames.contains(sn)) d.createObjectStore(sn);
+        };
+        r.onsuccess = () => ok(r.result);
+        r.onerror = r.onblocked = () => fail(r.error);
+      });
+    db = await open();
+    if (!db.objectStoreNames.contains(sn)) {
+      const v = db.version + 1; // v: next database version
+      db.close();
+      db = await open(v);
+    }
   } catch {
     return noop;
   }

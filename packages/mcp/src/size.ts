@@ -32,7 +32,7 @@ export const SIZE_LIMIT_REFERENCE = {
     "jods/persist/adapters": { bytes: 1348, formatted: formatBytes(1348) },
     "jods/persist/local": { bytes: 709, formatted: formatBytes(709) },
     "jods/persist/session": { bytes: 709, formatted: formatBytes(709) },
-    "jods/persist/indexeddb": { bytes: 933, formatted: formatBytes(933) },
+    "jods/persist/indexeddb": { bytes: 964, formatted: formatBytes(964) },
     "jods/sync": { bytes: 4834, formatted: formatBytes(4834) },
     "jods/stream": { bytes: 3011, formatted: formatBytes(3011) },
     "jods/element": { bytes: 1713, formatted: formatBytes(1713) },

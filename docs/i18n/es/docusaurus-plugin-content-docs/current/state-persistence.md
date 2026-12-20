@@ -41,7 +41,7 @@ cleanup(); // cancelar la suscripción y dejar de guardar
 
 ## Helper ligero de IndexedDB
 
-Cuando la app quiere IndexedDB sin la factoría persist completa, importa `persist` desde `jods/persist/indexeddb`. La llamada es asíncrona y se resuelve después de la carga inicial. IndexedDB ausente, bloqueado o con error (incluido SSR) se resuelve a una baja no-op. Los valores por defecto son `key` `"jods"`, `dbName` `"jods"` y `storeName` `"persist"`.
+Cuando la app quiere IndexedDB sin la factoría persist completa, importa `persist` desde `jods/persist/indexeddb`. La llamada es asíncrona y se resuelve después de la carga inicial. IndexedDB ausente, bloqueado o con error (incluido SSR) se resuelve a una baja no-op. Los valores por defecto son `key` `"jods"`, `dbName` `"jods"` y `storeName` `"persist"`. El helper abre la base con su versión actual, crea el object store en el primer uso y sube la versión si una base existente no tiene ese store.
 
 ```js
 import { store } from "jods";

@@ -4,13 +4,21 @@ import { computed } from "../../computed";
 import { persist } from "../../persist/indexeddb";
 
 type RowMap = Map<string, unknown>;
+type MemoryDb = { version: number; stores: Map<string, RowMap> };
+
+function notFound(_storeName: string) {
+  return new DOMException(
+    `Failed to execute 'transaction' on 'IDBDatabase': One of the specified object stores was not found.`,
+    "NotFoundError"
+  );
+}
 
 function createMemoryIndexedDB(options?: {
   failOpen?: boolean;
   failWrite?: boolean;
   blocked?: boolean;
 }) {
-  const databases = new Map<string, Map<string, RowMap>>();
+  const databases = new Map<string, MemoryDb>();
   const openConnections: Array<{ closed: boolean }> = [];
 
   const later = (fn: () => void) => {
@@ -18,7 +26,7 @@ function createMemoryIndexedDB(options?: {
   };
 
   const factory = {
-    open(name: string, _version?: number) {
+    open(name: string, version?: number) {
       const req: any = {
         result: undefined,
         error: options?.failOpen ? new Error("open failed") : null,
@@ -38,21 +46,36 @@ function createMemoryIndexedDB(options?: {
           return;
         }
 
-        const stores = databases.get(name) ?? new Map<string, RowMap>();
-        const created = !databases.has(name);
-        databases.set(name, stores);
+        const existing = databases.get(name);
+        const currentVersion = existing?.version ?? 0;
+        if (version != null && currentVersion > 0 && version < currentVersion) {
+          req.error = new DOMException(
+            "The requested version is less than the existing version.",
+            "VersionError"
+          );
+          req.onerror?.({ target: req });
+          return;
+        }
+
+        const created = !existing;
+        const rec = existing ?? { version: version ?? 1, stores: new Map() };
+        databases.set(name, rec);
+        const needsUpgrade =
+          created || (version != null && version > currentVersion);
+        if (needsUpgrade) rec.version = version ?? rec.version;
 
         const db = {
+          version: rec.version,
           objectStoreNames: {
-            contains: (storeName: string) => stores.has(storeName),
+            contains: (storeName: string) => rec.stores.has(storeName),
           },
           createObjectStore(storeName: string) {
-            if (!stores.has(storeName)) stores.set(storeName, new Map());
+            if (!rec.stores.has(storeName)) rec.stores.set(storeName, new Map());
             return {};
           },
           transaction(storeName: string, _mode?: string) {
-            const rows = stores.get(storeName);
-            if (!rows) throw new Error(`missing object store ${storeName}`);
+            const rows = rec.stores.get(storeName);
+            if (!rows) throw notFound(storeName);
             const tx: any = {
               error: null,
               oncomplete: null,
@@ -107,7 +130,7 @@ function createMemoryIndexedDB(options?: {
         const conn = { closed: false };
         openConnections.push(conn);
         req.result = db;
-        if (created) req.onupgradeneeded?.({ target: req });
+        if (needsUpgrade) req.onupgradeneeded?.({ target: req });
         req.onsuccess?.({ target: req });
       });
 
@@ -115,20 +138,25 @@ function createMemoryIndexedDB(options?: {
     },
     _databases: databases,
     _connections: openConnections,
+    seed(dbName: string, storeName: string, version = 1) {
+      let rec = databases.get(dbName);
+      if (!rec) {
+        rec = { version, stores: new Map() };
+        databases.set(dbName, rec);
+      } else if (version > rec.version) {
+        rec.version = version;
+      }
+      if (!rec.stores.has(storeName)) rec.stores.set(storeName, new Map());
+    },
+    version(dbName: string) {
+      return databases.get(dbName)?.version;
+    },
     read(dbName: string, storeName: string, key: string) {
-      return databases.get(dbName)?.get(storeName)?.get(key);
+      return databases.get(dbName)?.stores.get(storeName)?.get(key);
     },
     write(dbName: string, storeName: string, key: string, value: unknown) {
-      let stores = databases.get(dbName);
-      if (!stores) {
-        stores = new Map();
-        databases.set(dbName, stores);
-      }
-      let rows = stores.get(storeName);
-      if (!rows) {
-        rows = new Map();
-        stores.set(storeName, rows);
-      }
+      const rows = databases.get(dbName)?.stores.get(storeName);
+      if (!rows) throw notFound(storeName);
       rows.set(key, value);
     },
   };
@@ -165,8 +193,19 @@ describe("jods/persist/indexeddb", () => {
     else delete (globalThis as any).indexedDB;
   });
 
+  const seedWrite = (
+    dbName: string,
+    storeName: string,
+    key: string,
+    value: unknown,
+    version = 1
+  ) => {
+    idb.seed(dbName, storeName, version);
+    idb.write(dbName, storeName, key, value);
+  };
+
   it("round-trips store state with a positional key", async () => {
-    idb.write("jods", "persist", "todos", JSON.stringify({ count: 4, label: "saved" }));
+    seedWrite("jods", "persist", "todos", JSON.stringify({ count: 4, label: "saved" }));
     const testStore = store({ count: 0, label: "init" });
 
     const stop = await persist(testStore, "todos", { debounceMs: 0 });
@@ -183,7 +222,7 @@ describe("jods/persist/indexeddb", () => {
   });
 
   it("accepts an options object and defaults key, dbName, and storeName", async () => {
-    idb.write("jods", "persist", "jods", JSON.stringify({ count: 3 }));
+    seedWrite("jods", "persist", "jods", JSON.stringify({ count: 3 }));
     const testStore = store({ count: 0 });
 
     const stop = await persist(testStore, { debounceMs: 0 });
@@ -196,7 +235,7 @@ describe("jods/persist/indexeddb", () => {
   });
 
   it("uses options.key, dbName, and storeName when provided", async () => {
-    idb.write("app-db", "state", "custom", JSON.stringify({ count: 11 }));
+    seedWrite("app-db", "state", "custom", JSON.stringify({ count: 11 }));
     const testStore = store({ count: 0 });
     await persist(testStore, {
       key: "custom",
@@ -344,7 +383,7 @@ describe("jods/persist/indexeddb", () => {
   });
 
   it("filters top-level keys with include and exclude", async () => {
-    idb.write(
+    seedWrite(
       "jods",
       "persist",
       "filter",
@@ -376,12 +415,12 @@ describe("jods/persist/indexeddb", () => {
   });
 
   it("loads matching versions and migrates mismatched versions", async () => {
-    idb.write("jods", "persist", "ver-match", JSON.stringify({ count: 5, version: 2 }));
+    seedWrite("jods", "persist", "ver-match", JSON.stringify({ count: 5, version: 2 }));
     const matched = store({ count: 0 });
     await persist(matched, "ver-match", { version: 2 });
     expect(matched.count).toBe(5);
 
-    idb.write(
+    seedWrite(
       "jods",
       "persist",
       "ver-migrate",
@@ -394,7 +433,7 @@ describe("jods/persist/indexeddb", () => {
     });
     expect(migrated.count).toBe(12);
 
-    idb.write("jods", "persist", "ver-skip", JSON.stringify({ count: 99, version: 1 }));
+    seedWrite("jods", "persist", "ver-skip", JSON.stringify({ count: 99, version: 1 }));
     const skipped = store({ count: 0 });
     await persist(skipped, "ver-skip", { version: 2 });
     expect(skipped.count).toBe(0);
@@ -402,6 +441,7 @@ describe("jods/persist/indexeddb", () => {
 
   it("ignores corrupt JSON, null, primitives, and arrays", async () => {
     const cases = ["{bad", "null", "42", '"text"', "[1,2]"];
+    idb.seed("jods", "persist");
     for (const raw of cases) {
       idb.write("jods", "persist", "bad", raw);
       const testStore = store({ count: 1 });
@@ -409,12 +449,12 @@ describe("jods/persist/indexeddb", () => {
       expect(testStore.count).toBe(1);
     }
 
-    idb.write("jods", "persist", "bad-null", null);
+    seedWrite("jods", "persist", "bad-null", null);
     const nullStore = store({ count: 1 });
     await persist(nullStore, "bad-null");
     expect(nullStore.count).toBe(1);
 
-    idb.write("jods", "persist", "bad-prim", 42);
+    seedWrite("jods", "persist", "bad-prim", 42);
     const primStore = store({ count: 1 });
     await persist(primStore, "bad-prim");
     expect(primStore.count).toBe(1);
@@ -445,7 +485,7 @@ describe("jods/persist/indexeddb", () => {
   });
 
   it("does not mutate prototypes when loading __proto__, constructor, or prototype", async () => {
-    idb.write(
+    seedWrite(
       "jods",
       "persist",
       "unsafe",
@@ -461,7 +501,7 @@ describe("jods/persist/indexeddb", () => {
   });
 
   it("keeps nested object computed() live after load", async () => {
-    idb.write(
+    seedWrite(
       "jods",
       "persist",
       "nested-computed",
@@ -479,7 +519,7 @@ describe("jods/persist/indexeddb", () => {
   });
 
   it("keeps array-item computed() live after load", async () => {
-    idb.write(
+    seedWrite(
       "jods",
       "persist",
       "array-computed",
@@ -497,7 +537,7 @@ describe("jods/persist/indexeddb", () => {
   });
 
   it("skips nested __proto__, constructor, and prototype keys while merging", async () => {
-    idb.write(
+    seedWrite(
       "jods",
       "persist",
       "nested-unsafe",
@@ -524,7 +564,7 @@ describe("jods/persist/indexeddb", () => {
   });
 
   it("persists a store version key when options.version is unset", async () => {
-    idb.write(
+    seedWrite(
       "jods",
       "persist",
       "own-version",
@@ -547,7 +587,7 @@ describe("jods/persist/indexeddb", () => {
   });
 
   it("persists a store version key with include when options.version is unset", async () => {
-    idb.write(
+    seedWrite(
       "jods",
       "persist",
       "own-version-include",
@@ -570,5 +610,116 @@ describe("jods/persist/indexeddb", () => {
       JSON.parse(idb.read("jods", "persist", "own-version-include") as string)
     ).toEqual({ version: 6 });
     stop();
+  });
+
+  it("loads and saves two persist calls that share a dbName with different storeNames", async () => {
+    seedWrite("shared-db", "alpha", "a", JSON.stringify({ n: 1 }));
+    seedWrite("shared-db", "beta", "b", JSON.stringify({ n: 2 }));
+
+    const alpha = store({ n: 0 });
+    const beta = store({ n: 0 });
+    const stopAlpha = await persist(alpha, "a", {
+      dbName: "shared-db",
+      storeName: "alpha",
+      debounceMs: 0,
+    });
+    const stopBeta = await persist(beta, "b", {
+      dbName: "shared-db",
+      storeName: "beta",
+      debounceMs: 0,
+    });
+
+    expect(alpha.n).toBe(1);
+    expect(beta.n).toBe(2);
+
+    alpha.n = 3;
+    beta.n = 4;
+    await wait(10);
+    expect(JSON.parse(idb.read("shared-db", "alpha", "a") as string).n).toBe(3);
+    expect(JSON.parse(idb.read("shared-db", "beta", "b") as string).n).toBe(4);
+    stopAlpha();
+    stopBeta();
+  });
+
+  it("creates a second object store when persist shares a dbName", async () => {
+    const alpha = store({ n: 1 });
+    const beta = store({ n: 2 });
+    const stopAlpha = await persist(alpha, "a", {
+      dbName: "shared-new",
+      storeName: "alpha",
+      debounceMs: 0,
+    });
+    const stopBeta = await persist(beta, "b", {
+      dbName: "shared-new",
+      storeName: "beta",
+      debounceMs: 0,
+    });
+
+    alpha.n = 5;
+    beta.n = 6;
+    await wait(10);
+    expect(JSON.parse(idb.read("shared-new", "alpha", "a") as string).n).toBe(5);
+    expect(JSON.parse(idb.read("shared-new", "beta", "b") as string).n).toBe(6);
+    expect(idb.version("shared-new")).toBe(2);
+    stopAlpha();
+    stopBeta();
+
+    const reloadAlpha = store({ n: 0 });
+    const reloadBeta = store({ n: 0 });
+    await persist(reloadAlpha, "a", { dbName: "shared-new", storeName: "alpha" });
+    await persist(reloadBeta, "b", { dbName: "shared-new", storeName: "beta" });
+    expect(reloadAlpha.n).toBe(5);
+    expect(reloadBeta.n).toBe(6);
+  });
+
+  it("opens a pre-existing database at version >= 2 with an existing storeName", async () => {
+    seedWrite(
+      "v2-db",
+      "persist",
+      "existing",
+      JSON.stringify({ count: 7 }),
+      2
+    );
+    const testStore = store({ count: 0 });
+    const stop = await persist(testStore, "existing", {
+      dbName: "v2-db",
+      debounceMs: 0,
+    });
+
+    expect(testStore.count).toBe(7);
+    expect(idb.version("v2-db")).toBe(2);
+
+    testStore.count = 11;
+    await wait(10);
+    expect(JSON.parse(idb.read("v2-db", "persist", "existing") as string).count).toBe(
+      11
+    );
+    stop();
+  });
+
+  it("upgrades a pre-existing database at version >= 2 when the storeName is missing", async () => {
+    idb.seed("v2-upgrade", "other", 2);
+    const testStore = store({ count: 0 });
+    const stop = await persist(testStore, "fresh", {
+      dbName: "v2-upgrade",
+      storeName: "persist",
+      debounceMs: 0,
+    });
+
+    expect(idb.version("v2-upgrade")).toBe(3);
+    testStore.count = 8;
+    await wait(10);
+    expect(JSON.parse(idb.read("v2-upgrade", "persist", "fresh") as string).count).toBe(
+      8
+    );
+    stop();
+
+    const reload = store({ count: 0 });
+    await persist(reload, "fresh", {
+      dbName: "v2-upgrade",
+      storeName: "persist",
+    });
+    expect(reload.count).toBe(8);
+    expect(idb.version("v2-upgrade")).toBe(3);
   });
 });
