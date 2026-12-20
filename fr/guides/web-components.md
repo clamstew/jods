@@ -10,6 +10,8 @@ Keep `JodsElement` classes in their own files. Recommended markup order:
 2. `jods/html` (**2.93 kB** gzip, **0 B** when unused) - Lit-style tagged templates
 3. Plain `jods/element` (**1.57 kB** gzip) - raw DOM, no markup helper
 
+Add optional `jods/list` (**522 B** gzip) when keyed rows must keep DOM identity and focus. It is not a markup helper and does not change the order above.
+
 One shared store for the examples below:
 
 ```js
@@ -297,7 +299,7 @@ Child arrays in `html` still reconcile **by position**. For keyed rows, keep a s
 | `jods/h` (**401 B**) | Default markup path - smallest helper |
 | `jods/html` (**2.93 kB**) | Readable HTML templates with in-place updates |
 | Plain `jods/element` (**1.57 kB**) | Raw DOM with no markup helper |
-| `+ jods/list` | Keyed rows that must keep DOM identity and focus |
+| `+ jods/list` (**522 B**) | Keyed rows that must keep DOM identity and focus |
 | `+ static props` | Parent-to-child props and observed attributes |
 | `+ static shadow` | Style / DOM encapsulation |
 | Plain `HTMLElement` | Zero dependency on `jods/element` |

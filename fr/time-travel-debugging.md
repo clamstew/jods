@@ -68,7 +68,7 @@ Creates a history tracker for the given store (`jods/history`).
 interface HistoryOptions {
   maxEntries?: number; // Max entries to keep (default: 50)
   active?: boolean; // Record changes (default: true). Pass false to disable.
-  throttleMs?: number; // Coalesce rapid mutations; <= 0 or omitted records immediately
+  throttleMs?: number; // Coalesce rapid mutations; <= 0, omitted, or non-finite records immediately
   debug?: boolean; // Extra history debug logs (default: false)
 }
 ```
@@ -120,6 +120,22 @@ import { history } from "jods/history";
 const userStore = store({ name: "", email: "" });
 const userHistory = history(userStore, { active: false });
 // Mutations are not recorded until you create an active history instance
+```
+
+### ⏱️ Throttling Rapid Mutations
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+
+const draft = store({ text: "" });
+const draftHistory = history(draft, { throttleMs: 50 });
+
+draft.text = "h";
+draft.text = "he";
+draft.text = "hello";
+// Until the window elapses: only the initial snapshot is recorded
+// After 50ms: one trailing entry with text "hello"
 ```
 
 ### ↩️ Creating an Undo/Redo Feature

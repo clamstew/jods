@@ -24,7 +24,7 @@ jods is a tiny state management library designed to be simple, flexible, and pow
 - 🧠 Computed values are built-in
 - ⚡ Works with React/Preact via useSyncExternalStore
 - 🧱 Optional `jods/element` (**1.57 kB** gzip) for plain Web Components, including reactive `static props`
-- 🧷 Prefer `jods/h` (**401 B** gzip) for markup, then optional `jods/html` (**2.93 kB** gzip, **0 B** when unused). Keyed lists use optional `jods/list`.
+- 🧷 Prefer `jods/h` (**401 B** gzip) for markup, then optional `jods/html` (**2.93 kB** gzip, **0 B** when unused). Keyed lists use optional `jods/list` (**522 B** gzip).
 - 📷 Built-in deep cloning with json()
 - 🧬 Minimal API, no boilerplate actions or reducers
 - 🧪 Diff detection baked in
@@ -385,8 +385,10 @@ Creates a history tracker with time-travel capabilities for a store. Import from
 | `options`            | `Object`  | Optional configuration options                           |
 | `options.maxEntries` | `number`  | Maximum number of history entries to keep (default: 50)  |
 | `options.active`     | `boolean` | Whether to record changes (default: `true`)              |
-| `options.throttleMs` | `number`  | Coalesce rapid mutations into one entry per window (`<= 0` or omitted records immediately) |
+| `options.throttleMs` | `number`  | Coalesce rapid mutations into one entry per window (`<= 0`, omitted, or non-finite records immediately) |
 | `options.debug`      | `boolean` | Extra history debug logs (default: `false`)              |
+
+When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later.
 
 **Returns:** An `IHistory<T>` controller:
 
@@ -405,16 +407,18 @@ import { store, json } from "jods";
 import { history } from "jods/history";
 
 const counter = store({ count: 0 });
-const counterHistory = history(counter);
+const counterHistory = history(counter, { throttleMs: 50 });
 
 counter.count = 1;
 counter.count = 2;
+counter.count = 3;
+// After 50ms: initial snapshot + one entry with count 3
 
 counterHistory.travelTo(0);
 console.log(json(counter)); // { count: 0 }
 
 counterHistory.forward();
-console.log(json(counter)); // { count: 1 }
+console.log(json(counter)); // { count: 3 }
 ```
 
 For more details on time-travel debugging, see the [Time-Travel Debugging](/time-travel-debugging) page.
@@ -734,7 +738,14 @@ class XBadge extends JodsElement {
 }
 ```
 
-Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Prefer `this.items = [...this.items, x]` over `this.items.push(x)`. For mutable collections, use `store()` (`state = store({ items: [] })`). In development, plain-object and array defaults are deep-frozen with a warning. The `development` export loads that build; production stays **0 B**.
+Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Prefer `this.items = [...this.items, x]` over `this.items.push(x)`. For mutable collections, use `store()` and assign it so the element subscribes:
+
+```js
+state = store({ items: [] });
+store = this.state;
+```
+
+In development, plain-object and array defaults are deep-frozen with a warning. The `development` export loads that build; production stays **0 B**.
 
 See [Using jods with Web Components](/guides/web-components).
 
@@ -1963,7 +1974,7 @@ Creates a history tracker for the given store (`jods/history`).
 interface HistoryOptions {
   maxEntries?: number; // Max entries to keep (default: 50)
   active?: boolean; // Record changes (default: true). Pass false to disable.
-  throttleMs?: number; // Coalesce rapid mutations; <= 0 or omitted records immediately
+  throttleMs?: number; // Coalesce rapid mutations; <= 0, omitted, or non-finite records immediately
   debug?: boolean; // Extra history debug logs (default: false)
 }
 ```
@@ -2015,6 +2026,22 @@ import { history } from "jods/history";
 const userStore = store({ name: "", email: "" });
 const userHistory = history(userStore, { active: false });
 // Mutations are not recorded until you create an active history instance
+```
+
+#### ⏱️ Throttling Rapid Mutations
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+
+const draft = store({ text: "" });
+const draftHistory = history(draft, { throttleMs: 50 });
+
+draft.text = "h";
+draft.text = "he";
+draft.text = "hello";
+// Until the window elapses: only the initial snapshot is recorded
+// After 50ms: one trailing entry with text "hello"
 ```
 
 #### ↩️ Creating an Undo/Redo Feature
@@ -9345,6 +9372,8 @@ Keep `JodsElement` classes in their own files. Recommended markup order:
 2. `jods/html` (**2.93 kB** gzip, **0 B** when unused) - Lit-style tagged templates
 3. Plain `jods/element` (**1.57 kB** gzip) - raw DOM, no markup helper
 
+Add optional `jods/list` (**522 B** gzip) when keyed rows must keep DOM identity and focus. It is not a markup helper and does not change the order above.
+
 One shared store for the examples below:
 
 ```js
@@ -9632,7 +9661,7 @@ Child arrays in `html` still reconcile **by position**. For keyed rows, keep a s
 | `jods/h` (**401 B**) | Default markup path - smallest helper |
 | `jods/html` (**2.93 kB**) | Readable HTML templates with in-place updates |
 | Plain `jods/element` (**1.57 kB**) | Raw DOM with no markup helper |
-| `+ jods/list` | Keyed rows that must keep DOM identity and focus |
+| `+ jods/list` (**522 B**) | Keyed rows that must keep DOM identity and focus |
 | `+ static props` | Parent-to-child props and observed attributes |
 | `+ static shadow` | Style / DOM encapsulation |
 | Plain `HTMLElement` | Zero dependency on `jods/element` |
