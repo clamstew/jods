@@ -7,9 +7,17 @@
     "message": "Brillantez en bytes - código compacto con capacidades de escala cósmica 💠",
     "description": "Tagline for the comparison table section"
   },
-  "homepage.comparison.bundle_size_link": {
-    "message": "Consulta el desglose de tamaño por módulo y cómo combinar imports de subrutas →",
-    "description": "Link under comparison table to the bundle size guide"
+  "homepage.comparison.cta.lead": {
+    "message": "Profundiza en cómo se comparan:",
+    "description": "Short lead-in under the comparison table"
+  },
+  "homepage.comparison.cta.bundle_size": {
+    "message": "Tamaño del Bundle",
+    "description": "Button linking to the bundle size guide"
+  },
+  "homepage.comparison.cta.benchmarks": {
+    "message": "Benchmarks",
+    "description": "Button linking to the benchmarks page"
   },
   "homepage.comparison.header.feature": {
     "message": "Característica",
