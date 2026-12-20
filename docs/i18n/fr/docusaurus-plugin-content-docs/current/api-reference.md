@@ -1,0 +1,1075 @@
+---
+sidebar_position: 2
+---
+
+# 📚 🐿️ 🦆 Référence de l'API
+
+jods fournit une API petite mais puissante pour la gestion d'état.
+
+## 🧰 Fonctions principales
+
+### 📦 `store(initialState)`
+
+Crée un store réactif avec l'état initial fourni.
+
+**Paramètres :**
+
+| Nom            | Type     | Description                              |
+| -------------- | -------- | ---------------------------------------- |
+| `initialState` | `Object` | Objet d'état initial du store            |
+
+**Retourne :** Un objet store réactif que l'on peut modifier directement
+
+**Exemple :**
+
+```js
+import { store } from "jods";
+
+const counter = store({ count: 0 });
+console.log(counter.count); // 0
+
+counter.count = 1; // Met à jour le store
+console.log(counter.count); // 1
+```
+
+### 📷 `json(store)`
+
+Retourne un instantané JSON simple du store, en évaluant toutes les propriétés calculées.
+
+Les instantanés sont **mis en cache** et utilisent le **partage structurel** : après une écriture, les objets imbriqués inchangés conservent la même identité que dans l'instantané précédent, et des appels répétés à `json(store)` sans écriture retournent le même objet racine. Traitez les instantanés comme en lecture seule. Muter un sous-arbre partagé peut affecter les instantanés suivants.
+
+**Paramètres :**
+
+| Nom     | Type     | Description                           |
+| ------- | -------- | ------------------------------------- |
+| `store` | `Object` | Un store jods créé avec `store()`     |
+
+**Retourne :** Un objet JavaScript simple contenant l'état du store
+
+**Exemple :**
+
+```js
+import { store, json, computed } from "jods";
+
+const user = store({
+  firstName: "Burt",
+  lastName: "Macklin",
+  meta: { role: "agent" },
+});
+
+// Ajouter une propriété calculée
+user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
+
+// Obtenir un instantané JSON
+const snapshot = json(user);
+console.log(snapshot);
+// { firstName: 'Burt', lastName: 'Macklin', meta: { role: 'agent' }, fullName: 'Burt Macklin' }
+
+user.firstName = "Michael";
+const next = json(user);
+// next.meta === snapshot.meta (sous-arbre inchangé réutilisé)
+```
+
+### 👂 `onUpdate(store, callback)`
+
+Enregistre une fonction de rappel déclenchée chaque fois que le store change.
+
+**Paramètres :**
+
+| Nom        | Type       | Description                                                                         |
+| ---------- | ---------- | ----------------------------------------------------------------------------------- |
+| `store`    | `Object`   | Un store jods créé avec `store()`                                                   |
+| `callback` | `Function` | Fonction appelée lorsque l'état du store change, avec le nouvel état et l'état précédent |
+
+**Retourne :** Une fonction de désabonnement que l'on peut appeler pour cesser d'écouter les mises à jour
+
+**Exemple :**
+
+```js
+import { store, onUpdate, diff } from "jods";
+
+const counter = store({ count: 0 });
+
+// S'abonner aux changements avec accès au nouvel état et à l'ancien
+const unsubscribe = onUpdate(counter, (newState, oldState) => {
+  console.log("Changement de", oldState.count, "à", newState.count);
+
+  // Vous pouvez utiliser diff directement pour suivre les changements
+  const changes = diff(oldState, newState);
+  console.log("Changements :", changes);
+});
+
+counter.count = 1; // Journalise les changements et les informations de diff
+
+// Pour cesser d'écouter les mises à jour
+unsubscribe();
+```
+
+### 🧮 `computed(fn)`
+
+Crée une propriété calculée qui se met à jour automatiquement lorsque ses dépendances changent.
+
+**Paramètres :**
+
+| Nom  | Type       | Description                                                        |
+| ---- | ---------- | ------------------------------------------------------------------ |
+| `fn` | `Function` | Fonction qui calcule une valeur à partir des propriétés du store   |
+
+**Retourne :** Un marqueur qui définit une propriété sur le store. La valeur calculée s'accède directement comme une propriété (par ex. `store.computedProperty`), pas comme un appel de fonction.
+
+**👀 Important :** Les propriétés calculées sont **en lecture seule** par conception. Tenter d'assigner une valeur directement à une propriété calculée lève une erreur. Pour mettre à jour une valeur calculée, vous devez modifier les propriétés sources dont elle dépend.
+
+**Exemple :**
+
+```js
+import { store, computed } from "jods";
+
+const prices = store({
+  items: [10, 20, 30],
+});
+
+// Ajouter une propriété calculée
+prices.total = computed(() =>
+  prices.items.reduce((sum, price) => sum + price, 0)
+);
+
+console.log(prices.total); // 60
+
+// Mettre à jour les éléments
+prices.items.push(40);
+console.log(prices.total); // 100
+
+// Ceci lèverait une erreur :
+// prices.total = 200; // Error: Attempted to set non-settable computed property
+```
+
+### 🔍 `diff(oldState, newState)`
+
+Génère un objet de différence détaillé montrant les changements entre deux états.
+
+**Paramètres :**
+
+| Nom        | Type     | Description                |
+| ---------- | -------- | -------------------------- |
+| `oldState` | `Object` | État précédent à comparer  |
+| `newState` | `Object` | État actuel à comparer     |
+
+**Retourne :** Un objet détaillant les différences entre les états
+
+**Exemple :**
+
+```js
+import { store, diff } from "jods";
+
+const before = store({ name: "Burt", age: 30 });
+const after = store({ name: "Burt", age: 31 });
+
+const changes = diff(before, after);
+console.log(changes);
+// { age: { __old: 30, __new: 31 } }
+```
+
+### 🕰️ `history(store, options?)` (`jods/history`)
+
+Crée un suivi d'historique avec des capacités de voyage dans le temps pour un store. Importez-le depuis l'entrée séparée `jods/history` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal. L'enregistrement est **actif par défaut** (`active: true`) ; passez `{ active: false }` pour le désactiver.
+
+**Paramètres :**
+
+| Nom                  | Type      | Description                                              |
+| -------------------- | --------- | -------------------------------------------------------- |
+| `store`              | `Object`  | Un store jods créé avec `store()`                        |
+| `options`            | `Object`  | Options de configuration facultatives                    |
+| `options.maxEntries` | `number`  | Nombre maximal d'entrées d'historique à conserver (par défaut : 50) |
+| `options.active`     | `boolean` | Indique s'il faut enregistrer les changements (par défaut : `true`) |
+| `options.throttleMs` | `number`  | Regroupe les mutations rapides en une entrée par fenêtre (`<= 0`, omis ou non fini enregistre immédiatement) |
+| `options.debug`      | `boolean` | Journaux de débogage supplémentaires de l'historique (par défaut : `false`) |
+
+Lorsque `throttleMs > 0`, les mutations à l'intérieur de la fenêtre partagent une entrée finale qui se compare au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout minuteur en attente afin qu'il ne puisse pas écrire plus tard.
+
+**Retourne :** Un contrôleur `IHistory<T>` :
+
+- ⏮️ `back()` : Reculer d'un pas (sans effet au début)
+- ⏭️ `forward()` : Avancer d'un pas (sans effet à la fin)
+- 🔢 `travelTo(index)` : Aller à un index précis
+- 📜 `getEntries()` : Entrées d'historique (`{ state, timestamp, diff? }`)
+- 📍 `getCurrentIndex()` : Index actuel dans la liste d'entrées
+- 🧹 `clear()` : Réinitialiser l'historique à l'état actuel
+- 🗑️ `destroy()` : Se désabonner et libérer les ressources
+
+**Exemple :**
+
+```js
+import { store, json } from "jods";
+import { history } from "jods/history";
+
+const counter = store({ count: 0 });
+const counterHistory = history(counter, { throttleMs: 50 });
+
+counter.count = 1;
+counter.count = 2;
+counter.count = 3;
+// Après 50 ms : instantané initial + une entrée avec count 3
+
+counterHistory.travelTo(0);
+console.log(json(counter)); // { count: 0 }
+
+counterHistory.forward();
+console.log(json(counter)); // { count: 3 }
+```
+
+Pour plus de détails sur le débogage par voyage dans le temps, voir la page [Débogage par voyage dans le temps](/time-travel-debugging).
+
+### 🔋 `store.batch(fn, batchName?)`
+
+Exécute une fonction qui effectue plusieurs mises à jour du store, en les traitant comme une seule mise à jour atomique. Les abonnés ne sont notifiés qu'une fois, lorsque tous les changements sont terminés.
+
+**Paramètres :**
+
+| Nom         | Type       | Description                                           |
+| ----------- | ---------- | ----------------------------------------------------- |
+| `fn`        | `Function` | Fonction contenant plusieurs mises à jour du store    |
+| `batchName` | `string`   | Nom facultatif pour le débogage (par défaut : sans nom) |
+
+**Retourne :** La valeur de retour de la fonction fournie
+
+**Exemple :**
+
+```js
+import { store } from "jods";
+
+const user = store({
+  firstName: "John",
+  lastName: "Doe",
+  isActive: false,
+});
+
+// Toutes les mises à jour comme un seul changement atomique
+user.batch(() => {
+  user.firstName = "Jane";
+  user.lastName = "Smith";
+  user.isActive = true;
+});
+```
+
+Pour plus de détails sur les opérations par lots, voir la page [Mises à jour par lots](/batch).
+
+### 🔋 `store.beginBatch()` et `store.commitBatch()`
+
+Fonctions de contrôle manuel pour démarrer et valider des opérations par lots.
+
+**Exemple :**
+
+```js
+import { store } from "jods";
+
+const cart = store({ items: [], total: 0 });
+
+// Démarrer le lot manuellement
+cart.beginBatch();
+
+// Plusieurs mises à jour...
+cart.items.push({ id: 1, name: "Widget", price: 10 });
+cart.items.push({ id: 2, name: "Gadget", price: 20 });
+cart.total = 30;
+
+// Valider tous les changements comme une seule mise à jour
+cart.commitBatch();
+```
+
+### 💾 `persist(storage, store, options?)` (`jods/persist`)
+
+Persiste les instantanés du store et **enregistre automatiquement lors des écritures du proxy** après le chargement initial. Importez-le depuis l'entrée séparée `jods/persist` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal. Les adaptateurs de stockage se trouvent dans `jods/persist/adapters` (`localStorage` / `sessionStorage` directement, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Le REST/CRUD général reste avec `fetch`.
+
+**Paramètres :**
+
+| Nom                      | Type                   | Description                                                                 |
+| ------------------------ | ---------------------- | --------------------------------------------------------------------------- |
+| `storage`                | `Storage`              | Mécanisme de stockage (localStorage, sessionStorage ou personnalisé)        |
+| `store`                  | `Object` or `Object[]` | Un store ou un tableau de stores à persister                                |
+| `options`                | `Object`               | Options de configuration facultatives                                       |
+| `options.key`            | `string`               | Clé à utiliser dans le stockage (par défaut : `"jods"`)                     |
+| `options.version`        | `string` or `number`   | Version du schéma pour les migrations                                       |
+| `options.migrate`        | `Function`             | Fonction de migration `(oldState) => newState` (lit la version précédente depuis `oldState.version`) |
+| `options.partial`        | `Function`             | Sélectionner un sous-ensemble à persister : `(state) => Partial<State>`     |
+| `options.allowList`      | `string[]`             | Si fourni, seules ces clés sont persistées                                  |
+| `options.denyList`       | `string[]`             | Clés à exclure de la persistance                                            |
+| `options.sensitiveKeys`  | `string[]`             | Clés qui ne doivent jamais être persistées (prend en charge la notation pointée) |
+| `options.debounceMs`     | `number`               | Intervalle de debounce pour les écritures en ms (par défaut : `100`)        |
+| `options.throttleMs`     | `number`               | Intervalle alternatif de throttle pour les écritures en ms                  |
+| `options.loadOnlyMode`   | `boolean`              | Charger uniquement depuis le stockage, sans enregistrer les changements     |
+| `options.onError`        | `Function`             | Gestionnaire d'erreurs de stockage ou d'analyse                             |
+
+**Retourne :** Fonction de nettoyage pour arrêter la persistance
+
+**Exemple :**
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+
+// Créer un store
+const settings = store({
+  theme: "light",
+  fontSize: 16,
+  notifications: true,
+});
+
+// Persistance de base avec localStorage
+const cleanup = persist(localStorage, settings, {
+  key: "app-settings",
+});
+
+// Plus tard, arrêter la persistance
+cleanup();
+```
+
+#### Utilisation avancée
+
+**Persistance sélective :**
+
+```js
+// Ne persister que des propriétés spécifiques
+persist(localStorage, settings, {
+  key: "app-settings",
+  allowList: ["theme", "fontSize"],
+});
+
+// Exclure les propriétés sensibles
+persist(localStorage, settings, {
+  key: "app-settings",
+  denyList: ["tempData"],
+  sensitiveKeys: ["authToken", "personalData"],
+});
+
+// Façonner le payload persisté avec une fonction
+persist(localStorage, settings, {
+  key: "app-settings",
+  partial: (state) => ({
+    theme: state.theme,
+    fontSize: state.fontSize,
+  }),
+});
+```
+
+**Plusieurs stores :**
+
+```js
+const userStore = store({ name: "User", preferences: {} });
+const appStore = store({ theme: "dark" });
+
+// Persister plusieurs stores sous une même clé
+persist(localStorage, [userStore, appStore], {
+  key: "app-state",
+});
+```
+
+**Versionnement et migrations :**
+
+```js
+persist(localStorage, settings, {
+  key: "app-settings",
+  version: 2, // Version actuelle du schéma
+  migrate: (oldState) => {
+    // Lire la version précédente depuis oldState.version
+    if (oldState.version === 1) {
+      return {
+        ...oldState,
+        // Transformer l'état pour la version 2
+        theme: oldState.theme || "system",
+        fontSize: oldState.textSize || 16, // propriété renommée
+      };
+    }
+    return oldState;
+  },
+});
+```
+
+**Stockage asynchrone :**
+
+```js
+const asyncStorage = {
+  getItem: async (key) => {
+    const value = await fetchFromAPI(key);
+    return value;
+  },
+  setItem: async (key, value) => {
+    await saveToAPI(key, value);
+  },
+  removeItem: async (key) => {
+    await deleteFromAPI(key);
+  },
+};
+
+// Persistance avec stockage asynchrone
+persist(asyncStorage, settings, {
+  key: "remote-settings",
+});
+```
+
+#### Fonctions d'aide
+
+**`getPersisted(storage, key?)`**
+
+Obtient les données persistées sans affecter aucun store. `key` vaut `"jods"` par défaut.
+
+```js
+import { getPersisted } from "jods/persist";
+
+// Obtenir les données persistées
+const savedSettings = getPersisted(localStorage, "app-settings");
+console.log(savedSettings); // { theme: "dark", fontSize: 16 }
+```
+
+**`clearPersisted(storage, key)`**
+
+Efface les données persistées pour une clé spécifique.
+
+```js
+import { clearPersisted } from "jods/persist";
+
+// Effacer les données persistées
+clearPersisted(localStorage, "app-settings");
+```
+
+**`isPersisted(store)`**
+
+Vérifie si un store est actuellement persisté.
+
+```js
+import { isPersisted } from "jods/persist";
+
+// Vérifier si le store est persisté
+if (isPersisted(settings)) {
+  console.log("Les réglages sont en cours de persistance");
+}
+```
+
+**`isPersistAvailable()`**
+
+Vérifie si la persistance est disponible dans l'environnement actuel.
+
+```js
+import { isPersistAvailable } from "jods/persist";
+
+// Vérifier si la persistance est disponible
+if (isPersistAvailable()) {
+  // Il est sûr d'utiliser la persistance
+}
+```
+
+Pour plus de détails sur les options et les motifs de persistance, voir la page [Persistance d'état](/state-persistence).
+
+### 📡 `stream(source, store, options?)` (`jods/stream`)
+
+Diffusion unidirectionnelle d'événements vers un store en mutant le proxy directement. **Pas uniquement WebSocket** : aussi `EventSource`, `BroadcastChannel`, `ReadableStream` / NDJSON (`fromLineStream`), `AsyncIterable` et sources de rappel. Importez-le depuis l'entrée séparée `jods/stream` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal.
+
+```js
+import { store } from "jods";
+import { stream, fromLineStream } from "jods/stream";
+
+const chat = store({ messages: [] });
+const stop = stream(new WebSocket("wss://chat.example.com"), chat, {
+  into: "messages",
+  transform: (m) => JSON.parse(m.data),
+});
+
+// Exemple HTTP NDJSON
+const events = store({ events: [] });
+const res = await fetch("/api/events");
+if (res.body) {
+  stream(fromLineStream(res.body), events, { into: "events" });
+}
+```
+
+Utilisez `into: "messages"` (push/affectation), `into: (event, store) => { ... }`, un gestionnaire d'application en 3e argument, ou omettez `into` pour un merge superficiel. Voir la page [Streaming](/streaming) pour les sources, options et aides.
+
+### 🧱 `JodsElement` (`jods/element`)
+
+Classe de base facultative pour les Web Components. Appelle `build(root)` une fois à la première connexion, s'abonne à la connexion, se désabonne à la déconnexion, et regroupe les rerenders dans une seule microtâche. Facultatifs : `static shadow` et `static props`. Importez-le depuis l'entrée séparée `jods/element` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal.
+
+```js
+// counter-card.ts
+import { store } from "jods";
+import { JodsElement, define } from "jods/element";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  // static shadow = true; // shadow root ouvert facultatif
+  store = counter;
+  build(root) {
+    const btn = document.createElement("button");
+    btn.textContent = "+";
+    btn.onclick = () => counter.count++;
+    this.b = document.createElement("b");
+    root.append(btn, this.b);
+  }
+  render() {
+    this.b.textContent = counter.count;
+  }
+}
+define("x-counter", XCounter);
+```
+
+| Membre | Rôle |
+| --- | --- |
+| `store` / `stores` | Un store, ou plusieurs |
+| `static shadow` | `true` → `{ mode: "open" }`, ou un `ShadowRootInit` |
+| `static props` | Objet simple de valeurs par défaut. Les primitifs deviennent des champs d'instance et des attributs observés en kebab-case. Les objets restent uniquement en JS. |
+| `observedAttributes` | Dérivé des clés primitives de `static props` sauf si la sous-classe le redéfinit |
+| `root` | Shadow root lorsqu'il y a un shadow, sinon l'hôte |
+| `build(root)` | Configuration unique du DOM (jamais à la reconnexion) |
+| `render()` | Applique un correctif depuis le store **en direct**, ou retourne `html\`...\`` ou une autre valeur `Symbol.for("jods.render")` (try/catch + plafond de 8 tours) |
+| `update()` | Planifie un rerender regroupé ; appelez-le depuis les setters de propriétés |
+| `attributeChangedCallback` | Synchronise `static props` depuis les attributs, puis appelle `update()` |
+| `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs) |
+| `define(name, Class)` | `customElements.define` qui ne fait rien si déjà enregistré |
+
+Exemple de `static props` :
+
+```js
+// badge-card.ts
+class XBadge extends JodsElement {
+  static props = { count: 0, items: [], onSelect: () => {}, label: "" };
+}
+```
+
+Les attributs booléens utilisent la présence HTML. Une valeur par défaut `true` passe quand même à `false` lorsque l'attribut est absent. Les props ne se reflètent pas vers les attributs par défaut. Les valeurs par défaut de tableaux et d'objets sont partagées par référence. Préférez `this.items = [...this.items, x]` à `this.items.push(x)`. Pour les collections mutables, utilisez `store()` et assignez-le afin que l'élément s'abonne :
+
+```js
+state = store({ items: [] });
+store = this.state;
+```
+
+En développement, les valeurs par défaut d'objets simples et de tableaux sont gelées en profondeur avec un avertissement. L'export `development` charge ce build ; la production reste à **0 B**.
+
+Voir [Utiliser jods avec les Web Components](/guides/web-components).
+
+### 🧷 `h` (`jods/h`)
+
+Petit utilitaire hyperscript. Mesuré à **401 B** gzip. Importez-le depuis `jods/h` afin que les apps qui ne l'utilisent pas paient 0 B sur `jods` et `jods/element`. Éléments HTML uniquement.
+
+```js
+import { h } from "jods/h";
+
+const btn = h("button", { onclick: () => counter.count++, type: "button" }, "+");
+const sel = h(
+  "select",
+  { ".value": "b" },
+  h("option", { value: "a" }, "A"),
+  h("option", { value: "b" }, "B")
+);
+```
+
+`h(tag, props?, ...children)` : passez `null` pour les props lorsque vous n'avez que des enfants. `on*` + fonction → écouteur (noms en minuscules : `onclick`, pas `onClick`) ; `.prop` est appliqué après les enfants ; les autres clés sont des attributs, y compris `style` uniquement en chaîne. Ignore les enfants `null` / `undefined` / `false` / `true`. Ne passez pas de chaînes non fiables à `onclick` ou `.innerHTML`.
+
+### 📄 `html` / `render` (`jods/html`)
+
+Markup par templates étiquetés avec mises à jour sur place. Mesuré à **2.93 kB** gzip. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
+
+```js
+import { html, render } from "jods/html";
+
+const view = () => html`
+  <div class="card ${counter.count > 0 ? "on" : ""}">
+    <button @click=${() => counter.count++}>+</button>
+    <b>${counter.count}</b>
+  </div>
+`;
+render(document.body, view());
+```
+
+`html` retourne `{ strings, values }` (`HtmlResult`). `render(container, result)` monte une fois et met à jour les zones d'insertion lorsque le même template du site d'appel est réutilisé. Prend en charge les trous d'enfants, les attributs de valeur entière et partiels, `?boolean`, `.property` et `@event`. Les tableaux d'enfants sont positionnels. Pour les lignes avec clé, utilisez `jods/list`. Navigateur uniquement. Voir le [guide Web Components](/guides/web-components) pour les mises en garde (éléments de texte brut, contenu de `<template>`, marqueurs de commentaire, Trusted Types).
+
+### `reconcileList` (`jods/list`)
+
+Utilitaire facultatif de listes avec clé. Mesuré à **522 B** gzip. Importez-le depuis `jods/list` afin que les apps qui ne l'utilisent pas paient 0 B sur `jods`, `jods/element`, `jods/h` et `jods/html`.
+
+```js
+import { reconcileList } from "jods/list";
+
+reconcileList(
+  ul,
+  todos.items,
+  (item) => item.id,
+  (item, _index, node) => {
+    const li = node ?? document.createElement("li");
+    if (li.textContent !== item.text) li.textContent = item.text;
+    return li;
+  }
+);
+```
+
+`parent` ne doit contenir que des lignes de liste. `render` reçoit le nœud précédent pour cette clé et doit retourner un nœud `Element` ou `Text` à conserver. Ne retournez pas un `DocumentFragment` (il se vide au passage suivant) ni un `HtmlResult` (cela lève un `TypeError`). Réordonner, insérer et supprimer réutilise les nœuds (`===`) afin que le focus et l'état des champs restent en place. Les clés manquantes ou en double ignorent cet élément. Voir le [guide Web Components](/guides/web-components#lists-and-inputs) pour un TodoList complet.
+
+## 🔌 Intégration avec les frameworks
+
+### ⚛️ React
+
+**`useJods(store)`**
+
+Hook React pour s'abonner à un store jods. Les écritures imbriquées conservent la même identité de tableau ou d'objet, de sorte qu'un enfant `React.memo` qui compare `state.items` par référence peut ignorer une mise à jour après une mutation sur place telle que `push`.
+
+**Paramètres :**
+
+| Nom     | Type     | Description                       |
+| ------- | -------- | --------------------------------- |
+| `store` | `Object` | Un store jods créé avec `store()` |
+
+**Retourne :** L'état actuel du store, mis à jour de façon réactive
+
+**Exemple :**
+
+```jsx
+import { useJods } from "jods/react";
+import { store } from "jods";
+
+// Créer un store
+const counter = store({ count: 0 });
+
+function Counter() {
+  // Brancher le store
+  const state = useJods(counter);
+
+  return (
+    <div>
+      <p>Count: {state.count}</p>
+      <button onClick={() => state.count++}>Increment</button>
+    </div>
+  );
+}
+```
+
+**`usePersist(storage, store, options?)`**
+
+Hook React pour persister un store dans le stockage.
+
+**Paramètres :**
+
+| Nom       | Type                   | Description                                                     |
+| --------- | ---------------------- | --------------------------------------------------------------- |
+| `storage` | `Storage`              | Mécanisme de stockage (localStorage, sessionStorage ou personnalisé) |
+| `store`   | `Object` or `Object[]` | Un store ou un tableau de stores à persister                    |
+| `options` | `Object`               | Mêmes options que la fonction `persist()`                       |
+
+**Exemple :**
+
+```jsx
+import { useJods, usePersist } from "jods/react";
+import { store } from "jods";
+
+// Créer un store
+const settings = store({
+  theme: "light",
+  fontSize: 16,
+});
+
+function SettingsComponent() {
+  // Utiliser le store
+  const state = useJods(settings);
+
+  // Persister avec localStorage
+  usePersist(localStorage, settings, {
+    key: "user-settings",
+  });
+
+  return (
+    <div>
+      <select
+        value={state.theme}
+        onChange={(e) => (state.theme = e.target.value)}
+      >
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+  );
+}
+```
+
+### ⚡️ Preact
+
+jods est développé et testé contre Preact 11. La plage de peer facultative reste `preact >= 10`.
+
+**`useJods(store)`**
+
+Hook Preact pour s'abonner à un store jods.
+
+**Paramètres :**
+
+| Nom     | Type     | Description                       |
+| ------- | -------- | --------------------------------- |
+| `store` | `Object` | Un store jods créé avec `store()` |
+
+**Retourne :** L'état actuel du store, mis à jour de façon réactive
+
+**Exemple :**
+
+```jsx
+import { useJods } from "jods/preact";
+import { store } from "jods";
+
+// Créer un store
+const counter = store({ count: 0 });
+
+function Counter() {
+  // Brancher le store
+  const state = useJods(counter);
+
+  return (
+    <div>
+      <p>Count: {state.count}</p>
+      <button onClick={() => state.count++}>Increment</button>
+    </div>
+  );
+}
+```
+
+**`usePersist(storage, store, options?)`**
+
+Hook Preact pour persister un store dans le stockage.
+
+**Paramètres :**
+
+| Nom       | Type                   | Description                                                     |
+| --------- | ---------------------- | --------------------------------------------------------------- |
+| `storage` | `Storage`              | Mécanisme de stockage (localStorage, sessionStorage ou personnalisé) |
+| `store`   | `Object` or `Object[]` | Un store ou un tableau de stores à persister                    |
+| `options` | `Object`               | Mêmes options que la fonction `persist()`                       |
+
+**Exemple :**
+
+```jsx
+import { useJods, usePersist } from "jods/preact";
+import { store } from "jods";
+
+// Créer un store
+const settings = store({
+  theme: "light",
+  fontSize: 16,
+});
+
+function SettingsComponent() {
+  // Utiliser le store
+  const state = useJods(settings);
+
+  // Persister avec localStorage
+  usePersist(localStorage, settings, {
+    key: "user-settings",
+  });
+
+  return (
+    <div>
+      <select
+        value={state.theme}
+        onChange={(e) => (state.theme = e.target.value)}
+      >
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+  );
+}
+```
+
+### 💿 Remix
+
+jods fournit une intégration de premier plan avec Remix 💿, en remplaçant les loaders et actions traditionnels par des stores réactifs.
+
+**`defineStore(options)`**
+
+Crée un store réactif avec des handlers et loaders côté serveur.
+
+**Paramètres :**
+
+| Nom                | Type        | Description                                                      |
+| ------------------ | ----------- | ---------------------------------------------------------------- |
+| `options`          | `Object`    | Options de configuration du store                                |
+| `options.name`     | `string`    | Nom unique du store (obligatoire)                                |
+| `options.schema`   | `ZodSchema` | Schéma Zod pour la validation de types                           |
+| `options.defaults` | `Object`    | Valeurs par défaut des propriétés du store                       |
+| `options.handlers` | `Object`    | Fonctions handler qui traitent les soumissions de formulaires    |
+| `options.loader`   | `Function`  | Fonction asynchrone qui charge les données serveur, similaire aux loaders Remix |
+
+**Exemple :**
+
+```jsx
+// Définir un store avec des handlers côté serveur
+import { defineStore } from "jods/remix";
+import { z } from "zod";
+
+export const user = defineStore({
+  name: "user",
+  schema: z.object({
+    name: z.string(),
+    email: z.string().email(),
+  }),
+  loader: async () => {
+    // Charger les données utilisateur depuis la base de données
+    return { name: "Burt Macklin", email: "burt.macklin@fbi.pawnee.city" };
+  },
+  handlers: {
+    async updateProfile({ current, form }) {
+      // Traiter la soumission du formulaire
+      return {
+        ...current,
+        name: form.get("name"),
+        email: form.get("email"),
+      };
+    },
+  },
+});
+
+// Dans votre composant
+import { useJodsStore, useJodsForm } from "jods/remix";
+
+function ProfileComponent() {
+  const userData = useJodsStore(user);
+  const { Form } = useJodsForm(user, "updateProfile");
+
+  return (
+    <Form>
+      <input name="name" defaultValue={userData.name} />
+      <button type="submit">Update</button>
+    </Form>
+  );
+}
+```
+
+**`createCookieStorage(options)`**
+
+Crée un adaptateur de stockage de persistance utilisant les cookies Remix pour la persistance côté serveur.
+
+**Paramètres :**
+
+| Nom              | Type     | Description                                        |
+| ---------------- | -------- | -------------------------------------------------- |
+| `options`        | `Object` | Options de configuration du cookie                 |
+| `options.cookie` | `Object` | Options de cookie Remix (name, secrets, etc.)      |
+
+**Exemple :**
+
+```jsx
+import { createCookieStorage } from "jods/remix";
+import { json, redirect } from "@remix-run/node";
+import { Form, useLoaderData } from "@remix-run/react";
+import { store } from "jods";
+import { useEffect } from "react";
+import { useJods, usePersist } from "jods/react";
+
+// Créer un adaptateur de stockage basé sur les cookies
+const cookieStorage = createCookieStorage({
+  cookie: {
+    name: "app_settings",
+    secrets: ["your-secret-key"],
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7, // 1 semaine
+  },
+});
+
+// Créer votre store en dehors du composant (partagé entre les requêtes)
+const settingsStore = store({
+  theme: "light",
+  fontSize: "medium",
+});
+
+// Loader côté serveur (s'exécute à chaque requête)
+export async function loader({ request }) {
+  // Charger les données persistées depuis le cookie
+  const persistedData = await cookieStorage.getItem("user-settings");
+
+  // Créer une copie fraîche pour cette requête
+  const settings = { ...settingsStore };
+
+  if (persistedData) {
+    try {
+      const parsedData = JSON.parse(persistedData);
+      // Mettre à jour les réglages avec les données du cookie
+      Object.assign(settings, parsedData);
+    } catch (e) {
+      console.error("Échec de l'analyse des données persistées", e);
+    }
+  }
+
+  // Retourner les réglages au client pour l'hydratation
+  return json({ settings });
+}
+
+// Action côté serveur (s'exécute lors des soumissions de formulaires)
+export async function action({ request }) {
+  const formData = await request.formData();
+  const theme = formData.get("theme");
+  const fontSize = formData.get("fontSize");
+
+  // Créer la réponse
+  const response = redirect("/settings");
+  const headers = new Headers(response.headers);
+
+  // Enregistrer dans le cookie avec les en-têtes appropriés
+  await cookieStorage.setItem(
+    "user-settings",
+    JSON.stringify({
+      theme,
+      fontSize,
+    }),
+    { headers }
+  );
+
+  // Retourner la réponse avec les en-têtes de cookie
+  return new Response(null, {
+    status: response.status,
+    headers,
+  });
+}
+
+// Composant côté client
+export default function SettingsPage() {
+  const { settings } = useLoaderData();
+
+  // Créer le store côté client
+  const clientStore = store({
+    theme: "light",
+    fontSize: "medium",
+  });
+
+  // D'abord hydrater depuis les données serveur
+  useEffect(() => {
+    Object.assign(clientStore, settings);
+  }, [settings]);
+
+  // Puis configurer la persistance côté client (stockage du navigateur)
+  usePersist(typeof window !== "undefined" ? localStorage : null, clientStore, {
+    key: "user-settings",
+  });
+
+  // Utiliser le store dans l'UI
+  const state = useJods(clientStore);
+
+  return (
+    <div>
+      <h1>Settings</h1>
+      <Form method="post">
+        <label>
+          Theme:
+          <select name="theme" defaultValue={state.theme}>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+
+        <label>
+          Font Size:
+          <select name="fontSize" defaultValue={state.fontSize}>
+            <option value="small">Small</option>
+            <option value="medium">Medium</option>
+            <option value="large">Large</option>
+          </select>
+        </label>
+
+        <button type="submit">Save</button>
+      </Form>
+    </div>
+  );
+}
+```
+
+Cet exemple démontre :
+
+1. Créer un adaptateur de stockage de cookies pour la persistance côté serveur
+2. Charger les réglages depuis les cookies dans le loader
+3. Enregistrer les réglages dans les cookies dans l'action avec la gestion appropriée des en-têtes
+4. Hydrater le store client avec les données serveur
+5. Configurer la persistance côté client avec `usePersist`
+6. Utiliser le store dans un composant React avec `useJods`
+
+Pour une documentation complète sur l'intégration Remix, voir le [guide d'intégration Remix](/remix) 💿.
+
+### Store
+
+Crée un store réactif que l'on peut muter directement.
+
+```js
+import { store } from "jods";
+
+const user = store({
+  firstName: "Burt",
+  lastName: "Macklin",
+});
+
+// Accès et mutation directe des propriétés
+console.log(user.firstName); // "Burt"
+user.firstName = "Agent";
+```
+
+#### Détails d'implémentation
+
+Le store utilise une implémentation à base de signaux pour une réactivité à grain fin :
+
+- Chaque propriété du store est adossée à un signal (paire lecture/écriture)
+- Les abonnés ne se réexécutent que lorsque les propriétés qu'ils accèdent réellement changent
+- Les dépendances de propriétés sont suivies automatiquement lorsque les abonnés s'exécutent
+- Les mises à jour ne notifient que les abonnés qui dépendent des propriétés modifiées
+- L'ajout dynamique de nouvelles propriétés est entièrement pris en charge
+
+#### Comportement d'abonnement
+
+```js
+// S'abonner aux changements du store
+const unsubscribe = store.subscribe(() => {
+  // Cette fonction s'exécute immédiatement à l'abonnement, puis à nouveau
+  // à chaque notification, pour suivre quelles propriétés vous accédez actuellement
+  console.log("Compte actuel :", store.count);
+
+  // Puis elle s'exécutera à nouveau uniquement lorsque ces propriétés suivies changent
+});
+
+// Plus tard, cesser de recevoir les mises à jour
+unsubscribe();
+```
+
+La fonction `subscribe` automatiquement :
+
+1. Suit quelles propriétés sont accédées pendant la fonction de l'abonné
+2. Ne notifie votre abonné que lorsque ces propriétés spécifiques changent
+3. Retrace les dépendances à chaque exécution de votre fonction (pour les dépendances dynamiques)
+4. Traite les abonnés qui n'accèdent à aucune propriété comme des abonnés globaux (notifiés à tout changement, y compris les écritures imbriquées sur place)
+5. Traite un abonné comme un lecteur d'instantané lorsque sa liste de paramètres a un paramètre nommé, y compris un paramètre déstructuré, un paramètre rest ou une valeur par défaut. Les lecteurs d'instantané reçoivent un objet d'état simple compatible structuredClone, y compris après des écritures imbriquées telles que `push` et l'affectation par index. Le texte dans le corps de la fonction ne compte pas comme intention d'instantané.
+
+Si un abonné lève une erreur, l'erreur est relancée vers le code qui a effectué le changement, et les abonnés suivants s'exécutent quand même.
+
+Lors de l'appel à `unsubscribe()` :
+
+1. L'abonné est immédiatement retiré de toutes les cartes internes de suivi
+2. Tous les abonnements au niveau des signaux sont correctement nettoyés
+3. L'abonné ne sera plus jamais appelé pour aucun changement d'état
+4. Toutes les références sont retirées, ce qui évite les fuites de mémoire
+
+Pour plus de détails sur le système de réactivité, voir la page [Réactivité à grain fin](/fine-grained-reactivity).
+
+#### API
+
+```ts
+function store<T extends Record<string, any>>(initialState: T): T & Store<T>;
+
+interface Store<T> {
+  getState(): T;
+  subscribe(
+    subscriber: (state: T, prevState: T) => void,
+    options?: { skipInitialCall?: boolean }
+  ): () => void;
+  batch<R>(fn: () => R, batchName?: string): R;
+  beginBatch(batchName?: string): void;
+  commitBatch(): void;
+}
+```
+
+#### Méthodes
+
+| Méthode                        | Description                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `getState()`                   | Retourne l'objet d'état actuel. Les écritures imbriquées conservent la même identité de tableau ou d'objet sur le store, `getState()` et les lectures `computed()` de cette clé. |
+| `subscribe(fn, options?)`      | S'abonne aux changements d'état avec suivi automatique des dépendances      |
+| `batch(fn, batchName?)`        | Exécute plusieurs mises à jour comme une seule notification ; les abonnés se déclenchent une fois ensuite |
+| `beginBatch(batchName?)`       | Démarre un lot manuel ; les mises à jour sont retenues jusqu'à `commitBatch()` |
+| `commitBatch()`                | Valide un lot manuel et notifie les abonnés une fois                        |

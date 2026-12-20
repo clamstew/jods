@@ -1,0 +1,102 @@
+---
+title: Tamaño del bundle
+description: Tamaños gzip medidos para cada punto de entrada de jods 2.0, y cómo combinar importaciones por subruta
+---
+
+# 🪶 Tamaño del bundle
+
+jods 2.0 es modular a propósito. Importa solo lo que uses. Las subrutas no usadas añaden **0 bytes** a tu bundle.
+
+Las cifras de abajo proceden de `pnpm build` + `pnpm size` (size-limit: bundle con esbuild, minify y gzip) en el árbol actual. Las entradas de frameworks y de Zod **excluyen** sus dependencias peer (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Vuelve a medir en local antes de fiarte de los números de otra máquina. Los presupuestos están en [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
+
+Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./benchmarks). Para la instantánea de comparación de la página de inicio, consulta [Comparación](./comparison).
+
+## 📊 Tamaños medidos de las entradas (gzip)
+
+| Entrada | Importación | Gzip | Peers excluidos |
+| --- | --- | ---: | --- |
+| Núcleo `{ store }` | `import { store } from "jods"` | **5.00 kB** | - |
+| `jods` principal completo | `import * from "jods"` | 6.50 kB | - |
+| `jods/element` | `jods/element` | 1.57 kB | - |
+| `jods/h` | `jods/h` | 401 B | - |
+| `jods/html` | `jods/html` | 2.93 kB | - |
+| `jods/list` | `jods/list` | 522 B | - |
+| `jods/history` | `jods/history` | 2.79 kB | - |
+| `jods/persist` | `jods/persist` | 2.76 kB | - |
+| `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
+| `jods/sync` | `jods/sync` | 3.65 kB | - |
+| `jods/stream` | `jods/stream` | 1.86 kB | - |
+| `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
+| `jods/react` | `jods/react` | 8.50 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 8.47 kB | `preact` |
+| `jods/remix` | `jods/remix` | 11.65 kB | `react`, `@remix-run/*` |
+| `jods/react-router` | `jods/react-router` | 11.67 kB | `react`, `react-router` |
+
+:::note
+`jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/element` ≤ **1.6 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB** y `jods/list` ≤ **600 B**.
+:::
+
+## 🧩 Combinar módulos
+
+Las importaciones por subruta son amigables con el tree-shaking e independientes de las APIs opcionales de la entrada principal. Incluye solo los módulos que tu aplicación necesita.
+
+### Solo el store vanilla
+
+```js
+import { store, computed, json } from "jods";
+```
+
+**5.00 kB** gzip para `{ store }` (la entrada principal completa es **6.50 kB** si importas todo desde `"jods"`).
+
+### Store + Web Components / plantillas HTML
+
+```js
+import { store } from "jods";
+import { define } from "jods/element";
+// elige un helper de markup solo si lo necesitas:
+// import { h } from "jods/h";       // +401 B
+// import { html } from "jods/html"; // +2.93 kB
+// import { reconcileList } from "jods/list"; // +522 B
+```
+
+Store núcleo + **1.57 kB** para `jods/element`. Añade `jods/h` (**401 B**) para hyperscript o `jods/html` (**2.93 kB**) para tagged templates. Añade `jods/list` (**522 B**) para filas con clave. Los helpers no usados se quedan en 0 bytes.
+
+`JodsElement.render()` puede devolver un resultado `html\`...\``. El elemento lo monta a través de `Symbol.for("jods.render")`. Importar `jods/element` no arrastra `jods/html` ni `jods/list`.
+
+### App React + persistencia + deshacer/rehacer
+
+```js
+import { store } from "jods";
+import { useJods } from "jods/react";
+import { persist } from "jods/persist";
+import { history } from "jods/history";
+```
+
+Enlace con React (**8.50 kB**, sin contar React) + persist (**2.76 kB**) + history (**2.79 kB**), encima del store núcleo que ya usas.
+
+### React Router / Remix full-stack
+
+```js
+// React Router 7+
+import { defineStore, useJods } from "jods/react-router";
+
+// o Remix
+import { defineStore, useJods } from "jods/remix";
+```
+
+**11.67 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync` o `jods/stream` solo cuando esas funciones aparezcan en el grafo de importaciones.
+
+## 🛠️ Cómo volver a medir
+
+```bash
+pnpm build
+pnpm size
+```
+
+Opcional: `pnpm bench:size` para el método entre bibliotecas de `bench/bundle-size.mjs` usado en la página de [Benchmarks](./benchmarks) (la misma idea, con un pipeline algo distinto al de size-limit).
+
+## 💡 Consejos
+
+- Prefiere importaciones con nombre (`{ store }`) frente a `import * as jods` cuando solo necesitas las APIs del núcleo.
+- Mantén las funciones opcionales en sus subrutas (`jods/history`, `jods/persist`, …) para que las apps que nunca las importan no paguen nada.
+- Los hooks de framework viven en `jods/react`, `jods/preact`, `jods/remix` y `jods/react-router`. Una importación vanilla de `jods` no los incluye.

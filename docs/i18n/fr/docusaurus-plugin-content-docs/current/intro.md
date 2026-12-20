@@ -21,10 +21,14 @@ jods est une petite bibliothèque de gestion d'état conçue pour être simple, 
 - ☁️ Zéro dépendance
 - 🧠 Valeurs calculées intégrées
 - ⚡ Fonctionne avec React/Preact via useSyncExternalStore
+- 🧱 `jods/element` optionnel (**1.57 kB** gzip) pour des Web Components simples, y compris des `static props` réactives
+- 🧷 Préférez `jods/h` (**401 B** gzip) pour le markup, puis `jods/html` optionnel (**2.93 kB** gzip, **0 B** s'il n'est pas utilisé). Les listes avec clé utilisent `jods/list` optionnel (**522 B** gzip).
 - 📷 Clonage profond intégré avec json()
 - 🧬 API minimale, pas d'actions ou de reducers complexes
 - 🧪 Détection de différences intégrée
-- 🧩 Indépendant des frameworks, mais s'intègre bien avec React/Preact
+- 🧩 Indépendant des frameworks, mais s'intègre bien avec React/Preact/Remix
+
+Les sous-chemins optionnels gardent hors de votre bundle les fonctionnalités inutilisées : `jods/history`, `jods/persist`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, et plus encore.
 
 ## 📦 Installation
 
@@ -32,7 +36,7 @@ jods est une petite bibliothèque de gestion d'état conçue pour être simple, 
 npm install jods
 ```
 
-## 💻 Utilisation de base
+## 🌱 Utilisation de base
 
 ```js
 import { store, json, onUpdate, computed } from "jods";

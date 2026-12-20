@@ -1,0 +1,282 @@
+---
+sidebar_position: 5
+---
+
+# 🕰️ Depuración con viaje en el tiempo en jods
+
+jods ofrece depuración con viaje en el tiempo a través de la entrada opcional `jods/history`. Importar `history()` activa el registro para que puedas moverte atrás y adelante entre instantáneas del store (incluido deshacer/rehacer en compilaciones de producción).
+
+## 🔍 Entender la depuración con viaje en el tiempo
+
+La depuración con viaje en el tiempo te permite:
+
+1. Registrar cambios de estado a lo largo del tiempo
+2. Inspeccionar una lista de entradas del historial
+3. Saltar hacia atrás o hacia delante a cualquier índice registrado
+4. Ver qué cambió entre estados (`diff` opcional en cada entrada)
+
+Esto resulta especialmente valioso para:
+
+- Depurar transiciones de estado complejas
+- Implementar deshacer/rehacer
+- Seguir las interacciones del usuario
+- Entender la secuencia de eventos de tu aplicación
+
+## 🛠️ Uso básico
+
+### 📝 Crear un rastreador de historial
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+
+const counter = store({ count: 0 });
+const counterHistory = history(counter); // activo por defecto
+
+counter.count = 1;
+counter.count = 2;
+counter.count = 3;
+
+console.log(counterHistory.getCurrentIndex()); // 3
+console.log(counterHistory.getEntries().length); // 4 (inicial + 3 cambios)
+```
+
+### ⏳ Viajar en el tiempo
+
+```js
+counterHistory.travelTo(0);
+console.log(counter.count); // 0
+
+counterHistory.forward();
+console.log(counter.count); // 1
+
+counterHistory.back();
+console.log(counter.count); // 0
+
+// Ir a la última entrada registrada
+const last = counterHistory.getEntries().length - 1;
+counterHistory.travelTo(last);
+```
+
+## 🌐 Referencia de la API
+
+Para la documentación completa de la API de jods, consulta la [📚 Referencia de la API](/api-reference).
+
+### 🔄 `history(store, options?)`
+
+Crea un rastreador de historial para el store indicado (`jods/history`).
+
+#### ⚙️ Opciones
+
+```typescript
+interface HistoryOptions {
+  maxEntries?: number; // Máximo de entradas a conservar (por defecto: 50)
+  active?: boolean; // Registrar cambios (por defecto: true). Pasa false para desactivar.
+  throttleMs?: number; // Agrupa mutaciones rápidas; <= 0, omitido o no finito registra de inmediato
+  debug?: boolean; // Logs extra de depuración del historial (por defecto: false)
+}
+```
+
+`active` vale **`true`** por defecto. Importar `jods/history` activa el registro en desarrollo y en producción. Pasa `{ active: false }` si quieres un rastreador que no haga nada.
+
+`throttleMs` agrupa las mutaciones rápidas. Cuando se omite, es `<= 0` o no es finito, cada cambio se registra de inmediato. Cuando es `> 0`, las mutaciones dentro de la ventana comparten una entrada final que hace diff respecto a la última instantánea registrada. `back()`, `forward()`, `travelTo()` y `clear()` vacían primero una ventana pendiente. `destroy()` descarta cualquier temporizador pendiente para que no pueda escribir más tarde.
+
+#### 📊 Valor de retorno (`IHistory<T>`)
+
+```typescript
+interface HistoryEntry<T> {
+  state: T;
+  timestamp: number;
+  diff?: DiffResult;
+}
+
+interface IHistory<T> {
+  getEntries(): HistoryEntry<T>[];
+  getCurrentIndex(): number;
+  travelTo(index: number): void;
+  back(): void; // no-op al inicio del historial
+  forward(): void; // no-op al final del historial
+  clear(): void;
+  destroy(): void; // cancelar la suscripción y liberar
+}
+```
+
+## 💡 Ejemplos avanzados
+
+### 📏 Limitar el tamaño del historial
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+
+const bigStore = store({
+  /* muchos datos */
+});
+const limitedHistory = history(bigStore, { maxEntries: 50 });
+```
+
+### ⏸️ Desactivar el registro
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+
+const userStore = store({ name: "", email: "" });
+const userHistory = history(userStore, { active: false });
+// Las mutaciones no se registran hasta que creas una instancia de historial activa
+```
+
+### ⏱️ Limitar mutaciones rápidas
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+
+const draft = store({ text: "" });
+const draftHistory = history(draft, { throttleMs: 50 });
+
+draft.text = "h";
+draft.text = "he";
+draft.text = "hello";
+// Hasta que transcurre la ventana: solo se registra la instantánea inicial
+// Después de 50 ms: una entrada final con text "hello"
+```
+
+### ↩️ Crear una función de deshacer/rehacer
+
+```js
+import { store, onUpdate } from "jods";
+import { history } from "jods/history";
+import { useEffect, useState } from "react";
+
+const documentStore = store({ text: "" });
+const docHistory = history(documentStore);
+
+function TextEditor() {
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+
+  const syncButtons = () => {
+    const index = docHistory.getCurrentIndex();
+    const len = docHistory.getEntries().length;
+    setCanUndo(index > 0);
+    setCanRedo(index < len - 1);
+  };
+
+  useEffect(() => {
+    // Las mutaciones del store (al escribir) actualizan los botones; también se refrescan tras viajar.
+    const unsubscribe = onUpdate(documentStore, syncButtons);
+    syncButtons();
+    return unsubscribe;
+  }, []);
+
+  return (
+    <div>
+      <textarea
+        value={documentStore.text}
+        onChange={(e) => {
+          documentStore.text = e.target.value;
+        }}
+      />
+      <div>
+        <button
+          disabled={!canUndo}
+          onClick={() => {
+            docHistory.back();
+            syncButtons();
+          }}
+        >
+          Deshacer
+        </button>
+        <button
+          disabled={!canRedo}
+          onClick={() => {
+            docHistory.forward();
+            syncButtons();
+          }}
+        >
+          Rehacer
+        </button>
+      </div>
+    </div>
+  );
+}
+```
+
+## 🔄 Cómo funciona
+
+El helper `history()`:
+
+1. Captura el estado inicial del store cuando `active` es true
+2. Se suscribe a los cambios del store
+3. Guarda instantáneas (con diffs opcionales) hasta `maxEntries`
+4. Restaura instantáneas (incluidas las definiciones calculadas) al viajar en el tiempo
+
+Tú sigues mutando el store proxy como de costumbre; el historial observa esas actualizaciones.
+
+## 🧠 Buenas prácticas
+
+### 💾 Consideraciones de memoria
+
+El historial conserva instantáneas del estado del store. Para stores grandes o actualizaciones muy frecuentes:
+
+- Usa `maxEntries` para limitar la longitud
+- Aplica el historial a stores concretos en lugar de a todo el árbol de la app
+- Llama a `clear()` o `destroy()` cuando hayas terminado
+
+### 🧩 Estado complejo
+
+Los valores calculados se restauran a lo largo del viaje en el tiempo:
+
+```js
+import { store, computed, json } from "jods";
+import { history } from "jods/history";
+
+const userData = store({
+  firstName: "Ada",
+  lastName: "Lovelace",
+  visits: 0,
+});
+
+userData.fullName = computed(
+  () => `${userData.firstName} ${userData.lastName}`
+);
+
+const userHistory = history(userData);
+
+userData.visits = 1;
+userData.lastName = "Byron";
+
+userHistory.travelTo(0);
+console.log(json(userData));
+// { firstName: "Ada", lastName: "Lovelace", visits: 0, fullName: "Ada Lovelace" }
+```
+
+### 🧰 Integración con frameworks
+
+```jsx
+import { store } from "jods";
+import { history } from "jods/history";
+import { useJods } from "jods/react";
+
+const counterStore = store({ count: 0 });
+export const counterHistory = history(counterStore);
+
+function Counter() {
+  const counter = useJods(counterStore);
+
+  return (
+    <div>
+      <p>Cuenta: {counter.count}</p>
+      <button
+        onClick={() => {
+          counter.count++;
+        }}
+      >
+        Incrementar
+      </button>
+      <button onClick={() => counterHistory.back()}>Deshacer</button>
+    </div>
+  );
+}
+```
