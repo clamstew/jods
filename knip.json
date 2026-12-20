@@ -12,6 +12,7 @@
     "src/persist-adapters.ts",
     "src/persist/local.ts",
     "src/persist/session.ts",
+    "src/persist/indexeddb.ts",
     "src/sync/index.ts",
     "src/stream/index.ts",
     "src/element/index.ts",

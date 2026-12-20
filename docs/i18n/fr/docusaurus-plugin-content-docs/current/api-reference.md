@@ -279,7 +279,7 @@ commitBatch();
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persiste les instantanés du store et **enregistre automatiquement lors des écritures du proxy** après le chargement initial. Importez-le depuis l'entrée séparée `jods/persist` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal. Les adaptateurs de stockage se trouvent dans `jods/persist/adapters` (`localStorage` / `sessionStorage` directement, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Le REST/CRUD général reste avec `fetch`.
+Persiste les instantanés du store et **enregistre automatiquement lors des écritures du proxy** après le chargement initial. Importez-le depuis l'entrée séparée `jods/persist` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal. Les adaptateurs de stockage se trouvent dans `jods/persist/adapters` (`localStorage` / `sessionStorage` directement, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Les helpers légers se trouvent dans `jods/persist/local`, `jods/persist/session` et `jods/persist/indexeddb`. Le REST/CRUD général reste avec `fetch`.
 
 **Paramètres :**
 
@@ -321,6 +321,19 @@ const cleanup = persist(localStorage, settings, {
 });
 
 // Plus tard, arrêter la persistance
+cleanup();
+```
+
+### 💾 `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`)
+
+Helper IndexedDB léger avec les mêmes options store-first que `jods/persist/local`. Importez-le depuis `jods/persist/indexeddb`. `persist()` renvoie une `Promise` résolue après le chargement initial. Un IndexedDB absent, bloqué ou en échec (y compris en SSR) se résout en un désabonnement no-op. Valeurs par défaut : `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/indexeddb";
+
+const settings = store({ theme: "light", fontSize: 16 });
+const cleanup = await persist(settings, "app-settings");
 cleanup();
 ```
 
