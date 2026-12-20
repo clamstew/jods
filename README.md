@@ -958,7 +958,7 @@ jods is organized into distinct modules for better tree-shaking. Unused opt-in e
 | `jods/element` | `JodsElement` + `define` | **1.57 kB** |
 | `jods/h` | Tiny hyperscript (HTML elements only) | **401 B** |
 | `jods/html` | Tagged-template `html` + in-place `render` | **2.93 kB** |
-| `jods/history` | Time-travel debugging | **2.63 kB** |
+| `jods/history` | Time-travel debugging | **2.79 kB** |
 | `jods/persist` | State persistence | **2.76 kB** |
 | `jods/persist/adapters` | Storage adapters | **1.35 kB** |
 | `jods/sync` | Bidirectional sync over any `SyncSocket` | **3.65 kB** |

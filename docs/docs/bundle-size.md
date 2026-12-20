@@ -20,7 +20,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/element` | `jods/element` | 1.57 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
-| `jods/history` | `jods/history` | 2.63 kB | - |
+| `jods/history` | `jods/history` | 2.79 kB | - |
 | `jods/persist` | `jods/persist` | 2.76 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
 | `jods/sync` | `jods/sync` | 3.65 kB | - |
@@ -70,7 +70,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**8.50 kB**, React itself not counted) + persist (**2.76 kB**) + history (**2.63 kB**), on top of the core store you already use.
+React binding (**8.50 kB**, React itself not counted) + persist (**2.76 kB**) + history (**2.79 kB**), on top of the core store you already use.
 
 ### Full-stack React Router / Remix
 

@@ -20,6 +20,13 @@ export interface HistoryOptions {
    * @default true
    */
   active?: boolean;
+  /**
+   * Coalesce rapid store mutations into one history entry per window.
+   * `<= 0`, omitted, or non-finite values record immediately and use no timers.
+   * When `> 0`, mutations inside the window are held and the latest state is
+   * recorded when the window elapses. Navigation (`back` / `forward` /
+   * `travelTo`) and `clear()` flush a pending window first; `destroy()` drops it.
+   */
   throttleMs?: number;
   debug?: boolean;
 }

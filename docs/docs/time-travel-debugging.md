@@ -72,12 +72,14 @@ Creates a history tracker for the given store (`jods/history`).
 interface HistoryOptions {
   maxEntries?: number; // Max entries to keep (default: 50)
   active?: boolean; // Record changes (default: true). Pass false to disable.
-  throttleMs?: number; // Reserved / accepted; not applied as throttling today
+  throttleMs?: number; // Coalesce rapid mutations; <= 0 or omitted records immediately
   debug?: boolean; // Extra history debug logs (default: false)
 }
 ```
 
 `active` defaults to **`true`**. Importing `jods/history` opts into recording in development and production. Pass `{ active: false }` if you want a no-op tracker.
+
+`throttleMs` coalesces rapid mutations. When it is omitted, `<= 0`, or non-finite, every change is recorded immediately. When it is `> 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later.
 
 #### 📊 Return Value (`IHistory<T>`)
 
