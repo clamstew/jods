@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://jods.run
+    about: Read the jods docs, API reference, and guides before opening an issue.
+  - name: GitHub Discussions
+    url: https://github.com/clamstew/jods/discussions
+    about: Ask usage questions, share ideas, and talk with other jods users.
+  - name: Contributing guide
+    url: https://github.com/clamstew/jods/blob/main/CONTRIBUTING.md
+    about: Learn how to open a pull request, run checks, and follow review conventions.
+  - name: Submit a pull request
+    url: https://github.com/clamstew/jods/compare
+    about: Propose a code or docs change as a pull request. Link the related issue in the description.

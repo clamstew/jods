@@ -1,0 +1,116 @@
+name: Bug report
+description: Report unexpected behavior in jods so we can reproduce and fix it.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please search existing issues first, then fill in as much detail as you can. A small reproduction helps us fix the problem quickly.
+
+        Docs: https://jods.run
+  - type: input
+    id: version
+    attributes:
+      label: jods version
+      description: The installed package version, for example from package.json or `npm ls jods`.
+      placeholder: "3.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: subpaths
+    attributes:
+      label: Subpath(s) affected
+      description: Select every import path involved in the bug.
+      multiple: true
+      options:
+        - jods
+        - jods/batch
+        - jods/history
+        - jods/persist
+        - jods/persist/adapters
+        - jods/sync
+        - jods/stream
+        - jods/element
+        - jods/h
+        - jods/html
+        - jods/list
+        - jods/react
+        - jods/preact
+        - jods/remix
+        - jods/react-router
+        - jods/zod
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Select every area that applies. Maintainers can add matching labels after triage.
+      multiple: true
+      options:
+        - performance
+        - bundle-size
+        - web-components
+        - ergonomics
+        - integrations
+        - ai-agents
+        - moonshot
+        - ci
+        - i18n
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Paste a small code sample, or link a repository, gist, or sandbox that shows the bug.
+      placeholder: |
+        import { store } from "jods";
+
+        const state = store({ count: 0 });
+        state.count = 1;
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect jods to do?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Include error messages or unexpected output.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include Node or browser version, runtime, framework, TypeScript version, and whether you use ESM or CJS.
+      placeholder: |
+        Runtime: Node 22 / Chrome 131
+        Framework: none / React 19 / Preact 10
+        TypeScript: 5.9
+        Module format: ESM
+    validations:
+      required: true
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Anything else that might help, such as related issues or recent upgrades.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true

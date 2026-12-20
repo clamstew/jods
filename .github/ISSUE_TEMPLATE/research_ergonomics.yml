@@ -1,0 +1,57 @@
+name: Research and ergonomics
+description: Open a research question, hypothesis, or ergonomics investigation before a design is chosen.
+title: "[Research]: "
+labels: ["research"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for open-ended investigation: API friction, benchmarks, design questions, or ideas that need evidence before implementation.
+
+        Docs: https://jods.run
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Select every area that applies. Maintainers can add matching labels after triage.
+      multiple: true
+      options:
+        - performance
+        - bundle-size
+        - web-components
+        - ergonomics
+        - integrations
+        - ai-agents
+        - moonshot
+        - ci
+        - i18n
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question or hypothesis
+      description: What do you want to learn or prove? State the question clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Current friction, benchmarks, or evidence
+      description: Share examples, measurements, docs quotes, or code that shows the current state.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and non-goals
+      description: What is in scope for this research, and what should stay out of scope for now?
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
