@@ -21,27 +21,55 @@ function importedNames(code: string, from: RegExp): string[] {
     .filter(Boolean);
 }
 
-// Production ESM minifies internal export names (`withSubscriberBag` -> `w`).
-// Zip the source import order with dist/element.js so element.dev binds the
-// same mangled exports from the shared chunk.
+// Production ESM minifies subscriber-bag export names (withSubscriberBag -> w).
+// Letter aliases are assigned from the original export name's first character
+// and validated against dist/subscriber-bag.js + dist/element.js. Do not zip
+// by import order (rollup reorders imports by use-site).
+const BAG_EXPORT = {
+  withSubscriberBag: "w",
+  runWithSubscriberBag: "r",
+  getCurrentSubscriber: "g",
+  setCurrentSubscriber: "s",
+  subscriberBag: "a",
+  installBag: "i",
+} as const;
+
 function esmExportAliases(): Record<string, string> {
   const srcNames = importedNames(
     readFileSync(resolve(__dirname, "src/element/index.ts"), "utf8"),
     /import\s*\{([^}]+)\}\s*from\s*["'][^"']*subscriber-bag["']/
   );
-  const distNames = importedNames(
-    readFileSync(resolve(__dirname, "dist/element.js"), "utf8"),
-    /import\s*\{([^}]+)\}\s*from\s*["']\.\/subscriber-bag\.js["']/
+  const distNames = new Set(
+    importedNames(
+      readFileSync(resolve(__dirname, "dist/element.js"), "utf8"),
+      /import\s*\{([^}]+)\}\s*from\s*["']\.\/subscriber-bag\.js["']/
+    )
+  );
+  const bagExportMatch = readFileSync(
+    resolve(__dirname, "dist/subscriber-bag.js"),
+    "utf8"
+  ).match(/export\s*\{([^}]+)\}/);
+  const bagExported = new Set(
+    (bagExportMatch?.[1] || "")
+      .split(",")
+      .map((part) => {
+        // "u as g" -> g; "c as w" -> w; bare "x" -> x
+        const bits = part.trim().split(/\s+as\s+/);
+        return (bits[1] || bits[0] || "").trim();
+      })
+      .filter(Boolean)
   );
   const aliases: Record<string, string> = {};
-  srcNames.forEach((name, i) => {
-    if (distNames[i]) aliases[name] = distNames[i];
-  });
-  if (
-    srcNames.length === 0 ||
-    srcNames.length !== distNames.length ||
-    srcNames.some((name) => !aliases[name])
-  ) {
+  for (const name of srcNames) {
+    const mangled = BAG_EXPORT[name as keyof typeof BAG_EXPORT];
+    if (!mangled || !distNames.has(mangled) || !bagExported.has(mangled)) {
+      throw new Error(
+        `element.dev could not map subscriber-bag export "${name}" (expected "${mangled}")`
+      );
+    }
+    aliases[name] = mangled;
+  }
+  if (!srcNames.length) {
     throw new Error(
       "element.dev could not map subscriber-bag exports from dist/element.js"
     );
@@ -110,7 +138,7 @@ export default defineConfig({
               /import\s*\{([^}]+)\}\s*from\s*["']\.\/subscriber-bag\.js["']/,
               (_match, names: string) => {
                 const rewritten = names.replace(
-                  /\b(withSubscriberBag|runWithSubscriberBag)\b/g,
+                  /\b[A-Za-z_$][\w$]*\b/g,
                   (name) => aliases[name] || name
                 );
                 return `import {${rewritten}} from "./subscriber-bag.js"`;

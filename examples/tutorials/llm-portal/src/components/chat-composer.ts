@@ -4,8 +4,6 @@ import { h } from "jods/h";
 import { chat, sendPrompt } from "../stores/chat";
 
 class ChatComposer extends JodsElement {
-  store = chat;
-
   declare textarea: HTMLTextAreaElement;
   declare sendBtn: HTMLButtonElement;
 

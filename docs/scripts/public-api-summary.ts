@@ -164,7 +164,8 @@ export function buildPublicApiRootContent(): string {
 
   const lines = [
     "Optional modules are separate import paths so unused features add 0 bytes.",
-    "Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (2.93 kB gzip), then plain jods/element (1.6 kB gzip).",
+    "Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (2.93 kB gzip), then plain jods/element (1.71 kB gzip).",
+    "JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.",
     "JodsElement.define(tag) and static { this.define(tag); } register a custom element tag and return the subclass constructor (no-op if already registered).",
     "Optional keyed lists: import reconcileList from jods/list (522 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.",
     "jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window.",

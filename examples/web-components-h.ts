@@ -11,7 +11,6 @@ import { h } from "../dist/h.js";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  store = counter;
   declare b: HTMLElement;
 
   build(root: ParentNode) {

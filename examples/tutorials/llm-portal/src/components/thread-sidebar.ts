@@ -9,8 +9,6 @@ import {
 } from "../stores/chat";
 
 class ThreadSidebar extends JodsElement {
-  store = chat;
-
   declare filterInput: HTMLInputElement;
   declare listEl: HTMLElement;
 

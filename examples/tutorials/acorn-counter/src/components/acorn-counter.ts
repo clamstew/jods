@@ -10,8 +10,6 @@ import {
 } from "../stores/acorns";
 
 class AcornCounter extends JodsElement {
-  store = acorns;
-
   declare countEl: HTMLElement;
   declare statusEl: HTMLElement;
 
