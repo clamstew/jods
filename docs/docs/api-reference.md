@@ -186,6 +186,8 @@ Creates a history tracker with time-travel capabilities for a store. Import from
 
 When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later.
 
+History records in-place nested property writes and array mutators (`push`, `splice`, `pop`, and similar) as their own entries. Use `batch()` to group several of those mutations into one history step.
+
 **Returns:** An `IHistory<T>` controller:
 
 - ⏮️ `back()`: Move back one step (no-op at the start)

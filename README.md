@@ -547,7 +547,7 @@ Please visit the [full documentation site](https://jods.run/) for complete detai
 
 ## 🕰️ Time-Travel Debugging
 
-JODS includes time-travel debugging capability, allowing you to track state changes and jump back to previous states. Import from `jods/history`. Pass `throttleMs` to coalesce rapid mutations into one trailing entry per window.
+JODS includes time-travel debugging capability, allowing you to track state changes and jump back to previous states. Import from `jods/history`. In-place nested writes and array mutators record the same way as top-level assignments. Pass `throttleMs` to coalesce rapid mutations into one trailing entry per window.
 
 ```js
 import { store, json } from "jods";
