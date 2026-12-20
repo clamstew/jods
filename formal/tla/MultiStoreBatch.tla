@@ -16,11 +16,11 @@
  *     flush runs them (signal.ts flushDeferredSignalNotifications), so B is notified.
  *   - CE-1 partially fixed: batch(B, ...) nested inside batch(A, ...) now delivers B's
  *     batched write at the outer commit, BUT the inner batch(B, ...) sets B's
- *     STORE_QUIET = true (src/batch/index.ts:177) and, because it is not the outer
- *     batch, never restores it (src/batch/index.ts:206 only restores on the outer
+ *     STORE_QUIET = true (src/batch/index.ts:179) and, because it is not the outer
+ *     batch, never restores it (src/batch/index.ts:207 only restores on the outer
  *     batch). Later ordinary writes on B see STORE_QUIET and skip notification
  *     (subscription.ts:306). A later batch(B, ...) notifies at its commit
- *     (applyBatchedChanges sets quiet false before flushing, src/batch/index.ts:149-150)
+ *     (applyBatchedChanges sets quiet false before flushing, src/batch/index.ts:150-151)
  *     and then restores the saved quiet value, which is still true, so B stays
  *     stuck for ordinary writes.
  * Mode = "main_40597ec": main @ 40597ec (PR #107 merged, before #97): any active
@@ -32,10 +32,10 @@
  * Maps to:
  *   - src/core/batch-hook.ts (global batchStack 18-20, isBatchingStore 31-33) +
  *   - src/batch/index.ts (
- *       batch 105-155, beginBatch 157-166, commitBatch 168-191,
- *       applyBatchedChanges 193-218)
+ *       batch 162-219, beginBatch 225-238, commitBatch 241-264,
+ *       applyBatchedChanges 130-155)
  *   - src/core/store/signal.ts (global signalDeferral.d lines 19-25)
- *   - src/core/store/traps/set.ts (isBatchingStore(sc) line 25, queueStoreTrackersForKey 95)
+ *   - src/core/store/traps/set.ts (isBatchingStore(sc) line 25, queueStoreTrackersForKey 92)
  *
  * Property note: on main @ 35876335, AllStoresNotifiedWhenIdle fails because of
  * the remaining CE-1 stuck-quiet behaviour (counterexample StartBatch(B) inside

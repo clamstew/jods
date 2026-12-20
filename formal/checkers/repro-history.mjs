@@ -1,11 +1,11 @@
 // History reproductions for TLC counterexamples of tla/HistoryCore.tla against
 // clamstew/jods main @ a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6 (dist/history.js).
 // Each case prints REPRODUCED / NOT_REPRO plus the observed values.
-import { JODS_INDEX_URL, JODS_HISTORY_URL, resultsFile } from "./paths.mjs";
+import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
+const { batch } = await import(JODS_BATCH_URL());
 import { writeFileSync } from "node:fs";
-import { batch } from "../../dist/batch.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const COMMIT = "a8e0affbdf0ac0cb63bca2a4cf4e1636c6966fb6";
