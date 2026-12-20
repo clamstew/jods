@@ -162,3 +162,37 @@ jobs:
 
       - name: Build docs
         run: pnpm docs:build
+
+  mcp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: "pnpm"
+
+      - name: Install jods dependencies
+        run: pnpm install
+
+      - name: Build jods
+        run: pnpm build
+
+      - name: Install MCP package
+        run: pnpm install
+        working-directory: packages/mcp
+
+      - name: Build MCP package
+        run: pnpm build
+        working-directory: packages/mcp
+
+      - name: Test MCP package
+        run: pnpm test
+        working-directory: packages/mcp

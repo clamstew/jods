@@ -1,0 +1,141 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  SUBPATH_DTS,
+  SUBPATH_JS,
+  type JodsSubpath,
+  SUBPATHS,
+} from "./constants.js";
+
+export type ResolvedJods = {
+  packageRoot: string;
+  distDir: string;
+  version: string;
+  source: "projectDir" | "cwd" | "repo";
+};
+
+function readVersion(packageRoot: string): string {
+  const pkgPath = join(packageRoot, "package.json");
+  if (!existsSync(pkgPath)) return "unknown";
+  try {
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { version?: string };
+    return pkg.version ?? "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+function looksLikeJodsRoot(dir: string): boolean {
+  return (
+    existsSync(join(dir, "package.json")) &&
+    (existsSync(join(dir, "dist", "index.d.ts")) ||
+      existsSync(join(dir, "dist", "index.js")))
+  );
+}
+
+function findRepoRoot(start: string): string | null {
+  let dir = start;
+  for (let i = 0; i < 8; i++) {
+    const pkgPath = join(dir, "package.json");
+    if (existsSync(pkgPath)) {
+      try {
+        const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { name?: string };
+        if (pkg.name === "jods" && looksLikeJodsRoot(dir)) return dir;
+      } catch {
+        // keep walking
+      }
+    }
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
+}
+
+function mcpDir(): string {
+  return dirname(fileURLToPath(import.meta.url));
+}
+
+export function resolveJods(projectDir?: string): ResolvedJods {
+  if (projectDir) {
+    const root = resolve(projectDir, "node_modules", "jods");
+    if (!looksLikeJodsRoot(root)) {
+      throw new Error(
+        `Could not find jods at ${root}. Install jods in projectDir or omit projectDir to use the local repo dist.`
+      );
+    }
+    return {
+      packageRoot: root,
+      distDir: join(root, "dist"),
+      version: readVersion(root),
+      source: "projectDir",
+    };
+  }
+
+  const cwdInstalled = resolve(process.cwd(), "node_modules", "jods");
+  if (looksLikeJodsRoot(cwdInstalled)) {
+    return {
+      packageRoot: cwdInstalled,
+      distDir: join(cwdInstalled, "dist"),
+      version: readVersion(cwdInstalled),
+      source: "cwd",
+    };
+  }
+
+  const fromMcp = findRepoRoot(mcpDir());
+  const fromCwd = findRepoRoot(process.cwd());
+  const repo = fromMcp ?? fromCwd;
+  if (repo) {
+    return {
+      packageRoot: repo,
+      distDir: join(repo, "dist"),
+      version: readVersion(repo),
+      source: "repo",
+    };
+  }
+
+  throw new Error(
+    "Could not resolve jods dist/. Pass projectDir with node_modules/jods, run from a jods install, or build the local repo with pnpm build."
+  );
+}
+
+export function isJodsSubpath(value: string): value is JodsSubpath {
+  return (SUBPATHS as readonly string[]).includes(value);
+}
+
+export function dtsPathFor(resolved: ResolvedJods, subpath: JodsSubpath): string {
+  return join(resolved.packageRoot, SUBPATH_DTS[subpath]);
+}
+
+export function jsPathFor(resolved: ResolvedJods, subpath: JodsSubpath): string {
+  return join(resolved.packageRoot, SUBPATH_JS[subpath]);
+}
+
+export function findLlmsTxt(projectDir?: string): string | null {
+  const candidates: string[] = [];
+  if (projectDir) {
+    candidates.push(
+      join(projectDir, "llms.txt"),
+      join(projectDir, "docs", "static", "llms.txt"),
+      join(projectDir, "docs", "build", "llms.txt")
+    );
+  }
+  const repo = findRepoRoot(mcpDir()) ?? findRepoRoot(process.cwd());
+  if (repo) {
+    candidates.push(
+      join(repo, "docs", "static", "llms.txt"),
+      join(repo, "llms.txt"),
+      join(repo, "docs", "build", "llms.txt")
+    );
+  }
+  candidates.push(
+    join(process.cwd(), "llms.txt"),
+    join(process.cwd(), "docs", "static", "llms.txt"),
+    join(process.cwd(), "docs", "build", "llms.txt")
+  );
+  for (const path of candidates) {
+    if (existsSync(path)) return path;
+  }
+  return null;
+}
