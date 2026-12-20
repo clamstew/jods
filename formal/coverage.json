@@ -362,10 +362,10 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: getState / toJSON",
       "lines": [
-        57,
-        65,
-        98,
-        99
+        58,
+        69,
+        102,
+        103
       ],
       "status": "not covered",
       "models": [],
@@ -380,8 +380,8 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: setState",
       "lines": [
-        71,
-        96
+        75,
+        100
       ],
       "status": "covered",
       "models": [
@@ -395,7 +395,7 @@
         "property-tests",
         "repro-bugs"
       ],
-      "notes": "store.setState() exposure, post-call bumpStoreGen, and flushPendingComputedSubscribers in finally (101-102).",
+      "notes": "store.setState() exposure, post-call bumpStoreGen, and flushPendingComputedSubscribers in finally (98).",
       "lineRef": "a8e0affb"
     },
     {
@@ -404,8 +404,8 @@
       "file": "src/core/store/state.ts",
       "function": "setState_impl",
       "lines": [
-        74,
-        151
+        73,
+        150
       ],
       "status": "covered",
       "models": [
@@ -460,8 +460,8 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: ck computed keys",
       "lines": [
-        48,
-        55
+        49,
+        56
       ],
       "status": "covered",
       "models": [
@@ -485,8 +485,8 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: no signal",
       "lines": [
-        101,
-        112
+        105,
+        117
       ],
       "status": "not covered",
       "models": [],
@@ -501,8 +501,8 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: computed stored in signal",
       "lines": [
-        117,
-        121
+        121,
+        125
       ],
       "status": "covered",
       "models": [
@@ -526,8 +526,8 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: dependency recording",
       "lines": [
-        125,
-        137
+        129,
+        141
       ],
       "status": "covered",
       "models": [
@@ -551,8 +551,8 @@
       "file": "src/core/store/traps/get.ts",
       "function": "getTrap: makeReactive return",
       "lines": [
-        139,
-        147
+        143,
+        151
       ],
       "status": "not covered",
       "models": [],
@@ -1032,8 +1032,8 @@
       "file": "src/core/store/subscription.ts",
       "function": "subscribe_impl: setup",
       "lines": [
-        62,
-        69
+        63,
+        70
       ],
       "status": "covered",
       "models": [
@@ -1057,8 +1057,8 @@
       "file": "src/core/store/subscription.ts",
       "function": "trackingCallback",
       "lines": [
-        157,
-        200
+        158,
+        201
       ],
       "status": "partly covered",
       "models": [
@@ -1074,7 +1074,7 @@
         "property-tests (PBT-2)",
         "repro-bugs (CE-12, CE-14)"
       ],
-      "notes": "trackingCallback: busy -> queue __rq (187-191), __gen dedupe only when STORE_SNAP set, not __fxn, gen != 0 (199-207), one follow-up re-notify (233-253).",
+      "notes": "trackingCallback: busy -> queue __rq (161-163), __gen dedupe only when STORE_SNAP set, not __fxn, gen != 0 (167), one follow-up re-notify (187-197).",
       "lineRef": "a8e0affb"
     },
     {
@@ -1083,8 +1083,8 @@
       "file": "src/core/store/subscription.ts",
       "function": "subscribe_impl: initial call",
       "lines": [
-        241,
-        283
+        254,
+        296
       ],
       "status": "covered",
       "models": [
@@ -1098,7 +1098,7 @@
         "trace-validator",
         "repro-bugs (CE-9, CE-11)"
       ],
-      "notes": "Initial synchronous call wrapped in try/catch/finally on f4c60f9; on error the subscriber is unsubscribed and the error rethrown (339-342). CE-9 fixed.",
+      "notes": "Initial synchronous call wrapped in try/catch/finally on f4c60f9; on error the subscriber is unsubscribed and the error rethrown (292-294). CE-9 fixed.",
       "lineRef": "a8e0affb"
     },
     {
@@ -1107,8 +1107,8 @@
       "file": "src/core/store/subscription.ts",
       "function": "subscribe_impl: skipInitialCall",
       "lines": [
-        241,
-        283
+        254,
+        296
       ],
       "status": "covered",
       "models": [
@@ -1122,7 +1122,7 @@
         "property-tests (PBT-7)",
         "repro-bugs (CE-10)"
       ],
-      "notes": "skipInitialCall adds the subscriber to globals on f4c60f9 (326-329), so later writes notify it. CE-10 fixed.",
+      "notes": "skipInitialCall adds the subscriber to globals (279-282), so later writes notify it. CE-10 fixed.",
       "lineRef": "a8e0affb"
     },
     {
@@ -1131,8 +1131,8 @@
       "file": "src/core/store/subscription.ts",
       "function": "unsubscribe",
       "lines": [
-        215,
-        239
+        216,
+        240
       ],
       "status": "covered",
       "models": [
@@ -1155,8 +1155,8 @@
       "file": "src/core/store/subscription.ts",
       "function": "notifySubscribersForProxySet",
       "lines": [
-        287,
-        386
+        300,
+        399
       ],
       "status": "covered",
       "models": [
@@ -2117,8 +2117,8 @@
       "file": "src/core/store/subscription.ts",
       "location": "trackingCallback (158-201)",
       "lines": [
-        157,
-        200
+        158,
+        201
       ],
       "status": "partial",
       "notes": "StoreCore models busy/__rq re-entrant follow-up for key-tracking subscribers; NestedAndNotify models __gen dedupe. Other details not modelled."
@@ -2139,10 +2139,10 @@
       "id": "PR107-P5",
       "behavior": "Initial subscribe call in try/catch/finally; on error unsubscribe and rethrow; skipInitialCall adds to globals",
       "file": "src/core/store/subscription.ts",
-      "location": "subscribe_impl initial call (254-296); connect-time subscriber bag 242-253",
+      "location": "subscribe_impl initial call (254-296)",
       "lines": [
-        241,
-        283
+        254,
+        296
       ],
       "status": "partial",
       "notes": "StoreCore models the fixed leak behaviour (SubscribeThrows) and skipInitialCall -> globals."
@@ -2153,8 +2153,8 @@
       "file": "src/core/store/subscription.ts",
       "location": "unsubscribe (216-240)",
       "lines": [
-        215,
-        239
+        216,
+        240
       ],
       "status": "partial",
       "notes": "StoreCore models unsubscribe of own-store deps/globals; foreign _fx/__fw cleanup not modelled."
@@ -2165,8 +2165,8 @@
       "file": "src/core/store/subscription.ts",
       "location": "notifySubscribersForProxySet (300-399)",
       "lines": [
-        287,
-        386
+        300,
+        399
       ],
       "status": "partial",
       "notes": "Dep + global dispatch modelled by StoreCore; __pc flushing and error isolation not modelled."
@@ -2175,10 +2175,10 @@
       "id": "PR107-P8",
       "behavior": "New export queueStoreTrackersForKey: peer-store writes inside another store's batch queue this store's trackers",
       "file": "src/core/store/subscription.ts",
-      "location": "queueStoreTrackersForKey (393-406); callers set.ts:92, delete.ts:34, proxy.ts:74",
+      "location": "queueStoreTrackersForKey (406-419)",
       "lines": [
-        393,
-        406
+        406,
+        419
       ],
       "status": "partial",
       "notes": "MultiStoreBatch models the CE-2 fix outcome (peer write notified at outer commit), not the queue itself."
@@ -2254,10 +2254,10 @@
       "id": "PR107-P14",
       "behavior": "setState flushes __pc in finally; getState marks __g",
       "file": "src/core/store/traps/get.ts",
-      "location": "setState (75-100, flush 98), getState (58-69, __g at 64-66)",
+      "location": "setState (75-100, flush 98), getState (58-69, __g at 65)",
       "lines": [
-        71,
-        96
+        75,
+        100
       ],
       "status": "uncovered",
       "notes": "Not modelled."
