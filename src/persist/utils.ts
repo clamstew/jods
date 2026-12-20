@@ -1,6 +1,8 @@
 import { json } from "../json";
 import { onUpdate } from "../life-cycle/on-update";
 import { debug } from "../utils/debug";
+import { isComputed } from "../core/computed-value";
+import { STORE_CTX } from "../core/store/store-meta";
 import type { Store } from "../core/store";
 import type {
   PersistStorage,
@@ -17,9 +19,20 @@ import {
 import { saveStateToStorage } from "./storage"; // Import from local storage.ts
 
 /**
- * Symbol used to track which stores are being persisted
+ * Symbol used to track which stores are being persisted.
+ * Metadata itself lives in `persistMeta` so the store proxy is never mutated.
  */
 const PERSIST_SYMBOL = Symbol();
+
+/** Shared across mixed ESM/CJS copies of jods/persist. */
+const PERSIST_META_KEY = /*#__PURE__*/ Symbol.for("jods.persist.meta");
+
+const persistMeta: WeakMap<object, PersistMeta> = ((
+  globalThis as Record<PropertyKey, unknown>
+)[PERSIST_META_KEY] ??= new WeakMap()) as WeakMap<object, PersistMeta>; // persistMeta: persisted-store metadata
+
+/** Legacy string key written when `Symbol()` was coerced by the store proxy. */
+const LEGACY_META_KEY = "Symbol()";
 
 /**
  * Default error handler that logs to debug
@@ -29,6 +42,263 @@ export function defaultErrorHandler(
   operation: PersistOperation
 ): void {
   debug.error("persist", `Error during ${operation} operation:`, error);
+}
+
+function rawTarget(value: any): any {
+  return value?.__isProxy ? value.__raw : value; // __isProxy: nested proxy marker; __raw: raw nested value
+}
+
+function isPlainDataObject(value: any): value is Record<string, any> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value); // proto: object prototype
+  return proto === Object.prototype || proto === null;
+}
+
+function isComputedKey(target: any, key: string): boolean {
+  if (!target || typeof target !== "object") return false;
+  const ctx = target[STORE_CTX]; // ctx: store subscription context
+  if (ctx) return !!ctx.ck?.has?.(key); // ck: definedComputedKeys
+  return isComputed(rawTarget(target)?.[key]);
+}
+
+function hasComputedInRaw(
+  value: any,
+  seen: WeakSet<object> = new WeakSet(),
+  memo?: WeakMap<object, boolean> // memo: cached subtree computed flags
+): boolean {
+  if (typeof value === "function") return isComputed(value);
+  if (!value || typeof value !== "object") return false;
+
+  const raw = rawTarget(value);
+  if (!raw || typeof raw !== "object" || seen.has(raw)) return false;
+  if (memo) {
+    const cached = memo.get(raw);
+    if (cached !== undefined) return cached;
+  }
+  seen.add(raw);
+
+  let found = false;
+  if (Array.isArray(raw)) {
+    for (let i = 0; i < raw.length; i++) {
+      if (hasComputedInRaw(raw[i], seen, memo)) {
+        found = true;
+        break;
+      }
+    }
+  } else {
+    for (const key in raw) {
+      if (
+        Object.prototype.hasOwnProperty.call(raw, key) &&
+        hasComputedInRaw(raw[key], seen, memo)
+      ) {
+        found = true;
+        break;
+      }
+    }
+  }
+  memo?.set(raw, found);
+  return found;
+}
+
+function storeHasComputed(store: Store<any>): boolean {
+  const ctx = (store as any)[STORE_CTX]; // ctx: store subscription context
+  if (ctx?.ck?.size) return true; // ck: definedComputedKeys
+  if (ctx?.signals) {
+    for (const signal of ctx.signals.values()) {
+      if (hasComputedInRaw(signal[0]())) return true;
+    }
+    return false;
+  }
+  return hasComputedInRaw(store.getState());
+}
+
+function liveHasComputed(
+  live: any,
+  memo: WeakMap<object, boolean> // memo: cached subtree computed flags
+): boolean {
+  if (!live || typeof live !== "object") return false;
+
+  const ctx = live[STORE_CTX]; // ctx: store subscription context
+  if (ctx) return storeHasComputed(live);
+
+  const raw = rawTarget(live);
+  if (!raw || typeof raw !== "object") return false;
+  const cached = memo.get(raw);
+  if (cached !== undefined) return cached;
+  return hasComputedInRaw(raw, new WeakSet(), memo);
+}
+
+function clonePersistedValue(value: any): any {
+  if (typeof structuredClone !== "function") return value;
+  try {
+    return structuredClone(value);
+  } catch {
+    return value;
+  }
+}
+
+function assignPersistedValue(
+  target: Record<string, any>,
+  key: string,
+  value: any,
+  retryRaw: boolean
+): void {
+  try {
+    target[key] = clonePersistedValue(value);
+  } catch (err) {
+    debug.warn("persist", `Error assigning property ${key}:`, err);
+    if (!retryRaw) return;
+    target[key] = value;
+  }
+}
+
+function omitComputedFromSnapshot(snapshot: any, raw: any): any {
+  if (Array.isArray(snapshot)) {
+    const rawArr = Array.isArray(raw) ? raw : [];
+    return snapshot.map((item, index) =>
+      omitComputedFromSnapshot(item, rawArr[index])
+    );
+  }
+  if (!isPlainDataObject(snapshot)) return snapshot;
+
+  const result: Record<string, any> = {};
+  const rawObj = raw && typeof raw === "object" ? rawTarget(raw) : undefined;
+  for (const key of Object.keys(snapshot)) {
+    if (key === LEGACY_META_KEY) continue;
+    if (rawObj && isComputed(rawObj[key])) continue;
+    result[key] = omitComputedFromSnapshot(snapshot[key], rawObj?.[key]);
+  }
+  return result;
+}
+
+function snapshotStoreState(store: Store<any>): any {
+  const snap = json(store);
+  if (!storeHasComputed(store)) return snap;
+  const ctx = (store as any)[STORE_CTX]; // ctx: store subscription context
+  if (!ctx?.signals) return omitComputedFromSnapshot(snap, store.getState());
+
+  const raw: Record<string, any> = {};
+  for (const [key, signal] of ctx.signals) {
+    if (!(signal[0] as any).__del) raw[key] = signal[0](); // __del: deleted tombstone
+  }
+  return omitComputedFromSnapshot(snap, raw);
+}
+
+function mergeArray(
+  incoming: any[],
+  live: any[],
+  memo: WeakMap<object, boolean>
+): void {
+  const nextLen = incoming.length;
+  const shared = Math.min(live.length, nextLen);
+
+  for (let i = 0; i < shared; i++) {
+    const next = incoming[i];
+    const current = live[i];
+
+    if (
+      isPlainDataObject(next) &&
+      current &&
+      typeof current === "object" &&
+      !Array.isArray(current) &&
+      liveHasComputed(current, memo)
+    ) {
+      applyDataToTarget(next, current, false, memo);
+      continue;
+    }
+
+    if (
+      Array.isArray(next) &&
+      Array.isArray(current) &&
+      liveHasComputed(current, memo)
+    ) {
+      mergeArray(next, current, memo);
+      continue;
+    }
+
+    live[i] = clonePersistedValue(next);
+  }
+
+  for (let i = shared; i < nextLen; i++) {
+    live[i] = clonePersistedValue(incoming[i]);
+  }
+
+  if (live.length > nextLen) live.length = nextLen;
+}
+
+function applyDataToTarget(
+  data: Record<string, any>,
+  target: Record<string, any>,
+  isRoot: boolean,
+  memo: WeakMap<object, boolean>
+): void {
+  if (!data || typeof data !== "object") return;
+
+  for (const key in data) {
+    if (!Object.prototype.hasOwnProperty.call(data, key)) continue;
+    if (isRoot && key === "version") continue;
+    if (key === LEGACY_META_KEY) continue;
+    if (isComputedKey(target, key)) continue;
+
+    try {
+      const incoming = data[key];
+      const live = target[key];
+
+      if (
+        isPlainDataObject(incoming) &&
+        live &&
+        typeof live === "object" &&
+        !Array.isArray(live) &&
+        liveHasComputed(live, memo)
+      ) {
+        applyDataToTarget(incoming, live, false, memo);
+        continue;
+      }
+
+      if (
+        Array.isArray(incoming) &&
+        Array.isArray(live) &&
+        liveHasComputed(live, memo)
+      ) {
+        mergeArray(incoming, live, memo);
+        continue;
+      }
+
+      target[key] = clonePersistedValue(incoming);
+    } catch (err) {
+      debug.warn("persist", `Error assigning property ${key}:`, err);
+    }
+  }
+}
+
+function applyPlainDataToStore<T>(
+  data: VersionedState<T>,
+  store: Store<any>
+): void {
+  for (const key in data) {
+    if (
+      key !== "version" &&
+      key !== LEGACY_META_KEY &&
+      Object.prototype.hasOwnProperty.call(data, key)
+    ) {
+      try {
+        if (typeof structuredClone === "function") {
+          (store as Record<string, any>)[key] = structuredClone(
+            (data as Record<string, any>)[key]
+          );
+        } else {
+          (store as Record<string, any>)[key] = (data as Record<string, any>)[
+            key
+          ];
+        }
+      } catch (err) {
+        debug.warn("persist", `Error assigning property ${key}:`, err);
+        (store as Record<string, any>)[key] = (data as Record<string, any>)[
+          key
+        ];
+      }
+    }
+  }
 }
 
 /**
@@ -42,28 +312,17 @@ function applyDataToSingleStore<T>(
     return;
   }
 
-  for (const key in data) {
-    if (key !== "version" && Object.prototype.hasOwnProperty.call(data, key)) {
-      try {
-        // Handle circular references by using structured clone if available
-        if (typeof structuredClone === "function") {
-          (store as Record<string, any>)[key] = structuredClone(
-            (data as Record<string, any>)[key]
-          );
-        } else {
-          (store as Record<string, any>)[key] = (data as Record<string, any>)[
-            key
-          ];
-        }
-      } catch (err) {
-        debug.warn("persist", `Error assigning property ${key}:`, err);
-        // Fall back to direct assignment if structured clone fails
-        (store as Record<string, any>)[key] = (data as Record<string, any>)[
-          key
-        ];
-      }
-    }
+  if (!storeHasComputed(store)) {
+    applyPlainDataToStore(data, store);
+    return;
   }
+
+  applyDataToTarget(
+    data as Record<string, any>,
+    store as Record<string, any>,
+    true,
+    new WeakMap()
+  );
 }
 
 /**
@@ -77,6 +336,9 @@ function applyDataToMultipleStores<T>(
     return;
   }
 
+  const anyComputed = stores.some((store) => storeHasComputed(store));
+  const memo = new WeakMap<object, boolean>(); // memo: cached subtree computed flags
+
   // Track which properties have been applied to avoid duplicates
   const appliedProps = new Set<string>();
 
@@ -84,29 +346,47 @@ function applyDataToMultipleStores<T>(
     for (const key in data) {
       if (
         key !== "version" &&
+        key !== LEGACY_META_KEY &&
         Object.prototype.hasOwnProperty.call(data, key) &&
         key in store &&
         !appliedProps.has(key)
       ) {
+        if (anyComputed && isComputedKey(store, key)) {
+          appliedProps.add(key);
+          continue;
+        }
+
         try {
-          // Handle circular references by using structured clone if available
-          if (typeof structuredClone === "function") {
-            (store as Record<string, any>)[key] = structuredClone(
-              (data as Record<string, any>)[key]
-            );
+          const incoming = (data as Record<string, any>)[key];
+          const live = (store as Record<string, any>)[key];
+
+          if (
+            anyComputed &&
+            isPlainDataObject(incoming) &&
+            live &&
+            typeof live === "object" &&
+            !Array.isArray(live) &&
+            liveHasComputed(live, memo)
+          ) {
+            applyDataToTarget(incoming, live, false, memo);
+          } else if (
+            anyComputed &&
+            Array.isArray(incoming) &&
+            Array.isArray(live) &&
+            liveHasComputed(live, memo)
+          ) {
+            mergeArray(incoming, live, memo);
           } else {
-            (store as Record<string, any>)[key] = (data as Record<string, any>)[
-              key
-            ];
+            assignPersistedValue(
+              store as Record<string, any>,
+              key,
+              incoming,
+              true
+            );
           }
           appliedProps.add(key);
         } catch (err) {
           debug.warn("persist", `Error assigning property ${key}:`, err);
-          // Fall back to direct assignment if structured clone fails
-          (store as Record<string, any>)[key] = (data as Record<string, any>)[
-            key
-          ];
-          appliedProps.add(key);
         }
       }
     }
@@ -157,13 +437,13 @@ export function setupSubscriptions<T>(
 export function getCombinedState<T>(stores: Store<any>[]): T {
   // For a single store, just use its state
   if (stores.length === 1) {
-    return json(stores[0]);
+    return snapshotStoreState(stores[0]);
   }
 
   // For multiple stores, combine their states
   const combinedState: Record<string, any> = {};
   for (const storeItem of stores) {
-    const storeState = json(storeItem);
+    const storeState = snapshotStoreState(storeItem);
     // Check for property name collisions
     for (const key in storeState) {
       if (Object.prototype.hasOwnProperty.call(combinedState, key)) {
@@ -288,10 +568,10 @@ export function markStoresAsPersisted(
   storage: PersistStorage
 ): void {
   for (const store of stores) {
-    (store as any)[PERSIST_SYMBOL] = {
+    persistMeta.set(store as object, {
       key,
       storage,
-    };
+    });
   }
 }
 
@@ -300,7 +580,7 @@ export function markStoresAsPersisted(
  */
 export function unmarkStoresAsPersisted(stores: Store<any>[]): void {
   for (const store of stores) {
-    delete (store as any)[PERSIST_SYMBOL];
+    persistMeta.delete(store as object);
   }
 }
 
@@ -325,7 +605,7 @@ export function isPersisted(store: unknown): boolean {
   return (
     typeof store === "object" &&
     store !== null &&
-    PERSIST_SYMBOL in (store as any)
+    persistMeta.has(store as object)
   );
 }
 
@@ -335,7 +615,7 @@ export function isPersisted(store: unknown): boolean {
  */
 export function getPersistMeta(store: unknown): PersistMeta | undefined {
   if (!isPersisted(store)) return undefined;
-  return (store as any)[PERSIST_SYMBOL];
+  return persistMeta.get(store as object);
 }
 
 /**

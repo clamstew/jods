@@ -391,7 +391,7 @@ Creates a history tracker with time-travel capabilities. Import from `jods/histo
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store snapshots and **auto-saves on proxy writes** after the initial load. Pass `localStorage` / `sessionStorage` directly, or adapters from `jods/persist/adapters` (`createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). General REST/CRUD stays with `fetch`. See the [State Persistence](#state-persistence) section for details.
+Persists store snapshots and **auto-saves on proxy writes** after the initial load. Pass `localStorage` / `sessionStorage` directly, or adapters from `jods/persist/adapters` (`createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. General REST/CRUD stays with `fetch`. See the [State Persistence](#state-persistence) section for details.
 
 ### 🌐 `sync(socket, store, options?)` (`jods/sync`)
 
@@ -1009,7 +1009,7 @@ Always import from the specific module path rather than relying on nested import
 
 ## 💾 State Persistence
 
-`persist()` loads a snapshot, then **auto-saves on proxy writes**. Use `localStorage`, `sessionStorage`, or adapters from `jods/persist/adapters` (`createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`). General REST/CRUD stays with `fetch`.
+`persist()` loads a snapshot, then **auto-saves on proxy writes**. Use `localStorage`, `sessionStorage`, or adapters from `jods/persist/adapters` (`createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`). `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. General REST/CRUD stays with `fetch`.
 
 ```js
 import { store } from "jods";
