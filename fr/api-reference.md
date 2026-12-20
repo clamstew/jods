@@ -526,7 +526,7 @@ class XBadge extends JodsElement {
 }
 ```
 
-Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Prefer `this.items = [...this.items, x]` over `this.items.push(x)`. For mutable collections, use `store()` (`state = store({ items: [] })`).
+Boolean attributes use HTML presence. A default of `true` still becomes `false` when the attribute is missing. Props do not reflect to attributes by default. Array and object defaults are shared by reference. Prefer `this.items = [...this.items, x]` over `this.items.push(x)`. For mutable collections, use `store()` (`state = store({ items: [] })`). In development, plain-object and array defaults are deep-frozen with a warning. The `development` export loads that build; production stays **0 B**.
 
 See [Using jods with Web Components](/guides/web-components).
 
