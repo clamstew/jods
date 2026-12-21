@@ -1,8 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
+import { json } from "../../../json";
 import { batch } from "../../../batch/index";
 import { STORE_CTX } from "../../../core/store/store-meta";
+import { JodsElement, define } from "../../../element";
+
+const tick = () => new Promise<void>((r) => setTimeout(r));
+let uid = 0;
 
 function signalsOf(s: object) {
   return (s as any)[STORE_CTX].signals as Map<string, [{ __del?: number }, unknown]>;
@@ -93,5 +98,67 @@ describe("deleted-key __del tombstone pruning", () => {
     expect(c()).toBe(-1);
     s.a = 7;
     expect(c()).toBe(7);
+  });
+
+  it("keeps notifying a cross-store subscriber after delete and re-add", () => {
+    const t = store({ n: 0 });
+    const s = store({ temp: "a" as string | undefined });
+    const seen: Array<string | undefined> = [];
+    t.subscribe(() => {
+      seen.push(s.temp);
+    });
+    seen.length = 0;
+
+    delete s.temp;
+    expect(signalsOf(s).has("temp")).toBe(true);
+    s.temp = "b";
+    s.temp = "c";
+    expect(seen).toEqual([undefined, "b", "c"]);
+  });
+
+  it("omits deleted keys from json() whether or not a tombstone is retained", () => {
+    const idle = store({ a: 1 as number | undefined, b: 2 });
+    delete idle.a;
+    expect(json(idle)).toEqual({ b: 2 });
+    expect(signalsOf(idle).has("a")).toBe(false);
+
+    const held = store({ a: 1 as number | undefined, b: 2 });
+    const c = computed(() => ("a" in held ? held.a : -1));
+    expect(c()).toBe(1);
+    delete held.a;
+    expect(signalsOf(held).has("a")).toBe(true);
+    expect(json(held)).toEqual({ b: 2 });
+  });
+});
+
+describe("JodsElement auto-track after delete and re-add", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("re-renders when a tracked key is deleted then re-added", async () => {
+    const s = store({ temp: "a" as string | undefined });
+    class El extends JodsElement {
+      render() {
+        this.textContent = String(s.temp);
+      }
+    }
+    define(`del-readd-${++uid}`, El);
+    const el = new El();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("a");
+
+    delete s.temp;
+    await tick();
+    expect(el.textContent).toBe("undefined");
+    expect(signalsOf(s).has("temp")).toBe(true);
+
+    s.temp = "b";
+    await tick();
+    expect(el.textContent).toBe("b");
+
+    s.temp = "c";
+    await tick();
+    expect(el.textContent).toBe("c");
   });
 });

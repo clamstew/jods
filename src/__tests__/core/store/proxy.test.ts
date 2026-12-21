@@ -375,7 +375,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       const success = delete proxy.toBeDeleted;
 
       expect(success).toBe(true);
-      // No computed holds this key, so the idle tombstone is pruned.
+      // No subscriber holds this key, so the idle tombstone is pruned.
       expect(signals.has("toBeDeleted")).toBe(false);
       expect("toBeDeleted" in proxy).toBe(false);
       expect(ck.has("toBeDeleted")).toBe(false); // Ensure also removed from defined keys if it was
@@ -387,10 +387,9 @@ describe("Proxy Handler (proxy.ts)", () => {
       // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
 
-    it("keeps a tombstone when a computed markDirty still holds the key", () => {
+    it("keeps a tombstone when a subscriber still holds the key", () => {
       const signal = createSignal("value");
-      const markDirty = Object.assign(() => {}, { __m: 1 }); // __m: markDirty brand
-      (signal[0] as any).subscribers.add(markDirty);
+      (signal[0] as any).subscribers.add(() => {});
       signals.set("held", signal);
       target.held = "value";
       pb.value = { held: "value" };
