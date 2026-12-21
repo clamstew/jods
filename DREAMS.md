@@ -146,6 +146,44 @@ Size-golf: **3 attempts** (cap). Final tip holds `{ store }` at **0 B Δ**.
 
 ## Web Component API Dreams
 
+### 2026-12-21 — Connect-Scoped `this.signal` (`AbortSignal`) on `JodsElement` + Remaining Surface Audit
+
+- **Direction:** Audit the remaining post-auto-tracking `JodsElement` ergonomics surface (lifecycle cleanup, attribute reflection, Shadow DOM events, form-associated custom elements) and prototype the highest-leverage 95%-case win: a lazy, connect-scoped `AbortSignal` (`get signal(): AbortSignal`) that auto-aborts on disconnect and refreshes on reconnect, with **0 B added to `{ store }` core**.
+- **Scratch branch:** `cursor/dream-wc-lifecycle-signal` (commit `fd757de44d9e83f7e813213ecfe836184cbf4f8d`, off `main`, no PR).
+- **GitHub issue:** #270 (https://github.com/clamstew/jods/issues/270)
+- **Related:** #84 (WC target API), #180 (Jods idioms audit), #214 (auto-tracked stores, shipped).
+
+#### Ecosystem comparison (lifecycle cleanup & side effects)
+
+| Library | External listeners & async cleanup | Bundle / API overhead | AI-agent footguns |
+| --- | --- | --- | --- |
+| Vanilla Custom Elements | Manual `AbortController` in `connectedCallback` + `disconnectedCallback` | 0 B | High — forgotten teardown or `build()`-scoped controller breaks on reconnect |
+| Lit | `ReactiveController` class (`hostConnected` / `hostDisconnected`) | Controller class ceremony | Medium — custom abstraction, no built-in `AbortSignal` |
+| Stencil | `@Listen('keydown', { target: 'window' })` | Compiler decorator; doesn't cover `fetch()` | Medium — decorator magic + separate async teardown |
+| FAST | Manual `connectedCallback` / `disconnectedCallback` | Manual | High |
+| **`jods/element` + `this.signal` (prototype)** | **`const { signal } = this` (auto-aborted on disconnect, fresh on reconnect)** | **+72–81 B gzip on `jods/element` (0 B on `{ store }`)** | **Lowest** — standard Web Platform `AbortSignal`, zero teardown boilerplate |
+
+#### Measurements (`cursor/dream-wc-lifecycle-signal`)
+
+- `pnpm test:fast:quiet`: **112 files, 1,353 tests passed**, 5 skipped (includes new `src/__tests__/element/signal.test.ts`); `type-check`, `lint`, `build` all pass.
+- Exact `pnpm exec size-limit --json` gzipped bytes (3 golf passes bottomed out at ~2,036 B / +72 B; spec-accurate form kept at +81 B; `.size-limit.json` untouched):
+  - `{ store }`: 4,691 → **4,691 B (0 B Δ)**
+  - `full main`: 6,443 → **6,443 B (0 B Δ)**
+  - `jods/element`: 1,964 → **2,045 B (+81 B)** (over current 2,000 B cap by 45 B — element only had 36 B headroom left)
+  - All other entries: **0 B Δ**
+- Dev warning for disconnected / `build()` reads is present in `element.dev.js` and stripped from production `element.js` (**0 B**).
+
+#### Other Web Component API candidates evaluated (kept as recipes / dead ends for `jods/element`)
+
+- **Reflected attributes (`static reflect` / `reflect(false)`):** Lit `@property({ reflect: true })`, Stencil `@Prop({ reflect: true })`, FAST `@attr`. Useful for CSS attribute selectors like `my-dialog[open]`, but either adds a second static field or breaks the plain-object beauty of `static props = { open: false }` plus adds attribute-mutation re-entrancy guards. **Verdict:** keep as a 3-line getter/setter recipe in `web-components.md`.
+- **`this.emit(name, detail, init?)` (Shadow-DOM-safe `CustomEvent`):** Stencil `@Event()`, FAST `this.$emit()`. Helps avoid forgetting `{ bubbles: true, composed: true }` in Shadow DOM widgets (~60 B), but in Jods's store-first architecture shared state mutates stores directly, and `emit` is a framework-specific name rather than a Web Platform primitive. **Verdict:** not worth the base-class surface area right now; keep `dispatchEvent(new CustomEvent(...))` as standard JS.
+- **Form-Associated Custom Elements (`static formAssociated = true` / `ElementInternals`):** High vanilla boilerplate (`attachInternals`, `setFormValue`, `setValidity`, 4 form callbacks), but only needed by custom form inputs (~5–10% of components), not the 95% case. **Verdict:** keep as docs recipe (or a separate tree-shakeable subpath if demand arises), never in `jods/element`.
+
+#### Taste questions for Clay
+
+1. Is `this.signal` worth bumping `jods/element`'s cap from `2 kB` to `2.1 kB` (+72–81 B, 0 B on `{ store }`), or should `AbortController` stay a docs recipe to hold the 2.0 kB line?
+2. If shipped, do you prefer `this.signal` (matches `Request.signal`, `NavigateEvent.signal`, `AbortController.signal` and enables `const { signal } = this`) or `this.abortSignal`?
+
 ### 2026-12-20 — Zero-Config Automatic Store Tracking for `JodsElement`
 
 - **Direction:** Eliminate the #1 remaining ceremony & silent-bug trap in `jods/element` — manually declaring `store = ...` / `stores = [...]` — by automatically tracking any jods `store()` or standalone `computed()` read during `render()` with **0 B added to `{ store }` core**.
