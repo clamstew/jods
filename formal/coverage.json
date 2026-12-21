@@ -1798,7 +1798,7 @@
     {
       "module": "element",
       "count": 4,
-      "status": "ELEM-110 partly covered by ElementBinding (connectedCallback 197-234, _paint 245-283); update/disconnect, static props + dev-only deep-freeze (lines 10-129), PR #190 static define() (lines 158-162), and PR #217 (#213) zero-config auto-tracking fallback (_paint 264-277, _q 163-170) not modeled"
+      "status": "ELEM-110 partly covered by ElementBinding (connectedCallback 243-280, _paint 291-329); update/disconnect, static props + dev-only deep-freeze (lines 10-129), PR #190 static define() (lines 158-208), and PR #217 (#213) zero-config auto-tracking fallback (_paint 310-323, _q 209-216) not modeled"
     },
     {
       "module": "persist / sync / stream / frameworks",

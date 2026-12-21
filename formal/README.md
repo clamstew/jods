@@ -71,7 +71,7 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 
 ## Modes
 
-- `main`: behaviour of `main` @ `81a06e9c` (`jods@3.2.0`), including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split, and PR #116 `throttleMs` coalescing in `HistoryCore`.
+- `main`: behaviour of `main` @ `cdc267c0` (`jods@3.3.0`), including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split, and PR #116 `throttleMs` coalescing in `HistoryCore`.
 - `main_fc01b76f`: `HistoryCore` only; behaviour of `main` @ `fc01b76f` (`jods@3.1.0`) before PR #206 (10 ms `setTimeout` `isTimeTraveling` reset window, `HIST-1`), kept for comparison.
 - `main_25abae0f`: `HistoryCore` only; behaviour of `main` @ `25abae0f` before PR #116 (unthrottled / `throttleMs` ignored), kept for comparison (used as `main_25abae0f_throttle100` with `ThrottleMs = 100`).
 - `main_a2af28f`: `ElementBinding` only; behaviour of `main` @ `a2af28f` before PR #108 (two initial paints for two stores), kept for comparison.
