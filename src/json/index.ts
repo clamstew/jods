@@ -115,7 +115,7 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
   if (!raws) lastRaws.set(proxy, (raws = new Map()));
   const next: any = {};
   for (const [key, signal] of signals) {
-    if (ck.has(key)) continue;
+    if (ck.has(key) || (signal[0] as any).__del) continue; // __del: deleted tombstone
     const raw = signal[0]();
     if (raw !== null && typeof raw === "object") {
       if (nestedComputed(prevCp, key) || nested === true) {
