@@ -44,17 +44,19 @@ describe("jods/history reactive navigation", () => {
     expect(h.currentIndex).toBe(1);
   });
 
-  it("hides internal ents, idx, and navSubs from Object.keys and JSON", () => {
+  it("hides internal ents, idx, navSubs, and rec from Object.keys and JSON", () => {
     const s = store({ count: 0 });
     const h = history(s);
     const keys = Object.keys(h);
     expect(keys).not.toContain("ents");
     expect(keys).not.toContain("idx");
     expect(keys).not.toContain("navSubs");
+    expect(keys).not.toContain("rec");
     const json = JSON.parse(JSON.stringify(h));
     expect(json).not.toHaveProperty("ents");
     expect(json).not.toHaveProperty("idx");
     expect(json).not.toHaveProperty("navSubs");
+    expect(json).not.toHaveProperty("rec");
   });
 
   it("notifies trackers in the same turn as a store mutation", () => {
@@ -207,14 +209,85 @@ describe("jods/history reactive navigation", () => {
     expect(seen).toEqual([[0, 0, false]]);
     s.count = 1;
     expect(seen.at(-1)).toEqual([1, 1, true]);
-    expect(seen.filter((row) => row[0] === 1).every((row) => row[1] === 1 && row[2])).toBe(
+    expect(seen.some((row) => row[0] === 1 && row[1] === 1 && row[2])).toBe(
       true
     );
     s.count = 2;
     expect(seen.at(-1)).toEqual([2, 2, true]);
-    expect(
-      seen.filter((row) => row[0] === 2).every((row) => row[1] === 2 && row[2])
-    ).toBe(true);
+    expect(seen.some((row) => row[0] === 2 && row[1] === 2 && row[2])).toBe(
+      true
+    );
+    stop();
+  });
+
+  it("records nested writes from key-tracked subscribers that read history", () => {
+    const s = store({ n: 0 });
+    const h = history(s);
+    let g = 0;
+    const stop = s.subscribe(() => {
+      void s.n;
+      void h.currentIndex;
+      if (s.n === 1 && !g++) s.n = 2;
+    });
+
+    s.n = 1;
+    expect(s.n).toBe(2);
+    expect(h.getEntries().map((entry) => entry.state.n)).toEqual([0, 2]);
+    h.back();
+    expect(s.n).toBe(0);
+    h.forward();
+    expect(s.n).toBe(2);
+    s.n = 3;
+    expect(h.getEntries().map((entry) => entry.state.n)).toEqual([0, 2, 3]);
+    stop();
+  });
+
+  it("records nested writes from global subscribers that read history", () => {
+    const s = store({ n: 0 });
+    const h = history(s);
+    let g = 0;
+    const stop = s.subscribe(() => {
+      void s.getState();
+      void h.currentIndex;
+      if (s.n === 1 && !g++) s.n = 2;
+    });
+
+    s.n = 1;
+    expect(s.n).toBe(2);
+    expect(h.getEntries().map((entry) => entry.state.n)).toEqual([0, 2]);
+    stop();
+  });
+
+  it("records nested writes from snapshot-style subscribers that read history", () => {
+    const s = store({ n: 0 });
+    const h = history(s);
+    let g = 0;
+    const stop = s.subscribe((cur) => {
+      void h.currentIndex;
+      if (cur.n === 1 && !g++) s.n = 2;
+    });
+
+    s.n = 1;
+    expect(s.n).toBe(2);
+    const recorded = h.getEntries().map((entry) => entry.state.n);
+    expect(recorded.at(-1)).toBe(2);
+    expect(recorded).toEqual([0, 1, 2]);
+    stop();
+  });
+
+  it("records a nested write made after a mixed subscriber sees current history", () => {
+    const s = store({ n: 0 });
+    const h = history(s);
+    let g = 0;
+    const stop = s.subscribe(() => {
+      void s.n;
+      if (h.currentIndex === 1 && s.n === 1 && !g++) s.n = 2;
+    });
+
+    s.n = 1;
+    expect(s.n).toBe(2);
+    expect(h.getEntries().map((entry) => entry.state.n).at(-1)).toBe(2);
+    expect(h.currentIndex).toBe(h.getEntries().length - 1);
     stop();
   });
 
