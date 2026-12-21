@@ -223,7 +223,7 @@ History records in-place nested property writes and array mutators (`push`, `spl
 - 🧹 `clear()`: Reset history to the current state
 - 🗑️ `destroy()`: Unsubscribe and release
 
-`canBack`, `canForward`, `currentIndex`, and `entries` are reactive. `JodsElement.render()`, `computed()`, and `onUpdate()` re-run when those values change.
+`canBack`, `canForward`, `currentIndex`, and `entries` are reactive. `JodsElement.render()`, `computed()`, and `onUpdate()` re-run when those values change. Same-store subscribers see the new `currentIndex` and `canBack` on the write that records them.
 
 **Example:**
 

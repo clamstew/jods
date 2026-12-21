@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { store, computed, onUpdate } from "../../index";
 import { history } from "../../history";
+import { batch } from "../../batch";
 import { JodsElement, define } from "../../element";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
@@ -208,15 +209,73 @@ describe("jods/history reactive navigation", () => {
 
     expect(seen).toEqual([[0, 0, false]]);
     s.count = 1;
-    expect(seen.at(-1)).toEqual([1, 1, true]);
-    expect(seen.some((row) => row[0] === 1 && row[1] === 1 && row[2])).toBe(
-      true
-    );
     s.count = 2;
-    expect(seen.at(-1)).toEqual([2, 2, true]);
-    expect(seen.some((row) => row[0] === 2 && row[1] === 2 && row[2])).toBe(
-      true
-    );
+    s.count = 3;
+    expect(seen).toHaveLength(4);
+    expect(seen).toEqual([
+      [0, 0, false],
+      [1, 1, true],
+      [2, 2, true],
+      [3, 3, true],
+    ]);
+    expect(
+      seen.every(
+        ([count, index, canBack]) =>
+          index === count && canBack === count > 0
+      )
+    ).toBe(true);
+    stop();
+  });
+
+  it("delivers fresh history once to a subscriber registered before history()", () => {
+    const s = store({ count: 0 });
+    const seen: Array<[number, number, boolean]> = [];
+    let h: ReturnType<typeof history> | undefined;
+    const stop = s.subscribe(() => {
+      if (!h) return;
+      seen.push([s.count, h.currentIndex, h.canBack]);
+    });
+    h = history(s);
+
+    s.count = 1;
+    s.count = 2;
+    s.count = 3;
+    expect(seen).toHaveLength(3);
+    expect(seen).toEqual([
+      [1, 1, true],
+      [2, 2, true],
+      [3, 3, true],
+    ]);
+    expect(
+      seen.every(
+        ([count, index, canBack]) =>
+          index === count && canBack === count > 0
+      )
+    ).toBe(true);
+    stop();
+  });
+
+  it("delivers fresh history once for writes inside batch()", () => {
+    const s = store({ count: 0 });
+    const h = history(s);
+    const seen: Array<[number, number, boolean]> = [];
+    const stop = s.subscribe(() => {
+      seen.push([s.count, h.currentIndex, h.canBack]);
+    });
+
+    expect(seen).toEqual([[0, 0, false]]);
+    batch(s, () => {
+      s.count = 1;
+      s.count = 2;
+      s.count = 3;
+    });
+    expect(seen).toHaveLength(2);
+    expect(seen).toEqual([
+      [0, 0, false],
+      [3, 1, true],
+    ]);
+    expect(h.currentIndex).toBe(1);
+    expect(h.getEntries().map((entry) => entry.state.count)).toEqual([0, 3]);
     stop();
   });
 
