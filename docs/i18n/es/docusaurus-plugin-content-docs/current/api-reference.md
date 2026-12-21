@@ -676,7 +676,7 @@ La sincronización de stores entre pestañas y clientes vive en la entrada separ
 
 ### 🧪 Helpers Zod (`jods/zod`)
 
-Helpers de esquema `j` / `jod` para stores. Peer: `zod`. Consulta [Integración con Zod](/zod-integration).
+Helpers de esquema `j` / `jod` para stores. Dependencia peer: `zod`. Consulta [Integración con Zod](/zod-integration).
 
 ### 🧭 React Router (`jods/react-router`)
 

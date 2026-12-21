@@ -74,7 +74,7 @@ const next = json(user);
 
 Enregistre une fonction de rappel déclenchée chaque fois que le store change.
 
-`onUpdate` est une fine enveloppe autour de `store.subscribe()`. Le callback reçoit des instantanés `(newState, oldState)`. Les clés `computed()` de premier niveau sur ces instantanés sont des **valeurs évaluées**, comme les lectures directes du proxy telles que `store.total`. Les clés `computed()` imbriquées ne sont pas parcourues sur les instantanés `onUpdate` ; utilisez `json(store)` lorsque vous avez besoin de valeurs calculées imbriquées évaluées. Les propriétés qui sont des fonctions plaines restent des fonctions et ne sont pas invoquées. `getState()` reste brut et peut encore contenir des fonctions enveloppe computed.
+`onUpdate` est une fine enveloppe autour de `store.subscribe()`. Le callback reçoit des instantanés `(newState, oldState)`. Les clés `computed()` de premier niveau sur ces instantanés sont des **valeurs évaluées**, comme les lectures directes du proxy telles que `store.total`. Les clés `computed()` imbriquées ne sont pas parcourues sur les instantanés `onUpdate` ; utilisez `json(store)` lorsque vous avez besoin de valeurs calculées imbriquées évaluées. Les propriétés qui sont des fonctions simples restent des fonctions et ne sont pas invoquées. `getState()` reste brut et peut encore contenir des fonctions enveloppe computed.
 
 **Paramètres :**
 
@@ -676,7 +676,7 @@ La synchronisation de stores entre onglets et clients vit sur l'entrée séparé
 
 ### 🧪 Helpers Zod (`jods/zod`)
 
-Helpers de schéma `j` / `jod` pour les stores. Peer : `zod`. Voir [Intégration Zod](/zod-integration).
+Helpers de schéma `j` / `jod` pour les stores. Dépendance peer : `zod`. Voir [Intégration Zod](/zod-integration).
 
 ### 🧭 React Router (`jods/react-router`)
 
