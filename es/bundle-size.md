@@ -15,13 +15,13 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | Entrada | Importación | Gzip | Peers excluidos |
 | --- | --- | ---: | --- |
 | Núcleo `{ store }` | `import { store } from "jods"` | **4.58 kB** | - |
-| `jods` principal completo | `import * from "jods"` | 6.47 kB | - |
+| `jods` principal completo | `import * from "jods"` | 6.48 kB | - |
 | `jods/batch` | `jods/batch` | 1.50 kB | - |
-| `jods/element` | `jods/element` | 1.71 kB | - |
+| `jods/element` | `jods/element` | 1.83 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 3.04 kB | - |
+| `jods/history` | `jods/history` | 3.84 kB | - |
 | `jods/persist` | `jods/persist` | 4.00 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
@@ -30,8 +30,8 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/sync` | `jods/sync` | 4.83 kB | - |
 | `jods/stream` | `jods/stream` | 3.01 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.24 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.19 kB | `preact` |
+| `jods/react` | `jods/react` | 9.25 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.20 kB | `preact` |
 | `jods/remix` | `jods/remix` | 12.46 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 12.48 kB | `react`, `react-router` |
 
@@ -49,7 +49,7 @@ Las importaciones por subruta son amigables con el tree-shaking e independientes
 import { store, computed, json } from "jods";
 ```
 
-**4.58 kB** gzip para `{ store }` (la entrada principal completa es **6.47 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.50 kB**) solo cuando necesites actualizaciones coalescidas.
+**4.58 kB** gzip para `{ store }` (la entrada principal completa es **6.48 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.50 kB**) solo cuando necesites actualizaciones coalescidas.
 
 ### Store + Web Components / plantillas HTML
 
@@ -62,7 +62,7 @@ import { define } from "jods/element";
 // import { reconcileList } from "jods/list"; // +522 B
 ```
 
-Store núcleo + **1.71 kB** para `jods/element`. Añade `jods/h` (**401 B**) para hyperscript o `jods/html` (**2.93 kB**) para tagged templates. Añade `jods/list` (**522 B**) para filas con clave. Los helpers no usados se quedan en 0 bytes.
+Store núcleo + **1.83 kB** para `jods/element`. Añade `jods/h` (**401 B**) para hyperscript o `jods/html` (**2.93 kB**) para tagged templates. Añade `jods/list` (**522 B**) para filas con clave. Los helpers no usados se quedan en 0 bytes.
 
 `JodsElement.render()` puede devolver un resultado `html\`...\``. El elemento lo monta a través de `Symbol.for("jods.render")`. Importar `jods/element` no arrastra `jods/html` ni `jods/list`.
 
@@ -75,7 +75,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Enlace con React (**9.24 kB**, sin contar React) + persist (**4.00 kB**) + history (**3.04 kB**), encima del store núcleo que ya usas.
+Enlace con React (**9.25 kB**, sin contar React) + persist (**4.00 kB**) + history (**3.84 kB**), encima del store núcleo que ya usas.
 
 ### React Router / Remix full-stack
 

@@ -89,6 +89,10 @@ interface HistoryEntry<T> {
 interface IHistory<T> {
   getEntries(): HistoryEntry<T>[];
   getCurrentIndex(): number;
+  readonly entries: HistoryEntry<T>[];
+  readonly currentIndex: number;
+  readonly canBack: boolean;
+  readonly canForward: boolean;
   travelTo(index: number): void;
   back(): void; // no-op au début de l'historique
   forward(): void; // no-op à la fin de l'historique
@@ -96,6 +100,8 @@ interface IHistory<T> {
   destroy(): void; // se désabonner et libérer
 }
 ```
+
+`canBack`, `canForward`, `currentIndex` et `entries` sont réactifs. Les lire dans `JodsElement.render()`, `computed()` ou `onUpdate()` suit la navigation de l'historique, y compris les mutations du store qui enregistrent une nouvelle entrée, `back()`, `forward()`, `travelTo()` et `clear()`. Les valeurs se mettent à jour dans le même tour que le changement d'historique. Un abonné du même store qui lit `currentIndex`, `canBack` ou `entries` pendant cette écriture voit l'état de navigation validé une seule fois, y compris lorsque l'abonné a été enregistré avant `history()` ou que les écritures ont tourné dans `batch()`. `entries[currentIndex]` est l'entrée live de cette écriture. `entries` et `getEntries()` renvoient le tableau d'entrées live, pas un instantané.
 
 ## 💡 Exemples avancés
 
@@ -199,6 +205,28 @@ function TextEditor() {
 }
 ```
 
+Le même état de navigation est réactif pour les Web Components :
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+import { JodsElement } from "jods/element";
+
+const documentStore = store({ text: "" });
+const docHistory = history(documentStore);
+
+class HistoryBar extends JodsElement {
+  render() {
+    this.textContent = `${docHistory.currentIndex}:${
+      docHistory.canBack ? "undo" : "-"
+    }:${docHistory.canForward ? "redo" : "-"}`;
+  }
+}
+HistoryBar.define("history-bar");
+```
+
+`render()` lit `canBack`, `canForward` et `currentIndex`, donc la barre se repeint quand l'historique bouge. Aucun minuteur ni compteur annexe n'est requis.
+
 ## 🔄 Fonctionnement
 
 Le helper `history()` :
@@ -207,8 +235,9 @@ Le helper `history()` :
 2. S'abonne aux changements du store
 3. Stocke des instantanés (avec des diffs optionnels) jusqu'à `maxEntries`
 4. Restaure les instantanés (y compris les définitions calculées) lors du voyage dans le temps
+5. Continue d'enregistrer les éditions suivantes après le voyage dans le temps, y compris les stores avec des propriétés `computed()`
 
-Vous continuez à muter le store proxy comme d'habitude ; l'historique observe ces mises à jour.
+Vous continuez à muter le store proxy comme d'habitude ; l'historique observe ces mises à jour. Les écritures imbriquées sur place (`store.cards[0].title = "t1"`) et les mutateurs de tableaux (`push`, `pop`, `splice` et similaires) enregistrent chacun un instantané, comme une affectation de premier niveau. Enveloppez plusieurs de ces écritures dans `batch()` lorsqu'elles doivent partager une seule étape d'annulation.
 
 ## 🧠 Bonnes pratiques
 

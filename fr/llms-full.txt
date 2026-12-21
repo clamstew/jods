@@ -1196,7 +1196,7 @@ Règles à fort signal. Sûres à citer dans `llms.txt` / `llms-full.txt`.
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas en place.
 - Utilisez `store()` pour les collections mutables et l'état par instance.
 - Utilisez `reconcileList` depuis `jods/list` lorsque les lignes contiennent des inputs ou doivent conserver le focus.
-- Ajoutez `jods/persist` (**4.00 kB**) pour la sauvegarde automatique, `jods/persist/local` lorsque vous n'avez besoin que de `localStorage`, ou `jods/persist/indexeddb` pour une persistance IndexedDB légère. Ajoutez `jods/history` (**3.04 kB**) pour undo et redo. Les sous-chemins inutilisés ajoutent **0 B**.
+- Ajoutez `jods/persist` (**4.00 kB**) pour la sauvegarde automatique, `jods/persist/local` lorsque vous n'avez besoin que de `localStorage`, ou `jods/persist/indexeddb` pour une persistance IndexedDB légère. Ajoutez `jods/history` (**3.84 kB**) pour undo et redo. Les sous-chemins inutilisés ajoutent **0 B**.
 
 ### 🔌 Serveur MCP local (`jods-mcp`) {#jods-mcp}
 
@@ -1459,15 +1459,21 @@ Crée un suivi d'historique avec des capacités de voyage dans le temps pour un 
 
 Lorsque `throttleMs > 0`, les mutations à l'intérieur de la fenêtre partagent une entrée finale qui se compare au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout minuteur en attente afin qu'il ne puisse pas écrire plus tard.
 
+L'historique enregistre les écritures imbriquées sur place et les mutateurs de tableaux (`push`, `splice`, `pop` et similaires) comme des entrées distinctes. Utilisez `batch()` pour regrouper plusieurs de ces mutations en une seule étape d'historique.
+
 **Retourne :** Un contrôleur `IHistory<T>` :
 
 - ⏮️ `back()` : Reculer d'un pas (sans effet au début)
 - ⏭️ `forward()` : Avancer d'un pas (sans effet à la fin)
 - 🔢 `travelTo(index)` : Aller à un index précis
-- 📜 `getEntries()` : Entrées d'historique (`{ state, timestamp, diff? }`)
-- 📍 `getCurrentIndex()` : Index actuel dans la liste d'entrées
+- 📜 `getEntries()` / `entries` : Entrées d'historique (`{ state, timestamp, diff? }`). Les deux renvoient le tableau live, pas un instantané
+- 📍 `getCurrentIndex()` / `currentIndex` : Index actuel dans la liste d'entrées
+- ↩️ `canBack` : Vrai lorsque `back()` peut se déplacer
+- ↪️ `canForward` : Vrai lorsque `forward()` peut se déplacer
 - 🧹 `clear()` : Réinitialiser l'historique à l'état actuel
 - 🗑️ `destroy()` : Se désabonner et libérer les ressources
+
+`canBack`, `canForward`, `currentIndex` et `entries` sont réactifs. `JodsElement.render()`, `computed()` et `onUpdate()` se relancent lorsque ces valeurs changent. Les abonnés du même store voient le nouveau `currentIndex`, `canBack` et `entries` sur l'écriture qui les enregistre.
 
 **Exemple :**
 
@@ -1802,7 +1808,7 @@ Utilisez `into: "messages"` (push/affectation), `into: (event, store) => { ... }
 
 #### 🧱 `JodsElement` (`jods/element`)
 
-Classe de base facultative pour les Web Components. Appelle `build(root)` une fois à la première connexion, suit automatiquement les lectures de stores jods dans `render()`, se désabonne à la déconnexion, et regroupe les rerenders dans une seule microtâche. Les `store` / `stores` explicites restent pris en charge. Facultatifs : `static shadow` et `static props`. Importez-le depuis l'entrée séparée `jods/element` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal.
+Classe de base facultative pour les Web Components. Appelle `build(root)` une fois à la première connexion, suit automatiquement les lectures de stores jods dans `render()`, se désabonne à la déconnexion, et regroupe les rerenders dans une seule microtâche. Les `store` / `stores` explicites restent pris en charge. Facultatifs : `static shadow`, `static props`, et hydratation opt-in `static hydrate`. Importez-le depuis l'entrée séparée `jods/element` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal.
 
 ```js
 // counter-card.ts
@@ -1813,6 +1819,7 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   // static shadow = true; // shadow root ouvert facultatif
+  // static hydrate = true; // conserver le DOM statique / SSR jusqu'à la première mise à jour
   build(root) {
     const btn = document.createElement("button");
     btn.textContent = "+";
@@ -1832,7 +1839,8 @@ Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun pi
 | Membre | Rôle |
 | --- | --- |
 | `store` / `stores` | Abonnements explicites facultatifs. `render()` suit déjà automatiquement les lectures de stores jods. |
-| `static shadow` | `true` → `{ mode: "open" }`, ou un `ShadowRootInit` |
+| `static shadow` | `true` → `{ mode: "open" }`, ou un `ShadowRootInit`. Réutilise un `shadowRoot` ouvert de Shadow DOM déclaratif existant. |
+| `static hydrate` | Opt-in (`true`). À la première connexion, conserve le Light DOM ou le DSD ouvert existant jusqu'à la première mise à jour lorsque la racine a déjà un enfant et que la connexion est propre. Par défaut `false`. |
 | `static props` | Objet simple de valeurs par défaut. Les primitifs deviennent des champs d'instance et des attributs observés en kebab-case. Les objets restent uniquement en JS. |
 | `observedAttributes` | Dérivé des clés primitives de `static props` sauf si la sous-classe le redéfinit |
 | `root` | Shadow root lorsqu'il y a un shadow, sinon l'hôte |
@@ -1840,9 +1848,11 @@ Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun pi
 | `render()` | Applique un correctif depuis le store **en direct**, ou retourne `html\`...\`` ou une autre valeur `Symbol.for("jods.render")` (try/catch + plafond de 8 tours) |
 | `update()` | Planifie un rerender regroupé ; appelez-le depuis les setters de propriétés |
 | `attributeChangedCallback` | Synchronise `static props` depuis les attributs, puis appelle `update()` |
-| `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs) |
+| `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs). Un `onconnect()` limité aux écouteurs conserve un skip d'hydratation ; les écritures store, prop ou attribut à l'intérieur valident. |
 | `static define(tag)` | Préférez après le corps de la classe. Enregistre la balise de la sous-classe et renvoie le constructeur. Ne fait rien si la balise est déjà enregistrée ou si `customElements` est absent (sûr pour HMR / SSR). Pour `static { this.define(tag); }`, placez-le sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé (**0 B** en production). |
 | `define(name, Class)` | `customElements.define` qui ne fait rien si déjà enregistré |
+
+En développement, un avertissement apparaît aussi lorsqu'un `shadowRoot` ouvert existe sans `static shadow = true` (`render()` en Light DOM alors que le Shadow DOM déclaratif le masque). La production retire cet avertissement. Comportement complet de l'hydratation : [Hydratation static-first](/guides/web-components#static-hydrate).
 
 Exemple de `static props` :
 
@@ -3139,6 +3149,10 @@ interface HistoryEntry<T> {
 interface IHistory<T> {
   getEntries(): HistoryEntry<T>[];
   getCurrentIndex(): number;
+  readonly entries: HistoryEntry<T>[];
+  readonly currentIndex: number;
+  readonly canBack: boolean;
+  readonly canForward: boolean;
   travelTo(index: number): void;
   back(): void; // no-op au début de l'historique
   forward(): void; // no-op à la fin de l'historique
@@ -3146,6 +3160,8 @@ interface IHistory<T> {
   destroy(): void; // se désabonner et libérer
 }
 ```
+
+`canBack`, `canForward`, `currentIndex` et `entries` sont réactifs. Les lire dans `JodsElement.render()`, `computed()` ou `onUpdate()` suit la navigation de l'historique, y compris les mutations du store qui enregistrent une nouvelle entrée, `back()`, `forward()`, `travelTo()` et `clear()`. Les valeurs se mettent à jour dans le même tour que le changement d'historique. Un abonné du même store qui lit `currentIndex`, `canBack` ou `entries` pendant cette écriture voit l'état de navigation validé une seule fois, y compris lorsque l'abonné a été enregistré avant `history()` ou que les écritures ont tourné dans `batch()`. `entries[currentIndex]` est l'entrée live de cette écriture. `entries` et `getEntries()` renvoient le tableau d'entrées live, pas un instantané.
 
 ### 💡 Exemples avancés
 
@@ -3249,6 +3265,28 @@ function TextEditor() {
 }
 ```
 
+Le même état de navigation est réactif pour les Web Components :
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+import { JodsElement } from "jods/element";
+
+const documentStore = store({ text: "" });
+const docHistory = history(documentStore);
+
+class HistoryBar extends JodsElement {
+  render() {
+    this.textContent = `${docHistory.currentIndex}:${
+      docHistory.canBack ? "undo" : "-"
+    }:${docHistory.canForward ? "redo" : "-"}`;
+  }
+}
+HistoryBar.define("history-bar");
+```
+
+`render()` lit `canBack`, `canForward` et `currentIndex`, donc la barre se repeint quand l'historique bouge. Aucun minuteur ni compteur annexe n'est requis.
+
 ### 🔄 Fonctionnement
 
 Le helper `history()` :
@@ -3257,8 +3295,9 @@ Le helper `history()` :
 2. S'abonne aux changements du store
 3. Stocke des instantanés (avec des diffs optionnels) jusqu'à `maxEntries`
 4. Restaure les instantanés (y compris les définitions calculées) lors du voyage dans le temps
+5. Continue d'enregistrer les éditions suivantes après le voyage dans le temps, y compris les stores avec des propriétés `computed()`
 
-Vous continuez à muter le store proxy comme d'habitude ; l'historique observe ces mises à jour.
+Vous continuez à muter le store proxy comme d'habitude ; l'historique observe ces mises à jour. Les écritures imbriquées sur place (`store.cards[0].title = "t1"`) et les mutateurs de tableaux (`push`, `pop`, `splice` et similaires) enregistrent chacun un instantané, comme une affectation de premier niveau. Enveloppez plusieurs de ces écritures dans `batch()` lorsqu'elles doivent partager une seule étape d'annulation.
 
 ### 🧠 Bonnes pratiques
 
@@ -10517,7 +10556,7 @@ Pour en savoir plus sur les mécanismes internes de jods :
 1. [Tutoriel](#tutorial) - trois chemins de markup (`jods/html`, `jods/h`, `jods/element` brut)
 2. [Props et listes](#props-and-lists) - `static props`, listes avec clé, quand utiliser quoi
 3. [Styles et shadow](#styling) - apps en Light DOM, widgets en Shadow DOM, encapsulation
-4. [Référence](#reference) - cycle de vie, recettes, mises en garde, Lit, `HTMLElement` brut
+4. [Référence](#reference) - cycle de vie, hydratation static-first, DSD, Lit, `HTMLElement` brut
 
 Ce que `JodsElement` fait pour vous sur chaque chemin :
 
@@ -11020,9 +11059,9 @@ Tailles gzip depuis [Taille du bundle](https://jods.run/fr/bundle-size.md). Les 
 
 | Choix | Gzip | Utiliser quand |
 | --- | --- | --- |
-| `jods/html` | **4.41 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
-| `jods/h` | **1.92 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
-| `jods/element` brut | **1.71 kB** | Liaisons DOM manuelles, sans aide de markup |
+| `jods/html` | **4.51 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
+| `jods/h` | **2.03 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
+| `jods/element` brut | **1.83 kB** | Liaisons DOM manuelles, sans aide de markup |
 | `jods/list` | **+522 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
 | Shadow DOM / `static props` | (dans `jods/element`) | Encapsulation et props parent-enfant |
 | `HTMLElement` brut | **0 B** | Zéro dépendance à `jods/element` |
@@ -11401,6 +11440,56 @@ Pour les props hors attributs, appelez `this.update()` depuis le setter vous-mê
 ##### Shadow DOM déclaratif (DSD)
 
 Si l'hôte a déjà un `shadowRoot` (depuis SSR / `<template shadowrootmode="open">`), `JodsElement` le réutilise et n'appelle pas `attachShadow` à nouveau. Placez le markup dans ce template. `build(root)` s'exécute tout de même une fois pour câbler les écouteurs et mettre en cache les nœuds.
+
+Définissez `static shadow = true` lorsque vous comptez rendre dans ce shadow root. En développement (`process.env.NODE_ENV !== "production"`), si `connectedCallback` trouve un `shadowRoot` ouvert et que `static shadow` n'est pas défini, `jods/element` avertit que `render()` cible le Light DOM tandis que le Shadow DOM déclaratif le masque. Les builds de production retirent l'avertissement (**0 B**).
+
+##### Hydratation static-first {#static-hydrate}
+
+Activez-la avec `static hydrate = true` (par défaut `false`) pour que le navigateur affiche le Light DOM ou le Shadow DOM déclaratif ouvert existant avant que `jods/element` ne valide le `html`. Indépendant de l'environnement et du moteur de rendu : le même indicateur fonctionne avec du HTML statique ou tout serveur, SSG ou edge.
+
+À la première connexion, lorsque la racine de rendu a déjà un `firstElementChild` avant que `build()` ne s'exécute, qu'aucune template `html` n'a encore été validée et que la connexion n'est pas sale, `render()` s'exécute tout de même pour que le suivi automatique enregistre les lectures du store, mais le résultat `html` n'est pas validé. Les coquilles vides ne contenant que des espaces s'affichent toujours immédiatement, même si `build()` ajoute un enfant. Les attributs du parseur et de `innerHTML` ne salissent pas l'hydratation. Les écritures de props avant la connexion, `setAttribute()` programmatique, les mises à jour d'attribut, de prop ou de store dans `onconnect()`, et toute reconnexion valident un DOM frais. Un `onconnect()` limité aux écouteurs conserve l'arbre statique. Le prochain rendu (mutation du `store`, changement de prop ou d'attribut, ou `this.update()`) valide le `html` une fois ; les mises à jour suivantes patchent sur place. Sans `static hydrate = true`, la connexion remplace toujours immédiatement le markup statique.
+
+Light DOM :
+
+```html
+<counter-el><b>0</b></counter-el>
+```
+
+```js
+class CounterEl extends JodsElement {
+  static hydrate = true;
+  render() {
+    return html`<b>${counter.count}</b>`;
+  }
+}
+CounterEl.define("counter-el");
+```
+
+Shadow DOM déclaratif ouvert (à combiner avec `static shadow = true`) :
+
+```html
+<counter-el>
+  <template shadowrootmode="open"><b>0</b></template>
+</counter-el>
+```
+
+```js
+class CounterEl extends JodsElement {
+  static shadow = true;
+  static hydrate = true;
+  render() {
+    return html`<b>${counter.count}</b>`;
+  }
+}
+CounterEl.define("counter-el");
+```
+
+Points d'attention :
+
+- Les écouteurs délégués sur l'hôte restent valides après le premier commit. Les écouteurs attachés directement aux nœuds enfants statiques sont perdus lorsque ce premier commit remplace ces nœuds.
+- Les valeurs saisies dans des champs de formulaire avant l'upgrade ne sont pas copiées dans le premier commit `html`. Lisez l'état live de l'input dans `render()`, ou retardez le premier commit jusqu'après avoir capturé ces valeurs.
+- L'hydratation n'omet le premier commit que lors de la connexion initiale. Une reconnexion valide toujours l'état courant.
+- Un `onconnect()` limité aux écouteurs conserve le DOM SSR statique. Les écritures au store, aux props ou `setAttribute()` dans `onconnect()` valident un DOM frais.
 
 #### Interop Lit
 
@@ -14261,13 +14350,13 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](https://jods.ru
 | Entrée | Import | Gzip | Peers exclus |
 | --- | --- | ---: | --- |
 | Cœur `{ store }` | `import { store } from "jods"` | **4.58 kB** | - |
-| `jods` principal complet | `import * from "jods"` | 6.47 kB | - |
+| `jods` principal complet | `import * from "jods"` | 6.48 kB | - |
 | `jods/batch` | `jods/batch` | 1.50 kB | - |
-| `jods/element` | `jods/element` | 1.71 kB | - |
+| `jods/element` | `jods/element` | 1.83 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 3.04 kB | - |
+| `jods/history` | `jods/history` | 3.84 kB | - |
 | `jods/persist` | `jods/persist` | 4.00 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
@@ -14276,8 +14365,8 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](https://jods.ru
 | `jods/sync` | `jods/sync` | 4.83 kB | - |
 | `jods/stream` | `jods/stream` | 3.01 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.24 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.19 kB | `preact` |
+| `jods/react` | `jods/react` | 9.25 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.20 kB | `preact` |
 | `jods/remix` | `jods/remix` | 12.46 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 12.48 kB | `react`, `react-router` |
 
@@ -14295,7 +14384,7 @@ Les imports par sous-chemin sont favorables au tree-shaking et indépendants des
 import { store, computed, json } from "jods";
 ```
 
-**4.58 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.47 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.50 kB**) seulement quand vous avez besoin de mises à jour coalescées.
+**4.58 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.48 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.50 kB**) seulement quand vous avez besoin de mises à jour coalescées.
 
 #### Store + Web Components / modèles HTML
 
@@ -14308,7 +14397,7 @@ import { define } from "jods/element";
 // import { reconcileList } from "jods/list"; // +522 B
 ```
 
-Store cœur + **1.71 kB** pour `jods/element`. Ajoutez `jods/h` (**401 B**) pour l'hyperscript ou `jods/html` (**2.93 kB**) pour les tagged templates. Ajoutez `jods/list` (**522 B**) pour les lignes avec clé. Les helpers inutilisés restent à 0 octet.
+Store cœur + **1.83 kB** pour `jods/element`. Ajoutez `jods/h` (**401 B**) pour l'hyperscript ou `jods/html` (**2.93 kB**) pour les tagged templates. Ajoutez `jods/list` (**522 B**) pour les lignes avec clé. Les helpers inutilisés restent à 0 octet.
 
 `JodsElement.render()` peut renvoyer un résultat `html\`...\``. L'élément le monte via `Symbol.for("jods.render")`. Importer `jods/element` n'entraîne ni `jods/html` ni `jods/list`.
 
@@ -14321,7 +14410,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Liaison React (**9.24 kB**, React lui-même non compté) + persist (**4.00 kB**) + history (**3.04 kB**), en plus du store cœur que vous utilisez déjà.
+Liaison React (**9.25 kB**, React lui-même non compté) + persist (**4.00 kB**) + history (**3.84 kB**), en plus du store cœur que vous utilisez déjà.
 
 #### React Router / Remix full-stack
 

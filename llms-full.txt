@@ -1196,7 +1196,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
 - Use `reconcileList` from `jods/list` when rows contain inputs or must keep focus.
-- Add `jods/persist` (**4.00 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.04 kB**) for undo and redo. Unused subpaths add **0 B**.
+- Add `jods/persist` (**4.00 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.84 kB**) for undo and redo. Unused subpaths add **0 B**.
 
 ### 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
@@ -1825,7 +1825,7 @@ Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-a
 
 #### 🧱 `JodsElement` (`jods/element`)
 
-Optional Web Components base class. Calls `build(root)` once on first connect, auto-tracks jods store reads in `render()`, unsubscribes on disconnect, and coalesces re-renders into one microtask. Explicit `store` / `stores` remain supported. Optional `static shadow` and `static props`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
+Optional Web Components base class. Calls `build(root)` once on first connect, auto-tracks jods store reads in `render()`, unsubscribes on disconnect, and coalesces re-renders into one microtask. Explicit `store` / `stores` remain supported. Optional `static shadow`, `static props`, and opt-in `static hydrate`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
 
 ```js
 // counter-card.ts
@@ -1836,6 +1836,7 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   // static shadow = true; // optional open shadow root
+  // static hydrate = true; // keep static / SSR DOM until the first update
   build(root) {
     const btn = document.createElement("button");
     btn.textContent = "+";
@@ -1855,7 +1856,8 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | Member | Role |
 | --- | --- |
 | `store` / `stores` | Optional explicit subscriptions. `render()` already auto-tracks jods store reads. |
-| `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit` |
+| `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit`. Reuses an existing open Declarative Shadow DOM `shadowRoot`. |
+| `static hydrate` | Opt-in (`true`). On first connect, keep existing Light DOM or open DSD until the first update when the root already has a child and connect is clean. Default `false`. |
 | `static props` | Plain object of default values. Primitives become instance fields and kebab-case observed attributes. Objects stay JS-only. |
 | `observedAttributes` | Derived from primitive `static props` keys unless the subclass overrides it |
 | `root` | Shadow root when shadowed, otherwise the host |
@@ -1863,9 +1865,11 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | `render()` | Patch from the **live** store, or return `html\`...\`` / another `Symbol.for("jods.render")` value (try/catch + spin cap of 8) |
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
-| `onconnect` / `ondisconnect` | Outside resources (window listeners, timers) |
+| `onconnect` / `ondisconnect` | Outside resources (window listeners, timers). Listener-only `onconnect()` keeps a hydrate skip; store, prop, or attribute writes inside it commit. |
 | `static define(tag)` | Prefer after the class body. Registers the subclass tag and returns the constructor. No-ops if the tag is already registered or `customElements` is missing (HMR / SSR safe). For `static { this.define(tag); }`, place it below `static props` and `static shadow`; development warns if reversed (**0 B** in production). |
 | `define(name, Class)` | `customElements.define` that no-ops if already registered |
+
+Development also warns when an open `shadowRoot` exists without `static shadow = true` (Light DOM `render()` while Declarative Shadow DOM hides it). Production strips that warning. Full hydrate behavior: [Static-first hydrate](/guides/web-components#static-hydrate).
 
 `static props` example:
 
@@ -10575,7 +10579,7 @@ To understand more about jods internals:
 1. [Tutorial](#tutorial) - three markup paths (`jods/html`, `jods/h`, plain `jods/element`)
 2. [Props and lists](#props-and-lists) - `static props`, keyed lists, when to use which
 3. [Styling and shadow](#styling) - Light DOM apps, Shadow DOM widgets, encapsulation
-4. [Reference](#reference) - lifecycle, recipes, caveats, Lit, plain `HTMLElement`
+4. [Reference](#reference) - lifecycle, static-first hydrate, DSD, Lit, plain `HTMLElement`
 
 What `JodsElement` does for you on every path:
 
@@ -11078,9 +11082,9 @@ Gzip sizes from [Bundle Size](https://jods.run/bundle-size.md). Unused optional 
 
 | Choice | Gzip | Use when |
 | --- | --- | --- |
-| `jods/html` | **4.41 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
-| `jods/h` | **1.92 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
-| Plain `jods/element` | **1.71 kB** | Manual DOM bindings, no markup helper |
+| `jods/html` | **4.51 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
+| `jods/h` | **2.03 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
+| Plain `jods/element` | **1.83 kB** | Manual DOM bindings, no markup helper |
 | `jods/list` | **+522 B** | Keyed rows that keep focus and DOM identity |
 | Shadow DOM / `static props` | (in `jods/element`) | Encapsulation and parent-to-child props |
 | Plain `HTMLElement` | **0 B** | Zero dependency on `jods/element` |
@@ -11459,6 +11463,56 @@ For non-attribute props, call `this.update()` from the setter yourself.
 ##### Declarative Shadow DOM (DSD)
 
 If the host already has a `shadowRoot` (from SSR / `<template shadowrootmode="open">`), `JodsElement` reuses it and does not call `attachShadow` again. Put markup in that template. `build(root)` still runs once to wire listeners and cache nodes.
+
+Set `static shadow = true` when you intend to render into that shadow root. In development (`process.env.NODE_ENV !== "production"`), if `connectedCallback` finds an open `shadowRoot` and `static shadow` is unset, `jods/element` warns that `render()` is targeting Light DOM while the Declarative Shadow DOM root hides it. Production builds strip the warning (**0 B**).
+
+##### Static-first hydrate {#static-hydrate}
+
+Opt in with `static hydrate = true` (default `false`) so the browser can show existing Light DOM or open Declarative Shadow DOM before `jods/element` commits `html`. Environment- and renderer-agnostic: the same flag works with static HTML or any server, SSG, or edge renderer.
+
+On the first connect, when the render root already has a `firstElementChild` before `build()` runs, no `html` template has been committed yet, and connect is not dirty, `render()` still runs so auto-tracking records store reads, but the returned `html` result is not committed. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, `onconnect()` attribute, prop, or store updates, and any reconnect commit fresh DOM. Listener-only `onconnect()` keeps the static tree. The first later paint (`store` mutation, prop or attribute change, or `this.update()`) commits `html` once, then later updates patch in place. Without `static hydrate = true`, connect still replaces static markup immediately.
+
+Light DOM:
+
+```html
+<counter-el><b>0</b></counter-el>
+```
+
+```js
+class CounterEl extends JodsElement {
+  static hydrate = true;
+  render() {
+    return html`<b>${counter.count}</b>`;
+  }
+}
+CounterEl.define("counter-el");
+```
+
+Open Declarative Shadow DOM (pair with `static shadow = true`):
+
+```html
+<counter-el>
+  <template shadowrootmode="open"><b>0</b></template>
+</counter-el>
+```
+
+```js
+class CounterEl extends JodsElement {
+  static shadow = true;
+  static hydrate = true;
+  render() {
+    return html`<b>${counter.count}</b>`;
+  }
+}
+CounterEl.define("counter-el");
+```
+
+Caveats:
+
+- Delegated listeners on the host keep working across the first commit. Listeners attached directly to static child nodes are lost when that first commit replaces those nodes.
+- Values typed into form fields before upgrade are not copied into the first `html` commit. Read live input state in `render()`, or delay the first commit until after you capture those values.
+- Hydrate skips the first commit only on the initial connect. A reconnect always commits current state.
+- Listener-only `onconnect()` keeps static SSR DOM. Store writes, prop writes, or `setAttribute()` inside `onconnect()` commit fresh DOM.
 
 #### Lit interop
 
@@ -14319,13 +14373,13 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | Entry | Import | Gzipped | Peers excluded |
 | --- | --- | ---: | --- |
 | Core `{ store }` | `import { store } from "jods"` | **4.58 kB** | - |
-| Full main `jods` | `import * from "jods"` | 6.47 kB | - |
+| Full main `jods` | `import * from "jods"` | 6.48 kB | - |
 | `jods/batch` | `jods/batch` | 1.50 kB | - |
-| `jods/element` | `jods/element` | 1.71 kB | - |
+| `jods/element` | `jods/element` | 1.83 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 3.04 kB | - |
+| `jods/history` | `jods/history` | 3.84 kB | - |
 | `jods/persist` | `jods/persist` | 4.00 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
@@ -14334,8 +14388,8 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | `jods/sync` | `jods/sync` | 4.83 kB | - |
 | `jods/stream` | `jods/stream` | 3.01 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.24 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.19 kB | `preact` |
+| `jods/react` | `jods/react` | 9.25 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.20 kB | `preact` |
 | `jods/remix` | `jods/remix` | 12.46 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 12.48 kB | `react`, `react-router` |
 
@@ -14353,7 +14407,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**4.58 kB** gzipped for `{ store }` (full main is **6.47 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.50 kB**) only when you need coalesced updates.
+**4.58 kB** gzipped for `{ store }` (full main is **6.48 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.50 kB**) only when you need coalesced updates.
 
 #### Store + Web Components / HTML templates
 
@@ -14366,7 +14420,7 @@ import { define } from "jods/element";
 // import { reconcileList } from "jods/list"; // +522 B
 ```
 
-Core store + **1.71 kB** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.93 kB**) for tagged templates. Add `jods/list` (**522 B**) for keyed rows. Unused helpers stay at 0 bytes.
+Core store + **1.83 kB** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.93 kB**) for tagged templates. Add `jods/list` (**522 B**) for keyed rows. Unused helpers stay at 0 bytes.
 
 `JodsElement.render()` may return an `html\`...\`` result. The element mounts it through `Symbol.for("jods.render")`. Importing `jods/element` does not pull in `jods/html` or `jods/list`.
 
@@ -14379,7 +14433,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**9.24 kB**, React itself not counted) + persist (**4.00 kB**) + history (**3.04 kB**), on top of the core store you already use.
+React binding (**9.25 kB**, React itself not counted) + persist (**4.00 kB**) + history (**3.84 kB**), on top of the core store you already use.
 
 #### Full-stack React Router / Remix
 

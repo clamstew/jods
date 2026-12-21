@@ -571,7 +571,7 @@ Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-a
 
 ### 🧱 `JodsElement` (`jods/element`)
 
-Optional Web Components base class. Calls `build(root)` once on first connect, auto-tracks jods store reads in `render()`, unsubscribes on disconnect, and coalesces re-renders into one microtask. Explicit `store` / `stores` remain supported. Optional `static shadow` and `static props`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
+Optional Web Components base class. Calls `build(root)` once on first connect, auto-tracks jods store reads in `render()`, unsubscribes on disconnect, and coalesces re-renders into one microtask. Explicit `store` / `stores` remain supported. Optional `static shadow`, `static props`, and opt-in `static hydrate`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
 
 ```js
 // counter-card.ts
@@ -582,6 +582,7 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   // static shadow = true; // optional open shadow root
+  // static hydrate = true; // keep static / SSR DOM until the first update
   build(root) {
     const btn = document.createElement("button");
     btn.textContent = "+";
@@ -601,7 +602,8 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | Member | Role |
 | --- | --- |
 | `store` / `stores` | Optional explicit subscriptions. `render()` already auto-tracks jods store reads. |
-| `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit` |
+| `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit`. Reuses an existing open Declarative Shadow DOM `shadowRoot`. |
+| `static hydrate` | Opt-in (`true`). On first connect, keep existing Light DOM or open DSD until the first update when the root already has a child and connect is clean. Default `false`. |
 | `static props` | Plain object of default values. Primitives become instance fields and kebab-case observed attributes. Objects stay JS-only. |
 | `observedAttributes` | Derived from primitive `static props` keys unless the subclass overrides it |
 | `root` | Shadow root when shadowed, otherwise the host |
@@ -609,9 +611,11 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | `render()` | Patch from the **live** store, or return `html\`...\`` / another `Symbol.for("jods.render")` value (try/catch + spin cap of 8) |
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
-| `onconnect` / `ondisconnect` | Outside resources (window listeners, timers) |
+| `onconnect` / `ondisconnect` | Outside resources (window listeners, timers). Listener-only `onconnect()` keeps a hydrate skip; store, prop, or attribute writes inside it commit. |
 | `static define(tag)` | Prefer after the class body. Registers the subclass tag and returns the constructor. No-ops if the tag is already registered or `customElements` is missing (HMR / SSR safe). For `static { this.define(tag); }`, place it below `static props` and `static shadow`; development warns if reversed (**0 B** in production). |
 | `define(name, Class)` | `customElements.define` that no-ops if already registered |
+
+Development also warns when an open `shadowRoot` exists without `static shadow = true` (Light DOM `render()` while Declarative Shadow DOM hides it). Production strips that warning. Full hydrate behavior: [Static-first hydrate](/guides/web-components#static-hydrate).
 
 `static props` example:
 
