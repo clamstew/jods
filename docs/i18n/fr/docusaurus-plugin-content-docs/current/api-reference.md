@@ -552,7 +552,7 @@ Utilisez `into: "messages"` (push/affectation), `into: (event, store) => { ... }
 
 ### 🧱 `JodsElement` (`jods/element`)
 
-Classe de base facultative pour les Web Components. Appelle `build(root)` une fois à la première connexion, suit automatiquement les lectures de stores jods dans `render()`, se désabonne à la déconnexion, et regroupe les rerenders dans une seule microtâche. Les `store` / `stores` explicites restent pris en charge. Facultatifs : `static shadow` et `static props`. Importez-le depuis l'entrée séparée `jods/element` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal.
+Classe de base facultative pour les Web Components. Appelle `build(root)` une fois à la première connexion, suit automatiquement les lectures de stores jods dans `render()`, se désabonne à la déconnexion, et regroupe les rerenders dans une seule microtâche. Les `store` / `stores` explicites restent pris en charge. Facultatifs : `static shadow`, `static props`, et hydratation opt-in `static hydrate`. Importez-le depuis l'entrée séparée `jods/element` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal.
 
 ```js
 // counter-card.ts
@@ -563,6 +563,7 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   // static shadow = true; // shadow root ouvert facultatif
+  // static hydrate = true; // conserver le DOM statique / SSR jusqu'à la première mise à jour
   build(root) {
     const btn = document.createElement("button");
     btn.textContent = "+";
@@ -582,7 +583,8 @@ Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun pi
 | Membre | Rôle |
 | --- | --- |
 | `store` / `stores` | Abonnements explicites facultatifs. `render()` suit déjà automatiquement les lectures de stores jods. |
-| `static shadow` | `true` → `{ mode: "open" }`, ou un `ShadowRootInit` |
+| `static shadow` | `true` → `{ mode: "open" }`, ou un `ShadowRootInit`. Réutilise un `shadowRoot` ouvert de Shadow DOM déclaratif existant. |
+| `static hydrate` | Opt-in (`true`). À la première connexion, conserve le Light DOM ou le DSD ouvert existant jusqu'à la première mise à jour lorsque la racine a déjà un enfant et que la connexion est propre. Par défaut `false`. |
 | `static props` | Objet simple de valeurs par défaut. Les primitifs deviennent des champs d'instance et des attributs observés en kebab-case. Les objets restent uniquement en JS. |
 | `observedAttributes` | Dérivé des clés primitives de `static props` sauf si la sous-classe le redéfinit |
 | `root` | Shadow root lorsqu'il y a un shadow, sinon l'hôte |
@@ -590,9 +592,11 @@ Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun pi
 | `render()` | Applique un correctif depuis le store **en direct**, ou retourne `html\`...\`` ou une autre valeur `Symbol.for("jods.render")` (try/catch + plafond de 8 tours) |
 | `update()` | Planifie un rerender regroupé ; appelez-le depuis les setters de propriétés |
 | `attributeChangedCallback` | Synchronise `static props` depuis les attributs, puis appelle `update()` |
-| `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs) |
+| `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs). Un `onconnect()` limité aux écouteurs conserve un skip d'hydratation ; les écritures store, prop ou attribut à l'intérieur valident. |
 | `static define(tag)` | Préférez après le corps de la classe. Enregistre la balise de la sous-classe et renvoie le constructeur. Ne fait rien si la balise est déjà enregistrée ou si `customElements` est absent (sûr pour HMR / SSR). Pour `static { this.define(tag); }`, placez-le sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé (**0 B** en production). |
 | `define(name, Class)` | `customElements.define` qui ne fait rien si déjà enregistré |
+
+En développement, un avertissement apparaît aussi lorsqu'un `shadowRoot` ouvert existe sans `static shadow = true` (`render()` en Light DOM alors que le Shadow DOM déclaratif le masque). La production retire cet avertissement. Comportement complet de l'hydratation : [Hydratation static-first](/guides/web-components#static-hydrate).
 
 Exemple de `static props` :
 

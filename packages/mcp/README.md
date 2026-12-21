@@ -62,7 +62,7 @@ Agent rendering precedence:
 2. `jods/html` for inspectors, modals, and forms that must keep focus
 3. plain `jods/element` for tiny leaves or canvas/SVG work
 
-`JodsElement.render()` auto-tracks store reads in jods@3.3.0. Prefer `ClassName.define("...")` after the class body. If you register inside the class, place `static { this.define("..."); }` after `static props` and `static shadow`. Treat `static props` array/object defaults as read-only.
+`JodsElement.render()` auto-tracks store reads in jods@3.3.0. Prefer `ClassName.define("...")` after the class body. If you register inside the class, place `static { this.define("..."); }` after `static props` and `static shadow`. Treat `static props` array/object defaults as read-only. Opt in with `static hydrate = true` to keep existing Light DOM or open Declarative Shadow DOM until the first update; pair open DSD with `static shadow = true` (development warns if an open `shadowRoot` exists without it).
 
 `estimate_bundle_size` gzips each published `dist/` file, including local ESM chunks. Those figures are unbundled estimates. The same response includes size-limit production numbers: `{ store }` is 4.58 kB and the full main entry is 6.47 kB. The unbundled jods main entry is larger (about 11.54 kB) because unused exports and separate chunks remain.
 

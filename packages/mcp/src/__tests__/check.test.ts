@@ -44,6 +44,26 @@ describe("check_jods_usage", () => {
     expect(findings).toContain("define-before-static-fields");
   });
 
+  it("flags define placed before static hydrate", () => {
+    const findings = rules(`
+      class XBadge extends JodsElement {
+        static { this.define("x-badge"); }
+        static hydrate = true;
+      }
+    `);
+    expect(findings).toContain("define-before-static-fields");
+  });
+
+  it("flags open DSD markup without static shadow", () => {
+    const findings = rules(`
+      class Counter extends JodsElement {
+        render() { this.textContent = "0"; }
+      }
+      const html = \`<counter-el><template shadowrootmode="open"><b>0</b></template></counter-el>\`;
+    `);
+    expect(findings).toContain("open-dsd-without-shadow");
+  });
+
   it("flags in-place static props mutation", () => {
     const findings = rules(`
       class ItemList extends JodsElement {

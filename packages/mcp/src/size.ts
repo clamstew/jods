@@ -35,7 +35,7 @@ export const SIZE_LIMIT_REFERENCE = {
     "jods/persist/indexeddb": { bytes: 1049, formatted: formatBytes(1049) },
     "jods/sync": { bytes: 4834, formatted: formatBytes(4834) },
     "jods/stream": { bytes: 3011, formatted: formatBytes(3011) },
-    "jods/element": { bytes: 1713, formatted: formatBytes(1713) },
+    "jods/element": { bytes: 1831, formatted: formatBytes(1831) },
     "jods/react": { bytes: 9240, formatted: formatBytes(9240) },
     "jods/preact": { bytes: 9188, formatted: formatBytes(9188) },
     "jods/react-router": { bytes: 12478, formatted: formatBytes(12478) },

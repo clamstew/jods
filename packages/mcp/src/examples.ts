@@ -1,6 +1,7 @@
 import {
   AGENT_PRECEDENCE,
   AUTO_TRACK_GUIDANCE,
+  HYDRATE_GUIDANCE,
   JODS_VERSION,
   STATIC_PROPS_GUIDANCE,
 } from "./constants.js";
@@ -15,6 +16,7 @@ export type ExampleTopic =
   | "html"
   | "list"
   | "props"
+  | "hydrate"
   | "history"
   | "persist"
   | "sync"
@@ -104,6 +106,7 @@ CounterSummary.define("counter-summary");
       AUTO_TRACK_GUIDANCE,
       "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, place static { this.define(\"...\"); } after static props and static shadow.",
       STATIC_PROPS_GUIDANCE,
+      HYDRATE_GUIDANCE,
     ],
   },
   h: {
@@ -252,6 +255,43 @@ LiveList.define("live-list");
 `,
     notes: [STATIC_PROPS_GUIDANCE],
   },
+  hydrate: {
+    subpath: "jods/element",
+    imports: [
+      'import { store } from "jods";',
+      'import { JodsElement } from "jods/element";',
+      'import { h } from "jods/h";',
+    ],
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { h } from "jods/h";
+
+const counter = store({ count: 0 });
+
+class CounterEl extends JodsElement {
+  static shadow = true;
+  static hydrate = true;
+
+  build(root: ParentNode) {
+    root.append(
+      h("button", { onclick: () => counter.count++ }, "+"),
+      h("b")
+    );
+  }
+
+  render() {
+    const b = this.root.querySelector("b");
+    if (b) b.textContent = String(counter.count);
+  }
+}
+CounterEl.define("counter-el");
+`,
+    notes: [
+      "jods/h remains the #1 agent default for chrome and retained paths; add static hydrate = true when static or SSR markup should stay until the first update.",
+      HYDRATE_GUIDANCE,
+      AUTO_TRACK_GUIDANCE,
+    ],
+  },
   history: {
     subpath: "jods/history",
     imports: [
@@ -377,6 +417,8 @@ const TOPIC_ALIASES: Record<string, ExampleTopic> = {
   "jods/list": "list",
   props: "props",
   "static-props": "props",
+  hydrate: "hydrate",
+  "static-hydrate": "hydrate",
   history: "history",
   "jods/history": "history",
   persist: "persist",
@@ -396,7 +438,7 @@ export function getJodsExample(input: { topic?: string; subpath?: string }) {
   const topic = Object.hasOwn(TOPIC_ALIASES, key) ? TOPIC_ALIASES[key] : undefined;
   if (!topic || !Object.hasOwn(EXAMPLES, topic)) {
     throw new Error(
-      `Unknown topic "${key}". Try store, computed, subscribe, batch, element, h, html, list, props, history, persist, sync, stream, react, or preact.`
+      `Unknown topic "${key}". Try store, computed, subscribe, batch, element, h, html, list, props, hydrate, history, persist, sync, stream, react, or preact.`
     );
   }
   const example = EXAMPLES[topic];

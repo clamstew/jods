@@ -12,7 +12,7 @@ description: Plain custom elements with a jods store. Zero helper, JodsElement, 
 1. [Tutorial](#tutorial) - three markup paths (`jods/html`, `jods/h`, plain `jods/element`)
 2. [Props and lists](#props-and-lists) - `static props`, keyed lists, when to use which
 3. [Styling and shadow](#styling) - Light DOM apps, Shadow DOM widgets, encapsulation
-4. [Reference](#reference) - lifecycle, recipes, caveats, Lit, plain `HTMLElement`
+4. [Reference](#reference) - lifecycle, static-first hydrate, DSD, Lit, plain `HTMLElement`
 
 What `JodsElement` does for you on every path:
 
@@ -515,9 +515,9 @@ Gzip sizes from [Bundle Size](../bundle-size). Unused optional entries stay **0 
 
 | Choice | Gzip | Use when |
 | --- | --- | --- |
-| `jods/html` | **4.41 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
-| `jods/h` | **1.92 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
-| Plain `jods/element` | **1.71 kB** | Manual DOM bindings, no markup helper |
+| `jods/html` | **4.51 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
+| `jods/h` | **2.03 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
+| Plain `jods/element` | **1.83 kB** | Manual DOM bindings, no markup helper |
 | `jods/list` | **+522 B** | Keyed rows that keep focus and DOM identity |
 | Shadow DOM / `static props` | (in `jods/element`) | Encapsulation and parent-to-child props |
 | Plain `HTMLElement` | **0 B** | Zero dependency on `jods/element` |
@@ -896,6 +896,56 @@ For non-attribute props, call `this.update()` from the setter yourself.
 #### Declarative Shadow DOM (DSD)
 
 If the host already has a `shadowRoot` (from SSR / `<template shadowrootmode="open">`), `JodsElement` reuses it and does not call `attachShadow` again. Put markup in that template. `build(root)` still runs once to wire listeners and cache nodes.
+
+Set `static shadow = true` when you intend to render into that shadow root. In development (`process.env.NODE_ENV !== "production"`), if `connectedCallback` finds an open `shadowRoot` and `static shadow` is unset, `jods/element` warns that `render()` is targeting Light DOM while the Declarative Shadow DOM root hides it. Production builds strip the warning (**0 B**).
+
+#### Static-first hydrate {#static-hydrate}
+
+Opt in with `static hydrate = true` (default `false`) so the browser can show existing Light DOM or open Declarative Shadow DOM before `jods/element` commits `html`. Environment- and renderer-agnostic: the same flag works with static HTML or any server, SSG, or edge renderer.
+
+On the first connect, when the render root already has a `firstElementChild` before `build()` runs, no `html` template has been committed yet, and connect is not dirty, `render()` still runs so auto-tracking records store reads, but the returned `html` result is not committed. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, `onconnect()` attribute, prop, or store updates, and any reconnect commit fresh DOM. Listener-only `onconnect()` keeps the static tree. The first later paint (`store` mutation, prop or attribute change, or `this.update()`) commits `html` once, then later updates patch in place. Without `static hydrate = true`, connect still replaces static markup immediately.
+
+Light DOM:
+
+```html
+<counter-el><b>0</b></counter-el>
+```
+
+```js
+class CounterEl extends JodsElement {
+  static hydrate = true;
+  render() {
+    return html`<b>${counter.count}</b>`;
+  }
+}
+CounterEl.define("counter-el");
+```
+
+Open Declarative Shadow DOM (pair with `static shadow = true`):
+
+```html
+<counter-el>
+  <template shadowrootmode="open"><b>0</b></template>
+</counter-el>
+```
+
+```js
+class CounterEl extends JodsElement {
+  static shadow = true;
+  static hydrate = true;
+  render() {
+    return html`<b>${counter.count}</b>`;
+  }
+}
+CounterEl.define("counter-el");
+```
+
+Caveats:
+
+- Delegated listeners on the host keep working across the first commit. Listeners attached directly to static child nodes are lost when that first commit replaces those nodes.
+- Values typed into form fields before upgrade are not copied into the first `html` commit. Read live input state in `render()`, or delay the first commit until after you capture those values.
+- Hydrate skips the first commit only on the initial connect. A reconnect always commits current state.
+- Listener-only `onconnect()` keeps static SSR DOM. Store writes, prop writes, or `setAttribute()` inside `onconnect()` commit fresh DOM.
 
 ### Lit interop
 
