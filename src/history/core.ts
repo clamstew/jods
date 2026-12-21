@@ -75,12 +75,15 @@ export class History<T extends StoreState> implements IHistory<T> {
         // skip the whole-store read and drop unrelated writes after travel
         // until a computed dependency changes. (#201)
         const currentState = store.getState();
+        // subscribe retrack clears this listener from globals for the duration
+        // of rec(). Put it back so a nested write during notifyNav still
+        // reaches history and can requeue after this callback finishes.
+        this.armRecordSub();
 
         if (this.isTimeTraveling) {
           if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
             debug.log("history", "Ignoring update during time travel");
           }
-          this.hoistRecord();
           return;
         }
 
@@ -92,7 +95,6 @@ export class History<T extends StoreState> implements IHistory<T> {
           if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
             debug.log("history", "Duplicate state detected, skipping");
           }
-          this.hoistRecord();
           return;
         }
 
@@ -104,19 +106,15 @@ export class History<T extends StoreState> implements IHistory<T> {
 
         // Capture current state (or coalesce into the open throttle window)
         this.scheduleCapture();
-        // getState() retrack makes this listener global again; restore key
-        // deps and first-in-wave order so mixed readers see fresh history.
-        this.hoistRecord();
       };
       this.rec = rec;
       this.unsubscribe = store.subscribe(rec);
-      this.hoistRecord();
     }
   }
 
-  // Keep ents / idx / navSubs off Object.keys() and JSON.stringify().
+  // Keep ents / idx / navSubs / rec off Object.keys() and JSON.stringify().
   private hideInternals(): void {
-    for (const key of ["ents", "idx", "navSubs"] as const) {
+    for (const key of ["ents", "idx", "navSubs", "rec"] as const) {
       Object.defineProperty(this, key, {
         value: (this as any)[key],
         writable: true,
@@ -126,23 +124,13 @@ export class History<T extends StoreState> implements IHistory<T> {
     }
   }
 
-  // Record before other key subscribers. Store notify runs key deps before
-  // globals, so a mixed reader of s.count + h.currentIndex would otherwise
-  // observe history from the previous write. Retrack after getState() puts
-  // this listener back on globals, so hoist again after every record.
-  private hoistRecord(): void {
+  // Retrack drops a global listener until the callback returns. Nested writes
+  // from navigation subscribers run in that window, so re-arm globals here
+  // without rewriting the store's subscriber maps.
+  private armRecordSub(): void {
     const rec = this.rec; // rec: record subscriber
     const sc = rec && (this.store as any)[Symbol.for("jods.sc")]; // sc: storeCtx
-    if (!sc) return;
-    let deps = sc.sd.get(rec); // sd: subscriberDeps
-    if (!deps) sc.sd.set(rec, (deps = new Set()));
-    for (const key of sc.signals.keys()) deps.add(key);
-    if (sc.sd.keys().next().value !== rec) {
-      const rest = [...sc.sd]; // sd: subscriberDeps
-      sc.sd.clear();
-      sc.sd.set(rec, deps);
-      for (const [sub, d] of rest) if (sub !== rec) sc.sd.set(sub, d); // d: deps
-    }
+    if (sc) sc.globals.add(rec);
   }
 
   // Immediate path when throttleMs is disabled; otherwise coalesce until the window ends.
