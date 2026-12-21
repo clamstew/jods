@@ -30,7 +30,7 @@ console.log(counter.count); // 1
 
 ### 📷 `json(store)`
 
-Retourne un instantané JSON simple du store, en évaluant toutes les propriétés calculées. Les clés supprimées sont omises, y compris celles dont le signal reste en tombstone pour le rebind des abonnés.
+Retourne un instantané JSON simple du store, en évaluant toutes les propriétés calculées.
 
 Les instantanés sont **mis en cache** et utilisent le **partage structurel** : après une écriture, les objets imbriqués inchangés conservent la même identité que dans l'instantané précédent, et des appels répétés à `json(store)` sans écriture retournent le même objet racine. Les stores avec `computed()` réévaluent ces propriétés à chaque appel, y compris lorsque seul un store externe a changé, et renvoient toujours le même objet racine lorsque les valeurs calculées sont inchangées. Traitez les instantanés comme en lecture seule. Muter un sous-arbre partagé peut affecter les instantanés suivants.
 
@@ -173,9 +173,7 @@ Génère un objet de différence détaillé montrant les changements entre deux 
 | `oldState` | `Object` | État précédent à comparer  |
 | `newState` | `Object` | État actuel à comparer     |
 
-**Retourne :** Un objet détaillant les différences entre les états, ou `undefined` lorsque les entrées sont profondément égales.
-
-`diff()` parcourt les cycles avec un suivi des ancêtres, donc une propriété circulaire est signalée comme `{ __circular: true }` sous n'importe quel nom de clé. Les références partagées non cycliques (le même objet sous deux clés sœurs) sont comparées sur chaque chemin.
+**Retourne :** Un objet détaillant les différences entre les états
 
 **Exemple :**
 

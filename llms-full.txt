@@ -1294,7 +1294,7 @@ console.log(counter.count); // 1
 
 #### 📷 `json(store)`
 
-Returns a plain JSON snapshot of the store, evaluating all computed properties. Deleted keys are omitted, including keys whose signals are still tombstoned for subscriber rebind.
+Returns a plain JSON snapshot of the store, evaluating all computed properties.
 
 Snapshots are **cached** and use **structural sharing**: after a write, unchanged nested objects keep the same identity as in the previous snapshot, and repeated `json(store)` with no writes returns the same root object. Stores with `computed()` re-evaluate those properties on each call, including when only a foreign store changed, and still return the same root object when the computed values are unchanged. Treat snapshots as read-only. Mutating a shared subtree can affect later snapshots.
 
@@ -1437,9 +1437,7 @@ Generates a detailed diff object showing changes between two states.
 | `oldState` | `Object` | Previous state to compare |
 | `newState` | `Object` | Current state to compare  |
 
-**Returns:** An object detailing the differences between states, or `undefined` when the inputs are deeply equal.
-
-`diff()` walks cycles with ancestor tracking, so a circular property is reported as `{ __circular: true }` under any key name. Shared non-cyclic references (the same object under two sibling keys) are compared on each path.
+**Returns:** An object detailing the differences between states
 
 **Example:**
 
