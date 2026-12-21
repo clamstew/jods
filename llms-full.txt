@@ -1400,7 +1400,7 @@ Creates a computed property that automatically updates when its dependencies cha
 
 **Returns:** A marker that defines a property on the store. The computed value is accessed directly as a property (e.g., `store.computedProperty`), not as a function call.
 
-**👀 Important:** Computed properties are **read-only** by design. Attempting to assign a value directly to a computed property will throw an error. To update a computed value, you must modify the source properties that it depends on.
+**👀 Important:** Computed properties are **read-only** by design. Attempting to assign a value directly to a computed property will throw an error. `setState` skips read-only `computed()` keys and, in development builds, warns when a partial update targets one. To update a computed value, you must modify the source properties that it depends on.
 
 **Example:**
 
@@ -2435,6 +2435,7 @@ interface Store<T> {
 | Method                         | Description                                                                 |
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `getState()`                   | Returns the current state object. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. |
+| `setState(partial)`            | Applies a partial update. Own keys only. Read-only `computed()` keys are skipped; development builds warn when `setState` targets one of those keys. |
 | `subscribe(fn, options?)`      | Subscribes to state changes with automatic dependency tracking              |
 
 ---
