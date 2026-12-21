@@ -71,7 +71,7 @@ llm-portal/
 
 Copia el CSS terminado desde [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) para que el shell se vea bien mientras construyes. Este tutorial se queda en Light DOM con una hoja de estilos estándar (**0 B** de runtime de estilos). Para widgets con Shadow DOM y patrones Vite `?inline` / `?url`, consulta [Estilos](../guides/web-components#styling).
 
-**Checkpoint:** Vite sirve una página en blanco que alojará `<chat-app>`.
+**Punto de control:** Vite sirve una página en blanco que alojará `<chat-app>`.
 
 ## 2. Store de dominio
 
@@ -81,7 +81,7 @@ Hoja de ruta de este archivo:
 
 1. Tipos para mensajes e hilos
 2. El store `chat` más `persist`
-3. Campos derivados vía `chat.x = computed(...)`
+3. Campos derivados vía `export const x = computed(...)` independiente
 4. Ayudantes de acción (`createThread`, `selectThread`, `deleteThread`, `sendPrompt`)
 
 ```ts
@@ -116,11 +116,11 @@ export const chat = store({
 
 persist(localStorage, chat, { key: "jods-llm-portal" });
 
-chat.activeThread = computed(
+export const activeThread = computed(
   () => chat.threads.find((thread) => thread.id === chat.activeThreadId) ?? null
 );
 
-chat.filteredThreads = computed(() => {
+export const filteredThreads = computed(() => {
   const query = chat.filter.trim().toLowerCase();
   if (!query) return chat.threads;
   return chat.threads.filter((thread) =>
@@ -128,12 +128,12 @@ chat.filteredThreads = computed(() => {
   );
 });
 
-chat.messageCount = computed(
-  () => chat.activeThread?.messages.length ?? 0
+export const messageCount = computed(
+  () => activeThread()?.messages.length ?? 0
 );
 
-chat.estimatedTokens = computed(() => {
-  const thread = chat.activeThread;
+export const estimatedTokens = computed(() => {
+  const thread = activeThread();
   if (!thread) return 0;
   const chars = thread.messages.reduce(
     (sum, message) => sum + message.content.length,
@@ -179,7 +179,7 @@ export async function sendPrompt(prompt: string) {
   const text = prompt.trim();
   if (!text || chat.generating) return;
 
-  let thread = chat.activeThread;
+  let thread = activeThread();
   if (!thread) {
     const created = createThread(text.slice(0, 42) || "New chat");
     if (!created) return;
@@ -205,7 +205,7 @@ export async function sendPrompt(prompt: string) {
 
   try {
     for await (const chunk of streamMockReply(text)) {
-      const current = chat.activeThread;
+      const current = activeThread();
       if (!current) break;
       const target = current.messages.find(
         (message) => message.id === assistantMessage.id
@@ -221,7 +221,7 @@ export async function sendPrompt(prompt: string) {
 
 Los datos de lista viven en el store de dominio. Las filas hijas reciben props de presentación planas más adelante.
 
-**Checkpoint:** este módulo pasa el type-check. La persistencia ya está cableada con `persist(localStorage, chat)`.
+**Punto de control:** este módulo pasa el type-check. La persistencia ya está cableada con `persist(localStorage, chat)`.
 
 **Más información:** [Referencia de la API](../api-reference), [Patrones de estado complejo](../guides/complex-state-patterns), [Persistencia de estado](../state-persistence)
 
@@ -272,7 +272,7 @@ export async function* streamMockReply(
 
 Un backend real puede sustituir `streamMockReply` por `jods/stream` sobre SSE o un `ReadableStream` de `fetch`. Consulta [Streaming](../streaming).
 
-**Checkpoint:** importar `streamMockReply` y registrar algunos tokens emitidos funciona en la consola del navegador.
+**Punto de control:** importar `streamMockReply` y registrar algunos tokens emitidos funciona en la consola del navegador.
 
 ## 4. Componentes hijos con `static props`
 
@@ -398,7 +398,7 @@ ThreadRow.define("thread-row");
 
 También puedes fijar primitivas desde HTML, por ejemplo `<message-bubble role="user" content="Hi">`. Esos atributos se observan y se parsean. Las escrituras de propiedades JS siguen sin reflejarse de vuelta a atributos por defecto.
 
-**Checkpoint:** los archivos hijos se definen limpiamente. Los padres pasarán props en los siguientes pasos.
+**Punto de control:** los archivos hijos se definen limpiamente. Los padres pasarán props en los siguientes pasos.
 
 **Más información:** [Guía de Web Components](../guides/web-components)
 
@@ -491,7 +491,7 @@ Filtro de búsqueda más lista con clave de `thread-row` vía `jods/list`.
 import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
-import { chat, createThread } from "../stores/chat";
+import { chat, createThread, filteredThreads } from "../stores/chat";
 
 class ThreadSidebar extends JodsElement {
 
@@ -538,7 +538,7 @@ class ThreadSidebar extends JodsElement {
       this.filterInput.value = chat.filter;
     }
 
-    const threads = chat.filteredThreads;
+    const threads = filteredThreads();
     reconcileList(
       this.listEl,
       threads,
@@ -575,7 +575,12 @@ Layout del shell: barra lateral, estadísticas del encabezado, feed de mensajes 
 import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
-import { chat } from "../stores/chat";
+import {
+  activeThread,
+  chat,
+  estimatedTokens,
+  messageCount,
+} from "../stores/chat";
 import "./thread-sidebar";
 import "./thread-row";
 import "./message-bubble";
@@ -616,10 +621,10 @@ class ChatApp extends JodsElement {
   }
 
   render() {
-    const thread = chat.activeThread;
+    const thread = activeThread();
     this.titleEl.textContent = thread?.title || "LLM Portal";
     this.statsEl.textContent = thread
-      ? `${chat.messageCount} messages · ~${chat.estimatedTokens} tokens${
+      ? `${messageCount()} messages · ~${estimatedTokens()} tokens${
           chat.generating ? " · streaming" : ""
         }`
       : "No active thread";
@@ -660,7 +665,7 @@ Importa el shell para que se registren los custom elements.
 import "./components/chat-app";
 ```
 
-**Checkpoint:** crea un chat, envía un prompt y observa cómo el mensaje del asistente llega token a token. Recarga la página y confirma que los hilos vuelven desde `localStorage`.
+**Punto de control:** crea un chat, envía un prompt y observa cómo el mensaje del asistente llega token a token. Recarga la página y confirma que los hilos vuelven desde `localStorage`.
 
 **Más información:** [Guía de Web Components](../guides/web-components), [Persistencia de estado](../state-persistence), [Adaptadores de almacenamiento](../storage-adapters)
 
@@ -780,15 +785,15 @@ Los clientes de editor (Cursor, Claude Desktop y otros) pueden lanzar el binario
 
 Atajo CLI tras publicar: `npx jods-mcp`. Hasta entonces, apunta el cliente a `packages/mcp/dist/index.js`.
 
-| Tool | Purpose |
+| Herramienta | Propósito |
 | --- | --- |
-| `get_jods_api` | Exact TypeScript exports from `dist/*.d.ts` |
+| `get_jods_api` | Exportaciones TypeScript exactas desde `dist/*.d.ts` |
 | `get_jods_example` | Ejemplos cortos de jods@3.3.0 |
-| `recommend_jods_pattern` | Role-based helper choice and bundle impact |
-| `plan_jods_setup` | Setup questions, imports, gzip budget, starter snippet |
-| `check_jods_usage` | Structured snippet findings |
-| `estimate_bundle_size` | Unbundled `dist/` gzip estimates plus size-limit production figures |
-| `compare_migration_size` | Before/after gzip + LOC, jods sizes, optional versioned production baseline |
+| `recommend_jods_pattern` | Elección de ayudante según el rol e impacto en el bundle |
+| `plan_jods_setup` | Preguntas de configuración, imports, presupuesto gzip, snippet de inicio |
+| `check_jods_usage` | Hallazgos estructurados en snippets |
+| `estimate_bundle_size` | Estimaciones gzip de `dist/` sin bundlear más cifras de producción de size-limit |
+| `compare_migration_size` | Antes/después de gzip + LOC, tamaños jods, baseline de producción versionada opcional |
 
 Resource: `jods://llms.txt` returns the repo `llms.txt` when present (also published at https://jods.run/llms.txt).
 

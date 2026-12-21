@@ -15,7 +15,7 @@ Build a tiny squirrel counter with jods. You will create a store, a Web Componen
 - Keep each `JodsElement` class in its own file
 - Read `acorns` in `render()` so the element auto-tracks changes and repaints
 - Return Lit-style markup from `render()` with `jods/html`
-- Derive UI text with `computed()` on the store
+- Derive UI text with standalone `computed()`
 
 ## Target file tree
 
@@ -58,7 +58,7 @@ export const acorns = store({
   goal: 10,
 });
 
-acorns.status = computed(() =>
+export const status = computed(() =>
   acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
 );
 
@@ -75,7 +75,7 @@ export function resetAcorns() {
 }
 ```
 
-When a computed is assigned onto a store property, you read it as a property (`acorns.status`), not as a function call.
+Standalone `computed()` values are functions. Call `status()` to read the current string. When a computed is assigned onto a store property instead, you read it as a property.
 
 **Checkpoint:** import the store in the browser console or a temporary `console.log(acorns.count)` and confirm it is `0`.
 
@@ -89,6 +89,7 @@ import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 import {
   acorns,
+  status,
   addAcorn,
   removeAcorn,
   resetAcorns,
@@ -98,7 +99,7 @@ class AcornCounter extends JodsElement {
   render() {
     return html`
       <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
-      <p class="status">${acorns.status}</p>
+      <p class="status">${status()}</p>
       <div class="row">
         <button type="button" @click=${() => removeAcorn()}>Remove</button>
         <button type="button" @click=${() => addAcorn()}>Add</button>
@@ -206,7 +207,7 @@ Prefer Vite for the tutorials. For a quick demo without a bundler, use an import
       import { html } from "jods/html";
 
       const acorns = store({ count: 0, goal: 10 });
-      acorns.status = computed(() =>
+      const status = computed(() =>
         acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
       );
 
@@ -214,7 +215,7 @@ Prefer Vite for the tutorials. For a quick demo without a bundler, use an import
         render() {
           return html`
             <p>${acorns.count}</p>
-            <p>${acorns.status}</p>
+            <p>${status()}</p>
             <button @click=${() => acorns.count++}>Add</button>
           `;
         }

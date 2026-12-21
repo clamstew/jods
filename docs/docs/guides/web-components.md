@@ -535,7 +535,7 @@ Stay on **Light DOM** (the default). Import standard `.css` files (CSS custom pr
 
 Vite extracts, minifies, and hashes a separate cacheable `.css` file automatically. Global stylesheets, themes, web fonts, and Tailwind utilities work out of the box with no Shadow DOM friction.
 
-Tailwind CSS v4 note: `@property` rules are document-scoped, so utility classes that depend on them work cleanly in Light DOM without extra workarounds.
+Tailwind CSS v4 notes: `@property` rules register only at document scope (not inside Shadow DOM), so utility classes that depend on them work cleanly in Light DOM without extra workarounds. Also, `CSSStyleSheet.replaceSync()` drops `@import` rules, so keep imports in a normal stylesheet (or Light DOM) rather than feeding imported CSS through `replaceSync`.
 
 ```js
 // main.js (app entry)
@@ -702,7 +702,7 @@ class XCounter extends JodsElement {
 
 ### What to avoid (and why)
 
-- **Inline `CSSStyleSheet.replaceSync` template strings in JS/TS files.** Any JS edit invalidates CSS caching because styles live in the JS chunk. You also skip standard CSS minification and editor/lint tooling, and the syntax is awkward to maintain. Prefer a real `.css` file with Vite `?inline` or `?url`.
+- **Inline `CSSStyleSheet.replaceSync` template strings in JS/TS files.** Any JS edit invalidates CSS caching because styles live in the JS chunk. You also skip standard CSS minification and editor/lint tooling, and the syntax is awkward to maintain. Prefer a separately cacheable real `.css` file via Vite `?url` + `<link rel="stylesheet">` (Shadow DOM) or a standard CSS import in Light DOM.
 - **CSS-in-JS styling runtimes.** Out of scope for jods. `jods/element` stays thin and standards-first with **0 B** styling runtime.
 
 ## Reference {#reference}

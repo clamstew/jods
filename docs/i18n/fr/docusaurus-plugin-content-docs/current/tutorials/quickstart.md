@@ -15,7 +15,7 @@ Construisez un petit compteur d'écureuil avec jods. Vous créerez un store, un 
 - Garder chaque classe `JodsElement` dans son propre fichier
 - Lire `acorns` dans `render()` pour que l'élément suive automatiquement les changements et se repeigne
 - Renvoyer un markup style Lit depuis `render()` avec `jods/html`
-- Dériver le texte de l'UI avec `computed()` sur le store
+- Dériver le texte de l'UI avec `computed()` autonome
 
 ## Arborescence cible
 
@@ -58,7 +58,7 @@ export const acorns = store({
   goal: 10,
 });
 
-acorns.status = computed(() =>
+export const status = computed(() =>
   acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
 );
 
@@ -75,7 +75,7 @@ export function resetAcorns() {
 }
 ```
 
-Quand un computed est assigné à une propriété du store, vous le lisez comme une propriété (`acorns.status`), pas comme un appel de fonction.
+Les valeurs `computed()` autonomes sont des fonctions. Appelez `status()` pour lire la chaîne actuelle. Quand un computed est assigné à une propriété du store, vous le lisez comme une propriété.
 
 **Point de contrôle :** importez le store dans la console du navigateur ou utilisez un `console.log(acorns.count)` temporaire et confirmez que c'est `0`.
 
@@ -89,6 +89,7 @@ import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 import {
   acorns,
+  status,
   addAcorn,
   removeAcorn,
   resetAcorns,
@@ -98,7 +99,7 @@ class AcornCounter extends JodsElement {
   render() {
     return html`
       <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
-      <p class="status">${acorns.status}</p>
+      <p class="status">${status()}</p>
       <div class="row">
         <button type="button" @click=${() => removeAcorn()}>Remove</button>
         <button type="button" @click=${() => addAcorn()}>Add</button>
@@ -206,7 +207,7 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
       import { html } from "jods/html";
 
       const acorns = store({ count: 0, goal: 10 });
-      acorns.status = computed(() =>
+      const status = computed(() =>
         acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
       );
 
@@ -214,7 +215,7 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
         render() {
           return html`
             <p>${acorns.count}</p>
-            <p>${acorns.status}</p>
+            <p>${status()}</p>
             <button @click=${() => acorns.count++}>Add</button>
           `;
         }
