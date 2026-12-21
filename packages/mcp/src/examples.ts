@@ -297,16 +297,41 @@ CounterEl.define("counter-el");
     imports: [
       'import { store } from "jods";',
       'import { history } from "jods/history";',
+      'import { JodsElement } from "jods/element";',
+      'import { h } from "jods/h";',
     ],
     code: `import { store } from "jods";
 import { history } from "jods/history";
+import { JodsElement } from "jods/element";
+import { h } from "jods/h";
 
 const counter = store({ count: 0 });
 const counterHistory = history(counter);
+
+class HistoryBar extends JodsElement {
+  render() {
+    this.root.replaceChildren(
+      h("button", {
+        disabled: !counterHistory.canBack,
+        onclick: () => counterHistory.back(),
+      }, "Undo"),
+      h("span", null, String(counterHistory.currentIndex)),
+      h("button", {
+        disabled: !counterHistory.canForward,
+        onclick: () => counterHistory.forward(),
+      }, "Redo")
+    );
+  }
+}
+HistoryBar.define("history-bar");
+
 counter.count++;
-counterHistory.back();
 `,
-    notes: ["history() records store snapshots for undo and redo."],
+    notes: [
+      "canBack, canForward, currentIndex, and entries are reactive. Reading them in JodsElement.render(), computed(), or onUpdate() tracks history navigation.",
+      "Prefer ClassName.define(\"...\") after the class body.",
+      "jods/h remains the #1 agent default for chrome and retained paths.",
+    ],
   },
   persist: {
     subpath: "jods/persist",

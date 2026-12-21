@@ -172,7 +172,7 @@ export function buildPublicApiRootContent(): string {
     "Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed (0 B in production). Both return the subclass constructor (no-op if already registered).",
     "Optional static hydrate = true keeps existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it (0 B in production).",
     "Optional keyed lists: import reconcileList from jods/list (522 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.",
-    "jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window.",
+    "jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canBack, canForward, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).",
     "JodsElement supports plain-object static props for parent-to-child fields and observed attributes.",
     "Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/",
     "Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jods_example, recommend_jods_pattern, plan_jods_setup, check_jods_usage, estimate_bundle_size, compare_migration_size. Resource: jods://llms.txt. Adds 0 B to every jods runtime entry. Docs: /tutorials/llm-portal#jods-mcp",

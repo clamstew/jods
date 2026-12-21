@@ -16,13 +16,13 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | Entry | Import | Gzipped | Peers excluded |
 | --- | --- | ---: | --- |
 | Core `{ store }` | `import { store } from "jods"` | **4.58 kB** | - |
-| Full main `jods` | `import * from "jods"` | 6.47 kB | - |
+| Full main `jods` | `import * from "jods"` | 6.48 kB | - |
 | `jods/batch` | `jods/batch` | 1.50 kB | - |
 | `jods/element` | `jods/element` | 1.83 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 3.04 kB | - |
+| `jods/history` | `jods/history` | 3.84 kB | - |
 | `jods/persist` | `jods/persist` | 4.00 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
@@ -31,8 +31,8 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/sync` | `jods/sync` | 4.83 kB | - |
 | `jods/stream` | `jods/stream` | 3.01 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.24 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.19 kB | `preact` |
+| `jods/react` | `jods/react` | 9.25 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.20 kB | `preact` |
 | `jods/remix` | `jods/remix` | 12.46 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 12.48 kB | `react`, `react-router` |
 
@@ -50,7 +50,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**4.58 kB** gzipped for `{ store }` (full main is **6.47 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.50 kB**) only when you need coalesced updates.
+**4.58 kB** gzipped for `{ store }` (full main is **6.48 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.50 kB**) only when you need coalesced updates.
 
 ### Store + Web Components / HTML templates
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**9.24 kB**, React itself not counted) + persist (**4.00 kB**) + history (**3.04 kB**), on top of the core store you already use.
+React binding (**9.25 kB**, React itself not counted) + persist (**4.00 kB**) + history (**3.84 kB**), on top of the core store you already use.
 
 ### Full-stack React Router / Remix
 
