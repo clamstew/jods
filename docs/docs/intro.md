@@ -25,8 +25,8 @@ jods is a tiny state management library designed to be simple, flexible, and pow
 - ☁️ Zero dependencies
 - 🧠 Computed values are built-in
 - ⚡ Works with React/Preact via useSyncExternalStore
-- 🧱 Optional `jods/element` (**1.71 kB** gzip) for plain Web Components, including reactive `static props` and zero-config store auto-tracking
-- 🧷 Prefer `jods/html` (**2.93 kB** gzip standalone, **4.40 kB** with `jods/element`, **0 B** when unused) for familiar Lit-style markup. Swap to `jods/h` (**401 B** standalone, **1.91 kB** with `jods/element`) for a smaller bundle. Keyed lists use optional `jods/list` (**522 B** gzip).
+- 🧱 Optional `jods/element` for plain Web Components, including reactive `static props` and zero-config store auto-tracking
+- 🧷 Prefer `jods/html` for familiar Lit-style markup. Swap to `jods/h` for a smaller bundle. Keyed lists use optional `jods/list`. Exact sizes: [Bundle Size](./bundle-size) and [When to use which](./guides/web-components#when-to-use-which).
 - 📷 Built-in deep cloning with json()
 - 🧬 Minimal API, no boilerplate actions or reducers
 - 🧪 Diff detection baked in
@@ -69,7 +69,7 @@ console.log(json(user));
 
 ## 🌟 Why Choose jods?
 
-jods takes state management back to basics. It provides a simple, intuitive API that feels like working with regular JavaScript objects, while adding powerful reactive capabilities.
+Plain objects, reactive updates, and an optional thin path for Web Components. No actions, no reducers, no required hooks.
 
 ## 🎓 Tutorials
 
