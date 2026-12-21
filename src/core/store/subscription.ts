@@ -453,7 +453,7 @@ export function queueStoreTrackersForKey<T extends StoreState>(
   if (!context.active.size) return;
   const queue = (sub: Subscriber<T>) => {
     const cb = context.cbs.get(sub);
-    if (cb) queuePendingCallback(cb);
+    if (cb) queuePendingCallback(cb, context);
   };
   context.sd.forEach((deps, sub) => {
     if (deps.has(key)) queue(sub);

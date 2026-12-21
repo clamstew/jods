@@ -146,7 +146,7 @@ export const setState_impl = <T extends StoreState>(
     let signal = signals.get(key);
     if (!signal) {
       // New property
-      signal = createSignal(raw);
+      signal = createSignal(raw, (proxy as any)[STORE_CTX]);
       signals.set(key, signal);
       Reflect.set(target, key, raw);
       changedKeys.add(key); // Add to changedKeys because it's a new property

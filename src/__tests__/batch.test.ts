@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { batch, beginBatch, commitBatch } from "../batch/index";
 import { store } from "../core/store";
+import { computed } from "../computed";
 import { isBatchActive, resetBatchState } from "../core/batch-hook";
 
 describe("batch operations", () => {
@@ -601,6 +602,7 @@ describe("batch operations", () => {
     s.y = 99;
     expect(seen).toEqual([
       { x: 0, y: 0 },
+      { x: 1, y: 2 },
       { x: 1, y: 99 },
     ]);
   });
@@ -650,6 +652,244 @@ describe("batch operations", () => {
     sa.subscribe((c) => seenA.push(c.a));
     sa.a = 3;
     expect(seenA).toEqual([2, 3]);
+  });
+
+  it("does not let store A's batch suppress store B flushes or nested array writes", () => {
+    const a = store({ n: 0 });
+    const b = store({
+      n: 0,
+      items: [1] as number[],
+    });
+
+    const seenB: number[] = [];
+    const seenItems: number[][] = [];
+    b.subscribe((state) => {
+      seenB.push(state.n);
+      seenItems.push([...state.items]);
+    });
+    seenB.length = 0;
+    seenItems.length = 0;
+
+    const seenA: number[] = [];
+    a.subscribe((state) => seenA.push(state.n));
+    seenA.length = 0;
+
+    batch(a, () => {
+      a.n = 1;
+      expect(seenA).toEqual([]);
+      b.n = 4;
+      expect(seenB).toEqual([4]);
+      b.items.push(2);
+      expect(b.items).toEqual([1, 2]);
+      expect(seenItems.at(-1)).toEqual([1, 2]);
+      a.n = 2;
+      expect(seenA).toEqual([]);
+    });
+
+    expect(seenA).toEqual([2]);
+    expect(b.n).toBe(4);
+    expect(isBatchActive()).toBe(false);
+  });
+
+  it("keeps store B computed reads fresh while store A is batching", () => {
+    const a = store({ n: 0 });
+    const b = store({
+      n: 1,
+      doubled: computed(function (this: { n: number }) {
+        return this.n * 2;
+      }),
+    });
+    const seen: number[] = [];
+    b.subscribe((state) => {
+      seen.push(state.n);
+    });
+    seen.length = 0;
+
+    batch(a, () => {
+      a.n = 1;
+      b.n = 5;
+      expect(b.doubled).toBe(10);
+      expect(seen).toEqual([5]);
+    });
+
+    expect(seen).toEqual([5]);
+  });
+
+  it("keeps an outer batch intact when a nested batch throws and is caught", () => {
+    const s = store({ x: 0, y: 0 });
+    const seen: Array<{ x: number; y: number }> = [];
+    s.subscribe((c) => seen.push({ x: c.x, y: c.y }));
+    seen.length = 0;
+
+    batch(s, () => {
+      try {
+        batch(s, () => {
+          s.x = 1;
+          throw new Error("inner");
+        });
+      } catch (e) {
+        expect((e as Error).message).toBe("inner");
+      }
+      expect(isBatchActive()).toBe(true);
+      s.y = 2;
+      expect(seen).toEqual([]);
+    });
+
+    expect(s.getState()).toEqual({ x: 1, y: 2 });
+    expect(seen).toEqual([{ x: 1, y: 2 }]);
+    expect(isBatchActive()).toBe(false);
+
+    s.y = 3;
+    expect(seen).toEqual([
+      { x: 1, y: 2 },
+      { x: 1, y: 3 },
+    ]);
+  });
+
+  it("keeps a sibling store batch intact when another store's batch throws", () => {
+    const sa = store({ a: 0 });
+    const sb = store({ b: 0 });
+    const seenA: number[] = [];
+    const seenB: number[] = [];
+    sa.subscribe((c) => seenA.push(c.a));
+    sb.subscribe((c) => seenB.push(c.b));
+    seenA.length = 0;
+    seenB.length = 0;
+
+    batch(sa, () => {
+      sa.a = 1;
+      try {
+        batch(sb, () => {
+          sb.b = 1;
+          throw new Error("b-err");
+        });
+      } catch {}
+      expect(isBatchActive()).toBe(true);
+      sa.a = 2;
+      expect(seenA).toEqual([]);
+    });
+
+    expect(sa.a).toBe(2);
+    expect(sb.b).toBe(1);
+    expect(seenA).toEqual([2]);
+    expect(seenB).toEqual([1]);
+    expect(isBatchActive()).toBe(false);
+
+    sa.a = 3;
+    sb.b = 3;
+    expect(seenA).toEqual([2, 3]);
+    expect(seenB).toEqual([1, 3]);
+  });
+
+  it("cleans up an unhandled outer batch throw without leaking batch state", () => {
+    const s = store({ n: 0, items: [1] as number[] });
+    const other = store({ n: 0 });
+    const seen: number[] = [];
+    const otherSeen: number[] = [];
+    s.subscribe((c) => seen.push(c.n));
+    other.subscribe((c) => otherSeen.push(c.n));
+    seen.length = 0;
+    otherSeen.length = 0;
+
+    expect(() => {
+      batch(s, () => {
+        s.n = 1;
+        throw new Error("outer");
+      });
+    }).toThrow("outer");
+
+    expect(s.n).toBe(1);
+    expect(seen).toEqual([1]);
+    expect(isBatchActive()).toBe(false);
+
+    s.n = 2;
+    s.items.push(3);
+    other.n = 7;
+    expect(seen).toEqual([1, 2, 2]);
+    expect(otherSeen).toEqual([7]);
+    expect(isBatchActive()).toBe(false);
+  });
+
+  it("keeps interleaved store batches from flushing each other's writes", () => {
+    const a = store({ n: 0 });
+    const b = store({ n: 0 });
+    const seenA: number[] = [];
+    const seenB: number[] = [];
+    a.subscribe((state) => seenA.push(state.n));
+    b.subscribe((state) => seenB.push(state.n));
+    seenA.length = 0;
+    seenB.length = 0;
+
+    beginBatch(a);
+    a.n = 1;
+    beginBatch(b);
+    b.n = 1;
+    a.n = 2;
+    expect(seenA).toEqual([]);
+    expect(seenB).toEqual([]);
+
+    commitBatch();
+    expect(seenB).toEqual([1]);
+    expect(seenA).toEqual([]);
+
+    commitBatch();
+    expect(seenA).toEqual([2]);
+    expect(seenB).toEqual([1]);
+  });
+
+  it("keeps a manual sibling batch open after the outer store batch ends", () => {
+    const a = store({ n: 0 });
+    const b = store({ n: 0 });
+    const seenA: number[] = [];
+    const seenB: number[] = [];
+    a.subscribe((state) => seenA.push(state.n));
+    b.subscribe((state) => seenB.push(state.n));
+    seenA.length = 0;
+    seenB.length = 0;
+
+    batch(a, () => {
+      a.n = 1;
+      beginBatch(b);
+      b.n = 1;
+      expect(seenA).toEqual([]);
+      expect(seenB).toEqual([]);
+    });
+
+    expect(seenA).toEqual([1]);
+    expect(seenB).toEqual([]);
+    expect(isBatchActive()).toBe(true);
+
+    b.n = 2;
+    expect(seenB).toEqual([]);
+    commitBatch();
+    expect(seenB).toEqual([2]);
+    expect(isBatchActive()).toBe(false);
+  });
+
+  it("notifies a nested cross-store batch independently of the outer store", () => {
+    const a = store({ a: 0 });
+    const b = store({ b: 0 });
+    const seenA: number[] = [];
+    const seenB: number[] = [];
+    a.subscribe((c) => seenA.push(c.a));
+    b.subscribe((c) => seenB.push(c.b));
+    seenA.length = 0;
+    seenB.length = 0;
+
+    batch(a, () => {
+      a.a = 1;
+      batch(b, () => {
+        b.b = 1;
+        b.b = 2;
+      });
+      expect(seenB).toEqual([2]);
+      expect(seenA).toEqual([]);
+      a.a = 2;
+    });
+
+    expect(seenA).toEqual([2]);
+    b.b = 3;
+    expect(seenB).toEqual([2, 3]);
   });
 
   it("should support named batches for debugging", () => {

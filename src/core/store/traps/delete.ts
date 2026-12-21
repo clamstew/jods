@@ -20,7 +20,7 @@ export function deletePropertyTrap<T extends StoreState>(
   if (batching || signals.has(key) || ck.has(key)) {
     if (signals.has(key)) {
       const signal = signals.get(key)!;
-      if (batching) queueSignalSubscribers(signal[0] as any);
+      if (batching) queueSignalSubscribers(signal[0] as any, sc);
       signal[1](undefined);
       (signal[0] as any).__del = 1; // __del: deleted tombstone
     }

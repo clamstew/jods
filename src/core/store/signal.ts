@@ -10,8 +10,12 @@ export { getCurrentSubscriber, setCurrentSubscriber };
 // Shared on globalThis so mixed ESM/CJS loads defer the same writes.
 type SignalDeferralState = {
   d: number; // d: notificationDeferralDepth
+  i: number; // i: nestedArrayFlushIsolate
   p: Set<() => void>; // p: pendingSignalCallbacks
   c: Set<() => void>; // c: pendingComputedStoreTrackers
+  s: { p: Set<() => void>; c: Set<() => void> }[]; // s: savedQueueStack
+  a: object[]; // a: storesWithOpenBatchQueues
+  w?: object; // w: writingStoreContext
 };
 
 const SIGNAL_DEFERRAL = /*#__PURE__*/ Symbol.for("jods.sd"); // sd: signalDeferral
@@ -20,15 +24,49 @@ const signalDeferral: SignalDeferralState = ((globalThis as any)[
   SIGNAL_DEFERRAL
 ] ??= {
   d: 0,
+  i: 0,
   p: new Set(),
   c: new Set(),
+  s: [],
+  a: [],
 });
+
+function pushQueues(): void {
+  signalDeferral.s.push({ p: signalDeferral.p, c: signalDeferral.c });
+  signalDeferral.p = new Set();
+  signalDeferral.c = new Set();
+}
+
+function popQueues(): void {
+  const prev = signalDeferral.s.pop();
+  if (prev) {
+    signalDeferral.p = prev.p;
+    signalDeferral.c = prev.c;
+  }
+}
 
 /**
  * True while signal writes should queue subscribers instead of calling them.
  */
 export function isSignalNotificationDeferred(): boolean {
   return signalDeferral.d > 0;
+}
+
+/** True when this store's writes should queue instead of notifying now. */
+export function isStoreNotificationDeferred(sc?: object): boolean { // sc: subscriptionContext
+  sc ||= signalDeferral.w;
+  if ((sc as any)?.bq) return true; // bq: batchQueues
+  return signalDeferral.d > 0 && (!!signalDeferral.i || !sc);
+}
+
+function pendingFor(sc?: object): Set<() => void> { // sc: subscriptionContext
+  sc ||= signalDeferral.w;
+  return (sc as any)?.bq?.p || signalDeferral.p; // bq: batchQueues
+}
+
+function flaggedFor(sc?: object): Set<() => void> { // sc: subscriptionContext
+  sc ||= signalDeferral.w;
+  return (sc as any)?.bq?.c || signalDeferral.c; // bq: batchQueues
 }
 
 /**
@@ -49,27 +87,31 @@ export function endSignalNotificationDeferral(): void {
  * Queue a signal's current subscribers for a later flush (e.g. before delete).
  */
 export function queueSignalSubscribers(
-  read: (() => unknown) & { subscribers?: Set<() => void> }
+  read: (() => unknown) & { subscribers?: Set<() => void> },
+  sc?: object // sc: subscriptionContext
 ): void {
   const subscribers = read.subscribers;
-  if (subscribers)
-    for (const callback of subscribers) signalDeferral.p.add(callback);
+  const pending = pendingFor(sc);
+  if (subscribers) for (const callback of subscribers) pending.add(callback);
 }
 
 /**
  * Queue a store tracking callback for the deferred flush (batch peer writes).
  */
-export function queuePendingCallback(cb: () => void): void {
-  signalDeferral.p.add(cb);
+export function queuePendingCallback(cb: () => void, sc?: object): void { // sc: subscriptionContext
+  pendingFor(sc).add(cb);
 }
 
 /**
  * Flag a store tracker for a single paint after computed.markDirty.
  * Shared across stores. Flushed from every notify wave / deferred flush.
  */
-export function flagPendingComputedSubscriber(cb: () => void): void {
+export function flagPendingComputedSubscriber(
+  cb: () => void,
+  sc?: object // sc: subscriptionContext
+): void {
   (cb as any).__pc = 1; // __pc: pending computed store tracker
-  signalDeferral.c.add(cb);
+  flaggedFor(sc).add(cb);
 }
 
 /**
@@ -144,8 +186,62 @@ export function flushDeferredSignalNotifications(): void {
  */
 export function resetSignalNotificationDeferral(): void {
   signalDeferral.d = 0;
+  signalDeferral.i = 0;
   signalDeferral.p.clear();
   signalDeferral.c.clear();
+  signalDeferral.s.length = 0;
+  for (const sc of signalDeferral.a) delete (sc as any).bq; // bq: batchQueues
+  signalDeferral.a.length = 0;
+  signalDeferral.w = undefined;
+}
+
+/** Open per-store pending queues for an outer batch. */
+export function beginStoreQueues(sc: object): void { // sc: subscriptionContext
+  (sc as any).bq = { p: new Set(), c: new Set() }; // bq: batchQueues
+  signalDeferral.a.push(sc);
+}
+
+/** Drop per-store pending queues after the outer batch flush. */
+export function endStoreQueues(sc: object): void { // sc: subscriptionContext
+  delete (sc as any).bq; // bq: batchQueues
+}
+
+/** Run `work` against this store's batch queues when they are open. */
+export function withStoreQueues(sc: object, work: () => void): void { // sc: subscriptionContext
+  const storeQ = (sc as any).bq; // bq: batchQueues
+  if (!storeQ) return work();
+  const p = signalDeferral.p;
+  const c = signalDeferral.c;
+  signalDeferral.p = storeQ.p;
+  signalDeferral.c = storeQ.c;
+  try {
+    work();
+  } finally {
+    signalDeferral.p = p;
+    signalDeferral.c = c;
+  }
+}
+
+/**
+ * Defer `work`, then flush only the callbacks queued by `work`.
+ * Used so a nested array write on one store cannot flush another store's batch.
+ */
+export function flushIsolated(work: () => void): void {
+  const prevI = signalDeferral.i;
+  signalDeferral.i = 1;
+  pushQueues();
+  beginSignalNotificationDeferral();
+  try {
+    work();
+  } finally {
+    endSignalNotificationDeferral();
+  }
+  try {
+    flushDeferredSignalNotifications();
+  } finally {
+    popQueues();
+    signalDeferral.i = prevI;
+  }
 }
 
 /**
@@ -153,7 +249,7 @@ export function resetSignalNotificationDeferral(): void {
  * @param initialValue The initial value of the signal
  * @returns A tuple of [read, write] functions
  */
-export function createSignal<T>(initialValue: T): Signal<T> {
+export function createSignal<T>(initialValue: T, sc?: object): Signal<T> { // sc: subscriptionContext
   let value = initialValue;
   const subscribers = new Set<() => void>();
 
@@ -176,19 +272,29 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     if (!subscribers.size) return true;
 
     // During jods/batch, queue into a Set (dedupes) for one flush (#90).
-    if (signalDeferral.d) {
+    // Store-tagged signals defer only while that store is batching, unless a
+    // nested-array isolate is active. Untagged signals keep global deferral.
+    const owner = (read as any).sc as object | undefined; // sc: subscriptionContext
+    const storeQ = (owner as any)?.bq; // bq: batchQueues
+    const prevW = signalDeferral.w;
+    if (owner) signalDeferral.w = owner;
+    if (storeQ || (signalDeferral.d && (signalDeferral.i || !owner))) {
+      const pending = storeQ ? storeQ.p : signalDeferral.p;
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
       for (const callback of subscribers) {
         if ((callback as any).__m) callback(); // __m: markDirty brand
-        else signalDeferral.p.add(callback);
+        else pending.add(callback);
       }
+      signalDeferral.w = prevW;
       return true;
     }
 
     for (const callback of [...subscribers]) callback();
+    signalDeferral.w = prevW;
     return true;
   }
 
   (read as any).subscribers = subscribers;
+  if (sc) (read as any).sc = sc; // sc: subscriptionContext
   return [read, write];
 }

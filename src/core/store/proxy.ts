@@ -4,9 +4,7 @@ import { StoreState, ProxyContext } from "./types";
 import {
   createSignal,
   getCurrentSubscriber,
-  beginSignalNotificationDeferral,
-  endSignalNotificationDeferral,
-  flushDeferredSignalNotifications,
+  flushIsolated,
 } from "./signal";
 import {
   SubscriptionContext,
@@ -28,7 +26,7 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
-import { isBatchActive, isBatchingStore } from "../batch-hook";
+import { isBatchingStore } from "../batch-hook";
 
 /**
  * Creates the proxy handler for the store instance.
@@ -81,13 +79,7 @@ export function createProxyHandler<T extends StoreState>(
 
   /** Defer non-markDirty notifies across a nested signal sync, then flush once. */
   function deferFlush(work: () => void): void {
-    beginSignalNotificationDeferral();
-    try {
-      work();
-    } finally {
-      endSignalNotificationDeferral();
-    }
-    flushDeferredSignalNotifications();
+    flushIsolated(work);
   }
 
   // Create the makeReactive function for nested objects
@@ -159,7 +151,7 @@ export function createProxyHandler<T extends StoreState>(
                 }
               if (!nestedContainer && notifyParent) notifyParent();
             };
-            if (!isBatchActive() && !context.sc?.[STORE_QUIET]) deferFlush(sync);
+            if (!isBatchingStore(context.sc) && !context.sc?.[STORE_QUIET]) deferFlush(sync);
             else sync();
             if (arrayRoot) notifyRootKeySubscribers(arrayRoot);
             return result;
@@ -173,7 +165,8 @@ export function createProxyHandler<T extends StoreState>(
         if (localSignal) valueFromLocalSignal = localSignal[0]();
         else if (currentSub) {
           localSignal = createSignal(
-            prop in target ? getRawValue(target[prop as any]) : undefined
+            prop in target ? getRawValue(target[prop as any]) : undefined,
+            context.sc
           );
           (nestedSignals || (nestedSignals = new Map())).set(prop, localSignal);
           valueFromLocalSignal = localSignal[0]();
@@ -252,7 +245,7 @@ export function createProxyHandler<T extends StoreState>(
               if (isArr) nestedSignals?.get("length")?.[1](target.length);
             }
           };
-          if (isArr && context.sc && !context.sc[STORE_QUIET] && !isBatchActive())
+          if (isArr && context.sc && !context.sc[STORE_QUIET] && !isBatchingStore(context.sc))
             deferFlush(writeSignals);
           else writeSignals();
           notifyRootKeySubscribers(rootKeyOf(target, key));
