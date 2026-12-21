@@ -40,7 +40,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - [🐿️ 🦆 Introduction à jods](https://jods.run/fr/intro.md): > Réglez-le et oubliez-le !
 - [À propos de jods](https://jods.run/fr/about.md): Histoire et motivation derrière la bibliothèque jods
 - [Démarrage rapide - Compteur de glands](https://jods.run/fr/tutorials/quickstart.md): Construisez un compteur réactif de glands avec store, JodsElement, jods/html et computed en 5-10 minutes
-- [Construire un portail de chat LLM](https://jods.run/fr/tutorials/llm-portal.md): Construisez un portail façon ChatGPT avec stores, static props, jods/list, streaming simulé et persist en environ 30 minutes
+- [Construire un portail de chat LLM](https://jods.run/fr/tutorials/llm-portal.md): Construisez un portail style ChatGPT avec stores, static props, jods/list, streaming mocké et persist en environ 30 minutes
 - [📚 🐿️ 🦆 Référence de l'API](https://jods.run/fr/api-reference.md): jods fournit une API petite mais puissante pour la gestion d'état.
 - [📚 Exemples 💡 🐿️ 🦆](https://jods.run/fr/examples.md): Voici quelques exemples pratiques qui montrent comment utiliser jods dans différents contextes.
 - [Streaming](https://jods.run/fr/streaming.md): Streaming d'événements unidirectionnel depuis des sources asynchrones vers un store jods avec jods.stream()

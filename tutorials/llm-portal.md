@@ -76,6 +76,13 @@ Copy the finished CSS from [`examples/tutorials/llm-portal/src/style.css`](https
 
 👉 Create `src/stores/chat.ts` with threads, selection, filter, generating flag, and action functions.
 
+Roadmap for this file:
+
+1. Types for messages and threads
+2. The `chat` store plus `persist`
+3. Derived fields via standalone `export const x = computed(...)`
+4. Action helpers (`createThread`, `selectThread`, `deleteThread`, `sendPrompt`)
+
 ```ts
 // src/stores/chat.ts
 import { store, computed } from "jods";
@@ -270,23 +277,19 @@ A real backend can replace `streamMockReply` with `jods/stream` over SSE or a `f
 
 Primitive `static props` become observed HTML attributes. Object, `null`, `undefined`, and function defaults stay JS-only. Props do not reflect back to attributes by default. Setting `el.content = "..."` updates the instance and schedules `render()`, but it does not call `setAttribute`.
 
-### Do this / Not that
+### Array props: replace, do not mutate
 
 ```ts
-// Not that: mutates the shared default and skips update()
-this.tags.push(tag);
+// Avoid: mutates the shared default and skips update()
+this.items.push(item);
 
-// Do this: immutable replace triggers update()
-this.tags = [...this.tags, tag];
+// Prefer: immutable replace triggers update()
+this.items = [...this.items, item];
 ```
 
-For mutable collections or per-instance reactive state, use a store:
+For mutable collections or per-instance reactive state, prefer `store()` on the element or keep list data in `src/stores/chat.ts`. Each row gets plain display props.
 
-```ts
-state = store({ tags: [] as string[] });
-```
-
-Rule of thumb: list data stays in `src/stores/chat.ts`. Each row gets plain display props.
+### `message-bubble`
 
 👉 `src/components/message-bubble.ts`:
 
@@ -324,6 +327,8 @@ class MessageBubble extends JodsElement {
 MessageBubble.define("message-bubble");
 ```
 
+### `thread-row`
+
 👉 `src/components/thread-row.ts`:
 
 ```ts
@@ -338,23 +343,19 @@ class ThreadRow extends JodsElement {
     title: "",
     active: false,
     messageCount: 0,
-    tags: [],
   };
 
   declare threadId: string;
   declare title: string;
   declare active: boolean;
   declare messageCount: number;
-  declare tags: string[];
 
   declare titleEl: HTMLElement;
   declare metaEl: HTMLElement;
-  declare tagsEl: HTMLElement;
 
   build(root: ParentNode) {
     this.titleEl = h("strong", { class: "thread-title" });
     this.metaEl = h("span", { class: "thread-meta" });
-    this.tagsEl = h("div", { class: "thread-tags" });
 
     const open = h(
       "button",
@@ -364,8 +365,7 @@ class ThreadRow extends JodsElement {
         onclick: () => selectThread(this.threadId),
       },
       this.titleEl,
-      this.metaEl,
-      this.tagsEl
+      this.metaEl
     );
 
     const remove = h(
@@ -389,7 +389,6 @@ class ThreadRow extends JodsElement {
     row?.classList.toggle("is-active", this.active);
     this.titleEl.textContent = this.title || "Untitled";
     this.metaEl.textContent = `${this.messageCount} messages`;
-    this.tagsEl.textContent = this.tags.length ? this.tags.join(" · ") : "";
   }
 }
 
@@ -403,6 +402,12 @@ You can also set primitives from HTML, for example `<message-bubble role="user" 
 **Learn more:** [Web Components guide](https://jods.run/guides/web-components.md)
 
 ## 5. App shell, sidebar, and composer
+
+Wire the composer, sidebar list, and shell. Each file below is one `JodsElement` class.
+
+### `chat-composer`
+
+Draft input and send button. Read `chat.draft` / `chat.generating` in `render()`.
 
 👉 `src/components/chat-composer.ts`:
 
@@ -474,7 +479,11 @@ class ChatComposer extends JodsElement {
 ChatComposer.define("chat-composer");
 ```
 
-👉 `src/components/thread-sidebar.ts` uses `jods/list` for keyed rows:
+### `thread-sidebar`
+
+Search filter plus keyed `thread-row` list via `jods/list`.
+
+👉 `src/components/thread-sidebar.ts`:
 
 ```ts
 // src/components/thread-sidebar.ts
@@ -539,17 +548,12 @@ class ThreadSidebar extends JodsElement {
           title: string;
           active: boolean;
           messageCount: number;
-          tags: string[];
         };
         const row = (node ?? h("thread-row")) as RowEl;
         row.threadId = thread.id;
         row.title = thread.title;
         row.active = thread.id === chat.activeThreadId;
         row.messageCount = thread.messages.length;
-        // Replace tags immutably. Do not push onto the shared default array.
-        row.tags = thread.messages.length
-          ? [`${thread.messages.length} msgs`]
-          : [];
         return row;
       }
     );
@@ -559,7 +563,11 @@ class ThreadSidebar extends JodsElement {
 ThreadSidebar.define("thread-sidebar");
 ```
 
-👉 `src/components/chat-app.ts` is the shell and message feed:
+### `chat-app`
+
+Shell layout: sidebar, header stats, keyed message feed, and composer.
+
+👉 `src/components/chat-app.ts`:
 
 ```ts
 // src/components/chat-app.ts
@@ -645,6 +653,10 @@ class ChatApp extends JodsElement {
 ChatApp.define("chat-app");
 ```
 
+### `main.ts`
+
+Import the shell so custom elements register.
+
 👉 `src/main.ts`:
 
 ```ts
@@ -685,29 +697,27 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 
 ## 8. Markup choices
 
-This tutorial is agent-facing. Prefer the smallest efficient default, then show the human-readable alternative.
+This portal leads with `jods/h` so the shell stays small. All three paths work; pick by tradeoff:
 
-Recommended order for AI coding agents:
+1. `jods/h` - default here (smallest markup helper; retained DOM in `build`)
+2. `jods/html` - familiar Lit-style tagged templates when you prefer HTML in `render()`
+3. Plain `jods/element` - manual DOM bindings, no markup helper
 
-1. `jods/h` (**401 B** gzip standalone, **1.91 kB** with `jods/element`) - recommended default here (smallest markup helper)
-2. `jods/html` (**2.93 kB** gzip standalone, **4.40 kB** with `jods/element`, **0 B** when unused) - when a human prefers familiar Lit-style tagged HTML
-3. Plain `jods/element` (**1.71 kB** gzip) - manual DOM bindings, no markup helper
+Quickstart, the Web Components guide, and the README lead with `jods/html` for humans. Exact sizes: [When to use which](https://jods.run/guides/web-components.md#when-to-use-which) and [Bundle Size](https://jods.run/bundle-size.md).
 
-Human-facing docs (Quickstart, Web Components guide, README) lead with `jods/html` first. Agents can still swap to `jods/h` when every byte counts.
-
-`jods/list` (**522 B** gzip) is a list helper, not a markup helper. It does not change that order.
+`jods/list` is a list helper, not a markup helper. It does not change that order.
 
 Tiny `message-bubble` comparison:
 
 ```ts
-// jods/h (recommended for agents)
+// jods/h (default in this tutorial)
 this.roleEl = h("span", { class: "bubble-role" });
 this.bodyEl = h("div", { class: "bubble-body" });
 root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
 ```
 
 ```ts
-// jods/html (when a human prefers tagged HTML)
+// jods/html (tagged HTML in render)
 import { html } from "jods/html";
 render() {
   return html`<article class="bubble" data-role=${this.role}>
@@ -732,18 +742,18 @@ build(root) {
 
 ## 9. Jods idioms
 
-High-signal rules for humans and AI coding agents. Safe to quote in `llms.txt` / `llms-full.txt`.
+High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 
 - Put shared state in `src/stores/`. Put each `JodsElement` class in its own file under `src/components/`.
 - Read jods stores in `render()`. `JodsElement` auto-tracks those reads and repaints on change. Explicit `store = myStore` / `stores` remain supported.
 - Build DOM once in `build(root)`. Update in `render()`.
-- Prefer `MyEl.define(tag)` after the class body (zero ordering footgun). `define(name, Class)` also works. `static { this.define(tag); }` must sit below `static props` and `static shadow`; development warns if reversed (**0 B** in production). The static forms return the subclass constructor and no-op when the tag is already registered.
-- For agents, prefer `jods/h` (**401 B** standalone / **1.91 kB** with `jods/element`). Use `jods/html` (**2.93 kB** standalone / **4.40 kB** with `jods/element`) when a human wants tagged HTML. Plain `jods/element` (**1.71 kB**) is fine for tiny nodes.
+- Prefer `MyEl.define(tag)` after the class body. Full `define` order notes: [Shared idioms](https://jods.run/guides/web-components.md#shared-idioms).
+- This tutorial prefers `jods/h`. Use `jods/html` when you want tagged HTML. Plain `jods/element` is fine for tiny nodes. Sizes: [When to use which](https://jods.run/guides/web-components.md#when-to-use-which).
 - Primitive `static props` are observed attributes. Props do not reflect back to attributes by default.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
-- Use `reconcileList` from `jods/list` (**522 B**) when rows contain inputs or must keep focus.
-- Add `jods/persist` (**2.76 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**2.79 kB**) for undo and redo. Unused subpaths add **0 B**.
+- Use `reconcileList` from `jods/list` when rows contain inputs or must keep focus.
+- Add `jods/persist` (**4.00 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.04 kB**) for undo and redo. Unused subpaths add **0 B**.
 
 ## 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
@@ -777,7 +787,7 @@ CLI shorthand after publish: `npx jods-mcp`. Until then, point the client at `pa
 | Tool | Purpose |
 | --- | --- |
 | `get_jods_api` | Exact TypeScript exports from `dist/*.d.ts` |
-| `get_jods_example` | Short jods@3.2.0 examples |
+| `get_jods_example` | Short jods@3.3.0 examples |
 | `recommend_jods_pattern` | Role-based helper choice and bundle impact |
 | `plan_jods_setup` | Setup questions, imports, gzip budget, starter snippet |
 | `check_jods_usage` | Structured snippet findings |
@@ -786,7 +796,7 @@ CLI shorthand after publish: `npx jods-mcp`. Until then, point the client at `pa
 
 Resource: `jods://llms.txt` returns the repo `llms.txt` when present (also published at https://jods.run/llms.txt).
 
-Agent rendering precedence stays the same as above: `#1` `jods/h`, then `jods/html`, then plain `jods/element`.
+This tutorial's rendering precedence stays `#1` `jods/h`, then `jods/html`, then plain `jods/element`.
 
 See [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) for full setup notes.
 

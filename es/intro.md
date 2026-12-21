@@ -21,8 +21,8 @@ jods es una pequeña biblioteca de gestión de estado diseñada para ser simple,
 - ☁️ Cero dependencias
 - 🧠 Valores calculados integrados
 - ⚡ Funciona con React/Preact a través de useSyncExternalStore
-- 🧱 `jods/element` opcional (**1.71 kB** gzip) para Web Components simples, incluyendo `static props` reactivas y auto-seguimiento de stores sin configuración
-- 🧷 Prefiere `jods/html` (**2.93 kB** gzip standalone, **4.40 kB** con `jods/element`, **0 B** si no se usa) para markup familiar al estilo Lit. Sustituye por `jods/h` (**401 B** standalone, **1.91 kB** con `jods/element`) para un bundle más pequeño. Las listas con clave usan `jods/list` opcional (**522 B** gzip).
+- 🧱 `jods/element` opcional para Web Components simples, incluyendo `static props` reactivas y auto-seguimiento de stores sin configuración
+- 🧷 Prefiere `jods/html` para markup familiar al estilo Lit. Sustituye por `jods/h` para un bundle más pequeño. Las listas con clave usan `jods/list` opcional. Tamaños exactos: [Tamaño del bundle](https://jods.run/es/bundle-size.md) y [Cuándo usar cuál](https://jods.run/es/guides/web-components.md#when-to-use-which).
 - 📷 Clonación profunda integrada con json()
 - 🧬 API mínima, sin acciones o reductores complejos
 - 🧪 Detección de diferencias integrada
@@ -65,7 +65,7 @@ console.log(json(user));
 
 ## 🌟 ¿Por qué elegir jods?
 
-jods lleva la gestión de estado a lo esencial. Ofrece una API simple e intuitiva que da la sensación de trabajar con objetos JavaScript ordinarios, a la vez que añade potentes capacidades reactivas.
+Objetos planos, actualizaciones reactivas y una ruta opcional y pequeña para Web Components. Sin acciones, sin reductores, sin hooks obligatorios.
 
 ## 🎓 Tutoriales
 

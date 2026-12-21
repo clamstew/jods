@@ -4,13 +4,13 @@
 
 # 🧠 Construye un portal de chat LLM (~30 min)
 
-Construye un shell de chat al estilo ChatGPT en TypeScript. Las respuestas están simuladas y se transmiten en local, así que no necesitas claves de API.
+Construye un shell de chat al estilo ChatGPT en TypeScript. Las respuestas se simulan y se transmiten en local, así que no necesitas claves de API.
 
 **Ejemplo ejecutable:** [`examples/tutorials/llm-portal`](https://github.com/clamstew/jods/tree/main/examples/tutorials/llm-portal) · [Abrir en StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/llm-portal)
 
 Este tutorial enseña construyendo. Enlaza a páginas de referencia en lugar de repetir sus tablas.
 
-## 📋 Qué aprenderás
+## 📋 Aprenderás
 
 1. Diseño del store de dominio bajo `src/stores/`
 2. Shell de la app y compositor con `jods/h`
@@ -68,13 +68,20 @@ llm-portal/
 </html>
 ```
 
-Copia el CSS final desde [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) para que el shell se vea bien mientras construyes. Este tutorial se queda en DOM ligero con una hoja de estilo estándar (**0 B** de runtime de estilos). Para widgets con Shadow DOM y los patrones Vite `?inline` / `?url`, consulta [Estilos](https://jods.run/es/guides/web-components.md#styling).
+Copia el CSS terminado desde [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) para que el shell se vea bien mientras construyes. Este tutorial se queda en Light DOM con una hoja de estilos estándar (**0 B** de runtime de estilos). Para widgets con Shadow DOM y patrones Vite `?inline` / `?url`, consulta [Estilos](https://jods.run/es/guides/web-components.md#styling).
 
 **Punto de control:** Vite sirve una página en blanco que alojará `<chat-app>`.
 
 ## 2. Store de dominio
 
 👉 Crea `src/stores/chat.ts` con hilos, selección, filtro, bandera de generación y funciones de acción.
+
+Hoja de ruta de este archivo:
+
+1. Tipos para mensajes e hilos
+2. El store `chat` más `persist`
+3. Campos derivados vía `export const x = computed(...)` independiente
+4. Ayudantes de acción (`createThread`, `selectThread`, `deleteThread`, `sendPrompt`)
 
 ```ts
 // src/stores/chat.ts
@@ -211,9 +218,9 @@ export async function sendPrompt(prompt: string) {
 }
 ```
 
-Los datos de lista viven en el store de dominio. Las filas hijas recibirán props de visualización simples más adelante.
+Los datos de lista viven en el store de dominio. Las filas hijas reciben props de presentación planas más adelante.
 
-**Punto de control:** este módulo pasa el type-check. La persistencia ya está conectada con `persist(localStorage, chat)`.
+**Punto de control:** este módulo pasa el type-check. La persistencia ya está cableada con `persist(localStorage, chat)`.
 
 **Más información:** [Referencia de la API](https://jods.run/es/api-reference.md), [Patrones de estado complejo](https://jods.run/es/guides/complex-state-patterns.md), [Persistencia de estado](https://jods.run/es/state-persistence.md)
 
@@ -262,31 +269,27 @@ export async function* streamMockReply(
 }
 ```
 
-Un backend real puede reemplazar `streamMockReply` con `jods/stream` sobre SSE o un `ReadableStream` de `fetch`. Consulta [Streaming](https://jods.run/es/streaming.md).
+Un backend real puede sustituir `streamMockReply` por `jods/stream` sobre SSE o un `ReadableStream` de `fetch`. Consulta [Streaming](https://jods.run/es/streaming.md).
 
 **Punto de control:** importar `streamMockReply` y registrar algunos tokens emitidos funciona en la consola del navegador.
 
 ## 4. Componentes hijos con `static props`
 
-Las `static props` primitivas se convierten en atributos HTML observados. Los valores por defecto de objeto, `null`, `undefined` y función se quedan solo en JS. Por defecto, las props no se reflejan de vuelta a atributos. Asignar `el.content = "..."` actualiza la instancia y programa `render()`, pero no llama a `setAttribute`.
+Las `static props` primitivas se convierten en atributos HTML observados. Los valores por defecto de tipo objeto, `null`, `undefined` y función se quedan solo en JS. Las props no se reflejan de vuelta a atributos por defecto. Asignar `el.content = "..."` actualiza la instancia y programa `render()`, pero no llama a `setAttribute`.
 
-### Haz esto / No hagas esto
-
-```ts
-// Not that: mutates the shared default and skips update()
-this.tags.push(tag);
-
-// Do this: immutable replace triggers update()
-this.tags = [...this.tags, tag];
-```
-
-Para colecciones mutables o estado reactivo por instancia, usa un store:
+### Props de array: reemplaza, no mutes
 
 ```ts
-state = store({ tags: [] as string[] });
+// Avoid: mutates the shared default and skips update()
+this.items.push(item);
+
+// Prefer: immutable replace triggers update()
+this.items = [...this.items, item];
 ```
 
-Regla práctica: los datos de lista se quedan en `src/stores/chat.ts`. Cada fila recibe props de visualización simples.
+Para colecciones mutables o estado reactivo por instancia, prefiere `store()` en el elemento o mantén los datos de lista en `src/stores/chat.ts`. Cada fila recibe props de presentación planas.
+
+### `message-bubble`
 
 👉 `src/components/message-bubble.ts`:
 
@@ -324,6 +327,8 @@ class MessageBubble extends JodsElement {
 MessageBubble.define("message-bubble");
 ```
 
+### `thread-row`
+
 👉 `src/components/thread-row.ts`:
 
 ```ts
@@ -338,23 +343,19 @@ class ThreadRow extends JodsElement {
     title: "",
     active: false,
     messageCount: 0,
-    tags: [],
   };
 
   declare threadId: string;
   declare title: string;
   declare active: boolean;
   declare messageCount: number;
-  declare tags: string[];
 
   declare titleEl: HTMLElement;
   declare metaEl: HTMLElement;
-  declare tagsEl: HTMLElement;
 
   build(root: ParentNode) {
     this.titleEl = h("strong", { class: "thread-title" });
     this.metaEl = h("span", { class: "thread-meta" });
-    this.tagsEl = h("div", { class: "thread-tags" });
 
     const open = h(
       "button",
@@ -364,8 +365,7 @@ class ThreadRow extends JodsElement {
         onclick: () => selectThread(this.threadId),
       },
       this.titleEl,
-      this.metaEl,
-      this.tagsEl
+      this.metaEl
     );
 
     const remove = h(
@@ -389,20 +389,25 @@ class ThreadRow extends JodsElement {
     row?.classList.toggle("is-active", this.active);
     this.titleEl.textContent = this.title || "Untitled";
     this.metaEl.textContent = `${this.messageCount} messages`;
-    this.tagsEl.textContent = this.tags.length ? this.tags.join(" · ") : "";
   }
 }
 
 ThreadRow.define("thread-row");
 ```
 
-También puedes fijar primitivos desde HTML, por ejemplo `<message-bubble role="user" content="Hi">`. Esos atributos se observan y se parsean. Las escrituras de propiedades en JS siguen sin reflejarse a atributos por defecto.
+También puedes fijar primitivas desde HTML, por ejemplo `<message-bubble role="user" content="Hi">`. Esos atributos se observan y se parsean. Las escrituras de propiedades JS siguen sin reflejarse de vuelta a atributos por defecto.
 
-**Punto de control:** los archivos hijos se definen correctamente. Los padres pasarán props en los siguientes pasos.
+**Punto de control:** los archivos hijos se definen limpiamente. Los padres pasarán props en los siguientes pasos.
 
 **Más información:** [Guía de Web Components](https://jods.run/es/guides/web-components.md)
 
 ## 5. Shell de la app, barra lateral y compositor
+
+Cablea el compositor, la lista de la barra lateral y el shell. Cada archivo de abajo es una clase `JodsElement`.
+
+### `chat-composer`
+
+Input de borrador y botón de envío. Lee `chat.draft` / `chat.generating` en `render()`.
 
 👉 `src/components/chat-composer.ts`:
 
@@ -413,6 +418,7 @@ import { h } from "jods/h";
 import { chat, sendPrompt } from "../stores/chat";
 
 class ChatComposer extends JodsElement {
+
   declare textarea: HTMLTextAreaElement;
   declare sendBtn: HTMLButtonElement;
 
@@ -473,7 +479,11 @@ class ChatComposer extends JodsElement {
 ChatComposer.define("chat-composer");
 ```
 
-👉 `src/components/thread-sidebar.ts` usa `jods/list` para filas con clave:
+### `thread-sidebar`
+
+Filtro de búsqueda más lista con clave de `thread-row` vía `jods/list`.
+
+👉 `src/components/thread-sidebar.ts`:
 
 ```ts
 // src/components/thread-sidebar.ts
@@ -483,6 +493,7 @@ import { reconcileList } from "jods/list";
 import { chat, createThread, filteredThreads } from "../stores/chat";
 
 class ThreadSidebar extends JodsElement {
+
   declare filterInput: HTMLInputElement;
   declare listEl: HTMLElement;
 
@@ -537,17 +548,12 @@ class ThreadSidebar extends JodsElement {
           title: string;
           active: boolean;
           messageCount: number;
-          tags: string[];
         };
         const row = (node ?? h("thread-row")) as RowEl;
         row.threadId = thread.id;
         row.title = thread.title;
         row.active = thread.id === chat.activeThreadId;
         row.messageCount = thread.messages.length;
-        // Replace tags immutably. Do not push onto the shared default array.
-        row.tags = thread.messages.length
-          ? [`${thread.messages.length} msgs`]
-          : [];
         return row;
       }
     );
@@ -557,7 +563,11 @@ class ThreadSidebar extends JodsElement {
 ThreadSidebar.define("thread-sidebar");
 ```
 
-👉 `src/components/chat-app.ts` es el shell y el feed de mensajes:
+### `chat-app`
+
+Layout del shell: barra lateral, estadísticas del encabezado, feed de mensajes con clave y compositor.
+
+👉 `src/components/chat-app.ts`:
 
 ```ts
 // src/components/chat-app.ts
@@ -576,6 +586,7 @@ import "./message-bubble";
 import "./chat-composer";
 
 class ChatApp extends JodsElement {
+
   declare titleEl: HTMLElement;
   declare statsEl: HTMLElement;
   declare feedEl: HTMLElement;
@@ -642,6 +653,10 @@ class ChatApp extends JodsElement {
 ChatApp.define("chat-app");
 ```
 
+### `main.ts`
+
+Importa el shell para que se registren los custom elements.
+
 👉 `src/main.ts`:
 
 ```ts
@@ -649,19 +664,19 @@ ChatApp.define("chat-app");
 import "./components/chat-app";
 ```
 
-**Punto de control:** crea un chat, envía un prompt y observa cómo el mensaje del asistente se transmite token a token. Recarga la página y confirma que los hilos vuelven desde `localStorage`.
+**Punto de control:** crea un chat, envía un prompt y observa cómo el mensaje del asistente llega token a token. Recarga la página y confirma que los hilos vuelven desde `localStorage`.
 
 **Más información:** [Guía de Web Components](https://jods.run/es/guides/web-components.md), [Persistencia de estado](https://jods.run/es/state-persistence.md), [Adaptadores de almacenamiento](https://jods.run/es/storage-adapters.md)
 
 ## 6. Por qué importa `jods/list` aquí
 
-`reconcileList(parent, items, keyOf, render)` reutiliza nodos de fila al insertar, reordenar y borrar. Así se conserva el foco del compositor y la identidad del DOM de los mensajes mientras los tokens llegan a la burbuja activa del asistente.
+`reconcileList(parent, items, keyOf, render)` reutiliza nodos de fila ante inserción, reordenación y borrado. Así se mantienen el foco del compositor y la identidad DOM de los mensajes mientras los tokens entran en la burbuja activa del asistente.
 
 Sin reconcile con clave, un rebuild completo puede robar el foco y remontar cada burbuja en cada chunk.
 
 **Más información:** [Listas e inputs](https://jods.run/es/guides/web-components.md#lists-and-inputs)
 
-## 7. Objetivo extra opcional: undo/redo con `jods/history`
+## 7. Objetivo opcional: undo/redo con `jods/history`
 
 Añade esto junto al store si quieres undo y redo para ediciones de prompt o de hilos:
 
@@ -676,35 +691,33 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 // chatHistory.forward();
 ```
 
-`throttleMs: 300` agrupa pulsaciones rápidas en una sola entrada de historial al final de la ventana.
+`throttleMs: 300` fusiona pulsaciones rápidas en una entrada de historial trailing por ventana.
 
 **Más información:** [Depuración con viaje en el tiempo](https://jods.run/es/time-travel-debugging.md)
 
 ## 8. Opciones de markup
 
-Este tutorial está orientado a agentes. Prefiere el valor predeterminado más pequeño y eficiente, y luego muestra la alternativa legible para humanos.
+Este portal lidera con `jods/h` para que el shell se quede pequeño. Las tres rutas funcionan; elige según el compromiso:
 
-Orden recomendado para agentes de código con IA:
+1. `jods/h` - valor por defecto aquí (ayudante de markup más pequeño; DOM retenido en `build`)
+2. `jods/html` - plantillas etiquetadas familiares al estilo Lit cuando prefieres HTML en `render()`
+3. `jods/element` plano - enlaces DOM manuales, sin ayudante de markup
 
-1. `jods/h` (**401 B** gzip standalone, **1.91 kB** con `jods/element`) - valor predeterminado recomendado aquí (ayudante de markup más pequeño)
-2. `jods/html` (**2.93 kB** gzip standalone, **4.40 kB** con `jods/element`, **0 B** si no se usa) - cuando un humano prefiere HTML etiquetado familiar al estilo Lit
-3. `jods/element` plano (**1.71 kB** gzip) - enlaces DOM manuales, sin ayudante de markup
+El inicio rápido, la guía de Web Components y el README lideran con `jods/html` para humanos. Tamaños exactos: [Cuándo usar cuál](https://jods.run/es/guides/web-components.md#when-to-use-which) y [Tamaño del bundle](https://jods.run/es/bundle-size.md).
 
-La documentación orientada a humanos (Inicio rápido, guía de Web Components, README) empieza por `jods/html`. Los agentes pueden seguir sustituyendo por `jods/h` cuando cada byte cuenta.
-
-`jods/list` (**522 B** gzip) es un ayudante de listas, no de markup. No cambia ese orden.
+`jods/list` es un ayudante de listas, no de markup. No cambia ese orden.
 
 Comparación breve de `message-bubble`:
 
 ```ts
-// jods/h (recommended for agents)
+// jods/h (default in this tutorial)
 this.roleEl = h("span", { class: "bubble-role" });
 this.bodyEl = h("div", { class: "bubble-body" });
 root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
 ```
 
 ```ts
-// jods/html (when a human prefers tagged HTML)
+// jods/html (tagged HTML in render)
 import { html } from "jods/html";
 render() {
   return html`<article class="bubble" data-role=${this.role}>
@@ -727,24 +740,24 @@ build(root) {
 
 **Más información:** [Tamaño del bundle](https://jods.run/es/bundle-size.md), [Guía de Web Components](https://jods.run/es/guides/web-components.md)
 
-## 9. Convenciones de Jods
+## 9. Convenciones de jods
 
-Reglas de alto valor para humanos y agentes de código con IA. Seguras para citar en `llms.txt` / `llms-full.txt`.
+Reglas de alto valor. Seguras para citar en `llms.txt` / `llms-full.txt`.
 
 - Pon el estado compartido en `src/stores/`. Pon cada clase `JodsElement` en su propio archivo bajo `src/components/`.
-- Lee stores de jods en `render()`. `JodsElement` hace auto-seguimiento de esas lecturas y se repinta ante cambios. Las formas explícitas `store = myStore` / `stores` siguen admitidas.
+- Lee stores de jods en `render()`. `JodsElement` hace auto-seguimiento de esas lecturas y vuelve a pintar al cambiar. Las declaraciones explícitas `store = myStore` / `stores` siguen admitidas.
 - Construye el DOM una vez en `build(root)`. Actualiza en `render()`.
-- Prefiere `MyEl.define(tag)` después del cuerpo de la clase (cero riesgo de orden). `define(name, Class)` también funciona. `static { this.define(tag); }` debe ir debajo de `static props` y `static shadow`; en desarrollo se advierte si se invierte (**0 B** en producción). Las formas estáticas devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
-- Para agentes, prefiere `jods/h` (**401 B** standalone / **1.91 kB** con `jods/element`). Usa `jods/html` (**2.93 kB** standalone / **4.40 kB** con `jods/element`) cuando un humano quiera HTML etiquetado. `jods/element` plano (**1.71 kB**) vale para nodos pequeños.
-- Las `static props` primitivas son atributos observados. Por defecto, las props no se reflejan de vuelta a atributos.
-- Sustituye arrays y objetos pasados por `static props`. No los mutes in place.
+- Prefiere `MyEl.define(tag)` después del cuerpo de la clase. Notas completas sobre el orden de `define`: [Convenciones compartidas](https://jods.run/es/guides/web-components.md#shared-idioms).
+- Este tutorial prefiere `jods/h`. Usa `jods/html` cuando quieras HTML etiquetado. `jods/element` plano vale para nodos pequeños. Tamaños: [Cuándo usar cuál](https://jods.run/es/guides/web-components.md#when-to-use-which).
+- Las `static props` primitivas son atributos observados. Las props no se reflejan de vuelta a atributos por defecto.
+- Reemplaza arrays y objetos pasados por `static props`. No los mutes in situ.
 - Usa `store()` para colecciones mutables y estado por instancia.
-- Usa `reconcileList` de `jods/list` (**522 B**) cuando las filas tengan inputs o deban conservar el foco.
-- Añade `jods/persist` (**2.76 kB**) para autoguardado, `jods/persist/local` cuando solo necesites `localStorage`, o `jods/persist/indexeddb` para persistencia IndexedDB ligera. Añade `jods/history` (**2.79 kB**) para undo y redo. Las subrutas sin usar añaden **0 B**.
+- Usa `reconcileList` de `jods/list` cuando las filas contienen inputs o deben conservar el foco.
+- Añade `jods/persist` (**4.00 kB**) para autoguardado, `jods/persist/local` cuando solo necesitas `localStorage`, o `jods/persist/indexeddb` para persistencia IndexedDB ligera. Añade `jods/history` (**3.04 kB**) para undo y redo. Las subrutas no usadas añaden **0 B**.
 
-## 🔌 Servidor MCP local (`jods-mcp`)
+## 🔌 Servidor MCP local (`jods-mcp`) {#jods-mcp}
 
-Los agentes de código pueden usar el servidor MCP local por stdio en [`packages/mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) (bin `jods-mcp`). Lee las declaraciones de `jods` instaladas y los archivos `dist/`, devuelve respuestas estructuradas y concisas, y añade **0 B** a cada entrada de runtime de `jods`.
+Los agentes de código pueden usar el servidor MCP stdio local en [`packages/mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) (bin `jods-mcp`). Lee las declaraciones instaladas de `jods` y los archivos de `dist/`, devuelve respuestas estructuradas concisas y añade **0 B** a cada entrada de runtime de `jods`.
 
 Compila y ejecuta desde este repositorio:
 
@@ -773,23 +786,23 @@ Atajo CLI tras publicar: `npx jods-mcp`. Hasta entonces, apunta el cliente a `pa
 
 | Herramienta | Propósito |
 | --- | --- |
-| `get_jods_api` | Exports exactos de TypeScript desde `dist/*.d.ts` |
-| `get_jods_example` | Ejemplos cortos de jods@3.2.0 |
+| `get_jods_api` | Exportaciones TypeScript exactas desde `dist/*.d.ts` |
+| `get_jods_example` | Ejemplos cortos de jods@3.3.0 |
 | `recommend_jods_pattern` | Elección de ayudante según el rol e impacto en el bundle |
-| `plan_jods_setup` | Preguntas de setup, imports, presupuesto gzip y snippet inicial |
-| `check_jods_usage` | Hallazgos estructurados sobre un snippet |
+| `plan_jods_setup` | Preguntas de configuración, imports, presupuesto gzip, snippet de inicio |
+| `check_jods_usage` | Hallazgos estructurados en snippets |
 | `estimate_bundle_size` | Estimaciones gzip de `dist/` sin bundlear más cifras de producción de size-limit |
-| `compare_migration_size` | Gzip + LOC antes/después, tamaños de jods, baseline de producción versionada opcional |
+| `compare_migration_size` | Antes/después de gzip + LOC, tamaños jods, baseline de producción versionada opcional |
 
-Recurso: `jods://llms.txt` devuelve el `llms.txt` del repo cuando está presente (también publicado en https://jods.run/llms.txt).
+Resource: `jods://llms.txt` returns the repo `llms.txt` when present (also published at https://jods.run/llms.txt).
 
-La precedencia de renderizado para agentes sigue igual que arriba: `#1` `jods/h`, luego `jods/html`, luego `jods/element` plano.
+La precedencia de renderizado de este tutorial se mantiene `#1` `jods/h`, luego `jods/html`, luego `jods/element` plano.
 
-Consulta [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) para las notas completas de setup.
+Consulta [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) para notas completas de configuración.
 
 ## Siguientes pasos
 
-- Vuelve al [Inicio rápido](https://jods.run/es/tutorials/quickstart.md)
+- Revisa el [Inicio rápido](https://jods.run/es/tutorials/quickstart.md)
 - Profundiza en [Web Components](https://jods.run/es/guides/web-components.md), [Referencia de la API](https://jods.run/es/api-reference.md) y [Streaming](https://jods.run/es/streaming.md)
 - Compara tamaños de entrada en [Tamaño del bundle](https://jods.run/es/bundle-size.md)
-- Configura [`jods-mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) para herramientas de agentes
+- Conecta [`jods-mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) para tooling de agentes
