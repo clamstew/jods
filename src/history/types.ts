@@ -45,18 +45,15 @@ export interface IHistory<T extends StoreState> {
    * `computed()`, or `onUpdate()` tracks history navigation.
    */
   readonly currentIndex: number;
-  /** Alias of `currentIndex`. */
-  readonly index: number;
-  /** History entries. Same list as `getEntries()`. */
+  /**
+   * History entries. Same live array as `getEntries()`, not a snapshot.
+   * Reading this tracks history navigation.
+   */
   readonly entries: HistoryEntry<T>[];
   /** True when `back()` can move to an earlier entry. Reactive like `currentIndex`. */
   readonly canBack: boolean;
   /** True when `forward()` can move to a later entry. Reactive like `currentIndex`. */
   readonly canForward: boolean;
-  /** Alias of `canBack`. */
-  readonly canUndo: boolean;
-  /** Alias of `canForward`. */
-  readonly canRedo: boolean;
   clear(): void;
   destroy(): void;
 }

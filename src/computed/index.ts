@@ -120,6 +120,7 @@ export function computed<T, S = any>(
     }
   };
   (markDirty as any).__m = 1; // __m: markDirty brand
+  (markDirty as any).cs = subscribers; // cs: computed subscribers
 
   const getter = function (this: any, inst?: S) {
     // Prefer an explicit `this` (store property access). Unbound calls land on

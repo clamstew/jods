@@ -94,9 +94,9 @@ interface IHistory<T> {
   getEntries(): HistoryEntry<T>[];
   getCurrentIndex(): number;
   readonly entries: HistoryEntry<T>[];
-  readonly currentIndex: number; // alias: index
-  readonly canBack: boolean; // alias: canUndo
-  readonly canForward: boolean; // alias: canRedo
+  readonly currentIndex: number;
+  readonly canBack: boolean;
+  readonly canForward: boolean;
   travelTo(index: number): void;
   back(): void; // no-op at the start of history
   forward(): void; // no-op at the end of history
@@ -105,7 +105,7 @@ interface IHistory<T> {
 }
 ```
 
-`canBack`, `canForward`, `currentIndex`, and `entries` are reactive. Reading them inside `JodsElement.render()`, `computed()`, or `onUpdate()` tracks history navigation, including store mutations that record a new entry, `back()`, `forward()`, `travelTo()`, and `clear()`. Values update in the same turn as the history change.
+`canBack`, `canForward`, `currentIndex`, and `entries` are reactive. Reading them inside `JodsElement.render()`, `computed()`, or `onUpdate()` tracks history navigation, including store mutations that record a new entry, `back()`, `forward()`, `travelTo()`, and `clear()`. Values update in the same turn as the history change. `entries` and `getEntries()` return the live entry array, not a snapshot.
 
 ## 💡 Advanced Examples
 
@@ -149,6 +149,67 @@ draft.text = "hello";
 ```
 
 ### ↩️ Creating an Undo/Redo Feature
+
+```js
+import { store, onUpdate } from "jods";
+import { history } from "jods/history";
+import { useEffect, useState } from "react";
+
+const documentStore = store({ text: "" });
+const docHistory = history(documentStore);
+
+function TextEditor() {
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+
+  const syncButtons = () => {
+    const index = docHistory.getCurrentIndex();
+    const len = docHistory.getEntries().length;
+    setCanUndo(index > 0);
+    setCanRedo(index < len - 1);
+  };
+
+  useEffect(() => {
+    // Store mutations (typing) update the buttons; also refresh after travel.
+    const unsubscribe = onUpdate(documentStore, syncButtons);
+    syncButtons();
+    return unsubscribe;
+  }, []);
+
+  return (
+    <div>
+      <textarea
+        value={documentStore.text}
+        onChange={(e) => {
+          documentStore.text = e.target.value;
+        }}
+      />
+      <div>
+        <button
+          disabled={!canUndo}
+          onClick={() => {
+            docHistory.back();
+            syncButtons();
+          }}
+        >
+          Undo
+        </button>
+        <button
+          disabled={!canRedo}
+          onClick={() => {
+            docHistory.forward();
+            syncButtons();
+          }}
+        >
+          Redo
+        </button>
+      </div>
+    </div>
+  );
+}
+```
+
+The same navigation state is reactive for Web Components:
 
 ```js
 import { store } from "jods";
