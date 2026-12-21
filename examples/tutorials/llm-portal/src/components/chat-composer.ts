@@ -21,7 +21,7 @@ class ChatComposer extends JodsElement {
           void sendPrompt(chat.draft);
         }
       },
-    }) as HTMLTextAreaElement;
+    });
 
     this.sendBtn = h(
       "button",
@@ -33,7 +33,7 @@ class ChatComposer extends JodsElement {
         },
       },
       "Send"
-    ) as HTMLButtonElement;
+    );
 
     root.append(
       h(
