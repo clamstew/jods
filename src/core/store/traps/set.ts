@@ -36,7 +36,7 @@ export function setTrap<T extends StoreState>(
       Reflect.set(target, prop, value);
       const sig = signals.get(key);
       if (sig) sig[1](value);
-      else signals.set(key, createSignal(value));
+      else signals.set(key, createSignal(value, sc));
       registerComputedDefinition(inst, key, value);
       if (!batching) {
         bumpStoreGen(sc);
@@ -47,7 +47,7 @@ export function setTrap<T extends StoreState>(
     const def = Reflect.get(target, prop, _receiver);
     if (isComputed(def) && typeof (def as any).set === "function") {
       if (batching) {
-        recordBatchChange(key, raw);
+        recordBatchChange(sc, key, raw);
         return true;
       }
       const prev = getState_impl(signals, ck, inst);
@@ -64,7 +64,7 @@ export function setTrap<T extends StoreState>(
   let signal = signals.get(key);
   let changed = false;
   if (!signal) {
-    signals.set(key, createSignal(raw));
+    signals.set(key, createSignal(raw, sc));
     Reflect.set(target, prop, raw);
     changed = true;
   } else {
