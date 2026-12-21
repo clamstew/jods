@@ -5,21 +5,8 @@ import {
 } from "../subscription";
 import { isBatchingStore } from "../../batch-hook";
 import { queueSignalSubscribers } from "../signal";
-import { ExtendedProxyContext } from "./helpers";
+import { ExtendedProxyContext, pruneIdleTombstones } from "./helpers";
 import { bumpStoreGen, STORE_QUIET } from "../store-meta";
-import type { Signal } from "../../../types";
-
-/** Drop a deleted-key signal when no subscriber still holds it. */
-function dropIdleTombstone(
-  signals: Map<string, Signal<any>>,
-  key: string
-): void {
-  const signal = signals.get(key);
-  if (!signal || !(signal[0] as any).__del) return; // __del: deleted tombstone
-  const subs = (signal[0] as any).subscribers as Set<() => void> | undefined;
-  if (subs?.size) return;
-  signals.delete(key);
-}
 
 export function deletePropertyTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -45,13 +32,13 @@ export function deletePropertyTrap<T extends StoreState>(
 
     if (batching) {
       queueStoreTrackersForKey(sc, key);
-      dropIdleTombstone(signals, key);
+      pruneIdleTombstones(signals, sc.sd, key); // sd: subscriberDeps
       return true;
     }
 
     bumpStoreGen(sc);
     if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
-    dropIdleTombstone(signals, key);
+    pruneIdleTombstones(signals, sc.sd, key); // sd: subscriberDeps
     return true;
   }
 

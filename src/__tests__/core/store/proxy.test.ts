@@ -399,6 +399,17 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect((signals.get("held")![0] as any).__del).toBe(1);
     });
 
+    it("keeps a tombstone when a store subscriber still lists the key in sd", () => {
+      signals.set("held", createSignal("value"));
+      target.held = "value";
+      pb.value = { held: "value" };
+      sd.set(mockSubscriberFn, new Set(["held"]));
+
+      expect(delete proxy.held).toBe(true);
+      expect(signals.has("held")).toBe(true);
+      expect((signals.get("held")![0] as any).__del).toBe(1);
+    });
+
     it("should return Reflect.deleteProperty result for non-signal properties", () => {
       target.plainProp = "abc";
       const success = delete proxy.plainProp;
