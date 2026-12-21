@@ -89,6 +89,10 @@ interface HistoryEntry<T> {
 interface IHistory<T> {
   getEntries(): HistoryEntry<T>[];
   getCurrentIndex(): number;
+  readonly entries: HistoryEntry<T>[];
+  readonly currentIndex: number;
+  readonly canBack: boolean;
+  readonly canForward: boolean;
   travelTo(index: number): void;
   back(): void; // no-op at the start of history
   forward(): void; // no-op at the end of history
@@ -96,6 +100,8 @@ interface IHistory<T> {
   destroy(): void; // unsubscribe and release
 }
 ```
+
+`canBack`, `canForward`, `currentIndex`, and `entries` are reactive. Reading them inside `JodsElement.render()`, `computed()`, or `onUpdate()` tracks history navigation, including store mutations that record a new entry, `back()`, `forward()`, `travelTo()`, and `clear()`. Values update in the same turn as the history change. A same-store subscriber that reads `currentIndex`, `canBack`, or `entries` during that write sees the committed navigation state once, including when the subscriber was registered before `history()` or the writes ran inside `batch()`. `entries[currentIndex]` is the live entry for that write. `entries` and `getEntries()` return the live entry array, not a snapshot.
 
 ## 💡 Advanced Examples
 
@@ -198,6 +204,28 @@ function TextEditor() {
   );
 }
 ```
+
+The same navigation state is reactive for Web Components:
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+import { JodsElement } from "jods/element";
+
+const documentStore = store({ text: "" });
+const docHistory = history(documentStore);
+
+class HistoryBar extends JodsElement {
+  render() {
+    this.textContent = `${docHistory.currentIndex}:${
+      docHistory.canBack ? "undo" : "-"
+    }:${docHistory.canForward ? "redo" : "-"}`;
+  }
+}
+HistoryBar.define("history-bar");
+```
+
+`render()` reads `canBack`, `canForward`, and `currentIndex`, so the bar repaints as history moves. No timer or side counter is required.
 
 ## 🔄 How It Works
 

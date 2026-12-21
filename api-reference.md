@@ -212,10 +212,14 @@ History records in-place nested property writes and array mutators (`push`, `spl
 - ⏮️ `back()`: Move back one step (no-op at the start)
 - ⏭️ `forward()`: Move forward one step (no-op at the end)
 - 🔢 `travelTo(index)`: Jump to a specific index
-- 📜 `getEntries()`: History entries (`{ state, timestamp, diff? }`)
-- 📍 `getCurrentIndex()`: Current index in the entry list
+- 📜 `getEntries()` / `entries`: History entries (`{ state, timestamp, diff? }`). Both return the live array, not a snapshot
+- 📍 `getCurrentIndex()` / `currentIndex`: Current index in the entry list
+- ↩️ `canBack`: True when `back()` can move
+- ↪️ `canForward`: True when `forward()` can move
 - 🧹 `clear()`: Reset history to the current state
 - 🗑️ `destroy()`: Unsubscribe and release
+
+`canBack`, `canForward`, `currentIndex`, and `entries` are reactive. `JodsElement.render()`, `computed()`, and `onUpdate()` re-run when those values change. Same-store subscribers see the new `currentIndex`, `canBack`, and `entries` on the write that records them.
 
 **Example:**
 
