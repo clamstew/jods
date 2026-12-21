@@ -377,9 +377,8 @@ export class JodsElement extends HTMLElement {
             else ns.push(x.nodeType ? x : x + "");
           };
           if (typeof fn == "function") fn.call(v, r);
-          else if (v == null || v === false)
-            v === undefined || r.replaceChildren();
-          else if (v.nodeType) r.replaceChildren(v); // Node / DocumentFragment / Text
+          else if (v === null || v === false) r.replaceChildren();
+          else if (v?.nodeType) r.replaceChildren(v); // Node / DocumentFragment / Text
           else if (Array.isArray(v)) {
             add(v);
             r.replaceChildren(...ns);
