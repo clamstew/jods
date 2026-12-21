@@ -5,4 +5,4 @@ export * from "./store";
 export { isBatchActive } from "./batch-hook";
 
 // Export types
-export type { Store, StoreState, StoreContextOptions } from "./store";
+export type { Store, StoreState, StoreContextOptions, StoreData } from "./store";

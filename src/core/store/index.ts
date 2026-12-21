@@ -11,7 +11,7 @@ export {
  * Creates a reactive store with fine-grained updates via signals.
  *
  * **Computed values:** keys initialized with `computed()` infer as required
- * readable properties of the computed return type:
+ * readonly properties of the computed return type:
  *
  * ```ts
  * const s = store({
@@ -44,12 +44,12 @@ export {
 export function store<T extends StoreState>(
   initialState: T,
   options?: StoreContextOptions
-): StoreData<T> & Store<T>;
+): StoreData<T> & Store<StoreData<T>>;
 export function store<T extends StoreState>(
   initialState: T
-): StoreData<T> & Store<T> {
-  return createStore(initialState) as StoreData<T> & Store<T>;
+): StoreData<T> & Store<StoreData<T>> {
+  return createStore(initialState) as StoreData<T> & Store<StoreData<T>>;
 }
 
 // Export types
-export type { Store, StoreState, StoreContextOptions } from "./types";
+export type { Store, StoreState, StoreContextOptions, StoreData } from "./types";

@@ -1,5 +1,4 @@
 import { Store, StoreState } from "../core/store";
-import type { StoreData } from "../core/store/types";
 import { diff } from "../diff";
 import { patch, Changes } from "./patch";
 import { syncSnapshot } from "./computed";
@@ -35,7 +34,17 @@ import {
  */
 export function sync<T extends StoreState>(
   socket: SyncSocket,
-  store: (T & Partial<Store<T>>) | (StoreData<T> & Partial<Store<T>>),
+  store: Store<T>,
+  options?: SyncOptions<T>
+): () => void;
+export function sync<T extends StoreState>(
+  socket: SyncSocket,
+  store: T & Partial<Store<T>>,
+  options?: SyncOptions<T>
+): () => void;
+export function sync<T extends StoreState>(
+  socket: SyncSocket,
+  store: T & Partial<Store<T>>,
   options: SyncOptions<T> = {}
 ): () => void {
   // Basic setup

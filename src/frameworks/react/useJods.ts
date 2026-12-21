@@ -1,5 +1,4 @@
 import { Store, StoreState } from "../../core/store";
-import type { StoreData } from "../../core/store/types";
 import { isComputed } from "../../core/computed-value";
 import { getBasicHooks } from "../../utils/reactUtils";
 
@@ -9,7 +8,7 @@ import { getBasicHooks } from "../../utils/reactUtils";
  */
 function createComputedProxy<T extends object>(
   target: T,
-  store: (T & Store<T>) | (StoreData<T> & Store<T>)
+  store: T & Store<T>
 ): T {
   return new Proxy(target, {
     get(obj, prop) {
@@ -52,7 +51,7 @@ function createComputedProxy<T extends object>(
  * ```
  */
 export function useJods<T extends StoreState>(
-  store: (T & Store<T>) | (StoreData<T> & Store<T>)
+  store: T & Store<T>
 ): T {
   // Get necessary React hooks
   const { useState, useEffect, useMemo } = getBasicHooks();

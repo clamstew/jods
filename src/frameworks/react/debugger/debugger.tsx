@@ -20,7 +20,6 @@ import type { StoreState } from "../../../core/store";
 // Import values
 import { History } from "../../../history";
 import type { Store } from "../../../core/store";
-import type { StoreData } from "../../../core/store/types";
 
 // Check if we're in a browser environment
 const isBrowser =
@@ -301,7 +300,7 @@ export function JodsDebugger({
  * Create a debugger component for a store with time travel capabilities
  */
 export function createDebugger<T extends StoreState>(
-  store: (T & Store<T>) | (StoreData<T> & Store<T>),
+  store: T & Store<T>,
   options?: DebuggerOptions
 ) {
   // If React is not properly loaded, we're not in a browser, or we're not in

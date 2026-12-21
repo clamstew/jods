@@ -4,13 +4,28 @@
  */
 import { describe, it, expect } from "vitest";
 import { store } from "../../core";
+import type { Store, StoreState } from "../../core/store";
 import { computed } from "../../computed";
+import { json } from "../../json";
+import { diff } from "../../diff";
+import { onUpdate } from "../../life-cycle/on-update";
+import { history } from "../../history";
 
 type Expect<T extends true> = T;
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
     ? true
     : false;
+
+function take<T extends StoreState>(x: T & Store<T>): T & Store<T> {
+  return x;
+}
+
+function takeAny<T>(
+  x: T & Store<T & StoreState>
+): T & Store<T & StoreState> {
+  return x;
+}
 
 describe("store computed key types", () => {
   it("infers computed() initial-state keys as required return types", () => {
@@ -37,6 +52,64 @@ describe("store computed key types", () => {
     void (0 as unknown as _Count);
     void (0 as unknown as _Doubled);
     void (0 as unknown as _Label);
+  });
+
+  it("rejects writes to computed() keys and keeps mutable keys writable", () => {
+    const s = store({
+      count: 0,
+      doubled: computed(function (this: { count: number }) {
+        return this.count * 2;
+      }),
+    });
+
+    s.count = 1;
+    if (false) {
+      // @ts-expect-error computed() keys are read-only
+      s.doubled = 5;
+    }
+    const n: number = s.doubled;
+    const updated = s.setState({ count: 2 });
+    const snapshot = s.getState();
+    const jsonCount: number = json(s).count;
+    const jsonDoubled: number = json(s).doubled;
+    diff(s, { count: 2, doubled: 4 });
+    const stop = onUpdate(s, (state) => {
+      const next: number = state.doubled;
+      void next;
+    });
+    const unsub = s.subscribe((state) => {
+      const next: number = state.count;
+      void next;
+    });
+    const tracked = history(s);
+    expect(s.count).toBe(2);
+    expect(n).toBe(2);
+    expect(updated === null || updated.currentState.count === 2).toBe(true);
+    expect(snapshot.count).toBe(2);
+    expect(jsonCount).toBe(2);
+    expect(jsonDoubled).toBe(4);
+    stop();
+    unsub();
+    expect(tracked.getCurrentIndex()).toBeGreaterThanOrEqual(0);
+  });
+
+  it("accepts stores with computed() keys in T & Store<T> helpers", () => {
+    const s = store({
+      count: 0,
+      doubled: computed(function (this: { count: number }) {
+        return this.count * 2;
+      }),
+    });
+
+    const taken = take(s);
+    const takenAny = takeAny(s);
+    taken.setState({ count: 2 });
+    takenAny.setState({ count: 3 });
+    const takenDoubled: number = taken.doubled;
+    const takenAnyDoubled: number = takenAny.doubled;
+    expect(taken.count).toBe(3);
+    expect(takenDoubled).toBe(6);
+    expect(takenAnyDoubled).toBe(6);
   });
 
   it("still accepts later computed() assignment onto optional result-typed keys", () => {

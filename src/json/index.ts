@@ -1,6 +1,5 @@
 import { isComputed } from "../core/computed-value";
 import { Store, StoreState } from "../core/store";
-import type { StoreData } from "../core/store/types";
 import {
   getCurrentSubscriber,
   setCurrentSubscriber,
@@ -148,7 +147,7 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
  * Treat snapshots as read-only.
  */
 export function json<T extends StoreState>(
-  storeOrState: T | (T & Store<T>) | (StoreData<T> & Store<T>)
+  storeOrState: T | (T & Store<T>)
 ): T {
   const ctx =
     storeOrState && typeof storeOrState === "object"

@@ -1,5 +1,4 @@
 import { Store, StoreState } from "../core/store";
-import type { StoreData } from "../core/store/types";
 
 /**
  * Subscribe to updates from a store, with type safety for the callback
@@ -8,7 +7,15 @@ import type { StoreData } from "../core/store/types";
  * @returns Unsubscribe function
  */
 export function onUpdate<T extends StoreState>(
-  store: (T & Partial<Store<T>>) | (StoreData<T> & Partial<Store<T>>),
+  store: Store<T>,
+  callback: (state: T, prevState?: T) => void
+): () => void;
+export function onUpdate<T extends StoreState>(
+  store: T & Partial<Store<T>>,
+  callback: (state: T, prevState?: T) => void
+): () => void;
+export function onUpdate<T extends StoreState>(
+  store: T & Partial<Store<T>>,
   callback: (state: T, prevState?: T) => void
 ): () => void {
   // If it's a jods store with a subscribe method, use it
