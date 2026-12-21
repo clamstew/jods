@@ -126,7 +126,7 @@ onUpdate(analytics, () => {
 
 ### 🧮 `computed(fn)`
 
-Creates a computed property that automatically updates when its dependencies change.
+Creates a computed property that automatically updates when its dependencies change. When `computed()` is part of the object passed to `store()`, TypeScript infers that key as a required readonly property of the computed return type (`number`, `string`, and so on). Writes such as `store.doubled = 5` are a compile-time error.
 
 **Parameters:**
 
@@ -608,8 +608,8 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | `static hydrate` | Opt-in (`true`). On first connect, keep existing Light DOM or open DSD until the first update when the root already has a child and connect is clean. Default `false`. |
 | `static props` | Plain object of default values. Primitives become instance fields and kebab-case observed attributes. Objects stay JS-only. |
 | `observedAttributes` | Derived from primitive `static props` keys unless the subclass overrides it |
-| `root` | Shadow root when shadowed, otherwise the host |
-| `build(root)` | One-time DOM setup (never on reconnect) |
+| `root` | Shadow root when shadowed, otherwise the host. TypeScript types this as `ShadowRoot \| this`. |
+| `build(root)` | One-time DOM setup (never on reconnect). TypeScript types `root` as `ShadowRoot \| HTMLElement`. Existing overrides may still use `ParentNode`, `HTMLElement`, or `ShadowRoot`. |
 | `render()` | Patch from the **live** store, return `html\`...\`` / another `Symbol.for("jods.render")` value, or return a `Node` / `Node[]` to mount with `replaceChildren`. `undefined` keeps an imperative paint. `null` / `false` clear `this.root` (try/catch + spin cap of 8) |
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
@@ -654,7 +654,7 @@ const sel = h(
 );
 ```
 
-`h(tag, props?, ...children)`: pass `null` for props when you only have children. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`. `JodsElement.render()` may return the created `Node` (or a `Node[]`); the element mounts it into `this.root`.
+`h(tag, props?, ...children)`: pass `null` for props when you only have children. Known HTML tags infer their element type (`h("button")` is `HTMLButtonElement`). Custom elements declared on `HTMLElementTagNameMap` infer that class. Other string tags return `HTMLElement`. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`. `JodsElement.render()` may return the created `Node` (or a `Node[]`); the element mounts it into `this.root`.
 
 ### 📄 `html` / `render` (`jods/html`)
 
