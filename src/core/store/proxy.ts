@@ -181,10 +181,10 @@ export function createProxyHandler<T extends StoreState>(
 
         // Foreign store tracker (`._j` not in this store's cbMap): register the
         // `__fw` wrapper on the nested signal (mirrors top-level getTrap).
-        if (localSignal && currentSub?._j && !context.sc?.cbMap?.get(currentSub)) {
+        if (localSignal && currentSub?._j && !context.sc?.cbMap?.get(currentSub)) { // _j: jods store tracker
           const subs = (localSignal[0] as any).subscribers;
-          subs.add(currentSub.__fw || currentSub);
-          (currentSub._fx || (currentSub._fx = new Set())).add(subs);
+          subs.add(currentSub.__fw || currentSub); // __fw: foreign wrapper
+          (currentSub._fx || (currentSub._fx = new Set())).add(subs); // _fx: foreign subscription sets
         }
 
         if (isComputed(valueFromLocalSignal)) {

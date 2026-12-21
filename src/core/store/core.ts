@@ -34,11 +34,11 @@ export function createStore<T extends StoreState>(
 
   // Subscriber tracking
   const sd = new Map<Subscriber<T>, Set<string>>(); // sd: subscriberDeps
-  const globals = new Set<Subscriber<T>>();
-  const busy = new Set<Subscriber<T>>();
+  const globals = new Set<Subscriber<T>>(); // globals: allSubscribers
+  const busy = new Set<Subscriber<T>>(); // busy: trackingInProgress
   const cbs = new Map<Subscriber<T>, () => void>(); // cbs: subscriberCallbacks
   const cbMap = new Map<() => void, Subscriber<T>>(); // cbMap: callbackToSubscriber
-  const active = new Set<Subscriber<T>>();
+  const active = new Set<Subscriber<T>>(); // active: activeSubscriptions
   const pb = { value: {} as T }; // pb: previousStateContainer
 
   // Placeholder for the store proxy, which will be created below

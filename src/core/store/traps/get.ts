@@ -41,7 +41,7 @@ export function getTrap<T extends StoreState>(
     const deps = sd.get(actualSubscriber) || new Set<string>();
     deps.add(key);
     sd.set(actualSubscriber, deps);
-    (sub as any).rec = 1;
+    (sub as any).rec = 1; // rec: recorded own-store dependency
     return true;
   };
 
@@ -124,17 +124,17 @@ export function getTrap<T extends StoreState>(
 
   // #91: during computed recompute, skip proxy bookkeeping. markDirty still
   // registers via signal read; primitives skip makeReactive.
-  if (currentSub && !(currentSub as any).__m) {
+  if (currentSub && !(currentSub as any).__m) { // __m: markDirty brand
     if (trackOwn(currentSub)) {
       debug.log(
         "store" as DebugCategory,
         `Subscriber for ${key} now tracking: YES (via proxy get signal)`
       );
-    } else if ((currentSub as any)._j) {
+    } else if ((currentSub as any)._j) { // _j: jods store tracker
       const sub = currentSub as any;
       const subs = (signal[0] as any).subscribers;
-      subs.add(sub.__fw || sub);
-      (sub._fx || (sub._fx = new Set())).add(subs);
+      subs.add(sub.__fw || sub); // __fw: foreign wrapper
+      (sub._fx || (sub._fx = new Set())).add(subs); // _fx: foreign subscription sets
     }
   }
 

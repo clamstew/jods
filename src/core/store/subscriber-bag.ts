@@ -9,7 +9,7 @@ export let installBag: any = null;
 
 const install = (t: any, c: any, s: any, d: any) => { // t: trackingCallback; c: subscriptionContext; s: subscriber; d: detachFx
   t.k = c; // k: subscriptionContext
-  t.a = () => (c.sd.get(s).clear(), c.globals.delete(s), d(t, t._fx)); // a: teardown deps
+  t.a = () => (c.sd.get(s).clear(), c.globals.delete(s), d(t, t._fx)); // a: teardown deps; _fx: foreign subscription sets
   t.b = (x?: any) => [ // b: snapshot deps; x: alternate subscriber
     [...(c.sd.get(x || s) || [])],
     [...((x ? x._fx : t._fx) || [])],
@@ -51,7 +51,7 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
     t.a();
   }
   try { fn(); } finally {
-    let rec = (bag._fx || []).size || bag.rec; // rec: retrack needed; _fx: foreign subscription sets
+    let rec = (bag._fx || []).size || bag.rec; // rec: retrack needed; bag.rec: recorded own-store dependency; _fx: foreign subscription sets
     for (let t of list) {
       t.c(rec ? t.b(bag) : t.s);
       t.k.sd.delete(bag);
@@ -59,7 +59,7 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
       t.k.cbMap.delete(bag);
       t.k.active.delete(bag);
     }
-    for (let set of bag._fx || []) set.delete(bag);
+    for (let set of bag._fx || []) set.delete(bag); // _fx: foreign subscription sets
     cur = s;
   }
 }

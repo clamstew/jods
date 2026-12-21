@@ -27,11 +27,11 @@ export interface SubscriptionContext<T extends StoreState> {
   pb: { value: T }; // pb: previousStateContainer
   pe?: T; // pe: previous evaluated snapshot
   sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
-  globals: Set<Subscriber<T>>;
-  busy: Set<Subscriber<T>>;
+  globals: Set<Subscriber<T>>; // globals: allSubscribers
+  busy: Set<Subscriber<T>>; // busy: trackingInProgress
   cbs: Map<Subscriber<T>, () => void>; // cbs: subscriberCallbacks
   cbMap: Map<() => void, Subscriber<T>>; // cbMap: callbackToSubscriber
-  active: Set<Subscriber<T>>;
+  active: Set<Subscriber<T>>; // active: activeSubscriptions
   [STORE_QUIET]?: boolean;
   [STORE_QUIET0]?: boolean;
   [STORE_SNAP]?: { current: T; previous: T } | null;
@@ -121,7 +121,7 @@ export const subscribe_impl = <T extends StoreState>(
       if (prevFx) {
         const fw = (trackingCallback as any).__fw || trackingCallback; // fw: foreign wrapper
         for (const subs of prevFx) {
-          subs.add((subs as any)._c ? trackingCallback : fw);
+          subs.add((subs as any)._c ? trackingCallback : fw); // _c: computed subscriber-set tag
           fx.add(subs);
         }
       }
@@ -158,7 +158,7 @@ export const subscribe_impl = <T extends StoreState>(
     // Unsubscribed during run (self-unsub) — do not revive via restore/global.
     if (!context.active.has(subscriber)) return;
     // getState() → global (unrelated writes), even with computed own deps/fx.
-    if ((trackingCallback as any).__g) {
+    if ((trackingCallback as any).__g) { // __g: global dependency flag
       context.globals.add(subscriber);
       return;
     }
@@ -170,7 +170,7 @@ export const subscribe_impl = <T extends StoreState>(
       let hasForeign = 0;
       let hasComputed = 0;
       for (const subs of fx) {
-        if ((subs as any)._c) hasComputed = 1;
+        if ((subs as any)._c) hasComputed = 1; // _c: computed subscriber-set tag
         else {
           hasForeign = 1;
           break;
@@ -198,7 +198,7 @@ export const subscribe_impl = <T extends StoreState>(
     tc.__pc = 0; // __pc: pending computed store tracker
     const gen = context[STORE_GEN] ?? 0;
     if (!tc.__fxn && context[STORE_SNAP] && tc.__gen === gen && gen !== 0) return; // __fxn: inside foreign wrapper; __gen: notify generation
-    tc.__gen = gen;
+    tc.__gen = gen; // __gen: notify generation
 
     context.busy.add(subscriber);
     const ownedSnap = !context[STORE_SNAP];
@@ -218,8 +218,8 @@ export const subscribe_impl = <T extends StoreState>(
     } finally {
       if (ownedSnap) context[STORE_SNAP] = null;
       context.busy.delete(subscriber);
-      if (tc.__rq && context.active.has(subscriber) && !tc.__rd) {
-        tc.__rq = 0;
+      if (tc.__rq && context.active.has(subscriber) && !tc.__rd) { // __rq: requeue during busy subscribe; __rd: requeue depth
+        tc.__rq = 0; // __rq: requeue during busy subscribe
         tc.__rd = (tc.__rd || 0) + 1; // __rd: requeue depth
         const prevSnap = context[STORE_SNAP];
         context[STORE_SNAP] = null;
@@ -227,20 +227,20 @@ export const subscribe_impl = <T extends StoreState>(
           trackingCallback();
         } finally {
           context[STORE_SNAP] = prevSnap;
-          tc.__rd--;
+          tc.__rd--; // __rd: requeue depth
         }
-      } else tc.__rq = 0;
-      tc.__gen = context[STORE_GEN] ?? gen;
+      } else tc.__rq = 0; // __rq: requeue during busy subscribe
+      tc.__gen = context[STORE_GEN] ?? gen; // __gen: notify generation
     }
   };
   (trackingCallback as any)._j = 1; // _j: jods store tracker; skip signal.subscribers (see signal.read)
   // Foreign signals call this wrapper so `__fxn` bypasses own-wave __gen dedupe.
-  (trackingCallback as any).__fw = () => {
-    (trackingCallback as any).__fxn = 1;
+  (trackingCallback as any).__fw = () => { // __fw: foreign wrapper
+    (trackingCallback as any).__fxn = 1; // __fxn: inside foreign wrapper
     try {
       trackingCallback();
     } finally {
-      (trackingCallback as any).__fxn = 0;
+      (trackingCallback as any).__fxn = 0; // __fxn: inside foreign wrapper
     }
   };
 
@@ -260,9 +260,10 @@ export const subscribe_impl = <T extends StoreState>(
         const signalSubscribers = (signal[0] as any).subscribers;
         if (!signalSubscribers) continue;
         signalSubscribers.delete(callback);
-        signalSubscribers.delete((callback as any).__fw);
+        signalSubscribers.delete((callback as any).__fw); // __fw: foreign wrapper
       }
 
+      // _fx: foreign subscription sets
       detachFx(
         callback,
         (callback as any)._fx as Set<Set<() => void>> | undefined
@@ -327,7 +328,7 @@ export const subscribe_impl = <T extends StoreState>(
   }
 
   // A write during the initial subscribe call does not re-enter, matching main.
-  (trackingCallback as any).__rq = 0;
+  (trackingCallback as any).__rq = 0; // __rq: requeue during busy subscribe
 
   if (initialError !== undefined) {
     unsubscribe();
