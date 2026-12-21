@@ -1,4 +1,5 @@
 import { Store, StoreState } from "../core/store";
+import type { StoreData } from "../core/store/types";
 import { diff } from "../diff";
 import { patch, Changes } from "./patch";
 import { syncSnapshot } from "./computed";
@@ -34,12 +35,12 @@ import {
  */
 export function sync<T extends StoreState>(
   socket: SyncSocket,
-  store: T & Partial<Store<T>>,
+  store: (T & Partial<Store<T>>) | (StoreData<T> & Partial<Store<T>>),
   options: SyncOptions<T> = {}
 ): () => void {
   // Basic setup
   const clientId = Math.random().toString(36).substring(2);
-  let lastSnapshot = syncSnapshot(store);
+  let lastSnapshot = syncSnapshot(store as T);
   let queued = false;
   let applying = false; // applying: remote patch in progress
   let batchTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -247,7 +248,7 @@ export function sync<T extends StoreState>(
         }
 
         // Update lastSnapshot to avoid re-sending the changes we just received
-        lastSnapshot = syncSnapshot(store);
+        lastSnapshot = syncSnapshot(store as T);
       } finally {
         applying = false;
       }
@@ -523,7 +524,7 @@ export function sync<T extends StoreState>(
       return;
     }
 
-    const next = syncSnapshot(store);
+    const next = syncSnapshot(store as T);
     const rawChanges = diff(lastSnapshot, next);
 
     if (!rawChanges || Object.keys(rawChanges).length === 0) {

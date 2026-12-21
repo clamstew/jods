@@ -1,4 +1,5 @@
 import { Store, StoreState } from "../core/store";
+import type { StoreData } from "../core/store/types";
 import { debug } from "../utils/debug";
 import { sync } from "./core";
 import { SyncOptions, SyncSocket, SyncConnectionStatus } from "./types";
@@ -33,7 +34,7 @@ export function createSyncStatusTracker() {
 
 // Create a one-liner sync for BroadcastChannel
 export function syncWithBroadcastChannel<T extends StoreState>(
-  store: T & Partial<Store<T>>,
+  store: (T & Partial<Store<T>>) | (StoreData<T> & Partial<Store<T>>),
   channelName: string,
   options: Omit<SyncOptions<T>, "autoReconnect"> = {}
 ): () => void {

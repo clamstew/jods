@@ -1,7 +1,7 @@
 /**
  * Tiny hyperscript helper (`jods/h`).
  *
- * HTML elements only — for SVG use `jods/html` or `document.createElementNS`.
+ * HTML elements only. For SVG use `jods/html` or `document.createElementNS`.
  * Import from `jods/h` so unused apps pay 0 bytes on `jods` / `jods/element`.
  */
 
@@ -32,7 +32,9 @@ function append(el: HTMLElement, children: readonly unknown[]): void {
 /**
  * Create an HTML element.
  *
- * `h(tag, props?, ...children)` — pass `null` for props when you only have children.
+ * `h(tag, props?, ...children)`: pass `null` for props when you only have children.
+ * Known HTML tags and custom elements declared on `HTMLElementTagNameMap` infer
+ * their element type. Other string tags return `HTMLElement`.
  *
  * Props:
  * - `on*` with a function → `addEventListener(name.slice(2), fn)`
