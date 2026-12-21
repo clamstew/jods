@@ -128,7 +128,7 @@ describe("JodsElement static hydrate", () => {
     expect(el.querySelector("b")!.textContent).toBe("4");
   });
 
-  it("still preserves existing nodes when reconnecting before the first state mutation", async () => {
+  it("commits fresh DOM on reconnect even before the first state mutation", async () => {
     const s = store({ count: 1 });
     class Counter extends JodsElement {
       static hydrate = true;
@@ -146,13 +146,116 @@ describe("JodsElement static hydrate", () => {
 
     el.remove();
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")).toBe(staticNode);
-    expect(el.querySelector("b.live")).toBeNull();
+    expect(el.querySelector("b.static")).toBeNull();
+    expect(el.querySelector("b.live")!.textContent).toBe("1");
 
     s.count = 2;
     await tick();
-    expect(el.querySelector("b.static")).toBeNull();
     expect(el.querySelector("b.live")!.textContent).toBe("2");
+  });
+
+  it("commits when a prop is set before connect", () => {
+    const s = store({ count: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      static props = { label: "a" };
+      declare label: string;
+      render() {
+        return html`<b class="live">${this.label}:${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-pre");
+    define(tag, Counter);
+    const el = document.createElement(tag) as Counter;
+    el.innerHTML = `<b class="static">a:1</b>`;
+    el.label = "pre";
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")).toBeNull();
+    expect(el.querySelector("b.live")!.textContent).toBe("pre:1");
+  });
+
+  it("commits when onconnect() sets an attribute", () => {
+    const s = store({ count: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      static props = { label: "a" };
+      declare label: string;
+      onconnect() {
+        this.setAttribute("label", "from-connect");
+      }
+      render() {
+        return html`<b class="live">${this.label}:${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-oc-attr");
+    define(tag, Counter);
+    const el = document.createElement(tag);
+    el.innerHTML = `<b class="static">a:1</b>`;
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")).toBeNull();
+    expect(el.querySelector("b.live")!.textContent).toBe("from-connect:1");
+  });
+
+  it("commits when onconnect() mutates the store", () => {
+    const s = store({ n: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      onconnect() {
+        s.n = 7;
+      }
+      render() {
+        return html`<b class="live">${s.n}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-oc-store");
+    define(tag, Counter);
+    const el = document.createElement(tag);
+    el.innerHTML = `<b class="static">1</b>`;
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")).toBeNull();
+    expect(el.querySelector("b.live")!.textContent).toBe("7");
+  });
+
+  it("commits on reconnect after a store change while disconnected", async () => {
+    const s = store({ n: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      render() {
+        return html`<b class="live">${s.n}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-re-mut");
+    define(tag, Counter);
+    const el = document.createElement(tag);
+    el.innerHTML = `<b class="static">1</b>`;
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")!.textContent).toBe("1");
+
+    el.remove();
+    s.n = 5;
+    await tick();
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")).toBeNull();
+    expect(el.querySelector("b.live")!.textContent).toBe("5");
+  });
+
+  it("still renders an empty shell when build() appends a child", () => {
+    const s = store({ count: 4 });
+    class Empty extends JodsElement {
+      static hydrate = true;
+      build(root: ParentNode) {
+        root.appendChild(document.createElement("i"));
+      }
+      render() {
+        return html`<b class="live">${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-build");
+    define(tag, Empty);
+    const el = document.createElement(tag);
+    expect(el.firstElementChild).toBeNull();
+    document.body.appendChild(el);
+    expect(el.querySelector("b.live")!.textContent).toBe("4");
   });
 
   it("commits on this.update() after a skipped connect paint", async () => {
