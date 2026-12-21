@@ -216,6 +216,116 @@ describe("JodsElement static hydrate", () => {
     expect(el.querySelector("b.live")!.textContent).toBe("7");
   });
 
+  it("preserves static DOM when onconnect() only adds a listener", () => {
+    const s = store({ n: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      onconnect() {
+        this.addEventListener("click", () => {});
+      }
+      render() {
+        return html`<b class="live">${s.n}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-oc-listen");
+    define(tag, Counter);
+    const el = document.createElement(tag);
+    el.innerHTML = `<b class="static">1</b>`;
+    const staticNode = el.querySelector("b.static")!;
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")).toBe(staticNode);
+    expect(el.querySelector("b.live")).toBeNull();
+    expect(staticNode.textContent).toBe("1");
+  });
+
+  it("commits when onconnect() assigns a prop", () => {
+    const s = store({ count: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      static props = { label: "a" };
+      declare label: string;
+      onconnect() {
+        this.label = "from-connect";
+      }
+      render() {
+        return html`<b class="live">${this.label}:${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-oc-prop");
+    define(tag, Counter);
+    const el = document.createElement(tag);
+    el.innerHTML = `<b class="static">a:1</b>`;
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")).toBeNull();
+    expect(el.querySelector("b.live")!.textContent).toBe("from-connect:1");
+  });
+
+  it("commits when setAttribute() runs before connect", () => {
+    const s = store({ count: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      static props = { label: "a" };
+      declare label: string;
+      render() {
+        return html`<b class="live">${this.label}:${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-pre-attr");
+    define(tag, Counter);
+    const el = document.createElement(tag) as Counter;
+    el.innerHTML = `<b class="static">a:1</b>`;
+    el.setAttribute("label", "pre");
+    document.body.appendChild(el);
+    expect(el.label).toBe("pre");
+    expect(el.querySelector("b.static")).toBeNull();
+    expect(el.querySelector("b.live")!.textContent).toBe("pre:1");
+  });
+
+  it("preserves static DOM when innerHTML inserts SSR attributes into a connected container", () => {
+    const s = store({ count: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      static props = { label: "a" };
+      declare label: string;
+      render() {
+        return html`<b class="live">${this.label}:${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-ssr-in");
+    define(tag, Counter);
+    document.body.innerHTML = `<${tag} label="x"><b class="static">x:1</b></${tag}>`;
+    const el = document.body.firstElementChild as Counter;
+    const staticNode = el.querySelector("b.static")!;
+    expect(el.label).toBe("x");
+    expect(el.querySelector("b.static")).toBe(staticNode);
+    expect(el.querySelector("b.live")).toBeNull();
+    expect(staticNode.textContent).toBe("x:1");
+  });
+
+  it("preserves static DOM when innerHTML inserts SSR attributes into a detached container", () => {
+    const s = store({ count: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      static props = { label: "a" };
+      declare label: string;
+      render() {
+        return html`<b class="live">${this.label}:${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-ssr-det");
+    define(tag, Counter);
+    const box = document.createElement("div");
+    box.innerHTML = `<${tag} label="x"><b class="static">x:1</b></${tag}>`;
+    const el = box.firstElementChild as Counter;
+    const staticNode = el.querySelector("b.static")!;
+    expect(el.isConnected).toBe(false);
+    document.body.appendChild(box);
+    expect(el.label).toBe("x");
+    expect(el.querySelector("b.static")).toBe(staticNode);
+    expect(el.querySelector("b.live")).toBeNull();
+    expect(staticNode.textContent).toBe("x:1");
+  });
+
   it("commits on reconnect after a store change while disconnected", async () => {
     const s = store({ n: 1 });
     class Counter extends JodsElement {
@@ -292,11 +402,11 @@ describe("JodsElement static hydrate", () => {
     }
     const tag = uniqueName("hy-prop");
     define(tag, Counter);
-    const el = document.createElement(tag) as Counter;
-    el.setAttribute("label", "x");
-    el.innerHTML = `<b class="static">x:1</b>`;
+    const box = document.createElement("div");
+    box.innerHTML = `<${tag} label="x"><b class="static">x:1</b></${tag}>`;
+    const el = box.firstElementChild as Counter;
     const staticNode = el.querySelector("b.static")!;
-    document.body.appendChild(el);
+    document.body.appendChild(box);
     expect(el.querySelector("b.static")).toBe(staticNode);
 
     el.label = "y";

@@ -233,7 +233,11 @@ export class JodsElement extends HTMLElement {
         pv[key] = next;
       }
     }
-    if (this.isConnected || this._s) this.update();
+    if (this._s) this.update();
+  }
+  setAttribute(name: string, value: string): void {
+    super.setAttribute(name, value);
+    this._hd = 1;
   }
   disconnectedCallback(): void {
     this._q();
@@ -283,20 +287,19 @@ export class JodsElement extends HTMLElement {
         }
       });
     } catch (e) {
-      this._paint(f);
+      this._paint();
       this._q();
       throw e;
     }
+    let hyd = f && (this.constructor as any).hydrate && !this._hd; // hyd: hydrate skip candidate
+    if (hyd) this._paint(f);
     this.onconnect?.();
-    if (this.onconnect) this._hd = 1;
-    this._paint(f);
+    if (!hyd || this._hd) this._paint();
   }
   update(): void {
+    this._hd = 1;
     const s = this._subs;
-    if (!s) {
-      this._hd = 1;
-      return;
-    }
+    if (!s) return;
     if (s.t) return; // t: update scheduled
     s.t = 1;
     queueMicrotask(() => {
@@ -319,8 +322,7 @@ export class JodsElement extends HTMLElement {
       try {
         const v: any = this.render?.(); // v: render result
         const fn = v?.[Symbol.for("jods.render")]; // fn: html commit
-        if (!(f && (this.constructor as any).hydrate && !this._hd))
-          fn?.bind?.(v)?.(this.root);
+        if (!(f && !this._hd)) fn?.bind?.(v)?.(this.root);
       } catch (e) {
         console.error(e);
       } finally {
