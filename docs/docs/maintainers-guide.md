@@ -44,8 +44,8 @@ When adding a new feature to jods, make sure to update all of these components:
 
 If the feature interacts with frameworks:
 
-- [ ] Update React integration in `src/react/`
-- [ ] Update Preact integration in `src/preact/`
+- [ ] Update React integration in `src/frameworks/react/`
+- [ ] Update Preact integration in `src/frameworks/preact/`
 - [ ] Add examples showing framework integration
 
 ## Common Gotchas
@@ -70,7 +70,7 @@ After making local changes to the documentation:
 
 ## Version Bumping / Releases
 
-Releases are automated with Changesets — do **not** hand-edit `package.json` version or publish locally for normal releases.
+Releases are automated with Changesets - do **not** hand-edit `package.json` version or publish locally for normal releases.
 
 1. On each user-facing PR, add a changeset: `pnpm changeset` (patch / minor / major).
 2. After merge to `main`, the **Release** workflow opens or updates a **Version Packages** PR (changelog + version bump).
@@ -84,7 +84,7 @@ Releases are automated with Changesets — do **not** hand-edit `package.json` v
 
 # jods Feature Implementation Rule
 
-You're helping add a new feature to jods (JSON On Demand Store), a minimal reactive state library. When implementing a new feature:
+You're helping add a new feature to jods (JSON Dynamics System), a minimal reactive state library. When implementing a new feature:
 
 ## Required Updates
 
@@ -102,8 +102,7 @@ You're helping add a new feature to jods (JSON On Demand Store), a minimal react
    - Update API reference
 7. Add examples in examples/ directory
 8. For framework integration:
-   - Update src/react/ (if applicable)
-   - Update src/preact/ (if applicable)
+   - Update src/frameworks/ (if applicable)
 
 ## Style Guidelines
 

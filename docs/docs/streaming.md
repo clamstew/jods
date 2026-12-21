@@ -1,7 +1,7 @@
 ---
 sidebar_position: 1
 title: Streaming
-description: One-way event streaming from async sources into a jods store with jods.stream()
+description: One-way event streaming from async sources into a jods store with stream() from jods/stream
 ---
 
 # 📡 Streaming with `stream()`

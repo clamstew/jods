@@ -39,6 +39,23 @@ counter.count = 5; // planifie une sauvegarde : pas d'appel persist manuel
 cleanup(); // se désabonner et arrêter la sauvegarde
 ```
 
+## Helpers légers local et session
+
+Quand l'application n'a besoin que du Web Storage du navigateur, importez `persist` depuis `jods/persist/local` ou `jods/persist/session`. Ces entrées lisent le stockage dans un `try/catch` (sûr pour le SSR et le stockage bloqué), sérialisent avec `JSON.stringify(store)`, fusionnent les objets imbriqués et les éléments de tableaux au chargement pour que les propriétés `computed()` vivantes restent en place, et ignorent `__proto__`, `constructor` et `prototype` à tous les niveaux. Une clé `version` du store est persistée sauf si `options.version` est défini.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+
+const counter = store({ count: 0 });
+const cleanup = persist(counter, "counter-app");
+
+counter.count = 5;
+cleanup(); // se désabonner, effacer le minuteur de debounce, vider une sauvegarde en attente
+```
+
+Options : `key` (par défaut `"jods"`), `debounceMs` (par défaut `100`), `include` / `exclude` de premier niveau, et `version` / `migrate`. Utilisez le `jods/persist` complet pour les adaptateurs personnalisés, les clés multi-store, la validation et les filtres imbriqués.
+
 ## Helper IndexedDB léger
 
 Quand l'application veut IndexedDB sans la fabrique persist complète, importez `persist` depuis `jods/persist/indexeddb`. L'appel est asynchrone et se résout après le chargement initial. Faites `await persist(...)` avant de muter pour que le chargement se termine. Un `indexedDB` absent ou bloqué par `SecurityError` (y compris en SSR) se résout en un désabonnement no-op. Les valeurs par défaut sont `key` `"jods"`, `dbName` `"jods"` et `storeName` `"persist"`. Le helper ouvre la base à sa version actuelle, crée l'object store au premier usage et incrémente la version si une base existante n'a pas ce store. Les connexions ouvertes se ferment sur `versionchange` et se rouvrent à la sauvegarde suivante. Une connexion externe ouverte qui ignore `versionchange` bloque la mise à niveau jusqu'à sa fermeture.

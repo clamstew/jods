@@ -689,6 +689,18 @@ reconcileList(
 
 `parent` should contain only list rows. `render` receives the previous node for that key and must return an `Element` or `Text` node to keep. Do not return a `DocumentFragment` (it empties on the next pass) or an `HtmlResult` (that throws a `TypeError`). Reorder, insert, and delete reuse nodes (`===`) so focus and input state stay put. Missing or duplicate keys skip that item. See the [Web Components guide](/guides/web-components#lists-and-inputs) for a complete TodoList.
 
+### 🔄 `sync` (`jods/sync`)
+
+Cross-tab and multi-client store sync lives on the separate `jods/sync` entry. See the [Sync API reference](/sync/api-reference).
+
+### 🧪 Zod helpers (`jods/zod`)
+
+`j` / `jod` schema helpers for stores. Peer: `zod`. See [Zod Integration](/zod-integration).
+
+### 🧭 React Router (`jods/react-router`)
+
+`defineStore` and `useJods` for React Router loader/action flows. See [React Router](/react-router) and the [React Router API reference](/react-router/api-reference).
+
 ## 🔌 Framework Integration
 
 ### ⚛️ React

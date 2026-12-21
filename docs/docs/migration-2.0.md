@@ -59,7 +59,7 @@ Moving optional APIs out of the main entry roughly halves the full main bundle:
 
 | Entry | ~1.1.6 | 2.0 |
 | --- | ---: | ---: |
-| Full main `jods` (gzip) | ~11.4 kB | ~5.7–5.8 kB |
+| Full main `jods` (gzip) | ~11.4 kB | ~5.7-5.8 kB |
 | `jods/history` | (in main) | ~2.2 kB |
 | `jods/persist` | (in main) | ~2.4 kB |
 | `jods/persist/adapters` | (in main / broken entry) | ~1.4 kB |

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 1
 title: Streaming
-description: Streaming d'événements unidirectionnel depuis des sources asynchrones vers un store jods avec jods.stream()
+description: Streaming d'événements unidirectionnel depuis des sources asynchrones vers un store jods avec stream() de jods/stream
 ---
 
 # 📡 Streaming avec `stream()`

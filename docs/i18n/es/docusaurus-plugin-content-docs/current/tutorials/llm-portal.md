@@ -795,7 +795,7 @@ Atajo CLI tras publicar: `npx jods-mcp`. Hasta entonces, apunta el cliente a `pa
 | `estimate_bundle_size` | Estimaciones gzip de `dist/` sin bundlear más cifras de producción de size-limit |
 | `compare_migration_size` | Antes/después de gzip + LOC, tamaños jods, baseline de producción versionada opcional |
 
-Resource: `jods://llms.txt` returns the repo `llms.txt` when present (also published at https://jods.run/llms.txt).
+Recurso: `jods://llms.txt` returns the repo `llms.txt` when present (also published at https://jods.run/llms.txt).
 
 La precedencia de renderizado de este tutorial se mantiene `#1` `jods/h`, luego `jods/html`, luego `jods/element` plano.
 
