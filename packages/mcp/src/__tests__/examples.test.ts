@@ -58,6 +58,19 @@ describe("get_jods_example", () => {
     expect(example.precedence[0]).toMatch(/jods\/h/);
   });
 
+  it("returns a reactive history example with canBack, canForward, and currentIndex", () => {
+    const example = getJodsExample({ topic: "history" });
+    expect(example.subpath).toBe("jods/history");
+    expect(example.code).toContain("counterHistory.canBack");
+    expect(example.code).toContain("counterHistory.canForward");
+    expect(example.code).toContain("counterHistory.currentIndex");
+    expect(example.code).toContain('from "jods/h"');
+    expect(example.code).toContain('HistoryBar.define("history-bar")');
+    expect(example.code).not.toContain("static { this.define");
+    expect(example.notes.join(" ")).toMatch(/reactive/);
+    expect(example.precedence[0]).toMatch(/jods\/h/);
+  });
+
   it("rejects unknown topics", () => {
     expect(() => getJodsExample({ topic: "unknown-topic" })).toThrow(/Unknown topic/);
   });

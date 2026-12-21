@@ -209,15 +209,21 @@ Crea un rastreador de historial con capacidades de viaje en el tiempo para un st
 
 Cuando `throttleMs > 0`, las mutaciones dentro de la ventana comparten una entrada final que se compara con la última instantánea registrada. `back()`, `forward()`, `travelTo()` y `clear()` vacían primero una ventana pendiente. `destroy()` descarta cualquier temporizador pendiente para que no pueda escribir más tarde.
 
+El historial registra escrituras anidadas in situ y mutadores de arrays (`push`, `splice`, `pop` y similares) como entradas propias. Usa `batch()` para agrupar varias de esas mutaciones en un solo paso de historial.
+
 **Devuelve:** Un controlador `IHistory<T>`:
 
 - ⏮️ `back()`: Retroceder un paso (sin efecto al inicio)
 - ⏭️ `forward()`: Avanzar un paso (sin efecto al final)
 - 🔢 `travelTo(index)`: Saltar a un índice concreto
-- 📜 `getEntries()`: Entradas del historial (`{ state, timestamp, diff? }`)
-- 📍 `getCurrentIndex()`: Índice actual en la lista de entradas
+- 📜 `getEntries()` / `entries`: Entradas del historial (`{ state, timestamp, diff? }`). Ambos devuelven el array en vivo, no una instantánea
+- 📍 `getCurrentIndex()` / `currentIndex`: Índice actual en la lista de entradas
+- ↩️ `canBack`: Verdadero cuando `back()` puede moverse
+- ↪️ `canForward`: Verdadero cuando `forward()` puede moverse
 - 🧹 `clear()`: Reiniciar el historial al estado actual
 - 🗑️ `destroy()`: Cancelar la suscripción y liberar recursos
+
+`canBack`, `canForward`, `currentIndex` y `entries` son reactivos. `JodsElement.render()`, `computed()` y `onUpdate()` se vuelven a ejecutar cuando esos valores cambian. Los suscriptores del mismo store ven el nuevo `currentIndex`, `canBack` y `entries` en la escritura que los registra.
 
 **Ejemplo:**
 

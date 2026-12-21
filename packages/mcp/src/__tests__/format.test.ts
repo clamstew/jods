@@ -11,7 +11,7 @@ describe("formatBytes", () => {
   it("formats values of 1000 and above as kB", () => {
     expect(formatBytes(1000)).toBe("1.00 kB");
     expect(formatBytes(1831)).toBe("1.83 kB");
-    expect(formatBytes(4584)).toBe("4.58 kB");
+    expect(formatBytes(4585)).toBe("4.58 kB");
   });
 
   it("rejects invalid sizes", () => {

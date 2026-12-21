@@ -209,15 +209,21 @@ Crée un suivi d'historique avec des capacités de voyage dans le temps pour un 
 
 Lorsque `throttleMs > 0`, les mutations à l'intérieur de la fenêtre partagent une entrée finale qui se compare au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout minuteur en attente afin qu'il ne puisse pas écrire plus tard.
 
+L'historique enregistre les écritures imbriquées sur place et les mutateurs de tableaux (`push`, `splice`, `pop` et similaires) comme des entrées distinctes. Utilisez `batch()` pour regrouper plusieurs de ces mutations en une seule étape d'historique.
+
 **Retourne :** Un contrôleur `IHistory<T>` :
 
 - ⏮️ `back()` : Reculer d'un pas (sans effet au début)
 - ⏭️ `forward()` : Avancer d'un pas (sans effet à la fin)
 - 🔢 `travelTo(index)` : Aller à un index précis
-- 📜 `getEntries()` : Entrées d'historique (`{ state, timestamp, diff? }`)
-- 📍 `getCurrentIndex()` : Index actuel dans la liste d'entrées
+- 📜 `getEntries()` / `entries` : Entrées d'historique (`{ state, timestamp, diff? }`). Les deux renvoient le tableau live, pas un instantané
+- 📍 `getCurrentIndex()` / `currentIndex` : Index actuel dans la liste d'entrées
+- ↩️ `canBack` : Vrai lorsque `back()` peut se déplacer
+- ↪️ `canForward` : Vrai lorsque `forward()` peut se déplacer
 - 🧹 `clear()` : Réinitialiser l'historique à l'état actuel
 - 🗑️ `destroy()` : Se désabonner et libérer les ressources
+
+`canBack`, `canForward`, `currentIndex` et `entries` sont réactifs. `JodsElement.render()`, `computed()` et `onUpdate()` se relancent lorsque ces valeurs changent. Les abonnés du même store voient le nouveau `currentIndex`, `canBack` et `entries` sur l'écriture qui les enregistre.
 
 **Exemple :**
 
