@@ -11,6 +11,7 @@ import {
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getRawValue } from "./traps/helpers";
 import { STORE_CTX, bumpStoreGen } from "./store-meta";
+import { debug } from "../../utils/debug";
 
 // Forward declaration for proxy to be used in getState_impl etc.
 // This will need to be passed in or accessed differently once core.ts is refactored.
@@ -112,7 +113,8 @@ export const setState_impl = <T extends StoreState>(
   sd: Map<any, Set<string>>, // sd: subscriberDeps
   globals: Set<any>, // globals: allSubscribers
   active: Set<any>, // active: activeSubscriptions
-  cbs: Map<any, () => void> // cbs: subscriberCallbacks
+  cbs: Map<any, () => void>, // cbs: subscriberCallbacks
+  target: T // proxy target kept in sync with signals (same as setTrap)
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
   const prevState = getState_impl(signals, ck, proxy);
   pb.value = { ...prevState };
@@ -121,14 +123,32 @@ export const setState_impl = <T extends StoreState>(
 
   // First, collect all changed keys but don't notify yet
   for (const [key, value] of Object.entries(partial)) {
-    // Read-only computed keys are not writable via setState (json() includes them).
-    if (ck.has(key)) continue;
+    // Computed keys are not writable via setState (json() includes them).
+    // Assigning a new computed() is handled by the proxy set trap first.
+    if (ck.has(key)) {
+      if (process.env.NODE_ENV !== "production" && !isComputed(value)) {
+        const definition = Reflect.get(target, key);
+        if (
+          !(
+            isComputed(definition) &&
+            typeof (definition as any).set === "function"
+          )
+        ) {
+          debug.warn(
+            "store",
+            `setState ignored read-only computed key "${key}"`
+          );
+        }
+      }
+      continue;
+    }
     const raw = getRawValue(value);
     let signal = signals.get(key);
     if (!signal) {
       // New property
       signal = createSignal(raw);
       signals.set(key, signal);
+      Reflect.set(target, key, raw);
       changedKeys.add(key); // Add to changedKeys because it's a new property
     } else {
       // Existing / tombstoned-after-delete — revive like setTrap so
@@ -143,6 +163,7 @@ export const setState_impl = <T extends StoreState>(
         signal[1](raw); // write(raw)
         changedKeys.add(key);
       }
+      Reflect.set(target, key, raw);
     }
   }
 
