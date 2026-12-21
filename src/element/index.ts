@@ -163,6 +163,7 @@ export class JodsElement extends HTMLElement {
   declare _pv?: PropsBag; // _pv: prop values
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
   declare _hd?: number; // _hd: hydrate dirty
+  declare _ac?: AbortController | null; // _ac: connect AbortController
   declare static hydrate?: boolean;
   /** `true` for an open shadow root, or a `ShadowRootInit`. */
   declare static shadow?: boolean | ShadowRootInit;
@@ -258,6 +259,21 @@ export class JodsElement extends HTMLElement {
     for (const u of bag || []) u();
     this._s = this._subs = null;
     this._n = 0;
+    const ac = this._ac; // ac: connect AbortController
+    this._ac = null;
+    if (ac) ac.abort();
+  }
+  get signal(): AbortSignal {
+    // signal: connect-scoped AbortSignal
+    if (this._s) return (this._ac || (this._ac = new AbortController())).signal;
+    if (process.env.NODE_ENV !== "production")
+      console.warn(
+        "[jods/element] this.signal read while disconnected (or inside build()). Read it in onconnect() or an event handler so listeners survive reconnects."
+      );
+    return typeof AbortSignal != "undefined" &&
+      typeof AbortSignal.abort == "function"
+      ? AbortSignal.abort()
+      : ((c) => (c.abort(), c.signal))(new AbortController()); // c: fallback controller
   }
   attributeChangedCallback(
     name?: string,
