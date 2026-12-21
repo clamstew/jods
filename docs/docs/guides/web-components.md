@@ -120,20 +120,20 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root) {
-    this.b = h("b");
-    root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
-      this.b,
-      h("button", { onclick: () => counter.count++ }, "+")
-    );
-  }
   render() {
-    this.b.textContent = String(counter.count);
+    return [
+      h("button", { onclick: () => counter.count-- }, "-"),
+      " ",
+      h("b", null, String(counter.count)),
+      " ",
+      h("button", { onclick: () => counter.count++ }, "+"),
+    ];
   }
 }
 XCounter.define("x-counter");
 ```
+
+`JodsElement.render()` may return a `Node` or `Node[]`. The element mounts that value into `this.root` with `replaceChildren(...)`. `null` / `false` clear children. Returning `undefined` (the default for an imperative `render()`) leaves the DOM as `render()` mutated it. Returning a fresh `h(...)` tree remounts those nodes, so keep focused `<input>` / `<textarea>` / `<select>` in `build(root)` and patch them in `render()`, or use `jods/html`.
 
 `h(tag, props?, ...children)`:
 
@@ -515,9 +515,9 @@ Gzip sizes from [Bundle Size](../bundle-size). Unused optional entries stay **0 
 
 | Choice | Gzip | Use when |
 | --- | --- | --- |
-| `jods/html` | **4.41 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
-| `jods/h` | **1.92 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
-| Plain `jods/element` | **1.71 kB** | Manual DOM bindings, no markup helper |
+| `jods/html` | **4.69 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
+| `jods/h` | **2.21 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
+| Plain `jods/element` | **1.97 kB** | Manual DOM bindings, no markup helper |
 | `jods/list` | **+522 B** | Keyed rows that keep focus and DOM identity |
 | Shadow DOM / `static props` | (in `jods/element`) | Encapsulation and parent-to-child props |
 | Plain `HTMLElement` | **0 B** | Zero dependency on `jods/element` |
@@ -921,7 +921,7 @@ class LitCounter extends LitElement {
 
 - Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading a snapshot (or reading no keys) tracks nothing, so you re-render on every change until a paint records fine-grained deps.
 - Dependencies are **re-tracked on every notification** (and on each `JodsElement` paint). Keys you start reading after a condition flips later are tracked on that run, and keys you stop reading no longer notify that subscriber.
-- Patch nodes in `render()`, or return `html\`...\``. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children.
+- Patch nodes in `render()`, return `html\`...\``, or return a `Node` / `Node[]` from `h(...)`. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children. Returning `undefined` keeps an imperative paint. Returning `null` / `false` clears `this.root`.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters. `static props` setters and observed attributes already do this.

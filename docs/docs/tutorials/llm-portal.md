@@ -712,9 +712,18 @@ Tiny `message-bubble` comparison:
 
 ```ts
 // jods/h (default in this tutorial)
-this.roleEl = h("span", { class: "bubble-role" });
-this.bodyEl = h("div", { class: "bubble-body" });
-root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
+render() {
+  return h(
+    "article",
+    { class: "bubble", "data-role": this.role },
+    h("span", { class: "bubble-role" }, this.role),
+    h(
+      "div",
+      { class: "bubble-body" },
+      this.content || (this.role === "assistant" ? "..." : "")
+    )
+  );
+}
 ```
 
 ```ts
@@ -747,6 +756,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 
 - Put shared state in `src/stores/`. Put each `JodsElement` class in its own file under `src/components/`.
 - Read jods stores in `render()`. `JodsElement` auto-tracks those reads and repaints on change. Explicit `store = myStore` / `stores` remain supported.
+- `render()` may return `h(...)` or a `Node[]`. `undefined` keeps an imperative paint. Keep focused inputs in `build(root)` or use `jods/html`.
 - Build DOM once in `build(root)`. Update in `render()`.
 - Prefer `MyEl.define(tag)` after the class body. Full `define` order notes: [Shared idioms](../guides/web-components#shared-idioms).
 - This tutorial prefers `jods/h`. Use `jods/html` when you want tagged HTML. Plain `jods/element` is fine for tiny nodes. Sizes: [When to use which](../guides/web-components#when-to-use-which).

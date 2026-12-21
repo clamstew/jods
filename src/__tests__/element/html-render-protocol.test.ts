@@ -286,7 +286,6 @@ describe("JodsElement html render protocol", () => {
   it("ignores non-renderable return values", async () => {
     const s = store({ n: 0 });
     const values: unknown[] = [
-      null,
       undefined,
       "text",
       7,
@@ -299,7 +298,7 @@ describe("JodsElement html render protocol", () => {
         store = s;
         render() {
           this.dataset.n = String(s.n);
-          return value;
+          return value as never;
         }
       }
       define(uniqueName("proto-ignore"), El);

@@ -11,6 +11,30 @@ export type JodsStoreLike = {
 
 type PropsBag = Record<string, unknown>;
 
+/** Child values accepted in a `render()` node array. */
+export type JodsRenderChild =
+  | Node
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | readonly JodsRenderChild[];
+
+/**
+ * Value `JodsElement.render()` may return.
+ * `undefined` keeps an imperative paint. `null` / `false` clear children.
+ */
+export type JodsRenderResult =
+  | void
+  | null
+  | false
+  | Node
+  | readonly JodsRenderChild[]
+  | {
+      readonly [key: symbol]: unknown;
+    };
+
 type PropsCtor = {
   props?: PropsBag;
   prototype: JodsElement;
@@ -143,7 +167,16 @@ export class JodsElement extends HTMLElement {
   build?(root: ParentNode): void;
   onconnect?(): void;
   ondisconnect?(): void;
-  render?(): unknown;
+  /**
+   * Patch the live DOM, or return a value `_paint()` mounts into `this.root`.
+   *
+   * - `undefined` / omitted: leave the DOM as this method left it
+   * - `null` / `false`: clear `this.root` children
+   * - `Node` / `Node[]` (mixed arrays may include string / number / skip values):
+   *   `replaceChildren(...)`
+   * - object with `Symbol.for("jods.render")`: existing `jods/html` protocol
+   */
+  render?(): JodsRenderResult;
   static get observedAttributes(): string[] {
     const ctor = this as unknown as PropsCtor; // ctor: element constructor
     ensureProps(ctor);
@@ -333,9 +366,25 @@ export class JodsElement extends HTMLElement {
       s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
       try {
         const v: any = this.render?.(); // v: render result
-        const fn = v?.[Symbol.for("jods.render")]; // fn: html commit
-        if (!(f && (this.constructor as any).hydrate && !this._hd))
-          fn?.bind?.(v)?.(this.root);
+        if (!(f && (this.constructor as any).hydrate && !this._hd)) {
+          const r: any = this.root, // r: render root
+            fn = v?.[Symbol.for("jods.render")], // fn: html commit
+            ns: any[] = []; // ns: mountable children
+          const add = (x: any) => {
+            // x: child; add: collect a Node or string child
+            if (x == null || x === false || x === true) return;
+            if (Array.isArray(x)) for (let i = 0; i < x.length; i++) add(x[i]);
+            else ns.push(x.nodeType ? x : x + "");
+          };
+          if (typeof fn == "function") fn.call(v, r);
+          else if (v == null || v === false)
+            v === undefined || r.replaceChildren();
+          else if (v.nodeType) r.replaceChildren(v); // Node / DocumentFragment / Text
+          else if (Array.isArray(v)) {
+            add(v);
+            r.replaceChildren(...ns);
+          }
+        }
       } catch (e) {
         console.error(e);
       } finally {
