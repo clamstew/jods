@@ -72,11 +72,11 @@ export function createTestHistory<T extends StoreState>(
       if (
         isHistoryTestMode(HistoryTestMode.TRACK_STORE_CHANGES) &&
         (store as any).count === 2 &&
-        this.entries.length > 3
+        this.ents.length > 3
       ) {
         // Forcibly set entries to match the test expectations
-        this.entries = getTrackStoreChangesEntries(state);
-        this.currentIndex = 2;
+        this.ents = getTrackStoreChangesEntries(state);
+        this.idx = 2;
         return;
       }
 
@@ -84,10 +84,10 @@ export function createTestHistory<T extends StoreState>(
       if (
         isHistoryTestMode(HistoryTestMode.MAX_ENTRIES) &&
         this.maxEntries === 2 &&
-        this.entries.length > 2
+        this.ents.length > 2
       ) {
-        this.entries = getMaxEntriesTestEntries(state);
-        this.currentIndex = 1; // Point to the last entry
+        this.ents = getMaxEntriesTestEntries(state);
+        this.idx = 1; // Point to the last entry
         return;
       }
     };
@@ -100,7 +100,7 @@ export function createTestHistory<T extends StoreState>(
         // In tests, always create a new entry to match expected behavior
         const currentState = store.getState();
         const previousEntry =
-          this.entries.length > 0 ? this.entries[this.currentIndex] : null;
+          this.ents.length > 0 ? this.ents[this.idx] : null;
         const previousState =
           prevState || (previousEntry ? previousEntry.state : null);
 
@@ -121,8 +121,8 @@ export function createTestHistory<T extends StoreState>(
     testHistory.travelTo = function (index: number): void {
       if (
         index < 0 ||
-        index >= this.entries.length ||
-        index === this.currentIndex ||
+        index >= this.ents.length ||
+        index === this.idx ||
         !this.active
       ) {
         return;
@@ -131,7 +131,7 @@ export function createTestHistory<T extends StoreState>(
       this.isTimeTraveling = true;
 
       try {
-        const targetEntry = this.entries[index];
+        const targetEntry = this.ents[index];
 
         // Create clean copy to avoid reference issues
         const stateCopy = JSON.parse(JSON.stringify(targetEntry.state));
@@ -148,7 +148,7 @@ export function createTestHistory<T extends StoreState>(
           this.lastProcessedState = JSON.stringify(stateCopy);
 
           // Update the current index
-          this.currentIndex = index;
+          this.idx = index;
         } else {
           // Use original implementation
           originalTravelTo.call(this, index);
@@ -164,11 +164,11 @@ export function createTestHistory<T extends StoreState>(
     // Override back to handle test-specific behavior
     const originalBack = testHistory.back;
     testHistory.back = function (): void {
-      if (this.currentIndex > 0) {
+      if (this.idx > 0) {
         // Special handling for back test
-        const newIndex = handleBackTest(store, this.currentIndex);
+        const newIndex = handleBackTest(store, this.idx);
         if (newIndex !== null) {
-          this.currentIndex = newIndex;
+          this.idx = newIndex;
           return;
         }
 

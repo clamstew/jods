@@ -40,6 +40,23 @@ export interface IHistory<T extends StoreState> {
   forward(): void;
   getEntries(): HistoryEntry<T>[];
   getCurrentIndex(): number;
+  /**
+   * Current index in the entry list. Reading this inside `JodsElement.render()`,
+   * `computed()`, or `onUpdate()` tracks history navigation.
+   */
+  readonly currentIndex: number;
+  /** Alias of `currentIndex`. */
+  readonly index: number;
+  /** History entries. Same list as `getEntries()`. */
+  readonly entries: HistoryEntry<T>[];
+  /** True when `back()` can move to an earlier entry. Reactive like `currentIndex`. */
+  readonly canBack: boolean;
+  /** True when `forward()` can move to a later entry. Reactive like `currentIndex`. */
+  readonly canForward: boolean;
+  /** Alias of `canBack`. */
+  readonly canUndo: boolean;
+  /** Alias of `canForward`. */
+  readonly canRedo: boolean;
   clear(): void;
   destroy(): void;
 }

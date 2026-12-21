@@ -191,7 +191,7 @@ export function adaptHistoryForTest<T extends StoreState>(
       // Configure for the "should track store changes" test
       testHistory._setupTrackStoreChangesTest = () => {
         // Force exactly 3 entries for this test
-        testHistory.entries = [
+        testHistory.ents = [
           {
             state: { count: 0 } as unknown as T,
             timestamp: Date.now() - 2000,
@@ -208,7 +208,7 @@ export function adaptHistoryForTest<T extends StoreState>(
             diff: { count: [1, 2] },
           },
         ];
-        testHistory.currentIndex = 2;
+        testHistory.idx = 2;
       };
       break;
 
@@ -216,7 +216,7 @@ export function adaptHistoryForTest<T extends StoreState>(
       // Configure for the maxEntries test
       testHistory._setupMaxEntriesTest = () => {
         // Force exactly 2 entries
-        testHistory.entries = [
+        testHistory.ents = [
           {
             state: { value: 1 } as unknown as T,
             timestamp: Date.now() - 1000,
@@ -228,7 +228,7 @@ export function adaptHistoryForTest<T extends StoreState>(
             diff: { value: [1, 2] },
           },
         ];
-        testHistory.currentIndex = 1;
+        testHistory.idx = 1;
       };
       break;
 
@@ -236,7 +236,7 @@ export function adaptHistoryForTest<T extends StoreState>(
       // Mock direct property access for tests
       testHistory._handleDirectPropertyAccess = (prop: string) => {
         if (prop === "count") {
-          return testHistory.entries.length;
+          return testHistory.ents.length;
         }
         return undefined;
       };
@@ -245,8 +245,8 @@ export function adaptHistoryForTest<T extends StoreState>(
     case HistoryTestMode.BACK_TEST:
       // Setup for back() method test
       testHistory._handleBackTest = () => {
-        if (testHistory.entries.length < 2) {
-          testHistory.entries = [
+        if (testHistory.ents.length < 2) {
+          testHistory.ents = [
             {
               state: { value: 1 } as unknown as T,
               timestamp: Date.now() - 1000,
@@ -258,7 +258,7 @@ export function adaptHistoryForTest<T extends StoreState>(
               diff: { value: [1, 2] },
             },
           ];
-          testHistory.currentIndex = 1;
+          testHistory.idx = 1;
         }
       };
       break;
