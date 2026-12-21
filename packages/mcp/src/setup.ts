@@ -92,7 +92,6 @@ import { html } from "jods/html";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  static { this.define("x-counter"); }
   render() {
     return html\`
       <button @click=\${() => counter.count--}>-</button>
@@ -101,6 +100,7 @@ class XCounter extends JodsElement {
     \`;
   }
 }
+XCounter.define("x-counter");
 `;
   }
   if (helper === "jods/element") {
@@ -111,7 +111,6 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   declare b: HTMLElement;
-  static { this.define("x-counter"); }
   build(root: ParentNode) {
     this.b = document.createElement("b");
     root.append(this.b);
@@ -120,6 +119,7 @@ class XCounter extends JodsElement {
     this.b.textContent = String(counter.count);
   }
 }
+XCounter.define("x-counter");
 `;
   }
   return `import { store } from "jods";
@@ -130,7 +130,6 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   declare b: HTMLElement;
-  static { this.define("x-counter"); }
   build(root: ParentNode) {
     this.b = h("b");
     root.append(
@@ -143,6 +142,7 @@ class XCounter extends JodsElement {
     this.b.textContent = String(counter.count);
   }
 }
+XCounter.define("x-counter");
 `;
 }
 

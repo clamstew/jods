@@ -15,9 +15,9 @@ export type SizeEntry = {
   files: string[];
 };
 
-/** CI size-limit gzip figures for jods@3.2.0 (esbuild minify + gzip of one import). */
+/** CI size-limit gzip figures for jods@3.3.0 (esbuild minify + gzip of one import). */
 export const SIZE_LIMIT_REFERENCE = {
-  version: "3.2.0",
+  version: "3.3.0",
   method:
     "size-limit: esbuild minify and gzip of a production import from the published entry",
   entries: {
@@ -28,7 +28,7 @@ export const SIZE_LIMIT_REFERENCE = {
       fullMainFormatted: formatBytes(6471),
     },
     "jods/history": { bytes: 3037, formatted: formatBytes(3037) },
-    "jods/persist": { bytes: 3961, formatted: formatBytes(3961) },
+    "jods/persist": { bytes: 3999, formatted: formatBytes(3999) },
     "jods/persist/adapters": { bytes: 1348, formatted: formatBytes(1348) },
     "jods/persist/local": { bytes: 709, formatted: formatBytes(709) },
     "jods/persist/session": { bytes: 709, formatted: formatBytes(709) },
@@ -36,9 +36,11 @@ export const SIZE_LIMIT_REFERENCE = {
     "jods/sync": { bytes: 4834, formatted: formatBytes(4834) },
     "jods/stream": { bytes: 3011, formatted: formatBytes(3011) },
     "jods/element": { bytes: 1713, formatted: formatBytes(1713) },
-    "jods/react": { bytes: 9193, formatted: formatBytes(9193) },
-    "jods/preact": { bytes: 9147, formatted: formatBytes(9147) },
-    "jods/react-router": { bytes: 12434, formatted: formatBytes(12434) },
+    "jods/react": { bytes: 9240, formatted: formatBytes(9240) },
+    "jods/preact": { bytes: 9188, formatted: formatBytes(9188) },
+    "jods/react-router": { bytes: 12478, formatted: formatBytes(12478) },
+    "jods/remix": { bytes: 12458, formatted: formatBytes(12458) },
+    "jods/zod": { bytes: 1199, formatted: formatBytes(1199) },
     "jods/h": { bytes: 401, formatted: formatBytes(401) },
     "jods/html": { bytes: 2931, formatted: formatBytes(2931) },
     "jods/list": { bytes: 522, formatted: formatBytes(522) },
