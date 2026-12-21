@@ -700,7 +700,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 
 Este portal lidera con `jods/h` para que el shell se quede pequeño. Las tres rutas funcionan; elige según el compromiso:
 
-1. `jods/h` - valor por defecto aquí (ayudante de markup más pequeño; DOM retenido en `build`)
+1. `jods/h` - valor por defecto aquí (ayudante de markup más pequeño). `render()` puede devolver un árbol `h(...)` nuevo. Conserva el DOM retenido en `build(root)` cuando el foco o la identidad del nodo deban sobrevivir a un pintado.
 2. `jods/html` - plantillas etiquetadas familiares al estilo Lit cuando prefieres HTML en `render()`
 3. `jods/element` plano - enlaces DOM manuales, sin ayudante de markup
 
@@ -712,9 +712,18 @@ Comparación breve de `message-bubble`:
 
 ```ts
 // jods/h (default in this tutorial)
-this.roleEl = h("span", { class: "bubble-role" });
-this.bodyEl = h("div", { class: "bubble-body" });
-root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
+render() {
+  return h(
+    "article",
+    { class: "bubble", "data-role": this.role },
+    h("span", { class: "bubble-role" }, this.role),
+    h(
+      "div",
+      { class: "bubble-body" },
+      this.content || (this.role === "assistant" ? "..." : "")
+    )
+  );
+}
 ```
 
 ```ts
@@ -747,6 +756,7 @@ Reglas de alto valor. Seguras para citar en `llms.txt` / `llms-full.txt`.
 
 - Pon el estado compartido en `src/stores/`. Pon cada clase `JodsElement` en su propio archivo bajo `src/components/`.
 - Lee stores de jods en `render()`. `JodsElement` hace auto-seguimiento de esas lecturas y vuelve a pintar al cambiar. Las declaraciones explícitas `store = myStore` / `stores` siguen admitidas.
+- `render()` puede devolver `h(...)` o un `Node[]`. `undefined` conserva un pintado imperativo. Conserva los inputs con foco en `build(root)` o usa `jods/html`.
 - Construye el DOM una vez en `build(root)`. Actualiza en `render()`.
 - Prefiere `MyEl.define(tag)` después del cuerpo de la clase. Notas completas sobre el orden de `define`: [Convenciones compartidas](../guides/web-components#shared-idioms).
 - Este tutorial prefiere `jods/h`. Usa `jods/html` cuando quieras HTML etiquetado. `jods/element` plano vale para nodos pequeños. Tamaños: [Cuándo usar cuál](../guides/web-components#when-to-use-which).

@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { store } from "../../core";
-import { JodsElement, define, type JodsRenderResult } from "../../element";
+import { JodsElement, type JodsRenderResult } from "../../element";
 import { h } from "../../h";
 import { html } from "../../html";
 
@@ -34,7 +34,7 @@ describe("JodsElement Node render mounting", () => {
         return h("b", null, String(s.n));
       }
     }
-    define(uniqueName("node-light"), El);
+    El.define(uniqueName("node-light"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.querySelector("b")!.textContent).toBe("1");
@@ -51,7 +51,7 @@ describe("JodsElement Node render mounting", () => {
         return d;
       }
     }
-    define(uniqueName("node-create"), El);
+    El.define(uniqueName("node-create"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.querySelector("div")!.textContent).toBe("plain");
@@ -66,7 +66,7 @@ describe("JodsElement Node render mounting", () => {
         return h("span", null, String(s.n));
       }
     }
-    define(uniqueName("node-shadow"), El);
+    El.define(uniqueName("node-shadow"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.shadowRoot).toBeTruthy();
@@ -94,8 +94,8 @@ describe("JodsElement Node render mounting", () => {
         return document.createTextNode("hello");
       }
     }
-    define(uniqueName("node-frag"), FragEl);
-    define(uniqueName("node-text"), TextEl);
+    FragEl.define(uniqueName("node-frag"));
+    TextEl.define(uniqueName("node-text"));
     const fragEl = new FragEl();
     const textEl = new TextEl();
     document.body.append(fragEl, textEl);
@@ -116,7 +116,7 @@ describe("JodsElement Node render mounting", () => {
         return s.items.map((label) => h("li", null, label));
       }
     }
-    define(uniqueName("node-arr"), List);
+    List.define(uniqueName("node-arr"));
     const el = new List();
     document.body.appendChild(el);
     expect(Array.from(el.querySelectorAll("li")).map((n) => n.textContent)).toEqual([
@@ -139,7 +139,7 @@ describe("JodsElement Node render mounting", () => {
         return [em, " ", 7, null, undefined, false, true, [h("b", null, "z")]];
       }
     }
-    define(uniqueName("node-mixed"), El);
+    El.define(uniqueName("node-mixed"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("x 7z");
@@ -155,7 +155,7 @@ describe("JodsElement Node render mounting", () => {
         return s.show ? h("b", null, "on") : null;
       }
     }
-    define(uniqueName("node-null"), El);
+    El.define(uniqueName("node-null"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.querySelector("b")!.textContent).toBe("on");
@@ -173,7 +173,7 @@ describe("JodsElement Node render mounting", () => {
         return s.show ? h("b", null, "on") : false;
       }
     }
-    define(uniqueName("node-false"), El);
+    El.define(uniqueName("node-false"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.childNodes.length).toBe(1);
@@ -190,7 +190,7 @@ describe("JodsElement Node render mounting", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("node-undef"), El);
+    El.define(uniqueName("node-undef"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1");
@@ -212,7 +212,7 @@ describe("JodsElement Node render mounting", () => {
         this.b.textContent = String(s.n);
       }
     }
-    define(uniqueName("node-build"), El);
+    El.define(uniqueName("node-build"));
     const el = new El();
     document.body.appendChild(el);
     const b = el.querySelector("b")!;
@@ -233,7 +233,7 @@ describe("JodsElement Node render mounting", () => {
       }
     }
     const tag = uniqueName("node-hy");
-    define(tag, El);
+    El.define(tag);
     const el = document.createElement(tag);
     el.innerHTML = `<b class="static">1</b>`;
     const staticNode = el.querySelector("b.static")!;
@@ -262,7 +262,7 @@ describe("JodsElement Node render mounting", () => {
       }
     }
     const tag = uniqueName("node-hy-s");
-    define(tag, El);
+    El.define(tag);
     const el = document.createElement(tag) as El;
     const shadow = el.attachShadow({ mode: "open" });
     shadow.innerHTML = `<span class="static">3</span>`;
@@ -286,7 +286,7 @@ describe("JodsElement Node render mounting", () => {
         return html`<b>${s.n}</b>`;
       }
     }
-    define(uniqueName("node-html"), El);
+    El.define(uniqueName("node-html"));
     const el = new El();
     document.body.appendChild(el);
     const b = el.querySelector("b")!;
@@ -318,10 +318,10 @@ describe("JodsElement Node render mounting", () => {
         this.textContent = "v";
       }
     }
-    define(uniqueName("node-type-n"), NodeEl);
-    define(uniqueName("node-type-a"), ArrEl);
-    define(uniqueName("node-type-0"), NullEl);
-    define(uniqueName("node-type-v"), VoidEl);
+    NodeEl.define(uniqueName("node-type-n"));
+    ArrEl.define(uniqueName("node-type-a"));
+    NullEl.define(uniqueName("node-type-0"));
+    VoidEl.define(uniqueName("node-type-v"));
     const n = new NodeEl();
     const a = new ArrEl();
     const z = new NullEl();
