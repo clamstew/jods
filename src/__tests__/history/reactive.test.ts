@@ -53,11 +53,19 @@ describe("jods/history reactive navigation", () => {
     expect(keys).not.toContain("idx");
     expect(keys).not.toContain("navSubs");
     expect(keys).not.toContain("rec");
+    expect(keys).not.toContain("open");
+    expect(keys).not.toContain("pre");
+    expect(keys).not.toContain("sigs");
+    expect(keys).not.toContain("setSig");
     const json = JSON.parse(JSON.stringify(h));
     expect(json).not.toHaveProperty("ents");
     expect(json).not.toHaveProperty("idx");
     expect(json).not.toHaveProperty("navSubs");
     expect(json).not.toHaveProperty("rec");
+    expect(json).not.toHaveProperty("open");
+    expect(json).not.toHaveProperty("pre");
+    expect(json).not.toHaveProperty("sigs");
+    expect(json).not.toHaveProperty("setSig");
   });
 
   it("notifies trackers in the same turn as a store mutation", () => {
@@ -276,6 +284,107 @@ describe("jods/history reactive navigation", () => {
     ]);
     expect(h.currentIndex).toBe(1);
     expect(h.getEntries().map((entry) => entry.state.count)).toEqual([0, 3]);
+    stop();
+  });
+
+  it("keeps entries aligned with currentIndex inside same-store subscribers", () => {
+    const s = store({ n: 0 });
+    const h = history(s);
+    const seen: Array<number | undefined> = [];
+    const stop = s.subscribe(() => {
+      seen.push(h.entries[h.currentIndex]?.state.n);
+      expect(h.entries[h.currentIndex]).toBeDefined();
+      expect(h.currentIndex).toBe(h.entries.length - 1);
+    });
+
+    s.n = 1;
+    s.n = 2;
+    expect(seen).toEqual([0, 1, 2]);
+    stop();
+  });
+
+  it("keeps entries aligned with currentIndex inside batch()", () => {
+    const s = store({ n: 0 });
+    const h = history(s);
+    const seen: Array<number | undefined> = [];
+    const stop = s.subscribe(() => {
+      seen.push(h.entries[h.currentIndex]?.state.n);
+      expect(h.entries[h.currentIndex]).toBeDefined();
+    });
+
+    batch(s, () => {
+      s.n = 1;
+      s.n = 2;
+      s.n = 3;
+    });
+    expect(seen).toEqual([0, 3]);
+    expect(h.currentIndex).toBe(1);
+    expect(h.entries[h.currentIndex].state.n).toBe(3);
+    stop();
+  });
+
+  it("records the live write after back() before same-store subscribers read entries", () => {
+    const s = store({ n: 0 });
+    const h = history(s);
+    s.n = 1;
+    s.n = 2;
+    h.back();
+    expect(h.currentIndex).toBe(1);
+
+    const seen: Array<{ index: number; n: number | undefined; forward: boolean }> =
+      [];
+    const stop = s.subscribe(() => {
+      seen.push({
+        index: h.currentIndex,
+        n: h.entries[h.currentIndex]?.state.n,
+        forward: h.canForward,
+      });
+    });
+
+    s.n = 99;
+    expect(seen.at(-1)).toEqual({ index: 2, n: 99, forward: false });
+    expect(h.entries.map((entry) => entry.state.n)).toEqual([0, 1, 99]);
+    stop();
+  });
+
+  it("does not project currentIndex past maxEntries inside same-store subscribers", () => {
+    const s = store({ n: 0 });
+    const h = history(s, { maxEntries: 3 });
+    const seen: number[] = [];
+    const stop = s.subscribe(() => {
+      seen.push(h.currentIndex);
+      expect(h.currentIndex).toBeLessThan(3);
+      expect(h.currentIndex).toBe(h.entries.length - 1);
+      expect(h.entries[h.currentIndex]).toBeDefined();
+    });
+
+    s.n = 1;
+    s.n = 2;
+    s.n = 3;
+    s.n = 4;
+    expect(seen).toEqual([0, 1, 2, 2, 2]);
+    expect(h.currentIndex).toBe(2);
+    expect(h.entries).toHaveLength(3);
+    stop();
+  });
+
+  it("lets a same-store subscriber read a fresh computed history index on the first write", () => {
+    const s = store({ n: 0 });
+    const h = history(s);
+    const historyIndex = computed(() => h.currentIndex);
+    const seen: Array<[number, number]> = [];
+    const stop = s.subscribe(() => {
+      seen.push([s.n, historyIndex()]);
+    });
+
+    expect(seen).toEqual([[0, 0]]);
+    s.n = 1;
+    s.n = 2;
+    expect(seen).toEqual([
+      [0, 0],
+      [1, 1],
+      [2, 2],
+    ]);
     stop();
   });
 
