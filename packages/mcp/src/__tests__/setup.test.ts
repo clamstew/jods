@@ -35,6 +35,7 @@ describe("plan_jods_setup", () => {
     expect(result.bundle.totalBytes).toBeGreaterThan(0);
     expect(result.bundle.totalFormatted).toMatch(/kB|B/);
     expect(result.starter).toContain("jods/h");
+    expect(result.hydrate).toMatch(/static hydrate = true/);
   });
 
   it("selects html-first templates when requested", () => {

@@ -1,4 +1,8 @@
-import { AUTO_TRACK_GUIDANCE, STATIC_PROPS_GUIDANCE } from "./constants.js";
+import {
+  AUTO_TRACK_GUIDANCE,
+  HYDRATE_GUIDANCE,
+  STATIC_PROPS_GUIDANCE,
+} from "./constants.js";
 import { estimateBundleSize } from "./size.js";
 
 export type SetupAnswers = {
@@ -222,6 +226,7 @@ export function planJodsSetup(input: {
     subpaths,
     autoTracking: AUTO_TRACK_GUIDANCE,
     staticProps: STATIC_PROPS_GUIDANCE,
+    hydrate: HYDRATE_GUIDANCE,
     bundle: {
       method: sizes.method,
       note: sizes.note,

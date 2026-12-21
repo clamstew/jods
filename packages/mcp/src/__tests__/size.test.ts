@@ -56,4 +56,11 @@ describe("estimate_bundle_size", () => {
       expect.objectContaining({ bytes: 1049, formatted: "1.05 kB" })
     );
   });
+
+  it("includes the live size-limit figure for jods/element", () => {
+    const result = estimateBundleSize({ subpaths: ["jods/element"] });
+    expect(result.sizeLimit.entries["jods/element"]).toEqual(
+      expect.objectContaining({ bytes: 1831, formatted: "1.83 kB" })
+    );
+  });
 });

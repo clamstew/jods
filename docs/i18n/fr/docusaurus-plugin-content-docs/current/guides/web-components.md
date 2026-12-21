@@ -12,7 +12,7 @@ description: Éléments personnalisés simples avec un store jods. Sans aide, av
 1. [Tutoriel](#tutorial) - trois chemins de markup (`jods/html`, `jods/h`, `jods/element` brut)
 2. [Props et listes](#props-and-lists) - `static props`, listes avec clé, quand utiliser quoi
 3. [Styles et shadow](#styling) - apps en Light DOM, widgets en Shadow DOM, encapsulation
-4. [Référence](#reference) - cycle de vie, recettes, mises en garde, Lit, `HTMLElement` brut
+4. [Référence](#reference) - cycle de vie, hydratation static-first, DSD, Lit, `HTMLElement` brut
 
 Ce que `JodsElement` fait pour vous sur chaque chemin :
 
@@ -515,9 +515,9 @@ Tailles gzip depuis [Taille du bundle](../bundle-size). Les entrées optionnelle
 
 | Choix | Gzip | Utiliser quand |
 | --- | --- | --- |
-| `jods/html` | **4.41 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
-| `jods/h` | **1.92 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
-| `jods/element` brut | **1.71 kB** | Liaisons DOM manuelles, sans aide de markup |
+| `jods/html` | **4.51 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
+| `jods/h` | **2.03 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
+| `jods/element` brut | **1.83 kB** | Liaisons DOM manuelles, sans aide de markup |
 | `jods/list` | **+522 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
 | Shadow DOM / `static props` | (dans `jods/element`) | Encapsulation et props parent-enfant |
 | `HTMLElement` brut | **0 B** | Zéro dépendance à `jods/element` |
@@ -896,6 +896,56 @@ Pour les props hors attributs, appelez `this.update()` depuis le setter vous-mê
 #### Shadow DOM déclaratif (DSD)
 
 Si l'hôte a déjà un `shadowRoot` (depuis SSR / `<template shadowrootmode="open">`), `JodsElement` le réutilise et n'appelle pas `attachShadow` à nouveau. Placez le markup dans ce template. `build(root)` s'exécute tout de même une fois pour câbler les écouteurs et mettre en cache les nœuds.
+
+Définissez `static shadow = true` lorsque vous comptez rendre dans ce shadow root. En développement (`process.env.NODE_ENV !== "production"`), si `connectedCallback` trouve un `shadowRoot` ouvert et que `static shadow` n'est pas défini, `jods/element` avertit que `render()` cible le Light DOM tandis que le Shadow DOM déclaratif le masque. Les builds de production retirent l'avertissement (**0 B**).
+
+#### Hydratation static-first {#static-hydrate}
+
+Activez-la avec `static hydrate = true` (par défaut `false`) pour que le navigateur affiche le Light DOM ou le Shadow DOM déclaratif ouvert existant avant que `jods/element` ne valide le `html`. Indépendant de l'environnement et du moteur de rendu : le même indicateur fonctionne avec du HTML statique ou tout serveur, SSG ou edge.
+
+À la première connexion, lorsque la racine de rendu a déjà un `firstElementChild` avant que `build()` ne s'exécute, qu'aucune template `html` n'a encore été validée et que la connexion n'est pas sale, `render()` s'exécute tout de même pour que le suivi automatique enregistre les lectures du store, mais le résultat `html` n'est pas validé. Les coquilles vides ne contenant que des espaces s'affichent toujours immédiatement, même si `build()` ajoute un enfant. Les attributs du parseur et de `innerHTML` ne salissent pas l'hydratation. Les écritures de props avant la connexion, `setAttribute()` programmatique, les mises à jour d'attribut, de prop ou de store dans `onconnect()`, et toute reconnexion valident un DOM frais. Un `onconnect()` limité aux écouteurs conserve l'arbre statique. Le prochain rendu (mutation du `store`, changement de prop ou d'attribut, ou `this.update()`) valide le `html` une fois ; les mises à jour suivantes patchent sur place. Sans `static hydrate = true`, la connexion remplace toujours immédiatement le markup statique.
+
+Light DOM :
+
+```html
+<counter-el><b>0</b></counter-el>
+```
+
+```js
+class CounterEl extends JodsElement {
+  static hydrate = true;
+  render() {
+    return html`<b>${counter.count}</b>`;
+  }
+}
+CounterEl.define("counter-el");
+```
+
+Shadow DOM déclaratif ouvert (à combiner avec `static shadow = true`) :
+
+```html
+<counter-el>
+  <template shadowrootmode="open"><b>0</b></template>
+</counter-el>
+```
+
+```js
+class CounterEl extends JodsElement {
+  static shadow = true;
+  static hydrate = true;
+  render() {
+    return html`<b>${counter.count}</b>`;
+  }
+}
+CounterEl.define("counter-el");
+```
+
+Points d'attention :
+
+- Les écouteurs délégués sur l'hôte restent valides après le premier commit. Les écouteurs attachés directement aux nœuds enfants statiques sont perdus lorsque ce premier commit remplace ces nœuds.
+- Les valeurs saisies dans des champs de formulaire avant l'upgrade ne sont pas copiées dans le premier commit `html`. Lisez l'état live de l'input dans `render()`, ou retardez le premier commit jusqu'après avoir capturé ces valeurs.
+- L'hydratation n'omet le premier commit que lors de la connexion initiale. Une reconnexion valide toujours l'état courant.
+- Un `onconnect()` limité aux écouteurs conserve le DOM SSR statique. Les écritures au store, aux props ou `setAttribute()` dans `onconnect()` valident un DOM frais.
 
 ### Interop Lit
 

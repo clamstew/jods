@@ -167,9 +167,10 @@ export function buildPublicApiRootContent(): string {
 
   const lines = [
     "Optional modules are separate import paths so unused features add 0 bytes.",
-    "Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (2.93 kB gzip), then plain jods/element (1.71 kB gzip).",
+    "Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (2.93 kB gzip), then plain jods/element (1.83 kB gzip).",
     "JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.",
     "Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed (0 B in production). Both return the subclass constructor (no-op if already registered).",
+    "Optional static hydrate = true keeps existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it (0 B in production).",
     "Optional keyed lists: import reconcileList from jods/list (522 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.",
     "jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window.",
     "JodsElement supports plain-object static props for parent-to-child fields and observed attributes.",

@@ -81,3 +81,6 @@ export const STATIC_PROPS_GUIDANCE =
 
 export const AUTO_TRACK_GUIDANCE =
   "jods@3.3.0 JodsElement.render() auto-tracks store reads. Do not declare store or stores unless a store must repaint even when a given render does not read it.";
+
+export const HYDRATE_GUIDANCE =
+  "Opt in with static hydrate = true to keep existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true. Development warns if an open shadowRoot exists without static shadow (0 B in production). Prefer ClassName.define(\"...\") after the class body.";

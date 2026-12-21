@@ -156,15 +156,20 @@ export function checkJodsUsage(input: { snippet: string }): {
     const defineAt = body.search(/static\s*\{\s*this\.define\s*\(/);
     const propsAt = body.search(/static\s+props\s*=/);
     const shadowAt = body.search(/static\s+shadow\s*=/);
+    const hydrateAt = body.search(/static\s+hydrate\s*=/);
     if (defineAt >= 0) {
-      if ((propsAt >= 0 && defineAt < propsAt) || (shadowAt >= 0 && defineAt < shadowAt)) {
+      if (
+        (propsAt >= 0 && defineAt < propsAt) ||
+        (shadowAt >= 0 && defineAt < shadowAt) ||
+        (hydrateAt >= 0 && defineAt < hydrateAt)
+      ) {
         findings.push({
           severity: "error",
           rule: "define-before-static-fields",
           message:
-            'static { this.define("..."); } is placed before static props or static shadow.',
+            'static { this.define("..."); } is placed before static props, static shadow, or static hydrate.',
           suggestion:
-            "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, declare static props and static shadow first, then static { this.define(\"...\"); }.",
+            "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, declare static props, static shadow, and static hydrate first, then static { this.define(\"...\"); }.",
         });
       }
     }
@@ -264,6 +269,21 @@ export function checkJodsUsage(input: { snippet: string }): {
       message: "jods/persist uses localStorage/sessionStorage by default.",
       suggestion:
         "Import createIndexedDBStorage, createAPIStorage, createMemoryStorage, or createEncryptedStorage from jods/persist/adapters when you need a custom adapter.",
+    });
+  }
+
+  if (
+    /class\s+\w+\s+extends\s+JodsElement/.test(code) &&
+    /shadowrootmode\s*=\s*["']open["']/.test(code) &&
+    !/static\s+shadow\s*=/.test(code)
+  ) {
+    findings.push({
+      severity: "warning",
+      rule: "open-dsd-without-shadow",
+      message:
+        "Open Declarative Shadow DOM markup is present without static shadow = true.",
+      suggestion:
+        "Add static shadow = true so render() targets the reused shadowRoot. Optionally set static hydrate = true to keep the static DSD until the first update.",
     });
   }
 

@@ -77,11 +77,11 @@ npm install jods
 
 ## 🧱 Web Components
 
-Native custom elements that bridge plain jods stores into the DOM. `JodsElement.render()` auto-tracks store reads, so the element repaints when those stores change.
+Native custom elements that bridge plain jods stores into the DOM. `JodsElement.render()` auto-tracks store reads, so the element repaints when those stores change. Opt in with `static hydrate = true` to keep existing Light DOM or open Declarative Shadow DOM until the first update (pair open DSD with `static shadow = true`).
 
 Three paths in recommended order. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
-#### 1. `jods/html` - recommended default (**2.93 kB** standalone / **4.41 kB** with `jods/element`, **0 B** when unused)
+#### 1. `jods/html` - recommended default (**2.93 kB** standalone / **4.51 kB** with `jods/element`, **0 B** when unused)
 
 ```js
 // counter-card.ts
@@ -101,7 +101,7 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-#### 2. `jods/h` - smaller drop-in swap (**401 B** standalone / **1.92 kB** with `jods/element`)
+#### 2. `jods/h` - smaller drop-in swap (**401 B** standalone / **2.03 kB** with `jods/element`)
 
 ```js
 // counter-card.ts
@@ -125,7 +125,7 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-#### 3. Plain `jods/element` - raw DOM (**1.71 kB**)
+#### 3. Plain `jods/element` - raw DOM (**1.83 kB**)
 
 ```js
 // counter-card.ts
@@ -165,7 +165,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | --- | --- | ---: | --- |
 | `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.58 kB** (`{ store }`); full main **6.47 kB** | [API](https://jods.run/api-reference) |
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.50 kB** | [Batch](https://jods.run/batch) |
-| `jods/element` | `JodsElement`, `define` | **1.71 kB** | [Web Components](https://jods.run/guides/web-components) |
+| `jods/element` | `JodsElement`, `define` | **1.83 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | **2.93 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/h` | `h` | **401 B** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | **522 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
