@@ -1,5 +1,8 @@
 import { Store, StoreState } from "../core/store";
-import { getCurrentSubscriber } from "../core/store/subscriber-bag";
+import {
+  getCurrentSubscriber,
+  setCurrentSubscriber,
+} from "../core/store/subscriber-bag";
 import { flushPendingComputedSubscribers } from "../core/store/signal";
 import { diff } from "../diff";
 import { DiffResult } from "../types";
@@ -416,7 +419,7 @@ export class History<T extends StoreState> implements IHistory<T> {
    */
   getCurrentIndex(): number {
     this.trackNav();
-    return this.idx;
+    return this.navIdx();
   }
 
   get entries(): HistoryEntry<T>[] {
@@ -429,12 +432,37 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   get canBack(): boolean {
     this.trackNav();
-    return this.idx > 0;
+    return this.navIdx() > 0;
   }
 
   get canForward(): boolean {
     this.trackNav();
-    return this.idx >= 0 && this.idx < this.ents.length - 1;
+    // A pending write lands on a new tip entry, so forward is unavailable.
+    return !this.pending() && this.idx >= 0 && this.idx < this.ents.length - 1;
+  }
+
+  // Key-tracked subscribers run before history records. Project the index
+  // those readers should observe for the live store write, without committing
+  // the entry yet, so nested writes still coalesce the way they do on main.
+  private pending(): boolean {
+    if (
+      !this.active ||
+      this.isTimeTraveling ||
+      !this.unsubscribe ||
+      this.throttleMs > 0
+    )
+      return false;
+    const prev = getCurrentSubscriber(); // prev: previous current subscriber
+    setCurrentSubscriber(null);
+    try {
+      return JSON.stringify(this.store.getState()) !== this.lastProcessedState;
+    } finally {
+      setCurrentSubscriber(prev);
+    }
+  }
+
+  private navIdx(): number { // navIdx: projected currentIndex
+    return this.pending() ? this.idx + 1 : this.idx;
   }
 
   // Record the active jods tracker so render/computed/onUpdate re-run when
@@ -449,16 +477,23 @@ export class History<T extends StoreState> implements IHistory<T> {
   }
 
   private notifyNav(): void {
+    const sc = (this.store as any)[Symbol.for("jods.sc")]; // sc: storeCtx
+    // During a store notify wave, key subscribers already ran and saw the
+    // projected index. Re-entering them would double-fire with a stale first call.
+    const wave = !!sc?.[Symbol.for("jods.ss")]; // wave: store notify snapshot active
+    const gen = sc?.[Symbol.for("jods.sg")]; // gen: store notify generation
     for (const sub of [...this.navSubs]) {
       const cs = (sub as any).cs; // cs: computed subscribers
       if (cs && !cs.size) {
         this.navSubs.delete(sub);
         continue;
       }
+      const tracked = sub as any;
+      if (wave && sc.cbMap?.has(sub) && tracked.__gen === gen) continue; // __gen: notify generation
       try {
-        // `__fw` bypasses same-wave `__gen` dedupe so a mixed store subscriber
-        // that already ran this write still re-reads current history state.
-        ((sub as any).__fw || sub)();
+        // `__fw` bypasses same-wave `__gen` dedupe for readers that have not
+        // run yet this wave, including computed-only trackers.
+        (tracked.__fw || sub)();
       } catch {
         // Keep history updates moving if a UI subscriber throws.
       }
