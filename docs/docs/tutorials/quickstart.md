@@ -15,7 +15,7 @@ Build a tiny squirrel counter with jods. You will create a store, a Web Componen
 - Keep each `JodsElement` class in its own file
 - Read `acorns` in `render()` so the element auto-tracks changes and repaints
 - Return Lit-style markup from `render()` with `jods/html`
-- Derive UI text with `computed()`
+- Derive UI text with `computed()` on the store
 
 ## Target file tree
 
@@ -58,7 +58,7 @@ export const acorns = store({
   goal: 10,
 });
 
-export const status = computed(() =>
+acorns.status = computed(() =>
   acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
 );
 
@@ -75,7 +75,7 @@ export function resetAcorns() {
 }
 ```
 
-Standalone `computed()` values are functions. Call `status()` to read the current string. When a computed is assigned onto a store property, you read it as a property instead.
+When a computed is assigned onto a store property, you read it as a property (`acorns.status`), not as a function call.
 
 **Checkpoint:** import the store in the browser console or a temporary `console.log(acorns.count)` and confirm it is `0`.
 
@@ -89,7 +89,6 @@ import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 import {
   acorns,
-  status,
   addAcorn,
   removeAcorn,
   resetAcorns,
@@ -99,7 +98,7 @@ class AcornCounter extends JodsElement {
   render() {
     return html`
       <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
-      <p class="status">${status()}</p>
+      <p class="status">${acorns.status}</p>
       <div class="row">
         <button type="button" @click=${() => removeAcorn()}>Remove</button>
         <button type="button" @click=${() => addAcorn()}>Add</button>
@@ -118,16 +117,17 @@ class AcornCounter extends JodsElement {
 AcornCounter.define("acorn-counter");
 ```
 
-Idioms in this file:
+Idioms in this file (full detail in the [Web Components guide](../guides/web-components#shared-idioms)):
 
-- One `JodsElement` class per file
-- Reading `acorns` and `status()` in `render()` auto-tracks those stores. Explicit `store = acorns` remains supported.
-- Return `html\`...\`` from `render()`; `JodsElement` mounts it into `this.root`
-- Keep the template at one call site so later paints update drop zones in place
-- Prefer `AcornCounter.define(tag)` after the class body (zero ordering footgun). `define(name, Class)` also works. `static { this.define(tag); }` must sit below `static props` and `static shadow`; development warns if reversed (**0 B** in production).
+- One `JodsElement` class per file; reading `acorns` in `render()` auto-tracks that store
+- Prefer `AcornCounter.define(tag)` after the class body; keep the `html` template at one call site
 
 :::tip 🪶 Smaller bundle swap
-Want the smallest possible markup helper? Swap `jods/html` for `jods/h` (**401 B** standalone / **1.91 kB** with `jods/element`). Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](../guides/web-components#jodsh-hyperscript-401-b-gzip).
+Want the smallest possible markup helper? Swap `jods/html` for `jods/h`. Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](../guides/web-components#jodsh-hyperscript-401-b-gzip) and [When to use which](../guides/web-components#when-to-use-which) for sizes.
+:::
+
+:::note 🛠️ No-build HTML
+Prefer Vite for the tutorials. For a quick demo without a bundler, use an [import map with jods@3.3.0](#no-build-html-note) at the end of this page.
 :::
 
 **Checkpoint:** after the next mount step, Add / Remove change the count.
@@ -178,7 +178,7 @@ Click **Add** until the count reaches `10`.
 - Reference: [Web Components guide](../guides/web-components) (including [Styling](../guides/web-components#styling))
 - Reference: [API Reference](../api-reference)
 
-## No-build HTML note
+## No-build HTML note {#no-build-html-note}
 
 Prefer Vite for the tutorials. For a quick demo without a bundler, use an import map:
 
@@ -191,9 +191,9 @@ Prefer Vite for the tutorials. For a quick demo without a bundler, use an import
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://esm.sh/jods@3.0.0",
-          "jods/element": "https://esm.sh/jods@3.0.0/element",
-          "jods/html": "https://esm.sh/jods@3.0.0/html"
+          "jods": "https://esm.sh/jods@3.3.0",
+          "jods/element": "https://esm.sh/jods@3.3.0/element",
+          "jods/html": "https://esm.sh/jods@3.3.0/html"
         }
       }
     </script>
@@ -206,7 +206,7 @@ Prefer Vite for the tutorials. For a quick demo without a bundler, use an import
       import { html } from "jods/html";
 
       const acorns = store({ count: 0, goal: 10 });
-      const status = computed(() =>
+      acorns.status = computed(() =>
         acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
       );
 
@@ -214,7 +214,7 @@ Prefer Vite for the tutorials. For a quick demo without a bundler, use an import
         render() {
           return html`
             <p>${acorns.count}</p>
-            <p>${status()}</p>
+            <p>${acorns.status}</p>
             <button @click=${() => acorns.count++}>Add</button>
           `;
         }
