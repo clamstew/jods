@@ -133,7 +133,7 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-`JodsElement.render()` may return a `Node` or `Node[]`. The element mounts that value into `this.root` with `replaceChildren(...)`. `null` / `false` clear children. Returning `undefined` (the default for an imperative `render()`) leaves the DOM as `render()` mutated it. Returning a fresh `h(...)` tree remounts those nodes, so keep focused `<input>` / `<textarea>` / `<select>` in `build(root)` and patch them in `render()`, or use `jods/html`. Returning `Node` / `Node[]` also replaces `<style>` nodes that `build(root)` appended. Use `adoptedStyleSheets`, or return `[style, ...]`.
+`JodsElement.render()` may return a `Node` or `Node[]`. The element mounts that value into `this.root` with `replaceChildren(...)`. `null` / `false` clear children. Returning `undefined` (the default for an imperative `render()`) leaves the DOM as `render()` mutated it. Returning a fresh `h(...)` tree remounts those nodes, so keep focused `<input>` / `<textarea>` / `<select>` in `build(root)` and patch them in `render()`, or use `jods/html`. Returning `Node` / `Node[]` also replaces style nodes that `build(root)` appended. Use `adoptedStyleSheets`, or return the style node in the array.
 
 `h(tag, props?, ...children)`:
 
@@ -971,7 +971,7 @@ class LitCounter extends LitElement {
 
 - Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading a snapshot (or reading no keys) tracks nothing, so you re-render on every change until a paint records fine-grained deps.
 - Dependencies are **re-tracked on every notification** (and on each `JodsElement` paint). Keys you start reading after a condition flips later are tracked on that run, and keys you stop reading no longer notify that subscriber.
-- Patch nodes in `render()`, return `html\`...\``, or return a `Node` / `Node[]` from `h(...)`. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children. Returning `undefined` keeps an imperative paint. Returning `null` / `false` clears `this.root`. Returning `Node` / `Node[]` replaces `build(root)` `<style>` nodes; use `adoptedStyleSheets` or return `[style, ...]`.
+- Patch nodes in `render()`, return `html\`...\``, or return a `Node` / `Node[]` from `h(...)`. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children. Returning `undefined` keeps an imperative paint. Returning `null` / `false` clears `this.root`. Returning `Node` / `Node[]` replaces `build(root)` style nodes; use `adoptedStyleSheets` or return the style node in the array.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters. `static props` setters and observed attributes already do this.
