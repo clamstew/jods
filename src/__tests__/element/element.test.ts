@@ -75,7 +75,7 @@ describe("Web Components plain pattern", () => {
   it("initial render is synchronous", () => {
     const s = store({ count: 7 });
     const C = makePlainCounter(s);
-    define(uniqueName("plain-init"), C);
+    customElements.define(uniqueName("plain-init"), C);
     const el = new C();
     document.body.appendChild(el);
     expect(el.querySelector("b")!.textContent).toBe("7");
@@ -84,7 +84,7 @@ describe("Web Components plain pattern", () => {
   it("re-renders on mutation", async () => {
     const s = store({ count: 0 });
     const C = makePlainCounter(s);
-    define(uniqueName("plain-mut"), C);
+    customElements.define(uniqueName("plain-mut"), C);
     const el = new C();
     document.body.appendChild(el);
     s.count++;
@@ -124,7 +124,7 @@ describe("Web Components plain pattern", () => {
         this.textContent = String(s.a);
       }
     }
-    define(uniqueName("plain-fg"), El);
+    customElements.define(uniqueName("plain-fg"), El);
     document.body.appendChild(new El());
     expect(renders).toBe(1);
     s.b = 99;
@@ -167,7 +167,7 @@ describe("Web Components plain pattern", () => {
         this.textContent = `${s.count}:${s.a}${s.b}${s.c}`;
       }
     }
-    define(uniqueName("plain-batch"), El);
+    customElements.define(uniqueName("plain-batch"), El);
     document.body.appendChild(new El());
     expect(renders).toBe(1);
     s.a = 1;
@@ -184,7 +184,7 @@ describe("Web Components plain pattern", () => {
   it("unsubscribes on disconnect; reconnect shows fresh state", async () => {
     const s = store({ count: 0 });
     const C = makePlainCounter(s);
-    define(uniqueName("plain-life"), C);
+    customElements.define(uniqueName("plain-life"), C);
     const el = new C() as InstanceType<ReturnType<typeof makePlainCounter>>;
     document.body.appendChild(el);
     const afterConnect = el.renderCount;
@@ -210,7 +210,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.b.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-init"), Counter);
+    Counter.define(uniqueName("je-init"));
     const el = new Counter();
     document.body.appendChild(el);
     expect(el.querySelector("b")!.textContent).toBe("3");
@@ -228,7 +228,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.b.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-mut"), Counter);
+    Counter.define(uniqueName("je-mut"));
     const el = new Counter();
     document.body.appendChild(el);
     s.count = 9;
@@ -249,7 +249,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-build-once"), El);
+    El.define(uniqueName("je-build-once"));
     const el = new El();
     const a = document.createElement("div");
     const b = document.createElement("div");
@@ -271,7 +271,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-nobuild"), El);
+    El.define(uniqueName("je-nobuild"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("4");
@@ -298,8 +298,8 @@ describe("JodsElement helper (jods/element)", () => {
         expect(this.root).not.toBe(this);
       }
     }
-    define(uniqueName("je-root-l"), Light);
-    define(uniqueName("je-root-s"), Shadowed);
+    Light.define(uniqueName("je-root-l"));
+    Shadowed.define(uniqueName("je-root-s"));
     document.body.append(new Light(), new Shadowed());
   });
 
@@ -315,7 +315,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.root.querySelector("span")!.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-shadow-once"), El);
+    El.define(uniqueName("je-shadow-once"));
     const el = new El();
     // Declarative-style: pre-attach before connect
     const existing = el.attachShadow({ mode: "open" });
@@ -348,7 +348,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.b.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-shadow-evt"), Counter);
+    Counter.define(uniqueName("je-shadow-evt"));
     const el = new Counter();
     document.body.appendChild(el);
     expect(el.shadowRoot).toBeTruthy();
@@ -367,7 +367,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${s.count}:${s.a}${s.b}`;
       }
     }
-    define(uniqueName("je-burst"), El);
+    El.define(uniqueName("je-burst"));
     document.body.appendChild(new El());
     expect(renders).toBe(1);
     // Same-turn writes coalesce through update(); batch also yields one paint.
@@ -391,7 +391,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${s.a}:${s.b}${s.count}`;
       }
     }
-    define(uniqueName("je-burst-sync"), El);
+    El.define(uniqueName("je-burst-sync"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("0:00");
@@ -417,7 +417,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${a.n} ${b.n} ${c.n}`;
       }
     }
-    define(uniqueName("je-multi-burst"), El);
+    El.define(uniqueName("je-multi-burst"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1 1 1");
@@ -440,7 +440,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = b.show ? b.secret : "-";
       }
     }
-    define(uniqueName("je-cond-1"), El);
+    El.define(uniqueName("je-cond-1"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("-");
@@ -468,7 +468,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${a.n}:${b.show ? b.secret : "-"}`;
       }
     }
-    define(uniqueName("je-cond-2"), El);
+    El.define(uniqueName("je-cond-2"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("0:-");
@@ -494,7 +494,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.a);
       }
     }
-    define(uniqueName("je-fg"), El);
+    El.define(uniqueName("je-fg"));
     document.body.appendChild(new El());
     expect(renders).toBe(1);
     s.b = 42;
@@ -513,7 +513,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${s.user.name}:${s.items[0].done}`;
       }
     }
-    define(uniqueName("je-nest"), El);
+    El.define(uniqueName("je-nest"));
     const el = new El();
     document.body.appendChild(el);
     s.user.name = "x";
@@ -532,7 +532,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = s.items.join(",");
       }
     }
-    define(uniqueName("je-arr"), El);
+    El.define(uniqueName("je-arr"));
     const el = new El();
     document.body.appendChild(el);
     s.items.push("b");
@@ -556,7 +556,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.double);
       }
     }
-    define(uniqueName("je-comp"), El);
+    El.define(uniqueName("je-comp"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("4");
@@ -575,7 +575,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${s.a}${s.b}`;
       }
     }
-    define(uniqueName("je-sbatch"), El);
+    El.define(uniqueName("je-sbatch"));
     document.body.appendChild(new El());
     batch(s, () => {
       s.a = 1;
@@ -595,7 +595,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-life"), El);
+    El.define(uniqueName("je-life"));
     const el = new El();
     document.body.appendChild(el);
     expect(renders).toBe(1);
@@ -619,7 +619,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.remove();
       }
     }
-    define(uniqueName("je-self-rm"), El);
+    El.define(uniqueName("je-self-rm"));
     document.body.appendChild(new El());
 
     for (const s of [s1, s2]) {
@@ -644,7 +644,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-move"), El);
+    El.define(uniqueName("je-move"));
     const el = new El();
     const a = document.createElement("div");
     const b = document.createElement("div");
@@ -668,7 +668,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-dbl"), El);
+    El.define(uniqueName("je-dbl"));
     const el = new El();
     document.body.appendChild(el);
     el.connectedCallback();
@@ -697,7 +697,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-hooks"), El);
+    El.define(uniqueName("je-hooks"));
     const el = new El();
     document.body.appendChild(el);
     expect(calls).toEqual(["build", "onconnect", "render"]);
@@ -728,8 +728,8 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `s:${s.count}`;
       }
     }
-    define(uniqueName("je-share-c"), Counter);
-    define(uniqueName("je-share-s"), Summary);
+    Counter.define(uniqueName("je-share-c"));
+    Summary.define(uniqueName("je-share-s"));
     const c1 = new Counter();
     const c2 = new Counter();
     const sum = new Summary();
@@ -752,7 +752,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${a.n}/${b.n}`;
       }
     }
-    define(uniqueName("je-multi"), El);
+    El.define(uniqueName("je-multi"));
     const el = new El();
     document.body.appendChild(el);
     expect(renders).toBe(1); // single initial paint across all bound stores
@@ -776,7 +776,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${a.n}/${b.n}/${c.n}`;
       }
     }
-    define(uniqueName("je-multi-fg"), El);
+    El.define(uniqueName("je-multi-fg"));
     const el = new El();
     document.body.appendChild(el);
     expect(renders).toBe(1);
@@ -844,7 +844,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.b.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-evt"), Counter);
+    Counter.define(uniqueName("je-evt"));
     const el = new Counter();
     document.body.appendChild(el);
     el.querySelector("button")!.click();
@@ -874,7 +874,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.span.textContent = String(s.other);
       }
     }
-    define(uniqueName("je-input"), Form);
+    Form.define(uniqueName("je-input"));
     const el = new Form();
     document.body.appendChild(el);
     el.input.focus();
@@ -915,7 +915,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.span.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-closed"), El);
+    El.define(uniqueName("je-closed"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.span.textContent).toBe("1");
@@ -937,7 +937,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${s.label}:${this.label}`;
       }
     }
-    define(uniqueName("je-attr"), El);
+    El.define(uniqueName("je-attr"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("a:");
@@ -962,7 +962,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-throw"), El);
+    El.define(uniqueName("je-throw"));
     const el = new El();
     document.body.appendChild(el);
     expect(err).toHaveBeenCalled();
@@ -983,7 +983,7 @@ describe("JodsElement helper (jods/element)", () => {
         if (s.n > 10) s.n = 10;
       }
     }
-    define(uniqueName("je-clamp"), El);
+    El.define(uniqueName("je-clamp"));
     const el = new El();
     document.body.appendChild(el);
     s.n = 20;
@@ -1002,7 +1002,7 @@ describe("JodsElement helper (jods/element)", () => {
         s.log.push("x");
       }
     }
-    define(uniqueName("je-first-push"), El);
+    El.define(uniqueName("je-first-push"));
     document.body.appendChild(new El());
     await tick();
     await tick();
@@ -1021,7 +1021,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-first-inc"), El);
+    El.define(uniqueName("je-first-inc"));
     const el = new El();
     document.body.appendChild(el);
     await tick();
@@ -1042,7 +1042,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.setAttribute("data-n", String(s.n));
       }
     }
-    define(uniqueName("je-connect-attr"), El);
+    El.define(uniqueName("je-connect-attr"));
     const el = new El();
     document.body.appendChild(el);
     await tick();
@@ -1062,7 +1062,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.update();
       }
     }
-    define(uniqueName("je-connect-upd"), El);
+    El.define(uniqueName("je-connect-upd"));
     document.body.appendChild(new El());
     await tick();
     await tick();
@@ -1080,7 +1080,7 @@ describe("JodsElement helper (jods/element)", () => {
         if (paints === 1) this.update();
       }
     }
-    define(uniqueName("je-connect-upd-once"), El);
+    El.define(uniqueName("je-connect-upd-once"));
     document.body.appendChild(new El());
     await tick();
     await tick();
@@ -1097,7 +1097,7 @@ describe("JodsElement helper (jods/element)", () => {
         if (s.status === "done") s.log.push("done");
       }
     }
-    define(uniqueName("je-later-push"), El);
+    El.define(uniqueName("je-later-push"));
     document.body.appendChild(new El());
     await tick();
     expect(paints).toBe(1);
@@ -1119,7 +1119,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-converge"), El);
+    El.define(uniqueName("je-converge"));
     const el = new El();
     document.body.appendChild(el);
     await tick();
@@ -1144,7 +1144,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${snap.n}:${b.m}`;
       }
     }
-    define(uniqueName("je-gs-multi"), El);
+    El.define(uniqueName("je-gs-multi"));
     const el = new El();
     document.body.appendChild(el);
     const ga = (a as any)[STORE_CTX].globals as Set<unknown>;
@@ -1171,7 +1171,7 @@ describe("JodsElement helper (jods/element)", () => {
         if (s.x === 0) s.x = 1;
       }
     }
-    define(uniqueName("je-spin-reset"), El);
+    El.define(uniqueName("je-spin-reset"));
     const el = new El();
     document.body.appendChild(el);
     await tick();
@@ -1206,7 +1206,7 @@ describe("JodsElement helper (jods/element)", () => {
         if (s.n > 10) s.n = 10;
       }
     }
-    define(uniqueName("je-async-clamp"), El);
+    El.define(uniqueName("je-async-clamp"));
     const el = new El();
     document.body.appendChild(el);
     await tick();
@@ -1235,7 +1235,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s2.x);
       }
     }
-    define(uniqueName("je-fw-restore"), El);
+    El.define(uniqueName("je-fw-restore"));
     const el = new El();
     document.body.appendChild(el);
     allow = false;
@@ -1296,7 +1296,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s2.dbl);
       }
     }
-    define(uniqueName("je-fw-comp"), El);
+    El.define(uniqueName("je-fw-comp"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("2");
@@ -1333,7 +1333,7 @@ describe("JodsElement helper (jods/element)", () => {
         if (paints >= 2 && paints < 20) this.update();
       }
     }
-    define(uniqueName("je-spin-upd"), El);
+    El.define(uniqueName("je-spin-upd"));
     const el = new El();
     document.body.appendChild(el);
     expect(paints).toBe(1);
@@ -1353,7 +1353,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `c:${s.n}`;
       }
     }
-    define(uniqueName("je-child"), Child);
+    Child.define(uniqueName("je-child"));
     class Parent extends JodsElement {
       store = s;
       declare child: InstanceType<typeof Child>;
@@ -1365,7 +1365,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.setAttribute("data-n", String(s.n));
       }
     }
-    define(uniqueName("je-parent"), Parent);
+    Parent.define(uniqueName("je-parent"));
     const p = new Parent();
     document.body.appendChild(p);
     expect(p.child.textContent).toBe("c:1");
@@ -1383,7 +1383,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `c:${s.n}`;
       }
     }
-    define(uniqueName("je-nest-child"), Child);
+    Child.define(uniqueName("je-nest-child"));
     class Parent extends JodsElement {
       store = s;
       child: InstanceType<typeof Child> | null = null;
@@ -1397,7 +1397,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.setAttribute("data-n", String(s.n));
       }
     }
-    define(uniqueName("je-nest-parent"), Parent);
+    Parent.define(uniqueName("je-nest-parent"));
     const p = new Parent();
     document.body.appendChild(p);
     expect(p.child).toBeNull();
@@ -1424,7 +1424,7 @@ describe("JodsElement helper (jods/element)", () => {
         else this.textContent = "hidden";
       }
     }
-    define(uniqueName("je-branch"), El);
+    El.define(uniqueName("je-branch"));
     const el = new El();
     document.body.appendChild(el);
     expect(renders).toBe(1);
@@ -1466,7 +1466,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.double);
       }
     }
-    define(uniqueName("je-warm-comp"), El);
+    El.define(uniqueName("je-warm-comp"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("2");
@@ -1488,7 +1488,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.parity);
       }
     }
-    define(uniqueName("je-parity-sub"), El);
+    El.define(uniqueName("je-parity-sub"));
     document.body.appendChild(new El());
     expect(document.body.lastElementChild!.textContent).toBe("1");
 
@@ -1514,7 +1514,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `${a.n}:${b.n}`;
       }
     }
-    define(uniqueName("je-sib"), El);
+    El.define(uniqueName("je-sib"));
     document.body.appendChild(new El());
     expect(paints).toBe(1);
     a.n = 1;
@@ -1549,7 +1549,7 @@ describe("JodsElement helper (jods/element)", () => {
         this._unsub = null;
       }
     }
-    define(uniqueName("je-nested-sub"), El);
+    El.define(uniqueName("je-nested-sub"));
     document.body.appendChild(new El());
     await tick();
     expect(seen.length).toBeGreaterThan(0); // initial subscribe call
@@ -1571,7 +1571,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-throw-keep"), El);
+    El.define(uniqueName("je-throw-keep"));
     const el = new El();
     document.body.appendChild(el);
     expect(err).toHaveBeenCalled();
@@ -1595,7 +1595,7 @@ describe("JodsElement helper (jods/element)", () => {
         }
       }
     }
-    define(uniqueName("je-mid-write"), El);
+    El.define(uniqueName("je-mid-write"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("0");
@@ -1615,7 +1615,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-throw-first"), El);
+    El.define(uniqueName("je-throw-first"));
     const el = new El();
     document.body.appendChild(el);
     expect(err).toHaveBeenCalled();
@@ -1637,7 +1637,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(double());
       }
     }
-    define(uniqueName("je-warm-standalone"), El);
+    El.define(uniqueName("je-warm-standalone"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("2");
@@ -1659,7 +1659,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-gate"), El);
+    El.define(uniqueName("je-gate"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("loading");
@@ -1678,7 +1678,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(snap.count);
       }
     }
-    define(uniqueName("je-getstate"), El);
+    El.define(uniqueName("je-getstate"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1");
@@ -1703,7 +1703,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s2.dbl);
       }
     }
-    define(uniqueName("je-xcomp-multi"), Multi);
+    Multi.define(uniqueName("je-xcomp-multi"));
     const multi = new Multi();
     document.body.appendChild(multi);
     expect(multi.textContent).toBe("2");
@@ -1717,7 +1717,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s2.dbl);
       }
     }
-    define(uniqueName("je-xcomp-single"), Single);
+    Single.define(uniqueName("je-xcomp-single"));
     const single = new Single();
     document.body.appendChild(single);
     expect(single.textContent).toBe("14");
@@ -1741,7 +1741,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-upd-hook"), El);
+    El.define(uniqueName("je-upd-hook"));
     const el = new El();
     document.body.appendChild(el);
     expect(paints).toBe(1);
@@ -1774,7 +1774,7 @@ describe("JodsElement helper (jods/element)", () => {
         else this.textContent = "hidden";
       }
     }
-    define(uniqueName("je-raf"), El);
+    El.define(uniqueName("je-raf"));
     document.body.appendChild(new El());
     expect(paints).toBe(1);
     s.show = true;
@@ -1814,7 +1814,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(attrStore.n);
       }
     }
-    define(uniqueName("je-raf-attr"), AttrEl);
+    AttrEl.define(uniqueName("je-raf-attr"));
     const attrEl = new AttrEl();
     document.body.appendChild(attrEl);
     await wait();
@@ -1834,7 +1834,7 @@ describe("JodsElement helper (jods/element)", () => {
         if (oncePaints === 1) this.update();
       }
     }
-    define(uniqueName("je-raf-once"), OnceEl);
+    OnceEl.define(uniqueName("je-raf-once"));
     const onceEl = new OnceEl();
     document.body.appendChild(onceEl);
     await wait();
@@ -1855,7 +1855,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.update();
       }
     }
-    define(uniqueName("je-raf-always"), AlwaysEl);
+    AlwaysEl.define(uniqueName("je-raf-always"));
     const alwaysEl = new AlwaysEl();
     document.body.appendChild(alwaysEl);
     await wait();
@@ -1911,7 +1911,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-throw-nodisconnect"), El);
+    El.define(uniqueName("je-throw-nodisconnect"));
     const el = new El();
     expect(() => el.connectedCallback()).toThrow("subscribe boom");
     expect(disconnects).toBe(0);
@@ -1966,7 +1966,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-throw-sub"), El);
+    El.define(uniqueName("je-throw-sub"));
     const el = new El();
     document.body.appendChild(el);
     window.removeEventListener("error", onError);
@@ -2001,7 +2001,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-throw-first"), El);
+    El.define(uniqueName("je-throw-first"));
     const el = new El();
     expect(() => el.connectedCallback()).toThrow("subscribe boom");
     expect(el._subs).toBeNull();
@@ -2029,7 +2029,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-throw-reconnect"), El);
+    El.define(uniqueName("je-throw-reconnect"));
     const el = new El();
     const onError = (event: ErrorEvent) => event.preventDefault();
     window.addEventListener("error", onError);
@@ -2059,7 +2059,7 @@ describe("JodsElement helper (jods/element)", () => {
           this.textContent = s.t;
         }
       }
-      define(uniqueName("je-queued-val"), El);
+      El.define(uniqueName("je-queued-val"));
       const el = new El();
       document.body.appendChild(el);
       expect(el.textContent).toBe("hello");
@@ -2089,7 +2089,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.span.textContent = s.t;
       }
     }
-    define(uniqueName("je-queued-node"), El);
+    El.define(uniqueName("je-queued-node"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("hello");
@@ -2109,7 +2109,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = `n=${s.n}`;
       }
     }
-    define(uniqueName("je-mount-child"), Child);
+    Child.define(uniqueName("je-mount-child"));
     let child: Child | null = null;
     s.subscribe(() => {
       outerCalls++;
@@ -2144,7 +2144,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s1.sum);
       }
     }
-    define(uniqueName("je-xsum"), El);
+    El.define(uniqueName("je-xsum"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("3");
@@ -2164,7 +2164,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.count);
       }
     }
-    define(uniqueName("je-getstate-bag"), El);
+    El.define(uniqueName("je-getstate-bag"));
     const el = new El();
     document.body.appendChild(el);
     expect(paints).toBe(1);
@@ -2183,7 +2183,7 @@ describe("JodsElement helper (jods/element)", () => {
           s.mode === "k" ? String(s.count) : String(s.getState().count);
       }
     }
-    define(uniqueName("je-getstate-mode"), El);
+    El.define(uniqueName("je-getstate-mode"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1");
@@ -2204,7 +2204,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(label());
       }
     }
-    define(uniqueName("je-undef-revive"), El);
+    El.define(uniqueName("je-undef-revive"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1");
@@ -2227,7 +2227,7 @@ describe("JodsElement helper (jods/element)", () => {
           if (s.a === 1) s.a = 2;
         }
       }
-      define(uniqueName(name), El);
+      El.define(uniqueName(name));
       return { s, el: new El() };
     };
 
@@ -2273,7 +2273,7 @@ describe("JodsElement helper (jods/element)", () => {
           ].textContent = s.v;
         }
       }
-      define(uniqueName(`je-field-${field.slice(1)}`), El);
+      El.define(uniqueName(`je-field-${field.slice(1)}`));
       const el = new El();
       document.body.appendChild(el);
       const span = el.querySelector("span")!;
@@ -2300,7 +2300,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-paint-pre"), El);
+    El.define(uniqueName("je-paint-pre"));
     const el = new El();
     expect(() => el._paint()).not.toThrow();
     expect(paints).toBe(1);
@@ -2317,7 +2317,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-paint-removed"), El);
+    El.define(uniqueName("je-paint-removed"));
     const el = new El();
     document.body.appendChild(el);
     expect(paints).toBe(1);
@@ -2348,7 +2348,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("je-paint-raf"), El);
+    El.define(uniqueName("je-paint-raf"));
     const el = new El();
     document.body.appendChild(el);
     s.n = 2;
@@ -2371,7 +2371,7 @@ describe("JodsElement helper (jods/element)", () => {
         this._paint();
       }
     }
-    define(uniqueName("je-paint-method"), El);
+    El.define(uniqueName("je-paint-method"));
     const el = new El();
     expect(() => el.paintNow()).not.toThrow();
     expect(el.textContent).toBe("5");
@@ -2397,7 +2397,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(val);
       }
     }
-    define(uniqueName("je-custom-sync"), El);
+    El.define(uniqueName("je-custom-sync"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1");
@@ -2423,7 +2423,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(val);
       }
     }
-    define(uniqueName("je-custom-re"), El);
+    El.define(uniqueName("je-custom-re"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1");
@@ -2461,7 +2461,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(val);
       }
     }
-    define(uniqueName("je-custom-leak"), El);
+    El.define(uniqueName("je-custom-leak"));
     el = new El();
     document.body.appendChild(el);
     await tick();
@@ -2512,7 +2512,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = "ab";
       }
     }
-    define(uniqueName("je-custom-multi-leak"), El);
+    El.define(uniqueName("je-custom-multi-leak"));
     el = new El();
     document.body.appendChild(el);
     await tick();
@@ -2553,7 +2553,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = "re";
       }
     }
-    define(uniqueName("je-custom-reenter"), El);
+    El.define(uniqueName("je-custom-reenter"));
     el = new El();
     document.body.appendChild(el);
     await tick();
@@ -2580,7 +2580,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.remove();
       }
     }
-    define(uniqueName("je-custom-render-rm"), El);
+    El.define(uniqueName("je-custom-render-rm"));
     const el = new El();
     document.body.appendChild(el);
     await tick();
@@ -2610,7 +2610,7 @@ describe("JodsElement helper (jods/element)", () => {
         if (val === 1) customStore.set(2);
       }
     }
-    define(uniqueName("je-custom-connect-write"), El);
+    El.define(uniqueName("je-custom-connect-write"));
     const el = new El();
     document.body.appendChild(el);
     await tick();
@@ -2633,7 +2633,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.getState().b);
       }
     }
-    define(uniqueName("je-getstate-main"), El);
+    El.define(uniqueName("je-getstate-main"));
     const el = new El();
     document.body.appendChild(el);
     expect(paints).toBe(1);
@@ -2654,7 +2654,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(s.getState().b);
       }
     }
-    define(uniqueName("je-getstate-multi-main"), El);
+    El.define(uniqueName("je-getstate-multi-main"));
     const el = new El();
     document.body.appendChild(el);
     const afterConnect = paints;
@@ -2673,7 +2673,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = snap();
       }
     }
-    define(uniqueName("je-getstate-computed"), El);
+    El.define(uniqueName("je-getstate-computed"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe(JSON.stringify({ a: 0, b: 0 }));
@@ -2695,7 +2695,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = String(json(s).b);
       }
     }
-    define(uniqueName("je-json-bag"), El);
+    El.define(uniqueName("je-json-bag"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1");
@@ -2726,7 +2726,7 @@ describe("JodsElement helper (jods/element)", () => {
         this.textContent = "ready";
       }
     }
-    define(uniqueName("je-nested-sub"), El);
+    El.define(uniqueName("je-nested-sub"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("ready");

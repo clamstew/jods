@@ -94,7 +94,7 @@ describe("JodsElement static props", () => {
         this.textContent = `${this.items.join(",")}:${this.meta.n}`;
       }
     }
-    define(uniqueName("props-shared-ref"), El);
+    El.define(uniqueName("props-shared-ref"));
     const a = new El();
     const b = new El();
     document.body.append(a, b);
@@ -108,7 +108,7 @@ describe("JodsElement static props", () => {
 
   it("uses defaults and typeof coercion for string / number / boolean / object", async () => {
     const Badge = makeBadge();
-    define(uniqueName("props-defaults"), Badge);
+    Badge.define(uniqueName("props-defaults"));
     const el = new Badge() as BadgeEl;
     document.body.appendChild(el);
     expect(el.label).toBe("");
@@ -129,7 +129,7 @@ describe("JodsElement static props", () => {
 
   it("maps camelCase props to kebab-case attributes", async () => {
     const Badge = makeBadge();
-    define(uniqueName("props-kebab"), Badge);
+    Badge.define(uniqueName("props-kebab"));
     const badge = new Badge() as BadgeEl;
     document.body.appendChild(badge);
     badge.setAttribute("max-items", "42");
@@ -139,7 +139,7 @@ describe("JodsElement static props", () => {
 
   it("coerces number attributes including 0, negative, float, NaN, empty, and removal", async () => {
     const Badge = makeBadge();
-    define(uniqueName("props-num"), Badge);
+    Badge.define(uniqueName("props-num"));
     const el = new Badge() as BadgeEl;
     document.body.appendChild(el);
 
@@ -174,7 +174,7 @@ describe("JodsElement static props", () => {
   it("uses HTML presence semantics for boolean attributes", async () => {
     const Badge = makeBadge();
     const name = uniqueName("props-bool");
-    define(name, Badge);
+    Badge.define(name);
     document.body.innerHTML = `<${name} disabled></${name}>`;
     const el = document.body.firstElementChild as BadgeEl;
     expect(el.disabled).toBe(true);
@@ -201,7 +201,7 @@ describe("JodsElement static props", () => {
       }
     }
     const name = uniqueName("props-bool-true");
-    define(name, El);
+    El.define(name);
     document.body.innerHTML = `<${name}></${name}>`;
     const el = document.body.firstElementChild as JodsElement & { open: boolean };
     expect(el.open).toBe(false);
@@ -233,7 +233,7 @@ describe("JodsElement static props", () => {
       }
     }
     expect(El.observedAttributes).toEqual([]);
-    define(uniqueName("props-js"), El);
+    El.define(uniqueName("props-js"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("-||-|undefined|function");
@@ -254,7 +254,7 @@ describe("JodsElement static props", () => {
 
   it("updates from JS setters and skips Object.is no-ops", async () => {
     const Badge = makeBadge();
-    define(uniqueName("props-set"), Badge);
+    Badge.define(uniqueName("props-set"));
     const el = new Badge() as BadgeEl;
     document.body.appendChild(el);
     const afterConnect = el.renderCount;
@@ -278,7 +278,7 @@ describe("JodsElement static props", () => {
 
   it("does not reflect JS property writes to attributes", async () => {
     const Badge = makeBadge();
-    define(uniqueName("props-noreflect"), Badge);
+    Badge.define(uniqueName("props-noreflect"));
     const el = new Badge() as BadgeEl;
     document.body.appendChild(el);
     el.label = "next";
@@ -322,7 +322,7 @@ describe("JodsElement static props", () => {
 
   it("lets an explicit JS property set before connect win over the default", () => {
     const Badge = makeBadge();
-    define(uniqueName("props-preconnect"), Badge);
+    Badge.define(uniqueName("props-preconnect"));
     const el = new Badge() as BadgeEl;
     el.maxItems = 20;
     el.label = "pre";
@@ -346,7 +346,7 @@ describe("JodsElement static props", () => {
         this.textContent = `${this.label}|${this.maxItems}|${this.disabled}`;
       }
     }
-    define(name, Badge);
+    Badge.define(name);
     document.body.innerHTML = `<${name} label="hi" max-items="5" disabled></${name}>`;
     const el = document.body.firstElementChild as JodsElement & {
       label: string;
@@ -429,7 +429,7 @@ describe("JodsElement static props", () => {
     expect(OwnChild.observedAttributes).toContain("extra");
     expect(OwnChild.observedAttributes).toContain("max-items");
 
-    define(uniqueName("props-bare-child"), BareChild);
+    BareChild.define(uniqueName("props-bare-child"));
     const bare = new BareChild();
     document.body.appendChild(bare);
     expect(bare.textContent).toBe("p:2");
@@ -438,7 +438,7 @@ describe("JodsElement static props", () => {
     expect(bare.textContent).toBe("z:2");
 
     const ownName = uniqueName("props-own-child");
-    define(ownName, OwnChild);
+    OwnChild.define(ownName);
     document.body.innerHTML = `<${ownName} label="L" max-items="9" extra="e"></${ownName}>`;
     const own = document.body.firstElementChild as OwnChild;
     expect(own.textContent).toBe("L:9:e");
@@ -459,7 +459,7 @@ describe("JodsElement static props", () => {
         this.textContent = this.label;
       }
     }
-    define(uniqueName("props-manual"), El);
+    El.define(uniqueName("props-manual"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.label).toBe("manual");
@@ -487,7 +487,7 @@ describe("JodsElement static props", () => {
       }
     }
     expect(El.observedAttributes).toEqual(["extra"]);
-    define(uniqueName("props-override"), El);
+    El.define(uniqueName("props-override"));
     const el = new El();
     document.body.appendChild(el);
     el.label = "via-prop";
@@ -506,7 +506,7 @@ describe("JodsElement static props", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("props-none"), El);
+    El.define(uniqueName("props-none"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1");
@@ -523,7 +523,7 @@ describe("JodsElement static props", () => {
   it("passes props from parent to child with jods/h and re-renders", async () => {
     const tag = uniqueName("props-h-child");
     const Badge = makeBadge();
-    define(tag, Badge);
+    Badge.define(tag);
     const s = store({
       label: "a",
       maxItems: 3,
@@ -543,7 +543,7 @@ describe("JodsElement static props", () => {
         );
       }
     }
-    define(uniqueName("props-h-parent"), Parent);
+    Parent.define(uniqueName("props-h-parent"));
     const parent = new Parent();
     document.body.appendChild(parent);
     const child = parent.firstElementChild as BadgeEl;
@@ -565,7 +565,7 @@ describe("JodsElement static props", () => {
   it("passes props from parent to child with jods/html and re-renders", async () => {
     const tag = uniqueName("props-html-child");
     const Badge = makeBadge();
-    define(tag, Badge);
+    Badge.define(tag);
     const strings = Object.assign(
       [
         `<${tag} .user=`,
@@ -597,7 +597,7 @@ describe("JodsElement static props", () => {
         return html(strings, s.user, s.label, s.disabled, s.maxItems);
       }
     }
-    define(uniqueName("props-html-parent"), Parent);
+    Parent.define(uniqueName("props-html-parent"));
     const parent = new Parent();
     document.body.appendChild(parent);
     const child = parent.firstElementChild as BadgeEl;

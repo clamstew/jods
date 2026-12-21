@@ -3,7 +3,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { store } from "../../core";
-import { JodsElement, define } from "../../element";
+import { JodsElement } from "../../element";
 import { html, render, type HtmlResult } from "../../html";
 
 let uid = 0;
@@ -572,7 +572,7 @@ describe("jods/html", () => {
         );
       }
     }
-    define(uniqueName("html-counter"), Counter);
+    Counter.define(uniqueName("html-counter"));
     const el = new Counter();
     document.body.appendChild(el);
     expect(el.querySelector("b")!.textContent).toBe("0");
