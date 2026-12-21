@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { store } from "../../core";
-import { JodsElement, define } from "../../element";
+import { JodsElement } from "../../element";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -35,7 +35,7 @@ describe("JodsElement static props default freeze", () => {
       declare items: string[];
       declare meta: { n: number };
     }
-    define(uniqueName("freeze-top"), El);
+    El.define(uniqueName("freeze-top"));
     const el = new El();
     document.body.appendChild(el);
 
@@ -68,7 +68,7 @@ describe("JodsElement static props default freeze", () => {
       };
       declare config: { nested: string[]; inner: { a: number } };
     }
-    define(uniqueName("freeze-nested"), El);
+    El.define(uniqueName("freeze-nested"));
     const el = new El();
     document.body.appendChild(el);
 
@@ -89,7 +89,7 @@ describe("JodsElement static props default freeze", () => {
       static props = { bag };
       declare bag: { n: number; nested: { a: number } };
     }
-    define(uniqueName("freeze-null-proto"), El);
+    El.define(uniqueName("freeze-null-proto"));
     const el = new El();
     document.body.appendChild(el);
 
@@ -114,7 +114,7 @@ describe("JodsElement static props default freeze", () => {
       declare obj: { n: number; self?: unknown };
       declare arr: unknown[];
     }
-    expect(() => define(uniqueName("freeze-cycle"), El)).not.toThrow();
+    expect(() => El.define(uniqueName("freeze-cycle"))).not.toThrow();
     const el = new El();
     document.body.appendChild(el);
     expect(Object.isFrozen(el.obj)).toBe(true);
@@ -139,7 +139,7 @@ describe("JodsElement static props default freeze", () => {
         this.textContent = `${this.data.n}:${this.data.items.join(",")}`;
       }
     }
-    define(uniqueName("freeze-store"), El);
+    El.define(uniqueName("freeze-store"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.data).toBe(s);
@@ -170,7 +170,7 @@ describe("JodsElement static props default freeze", () => {
       declare date: Date;
       declare box: Box;
     }
-    define(uniqueName("freeze-skip"), El);
+    El.define(uniqueName("freeze-skip"));
     const el = new El();
     document.body.appendChild(el);
 
@@ -204,7 +204,7 @@ describe("JodsElement static props default freeze", () => {
         this.textContent = this.items.join(",");
       }
     }
-    define(uniqueName("freeze-replace"), El);
+    El.define(uniqueName("freeze-replace"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("");
@@ -234,14 +234,14 @@ describe("JodsElement static props default freeze", () => {
     const distElement = resolve(__dirname, "../../../dist/element.js");
     if (!existsSync(distElement)) return;
 
-    const { JodsElement: BuiltElement, define: builtDefine } = await import(
+    const { JodsElement: BuiltElement } = await import(
       pathToFileURL(distElement).href
     );
     class El extends BuiltElement {
       static props = { items: [] as string[] };
       declare items: string[];
     }
-    builtDefine(uniqueName("freeze-prod"), El);
+    El.define(uniqueName("freeze-prod"));
     const el = new El() as HTMLElement & { items: string[] };
     document.body.appendChild(el);
     expect(Object.isFrozen(el.items)).toBe(false);
@@ -254,7 +254,7 @@ describe("JodsElement static props default freeze", () => {
     if (!existsSync(distDev)) return;
 
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { JodsElement: DevElement, define: devDefine } = await import(
+    const { JodsElement: DevElement } = await import(
       pathToFileURL(distDev).href
     );
     const s = store({ n: 0 });
@@ -271,7 +271,7 @@ describe("JodsElement static props default freeze", () => {
       declare data: typeof s;
       declare onSelect: () => string;
     }
-    devDefine(uniqueName("freeze-dev-dist"), El);
+    El.define(uniqueName("freeze-dev-dist"));
     const el = new El() as HTMLElement & {
       items: string[];
       config: { nested: string[]; inner: { a: number } };
@@ -340,7 +340,7 @@ describe("JodsElement static props default freeze", () => {
     window.addEventListener("error", onError);
 
     const { store: distStore } = await import(pathToFileURL(distIndex).href);
-    const { JodsElement: DevElement, define: devDefine } = await import(
+    const { JodsElement: DevElement } = await import(
       pathToFileURL(distDev).href
     );
     const s = distStore({ a: 1, b: 10 });
@@ -355,7 +355,7 @@ describe("JodsElement static props default freeze", () => {
       }
     }
     const tag = uniqueName("freeze-dev-shared-bag");
-    devDefine(tag, El);
+    El.define(tag);
     const el = new El() as unknown as HTMLElement & {
       items: string[];
       renderCount: number;
@@ -385,9 +385,8 @@ describe("JodsElement static props default freeze", () => {
     const { store: cjsStore } = req(distIndexCjs) as {
       store: (init: { a: number; b: number }) => { a: number; b: number };
     };
-    const { JodsElement: CjsElement, define: cjsDefine } = req(distDevCjs) as {
+    const { JodsElement: CjsElement } = req(distDevCjs) as {
       JodsElement: typeof DevElement;
-      define: typeof devDefine;
     };
     const bagFromIndex = req(bagCjs);
     const bagFromDev = req(bagCjs);
@@ -402,7 +401,7 @@ describe("JodsElement static props default freeze", () => {
         this.textContent = String(cs.a);
       }
     }
-    cjsDefine(uniqueName("freeze-dev-shared-bag-cjs"), CjsEl);
+    CjsEl.define(uniqueName("freeze-dev-shared-bag-cjs"));
     const cjsEl = new CjsEl() as unknown as HTMLElement & { renderCount: number };
     expect(() => document.body.appendChild(cjsEl)).not.toThrow();
     expect(cjsEl.textContent).toBe("1");

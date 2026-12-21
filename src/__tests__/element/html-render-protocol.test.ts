@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { store } from "../../core";
-import { JodsElement, define } from "../../element";
+import { JodsElement } from "../../element";
 import { html, type HtmlResult } from "../../html";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
@@ -32,7 +32,7 @@ describe("JodsElement html render protocol", () => {
         return html`<b>${s.count}</b>`;
       }
     }
-    define(uniqueName("proto-init"), Counter);
+    Counter.define(uniqueName("proto-init"));
     const el = new Counter();
     document.body.appendChild(el);
     expect(el.querySelector("b")!.textContent).toBe("3");
@@ -46,7 +46,7 @@ describe("JodsElement html render protocol", () => {
         return html`<b>${s.count}</b>`;
       }
     }
-    define(uniqueName("proto-mut"), Counter);
+    Counter.define(uniqueName("proto-mut"));
     const el = new Counter();
     document.body.appendChild(el);
     const b = el.querySelector("b")!;
@@ -78,7 +78,7 @@ describe("JodsElement html render protocol", () => {
         `;
       }
     }
-    define(uniqueName("proto-list"), List);
+    List.define(uniqueName("proto-list"));
     const el = new List();
     document.body.appendChild(el);
     expect(Array.from(el.querySelectorAll("li")).map((n) => n.textContent)).toEqual([
@@ -107,7 +107,7 @@ describe("JodsElement html render protocol", () => {
         return html`<button @click=${() => s.count++}>+</button><b>${s.count}</b>`;
       }
     }
-    define(uniqueName("proto-evt"), Counter);
+    Counter.define(uniqueName("proto-evt"));
     const el = new Counter();
     document.body.appendChild(el);
     el.querySelector("button")!.dispatchEvent(
@@ -126,7 +126,7 @@ describe("JodsElement html render protocol", () => {
         return html`<span>${s.n}</span>`;
       }
     }
-    define(uniqueName("proto-shadow"), El);
+    El.define(uniqueName("proto-shadow"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.shadowRoot).toBeTruthy();
@@ -147,7 +147,7 @@ describe("JodsElement html render protocol", () => {
         return html`<b>${s.a}</b>`;
       }
     }
-    define(uniqueName("proto-fg"), El);
+    El.define(uniqueName("proto-fg"));
     document.body.appendChild(new El());
     expect(renders).toBe(1);
     s.b = 99;
@@ -169,7 +169,7 @@ describe("JodsElement html render protocol", () => {
         return html`<b>${a.n}:${b.m}</b>`;
       }
     }
-    define(uniqueName("proto-multi"), El);
+    El.define(uniqueName("proto-multi"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.querySelector("b")!.textContent).toBe("1:2");
@@ -198,7 +198,7 @@ describe("JodsElement html render protocol", () => {
         return html`<b>${s.n}</b>`;
       }
     }
-    define(uniqueName("proto-re"), El);
+    El.define(uniqueName("proto-re"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.querySelector("b")!.textContent).toBe("1");
@@ -225,7 +225,7 @@ describe("JodsElement html render protocol", () => {
         return html`<b>${s.n}</b>`;
       }
     }
-    define(uniqueName("proto-throw-render"), El);
+    El.define(uniqueName("proto-throw-render"));
     const el = new El();
     document.body.appendChild(el);
     expect(err).toHaveBeenCalled();
@@ -253,7 +253,7 @@ describe("JodsElement html render protocol", () => {
         };
       }
     }
-    define(uniqueName("proto-throw-hook"), El);
+    El.define(uniqueName("proto-throw-hook"));
     const el = new El();
     document.body.appendChild(el);
     expect(err).toHaveBeenCalled();
@@ -274,7 +274,7 @@ describe("JodsElement html render protocol", () => {
         this.textContent = String(s.n);
       }
     }
-    define(uniqueName("proto-void"), El);
+    El.define(uniqueName("proto-void"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.textContent).toBe("1");
@@ -302,7 +302,7 @@ describe("JodsElement html render protocol", () => {
           return value;
         }
       }
-      define(uniqueName("proto-ignore"), El);
+      El.define(uniqueName("proto-ignore"));
       const el = new El();
       document.body.appendChild(el);
       expect(el.dataset.n).toBe(String(s.n));
@@ -331,7 +331,7 @@ describe("JodsElement html render protocol", () => {
         };
       }
     }
-    define(uniqueName("proto-custom"), El);
+    El.define(uniqueName("proto-custom"));
     const el = new El();
     document.body.appendChild(el);
     expect(seen).toEqual([el.root]);
@@ -348,7 +348,7 @@ describe("JodsElement html render protocol", () => {
         return html`<b>ok</b>`;
       }
     }
-    define(uniqueName("proto-type"), El);
+    El.define(uniqueName("proto-type"));
     const el = new El();
     document.body.appendChild(el);
     expect(el.querySelector("b")!.textContent).toBe("ok");
