@@ -224,7 +224,7 @@ XBadge.define("x-badge");
 
 Pasa props después de crear o consultar el elemento. La asignación directa también funciona con objetos, arrays y funciones:
 
-```ts
+```js
 const badge = document.createElement("x-badge") as XBadge;
 // o: const badge = document.querySelector<XBadge>("x-badge");
 badge.label = "Orders";
