@@ -13,7 +13,7 @@ Keep `JodsElement` classes in their own files. Lead with familiar HTML first, la
 2. `jods/h` (**1.91 kB** gzip with `jods/element`, **401 B** standalone) - smaller drop-in swap for minimal bundles and coding agents
 3. Plain `jods/element` (**1.71 kB** gzip) - manual DOM bindings, no markup helper
 
-Shadow DOM, `static props`, and `jods/list` (**+522 B**) cover encapsulation, parent-to-child props, and keyed rows. Plain `HTMLElement` (**0 B**) stays at the end of this guide.
+Shadow DOM, `static props`, and `jods/list` (**+522 B**) cover encapsulation, parent-to-child props, and keyed rows. For styles, see [Styling](#styling). Plain `HTMLElement` (**0 B**) stays at the end of this guide.
 
 What `JodsElement` does for you on every path:
 
@@ -167,7 +167,7 @@ Add these when you need encapsulation, parent-to-child props, or keyed rows that
 
 ### `JodsElement` + shadow {#3-jodselement--shadow}
 
-Only one line changes: `static shadow = true`. Scoped styles stay inside.
+Only one line changes: `static shadow = true`. Scoped styles stay inside. Prefer real `.css` files over inline `<style>` strings; see [Styling](#styling) for the recommended Shadow DOM patterns.
 
 ```js
 import { JodsElement } from "jods/element";
@@ -511,7 +511,7 @@ reconcileList(this.ul, todos.items, (item) => item.id, (item, _index, node) => {
 | Plain `HTMLElement` (**0 B**) | Zero dependency on `jods/element` |
 | Already on Lit | Call `store.subscribe(() => this.requestUpdate())` and skip `JodsElement` |
 
-## What gets encapsulated
+## What gets encapsulated {#what-gets-encapsulated}
 
 | | Light DOM | Shadow DOM |
 | --- | --- | --- |
@@ -531,6 +531,132 @@ class XCounter extends JodsElement {
   }
 }
 ```
+
+## Styling {#styling}
+
+`jods/element` stays style-runtime free (**0 B**). Pick a path by scenario.
+
+### Apps (default recommendation)
+
+Stay on **Light DOM** (the default). Import standard `.css` files (CSS custom properties, `[data-theme]`, native `@scope`, CSS Modules) or use Tailwind CSS. Build-time only: **0 B** JS styling runtime.
+
+Vite extracts, minifies, and hashes a separate cacheable `.css` file automatically. Global stylesheets, themes, web fonts, and Tailwind utilities work out of the box with no Shadow DOM friction.
+
+```js
+// main.js (app entry)
+import "./styles.css";
+import "./components/x-counter.js";
+```
+
+```css
+/* styles.css */
+:root,
+[data-theme="light"] {
+  --ink: #1a1a1a;
+  --surface: #f7f7f5;
+}
+
+[data-theme="dark"] {
+  --ink: #f5f5f5;
+  --surface: #121212;
+}
+
+@scope (x-counter) {
+  :scope {
+    color: var(--ink);
+    background: var(--surface);
+  }
+}
+```
+
+```js
+// x-counter.js
+import { html } from "jods/html";
+import { JodsElement } from "jods/element";
+import { counter } from "./stores";
+
+class XCounter extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => counter.count--}>-</button>
+      <b>${counter.count}</b>
+      <button @click=${() => counter.count++}>+</button>
+    `;
+  }
+}
+XCounter.define("x-counter");
+```
+
+### Zero-clash encapsulated components (embeddable / portable widgets)
+
+Use **Shadow DOM** (`static shadow = true`) with real `.css` files, not inline template strings. Global page CSS does not pierce the shadow boundary, so styles stay local.
+
+#### Vite `?inline` + `adoptedStyleSheets`
+
+Import a real `.css` file, create one `CSSStyleSheet` at module scope, and adopt it once in `build(root)` (or `onconnect()`). Editor tooling and CSS minification stay intact. The sheet parses once per module across all instances. Vite still bundles the minified string into the JS chunk.
+
+```js
+// x-widget.js
+import { html } from "jods/html";
+import { JodsElement } from "jods/element";
+import styles from "./widget.css?inline";
+
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(styles);
+
+class XWidget extends JodsElement {
+  static shadow = true;
+  build(root) {
+    root.adoptedStyleSheets = [sheet];
+  }
+  render() {
+    return html`<p part="label">Hello</p>`;
+  }
+}
+XWidget.define("x-widget");
+```
+
+```css
+/* widget.css */
+:host {
+  display: block;
+  color: var(--widget-ink, #1a1a1a);
+}
+
+p {
+  margin: 0;
+  font: 600 1rem system-ui;
+}
+```
+
+#### Vite `?url` + `<link rel="stylesheet">`
+
+Import the hashed asset URL and render a `<link>` inside the shadow root. The stylesheet stays a separate, independently cacheable `.css` file.
+
+```js
+// x-widget.js
+import { html } from "jods/html";
+import { JodsElement } from "jods/element";
+import stylesUrl from "./widget.css?url";
+
+class XWidget extends JodsElement {
+  static shadow = true;
+  render() {
+    return html`
+      <link rel="stylesheet" href=${stylesUrl} />
+      <p part="label">Hello</p>
+    `;
+  }
+}
+XWidget.define("x-widget");
+```
+
+For intentional theming across a shadow boundary, use CSS custom properties (`--var` on the host or an ancestor) and `::part()` for selected internal surfaces. See [What gets encapsulated](#what-gets-encapsulated).
+
+### What to avoid (and why)
+
+- **Inline `CSSStyleSheet.replaceSync` template strings in JS/TS files.** Any JS edit invalidates CSS caching because styles live in the JS chunk. You also skip standard CSS minification and editor/lint tooling, and the syntax is awkward to maintain. Prefer a real `.css` file with Vite `?inline` or `?url` instead.
+- **CSS-in-JS styling runtimes.** Out of scope for jods. `jods/element` stays thin and standards-first with **0 B** styling runtime.
 
 ## Lifecycle
 
@@ -625,9 +751,15 @@ ondisconnect() {
 
 ### `adoptedStyleSheets`
 
+Prefer a real `.css` file (Vite `?inline`) over inline template strings. Full guidance: [Styling](#styling).
+
 ```js
+// x-counter.js
+import { JodsElement } from "jods/element";
+import styles from "./counter.css?inline";
+
 const sheet = new CSSStyleSheet();
-sheet.replaceSync(`b { font-weight: 600 }`);
+sheet.replaceSync(styles);
 
 class XCounter extends JodsElement {
   static shadow = true;
@@ -636,6 +768,7 @@ class XCounter extends JodsElement {
     // ...
   }
 }
+XCounter.define("x-counter");
 ```
 
 ### `ElementInternals` (form-associated)
@@ -747,6 +880,7 @@ customElements.define("x-counter", XCounter);
 
 ## See also
 
+- [Styling](#styling): Light DOM apps, Shadow DOM widgets, Vite `?inline` / `?url`
 - [Framework Integrations](./framework-integrations): React, Preact, Remix
 - [Fine-Grained Reactivity](../fine-grained-reactivity): what `subscribe` tracks
 - [Batch Updates](../batch): `batch(store, fn)` from `jods/batch`

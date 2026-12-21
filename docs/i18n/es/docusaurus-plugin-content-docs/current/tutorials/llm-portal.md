@@ -69,7 +69,7 @@ llm-portal/
 </html>
 ```
 
-Copia el CSS final desde [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) para que el shell se vea bien mientras construyes.
+Copia el CSS final desde [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) para que el shell se vea bien mientras construyes. Este tutorial se queda en DOM ligero con una hoja de estilo estándar (**0 B** de runtime de estilos). Para widgets con Shadow DOM y los patrones Vite `?inline` / `?url`, consulta [Estilos](../guides/web-components#styling).
 
 **Punto de control:** Vite sirve una página en blanco que alojará `<chat-app>`.
 

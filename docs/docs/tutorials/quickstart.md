@@ -162,7 +162,7 @@ import "./components/acorn-counter";
 </html>
 ```
 
-Optional starter CSS lives in the [example app](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter/src/style.css).
+Optional starter CSS lives in the [example app](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter/src/style.css). Light DOM plus a standard `.css` import is the default app styling story; see [Styling](../guides/web-components#styling).
 
 **Checkpoint:** the counter shows on the page and buttons update the count.
 
@@ -175,7 +175,7 @@ Click **Add** until the count reaches `10`.
 ## Next steps
 
 - Tier 2: [Build an LLM Chat Portal](./llm-portal) (~30 min)
-- Reference: [Web Components guide](../guides/web-components)
+- Reference: [Web Components guide](../guides/web-components) (including [Styling](../guides/web-components#styling))
 - Reference: [API Reference](../api-reference)
 
 ## No-build HTML note
