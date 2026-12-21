@@ -165,7 +165,7 @@ jods est bundlé depuis `dist/index.js`. Les concurrents utilisent les entrées 
 
 | Bibliothèque | Import | Minifié | Gzip |
 | --- | --- | ---: | ---: |
-| jods | `{ store }` | 10.26 kB | 4.03 kB |
+| jods | `{ store }` | 11.22 kB | 4.63 kB |
 | valtio | `{ proxy }` | 2.05 kB | **1.01 kB** |
 | zustand | `{ createStore }` | 340 B | **260 B** |
 | @preact/signals-core | `{ signal }` | 4.55 kB | 1.64 kB |

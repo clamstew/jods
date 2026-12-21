@@ -44,8 +44,8 @@ Quand vous ajoutez une nouvelle fonctionnalité à jods, veillez à mettre à jo
 
 Si la fonctionnalité interagit avec des frameworks :
 
-- [ ] Mettre à jour l'intégration React dans `src/react/`
-- [ ] Mettre à jour l'intégration Preact dans `src/preact/`
+- [ ] Mettre à jour l'intégration React dans `src/frameworks/react/`
+- [ ] Mettre à jour l'intégration Preact dans `src/frameworks/preact/`
 - [ ] Ajouter des exemples montrant l'intégration de frameworks
 
 ## Pièges courants
@@ -84,7 +84,7 @@ Les releases sont automatisées avec Changesets. **Ne** modifiez **pas** à la m
 
 # Règle d'implémentation de fonctionnalités jods
 
-Vous aidez à ajouter une nouvelle fonctionnalité à jods (JSON On Demand Store), une bibliothèque d'état réactive minimale. Quand vous implémentez une nouvelle fonctionnalité :
+Vous aidez à ajouter une nouvelle fonctionnalité à jods (JSON Dynamics System), une bibliothèque d'état réactive minimale. Quand vous implémentez une nouvelle fonctionnalité :
 
 ## Mises à jour requises
 
@@ -102,8 +102,7 @@ Vous aidez à ajouter une nouvelle fonctionnalité à jods (JSON On Demand Store
    - Mettre à jour la référence de l'API
 7. Ajouter des exemples dans le répertoire examples/
 8. Pour l'intégration de frameworks :
-   - Mettre à jour src/react/ (si applicable)
-   - Mettre à jour src/preact/ (si applicable)
+   - Mettre à jour src/frameworks/ (si applicable)
 
 ## Directives de style
 

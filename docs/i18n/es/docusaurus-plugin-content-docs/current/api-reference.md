@@ -36,7 +36,7 @@ console.log(counter.count); // 1
 
 Devuelve una instantánea JSON plana del store, evaluando todas las propiedades calculadas.
 
-Las instantáneas se **almacenan en caché** y usan **compartición estructural**: tras una escritura, los objetos anidados sin cambios conservan la misma identidad que en la instantánea anterior, y llamadas repetidas a `json(store)` sin escrituras devuelven el mismo objeto raíz. Trata las instantáneas como de solo lectura. Mutar un subárbol compartido puede afectar a instantáneas posteriores.
+Las instantáneas se **almacenan en caché** y usan **compartición estructural**: tras una escritura, los objetos anidados sin cambios conservan la misma identidad que en la instantánea anterior, y llamadas repetidas a `json(store)` sin escrituras devuelven el mismo objeto raíz. Los stores con `computed()` reevalúan esas propiedades en cada llamada, incluso cuando solo cambió un store externo, y siguen devolviendo el mismo objeto raíz cuando los valores calculados no cambian. Trata las instantáneas como de solo lectura. Mutar un subárbol compartido puede afectar a instantáneas posteriores.
 
 **Parámetros:**
 
@@ -74,6 +74,8 @@ const next = json(user);
 
 Registra una función de callback que se dispara cada vez que el store cambia.
 
+`onUpdate` es un envoltorio fino alrededor de `store.subscribe()`. El callback recibe instantáneas `(newState, oldState)`. Las claves `computed()` de primer nivel en esas instantáneas son **valores evaluados**, igual que las lecturas directas del proxy como `store.total`. Las claves `computed()` anidadas no se recorren en las instantáneas de `onUpdate`; usa `json(store)` cuando necesites valores calculados anidados evaluados. Las propiedades que son funciones planas se dejan como funciones y no se invocan. `getState()` sigue siendo en bruto y puede seguir conteniendo funciones envoltorio de computed.
+
 **Parámetros:**
 
 | Nombre     | Tipo       | Descripción                                                                      |
@@ -82,6 +84,10 @@ Registra una función de callback que se dispara cada vez que el store cambia.
 | `callback` | `Function` | Función llamada cuando cambia el estado del store, con el estado nuevo y el anterior |
 
 **Devuelve:** Función de cancelación de suscripción que se puede llamar para dejar de escuchar actualizaciones
+
+**Seguimiento de dependencias:** La evaluación de la instantánea no suscribe el callback. jods rastrea las propiedades que el callback lee en el **proxy vivo del store**. Leer `newState.total` usa el valor evaluado de la instantánea, pero no se suscribe a stores externos de los que depende el computed. Un `onUpdate(analytics, () => ...)` vacío que nunca lee `analytics.total` en el proxy no se disparará cuando cambien esos stores externos. Para reaccionar a actualizaciones computed entre stores, lee el computed en el proxy dentro del callback (`analytics.total`).
+
+**Advertencia de `prev` con stores externos:** `prev` es la última instantánea entregada a este callback. Si el callback no lee el computed en el proxy, las escrituras en stores externos no lo notifican. Tras una escritura posterior en el propio store, `prev.total` es el valor de esa última instantánea entregada. No incluye las actualizaciones intermedias de stores externos.
 
 **Ejemplo:**
 
@@ -103,6 +109,23 @@ counter.count = 1; // Registra los cambios y la información del diff
 
 // Para dejar de escuchar actualizaciones
 unsubscribe();
+```
+
+```js
+import { store, computed, onUpdate } from "jods";
+
+const orders = store({ subtotal: 200 });
+const analytics = store({ total: 0 });
+analytics.total = computed(() => orders.subtotal * 1.1);
+
+onUpdate(analytics, (snap) => {
+  console.log(snap.total); // 220, no el envoltorio computed en bruto
+});
+
+// Las escrituras en stores externos notifican este callback porque lee el proxy:
+onUpdate(analytics, () => {
+  console.log(analytics.total);
+});
 ```
 
 ### 🧮 `computed(fn)`
@@ -323,6 +346,36 @@ const cleanup = persist(localStorage, settings, {
 // Más tarde, detener la persistencia
 cleanup();
 ```
+
+### 💾 `persist(store, keyOrOptions?)` (`jods/persist/local`, `jods/persist/session`)
+
+Helpers ligeros de Web Storage para apps que solo necesitan `localStorage` o `sessionStorage`. Impórtalos desde `jods/persist/local` o `jods/persist/session` para que las apps que no los usan paguen 0 B. El store va primero. Pasa una clave string o un objeto de opciones. El almacenamiento ausente o bloqueado (incluido SSR) devuelve una baja no-op. Las instantáneas usan `JSON.stringify(store)`, que omite las funciones `computed()`. La carga fusiona objetos anidados e ítems de array para que las propiedades `computed()` en vivo se mantengan, omite `__proto__`, `constructor` y `prototype` en todos los niveles, e ignora JSON corrupto, `null`, primitivos y arrays. `version` se trata como metadatos de persistencia solo cuando se establece `options.version`; de lo contrario, una clave `version` del store se guarda y restaura como cualquier otra propiedad.
+
+**Parámetros:**
+
+| Nombre | Tipo | Descripción |
+| --- | --- | --- |
+| `store` | `Object` | Store a persistir |
+| `key` | `string` | Clave de almacenamiento posicional opcional (por defecto: `"jods"`) |
+| `options.key` | `string` | Clave de almacenamiento cuando el segundo argumento es un objeto de opciones |
+| `options.debounceMs` | `number` | Intervalo de debounce para escrituras en ms (por defecto: `100`; `0` guarda de inmediato) |
+| `options.include` | `string[]` | Claves de primer nivel a persistir |
+| `options.exclude` | `string[]` | Claves de primer nivel a omitir |
+| `options.version` | `string` o `number` | Versión de esquema almacenada con la instantánea |
+| `options.migrate` | `Function` | `(stored) => next` cuando la versión almacenada difiere |
+
+**Devuelve:** Función de limpieza que cancela la suscripción, limpia cualquier temporizador pendiente y vuelca un guardado pendiente una vez.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+
+const settings = store({ theme: "light", fontSize: 16 });
+const cleanup = persist(settings, "app-settings");
+cleanup();
+```
+
+Usa el `jods/persist` completo para adaptadores personalizados, claves multi-store, validación y filtros anidados.
 
 ### 💾 `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`)
 
@@ -616,6 +669,18 @@ reconcileList(
 ```
 
 `parent` debe contener solo filas de la lista. `render` recibe el nodo anterior de esa clave y debe devolver un nodo `Element` o `Text` que conservar. No devuelvas un `DocumentFragment` (se vacía en la siguiente pasada) ni un `HtmlResult` (lanza un `TypeError`). Reordenar, insertar y borrar reutiliza nodos (`===`) para que el foco y el estado de los inputs se mantengan. Las claves ausentes o duplicadas omiten ese ítem. Consulta la [guía de Web Components](/guides/web-components#lists-and-inputs) para un TodoList completo.
+
+### 🔄 `sync` (`jods/sync`)
+
+La sincronización de stores entre pestañas y clientes vive en la entrada separada `jods/sync`. Consulta la [referencia de API de Sync](/sync/api-reference).
+
+### 🧪 Helpers Zod (`jods/zod`)
+
+Helpers de esquema `j` / `jod` para stores. Peer: `zod`. Consulta [Integración con Zod](/zod-integration).
+
+### 🧭 React Router (`jods/react-router`)
+
+`defineStore` y `useJods` para flujos loader/action de React Router. Consulta [React Router](/react-router) y la [referencia de API de React Router](/react-router/api-reference).
 
 ## 🔌 Integración con frameworks
 
