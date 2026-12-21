@@ -299,7 +299,7 @@ const counterHistory = history(counter);
 
 class HistoryBar extends JodsElement {
   render() {
-    this.root.replaceChildren(
+    return [
       h("button", {
         disabled: !counterHistory.canBack,
         onclick: () => counterHistory.back(),
@@ -308,8 +308,8 @@ class HistoryBar extends JodsElement {
       h("button", {
         disabled: !counterHistory.canForward,
         onclick: () => counterHistory.forward(),
-      }, "Redo")
-    );
+      }, "Redo"),
+    ];
   }
 }
 HistoryBar.define("history-bar");
@@ -318,6 +318,7 @@ counter.count++;
 `,
     notes: [
       "canBack, canForward, currentIndex, and entries are reactive. Reading them in JodsElement.render(), computed(), or onUpdate() tracks history navigation.",
+      "JodsElement.render() may return h(...) or a Node[]. The element mounts that value into this.root.",
       "Prefer ClassName.define(\"...\") after the class body.",
       "jods/h remains the #1 agent default for chrome and retained paths.",
     ],

@@ -70,6 +70,8 @@ describe("get_jods_example", () => {
     expect(example.code).toContain("counterHistory.currentIndex");
     expect(example.code).toContain('from "jods/h"');
     expect(example.code).toContain('HistoryBar.define("history-bar")');
+    expect(example.code).toContain("return [");
+    expect(example.code).not.toContain("replaceChildren");
     expect(example.code).not.toContain("static { this.define");
     expect(example.notes.join(" ")).toMatch(/reactive/);
     expect(example.precedence[0]).toMatch(/jods\/h/);

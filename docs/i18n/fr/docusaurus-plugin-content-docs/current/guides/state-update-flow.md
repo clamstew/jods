@@ -173,25 +173,32 @@ jods gère les références circulaires avec un suivi spécial :
          └────────────────────────────────────┘
 ```
 
-Lors d'opérations comme `json()` ou `diff()`, jods détecte les cycles :
+Lors d'opérations comme `json()` ou `diff()`, jods détecte les cycles. `diff()`
+parcourt des paires d'ancêtres, ainsi une propriété circulaire est signalée
+comme `{ __circular: true }` sous n'importe quel nom de clé, tandis que les
+références partagées non cycliques sont toujours comparées sur chaque chemin :
 
 ```js
-// Pseudocode simplifié
-function processValue(value, visited = new WeakMap()) {
-  if (typeof value !== 'object' || value === null) {
-    return value;
+// Pseudocode simplifié pour diff()
+function walk(a, b, ancestorsA = new WeakMap(), ancestorsB = new WeakSet()) {
+  if (a === b) return undefined;
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) {
+    return { __old: a, __new: b };
   }
 
-  // Vérifier une référence circulaire
-  if (visited.has(value)) {
-    return { __circular: true, reference: /* chemin de référence */ };
+  // Cycle par paires d'ancêtres : s'arrêter sous n'importe quel nom de clé
+  if (ancestorsA.has(a) || ancestorsB.has(b)) {
+    return { __circular: true };
   }
 
-  // Marquer comme visité
-  visited.set(value, true);
+  ancestorsA.set(a, b);
+  ancestorsB.add(b);
 
-  // Traiter les propriétés de l'objet
+  // Comparer les clés / construire l'objet diff
   // ...
+
+  ancestorsA.delete(a);
+  ancestorsB.delete(b);
 }
 ```
 
