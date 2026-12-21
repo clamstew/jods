@@ -120,20 +120,20 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root) {
-    this.b = h("b");
-    root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
-      this.b,
-      h("button", { onclick: () => counter.count++ }, "+")
-    );
-  }
   render() {
-    this.b.textContent = String(counter.count);
+    return [
+      h("button", { onclick: () => counter.count-- }, "-"),
+      " ",
+      h("b", null, String(counter.count)),
+      " ",
+      h("button", { onclick: () => counter.count++ }, "+"),
+    ];
   }
 }
 XCounter.define("x-counter");
 ```
+
+`JodsElement.render()` peut renvoyer un `Node` ou un `Node[]`. L'élément monte cette valeur dans `this.root` avec `replaceChildren(...)`. `null` / `false` vident les enfants. Renvoyer `undefined` (la valeur par défaut d'un `render()` impératif) laisse le DOM tel que `render()` l'a muté. Renvoyer un nouvel arbre `h(...)` remonte ces nœuds : gardez les `<input>` / `<textarea>` / `<select>` focalisés dans `build(root)` et patchez-les dans `render()`, ou utilisez `jods/html`. Renvoyer `Node` / `Node[]` remplace aussi les nœuds `<style>` ajoutés par `build(root)`. Utilisez `adoptedStyleSheets`, ou renvoyez `[style, ...]`.
 
 `h(tag, props?, ...children)` :
 
@@ -515,9 +515,9 @@ Tailles gzip depuis [Taille du bundle](../bundle-size). Les entrées optionnelle
 
 | Choix | Gzip | Utiliser quand |
 | --- | --- | --- |
-| `jods/html` | **4.51 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
-| `jods/h` | **2.03 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
-| `jods/element` brut | **1.83 kB** | Liaisons DOM manuelles, sans aide de markup |
+| `jods/html` | **4.68 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
+| `jods/h` | **2.21 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
+| `jods/element` brut | **1.96 kB** | Liaisons DOM manuelles, sans aide de markup |
 | `jods/list` | **+522 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
 | Shadow DOM / `static props` | (dans `jods/element`) | Encapsulation et props parent-enfant |
 | `HTMLElement` brut | **0 B** | Zéro dépendance à `jods/element` |
@@ -971,7 +971,7 @@ class LitCounter extends LitElement {
 
 - Lisez le store **vivant** dans `render()` (`counter.count`), pas les arguments de snapshot de `subscribe`. Lire un snapshot (ou ne lire aucune clé) ne suit rien, donc vous re-rendez à chaque changement jusqu'à ce qu'un rendu enregistre des dépendances fines.
 - Les dépendances sont **re-suivies à chaque notification** (et à chaque paint `JodsElement`). Les clés que vous commencez à lire après qu'une condition bascule plus tard sont suivies à ce passage, et les clés que vous arrêtez de lire ne notifient plus cet abonné.
-- Patchez les nœuds dans `render()`, ou renvoyez `html\`...\``. Ne réassignez pas `innerHTML` (perd le focus / l'état des inputs). Préférez les mises à jour de listes avec clé plutôt que d'effacer les enfants.
+- Patchez les nœuds dans `render()`, renvoyez `html\`...\``, ou renvoyez un `Node` / `Node[]` depuis `h(...)`. Ne réassignez pas `innerHTML` (perd le focus / l'état des inputs). Préférez les mises à jour de listes avec clé plutôt que d'effacer les enfants. Renvoyer `undefined` conserve un rendu impératif. Renvoyer `null` / `false` vide `this.root`. Renvoyer `Node` / `Node[]` remplace les nœuds `<style>` de `build(root)` ; utilisez `adoptedStyleSheets` ou renvoyez `[style, ...]`.
 - Placez le texte utilisateur dans `textContent`, jamais en HTML.
 - En shadow DOM, écoutez sur les nœuds dans `root`, pas sur l'hôte (`event.target` est retargeté).
 - Appelez `this.update()` depuis les setters de propriétés personnalisées. Les setters `static props` et les attributs observés le font déjà.

@@ -700,7 +700,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 
 This portal leads with `jods/h` so the shell stays small. All three paths work; pick by tradeoff:
 
-1. `jods/h` - default here (smallest markup helper; retained DOM in `build`)
+1. `jods/h` - default here (smallest markup helper). `render()` may return a fresh `h(...)` tree. Keep retained DOM in `build(root)` when focus or node identity must survive a paint.
 2. `jods/html` - familiar Lit-style tagged templates when you prefer HTML in `render()`
 3. Plain `jods/element` - manual DOM bindings, no markup helper
 

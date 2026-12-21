@@ -595,7 +595,7 @@ Prefiere `XCounter.define("x-counter")` después del cuerpo de la clase (cero ri
 | `observedAttributes` | Se deriva de las claves primitivas de `static props` salvo que la subclase lo sobrescriba |
 | `root` | Shadow root cuando hay shadow, o el host en caso contrario |
 | `build(root)` | Configuración única del DOM (nunca al reconectar) |
-| `render()` | Parchea desde el store **en vivo**, o devuelve `html\`...\`` u otro valor `Symbol.for("jods.render")` (try/catch + tope de 8 giros) |
+| `render()` | Parchea desde el store **en vivo**, devuelve `html\`...\`` u otro valor `Symbol.for("jods.render")`, o devuelve un `Node` / `Node[]` para montarlo con `replaceChildren`. `undefined` conserva un pintado imperativo. `null` / `false` vacían `this.root` (try/catch + tope de 8 giros) |
 | `update()` | Programa un rerender agrupado; llámalo desde los setters de propiedades |
 | `attributeChangedCallback` | Sincroniza `static props` desde los atributos y luego llama a `update()` |
 | `onconnect` / `ondisconnect` | Recursos externos (escuchas de window, temporizadores). Un `onconnect()` solo de listeners mantiene un skip de hidratación; escrituras a store, props o atributos dentro confirman. |
@@ -639,7 +639,7 @@ const sel = h(
 );
 ```
 
-`h(tag, props?, ...children)`: pasa `null` como props cuando solo tienes hijos. `on*` + función → listener (nombres en minúsculas: `onclick`, no `onClick`); `.prop` se aplica después de los hijos; el resto de claves son atributos, incluido `style` solo como cadena. Omite hijos `null` / `undefined` / `false` / `true`. No pases cadenas no confiables a `onclick` ni a `.innerHTML`.
+`h(tag, props?, ...children)`: pasa `null` como props cuando solo tienes hijos. `on*` + función → listener (nombres en minúsculas: `onclick`, no `onClick`); `.prop` se aplica después de los hijos; el resto de claves son atributos, incluido `style` solo como cadena. Omite hijos `null` / `undefined` / `false` / `true`. No pases cadenas no confiables a `onclick` ni a `.innerHTML`. `JodsElement.render()` puede devolver el `Node` creado (o un `Node[]`); el elemento lo monta en `this.root`.
 
 ### 📄 `html` / `render` (`jods/html`)
 
