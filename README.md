@@ -81,7 +81,7 @@ Native custom elements that bridge plain jods stores into the DOM. `JodsElement.
 
 Three paths in recommended order. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
-#### 1. `jods/html` - recommended default (**2.93 kB** standalone / **4.69 kB** with `jods/element`, **0 B** when unused)
+#### 1. `jods/html` - recommended default (**2.93 kB** standalone / **4.68 kB** with `jods/element`, **0 B** when unused)
 
 ```js
 // counter-card.ts
@@ -125,7 +125,7 @@ XCounter.define("x-counter");
 
 `render()` may return a `Node` or `Node[]`. `JodsElement` mounts that value into `this.root`. Returning `undefined` keeps an imperative paint.
 
-#### 3. Plain `jods/element` - raw DOM (**1.97 kB**)
+#### 3. Plain `jods/element` - raw DOM (**1.96 kB**)
 
 ```js
 // counter-card.ts
@@ -165,7 +165,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | --- | --- | ---: | --- |
 | `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.58 kB** (`{ store }`); full main **6.48 kB** | [API](https://jods.run/api-reference) |
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.50 kB** | [Batch](https://jods.run/batch) |
-| `jods/element` | `JodsElement`, `define` | **1.97 kB** | [Web Components](https://jods.run/guides/web-components) |
+| `jods/element` | `JodsElement`, `define` | **1.96 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | **2.93 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/h` | `h` | **401 B** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | **522 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
