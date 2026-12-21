@@ -222,6 +222,23 @@ class XBadge extends JodsElement {
 XBadge.define("x-badge");
 ```
 
+Pass props after create or query. Direct assignment works for objects, arrays, and functions too:
+
+```ts
+const badge = document.createElement("x-badge") as XBadge;
+// or: const badge = document.querySelector<XBadge>("x-badge");
+badge.label = "Orders";
+badge.maxItems = 20;
+badge.user = { name: "Pip Hazel" };
+badge.onSelect = (id) => console.log(id);
+```
+
+How to pass props:
+
+1. **Declarative HTML attributes** (strings and primitives only): `<x-badge label="Orders" max-items="20"></x-badge>`
+2. **Parent-to-child binding** in `jods/html` (``.prop=${value}``) and `jods/h` (`h("x-badge", { label, maxItems, ".user": user })`)
+3. **Direct JS property assignment** after `createElement` / `querySelector` (works for objects, arrays, and functions too)
+
 In TypeScript, add matching `declare` fields on the subclass (`declare label: string`). Direct properties match native elements, so `jods/html` can bind `` .user=${user} `` and `jods/h` can pass `{ label, maxItems, ".user": user }`.
 
 Rules:

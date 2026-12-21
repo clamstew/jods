@@ -1,4 +1,4 @@
-/* Mockup C feature section — uses docs/src/css/tokens.css */
+/* Mockup C feature section - uses docs/src/css/tokens.css */
 
 .featuresContainer {
   padding: 4rem 0;
@@ -207,7 +207,7 @@ html[data-theme="dark"] .integrationIcon :global(.remixLogoMark) {
   overflow: visible;
 }
 
-/* React atom mark is wider than tall — keep it fully inside the pill */
+/* React atom mark is wider than tall - keep it fully inside the pill */
 .frameworkIconContainer :global(svg),
 .mainFrameworkIcon :global(svg) {
   overflow: visible;
@@ -315,7 +315,15 @@ html[data-theme="dark"] .integrationIcon :global(.remixLogoMark) {
   grid-column: span 2;
 }
 
-@media (max-width: 996px) {
+/* Tablet / split-screen: keep a 2-column grid instead of full-width stacks */
+@media (max-width: 1024px) {
+  .featuresGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Narrow mobile: single column only */
+@media (max-width: 640px) {
   .featuresGrid {
     grid-template-columns: 1fr;
   }
@@ -323,9 +331,7 @@ html[data-theme="dark"] .integrationIcon :global(.remixLogoMark) {
   .frameworkGrid {
     grid-template-columns: 1fr;
   }
-}
 
-@media (max-width: 720px) {
   .featuresGrid .featureCard {
     flex-direction: row;
     align-items: flex-start;
