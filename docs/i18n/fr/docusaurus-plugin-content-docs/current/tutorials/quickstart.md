@@ -15,7 +15,7 @@ Construisez un petit compteur d'écureuil avec jods. Vous créerez un store, un 
 - Garder chaque classe `JodsElement` dans son propre fichier
 - Lire `acorns` dans `render()` pour que l'élément suive automatiquement les changements et se repeigne
 - Renvoyer un markup style Lit depuis `render()` avec `jods/html`
-- Dériver le texte de l'UI avec `computed()`
+- Dériver le texte de l'UI avec `computed()` sur le store
 
 ## Arborescence cible
 
@@ -58,7 +58,7 @@ export const acorns = store({
   goal: 10,
 });
 
-export const status = computed(() =>
+acorns.status = computed(() =>
   acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
 );
 
@@ -75,7 +75,7 @@ export function resetAcorns() {
 }
 ```
 
-Les valeurs `computed()` autonomes sont des fonctions. Appelez `status()` pour lire la chaîne actuelle. Quand un computed est assigné à une propriété du store, vous le lisez comme une propriété.
+Quand un computed est assigné à une propriété du store, vous le lisez comme une propriété (`acorns.status`), pas comme un appel de fonction.
 
 **Point de contrôle :** importez le store dans la console du navigateur ou utilisez un `console.log(acorns.count)` temporaire et confirmez que c'est `0`.
 
@@ -89,18 +89,16 @@ import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 import {
   acorns,
-  status,
   addAcorn,
   removeAcorn,
   resetAcorns,
 } from "../stores/acorns";
 
 class AcornCounter extends JodsElement {
-
   render() {
     return html`
       <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
-      <p class="status">${status()}</p>
+      <p class="status">${acorns.status}</p>
       <div class="row">
         <button type="button" @click=${() => removeAcorn()}>Remove</button>
         <button type="button" @click=${() => addAcorn()}>Add</button>
@@ -119,19 +117,20 @@ class AcornCounter extends JodsElement {
 AcornCounter.define("acorn-counter");
 ```
 
-Conventions dans ce fichier :
+Idiomes dans ce fichier (détail complet dans le [guide Web Components](../guides/web-components#shared-idioms)) :
 
-- Une classe `JodsElement` par fichier
-- Lire `acorns` et `status()` dans `render()` suit automatiquement ces stores. Un `store = acorns` explicite reste pris en charge.
-- Renvoyez `html\`...\`` depuis `render()` ; `JodsElement` le monte dans `this.root`
-- Gardez le template à un seul point d'appel pour que les peintures suivantes mettent à jour les zones d'insertion sur place
-- Préférez `AcornCounter.define(tag)` après le corps de la classe (aucun piège d'ordre). `define(name, Class)` fonctionne aussi. `static { this.define(tag); }` doit se placer sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé (**0 B** en production).
+- Une classe `JodsElement` par fichier ; lire `acorns` dans `render()` suit automatiquement ce store
+- Préférez `AcornCounter.define(tag)` après le corps de la classe ; gardez le template `html` à un seul point d'appel
 
 :::tip 🪶 Remplacement pour un bundle plus petit
-Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h` (**401 B** standalone / **1.91 kB** avec `jods/element`). Les agents de code choisissent souvent `jods/h` quand chaque octet compte. Voir le [guide Web Components](../guides/web-components#jodsh-hyperscript-401-b-gzip).
+Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h`. Les agents de code choisissent souvent `jods/h` lorsque chaque octet compte. Voir le [guide Web Components](../guides/web-components#jodsh-hyperscript-401-b-gzip) et [Quand utiliser quoi](../guides/web-components#when-to-use-which) pour les tailles.
 :::
 
-**Point de contrôle :** après l'étape de montage suivante, Add / Remove changent le compteur.
+:::note 🛠️ HTML sans build
+Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez une [carte d'importation (import map) avec jods@3.3.0](#no-build-html-note) en bas de cette page.
+:::
+
+**Point de contrôle :** après l'étape de montage suivante, Ajouter / Retirer changent le compteur.
 
 ## 👉 Étape 4. Monter le composant
 
@@ -163,25 +162,25 @@ import "./components/acorn-counter";
 </html>
 ```
 
-Le CSS de démarrage optionnel se trouve dans l'[app d'exemple](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter/src/style.css). Light DOM plus une import `.css` standard est l'histoire de styles par défaut pour les apps ; voir [Styles](../guides/web-components#styling).
+Le CSS de démarrage optionnel se trouve dans l'[app d'exemple](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter/src/style.css). Light DOM plus une importation `.css` standard est l'histoire de styles par défaut pour les apps ; voir [Styles](../guides/web-components#styling).
 
 **Point de contrôle :** le compteur s'affiche sur la page et les boutons mettent à jour le compte.
 
-## 👉 Étape 5. Observer l'état calculé
+## 👉 Étape 5. Observer le statut calculé
 
 Cliquez sur **Add** jusqu'à ce que le compte atteigne `10`.
 
-**Point de contrôle :** l'état passe de `Keep going` à `Full jar!`. Reset le ramène.
+**Point de contrôle :** le statut bascule de `Keep going` à `Full jar!`. Reset le ramène.
 
-## Prochaines étapes
+## Étapes suivantes
 
 - Niveau 2 : [Construire un portail de chat LLM](./llm-portal) (~30 min)
-- Référence : [Guide Web Components](../guides/web-components) (y compris [Styles](../guides/web-components#styling))
+- Référence : [guide Web Components](../guides/web-components) (y compris [Styles](../guides/web-components#styling))
 - Référence : [Référence de l'API](../api-reference)
 
-## Note HTML sans build
+## Note HTML sans build {#no-build-html-note}
 
-Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez un import map :
+Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez une carte d'importation (import map) :
 
 ```html
 <!doctype html>
@@ -192,9 +191,9 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://esm.sh/jods@3.0.0",
-          "jods/element": "https://esm.sh/jods@3.0.0/element",
-          "jods/html": "https://esm.sh/jods@3.0.0/html"
+          "jods": "https://esm.sh/jods@3.3.0",
+          "jods/element": "https://esm.sh/jods@3.3.0/element",
+          "jods/html": "https://esm.sh/jods@3.3.0/html"
         }
       }
     </script>
@@ -207,7 +206,7 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
       import { html } from "jods/html";
 
       const acorns = store({ count: 0, goal: 10 });
-      const status = computed(() =>
+      acorns.status = computed(() =>
         acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
       );
 
@@ -215,7 +214,7 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
         render() {
           return html`
             <p>${acorns.count}</p>
-            <p>${status()}</p>
+            <p>${acorns.status}</p>
             <button @click=${() => acorns.count++}>Add</button>
           `;
         }
