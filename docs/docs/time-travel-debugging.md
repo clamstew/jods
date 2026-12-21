@@ -105,7 +105,7 @@ interface IHistory<T> {
 }
 ```
 
-`canBack`, `canForward`, `currentIndex`, and `entries` are reactive. Reading them inside `JodsElement.render()`, `computed()`, or `onUpdate()` tracks history navigation, including store mutations that record a new entry, `back()`, `forward()`, `travelTo()`, and `clear()`. Values update in the same turn as the history change. A same-store subscriber that reads `currentIndex` or `canBack` during that write sees the new navigation state once, including when the subscriber was registered before `history()` or the writes ran inside `batch()`. `entries` and `getEntries()` return the live entry array, not a snapshot.
+`canBack`, `canForward`, `currentIndex`, and `entries` are reactive. Reading them inside `JodsElement.render()`, `computed()`, or `onUpdate()` tracks history navigation, including store mutations that record a new entry, `back()`, `forward()`, `travelTo()`, and `clear()`. Values update in the same turn as the history change. A same-store subscriber that reads `currentIndex`, `canBack`, or `entries` during that write sees the committed navigation state once, including when the subscriber was registered before `history()` or the writes ran inside `batch()`. `entries[currentIndex]` is the live entry for that write. `entries` and `getEntries()` return the live entry array, not a snapshot.
 
 ## 💡 Advanced Examples
 
