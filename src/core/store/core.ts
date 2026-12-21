@@ -72,6 +72,7 @@ export function createStore<T extends StoreState>(
 
   // Assign sc to the liveProxyHandlerContext
   liveProxyHandlerContext.sc = subscriptionCtx;
+  for (const signal of signals.values()) (signal[0] as any).sc = subscriptionCtx; // sc: subscriptionContext
 
   const handler = createProxyHandler<T>(liveProxyHandlerContext);
   const proxyTarget = { ...initialState } as T;

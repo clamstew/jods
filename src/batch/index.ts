@@ -28,7 +28,9 @@ import {
   endSignalNotificationDeferral,
   flushDeferredMarkDirtyCallbacks,
   flushDeferredSignalNotifications,
-  resetSignalNotificationDeferral,
+  beginStoreQueues,
+  endStoreQueues,
+  withStoreQueues,
 } from "../core/store/signal";
 import type { Subscriber } from "../types";
 import {
@@ -43,6 +45,7 @@ import { isPlainObject } from "../core/store/traps/helpers";
 import {
   batchStack,
   isBatchActive,
+  isBatchingStore,
   type BatchStoreContext,
 } from "../core/batch-hook";
 import type { SubscriptionContext } from "../core/store/subscription";
@@ -91,40 +94,58 @@ function mergeNestedBatch(
   child.changes.forEach((value, key) => parent.changes.set(key, value));
 }
 
+function frameFor(sc: object) { // sc: subscriptionContext
+  for (let i = batchStack.length; i--; )
+    if (batchStack[i].sx.pc.sc === sc) return batchStack[i];
+}
+
+function finishFrame(frame: (typeof batchStack)[number], outer: boolean): void {
+  const parent = frameFor(frame.sx.pc.sc);
+  if (!outer && parent) return mergeNestedBatch(frame, parent);
+  if (frame.changes.size) applyBatchedChanges(frame.sx, frame.changes);
+  else {
+    frame.sx.pc.sc[STORE_QUIET] = false;
+    flushOuterBatchNotifications(frame.sx);
+  }
+}
+
 function flushOuterBatchNotifications<T extends StoreState>(
   sx: BatchStoreContext<T> // sx: batchStoreContext
 ): void {
   const { pc, proxy } = sx;
   const { sc, signals, ck } = pc;
 
-  flushDeferredMarkDirtyCallbacks();
-  markAllComputedDirty(proxy, ck);
+  withStoreQueues(sc, () => {
+    flushDeferredMarkDirtyCallbacks();
+    markAllComputedDirty(proxy, ck);
 
-  bumpStoreGen(sc);
-  const previous = pc.pb.value;
-  const current = getState_impl(signals, ck, proxy);
-  pc.pb.value = current;
-  sc[STORE_SNAP] = { current, previous };
+    bumpStoreGen(sc);
+    const previous = pc.pb.value;
+    const current = getState_impl(signals, ck, proxy);
+    pc.pb.value = current;
+    sc[STORE_SNAP] = { current, previous };
 
-  try {
-    flushDeferredSignalNotifications();
-    if (sc.active.size) {
-      const notified = new Set<Subscriber<T>>();
-      const gen = sc[STORE_GEN];
-      const run = (sub: Subscriber<T>) => {
-        if (notified.has(sub) || !sc.active.has(sub)) return;
-        const callback = sc.cbs.get(sub);
-        notified.add(sub);
-        if (callback) {
-          if ((callback as any).__gen !== gen) callback(); // __gen: notify generation
-        } else if (typeof sub === "function") sub(current, previous);
-      };
-      for (const sub of sc.globals) run(sub);
+    try {
+      flushDeferredSignalNotifications();
+      if (sc.active.size) {
+        const notified = new Set<Subscriber<T>>();
+        const gen = sc[STORE_GEN];
+        const run = (sub: Subscriber<T>) => {
+          if (notified.has(sub) || !sc.active.has(sub)) return;
+          const callback = sc.cbs.get(sub);
+          notified.add(sub);
+          if (callback) {
+            if ((callback as any).__gen !== gen) callback(); // __gen: notify generation
+          } else if (typeof sub === "function") sub(current, previous);
+        };
+        for (const sub of sc.globals) run(sub);
+      }
+    } finally {
+      sc[STORE_SNAP] = null;
+      endSignalNotificationDeferral();
+      endStoreQueues(sc);
     }
-  } finally {
-    sc[STORE_SNAP] = null;
-    endSignalNotificationDeferral();
-  }
+  });
 }
 
 function applyBatchedChanges<T extends StoreState>(
@@ -157,6 +178,7 @@ function applyBatchedChanges<T extends StoreState>(
 /**
  * Run `fn` and coalesce store writes into one subscriber notification.
  * Nested batches merge into the parent. Throws rethrow after cleanup.
+ * Nested throws unwind only that batch's frames.
  * `batchName` is accepted for debugging labels and is currently unused.
  */
 export function batch<T extends object, R>(
@@ -165,8 +187,10 @@ export function batch<T extends object, R>(
   _batchName?: string
 ): R {
   const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
-  const isOuterBatch = !batchStack.length;
   const { sc: context } = sx.pc;
+  let keep = 0;
+  for (let i = batchStack.length; i--; ) if (batchStack[i].sx.pc.sc === context) keep++;
+  const isOuterBatch = !keep;
   const prevQuiet = context[STORE_QUIET];
 
   // Detach before the batch is active so exotic previous-state reads cannot
@@ -175,7 +199,8 @@ export function batch<T extends object, R>(
     sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
   }
 
-  batchStack.push({ changes: new Map(), sx });
+  const frame = { changes: new Map(), sx };
+  batchStack.push(frame);
   context[STORE_QUIET] = true;
 
   let result!: R;
@@ -183,6 +208,7 @@ export function batch<T extends object, R>(
 
   try {
     if (isOuterBatch) {
+      beginStoreQueues(context);
       beginSignalNotificationDeferral();
     }
     result = fn();
@@ -190,27 +216,31 @@ export function batch<T extends object, R>(
   } catch (e) {
     error = e;
   } finally {
-    if (batchStack.length) {
-      const currentBatch = batchStack.pop()!;
-      if (isOuterBatch) {
-        if (currentBatch.changes.size) {
-          applyBatchedChanges(currentBatch.sx, currentBatch.changes);
-        } else {
-          context[STORE_QUIET] = false;
-          flushOuterBatchNotifications(currentBatch.sx);
-        }
-      } else {
-        mergeNestedBatch(currentBatch, batchStack[batchStack.length - 1]);
-      }
+    const i = batchStack.lastIndexOf(frame);
+    if (i >= 0) {
+      batchStack.splice(i, 1);
+      finishFrame(frame, isOuterBatch);
     }
 
     if (isOuterBatch) context[STORE_QUIET] = prevQuiet;
 
     if (error !== undefined) {
-      batchStack.length = 0;
-      resetSignalNotificationDeferral();
-      context[STORE_QUIET] = prevQuiet;
-      context.pb.value = getState_impl(sx.pc.signals, sx.pc.ck, sx.proxy);
+      let depth = 0;
+      for (let n = batchStack.length; n--; )
+        if (batchStack[n].sx.pc.sc === context) depth++;
+      while (depth-- > keep)
+        for (let n = batchStack.length; n--; )
+          if (batchStack[n].sx.pc.sc === context) {
+            batchStack.splice(n, 1);
+            break;
+          }
+      if (!isBatchingStore(context)) {
+        context[STORE_QUIET] = prevQuiet;
+        if (isOuterBatch) {
+          endStoreQueues(context);
+          context.pb.value = getState_impl(sx.pc.signals, sx.pc.ck, sx.proxy);
+        }
+      }
       throw error;
     }
   }
@@ -228,9 +258,10 @@ export function beginBatch<T extends object>(
 ): void {
   const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
   const { sc: context } = sx.pc;
-  if (!batchStack.length) {
+  if (!isBatchingStore(context)) {
     sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
     context[STORE_QUIET0] = context[STORE_QUIET];
+    beginStoreQueues(context);
     beginSignalNotificationDeferral();
   }
   context[STORE_QUIET] = true;
@@ -244,9 +275,10 @@ export function commitBatch(): void {
   const currentBatch = batchStack.pop()!;
   const ctx = currentBatch.sx;
   const { sc: context } = ctx.pc;
+  const parent = frameFor(context);
 
-  if (batchStack.length) {
-    mergeNestedBatch(currentBatch, batchStack[batchStack.length - 1]);
+  if (parent) {
+    mergeNestedBatch(currentBatch, parent);
     return;
   }
 
@@ -256,7 +288,6 @@ export function commitBatch(): void {
     context[STORE_QUIET] = false;
     flushOuterBatchNotifications(ctx);
   }
-
   if (context[STORE_QUIET0] !== undefined) {
     context[STORE_QUIET] = context[STORE_QUIET0];
     delete context[STORE_QUIET0];

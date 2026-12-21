@@ -2,7 +2,7 @@ import { ComputeFunction } from "../types";
 import {
   getCurrentSubscriber,
   setCurrentSubscriber,
-  isSignalNotificationDeferred,
+  isStoreNotificationDeferred,
   flagPendingComputedSubscriber,
   flushPendingComputedSubscribers,
   queuePendingCallback,
@@ -96,7 +96,7 @@ export function computed<T, S = any>(
       // During jods/batch, queue store trackers (`._j`) for the flush phase:
       // they are not on root signals. Still cascade branded markDirty (`__m`)
       // so chained computeds stay fresh for mid-batch reads.
-      const deferred = isSignalNotificationDeferred();
+      const deferred = isStoreNotificationDeferred();
       // Snapshot: retrack during a sync cascade must not re-queue the same
       // entry into a live Set.forEach (infinite loop).
       for (const subscriber of [...subscribers]) {

@@ -32,6 +32,8 @@ export function isBatchingStore(sc: object): boolean { // sc: subscriptionContex
   return batchStack.some((b) => b.sx.pc.sc === sc);
 }
 
-export function recordBatchChange(key: string, value: any): void {
-  if (batchStack.length) batchStack[batchStack.length - 1].changes.set(key, value);
+export function recordBatchChange(sc: object, key: string, value: any): void { // sc: subscriptionContext
+  for (let i = batchStack.length; i--; )
+    if (batchStack[i].sx.pc.sc === sc)
+      return void batchStack[i].changes.set(key, value);
 }
