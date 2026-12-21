@@ -138,7 +138,7 @@ export class JodsElement extends HTMLElement {
   declare _n?: number; // _n: paint spin count
   declare _pv?: PropsBag; // _pv: prop values
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
-  declare _hc?: number; // _hc: html committed
+  declare _hd?: number; // _hd: hydrate dirty
   declare static hydrate?: boolean;
   build?(root: ParentNode): void;
   onconnect?(): void;
@@ -233,7 +233,7 @@ export class JodsElement extends HTMLElement {
         pv[key] = next;
       }
     }
-    this.update();
+    if (this.isConnected || this._s) this.update();
   }
   disconnectedCallback(): void {
     this._q();
@@ -254,14 +254,15 @@ export class JodsElement extends HTMLElement {
         "[jods/element] render() is targeting Light DOM while the Declarative Shadow DOM root hides it. Add static shadow = true."
       );
     let first = !this._root;
+    let f: any; // f: first-connect static child
     if (first) {
       const o = (this.constructor as any).shadow; // o: shadow option
       this._root = o
         ? this.shadowRoot || this.attachShadow(o == 1 ? { mode: "open" } : o)
         : this;
+      f = this.root.firstElementChild;
       this.build?.(this.root);
     }
-    this.onconnect?.();
     const ss = this.stores || ([].concat as any)(this.store || []); // ss: stores
     const s = (this._s = []) as any; // s: subscriber bag
     s.n = first; // n: paint pending
@@ -282,15 +283,21 @@ export class JodsElement extends HTMLElement {
         }
       });
     } catch (e) {
-      this._paint(1);
+      this._paint(f);
       this._q();
       throw e;
     }
-    this._paint(1);
+    this.onconnect?.();
+    if (this.onconnect) this._hd = 1;
+    this._paint(f);
   }
   update(): void {
     const s = this._subs;
-    if (!s || s.t) return; // t: update scheduled
+    if (!s) {
+      this._hd = 1;
+      return;
+    }
+    if (s.t) return; // t: update scheduled
     s.t = 1;
     queueMicrotask(() => {
       if (!s.t || this._subs !== s) return;
@@ -298,8 +305,8 @@ export class JodsElement extends HTMLElement {
       this._paint();
     });
   }
-  _paint(p?: number): void | number {
-    // p: connect/reconnect paint
+  _paint(f?: any): void | number {
+    // f: first-connect static child
     const s: any = this._s || []; // s: subscriber bag
     if ((this._n = -~this._n!) > 8) {
       if (process.env.NODE_ENV !== "production")
@@ -312,17 +319,8 @@ export class JodsElement extends HTMLElement {
       try {
         const v: any = this.render?.(); // v: render result
         const fn = v?.[Symbol.for("jods.render")]; // fn: html commit
-        if (
-          !(
-            p &&
-            (this.constructor as any).hydrate &&
-            !this._hc &&
-            this.root.firstElementChild
-          )
-        ) {
+        if (!(f && (this.constructor as any).hydrate && !this._hd))
           fn?.bind?.(v)?.(this.root);
-          if (fn) this._hc = 1;
-        }
       } catch (e) {
         console.error(e);
       } finally {
