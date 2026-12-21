@@ -177,7 +177,9 @@ Generates a detailed diff object showing changes between two states.
 | `oldState` | `Object` | Previous state to compare |
 | `newState` | `Object` | Current state to compare  |
 
-**Returns:** An object detailing the differences between states
+**Returns:** An object detailing the differences between states, or `undefined` when the inputs are deeply equal.
+
+`diff()` walks cycles with ancestor tracking, so a circular property is reported as `{ __circular: true }` under any key name. Shared non-cyclic references (the same object under two sibling keys) are compared on each path.
 
 **Example:**
 

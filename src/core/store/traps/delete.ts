@@ -7,6 +7,19 @@ import { isBatchingStore } from "../../batch-hook";
 import { queueSignalSubscribers } from "../signal";
 import { ExtendedProxyContext } from "./helpers";
 import { bumpStoreGen, STORE_QUIET } from "../store-meta";
+import type { Signal } from "../../../types";
+
+/** Drop a deleted-key signal when no computed markDirty still holds it. */
+function dropIdleTombstone(
+  signals: Map<string, Signal<any>>,
+  key: string
+): void {
+  const signal = signals.get(key);
+  if (!signal || !(signal[0] as any).__del) return; // __del: deleted tombstone
+  const subs = (signal[0] as any).subscribers as Set<() => void> | undefined;
+  if (subs) for (const cb of subs) if ((cb as any).__m) return; // __m: markDirty brand
+  signals.delete(key);
+}
 
 export function deletePropertyTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -32,11 +45,13 @@ export function deletePropertyTrap<T extends StoreState>(
 
     if (batching) {
       queueStoreTrackersForKey(sc, key);
+      dropIdleTombstone(signals, key);
       return true;
     }
 
     bumpStoreGen(sc);
     if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
+    dropIdleTombstone(signals, key);
     return true;
   }
 
