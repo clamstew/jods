@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync, cpSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,11 +6,14 @@ import { getJodsApi } from "../api.js";
 import { resolveJods } from "../resolve.js";
 
 const repoRoot = resolve(process.cwd(), "../..");
+const jodsVersion = (
+  JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as { version: string }
+).version;
 
 describe("resolveJods", () => {
   it("resolves the local repo dist when projectDir is omitted", () => {
     const resolved = resolveJods();
-    expect(resolved.version).toBe("3.2.0");
+    expect(resolved.version).toBe(jodsVersion);
     expect(resolved.distDir.endsWith("dist")).toBe(true);
   });
 
