@@ -9,11 +9,18 @@ export default defineConfig({
     "process.env.DEBUG": JSON.stringify("none"),
   },
   resolve: {
-    alias: {
-      // Benchmark source against the local package, not published dist.
-      jods: resolve(__dirname, "../src/index.ts"),
-      "jods/batch": resolve(__dirname, "../src/batch/index.ts"),
-    },
+    alias: [
+      // More-specific subpath first — a bare `jods` string alias can shadow
+      // `jods/batch` depending on Vite/Vitest resolve order.
+      {
+        find: "jods/batch",
+        replacement: resolve(__dirname, "../src/batch/index.ts"),
+      },
+      {
+        find: "jods",
+        replacement: resolve(__dirname, "../src/index.ts"),
+      },
+    ],
   },
   test: {
     environment: "node",

@@ -140,11 +140,5 @@ export function getTrap<T extends StoreState>(
 
   return valueFromSignal === null || typeof valueFromSignal !== "object"
     ? valueFromSignal
-    : context.makeReactive(valueFromSignal, () => {
-        const sig = signals.get(key);
-        if (sig) {
-          (sig[0] as any).N = 1; // N: force write after revive
-          sig[1](sig[0]());
-        }
-      }, key);
+    : context.makeReactive(valueFromSignal, signal, key);
 }

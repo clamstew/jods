@@ -8,7 +8,7 @@ export interface ExtendedProxyContext<T extends StoreState>
   proxiedCache: WeakMap<object, any>;
   makeReactive: (
     value: any,
-    notifyParent?: () => void,
+    notifyParent?: any, // fn | signal bump tuple
     currentPath?: string
   ) => any;
 }

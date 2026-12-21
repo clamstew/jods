@@ -90,11 +90,11 @@ export function createProxyHandler<T extends StoreState>(
     flushDeferredSignalNotifications();
   }
 
-  // Create the makeReactive function for nested objects
-  // Now accepts optional path for computed property tracking
+  // makeReactive: `notifyParent` is a parent bubble fn OR a signal bump tuple.
+  // Notify closure is built only on cache miss (deep cached hops stay alloc-free).
   function makeReactiveImpl(
     value: any,
-    notifyParent?: () => void,
+    notifyParent?: any, // fn | signal bump tuple
     currentPath?: string
   ): any {
     const rawValue = getRawValue(value);
@@ -109,6 +109,14 @@ export function createProxyHandler<T extends StoreState>(
     if (cached) return cached;
 
     if (!isPlainObject(rawValue) && !Array.isArray(rawValue)) return rawValue;
+
+    // notify: bubble nested mutate (signal bump or parent fn)
+    const notify = () => {
+      if (Array.isArray(notifyParent)) {
+        (notifyParent[0] as any).N = 1; // N: force write after revive
+        notifyParent[1](notifyParent[0]());
+      } else notifyParent?.();
+    };
 
     // Nested signals are lazy (#92): Map allocated on first tracked read only.
     let nestedSignals: Map<string | symbol, any> | undefined;
@@ -157,7 +165,7 @@ export function createProxyHandler<T extends StoreState>(
                   if (typeof p !== "symbol")
                     sig[1](p === "length" ? target.length : target[p as any]);
                 }
-              if (!nestedContainer && notifyParent) notifyParent();
+              if (!nestedContainer) notify();
             };
             if (!isBatchActive() && !context.sc?.[STORE_QUIET]) deferFlush(sync);
             else sync();
@@ -193,15 +201,11 @@ export function createProxyHandler<T extends StoreState>(
         // Cache by prop + raw identity. On hit, still refresh objectToPath —
         // a moved/shared subtree keeps the same proxy but may live under a
         // new root key; nested writes attribute via objectToPath (#89 review).
+        // Pass localSignal (bump) or parent notify — closure built on miss only.
         const parentPath = objectToPath.get(target);
         return makeReactiveImpl(
           valueFromLocalSignal,
-          () => {
-            if (localSignal) {
-              (localSignal[0] as any).N = 1; // N: force write after revive
-              localSignal[1](localSignal[0]());
-            } else notifyParent?.();
-          },
+          localSignal || notify,
           (parentPath ? parentPath + "." : "") + String(prop)
         );
       },
@@ -237,7 +241,7 @@ export function createProxyHandler<T extends StoreState>(
 
         // Mutate the raw target first so subscribers never see a signal value
         // that disagrees with the underlying object.
-        Reflect.set(target, prop, rawNewValue);
+        (target as any)[prop] = rawNewValue;
         const lenChanged = isArr && target.length !== prevLen;
         if (!Object.is(currentValue, rawNewValue) || lenChanged) {
           const writeSignals = () => {
@@ -272,8 +276,7 @@ export function createProxyHandler<T extends StoreState>(
           const rootKey = rootKeyOf(target);
           if (existing) existing[1](undefined);
           nestedSignals?.delete(prop);
-          if (!parentPath?.includes(".") && notifyParent)
-            notifyParent();
+          if (!parentPath?.includes(".")) notify();
           if (rootKey) notifyRootKeySubscribers(rootKey);
           return true;
         }
