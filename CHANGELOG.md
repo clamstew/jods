@@ -1,5 +1,23 @@
 # jods
 
+## 3.4.0
+
+### Minor Changes
+
+- [#259](https://github.com/clamstew/jods/pull/259) [`826842d`](https://github.com/clamstew/jods/commit/826842df5478697f16d4ea7b8195a659b53d6148) Thanks [@clamstew](https://github.com/clamstew)! - Let `JodsElement.render()` return a `Node` or `Node[]` so `jods/h` components can mount with `return h(...)`. The paint path uses `replaceChildren` on `this.root`. Returning `undefined` still keeps an imperative `render()`. Returning `null` or `false` clears children. Existing `jods/html` results and `static hydrate = true` stay compatible.
+
+- [#252](https://github.com/clamstew/jods/pull/252) [`fedceda`](https://github.com/clamstew/jods/commit/fedcedab7cb9056a2f79ba647b0c07fd7bac0377) Thanks [@clamstew](https://github.com/clamstew)! - Make `jods/history` navigation state reactive. `canBack`, `canForward`, `currentIndex`, and `entries` update in the same turn as recording, travel, and `clear()`, so `JodsElement.render()`, `computed()`, and `onUpdate()` can track undo/redo without a timer. `entries` and `getEntries()` return the live entry array.
+
+- [#244](https://github.com/clamstew/jods/pull/244) [`dbaa9e4`](https://github.com/clamstew/jods/commit/dbaa9e4f692bf5614a1f3fec80b737ae1f5bd7ce) Thanks [@clamstew](https://github.com/clamstew)! - Add opt-in `static hydrate = true` on `JodsElement` so connect can keep existing static or server-rendered Light DOM or open Declarative Shadow DOM until the first update. Development builds warn when an open Declarative Shadow DOM root is present without `static shadow = true`.
+
+- [#265](https://github.com/clamstew/jods/pull/265) [`c625955`](https://github.com/clamstew/jods/commit/c625955f010aff234a3d478c3a1a4f878eafcb06) Thanks [@clamstew](https://github.com/clamstew)! - Improve TypeScript inference for `h()`, `JodsElement`, and `store()` computed keys. `h("button")` infers `HTMLButtonElement`, custom elements declared on `HTMLElementTagNameMap` infer their class, `JodsElement.root` is `ShadowRoot | this`, and `store({ doubled: computed(...) })` reads `doubled` as a required readonly value of the computed return type. `StoreData` is exported from `jods` so declaration emit can name the store type. Runtime output is unchanged.
+
+### Patch Changes
+
+- [#261](https://github.com/clamstew/jods/pull/261) [`a7370b0`](https://github.com/clamstew/jods/commit/a7370b0b24537416761ade38f4c522d9ab462455) Thanks [@clamstew](https://github.com/clamstew)! - Detect `diff()` cycles for any property name, compare shared non-cyclic references on each path, and prune deleted-key tombstones when no subscriber still holds them. `json()` also skips deleted-key tombstones.
+
+- [#263](https://github.com/clamstew/jods/pull/263) [`6860070`](https://github.com/clamstew/jods/commit/686007024f5519c4418b43927ca990dda32be9c1) Thanks [@clamstew](https://github.com/clamstew)! - Keep the store proxy target in sync when `setState` writes keys, and warn in development when `setState` targets a read-only `computed()` key.
+
 ## 3.3.0
 
 ### Minor Changes
