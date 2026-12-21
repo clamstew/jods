@@ -123,25 +123,21 @@ import { h } from "jods/h";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  declare b: HTMLElement;
-
-  build(root: ParentNode) {
-    this.b = h("b");
-    root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
-      this.b,
-      h("button", { onclick: () => counter.count++ }, "+")
-    );
-  }
-
   render() {
-    this.b.textContent = String(counter.count);
+    return [
+      h("button", { onclick: () => counter.count-- }, "-"),
+      " ",
+      h("b", null, String(counter.count)),
+      " ",
+      h("button", { onclick: () => counter.count++ }, "+"),
+    ];
   }
 }
 XCounter.define("x-counter");
 `,
     notes: [
       "jods/h is the #1 default for agents: chrome, layout, and retained hot paths.",
+      "JodsElement.render() may return h(...) or a Node[]. The element mounts that value into this.root.",
       AUTO_TRACK_GUIDANCE,
       "For focused inputs, prefer jods/html or build the input once and update properties in render().",
     ],

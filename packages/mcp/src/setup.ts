@@ -133,17 +133,14 @@ import { h } from "jods/h";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  declare b: HTMLElement;
-  build(root: ParentNode) {
-    this.b = h("b");
-    root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
-      this.b,
-      h("button", { onclick: () => counter.count++ }, "+")
-    );
-  }
   render() {
-    this.b.textContent = String(counter.count);
+    return [
+      h("button", { onclick: () => counter.count-- }, "-"),
+      " ",
+      h("b", null, String(counter.count)),
+      " ",
+      h("button", { onclick: () => counter.count++ }, "+"),
+    ];
   }
 }
 XCounter.define("x-counter");
