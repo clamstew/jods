@@ -237,7 +237,7 @@ export class JodsElement extends HTMLElement {
   }
   setAttribute(name: string, value: string): void {
     super.setAttribute(name, value);
-    this._hd = 1;
+    if (!this._s) this._hd = 1;
   }
   disconnectedCallback(): void {
     this._q();
@@ -287,19 +287,31 @@ export class JodsElement extends HTMLElement {
         }
       });
     } catch (e) {
-      this._paint();
+      this._paint(f);
       this._q();
       throw e;
     }
-    let hyd = f && (this.constructor as any).hydrate && !this._hd; // hyd: hydrate skip candidate
-    if (hyd) this._paint(f);
-    this.onconnect?.();
-    if (!hyd || this._hd) this._paint();
+    // Track before onconnect so auto-tracked store writes there can dirty the skip.
+    const hyd = !!(f && (this.constructor as any).hydrate && !this._hd); // hyd: hydrate skip candidate
+    if (hyd) {
+      this._paint(f);
+      this.onconnect?.();
+      const bag = this._subs as any; // bag: committed subscriber bag
+      if (this._hd || bag?.t) { // t: update scheduled
+        if (bag) bag.t = 0;
+        this._paint();
+      }
+    } else {
+      this.onconnect?.();
+      this._paint(f);
+    }
   }
   update(): void {
-    this._hd = 1;
     const s = this._subs;
-    if (!s) return;
+    if (!s) {
+      this._hd = 1;
+      return;
+    }
     if (s.t) return; // t: update scheduled
     s.t = 1;
     queueMicrotask(() => {
@@ -322,7 +334,8 @@ export class JodsElement extends HTMLElement {
       try {
         const v: any = this.render?.(); // v: render result
         const fn = v?.[Symbol.for("jods.render")]; // fn: html commit
-        if (!(f && !this._hd)) fn?.bind?.(v)?.(this.root);
+        if (!(f && (this.constructor as any).hydrate && !this._hd))
+          fn?.bind?.(v)?.(this.root);
       } catch (e) {
         console.error(e);
       } finally {
