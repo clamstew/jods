@@ -26,3 +26,20 @@ export const isPlainObject = (value: unknown): value is Record<string, any> => {
 
 export const arrayMutatorMethods =
   "push,pop,shift,unshift,splice,sort,reverse".split(",");
+
+/** Drop deleted-key tombstones that no signal subscriber or `sd` entry holds. */
+export function pruneIdleTombstones(
+  signals: Map<string, { 0: () => any }>,
+  sd: Map<any, Set<string>>, // sd: subscriberDeps
+  key?: string
+): void {
+  const drop = (k: string) => {
+    const signal = signals.get(k);
+    if (!signal || !(signal[0] as any).__del) return; // __del: deleted tombstone
+    if ((signal[0] as any).subscribers?.size) return;
+    for (const deps of sd.values()) if (deps.has(k)) return;
+    signals.delete(k);
+  };
+  if (key) drop(key);
+  else for (const k of [...signals.keys()]) drop(k);
+}

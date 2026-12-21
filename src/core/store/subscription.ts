@@ -12,6 +12,7 @@ import {
 import { subscriberBag, installBag } from "./subscriber-bag";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl, snapshotForSubscriber } from "./state";
+import { pruneIdleTombstones } from "./traps/helpers";
 import {
   STORE_GEN,
   STORE_SNAP,
@@ -272,6 +273,7 @@ export const subscribe_impl = <T extends StoreState>(
 
     context.sd.delete(subscriber);
     context.cbs.delete(subscriber);
+    pruneIdleTombstones(context.signals, context.sd); // sd: subscriberDeps
   };
 
   // Connect-time bag only. `JodsElement` marks its own `subscribe()` call;

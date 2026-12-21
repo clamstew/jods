@@ -162,3 +162,126 @@ describe("JodsElement auto-track after delete and re-add", () => {
     expect(el.textContent).toBe("c");
   });
 });
+
+async function exerciseBoundReadd(
+  kind: "assign" | "field" | "stores",
+  mode: "assign" | "batch" | "setState"
+) {
+  const s = store({ show: "on", temp: "a" as string | undefined });
+  class El extends JodsElement {
+    store = kind === "field" ? s : undefined;
+    stores = kind === "stores" ? [s] : undefined;
+    render() {
+      this.textContent = s.show + ":" + s.temp;
+    }
+  }
+  define(`del-bound-${++uid}`, El);
+  const el = new El();
+  if (kind === "assign") el.store = s;
+  document.body.appendChild(el);
+  expect(el.textContent).toBe("on:a");
+
+  if (mode === "batch") {
+    batch(s, () => {
+      delete s.temp;
+    });
+  } else {
+    delete s.temp;
+  }
+  await tick();
+  expect(el.textContent).toBe("on:undefined");
+  expect(signalsOf(s).has("temp")).toBe(true);
+
+  if (mode === "setState") s.setState({ temp: "b" });
+  else s.temp = "b";
+  await tick();
+  expect(el.textContent).toBe("on:b");
+
+  if (mode === "setState") s.setState({ temp: "c" });
+  else s.temp = "c";
+  await tick();
+  expect(el.textContent).toBe("on:c");
+}
+
+describe("JodsElement instance bindings after delete and re-add", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it.each([
+    ["el.store = s", "assign"],
+    ["store = s class field", "field"],
+    ["stores = [s]", "stores"],
+  ] as const)("%s re-renders after delete and re-add of a multi-key read", async (_label, kind) => {
+    await exerciseBoundReadd(kind, "assign");
+  });
+
+  it.each([
+    ["el.store = s", "assign"],
+    ["store = s class field", "field"],
+    ["stores = [s]", "stores"],
+  ] as const)("%s re-renders after batched delete and re-add", async (_label, kind) => {
+    await exerciseBoundReadd(kind, "batch");
+  });
+
+  it.each([
+    ["el.store = s", "assign"],
+    ["store = s class field", "field"],
+    ["stores = [s]", "stores"],
+  ] as const)("%s re-renders after delete and setState re-add", async (_label, kind) => {
+    await exerciseBoundReadd(kind, "setState");
+  });
+
+  it("prunes a retained tombstone after disconnect", async () => {
+    const s = store({ show: "on", temp: "a" as string | undefined });
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = s.show + ":" + s.temp;
+      }
+    }
+    define(`del-disc-${++uid}`, El);
+    const el = new El();
+    document.body.appendChild(el);
+    delete s.temp;
+    await tick();
+    expect(signalsOf(s).has("temp")).toBe(true);
+
+    el.remove();
+    expect(signalsOf(s).has("temp")).toBe(false);
+  });
+
+  it("prunes tombstones across 10000-key churn with no remaining subscribers", () => {
+    const s = store<Record<string, number>>({});
+    const signals = signalsOf(s);
+    for (let i = 0; i < 10000; i++) {
+      const key = "k" + i;
+      s[key] = i;
+      delete s[key];
+    }
+    expect(signals.size).toBe(0);
+  });
+
+  it("prunes tombstones across 10000-key churn after a bound element disconnects", async () => {
+    const s = store<Record<string, number | string>>({ show: "on" });
+    class El extends JodsElement {
+      store = s;
+      render() {
+        this.textContent = String(s.show);
+      }
+    }
+    define(`del-churn-${++uid}`, El);
+    const el = new El();
+    document.body.appendChild(el);
+    el.remove();
+
+    const signals = signalsOf(s);
+    for (let i = 0; i < 10000; i++) {
+      const key = "k" + i;
+      s[key] = i;
+      delete s[key];
+    }
+    expect(signals.has("show")).toBe(true);
+    expect(signals.size).toBe(1);
+  });
+});
