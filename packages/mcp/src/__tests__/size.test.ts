@@ -20,14 +20,14 @@ describe("estimate_bundle_size", () => {
   it("returns size-limit production figures beside unbundled dist estimates", () => {
     const result = estimateBundleSize({ subpaths: ["jods"] });
     expect(result.note).toMatch(/unbundled/i);
-    expect(result.note).toMatch(/4\.67 kB/);
-    expect(result.note).toMatch(/6\.43 kB/);
+    expect(result.note).toMatch(/4\.69 kB/);
+    expect(result.note).toMatch(/6\.44 kB/);
     expect(result.sizeLimit.entries.jods).toEqual(
       expect.objectContaining({
-        storeBytes: 4674,
-        storeFormatted: "4.67 kB",
-        fullMainBytes: 6430,
-        fullMainFormatted: "6.43 kB",
+        storeBytes: 4691,
+        storeFormatted: "4.69 kB",
+        fullMainBytes: 6443,
+        fullMainFormatted: "6.44 kB",
       })
     );
     expect(result.totalBytes).toBeGreaterThan(result.sizeLimit.entries.jods.fullMainBytes);

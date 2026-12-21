@@ -1159,16 +1159,25 @@ For more details on the reactivity system, see the [Fine-grained Reactivity](/fi
 #### API
 
 ```ts
-function store<T extends Record<string, any>>(initialState: T): T & Store<T>;
+function store<T extends Record<string, any>>(
+  initialState: T
+): StoreData<T> & Store<StoreData<T>>;
 
 interface Store<T> {
   getState(): T;
+  setState(partial: Partial<T>): {
+    changedKeys: Set<string>;
+    prevState: T;
+    currentState: T;
+  } | null;
   subscribe(
     subscriber: (state: T, prevState: T) => void,
     options?: { skipInitialCall?: boolean }
   ): () => void;
 }
 ```
+
+`StoreData<T>` unwraps `computed()` keys to their return types (required computed keys are readonly) and is exported from `jods`.
 
 #### Methods
 
