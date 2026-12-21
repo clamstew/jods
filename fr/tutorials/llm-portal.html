@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.66d35288.css">
-<script src="/fr/assets/js/runtime~main.dd7c3c58.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.420da4b6.js" defer="defer"></script>
 <script src="/fr/assets/js/main.ad35682c.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -135,7 +135,7 @@
 <li>Remplacez les tableaux et objets passés via <code>static props</code>. Ne les mutez pas en place.</li>
 <li>Utilisez <code>store()</code> pour les collections mutables et l&#x27;état par instance.</li>
 <li>Utilisez <code>reconcileList</code> depuis <code>jods/list</code> lorsque les lignes contiennent des inputs ou doivent conserver le focus.</li>
-<li>Ajoutez <code>jods/persist</code> (<strong>4.00 kB</strong>) pour la sauvegarde automatique, <code>jods/persist/local</code> lorsque vous n&#x27;avez besoin que de <code>localStorage</code>, ou <code>jods/persist/indexeddb</code> pour une persistance IndexedDB légère. Ajoutez <code>jods/history</code> (<strong>3.84 kB</strong>) pour undo et redo. Les sous-chemins inutilisés ajoutent <strong>0 B</strong>.</li>
+<li>Ajoutez <code>jods/persist</code> (<strong>4.00 kB</strong>) pour la sauvegarde automatique, <code>jods/persist/local</code> lorsque vous n&#x27;avez besoin que de <code>localStorage</code>, ou <code>jods/persist/indexeddb</code> pour une persistance IndexedDB légère. Ajoutez <code>jods/history</code> (<strong>3.73 kB</strong>) pour undo et redo. Les sous-chemins inutilisés ajoutent <strong>0 B</strong>.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="jods-mcp">🔌 Serveur MCP local (<code>jods-mcp</code>)<a href="#jods-mcp" class="hash-link" aria-label="Lien direct vers jods-mcp" title="Lien direct vers jods-mcp">​</a></h2>
 <p>Les agents de code peuvent utiliser le serveur MCP stdio local dans <a href="https://github.com/clamstew/jods/tree/main/packages/mcp" target="_blank" rel="noopener noreferrer"><code>packages/mcp</code></a> (bin <code>jods-mcp</code>). Il lit les déclarations <code>jods</code> installées et les fichiers <code>dist/</code>, renvoie des réponses structurées concises, et ajoute <strong>0 B</strong> à chaque entrée runtime <code>jods</code>.</p>

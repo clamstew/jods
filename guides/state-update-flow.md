@@ -169,25 +169,32 @@ jods handles circular references with special tracking:
          └────────────────────────────────────┘
 ```
 
-During operations like `json()` or `diff()`, jods detects cycles:
+During operations like `json()` or `diff()`, jods detects cycles. `diff()`
+walks ancestor pairs so a circular property is reported as
+`{ __circular: true }` under any key name, while shared non-cyclic
+references are still compared on each path:
 
 ```js
-// Simplified pseudocode
-function processValue(value, visited = new WeakMap()) {
-  if (typeof value !== 'object' || value === null) {
-    return value;
+// Simplified pseudocode for diff()
+function walk(a, b, ancestorsA = new WeakMap(), ancestorsB = new WeakSet()) {
+  if (a === b) return undefined;
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) {
+    return { __old: a, __new: b };
   }
 
-  // Check for circular reference
-  if (visited.has(value)) {
-    return { __circular: true, reference: /* reference path */ };
+  // Ancestor-pair cycle: stop under any key name
+  if (ancestorsA.has(a) || ancestorsB.has(b)) {
+    return { __circular: true };
   }
 
-  // Mark as visited
-  visited.set(value, true);
+  ancestorsA.set(a, b);
+  ancestorsB.add(b);
 
-  // Process object properties
+  // Compare keys / build the diff object
   // ...
+
+  ancestorsA.delete(a);
+  ancestorsB.delete(b);
 }
 ```
 

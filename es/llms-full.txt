@@ -1206,7 +1206,7 @@ Reglas de alto valor. Seguras para citar en `llms.txt` / `llms-full.txt`.
 - Reemplaza arrays y objetos pasados por `static props`. No los mutes in situ.
 - Usa `store()` para colecciones mutables y estado por instancia.
 - Usa `reconcileList` de `jods/list` cuando las filas contienen inputs o deben conservar el foco.
-- Añade `jods/persist` (**4.00 kB**) para autoguardado, `jods/persist/local` cuando solo necesitas `localStorage`, o `jods/persist/indexeddb` para persistencia IndexedDB ligera. Añade `jods/history` (**3.84 kB**) para undo y redo. Las subrutas no usadas añaden **0 B**.
+- Añade `jods/persist` (**4.00 kB**) para autoguardado, `jods/persist/local` cuando solo necesitas `localStorage`, o `jods/persist/indexeddb` para persistencia IndexedDB ligera. Añade `jods/history` (**3.73 kB**) para undo y redo. Las subrutas no usadas añaden **0 B**.
 
 ### 🔌 Servidor MCP local (`jods-mcp`) {#jods-mcp}
 
@@ -1294,7 +1294,7 @@ console.log(counter.count); // 1
 
 #### 📷 `json(store)`
 
-Devuelve una instantánea JSON plana del store, evaluando todas las propiedades calculadas.
+Devuelve una instantánea JSON plana del store, evaluando todas las propiedades calculadas. Las claves eliminadas se omiten, incluidas aquellas cuya señal sigue en tombstone para el rebind de suscriptores. Los tombstones `__del` inactivos se podan cuando ningún suscriptor sigue reteniendo la clave (también tras un unsubscribe), así que la rotación de claves dinámicas se mantiene acotada.
 
 Las instantáneas se **almacenan en caché** y usan **compartición estructural**: tras una escritura, los objetos anidados sin cambios conservan la misma identidad que en la instantánea anterior, y llamadas repetidas a `json(store)` sin escrituras devuelven el mismo objeto raíz. Los stores con `computed()` reevalúan esas propiedades en cada llamada, incluso cuando solo cambió un store externo, y siguen devolviendo el mismo objeto raíz cuando los valores calculados no cambian. Trata las instantáneas como de solo lectura. Mutar un subárbol compartido puede afectar a instantáneas posteriores.
 
@@ -1437,7 +1437,9 @@ Genera un objeto de diferencia detallado que muestra los cambios entre dos estad
 | `oldState` | `Object` | Estado anterior a comparar    |
 | `newState` | `Object` | Estado actual a comparar      |
 
-**Devuelve:** Un objeto que detalla las diferencias entre los estados
+**Devuelve:** Un objeto que detalla las diferencias entre los estados, o `undefined` cuando las entradas son profundamente iguales.
+
+`diff()` recorre los ciclos con seguimiento de ancestros, así que una propiedad circular se informa como `{ __circular: true }` bajo cualquier nombre de clave. Las referencias compartidas no cíclicas (el mismo objeto bajo dos claves hermanas) se comparan en cada ruta.
 
 **Ejemplo:**
 
@@ -10395,25 +10397,32 @@ jods gestiona las referencias circulares con un seguimiento especial:
          └────────────────────────────────────┘
 ```
 
-Durante operaciones como `json()` o `diff()`, jods detecta ciclos:
+Durante operaciones como `json()` o `diff()`, jods detecta ciclos. `diff()`
+recorre pares de ancestros, así que una propiedad circular se informa como
+`{ __circular: true }` bajo cualquier nombre de clave, mientras que las
+referencias compartidas no cíclicas siguen comparándose en cada ruta:
 
 ```js
-// Pseudocódigo simplificado
-function processValue(value, visited = new WeakMap()) {
-  if (typeof value !== 'object' || value === null) {
-    return value;
+// Pseudocódigo simplificado para diff()
+function walk(a, b, ancestorsA = new WeakMap(), ancestorsB = new WeakSet()) {
+  if (a === b) return undefined;
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) {
+    return { __old: a, __new: b };
   }
 
-  // Comprobar si hay una referencia circular
-  if (visited.has(value)) {
-    return { __circular: true, reference: /* ruta de referencia */ };
+  // Ciclo por pares de ancestros: detener bajo cualquier nombre de clave
+  if (ancestorsA.has(a) || ancestorsB.has(b)) {
+    return { __circular: true };
   }
 
-  // Marcar como visitado
-  visited.set(value, true);
+  ancestorsA.set(a, b);
+  ancestorsB.add(b);
 
-  // Procesar las propiedades del objeto
+  // Comparar claves / construir el objeto diff
   // ...
+
+  ancestorsA.delete(a);
+  ancestorsB.delete(b);
 }
 ```
 
@@ -14359,26 +14368,26 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 
 | Entrada | Importación | Gzip | Peers excluidos |
 | --- | --- | ---: | --- |
-| Núcleo `{ store }` | `import { store } from "jods"` | **4.58 kB** | - |
-| `jods` principal completo | `import * from "jods"` | 6.48 kB | - |
+| Núcleo `{ store }` | `import { store } from "jods"` | **4.67 kB** | - |
+| `jods` principal completo | `import * from "jods"` | 6.43 kB | - |
 | `jods/batch` | `jods/batch` | 1.50 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 3.84 kB | - |
+| `jods/history` | `jods/history` | 3.73 kB | - |
 | `jods/persist` | `jods/persist` | 4.00 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
-| `jods/sync` | `jods/sync` | 4.83 kB | - |
+| `jods/sync` | `jods/sync` | 4.70 kB | - |
 | `jods/stream` | `jods/stream` | 3.01 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.25 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.20 kB | `preact` |
+| `jods/react` | `jods/react` | 9.19 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.15 kB | `preact` |
 | `jods/remix` | `jods/remix` | 12.46 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 12.48 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 12.44 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, y `jods/persist/indexeddb` ≤ **1.2 kB**.
@@ -14394,7 +14403,7 @@ Las importaciones por subruta son amigables con el tree-shaking e independientes
 import { store, computed, json } from "jods";
 ```
 
-**4.58 kB** gzip para `{ store }` (la entrada principal completa es **6.48 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.50 kB**) solo cuando necesites actualizaciones coalescidas.
+**4.67 kB** gzip para `{ store }` (la entrada principal completa es **6.43 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.50 kB**) solo cuando necesites actualizaciones coalescidas.
 
 #### Store + Web Components / plantillas HTML
 
@@ -14420,7 +14429,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Enlace con React (**9.25 kB**, sin contar React) + persist (**4.00 kB**) + history (**3.84 kB**), encima del store núcleo que ya usas.
+Enlace con React (**9.19 kB**, sin contar React) + persist (**4.00 kB**) + history (**3.73 kB**), encima del store núcleo que ya usas.
 
 #### React Router / Remix full-stack
 
@@ -14432,7 +14441,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**12.48 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync`, `jods/stream` o `jods/batch` solo cuando esas funciones aparezcan en el grafo de importaciones.
+**12.44 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync`, `jods/stream` o `jods/batch` solo cuando esas funciones aparezcan en el grafo de importaciones.
 
 ### 🛠️ Cómo volver a medir
 

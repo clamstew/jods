@@ -1206,7 +1206,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
 - Use `reconcileList` from `jods/list` when rows contain inputs or must keep focus.
-- Add `jods/persist` (**4.00 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.84 kB**) for undo and redo. Unused subpaths add **0 B**.
+- Add `jods/persist` (**4.00 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.73 kB**) for undo and redo. Unused subpaths add **0 B**.
 
 ### 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
@@ -1294,7 +1294,7 @@ console.log(counter.count); // 1
 
 #### 📷 `json(store)`
 
-Returns a plain JSON snapshot of the store, evaluating all computed properties.
+Returns a plain JSON snapshot of the store, evaluating all computed properties. Deleted keys are omitted, including keys whose signals are still tombstoned for subscriber rebind. Idle `__del` tombstones are pruned when no subscriber still holds the key (including after unsubscribe), so dynamic key churn stays bounded.
 
 Snapshots are **cached** and use **structural sharing**: after a write, unchanged nested objects keep the same identity as in the previous snapshot, and repeated `json(store)` with no writes returns the same root object. Stores with `computed()` re-evaluate those properties on each call, including when only a foreign store changed, and still return the same root object when the computed values are unchanged. Treat snapshots as read-only. Mutating a shared subtree can affect later snapshots.
 
@@ -1437,7 +1437,9 @@ Generates a detailed diff object showing changes between two states.
 | `oldState` | `Object` | Previous state to compare |
 | `newState` | `Object` | Current state to compare  |
 
-**Returns:** An object detailing the differences between states
+**Returns:** An object detailing the differences between states, or `undefined` when the inputs are deeply equal.
+
+`diff()` walks cycles with ancestor tracking, so a circular property is reported as `{ __circular: true }` under any key name. Shared non-cyclic references (the same object under two sibling keys) are compared on each path.
 
 **Example:**
 
@@ -10420,25 +10422,32 @@ jods handles circular references with special tracking:
          └────────────────────────────────────┘
 ```
 
-During operations like `json()` or `diff()`, jods detects cycles:
+During operations like `json()` or `diff()`, jods detects cycles. `diff()`
+walks ancestor pairs so a circular property is reported as
+`{ __circular: true }` under any key name, while shared non-cyclic
+references are still compared on each path:
 
 ```js
-// Simplified pseudocode
-function processValue(value, visited = new WeakMap()) {
-  if (typeof value !== 'object' || value === null) {
-    return value;
+// Simplified pseudocode for diff()
+function walk(a, b, ancestorsA = new WeakMap(), ancestorsB = new WeakSet()) {
+  if (a === b) return undefined;
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) {
+    return { __old: a, __new: b };
   }
 
-  // Check for circular reference
-  if (visited.has(value)) {
-    return { __circular: true, reference: /* reference path */ };
+  // Ancestor-pair cycle: stop under any key name
+  if (ancestorsA.has(a) || ancestorsB.has(b)) {
+    return { __circular: true };
   }
 
-  // Mark as visited
-  visited.set(value, true);
+  ancestorsA.set(a, b);
+  ancestorsB.add(b);
 
-  // Process object properties
+  // Compare keys / build the diff object
   // ...
+
+  ancestorsA.delete(a);
+  ancestorsB.delete(b);
 }
 ```
 
@@ -14382,26 +14391,26 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 
 | Entry | Import | Gzipped | Peers excluded |
 | --- | --- | ---: | --- |
-| Core `{ store }` | `import { store } from "jods"` | **4.58 kB** | - |
-| Full main `jods` | `import * from "jods"` | 6.48 kB | - |
+| Core `{ store }` | `import { store } from "jods"` | **4.67 kB** | - |
+| Full main `jods` | `import * from "jods"` | 6.43 kB | - |
 | `jods/batch` | `jods/batch` | 1.50 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 3.84 kB | - |
+| `jods/history` | `jods/history` | 3.73 kB | - |
 | `jods/persist` | `jods/persist` | 4.00 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
-| `jods/sync` | `jods/sync` | 4.83 kB | - |
+| `jods/sync` | `jods/sync` | 4.70 kB | - |
 | `jods/stream` | `jods/stream` | 3.01 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.25 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.20 kB | `preact` |
+| `jods/react` | `jods/react` | 9.19 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.15 kB | `preact` |
 | `jods/remix` | `jods/remix` | 12.46 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 12.48 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 12.44 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.5 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
@@ -14417,7 +14426,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**4.58 kB** gzipped for `{ store }` (full main is **6.48 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.50 kB**) only when you need coalesced updates.
+**4.67 kB** gzipped for `{ store }` (full main is **6.43 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.50 kB**) only when you need coalesced updates.
 
 #### Store + Web Components / HTML templates
 
@@ -14443,7 +14452,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**9.25 kB**, React itself not counted) + persist (**4.00 kB**) + history (**3.84 kB**), on top of the core store you already use.
+React binding (**9.19 kB**, React itself not counted) + persist (**4.00 kB**) + history (**3.73 kB**), on top of the core store you already use.
 
 #### Full-stack React Router / Remix
 
@@ -14455,7 +14464,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**12.48 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
+**12.44 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
 
 ### 🛠️ How to re-measure
 
