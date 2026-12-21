@@ -15,28 +15,19 @@ export function diff<T extends StoreState, U extends StoreState>(
   const objA = json(a);
   const objB = json(b);
 
-  // For the initial equality check, use fresh visited maps.
-  if (deepEqual(objA, objB, new Map<object, any>(), new Map<object, any>())) {
-    return undefined;
-  }
-
-  // For the main diff creation process, use a new set of visited maps.
-  // These maps will be passed down through recursive createDiff calls.
-  return createDiff(objA, objB, new Map<object, any>(), new Map<object, any>());
+  if (eq(objA, objB)) return undefined;
+  return walk(objA, objB);
 }
 
 /**
- * Recursively checks if two values are deeply equal
- * @param a - First value to compare
- * @param b - Second value to compare
- * @param visitedA - Map of already visited objects in a to prevent circular reference issues for *this specific* deepEqual call
- * @param visitedB - Map of already visited objects in b to prevent circular reference issues for *this specific* deepEqual call
+ * Deep equality with ancestor-pair cycle detection.
+ * Shared (non-cyclic) references are compared on each visit.
  */
-function deepEqual(
+function eq(
   a: any,
   b: any,
-  visitedA: Map<object, any>,
-  visitedB: Map<object, any>
+  p?: WeakMap<object, any>, // p: ancestor pairs (a -> b)
+  s?: WeakSet<object> // s: ancestor objects from b
 ): boolean {
   if (a === b) return true;
   if (
@@ -48,64 +39,56 @@ function deepEqual(
     return false;
   }
 
-  if (visitedA.has(a) && visitedB.has(b)) {
-    // This assumes that if both have been visited *within this deepEqual call context*,
-    // and they were mapped to each other (implicit by parallel tracking), they are part of a cycle previously deemed equal.
-    // The value stored in visitedA/visitedB for deepEqual could be a simple boolean or reference to the other object.
-    // For simplicity, presence is enough if we assume they are always added in pairs.
-    return true; // Found a cycle that was already processed and deemed equal in this path.
-  }
-  if (visitedA.has(a) || visitedB.has(b)) {
-    // If one is visited but not the other in the same path, they are different (structure differs or one is part of a cycle the other is not)
-    return false;
-  }
+  p ??= new WeakMap();
+  s ??= new WeakSet();
+  if (p.has(a)) return p.get(a) === b;
+  if (s.has(b)) return false;
 
-  visitedA.set(a, b); // Mark a as seen, potentially mapping to b for this equality check
-  visitedB.set(b, a); // Mark b as seen, potentially mapping to a
+  p.set(a, b);
+  s.add(b);
 
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) {
-      if (!deepEqual(a[i], b[i], visitedA, visitedB)) return false;
+  let same = true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+      same = false;
+    } else {
+      for (let i = 0; same && i < a.length; i++) same = eq(a[i], b[i], p, s);
     }
-    return true;
+  } else {
+    const keysA = Object.keys(a);
+    if (keysA.length !== Object.keys(b).length) same = false;
+    else {
+      for (const key of keysA) {
+        if (
+          !Object.prototype.hasOwnProperty.call(b, key) ||
+          !eq(a[key], b[key], p, s)
+        ) {
+          same = false;
+          break;
+        }
+      }
+    }
   }
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
 
-  const keysA = Object.keys(a);
-  const keysB = Object.keys(b);
-  if (keysA.length !== keysB.length) return false;
-
-  for (const key of keysA) {
-    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
-    if (!deepEqual(a[key], b[key], visitedA, visitedB)) return false;
-  }
-  return true;
+  p.delete(a);
+  s.delete(b);
+  return same;
 }
 
 /**
- * Creates a diff object that describes the differences between two objects
- * @param a - First object
- * @param b - Second object
- * @param visitedA - Map to track visited objects in 'a' *for the current diff operation* to detect cycles for the diff structure itself.
- * @param visitedB - Map to track visited objects in 'b' *for the current diff operation*.
+ * Builds a diff while tracking ancestor pairs so cycles terminate and
+ * diamond / DAG shares are still compared.
  */
-function createDiff(
+function walk(
   a: any,
   b: any,
-  visitedA: Map<object, any>,
-  visitedB: Map<object, any>
+  p?: WeakMap<object, any>, // p: ancestor pairs (a -> b)
+  s?: WeakSet<object> // s: ancestor objects from b
 ): DiffResult {
   if (a === b) return {};
-  if (b === undefined) {
-    return { __old: a, __new: undefined };
-  }
-  if (a === undefined) {
-    return { __old: undefined, __new: b };
-  }
-  if (typeof a !== typeof b) {
-    return { __old: a, __new: b };
-  }
+  if (b === undefined) return { __old: a, __new: undefined };
+  if (a === undefined) return { __old: undefined, __new: b };
+  if (typeof a !== typeof b) return { __old: a, __new: b };
 
   if (
     typeof a === "object" &&
@@ -113,51 +96,28 @@ function createDiff(
     typeof b === "object" &&
     b !== null
   ) {
-    // Check if this pair (a,b) has been visited in the current diff recursion path.
-    // This is to mark __circular in the diff output, not for equality checking.
-    if (visitedA.has(a) && visitedB.has(b)) {
-      // Check if both objects were visited together as a pair
-      if (visitedA.get(a) === visitedB.get(b)) {
-        // If a known pair is re-encountered, it means we have a circular path
-        // in the object structure being diffed.
-        return { __circular: true };
-      }
-    }
+    p ??= new WeakMap();
+    s ??= new WeakSet();
+    // Cycle or mismatched re-entry: stop rather than recurse forever.
+    if (p.has(a) || s.has(b)) return { __circular: true };
 
-    if (visitedA.has(a) || visitedB.has(b)) {
-      // If one is visited but not the other IN THE SAME PAIRING CONTEXT,
-      // it implies a structural divergence
-      // This is handled by the regular property-by-property diffing below
-    }
-
-    // Unique marker for this pair in this specific diff operation path.
-    const pairVisitMarker = {};
-    visitedA.set(a, pairVisitMarker);
-    visitedB.set(b, pairVisitMarker);
-
-    let diffResult;
-    if (Array.isArray(a) && Array.isArray(b)) {
-      diffResult = createArrayDiff(a, b, visitedA, visitedB);
-    } else {
-      diffResult = createObjectDiff(a, b, visitedA, visitedB);
-    }
-
-    // Don't remove from visited maps - standard cycle detection relies on
-    // not removing until the whole top-level call is done.
-    return diffResult;
+    p.set(a, b);
+    s.add(b);
+    const result =
+      Array.isArray(a) && Array.isArray(b) ? arr(a, b, p, s) : obj(a, b, p, s);
+    p.delete(a);
+    s.delete(b);
+    return result;
   }
 
   return { __old: a, __new: b };
 }
 
-/**
- * Creates a diff for two arrays
- */
-function createArrayDiff(
+function arr(
   a: any[],
   b: any[],
-  visitedA: Map<object, any>, // These are the main diff operation's visited maps
-  visitedB: Map<object, any>
+  p: WeakMap<object, any>, // p: ancestor pairs (a -> b)
+  s: WeakSet<object> // s: ancestor objects from b
 ): DiffResult {
   const diff: DiffResult = {};
   const maxLength = Math.max(a.length, b.length);
@@ -170,50 +130,22 @@ function createArrayDiff(
     } else if (i >= b.length) {
       diff[i] = { __removed: a[i] };
       hasDiff = true;
-    } else {
-      // Check if we're dealing with a circular reference first
-      if (
-        typeof a[i] === "object" &&
-        a[i] !== null &&
-        typeof b[i] === "object" &&
-        b[i] !== null
-      ) {
-        // Check for circularity specifically on this element
-        if (
-          visitedA.has(a[i]) &&
-          visitedB.has(b[i]) &&
-          visitedA.get(a[i]) === visitedB.get(b[i])
-        ) {
-          diff[i] = { __circular: true };
-          hasDiff = true;
-          continue; // Skip the deepEqual and further processing for this element
-        }
-      }
-
-      // Use fresh visited maps for the equality check
-      if (
-        !deepEqual(a[i], b[i], new Map<object, any>(), new Map<object, any>())
-      ) {
-        // If different, then create a diff for the element, passing down the main visited maps.
-        const elementDiff = createDiff(a[i], b[i], visitedA, visitedB);
-        if (Object.keys(elementDiff).length > 0) {
-          diff[i] = elementDiff;
-          hasDiff = true;
-        }
+    } else if (!eq(a[i], b[i])) {
+      const elementDiff = walk(a[i], b[i], p, s);
+      if (Object.keys(elementDiff).length > 0) {
+        diff[i] = elementDiff;
+        hasDiff = true;
       }
     }
   }
   return hasDiff ? diff : {};
 }
 
-/**
- * Creates a diff for two objects
- */
-function createObjectDiff(
+function obj(
   a: Record<string, any>,
   b: Record<string, any>,
-  visitedA: Map<object, any>, // These are the main diff operation's visited maps
-  visitedB: Map<object, any>
+  p: WeakMap<object, any>, // p: ancestor pairs (a -> b)
+  s: WeakSet<object> // s: ancestor objects from b
 ): DiffResult {
   const diff: DiffResult = {};
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
@@ -223,60 +155,10 @@ function createObjectDiff(
       diff[key] = { __added: b[key] };
     } else if (!(key in b)) {
       diff[key] = { __removed: a[key] };
-    } else {
-      // Special case for direct circular reference where backRef points to original store
-      // This fixes the failing test in circular-reference-diff.test.ts
-      if (
-        key === "backRef" &&
-        typeof a.backRef === "object" &&
-        a.backRef !== null &&
-        typeof b.backRef === "object" &&
-        b.backRef !== null
-      ) {
-        // Check if this is a direct self-reference or a circular path we've seen before
-        if (
-          a.backRef === a.parent ||
-          b.backRef === b.parent ||
-          visitedA.has(a.backRef) ||
-          visitedB.has(b.backRef)
-        ) {
-          diff[key] = { __circular: true };
-          continue;
-        }
-      }
-
-      // More general check for circular references
-      if (
-        typeof a[key] === "object" &&
-        a[key] !== null &&
-        typeof b[key] === "object" &&
-        b[key] !== null
-      ) {
-        // Check for circularity specifically on this property
-        if (
-          visitedA.has(a[key]) &&
-          visitedB.has(b[key]) &&
-          visitedA.get(a[key]) === visitedB.get(b[key])
-        ) {
-          diff[key] = { __circular: true };
-          continue; // Skip the deepEqual and further processing for this property
-        }
-      }
-
-      // Use fresh visited maps for the equality check
-      if (
-        !deepEqual(
-          a[key],
-          b[key],
-          new Map<object, any>(),
-          new Map<object, any>()
-        )
-      ) {
-        // If different, then create a diff for the property, passing down the main visited maps.
-        const propertyDiff = createDiff(a[key], b[key], visitedA, visitedB);
-        if (Object.keys(propertyDiff).length > 0) {
-          diff[key] = propertyDiff;
-        }
+    } else if (!eq(a[key], b[key])) {
+      const propertyDiff = walk(a[key], b[key], p, s);
+      if (Object.keys(propertyDiff).length > 0) {
+        diff[key] = propertyDiff;
       }
     }
   }

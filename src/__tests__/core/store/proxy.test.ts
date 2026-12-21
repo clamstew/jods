@@ -375,9 +375,8 @@ describe("Proxy Handler (proxy.ts)", () => {
       const success = delete proxy.toBeDeleted;
 
       expect(success).toBe(true);
-      // Signal is kept (tombstoned) so computed markDirty can rebind on re-add.
-      expect(signals.has("toBeDeleted")).toBe(true);
-      expect((signals.get("toBeDeleted")![0] as any).__del).toBe(1);
+      // No computed holds this key, so the idle tombstone is pruned.
+      expect(signals.has("toBeDeleted")).toBe(false);
       expect("toBeDeleted" in proxy).toBe(false);
       expect(ck.has("toBeDeleted")).toBe(false); // Ensure also removed from defined keys if it was
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
@@ -386,6 +385,19 @@ describe("Proxy Handler (proxy.ts)", () => {
         "toBeDeleted"
       );
       // pb is advanced inside notifySubscribersForProxySet (mocked here).
+    });
+
+    it("keeps a tombstone when a computed markDirty still holds the key", () => {
+      const signal = createSignal("value");
+      const markDirty = Object.assign(() => {}, { __m: 1 }); // __m: markDirty brand
+      (signal[0] as any).subscribers.add(markDirty);
+      signals.set("held", signal);
+      target.held = "value";
+      pb.value = { held: "value" };
+
+      expect(delete proxy.held).toBe(true);
+      expect(signals.has("held")).toBe(true);
+      expect((signals.get("held")![0] as any).__del).toBe(1);
     });
 
     it("should return Reflect.deleteProperty result for non-signal properties", () => {

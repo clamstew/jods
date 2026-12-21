@@ -177,7 +177,9 @@ Génère un objet de différence détaillé montrant les changements entre deux 
 | `oldState` | `Object` | État précédent à comparer  |
 | `newState` | `Object` | État actuel à comparer     |
 
-**Retourne :** Un objet détaillant les différences entre les états
+**Retourne :** Un objet détaillant les différences entre les états, ou `undefined` lorsque les entrées sont profondément égales.
+
+`diff()` parcourt les cycles avec un suivi des ancêtres, donc une propriété circulaire est signalée comme `{ __circular: true }` sous n'importe quel nom de clé. Les références partagées non cycliques (le même objet sous deux clés sœurs) sont comparées sur chaque chemin.
 
 **Exemple :**
 
