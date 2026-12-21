@@ -224,7 +224,7 @@ XBadge.define("x-badge");
 
 Pass props after create or query. Direct assignment works for objects, arrays, and functions too:
 
-```ts
+```js
 const badge = document.createElement("x-badge") as XBadge;
 // or: const badge = document.querySelector<XBadge>("x-badge");
 badge.label = "Orders";

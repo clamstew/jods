@@ -315,20 +315,27 @@ html[data-theme="dark"] .integrationIcon :global(.remixLogoMark) {
   grid-column: span 2;
 }
 
-/* Tablet / split-screen: keep a 2-column grid instead of full-width stacks */
-@media (max-width: 1024px) {
+/* Keep 3 columns through tablet; tighten spacing so cards still breathe */
+@media (max-width: 996px) {
   .featuresGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .featureCard {
+    padding: 18px;
   }
 }
 
-/* Narrow mobile: single column only */
-@media (max-width: 640px) {
-  .featuresGrid {
+/* Stack Frameworks before features so the left card stays >= ~280px wide */
+@media (max-width: 880px) {
+  .frameworkGrid {
     grid-template-columns: 1fr;
   }
+}
 
-  .frameworkGrid {
+/* Narrow screens: single-column feature cards with side-by-side content */
+@media (max-width: 768px) {
+  .featuresGrid {
     grid-template-columns: 1fr;
   }
 
