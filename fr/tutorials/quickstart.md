@@ -162,7 +162,7 @@ import "./components/acorn-counter";
 </html>
 ```
 
-Le CSS de démarrage optionnel se trouve dans l'[app d'exemple](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter/src/style.css).
+Le CSS de démarrage optionnel se trouve dans l'[app d'exemple](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter/src/style.css). Light DOM plus une import `.css` standard est l'histoire de styles par défaut pour les apps ; voir [Styles](https://jods.run/fr/guides/web-components.md#styling).
 
 **Point de contrôle :** le compteur s'affiche sur la page et les boutons mettent à jour le compte.
 
@@ -175,7 +175,7 @@ Cliquez sur **Add** jusqu'à ce que le compte atteigne `10`.
 ## Prochaines étapes
 
 - Niveau 2 : [Construire un portail de chat LLM](https://jods.run/fr/tutorials/llm-portal.md) (~30 min)
-- Référence : [Guide Web Components](https://jods.run/fr/guides/web-components.md)
+- Référence : [Guide Web Components](https://jods.run/fr/guides/web-components.md) (y compris [Styles](https://jods.run/fr/guides/web-components.md#styling))
 - Référence : [Référence de l'API](https://jods.run/fr/api-reference.md)
 
 ## Note HTML sans build
