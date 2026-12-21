@@ -69,7 +69,7 @@ llm-portal/
 </html>
 ```
 
-Copiez le CSS final depuis [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) pour que la coque soit agréable pendant que vous construisez.
+Copiez le CSS final depuis [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) pour que la coque soit agréable pendant que vous construisez. Ce tutoriel reste en Light DOM avec une feuille de style standard (**0 B** de runtime de styles). Pour les widgets Shadow DOM et les motifs Vite `?inline` / `?url`, voir [Styles](../guides/web-components#styling).
 
 **Point de contrôle :** Vite sert une page vide qui accueillera `<chat-app>`.
 
