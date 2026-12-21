@@ -59,7 +59,7 @@ export const getState_impl = <T extends StoreState>(
   const state: Record<string, any> = {};
   // Skip tombstoned keys kept for computed rebind after delete.
   for (const [key, signal] of signals) {
-    if (!(signal[0] as any).__del) state[key] = signal[0]();
+    if (!(signal[0] as any).__del) state[key] = signal[0](); // __del: deleted tombstone
   }
   for (const key of ck) {
     if (!Object.hasOwn(state, key)) state[key] = proxy[key as keyof T];
@@ -110,8 +110,8 @@ export const setState_impl = <T extends StoreState>(
   proxy: T & Store<T>, // Pass proxy
   pb: { value: T }, // pb: previousStateContainer
   sd: Map<any, Set<string>>, // sd: subscriberDeps
-  globals: Set<any>,
-  active: Set<any>,
+  globals: Set<any>, // globals: allSubscribers
+  active: Set<any>, // active: activeSubscriptions
   cbs: Map<any, () => void> // cbs: subscriberCallbacks
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
   const prevState = getState_impl(signals, ck, proxy);
@@ -133,9 +133,9 @@ export const setState_impl = <T extends StoreState>(
     } else {
       // Existing / tombstoned-after-delete — revive like setTrap so
       // `"key" in store` and in-check computeds update after setState/history.
-      const wasDeleted = !!(signal[0] as any).__del;
+      const wasDeleted = !!(signal[0] as any).__del; // __del: deleted tombstone
       if (wasDeleted) {
-        delete (signal[0] as any).__del;
+        delete (signal[0] as any).__del; // __del: deleted tombstone
         (signal[0] as any).N = 1; // N: force write after revive
       }
       const currentValue = signal[0]();

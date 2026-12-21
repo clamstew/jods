@@ -100,12 +100,12 @@ export function computed<T, S = any>(
       // Snapshot: retrack during a sync cascade must not re-queue the same
       // entry into a live Set.forEach (infinite loop).
       for (const subscriber of [...subscribers]) {
-        if ((subscriber as any)._j) {
+        if ((subscriber as any)._j) { // _j: jods store tracker
           if (deferred) queuePendingCallback(subscriber);
           else flagPendingComputedSubscriber(subscriber);
           continue;
         }
-        if (deferred && !(subscriber as any).__m) {
+        if (deferred && !(subscriber as any).__m) { // __m: markDirty brand
           queuePendingCallback(subscriber);
           continue;
         }
@@ -138,7 +138,7 @@ export function computed<T, S = any>(
       subscribers.add(currentOuterSubscriber);
       // Store trackers (`._j`) also land in `._fx` so retrack/unsubscribe
       // detach when the subscriber stops reading this computed.
-      if ((currentOuterSubscriber as any)._j) {
+      if ((currentOuterSubscriber as any)._j) { // _j: jods store tracker
         const sub = currentOuterSubscriber as any;
         (sub._fx || (sub._fx = new Set())).add(subscribers); // _fx: foreign subscription sets
       }
@@ -165,7 +165,7 @@ export function computed<T, S = any>(
       // Reading an absent store key during recompute sets `__miss` on markDirty
       // (see getTrap). Stay dirty so a later re-add of that key re-pulls and
       // re-subscribes markDirty to the new signal.
-      if ((markDirty as any).__miss) {
+      if ((markDirty as any).__miss) { // __miss: recompute saw missing key
         (markDirty as any).__miss = 0; // __miss: recompute saw missing key
         isDirty = true;
       }

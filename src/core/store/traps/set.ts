@@ -68,9 +68,9 @@ export function setTrap<T extends StoreState>(
     Reflect.set(target, prop, raw);
     changed = true;
   } else {
-    const wasDeleted = !!(signal[0] as any).__del;
+    const wasDeleted = !!(signal[0] as any).__del; // __del: deleted tombstone
     if (wasDeleted) {
-      delete (signal[0] as any).__del;
+      delete (signal[0] as any).__del; // __del: deleted tombstone
       (signal[0] as any).N = 1; // N: force write after revive
     }
     if (wasDeleted || (signal[1] as (v: unknown) => boolean)(raw)) {

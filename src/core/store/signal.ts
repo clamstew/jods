@@ -84,8 +84,8 @@ export function flushPendingComputedSubscribers(
   signalDeferral.c.clear();
   for (const callback of callbacks) {
     // Skip if the tracker already ran (cleared __pc) e.g. via foreign signal.write.
-    if (!(callback as any).__pc) continue;
-    (callback as any).__pc = 0;
+    if (!(callback as any).__pc) continue; // __pc: pending computed store tracker
+    (callback as any).__pc = 0; // __pc: pending computed store tracker
     if (run) {
       run(callback);
     } else {
@@ -161,7 +161,7 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     // Register computed markDirty (etc). Store trackers tagged `._j` notify
     // only via notifySubscribersForProxySet (one paint per write).
     const sub = getCurrentSubscriber();
-    if (sub && !(sub as any)._j) subscribers.add(sub);
+    if (sub && !(sub as any)._j) subscribers.add(sub); // _j: jods store tracker
     return value;
   }
 
@@ -169,7 +169,7 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     // Revive-after-delete may rewrite the tombstone value (`undefined`).
     // Object.is would skip markDirty and leave in-check computeds stale.
     const force = (read as any).N; // N: force write after revive
-    if (force) (read as any).N = 0;
+    if (force) (read as any).N = 0; // N: force write after revive
     else if (Object.is(value, newValue)) return false;
     value = newValue;
 
@@ -179,7 +179,7 @@ export function createSignal<T>(initialValue: T): Signal<T> {
     if (signalDeferral.d) {
       // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
       for (const callback of subscribers) {
-        if ((callback as any).__m) callback();
+        if ((callback as any).__m) callback(); // __m: markDirty brand
         else signalDeferral.p.add(callback);
       }
       return true;
