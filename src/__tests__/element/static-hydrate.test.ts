@@ -1,0 +1,322 @@
+/**
+ * Opt-in static-first hydration (`static hydrate = true`) and the open
+ * Declarative Shadow DOM warning when `static shadow` is missing.
+ */
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { store } from "../../core";
+import { JodsElement, define } from "../../element";
+import { html } from "../../html";
+
+const tick = () => new Promise<void>((r) => setTimeout(r));
+
+let uid = 0;
+function uniqueName(prefix: string) {
+  return `${prefix}-${++uid}`;
+}
+
+function warnText(warn: { mock: { calls: unknown[][] } }) {
+  return warn.mock.calls.map((c) => String(c[0])).join("\n");
+}
+
+beforeEach(() => {
+  document.body.innerHTML = "";
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
+});
+
+describe("JodsElement static hydrate", () => {
+  it("preserves Light DOM static HTML on connect, tracks store reads, then commits and patches", async () => {
+    const s = store({ count: 0, other: 0 });
+    let renders = 0;
+    class Counter extends JodsElement {
+      static hydrate = true;
+      render() {
+        renders++;
+        return html`<b class="live">${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-light");
+    define(tag, Counter);
+    const el = document.createElement(tag);
+    el.innerHTML = `<b class="static">0</b>`;
+    const staticNode = el.querySelector("b.static")!;
+    document.body.appendChild(el);
+
+    expect(renders).toBe(1);
+    expect(el.querySelector("b.static")).toBe(staticNode);
+    expect(el.querySelector("b.live")).toBeNull();
+    expect(staticNode.textContent).toBe("0");
+
+    s.other = 9;
+    await tick();
+    expect(renders).toBe(1);
+    expect(el.querySelector("b.static")).toBe(staticNode);
+
+    s.count = 1;
+    await tick();
+    expect(renders).toBe(2);
+    expect(el.querySelector("b.static")).toBeNull();
+    const live = el.querySelector("b.live")!;
+    expect(live).toBeTruthy();
+    expect(live).not.toBe(staticNode);
+    expect(live.textContent).toBe("1");
+
+    s.count = 2;
+    await tick();
+    expect(renders).toBe(3);
+    expect(el.querySelector("b.live")).toBe(live);
+    expect(live.textContent).toBe("2");
+  });
+
+  it("reuses an open DSD shadowRoot, preserves nodes on connect, and commits on first mutation", async () => {
+    const s = store({ n: 3 });
+    class Shadowed extends JodsElement {
+      static shadow = true;
+      static hydrate = true;
+      render() {
+        return html`<span class="live">${s.n}</span>`;
+      }
+    }
+    const tag = uniqueName("hy-dsd");
+    define(tag, Shadowed);
+    const el = document.createElement(tag) as Shadowed;
+    const shadow = el.attachShadow({ mode: "open" });
+    shadow.innerHTML = `<span class="static">3</span>`;
+    const staticNode = shadow.querySelector("span.static")!;
+    const spy = vi.spyOn(el, "attachShadow");
+    document.body.appendChild(el);
+
+    expect(spy).not.toHaveBeenCalled();
+    expect(el.shadowRoot).toBe(shadow);
+    expect(el.root).toBe(shadow);
+    expect(shadow.querySelector("span.static")).toBe(staticNode);
+    expect(shadow.querySelector("span.live")).toBeNull();
+    expect(el.querySelector("span")).toBeNull();
+
+    s.n = 8;
+    await tick();
+    expect(shadow.querySelector("span.static")).toBeNull();
+    const live = shadow.querySelector("span.live")!;
+    expect(live.textContent).toBe("8");
+
+    s.n = 9;
+    await tick();
+    expect(shadow.querySelector("span.live")).toBe(live);
+    expect(live.textContent).toBe("9");
+  });
+
+  it("renders immediately on connect when the host is a whitespace-only empty shell", () => {
+    const s = store({ count: 4 });
+    class Empty extends JodsElement {
+      static hydrate = true;
+      render() {
+        return html`<b>${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-empty");
+    define(tag, Empty);
+    const el = document.createElement(tag);
+    el.innerHTML = "  \n ";
+    expect(el.firstElementChild).toBeNull();
+    document.body.appendChild(el);
+    expect(el.querySelector("b")!.textContent).toBe("4");
+  });
+
+  it("still preserves existing nodes when reconnecting before the first state mutation", async () => {
+    const s = store({ count: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      render() {
+        return html`<b class="live">${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-re");
+    define(tag, Counter);
+    const el = document.createElement(tag);
+    el.innerHTML = `<b class="static">1</b>`;
+    const staticNode = el.querySelector("b.static")!;
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")).toBe(staticNode);
+
+    el.remove();
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")).toBe(staticNode);
+    expect(el.querySelector("b.live")).toBeNull();
+
+    s.count = 2;
+    await tick();
+    expect(el.querySelector("b.static")).toBeNull();
+    expect(el.querySelector("b.live")!.textContent).toBe("2");
+  });
+
+  it("commits on this.update() after a skipped connect paint", async () => {
+    const s = store({ count: 5 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      render() {
+        return html`<b class="live">${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-upd");
+    define(tag, Counter);
+    const el = document.createElement(tag) as Counter;
+    el.innerHTML = `<b class="static">5</b>`;
+    const staticNode = el.querySelector("b.static")!;
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")).toBe(staticNode);
+
+    el.update();
+    await tick();
+    expect(el.querySelector("b.static")).toBeNull();
+    expect(el.querySelector("b.live")!.textContent).toBe("5");
+  });
+
+  it("commits on a prop or attribute change after a skipped connect paint", async () => {
+    const s = store({ count: 1 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      static props = { label: "a" };
+      declare label: string;
+      render() {
+        return html`<b class="live">${this.label}:${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-prop");
+    define(tag, Counter);
+    const el = document.createElement(tag) as Counter;
+    el.setAttribute("label", "x");
+    el.innerHTML = `<b class="static">x:1</b>`;
+    const staticNode = el.querySelector("b.static")!;
+    document.body.appendChild(el);
+    expect(el.querySelector("b.static")).toBe(staticNode);
+
+    el.label = "y";
+    await tick();
+    expect(el.querySelector("b.static")).toBeNull();
+    expect(el.querySelector("b.live")!.textContent).toBe("y:1");
+  });
+
+  it("leaves default behavior unchanged when static hydrate is unset", async () => {
+    const s = store({ count: 0 });
+    class Counter extends JodsElement {
+      render() {
+        return html`<b class="live">${s.count}</b>`;
+      }
+    }
+    const tag = uniqueName("hy-default");
+    define(tag, Counter);
+    const el = document.createElement(tag);
+    el.innerHTML = `<b class="static">0</b>`;
+    const staticNode = el.querySelector("b.static")!;
+    document.body.appendChild(el);
+
+    expect(el.querySelector("b.static")).toBeNull();
+    const live = el.querySelector("b.live")!;
+    expect(live).not.toBe(staticNode);
+    expect(live.textContent).toBe("0");
+
+    s.count = 1;
+    await tick();
+    expect(el.querySelector("b.live")).toBe(live);
+    expect(live.textContent).toBe("1");
+  });
+});
+
+describe("JodsElement open DSD warning", () => {
+  it("warns when an open shadowRoot exists without static shadow = true", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    class Light extends JodsElement {
+      render() {
+        this.textContent = "x";
+      }
+    }
+    const tag = uniqueName("hy-dsd-warn");
+    define(tag, Light);
+    const el = document.createElement(tag);
+    el.attachShadow({ mode: "open" }).innerHTML = `<b>ssr</b>`;
+    document.body.appendChild(el);
+
+    const text = warnText(warn);
+    expect(text).toMatch(/Light DOM/);
+    expect(text).toMatch(/Declarative Shadow DOM/);
+    expect(text).toMatch(/static shadow = true/);
+  });
+
+  it("does not warn when static shadow = true reuses the open shadowRoot", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    class Shadowed extends JodsElement {
+      static shadow = true;
+      render() {
+        return html`<b>ok</b>`;
+      }
+    }
+    const tag = uniqueName("hy-dsd-ok");
+    define(tag, Shadowed);
+    const el = document.createElement(tag);
+    el.attachShadow({ mode: "open" }).innerHTML = `<b>ssr</b>`;
+    document.body.appendChild(el);
+
+    expect(warnText(warn)).not.toMatch(/Declarative Shadow DOM/);
+    expect(el.shadowRoot!.querySelector("b")!.textContent).toBe("ok");
+  });
+
+  it("does not warn when NODE_ENV is production", () => {
+    const prev = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      class Light extends JodsElement {}
+      const tag = uniqueName("hy-dsd-prod");
+      define(tag, Light);
+      const el = document.createElement(tag);
+      el.attachShadow({ mode: "open" });
+      document.body.appendChild(el);
+      expect(warnText(warn)).not.toMatch(/Declarative Shadow DOM/);
+    } finally {
+      process.env.NODE_ENV = prev;
+    }
+  });
+
+  it("does not warn from the production dist build", async () => {
+    const distElement = resolve(__dirname, "../../../dist/element.js");
+    if (!existsSync(distElement)) return;
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { JodsElement: BuiltElement } = await import(
+      pathToFileURL(distElement).href
+    );
+    class DistEl extends BuiltElement {}
+    const tag = uniqueName("hy-dsd-dist");
+    if (!customElements.get(tag)) customElements.define(tag, DistEl);
+    const el = document.createElement(tag);
+    el.attachShadow({ mode: "open" });
+    document.body.appendChild(el);
+    expect(warnText(warn)).not.toMatch(/Declarative Shadow DOM/);
+  });
+
+  it("warns from the development dist build", async () => {
+    const distDev = resolve(__dirname, "../../../dist/element.dev.js");
+    if (!existsSync(distDev)) return;
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { JodsElement: DevElement } = await import(
+      pathToFileURL(distDev).href
+    );
+    class DevEl extends DevElement {}
+    const tag = uniqueName("hy-dsd-dev");
+    if (!customElements.get(tag)) customElements.define(tag, DevEl);
+    const el = document.createElement(tag);
+    el.attachShadow({ mode: "open" });
+    document.body.appendChild(el);
+    const text = warnText(warn);
+    expect(text).toMatch(/Light DOM/);
+    expect(text).toMatch(/Declarative Shadow DOM/);
+    expect(text).toMatch(/static shadow = true/);
+  });
+});

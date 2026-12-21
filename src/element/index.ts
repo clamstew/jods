@@ -138,6 +138,8 @@ export class JodsElement extends HTMLElement {
   declare _n?: number; // _n: paint spin count
   declare _pv?: PropsBag; // _pv: prop values
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
+  declare _hc?: number; // _hc: html committed
+  declare static hydrate?: boolean;
   build?(root: ParentNode): void;
   onconnect?(): void;
   ondisconnect?(): void;
@@ -243,6 +245,14 @@ export class JodsElement extends HTMLElement {
   connectedCallback(): void {
     if (this._s) return;
     initProps(this);
+    if (
+      process.env.NODE_ENV !== "production" &&
+      this.shadowRoot &&
+      !(this.constructor as any).shadow
+    )
+      console.warn(
+        "[jods/element] render() is targeting Light DOM while the Declarative Shadow DOM root hides it. Add static shadow = true."
+      );
     let first = !this._root;
     if (first) {
       const o = (this.constructor as any).shadow; // o: shadow option
@@ -272,11 +282,11 @@ export class JodsElement extends HTMLElement {
         }
       });
     } catch (e) {
-      this._paint();
+      this._paint(1);
       this._q();
       throw e;
     }
-    this._paint();
+    this._paint(1);
   }
   update(): void {
     const s = this._subs;
@@ -288,7 +298,8 @@ export class JodsElement extends HTMLElement {
       this._paint();
     });
   }
-  _paint(): void | number {
+  _paint(p?: number): void | number {
+    // p: connect/reconnect paint
     const s: any = this._s || []; // s: subscriber bag
     if ((this._n = -~this._n!) > 8) {
       if (process.env.NODE_ENV !== "production")
@@ -300,7 +311,18 @@ export class JodsElement extends HTMLElement {
       s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
       try {
         const v: any = this.render?.(); // v: render result
-        v?.[Symbol.for("jods.render")]?.bind?.(v)?.(this.root);
+        const fn = v?.[Symbol.for("jods.render")]; // fn: html commit
+        if (
+          !(
+            p &&
+            (this.constructor as any).hydrate &&
+            !this._hc &&
+            this.root.firstElementChild
+          )
+        ) {
+          fn?.bind?.(v)?.(this.root);
+          if (fn) this._hc = 1;
+        }
       } catch (e) {
         console.error(e);
       } finally {
