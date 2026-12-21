@@ -126,7 +126,7 @@ onUpdate(analytics, () => {
 
 ### 🧮 `computed(fn)`
 
-Crée une propriété calculée qui se met à jour automatiquement lorsque ses dépendances changent.
+Crée une propriété calculée qui se met à jour automatiquement lorsque ses dépendances changent. Lorsque `computed()` fait partie de l'objet passé à `store()`, TypeScript infère cette clé comme une propriété requise en lecture seule du type de retour calculé (`number`, `string`, et ainsi de suite). Les écritures telles que `store.doubled = 5` sont une erreur à la compilation.
 
 **Paramètres :**
 
@@ -136,7 +136,7 @@ Crée une propriété calculée qui se met à jour automatiquement lorsque ses d
 
 **Retourne :** Un marqueur qui définit une propriété sur le store. La valeur calculée s'accède directement comme une propriété (par ex. `store.computedProperty`), pas comme un appel de fonction.
 
-**👀 Important :** Les propriétés calculées sont **en lecture seule** par conception. Tenter d'assigner une valeur directement à une propriété calculée lève une erreur. Pour mettre à jour une valeur calculée, vous devez modifier les propriétés sources dont elle dépend.
+**👀 Important :** Les propriétés calculées sont **en lecture seule** par conception. Tenter d'assigner une valeur directement à une propriété calculée lève une erreur. `setState` ignore les clés `computed()` en lecture seule et, dans les builds de développement, avertit lorsqu'une mise à jour partielle en cible une. Pour mettre à jour une valeur calculée, vous devez modifier les propriétés sources dont elle dépend.
 
 **Exemple :**
 
@@ -591,8 +591,8 @@ Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun pi
 | `static hydrate` | Opt-in (`true`). À la première connexion, conserve le Light DOM ou le DSD ouvert existant jusqu'à la première mise à jour lorsque la racine a déjà un enfant et que la connexion est propre. Par défaut `false`. |
 | `static props` | Objet simple de valeurs par défaut. Les primitifs deviennent des champs d'instance et des attributs observés en kebab-case. Les objets restent uniquement en JS. |
 | `observedAttributes` | Dérivé des clés primitives de `static props` sauf si la sous-classe le redéfinit |
-| `root` | Shadow root lorsqu'il y a un shadow, sinon l'hôte |
-| `build(root)` | Configuration unique du DOM (jamais à la reconnexion) |
+| `root` | Shadow root lorsqu'il y a un shadow, sinon l'hôte. TypeScript le type comme `ShadowRoot \| this`. |
+| `build(root)` | Configuration unique du DOM (jamais à la reconnexion). TypeScript type `root` comme `ShadowRoot \| HTMLElement`. Les redéfinitions existantes peuvent encore utiliser `ParentNode`, `HTMLElement` ou `ShadowRoot`. |
 | `render()` | Applique un correctif depuis le store **en direct**, retourne `html\`...\`` ou une autre valeur `Symbol.for("jods.render")`, ou retourne un `Node` / `Node[]` à monter avec `replaceChildren`. `undefined` conserve un rendu impératif. `null` / `false` vident `this.root` (try/catch + plafond de 8 tours) |
 | `update()` | Planifie un rerender regroupé ; appelez-le depuis les setters de propriétés |
 | `attributeChangedCallback` | Synchronise `static props` depuis les attributs, puis appelle `update()` |
@@ -637,7 +637,7 @@ const sel = h(
 );
 ```
 
-`h(tag, props?, ...children)` : passez `null` pour les props lorsque vous n'avez que des enfants. `on*` + fonction → écouteur (noms en minuscules : `onclick`, pas `onClick`) ; `.prop` est appliqué après les enfants ; les autres clés sont des attributs, y compris `style` uniquement en chaîne. Ignore les enfants `null` / `undefined` / `false` / `true`. Ne passez pas de chaînes non fiables à `onclick` ou `.innerHTML`. `JodsElement.render()` peut renvoyer le `Node` créé (ou un `Node[]`) ; l'élément le monte dans `this.root`.
+`h(tag, props?, ...children)` : passez `null` pour les props lorsque vous n'avez que des enfants. Les balises HTML connues déduisent leur type d'élément (`h("button")` est `HTMLButtonElement`). Les custom elements déclarés sur `HTMLElementTagNameMap` déduisent cette classe. Les autres balises string renvoient `HTMLElement`. `on*` + fonction → écouteur (noms en minuscules : `onclick`, pas `onClick`) ; `.prop` est appliqué après les enfants ; les autres clés sont des attributs, y compris `style` uniquement en chaîne. Ignore les enfants `null` / `undefined` / `false` / `true`. Ne passez pas de chaînes non fiables à `onclick` ou `.innerHTML`. `JodsElement.render()` peut renvoyer le `Node` créé (ou un `Node[]`) ; l'élément le monte dans `this.root`.
 
 ### 📄 `html` / `render` (`jods/html`)
 
@@ -1138,10 +1138,17 @@ Pour plus de détails sur le système de réactivité, voir la page [Réactivit�
 #### API
 
 ```ts
-function store<T extends Record<string, any>>(initialState: T): T & Store<T>;
+function store<T extends Record<string, any>>(
+  initialState: T
+): StoreData<T> & Store<StoreData<T>>;
 
 interface Store<T> {
   getState(): T;
+  setState(partial: Partial<T>): {
+    changedKeys: Set<string>;
+    prevState: T;
+    currentState: T;
+  } | null;
   subscribe(
     subscriber: (state: T, prevState: T) => void,
     options?: { skipInitialCall?: boolean }
@@ -1149,9 +1156,12 @@ interface Store<T> {
 }
 ```
 
+`StoreData<T>` déroule les clés `computed()` vers leurs types de retour (les clés computed requises sont en lecture seule) et est exporté depuis `jods`.
+
 #### Méthodes
 
 | Méthode                        | Description                                                                 |
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `getState()`                   | Retourne l'objet d'état actuel. Les écritures imbriquées conservent la même identité de tableau ou d'objet sur le store, `getState()` et les lectures `computed()` de cette clé. |
+| `setState(partial)`            | Applique une mise à jour partielle. Clés propres uniquement. Les clés `computed()` en lecture seule sont ignorées ; les builds de développement avertissent lorsque `setState` en cible une. |
 | `subscribe(fn, options?)`      | S'abonne aux changements d'état avec suivi automatique des dépendances      |

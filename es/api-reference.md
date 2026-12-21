@@ -126,7 +126,7 @@ onUpdate(analytics, () => {
 
 ### 🧮 `computed(fn)`
 
-Crea una propiedad calculada que se actualiza automáticamente cuando cambian sus dependencias.
+Crea una propiedad calculada que se actualiza automáticamente cuando cambian sus dependencias. Cuando `computed()` forma parte del objeto pasado a `store()`, TypeScript infiere esa clave como una propiedad requerida de solo lectura del tipo de retorno calculado (`number`, `string`, y así sucesivamente). Escrituras como `store.doubled = 5` son un error en tiempo de compilación.
 
 **Parámetros:**
 
@@ -136,7 +136,7 @@ Crea una propiedad calculada que se actualiza automáticamente cuando cambian su
 
 **Devuelve:** Un marcador que define una propiedad en el store. El valor calculado se accede directamente como propiedad (p. ej., `store.computedProperty`), no como llamada a función.
 
-**👀 Importante:** Las propiedades calculadas son **de solo lectura** por diseño. Intentar asignar un valor directamente a una propiedad calculada lanzará un error. Para actualizar un valor calculado, debes modificar las propiedades de origen de las que depende.
+**👀 Importante:** Las propiedades calculadas son **de solo lectura** por diseño. Intentar asignar un valor directamente a una propiedad calculada lanzará un error. `setState` omite las claves `computed()` de solo lectura y, en builds de desarrollo, advierte cuando una actualización parcial apunta a una de ellas. Para actualizar un valor calculado, debes modificar las propiedades de origen de las que depende.
 
 **Ejemplo:**
 
@@ -591,8 +591,8 @@ Prefiere `XCounter.define("x-counter")` después del cuerpo de la clase (cero ri
 | `static hydrate` | Opt-in (`true`). En la primera conexión, conserva el Light DOM o el DSD abierto existente hasta la primera actualización cuando el root ya tiene un hijo y la conexión está limpia. Por defecto `false`. |
 | `static props` | Objeto plano de valores por defecto. Los primitivos se convierten en campos de instancia y atributos observados en kebab-case. Los objetos permanecen solo en JS. |
 | `observedAttributes` | Se deriva de las claves primitivas de `static props` salvo que la subclase lo sobrescriba |
-| `root` | Shadow root cuando hay shadow, o el host en caso contrario |
-| `build(root)` | Configuración única del DOM (nunca al reconectar) |
+| `root` | Shadow root cuando hay shadow, o el host en caso contrario. TypeScript lo tipa como `ShadowRoot \| this`. |
+| `build(root)` | Configuración única del DOM (nunca al reconectar). TypeScript tipa `root` como `ShadowRoot \| HTMLElement`. Las sobrescrituras existentes pueden seguir usando `ParentNode`, `HTMLElement` o `ShadowRoot`. |
 | `render()` | Parchea desde el store **en vivo**, devuelve `html\`...\`` u otro valor `Symbol.for("jods.render")`, o devuelve un `Node` / `Node[]` para montarlo con `replaceChildren`. `undefined` conserva un pintado imperativo. `null` / `false` vacían `this.root` (try/catch + tope de 8 giros) |
 | `update()` | Programa un rerender agrupado; llámalo desde los setters de propiedades |
 | `attributeChangedCallback` | Sincroniza `static props` desde los atributos y luego llama a `update()` |
@@ -637,7 +637,7 @@ const sel = h(
 );
 ```
 
-`h(tag, props?, ...children)`: pasa `null` como props cuando solo tienes hijos. `on*` + función → listener (nombres en minúsculas: `onclick`, no `onClick`); `.prop` se aplica después de los hijos; el resto de claves son atributos, incluido `style` solo como cadena. Omite hijos `null` / `undefined` / `false` / `true`. No pases cadenas no confiables a `onclick` ni a `.innerHTML`. `JodsElement.render()` puede devolver el `Node` creado (o un `Node[]`); el elemento lo monta en `this.root`.
+`h(tag, props?, ...children)`: pasa `null` como props cuando solo tienes hijos. Las etiquetas HTML conocidas infieren su tipo de elemento (`h("button")` es `HTMLButtonElement`). Los custom elements declarados en `HTMLElementTagNameMap` infieren esa clase. Otras etiquetas string devuelven `HTMLElement`. `on*` + función → listener (nombres en minúsculas: `onclick`, no `onClick`); `.prop` se aplica después de los hijos; el resto de claves son atributos, incluido `style` solo como cadena. Omite hijos `null` / `undefined` / `false` / `true`. No pases cadenas no confiables a `onclick` ni a `.innerHTML`. `JodsElement.render()` puede devolver el `Node` creado (o un `Node[]`); el elemento lo monta en `this.root`.
 
 ### 📄 `html` / `render` (`jods/html`)
 
@@ -1138,10 +1138,17 @@ Para más detalles sobre el sistema de reactividad, consulta la página [Reactiv
 #### API
 
 ```ts
-function store<T extends Record<string, any>>(initialState: T): T & Store<T>;
+function store<T extends Record<string, any>>(
+  initialState: T
+): StoreData<T> & Store<StoreData<T>>;
 
 interface Store<T> {
   getState(): T;
+  setState(partial: Partial<T>): {
+    changedKeys: Set<string>;
+    prevState: T;
+    currentState: T;
+  } | null;
   subscribe(
     subscriber: (state: T, prevState: T) => void,
     options?: { skipInitialCall?: boolean }
@@ -1149,9 +1156,12 @@ interface Store<T> {
 }
 ```
 
+`StoreData<T>` desenvuelve las claves `computed()` a sus tipos de retorno (las claves computed requeridas son de solo lectura) y se exporta desde `jods`.
+
 #### Métodos
 
 | Método                         | Descripción                                                                 |
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `getState()`                   | Devuelve el objeto de estado actual. Las escrituras anidadas conservan la misma identidad de array u objeto en el store, `getState()` y las lecturas de `computed()` de esa clave. |
+| `setState(partial)`            | Aplica una actualización parcial. Solo claves propias. Las claves `computed()` de solo lectura se omiten; las builds de desarrollo advierten cuando `setState` apunta a una de esas claves. |
 | `subscribe(fn, options?)`      | Se suscribe a los cambios de estado con rastreo automático de dependencias  |
