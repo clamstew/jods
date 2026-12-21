@@ -70,7 +70,7 @@ npm install jods
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💿 **Remix / React Router** | Loaders, forms, hydration, optimistic updates |
 | 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `session` / `indexeddb`, adapters |
-| 🕰️ **History** | Time-travel debugging (`jods/history`) |
+| 🕰️ **History** | Time-travel debugging with reactive `canBack` / `canForward` (`jods/history`) |
 | 🌐 **Sync / Stream** | Bidirectional sync + one-way event streaming |
 | 🧩 **Zod-friendly** | `j` / `jod` aliases (`jods/zod`) |
 | 🛡️ **TypeScript** | Full type definitions |

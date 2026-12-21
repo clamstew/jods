@@ -1,4 +1,5 @@
 import { Store, StoreState } from "../core/store";
+import { getCurrentSubscriber } from "../core/store/subscriber-bag";
 import { diff } from "../diff";
 import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
@@ -14,8 +15,8 @@ import {
  * History implementation providing time-travel capabilities for stores
  */
 export class History<T extends StoreState> implements IHistory<T> {
-  private entries: HistoryEntry<T>[] = [];
-  private currentIndex: number = -1;
+  private ents: HistoryEntry<T>[] = []; // ents: entries
+  private idx: number = -1; // idx: currentIndex
   private maxEntries: number;
   private throttleMs: number;
   private active: boolean;
@@ -28,6 +29,7 @@ export class History<T extends StoreState> implements IHistory<T> {
   // Detached JSON of the last state history observed. Subscriber `prev` and
   // `getState()` share nested object identity, so in-place writes rewrite both.
   private lastProcessedState: string = "";
+  private navSubs = new Set<() => void>(); // navSubs: navigation subscribers
 
   constructor(store: T & Store<T>, options: HistoryOptions = {}) {
     this.store = store;
@@ -159,7 +161,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     // Last stored entry is already a deep clone, so nested identity cannot
     // make the previous snapshot look identical to the live state.
     const previousEntry =
-      this.entries.length > 0 ? this.entries[this.currentIndex] : null;
+      this.ents.length > 0 ? this.ents[this.idx] : null;
 
     const previousState = previousEntry ? previousEntry.state : null;
 
@@ -207,33 +209,35 @@ export class History<T extends StoreState> implements IHistory<T> {
     }
 
     // If we're in the middle of the history, truncate future entries
-    if (this.currentIndex < this.entries.length - 1) {
-      this.entries = this.entries.slice(0, this.currentIndex + 1);
+    if (this.idx < this.ents.length - 1) {
+      this.ents = this.ents.slice(0, this.idx + 1);
     }
 
     // Add the new entry
-    this.entries.push(entry);
-    this.currentIndex = this.entries.length - 1;
+    this.ents.push(entry);
+    this.idx = this.ents.length - 1;
 
     // Update the store's history index in the computed registry
     // This allows computed definitions to be versioned with history
-    setStoreHistoryIndex(this.store, this.currentIndex);
+    setStoreHistoryIndex(this.store, this.idx);
 
     if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-      debug.log("history", `Added entry ${this.currentIndex}:`, entry);
-      debug.log("history", `Total entries: ${this.entries.length}`);
+      debug.log("history", `Added entry ${this.idx}:`, entry);
+      debug.log("history", `Total entries: ${this.ents.length}`);
     }
 
     // Regular behavior - Remove oldest entries if we exceed maxEntries
-    if (this.entries.length > this.maxEntries) {
-      const overflow = this.entries.length - this.maxEntries;
-      this.entries = this.entries.slice(overflow);
-      this.currentIndex = this.entries.length - 1;
+    if (this.ents.length > this.maxEntries) {
+      const overflow = this.ents.length - this.maxEntries;
+      this.ents = this.ents.slice(overflow);
+      this.idx = this.ents.length - 1;
 
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", `Removed ${overflow} oldest entries`);
       }
     }
+
+    this.notifyNav();
   }
 
   /**
@@ -246,8 +250,8 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     if (
       index < 0 ||
-      index >= this.entries.length ||
-      index === this.currentIndex ||
+      index >= this.ents.length ||
+      index === this.idx ||
       !this.active
     ) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
@@ -259,7 +263,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     this.isTimeTraveling = true;
 
     try {
-      const targetEntry = this.entries[index];
+      const targetEntry = this.ents[index];
 
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", `Traveling to index ${index}:`, targetEntry.state);
@@ -268,11 +272,12 @@ export class History<T extends StoreState> implements IHistory<T> {
       // Create clean copy to avoid reference issues
       const stateCopy = JSON.parse(JSON.stringify(targetEntry.state));
 
+      // Publish the destination index before setState so subscribers that
+      // read canBack / currentIndex during the restore already see it.
+      this.idx = index;
+
       // Update store state
       this.store.setState(stateCopy);
-
-      // Update the current index
-      this.currentIndex = index;
 
       // Re-apply computed property definitions that were active at this history index
       // This ensures computed properties work correctly after time-travel
@@ -288,6 +293,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       // resume as soon as restore finishes. A delayed clear dropped the next
       // edit when it landed in the same turn as back()/forward()/travelTo().
       this.isTimeTraveling = false;
+      this.notifyNav();
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "Time travel complete");
       }
@@ -340,14 +346,14 @@ export class History<T extends StoreState> implements IHistory<T> {
    */
   back(): void {
     this.flushPendingCapture();
-    if (this.currentIndex > 0) {
+    if (this.idx > 0) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log(
           "history",
-          `Going back from ${this.currentIndex} to ${this.currentIndex - 1}`
+          `Going back from ${this.idx} to ${this.idx - 1}`
         );
       }
-      this.travelTo(this.currentIndex - 1);
+      this.travelTo(this.idx - 1);
     }
   }
 
@@ -356,14 +362,14 @@ export class History<T extends StoreState> implements IHistory<T> {
    */
   forward(): void {
     this.flushPendingCapture();
-    if (this.currentIndex < this.entries.length - 1) {
+    if (this.idx < this.ents.length - 1) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log(
           "history",
-          `Going forward from ${this.currentIndex} to ${this.currentIndex + 1}`
+          `Going forward from ${this.idx} to ${this.idx + 1}`
         );
       }
-      this.travelTo(this.currentIndex + 1);
+      this.travelTo(this.idx + 1);
     }
   }
 
@@ -371,14 +377,67 @@ export class History<T extends StoreState> implements IHistory<T> {
    * Get all history entries
    */
   getEntries(): HistoryEntry<T>[] {
-    return this.entries;
+    this.trackNav();
+    return this.ents;
   }
 
   /**
    * Get the current index in history
    */
   getCurrentIndex(): number {
-    return this.currentIndex;
+    this.trackNav();
+    return this.idx;
+  }
+
+  get entries(): HistoryEntry<T>[] {
+    return this.getEntries();
+  }
+
+  get currentIndex(): number {
+    return this.getCurrentIndex();
+  }
+
+  get index(): number {
+    return this.getCurrentIndex();
+  }
+
+  get canBack(): boolean {
+    this.trackNav();
+    return this.idx > 0;
+  }
+
+  get canForward(): boolean {
+    this.trackNav();
+    return this.idx >= 0 && this.idx < this.ents.length - 1;
+  }
+
+  get canUndo(): boolean {
+    return this.canBack;
+  }
+
+  get canRedo(): boolean {
+    return this.canForward;
+  }
+
+  // Record the active jods tracker so render/computed/onUpdate re-run when
+  // history records, travels, or clears. `_j` trackers also stash this set on
+  // `_fx` so retrack and element teardown can detach without leaking.
+  private trackNav(): void {
+    const sub = getCurrentSubscriber();
+    if (!sub) return;
+    this.navSubs.add(sub);
+    const tracked = sub as any;
+    if (tracked._j) (tracked._fx || (tracked._fx = new Set())).add(this.navSubs); // _j: jods store tracker; _fx: foreign subscription sets
+  }
+
+  private notifyNav(): void {
+    for (const sub of [...this.navSubs]) {
+      try {
+        sub();
+      } catch {
+        // Keep history updates moving if a UI subscriber throws.
+      }
+    }
   }
 
   /**
@@ -389,22 +448,24 @@ export class History<T extends StoreState> implements IHistory<T> {
     // live state first so the kept entry matches the store.
     this.flushPendingCapture();
 
-    if (this.currentIndex >= 0) {
-      const currentEntry = this.entries[this.currentIndex];
-      this.entries = [currentEntry];
-      this.currentIndex = 0;
+    if (this.idx >= 0) {
+      const currentEntry = this.ents[this.idx];
+      this.ents = [currentEntry];
+      this.idx = 0;
 
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "Cleared all entries except current");
       }
     } else {
-      this.entries = [];
-      this.currentIndex = -1;
+      this.ents = [];
+      this.idx = -1;
 
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "Cleared all entries");
       }
     }
+
+    this.notifyNav();
   }
 
   /**
@@ -421,5 +482,7 @@ export class History<T extends StoreState> implements IHistory<T> {
         debug.log("history", "Destroyed");
       }
     }
+
+    this.navSubs.clear();
   }
 }
