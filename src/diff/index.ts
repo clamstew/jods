@@ -1,6 +1,7 @@
 import { DiffResult } from "../types";
 import { json } from "../json";
 import { Store, StoreState } from "../core/store";
+import type { StoreData } from "../core/store/types";
 
 /**
  * Compares two objects and returns their differences
@@ -9,8 +10,8 @@ import { Store, StoreState } from "../core/store";
  * @returns An object containing differences, or undefined if objects are equal
  */
 export function diff<T extends StoreState, U extends StoreState>(
-  a: T | (T & Store<T>),
-  b: U | (U & Store<U>)
+  a: T | (T & Store<T>) | (StoreData<T> & Store<T>),
+  b: U | (U & Store<U>) | (StoreData<U> & Store<U>)
 ): DiffResult | undefined {
   const objA = json(a);
   const objB = json(b);

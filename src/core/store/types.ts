@@ -2,6 +2,14 @@
 export type StoreState = Record<string, any>;
 
 /**
+ * Unwrap `computed()` values so store reads use the computed return type.
+ * Homomorphic mapped type: required keys stay required.
+ */
+export type StoreData<T> = {
+  [K in keyof T]: T[K] extends ComputedValue<infer V, any> ? V : T[K];
+};
+
+/**
  * Store interface for interacting with jods store
  */
 export interface Store<T extends StoreState> {
@@ -43,6 +51,7 @@ export interface StoreContextOptions {
 
 // Added ProxyContext
 import { Signal, Subscriber, Unsubscribe } from "../../types"; // For types used in ProxyContext
+import type { ComputedValue } from "../computed-value";
 
 export interface ProxyContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;

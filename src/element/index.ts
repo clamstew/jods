@@ -164,7 +164,17 @@ export class JodsElement extends HTMLElement {
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
   declare _hd?: number; // _hd: hydrate dirty
   declare static hydrate?: boolean;
-  build?(root: ParentNode): void;
+  /** `true` for an open shadow root, or a `ShadowRootInit`. */
+  declare static shadow?: boolean | ShadowRootInit;
+  /** Plain-object defaults. Primitive keys become observed attributes. */
+  declare static props?: PropsBag;
+  /**
+   * One-time DOM setup on first connect.
+   * `root` is the shadow root when `static shadow` is set, otherwise the host.
+   * Existing overrides may still type `root` as `ParentNode`, `HTMLElement`,
+   * or `ShadowRoot`.
+   */
+  build?(root: ShadowRoot | HTMLElement): void;
   onconnect?(): void;
   ondisconnect?(): void;
   /**
@@ -276,8 +286,8 @@ export class JodsElement extends HTMLElement {
     this._q();
     this.ondisconnect?.();
   }
-  get root(): ParentNode {
-    return this._root || this;
+  get root(): ShadowRoot | this {
+    return (this._root || this) as ShadowRoot | this;
   }
   connectedCallback(): void {
     if (this._s) return;

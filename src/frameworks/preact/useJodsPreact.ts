@@ -1,5 +1,6 @@
 import { useState, useEffect } from "preact/hooks";
 import { Store, StoreState } from "../../core/store";
+import type { StoreData } from "../../core/store/types";
 import { isComputed } from "../../core/computed-value";
 
 /**
@@ -8,7 +9,7 @@ import { isComputed } from "../../core/computed-value";
  */
 function createComputedProxy<T extends object>(
   target: T,
-  store: T & Store<T>
+  store: (T & Store<T>) | (StoreData<T> & Store<T>)
 ): T {
   return new Proxy(target, {
     get(obj, prop) {
@@ -31,7 +32,9 @@ function createComputedProxy<T extends object>(
  * @param store The store to subscribe to
  * @returns The current state of the store with computed properties automatically resolved
  */
-export function useJods<T extends StoreState>(store: T & Store<T>): T {
+export function useJods<T extends StoreState>(
+  store: (T & Store<T>) | (StoreData<T> & Store<T>)
+): T {
   // Get the current state - ensure we have a valid state to start with
   const [state, setState] = useState<T>(() => store.getState());
 
