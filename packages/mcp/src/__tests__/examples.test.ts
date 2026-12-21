@@ -4,10 +4,10 @@ import { getJodsExample } from "../examples.js";
 describe("get_jods_example", () => {
   it("returns the agent-default h example with auto-tracking notes", () => {
     const example = getJodsExample({ topic: "h" });
-    expect(example.version).toBe("3.2.0");
+    expect(example.version).toBe("3.3.0");
     expect(example.subpath).toBe("jods/h");
     expect(example.code).toContain('from "jods/h"');
-    expect(example.code).toContain("static { this.define");
+    expect(example.code).toContain('XCounter.define("x-counter")');
     expect(example.notes.join(" ")).toMatch(/auto-tracks/);
     expect(example.precedence[0]).toMatch(/jods\/h/);
   });
@@ -22,16 +22,19 @@ describe("get_jods_example", () => {
     expect(props.code).toContain("this.items = [...this.items, item]");
   });
 
-  it("places static define after props and shadow in the element example", () => {
+  it("places ClassName.define after the class body in the element example", () => {
     const example = getJodsExample({ topic: "element" });
     const propsAt = example.code.indexOf("static props");
     const shadowAt = example.code.indexOf("static shadow");
-    const defineAt = example.code.indexOf("static { this.define");
+    const classEndAt = example.code.indexOf("}\nCounterSummary.define");
+    const defineAt = example.code.indexOf('CounterSummary.define("counter-summary")');
     expect(propsAt).toBeGreaterThan(-1);
     expect(shadowAt).toBeGreaterThan(-1);
-    expect(defineAt).toBeGreaterThan(propsAt);
-    expect(defineAt).toBeGreaterThan(shadowAt);
+    expect(classEndAt).toBeGreaterThan(propsAt);
+    expect(classEndAt).toBeGreaterThan(shadowAt);
+    expect(defineAt).toBeGreaterThan(classEndAt);
     expect(example.code).not.toMatch(/\bstore\s*=/);
+    expect(example.code).not.toContain("static { this.define");
   });
 
   it("rejects unknown topics", () => {

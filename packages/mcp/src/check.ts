@@ -147,7 +147,7 @@ export function checkJodsUsage(input: { snippet: string }): {
       message:
         "JodsElement declares store or stores even though render() can auto-track store reads.",
       suggestion:
-        "jods@3.2.0 auto-tracks stores read in render(). Keep store/stores only when a store must repaint even if a given render does not read it.",
+        "jods@3.3.0 auto-tracks stores read in render(). Keep store/stores only when a store must repaint even if a given render does not read it.",
     });
   }
 
@@ -164,7 +164,7 @@ export function checkJodsUsage(input: { snippet: string }): {
           message:
             'static { this.define("..."); } is placed before static props or static shadow.',
           suggestion:
-            "Declare static props and static shadow first, then static { this.define(\"...\"); }.",
+            "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, declare static props and static shadow first, then static { this.define(\"...\"); }.",
         });
       }
     }

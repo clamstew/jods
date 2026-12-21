@@ -93,16 +93,16 @@ const counter = store({ count: 0 });
 class CounterSummary extends JodsElement {
   static shadow = true;
   static props = { label: "Count" };
-  static { this.define("counter-summary"); }
 
   render() {
     this.root.textContent = this.label + ": " + counter.count;
   }
 }
+CounterSummary.define("counter-summary");
 `,
     notes: [
       AUTO_TRACK_GUIDANCE,
-      "Place static { this.define(\"...\"); } after static props and static shadow.",
+      "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, place static { this.define(\"...\"); } after static props and static shadow.",
       STATIC_PROPS_GUIDANCE,
     ],
   },
@@ -121,7 +121,6 @@ const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
   declare b: HTMLElement;
-  static { this.define("x-counter"); }
 
   build(root: ParentNode) {
     this.b = h("b");
@@ -136,6 +135,7 @@ class XCounter extends JodsElement {
     this.b.textContent = String(counter.count);
   }
 }
+XCounter.define("x-counter");
 `,
     notes: [
       "jods/h is the #1 default for agents: chrome, layout, and retained hot paths.",
@@ -157,8 +157,6 @@ import { html } from "jods/html";
 const form = store({ name: "" });
 
 class NameField extends JodsElement {
-  static { this.define("name-field"); }
-
   render() {
     return html\`
       <label>
@@ -173,6 +171,7 @@ class NameField extends JodsElement {
     \`;
   }
 }
+NameField.define("name-field");
 `,
     notes: [
       "jods/html is #2: declarative views, inspectors, modals, and forms that must keep DOM focus.",
@@ -197,7 +196,6 @@ const todos = store({ items: [{ id: 1, text: "Try jods" }] });
 
 class TodoList extends JodsElement {
   declare ul: HTMLUListElement;
-  static { this.define("todo-list"); }
 
   build(root: ParentNode) {
     this.ul = h("ul");
@@ -217,6 +215,7 @@ class TodoList extends JodsElement {
     );
   }
 }
+TodoList.define("todo-list");
 `,
     notes: [
       "Pair jods/h with jods/list for large keyed lists that must keep row identity.",
@@ -231,7 +230,6 @@ import { store } from "jods";
 
 class ItemList extends JodsElement {
   static props = { items: [] as string[] };
-  static { this.define("item-list"); }
 
   add(item: string) {
     this.items = [...this.items, item];
@@ -241,15 +239,16 @@ class ItemList extends JodsElement {
     this.root.textContent = this.items.join(", ");
   }
 }
+ItemList.define("item-list");
 
 class LiveList extends JodsElement {
   state = store({ items: [] as string[] });
-  static { this.define("live-list"); }
 
   render() {
     this.root.textContent = this.state.items.join(", ");
   }
 }
+LiveList.define("live-list");
 `,
     notes: [STATIC_PROPS_GUIDANCE],
   },

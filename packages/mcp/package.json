@@ -1,7 +1,7 @@
 {
   "name": "jods-mcp",
   "version": "0.1.0",
-  "description": "Local stdio MCP server that helps coding agents write idiomatic jods@3.2.0 code",
+  "description": "Local stdio MCP server that helps coding agents write idiomatic jods@3.3.0 code",
   "license": "MIT",
   "repository": {
     "type": "git",

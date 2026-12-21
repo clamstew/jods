@@ -1,4 +1,4 @@
-export const JODS_VERSION = "3.2.0";
+export const JODS_VERSION = "3.3.0";
 export const MCP_NAME = "jods-mcp";
 export const MCP_VERSION = "0.1.0";
 
@@ -20,6 +20,8 @@ export const SUBPATHS = [
   "jods/react",
   "jods/preact",
   "jods/react-router",
+  "jods/remix",
+  "jods/zod",
 ] as const;
 
 export type JodsSubpath = (typeof SUBPATHS)[number];
@@ -42,6 +44,8 @@ export const SUBPATH_DTS: Record<JodsSubpath, string> = {
   "jods/react": "dist/react-integration.d.ts",
   "jods/preact": "dist/preact-integration.d.ts",
   "jods/react-router": "dist/react-router-integration.d.ts",
+  "jods/remix": "dist/remix-integration.d.ts",
+  "jods/zod": "dist/zod.d.ts",
 };
 
 export const SUBPATH_JS: Record<JodsSubpath, string> = {
@@ -62,6 +66,8 @@ export const SUBPATH_JS: Record<JodsSubpath, string> = {
   "jods/react": "dist/react.js",
   "jods/preact": "dist/preact.js",
   "jods/react-router": "dist/react-router.js",
+  "jods/remix": "dist/remix.js",
+  "jods/zod": "dist/zod.js",
 };
 
 export const AGENT_PRECEDENCE = [
@@ -74,4 +80,4 @@ export const STATIC_PROPS_GUIDANCE =
   "Use store() or an id/index into a store for mutable collections. Treat static props array/object defaults as read-only and reassign a new array or object instead of calling .push() or other in-place mutators.";
 
 export const AUTO_TRACK_GUIDANCE =
-  "jods@3.2.0 JodsElement.render() auto-tracks store reads. Do not declare store or stores unless a store must repaint even when a given render does not read it.";
+  "jods@3.3.0 JodsElement.render() auto-tracks store reads. Do not declare store or stores unless a store must repaint even when a given render does not read it.";
