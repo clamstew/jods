@@ -38,7 +38,7 @@ Los tamaños gzip exactos viven una sola vez en [Cuándo usar cuál](#when-to-us
 Decláralas una vez y reutilízalas en todas partes:
 
 - **Archivos propios.** Mantén cada clase `JodsElement` en su propio archivo.
-- **Orden de define.** Prefiere `MyEl.define("x-tag")` después del cuerpo de la clase (cero pie de orden). `define("x-tag", MyEl)` también funciona. Si registras dentro del cuerpo de la clase, coloca `static { this.define("x-tag"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir shadow en nodos DOM que ya están en el documento). En desarrollo (`process.env.NODE_ENV !== "production"`), `jods/element` registra una advertencia; en producción se queda en **0 B**. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
+- **Orden de define.** Prefiere `MyEl.define("x-tag")` después del cuerpo de la clase (sin trampas de orden de registro). `define("x-tag", MyEl)` también funciona. Si registras dentro del cuerpo de la clase, coloca `static { this.define("x-tag"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir shadow en nodos DOM que ya están en el documento). En desarrollo (`process.env.NODE_ENV !== "production"`), `jods/element` registra una advertencia; en producción se queda en **0 B**. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
 - **Punto de llamada de la plantilla.** Mantén una plantilla `jods/html` en un solo punto de llamada (una función o método) para que los pintados posteriores actualicen las zonas de inserción in situ. Dos plantillas que se ven idénticas en sitios distintos son plantillas distintas y remontan.
 
 Stores compartidos para los ejemplos siguientes:
@@ -535,7 +535,7 @@ Quédate en **Light DOM** (el valor por defecto). Importa archivos `.css` están
 
 Vite extrae, minifica y hashea automáticamente un `.css` separado y cacheable. Hojas globales, temas, tipografías web y utilidades de Tailwind funcionan de entrada, sin fricción de Shadow DOM.
 
-Nota de Tailwind CSS v4: las reglas `@property` tienen alcance de documento, así que las clases de utilidad que dependen de ellas funcionan limpiamente en Light DOM sin workarounds extra.
+Nota de Tailwind CSS v4: las reglas `@property` solo se registran a alcance de documento (no dentro de Shadow DOM), así que las clases de utilidad que dependen de ellas funcionan limpiamente en Light DOM sin workarounds extra. Además, `CSSStyleSheet.replaceSync()` descarta las reglas `@import`, así que mantén los imports en una hoja de estilos normal (o Light DOM) en lugar de alimentar CSS importado a través de `replaceSync`.
 
 ```js
 // main.js (app entry)
@@ -702,7 +702,7 @@ class XCounter extends JodsElement {
 
 ### Qué evitar (y por qué)
 
-- **Cadenas de plantilla inline en `CSSStyleSheet.replaceSync` dentro de archivos JS/TS.** Cualquier edición de JS invalida el cacheo de CSS porque los estilos viven en el chunk JS. También te saltas la minificación CSS estándar y el tooling de editor/lint, y la sintaxis es incómoda de mantener. Prefiere un archivo `.css` real con Vite `?inline` o `?url`.
+- **Cadenas de plantilla inline en `CSSStyleSheet.replaceSync` dentro de archivos JS/TS.** Cualquier edición de JS invalida el cacheo de CSS porque los estilos viven en el chunk JS. También te saltas la minificación CSS estándar y el tooling de editor/lint, y la sintaxis es incómoda de mantener. Prefiere un archivo `.css` real y cacheable por separado vía Vite `?url` + `<link rel="stylesheet">` (Shadow DOM) o un import CSS estándar en Light DOM.
 - **Runtimes de estilos CSS-in-JS.** Fuera del alcance de jods. `jods/element` se queda delgado y orientado a estándares con **0 B** de runtime de estilos.
 
 ## Referencia {#reference}

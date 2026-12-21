@@ -535,7 +535,7 @@ Restez en **Light DOM** (le défaut). Importez des fichiers `.css` standards (pr
 
 Vite extrait, minifie et hashe automatiquement un fichier `.css` séparé et mis en cache. Les feuilles de style globales, les thèmes, les polices web et les utilitaires Tailwind fonctionnent d'emblée, sans friction Shadow DOM.
 
-Note Tailwind CSS v4 : les règles `@property` sont scopées au document, donc les classes utilitaires qui s'y appuient fonctionnent proprement en Light DOM sans contournements supplémentaires.
+Note Tailwind CSS v4 : les règles `@property` ne s'enregistrent qu'à la portée du document (pas à l'intérieur du Shadow DOM), donc les classes utilitaires qui s'y appuient fonctionnent proprement en Light DOM sans contournements supplémentaires. De plus, `CSSStyleSheet.replaceSync()` ignore les règles `@import`, donc gardez les imports dans une feuille de style normale (ou en Light DOM) plutôt que de passer du CSS importé via `replaceSync`.
 
 ```js
 // main.js (app entry)
@@ -702,7 +702,7 @@ class XCounter extends JodsElement {
 
 ### Ce qu'il faut éviter (et pourquoi)
 
-- **Chaînes template `CSSStyleSheet.replaceSync` en ligne dans des fichiers JS/TS.** Toute édition JS invalide le cache CSS parce que les styles vivent dans le chunk JS. Vous passez aussi à côté de la minification CSS standard et des outils d'édition / lint, et la syntaxe est lourde à maintenir. Préférez un vrai fichier `.css` avec Vite `?inline` ou `?url`.
+- **Chaînes template `CSSStyleSheet.replaceSync` en ligne dans des fichiers JS/TS.** Toute édition JS invalide le cache CSS parce que les styles vivent dans le chunk JS. Vous passez aussi à côté de la minification CSS standard et des outils d'édition / lint, et la syntaxe est lourde à maintenir. Préférez un vrai fichier `.css` mis en cache séparément via Vite `?url` + `<link rel="stylesheet">` (Shadow DOM) ou une importation CSS standard en Light DOM.
 - **Runtimes de styles CSS-in-JS.** Hors périmètre pour jods. `jods/element` reste fin et orienté standards avec **0 B** de runtime de styles.
 
 ## Référence {#reference}

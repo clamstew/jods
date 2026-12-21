@@ -81,7 +81,7 @@ Roadmap for this file:
 
 1. Types for messages and threads
 2. The `chat` store plus `persist`
-3. Derived fields via `chat.x = computed(...)`
+3. Derived fields via standalone `export const x = computed(...)`
 4. Action helpers (`createThread`, `selectThread`, `deleteThread`, `sendPrompt`)
 
 ```ts
@@ -116,11 +116,11 @@ export const chat = store({
 
 persist(localStorage, chat, { key: "jods-llm-portal" });
 
-chat.activeThread = computed(
+export const activeThread = computed(
   () => chat.threads.find((thread) => thread.id === chat.activeThreadId) ?? null
 );
 
-chat.filteredThreads = computed(() => {
+export const filteredThreads = computed(() => {
   const query = chat.filter.trim().toLowerCase();
   if (!query) return chat.threads;
   return chat.threads.filter((thread) =>
@@ -128,12 +128,12 @@ chat.filteredThreads = computed(() => {
   );
 });
 
-chat.messageCount = computed(
-  () => chat.activeThread?.messages.length ?? 0
+export const messageCount = computed(
+  () => activeThread()?.messages.length ?? 0
 );
 
-chat.estimatedTokens = computed(() => {
-  const thread = chat.activeThread;
+export const estimatedTokens = computed(() => {
+  const thread = activeThread();
   if (!thread) return 0;
   const chars = thread.messages.reduce(
     (sum, message) => sum + message.content.length,
@@ -179,7 +179,7 @@ export async function sendPrompt(prompt: string) {
   const text = prompt.trim();
   if (!text || chat.generating) return;
 
-  let thread = chat.activeThread;
+  let thread = activeThread();
   if (!thread) {
     const created = createThread(text.slice(0, 42) || "New chat");
     if (!created) return;
@@ -205,7 +205,7 @@ export async function sendPrompt(prompt: string) {
 
   try {
     for await (const chunk of streamMockReply(text)) {
-      const current = chat.activeThread;
+      const current = activeThread();
       if (!current) break;
       const target = current.messages.find(
         (message) => message.id === assistantMessage.id
@@ -491,7 +491,7 @@ Search filter plus keyed `thread-row` list via `jods/list`.
 import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
-import { chat, createThread } from "../stores/chat";
+import { chat, createThread, filteredThreads } from "../stores/chat";
 
 class ThreadSidebar extends JodsElement {
 
@@ -538,7 +538,7 @@ class ThreadSidebar extends JodsElement {
       this.filterInput.value = chat.filter;
     }
 
-    const threads = chat.filteredThreads;
+    const threads = filteredThreads();
     reconcileList(
       this.listEl,
       threads,
@@ -575,7 +575,12 @@ Shell layout: sidebar, header stats, keyed message feed, and composer.
 import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
-import { chat } from "../stores/chat";
+import {
+  activeThread,
+  chat,
+  estimatedTokens,
+  messageCount,
+} from "../stores/chat";
 import "./thread-sidebar";
 import "./thread-row";
 import "./message-bubble";
@@ -616,10 +621,10 @@ class ChatApp extends JodsElement {
   }
 
   render() {
-    const thread = chat.activeThread;
+    const thread = activeThread();
     this.titleEl.textContent = thread?.title || "LLM Portal";
     this.statsEl.textContent = thread
-      ? `${chat.messageCount} messages · ~${chat.estimatedTokens} tokens${
+      ? `${messageCount()} messages · ~${estimatedTokens()} tokens${
           chat.generating ? " · streaming" : ""
         }`
       : "No active thread";
