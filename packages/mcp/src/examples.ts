@@ -260,11 +260,11 @@ LiveList.define("live-list");
     imports: [
       'import { store } from "jods";',
       'import { JodsElement } from "jods/element";',
-      'import { h } from "jods/h";',
+      'import { html } from "jods/html";',
     ],
     code: `import { store } from "jods";
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
+import { html } from "jods/html";
 
 const counter = store({ count: 0 });
 
@@ -272,21 +272,14 @@ class CounterEl extends JodsElement {
   static shadow = true;
   static hydrate = true;
 
-  build(root: ParentNode) {
-    root.append(
-      h("button", { onclick: () => counter.count++ }, "+"),
-      h("b")
-    );
-  }
-
   render() {
-    const b = this.root.querySelector("b");
-    if (b) b.textContent = String(counter.count);
+    return html\`<b>\${counter.count}</b>\`;
   }
 }
 CounterEl.define("counter-el");
 `,
     notes: [
+      "Return html\`...\` from render() so static hydrate can skip the first commit. Do not append nodes in build() or write textContent imperatively for the static tree.",
       "jods/h remains the #1 agent default for chrome and retained paths; add static hydrate = true when static or SSR markup should stay until the first update.",
       HYDRATE_GUIDANCE,
       AUTO_TRACK_GUIDANCE,

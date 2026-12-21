@@ -46,12 +46,16 @@ describe("get_jods_example", () => {
     expect(example.notes.join(" ")).toMatch(/static hydrate = true/);
   });
 
-  it("returns a hydrate example with jods/h and ClassName.define after the class body", () => {
+  it("returns a hydrate example with jods/html and ClassName.define after the class body", () => {
     const example = getJodsExample({ topic: "hydrate" });
     expect(example.subpath).toBe("jods/element");
     expect(example.code).toContain("static hydrate = true");
     expect(example.code).toContain("static shadow = true");
-    expect(example.code).toContain('from "jods/h"');
+    expect(example.code).toContain('from "jods/html"');
+    expect(example.code).toContain("html`");
+    expect(example.code).toContain("return html");
+    expect(example.code).not.toContain("build(");
+    expect(example.code).not.toContain('from "jods/h"');
     expect(example.code).toContain('CounterEl.define("counter-el")');
     expect(example.code).not.toContain("static { this.define");
     expect(example.notes.join(" ")).toMatch(/Declarative Shadow DOM/);
