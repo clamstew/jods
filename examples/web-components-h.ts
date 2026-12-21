@@ -1,31 +1,27 @@
 /**
  * Optional `jods/h` hyperscript + `jods/element`.
  *
+ * Return a `Node` or `Node[]` from `render()`. `JodsElement` mounts that
+ * value into `this.root`. Returning `undefined` keeps an imperative paint.
+ *
  * Run in a browser after building:
  *   import from "../dist/index.js", "../dist/element.js", and "../dist/h.js"
  */
 import { store } from "../dist/index.js";
-import { JodsElement, define } from "../dist/element.js";
+import { JodsElement } from "../dist/element.js";
 import { h } from "../dist/h.js";
 
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  declare b: HTMLElement;
-
-  build(root: ParentNode) {
-    this.b = h("b");
-    root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
-      this.b,
-      h("button", { onclick: () => counter.count++ }, "+")
-    );
-  }
-
   render() {
-    this.b.textContent = String(counter.count);
+    return [
+      h("button", { onclick: () => counter.count-- }, "-"),
+      h("b", null, String(counter.count)),
+      h("button", { onclick: () => counter.count++ }, "+"),
+    ];
   }
 }
 
-define("x-counter-h", XCounter);
+XCounter.define("x-counter-h");
 document.body.append(new XCounter());
