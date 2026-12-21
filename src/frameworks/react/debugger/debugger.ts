@@ -1,5 +1,4 @@
 import { Store, StoreState } from "../../../core/store";
-import type { StoreData } from "../../../core/store/types";
 
 export interface DebuggerOptions {
   showDiff?: boolean;
@@ -18,7 +17,7 @@ export interface DebuggerOptions {
  * as "unused" by tools like Knip, but it's dynamically required in development mode.
  */
 export function createDebugger<T extends StoreState>(
-  store: (T & Store<T>) | (StoreData<T> & Store<T>),
+  store: T & Store<T>,
   options?: DebuggerOptions
 ) {
   // In production, return a null component immediately.

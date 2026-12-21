@@ -86,7 +86,7 @@ export function createPersistedStore<T extends Record<string, any>>(
       }
     }
 
-    return jodsStore as T;
+    return jodsStore as unknown as T;
   };
 
   // Function to persist state to response
@@ -109,7 +109,7 @@ export function createPersistedStore<T extends Record<string, any>>(
   };
 
   return {
-    store: jodsStore,
+    store: jodsStore as unknown as Store<T>,
     getState,
     persistState,
   };

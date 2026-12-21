@@ -17,7 +17,7 @@ export type {
   ComputedValue,
   UnwrapComputedValue,
 } from "./types";
-export type { Store, StoreState } from "./core";
+export type { Store, StoreState, StoreData } from "./core";
 export { persist, clearPersisted, getPersisted, isPersisted } from "./persist";
 export type {
   PersistOptions,

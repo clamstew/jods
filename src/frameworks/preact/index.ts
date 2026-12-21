@@ -6,7 +6,7 @@
  */
 
 // Import from core libraries
-import { StoreState, Store } from "../../core/store";
+import { StoreState, Store, StoreData } from "../../core/store";
 import type { PersistOptions, PersistStorage } from "../../persist/types";
 
 // Re-export from frameworks/preact with additional JSDoc comments
@@ -60,5 +60,5 @@ export { useJods } from "./useJodsPreact";
 export { usePersist } from "./usePersist";
 
 // Also re-export types for convenience
-export type { StoreState, Store };
+export type { StoreState, Store, StoreData };
 export type { PersistOptions, PersistStorage };

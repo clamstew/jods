@@ -28,6 +28,7 @@ import ts from "typescript";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
 const fixture = join(root, "scripts/consumer-types/consumer.ts");
+const declarationFixture = join(root, "scripts/consumer-types/declaration.ts");
 const tsc = join(root, "node_modules/typescript/bin/tsc");
 
 const PUBLIC_SUBPATHS = [
@@ -229,6 +230,68 @@ function typecheck(consumerDir, module, moduleResolution, kind) {
   };
 }
 
+function declarationEmit(consumerDir, module, moduleResolution) {
+  writeFileSync(
+    join(consumerDir, "package.json"),
+    JSON.stringify(
+      {
+        name: "jods-consumer-declaration",
+        private: true,
+        type: "module",
+      },
+      null,
+      2
+    )
+  );
+  cpSync(declarationFixture, join(consumerDir, "declaration.ts"));
+  linkPackage(consumerDir);
+
+  const tsconfig = {
+    compilerOptions: {
+      module,
+      moduleResolution,
+      strict: true,
+      declaration: true,
+      emitDeclarationOnly: true,
+      skipLibCheck: false,
+      target: "ES2022",
+      lib: ["ES2022", "DOM"],
+      types: [],
+      outDir: "out",
+    },
+    include: ["declaration.ts"],
+  };
+  writeFileSync(
+    join(consumerDir, "tsconfig.json"),
+    JSON.stringify(tsconfig, null, 2)
+  );
+
+  const result = spawnSync(tsc, ["-p", "tsconfig.json", "--pretty", "false"], {
+    cwd: consumerDir,
+    encoding: "utf8",
+    env: process.env,
+  });
+
+  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
+  const dtsPath = join(consumerDir, "out", "declaration.d.ts");
+  const dts = existsSync(dtsPath) ? readFileSync(dtsPath, "utf8") : "";
+  const ok =
+    result.status === 0 &&
+    !/error TS2742/.test(output) &&
+    dts.includes("StoreData") &&
+    dts.includes("readonly doubled");
+
+  return {
+    ok,
+    output:
+      output ||
+      (dts
+        ? dts
+        : "declaration emit produced no declaration.d.ts"),
+    label: `declaration module=${module} moduleResolution=${moduleResolution}`,
+  };
+}
+
 function checkExportsShape() {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const failures = [];
@@ -267,6 +330,13 @@ if (!existsSync(fixture)) {
   process.exit(1);
 }
 
+if (!existsSync(declarationFixture)) {
+  console.error(
+    `[check-consumer-types] missing fixture ${declarationFixture}`
+  );
+  process.exit(1);
+}
+
 const tmp = mkdtempSync(join(tmpdir(), "jods-consumer-types-"));
 const cases = [
   { kind: "esm", module: "Node16", moduleResolution: "node16" },
@@ -286,6 +356,26 @@ try {
       testCase.module,
       testCase.moduleResolution,
       testCase.kind
+    );
+    if (!result.ok) {
+      typeFailures.push(`${result.label}\n${result.output}`);
+    } else {
+      console.log(`[check-consumer-types] ok ${result.label}`);
+    }
+  }
+
+  const declarationCases = [
+    { module: "ESNext", moduleResolution: "bundler" },
+    { module: "Node16", moduleResolution: "node16" },
+    { module: "NodeNext", moduleResolution: "nodenext" },
+  ];
+  for (const testCase of declarationCases) {
+    const dir = join(tmp, `declaration-${testCase.moduleResolution}`);
+    mkdirSync(dir, { recursive: true });
+    const result = declarationEmit(
+      dir,
+      testCase.module,
+      testCase.moduleResolution
     );
     if (!result.ok) {
       typeFailures.push(`${result.label}\n${result.output}`);

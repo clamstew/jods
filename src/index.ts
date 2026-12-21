@@ -36,3 +36,4 @@ export type {
   UnwrapComputedStore,
 } from "./types";
 export type { ComputedValue } from "./computed";
+export type { StoreData } from "./core";

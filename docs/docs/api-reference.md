@@ -130,7 +130,7 @@ onUpdate(analytics, () => {
 
 ### 🧮 `computed(fn)`
 
-Creates a computed property that automatically updates when its dependencies change. When `computed()` is part of the object passed to `store()`, TypeScript infers that key as a required readable property of the computed return type (`number`, `string`, and so on).
+Creates a computed property that automatically updates when its dependencies change. When `computed()` is part of the object passed to `store()`, TypeScript infers that key as a required readonly property of the computed return type (`number`, `string`, and so on). Writes such as `store.doubled = 5` are a compile-time error.
 
 **Parameters:**
 
