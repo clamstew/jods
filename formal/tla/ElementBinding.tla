@@ -7,24 +7,25 @@
  *   - JodsElement.connectedCallback() paints once per bound store (N stores ->
  *     N synchronous initial _paint() calls) on main e857da1 and main a2af28f.
  *     PR #108 (merged in 9cd55ec) collects the connect-time subscriptions in a
- *     subscriber bag and paints once after subscribing, so main @ 81a06e9c
+ *     subscriber bag and paints once after subscribing, so main @ cdc267c0
  *     paints once.
  *   - Leaving a conditional branch that read a second store (S2) continues
  *     triggering paints on S2 writes until stale deps are cleared.
  *
- * Maps to (clamstew/jods @ 81a06e9c4cfea8043bdfdd049664fc71c220f1c8, jods@3.2.0):
- *   - src/element/index.ts (connectedCallback 197-234, _paint 245-283; note: static props
- *     and dev-only deep-freeze at lines 10-129, static define() at 158-162, and zero-config
- *     auto-tracking fallback in _paint 264-277 / _q 163-170 added in PR #217 / #213 when
- *     no explicit store/stores are declared are unmodelled)
- *   - src/core/store/subscriber-bag.ts (withSubscriberBag 29-38,
- *     runWithSubscriberBag 40-62)
- *   - src/core/store/subscription.ts (connect-time bag option { j: 1 }, 278-289)
+ * Maps to (clamstew/jods @ cdc267c0b12572804d3ed07bcee4762b800dd62e, jods@3.3.0):
+ *   - src/element/index.ts (connectedCallback 243-280, _paint 291-329; note: static props
+ *     and dev-only deep-freeze at lines 10-129, static define() with dev ordering warning
+ *     at 158-208 (#225), and zero-config auto-tracking fallback in _paint 310-323 /
+ *     _q 209-216 added in PR #217 / #213 when no explicit store/stores are declared
+ *     are unmodelled)
+ *   - src/core/store/subscriber-bag.ts (withSubscriberBag 32-41,
+ *     runWithSubscriberBag 43-65)
+ *   - src/core/store/subscription.ts (connect-time bag option { j: 1 }, 280-286)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ 81a06e9c), or "fixed_pr108"
+    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ cdc267c0), or "fixed_pr108"
     MaxSteps    \* e.g. 5
 
 VARIABLES
