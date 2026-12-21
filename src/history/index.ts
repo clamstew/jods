@@ -22,6 +22,7 @@
  */
 
 import { Store, StoreState } from "../core/store";
+import type { StoreData } from "../core/store/types";
 import { History } from "./core";
 import { HistoryOptions, HistoryEntry, IHistory } from "./types";
 import { ensureComputedRegistryInstalled } from "./computed-registry";
@@ -37,12 +38,12 @@ ensureComputedRegistryInstalled();
  * @returns A History instance
  */
 export function history<T extends StoreState>(
-  store: T & Store<T>,
+  store: (T & Store<T>) | (StoreData<T> & Store<T>),
   options?: HistoryOptions
 ): History<T> {
   // Install registry hook before tracking so later computed assignments are recorded.
   ensureComputedRegistryInstalled();
-  return new History<T>(store, options);
+  return new History<T>(store as T & Store<T>, options);
 }
 
 export type { HistoryOptions, HistoryEntry, IHistory };

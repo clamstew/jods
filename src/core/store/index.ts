@@ -1,5 +1,5 @@
 import { createStore } from "./core";
-import { Store, StoreState, StoreContextOptions } from "./types";
+import { Store, StoreState, StoreContextOptions, StoreData } from "./types";
 
 export {
   createSignal,
@@ -10,13 +10,26 @@ export {
 /**
  * Creates a reactive store with fine-grained updates via signals.
  *
- * **Computed values:** `ComputedValue<R>` is assignable to `R`, so you can
- * type properties as their result type and assign `computed()` with no cast:
+ * **Computed values:** keys initialized with `computed()` infer as required
+ * readable properties of the computed return type:
+ *
+ * ```ts
+ * const s = store({
+ *   count: 0,
+ *   doubled: computed(function (this: { count: number }) {
+ *     return this.count * 2;
+ *   }),
+ * });
+ * const n: number = s.doubled;
+ * ```
+ *
+ * `ComputedValue<R>` is assignable to `R`, so you can also type properties as
+ * their result type and assign `computed()` later with no cast:
  *
  * ```ts
  * interface State { count: number; doubled?: number }
  * const s = store<State>({ count: 1 });
- * s.doubled = computed(() => s.count * 2); // OK — no `as any`
+ * s.doubled = computed(() => s.count * 2); // OK, no `as any`
  * const n: number | undefined = s.doubled;
  * ```
  *
@@ -31,11 +44,11 @@ export {
 export function store<T extends StoreState>(
   initialState: T,
   options?: StoreContextOptions
-): T & Store<T>;
+): StoreData<T> & Store<T>;
 export function store<T extends StoreState>(
   initialState: T
-): T & Store<T> {
-  return createStore(initialState);
+): StoreData<T> & Store<T> {
+  return createStore(initialState) as StoreData<T> & Store<T>;
 }
 
 // Export types

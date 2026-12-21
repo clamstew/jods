@@ -1,4 +1,5 @@
 import { Store, StoreState } from "../core/store";
+import type { StoreData } from "../core/store/types";
 import { batch as runBatch } from "../batch";
 import { debug } from "../utils/debug";
 import { applyEvent } from "./apply";
@@ -74,18 +75,18 @@ function validate(
  */
 export function stream<T extends StoreState>(
   source: any,
-  store: T & Partial<Store<T>>,
+  store: (T & Partial<Store<T>>) | (StoreData<T> & Partial<Store<T>>),
   options?: StreamOptions<T>
 ): StreamTeardown;
 export function stream<T extends StoreState>(
   source: any,
-  store: T & Partial<Store<T>>,
+  store: (T & Partial<Store<T>>) | (StoreData<T> & Partial<Store<T>>),
   apply: StreamApply<T>,
   options?: Omit<StreamOptions<T>, "into">
 ): StreamTeardown;
 export function stream<T extends StoreState>(
   source: any,
-  store: T & Partial<Store<T>>,
+  store: (T & Partial<Store<T>>) | (StoreData<T> & Partial<Store<T>>),
   optionsOrApply?: StreamOptions<T> | StreamApply<T>,
   maybeOptions?: Omit<StreamOptions<T>, "into">
 ): StreamTeardown {
@@ -153,7 +154,7 @@ export function stream<T extends StoreState>(
     const applyAll = () => {
       for (const event of pending) {
         try {
-          applyEvent(store, event, into);
+          applyEvent(store as T & Partial<Store<T>>, event, into);
         } catch (err) {
           reportError(err instanceof Error ? err : new Error(String(err)));
         }

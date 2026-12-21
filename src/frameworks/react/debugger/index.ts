@@ -1,4 +1,5 @@
 import { Store, StoreState } from "../../../core/store";
+import type { StoreData } from "../../../core/store/types";
 
 export interface DebuggerOptions {
   showDiff?: boolean;
@@ -17,7 +18,7 @@ export interface DebuggerOptions {
  * ensuring it's not included in production builds and doesn't cause issues in tests.
  */
 export function createDebugger<T extends StoreState>(
-  store: T & Store<T>,
+  store: (T & Store<T>) | (StoreData<T> & Store<T>),
   options?: DebuggerOptions
 ) {
   // In test or production environments, return a null component.
