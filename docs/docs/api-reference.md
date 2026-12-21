@@ -216,10 +216,10 @@ History records in-place nested property writes and array mutators (`push`, `spl
 - ⏮️ `back()`: Move back one step (no-op at the start)
 - ⏭️ `forward()`: Move forward one step (no-op at the end)
 - 🔢 `travelTo(index)`: Jump to a specific index
-- 📜 `getEntries()` / `entries`: History entries (`{ state, timestamp, diff? }`)
-- 📍 `getCurrentIndex()` / `currentIndex` / `index`: Current index in the entry list
-- ↩️ `canBack` / `canUndo`: True when `back()` can move
-- ↪️ `canForward` / `canRedo`: True when `forward()` can move
+- 📜 `getEntries()` / `entries`: History entries (`{ state, timestamp, diff? }`). Both return the live array, not a snapshot
+- 📍 `getCurrentIndex()` / `currentIndex`: Current index in the entry list
+- ↩️ `canBack`: True when `back()` can move
+- ↪️ `canForward`: True when `forward()` can move
 - 🧹 `clear()`: Reset history to the current state
 - 🗑️ `destroy()`: Unsubscribe and release
 
