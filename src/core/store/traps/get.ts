@@ -86,7 +86,7 @@ export function getTrap<T extends StoreState>(
           }
         }
         return setState_impl(
-          partialState, signals, ck, inst, pb, sd, globals, active, cbs
+          partialState, signals, ck, inst, pb, sd, globals, active, cbs, target
         );
       } finally {
         // setState writes signals (markDirty may flag `.__pc`) but notifies via
