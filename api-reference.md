@@ -30,7 +30,7 @@ console.log(counter.count); // 1
 
 ### 📷 `json(store)`
 
-Returns a plain JSON snapshot of the store, evaluating all computed properties.
+Returns a plain JSON snapshot of the store, evaluating all computed properties. Deleted keys are omitted, including keys whose signals are still tombstoned for subscriber rebind.
 
 Snapshots are **cached** and use **structural sharing**: after a write, unchanged nested objects keep the same identity as in the previous snapshot, and repeated `json(store)` with no writes returns the same root object. Stores with `computed()` re-evaluate those properties on each call, including when only a foreign store changed, and still return the same root object when the computed values are unchanged. Treat snapshots as read-only. Mutating a shared subtree can affect later snapshots.
 
@@ -173,7 +173,9 @@ Generates a detailed diff object showing changes between two states.
 | `oldState` | `Object` | Previous state to compare |
 | `newState` | `Object` | Current state to compare  |
 
-**Returns:** An object detailing the differences between states
+**Returns:** An object detailing the differences between states, or `undefined` when the inputs are deeply equal.
+
+`diff()` walks cycles with ancestor tracking, so a circular property is reported as `{ __circular: true }` under any key name. Shared non-cyclic references (the same object under two sibling keys) are compared on each path.
 
 **Example:**
 
@@ -608,7 +610,7 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | `observedAttributes` | Derived from primitive `static props` keys unless the subclass overrides it |
 | `root` | Shadow root when shadowed, otherwise the host |
 | `build(root)` | One-time DOM setup (never on reconnect) |
-| `render()` | Patch from the **live** store, or return `html\`...\`` / another `Symbol.for("jods.render")` value (try/catch + spin cap of 8) |
+| `render()` | Patch from the **live** store, return `html\`...\`` / another `Symbol.for("jods.render")` value, or return a `Node` / `Node[]` to mount with `replaceChildren`. `undefined` keeps an imperative paint. `null` / `false` clear `this.root` (try/catch + spin cap of 8) |
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
 | `onconnect` / `ondisconnect` | Outside resources (window listeners, timers). Listener-only `onconnect()` keeps a hydrate skip; store, prop, or attribute writes inside it commit. |
@@ -652,7 +654,7 @@ const sel = h(
 );
 ```
 
-`h(tag, props?, ...children)`: pass `null` for props when you only have children. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+`h(tag, props?, ...children)`: pass `null` for props when you only have children. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`. `JodsElement.render()` may return the created `Node` (or a `Node[]`); the element mounts it into `this.root`.
 
 ### 📄 `html` / `render` (`jods/html`)
 

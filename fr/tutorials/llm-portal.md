@@ -699,7 +699,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 
 Ce portail commence par `jods/h` pour que la coquille reste petite. Les trois chemins fonctionnent ; choisissez selon le compromis :
 
-1. `jods/h` - défaut ici (plus petite aide de markup ; DOM retenu dans `build`)
+1. `jods/h` - défaut ici (plus petite aide de markup). `render()` peut renvoyer un nouvel arbre `h(...)`. Gardez le DOM retenu dans `build(root)` lorsque le focus ou l'identité du nœud doit survivre à un rendu.
 2. `jods/html` - templates étiquetés style Lit familiers lorsque vous préférez le HTML dans `render()`
 3. `jods/element` brut - liaisons DOM manuelles, sans aide de markup
 
@@ -711,9 +711,18 @@ Petite comparaison `message-bubble` :
 
 ```ts
 // jods/h (default in this tutorial)
-this.roleEl = h("span", { class: "bubble-role" });
-this.bodyEl = h("div", { class: "bubble-body" });
-root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
+render() {
+  return h(
+    "article",
+    { class: "bubble", "data-role": this.role },
+    h("span", { class: "bubble-role" }, this.role),
+    h(
+      "div",
+      { class: "bubble-body" },
+      this.content || (this.role === "assistant" ? "..." : "")
+    )
+  );
+}
 ```
 
 ```ts
@@ -746,6 +755,7 @@ Règles à fort signal. Sûres à citer dans `llms.txt` / `llms-full.txt`.
 
 - Placez l'état partagé dans `src/stores/`. Placez chaque classe `JodsElement` dans son propre fichier sous `src/components/`.
 - Lisez les stores jods dans `render()`. `JodsElement` suit automatiquement ces lectures et repeint au changement. Les `store = myStore` / `stores` explicites restent pris en charge.
+- `render()` peut renvoyer `h(...)` ou un `Node[]`. `undefined` conserve un rendu impératif. Gardez les inputs focalisés dans `build(root)` ou utilisez `jods/html`.
 - Construisez le DOM une fois dans `build(root)`. Mettez à jour dans `render()`.
 - Préférez `MyEl.define(tag)` après le corps de la classe. Notes complètes sur l'ordre de définition : [Idiomes partagés](https://jods.run/fr/guides/web-components.md#shared-idioms).
 - Ce tutoriel préfère `jods/h`. Utilisez `jods/html` lorsque vous voulez du HTML étiqueté. `jods/element` brut convient pour les petits nœuds. Tailles : [Quand utiliser quoi](https://jods.run/fr/guides/web-components.md#when-to-use-which).

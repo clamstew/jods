@@ -30,7 +30,7 @@ console.log(counter.count); // 1
 
 ### 📷 `json(store)`
 
-Retourne un instantané JSON simple du store, en évaluant toutes les propriétés calculées.
+Retourne un instantané JSON simple du store, en évaluant toutes les propriétés calculées. Les clés supprimées sont omises, y compris celles dont le signal reste en tombstone pour le rebind des abonnés.
 
 Les instantanés sont **mis en cache** et utilisent le **partage structurel** : après une écriture, les objets imbriqués inchangés conservent la même identité que dans l'instantané précédent, et des appels répétés à `json(store)` sans écriture retournent le même objet racine. Les stores avec `computed()` réévaluent ces propriétés à chaque appel, y compris lorsque seul un store externe a changé, et renvoient toujours le même objet racine lorsque les valeurs calculées sont inchangées. Traitez les instantanés comme en lecture seule. Muter un sous-arbre partagé peut affecter les instantanés suivants.
 
@@ -173,7 +173,9 @@ Génère un objet de différence détaillé montrant les changements entre deux 
 | `oldState` | `Object` | État précédent à comparer  |
 | `newState` | `Object` | État actuel à comparer     |
 
-**Retourne :** Un objet détaillant les différences entre les états
+**Retourne :** Un objet détaillant les différences entre les états, ou `undefined` lorsque les entrées sont profondément égales.
+
+`diff()` parcourt les cycles avec un suivi des ancêtres, donc une propriété circulaire est signalée comme `{ __circular: true }` sous n'importe quel nom de clé. Les références partagées non cycliques (le même objet sous deux clés sœurs) sont comparées sur chaque chemin.
 
 **Exemple :**
 
@@ -591,7 +593,7 @@ Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun pi
 | `observedAttributes` | Dérivé des clés primitives de `static props` sauf si la sous-classe le redéfinit |
 | `root` | Shadow root lorsqu'il y a un shadow, sinon l'hôte |
 | `build(root)` | Configuration unique du DOM (jamais à la reconnexion) |
-| `render()` | Applique un correctif depuis le store **en direct**, ou retourne `html\`...\`` ou une autre valeur `Symbol.for("jods.render")` (try/catch + plafond de 8 tours) |
+| `render()` | Applique un correctif depuis le store **en direct**, retourne `html\`...\`` ou une autre valeur `Symbol.for("jods.render")`, ou retourne un `Node` / `Node[]` à monter avec `replaceChildren`. `undefined` conserve un rendu impératif. `null` / `false` vident `this.root` (try/catch + plafond de 8 tours) |
 | `update()` | Planifie un rerender regroupé ; appelez-le depuis les setters de propriétés |
 | `attributeChangedCallback` | Synchronise `static props` depuis les attributs, puis appelle `update()` |
 | `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs). Un `onconnect()` limité aux écouteurs conserve un skip d'hydratation ; les écritures store, prop ou attribut à l'intérieur valident. |
@@ -635,7 +637,7 @@ const sel = h(
 );
 ```
 
-`h(tag, props?, ...children)` : passez `null` pour les props lorsque vous n'avez que des enfants. `on*` + fonction → écouteur (noms en minuscules : `onclick`, pas `onClick`) ; `.prop` est appliqué après les enfants ; les autres clés sont des attributs, y compris `style` uniquement en chaîne. Ignore les enfants `null` / `undefined` / `false` / `true`. Ne passez pas de chaînes non fiables à `onclick` ou `.innerHTML`.
+`h(tag, props?, ...children)` : passez `null` pour les props lorsque vous n'avez que des enfants. `on*` + fonction → écouteur (noms en minuscules : `onclick`, pas `onClick`) ; `.prop` est appliqué après les enfants ; les autres clés sont des attributs, y compris `style` uniquement en chaîne. Ignore les enfants `null` / `undefined` / `false` / `true`. Ne passez pas de chaînes non fiables à `onclick` ou `.innerHTML`. `JodsElement.render()` peut renvoyer le `Node` créé (ou un `Node[]`) ; l'élément le monte dans `this.root`.
 
 ### 📄 `html` / `render` (`jods/html`)
 

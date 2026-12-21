@@ -699,7 +699,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 
 This portal leads with `jods/h` so the shell stays small. All three paths work; pick by tradeoff:
 
-1. `jods/h` - default here (smallest markup helper; retained DOM in `build`)
+1. `jods/h` - default here (smallest markup helper). `render()` may return a fresh `h(...)` tree. Keep retained DOM in `build(root)` when focus or node identity must survive a paint.
 2. `jods/html` - familiar Lit-style tagged templates when you prefer HTML in `render()`
 3. Plain `jods/element` - manual DOM bindings, no markup helper
 
@@ -711,9 +711,18 @@ Tiny `message-bubble` comparison:
 
 ```ts
 // jods/h (default in this tutorial)
-this.roleEl = h("span", { class: "bubble-role" });
-this.bodyEl = h("div", { class: "bubble-body" });
-root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
+render() {
+  return h(
+    "article",
+    { class: "bubble", "data-role": this.role },
+    h("span", { class: "bubble-role" }, this.role),
+    h(
+      "div",
+      { class: "bubble-body" },
+      this.content || (this.role === "assistant" ? "..." : "")
+    )
+  );
+}
 ```
 
 ```ts
@@ -746,6 +755,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 
 - Put shared state in `src/stores/`. Put each `JodsElement` class in its own file under `src/components/`.
 - Read jods stores in `render()`. `JodsElement` auto-tracks those reads and repaints on change. Explicit `store = myStore` / `stores` remain supported.
+- `render()` may return `h(...)` or a `Node[]`. `undefined` keeps an imperative paint. Keep focused inputs in `build(root)` or use `jods/html`.
 - Build DOM once in `build(root)`. Update in `render()`.
 - Prefer `MyEl.define(tag)` after the class body. Full `define` order notes: [Shared idioms](https://jods.run/guides/web-components.md#shared-idioms).
 - This tutorial prefers `jods/h`. Use `jods/html` when you want tagged HTML. Plain `jods/element` is fine for tiny nodes. Sizes: [When to use which](https://jods.run/guides/web-components.md#when-to-use-which).

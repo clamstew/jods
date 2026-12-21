@@ -17,7 +17,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | Núcleo `{ store }` | `import { store } from "jods"` | **4.58 kB** | - |
 | `jods` principal completo | `import * from "jods"` | 6.48 kB | - |
 | `jods/batch` | `jods/batch` | 1.50 kB | - |
-| `jods/element` | `jods/element` | 1.83 kB | - |
+| `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
@@ -62,9 +62,9 @@ import { define } from "jods/element";
 // import { reconcileList } from "jods/list"; // +522 B
 ```
 
-Store núcleo + **1.83 kB** para `jods/element`. Añade `jods/h` (**401 B**) para hyperscript o `jods/html` (**2.93 kB**) para tagged templates. Añade `jods/list` (**522 B**) para filas con clave. Los helpers no usados se quedan en 0 bytes.
+Store núcleo + **1.96 kB** para `jods/element`. Añade `jods/h` (**401 B**) para hyperscript o `jods/html` (**2.93 kB**) para tagged templates. Añade `jods/list` (**522 B**) para filas con clave. Los helpers no usados se quedan en 0 bytes.
 
-`JodsElement.render()` puede devolver un resultado `html\`...\``. El elemento lo monta a través de `Symbol.for("jods.render")`. Importar `jods/element` no arrastra `jods/html` ni `jods/list`.
+`JodsElement.render()` puede devolver un resultado `html\`...\``, o un `Node` / `Node[]` de `h(...)`. El elemento monta `html` a través de `Symbol.for("jods.render")` y monta nodos con `replaceChildren`. Importar `jods/element` no arrastra `jods/html` ni `jods/list`.
 
 ### App React + persistencia + deshacer/rehacer
 

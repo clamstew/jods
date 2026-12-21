@@ -117,20 +117,20 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root) {
-    this.b = h("b");
-    root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
-      this.b,
-      h("button", { onclick: () => counter.count++ }, "+")
-    );
-  }
   render() {
-    this.b.textContent = String(counter.count);
+    return [
+      h("button", { onclick: () => counter.count-- }, "-"),
+      " ",
+      h("b", null, String(counter.count)),
+      " ",
+      h("button", { onclick: () => counter.count++ }, "+"),
+    ];
   }
 }
 XCounter.define("x-counter");
 ```
+
+`JodsElement.render()` puede devolver un `Node` o `Node[]`. El elemento monta ese valor en `this.root` con `replaceChildren(...)`. `null` / `false` vacían los hijos. Devolver `undefined` (el valor por defecto de un `render()` imperativo) deja el DOM como lo mutó `render()`. Devolver un árbol `h(...)` nuevo remonta esos nodos, así que conserva `<input>` / `<textarea>` / `<select>` con foco en `build(root)` y parchéalos en `render()`, o usa `jods/html`. Devolver `Node` / `Node[]` también reemplaza los nodos de estilo que `build(root)` añadió. Usa `adoptedStyleSheets`, o devuelve el nodo de estilo en el array.
 
 `h(tag, props?, ...children)`:
 
@@ -512,9 +512,9 @@ Tamaños gzip de [Tamaño del bundle](https://jods.run/es/bundle-size.md). Las e
 
 | Opción | Gzip | Úsalo cuando |
 | --- | --- | --- |
-| `jods/html` | **4.51 kB** con `jods/element`, **2.93 kB** standalone | Valor predeterminado recomendado - HTML familiar al estilo Lit |
-| `jods/h` | **2.03 kB** con `jods/element`, **401 B** standalone | Sustitución más pequeña para bundles mínimos / agentes de código |
-| `jods/element` plano | **1.83 kB** | Enlaces DOM manuales, sin ayudante de markup |
+| `jods/html` | **4.68 kB** con `jods/element`, **2.93 kB** standalone | Valor predeterminado recomendado - HTML familiar al estilo Lit |
+| `jods/h` | **2.21 kB** con `jods/element`, **401 B** standalone | Sustitución más pequeña para bundles mínimos / agentes de código |
+| `jods/element` plano | **1.96 kB** | Enlaces DOM manuales, sin ayudante de markup |
 | `jods/list` | **+522 B** | Filas con clave que conservan foco e identidad DOM |
 | Shadow DOM / `static props` | (en `jods/element`) | Encapsulación y props de padre a hijo |
 | `HTMLElement` plano | **0 B** | Cero dependencia de `jods/element` |
@@ -968,7 +968,7 @@ class LitCounter extends LitElement {
 
 - Lee el store **vivo** en `render()` (`counter.count`), no los args de snapshot de `subscribe`. Leer un snapshot (o no leer ninguna clave) no rastrea nada, así que vuelves a renderizar en cada cambio hasta que un pintado registre deps finas.
 - Las dependencias se **vuelven a rastrear en cada notificación** (y en cada pintado de `JodsElement`). Las claves que empiezas a leer tras un cambio de condición se rastrean en esa pasada, y las claves que dejas de leer ya no notifican a ese suscriptor.
-- Parchea nodos en `render()`, o devuelve `html\`...\``. No reasignes `innerHTML` (pierdes foco / estado de input). Prefiere actualizaciones de lista con clave a vaciar hijos.
+- Parchea nodos en `render()`, devuelve `html\`...\``, o devuelve un `Node` / `Node[]` de `h(...)`. No reasignes `innerHTML` (pierdes foco / estado de input). Prefiere actualizaciones de lista con clave a vaciar hijos. Devolver `undefined` conserva un pintado imperativo. Devolver `null` / `false` vacía `this.root`. Devolver `Node` / `Node[]` reemplaza los nodos de estilo de `build(root)`; usa `adoptedStyleSheets` o devuelve el nodo de estilo en el array.
 - Pon el texto de usuario en `textContent`, nunca como HTML.
 - En shadow DOM, escucha en nodos dentro de `root`, no en el host (`event.target` se retargetea).
 - Llama a `this.update()` desde setters de propiedades personalizadas. Los setters de `static props` y los atributos observados ya lo hacen.

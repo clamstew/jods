@@ -1142,7 +1142,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 
 This portal leads with `jods/h` so the shell stays small. All three paths work; pick by tradeoff:
 
-1. `jods/h` - default here (smallest markup helper; retained DOM in `build`)
+1. `jods/h` - default here (smallest markup helper). `render()` may return a fresh `h(...)` tree. Keep retained DOM in `build(root)` when focus or node identity must survive a paint.
 2. `jods/html` - familiar Lit-style tagged templates when you prefer HTML in `render()`
 3. Plain `jods/element` - manual DOM bindings, no markup helper
 
@@ -1154,9 +1154,18 @@ Tiny `message-bubble` comparison:
 
 ```ts
 // jods/h (default in this tutorial)
-this.roleEl = h("span", { class: "bubble-role" });
-this.bodyEl = h("div", { class: "bubble-body" });
-root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
+render() {
+  return h(
+    "article",
+    { class: "bubble", "data-role": this.role },
+    h("span", { class: "bubble-role" }, this.role),
+    h(
+      "div",
+      { class: "bubble-body" },
+      this.content || (this.role === "assistant" ? "..." : "")
+    )
+  );
+}
 ```
 
 ```ts
@@ -1189,6 +1198,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 
 - Put shared state in `src/stores/`. Put each `JodsElement` class in its own file under `src/components/`.
 - Read jods stores in `render()`. `JodsElement` auto-tracks those reads and repaints on change. Explicit `store = myStore` / `stores` remain supported.
+- `render()` may return `h(...)` or a `Node[]`. `undefined` keeps an imperative paint. Keep focused inputs in `build(root)` or use `jods/html`.
 - Build DOM once in `build(root)`. Update in `render()`.
 - Prefer `MyEl.define(tag)` after the class body. Full `define` order notes: [Shared idioms](https://jods.run/guides/web-components.md#shared-idioms).
 - This tutorial prefers `jods/h`. Use `jods/html` when you want tagged HTML. Plain `jods/element` is fine for tiny nodes. Sizes: [When to use which](https://jods.run/guides/web-components.md#when-to-use-which).
@@ -1284,7 +1294,7 @@ console.log(counter.count); // 1
 
 #### 📷 `json(store)`
 
-Returns a plain JSON snapshot of the store, evaluating all computed properties.
+Returns a plain JSON snapshot of the store, evaluating all computed properties. Deleted keys are omitted, including keys whose signals are still tombstoned for subscriber rebind.
 
 Snapshots are **cached** and use **structural sharing**: after a write, unchanged nested objects keep the same identity as in the previous snapshot, and repeated `json(store)` with no writes returns the same root object. Stores with `computed()` re-evaluate those properties on each call, including when only a foreign store changed, and still return the same root object when the computed values are unchanged. Treat snapshots as read-only. Mutating a shared subtree can affect later snapshots.
 
@@ -1427,7 +1437,9 @@ Generates a detailed diff object showing changes between two states.
 | `oldState` | `Object` | Previous state to compare |
 | `newState` | `Object` | Current state to compare  |
 
-**Returns:** An object detailing the differences between states
+**Returns:** An object detailing the differences between states, or `undefined` when the inputs are deeply equal.
+
+`diff()` walks cycles with ancestor tracking, so a circular property is reported as `{ __circular: true }` under any key name. Shared non-cyclic references (the same object under two sibling keys) are compared on each path.
 
 **Example:**
 
@@ -1862,7 +1874,7 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | `observedAttributes` | Derived from primitive `static props` keys unless the subclass overrides it |
 | `root` | Shadow root when shadowed, otherwise the host |
 | `build(root)` | One-time DOM setup (never on reconnect) |
-| `render()` | Patch from the **live** store, or return `html\`...\`` / another `Symbol.for("jods.render")` value (try/catch + spin cap of 8) |
+| `render()` | Patch from the **live** store, return `html\`...\`` / another `Symbol.for("jods.render")` value, or return a `Node` / `Node[]` to mount with `replaceChildren`. `undefined` keeps an imperative paint. `null` / `false` clear `this.root` (try/catch + spin cap of 8) |
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
 | `onconnect` / `ondisconnect` | Outside resources (window listeners, timers). Listener-only `onconnect()` keeps a hydrate skip; store, prop, or attribute writes inside it commit. |
@@ -1906,7 +1918,7 @@ const sel = h(
 );
 ```
 
-`h(tag, props?, ...children)`: pass `null` for props when you only have children. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`.
+`h(tag, props?, ...children)`: pass `null` for props when you only have children. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`. `JodsElement.render()` may return the created `Node` (or a `Node[]`); the element mounts it into `this.root`.
 
 #### 📄 `html` / `render` (`jods/html`)
 
@@ -10687,20 +10699,20 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root) {
-    this.b = h("b");
-    root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
-      this.b,
-      h("button", { onclick: () => counter.count++ }, "+")
-    );
-  }
   render() {
-    this.b.textContent = String(counter.count);
+    return [
+      h("button", { onclick: () => counter.count-- }, "-"),
+      " ",
+      h("b", null, String(counter.count)),
+      " ",
+      h("button", { onclick: () => counter.count++ }, "+"),
+    ];
   }
 }
 XCounter.define("x-counter");
 ```
+
+`JodsElement.render()` may return a `Node` or `Node[]`. The element mounts that value into `this.root` with `replaceChildren(...)`. `null` / `false` clear children. Returning `undefined` (the default for an imperative `render()`) leaves the DOM as `render()` mutated it. Returning a fresh `h(...)` tree remounts those nodes, so keep focused `<input>` / `<textarea>` / `<select>` in `build(root)` and patch them in `render()`, or use `jods/html`. Returning `Node` / `Node[]` also replaces style nodes that `build(root)` appended. Use `adoptedStyleSheets`, or return the style node in the array.
 
 `h(tag, props?, ...children)`:
 
@@ -11082,9 +11094,9 @@ Gzip sizes from [Bundle Size](https://jods.run/bundle-size.md). Unused optional 
 
 | Choice | Gzip | Use when |
 | --- | --- | --- |
-| `jods/html` | **4.51 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
-| `jods/h` | **2.03 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
-| Plain `jods/element` | **1.83 kB** | Manual DOM bindings, no markup helper |
+| `jods/html` | **4.68 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
+| `jods/h` | **2.21 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
+| Plain `jods/element` | **1.96 kB** | Manual DOM bindings, no markup helper |
 | `jods/list` | **+522 B** | Keyed rows that keep focus and DOM identity |
 | Shadow DOM / `static props` | (in `jods/element`) | Encapsulation and parent-to-child props |
 | Plain `HTMLElement` | **0 B** | Zero dependency on `jods/element` |
@@ -11538,7 +11550,7 @@ class LitCounter extends LitElement {
 
 - Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading a snapshot (or reading no keys) tracks nothing, so you re-render on every change until a paint records fine-grained deps.
 - Dependencies are **re-tracked on every notification** (and on each `JodsElement` paint). Keys you start reading after a condition flips later are tracked on that run, and keys you stop reading no longer notify that subscriber.
-- Patch nodes in `render()`, or return `html\`...\``. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children.
+- Patch nodes in `render()`, return `html\`...\``, or return a `Node` / `Node[]` from `h(...)`. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children. Returning `undefined` keeps an imperative paint. Returning `null` / `false` clears `this.root`. Returning `Node` / `Node[]` replaces `build(root)` style nodes; use `adoptedStyleSheets` or return the style node in the array.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters. `static props` setters and observed attributes already do this.
@@ -14375,7 +14387,7 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | Core `{ store }` | `import { store } from "jods"` | **4.58 kB** | - |
 | Full main `jods` | `import * from "jods"` | 6.48 kB | - |
 | `jods/batch` | `jods/batch` | 1.50 kB | - |
-| `jods/element` | `jods/element` | 1.83 kB | - |
+| `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
@@ -14420,9 +14432,9 @@ import { define } from "jods/element";
 // import { reconcileList } from "jods/list"; // +522 B
 ```
 
-Core store + **1.83 kB** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.93 kB**) for tagged templates. Add `jods/list` (**522 B**) for keyed rows. Unused helpers stay at 0 bytes.
+Core store + **1.96 kB** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.93 kB**) for tagged templates. Add `jods/list` (**522 B**) for keyed rows. Unused helpers stay at 0 bytes.
 
-`JodsElement.render()` may return an `html\`...\`` result. The element mounts it through `Symbol.for("jods.render")`. Importing `jods/element` does not pull in `jods/html` or `jods/list`.
+`JodsElement.render()` may return an `html\`...\`` result, or a `Node` / `Node[]` from `h(...)`. The element mounts `html` through `Symbol.for("jods.render")` and mounts nodes with `replaceChildren`. Importing `jods/element` does not pull in `jods/html` or `jods/list`.
 
 #### React app + persistence + undo/redo
 
