@@ -177,7 +177,9 @@ Genera un objeto de diferencia detallado que muestra los cambios entre dos estad
 | `oldState` | `Object` | Estado anterior a comparar    |
 | `newState` | `Object` | Estado actual a comparar      |
 
-**Devuelve:** Un objeto que detalla las diferencias entre los estados
+**Devuelve:** Un objeto que detalla las diferencias entre los estados, o `undefined` cuando las entradas son profundamente iguales.
+
+`diff()` recorre los ciclos con seguimiento de ancestros, así que una propiedad circular se informa como `{ __circular: true }` bajo cualquier nombre de clave. Las referencias compartidas no cíclicas (el mismo objeto bajo dos claves hermanas) se comparan en cada ruta.
 
 **Ejemplo:**
 

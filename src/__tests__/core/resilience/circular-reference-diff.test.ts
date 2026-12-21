@@ -230,4 +230,73 @@ describe("Resilience: Circular Reference in Diff Operations", () => {
     // So, result.nested should be { parent: { __added: objB.nested.parent } }
     expect(result?.nested).toEqual({ parent: { __added: objB.nested.parent } });
   });
+
+  it("diffs a real backRef key that is not circular", () => {
+    const result = diff(
+      { backRef: { id: 1 }, parent: { id: 9 } },
+      { backRef: { id: 2 }, parent: { id: 9 } }
+    );
+    expect(result).toEqual({ backRef: { id: { __old: 1, __new: 2 } } });
+  });
+
+  it("handles self-references under arbitrary property names", () => {
+    const objA: any = { name: "a", loop: null };
+    objA.loop = objA;
+    const objB: any = { name: "b", loop: null };
+    objB.loop = objB;
+
+    const result = diff(objA, objB);
+    expect(result?.name).toEqual({ __old: "a", __new: "b" });
+    expect(result?.loop).toEqual({ __circular: true });
+  });
+
+  it("handles mutual cycles with arbitrary property names", () => {
+    const a: any = { name: "a", peer: null };
+    const b: any = { name: "b", peer: null };
+    a.peer = b;
+    b.peer = a;
+
+    const a2: any = { name: "a2", peer: null };
+    const b2: any = { name: "b", peer: null };
+    a2.peer = b2;
+    b2.peer = a2;
+
+    const result = diff({ left: a, right: b }, { left: a2, right: b2 });
+    expect(result).toBeDefined();
+    expect(JSON.stringify(result)).toContain('"__old":"a"');
+    expect(JSON.stringify(result)).toContain('"__new":"a2"');
+    expect(JSON.stringify(result)).toContain('"__circular":true');
+  });
+
+  it("handles nested cycles that do not use backRef", () => {
+    const objA: any = { nest: { child: { up: null, n: 1 } } };
+    objA.nest.child.up = objA.nest;
+    const objB: any = { nest: { child: { up: null, n: 2 } } };
+    objB.nest.child.up = objB.nest;
+
+    const result = diff(objA, objB);
+    expect(result?.nest?.child?.n).toEqual({ __old: 1, __new: 2 });
+    expect(result?.nest?.child?.up).toEqual({ __circular: true });
+  });
+
+  it("diffs shared non-cyclic references on every path", () => {
+    const sharedA = { x: 1 };
+    const sharedB = { x: 2 };
+    const result = diff(
+      { left: sharedA, right: sharedA },
+      { left: sharedB, right: sharedB }
+    );
+    expect(result).toEqual({
+      left: { x: { __old: 1, __new: 2 } },
+      right: { x: { __old: 1, __new: 2 } },
+    });
+  });
+
+  it("treats identical shared references as equal", () => {
+    const sharedA = { x: 1 };
+    const sharedB = { x: 1 };
+    expect(
+      diff({ left: sharedA, right: sharedA, n: 1 }, { left: sharedB, right: sharedB, n: 1 })
+    ).toBeUndefined();
+  });
 });
