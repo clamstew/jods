@@ -5,6 +5,78 @@ This file lives ONLY on the `cursor/dreams` scratch branch — never merge it to
 
 ---
 
+## 2026-12-21 - Core Hot-Path Zero-Waste Diet
+
+- **Direction:** Remove per-read/per-write heap allocations and redundant bookkeeping in `src/core/store/` so jods can match or beat Valtio on shallow write + sync notify and deep nested write (and improve fan-out / batch / store creation), without public API changes and at **≤ 0 B** gzip delta on `{ store }`.
+- **Scratch branch:** `cursor/dream-hot-path-perf` (commit `89779875322a6651b0caa51949442506c79a619d`, off `main` @ `98cac592e4584c7017559314db20bd7f12cc3093`). No PR (dream-only).
+- **GitHub issues:** advances #177 (moonshot writes/sec research) and #68 (close the gap with Valtio).
+- **Why (verified hunches):**
+  - Nested `get` always allocated a `notifyParent` closure (and path string) even on `proxiedCache` hits — the dominant cost on `store.profile.prefs.nested.meta.version = ++n` after warm proxies.
+  - `setTrap` called `isComputed` twice and used `Reflect.set` on plain targets.
+  - Broader subscription ideas (lazy `pb` when `active.size===0`, skip `evaluatedWaveSnap` wrapper, inverted `key→Set<sub>` index, version-counter `notified` Set) were prototyped then **dropped** for size and/or correctness (#197 `pe` lockstep, pending-computed overlap with `sd`/`globals`).
+
+### What landed (kept)
+
+1. **`makeReactiveImpl`:** `notifyParent` arg may be a parent bubble **fn** or a **signal bump tuple**; the notify closure is built **only on cache miss**. Nested / root gets pass `localSignal || notify` / `signal` so warm deep hops skip the per-read closure.
+2. **`setTrap`:** cache `isComputed(value)` once; plain-target writes use direct assignment instead of `Reflect.set`.
+3. **`bench/vitest.config.ts`:** put `jods/batch` alias before bare `jods` so `pnpm bench:runtime` resolves again.
+
+### What was tried and dropped (size / risk)
+
+| Idea | Result |
+| --- | --- |
+| Zero-subscriber in-place `pb` mutate (skip COW) | Correctness-sensitive; benches all have subscribers — dropped |
+| `evaluatedWaveSnap` shell reuse + `e:1` on `STORE_SNAP` | Worked after `#197` `pe` fix, but **+29 B** gzip — dropped to hit 0 B |
+| Hoisted `trackOwn` + API `key.length` gate | Net size up without enough shallow gain — dropped |
+| Inline non-array `writeSignals` (duplicate array branches) | Size regression — dropped |
+| Skip `notified` Set when only one notify bucket | Unsafe vs pending-computed overlap — dropped |
+| Inverted `key → Set<Subscriber>` index | Not attempted in final tip (gzip + retrack complexity) |
+
+Size-golf: **3 attempts** (cap). Final tip holds `{ store }` at **0 B Δ**.
+
+### Measurements
+
+- **Checks:** `pnpm test:fast:quiet` **1343 passed**, 5 skipped; `type-check`, `lint`, `build`, `size` all green.
+- **Exact `pnpm exec size-limit --json` gzipped bytes** (`main` @ `98cac592` vs prototype):
+
+| Entry | Before (`main`) | After (prototype) | Δ |
+| --- | ---: | ---: | ---: |
+| `{ store }` | **4,691 B** | **4,691 B** | **0 B** |
+| `full main` | **6,443 B** | **6,453 B** | **+10 B** |
+| `jods/batch` | **1,499 B** | **1,499 B** | **0 B** |
+| `jods/element` | **1,964 B** | **1,964 B** | **0 B** |
+| `jods/react` | **9,206 B** | **9,212 B** | **+6 B** |
+| `jods/preact` | **9,170 B** | **9,175 B** | **+5 B** |
+
+- **Exact `pnpm bench:runtime` median ops/sec** (3 runs each; higher is better):
+
+| Row | jods before | jods after | jods Δ% | Valtio (after med.) | jods/Valtio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| store creation | 177,234 | 180,822 | **+2.0%** | 3,021 | **59.9×** (jods ahead) |
+| shallow write + sync notify | 613,777 | 681,093 | **+11.0%** | 2,299,364 | **0.30×** |
+| deep nested write | 327,087 | 352,287 | **+7.7%** | 1,217,748 | **0.29×** |
+| batch 1000 writes | 2,028 | 2,313 | **+14.1%** | 3,073 | **0.75×** |
+| json() / snapshot | 675,342 | 706,957 | **+4.7%** | 226,350 | **3.12×** (jods ahead) |
+| computed (1 sub) | 375,967 | 385,472 | **+2.5%** | — | — |
+| computed (0 sub) | 834,637 | 908,568 | **+8.9%** | — | — |
+| fan-out (100 subs) | 527,162 | 432,330 | **−18.0%** | 272,627 | **1.59×** (jods ahead; noisy) |
+
+### Verdict
+
+- **Did not close/beat Valtio** on shallow or deep writes (still ~3.4–3.5× behind on this host).
+- **Did** get measurable jods-side gains on shallow (+11%), deep (+8%), batch (+14%), computed-no-sub (+9%) at **0 B** `{ store }`.
+- Fan-out median moved down but variance is huge across 3-run samples (before and after); jods still beats Valtio fan-out. Treat as noise until a longer bench series.
+- Ready to **comment on #177 / #68** with these numbers; **not** ready as a merge candidate for “beat Valtio” — next levers are Clay’s #177 ideas (version counters / linked subscriber nodes / write buffer) which likely need a dedicated size budget or stay research-only.
+
+### Open questions for Clay
+
+1. Is **+11% / +8%** shallow/deep at **0 B** worth a focused PR, or only interesting as a #177 breadcrumb?
+2. Should the next dream spend bytes on a **subscriber version wave** (replace per-notify `Set`) even if `{ store }` grows ~50–100 B?
+3. Fan-out: longer N-run series before claiming regression, or profile `retrack` / `globals` churn next?
+4. Write-buffer / lazy reconciliation (#177 comment): still unexplored here — want that as tomorrow’s dream?
+
+---
+
 ## 2026-12-20 - Native JavaScript Getters (and Setters) in `store({ ... })`
 
 - **Direction:** First-class native JS getters (and optional setters) inside `store({ ... })` without importing `computed()` into core - keep `{ store }` tree-shakeable and tiny.
