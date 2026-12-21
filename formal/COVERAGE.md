@@ -1,10 +1,10 @@
 # Jods Core Formal Verification Coverage Map
 
 - **Repository:** `clamstew/jods` (`main`)
-- **Pinned Commit SHA:** `81a06e9c4cfea8043bdfdd049664fc71c220f1c8` (`81a06e9c`, `jods@3.2.0`, Release PR #220 on 2026-12-20; previous pin `2f11d16d`). Previous baselines `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
-- **TLC mode `main`:** models `81a06e9c` (`jods@3.2.0`) behaviour, including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter; model outcomes quoted below as `main` are outcomes for that mode. Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours.
-- **Line numbers:** every `file:lines` reference in this document is for `81a06e9c` (refreshed after PR #217 / #213 and PR #221 / #218), remapped from `2f11d16d`.
-- **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `81a06e9c` (125 items; 80 in reactive core across `src/core`, `src/batch`, `src/computed`, `src/diff`, `src/json`, `src/life-cycle`)
+- **Pinned Commit SHA:** `cdc267c0b12572804d3ed07bcee4762b800dd62e` (`cdc267c0`, `jods@3.3.0`, Release PR #226 on 2026-12-20; previous pin `81a06e9c`). Previous baselines `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
+- **TLC mode `main`:** models `cdc267c0` (`jods@3.3.0`) behaviour, including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter; model outcomes quoted below as `main` are outcomes for that mode. Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours.
+- **Line numbers:** every `file:lines` reference in this document is for `cdc267c0` (refreshed after PR #225 `src/element/index.ts` define-order dev warning), remapped from `81a06e9c`.
+- **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `cdc267c0` (125 items; 80 in reactive core across `src/core`, `src/batch`, `src/computed`, `src/diff`, `src/json`, `src/life-cycle`)
 
 ## Spec kinds
 
@@ -12,7 +12,7 @@
 
 ## Summary
 
-All line numbers in this document refer to `clamstew/jods` @ `81a06e9c4cfea8043bdfdd049664fc71c220f1c8`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
+All line numbers in this document refer to `clamstew/jods` @ `cdc267c0b12572804d3ed07bcee4762b800dd62e`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
 
 | Scope | Covered | Partly covered | Not covered | Total |
 |---|---:|---:|---:|---:|
@@ -183,7 +183,7 @@ All line numbers in this document refer to `clamstew/jods` @ `81a06e9c4cfea8043b
 | HIST-085 | `src/history/core.ts:302-336` | **covered** | Travel (restoreComputedProperties) |
 | HIST-086 | `src/history/core.ts:341-424` | **covered** | Back, Forward, Clear (flushes pending throttle), Destroy (cancels pending throttle) |
 | HIST-087 | `src/history/test-adapter.ts:1-185` | **not covered** | Test-only adapter. |
-| HIST-088 | `src/history/types.ts:1-45` | **partly covered** | throttleMs (#116 / #147) coalescing, navigation/clear flush, and destroy cancel modeled on main @ `81a06e9c`. |
+| HIST-088 | `src/history/types.ts:1-45` | **partly covered** | throttleMs (#116 / #147) coalescing, navigation/clear flush, and destroy cancel modeled on main @ `cdc267c0`. |
 
 ## PR #107 behaviors (line numbers @ fc01b76f; TLC mode main = fc01b76f behaviour)
 
@@ -207,7 +207,7 @@ Behaviors added or changed by PR #107. Status is honest: `partial` means some mo
 | PR107-P14 | setState flushes __pc in finally; getState marks __g | `src/core/store/traps/get.ts:75-98`: setState (75-98, flush 96), getState (58-69, __g at 65) | **uncovered** | Not modelled. |
 | PR107-P15 | Nested delete split into deep vs depth-1 paths; nested quiet/batch path queues trackers; nested notify no longer returns early when active.size === 0 | `src/core/store/proxy.ts:262-281`: nested deleteProperty (263-282), notifyRootKeySubscribers (54-80, queue at 74) | **uncovered** | Nested proxies not modelled. |
 | PR107-P16 | Batch flush no longer skips busy subscribers | `src/batch/index.ts:94-128`: flushOuterBatchNotifications (66-100) | **uncovered** | Not modelled. |
-| PR107-P17 | element connectedCallback paints inside subscribe (no first-flag) | `src/element/index.ts:197-283`: connectedCallback (197-234), _paint (245-283); subscriber-bag.ts (32-41, 43-65) | **partial** | Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints. |
+| PR107-P17 | element connectedCallback paints inside subscribe (no first-flag) | `src/element/index.ts:243-329`: connectedCallback (243-280), _paint (291-329); subscriber-bag.ts (32-41, 43-65) | **partial** | Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints. |
 
 ## Source Behavior NOT Yet Modeled in TLA+
 
@@ -247,7 +247,7 @@ Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, wh
 | `ComputedEdgeCases.tla` | `ReadCLen -> ArrayPush` | `src/core/store/proxy.ts:122-166 (nested get: array mutators)` | ArrayLengthComputedFresh (FAIL on main_e857da1; PASS on fixed_pr121 & fixed_all) | ISSUE-120-2 |
 | `ComputedEdgeCases.tla` | `ReplaceNestedWithComputed (-> DeleteX)` | `src/core/store/proxy.ts:208-261 (nested set, computed assignment 214-218), src/core/store/traps/delete.ts:20-40` | NestedComputedReplaceFresh (FAIL on main_e857da1 & on DeleteX in fixed_pr121; PASS on fixed_all) | ISSUE-120-3 |
 | `ComputedEdgeCases.tla` | `ReadCDel -> DeleteX` | `src/core/store/traps/delete.ts:20-40 (deletePropertyTrap)` | DeleteRefreshesComputed (FAIL on main_e857da1 & fixed_pr121; PASS on main and fixed_all) | FV-CE-13 |
-| `ElementBinding.tla` | `Connect -> SwitchToHome -> WriteDetail` | `src/element/index.ts:197-234, 245-283 (connectedCallback, _paint)` | SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main) | ISSUE-105-ELEMENT-PAINT |
+| `ElementBinding.tla` | `Connect -> SwitchToHome -> WriteDetail` | `src/element/index.ts:243-280, 291-329 (connectedCallback, _paint)` | SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main) | ISSUE-105-ELEMENT-PAINT |
 | `StoreCore.tla` | `SubscribeNormal(s1, key_a) -> ReentrantWriteStart(s1, a, 1) -> ReentrantWriteFinish(s1, a, 0)` | `src/core/store/subscription.ts:194-197, 220-233 (__rq follow-up re-notify)` | LatestStateWhenIdle (PASS on main after modelling the follow-up re-notify; the earlier failure was a model artifact) | FV-CE-14 |
 
 ## Updates at `7ba791bd` (`jods@2.4.0`)
@@ -278,3 +278,9 @@ Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, wh
 - `src/element/index.ts` (PR #217 / #213, `36c5088d`): added zero-config automatic store tracking in `JodsElement.render()` when no explicit `store`/`stores` callbacks are registered (`_paint` lines `264-277`, teardown in `_q` lines `163-170`, render subscriber stack `rs` at line `21`). `connectedCallback` (`197-234`) and `_paint` (`245-283`) line numbers refreshed; explicit multi-store binding remains modeled in `ElementBinding.tla` while auto-tracking fallback, `static props` + dev-only deep-freeze (`10-129`), and `static define()` (`158-162`) remain unmodeled.
 - `src/core/store/state.ts` & `src/core/store/traps/get.ts` (PR #221 / #218, `145f99a0`): moved `bumpStoreGen(sc)` into `setState_impl` (`state.ts:151-153`) before the subscriber notification loop so `json(store)` inside `subscribe()`/`onUpdate()`/`jods/persist`/`jods/history`/`jods/sync` sees the new generation instead of stale cached JSON. Line ranges for `CORE-003`, `CORE-012`..`CORE-014`, and `CORE-018`..`CORE-021` refreshed; verified by `PBT-10` (PASS, 200/200 runs).
 - `formal/COVERAGE.md` & `formal/checkers/property-tests.mjs`: fixed `HistoryCore` `Init` row `addEntry` line reference (`61` -> `63`) and expanded `PBT-H9` to exercise `forward()` alongside `back()` and `travelTo(0)`.
+
+## Updates at `cdc267c0` (`jods@3.3.0`)
+
+- `src/persist/indexeddb.ts` (PR #237, `cc29673a`, `048265f1`, `630ee7b4`): added lean `jods/persist/indexeddb` subpath (1.2 kB cap), opening IndexedDB without a hardcoded version and closing connections on `versionchange`. Outside current TLA+ model scope.
+- `src/persist/local.ts`, `src/persist/session.ts`, `src/persist/web-storage.ts`, `src/persist/utils.ts` (PR #234, `179ebbab`): added lean `jods/persist/local` and `jods/persist/session` subpaths, nested object/array merge preserving live `computed()` properties on load, and filtering of `__proto__`, `constructor`, and `prototype` keys during snapshot rehydration. Subpaths are outside current TLA+ model scope; rehydration safety is verified by `PBT-11` (PASS, 200/200 runs).
+- `src/element/index.ts` (PR #225, `b4b30090`): added dev-only microtask warning in `JodsElement.define()` (`158-208`) when `define()` runs before `static props` or `static shadow` finishes initializing (outside TLA+ model scope). Refreshed `ElementBinding` line references: `connectedCallback` (`243-280`), `_paint` (`291-329`), `_q` (`209-216`), auto-tracking fallback (`310-323`), `subscriber-bag.ts` (`32-41, 43-65`), and `subscription.ts` (`280-286`).

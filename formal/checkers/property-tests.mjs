@@ -1,12 +1,14 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 81a06e9c (earlier baselines 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ cdc267c0 (earlier baselines 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
-import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
+import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, resultsFile } from "./paths.mjs";
 const { store, computed, json, onUpdate } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch } = await import(JODS_BATCH_URL());
+const { persist: persistCore } = await import(JODS_PERSIST_URL());
+const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
-const COMMIT = "81a06e9c4cfea8043bdfdd049664fc71c220f1c8";
+const COMMIT = "cdc267c0b12572804d3ed07bcee4762b800dd62e";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -800,6 +802,135 @@ runProperty(
     }
   ),
   22
+);
+
+
+// PBT-11: jods/persist and jods/persist/local snapshot rehydration preserves live nested
+// computed() properties and skips __proto__, constructor, and prototype keys (PR #234 / jods@3.3.0).
+runProperty(
+  "PBT-11",
+  "jods/persist & jods/persist/local rehydration preserves live nested computed() and skips prototype keys",
+  "src/persist/web-storage.ts (bad, merge, put) & src/persist/utils.ts (isUnsafePersistKey, applyDataToTarget) / #234",
+  fc.property(
+    fc.record({
+      price: fc.integer({ min: 1, max: 100 }),
+      qty: fc.integer({ min: 1, max: 20 }),
+      nextPrice: fc.integer({ min: 1, max: 100 }),
+      tags: fc.array(fc.string({ minLength: 1, maxLength: 6 }), { minLength: 0, maxLength: 4 }),
+      spoofedTotal: fc.integer({ min: -999, max: -1 }),
+    }),
+    ({ price, qty, nextPrice, tags, spoofedTotal }) => {
+      // Build raw JSON string so "__proto__" is parsed as an own property by JSON.parse
+      const payload =
+        '{"__proto__":{"jodsPollutedTop":1},"constructor":{"prototype":{"jodsPollutedCtor":2}},' +
+        '"prototype":{"jodsPollutedProto":3},"cart":{"__proto__":{"jodsPollutedNested":4},' +
+        '"constructor":{"prototype":{"jodsPollutedNestedCtor":5}},"prototype":{"jodsPollutedNestedProto":6},' +
+        `"price":${price},"qty":${qty},"total":${spoofedTotal},"tags":${JSON.stringify(tags)}}}`;
+
+      const assertNoPollution = (label, targetStore) => {
+        if (
+          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedTop") ||
+          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedCtor") ||
+          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedProto") ||
+          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedNested") ||
+          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedNestedCtor") ||
+          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedNestedProto")
+        ) {
+          throw new Error(`${label} allowed prototype pollution`);
+        }
+        if (
+          Object.prototype.hasOwnProperty.call(targetStore, "prototype") ||
+          Object.prototype.hasOwnProperty.call(targetStore.cart, "prototype")
+        ) {
+          throw new Error(`${label} copied unsafe 'prototype' key onto store`);
+        }
+      };
+
+      // 1) jods/persist/local (web-storage.ts merge/put/bad)
+      const mem = new Map([["pbt11-local", payload]]);
+      const mockStorage = {
+        getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+        setItem: (k, v) => mem.set(k, String(v)),
+        removeItem: (k) => mem.delete(k),
+      };
+      const prevLS = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+      Object.defineProperty(globalThis, "localStorage", {
+        value: mockStorage,
+        configurable: true,
+        writable: true,
+      });
+      try {
+        const s1 = store({
+          cart: {
+            price: 0,
+            qty: 0,
+            tags: ["old1", "old2", "old3"],
+          },
+        });
+        s1.cart.total = computed(() => s1.cart.price * s1.cart.qty);
+        const stop1 = persistLocal(s1, "pbt11-local", { debounceMs: 0 });
+        try {
+          if (s1.cart.price !== price || s1.cart.qty !== qty) {
+            throw new Error(`persist/local did not rehydrate nested fields: ${JSON.stringify(json(s1))}`);
+          }
+          if (s1.cart.tags.length !== tags.length || s1.cart.tags.some((t, i) => t !== tags[i])) {
+            throw new Error(`persist/local did not merge nested array: got ${JSON.stringify(s1.cart.tags)}, expected ${JSON.stringify(tags)}`);
+          }
+          if (s1.cart.total !== price * qty) {
+            throw new Error(`persist/local overwrote nested computed(): got ${s1.cart.total}, expected ${price * qty}`);
+          }
+          s1.cart.price = nextPrice;
+          if (s1.cart.total !== nextPrice * qty) {
+            throw new Error(`persist/local nested computed() no longer reactive: got ${s1.cart.total}, expected ${nextPrice * qty}`);
+          }
+          assertNoPollution("persist/local", s1);
+        } finally {
+          stop1();
+        }
+      } finally {
+        if (prevLS) Object.defineProperty(globalThis, "localStorage", prevLS);
+        else delete globalThis.localStorage;
+      }
+
+      // 2) jods/persist (utils.ts isUnsafePersistKey / applyDataToTarget)
+      const memCore = new Map([["pbt11-core", payload]]);
+      const coreStorage = {
+        getItem: (k) => (memCore.has(k) ? memCore.get(k) : null),
+        setItem: (k, v) => memCore.set(k, String(v)),
+        removeItem: (k) => memCore.delete(k),
+      };
+      const s2 = store({
+        cart: {
+          price: 0,
+          qty: 0,
+          tags: ["old1", "old2", "old3"],
+        },
+      });
+      s2.cart.total = computed(() => s2.cart.price * s2.cart.qty);
+      const stop2 = persistCore(coreStorage, s2, { key: "pbt11-core", debounceMs: 0 });
+      try {
+        if (s2.cart.price !== price || s2.cart.qty !== qty) {
+          throw new Error(`jods/persist did not rehydrate nested fields: ${JSON.stringify(json(s2))}`);
+        }
+        if (s2.cart.tags.length !== tags.length || s2.cart.tags.some((t, i) => t !== tags[i])) {
+          throw new Error(`jods/persist did not merge nested array: got ${JSON.stringify(s2.cart.tags)}, expected ${JSON.stringify(tags)}`);
+        }
+        if (s2.cart.total !== price * qty) {
+          throw new Error(`jods/persist overwrote nested computed(): got ${s2.cart.total}, expected ${price * qty}`);
+        }
+        s2.cart.price = nextPrice;
+        if (s2.cart.total !== nextPrice * qty) {
+          throw new Error(`jods/persist nested computed() no longer reactive: got ${s2.cart.total}, expected ${nextPrice * qty}`);
+        }
+        assertNoPollution("jods/persist", s2);
+      } finally {
+        stop2();
+      }
+
+      return true;
+    }
+  ),
+  23
 );
 
 writeFileSync(resultsFile("property-tests.json"), JSON.stringify(report, null, 2));

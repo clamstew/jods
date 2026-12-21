@@ -17,7 +17,7 @@
  *     trackingCallback runs via signal + notifySubscribersForProxySet while
  *     gen === 0 skips __gen dedupe.
  *
- * Status at main @ 81a06e9c4cfea8043bdfdd049664fc71c220f1c8 (jods@3.2.0): CE-12 and PBT-2 are
+ * Status at main @ cdc267c0b12572804d3ed07bcee4762b800dd62e (jods@3.3.0): CE-12 and PBT-2 are
  * fixed (PR #107). Limit: CommitBatch of an empty batch does not notify in this
  * model, but JS notifies on an empty batch (CE-6, modelled in StoreCore). No
  * property of this module depends on empty batches.

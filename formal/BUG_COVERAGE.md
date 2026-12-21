@@ -1,14 +1,27 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `81a06e9c4cfea8043bdfdd049664fc71c220f1c8` (`81a06e9c`, `jods@3.2.0`, Release PR #220 on 2026-12-20; previous pin `2f11d16d` / `jods@3.1.1`); previous baselines `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
-- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, `json`, `state.ts`/`traps/get.ts`, and `ElementBinding` source lines are refreshed for `81a06e9c` (`jods@3.2.0`).
+- **Pinned Commit:** `cdc267c0b12572804d3ed07bcee4762b800dd62e` (`cdc267c0`, `jods@3.3.0`, Release PR #226 on 2026-12-20; previous pin `81a06e9c` / `jods@3.2.0`); previous baselines `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, `json`, `state.ts`/`traps/get.ts`, and `ElementBinding` source lines are refreshed for `cdc267c0` (`jods@3.3.0`).
 - **Total tracked bugs & findings:** 35
   - **Covered by TLA+ models:** 20
   - **Partly covered:** 4
   - **Uncovered (modelable runtime bugs):** 2
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
+
+## Status on main @ cdc267c0b12572804d3ed07bcee4762b800dd62e (`jods@3.3.0`)
+
+JS reproductions on `cdc267c0` (`results/repro-bugs.json`, `results/repro-history.json`, `jods@3.3.0`). Core reproductions: **5/18 reproduce** (unchanged from `81a06e9c`). History: **7/13 reproduce** (+2 controls, unchanged from `81a06e9c`). Property-based tests: **15/20 pass, 5 fail** (added `PBT-11` for #234, PASS 200/200). Changes versus `81a06e9c`:
+
+| Bug / Feature | Status on 81a06e9c (jods@3.2.0) | Status on cdc267c0 (jods@3.3.0) |
+|---|---|---|
+| #237 Lean `jods/persist/indexeddb` subpath | not present | **SHIPPED** in PR #237 (`cc29673a`, `048265f1`, `630ee7b4`, 1.2 kB cap): lean IndexedDB persistence subpath (`src/persist/indexeddb.ts`, opens without hardcoded version, closes on `versionchange`; outside current TLA+ scope) |
+| #234 Lean `jods/persist/local` & `jods/persist/session` subpaths + nested `computed()` merge + prototype-key filter | `jods/persist` only; no prototype-key filter | **SHIPPED** in PR #234 (`179ebbab`): lean local/session subpaths (`src/persist/{local,session,web-storage}.ts`), nested object/array merge preserving live `computed()` on load, and filtering of `__proto__`, `constructor`, and `prototype` keys in both `web-storage.ts` and `utils.ts`; verified by `PBT-11` (PASS, 200/200; subpaths outside current TLA+ scope) |
+| #225 `JodsElement.define()` dev ordering warning | no warning if `define()` ran before `static props` / `static shadow` | **SHIPPED** in PR #225 (`b4b30090`): dev-only microtask warning in `src/element/index.ts:158-208` (outside TLA+ scope); `ElementBinding.tla` line refs refreshed (`connectedCallback` `243-280`, `_paint` `291-329`, `_q` `209-216`) |
+| All prior tracked bugs (CE-1..CE-14, BUG-95-2, BUG-120-2/3, HIST-1..HIST-11, #201/#203/#204/#205/#213/#218) | see table below | unchanged (core 5/18 reproduce, history 7/13 reproduce, 144 TLC checks 95 PASS / 49 expected CE, 36/36 traces admitted) |
+
+TLC mode `main` now models `cdc267c0` (`jods@3.3.0`). Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms `isTimeTraveling` window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours for comparison.
 
 ## Status on main @ 81a06e9c4cfea8043bdfdd049664fc71c220f1c8 (`jods@3.2.0`)
 
