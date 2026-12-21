@@ -51,16 +51,16 @@ Returns `{ stores, actions, loaderData }`.
 
 ## Forms and pending UI
 
-- `useJodsForm(store, handler)` — fetcher `Form` with `_jods_handler` and `__jods_action` (`${store.name}.${handler}`).
-- `useJodsFetchers(actionId)` — filters `useFetchers()` by `__jods_action`.
-- `useJodsTransition(actionId?)` — filters `useNavigation()` the same way.
-- `useOptimisticUpdate(store, actionName, optimisticData)` — optimistic state while matching fetchers submit.
+- `useJodsForm(store, handler)` - fetcher `Form` with `_jods_handler` and `__jods_action` (`${store.name}.${handler}`).
+- `useJodsFetchers(actionId)` - filters `useFetchers()` by `__jods_action`.
+- `useJodsTransition(actionId?)` - filters `useNavigation()` the same way.
+- `useOptimisticUpdate(store, actionName, optimisticData)` - optimistic state while matching fetchers submit.
 
 ## Persistence
 
-- `createCookieStorage({ cookie, request, limits? })` — `PersistStorage` backed by a React Router `Cookie` (`createCookie` from `react-router`).
-- `createPersistedStore(options)` — request/response helpers around a jods store.
-- `useClientPersist(storage, store, options?)` — browser-only persist hook (SSR-safe).
+- `createCookieStorage({ cookie, request, limits? })` - `PersistStorage` backed by a React Router `Cookie` (`createCookie` from `react-router`).
+- `createPersistedStore(options)` - request/response helpers around a jods store.
+- `useClientPersist(storage, store, options?)` - browser-only persist hook (SSR-safe).
 
 ## Core re-exports
 

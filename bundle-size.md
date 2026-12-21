@@ -1,10 +1,10 @@
 # Bundle Size
 
-> Measured gzipped sizes for every jods 2.0 entry point, and how to mix and match subpath imports
+> Measured gzipped sizes for every jods entry point, and how to mix and match subpath imports
 
 # 🪶 Bundle Size
 
-jods 2.0 is modular on purpose. Import only what you use. Unused subpaths add **0 bytes** to your bundle.
+jods is modular on purpose. Import only what you use. Unused subpaths add **0 B** to your bundle.
 
 Numbers below are from `pnpm build` + `pnpm size` (size-limit: esbuild bundle, minify, gzip) on the current tree. Framework and Zod entries **exclude** their peer dependencies (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Re-run locally before trusting another machine's digits. Budgets live in [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 

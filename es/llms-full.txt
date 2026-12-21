@@ -1237,7 +1237,7 @@ Atajo CLI tras publicar: `npx jods-mcp`. Hasta entonces, apunta el cliente a `pa
 | `estimate_bundle_size` | Estimaciones gzip de `dist/` sin bundlear más cifras de producción de size-limit |
 | `compare_migration_size` | Antes/después de gzip + LOC, tamaños jods, baseline de producción versionada opcional |
 
-Resource: `jods://llms.txt` returns the repo `llms.txt` when present (also published at https://jods.run/llms.txt).
+Recurso: `jods://llms.txt` devuelve el `llms.txt` del repositorio cuando está presente (también publicado en https://jods.run/llms.txt).
 
 La precedencia de renderizado de este tutorial se mantiene `#1` `jods/h`, luego `jods/html`, luego `jods/element` plano.
 
@@ -1286,7 +1286,7 @@ console.log(counter.count); // 1
 
 Devuelve una instantánea JSON plana del store, evaluando todas las propiedades calculadas.
 
-Las instantáneas se **almacenan en caché** y usan **compartición estructural**: tras una escritura, los objetos anidados sin cambios conservan la misma identidad que en la instantánea anterior, y llamadas repetidas a `json(store)` sin escrituras devuelven el mismo objeto raíz. Trata las instantáneas como de solo lectura. Mutar un subárbol compartido puede afectar a instantáneas posteriores.
+Las instantáneas se **almacenan en caché** y usan **compartición estructural**: tras una escritura, los objetos anidados sin cambios conservan la misma identidad que en la instantánea anterior, y llamadas repetidas a `json(store)` sin escrituras devuelven el mismo objeto raíz. Los stores con `computed()` reevalúan esas propiedades en cada llamada, incluso cuando solo cambió un store externo, y siguen devolviendo el mismo objeto raíz cuando los valores calculados no cambian. Trata las instantáneas como de solo lectura. Mutar un subárbol compartido puede afectar a instantáneas posteriores.
 
 **Parámetros:**
 
@@ -1324,6 +1324,8 @@ const next = json(user);
 
 Registra una función de callback que se dispara cada vez que el store cambia.
 
+`onUpdate` es un envoltorio fino alrededor de `store.subscribe()`. El callback recibe instantáneas `(newState, oldState)`. Las claves `computed()` de primer nivel en esas instantáneas son **valores evaluados**, igual que las lecturas directas del proxy como `store.total`. Las claves `computed()` anidadas no se recorren en las instantáneas de `onUpdate`; usa `json(store)` cuando necesites valores calculados anidados evaluados. Las propiedades que son funciones planas se dejan como funciones y no se invocan. `getState()` sigue siendo en bruto y puede seguir conteniendo funciones envoltorio de computed.
+
 **Parámetros:**
 
 | Nombre     | Tipo       | Descripción                                                                      |
@@ -1332,6 +1334,10 @@ Registra una función de callback que se dispara cada vez que el store cambia.
 | `callback` | `Function` | Función llamada cuando cambia el estado del store, con el estado nuevo y el anterior |
 
 **Devuelve:** Función de cancelación de suscripción que se puede llamar para dejar de escuchar actualizaciones
+
+**Seguimiento de dependencias:** La evaluación de la instantánea no suscribe el callback. jods rastrea las propiedades que el callback lee en el **proxy vivo del store**. Leer `newState.total` usa el valor evaluado de la instantánea, pero no se suscribe a stores externos de los que depende el computed. Un `onUpdate(analytics, () => ...)` vacío que nunca lee `analytics.total` en el proxy no se disparará cuando cambien esos stores externos. Para reaccionar a actualizaciones computed entre stores, lee el computed en el proxy dentro del callback (`analytics.total`).
+
+**Advertencia de `prev` con stores externos:** `prev` es la última instantánea entregada a este callback. Si el callback no lee el computed en el proxy, las escrituras en stores externos no lo notifican. Tras una escritura posterior en el propio store, `prev.total` es el valor de esa última instantánea entregada. No incluye las actualizaciones intermedias de stores externos.
 
 **Ejemplo:**
 
@@ -1353,6 +1359,23 @@ counter.count = 1; // Registra los cambios y la información del diff
 
 // Para dejar de escuchar actualizaciones
 unsubscribe();
+```
+
+```js
+import { store, computed, onUpdate } from "jods";
+
+const orders = store({ subtotal: 200 });
+const analytics = store({ total: 0 });
+analytics.total = computed(() => orders.subtotal * 1.1);
+
+onUpdate(analytics, (snap) => {
+  console.log(snap.total); // 220, no el envoltorio computed en bruto
+});
+
+// Las escrituras en stores externos notifican este callback porque lee el proxy:
+onUpdate(analytics, () => {
+  console.log(analytics.total);
+});
 ```
 
 #### 🧮 `computed(fn)`
@@ -1573,6 +1596,36 @@ const cleanup = persist(localStorage, settings, {
 // Más tarde, detener la persistencia
 cleanup();
 ```
+
+#### 💾 `persist(store, keyOrOptions?)` (`jods/persist/local`, `jods/persist/session`)
+
+Helpers ligeros de Web Storage para apps que solo necesitan `localStorage` o `sessionStorage`. Impórtalos desde `jods/persist/local` o `jods/persist/session` para que las apps que no los usan paguen 0 B. El store va primero. Pasa una clave string o un objeto de opciones. El almacenamiento ausente o bloqueado (incluido SSR) devuelve una baja no-op. Las instantáneas usan `JSON.stringify(store)`, que omite las funciones `computed()`. La carga fusiona objetos anidados e ítems de array para que las propiedades `computed()` en vivo se mantengan, omite `__proto__`, `constructor` y `prototype` en todos los niveles, e ignora JSON corrupto, `null`, primitivos y arrays. `version` se trata como metadatos de persistencia solo cuando se establece `options.version`; de lo contrario, una clave `version` del store se guarda y restaura como cualquier otra propiedad.
+
+**Parámetros:**
+
+| Nombre | Tipo | Descripción |
+| --- | --- | --- |
+| `store` | `Object` | Store a persistir |
+| `key` | `string` | Clave de almacenamiento posicional opcional (por defecto: `"jods"`) |
+| `options.key` | `string` | Clave de almacenamiento cuando el segundo argumento es un objeto de opciones |
+| `options.debounceMs` | `number` | Intervalo de debounce para escrituras en ms (por defecto: `100`; `0` guarda de inmediato) |
+| `options.include` | `string[]` | Claves de primer nivel a persistir |
+| `options.exclude` | `string[]` | Claves de primer nivel a omitir |
+| `options.version` | `string` o `number` | Versión de esquema almacenada con la instantánea |
+| `options.migrate` | `Function` | `(stored) => next` cuando la versión almacenada difiere |
+
+**Devuelve:** Función de limpieza que cancela la suscripción, limpia cualquier temporizador pendiente y vuelca un guardado pendiente una vez.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+
+const settings = store({ theme: "light", fontSize: 16 });
+const cleanup = persist(settings, "app-settings");
+cleanup();
+```
+
+Usa el `jods/persist` completo para adaptadores personalizados, claves multi-store, validación y filtros anidados.
 
 #### 💾 `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`)
 
@@ -1866,6 +1919,18 @@ reconcileList(
 ```
 
 `parent` debe contener solo filas de la lista. `render` recibe el nodo anterior de esa clave y debe devolver un nodo `Element` o `Text` que conservar. No devuelvas un `DocumentFragment` (se vacía en la siguiente pasada) ni un `HtmlResult` (lanza un `TypeError`). Reordenar, insertar y borrar reutiliza nodos (`===`) para que el foco y el estado de los inputs se mantengan. Las claves ausentes o duplicadas omiten ese ítem. Consulta la [guía de Web Components](/guides/web-components#lists-and-inputs) para un TodoList completo.
+
+#### 🔄 `sync` (`jods/sync`)
+
+La sincronización de stores entre pestañas y clientes vive en la entrada separada `jods/sync`. Consulta la [referencia de API de Sync](/sync/api-reference).
+
+#### 🧪 Helpers Zod (`jods/zod`)
+
+Helpers de esquema `j` / `jod` para stores. Dependencia peer: `zod`. Consulta [Integración con Zod](/zod-integration).
+
+#### 🧭 React Router (`jods/react-router`)
+
+`defineStore` y `useJods` para flujos loader/action de React Router. Consulta [React Router](/react-router) y la [referencia de API de React Router](/react-router/api-reference).
 
 ### 🔌 Integración con frameworks
 
@@ -2403,6 +2468,30 @@ user.favorites.push("acorn caches");
 console.log(`Total de actualizaciones disparadas: ${updateCount}`);
 console.log("Estado final con valores calculados:", json(user));
 ```
+
+### 🧱 Web Components
+
+Ruta recomendada para humanos: plantillas etiquetadas `jods/html` sobre `JodsElement`. Mantén la clase del elemento en su propio archivo, importa los stores de forma explícita y llama a `MyEl.define("tag")` después del cuerpo de la clase.
+
+```js
+// counter-card.ts
+import { html } from "jods/html";
+import { JodsElement } from "jods/element";
+import { counter } from "./stores";
+
+class XCounter extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => counter.count--}>-</button>
+      <b>${counter.count}</b>
+      <button @click=${() => counter.count++}>+</button>
+    `;
+  }
+}
+XCounter.define("x-counter");
+```
+
+Consulta la [guía de Web Components](/guides/web-components) para `jods/h`, `jods/element` plano, listas y Shadow DOM.
 
 ### ⚛️ Integración con React
 
@@ -3276,6 +3365,23 @@ counter.count = 5; // programa un guardado: sin llamada manual a persist
 
 cleanup(); // cancelar la suscripción y dejar de guardar
 ```
+
+### Helpers ligeros local y session
+
+Cuando la app solo necesita Web Storage del navegador, importa `persist` desde `jods/persist/local` o `jods/persist/session`. Estas entradas leen el almacenamiento dentro de `try/catch` (seguro para SSR y almacenamiento bloqueado), serializan con `JSON.stringify(store)`, fusionan objetos anidados e ítems de array al cargar para que las propiedades `computed()` en vivo se mantengan, y omiten `__proto__`, `constructor` y `prototype` en todos los niveles. Una clave `version` del store se persiste a menos que se establezca `options.version`.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+
+const counter = store({ count: 0 });
+const cleanup = persist(counter, "counter-app");
+
+counter.count = 5;
+cleanup(); // cancelar la suscripción, limpiar el temporizador de debounce, volcar un guardado pendiente
+```
+
+Opciones: `key` (por defecto `"jods"`), `debounceMs` (por defecto `100`), `include` / `exclude` de primer nivel, y `version` / `migrate`. Usa el `jods/persist` completo para adaptadores personalizados, claves multi-store, validación y filtros anidados.
 
 ### Helper ligero de IndexedDB
 
@@ -10914,8 +11020,8 @@ Tamaños gzip de [Tamaño del bundle](https://jods.run/es/bundle-size.md). Las e
 
 | Opción | Gzip | Úsalo cuando |
 | --- | --- | --- |
-| `jods/html` | **4.40 kB** con `jods/element`, **2.93 kB** standalone | Valor predeterminado recomendado - HTML familiar al estilo Lit |
-| `jods/h` | **1.91 kB** con `jods/element`, **401 B** standalone | Sustitución más pequeña para bundles mínimos / agentes de código |
+| `jods/html` | **4.41 kB** con `jods/element`, **2.93 kB** standalone | Valor predeterminado recomendado - HTML familiar al estilo Lit |
+| `jods/h` | **1.92 kB** con `jods/element`, **401 B** standalone | Sustitución más pequeña para bundles mínimos / agentes de código |
 | `jods/element` plano | **1.71 kB** | Enlaces DOM manuales, sin ayudante de markup |
 | `jods/list` | **+522 B** | Filas con clave que conservan foco e identidad DOM |
 | Shadow DOM / `static props` | (en `jods/element`) | Encapsulación y props de padre a hijo |
@@ -14115,7 +14221,7 @@ jods se empaqueta desde `dist/index.js`. Los competidores usan las entradas de s
 
 | Biblioteca | Importación | Minificado | Gzip |
 | --- | --- | ---: | ---: |
-| jods | `{ store }` | 10.26 kB | 4.03 kB |
+| jods | `{ store }` | 11.22 kB | 4.63 kB |
 | valtio | `{ proxy }` | 2.05 kB | **1.01 kB** |
 | zustand | `{ createStore }` | 340 B | **260 B** |
 | @preact/signals-core | `{ signal }` | 4.55 kB | 1.64 kB |
@@ -14144,7 +14250,7 @@ Las victorias medidas más claras de jods frente a Valtio en esta suite son **cr
 
 ## 🪶 Tamaño del bundle
 
-jods 2.0 es modular a propósito. Importa solo lo que uses. Las subrutas no usadas añaden **0 bytes** a tu bundle.
+jods es modular a propósito. Importa solo lo que uses. Las subrutas no usadas añaden **0 B** a tu bundle.
 
 Las cifras de abajo proceden de `pnpm build` + `pnpm size` (size-limit: bundle con esbuild, minify y gzip) en el árbol actual. Las entradas de frameworks y de Zod **excluyen** sus dependencias peer (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Vuelve a medir en local antes de fiarte de los números de otra máquina. Los presupuestos están en [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 
@@ -14715,8 +14821,8 @@ Cuando añadas una función nueva a jods, asegúrate de actualizar todos estos c
 
 Si la función interactúa con frameworks:
 
-- [ ] Actualizar la integración con React en `src/react/`
-- [ ] Actualizar la integración con Preact en `src/preact/`
+- [ ] Actualizar la integración con React en `src/frameworks/react/`
+- [ ] Actualizar la integración con Preact en `src/frameworks/preact/`
 - [ ] Añadir ejemplos que muestren la integración con frameworks
 
 ### Trampas habituales
@@ -14755,7 +14861,7 @@ Los releases se automatizan con Changesets. **No** edites a mano la versión de 
 
 ## Regla de implementación de funciones de jods
 
-Estás ayudando a añadir una función nueva a jods (JSON On Demand Store), una biblioteca de estado reactiva mínima. Cuando implementes una función nueva:
+Estás ayudando a añadir una función nueva a jods (JSON Dynamics System), una biblioteca de estado reactiva mínima. Cuando implementes una función nueva:
 
 ### Actualizaciones requeridas
 
@@ -14773,8 +14879,7 @@ Estás ayudando a añadir una función nueva a jods (JSON On Demand Store), una 
    - Actualizar la referencia de la API
 7. Añadir ejemplos en el directorio examples/
 8. Para integración con frameworks:
-   - Actualizar src/react/ (si procede)
-   - Actualizar src/preact/ (si procede)
+   - Actualizar src/frameworks/ (si procede)
 
 ### Directrices de estilo
 

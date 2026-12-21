@@ -161,7 +161,7 @@ jods is bundled from `dist/index.js`. Competitors use their vanilla / core packa
 
 | Library | Import | Minified | Gzipped |
 | --- | --- | ---: | ---: |
-| jods | `{ store }` | 10.26 kB | 4.03 kB |
+| jods | `{ store }` | 11.22 kB | 4.63 kB |
 | valtio | `{ proxy }` | 2.05 kB | **1.01 kB** |
 | zustand | `{ createStore }` | 0.34 kB | **0.26 kB** |
 | @preact/signals-core | `{ signal }` | 4.55 kB | 1.64 kB |

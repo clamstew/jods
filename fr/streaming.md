@@ -1,6 +1,6 @@
 # Streaming
 
-> Streaming d'événements unidirectionnel depuis des sources asynchrones vers un store jods avec jods.stream()
+> Streaming d'événements unidirectionnel depuis des sources asynchrones vers un store jods avec stream() de jods/stream
 
 # 📡 Streaming avec `stream()`
 

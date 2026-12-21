@@ -43,7 +43,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - [Construye un portal de chat LLM](https://jods.run/es/tutorials/llm-portal.md): Construye un portal al estilo ChatGPT con stores, static props, jods/list, streaming simulado y persist en unos 30 minutos
 - [📚 🐿️ 🦆 Referencia de la API](https://jods.run/es/api-reference.md): jods proporciona una API pequeña pero potente para la gestión de estado.
 - [📚 Ejemplos 💡 🐿️ 🦆](https://jods.run/es/examples.md): Aquí tienes algunos ejemplos prácticos que muestran cómo usar jods en distintos contextos.
-- [Streaming](https://jods.run/es/streaming.md): Streaming unidireccional de eventos desde fuentes asíncronas hacia un store de jods con jods.stream()
+- [Streaming](https://jods.run/es/streaming.md): Streaming unidireccional de eventos desde fuentes asíncronas hacia un store de jods con stream() de jods/stream
 - [🕰️ Depuración con viaje en el tiempo en jods](https://jods.run/es/time-travel-debugging.md): jods ofrece depuración con viaje en el tiempo a través de la entrada opcional `jods/history`. Importar `history()` activa el registro para que pued...
 - [💾 Persistencia de estado](https://jods.run/es/state-persistence.md): jods incluye capacidades de persistencia integradas. Puedes guardar y restaurar el estado entre recargas de página, sesiones del navegador o dispos...
 - [🗄️ Adaptadores de almacenamiento](https://jods.run/es/storage-adapters.md): La persistencia de jods funciona con cualquier mecanismo de almacenamiento que implemente la interfaz estándar de almacenamiento. Este documento cu...
@@ -66,7 +66,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - [useJods - El hook unificado](https://jods.run/es/remix/useJods.md): Combina el acceso a los datos del store y los handlers de formularios en un solo hook elegante
 - [Integración de Zod con jods](https://jods.run/es/zod-integration.md): jods ofrece una integración ligera con Zod, la biblioteca de validación de esquemas pensada primero para TypeScript. Esto te permite validar los da...
 - [Benchmarks](https://jods.run/es/benchmarks.md): Comparaciones reproducibles de rendimiento en ejecución y de tamaño de bundle de **jods** frente a **Valtio** (el par más cercano: proxies profundo...
-- [Tamaño del bundle](https://jods.run/es/bundle-size.md): Tamaños gzip medidos para cada punto de entrada de jods 2.0, y cómo combinar importaciones por subruta
+- [Tamaño del bundle](https://jods.run/es/bundle-size.md): Tamaños gzip medidos para cada punto de entrada de jods, y cómo combinar importaciones por subruta
 - [Comparación](https://jods.run/es/comparison.md): Cómo se compara jods con otras bibliotecas de gestión de estado y reactividad
 - [¿Qué es un sistema de dinámicas?](https://jods.run/es/dynamics-system.md): Comprender jods como un JavaScript Object Dynamics System
 - [Guía del mantenedor](https://jods.run/es/maintainers-guide.md): Esta guía enumera todos los sitios que hay que actualizar al añadir una función nueva a jods.

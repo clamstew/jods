@@ -1939,6 +1939,18 @@ reconcileList(
 
 `parent` should contain only list rows. `render` receives the previous node for that key and must return an `Element` or `Text` node to keep. Do not return a `DocumentFragment` (it empties on the next pass) or an `HtmlResult` (that throws a `TypeError`). Reorder, insert, and delete reuse nodes (`===`) so focus and input state stay put. Missing or duplicate keys skip that item. See the [Web Components guide](/guides/web-components#lists-and-inputs) for a complete TodoList.
 
+#### 🔄 `sync` (`jods/sync`)
+
+Cross-tab and multi-client store sync lives on the separate `jods/sync` entry. See the [Sync API reference](/sync/api-reference).
+
+#### 🧪 Zod helpers (`jods/zod`)
+
+`j` / `jod` schema helpers for stores. Peer: `zod`. See [Zod Integration](/zod-integration).
+
+#### 🧭 React Router (`jods/react-router`)
+
+`defineStore` and `useJods` for React Router loader/action flows. See [React Router](/react-router) and the [React Router API reference](/react-router/api-reference).
+
 ### 🔌 Framework Integration
 
 #### ⚛️ React
@@ -2475,6 +2487,30 @@ user.favorites.push("acorn caches");
 console.log(`Total updates triggered: ${updateCount}`);
 console.log("Final state with computed values:", json(user));
 ```
+
+### 🧱 Web Components
+
+Recommended path for humans: `jods/html` tagged templates on `JodsElement`. Keep the element class in its own file, import stores explicitly, and call `MyEl.define("tag")` after the class body.
+
+```js
+// counter-card.ts
+import { html } from "jods/html";
+import { JodsElement } from "jods/element";
+import { counter } from "./stores";
+
+class XCounter extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => counter.count--}>-</button>
+      <b>${counter.count}</b>
+      <button @click=${() => counter.count++}>+</button>
+    `;
+  }
+}
+XCounter.define("x-counter");
+```
+
+See the [Web Components guide](/guides/web-components) for `jods/h`, plain `jods/element`, lists, and Shadow DOM.
 
 ### ⚛️ React Integration
 
@@ -11010,8 +11046,8 @@ Gzip sizes from [Bundle Size](https://jods.run/bundle-size.md). Unused optional 
 
 | Choice | Gzip | Use when |
 | --- | --- | --- |
-| `jods/html` | **4.40 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
-| `jods/h` | **1.91 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
+| `jods/html` | **4.41 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
+| `jods/h` | **1.92 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
 | Plain `jods/element` | **1.71 kB** | Manual DOM bindings, no markup helper |
 | `jods/list` | **+522 B** | Keyed rows that keep focus and DOM identity |
 | Shadow DOM / `static props` | (in `jods/element`) | Encapsulation and parent-to-child props |
@@ -14211,7 +14247,7 @@ jods is bundled from `dist/index.js`. Competitors use their vanilla / core packa
 
 | Library | Import | Minified | Gzipped |
 | --- | --- | ---: | ---: |
-| jods | `{ store }` | 10.26 kB | 4.03 kB |
+| jods | `{ store }` | 11.22 kB | 4.63 kB |
 | valtio | `{ proxy }` | 2.05 kB | **1.01 kB** |
 | zustand | `{ createStore }` | 0.34 kB | **0.26 kB** |
 | @preact/signals-core | `{ signal }` | 4.55 kB | 1.64 kB |
@@ -14240,7 +14276,7 @@ jods’s clearest measured wins against Valtio in this suite are **creating** a 
 
 ## 🪶 Bundle Size
 
-jods 2.0 is modular on purpose. Import only what you use. Unused subpaths add **0 bytes** to your bundle.
+jods is modular on purpose. Import only what you use. Unused subpaths add **0 B** to your bundle.
 
 Numbers below are from `pnpm build` + `pnpm size` (size-limit: esbuild bundle, minify, gzip) on the current tree. Framework and Zod entries **exclude** their peer dependencies (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Re-run locally before trusting another machine's digits. Budgets live in [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 
@@ -14811,8 +14847,8 @@ When adding a new feature to jods, make sure to update all of these components:
 
 If the feature interacts with frameworks:
 
-- [ ] Update React integration in `src/react/`
-- [ ] Update Preact integration in `src/preact/`
+- [ ] Update React integration in `src/frameworks/react/`
+- [ ] Update Preact integration in `src/frameworks/preact/`
 - [ ] Add examples showing framework integration
 
 ### Common Gotchas
@@ -14837,7 +14873,7 @@ After making local changes to the documentation:
 
 ### Version Bumping / Releases
 
-Releases are automated with Changesets — do **not** hand-edit `package.json` version or publish locally for normal releases.
+Releases are automated with Changesets - do **not** hand-edit `package.json` version or publish locally for normal releases.
 
 1. On each user-facing PR, add a changeset: `pnpm changeset` (patch / minor / major).
 2. After merge to `main`, the **Release** workflow opens or updates a **Version Packages** PR (changelog + version bump).
@@ -14851,7 +14887,7 @@ Releases are automated with Changesets — do **not** hand-edit `package.json` v
 
 ## jods Feature Implementation Rule
 
-You're helping add a new feature to jods (JSON On Demand Store), a minimal reactive state library. When implementing a new feature:
+You're helping add a new feature to jods (JSON Dynamics System), a minimal reactive state library. When implementing a new feature:
 
 ### Required Updates
 
@@ -14869,8 +14905,7 @@ You're helping add a new feature to jods (JSON On Demand Store), a minimal react
    - Update API reference
 7. Add examples in examples/ directory
 8. For framework integration:
-   - Update src/react/ (if applicable)
-   - Update src/preact/ (if applicable)
+   - Update src/frameworks/ (if applicable)
 
 ### Style Guidelines
 
@@ -14942,7 +14977,7 @@ Moving optional APIs out of the main entry roughly halves the full main bundle:
 
 | Entry | ~1.1.6 | 2.0 |
 | --- | ---: | ---: |
-| Full main `jods` (gzip) | ~11.4 kB | ~5.7–5.8 kB |
+| Full main `jods` (gzip) | ~11.4 kB | ~5.7-5.8 kB |
 | `jods/history` | (in main) | ~2.2 kB |
 | `jods/persist` | (in main) | ~2.4 kB |
 | `jods/persist/adapters` | (in main / broken entry) | ~1.4 kB |
@@ -15083,16 +15118,16 @@ Returns `{ stores, actions, loaderData }`.
 
 ### Forms and pending UI
 
-- `useJodsForm(store, handler)` — fetcher `Form` with `_jods_handler` and `__jods_action` (`${store.name}.${handler}`).
-- `useJodsFetchers(actionId)` — filters `useFetchers()` by `__jods_action`.
-- `useJodsTransition(actionId?)` — filters `useNavigation()` the same way.
-- `useOptimisticUpdate(store, actionName, optimisticData)` — optimistic state while matching fetchers submit.
+- `useJodsForm(store, handler)` - fetcher `Form` with `_jods_handler` and `__jods_action` (`${store.name}.${handler}`).
+- `useJodsFetchers(actionId)` - filters `useFetchers()` by `__jods_action`.
+- `useJodsTransition(actionId?)` - filters `useNavigation()` the same way.
+- `useOptimisticUpdate(store, actionName, optimisticData)` - optimistic state while matching fetchers submit.
 
 ### Persistence
 
-- `createCookieStorage({ cookie, request, limits? })` — `PersistStorage` backed by a React Router `Cookie` (`createCookie` from `react-router`).
-- `createPersistedStore(options)` — request/response helpers around a jods store.
-- `useClientPersist(storage, store, options?)` — browser-only persist hook (SSR-safe).
+- `createCookieStorage({ cookie, request, limits? })` - `PersistStorage` backed by a React Router `Cookie` (`createCookie` from `react-router`).
+- `createPersistedStore(options)` - request/response helpers around a jods store.
+- `useClientPersist(storage, store, options?)` - browser-only persist hook (SSR-safe).
 
 ### Core re-exports
 
@@ -15114,8 +15149,8 @@ Optional peer: **`react-router >= 7.0.0`**.
 
 | Line | Status |
 | --- | --- |
-| React Router **7** (e.g. 7.18.x) | Supported — Remix “framework mode” lineage |
-| React Router **8** (e.g. 8.5.x) | Supported — current latest; peers React ≥ 19.2.7 |
+| React Router **7** (e.g. 7.18.x) | Supported - Remix "framework mode" lineage |
+| React Router **8** (e.g. 8.5.x) | Supported - current latest; peers React >= 19.2.7 |
 
 This package develops and tests against React Router 8. SPA-only React Router usage without loaders/actions can keep using `jods/react`; this entry targets loader/action + hydration flows.
 

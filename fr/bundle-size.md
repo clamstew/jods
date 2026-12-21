@@ -1,10 +1,10 @@
 # Taille du bundle
 
-> Tailles gzip mesurées pour chaque point d'entrée de jods 2.0, et comment combiner les imports par sous-chemin
+> Tailles gzip mesurées pour chaque point d'entrée de jods, et comment combiner les imports par sous-chemin
 
 # 🪶 Taille du bundle
 
-jods 2.0 est modulaire à dessein. N'importez que ce que vous utilisez. Les sous-chemins inutilisés ajoutent **0 octet** à votre bundle.
+jods est modulaire à dessein. N'importez que ce que vous utilisez. Les sous-chemins inutilisés ajoutent **0 B** à votre bundle.
 
 Les chiffres ci-dessous viennent de `pnpm build` + `pnpm size` (size-limit : bundle esbuild, minify, gzip) sur l'arbre actuel. Les entrées framework et Zod **excluent** leurs dépendances peer (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Relancez la mesure en local avant de vous fier aux chiffres d'une autre machine. Les budgets se trouvent dans [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 

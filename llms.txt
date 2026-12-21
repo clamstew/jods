@@ -43,7 +43,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - [Build an LLM Chat Portal](https://jods.run/tutorials/llm-portal.md): Build a ChatGPT-style portal with stores, static props, jods/list, mocked streaming, and persist in about 30 minutes
 - [📚 🐿️ 🦆 API Reference](https://jods.run/api-reference.md): jods provides a small but powerful API for state management.
 - [📚 Examples 💡 🐿️ 🦆](https://jods.run/examples.md): Here are some practical examples showing how to use jods in different contexts.
-- [Streaming](https://jods.run/streaming.md): One-way event streaming from async sources into a jods store with jods.stream()
+- [Streaming](https://jods.run/streaming.md): One-way event streaming from async sources into a jods store with stream() from jods/stream
 - [🕰️ Time-Travel Debugging with jods](https://jods.run/time-travel-debugging.md): jods provides time-travel debugging through the optional `jods/history` entry. Importing `history()` opts into recording so you can move back and f...
 - [💾 State Persistence](https://jods.run/state-persistence.md): jods includes built-in persistence capabilities. You can save and restore state across page reloads, browser sessions, or devices.
 - [🗄️ Storage Adapters](https://jods.run/storage-adapters.md): jods persistence works with any storage mechanism that implements the standard storage interface. This document covers the various storage adapters...
@@ -66,7 +66,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - [useJods - The Unified Hook](https://jods.run/remix/useJods.md): Combine store data access and form handlers in one elegant hook
 - [Zod Integration with jods](https://jods.run/zod-integration.md): jods provides a lightweight integration with Zod, the TypeScript-first schema validation library. This enables you to validate your store data with...
 - [Benchmarks](https://jods.run/benchmarks.md): Reproducible runtime and bundle-size comparisons of **jods** against **Valtio** (closest peer: mutable deep proxies), with **Zustand** and **Preact...
-- [Bundle Size](https://jods.run/bundle-size.md): Measured gzipped sizes for every jods 2.0 entry point, and how to mix and match subpath imports
+- [Bundle Size](https://jods.run/bundle-size.md): Measured gzipped sizes for every jods entry point, and how to mix and match subpath imports
 - [Comparison](https://jods.run/comparison.md): How jods compares to other state management and reactivity libraries
 - [What is a Dynamics System?](https://jods.run/dynamics-system.md): Understanding jods as a JavaScript Object Dynamics System
 - [Maintainer's Guide](https://jods.run/maintainers-guide.md): This guide outlines all the places that need to be updated when adding a new feature to jods.

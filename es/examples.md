@@ -67,6 +67,30 @@ console.log(`Total de actualizaciones disparadas: ${updateCount}`);
 console.log("Estado final con valores calculados:", json(user));
 ```
 
+## 🧱 Web Components
+
+Ruta recomendada para humanos: plantillas etiquetadas `jods/html` sobre `JodsElement`. Mantén la clase del elemento en su propio archivo, importa los stores de forma explícita y llama a `MyEl.define("tag")` después del cuerpo de la clase.
+
+```js
+// counter-card.ts
+import { html } from "jods/html";
+import { JodsElement } from "jods/element";
+import { counter } from "./stores";
+
+class XCounter extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => counter.count--}>-</button>
+      <b>${counter.count}</b>
+      <button @click=${() => counter.count++}>+</button>
+    `;
+  }
+}
+XCounter.define("x-counter");
+```
+
+Consulta la [guía de Web Components](/guides/web-components) para `jods/h`, `jods/element` plano, listas y Shadow DOM.
+
 ## ⚛️ Integración con React
 
 Este ejemplo muestra cómo usar jods con componentes React mediante el hook `useJods`.

@@ -35,6 +35,23 @@ counter.count = 5; // programa un guardado: sin llamada manual a persist
 cleanup(); // cancelar la suscripción y dejar de guardar
 ```
 
+## Helpers ligeros local y session
+
+Cuando la app solo necesita Web Storage del navegador, importa `persist` desde `jods/persist/local` o `jods/persist/session`. Estas entradas leen el almacenamiento dentro de `try/catch` (seguro para SSR y almacenamiento bloqueado), serializan con `JSON.stringify(store)`, fusionan objetos anidados e ítems de array al cargar para que las propiedades `computed()` en vivo se mantengan, y omiten `__proto__`, `constructor` y `prototype` en todos los niveles. Una clave `version` del store se persiste a menos que se establezca `options.version`.
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+
+const counter = store({ count: 0 });
+const cleanup = persist(counter, "counter-app");
+
+counter.count = 5;
+cleanup(); // cancelar la suscripción, limpiar el temporizador de debounce, volcar un guardado pendiente
+```
+
+Opciones: `key` (por defecto `"jods"`), `debounceMs` (por defecto `100`), `include` / `exclude` de primer nivel, y `version` / `migrate`. Usa el `jods/persist` completo para adaptadores personalizados, claves multi-store, validación y filtros anidados.
+
 ## Helper ligero de IndexedDB
 
 Cuando la app quiere IndexedDB sin la factoría persist completa, importa `persist` desde `jods/persist/indexeddb`. La llamada es asíncrona y se resuelve después de la carga inicial. Haz `await persist(...)` antes de mutar para que termine la carga. `indexedDB` ausente o bloqueado con `SecurityError` (incluido SSR) se resuelve a una baja no-op. Los valores por defecto son `key` `"jods"`, `dbName` `"jods"` y `storeName` `"persist"`. El helper abre la base con su versión actual, crea el object store en el primer uso y sube la versión si una base existente no tiene ese store. Las conexiones abiertas se cierran en `versionchange` y se reabren en el siguiente guardado. Una conexión externa abierta que ignore `versionchange` bloquea la actualización hasta que se cierre.

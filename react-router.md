@@ -12,8 +12,8 @@ Optional peer: **`react-router >= 7.0.0`**.
 
 | Line | Status |
 | --- | --- |
-| React Router **7** (e.g. 7.18.x) | Supported — Remix “framework mode” lineage |
-| React Router **8** (e.g. 8.5.x) | Supported — current latest; peers React ≥ 19.2.7 |
+| React Router **7** (e.g. 7.18.x) | Supported - Remix "framework mode" lineage |
+| React Router **8** (e.g. 8.5.x) | Supported - current latest; peers React >= 19.2.7 |
 
 This package develops and tests against React Router 8. SPA-only React Router usage without loaders/actions can keep using `jods/react`; this entry targets loader/action + hydration flows.
 

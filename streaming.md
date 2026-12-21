@@ -1,6 +1,6 @@
 # Streaming
 
-> One-way event streaming from async sources into a jods store with jods.stream()
+> One-way event streaming from async sources into a jods store with stream() from jods/stream
 
 # 📡 Streaming with `stream()`
 
