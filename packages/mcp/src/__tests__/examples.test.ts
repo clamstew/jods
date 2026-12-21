@@ -1,10 +1,18 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getJodsExample } from "../examples.js";
+
+const jodsVersion = (
+  JSON.parse(readFileSync(resolve(process.cwd(), "../../package.json"), "utf8")) as {
+    version: string;
+  }
+).version;
 
 describe("get_jods_example", () => {
   it("returns the agent-default h example with auto-tracking notes", () => {
     const example = getJodsExample({ topic: "h" });
-    expect(example.version).toBe("3.3.0");
+    expect(example.version).toBe(jodsVersion);
     expect(example.subpath).toBe("jods/h");
     expect(example.code).toContain('from "jods/h"');
     expect(example.code).toContain('XCounter.define("x-counter")');
