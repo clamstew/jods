@@ -1,0 +1,13 @@
+{
+  "hello": "Bonjour, {name}!",
+  "nested": {
+    "title": "Bienvenue"
+  },
+  "cart": {
+    "items": {
+      "one": "{count} article",
+      "other": "{count} articles"
+    }
+  },
+  "priceLabel": "Total"
+}

@@ -126,5 +126,12 @@
     "import": "*",
     "gzip": true,
     "limit": "1.8 kB"
+  },
+  {
+    "name": "i18n entry",
+    "path": "dist/i18n.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "1 kB"
   }
 ]

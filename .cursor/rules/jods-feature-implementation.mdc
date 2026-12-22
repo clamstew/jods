@@ -18,7 +18,7 @@ jods is a zero-dependency reactive state management library that provides:
 - Computed values with `computed()`
 - Diff detection with `diff()`
 - Time-travel debugging with `history()` / `jods/history`
-- Persistence, sync, stream, Zod, and Web Components (`jods/element`)
+- Persistence, sync, stream, Zod, localization (`jods/i18n`), and Web Components (`jods/element`)
 - Framework integrations (React, Preact, Remix)
 
 ## Implementation Checklist

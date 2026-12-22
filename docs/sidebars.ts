@@ -95,6 +95,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
+      id: "i18n",
+      label: "🌍 Localization",
+    },
+    {
+      type: "doc",
       id: "dynamics-system",
       label: "🌀 Dynamics System",
     },

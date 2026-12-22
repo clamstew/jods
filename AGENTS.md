@@ -26,6 +26,7 @@ pnpm install
 | `src/core/` | Store runtime only (`store`, traps, `batch-hook`, computed helpers) |
 | `src/computed/`, `src/json/`, `src/diff/`, `src/life-cycle/` | Main-entry helpers re-exported from `src/index.ts` |
 | `src/batch/` | Optional `jods/batch` runtime |
+| `src/i18n/` | Optional `jods/i18n` runtime |
 | `src/history/` | Optional `jods/history` runtime |
 | `src/frameworks/` | React, Preact, Remix hooks |
 | `src/__tests__/` | Unit and integration tests (Vitest) |
@@ -49,7 +50,7 @@ From `package.json` `exports` (import as `jods`, `jods/react`, etc.):
 - `./zod`
 - `./history`, `./persist`, `./persist/local`, `./persist/session`, `./persist/indexeddb`, `./persist/adapters`
 - `./sync`, `./stream`, `./element`
-- `./h`, `./html`, `./list`, `./batch`
+- `./h`, `./html`, `./list`, `./batch`, `./i18n`
 
 Framework hooks live under `src/frameworks/{react,preact,remix}/` with thin `src/*-integration.ts` entry files. Optional peers: `react`, `preact`, `@remix-run/react`, `zod`.
 
@@ -104,6 +105,7 @@ CI enforces gzip budgets in `.size-limit.json`. Boundaries Clay set:
 | gzipped `{ store }` from the main entry | **5 kB** |
 | `jods/element` | **2 kB** |
 | `jods/list` | **600 B** |
+| `jods/i18n` | **1 kB** |
 
 **Bundle size should not keep growing.** Report size (and delta vs the PR base) when you touch a measured entry. Do not raise a configured limit only to make a check pass unless the maintainer has agreed. Growth under the limit should still be called out.
 

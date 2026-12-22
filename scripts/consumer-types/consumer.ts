@@ -25,6 +25,12 @@ import { h } from "jods/h";
 import { html, render, type HtmlResult } from "jods/html";
 import { reconcileList } from "jods/list";
 import { batch, beginBatch, commitBatch, isBatchActive } from "jods/batch";
+import {
+  i18n,
+  type I18nState,
+  type Translator,
+  type TranslateValues,
+} from "jods/i18n";
 import { useJods as useJodsReact } from "jods/react";
 import { useJods as useJodsPreact } from "jods/preact";
 import { defineStore as defineRemixStore } from "jods/remix";
@@ -113,6 +119,20 @@ counter.count = 3;
 commitBatch();
 const batching: boolean = isBatchActive();
 
+const i18nState: I18nState = {
+  locale: "en",
+  fallback: "en",
+  messages: {
+    en: {
+      hello: "Hello, {name}!",
+      items: { one: "{count} item", other: "{count} items" },
+    },
+  },
+};
+const translator: Translator = i18n(i18nState);
+const greeting: string = translator("hello", { name: "Ada" } satisfies TranslateValues);
+const formatted: string = translator.currency(9.99, "USD");
+
 const reactHook: typeof useJodsReact = useJodsReact;
 const preactHook: typeof useJodsPreact = useJodsPreact;
 const remixFactory: typeof defineRemixStore = defineRemixStore;
@@ -143,6 +163,8 @@ void remixFactory;
 void routerFactory;
 void schema;
 void batching;
+void greeting;
+void formatted;
 void (0 as unknown as _Count);
 void (0 as unknown as _Label);
 void (0 as unknown as _Doubled);
