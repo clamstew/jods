@@ -892,6 +892,47 @@ describe("batch operations", () => {
     expect(seenB).toEqual([2, 3]);
   });
 
+  it("does not grow signalDeferral.a across repeated completed batches", () => {
+    const s = store({ n: 0 });
+    const other = store({ n: 0 });
+    const sd = (globalThis as any)[Symbol.for("jods.sd")]; // sd: signalDeferral
+    const start = sd.a.length;
+
+    for (let i = 1; i <= 5; i++) {
+      batch(s, () => {
+        s.n = i;
+      });
+      expect(sd.a.length).toBe(start);
+    }
+
+    beginBatch(s);
+    s.n = 6;
+    beginBatch(other);
+    other.n = 1;
+    commitBatch();
+    expect(sd.a.length).toBe(start + 1);
+    commitBatch();
+    expect(sd.a.length).toBe(start);
+
+    expect(() => {
+      batch(s, () => {
+        s.n = 7;
+        throw new Error("outer");
+      });
+    }).toThrow("outer");
+    expect(sd.a.length).toBe(start);
+
+    batch(s, () => {
+      try {
+        batch(s, () => {
+          throw new Error("inner");
+        });
+      } catch {}
+      s.n = 8;
+    });
+    expect(sd.a.length).toBe(start);
+  });
+
   it("should support named batches for debugging", () => {
     // This is more for debugging support but we can verify it doesn't break
     const testStore = store({ count: 0 });
