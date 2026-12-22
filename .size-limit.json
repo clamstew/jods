@@ -73,7 +73,7 @@
     "path": "dist/element.js",
     "import": "*",
     "gzip": true,
-    "limit": "2 kB"
+    "limit": "2.1 kB"
   },
   {
     "name": "react entry",

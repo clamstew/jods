@@ -21,7 +21,7 @@ Ce que `JodsElement` fait pour vous sur chaque chemin :
 - **abonnement / désabonnement** : câblés dans `connectedCallback` / `disconnectedCallback`. Les `store` / `stores` explicites restent pris en charge pour les stores personnalisés et pour les stores qui doivent repeindre même lorsqu'un rendu donné ne les lit pas.
 - **regroupement** : les notifications du store passent par `update()`, et plusieurs écritures synchrones ou attributs observés se fusionnent en un rendu de microtâche.
 
-Utilisez `onconnect` / `ondisconnect` pour les ressources externes (écouteurs window, timers), pas pour configurer le DOM.
+Utilisez `onconnect` / `ondisconnect` pour les ressources externes (écouteurs window, timers), pas pour configurer le DOM. Préférez `this.signal` dans `onconnect()` pour que ces écouteurs et les appels `fetch()` s'interrompent automatiquement à la déconnexion.
 
 ## Tutoriel {#tutorial}
 
@@ -515,9 +515,9 @@ Tailles gzip depuis [Taille du bundle](../bundle-size). Les entrées optionnelle
 
 | Choix | Gzip | Utiliser quand |
 | --- | --- | --- |
-| `jods/html` | **4.68 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
-| `jods/h` | **2.21 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
-| `jods/element` brut | **1.96 kB** | Liaisons DOM manuelles, sans aide de markup |
+| `jods/html` | **4.77 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
+| `jods/h` | **2.29 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
+| `jods/element` brut | **2.04 kB** | Liaisons DOM manuelles, sans aide de markup |
 | `jods/list` | **+522 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
 | Shadow DOM / `static props` | (dans `jods/element`) | Encapsulation et props parent-enfant |
 | `HTMLElement` brut | **0 B** | Zéro dépendance à `jods/element` |
@@ -714,7 +714,7 @@ Détails du cycle de vie, notes multi-stores, recettes et échappatoires.
 ```
 first connect:  build(root) → onconnect → subscribe → render (sync)
 store change:   schedule → render (one microtask)
-disconnect:     unsubscribe → ondisconnect
+disconnect:     unsubscribe → abort this.signal → ondisconnect
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
@@ -818,18 +818,17 @@ update() {
 
 #### Nettoyage `AbortSignal`
 
+`this.signal` est un `AbortSignal` limité à la connexion. `JodsElement` crée le controller paresseusement à la première lecture tant que l'élément est connecté, l'interrompt dans `disconnectedCallback()`, et renvoie un signal neuf à la reconnexion. Passez-le à `addEventListener`, `fetch`, `scheduler.postTask` ou `signal.addEventListener("abort", cleanup)`.
+
 ```js
 onconnect() {
-  this.ac = new AbortController();
-  window.addEventListener("resize", () => this.update(), {
-    signal: this.ac.signal,
-  });
-  fetch("/api", { signal: this.ac.signal });
-}
-ondisconnect() {
-  this.ac.abort();
+  const { signal } = this;
+  window.addEventListener("resize", () => this.update(), { signal });
+  fetch("/api", { signal });
 }
 ```
+
+Lisez `this.signal` dans `onconnect()` ou un gestionnaire d'événement. Une lecture avant la connexion, dans `build()`, ou après la déconnexion renvoie un signal déjà interrompu et journalise un avertissement de développement (retiré des builds de production). Une sous-classe avec `static props = { signal: ... }` masque toujours le getter. Gardez chaque classe `JodsElement` dans son propre fichier.
 
 #### `adoptedStyleSheets`
 
