@@ -1,4 +1,4 @@
-// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ cdc267c0 (earlier baselines cdc267c0, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ 97921d84 (earlier baselines 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 // Updated per independent-review-1: fixed CE-9 (no hardcoded true), fixed CE-11 (checks missing b=10 update),
 // clarified CE-5 (contract/doc mismatch: types.ts promises a JSON-serializable snapshot), CE-7 (documented behavior / doc clarification per docs/docs/batch.md),
 // CE-14 (does not reproduce), and added #120 array .length / nested computed replace & #95 new key repros.
@@ -114,8 +114,8 @@ test("CE-5", "[Fixed for subscriber snapshots in PR #199 / jods@3.1.0] Subscribe
   };
 });
 
-// CE-6 (StoreCore.NoSpuriousEmptyBatchNotify): low-severity real open bug on main @ cdc267c0
-// On main @ cdc267c0 (#94-#101) an empty batch no longer notifies dependency-tracking
+// CE-6 (StoreCore.NoSpuriousEmptyBatchNotify): low-severity real open bug on main @ 97921d84
+// On main @ 97921d84 (#94-#101) an empty batch no longer notifies dependency-tracking
 // subscribers, but global (snapshot-only) subscribers are still notified, so the
 // case is reported as reproduced while any subscriber is notified spuriously.
 test("CE-6", "[Low-severity open bug] Empty batch(store, () => {}) notifies all subscribers despite zero mutations", () => {
@@ -158,7 +158,7 @@ test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batc
   };
 });
 
-// CE-8 (StoreCore.NoNotifyInsideBatch): real open bug on main @ cdc267c0
+// CE-8 (StoreCore.NoNotifyInsideBatch): real open bug on main @ 97921d84
 test("CE-8", "[Open bug] store.setState() inside batch(store, fn) notifies immediately mid-batch and again at commit", () => {
   const s = store({ a: 0, b: 0 });
   const seen = [];
@@ -314,7 +314,7 @@ test("BUG-120-3", "Nested property replaced with computed() stays at old plain v
   };
 });
 
-// BUG-95-2 (#95 item 2): genuine bug; GitHub issue #95 is closed, but this behavior still reproduces on cdc267c0.
+// BUG-95-2 (#95 item 2): genuine bug; GitHub issue #95 is closed, but this behavior still reproduces on 97921d84.
 test("BUG-95-2", "Subscriber reading a not-yet-present key (s.c) is skipped when that key is added", () => {
   const s = store({ a: 0 });
   const seen = [];
@@ -342,4 +342,4 @@ test("PBT-2", "First proxy write calls key-tracking subscriber twice (#84 / #105
 
 console.log("\nSummary:", results.filter(r => r.reproduced).length, "of", results.length, "reproduced.");
 import { writeFileSync } from "node:fs";
-writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "cdc267c0b12572804d3ed07bcee4762b800dd62e", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));
+writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "97921d84fc8cecf845b551f5a428f7b668e7d680", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));

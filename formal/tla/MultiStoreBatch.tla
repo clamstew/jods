@@ -4,10 +4,10 @@
  * global batchStack and global notificationDeferralDepth.
  *
  * Baseline e857da1: clamstew/jods main commit e857da1c60b65a0c162b9392ff926ccb59dcca8e.
- * Current main:    clamstew/jods main commit cdc267c0b12572804d3ed07bcee4762b800dd62e (jods@3.3.0).
+ * Current main:    clamstew/jods main commit 97921d84fc8cecf845b551f5a428f7b668e7d680 (jods@3.4.0).
  *                  (after the #94-#101 performance stack)
  *
- * Mode = "main" (main @ cdc267c0; after PR #107 and the #94-#101 stack, PR #97):
+ * Mode = "main" (main @ 97921d84; after PR #107 and the #94-#101 stack, PR #97):
  *   - writes are deferred only while the written store itself is batching
  *     (isBatchingStore, src/core/batch-hook.ts:31-33), so a write to B inside batch(A, ...) notifies
  *     B immediately instead of at the outer commit. CE-2 stays fixed.

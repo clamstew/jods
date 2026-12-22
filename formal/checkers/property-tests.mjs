@@ -1,14 +1,14 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ cdc267c0 (earlier baselines 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 97921d84 (earlier baselines 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, resultsFile } from "./paths.mjs";
-const { store, computed, json, onUpdate } = await import(JODS_INDEX_URL());
+const { store, computed, json, onUpdate, diff } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch } = await import(JODS_BATCH_URL());
 const { persist: persistCore } = await import(JODS_PERSIST_URL());
 const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
-const COMMIT = "cdc267c0b12572804d3ed07bcee4762b800dd62e";
+const COMMIT = "97921d84fc8cecf845b551f5a428f7b668e7d680";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -738,7 +738,7 @@ runProperty(
 runProperty(
   "PBT-10",
   "store.setState() bumps STORE_GEN before notifying subscribers so json(store) is fresh inside subscribe()/onUpdate()",
-  "src/core/store/state.ts:151-153 bumpStoreGen / #218 (#221)",
+  "src/core/store/state.ts:174 bumpStoreGen / #218 (#221)",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 6 }),
     (vals) => {
@@ -931,6 +931,155 @@ runProperty(
     }
   ),
   23
+);
+
+// PBT-H10: Reactive history navigation (canBack, canForward, currentIndex, entries)
+// notifies computed() and subscribe() readers and commits navigation state before
+// same-store subscribers run (jods@3.4.0: fedcedab..37157624).
+runProperty(
+  "PBT-H10",
+  "Reactive history navigation (canBack/canForward/currentIndex/entries) notifies computed() & subscribe() with fresh pre-notify state",
+  "src/history/core.ts (watchWrites/commitLive 163-215, reactive getters/trackNav/notifyNav 503-562)",
+  fc.property(
+    fc.array(
+      fc.oneof(
+        fc.record({ type: fc.constant("write"), val: fc.integer({ min: 1, max: 30 }) }),
+        fc.record({ type: fc.constant("back") }),
+        fc.record({ type: fc.constant("forward") }),
+        fc.record({ type: fc.constant("clear") })
+      ),
+      { minLength: 1, maxLength: 12 }
+    ),
+    (ops) => {
+      const s = store({ count: 0 });
+      const h = history(s);
+      const nav = store({
+        summary: computed(
+          () => `${h.currentIndex}/${h.entries.length}:${h.canBack ? 1 : 0}:${h.canForward ? 1 : 0}`
+        ),
+      });
+
+      const seenMixed = [];
+      let mixedError = null;
+      const unsubMixed = s.subscribe(() => {
+        const cur = s.count;
+        const idx = h.currentIndex;
+        const ent = h.entries[idx];
+        if (!ent || ent.state.count !== cur) {
+          mixedError ??= new Error(
+            `Stale history state in same-store subscriber: store.count=${cur}, idx=${idx}, entry=${JSON.stringify(ent?.state)}`
+          );
+        }
+        seenMixed.push([cur, idx, h.canBack, h.canForward]);
+      });
+
+      const seenNav = [];
+      const unsubNav = nav.subscribe(() => {
+        seenNav.push(nav.summary);
+      });
+
+      try {
+        for (const op of ops) {
+          if (op.type === "write") {
+            s.count = op.val;
+          } else if (op.type === "back") {
+            h.back();
+          } else if (op.type === "forward") {
+            h.forward();
+          } else if (op.type === "clear") {
+            h.clear();
+          }
+          if (mixedError) throw mixedError;
+          const expectedSummary = `${h.getCurrentIndex()}/${h.getEntries().length}:${h.getCurrentIndex() > 0 ? 1 : 0}:${h.getCurrentIndex() < h.getEntries().length - 1 ? 1 : 0}`;
+          if (nav.summary !== expectedSummary) {
+            throw new Error(`Stale computed() nav summary after ${op.type}: got ${nav.summary}, expected ${expectedSummary}`);
+          }
+          if (seenNav[seenNav.length - 1] !== expectedSummary) {
+            throw new Error(`Subscriber missed reactive nav update after ${op.type}: last=${seenNav[seenNav.length - 1]}, expected=${expectedSummary}`);
+          }
+        }
+      } finally {
+        unsubMixed();
+        unsubNav();
+        h.destroy();
+      }
+      return true;
+    }
+  ),
+  24
+);
+
+// PBT-12: Delete tombstone pruning (pruneIdleTombstones), setState proxy-target sync,
+// and ancestor-pair cycle/DAG diffing (jods@3.4.0: a7370b0b, d7f10f1e, 71d460a9, 68600702).
+runProperty(
+  "PBT-12",
+  "Idle delete tombstones prune while subscribed keys stay tracked; setState syncs proxy target; diff handles DAGs and cycles",
+  "src/core/store/traps/helpers.ts:31-46, state.ts:151/166, diff/index.ts:11-167",
+  fc.property(
+    fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
+    (vals) => {
+      // 1) Idle delete tombstone pruning vs subscribed/computed tombstone retention
+      const s = store({ keep: 0, temp: vals[0] });
+      const sc = s[Symbol.for("jods.sc")];
+      s.sum = computed(() => (s.temp ?? 0) + s.keep);
+      const before = s.sum;
+      if (before !== vals[0]) throw new Error(`Initial computed sum=${before}, expected ${vals[0]}`);
+      delete s.temp;
+      // Tombstone must remain while computed depends on temp, and sum must refresh to 0
+      if (s.sum !== 0) throw new Error(`After delete s.temp, s.sum=${s.sum}, expected 0`);
+      if (!sc.signals.has("temp")) throw new Error("Tombstone for computed-tracked key 'temp' was pruned prematurely");
+      // Idle key with no subscribers or computed must be pruned immediately on delete
+      s.ephemeral = vals[1];
+      delete s.ephemeral;
+      if (sc.signals.has("ephemeral")) throw new Error("Idle delete tombstone for 'ephemeral' was not pruned");
+      // Key held only by a key-tracking subscriber stays tombstoned until unsubscribe
+      s.watched = vals[0];
+      const seenWatched = [];
+      const unsub = s.subscribe(() => {
+        seenWatched.push(s.watched);
+      });
+      delete s.watched;
+      if (!sc.signals.has("watched")) throw new Error("Tombstone for sd-tracked key 'watched' was pruned while subscribed");
+      s.watched = vals[1];
+      if (seenWatched[seenWatched.length - 1] !== vals[1]) {
+        unsub();
+        throw new Error(`Revived watched key did not notify subscriber: seen=${JSON.stringify(seenWatched)}`);
+      }
+      delete s.watched;
+      unsub();
+      if (sc.signals.has("watched")) throw new Error("Tombstone for 'watched' was not pruned after unsubscribe");
+
+      // 2) setState syncs new and existing keys onto proxy target (68600702)
+      const s2 = store({ a: 1 });
+      s2.setState({ a: vals[0], added: vals[1] });
+      if (!("added" in s2) || s2.a !== vals[0] || s2.added !== vals[1]) {
+        throw new Error(`setState did not sync store state: ${JSON.stringify(json(s2))}`);
+      }
+      const keys = Object.keys(s2);
+      if (!keys.includes("a") || !keys.includes("added")) {
+        throw new Error(`setState keys missing from Object.keys: ${JSON.stringify(keys)}`);
+      }
+
+      // 3) diff() compares shared DAG branches and terminates on cycles (a7370b0b)
+      const shared = { n: vals[0] };
+      const dagA = { left: shared, right: shared };
+      const dagB = { left: { n: vals[0] }, right: { n: vals[0] + 1 } };
+      const d = diff(dagA, dagB);
+      if (!d || !d.right || d.right.n?.__old !== vals[0] || d.right.n?.__new !== vals[0] + 1) {
+        throw new Error(`diff() missed difference on second branch of shared DAG: ${JSON.stringify(d)}`);
+      }
+      const cycA = { v: vals[0] };
+      cycA.self = cycA;
+      const cycB = { v: vals[0] };
+      cycB.self = cycB;
+      if (diff(cycA, cycB) !== undefined) {
+        throw new Error("diff() reported difference for structurally equal cyclic objects");
+      }
+
+      return true;
+    }
+  ),
+  25
 );
 
 writeFileSync(resultsFile("property-tests.json"), JSON.stringify(report, null, 2));

@@ -1,14 +1,27 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `cdc267c0b12572804d3ed07bcee4762b800dd62e` (`cdc267c0`, `jods@3.3.0`, Release PR #226 on 2026-12-20; previous pin `81a06e9c` / `jods@3.2.0`); previous baselines `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
-- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, `json`, `state.ts`/`traps/get.ts`, and `ElementBinding` source lines are refreshed for `cdc267c0` (`jods@3.3.0`).
+- **Pinned Commit:** `97921d84fc8cecf845b551f5a428f7b668e7d680` (`97921d84`, `jods@3.4.0`, Release PR #256 on 2026-12-21; previous pin `cdc267c0` / `jods@3.3.0`); previous baselines `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, `json`, `state.ts`/`traps/get.ts`, and `ElementBinding` source lines are refreshed for `97921d84` (`jods@3.4.0`).
 - **Total tracked bugs & findings:** 35
   - **Covered by TLA+ models:** 20
   - **Partly covered:** 4
   - **Uncovered (modelable runtime bugs):** 2
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
+
+## Status on main @ 97921d84fc8cecf845b551f5a428f7b668e7d680 (`jods@3.4.0`)
+
+Release PR #256 (`jods@3.4.0`, `97921d84`) shipped reactive `history` navigation, `JodsElement` `static hydrate` + DSD warning + `Node`/`Node[]` render mounting, idle delete tombstone pruning + `diff()` ancestor-pair cycle/DAG detection, `setState()` proxy-target sync, and TypeScript `StoreData<T>` improvements. All previously open core and history bugs remain unchanged on `97921d84`: core repros 5/18, history repros 7/13 (+2 controls), TLC 144 checks (95 PASS, 49 expected CE), trace validation 36/36 admitted (158 JS transitions, 0 diverged, 0 vacuous), and property-based tests 17/22 pass, 5 fail (new `PBT-H10` and `PBT-12` both PASS 200/200 runs).
+
+| Bug / Feature | Status on cdc267c0 (jods@3.3.0) | Status on 97921d84 (jods@3.4.0) |
+|---|---|---|
+| Reactive `history` navigation (`fedcedab`..`37157624`) | `canBack`/`canForward`/`currentIndex`/`entries` not reactive | **SHIPPED**: reactive getters (`src/history/core.ts:503-562`) and pre-notify write hook (`163-215`) commit navigation state before same-store subscribers run, notify `computed()` and mixed subscribers, and record nested writes; verified by `PBT-H10` (PASS, 200/200; outside current `HistoryCore.tla` scope) |
+| `JodsElement` `static hydrate`, DSD warning, and `Node`/`Node[]` render (`dbaa9e4f`, `3848d44b`, `a1c1210a`, `826842df`, `f1a552b3`) | no hydrate skip; only `jods/html` or imperative `render()` | **SHIPPED**: first-connect hydrate skip + dirty tracking (`src/element/index.ts:281-284, 338-350, 352-365, 379`), open DSD dev warning (`295-302`), and `Node`/`Node[]`/`null`/`false` render mounting (`378-396`); outside `ElementBinding.tla` scope; line refs refreshed |
+| Delete tombstone pruning & `diff()` ancestor-pair cycle detection (`a7370b0b`, `d7f10f1e`, `71d460a9`) | delete tombstones never pruned; `diff()` treated shared DAG refs as cycles | **SHIPPED**: `pruneIdleTombstones` (`src/core/store/traps/helpers.ts:31-46`, `delete.ts:35,41`, `subscription.ts:276`) prunes idle `__del` tombstones while keeping tombstones held by signal subscribers or `sd`; `diff()` (`src/diff/index.ts:11-167`) uses ancestor-pair cycle detection; verified by `PBT-12` (PASS, 200/200) |
+| `setState()` proxy-target sync & read-only computed warning (`68600702`) | `setState_impl` did not call `Reflect.set(target, key, raw)` | **SHIPPED**: `setState_impl` (`src/core/store/state.ts:151,166`) syncs writes onto proxy `target` and warns in dev on read-only computed keys (`128-142`); verified by `PBT-12` (PASS, 200/200) |
+| TypeScript `StoreData<T>` & inference fixes (`c625955f`, `125e69f4`) | partial computed key / `h()` / root inference | **SHIPPED**: type-level improvements in `src/core/store/types.ts`, `src/h/index.ts`, `src/element/index.ts` (outside TLA+ runtime scope) |
+| All prior tracked bugs (CE-1..CE-14, BUG-95-2, BUG-120-2/3, HIST-1..HIST-11, #201/#203/#204/#205/#213/#218/#225/#234/#237) | see table below | unchanged (core 5/18 reproduce, history 7/13 reproduce, 144 TLC checks 95 PASS / 49 expected CE, 36/36 traces admitted) |
 
 ## Status on main @ cdc267c0b12572804d3ed07bcee4762b800dd62e (`jods@3.3.0`)
 
@@ -21,7 +34,7 @@ JS reproductions on `cdc267c0` (`results/repro-bugs.json`, `results/repro-histor
 | #225 `JodsElement.define()` dev ordering warning | no warning if `define()` ran before `static props` / `static shadow` | **SHIPPED** in PR #225 (`b4b30090`): dev-only microtask warning in `src/element/index.ts:158-208` (outside TLA+ scope); `ElementBinding.tla` line refs refreshed (`connectedCallback` `243-280`, `_paint` `291-329`, `_q` `209-216`) |
 | All prior tracked bugs (CE-1..CE-14, BUG-95-2, BUG-120-2/3, HIST-1..HIST-11, #201/#203/#204/#205/#213/#218) | see table below | unchanged (core 5/18 reproduce, history 7/13 reproduce, 144 TLC checks 95 PASS / 49 expected CE, 36/36 traces admitted) |
 
-TLC mode `main` now models `cdc267c0` (`jods@3.3.0`). Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms `isTimeTraveling` window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours for comparison.
+TLC mode `main` now models `97921d84` (`jods@3.4.0`). Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms `isTimeTraveling` window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours for comparison.
 
 ## Status on main @ 81a06e9c4cfea8043bdfdd049664fc71c220f1c8 (`jods@3.2.0`)
 

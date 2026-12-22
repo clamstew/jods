@@ -1,18 +1,18 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit cdc267c0b12572804d3ed07bcee4762b800dd62e (jods@3.3.0).
+ * at clamstew/jods main commit 97921d84fc8cecf845b551f5a428f7b668e7d680 (jods@3.4.0).
  *
- * Mode = "main"        : behaviour of main @ cdc267c0 (jods@3.3.0, after PR #107, #94-#101, #170, #199):
+ * Mode = "main"        : behaviour of main @ 97921d84 (jods@3.4.0, after PR #107, #94-#101, #170, #199):
  *     - an outer batch commit notifies global subscribers always, but a
  *       dependency-tracking subscriber only if a key it tracks changed during
  *       the batch (set.ts:91-94, src/batch/index.ts:109-123; CE-6 partially fixed)
- *     - skipInitialCall subscribers are added to globals (subscription.ts:315-322)
- *     - subscriber deps are re-tracked on every notification (subscription.ts:131-189)
+ *     - skipInitialCall subscribers are added to globals (subscription.ts:318-325)
+ *     - subscriber deps are re-tracked on every notification (subscription.ts:132-190)
  *     - a throwing initial subscribe() resets currentSubscriber/busy (finally) and
- *       unsubscribes the throwing subscriber (subscription.ts:291-332)
+ *       unsubscribes the throwing subscriber (subscription.ts:291-339)
  *     - subscriber snapshots evaluate top-level computed() keys via
- *       snapshotForSubscriber / evaluatedWaveSnap (state.ts:76-101, subscription.ts:43-72)
+ *       snapshotForSubscriber / evaluatedWaveSnap (state.ts:77-102, subscription.ts:44-74)
  * Mode = "main_40597ec": behaviour of main @ 40597ec, before #94-#101 (kept for comparison)
  * Mode = "main_e857da1": behaviour of the earlier baseline e857da1 (kept for audit)
  *
@@ -20,10 +20,10 @@
  *   - src/core/store/core.ts (createStore)
  *   - src/core/store/signal.ts (createSignal, signalDeferral.d)
  *   - src/core/store/subscription.ts (subscribe_impl, notifySubscribersForProxySet)
- *   - src/core/store/state.ts (setState_impl 106-194, bumpStoreGen 151-153, getState_impl 54-71)
+ *   - src/core/store/state.ts (setState_impl 107-215, bumpStoreGen 174, Reflect.set target sync 151/166, getState_impl 55-71)
  *   - src/core/store/traps/set.ts (setTrap)
- *   - src/core/store/traps/get.ts (getTrap 13-150)
- *   - src/core/store/traps/delete.ts (deletePropertyTrap)
+ *   - src/core/store/traps/get.ts (getTrap 13-151)
+ *   - src/core/store/traps/delete.ts (deletePropertyTrap 11-51, pruneIdleTombstones 35/41; helpers.ts 31-46)
  *   - src/batch/index.ts (batch, beginBatch, commitBatch, flushOuterBatchNotifications) + src/core/batch-hook.ts
  *   - src/core/store/store-meta.ts (STORE_GEN, STORE_QUIET)
  *)
@@ -35,7 +35,7 @@ CONSTANTS
     Subs,          \* Set of subscriber IDs, e.g. {"s1", "s2"}
     MaxBatchDepth, \* Maximum nested batch depth, e.g. 2
     MaxSteps,      \* Step bound for exhaustive finite state exploration
-    Mode           \* "main" (= main @ cdc267c0), "main_40597ec" (historical main @ 40597ec), or "main_e857da1"
+    Mode           \* "main" (= main @ 97921d84), "main_40597ec" (historical main @ 40597ec), or "main_e857da1"
 
 \* Modes of a subscriber's read behavior:
 \*   "key_a"   - reads store.a unconditionally
