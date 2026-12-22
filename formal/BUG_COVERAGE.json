@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
+  "pinnedCommit": "97921d84fc8cecf845b551f5a428f7b668e7d680",
   "summary": {
     "total": 35,
     "covered": 20,
@@ -962,7 +962,7 @@
       "explanation": "Documentation site content and Docusaurus build."
     }
   ],
-  "previousPinnedCommit": "fc01b76f7a5242e782066f299f113bd97dd44bf7",
+  "previousPinnedCommit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1211,7 +1211,7 @@
     "ISSUE213": "SHIPPED on main @ 81a06e9c (PR #217, commit 36c5088d): zero-config automatic store tracking in JodsElement.render() (src/element/index.ts:264-277, teardown in _q 163-170) when no explicit store/stores are declared. ElementBinding.tla line refs refreshed (connectedCallback 197-234, _paint 245-283); auto-tracking fallback is documented as outside current ElementBinding model scope.",
     "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:151-153) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
   },
-  "commit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
+  "commit": "97921d84fc8cecf845b551f5a428f7b668e7d680",
   "statusAtCdc267c0": {
     "commit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
     "release": "jods@3.3.0 (Release PR #226)",
@@ -1223,5 +1223,19 @@
     "ISSUE225": "SHIPPED on main @ cdc267c0 (PR #225, commit b4b30090): dev-only microtask warning in JodsElement.define() (src/element/index.ts:158-208) when define() runs before static props or static shadow finishes initializing (outside TLA+ model scope). ElementBinding.tla line refs refreshed (connectedCallback 243-280, _paint 291-329, _q 209-216, auto-tracking fallback 310-323).",
     "ISSUE234": "SHIPPED on main @ cdc267c0 (PR #234, commit 179ebbab): lean jods/persist/local and jods/persist/session subpaths (src/persist/{local,session,web-storage}.ts), nested object/array merge preserving live computed() properties on load, and skipping __proto__, constructor, and prototype keys in both web-storage.ts and utils.ts. Subpaths are outside current TLA+ model scope; snapshot rehydration safety is verified by PBT-11 (PASS, 200/200).",
     "ISSUE237": "SHIPPED on main @ cdc267c0 (PR #237, commits cc29673a, 048265f1, 630ee7b4): lean jods/persist/indexeddb subpath (src/persist/indexeddb.ts, 1.2 kB cap), opening IndexedDB without a hardcoded version and closing connections on versionchange (outside current TLA+ model scope)."
+  },
+  "statusAt97921d84": {
+    "commit": "97921d84fc8cecf845b551f5a428f7b668e7d680",
+    "release": "jods@3.4.0 (Release PR #256)",
+    "coreReproductions": "5/18 reproduce (unchanged from cdc267c0): CE-1 partial, CE-6 partial, CE-7 documented behavior, CE-8 open bug, BUG-95-2 open bug",
+    "historyReproductions": "7/13 reproduce (+2 controls, unchanged from cdc267c0): HIST-2..HIST-7, HIST-11",
+    "propertyTests": "17/22 pass, 5 fail (added PBT-H10 for reactive history navigation and PBT-12 for idle tombstone pruning / setState target sync / diff DAG+cycle safety; both pass 200/200 runs)",
+    "traces": "36/36 admitted (158 JS transitions), 0 diverged, 0 vacuous",
+    "tlc": "144 checks (95 pass, 49 expected CE; unchanged pass/fail matrix from cdc267c0)",
+    "reactiveHistoryNav": "SHIPPED on main @ 97921d84 (commits fedcedab, 86ecfa16, 84e9e418, 08debdda, 37157624): reactive canBack/canForward/currentIndex/entries getters (src/history/core.ts:503-562) and pre-notify write hook (163-215) so same-store subscribers see fresh navigation state once per write and mixed history readers notify computed() and record nested writes. Outside current HistoryCore.tla scope; verified by PBT-H10 (PASS, 200/200).",
+    "elementHydrateAndNodeRender": "SHIPPED on main @ 97921d84 (commits dbaa9e4f, 3848d44b, a1c1210a, 826842df, f1a552b3): static hydrate first-connect skip + dirty tracking (src/element/index.ts:281-284, 338-350, 352-365, 379), open DSD dev warning (295-302), and Node/Node[]/null/false render mounting (378-396). Outside ElementBinding.tla scope; line refs refreshed (connectedCallback 292-351, _paint 366-422, _q 254-261, static define 203-253, auto-tracking fallback 403-416).",
+    "tombstonePruneAndDiffCycles": "SHIPPED on main @ 97921d84 (commits a7370b0b, d7f10f1e, 71d460a9): pruneIdleTombstones (src/core/store/traps/helpers.ts:31-46, called from delete.ts:35,41 and subscription.ts:276) prunes idle __del tombstones while retaining tombstones held by signal subscribers or sd; diff() (src/diff/index.ts:11-167) uses WeakMap/WeakSet ancestor-pair cycle detection so shared DAG references are compared. Verified by PBT-12 (PASS, 200/200).",
+    "setStateTargetSync": "SHIPPED on main @ 97921d84 (commit 68600702): setState_impl (src/core/store/state.ts:151,166) syncs writes onto proxy target via Reflect.set and logs a dev warning when ignoring read-only computed keys (128-142). Verified by PBT-12 (PASS, 200/200).",
+    "typeFixes": "SHIPPED on main @ 97921d84 (commits c625955f, 125e69f4): exported StoreData<T>, inferred h() tags and JodsElement roots, and readonly required computed keys (type-level only; outside TLA+ runtime scope)."
   }
 }

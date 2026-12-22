@@ -2,35 +2,35 @@
 (*
  * TLA+ specification covering Issue #95.
  *
- * Status at clamstew/jods main @ 3587633538d549b40d3f9970a4b589090f945583
+ * Status at clamstew/jods main @ 97921d84fc8cecf845b551f5a428f7b668e7d680
  * (PR #107 merged):
  *   1. Conditional dependency re-tracking (CE-11, #95 item 1): FIXED by PR #107
- *      (retrack() re-collects deps on every notification, subscription.ts:131-189).
+ *      (retrack() re-collects deps on every notification, subscription.ts:132-190).
  *   2. New top-level keys added after other keys are already tracked (#95 item 2,
  *      BUG-95-2): NOT fixed by PR #107. A dependency-tracking subscriber is still
- *      not notified when s.c = 42 adds a new key (set.ts:69-72 creates the
+ *      not notified when s.c = 42 adds a new key (set.ts:64-69 creates the
  *      signal but no existing subscriber tracks the new key).
  *   3. Throwing initial subscribe() (CE-9, #95 item 3): FIXED by PR #107, which
  *      wraps the initial call in try/catch/finally and unsubscribes the throwing
- *      subscriber (subscription.ts:291-332).
+ *      subscriber (subscription.ts:291-339).
  *
- * Mode = "main"          : main @ cdc267c0 (items 1 and 3 fixed, item 2 still open)
+ * Mode = "main"          : main @ 97921d84 (items 1 and 3 fixed, item 2 still open)
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)
  * Mode = "hypothetical_fix_all_95": hypothetical fix of all three #95 items,
  *     including new-key notification. This is NOT what PR #107 shipped; PR #107
  *     did not fix item 2. (Previously named "fixed_pr107", which was misleading.)
  *
- * Maps to (clamstew/jods @ cdc267c0b12572804d3ed07bcee4762b800dd62e, jods@3.3.0):
- *   - src/core/store/subscription.ts (subscribe_impl 96-333, retrack 131-189,
- *       trackingCallback 191-235, initial call 291-332)
+ * Maps to (clamstew/jods @ 97921d84fc8cecf845b551f5a428f7b668e7d680, jods@3.4.0):
+ *   - src/core/store/subscription.ts (subscribe_impl 97-341, retrack 132-190,
+ *       trackingCallback 192-236, initial call 291-339)
  *   - src/core/store/signal.ts (currentSubscriber 4, getCurrentSubscriber 19,
  *       setCurrentSubscriber 24-26)
- *   - src/core/store/traps/set.ts (new key signal creation 153-159)
+ *   - src/core/store/traps/set.ts (new key signal creation 64-69)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main" (= main @ cdc267c0), or "hypothetical_fix_all_95"
+    Mode,       \* "main_e857da1", "main" (= main @ 97921d84), or "hypothetical_fix_all_95"
     MaxSteps    \* e.g. 5
 
 VARIABLES
