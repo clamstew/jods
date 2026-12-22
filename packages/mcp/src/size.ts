@@ -15,41 +15,41 @@ export type SizeEntry = {
   files: string[];
 };
 
-/** CI size-limit gzip figures for jods@3.3.0 (esbuild minify + gzip of one import). */
+/** CI size-limit gzip figures for jods@3.4.0 (esbuild minify + gzip of one import). */
 export const SIZE_LIMIT_REFERENCE = {
-  version: "3.3.0",
+  version: "3.4.0",
   method:
     "size-limit: esbuild minify and gzip of a production import from the published entry",
   entries: {
     jods: {
-      storeBytes: 4691,
-      storeFormatted: formatBytes(4691),
-      fullMainBytes: 6443,
-      fullMainFormatted: formatBytes(6443),
+      storeBytes: 4866,
+      storeFormatted: formatBytes(4866),
+      fullMainBytes: 6666,
+      fullMainFormatted: formatBytes(6666),
     },
-    "jods/history": { bytes: 3729, formatted: formatBytes(3729) },
-    "jods/persist": { bytes: 4001, formatted: formatBytes(4001) },
+    "jods/history": { bytes: 3738, formatted: formatBytes(3738) },
+    "jods/persist": { bytes: 4013, formatted: formatBytes(4013) },
     "jods/persist/adapters": { bytes: 1348, formatted: formatBytes(1348) },
     "jods/persist/local": { bytes: 709, formatted: formatBytes(709) },
     "jods/persist/session": { bytes: 709, formatted: formatBytes(709) },
     "jods/persist/indexeddb": { bytes: 1049, formatted: formatBytes(1049) },
-    "jods/sync": { bytes: 4704, formatted: formatBytes(4704) },
-    "jods/stream": { bytes: 3012, formatted: formatBytes(3012) },
+    "jods/sync": { bytes: 4714, formatted: formatBytes(4714) },
+    "jods/stream": { bytes: 3271, formatted: formatBytes(3271) },
     "jods/element": { bytes: 1964, formatted: formatBytes(1964) },
-    "jods/react": { bytes: 9206, formatted: formatBytes(9206) },
-    "jods/preact": { bytes: 9170, formatted: formatBytes(9170) },
-    "jods/react-router": { bytes: 12453, formatted: formatBytes(12453) },
+    "jods/react": { bytes: 9422, formatted: formatBytes(9422) },
+    "jods/preact": { bytes: 9377, formatted: formatBytes(9377) },
+    "jods/react-router": { bytes: 12668, formatted: formatBytes(12668) },
     "jods/remix": { bytes: 12432, formatted: formatBytes(12432) },
     "jods/zod": { bytes: 1199, formatted: formatBytes(1199) },
     "jods/h": { bytes: 401, formatted: formatBytes(401) },
     "jods/html": { bytes: 2931, formatted: formatBytes(2931) },
     "jods/list": { bytes: 522, formatted: formatBytes(522) },
-    "jods/batch": { bytes: 1499, formatted: formatBytes(1499) },
+    "jods/batch": { bytes: 1776, formatted: formatBytes(1776) },
   },
 } as const;
 
 const UNBUNDLED_NOTE =
-  "totalBytes is zlib.gzipSync of each published dist file, including local ESM chunks. These are unbundled chunk estimates: files are not minified into one production import, and gzip is applied per file. size-limit tree-shakes and minifies, so `{ store }` is 4.69 kB and the full main entry is 6.44 kB. The unbundled jods main entry is larger (about 11.57 kB) because unused exports and separate chunks remain. Use sizeLimit for production bundle comparisons.";
+  "totalBytes is zlib.gzipSync of each published dist file, including local ESM chunks. These are unbundled chunk estimates: files are not minified into one production import, and gzip is applied per file. size-limit tree-shakes and minifies, so `{ store }` is 4.87 kB and the full main entry is 6.67 kB. The unbundled jods main entry is larger (about 11.57 kB) because unused exports and separate chunks remain. Use sizeLimit for production bundle comparisons.";
 
 function collectLocalFiles(entry: string, seen = new Set<string>()): string[] {
   const abs = normalize(entry);

@@ -219,7 +219,15 @@ export function batch<T extends object, R>(
     const i = batchStack.lastIndexOf(frame);
     if (i >= 0) {
       batchStack.splice(i, 1);
-      finishFrame(frame, isOuterBatch);
+      try {
+        finishFrame(frame, isOuterBatch);
+      } finally {
+        // Error paths can skip the normal flush; drop this store from the open-queue list.
+        if (isOuterBatch && !isBatchingStore(context) && (context as any).bq) { // bq: batchQueues
+          endSignalNotificationDeferral();
+          endStoreQueues(context);
+        }
+      }
     }
 
     if (isOuterBatch) context[STORE_QUIET] = prevQuiet;
@@ -282,14 +290,21 @@ export function commitBatch(): void {
     return;
   }
 
-  if (currentBatch.changes.size) {
-    applyBatchedChanges(ctx, currentBatch.changes);
-  } else {
-    context[STORE_QUIET] = false;
-    flushOuterBatchNotifications(ctx);
-  }
-  if (context[STORE_QUIET0] !== undefined) {
-    context[STORE_QUIET] = context[STORE_QUIET0];
-    delete context[STORE_QUIET0];
+  try {
+    if (currentBatch.changes.size) {
+      applyBatchedChanges(ctx, currentBatch.changes);
+    } else {
+      context[STORE_QUIET] = false;
+      flushOuterBatchNotifications(ctx);
+    }
+  } finally {
+    if ((context as any).bq) { // bq: batchQueues
+      endSignalNotificationDeferral();
+      endStoreQueues(context);
+    }
+    if (context[STORE_QUIET0] !== undefined) {
+      context[STORE_QUIET] = context[STORE_QUIET0];
+      delete context[STORE_QUIET0];
+    }
   }
 }

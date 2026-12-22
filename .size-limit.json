@@ -10,7 +10,7 @@
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "6.5 kB"
+    "limit": "6.7 kB"
   },
   {
     "name": "history entry",
@@ -125,6 +125,6 @@
     "path": "dist/batch.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.5 kB"
+    "limit": "1.8 kB"
   }
 ]

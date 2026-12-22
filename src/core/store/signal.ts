@@ -204,6 +204,9 @@ export function beginStoreQueues(sc: object): void { // sc: subscriptionContext
 /** Drop per-store pending queues after the outer batch flush. */
 export function endStoreQueues(sc: object): void { // sc: subscriptionContext
   delete (sc as any).bq; // bq: batchQueues
+  const a = signalDeferral.a;
+  const i = a.lastIndexOf(sc);
+  if (i >= 0) a.splice(i, 1);
 }
 
 /** Run `work` against this store's batch queues when they are open. */
@@ -278,20 +281,22 @@ export function createSignal<T>(initialValue: T, sc?: object): Signal<T> { // sc
     const storeQ = (owner as any)?.bq; // bq: batchQueues
     const prevW = signalDeferral.w;
     if (owner) signalDeferral.w = owner;
-    if (storeQ || (signalDeferral.d && (signalDeferral.i || !owner))) {
-      const pending = storeQ ? storeQ.p : signalDeferral.p;
-      // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
-      for (const callback of subscribers) {
-        if ((callback as any).__m) callback(); // __m: markDirty brand
-        else pending.add(callback);
+    try {
+      if (storeQ || (signalDeferral.d && (signalDeferral.i || !owner))) {
+        const pending = storeQ ? storeQ.p : signalDeferral.p;
+        // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
+        for (const callback of subscribers) {
+          if ((callback as any).__m) callback(); // __m: markDirty brand
+          else pending.add(callback);
+        }
+        return true;
       }
-      signalDeferral.w = prevW;
-      return true;
-    }
 
-    for (const callback of [...subscribers]) callback();
-    signalDeferral.w = prevW;
-    return true;
+      for (const callback of [...subscribers]) callback();
+      return true;
+    } finally {
+      signalDeferral.w = prevW;
+    }
   }
 
   (read as any).subscribers = subscribers;

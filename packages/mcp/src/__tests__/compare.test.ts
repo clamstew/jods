@@ -15,8 +15,8 @@ describe("compare_migration_size", () => {
     expect(result.jods.entries[0]?.formatted).toMatch(/kB|B/);
     expect(result.jods.sizeLimit.entries.jods).toEqual(
       expect.objectContaining({
-        storeBytes: 4691,
-        fullMainBytes: 6443,
+        storeBytes: 4866,
+        fullMainBytes: 6666,
       })
     );
     expect(result.baseline).toBeNull();

@@ -8,7 +8,18 @@ import {
   flushDeferredSignalNotifications,
   resetSignalNotificationDeferral,
   isSignalNotificationDeferred,
+  beginStoreQueues,
+  endStoreQueues,
 } from "../../../core/store/signal";
+
+const SIGNAL_DEFERRAL = Symbol.for("jods.sd"); // sd: signalDeferral
+
+function signalDeferralState(): {
+  a: object[];
+  w?: object;
+} {
+  return (globalThis as any)[SIGNAL_DEFERRAL];
+}
 
 describe("Signal Management (signal.ts)", () => {
   describe("createSignal", () => {
@@ -77,6 +88,44 @@ describe("Signal Management (signal.ts)", () => {
 
       expect(mockCb1).toHaveBeenCalledTimes(1);
       expect(mockCb2).toHaveBeenCalledTimes(1);
+    });
+
+    it("restores signalDeferral.w when a subscriber throws", () => {
+      const owner = {};
+      const [read, write] = createSignal(0, owner);
+      setCurrentSubscriber(() => {
+        throw new Error("sub");
+      });
+      read();
+      setCurrentSubscriber(null);
+
+      const sd = signalDeferralState();
+      const prevW = sd.w;
+      expect(() => write(1)).toThrow("sub");
+      expect(sd.w).toBe(prevW);
+    });
+
+    it("restores signalDeferral.w when a markDirty callback throws during deferral", () => {
+      const owner = {};
+      const [read, write] = createSignal(0, owner);
+      const markDirty = () => {
+        throw new Error("mark");
+      };
+      (markDirty as any).__m = 1; // __m: markDirty brand
+      setCurrentSubscriber(markDirty);
+      read();
+      setCurrentSubscriber(null);
+
+      beginStoreQueues(owner);
+      const sd = signalDeferralState();
+      const prevW = sd.w;
+      try {
+        expect(() => write(1)).toThrow("mark");
+        expect(sd.w).toBe(prevW);
+      } finally {
+        endStoreQueues(owner);
+        resetSignalNotificationDeferral();
+      }
     });
 
     it("write function should not call ( () => void ) callbacks if value does not change", () => {
@@ -155,6 +204,41 @@ describe("Signal Management (signal.ts)", () => {
       expect(() => flushDeferredSignalNotifications()).toThrow("sub");
       endSignalNotificationDeferral();
       expect(later).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("per-store batch queues", () => {
+    afterEach(() => {
+      resetSignalNotificationDeferral();
+    });
+
+    it("removes a store from signalDeferral.a when its queues end", () => {
+      const owner = {};
+      const sd = signalDeferralState();
+      beginStoreQueues(owner);
+      expect(sd.a).toContain(owner);
+      endStoreQueues(owner);
+      expect(sd.a).not.toContain(owner);
+      endStoreQueues(owner);
+      expect(sd.a).not.toContain(owner);
+    });
+
+    it("pops nested queue entries for the same store one at a time", () => {
+      const owner = {};
+      const other = {};
+      const sd = signalDeferralState();
+      beginStoreQueues(owner);
+      beginStoreQueues(other);
+      beginStoreQueues(owner);
+      expect(sd.a.filter((sc) => sc === owner)).toHaveLength(2);
+      endStoreQueues(owner);
+      expect(sd.a).toContain(owner);
+      expect(sd.a).toContain(other);
+      endStoreQueues(owner);
+      expect(sd.a).not.toContain(owner);
+      expect(sd.a).toContain(other);
+      endStoreQueues(other);
+      expect(sd.a).toEqual([]);
     });
   });
 

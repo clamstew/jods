@@ -20,14 +20,14 @@ describe("estimate_bundle_size", () => {
   it("returns size-limit production figures beside unbundled dist estimates", () => {
     const result = estimateBundleSize({ subpaths: ["jods"] });
     expect(result.note).toMatch(/unbundled/i);
-    expect(result.note).toMatch(/4\.69 kB/);
-    expect(result.note).toMatch(/6\.44 kB/);
+    expect(result.note).toMatch(/4\.87 kB/);
+    expect(result.note).toMatch(/6\.67 kB/);
     expect(result.sizeLimit.entries.jods).toEqual(
       expect.objectContaining({
-        storeBytes: 4691,
-        storeFormatted: "4.69 kB",
-        fullMainBytes: 6443,
-        fullMainFormatted: "6.44 kB",
+        storeBytes: 4866,
+        storeFormatted: "4.87 kB",
+        fullMainBytes: 6666,
+        fullMainFormatted: "6.67 kB",
       })
     );
     expect(result.totalBytes).toBeGreaterThan(result.sizeLimit.entries.jods.fullMainBytes);
@@ -67,7 +67,7 @@ describe("estimate_bundle_size", () => {
   it("includes the live size-limit figure for jods/history", () => {
     const result = estimateBundleSize({ subpaths: ["jods/history"] });
     expect(result.sizeLimit.entries["jods/history"]).toEqual(
-      expect.objectContaining({ bytes: 3729, formatted: "3.73 kB" })
+      expect.objectContaining({ bytes: 3738, formatted: "3.74 kB" })
     );
   });
 });
