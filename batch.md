@@ -73,6 +73,8 @@ commitBatch();
 
 `isBatchActive()` reports whether any batch is currently open.
 
+Each store keeps its own batch frames. Batching one store does not defer writes or nested array flushes on a different store. If a nested `batch()` throws, only that nested batch unwinds; an outer batch that catches the error still commits, and batches on other stores stay open.
+
 ## Best Practices
 
 ### ✅ Move Batch Logic Outside Components
@@ -245,7 +247,7 @@ export function toggleTodo(id) {
 
 ### Error Handling in Batches
 
-If `fn` throws, writes made before the throw stay applied, the batch stack is cleared, and the error is rethrown:
+If `fn` throws, writes made before the throw stay applied, only that batch's frames unwind, and the error is rethrown. An outer batch that catches a nested throw still commits, and batches on other stores stay open:
 
 ```js
 import { batch } from "jods/batch";
