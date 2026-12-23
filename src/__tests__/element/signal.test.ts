@@ -217,6 +217,48 @@ describe("JodsElement this.signal", () => {
     expect(el.signal.aborted).toBe(false);
   });
 
+  it("runs ondisconnect before the abort", () => {
+    const log: string[] = [];
+    class El extends JodsElement {
+      n = 0;
+      timer = "";
+      onconnect() {
+        const id = ++this.n;
+        this.timer = `timer ${id}`;
+        log.push(`connect ${id}`);
+        this.signal.addEventListener("abort", () => {
+          log.push(`abort ${id}`);
+          if (id === 1) document.body.appendChild(this);
+        });
+      }
+      ondisconnect() {
+        log.push(`clear ${this.timer}`);
+        this.timer = "";
+      }
+    }
+    define(uniqueName("sig-order"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    el.remove();
+    expect(log).toEqual(["connect 1", "clear timer 1", "abort 1", "connect 2"]);
+    expect(el.timer).toBe("timer 2");
+    el.remove();
+  });
+
+  it("still aborts when ondisconnect throws", () => {
+    class El extends JodsElement {
+      ondisconnect() {
+        throw new Error("from ondisconnect");
+      }
+    }
+    define(uniqueName("sig-throw"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    const { signal } = el;
+    expect(() => el.disconnectedCallback()).toThrow("from ondisconnect");
+    expect(signal.aborted).toBe(true);
+  });
+
   it('subclass static props = { signal: "ok" } still works without breaking', () => {
     class El extends JodsElement {
       static props = { signal: "ok" };

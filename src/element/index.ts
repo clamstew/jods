@@ -251,14 +251,14 @@ export class JodsElement extends HTMLElement {
     }
     return this;
   }
-  _q(): void {
-    // _q: teardown subscriptions
+  _q(): any {
+    // _q: teardown subscriptions; returns the connect AbortController
     const bag = this._s as any, a = bag?.a; // bag: subscriber bag; a: auto-tracker
     for (const set of a?._fx || []) set.delete(a); // _fx: foreign subscription sets
     for (const u of bag || []) u();
     this._s = this._subs = null;
     this._n = 0;
-    bag?.ac?.abort(); // ac: connect AbortController
+    return bag?.ac; // ac: connect AbortController
   }
   get signal(): AbortSignal {
     // signal: connect-scoped AbortSignal; ac: connect AbortController
@@ -293,8 +293,12 @@ export class JodsElement extends HTMLElement {
     if (!this._s) this._hd = 1;
   }
   disconnectedCallback(): void {
-    this._q();
-    this.ondisconnect?.();
+    const ac = this._q(); // ac: connect AbortController
+    try {
+      this.ondisconnect?.();
+    } finally {
+      ac?.abort();
+    }
   }
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
@@ -341,7 +345,7 @@ export class JodsElement extends HTMLElement {
       });
     } catch (e) {
       this._paint(f);
-      this._q();
+      this._q()?.abort();
       throw e;
     }
     // Track before onconnect so auto-tracked store writes there can dirty the skip.

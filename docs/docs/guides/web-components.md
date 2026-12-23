@@ -725,7 +725,7 @@ Lifecycle details, multi-store notes, recipes, and escape hatches.
 ```
 first connect:  build(root) → onconnect → subscribe → render (sync)
 store change:   schedule → render (one microtask)
-disconnect:     unsubscribe → abort this.signal → ondisconnect
+disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
@@ -828,7 +828,7 @@ update() {
 
 #### `AbortSignal` cleanup
 
-`this.signal` is a connect-scoped `AbortSignal`. `JodsElement` creates the controller lazily on the first read while the element is connected, aborts it in `disconnectedCallback()`, and returns a fresh signal after reconnect. Pass it to `addEventListener`, `fetch`, `scheduler.postTask`, or `signal.addEventListener("abort", cleanup)`.
+`this.signal` is a connect-scoped `AbortSignal`. `JodsElement` creates the controller lazily on the first read while the element is connected, aborts it on disconnect, right after `ondisconnect()`, and returns a fresh signal after reconnect. Pass it to `addEventListener`, `fetch`, `scheduler.postTask`, or `signal.addEventListener("abort", cleanup)`.
 
 ```js
 onconnect() {
@@ -838,7 +838,7 @@ onconnect() {
 }
 ```
 
-Read `this.signal` in `onconnect()` or an event handler. A read before connect, inside `build()`, or after disconnect returns an already-aborted signal and logs a development warning (stripped from production builds). A subclass `static props = { signal: ... }` still shadows the getter. Assigning `this.signal = ...` yourself throws, because it is read-only. Keep each `JodsElement` class in its own file.
+Read `this.signal` in `onconnect()` or an event handler. A read before connect, inside `build()`, or after disconnect returns an already-aborted signal and logs a development warning (stripped from production builds). A `static props` key named `signal` replaces it, but TypeScript no longer lets a subclass declare a member with that name. Assigning `this.signal = ...` yourself throws, because it is read-only. Keep each `JodsElement` class in its own file.
 
 #### `adoptedStyleSheets`
 

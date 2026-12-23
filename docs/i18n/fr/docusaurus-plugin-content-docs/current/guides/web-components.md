@@ -725,7 +725,7 @@ Détails du cycle de vie, notes multi-stores, recettes et échappatoires.
 ```
 first connect:  build(root) → onconnect → subscribe → render (sync)
 store change:   schedule → render (one microtask)
-disconnect:     unsubscribe → abort this.signal → ondisconnect
+disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
@@ -828,7 +828,7 @@ update() {
 
 #### Nettoyage `AbortSignal`
 
-`this.signal` est un `AbortSignal` limité à la connexion. `JodsElement` crée le controller paresseusement à la première lecture tant que l'élément est connecté, l'interrompt dans `disconnectedCallback()`, et renvoie un signal neuf à la reconnexion. Passez-le à `addEventListener`, `fetch`, `scheduler.postTask` ou `signal.addEventListener("abort", cleanup)`.
+`this.signal` est un `AbortSignal` limité à la connexion. `JodsElement` crée le controller paresseusement à la première lecture tant que l'élément est connecté, l'interrompt à la déconnexion, juste après `ondisconnect()`, et renvoie un signal neuf à la reconnexion. Passez-le à `addEventListener`, `fetch`, `scheduler.postTask` ou `signal.addEventListener("abort", cleanup)`.
 
 ```js
 onconnect() {
@@ -838,7 +838,7 @@ onconnect() {
 }
 ```
 
-Lisez `this.signal` dans `onconnect()` ou un gestionnaire d'événement. Une lecture avant la connexion, dans `build()`, ou après la déconnexion renvoie un signal déjà interrompu et journalise un avertissement de développement (retiré des builds de production). Une sous-classe avec `static props = { signal: ... }` masque toujours le getter. Gardez chaque classe `JodsElement` dans son propre fichier.
+Lisez `this.signal` dans `onconnect()` ou un gestionnaire d'événement. Une lecture avant la connexion, dans `build()`, ou après la déconnexion renvoie un signal déjà interrompu et journalise un avertissement de développement (retiré des builds de production). Une clé `signal` dans `static props` le remplace, mais TypeScript ne permet plus à une sous-classe de déclarer un membre de ce nom. Affecter `this.signal = ...` lève une erreur, car il est en lecture seule. Gardez chaque classe `JodsElement` dans son propre fichier.
 
 #### `adoptedStyleSheets`
 

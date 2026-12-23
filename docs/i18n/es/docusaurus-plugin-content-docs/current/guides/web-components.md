@@ -725,7 +725,7 @@ Detalles de ciclo de vida, notas multi-store, recetas y salidas de emergencia.
 ```
 first connect:  build(root) → onconnect → subscribe → render (sync)
 store change:   schedule → render (one microtask)
-disconnect:     unsubscribe → abort this.signal → ondisconnect
+disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
@@ -828,7 +828,7 @@ update() {
 
 #### Limpieza con `AbortSignal`
 
-`this.signal` es un `AbortSignal` acotado a la conexión. `JodsElement` crea el controller de forma perezosa en la primera lectura mientras el elemento está conectado, lo aborta en `disconnectedCallback()` y devuelve una señal nueva al reconectar. Pásalo a `addEventListener`, `fetch`, `scheduler.postTask` o `signal.addEventListener("abort", cleanup)`.
+`this.signal` es un `AbortSignal` acotado a la conexión. `JodsElement` crea el controller de forma perezosa en la primera lectura mientras el elemento está conectado, lo aborta al desconectar, justo después de `ondisconnect()` y devuelve una señal nueva al reconectar. Pásalo a `addEventListener`, `fetch`, `scheduler.postTask` o `signal.addEventListener("abort", cleanup)`.
 
 ```js
 onconnect() {
@@ -838,7 +838,7 @@ onconnect() {
 }
 ```
 
-Lee `this.signal` en `onconnect()` o en un manejador de eventos. Una lectura antes de conectar, dentro de `build()` o después de desconectar devuelve una señal ya abortada y registra un aviso de desarrollo (se elimina en builds de producción). Una subclase con `static props = { signal: ... }` sigue sombreando el getter. Mantén cada clase `JodsElement` en su propio archivo.
+Lee `this.signal` en `onconnect()` o en un manejador de eventos. Una lectura antes de conectar, dentro de `build()` o después de desconectar devuelve una señal ya abortada y registra un aviso de desarrollo (se elimina en builds de producción). Una clave `signal` en `static props` lo reemplaza, pero TypeScript ya no permite que una subclase declare un miembro con ese nombre. Asignar `this.signal = ...` lanza un error, porque es de solo lectura. Mantén cada clase `JodsElement` en su propio archivo.
 
 #### `adoptedStyleSheets`
 
