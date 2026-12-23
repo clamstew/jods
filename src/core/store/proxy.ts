@@ -214,10 +214,8 @@ export function createProxyHandler<T extends StoreState>(
             value,
             () => {
               const signal = nestedSignals?.get(prop);
-              if (signal) {
-                signal[0].N = 1; // N: force write after revive
-                signal[1](target[prop as any]);
-              } else notifyParent?.();
+              if (signal) signal[1](target[prop as any], 1);
+              else notifyParent?.();
             },
             key,
             node.p
@@ -293,8 +291,7 @@ export function createProxyHandler<T extends StoreState>(
                 // Every reader hears about it and reads again, so none is left
                 // on the dropped signal.
                 nestedSignals!.delete(prop);
-                signal[0].N = 1; // N: force write
-                signal[1](undefined);
+                signal[1](undefined, 1);
               }
               bumpKeys(nestedSignals!.get(KEYS));
             });

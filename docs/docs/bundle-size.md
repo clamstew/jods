@@ -17,7 +17,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | --- | --- | ---: | --- |
 | Core `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | Full main `jods` | `import * from "jods"` | 6.69 kB | - |
-| `jods/batch` | `jods/batch` | 1.67 kB | - |
+| `jods/batch` | `jods/batch` | 1.71 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 3.07 kB | - |
@@ -29,10 +29,10 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
 | `jods/sync` | `jods/sync` | 4.70 kB | - |
-| `jods/stream` | `jods/stream` | 3.21 kB | - |
+| `jods/stream` | `jods/stream` | 3.25 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.60 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.45 kB | `preact` |
+| `jods/react` | `jods/react` | 9.61 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.46 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 13.58 kB | `react`, `react-router` |
 
@@ -50,7 +50,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**13.58 kB** gzipped for `{ store }` (full main is **6.77 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.67 kB**) only when you need coalesced updates.
+**4.94 kB** gzipped for `{ store }` (full main is **6.75 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.71 kB**) only when you need coalesced updates.
 
 ### Store + Web Components / HTML templates
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**9.44 kB**, React itself not counted) + persist (**4.03 kB**) + history (**3.78 kB**), on top of the core store you already use.
+React binding (**9.61 kB**, React itself not counted) + persist (**4.01 kB**) + history (**3.26 kB**), on top of the core store you already use.
 
 ### Full-stack React Router / Remix
 

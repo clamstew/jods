@@ -402,7 +402,7 @@ describe("Proxy Handler (proxy.ts)", () => {
 
       expect(delete proxy.held).toBe(true);
       expect(signals.has("held")).toBe(true);
-      expect((signals.get("held")![0] as any).__del).toBe(1);
+      expect((signals.get("held")![0] as any).__del).toBeTruthy();
     });
 
     it("keeps a tombstone when a store subscriber still lists the key in sd", () => {
@@ -413,7 +413,7 @@ describe("Proxy Handler (proxy.ts)", () => {
 
       expect(delete proxy.held).toBe(true);
       expect(signals.has("held")).toBe(true);
-      expect((signals.get("held")![0] as any).__del).toBe(1);
+      expect((signals.get("held")![0] as any).__del).toBeTruthy();
     });
 
     it("should return Reflect.deleteProperty result for non-signal properties", () => {

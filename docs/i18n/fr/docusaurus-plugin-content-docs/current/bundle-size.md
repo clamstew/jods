@@ -17,7 +17,7 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](./benchmarks). 
 | --- | --- | ---: | --- |
 | Cœur `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | `jods` principal complet | `import * from "jods"` | 6.69 kB | - |
-| `jods/batch` | `jods/batch` | 1.67 kB | - |
+| `jods/batch` | `jods/batch` | 1.71 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 3.07 kB | - |
@@ -29,10 +29,10 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](./benchmarks). 
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
 | `jods/sync` | `jods/sync` | 4.70 kB | - |
-| `jods/stream` | `jods/stream` | 3.21 kB | - |
+| `jods/stream` | `jods/stream` | 3.25 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.60 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.45 kB | `preact` |
+| `jods/react` | `jods/react` | 9.61 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.46 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 13.58 kB | `react`, `react-router` |
 
@@ -50,7 +50,7 @@ Les imports par sous-chemin sont favorables au tree-shaking et indépendants des
 import { store, computed, json } from "jods";
 ```
 
-**13.58 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.77 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.67 kB**) seulement quand vous avez besoin de mises à jour coalescées.
+**4.94 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.75 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.71 kB**) seulement quand vous avez besoin de mises à jour coalescées.
 
 ### Store + Web Components / modèles HTML
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Liaison React (**9.44 kB**, React lui-même non compté) + persist (**4.03 kB**) + history (**3.78 kB**), en plus du store cœur que vous utilisez déjà.
+Liaison React (**9.61 kB**, React lui-même non compté) + persist (**4.01 kB**) + history (**3.26 kB**), en plus du store cœur que vous utilisez déjà.
 
 ### React Router / Remix full-stack
 

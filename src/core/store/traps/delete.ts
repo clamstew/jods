@@ -18,20 +18,18 @@ export function deletePropertyTrap<T extends StoreState>(
   const signal = signals.get(key);
   const read = signal?.[0] as any;
   const done = Reflect.deleteProperty(target, prop);
-  if (!signal || read.__del) return done; // __del: tombstone
+  if (!done || !signal || read.__del) return done; // __del: tombstone
 
   ck.delete(key);
   const held = holdReaders(() => {
-    read.N = 1; // N: force write, the value may already be undefined
-    signal[1](undefined);
-    read.__del = 1; // __del: tombstone
-    // Computeds are dirty now and subscribe again if they still read this key.
-    // Left here, one that lists the store would keep every deleted key alive.
-    const subs = read.subscribers;
-    for (const cb of subs) if (cb.__m) subs.delete(cb); // __m: markDirty brand
+    signal[1](undefined, 1); // forced: the value may already be undefined
+    read.__del = [key]; // __del: tombstone
+    // Computeds are dirty now. Each lets go of this key when it runs again.
+    read.subscribers.forEach((cb: any) => cb.tk?.add(read)); // tk: tombstones held
     bumpKeys(sc.ks); // ks: keysSignal
   });
   announce(sc, key, isBatchingStore(sc), held);
-  pruneIdleTombstones(signals, sc.sd, key); // sd: subscriberDeps
+  // A subscriber may have added the key again by now.
+  if (read.__del) pruneIdleTombstones(sc, read.__del); // __del: tombstone, [key]
   return true;
 }

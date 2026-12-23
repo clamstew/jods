@@ -17,7 +17,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | --- | --- | ---: | --- |
 | Núcleo `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | `jods` principal completo | `import * from "jods"` | 6.69 kB | - |
-| `jods/batch` | `jods/batch` | 1.67 kB | - |
+| `jods/batch` | `jods/batch` | 1.71 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 3.07 kB | - |
@@ -29,10 +29,10 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
 | `jods/sync` | `jods/sync` | 4.70 kB | - |
-| `jods/stream` | `jods/stream` | 3.21 kB | - |
+| `jods/stream` | `jods/stream` | 3.25 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.60 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.45 kB | `preact` |
+| `jods/react` | `jods/react` | 9.61 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.46 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 13.58 kB | `react`, `react-router` |
 
@@ -50,7 +50,7 @@ Las importaciones por subruta son amigables con el tree-shaking e independientes
 import { store, computed, json } from "jods";
 ```
 
-**13.58 kB** gzip para `{ store }` (la entrada principal completa es **6.77 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.67 kB**) solo cuando necesites actualizaciones coalescidas.
+**4.94 kB** gzip para `{ store }` (la entrada principal completa es **6.75 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.71 kB**) solo cuando necesites actualizaciones coalescidas.
 
 ### Store + Web Components / plantillas HTML
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Enlace con React (**9.44 kB**, sin contar React) + persist (**4.03 kB**) + history (**3.78 kB**), encima del store núcleo que ya usas.
+Enlace con React (**9.61 kB**, sin contar React) + persist (**4.01 kB**) + history (**3.26 kB**), encima del store núcleo que ya usas.
 
 ### React Router / Remix full-stack
 
