@@ -18,7 +18,7 @@ export function deletePropertyTrap<T extends StoreState>(
   const signal = signals.get(key);
   const read = signal?.[0] as any;
   const done = Reflect.deleteProperty(target, prop);
-  if (!signal || read.__del) return done; // __del: tombstone
+  if (!done || !signal || read.__del) return done; // __del: tombstone
 
   ck.delete(key);
   const held = holdReaders(() => {
