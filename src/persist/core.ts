@@ -5,6 +5,7 @@ import type { PersistOptions, PersistStorage, VersionedState } from "./types";
 import {
   defaultErrorHandler,
   createDebouncedSave,
+  findLists,
   getCombinedState,
   same,
   setupSubscriptions,
@@ -119,12 +120,13 @@ export function persist<T extends Record<string, any>>(
 
   const current = () => getCombinedState<Record<string, any>>(stores);
   let before: Record<string, any> | undefined; // state when an async load began
+  let lists: WeakSet<object>; // and the lists in it
 
   const start = (stored: string | null): (() => void) => {
     // Writes made while loading are kept, and must be saved
     const now = before && current();
-    const early = !same(before, now);
-    failed ||= !loadStored(stored, stores, options, handleError, before, now);
+    const early = same(before, now) ? undefined : { before, now, lists };
+    failed ||= !loadStored(stored, stores, options, handleError, early);
     loaded = stored;
 
     // If loadOnlyMode is true, don't subscribe to changes
@@ -154,11 +156,15 @@ export function persist<T extends Record<string, any>>(
     stored = storage.getItem(key);
     // A save from before a remount may still be on its way
     const saving = stored instanceof Promise && pendingSave(storage, key);
-    if (saving) stored = saving.then(() => storage.getItem(key));
+    if (saving) {
+      (stored as Promise<unknown>).catch(() => {}); // read again below
+      stored = saving.then(() => storage.getItem(key));
+    }
   } catch (err) {
     return unreadable(err);
   }
   if (!(stored instanceof Promise)) return start(stored);
   before = current();
+  lists = findLists(stores);
   return stored.then(start, unreadable);
 }

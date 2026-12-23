@@ -282,23 +282,63 @@ export function same(a: any, b: any): boolean {
   );
 }
 
+const raw = (value: any): any => value?.__raw ?? value; // __raw: raw nested value
+
+/** The stores' own values, not copies. */
+const liveState = (stores: Store<any>[]) => Object.assign({}, ...stores);
+
+/** Every list in the stores, to tell later whether it is still the same one. */
+export function findLists(stores: Store<any>[]): WeakSet<object> {
+  const seen = new WeakSet<object>();
+  const visit = (value: any) => {
+    value = raw(value);
+    if (seen.has(value) || !(Array.isArray(value) || isPlainDataObject(value)))
+      return;
+    seen.add(value);
+    Object.values(value).forEach(visit);
+  };
+  visit(liveState(stores));
+  return seen;
+}
+
+/** State when an async load began, and what it was compared with at the end. */
+export interface Early {
+  before: any;
+  now: any;
+  lists: WeakSet<object>;
+}
+
 /**
  * The stored value with the app's writes since `before` put back on top. An
  * object is merged key by key, items added to the end of a list go after the
- * stored ones, and for anything else the app's value wins.
+ * stored ones, and for anything else the app's value wins. The app gets its own
+ * values back, not copies: they can be class instances, or have a reference.
  */
-export function keepWrites(before: any, now: any, stored: any): any {
-  if (same(before, now)) return stored;
-  const all = [before, now, stored];
-  if (all.every(Array.isArray) && same(before, now.slice(0, before.length)))
-    return stored.concat(now.slice(before.length));
-  if (!all.every(isPlainDataObject)) return now;
-  const out = { ...stored };
-  for (const key of Object.keys({ ...before, ...now }))
-    if (!(key in now)) delete out[key];
-    else if (key in stored || !same(before[key], now[key]))
-      out[key] = keepWrites(before[key], now[key], stored[key]);
-  return out;
+export function keepWrites(
+  { before, now, lists }: Early,
+  stored: any,
+  stores: Store<any>[]
+): any {
+  const merge = (before: any, now: any, stored: any, live: any): any => {
+    if (same(before, now)) return stored;
+    live = raw(live);
+    // A new list is the app's list. Only one it added to is merged.
+    if (
+      Array.isArray(before) &&
+      Array.isArray(stored) &&
+      lists.has(live) &&
+      same(before, now.slice(0, before.length))
+    )
+      return stored.concat(live.slice(before.length));
+    if (![before, stored, live].every(isPlainDataObject)) return live;
+    const out = { ...stored };
+    for (const key of Object.keys({ ...before, ...now }))
+      if (!(key in now)) delete out[key];
+      else if (key in stored || !same(before[key], now[key]))
+        out[key] = merge(before[key], now[key], stored[key], live[key]);
+    return out;
+  };
+  return merge(before, now, stored, liveState(stores));
 }
 
 /**

@@ -42,7 +42,10 @@ export function createAPIStorage(
     fetch(`${endpoint}/${key}`, {
       ...init,
       headers: defaultHeaders,
-      ...(options?.timeout && { signal: AbortSignal.timeout(options.timeout) }),
+      // Old browsers have no AbortSignal.timeout(). There the option does nothing.
+      ...(options?.timeout && {
+        signal: AbortSignal.timeout?.(options.timeout),
+      }),
     });
 
   return {

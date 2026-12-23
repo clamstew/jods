@@ -254,6 +254,24 @@ describe("jods/persist after a failed load", () => {
     expect(down.data.k).toBe('{"theme":"newest"}');
   });
 
+  it("createFallbackStorage keeps saving a key it has read, and every other key", async () => {
+    const m = memory({ a: '{"n":1}', b: '{"n":1}' });
+    let down = "";
+    const flaky = {
+      ...m.storage,
+      getItem: (k: string) => (k === down ? boom() : m.storage.getItem(k)),
+    };
+    const storage = createFallbackStorage([flaky]);
+    await storage.getItem("a");
+    down = "a"; // one failed read after a good one
+    await Promise.resolve(storage.getItem("a")).catch(() => {});
+    down = "b"; // never read
+    await Promise.resolve(storage.getItem("b")).catch(() => {});
+    await storage.setItem("a", "new a");
+    await storage.setItem("b", "new b");
+    expect(m.data).toEqual({ a: "new a", b: '{"n":1}' });
+  });
+
   it("createFallbackStorage reports the error when no storage can be read", async () => {
     const broken = { ...memory({ k: GOOD }).storage, getItem: boom };
     const storage = createFallbackStorage([broken, broken]);
@@ -275,6 +293,19 @@ describe("jods/persist after a failed load", () => {
     s.balance = 7n;
     await settle();
     expect(m.data.k).toContain('"7n"');
+  });
+
+  it("clearPersisted removes a backup it cannot read", async () => {
+    const m = memory({ k: GOOD, "k.backup": GOOD });
+    const flaky = {
+      ...m.storage,
+      getItem: (k: string) => (k === "k" ? m.data.k : boom()),
+    };
+    await clearPersisted(flaky, "k");
+    expect(m.data).toEqual({});
+    Object.assign(m.data, { k: GOOD, "k.backup": GOOD });
+    await clearPersisted(asAsync(flaky), "k");
+    expect(m.data).toEqual({});
   });
 
   it("clearPersisted works on storage that refuses unknown keys", async () => {

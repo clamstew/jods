@@ -6,7 +6,7 @@ import type {
   PersistOperation,
 } from "./types";
 import type { Store } from "../core/store";
-import { applyLoadedData, keepWrites } from "./utils"; // Will be created later
+import { applyLoadedData, keepWrites, type Early } from "./utils";
 
 /**
  * Save state to storage with error handling
@@ -48,8 +48,7 @@ export function loadStored<T>(
   stores: Store<any>[],
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void,
-  before?: object, // state when the load began, and now
-  now?: object
+  early?: Early // the app wrote while this was loading
 ): boolean {
   // clearPersisted() writes "" when the storage has no removeItem
   if (!stored) return true;
@@ -78,7 +77,7 @@ export function loadStored<T>(
         );
     }
 
-    applyLoadedData(keepWrites(before, now, state), stores);
+    applyLoadedData(early ? keepWrites(early, state, stores) : state, stores);
     return true;
   } catch (err) {
     handleError(err as Error, "load");
@@ -239,15 +238,26 @@ export function clearPersisted(
   const clearBackup = (old: string | null) => {
     if (old) return remove(backupKey(key));
   };
-  // Storage that refuses to read an unknown key holds no backup
-  let old: string | null | Promise<string | null> = null;
+  // A failed read may hide a backup, so remove it unseen. Storage that refuses
+  // unknown keys fails again here, and then there is no backup.
+  const removeUnseen = (): void | Promise<void> => {
+    try {
+      const removed = remove(backupKey(key));
+      return removed instanceof Promise ? removed.catch(() => {}) : removed;
+    } catch {
+      // Same as above, for sync storage
+    }
+  };
+  let backup: void | Promise<void>;
   try {
-    old = storage.getItem(backupKey(key));
-    if (old instanceof Promise) old = old.catch(() => null);
+    const old = storage.getItem(backupKey(key));
+    backup =
+      old instanceof Promise
+        ? old.then(clearBackup, removeUnseen)
+        : clearBackup(old);
   } catch {
-    // Same as above, for sync storage
+    backup = removeUnseen();
   }
-  const backup = after(old, clearBackup);
   if (cleared instanceof Promise || backup instanceof Promise) {
     const work = Promise.all([cleared, backup]).then(() => {});
     track(queue, work);
