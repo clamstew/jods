@@ -55,8 +55,9 @@ export function createAPIStorage(
         const data = await response.text();
         return data;
       } catch (error) {
+        // Not the same as "nothing stored": persist() would save over it
         console.error("Failed to get item:", error);
-        return null;
+        throw error;
       }
     },
 

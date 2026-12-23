@@ -222,7 +222,8 @@ Para persistencia remota:
 const apiStorage = {
   getItem: async (key) => {
     const response = await fetch(`/api/state/${key}`);
-    if (!response.ok) return null;
+    if (response.status === 404) return null; // Nothing stored yet
+    if (!response.ok) throw new Error(`API error: ${response.status}`);
     return response.text();
   },
   setItem: async (key, value) => {
@@ -450,6 +451,18 @@ persist(localStorage, myStore, {
   },
 });
 ```
+
+Cuando no se puede cargar un valor guardado (está cortado, o falla `migrate` o `validate`), `persist` lo deja en el almacenamiento y llama a `onError` con `"load"`. La primera escritura de la app lo copia a `<key>.backup` antes de guardar. Una copia existente nunca se reemplaza. `clearPersisted()` borra ambos. `jods/persist/local`, `jods/persist/session` y `jods/persist/indexeddb` guardan la misma copia, pero no tienen `onError`.
+
+Si no se puede leer el almacenamiento, por ejemplo porque un servidor está caído, no se guarda nada hasta que una lectura funcione. Los adaptadores propios deben devolver `null` solo cuando no hay nada guardado, y lanzar un error en cualquier otro fallo.
+
+No se escribe nada hasta que la app cambia el store. Al cargar un valor que `migrate`, `sensitiveKeys` u otro filtro modifica, también se guarda el resultado.
+
+La función que devuelve `persist` deja de guardar. Antes guarda la escritura que esté pendiente, así que llamar después a `clearPersisted()` deja la clave vacía.
+
+Con almacenamiento asíncrono, las claves que la app escribe mientras se carga el valor guardado conservan el valor de la app. Solo hay un guardado en curso a la vez, y después se envía el estado más reciente.
+
+Cuando dos pestañas editan la misma clave, gana el último guardado para toda la clave, no para cada propiedad.
 
 ## Varios stores
 

@@ -138,12 +138,16 @@ export function createEncryptedStorage(
         const encryptedData = await baseStorage.getItem(prefixKey(key));
         if (!encryptedData) return null;
 
-        return decrypt(encryptedData, secret);
+        const text = decrypt(encryptedData, secret);
+        // Most ciphers give null or "" for a wrong secret. That is not the same
+        // as "nothing stored": persist() would save over the encrypted data.
+        if (!text) throw new Error("Could not decrypt the stored value");
+        return text;
       } catch (error) {
         if (logErrors) {
           console.error(`Failed to decrypt item ${key}:`, error);
         }
-        return null;
+        throw error;
       }
     },
 

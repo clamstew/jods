@@ -76,15 +76,18 @@ export function persistWebStorage<T extends object>(
     (!!exc && exc.indexOf(k) >= 0) ||
     (ver !== undefined && k == "version"); // drop: skip top-level key
 
+  let lost: string | null = null; // lost: stored value that could not be loaded
   try {
-    const raw = s.getItem(key); // raw: stored JSON string
+    const raw = (lost = s.getItem(key)); // raw: stored JSON string
     if (raw) {
       let data: any = JSON.parse(raw); // data: parsed snapshot
       if (data && typeof data == "object" && !Array.isArray(data)) {
         if (ver !== undefined && data.version !== ver)
           data = o.migrate ? o.migrate(data) : null;
-        if (data && typeof data == "object" && !Array.isArray(data))
+        if (data && typeof data == "object" && !Array.isArray(data)) {
           merge(store, data, drop);
+          lost = null;
+        }
       }
     }
   } catch {
@@ -98,6 +101,11 @@ export function persistWebStorage<T extends object>(
         if (bad(k) || drop(k)) delete snap[k];
       }
       if (ver !== undefined) snap.version = ver;
+      if (lost) {
+        const bak = key + ".backup"; // bak: backup key, never overwritten
+        if (!s!.getItem(bak)) s!.setItem(bak, lost);
+        lost = null;
+      }
       s!.setItem(key, JSON.stringify(snap));
     } catch {
       /* quota / serialization errors */

@@ -225,7 +225,8 @@ For remote persistence:
 const apiStorage = {
   getItem: async (key) => {
     const response = await fetch(`/api/state/${key}`);
-    if (!response.ok) return null;
+    if (response.status === 404) return null; // Nothing stored yet
+    if (!response.ok) throw new Error(`API error: ${response.status}`);
     return response.text();
   },
   setItem: async (key, value) => {
@@ -455,6 +456,18 @@ persist(localStorage, myStore, {
   },
 });
 ```
+
+When a stored value can't be loaded (it is cut off, or `migrate` or `validate` fails), `persist` leaves it in storage and calls `onError` with `"load"`. The first write from the app then copies it to `<key>.backup` before saving. An existing backup is never replaced. `clearPersisted()` removes both. `jods/persist/local`, `jods/persist/session` and `jods/persist/indexeddb` keep the same backup, but have no `onError`.
+
+If storage can't be read at all, for example because a server is down, nothing is saved until a read works. Custom adapters should return `null` only when nothing is stored, and throw on any other failure.
+
+Nothing is written until the app changes the store. Loading a value that `migrate`, `sensitiveKeys` or another filter changes also saves the result.
+
+The function that `persist` returns stops saving. It first saves a write that is still waiting, so calling `clearPersisted()` after it leaves the key empty.
+
+With async storage, keys the app writes while the stored value is loading keep the app's value. Only one save runs at a time, and the latest state is sent after it.
+
+When two tabs edit the same key, the last save wins for the whole key, not for each property.
 
 ## Multiple Stores
 

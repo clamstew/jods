@@ -61,6 +61,8 @@ export function createFallbackStorage(
 
   return {
     async getItem(key) {
+      let failed: { error: unknown } | undefined;
+
       // Try each storage in order
       for (const storage of availableStorages) {
         try {
@@ -68,15 +70,18 @@ export function createFallbackStorage(
           if (result !== null) {
             return result;
           }
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        } catch (_e) {
+        } catch (error) {
           // Continue to next storage on error
-          continue;
+          failed ||= { error };
         }
       }
 
       // Final fallback to memory storage
-      return memoryStorage.getItem(key);
+      const value = await memoryStorage.getItem(key);
+      // Nothing found, but a storage could not be read: say so, because
+      // "nothing stored" would let persist() save over what it holds.
+      if (value === null && failed) throw failed.error;
+      return value;
     },
 
     async setItem(key, value) {

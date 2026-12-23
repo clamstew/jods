@@ -40,7 +40,59 @@ export function saveStateToStorage<T>(
 }
 
 /**
- * Load data from storage asynchronously
+ * Put a stored value into the stores. Returns false when there was a value
+ * but it could not be parsed, migrated or validated.
+ */
+export function loadStored<T>(
+  stored: string | null | undefined,
+  stores: Store<any>[],
+  options: PersistOptions<T>,
+  handleError: (err: Error, op: PersistOperation) => void,
+  written?: (key: string) => boolean
+): boolean {
+  // clearPersisted() writes "" when the storage has no removeItem
+  if (!stored) return true;
+  try {
+    let state: VersionedState<T> = (options.deserialize ?? JSON.parse)(stored);
+
+    // Apply migration if version changed
+    if (
+      options.migrate &&
+      options.version !== undefined &&
+      state.version !== options.version
+    ) {
+      debug.log(
+        "persist",
+        `Migrating from version ${state.version} to ${options.version}`
+      );
+      state = options.migrate(state);
+    }
+
+    // Validate state if a validator is provided
+    if (options.validate) {
+      const result = options.validate(state);
+      if (!(typeof result === "boolean" ? result : result.valid))
+        throw new Error(
+          (typeof result === "object" && result.message) || "Validation failed"
+        );
+    }
+
+    // Keys the app wrote while the value was loading are newer than it
+    if (written && state && typeof state === "object")
+      state = Object.fromEntries(
+        Object.entries(state).filter(([k]) => !written(k))
+      ) as VersionedState<T>;
+
+    applyLoadedData(state, stores);
+    return true;
+  } catch (err) {
+    handleError(err as Error, "load");
+    return false;
+  }
+}
+
+/**
+ * Load data from storage asynchronously. Resolves to false when it failed.
  */
 export async function loadDataAsync<T>(
   storage: PersistStorage,
@@ -48,74 +100,20 @@ export async function loadDataAsync<T>(
   stores: Store<any>[],
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void
-): Promise<void> {
+): Promise<boolean> {
   debug.log("persist", `Loading data from key: ${key} (async)`);
-
+  let stored: string | null;
   try {
-    const storedValue = await storage.getItem(key);
-    if (storedValue != null) {
-      let state: VersionedState<T>;
-      try {
-        const deserialize = options.deserialize ?? JSON.parse;
-        state = deserialize(storedValue);
-      } catch (err) {
-        handleError(err as Error, "load");
-        return;
-      }
-
-      // Apply migration if version changed
-      if (
-        options.migrate &&
-        options.version !== undefined &&
-        state.version !== options.version
-      ) {
-        try {
-          debug.log(
-            "persist",
-            `Migrating from version ${state.version} to ${options.version}`
-          );
-          state = options.migrate(state);
-        } catch (err) {
-          handleError(err as Error, "load");
-          return;
-        }
-      }
-
-      // Validate state if a validator is provided
-      if (options.validate) {
-        try {
-          const validationResult = options.validate(state);
-          const isValid =
-            typeof validationResult === "boolean"
-              ? validationResult
-              : validationResult.valid;
-
-          if (!isValid) {
-            const message =
-              typeof validationResult === "boolean"
-                ? "Validation failed"
-                : validationResult.message || "Validation failed";
-
-            const validationError = new Error(message);
-            handleError(validationError, "load");
-            return;
-          }
-        } catch (err) {
-          handleError(err as Error, "load");
-          return;
-        }
-      }
-
-      // Apply state to stores
-      applyLoadedData(state, stores);
-    }
+    stored = await storage.getItem(key);
   } catch (err) {
     handleError(err as Error, "load");
+    return false;
   }
+  return loadStored(stored, stores, options, handleError);
 }
 
 /**
- * Load data from storage synchronously
+ * Load data from storage synchronously. Returns false when it failed.
  */
 export function loadDataSync<T>(
   storage: PersistStorage,
@@ -123,74 +121,100 @@ export function loadDataSync<T>(
   stores: Store<any>[],
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void
-): void {
+): boolean {
   debug.log("persist", `Loading data from key: ${key} (sync)`);
-
+  let stored: string | null;
   try {
-    const storedValue = storage.getItem(key) as string | null;
-    if (storedValue != null) {
-      let state: VersionedState<T>;
-      try {
-        const deserialize = options.deserialize ?? JSON.parse;
-        state = deserialize(storedValue);
-      } catch (err) {
-        handleError(err as Error, "load");
-        return;
-      }
-
-      // Apply migration if version changed
-      if (
-        options.migrate &&
-        options.version !== undefined &&
-        state.version !== options.version
-      ) {
-        try {
-          debug.log(
-            "persist",
-            `Migrating from version ${state.version} to ${options.version}`
-          );
-          state = options.migrate(state);
-        } catch (err) {
-          handleError(err as Error, "load");
-          return;
-        }
-      }
-
-      // Validate state if a validator is provided
-      if (options.validate) {
-        try {
-          const validationResult = options.validate(state);
-          const isValid =
-            typeof validationResult === "boolean"
-              ? validationResult
-              : validationResult.valid;
-
-          if (!isValid) {
-            const message =
-              typeof validationResult === "boolean"
-                ? "Validation failed"
-                : validationResult.message || "Validation failed";
-
-            const validationError = new Error(message);
-            handleError(validationError, "load");
-            return;
-          }
-        } catch (err) {
-          handleError(err as Error, "load");
-          return;
-        }
-      }
-
-      // Apply state to stores
-      applyLoadedData(state, stores);
-    }
+    stored = storage.getItem(key) as string | null;
   } catch (err) {
     handleError(err as Error, "load");
+    return false;
   }
+  return loadStored(stored, stores, options, handleError);
+}
+
+interface Queue {
+  busy?: Promise<void>; // the operation storage is working on
+  next?: () => void | Promise<void>; // the latest save waiting for it
+}
+const queues = new WeakMap<object, Map<string, Queue>>();
+
+function queueFor(storage: PersistStorage, key: string): Queue {
+  let keys = queues.get(storage);
+  if (!keys) queues.set(storage, (keys = new Map()));
+  let queue = keys.get(key);
+  if (!queue) keys.set(key, (queue = {}));
+  return queue;
+}
+
+/** The save in flight for this key, if any. Settles when storage is quiet. */
+export const pendingSave = (
+  storage: PersistStorage,
+  key: string
+): Promise<void> | undefined => {
+  const { busy } = queueFor(storage, key);
+  return busy?.then(() => pendingSave(storage, key));
+};
+
+/** Mark the key busy until `work` settles, then start the waiting save. */
+function track(queue: Queue, work: Promise<unknown>): void {
+  const done = () => {
+    const { next } = queue;
+    queue.busy = queue.next = undefined;
+    if (next) runSave(queue, next);
+  };
+  queue.busy = work.then(done, done);
+}
+
+function runSave(queue: Queue, save: () => void | Promise<void>): void {
+  const work = save();
+  if (work instanceof Promise) track(queue, work);
 }
 
 /**
- * Clears persisted state from storage
+ * Save now, or after the save in flight. Async storage may finish two saves in
+ * any order, so only one runs at a time, and only the latest waits.
+ * `save` must not throw or reject.
+ */
+export function enqueueSave(
+  storage: PersistStorage,
+  key: string,
+  save: () => void | Promise<void>
+): void {
+  const queue = queueFor(storage, key);
+  if (queue.busy) queue.next = save;
+  else runSave(queue, save);
+}
+
+/** Run `fn` on a value now, or once its promise settles. */
+function after<V, R>(value: V | Promise<V>, fn: (v: V) => R): R | Promise<R> {
+  return value instanceof Promise
+    ? (value.then(fn) as Promise<R>)
+    : fn(value);
+}
+
+/** Where a value that could not be loaded is kept. */
+const backupKey = (key: string) => key + ".backup";
+
+/**
+ * Copy the stored value to `<key>.backup` before it is replaced. An existing
+ * backup is kept: it is the older one, and later failures may only hold what
+ * was saved after the first. Throws when the stored value can't be read.
+ */
+export function backUp(
+  storage: PersistStorage,
+  key: string
+): void | Promise<void> {
+  return after(storage.getItem(key), (stored) => {
+    if (stored)
+      return after(storage.getItem(backupKey(key)), (old) => {
+        if (!old) return storage.setItem(backupKey(key), stored);
+      });
+  }) as void | Promise<void>;
+}
+
+/**
+ * Clears persisted state from storage, and the backup of a failed load
  */
 export function clearPersisted(
   storage: PersistStorage,
@@ -198,10 +222,25 @@ export function clearPersisted(
 ): void | Promise<void> {
   debug.log("persist", `Clearing persisted data for key: ${key}`);
 
-  if (storage.removeItem) {
-    return storage.removeItem(key);
-  } else {
-    return storage.setItem(key, "");
+  // A save that lands after the delete would bring the data back
+  const queue = queueFor(storage, key);
+  if (queue.busy) {
+    queue.next = undefined;
+    return queue.busy.then(() => clearPersisted(storage, key));
+  }
+
+  const remove = (k: string) =>
+    storage.removeItem ? storage.removeItem(k) : storage.setItem(k, "");
+
+  // The backup can hold the same private data, so it goes too
+  const cleared = remove(key);
+  const backup = after(storage.getItem(backupKey(key)), (old) => {
+    if (old) return remove(backupKey(key));
+  });
+  if (cleared instanceof Promise || backup instanceof Promise) {
+    const work = Promise.all([cleared, backup]).then(() => {});
+    track(queue, work);
+    return work;
   }
 }
 
