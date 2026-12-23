@@ -301,6 +301,7 @@
     "prepare": "node scripts/prepare.mjs",
     "check:github-install": "node scripts/check-github-install.mjs",
     "check:integration-dts": "node scripts/check-integration-dts.mjs",
+    "check:react-esm": "node scripts/check-react-esm.mjs",
     "check:consumer-types": "node scripts/check-consumer-types.mjs",
     "prepublishOnly": "pnpm run build",
     "docs:dev": "cd docs && pnpm start",
