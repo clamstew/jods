@@ -6,9 +6,21 @@ function leaf(v: any): any {
     : undefined;
 }
 
+/** Like `out[key] = value`, but `__proto__` becomes a plain key, as in JSON.parse. */
+function put(out: any, key: string | number, value: any): void {
+  if (key === "__proto__")
+    Object.defineProperty(out, key, {
+      value,
+      configurable: true,
+      enumerable: true,
+      writable: true,
+    });
+  else out[key] = value;
+}
+
 function firstKeys(o: any, keys: string[], n: number): any {
   const out: any = {};
-  for (let i = 0; i < n; i++) out[keys[i]] = o[keys[i]];
+  for (let i = 0; i < n; i++) put(out, keys[i], o[keys[i]]);
   return out;
 }
 
@@ -58,7 +70,7 @@ export function snapshot(v: any, old?: any, depth = 0): any {
     const next = snapshot(v[key], prev, depth + 1);
     if (next === undefined) continue;
     if (!out && (keys[n] !== key || next !== prev)) out = firstKeys(old, keys, n);
-    if (out) out[key] = next;
+    if (out) put(out, key, next);
     n++;
   }
   return out || (n < keys.length ? firstKeys(old, keys, n) : old);

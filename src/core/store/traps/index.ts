@@ -3,6 +3,9 @@ export {
   getRawValue,
   isPlainObject,
   arrayMutatorMethods,
+  announce,
+  observe,
+  bumpKeys,
 } from "./helpers";
 
 export { getTrap } from "./get";

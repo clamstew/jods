@@ -1,5 +1,8 @@
 import { Store, StoreState } from "../core/store";
-import { getCurrentSubscriber } from "../core/store/subscriber-bag";
+import {
+  getCurrentSubscriber,
+  setCurrentSubscriber,
+} from "../core/store/subscriber-bag";
 import { flushPendingComputedSubscribers } from "../core/store/signal";
 import { diffSnapshots } from "../diff/walk";
 import { snapshot } from "./snapshot";
@@ -165,7 +168,17 @@ export class History<T extends StoreState> implements IHistory<T> {
     const sc = (this.store as any)[Symbol.for("jods.sc")]; // sc: storeCtx
     if (!sc?.signals) return;
     this.sigs = sc.signals;
-    this.pre = () => this.commitLive();
+    this.pre = () => {
+      // Runs inside whatever read or write touched the signal. What it reads
+      // is not that reader's dependency.
+      const sub = getCurrentSubscriber();
+      setCurrentSubscriber(null);
+      try {
+        this.commitLive();
+      } finally {
+        setCurrentSubscriber(sub);
+      }
+    };
     for (const sig of sc.signals.values()) this.watchSig(sig);
     this.setSig = sc.signals.set.bind(sc.signals);
     sc.signals.set = (key: string, sig: any) => {

@@ -645,7 +645,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Markup par templates étiquetés avec mises à jour sur place. Mesuré à **2.93 kB** gzip. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
+Markup par templates étiquetés avec mises à jour sur place. Mesuré à **3.07 kB** gzip. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -659,11 +659,11 @@ const view = () => html`
 render(document.body, view());
 ```
 
-`html` retourne `{ strings, values }` (`HtmlResult`). `render(container, result)` monte une fois et met à jour les zones d'insertion lorsque le même template du site d'appel est réutilisé. Prend en charge les trous d'enfants, les attributs de valeur entière et partiels, `?boolean`, `.property` et `@event`. Les tableaux d'enfants sont positionnels. Pour les lignes avec clé, utilisez `jods/list`. Navigateur uniquement. Voir le [guide Web Components](/guides/web-components) pour les mises en garde (éléments de texte brut, contenu de `<template>`, marqueurs de commentaire, Trusted Types).
+`html` retourne `{ strings, values }` (`HtmlResult`). `render(container, result)` monte une fois et met à jour les zones d'insertion lorsque le même template du site d'appel est réutilisé. Prend en charge les trous d'enfants, les attributs de valeur entière et partiels, `?boolean`, `.property` et `@event`. Les tableaux d'enfants sont positionnels, sauf si le premier élément du template de la ligne a `key=${id}` : chaque ligne garde alors ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression. Navigateur uniquement. Voir le [guide Web Components](/guides/web-components) pour les mises en garde (éléments de texte brut, contenu de `<template>`, marqueurs de commentaire, Trusted Types).
 
 ### `reconcileList` (`jods/list`)
 
-Utilitaire facultatif de listes avec clé. Mesuré à **522 B** gzip. Importez-le depuis `jods/list` afin que les apps qui ne l'utilisent pas paient 0 B sur `jods`, `jods/element`, `jods/h` et `jods/html`.
+Utilitaire facultatif de listes avec clé. Mesuré à **554 B** gzip. Importez-le depuis `jods/list` afin que les apps qui ne l'utilisent pas paient 0 B sur `jods`, `jods/element`, `jods/h` et `jods/html`.
 
 ```js
 import { reconcileList } from "jods/list";
@@ -960,7 +960,7 @@ const cookieStorage = createCookieStorage({
   },
 });
 
-// Créer votre store en dehors du composant (partagé entre les requêtes)
+// Réglages par défaut. Toutes les requêtes partagent ce store : n'y écrivez jamais les données d'un utilisateur
 const settingsStore = store({
   theme: "light",
   fontSize: "medium",
@@ -1128,7 +1128,7 @@ La fonction `subscribe` automatiquement :
 4. Traite les abonnés qui n'accèdent à aucune propriété comme des abonnés globaux (notifiés à tout changement, y compris les écritures imbriquées sur place)
 5. Traite un abonné comme un lecteur d'instantané lorsque sa liste de paramètres a un paramètre nommé, y compris un paramètre déstructuré, un paramètre rest ou une valeur par défaut. Les lecteurs d'instantané reçoivent un objet d'état simple compatible structuredClone, y compris après des écritures imbriquées telles que `push` et l'affectation par index. Le texte dans le corps de la fonction ne compte pas comme intention d'instantané.
 
-Si un abonné lève une erreur, l'erreur est relancée vers le code qui a effectué le changement, et les abonnés suivants s'exécutent quand même.
+Chaque abonné s'exécute à chaque écriture, et la première erreur est levée ensuite, vers le code qui a effectué le changement.
 
 Lors de l'appel à `unsubscribe()` :
 

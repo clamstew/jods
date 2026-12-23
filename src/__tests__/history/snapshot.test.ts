@@ -88,4 +88,15 @@ describe("history entries", () => {
     expect(s.b).toBeUndefined();
     expect(h.getEntries()).toHaveLength(count);
   });
+
+  it("keeps a data key named __proto__ as plain data", () => {
+    const v = JSON.parse('{"__proto__": {"isAdmin": true}, "x": 1}');
+    const old = JSON.parse('{"__proto__": {"isAdmin": true}, "x": 0}');
+    for (const prev of [undefined, old, { x: 1 }]) {
+      const out = snapshot(v, prev);
+      expect(Object.keys(out)).toEqual(["__proto__", "x"]);
+      expect(out.isAdmin).toBeUndefined();
+      expect(JSON.stringify(out)).toBe(JSON.stringify(v));
+    }
+  });
 });
