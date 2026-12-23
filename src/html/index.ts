@@ -44,6 +44,7 @@ type TplPart = AttrPart | BoundPart;
 type Compiled = {
   markup: string;
   parts: TplPart[];
+  tpl?: (Node | undefined)[]; // tpl: parsed markup to clone, [html, svg]
 };
 
 type Slot =
@@ -412,21 +413,24 @@ function isSvgContext(node: Node | null | undefined): boolean {
   );
 }
 
-function cloneMarkup(markup: string, svg: boolean): DocumentFragment {
-  const t = document.createElement("template");
-  const wrap = svg && !/^\s*<svg[\s>/]/i.test(markup);
-  t.innerHTML = wrap ? "<svg>" + markup + "</svg>" : markup;
-  const frag = document.createDocumentFragment();
-  if (wrap) {
-    const root = t.content.firstChild as Element;
-    while (root.firstChild) frag.appendChild(root.firstChild);
-  } else {
-    frag.appendChild(t.content);
+/**
+ * Parse a call site's markup once. Each instance is a clone, made inside the
+ * template's inert document so custom elements still upgrade on insertion.
+ * Returns the node whose children are the instance's nodes.
+ */
+function cloneMarkup(c: Compiled, svg: boolean): Node {
+  const cache = c.tpl || (c.tpl = []);
+  let root = cache[+svg];
+  if (!root) {
+    const t = document.createElement("template");
+    const wrap = svg && !/^\s*<svg[\s>/]/i.test(c.markup);
+    t.innerHTML = wrap ? "<svg>" + c.markup + "</svg>" : c.markup;
+    root = cache[+svg] = wrap ? t.content.firstChild! : t.content;
   }
-  return frag;
+  return root.cloneNode(true);
 }
 
-function bind(c: Compiled, frag: DocumentFragment): PartInst[] {
+function bind(c: Compiled, frag: Node): PartInst[] {
   const els: Element[] = [];
   const starts = new Map<number, Comment>();
   const ends = new Map<number, Comment>();
@@ -509,7 +513,7 @@ function removeSlot(slot: Slot): void {
 
 function mountInst(result: HtmlResult, svg: boolean): Inst {
   const c = getCompiled(result.strings);
-  const frag = cloneMarkup(c.markup, svg);
+  const frag = cloneMarkup(c, svg);
   const parts = bind(c, frag);
   const nodes = Array.from(frag.childNodes);
   return { strings: result.strings, nodes, parts };

@@ -1,0 +1,225 @@
+/**
+ * `jods/html` clones one parsed template per call site. These pin what a
+ * clone must keep: independent instances, namespaces, table fragments, and
+ * the point where custom elements inside a template upgrade.
+ */
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { html, render } from "../../html";
+
+let root: HTMLElement;
+let uid = 0;
+
+beforeEach(() => {
+  document.body.innerHTML = "";
+  root = document.createElement("div");
+  document.body.appendChild(root);
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+const SVG = "http://www.w3.org/2000/svg";
+const XHTML = "http://www.w3.org/1999/xhtml";
+
+describe("jods/html template clones", () => {
+  it("gives every instance of one call site its own nodes", () => {
+    const row = (id: string, label: string) =>
+      html`<li id=${id} class="row"><b>${label}</b><i>static</i></li>`;
+    const a = document.createElement("ul");
+    const b = document.createElement("ul");
+    render(a, row("a", "A"));
+    // Change the first instance in ways a shared template would leak.
+    a.querySelector("li")!.setAttribute("data-touched", "1");
+    a.querySelector("i")!.textContent = "changed";
+    render(b, row("b", "B"));
+
+    expect(b.querySelector("li")).not.toBe(a.querySelector("li"));
+    expect(b.innerHTML.replace(/<!--.*?-->/g, "")).toBe(
+      '<li class="row" id="b"><b>B</b><i>static</i></li>'
+    );
+    render(a, row("a", "A2"));
+    expect(a.querySelector("b")!.textContent).toBe("A2");
+    expect(b.querySelector("b")!.textContent).toBe("B");
+    expect(a.querySelector("li")!.getAttribute("data-touched")).toBe("1");
+  });
+
+  it("leaves no internal marker attribute on any instance", () => {
+    const row = (n: number) => html`<p title=${"t" + n} ?hidden=${n > 1}>${n}</p>`;
+    const view = (ns: number[]) => html`<div>${ns.map(row)}</div>`;
+    render(root, view([1, 2, 3]));
+    for (const p of root.querySelectorAll("p")) {
+      expect(p.getAttributeNames().sort()).toEqual(
+        p.textContent === "1" ? ["title"] : ["hidden", "title"]
+      );
+    }
+  });
+
+  it("mounts many rows of one template into a table body", () => {
+    const row = (r: { id: number; label: string }) =>
+      html`<tr class=${r.id % 2 ? "odd" : null}><td>${r.id}</td><td>${r.label}</td></tr>`;
+    const view = (rows: { id: number; label: string }[]) =>
+      html`<table><tbody>${rows.map(row)}</tbody></table>`;
+    const rows = [1, 2, 3].map((id) => ({ id, label: "r" + id }));
+    render(root, view(rows));
+    const trs = Array.from(root.querySelectorAll("tr"));
+    expect(trs).toHaveLength(3);
+    expect(trs.every((tr) => tr.parentNode === root.querySelector("tbody"))).toBe(true);
+    expect(trs.map((tr) => tr.cells.length)).toEqual([2, 2, 2]);
+    expect(trs.map((tr) => tr.textContent)).toEqual(["1r1", "2r2", "3r3"]);
+    expect(trs.map((tr) => tr.className)).toEqual(["odd", "", "odd"]);
+
+    render(root, view([rows[2], rows[0]]));
+    const after = Array.from(root.querySelectorAll("tr"));
+    expect(after).toEqual(trs.slice(0, 2));
+    expect(after.map((tr) => tr.textContent)).toEqual(["3r3", "1r1"]);
+  });
+
+  it("mounts bare table cells and option fragments from a cached template", () => {
+    const cell = (v: string) => html`<td>${v}</td>`;
+    const view = (vs: string[]) => html`<table><tr>${vs.map(cell)}</tr></table>`;
+    render(root, view(["a", "b"]));
+    render(root, view(["a", "b", "c"]));
+    const tds = root.querySelectorAll("td");
+    expect(Array.from(tds, (td) => td.textContent)).toEqual(["a", "b", "c"]);
+    expect(tds[2].parentNode).toBe(root.querySelector("tr"));
+  });
+
+  it("keeps the SVG namespace for every clone of a nested SVG template", () => {
+    const dot = (x: number) => html`<circle cx=${x} r="2"></circle>`;
+    const view = (xs: number[]) => html`<svg>${xs.map(dot)}</svg>`;
+    render(root, view([1, 2]));
+    render(root, view([1, 2, 3, 4]));
+    const circles = Array.from(root.querySelectorAll("circle"));
+    expect(circles).toHaveLength(4);
+    expect(circles.every((c) => c.namespaceURI === SVG)).toBe(true);
+    expect(circles.map((c) => c.getAttribute("cx"))).toEqual(["1", "2", "3", "4"]);
+    expect(circles.every((c) => c.parentNode === root.querySelector("svg"))).toBe(true);
+  });
+
+  it("parses one call site separately for HTML and SVG parents", () => {
+    const link = (t: string) => html`<a>${t}</a>`;
+    const view = (t: string) =>
+      html`<div>${link(t)}</div><svg>${link(t)}</svg><p>${link(t)}</p>`;
+    render(root, view("x"));
+    const [inDiv, inSvg, inP] = Array.from(root.querySelectorAll("a"));
+    expect(inDiv.namespaceURI).toBe(XHTML);
+    expect(inSvg.namespaceURI).toBe(SVG);
+    expect(inP.namespaceURI).toBe(XHTML);
+    render(root, view("y"));
+    expect(Array.from(root.querySelectorAll("a"))).toEqual([inDiv, inSvg, inP]);
+    expect(Array.from(root.querySelectorAll("a"), (a) => a.textContent)).toEqual([
+      "y",
+      "y",
+      "y",
+    ]);
+  });
+
+  it("clones static form state, comments, and nested templates as written", () => {
+    const view = (v: string) =>
+      html`<!-- lead --><input value="seed" /><textarea>text</textarea
+        ><select><option>a</option><option selected>b</option></select
+        ><template><b>inert</b></template><span>${v}</span>`;
+    const a = document.createElement("div");
+    const b = document.createElement("div");
+    render(a, view("1"));
+    a.querySelector("input")!.value = "typed";
+    render(b, view("2"));
+    expect(b.querySelector("input")!.value).toBe("seed");
+    expect(b.querySelector("textarea")!.value).toBe("text");
+    expect(b.querySelector("select")!.value).toBe("b");
+    expect(b.querySelector("template")!.content.querySelector("b")!.textContent).toBe(
+      "inert"
+    );
+    expect(b.firstChild!.nodeType).toBe(8);
+    expect(b.querySelector("span")!.textContent).toBe("2");
+  });
+
+  describe("custom elements inside a template", () => {
+    function defineProbe() {
+      const log: string[] = [];
+      const tag = `x-probe-${++uid}`;
+      class Probe extends HTMLElement {
+        _v: unknown = "default";
+        constructor() {
+          super();
+          log.push(
+            `construct connected=${this.isConnected} own=${Object.prototype.hasOwnProperty.call(this, "v")} attr=${this.getAttribute("data-a")}`
+          );
+        }
+        get v() {
+          return this._v;
+        }
+        set v(next: unknown) {
+          log.push(`set v=${next}`);
+          this._v = next;
+        }
+        connectedCallback() {
+          log.push(`connected attr=${this.getAttribute("data-a")}`);
+        }
+      }
+      customElements.define(tag, Probe);
+      return { log, tag };
+    }
+
+    // html`` needs literal tags, so build the template strings by hand.
+    function probeView(tag: string) {
+      const strings = Object.assign([`<${tag} data-a=`, ` .v=`, `></${tag}>`], {
+        raw: [],
+      }) as unknown as TemplateStringsArray;
+      return (a: string, v: unknown) => html(strings, a, v);
+    }
+
+    it("upgrades on insertion into a connected container, then binds", () => {
+      const { log, tag } = defineProbe();
+      const view = probeView(tag);
+      render(root, view("one", 1));
+      expect(log).toEqual([
+        "construct connected=true own=false attr=null",
+        "connected attr=null",
+        "set v=1",
+      ]);
+      const el = root.firstElementChild as HTMLElement & { v: unknown };
+      expect(el.getAttribute("data-a")).toBe("one");
+      expect(el.v).toBe(1);
+
+      log.length = 0;
+      render(root, view("two", 2));
+      expect(root.firstElementChild).toBe(el);
+      expect(log).toEqual(["set v=2"]);
+    });
+
+    it("does not upgrade inside a detached container until it connects", () => {
+      const { log, tag } = defineProbe();
+      const view = probeView(tag);
+      const detached = document.createElement("div");
+      render(detached, view("one", 1));
+      expect(log).toEqual([]);
+      const el = detached.firstElementChild as HTMLElement & { v: unknown };
+      // Bound before upgrade: attribute set, property is a plain own value.
+      expect(el.getAttribute("data-a")).toBe("one");
+      expect(Object.prototype.hasOwnProperty.call(el, "v")).toBe(true);
+
+      root.appendChild(detached);
+      expect(log).toEqual([
+        "construct connected=true own=true attr=one",
+        "connected attr=one",
+      ]);
+    });
+
+    it("upgrades every row of a nested list at its own insertion", () => {
+      const { log, tag } = defineProbe();
+      const item = probeView(tag);
+      const view = (ns: number[]) => html`<div>${ns.map((n) => item("a" + n, n))}</div>`;
+      render(root, view([1, 2]));
+      expect(log).toEqual([
+        "construct connected=true own=false attr=null",
+        "connected attr=null",
+        "set v=1",
+        "construct connected=true own=false attr=null",
+        "connected attr=null",
+        "set v=2",
+      ]);
+    });
+  });
+});
