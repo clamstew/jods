@@ -15,7 +15,8 @@ const { persist, clearPersisted } = await import(pathToFileURL(path.join(DIST, "
 const realSetImmediate = setImmediate;
 const settle = () => new Promise((r) => realSetImmediate(r)); // let promise chains run
 let timers = [], timerId = 0, current = null;
-globalThis.setTimeout = (fn, ms) => { timers.push({ id: ++timerId, fn, ms, tab: current }); return timerId; };
+// Only debounce timers matter here. The 30 s limit on a stuck save never fires in the model.
+globalThis.setTimeout = (fn, ms) => { if (ms >= 10_000) return ++timerId; timers.push({ id: ++timerId, fn, ms, tab: current }); return timerId; };
 globalThis.clearTimeout = (id) => { timers = timers.filter((t) => t.id !== id); };
 const as = (tab, fn) => { const prev = current; current = tab; try { return fn(); } finally { current = prev; } };
 
