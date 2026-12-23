@@ -41,12 +41,13 @@ function containerFor(change: Record<string, any>): any[] | Record<string, any> 
   return keys.length > 0 && keys.every(isIndexKey) ? [] : {};
 }
 
-function shrinkArray(target: any[]): void {
+function shrinkArray(target: any[], removed: number[]): void {
   let len = target.length;
   while (len > 0 && !((len - 1) in target)) len--;
   if (len !== target.length) target.length = len;
-  // This list got longer meanwhile: close the gap instead of leaving a hole
-  while (len--) if (!(len in target)) target.splice(len, 1);
+  // diff() removes items at the end only. When this list got longer meanwhile,
+  // close the gap. A slot that was emptied on purpose stays.
+  for (const i of removed.reverse()) if (i < len && !(i in target)) target.splice(i, 1);
 }
 
 function mergeArray(incoming: any[], live: any[], memo: Memo): void {
@@ -104,7 +105,7 @@ function assignValue(target: any, key: string, value: any, memo: Memo | null) {
 }
 
 function applyPatch(target: any, changes: any, memo: Memo | null): any {
-  let removedIndex = false;
+  let removed: number[] | undefined; // indexes to close up, for a list
 
   for (let key in changes) {
     if (!hasOwn.call(changes, key) || isUnsafeKey(key)) {
@@ -128,7 +129,10 @@ function applyPatch(target: any, changes: any, memo: Memo | null): any {
         : value === null && key in target
     ) {
       if (key in target) delete target[key];
-      if (Array.isArray(target)) removedIndex = true;
+      if (Array.isArray(target)) {
+        removed ??= [];
+        if (value && "__removed" in value) removed.push(+key);
+      }
       continue;
     }
 
@@ -169,9 +173,7 @@ function applyPatch(target: any, changes: any, memo: Memo | null): any {
     }
   }
 
-  if (removedIndex && Array.isArray(target)) {
-    shrinkArray(target);
-  }
+  if (removed) shrinkArray(target, removed);
 
   return target;
 }

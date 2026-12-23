@@ -99,17 +99,9 @@ export function sync<T extends StoreState>(
 
   // Check if socket is likely open
   const isSocketOpen = (): boolean => {
-    // For WebSocket-like objects with readyState
-    if (
-      "readyState" in socket &&
-      typeof (socket as any).readyState === "number"
-    ) {
-      // WebSocket.OPEN is 1
-      return (socket as any).readyState === 1;
-    }
-
-    // No reliable way to check - assume it's open
-    return true;
+    // WebSocket.OPEN is 1. Without readyState, assume it's open.
+    const state = (socket as any).readyState;
+    return typeof state !== "number" || state === 1;
   };
 
   // Attempt reconnection with exponential backoff
@@ -137,10 +129,7 @@ export function sync<T extends StoreState>(
       if (!isActive) return;
 
       // For WebSocket-like objects, try reconnecting
-      if (
-        "reconnect" in socket &&
-        typeof (socket as any).reconnect === "function"
-      ) {
+      if (typeof (socket as any).reconnect === "function") {
         try {
           (socket as any).reconnect();
         } catch (err) {
@@ -149,7 +138,7 @@ export function sync<T extends StoreState>(
         }
       } else if (isSocketOpen()) {
         // Socket is already open or has auto-reconnected
-        handlers.open();
+        resume();
       } else {
         // Can't reconnect
         attemptReconnect();
@@ -182,7 +171,7 @@ export function sync<T extends StoreState>(
       setConnectionStatus(SyncConnectionStatus.CONNECTED);
 
       // Ignore if no data or not a sync message
-      if (!data || !data.changes) {
+      if (!data?.changes || typeof data.changes !== "object") {
         debug.log("sync", "Received non-sync message, ignoring");
         return;
       }
@@ -212,6 +201,7 @@ export function sync<T extends StoreState>(
       let finalChanges = applySecurityFiltering(
         options.mapFromPatch ? options.mapFromPatch(changes) : changes,
         local,
+        true
       );
       if (!finalChanges || Object.keys(finalChanges).length === 0) {
         debug.log("sync", `No changes left after security filtering, ignoring`);
@@ -235,11 +225,12 @@ export function sync<T extends StoreState>(
           debug.log("sync", "onPatchReceive rejected the patch");
           return;
         }
-        finalChanges = (result || message).changes;
+        finalChanges = (result as any)?.changes ?? message.changes;
       }
 
       // Callbacks may have added blocked paths back
-      if (filterPaths) finalChanges = filterPaths(finalChanges, local);
+      if (filterPaths)
+        finalChanges = filterPaths(finalChanges as Changes<T>, local, true);
       if (!finalChanges) return;
 
       // Apply changes to store
@@ -251,13 +242,13 @@ export function sync<T extends StoreState>(
         )}`,
       );
 
-      // Suppress echo sends while the remote patch mutates the store.
-      applying = true;
       // With a local write still waiting to be sent, the new state is not what
       // the other side has. Patch copies: the store keeps the originals.
       const base =
         lastSnapshot !== local &&
         patch(copy(lastSnapshot), copy(finalChanges, store));
+      // Suppress echo sends while the remote patch mutates the store.
+      applying = true;
       try {
         // Check if the store has a patchState method which knows how to handle our change format
         if (typeof (store as any).patchState === "function") {
@@ -277,12 +268,14 @@ export function sync<T extends StoreState>(
   };
 
   // Apply allowKeys / allowPaths / sensitiveKeys, then the custom filter.
-  // `local` is passed for incoming changes only.
   const applySecurityFiltering = (
     changes: Changes<T>,
-    local?: T,
+    local: T,
+    incoming: boolean
   ): Changes<T> | undefined => {
-    const allowed = filterPaths ? filterPaths(changes, local) : changes;
+    const allowed = filterPaths
+      ? filterPaths(changes, local, incoming)
+      : changes;
     return allowed && (!options.filter || options.filter(allowed))
       ? allowed
       : undefined;
@@ -297,12 +290,10 @@ export function sync<T extends StoreState>(
       schema.parse(patch(JSON.parse(JSON.stringify(local)), changes));
       return;
     }
-    const result = schema(changes);
-    const valid = typeof result === "object" ? result?.valid : result;
-    if (valid !== true)
+    const result = schema(changes) as any;
+    if ((result?.valid ?? result) !== true)
       throw new Error(
-        (typeof result === "object" && result?.message) ||
-          "Incoming changes failed validateSchema",
+        result?.message || "Incoming changes failed validateSchema",
       );
   };
 
@@ -333,6 +324,7 @@ export function sync<T extends StoreState>(
         );
       sending = true;
       socket.send(payload);
+      reconnectAttempts = 0;
       debug.log("sync", `Sent changes: ${payload.substring(0, 100)}`);
     } catch (err) {
       if (/closed/i.test(String(err))) {
@@ -380,7 +372,11 @@ export function sync<T extends StoreState>(
     }
 
     // Apply security filtering
-    const filteredChanges = applySecurityFiltering(rawChanges as Changes<T>);
+    const filteredChanges = applySecurityFiltering(
+      rawChanges as Changes<T>,
+      next,
+      false
+    );
 
     // Only proceed if we have changes to send after filtering
     if (!filteredChanges || Object.keys(filteredChanges).length === 0) {
@@ -405,7 +401,11 @@ export function sync<T extends StoreState>(
       }
     }
 
-    if (sendChanges(changes)) lastSnapshot = next;
+    // Some sockets deliver a reply before send() returns, and it moves the
+    // baseline on, so set it first
+    const before = lastSnapshot;
+    lastSnapshot = next;
+    if (!sendChanges(changes)) lastSnapshot = before;
   };
 
   // Throttle function to limit the rate of updates
@@ -428,13 +428,17 @@ export function sync<T extends StoreState>(
   // Listen for local changes
   let unobserve: () => void;
 
+  const resume = () => {
+    setConnectionStatus(SyncConnectionStatus.CONNECTED);
+    // Writes made while the socket was closed
+    sendDiff(true);
+  };
+
   const handlers = {
     message: handleMessage,
     open: () => {
-      setConnectionStatus(SyncConnectionStatus.CONNECTED);
       reconnectAttempts = 0;
-      // Writes made while the socket was closed
-      sendDiff(true);
+      resume();
     },
     close: () => {
       setConnectionStatus(SyncConnectionStatus.DISCONNECTED);

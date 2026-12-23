@@ -51,7 +51,8 @@ describe("jods/sync keeps every write (#288)", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 
-  it.each([0, 5, 50, 95])(
+  // The first send is at 100 ms and arrives at 110 ms, so 101 to 109 overlap
+  it.each([0, 50, 95, 101, 105, 109])(
     "keeps a write that waits while a remote patch arrives (%i ms apart)",
     async (gap) => {
       const { A, B } = pair(() => ({ x: 0, y: 0 }), {}, 10);
@@ -67,9 +68,9 @@ describe("jods/sync keeps every write (#288)", () => {
   it("notices a later edit inside an object the other side sent", async () => {
     const { A, B } = pair(() => ({ x: 0, u: null as any }), {}, 10);
     B.u = { n: 1 };
-    await tick(60);
+    await tick(105);
     A.x = 1; // waiting while { u } arrives
-    await tick(60);
+    await tick(15);
     A.u.n = 2;
     await tick(1000);
     expect(json(B)).toEqual({ x: 1, u: { n: 2 } });
@@ -124,6 +125,80 @@ describe("jods/sync keeps every write (#288)", () => {
     },
   );
 
+  it("an emptied slot stays where it is", async () => {
+    const { A, B } = pair(() => ({ l: ["a", "b", "c"] }), { throttle: 0 });
+    A.l[1] = undefined;
+    await tick(10);
+    expect(json(B).l).toHaveLength(3);
+    expect(B.l[2]).toBe("c");
+    A.l.push("d"); // and removing the last item does not move the others
+    A.l.pop();
+    await tick(10);
+    expect(B.l[2]).toBe("c");
+  });
+
+  it("keeps sending after a remote patch that cannot be applied", async () => {
+    const onError = vi.fn();
+    const { A, a, b } = pair(() => ({ l: [1], x: 0 }), { onError }, 10);
+    await tick(200);
+    A.x = 1; // waiting, so the patch is also applied to a copy
+    b.send(JSON.stringify({ clientId: "z", changes: { l: { length: -1 } } }));
+    await tick(15);
+    expect(onError).toHaveBeenCalled();
+    A.x = 2;
+    await tick(1000);
+    expect(a.sent.at(-1)).toEqual({ x: { __old: 0, __new: 2 } });
+  });
+
+  it("a reply delivered inside send() does not lose track", () => {
+    const socket: any = { sent: [], onmessage: null };
+    const s: any = store({ x: 0, rev: 0 });
+    socket.send = (m: string) => {
+      socket.sent.push(JSON.parse(m).changes);
+      if (s.rev < 3)
+        socket.onmessage({
+          data: JSON.stringify({ clientId: "z", changes: { rev: s.rev + 1 } }),
+        });
+    };
+    sync(socket, s, { throttle: 0 });
+    s.x = 1;
+    s.x = 2;
+    expect(socket.sent).toEqual([
+      { x: { __old: 0, __new: 1 } },
+      { x: { __old: 1, __new: 2 } },
+    ]);
+  });
+
+  it("stops trying after maxReconnectAttempts when send keeps throwing", async () => {
+    let sends = 0;
+    const socket: any = {
+      onmessage: null,
+      send: () => {
+        sends++;
+        throw new Error("closed");
+      },
+    };
+    const s: any = store({ x: 0 });
+    sync(socket, s, { throttle: 0, maxReconnectAttempts: 3, onError: () => {} });
+    s.x = 1;
+    await tick(120_000);
+    expect(sends).toBe(4);
+  });
+
+  it("leaves out values that are computed inside list items", async () => {
+    const [a, b] = wire(10);
+    const A = store<any>({ l: [{ n: 1, twice: computed(() => 2) }], x: 0 });
+    const B = store<any>({ l: [{ n: 1 }], x: 0 });
+    sync(a, A, { autoReconnect: false });
+    sync(b, B, { autoReconnect: false });
+    B.l[0].twice = 9;
+    await tick(105);
+    A.x = 1;
+    await tick(1000);
+    expect(b.sent.length).toBe(1);
+    expect(a.sent).toEqual([{ x: { __old: 0, __new: 1 } }]);
+  });
+
   it("tries again when send throws, but not when the message is too large", async () => {
     const { A, B, a } = pair(() => ({ x: "", y: 0 }), {
       throttle: 0,
@@ -159,7 +234,7 @@ describe("jods/sync keeps every write (#288)", () => {
   it("both sides end equal in random sessions with one writer per key", async () => {
     let seed = 5;
     const rnd = (n: number) =>
-      ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 8) % n;
+      ((seed = (seed * 16807) % 2147483647) >> 8) % n;
     const init = () => ({
       a: { p: 0, q: { r: 0 } },
       b: { p: 0, q: { r: 0 } },

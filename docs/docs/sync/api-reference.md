@@ -228,7 +228,7 @@ patch(remote, diff(json({ cards: [] }), json(local)));
 // remote.cards is ["c1"]
 ```
 
-Array diffs keep a dense array. Trailing removals shrink `length`. Reorders and splices rewrite the affected indices.
+Array diffs keep a dense array. Trailing removals shrink `length`. Reorders and splices rewrite the affected indices. If the target list changed meanwhile, an index past its end adds at the end, and a removal closes its gap. A slot set to `undefined` stays empty.
 
 ## Options Reference
 
@@ -278,6 +278,8 @@ The rule applies in both directions. Blocked values are not sent, even inside a 
 
 - A dotted path blocks that path and everything below it. `*` matches any one key: `"users.*.email"`.
 - A name without a dot, such as `"password"`, is blocked at any depth.
+- In a list, a position such as `"coords.1"` blocks every item, because items move. In `allowPaths` it allows none. Use `*` for list items.
+- With `sensitiveKeys`, `allowPaths` or `allowKeys` set, data keys named `__old`, `__new`, `__added`, `__removed` or `__circular` do not sync. Those names mark changes in messages.
 - When the remote removes a whole list item, blocked values inside it go too. List changes are sent by index, so a remote delete in the middle of a list can leave a blocked value next to a different item. Keep private values in an object keyed by id instead of inside list items.
 - `mapToPatch` and `onDiffSend` run after this check. Do not add private values there.
 
@@ -434,15 +436,18 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-A rejected change is skipped, not kept for later: the next message contains only what changes after it.
+`filter` accepts or rejects the whole message. Everything in a rejected message is skipped for good, not kept for later. To pause sync, call `stopSync()` and load the state again when you resume.
 
 ## What sync guarantees
 
-Every write reaches the other side when three things hold:
+A write you make reaches the other side when all of these hold:
 
 - **One side writes each key.** If two sides change the same key at about the same time, they can end up with different values. This includes adding to the same list: no item becomes a hole, but the order can differ and an item can be lost. Give each side its own key, or key items by id in an object.
 - **Messages arrive in order.** WebSocket, `BroadcastChannel` and `MessagePort` do this. Separate `fetch` calls do not.
-- **The socket stays open, or only the sender's closes.** Writes made while your socket is closed are sent when it opens again. Messages that others sent meanwhile are not repeated, so load the current state again after a disconnect.
+- **The socket stays open, or only the sender's closes.** Writes made while your socket is closed are sent when it opens again. Messages that others sent meanwhile are not repeated, so load the current state again after a disconnect. This covers one socket object that opens again. If you create a new socket and call `sync()` again, writes made in between are not sent.
+- **It is not made while a remote change is being applied.** A subscriber that writes to the store in response to a remote change updates only its own side, so that two sides cannot answer each other forever.
+- **The message is not larger than `maxMessageSize`,** and `filter` accepts it. Otherwise it is dropped.
+- **A list stays a list.** Replacing a list with an object, or an object with a list, is not carried over. Use a different key for each.
 
 ## Example: Secure Chat Application
 

@@ -58,41 +58,37 @@ function treeHasComputed(target: any): boolean {
   return hasComputed(target);
 }
 
-function isMarker(value: any): boolean {
-  return (
-    value &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    ("__new" in value ||
-      "__added" in value ||
-      "__removed" in value ||
-      "__old" in value ||
-      value.__circular === true)
-  );
-}
+export const isObj = (v: any): v is Record<string, any> =>
+  !!v && typeof v === "object";
+
+/** Names that `diff()` gives a meaning, in the order `patch()` checks them. */
+export const MARKERS = [
+  "__circular",
+  "__removed",
+  "__added",
+  "__new",
+  "__old",
+];
+
+/** The marker a change carries. Undefined for lists, values and nested changes. */
+export const markerOf = (change: any): string | undefined =>
+  isObj(change) && !Array.isArray(change)
+    ? MARKERS.find((m) => m in change)
+    : undefined;
 
 /** True when this patch can touch a live `computed()` key or computed subtree. */
 export function patchTouchesComputed(target: any, changes: any): boolean {
-  if (!target || typeof target !== "object" || !changes) return false;
+  if (!isObj(target)) return false;
   for (const key in changes) {
     if (isComputedKey(target, key)) return true;
     const current = liveValue(target, key);
     const change = changes[key];
     if (
-      change &&
-      typeof change === "object" &&
-      !Array.isArray(change) &&
-      !isMarker(change) &&
-      current &&
-      typeof current === "object"
-    ) {
-      if (patchTouchesComputed(current, change)) return true;
-    } else if (
-      current &&
-      typeof current === "object" &&
-      change &&
-      typeof change === "object" &&
-      hasComputed(current)
+      isObj(change) &&
+      isObj(current) &&
+      (Array.isArray(change) || markerOf(change)
+        ? hasComputed(current)
+        : patchTouchesComputed(current, change))
     )
       return true;
   }
@@ -104,7 +100,7 @@ export function patchTouchesComputed(target: any, changes: any): boolean {
  * `computed()` there, as `patch()` does.
  */
 export function copy(value: any, live?: any): any {
-  if (Array.isArray(value)) return value.map((item) => copy(item));
+  if (Array.isArray(value)) return value.map((item, i) => copy(item, liveValue(live, String(i))));
   if (!isPlain(value)) return value;
   const out: Record<string, any> = {};
   for (const key of Object.keys(value))
@@ -113,37 +109,14 @@ export function copy(value: any, live?: any): any {
   return out;
 }
 
-function omitComputed(snapshot: any, source: any): any {
-  if (Array.isArray(snapshot)) {
-    const rawArr = Array.isArray(source) ? raw(source) : [];
-    return snapshot.map((item: any, i: number) =>
-      omitComputed(item, rawArr[i]),
-    );
-  }
-  if (!isPlain(snapshot)) return snapshot;
-  const out: Record<string, any> = {};
-  const rawObj = source && typeof source === "object" ? raw(source) : source;
-  for (const key of Object.keys(snapshot)) {
-    if (rawObj && isComputed(rawObj[key])) continue;
-    out[key] = omitComputed(snapshot[key], rawObj?.[key]);
-  }
+/** Snapshot used for sync diffs, with read-only `computed()` keys omitted. */
+export function syncSnapshot<T extends StoreState>(store: T): T {
+  const snap = json(store) as any;
+  // json() returns the same object until something changes
+  let out = snapshots.get(snap);
+  if (!out)
+    snapshots.set(snap, (out = treeHasComputed(store) ? copy(snap, store) : snap));
   return out;
 }
 
-/** Snapshot used for sync diffs, with read-only `computed()` keys omitted. */
-export function syncSnapshot<T extends StoreState>(store: T): T {
-  const snap = json(store);
-  if (!treeHasComputed(store)) return snap;
-  const ctx = (store as any)?.[STORE_CTX]; // ctx: store subscription context
-  if (!ctx?.signals) return omitComputed(snap, store) as T;
-  const out: Record<string, any> = {};
-  for (const key of Object.keys(snap)) {
-    if (ctx.ck?.has?.(key)) continue; // ck: definedComputedKeys
-    const signal = ctx.signals.get(key);
-    out[key] = omitComputed(
-      snap[key],
-      signal && !(signal[0] as any).__del ? signal[0]() : undefined, // __del: deleted tombstone
-    );
-  }
-  return out as T;
-}
+const snapshots = new WeakMap<object, any>();

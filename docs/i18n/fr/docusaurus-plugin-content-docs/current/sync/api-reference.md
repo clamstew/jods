@@ -227,7 +227,7 @@ patch(remote, diff(json({ cards: [] }), json(local)));
 // remote.cards vaut ["c1"]
 ```
 
-Les diffs de tableaux conservent un tableau dense. Les suppressions en fin de liste réduisent `length`. Les réordonnancements et les splices réécrivent les index concernés.
+Les diffs de tableaux conservent un tableau dense. Les suppressions en fin de liste réduisent `length`. Les réordonnancements et les splices réécrivent les index concernés. Si la liste cible a changé entre-temps, un index au-delà de la fin ajoute à la fin, et une suppression referme son trou. Un emplacement mis à `undefined` reste vide.
 
 ## Référence des options
 
@@ -277,6 +277,8 @@ La règle s'applique dans les deux sens. Les valeurs bloquées ne sont pas envoy
 
 - Un chemin avec des points bloque ce chemin et tout ce qui se trouve en dessous. `*` correspond à n'importe quelle clé : `"users.*.email"`.
 - Un nom sans point, comme `"password"`, est bloqué à toute profondeur.
+- Dans une liste, une position comme `"coords.1"` bloque tous les éléments, car ils se déplacent. Dans `allowPaths`, elle n'en autorise aucun. Utilisez `*` pour les éléments d'une liste.
+- Avec `sensitiveKeys`, `allowPaths` ou `allowKeys`, les clés de données nommées `__old`, `__new`, `__added`, `__removed` ou `__circular` ne sont pas synchronisées. Ces noms marquent les changements dans les messages.
 - Quand le pair distant supprime un élément entier d'une liste, les valeurs bloquées qu'il contient disparaissent aussi. Les changements de liste sont envoyés par index : une suppression distante au milieu d'une liste peut donc laisser une valeur bloquée à côté d'un autre élément. Gardez les valeurs privées dans un objet indexé par id plutôt que dans les éléments de la liste.
 - `mapToPatch` et `onDiffSend` s'exécutent après cette vérification. N'y ajoutez pas de valeurs privées.
 
@@ -433,15 +435,18 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-Une modification refusée est ignorée, pas gardée pour plus tard : le message suivant contient seulement ce qui change ensuite.
+`filter` accepte ou refuse le message entier. Tout ce que contient un message refusé est ignoré définitivement, pas gardé pour plus tard. Pour suspendre la synchronisation, appelez `stopSync()` et rechargez l'état à la reprise.
 
 ## Ce que sync garantit
 
-Chaque écriture arrive de l'autre côté si trois conditions sont réunies :
+Une écriture de votre part arrive de l'autre côté si toutes ces conditions sont réunies :
 
 - **Un seul côté écrit chaque clé.** Si deux côtés modifient la même clé presque en même temps, ils peuvent finir avec des valeurs différentes. Cela vaut aussi pour les ajouts à une même liste : aucun élément ne devient un trou, mais l'ordre peut différer et un élément peut être perdu. Donnez à chaque côté sa propre clé, ou rangez les éléments par id dans un objet.
 - **Les messages arrivent dans l'ordre.** C'est le cas de WebSocket, `BroadcastChannel` et `MessagePort`, mais pas d'appels `fetch` séparés.
-- **Le socket reste ouvert, ou seul celui de l'émetteur se ferme.** Ce que vous écrivez pendant que votre socket est fermé est envoyé à sa réouverture. Les messages envoyés par les autres entre-temps ne sont pas répétés : rechargez l'état actuel après une déconnexion.
+- **Le socket reste ouvert, ou seul celui de l'émetteur se ferme.** Ce que vous écrivez pendant que votre socket est fermé est envoyé à sa réouverture. Les messages envoyés par les autres entre-temps ne sont pas répétés : rechargez l'état actuel après une déconnexion. Cela vaut pour un même objet socket qui se rouvre. Si vous créez un nouveau socket et rappelez `sync()`, ce qui a été écrit entre-temps n'est pas envoyé.
+- **Elle n'est pas faite pendant l'application d'un changement distant.** Un abonné qui écrit dans le store en réponse à un changement distant ne met à jour que son propre côté, pour que deux côtés ne se répondent pas sans fin.
+- **Le message ne dépasse pas `maxMessageSize`** et `filter` l'accepte. Sinon, il est abandonné.
+- **Une liste reste une liste.** Remplacer une liste par un objet, ou un objet par une liste, n'est pas transmis. Utilisez une clé différente pour chacun.
 
 ## Exemple : application de chat sécurisée
 

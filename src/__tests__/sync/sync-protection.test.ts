@@ -27,6 +27,128 @@ const setup = (initial: any, options: SyncOptions<any> = {}) => {
 
 const user = () => ({ user: { name: "Ann", password: "secret-1" }, n: 0 });
 
+describe("sync protection against data keys named like diff markers", () => {
+  const markers = ["__new", "__added", "__old", "__removed", "__circular"];
+
+  it.each(markers)("%s inside a value cannot remove a blocked value", (key) => {
+    for (const options of [
+      { sensitiveKeys: ["user.password"] },
+      { allowPaths: ["user.name", "user." + key] },
+    ]) {
+      const { s, receive } = setup(user(), options);
+      receive({ user: { __new: { [key]: 1 } } });
+      receive({ user: { __added: { [key]: { [key]: 1 } } } });
+      receive({ user: { [key]: 1 } });
+      expect(json(s).user.password).toBe("secret-1");
+    }
+  });
+
+  it.each(markers)("%s as a local key is not sent past the rules", (key) => {
+    const { s, sent } = setup(
+      { c: { pw: "ok", [key]: { pw: "SECRET-1" } } },
+      { allowPaths: ["c.pw"] }
+    );
+    s.c[key].pw = "SECRET-2";
+    s.c[key] = { pw: "SECRET-3" };
+    delete s.c[key];
+    s.c.pw = "sent";
+    expect(JSON.stringify(sent)).not.toContain("SECRET");
+    expect(JSON.stringify(sent)).toContain("sent");
+  });
+
+  it("a remote cannot create one", () => {
+    const { s, receive } = setup(
+      { rooms: { lobby: { token: "t" } } },
+      { sensitiveKeys: ["rooms.*.token"] }
+    );
+    receive({ rooms: { __added: { __new: { title: "x" } } } });
+    expect(Object.keys(json(s).rooms)).toEqual(["lobby"]);
+  });
+});
+
+describe("sync rules on lists, entries and empty values", () => {
+  it("a position in a rule blocks every item, and allows none", () => {
+    const a = setup({ pair: ["public", "SECRET"] }, { sensitiveKeys: ["pair.1"] });
+    a.receive({ pair: { 0: { __added: "EVIL" }, 9: { __added: "EVIL" } } });
+    expect(json(a.s)).toEqual({ pair: ["public", "SECRET"] });
+    a.s.pair.shift();
+    a.s.pair[0] = "new";
+    expect(JSON.stringify(a.sent)).not.toContain("SECRET");
+
+    const b = setup({ pair: ["public", "SECRET"] }, { allowPaths: ["pair.0"] });
+    b.s.pair.reverse();
+    expect(JSON.stringify(b.sent)).not.toContain("SECRET");
+  });
+
+  it("keeps a blocked key private when its parent becomes a list", () => {
+    const { s, sent } = setup({ box: { pw: "SECRET" } }, { sensitiveKeys: ["box.pw"] });
+    s.box = ["x"];
+    expect(JSON.stringify(sent)).toBe('[{"box":{"0":{"__added":"x"}}}]');
+  });
+
+  it("a number still names an object key", () => {
+    const { s, sent } = setup({ byId: { 1: "a", 2: "b" } }, { sensitiveKeys: ["byId.1"] });
+    s.byId[1] = "x";
+    s.byId[2] = "y";
+    expect(sent).toEqual([{ byId: { 2: { __old: "b", __new: "y" } } }]);
+  });
+
+  it("removing an entry, or the whole map, keeps what `*` blocks in it", () => {
+    const users = () => ({ ann: { name: "a", email: "A" }, bob: { name: "b", email: "B" } });
+    const { s, receive } = setup({ users: users() }, { sensitiveKeys: ["users.*.email"] });
+    receive({ users: { ann: { __removed: true } } });
+    expect(json(s).users).toEqual({ ...users(), ann: { email: "A" } });
+    receive({ users: { __removed: true } });
+    expect(json(s).users).toEqual({ ann: { email: "A" }, bob: { email: "B" } });
+  });
+
+  it("a null value does not block what the remote may set", () => {
+    const { s, receive } = setup({ user: null }, { allowPaths: ["user.name"] });
+    receive({ user: { __new: { name: "Ann", token: "t" } } });
+    expect(json(s)).toEqual({ user: { name: "Ann" } });
+  });
+
+  it("setting a parent to null clears everything that is not blocked", () => {
+    const { s, receive } = setup(user(), { sensitiveKeys: ["user.password"] });
+    receive({ user: { __old: { name: "Ann" }, __new: null } });
+    expect(json(s).user).toEqual({ password: "secret-1" });
+  });
+
+  it("a trailing .* blocks that path only, and * blocks every key", () => {
+    const a = setup({ secrets: { k: 1 }, team: { secrets: 1 } }, { sensitiveKeys: ["secrets.*"] });
+    a.receive({ secrets: { k: 2 }, team: { secrets: 2 } });
+    expect(json(a.s)).toEqual({ secrets: { k: 1 }, team: { secrets: 2 } });
+    const b = setup({ a: 1 }, { sensitiveKeys: ["*"] });
+    b.receive({ a: 2 });
+    b.s.a = 3;
+    expect([json(b.s), b.sent]).toEqual([{ a: 3 }, []]);
+  });
+
+  it.each([true, 1, "x", {}, Promise.resolve()])(
+    "onPatchReceive returning %s still applies the patch",
+    (result) => {
+      const { s, receive } = setup({ n: 0 }, { onPatchReceive: () => result as any });
+      receive({ n: 1 });
+      expect(json(s)).toEqual({ n: 1 });
+    }
+  );
+
+  it("onPatchReceive may edit the message in place", () => {
+    const { s, receive } = setup(
+      { n: 0 },
+      { onPatchReceive: (m: any) => void (m.changes = { n: 5 }) }
+    );
+    receive({ n: 1 });
+    expect(json(s)).toEqual({ n: 5 });
+  });
+
+  it("ignores changes that are not an object", () => {
+    const { s, receive } = setup({ n: 0 }, { sensitiveKeys: ["x"] });
+    receive("abc");
+    expect(json(s)).toEqual({ n: 0 });
+  });
+});
+
 describe("sync sensitiveKeys", () => {
   const options = { sensitiveKeys: ["user.password"] };
 
@@ -291,7 +413,7 @@ describe("sync protection, random stores and messages", () => {
   let seed: number;
   beforeEach(() => void (seed = 7));
   const rnd = (n: number) => {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    seed = (seed * 16807) % 2147483647;
     return (seed >> 8) % n;
   };
   const KEYS = ["a", "b", "pw"];
@@ -315,6 +437,7 @@ describe("sync protection, random stores and messages", () => {
     if (k === 5) return null;
     const out: any = {};
     for (const key of [...KEYS, "0", "1"]) if (rnd(2)) out[key] = attack(depth - 1);
+    if (!rnd(6)) out[["__new", "__added", "__old", "__circular"][rnd(4)]] = attack(depth - 1);
     return out;
   };
   /** Secrets with their paths, leaving out those inside list items */
