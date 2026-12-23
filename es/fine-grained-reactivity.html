@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.66d35288.css">
-<script src="/es/assets/js/runtime~main.638e1295.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.e8ddcc90.js" defer="defer"></script>
 <script src="/es/assets/js/main.6576878f.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -51,6 +51,7 @@
 <li>Una lista de parámetros con un parámetro con nombre, incluido un parámetro desestructurado, un parámetro rest o un valor por defecto, marca un lector de instantáneas. Esos suscriptores reciben una instantánea plana segura para structuredClone, también después de escrituras anidadas.</li>
 <li>Las escrituras anidadas mantienen la misma identidad de array u objeto en el store, en <code>getState()</code> y en las lecturas de <code>computed()</code> de esa clave. Después de <code>store.items.push(2)</code>, <code>store.items</code>, <code>getState().items</code> y <code>computed(() =&gt; store.items)()</code> son la misma referencia que antes de la escritura. Compara el contenido, o un campo como <code>length</code>, cuando una comprobación de referencia pretende detectar un cambio en su sitio. Un hijo con <code>React.memo</code> que recibe <code>state.items</code> y compara esa prop por referencia puede saltarse una actualización después de una escritura así.</li>
 <li>Las lecturas de la lista de claves también se rastrean. <code>Object.keys()</code>, el operador spread, <code>for...in</code>, <code>in</code> y la lectura de una clave que aún no existe reciben el aviso cuando esa clave se añade o se elimina, tanto en el store como en objetos anidados.</li>
+<li>Todos los suscriptores se ejecutan en cada escritura, y el primer error se lanza después. Si un suscriptor lanza un error, los demás se ejecutan igual, <code>json()</code> queda al día y el código que hizo la escritura recibe el error. Esto vale para asignaciones, métodos de array, <code>delete</code>, <code>setState()</code>, el setter de un <code>computed</code> y el final de un <code>batch()</code>.</li>
 </ol>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="-alcance-del-seguimiento-de-dependencias">🎯 Alcance del seguimiento de dependencias<a href="#-alcance-del-seguimiento-de-dependencias" class="hash-link" aria-label="Enlace directo al 🎯 Alcance del seguimiento de dependencias" title="Enlace directo al 🎯 Alcance del seguimiento de dependencias">​</a></h3>
 <p>Para <code>store.subscribe()</code>, las dependencias se <strong>vuelven a seguir en cada notificación</strong> (y en la llamada inicial). El callback se ejecuta bajo el suscriptor de seguimiento, se desconectan las suscripciones anteriores a señales y computed, y solo se registran de nuevo las claves y los computed leídos en esa ejecución. Las claves que empiezas a leer después de que una condición cambie reciben actualizaciones posteriores, y las claves que dejas de leer ya no notifican a ese suscriptor. (<code>computed()</code> también vuelve a seguir dependencias en cada recálculo.)</p>

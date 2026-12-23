@@ -32,6 +32,7 @@ Quand vous vous abonnez à un store, JODS utilise un mécanisme automatique de s
 4. Une liste de paramètres avec un paramètre nommé, y compris un paramètre déstructuré, un paramètre rest ou une valeur par défaut, marque un lecteur d'instantané. Ces abonnés reçoivent un instantané simple, compatible structuredClone, y compris après des écritures imbriquées.
 5. Les écritures imbriquées conservent la même identité de tableau ou d'objet sur le store, `getState()` et les lectures `computed()` de cette clé. Après `store.items.push(2)`, `store.items`, `getState().items` et `computed(() => store.items)()` sont la même référence qu'avant l'écriture. Comparez le contenu, ou un champ comme `length`, quand une vérification de référence vise à détecter un changement sur place. Un enfant `React.memo` qui reçoit `state.items` et compare cette prop par référence peut sauter une mise à jour après une telle écriture.
 6. Les lectures de la liste des clés sont suivies aussi. `Object.keys()`, la décomposition (spread), `for...in`, `in` et la lecture d'une clé qui n'existe pas encore sont prévenus quand cette clé est ajoutée ou supprimée, sur le store comme sur les objets imbriqués.
+7. Chaque abonné s'exécute à chaque écriture, et la première erreur est levée ensuite. Si un abonné lève une erreur, les autres s'exécutent quand même, `json()` est à jour et le code qui a fait l'écriture reçoit l'erreur. Cela vaut pour les affectations, les méthodes de tableau, `delete`, `setState()`, le setter d'un `computed` et la fin d'un `batch()`.
 
 ### 🎯 Portée du suivi des dépendances
 

@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.66d35288.css">
-<script src="/fr/assets/js/runtime~main.9fddf384.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.75b5517d.js" defer="defer"></script>
 <script src="/fr/assets/js/main.67faf667.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -51,6 +51,7 @@
 <li>Une liste de paramètres avec un paramètre nommé, y compris un paramètre déstructuré, un paramètre rest ou une valeur par défaut, marque un lecteur d&#x27;instantané. Ces abonnés reçoivent un instantané simple, compatible structuredClone, y compris après des écritures imbriquées.</li>
 <li>Les écritures imbriquées conservent la même identité de tableau ou d&#x27;objet sur le store, <code>getState()</code> et les lectures <code>computed()</code> de cette clé. Après <code>store.items.push(2)</code>, <code>store.items</code>, <code>getState().items</code> et <code>computed(() =&gt; store.items)()</code> sont la même référence qu&#x27;avant l&#x27;écriture. Comparez le contenu, ou un champ comme <code>length</code>, quand une vérification de référence vise à détecter un changement sur place. Un enfant <code>React.memo</code> qui reçoit <code>state.items</code> et compare cette prop par référence peut sauter une mise à jour après une telle écriture.</li>
 <li>Les lectures de la liste des clés sont suivies aussi. <code>Object.keys()</code>, la décomposition (spread), <code>for...in</code>, <code>in</code> et la lecture d&#x27;une clé qui n&#x27;existe pas encore sont prévenus quand cette clé est ajoutée ou supprimée, sur le store comme sur les objets imbriqués.</li>
+<li>Chaque abonné s&#x27;exécute à chaque écriture, et la première erreur est levée ensuite. Si un abonné lève une erreur, les autres s&#x27;exécutent quand même, <code>json()</code> est à jour et le code qui a fait l&#x27;écriture reçoit l&#x27;erreur. Cela vaut pour les affectations, les méthodes de tableau, <code>delete</code>, <code>setState()</code>, le setter d&#x27;un <code>computed</code> et la fin d&#x27;un <code>batch()</code>.</li>
 </ol>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="-portée-du-suivi-des-dépendances">🎯 Portée du suivi des dépendances<a href="#-portée-du-suivi-des-dépendances" class="hash-link" aria-label="Lien direct vers 🎯 Portée du suivi des dépendances" title="Lien direct vers 🎯 Portée du suivi des dépendances">​</a></h3>
 <p>Pour <code>store.subscribe()</code>, les dépendances sont <strong>resuivies à chaque notification</strong> (et lors de l&#x27;appel initial). Le callback s&#x27;exécute sous l&#x27;abonné de suivi, les abonnements précédents aux signaux et aux computed sont détachés, et seules les clés et les computed lus lors de cette exécution sont réenregistrés. Les clés que vous commencez à lire après qu&#x27;une condition a basculé reçoivent les mises à jour suivantes, et les clés que vous cessez de lire ne notifient plus cet abonné. (<code>computed()</code> resuit aussi les dépendances à chaque recalcul.)</p>

@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.66d35288.css">
-<script src="/fr/assets/js/runtime~main.9fddf384.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.75b5517d.js" defer="defer"></script>
 <script src="/fr/assets/js/main.67faf667.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -254,7 +254,7 @@
 <li>Traite les abonnés qui n&#x27;accèdent à aucune propriété comme des abonnés globaux (notifiés à tout changement, y compris les écritures imbriquées sur place)</li>
 <li>Traite un abonné comme un lecteur d&#x27;instantané lorsque sa liste de paramètres a un paramètre nommé, y compris un paramètre déstructuré, un paramètre rest ou une valeur par défaut. Les lecteurs d&#x27;instantané reçoivent un objet d&#x27;état simple compatible structuredClone, y compris après des écritures imbriquées telles que <code>push</code> et l&#x27;affectation par index. Le texte dans le corps de la fonction ne compte pas comme intention d&#x27;instantané.</li>
 </ol>
-<p>Si un abonné lève une erreur, l&#x27;erreur est relancée vers le code qui a effectué le changement, et les abonnés suivants s&#x27;exécutent quand même.</p>
+<p>Chaque abonné s&#x27;exécute à chaque écriture, et la première erreur est levée ensuite, vers le code qui a effectué le changement.</p>
 <p>Lors de l&#x27;appel à <code>unsubscribe()</code> :</p>
 <ol>
 <li>L&#x27;abonné est immédiatement retiré de toutes les cartes internes de suivi</li>

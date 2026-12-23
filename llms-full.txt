@@ -1206,7 +1206,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
 - Use `reconcileList` from `jods/list` when rows contain inputs or must keep focus.
-- Add `jods/persist` (**4.70 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.76 kB**) for undo and redo. Unused subpaths add **0 B**.
+- Add `jods/persist` (**4.70 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.80 kB**) for undo and redo. Unused subpaths add **0 B**.
 
 ### 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
@@ -2405,7 +2405,7 @@ The `subscribe` function automatically:
 4. Treats subscribers that don't access any properties as global subscribers (notified on any change, including in-place nested writes)
 5. Treats a subscriber as a snapshot reader when its parameter list has a named parameter, including a destructured parameter, a rest parameter, or a default value. Snapshot readers receive a plain structuredClone-safe state object, including after nested writes such as `push` and index assignment. Text in the function body does not count as snapshot intent.
 
-If a subscriber throws, the error is rethrown to the code that made the change, and later subscribers still run.
+Every subscriber runs for every write, and the first error is thrown after that, to the code that made the change.
 
 When calling `unsubscribe()`:
 
@@ -8725,7 +8725,7 @@ commitBatch();
 
 `isBatchActive()` reports whether any batch is currently open.
 
-Each store keeps its own batch frames. Batching one store does not defer writes or nested array flushes on a different store. If a nested `batch()` throws, only that nested batch unwinds; an outer batch that catches the error still commits, and batches on other stores stay open.
+Each store keeps its own batch frames. Batching one store does not defer writes or nested array flushes on a different store. If a nested `batch()` throws, only that nested batch unwinds; an outer batch that catches the error still commits, and batches on other stores stay open. If `fn` leaves a `beginBatch()` open, later writes to that store wait for its `commitBatch()`.
 
 ### Best Practices
 
@@ -8989,6 +8989,7 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 4. A parameter list with a named parameter, including a destructured parameter, a rest parameter, or a default value marks a snapshot reader. Those subscribers receive a plain structuredClone-safe snapshot, including after nested writes.
 5. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. After `store.items.push(2)`, `store.items`, `getState().items`, and `computed(() => store.items)()` are the same reference as before the write. Compare contents, or a field such as `length`, when a reference check is meant to detect an in-place change. A `React.memo` child that receives `state.items` and compares that prop by reference can skip an update after such a write.
 6. Reads of the key list are tracked too. `Object.keys()`, spread, `for...in`, `in`, and reading a key that does not exist yet all hear about it when that key is added or deleted, on the store and on nested objects.
+7. Every subscriber runs for every write, and the first error is thrown after that. If a subscriber throws, the others still run, `json()` is up to date, and the code that made the write gets the error. This holds for assignments, array methods, `delete`, `setState()`, a computed's setter, and the end of a `batch()`.
 
 #### 🎯 Dependency tracking scope
 
@@ -14507,24 +14508,24 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | --- | --- | ---: | --- |
 | Core `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | Full main `jods` | `import * from "jods"` | 6.69 kB | - |
-| `jods/batch` | `jods/batch` | 1.77 kB | - |
+| `jods/batch` | `jods/batch` | 1.62 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 3.07 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
-| `jods/history` | `jods/history` | 3.76 kB | - |
+| `jods/history` | `jods/history` | 3.80 kB | - |
 | `jods/persist` | `jods/persist` | 4.70 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 741 B | - |
 | `jods/persist/session` | `jods/persist/session` | 742 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.10 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
-| `jods/sync` | `jods/sync` | 5.29 kB | - |
-| `jods/stream` | `jods/stream` | 3.26 kB | - |
+| `jods/sync` | `jods/sync` | 5.30 kB | - |
+| `jods/stream` | `jods/stream` | 3.16 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 10.19 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.99 kB | `preact` |
+| `jods/react` | `jods/react` | 10.14 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.95 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 14.20 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 14.13 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
@@ -14540,7 +14541,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**4.98 kB** gzipped for `{ store }` (full main is **6.79 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.77 kB**) only when you need coalesced updates.
+**4.92 kB** gzipped for `{ store }` (full main is **6.74 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.62 kB**) only when you need coalesced updates.
 
 #### Store + Web Components / HTML templates
 
@@ -14566,7 +14567,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**10.19 kB**, React itself not counted) + persist (**4.70 kB**) + history (**3.76 kB**), on top of the core store you already use.
+React binding (**10.14 kB**, React itself not counted) + persist (**4.70 kB**) + history (**3.80 kB**), on top of the core store you already use.
 
 #### Full-stack React Router / Remix
 
@@ -14578,7 +14579,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**14.20 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
+**14.13 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
 
 ### 🛠️ How to re-measure
 

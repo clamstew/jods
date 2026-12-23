@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.66d35288.css">
-<script src="/es/assets/js/runtime~main.638e1295.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.e8ddcc90.js" defer="defer"></script>
 <script src="/es/assets/js/main.6576878f.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -254,7 +254,7 @@
 <li>Trata a los suscriptores que no acceden a ninguna propiedad como suscriptores globales (notificados ante cualquier cambio, incluidas escrituras anidadas in situ)</li>
 <li>Trata a un suscriptor como lector de instantáneas cuando su lista de parámetros tiene un parámetro con nombre, incluido un parámetro desestructurado, un parámetro rest o un valor por defecto. Los lectores de instantáneas reciben un objeto de estado plano seguro para structuredClone, incluso tras escrituras anidadas como <code>push</code> y asignación por índice. El texto en el cuerpo de la función no cuenta como intención de instantánea.</li>
 </ol>
-<p>Si un suscriptor lanza un error, el error se relanza al código que hizo el cambio, y los suscriptores posteriores siguen ejecutándose.</p>
+<p>Todos los suscriptores se ejecutan en cada escritura, y el primer error se lanza después, al código que hizo el cambio.</p>
 <p>Al llamar a <code>unsubscribe()</code>:</p>
 <ol>
 <li>El suscriptor se elimina de inmediato de todos los mapas internos de rastreo</li>

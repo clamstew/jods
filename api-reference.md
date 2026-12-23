@@ -1141,7 +1141,7 @@ The `subscribe` function automatically:
 4. Treats subscribers that don't access any properties as global subscribers (notified on any change, including in-place nested writes)
 5. Treats a subscriber as a snapshot reader when its parameter list has a named parameter, including a destructured parameter, a rest parameter, or a default value. Snapshot readers receive a plain structuredClone-safe state object, including after nested writes such as `push` and index assignment. Text in the function body does not count as snapshot intent.
 
-If a subscriber throws, the error is rethrown to the code that made the change, and later subscribers still run.
+Every subscriber runs for every write, and the first error is thrown after that, to the code that made the change.
 
 When calling `unsubscribe()`:
 

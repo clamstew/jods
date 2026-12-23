@@ -73,6 +73,8 @@ commitBatch();
 
 `isBatchActive()` indique si un lot est actuellement ouvert.
 
+Si `fn` laisse un `beginBatch()` ouvert, les écritures suivantes sur ce store attendent son `commitBatch()`.
+
 ## Bonnes pratiques
 
 ### ✅ Sortez la logique de lots des composants

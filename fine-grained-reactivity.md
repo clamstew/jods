@@ -32,6 +32,7 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 4. A parameter list with a named parameter, including a destructured parameter, a rest parameter, or a default value marks a snapshot reader. Those subscribers receive a plain structuredClone-safe snapshot, including after nested writes.
 5. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. After `store.items.push(2)`, `store.items`, `getState().items`, and `computed(() => store.items)()` are the same reference as before the write. Compare contents, or a field such as `length`, when a reference check is meant to detect an in-place change. A `React.memo` child that receives `state.items` and compares that prop by reference can skip an update after such a write.
 6. Reads of the key list are tracked too. `Object.keys()`, spread, `for...in`, `in`, and reading a key that does not exist yet all hear about it when that key is added or deleted, on the store and on nested objects.
+7. Every subscriber runs for every write, and the first error is thrown after that. If a subscriber throws, the others still run, `json()` is up to date, and the code that made the write gets the error. This holds for assignments, array methods, `delete`, `setState()`, a computed's setter, and the end of a `batch()`.
 
 ### 🎯 Dependency tracking scope
 
