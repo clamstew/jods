@@ -469,11 +469,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
         });
         context.globals.forEach(notifyOne);
 
-        const error = flushPendingComputedSubscribers((callback) => {
-          const sub = context.cbMap.get(callback);
-          if (sub) notifyOne(sub);
-          else callback();
-        });
+        const error = flushPendingComputedSubscribers();
         firstError ??= error;
       } finally {
         close();

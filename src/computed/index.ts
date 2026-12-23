@@ -26,14 +26,6 @@ export {
  */
 export const COMPUTED_IS_DIRTY = /*#__PURE__*/ Symbol();
 
-/**
- * Root global object used to detect unbound `this` in the computed getter.
- * Resolved once at module load so hot paths avoid repeated `typeof window`
- * checks (from #73 — keep production `computed` free of debug noise).
- */
-const GLOBAL_ROOT: object | undefined =
-  typeof globalThis !== "undefined" ? globalThis : undefined;
-
 /** Guard synchronous markDirty cascades against A↔B cycles. */
 let dirtyCascadeDepth = 0;
 
@@ -128,7 +120,7 @@ export function computed<T, S = any>(
     // Prefer an explicit `this` (store property access). Unbound calls land on
     // the global root — fall back to the passed instance or last known store.
     const context =
-      this !== undefined && this !== GLOBAL_ROOT ? this : inst || storeRef;
+      this !== undefined && this !== globalThis ? this : inst || storeRef;
 
     if (context !== lastThisContext) {
       if (context && typeof context === "object") storeRef = context;
@@ -158,20 +150,25 @@ export function computed<T, S = any>(
       isDirty = false;
       (markDirty as any).__g = 0; // __g: global dependency flag
 
-      // Let go of deleted keys, so ones it no longer reads do not pile up.
-      for (const read of tombstones) {
-        read.subscribers.delete(markDirty);
-        // sc: subscriptionContext; __del: tombstone, [key]
-        if (read.__del) pruneIdleTombstones(read.sc, read.__del);
-      }
+      const held = [...tombstones];
       tombstones.clear();
+      let done = 0;
 
       setCurrentSubscriber(markDirty);
 
       try {
         cachedValue = fn.call(context);
+        done = 1;
       } finally {
         setCurrentSubscriber(currentOuterSubscriber);
+        // Let go of the deleted keys it no longer reads, so they do not pile
+        // up. A run that threw may not have reached them: keep those.
+        for (const read of held)
+          if (!done) tombstones.add(read);
+          else if (read.__del && !tombstones.has(read)) { // __del: tombstone, [key]
+            read.subscribers.delete(markDirty);
+            pruneIdleTombstones(read.sc, read.__del); // sc: subscriptionContext
+          }
       }
     }
 
