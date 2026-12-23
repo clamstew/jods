@@ -434,9 +434,12 @@ describe("jods/persist after a failed load", () => {
     });
   });
 
-  it("a remount during an outage keeps saving to the spare storage", async () => {
+  it.each([
+    ["that loaded data", { k: '{"todos":["one"]}' }],
+    ["that found nothing, then saved", {}],
+  ])("a remount during an outage keeps saving to the spare storage: a store %s", async (_n, first) => {
     let down = false;
-    const server = memory({ k: '{"todos":["one"]}' });
+    const server = memory(first as any);
     const spare = memory({});
     const call = (fn: any) => async (...args: any[]) => {
       if (down) throw new Error("503");
@@ -451,7 +454,11 @@ describe("jods/persist after a failed load", () => {
     const storage = createFallbackStorage([api, spare.storage]);
     const onError = vi.fn();
     const s = store<any>({ todos: [] });
-    (await persist(storage, s, { key: "k", onError }))();
+    const leave = await persist(storage, s, { key: "k", onError });
+    if (!s.todos.length) s.todos.push("one");
+    await settle();
+    expect(JSON.parse(server.data.k).todos).toEqual(["one"]);
+    leave();
     down = true;
     const stop = await persist(storage, s, { key: "k", onError });
     expect(onError).toHaveBeenCalledTimes(1); // the failed read is reported
@@ -460,6 +467,31 @@ describe("jods/persist after a failed load", () => {
     expect(JSON.parse(spare.data.k).todos).toEqual(["one", "offline"]);
     stop();
   });
+
+  it.each(["sync", "async"])(
+    "%s: a remounted store does not replace a value it could not load or back up",
+    async (kind) => {
+      const m = memory({ k: '{"todos":["one"]}' });
+      const base = {
+        ...m.storage,
+        setItem: (k: string, v: string) =>
+          k.endsWith(".backup") ? boom() : m.storage.setItem(k, v),
+      };
+      const storage: any = kind === "async" ? asAsync(base as any) : base;
+      const onError = vi.fn();
+      const options = { key: "k", onError, validate: (v: any) => Array.isArray(v.todos) };
+      const s = store<any>({ todos: [] });
+      (await persist(storage, s, options as any))();
+      const newer = '{"items":["from a newer version"]}';
+      m.data.k = newer;
+      const stop = await persist(storage, s, options as any);
+      s.todos.push("two");
+      await settle();
+      expect(m.data.k).toBe(newer);
+      expect(onError.mock.calls.map((c) => c[1])).toEqual(["load", "save"]);
+      stop();
+    }
+  );
 
   // A stored value may only disappear if it was loaded, or was backed up.
   it("never loses a stored value in random runs", async () => {

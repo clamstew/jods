@@ -29,3 +29,6 @@ bench/.size-*/
 .env
 .env.local
 .env.*.local
+
+# pnpm fuzz
+scripts/fuzz/repros/

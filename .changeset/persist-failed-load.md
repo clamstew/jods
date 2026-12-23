@@ -8,4 +8,4 @@ Stop `jods/persist` from replacing stored data it could not load. Before, a cut-
 - **Breaking:** nothing is written on first load any more, only after the app changes the store or when loading changed the value. This also stops a second tab from undoing the first tab's edit.
 - **Breaking:** `createAPIStorage`, `createEncryptedStorage` and `createFallbackStorage` throw when a read fails, instead of returning `null`. `persist()` passes the error to `onError`.
 - `clearPersisted()` also removes the backup.
-- When `createFallbackStorage` could not read a key from a storage, it saves that key to the next storage until a read works. If it had read the key before, `persist()` reports the failed read, and a store that loaded the data earlier keeps saving.
+- When `createFallbackStorage` could not read a key from a storage, it saves that key to the next storage until a read works. If it had read the key before, `persist()` reports the failed read, and a store that has already read the key keeps saving.

@@ -58,7 +58,7 @@ export function persist<T extends Record<string, any>>(
   markStoresAsPersisted(stores, key, storage);
 
   let failed = false; // the stored value is there but could not be loaded
-  const seen = stores.every((store) => {
+  let seen = stores.every((store) => {
     const from = sources.get(store);
     return from?.key === key && from.storage === storage;
   });
@@ -136,7 +136,8 @@ export function persist<T extends Record<string, any>>(
     const early = now && !same(before, now) ? { before, now, lists } : undefined;
     failed ||= !loadStored(stored, stores, options, handleError, early);
     loaded = stored;
-    if (stored && !failed)
+    seen &&= !stored; // a value that is there is never replaced without a backup
+    if (!failed)
       stores.forEach((store) => sources.set(store, { key, storage }));
 
     // If loadOnlyMode is true, don't subscribe to changes

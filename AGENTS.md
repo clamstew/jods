@@ -70,6 +70,7 @@ Verified against root `package.json` and `.github/workflows/ci.yml` / `bench.yml
 | Coverage | `pnpm test:coverage` |
 | Size limits | `pnpm size` (after build) |
 | Benchmarks | `pnpm bench` (or `pnpm bench:runtime` / `pnpm bench:size`) |
+| Compare behaviour with `main` using random programs | `pnpm fuzz` (see `scripts/fuzz/README.md`) |
 | Docs build | `pnpm docs:build` |
 | Docs dev | `pnpm docs:dev` |
 | Changeset | `pnpm changeset` |
