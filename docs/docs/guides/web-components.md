@@ -296,6 +296,8 @@ a.items = [...a.items, "x"]; // reactive replace
 
 ### Lists and inputs {#lists-and-inputs}
 
+In `jods/html`, start with [`key=${id}` on the row](#jodshtml-tagged-templates-293-kb-gzip). Use `jods/list` with `jods/h` or hand-built nodes, or when you need its focus restore in every browser.
+
 Keyed lists reuse row nodes by id so an `<input>` inside a row keeps focus across reorder, insert, and delete. Import `reconcileList` from optional `jods/list`. Apps that do not use it pay **0 B** on `jods`, `jods/element`, `jods/h`, and `jods/html`. Size: [When to use which](#when-to-use-which).
 
 `reconcileList(parent, items, keyOf, render)`:
@@ -404,7 +406,7 @@ class TodoList extends JodsElement {
 TodoList.define("x-todo-list");
 ```
 
-`html` child arrays stay positional. The stable `this.ul` node is what keeps row identity.
+This example does not use `key`, so the stable `this.ul` node is what keeps row identity. With `key=${item.id}` on each `<li>`, `html` does that for you and you can drop `this.ul` and `jods/list`.
 
 :::tip 🪶 Smaller bundle swap
 Need the same list with `jods/h`? Open the details below, or see the short `jods/h` list snippet in [Reference](#reference-jodsh-list).
