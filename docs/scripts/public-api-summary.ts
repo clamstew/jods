@@ -32,6 +32,7 @@ const ENTRY_FILES: Record<string, string> = {
   "./html": "html/index.ts",
   "./list": "list/index.ts",
   "./batch": "batch/index.ts",
+  "./i18n": "i18n/index.ts",
 };
 
 const SKIP_EXPORT_NAMES = new Set([

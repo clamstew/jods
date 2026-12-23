@@ -211,6 +211,16 @@
         "types": "./dist/batch/index.d.cts",
         "default": "./dist/batch.cjs"
       }
+    },
+    "./i18n": {
+      "import": {
+        "types": "./dist/i18n/index.d.ts",
+        "default": "./dist/i18n.js"
+      },
+      "require": {
+        "types": "./dist/i18n/index.d.cts",
+        "default": "./dist/i18n.cjs"
+      }
     }
   },
   "files": [
@@ -271,6 +281,9 @@
       ],
       "batch": [
         "./dist/batch/index.d.ts"
+      ],
+      "i18n": [
+        "./dist/i18n/index.d.ts"
       ]
     }
   },

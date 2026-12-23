@@ -48,6 +48,7 @@ export default defineConfig(({ command }) => ({
         html: resolve(__dirname, "src/html/index.ts"),
         list: resolve(__dirname, "src/list/index.ts"),
         batch: resolve(__dirname, "src/batch/index.ts"),
+        i18n: resolve(__dirname, "src/i18n/index.ts"),
       },
       formats: ["es", "cjs"],
     },

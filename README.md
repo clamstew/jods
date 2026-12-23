@@ -66,6 +66,7 @@ npm install jods
 | 📸 **`json()` snapshots** | Cached, structural sharing |
 | 🔍 **`diff()`** | Change detection baked in |
 | 🔋 **Batched updates** | `batch(store, fn)` from `jods/batch` |
+| 🌍 **Localization** | Opt-in `jods/i18n` over a plain locale + messages store |
 | 🧱 **Web Components** | `jods/element` + optional `jods/html` / `jods/h` / `jods/list` |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💿 **Remix / React Router** | Loaders, forms, hydration, optimistic updates |
@@ -165,6 +166,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | --- | --- | ---: | --- |
 | `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.94 kB** (`{ store }`); full main **6.76 kB** | [API](https://jods.run/api-reference) |
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.74 kB** | [Batch](https://jods.run/batch) |
+| `jods/i18n` | `i18n` | **624 B** | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define` | **1.99 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | **3.04 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/h` | `h` | **401 B** | [Web Components](https://jods.run/guides/web-components) |
