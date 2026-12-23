@@ -23,12 +23,12 @@ CONSTANTS
   CanUnload,     \* TRUE: a tab may go away with its timer pending
   CanClear,      \* TRUE: the user may clear the key once every tab has stopped
   WritersOf,     \* "any" | "disjoint" (each key written by one tab) | "single"
-  CancelOnStop,  \* FALSE = code today: stop() leaves the debounce timer armed
-  LoadMerges,    \* FALSE = code today: loaded data overwrites writes made while loading
-  SkipUnchanged, \* FALSE = code today: a tab saves on start even if nothing was stored or changed
-  FlushOnStop,   \* FALSE = code today: stop() does not save what is waiting
-  OneAtATime,    \* FALSE = code today: a tab starts a save while its last one is in flight
-  SaveOnSubscribe, \* TRUE = code today: subscribing schedules a save at once
+  CancelOnStop,  \* FALSE: stop() leaves the debounce timer armed
+  LoadMerges,    \* FALSE: loaded data overwrites writes made while loading
+  SkipUnchanged, \* FALSE: a tab saves on start even if nothing was stored or changed
+  FlushOnStop,   \* FALSE: stop() does not save what is waiting
+  OneAtATime,    \* FALSE: a tab starts a save while its last one is in flight
+  SaveOnSubscribe, \* TRUE: subscribing schedules a save at once
   SameDebounce    \* TRUE: every tab uses the same debounceMs, so timers fire in the order they were (re)armed
 
 None == <<>>   \* "nothing stored" (the empty function)

@@ -7,6 +7,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { HERE } from "./tlc.mjs";
 import { conformance } from "./graph.mjs";
+import { today, wrong } from "./today.mjs";
 
 const DIST = process.env.JODS_DIST || path.resolve(HERE, "../../../dist");
 const { store, json } = await import(pathToFileURL(path.join(DIST, "index.js")).href);
@@ -63,7 +64,7 @@ function world(c) {
       for (const t of c.Tabs) rank[t] = 0;
       timers.forEach((t, i) => (rank[t.tab] = i + 1)); // timers[] is in arming order
       return {
-        disk: disk === null ? null : JSON.parse(disk),
+        disk: disk ? JSON.parse(disk) : null,
         store: Object.fromEntries(c.Tabs.map((t) => [t, json(tabs[t].s)])),
         timer: rank,
         flight: flight.map((f) => JSON.parse(f.value)),
@@ -74,10 +75,8 @@ function world(c) {
 const none = (v) => (Array.isArray(v) && v.length === 0 ? null : v);
 const modelView = (st) => ({ disk: none(st.disk), store: st.store, timer: st.timer, flight: st.flight.map((f) => f.v) });
 
-// The constants that describe the code as it is today.
-const TODAY = { CancelOnStop: false, LoadMerges: false, SaveOnSubscribe: true, SkipUnchanged: false, FlushOnStop: false, OneAtATime: false, ...JSON.parse(process.env.JODS_MODEL || "{}") };
-// JODS_MODEL='{"Rule":false}' overrides rules, to check a fix against the repaired model before flipping TODAY.
-const base = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: false, MaxWrites: 3, CanUnload: false, CanClear: true, WritersOf: "any", SameDebounce: true, ...TODAY };
+const base = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: false, MaxWrites: 3, CanUnload: false, CanClear: true, WritersOf: "any", SameDebounce: true, ...today("PersistTabs") };
+const flip = (rule, constants) => wrong("PersistTabs", rule, { ...base, ...constants });
 await conformance("replay-persist", {
   module: "PersistTabs", makeWorld: world, modelView,
   configs: [
@@ -87,9 +86,11 @@ await conformance("replay-persist", {
     ["2 tabs",          { ...base, Tabs: ["T1", "T2"], MaxWrites: 2 }],
     ["2 tabs, async",   { ...base, Tabs: ["T1", "T2"], Keys: ["a"], Async: true, InOrder: true, MaxWrites: 2, CanClear: false }],
   ],
-  wrong: [
-    ["stop() cancels the timer",        { ...base, CancelOnStop: true }],
-    ["hydration keeps local writes",    { ...base, Async: true, LoadMerges: true }],
-    ["no save on subscribe",            { ...base, SaveOnSubscribe: false }],
+  wrong: [ // CancelOnStop is not here: it says nothing while FlushOnStop is on
+    flip("LoadMerges", { Async: true }),
+    flip("SaveOnSubscribe"),
+    flip("SkipUnchanged", { OldData: false }),
+    flip("FlushOnStop"),
+    flip("OneAtATime", { Async: true }),
   ],
 });

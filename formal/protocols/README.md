@@ -28,8 +28,8 @@ Needs Java 11+, `tla2tools.jar` (v1.8.0, SHA-256
 (or `JODS_DIST=/path/to/dist`).
 
 ```bash
-node formal/protocols/checkers/all.mjs              # everything CI runs
-node formal/protocols/checkers/all.mjs --self-test  # also: each replay must catch a wrong model
+node formal/protocols/checkers/all.mjs              # every check
+node formal/protocols/checkers/all.mjs --self-test  # what CI runs: each replay must also catch a wrong model
 node formal/protocols/checkers/run.mjs Persist      # TLC only, rows matching "Persist"
 node formal/protocols/checkers/repro.mjs sync-1     # one JS reproduction
 ```
@@ -46,6 +46,7 @@ fresh temp directory per run.
 | `SyncList.tla` | `sync()` on an array: index-based diffs under concurrent edits |
 | `PersistTabs.tla` | `persist()` for 1 or 2 tabs: sync or async storage, debounce, hydration, `stop()`, `clearPersisted()`, unload |
 | `LazyCore.tla` | A spec, written before the code, of a core with per-path dependencies, version counters and lazy recomputation |
+| `checkers/today.mjs` | The rules of the code as it is today, used by every checker |
 | `checkers/run.mjs` | The table of properties: model, configuration, property, expected result. Runs TLC on each row |
 | `checkers/repro.mjs` | A JS reproduction, against the build, of every counterexample |
 | `checkers/replay-*.mjs` | Model-to-code conformance (see below) |
@@ -76,15 +77,21 @@ model's state graph at least once and compare, after every step:
 - persist: the stored snapshot, every tab's store, which debounce timers are
   armed and in which order, and the async writes in flight.
 
-The constants named `TODAY` in each script say which rules describe the code
-as it is. When a bug is fixed: flip the constant in `TODAY`, move the row in
-`run.mjs` from `bug` to `holds`, and delete the reproduction. The replay
-tells you if you forgot. To check a fix before flipping anything, override
-the rules for one run:
+`checkers/today.mjs` holds the rules that describe the code as it is. When
+the code changes:
+
+1. Change the rule in `today.mjs`. The replays fail until it matches the build,
+   and `--self-test` turns each rule around to show that the replay notices.
+   A rule that no longer matters because of another one goes out of the
+   self-test list; the run prints `MISSED` for it.
+2. In `run.mjs`, change the row from `bug` to `holds`, and add a `can-fail`
+   row with the old rule.
+3. Delete the reproduction in `repro.mjs`.
+
+To check a fix before changing anything, override the rules for one run:
 
 ```bash
-JODS_MODEL='{"SnapshotReset":false,"ShallowMerge":false}' node formal/protocols/checkers/replay-sync.mjs
-JODS_MODEL='{"CancelOnStop":true}' node formal/protocols/checkers/replay-persist.mjs
+JODS_MODEL='{"CloseGaps":false}' node formal/protocols/checkers/replay-list.mjs
 ```
 
 `replay-core.mjs` does the same for `LazyCore.tla` against
@@ -116,7 +123,7 @@ caching policy differs from Preact's.
 - Values are small integers; states are flat (`x`, `y`, and one nested object
   `u` with two keys) or one array. Deletes of object keys, nested arrays,
   `computed()` keys in synced state, `mapToPatch` and the other callbacks are
-  not modelled.
+  not modelled. Neither are `receiveOnly` and a change of the socket object.
 - Time is order only. `PersistTabs` keeps debounce timers in arming order
   (same `debounceMs` everywhere); `SyncPeers` lets any pending timer fire.
 - Bounds are small (2 or 3 writes, 5 core calls). A bug that needs more steps

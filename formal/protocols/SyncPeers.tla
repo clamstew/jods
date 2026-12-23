@@ -21,14 +21,14 @@ CONSTANTS
   MaxWrites,      \* bound on local writes
   MaxFaults,      \* bound on socket close events (0 = reliable connection)
   FaultAt,        \* which sockets may close: "any", "first" (the first peer's), "others"
-  ResendOnOpen,   \* FALSE = code today: reopening the socket sends nothing
+  ResendOnOpen,   \* FALSE: reopening the socket sends nothing
   Throttled,      \* TRUE: throttle > 0 (default 100 ms); FALSE: throttle: 0
   Batching,       \* batchUpdates
   Reorder,        \* TRUE: the transport may deliver out of order
-  SnapshotReset,  \* TRUE = code today: lastSnapshot := snapshot(store) after a remote patch
-  ShallowMerge,   \* TRUE = code today: Object.assign(batchedChanges, changes)
-  SendLatest,     \* FALSE = code today: a batch keeps the diffs it collected; TRUE: it diffs when it sends
-  EchoGuard,      \* TRUE = code today: a remote patch updates lastSnapshot at all
+  SnapshotReset,  \* TRUE: lastSnapshot := snapshot(store) after a remote patch
+  ShallowMerge,   \* TRUE: Object.assign(batchedChanges, changes)
+  SendLatest,     \* FALSE: a batch keeps the diffs it collected; TRUE: it diffs when it sends
+  EchoGuard,      \* TRUE: a remote patch updates lastSnapshot at all
   Blocked,        \* paths the first peer must neither send nor accept (allowKeys / sensitiveKeys)
   FilterOut,      \* TRUE = code: outgoing diffs are filtered
   FilterIn        \* TRUE = code: incoming diffs are filtered

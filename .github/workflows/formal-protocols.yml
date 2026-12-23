@@ -5,10 +5,11 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "src/sync/**"
-      - "src/persist/**"
-      - "src/diff/**"
-      - "src/core/**"
+      - "src/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite*.js"
+      - "vite.config.*"
       - "formal/protocols/**"
       - ".github/workflows/formal-protocols.yml"
 

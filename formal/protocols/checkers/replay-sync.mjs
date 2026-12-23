@@ -17,6 +17,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { HERE } from "./tlc.mjs";
 import { conformance } from "./graph.mjs";
+import { today, wrong } from "./today.mjs";
 
 const DIST = process.env.JODS_DIST || path.resolve(HERE, "../../../dist");
 const { store, json } = await import(pathToFileURL(path.join(DIST, "index.js")).href);
@@ -109,10 +110,7 @@ function modelView(st) {
   return { store: st.store, queued: st.queued, btimer: st.btimer, open: st.open, chan };
 }
 
-// The constants that describe the code as it is today.
-const TODAY = { FaultAt: "any", ResendOnOpen: false, SnapshotReset: true, ShallowMerge: true, SendLatest: false, EchoGuard: true, Blocked: [], FilterOut: true, FilterIn: true , ...JSON.parse(process.env.JODS_MODEL || "{}") };
-// JODS_MODEL='{"Rule":false}' overrides rules, to check a fix against the repaired model before flipping TODAY.
-const base = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "any", MaxWrites: 2, MaxFaults: 0, Reorder: false, ...TODAY };
+const base = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "any", MaxWrites: 2, MaxFaults: 0, Reorder: false, FaultAt: "any", Blocked: [], ...today("SyncPeers") };
 const CONFIGS = [
   ["throttle",          { ...base, Throttled: true,  Batching: false, MaxWrites: 3, Paths: ["x", "y"] }],
   ["throttle:0",        { ...base, Throttled: false, Batching: false }],
@@ -124,12 +122,15 @@ const CONFIGS = [
   ["3 peers",           { ...base, Peers: ["A", "B", "C"], Paths: ["x", "y"], Throttled: true, Batching: false, MaxWrites: 2 }],
 ];
 // Each of these differs from today's code in one rule; the replay must notice.
+// ShallowMerge is not here: it says nothing while SendLatest is on.
+const flip = (rule, constants) => wrong("SyncPeers", rule, { ...base, Throttled: true, Batching: false, ...constants });
 const WRONG = [
-  ["baseline patched, not reset", { ...base, Throttled: true, Batching: false, SnapshotReset: false }],
-  ["deep batch merge",            { ...base, Throttled: false, Batching: true, ShallowMerge: false }],
-  ["no echo guard",               { ...base, Throttled: true, Batching: false, EchoGuard: false }],
-  ["no outgoing filter",          { ...base, Throttled: false, Batching: false, Blocked: ["x"], FilterOut: false }],
-  ["no incoming filter",          { ...base, Throttled: false, Batching: false, Blocked: ["x"], FilterIn: false }],
+  flip("SnapshotReset"),
+  flip("SendLatest", { Throttled: false, Batching: true, MaxWrites: 3 }),
+  flip("ResendOnOpen", { MaxFaults: 1 }),
+  flip("EchoGuard"),
+  flip("FilterOut", { Throttled: false, Blocked: ["x"] }),
+  flip("FilterIn", { Throttled: false, Blocked: ["x"] }),
 ];
 
 await conformance("replay-sync", { module: "SyncPeers", makeWorld: world, modelView, configs: CONFIGS, wrong: WRONG });

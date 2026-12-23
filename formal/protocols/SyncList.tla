@@ -14,8 +14,8 @@ CONSTANTS
   InitLen,    \* both lists start as <<1, ..., InitLen>>
   MaxEdits,   \* bound on local edits
   Isolated,   \* TRUE: a peer only edits when no message is in flight
-  CloseGaps,  \* FALSE = code today: a removal or a late index can leave a hole
-  Shrink      \* TRUE = code today: patch() drops trailing holes after a removal
+  CloseGaps,  \* FALSE: a removal or a late index can leave a hole
+  Shrink      \* TRUE: patch() drops trailing holes after a removal
 
 VARIABLES list, last, chan, ne, pushed, removed, act
 vars == <<list, last, chan, ne, pushed, removed, act>>

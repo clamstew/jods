@@ -152,6 +152,7 @@ export async function conformance(name, { module, makeWorld, modelView, configs,
     const t = Date.now();
     const r = await replay({ module, constants, makeWorld, modelView });
     console.log(`${r.divergence ? "DIVERGED" : "ok      "} ${label.padEnd(18)} ${r.states} states, ${r.edges} transitions, ${r.steps} JS steps, ${((Date.now() - t) / 1000).toFixed(1)} s`);
+    if (!r.edges) { failed = true; console.log("  the model has no transitions, so nothing was compared"); }
     if (r.divergence) { failed = true; console.log("  " + r.divergence.split("\n").join("\n  ")); }
   }
   if (process.argv.includes("--self-test")) {
