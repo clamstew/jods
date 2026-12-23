@@ -71,10 +71,10 @@ function world(c) {
   };
 }
 const none = (v) => (Array.isArray(v) && v.length === 0 ? null : v);
-const modelView = (st) => ({ disk: none(st.disk), store: st.store, timer: st.timer, flight: st.flight });
+const modelView = (st) => ({ disk: none(st.disk), store: st.store, timer: st.timer, flight: st.flight.map((f) => f.v) });
 
 // The constants that describe the code as it is today.
-const TODAY = { CancelOnStop: false, LoadMerges: false, SaveOnSubscribe: true, SkipUnchanged: false, ...JSON.parse(process.env.JODS_MODEL || "{}") };
+const TODAY = { CancelOnStop: false, LoadMerges: false, SaveOnSubscribe: true, SkipUnchanged: false, FlushOnStop: false, OneAtATime: false, ...JSON.parse(process.env.JODS_MODEL || "{}") };
 // JODS_MODEL='{"Rule":false}' overrides rules, to check a fix against the repaired model before flipping TODAY.
 const base = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: false, MaxWrites: 3, CanUnload: false, CanClear: true, WritersOf: "any", SameDebounce: true, ...TODAY };
 await conformance("replay-persist", {

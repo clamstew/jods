@@ -26,12 +26,14 @@ CONSTANTS
   CancelOnStop,  \* FALSE = code today: stop() leaves the debounce timer armed
   LoadMerges,    \* FALSE = code today: loaded data overwrites writes made while loading
   SkipUnchanged, \* FALSE = code today: a tab saves on start even if nothing was stored or changed
+  FlushOnStop,   \* FALSE = code today: stop() does not save what is waiting
+  OneAtATime,    \* FALSE = code today: a tab starts a save while its last one is in flight
   SaveOnSubscribe, \* TRUE = code today: subscribing schedules a save at once
   SameDebounce    \* TRUE: every tab uses the same debounceMs, so timers fire in the order they were (re)armed
 
 None == <<>>   \* "nothing stored" (the empty function)
-VARIABLES disk, store, phase, rd, timer, pending, flight, nw, local, lastW, cleared, fresh, act
-vars == <<disk, store, phase, rd, timer, pending, flight, nw, local, lastW, cleared, fresh, act>>
+VARIABLES disk, store, phase, rd, timer, pending, flight, nw, local, lastW, cleared, fresh, wait, act
+vars == <<disk, store, phase, rd, timer, pending, flight, nw, local, lastW, cleared, fresh, wait, act>>
 
 TabSeq == CHOOSE s \in [1..Cardinality(Tabs) -> Tabs] : \A i, j \in DOMAIN s : i # j => s[i] # s[j]
 KeySeq == CHOOSE s \in [1..Cardinality(Keys) -> Keys] : \A i, j \in DOMAIN s : i # j => s[i] # s[j]
@@ -54,6 +56,7 @@ Init ==
   /\ lastW = [k \in Keys |-> 0]                   \* last value any tab wrote to k after calling persist()
   /\ cleared = FALSE
   /\ fresh = [t \in Tabs |-> None]                \* what t loaded, until its first save
+  /\ wait = [t \in Tabs |-> None]                 \* the save t will start when its last one lands
   /\ act = <<"Init">>
 
 \* Timers are kept as ranks (1 = armed longest ago), so only their order
@@ -73,7 +76,7 @@ Hydrate(t, data) ==
 Subscribe(t, st, data) ==
   /\ fresh' = [fresh EXCEPT ![t] = data]
   /\ phase' = [phase EXCEPT ![t] = "on"]
-  /\ IF SaveOnSubscribe /\ ~(SkipUnchanged /\ data = None)
+  /\ IF SaveOnSubscribe /\ ~(SkipUnchanged /\ data = None /\ \A k \in Keys : local[t][k] = 0)
        THEN timer' = Arm(t) /\ pending' = [pending EXCEPT ![t] = st]
        ELSE UNCHANGED <<timer, pending>>
 
@@ -86,14 +89,14 @@ Start(t) ==
        ELSE /\ store' = [store EXCEPT ![t] = Hydrate(t, disk)]
             /\ Subscribe(t, Hydrate(t, disk), disk)
             /\ UNCHANGED rd
-  /\ UNCHANGED <<disk, flight, nw, local, lastW, cleared>>
+  /\ UNCHANGED <<disk, flight, nw, local, lastW, cleared, wait>>
   /\ act' = <<"Start", t>>
 
 LoadDone(t) ==
   /\ phase[t] = "loading"
   /\ store' = [store EXCEPT ![t] = Hydrate(t, rd[t])]
   /\ Subscribe(t, Hydrate(t, rd[t]), rd[t])
-  /\ UNCHANGED <<disk, rd, flight, nw, local, lastW, cleared>>
+  /\ UNCHANGED <<disk, rd, flight, nw, local, lastW, cleared, wait>>
   /\ act' = <<"LoadDone", t>>
 
 Write(t, k) ==
@@ -108,36 +111,47 @@ Write(t, k) ==
           THEN timer' = Arm(t) /\ pending' = [pending EXCEPT ![t] = st]
           ELSE UNCHANGED <<timer, pending>>
   /\ nw' = nw + 1
-  /\ UNCHANGED <<disk, phase, rd, flight, cleared, fresh>>
+  /\ UNCHANGED <<disk, phase, rd, flight, cleared, fresh, wait>>
   /\ act' = <<"Write", t, k, nw + 1>>
+
+\* setItem(pending[t]), or nothing when it is what t loaded
+Save(t) ==
+  LET op == [t |-> t, v |-> pending[t]]
+      busy == \E i \in DOMAIN flight : flight[i].t = t IN
+  /\ fresh' = [fresh EXCEPT ![t] = None]
+  /\ IF SkipUnchanged /\ fresh[t] # None /\ pending[t] = fresh[t] THEN UNCHANGED <<disk, flight, wait>>
+     ELSE IF ~Async THEN disk' = pending[t] /\ UNCHANGED <<flight, wait>>
+     ELSE IF OneAtATime /\ busy THEN wait' = [wait EXCEPT ![t] = pending[t]] /\ UNCHANGED <<disk, flight>>
+     ELSE flight' = Append(flight, op) /\ UNCHANGED <<disk, wait>>
 
 TimerFire(t) ==
   /\ timer[t] # 0
   /\ SameDebounce => Earliest(t)
   /\ timer' = Disarm(t)
   /\ pending' = [pending EXCEPT ![t] = None]
-  /\ fresh' = [fresh EXCEPT ![t] = None]
-  /\ IF SkipUnchanged /\ fresh[t] # None /\ pending[t] = fresh[t] THEN UNCHANGED <<disk, flight>>
-     ELSE IF Async THEN flight' = Append(flight, pending[t]) /\ UNCHANGED disk
-              ELSE disk' = pending[t] /\ UNCHANGED flight
+  /\ Save(t)
   /\ UNCHANGED <<store, phase, rd, nw, local, lastW, cleared>>
   /\ act' = <<"TimerFire", t>>
 
 Land(i) ==
   /\ i \in DOMAIN flight
   /\ InOrder => i = 1
-  /\ disk' = flight[i]
-  /\ flight' = SubSeq(flight, 1, i - 1) \o SubSeq(flight, i + 1, Len(flight))
+  /\ disk' = flight[i].v
+  /\ LET t == flight[i].t
+         rest == SubSeq(flight, 1, i - 1) \o SubSeq(flight, i + 1, Len(flight)) IN
+     /\ flight' = IF wait[t] = None THEN rest ELSE Append(rest, [t |-> t, v |-> wait[t]])
+     /\ wait' = [wait EXCEPT ![t] = None]
   /\ UNCHANGED <<store, phase, rd, timer, pending, nw, local, lastW, cleared, fresh>>
   /\ act' = <<"Land", i>>
 
 Stop(t) ==
   /\ phase[t] = "on"
   /\ phase' = [phase EXCEPT ![t] = "stopped"]
-  /\ IF CancelOnStop
+  /\ IF CancelOnStop \/ FlushOnStop
        THEN timer' = Disarm(t) /\ pending' = [pending EXCEPT ![t] = None]
        ELSE UNCHANGED <<timer, pending>>
-  /\ UNCHANGED <<disk, store, rd, flight, nw, local, lastW, cleared, fresh>>
+  /\ IF FlushOnStop /\ timer[t] # 0 THEN Save(t) ELSE UNCHANGED <<disk, flight, fresh, wait>>
+  /\ UNCHANGED <<store, rd, nw, local, lastW, cleared>>
   /\ act' = <<"Stop", t>>
 
 \* clearPersisted(), once persistence has been stopped everywhere and
@@ -148,7 +162,7 @@ Clear ==
   /\ flight = <<>>
   /\ disk' = None
   /\ cleared' = TRUE
-  /\ UNCHANGED <<store, phase, rd, timer, pending, flight, nw, local, lastW, fresh>>
+  /\ UNCHANGED <<store, phase, rd, timer, pending, flight, nw, local, lastW, fresh, wait>>
   /\ act' = <<"Clear">>
 
 \* The tab is closed or reloaded: pending timers never run
@@ -157,7 +171,7 @@ Unload(t) ==
   /\ phase[t] = "on"
   /\ phase' = [phase EXCEPT ![t] = "gone"]
   /\ timer' = Disarm(t)
-  /\ UNCHANGED <<disk, store, rd, pending, flight, nw, local, lastW, cleared, fresh>>
+  /\ UNCHANGED <<disk, store, rd, pending, flight, nw, local, lastW, cleared, fresh, wait>>
   /\ act' = <<"Unload", t>>
 
 Next ==
