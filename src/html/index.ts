@@ -51,6 +51,7 @@ type Compiled = {
   markup: string;
   parts: TplPart[];
   tpl?: (Proto | undefined)[]; // tpl: parsed call site, [html, svg]
+  k?: number; // k: template value index of the root element's `key`
 };
 
 type Slot =
@@ -75,6 +76,7 @@ type Inst = {
   strings: TemplateStringsArray;
   nodes: Node[];
   parts: PartInst[];
+  key?: unknown;
   tops?: Map<Node, PartInst>; // tops: start marker to part, for holes at the root
 };
 
@@ -109,6 +111,7 @@ function compile(strings: TemplateStringsArray): Compiled {
   }
 
   const parts: TplPart[] = [];
+  let key: number | undefined; // key: root `key` value index
   let markup = "";
   let i = 0;
   let nextMark = 0;
@@ -136,6 +139,10 @@ function compile(strings: TemplateStringsArray): Compiled {
   const finishAttr = () => {
     if (!holes.length) {
       pushStaticAttr();
+    } else if (attrName === "key" && !markup.trim().lastIndexOf("<")) {
+      // `key=${id}` on the template's first element is identity, not markup.
+      key = holes[0];
+      pending = "";
     } else {
       pending = "";
       const prefix = attrName[0];
@@ -349,7 +356,7 @@ function compile(strings: TemplateStringsArray): Compiled {
     }
   }
 
-  return { markup, parts };
+  return { markup, parts, k: key };
 }
 
 function getCompiled(strings: TemplateStringsArray): Compiled {
@@ -490,9 +497,20 @@ function isHtmlResult(v: unknown): v is HtmlResult {
 }
 
 function place(parent: Node, node: Node, cursor: Node | null): Node | null {
-  if (node !== cursor) parent.insertBefore(node, cursor);
-  else cursor = node.nextSibling;
+  if (node !== cursor) {
+    // moveBefore keeps focus, iframes, and animations across a reorder.
+    (parent as any)[
+      node.parentNode === parent && "moveBefore" in parent
+        ? "moveBefore"
+        : "insertBefore"
+    ](node, cursor);
+  } else cursor = node.nextSibling;
   return cursor;
+}
+
+/** Root `key` of an html result, or undefined when it has none. */
+function keyOf(v: unknown): unknown {
+  return isHtmlResult(v) ? v.values[getCompiled(v.strings).k!] : undefined;
 }
 
 /**
@@ -528,40 +546,47 @@ function commitChild(part: PartInst, value: unknown): void {
   const next: Slot[] = [];
   const svg = isSvgContext(parent);
 
+  // Match first and drop unused slots before committing, so a node that moves
+  // from an old slot into a new template is not removed from its new home.
+  const keyed = new Map<unknown, Slot>(); // keyed: previous slots by key
+  const unused = new Set(prev);
+  for (const slot of prev) keyed.set((slot as any).inst?.key, slot);
+  const match = items.map((item: any, i) => {
+    const key = keyOf(item);
+    const slot: any = key == null ? prev[i] : keyed.get(key);
+    // Unkeyed items match by position, and never take over a keyed slot.
+    if (
+      unused.has(slot) &&
+      (slot.k === 2
+        ? slot.inst.strings === item.strings && slot.inst.key == key
+        : slot.k ? slot.n === item : !(item instanceof Node || isHtmlResult(item)))
+    ) {
+      unused.delete(slot);
+      return slot;
+    }
+  });
+  unused.forEach(removeSlot);
+
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
-    const slot = prev[i];
+    let slot = match[i];
     if (isHtmlResult(item)) {
-      if (slot && slot.k === 2 && slot.inst.strings === item.strings) {
-        commitInst(slot.inst, item.values);
-        next.push(slot);
-      } else {
-        if (slot) removeSlot(slot);
+      if (!slot) {
         const inst = mountInst(item, svg);
-        for (let n = 0; n < inst.nodes.length; n++) {
-          parent.insertBefore(inst.nodes[n], end);
-        }
-        commitInst(inst, item.values);
-        next.push({ k: 2, inst });
+        inst.key = keyOf(item);
+        for (const n of inst.nodes) parent.insertBefore(n, end);
+        slot = { k: 2, inst };
       }
+      commitInst(slot.inst, item.values);
     } else if (item instanceof Node) {
-      if (slot && slot.k === 1 && slot.n === item) next.push(slot);
-      else {
-        if (slot) removeSlot(slot);
-        next.push({ k: 1, n: item });
-      }
+      slot ||= { k: 1, n: item };
     } else {
       const text = String(item);
-      if (slot && slot.k === 0) {
-        if (slot.n.data !== text) slot.n.data = text;
-        next.push(slot);
-      } else {
-        if (slot) removeSlot(slot);
-        next.push({ k: 0, n: document.createTextNode(text) });
-      }
+      slot ||= { k: 0, n: document.createTextNode(text) };
+      if (slot.n.data !== text) slot.n.data = text;
     }
+    next.push(slot);
   }
-  for (let i = items.length; i < prev.length; i++) removeSlot(prev[i]);
 
   let cursor: Node | null = start.nextSibling;
   const put = (node: Node) => {
@@ -686,29 +711,16 @@ export function render(container: ParentNode, result: HtmlResult): void {
     throw new TypeError("html`...` result required");
   }
   let inst = views.get(container as Node);
-  let detached = false;
-  if (inst) {
-    if (inst.nodes.length) {
-      for (let i = 0; i < inst.nodes.length; i++) {
-        if (inst.nodes[i].parentNode !== container) {
-          detached = true;
-          break;
-        }
-      }
-    } else detached = container.childNodes.length > 0;
-  }
+  const detached =
+    inst &&
+    (inst.nodes.length
+      ? inst.nodes.some((n) => n.parentNode !== container)
+      : container.childNodes.length);
 
   if (!inst || inst.strings !== result.strings || detached) {
     const svg = isSvgContext(container as Node);
     inst = mountInst(result, svg);
-    if (typeof container.replaceChildren === "function") {
-      container.replaceChildren(...inst.nodes);
-    } else {
-      while (container.firstChild) container.removeChild(container.firstChild);
-      for (let i = 0; i < inst.nodes.length; i++) {
-        container.appendChild(inst.nodes[i]);
-      }
-    }
+    container.replaceChildren(...inst.nodes);
     views.set(container as Node, inst);
   }
   commitInst(inst, result.values);
