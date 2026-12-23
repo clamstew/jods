@@ -13,16 +13,8 @@ import {
 } from "./utils";
 import { backUp, loadStored } from "./storage";
 
-// Initialize the persist debug category
-// Safely add 'persist' to debug categories if needed
-const existingCategories =
-  Array.isArray((debug as any).categories) &&
-  (debug as any).categories !== undefined
-    ? (debug as any).categories
-    : [];
-debug.configure({
-  categories: [...existingCategories, "persist"],
-});
+// Where a store last loaded its data from. It has seen what is stored there.
+const sources = new WeakMap<object, { key: string; storage: PersistStorage }>();
 
 /**
  * Persists a JODS store's state to the given storage backend. On initialization,
@@ -65,6 +57,10 @@ export function persist<T extends Record<string, any>>(
   markStoresAsPersisted(stores, key, storage);
 
   let failed = false; // the stored value is there but could not be loaded
+  const seen = stores.every((store) => {
+    const from = sources.get(store);
+    return from?.key === key && from.storage === storage;
+  });
   let loaded: string | null | undefined; // stored value, until the first save
 
   // Only the app's own writes may replace what is stored.
@@ -80,7 +76,11 @@ export function persist<T extends Record<string, any>>(
       };
       if (!failed) return write();
       const saved = backUp(storage, k);
-      return saved instanceof Promise ? saved.then(write) : write();
+      // During an outage nothing can be backed up. A store that has seen the data
+      // saves anyway, so that a fallback storage can keep its writes.
+      return saved instanceof Promise
+        ? saved.then(write, seen ? write : undefined)
+        : write();
     },
   } as PersistStorage;
 
@@ -129,6 +129,8 @@ export function persist<T extends Record<string, any>>(
     const early = !!before && !same(before, current());
     failed ||= !loadStored(stored, stores, options, handleError);
     loaded = stored;
+    if (stored && !failed)
+      stores.forEach((store) => sources.set(store, { key, storage }));
 
     // If loadOnlyMode is true, don't subscribe to changes
     if (!options.loadOnlyMode) {
