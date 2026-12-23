@@ -38,7 +38,7 @@ describe("deleted-key __del tombstone pruning", () => {
     const signals = signalsOf(s);
     expect(c()).toBe(-1);
     expect(signals.has("a")).toBe(true);
-    expect((signals.get("a")![0] as any).__del).toBe(1);
+    expect((signals.get("a")![0] as any).__del).toBeTruthy();
 
     s.a = 4;
     expect(c()).toBe(4);
@@ -66,6 +66,41 @@ describe("deleted-key __del tombstone pruning", () => {
       expect(seen.at(-1)).toBe(1);
       expect(seen.length).toBe(41);
     }
+  });
+
+  it("a reader that skipped a computed during the delete still hears later writes", () => {
+    for (const read of [
+      (s: any) => s.k ?? 0,
+      (s: any) => Object.keys(s).map((k) => s[k]).join(),
+    ]) {
+      const s = store<Record<string, number>>({ k: 1, z: 1 });
+      const other = store({ n: 0 });
+      const c = computed(() => read(s));
+      const seen: unknown[] = [];
+      let look = true;
+      other.subscribe(() => {
+        if (look) seen.push(c());
+      });
+      look = false;
+      delete s.k;
+      s.k = 5;
+      look = true;
+      s.k = 6;
+      expect(seen).toHaveLength(2);
+      expect(seen[1]).toBe(read(s));
+    }
+  });
+
+  it("a computed keeps only the missing keys it read last", () => {
+    const s = store<Record<string, any>>({ current: 0 });
+    const c = computed(() => s["id" + s.current] ?? "none");
+    for (let i = 0; i < 50; i++) {
+      s.current = i;
+      expect(c()).toBe("none");
+    }
+    expect(signalsOf(s).size).toBe(2);
+    s.id49 = "found";
+    expect(c()).toBe("found");
   });
 
   it("recomputes a value-reading computed after delete and re-add", () => {

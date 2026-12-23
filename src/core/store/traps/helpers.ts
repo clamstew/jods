@@ -77,7 +77,7 @@ export function trackKey(sc: SubscriptionContext<any>, key: string): void { // s
   let signal = sc.signals.get(key);
   if (!signal) {
     signal = createSignal<any>(undefined, sc);
-    (signal[0] as any).__del = 1; // __del: tombstone
+    (signal[0] as any).__del = [key]; // __del: tombstone
     sc.signals.set(key, signal);
   }
   observe(signal, sub);
@@ -112,29 +112,28 @@ export function writeKey(
   signal ||= createSignal<any>(undefined, sc);
   const read = signal[0] as any;
   read.__del = 0; // __del: tombstone
-  read.N = 1; // N: force write
   // A key that comes back is listed last, as in a plain object
   signals.delete(key);
   signals.set(key, signal);
-  signal[1](raw);
+  signal[1](raw, 1);
   bumpKeys(sc.ks); // ks: keysSignal
   return true;
 }
 
 /** Drop deleted-key tombstones that no signal subscriber or `sd` entry holds. */
 export function pruneIdleTombstones(
-  signals: Map<string, { 0: () => any }>,
-  sd: Map<any, Set<string>>, // sd: subscriberDeps
-  key?: string
+  { signals, sd }: Pick<SubscriptionContext<any>, "signals" | "sd">, // sd: subscriberDeps
+  keys: Iterable<string> = signals.keys()
 ): void {
-  const drop = (k: string) => {
+  for (const k of keys) {
     const read = signals.get(k)?.[0] as any;
-    if (!read?.__del || read.subscribers.size) return; // __del: deleted tombstone
-    for (const deps of sd.values()) if (deps.has(k)) return;
-    signals.delete(k);
-  };
-  if (key) drop(key);
-  else for (const k of signals.keys()) drop(k);
+    if (
+      read?.__del && // __del: deleted tombstone
+      !read.subscribers.size &&
+      ![...sd.values()].some((deps) => deps.has(k))
+    )
+      signals.delete(k);
+  }
 }
 
 /** Tell subscribers that root `key` changed: queued in a batch, else now. */

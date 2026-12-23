@@ -27,7 +27,7 @@ interface Wave<T> {
   current: T;
   previous: T;
   o?: Wave<T>; // o: outer wave, when a subscriber made this change
-  g?: number; // g: generation it started at
+  g: number; // g: generation it started at
   e?: number; // e: computed keys are evaluated
 }
 
@@ -80,7 +80,7 @@ export function openWave<T extends StoreState>(
     current,
     previous: (ck.size && pe) || snapshotForSubscriber(previous, proxy, ck),
     o,
-    g: context[STORE_GEN],
+    g: context[STORE_GEN] ?? 0,
   });
   return () => {
     if (o) o.current = evaluated(context, wave).current;
@@ -233,15 +233,18 @@ export const subscribe_impl = <T extends StoreState>(
     }
     tc.__pc = 0; // __pc: pending computed store tracker
     const gen = context[STORE_GEN] ?? 0;
-    if (!tc.__fxn && context[STORE_SNAP] && tc.__gen === gen && gen !== 0)
-      return; // __fxn: inside foreign wrapper; __gen: notify generation
+    const outer = context[STORE_SNAP];
+    const again = tc.__rq; // __rq: requeue during busy subscribe
+    tc.__rq = 0; // __rq: requeue during busy subscribe
     const ran = tc.__gen; // __gen: notify generation
+    // Has run since this change was made, so it has seen it.
+    if (!again && !tc.__fxn && outer && ran >= outer.g) return; // __fxn: inside foreign wrapper
     tc.__gen = gen; // __gen: notify generation
 
     context.busy.add(subscriber);
     const base = context.pb.value;
     const close =
-      !context[STORE_SNAP] &&
+      (again || !outer) &&
       openWave(
         context,
         isUnseen(context)
@@ -254,24 +257,15 @@ export const subscribe_impl = <T extends StoreState>(
       const { current } = wave;
       let { previous } = wave;
       // Not told about the outer change yet: this run covers both.
-      while ((wave = wave.o) && !(ran >= wave.g!)) previous = wave.previous;
+      while ((wave = wave.o) && !(ran >= wave.g)) previous = wave.previous;
       retrack(current, previous);
     } finally {
       if (close) close();
       context.busy.delete(subscriber);
-      if (tc.__rq && context.active.has(subscriber) && !tc.__rd) {
-        // __rq: requeue during busy subscribe; __rd: requeue depth
-        tc.__rq = 0; // __rq: requeue during busy subscribe
-        tc.__rd = (tc.__rd || 0) + 1; // __rd: requeue depth
-        const prevSnap = context[STORE_SNAP];
-        context[STORE_SNAP] = undefined;
-        try {
-          trackingCallback();
-        } finally {
-          context[STORE_SNAP] = prevSnap;
-          tc.__rd--; // __rd: requeue depth
-        }
-      } else tc.__rq = 0; // __rq: requeue during busy subscribe
+      // It wrote a key it had read: run it once more, as a change inside this
+      // one, so those still waiting are given the newer state.
+      if (tc.__rq && !again) trackingCallback(); // __rq: requeue during busy subscribe
+      tc.__rq = 0; // __rq: requeue during busy subscribe
       tc.__gen = context[STORE_GEN] ?? gen; // __gen: notify generation
     }
   };
@@ -316,7 +310,7 @@ export const subscribe_impl = <T extends StoreState>(
 
     context.sd.delete(subscriber);
     context.cbs.delete(subscriber);
-    pruneIdleTombstones(context.signals, context.sd); // sd: subscriberDeps
+    pruneIdleTombstones(context);
   };
 
   // Connect-time bag only. `JodsElement` marks its own `subscribe()` call;

@@ -163,7 +163,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 
 | Subpath | Key exports | Size (gzip) | Docs |
 | --- | --- | ---: | --- |
-| `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.96 kB** (`{ store }`); full main **6.74 kB** | [API](https://jods.run/api-reference) |
+| `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.92 kB** (`{ store }`); full main **6.72 kB** | [API](https://jods.run/api-reference) |
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.59 kB** | [Batch](https://jods.run/batch) |
 | `jods/element` | `JodsElement`, `define` | **1.96 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | **3.07 kB** | [Web Components](https://jods.run/guides/web-components) |
@@ -175,12 +175,12 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/persist/session` | `persist` (lean `sessionStorage`) | **709 B** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | **1.05 kB** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/adapters` | IndexedDB / fallback / API adapters | **1.35 kB** | [Storage adapters](https://jods.run/storage-adapters) |
-| `jods/sync` | `sync` | **4.73 kB** | [Sync](https://jods.run/sync/api-reference) |
+| `jods/sync` | `sync` | **4.74 kB** | [Sync](https://jods.run/sync/api-reference) |
 | `jods/stream` | `stream` | **3.14 kB** | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | **1.20 kB** | [Zod](https://jods.run/zod-integration) |
-| `jods/react` | `useJods` (peers excluded) | **9.58 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/preact` | `useJods` (peers excluded) | **9.44 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/react-router` | `defineStore`, `useJods` | **13.56 kB** | [React Router](https://jods.run/react-router) |
+| `jods/react` | `useJods` (peers excluded) | **9.57 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/preact` | `useJods` (peers excluded) | **9.43 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/react-router` | `defineStore`, `useJods` | **13.55 kB** | [React Router](https://jods.run/react-router) |
 | `jods/remix` | `defineStore`, `useJods` | **13.34 kB** | [Remix](https://jods.run/remix) |
 
 ## 🔌 Integrations

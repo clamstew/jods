@@ -15,3 +15,5 @@ What changes for existing code:
 - `history()` lists a deleted top-level key as `{ __removed: 1 }` in `entry.diff`, the form it already used for nested keys.
 
 Two things cost more, because they are now tracked: adding and deleting a nested key (about 1.3 to 2.3 µs), and a `computed()` that loops over a large array (10-30%).
+
+A subscriber on another store that looks up many different missing top-level keys keeps a small entry for each one until it unsubscribes.
