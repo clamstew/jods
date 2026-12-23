@@ -14,7 +14,6 @@ export interface WebPersistOptions<T = any> {
   migrate?: (stored: any) => any;
 }
 
-const noop = (): void => {};
 const cv = /*#__PURE__*/ Symbol.for("jods.cv"); // cv: computed
 
 // bad: unsafe prototype key
@@ -22,8 +21,10 @@ export function bad(k: string): boolean {
   return k == "__proto__" || k == "constructor" || k == "prototype";
 }
 
+const rec = (d: any) => d && typeof d == "object" && !Array.isArray(d); // rec: is a plain record
+
 // t: live target, d: stored data
-export function merge(t: any, d: any, drop?: (k: string) => boolean): void {
+export function merge(t: any, d: any, drop?: (k: string) => boolean | undefined): void {
   for (const k in d) {
     if (!bad(k) && !drop?.(k)) put(t, k, d[k]);
   }
@@ -60,20 +61,19 @@ export function persistWebStorage<T extends object>(
     typeof keyOrOptions == "string" ? maybeOptions || {} : keyOrOptions || {}; // o: persist options
   const key = typeof keyOrOptions == "string" ? keyOrOptions : o.key || "jods";
 
+  const g: any = globalThis;
   let s: Storage | undefined; // s: localStorage or sessionStorage
   try {
-    s = (globalThis as any)[kind];
+    s = g[kind];
   } catch {
-    return noop;
+    /* blocked storage */
   }
-  if (!s) return noop;
+  if (!s) return () => {};
 
-  const inc = o.include; // inc: top-level allow list
-  const exc = o.exclude; // exc: top-level deny list
   const ver = o.version; // ver: schema version
-  const drop = (k: string): boolean =>
-    (!!inc && inc.indexOf(k) < 0) ||
-    (!!exc && exc.indexOf(k) >= 0) ||
+  const drop = (k: string): boolean | undefined =>
+    (o.include && !o.include.includes(k)) ||
+    o.exclude?.includes(k) ||
     (ver !== undefined && k == "version"); // drop: skip top-level key
 
   let lost: string | null = null; // lost: stored value that could not be loaded
@@ -81,10 +81,10 @@ export function persistWebStorage<T extends object>(
     const raw = (lost = s.getItem(key)); // raw: stored JSON string
     if (raw) {
       let data: any = JSON.parse(raw); // data: parsed snapshot
-      if (data && typeof data == "object" && !Array.isArray(data)) {
+      if (rec(data)) {
         if (ver !== undefined && data.version !== ver)
           data = o.migrate ? o.migrate(data) : (lost = null); // no migrate: start fresh
-        if (data && typeof data == "object" && !Array.isArray(data)) {
+        if (rec(data)) {
           merge(store, data, drop);
           lost = null;
         }
@@ -97,7 +97,7 @@ export function persistWebStorage<T extends object>(
   const save = (): void => {
     try {
       const snap = JSON.parse(JSON.stringify(store)); // snap: JSON snapshot
-      for (const k of Object.keys(snap)) {
+      for (const k in snap) {
         if (bad(k) || drop(k)) delete snap[k];
       }
       if (ver !== undefined) snap.version = ver;
@@ -114,6 +114,15 @@ export function persistWebStorage<T extends object>(
 
   let timer: ReturnType<typeof setTimeout> | 0 = 0; // timer: pending debounce handle
   const ms = o.debounceMs ?? 100; // ms: save delay
+  // flush: save a waiting write now
+  const flush = (): void => {
+    clearTimeout(timer);
+    g.removeEventListener?.("pagehide", flush);
+    if (timer) {
+      timer = 0;
+      save();
+    }
+  };
   // unsub: store unsubscribe
   const unsub = (
     store as T & {
@@ -124,25 +133,17 @@ export function persistWebStorage<T extends object>(
     }
   ).subscribe(
     () => {
-      if (!ms) {
-        save();
-        return;
-      }
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = 0;
-        save();
-      }, ms);
+      if (!ms) return save();
+      clearTimeout(timer);
+      timer = setTimeout(flush, ms);
+      // The page may close before the timer fires
+      g.addEventListener?.("pagehide", flush);
     },
     { skipInitialCall: true }
   );
 
   return () => {
     unsub();
-    if (timer) {
-      clearTimeout(timer);
-      timer = 0;
-      save();
-    }
+    flush();
   };
 }

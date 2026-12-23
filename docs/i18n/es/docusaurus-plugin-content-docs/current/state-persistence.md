@@ -39,6 +39,8 @@ counter.count = 5; // programa un guardado: sin llamada manual a persist
 cleanup(); // cancelar la suscripción y dejar de guardar
 ```
 
+Con `localStorage` y `sessionStorage`, la última escritura también se guarda al cerrar la página. Otros almacenamientos pueden no terminar a tiempo.
+
 ## Helpers ligeros local y session
 
 Cuando la app solo necesita Web Storage del navegador, importa `persist` desde `jods/persist/local` o `jods/persist/session`. Estas entradas leen el almacenamiento dentro de `try/catch` (seguro para SSR y almacenamiento bloqueado), serializan con `JSON.stringify(store)`, fusionan objetos anidados e ítems de array al cargar para que las propiedades `computed()` en vivo se mantengan, y omiten `__proto__`, `constructor` y `prototype` en todos los niveles. Una clave `version` del store se persiste a menos que se establezca `options.version`.
