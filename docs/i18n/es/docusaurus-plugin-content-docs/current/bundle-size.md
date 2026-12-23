@@ -23,11 +23,11 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
 | `jods/history` | `jods/history` | 3.74 kB | - |
-| `jods/persist` | `jods/persist` | 4.01 kB | - |
-| `jods/persist/local` | `jods/persist/local` | 709 B | - |
-| `jods/persist/session` | `jods/persist/session` | 709 B | - |
-| `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
-| `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
+| `jods/persist` | `jods/persist` | 4.25 kB | - |
+| `jods/persist/local` | `jods/persist/local` | 741 B | - |
+| `jods/persist/session` | `jods/persist/session` | 742 B | - |
+| `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.10 kB | - |
+| `jods/persist/adapters` | `jods/persist/adapters` | 1.40 kB | - |
 | `jods/sync` | `jods/sync` | 4.71 kB | - |
 | `jods/stream` | `jods/stream` | 3.27 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Enlace con React (**9.42 kB**, sin contar React) + persist (**4.01 kB**) + history (**3.74 kB**), encima del store núcleo que ya usas.
+Enlace con React (**9.42 kB**, sin contar React) + persist (**4.25 kB**) + history (**3.74 kB**), encima del store núcleo que ya usas.
 
 ### React Router / Remix full-stack
 
