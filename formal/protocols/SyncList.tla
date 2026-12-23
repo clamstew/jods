@@ -14,11 +14,13 @@ CONSTANTS
   InitLen,    \* both lists start as <<1, ..., InitLen>>
   MaxEdits,   \* bound on local edits
   Isolated,   \* TRUE: a peer only edits when no message is in flight
+  CloseGaps,  \* FALSE = code today: a removal or a late index can leave a hole
   Shrink      \* TRUE = code today: patch() drops trailing holes after a removal
 
 VARIABLES list, last, chan, ne, pushed, removed, act
 vars == <<list, last, chan, ne, pushed, removed, act>>
 
+MaxLen == InitLen + MaxEdits
 Max(a, b) == IF a > b THEN a ELSE b
 Holes(l) == \E i \in DOMAIN l : l[i] = 0
 Sound == \A p \in Peers : ~Holes(list[p])
@@ -39,6 +41,14 @@ Apply(l, d) ==
       top == IF sets = {} THEN Len(l) ELSE Max(Len(l), CHOOSE i \in sets : \A j \in sets : j <= i)
       raw == [i \in 1..top |-> IF i \in DOMAIN d THEN d[i] ELSE IF i <= Len(l) THEN l[i] ELSE 0]
   IN  IF Shrink /\ \E i \in DOMAIN d : d[i] = 0 THEN Trim(raw) ELSE raw
+
+\* The repair: an index past the end goes to the end, and holes are closed
+RECURSIVE Put(_, _, _)
+Put(l, d, i) ==
+  IF i > MaxLen THEN l
+  ELSE IF i \notin DOMAIN d \/ (d[i] = 0 /\ i > Len(l)) THEN Put(l, d, i + 1)
+  ELSE Put(IF i > Len(l) THEN Append(l, d[i]) ELSE [l EXCEPT ![i] = d[i]], d, i + 1)
+Patch(l, d) == IF CloseGaps THEN SelectSeq(Put(l, d, 1), LAMBDA v : v # 0) ELSE Apply(l, d)
 
 Other(p) == CHOOSE q \in Peers : q # p
 
@@ -76,7 +86,7 @@ Deliver(p) ==
   /\ Sound
   /\ chan[p] # <<>>
   /\ LET q == Other(p)
-         l == Apply(list[q], Head(chan[p])) IN
+         l == Patch(list[q], Head(chan[p])) IN
      /\ list' = [list EXCEPT ![q] = l]
      /\ last' = [last EXCEPT ![q] = l]
   /\ chan' = [chan EXCEPT ![p] = Tail(@)]

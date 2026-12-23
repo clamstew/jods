@@ -27,6 +27,7 @@ CONSTANTS
   Reorder,        \* TRUE: the transport may deliver out of order
   SnapshotReset,  \* TRUE = code today: lastSnapshot := snapshot(store) after a remote patch
   ShallowMerge,   \* TRUE = code today: Object.assign(batchedChanges, changes)
+  SendLatest,     \* FALSE = code today: a batch keeps the diffs it collected; TRUE: it diffs when it sends
   EchoGuard,      \* TRUE = code today: a remote patch updates lastSnapshot at all
   Blocked,        \* paths the first peer must neither send nor accept (allowKeys / sensitiveKeys)
   FilterOut,      \* TRUE = code: outgoing diffs are filtered
@@ -85,10 +86,23 @@ Init ==
   /\ lastWrite = [q \in Paths |-> 0]
   /\ act = <<"Init">>
 
+\* SendLatest: everything that differs from the baseline goes out now
+Flush(p, st, isOpen) ==
+  LET d == IF FilterOut THEN Strip(p, Diff(last[p], st)) ELSE Diff(last[p], st) IN
+  IF ~isOpen THEN UNCHANGED <<last, chan>>
+    ELSE /\ last' = [last EXCEPT ![p] = st]
+         /\ chan' = IF d = Empty THEN chan ELSE Broadcast(p, d, chan)
+
 \* sendDiff() for peer p against store value st
 SendDiffIf(p, st, isOpen) ==
   LET d == IF FilterOut THEN Strip(p, Diff(last[p], st)) ELSE Diff(last[p], st) IN
-  IF ~isOpen \/ d = Empty
+  IF SendLatest
+    THEN /\ UNCHANGED pend
+         /\ IF Batching
+              THEN /\ btimer' = [btimer EXCEPT ![p] = @ \/ (isOpen /\ st # last[p])]
+                   /\ UNCHANGED <<last, chan>>
+              ELSE Flush(p, st, isOpen) /\ UNCHANGED btimer
+  ELSE IF ~isOpen \/ d = Empty
     THEN UNCHANGED <<last, pend, btimer, chan>>
     ELSE /\ last' = [last EXCEPT ![p] = st]
          /\ IF Batching
@@ -132,8 +146,10 @@ BatchFire(p) ==
   /\ btimer[p]
   /\ btimer' = [btimer EXCEPT ![p] = FALSE]
   /\ pend' = [pend EXCEPT ![p] = Empty]
-  /\ chan' = IF pend[p] # Empty /\ open[p] THEN Broadcast(p, pend[p], chan) ELSE chan
-  /\ UNCHANGED <<store, last, queued, open, nw, nf, origin, lastWrite>>
+  /\ IF SendLatest THEN Flush(p, store[p], open[p])
+     ELSE /\ chan' = IF pend[p] # Empty /\ open[p] THEN Broadcast(p, pend[p], chan) ELSE chan
+          /\ UNCHANGED last
+  /\ UNCHANGED <<store, queued, open, nw, nf, origin, lastWrite>>
   /\ act' = <<"BatchFire", p>>
 
 \* handleMessage: q handles message number i from p
@@ -168,7 +184,8 @@ Close(p) ==
 Open(p) ==
   /\ ~open[p]
   /\ open' = [open EXCEPT ![p] = TRUE]
-  /\ IF ~ResendOnOpen \/ queued[p] THEN UNCHANGED <<last, queued, pend, btimer, chan>>
+  /\ IF ResendOnOpen /\ SendLatest THEN Flush(p, store[p], TRUE) /\ UNCHANGED <<queued, pend, btimer>>
+     ELSE IF ~ResendOnOpen \/ queued[p] THEN UNCHANGED <<last, queued, pend, btimer, chan>>
      ELSE IF Throttled
        THEN queued' = [queued EXCEPT ![p] = TRUE] /\ UNCHANGED <<last, pend, btimer, chan>>
        ELSE SendDiffIf(p, store[p], TRUE) /\ UNCHANGED queued

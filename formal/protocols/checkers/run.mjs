@@ -17,11 +17,11 @@ import { writeFileSync } from "node:fs";
 import { cfgText, runTlc, traceActs } from "./tlc.mjs";
 
 const sync = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "disjoint", MaxWrites: 3, MaxFaults: 0, FaultAt: "any", ResendOnOpen: false,
-  Throttled: true, Batching: false, Reorder: false, SnapshotReset: true, ShallowMerge: true, EchoGuard: true, Blocked: [], FilterOut: true, FilterIn: true };
+  Throttled: true, Batching: false, Reorder: false, SnapshotReset: true, ShallowMerge: true, SendLatest: false, EchoGuard: true, Blocked: [], FilterOut: true, FilterIn: true };
 const fixed = { SnapshotReset: false, ShallowMerge: false };
 const persist = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: true, MaxWrites: 3, CanUnload: false, CanClear: false,
   WritersOf: "any", CancelOnStop: false, LoadMerges: false, SaveOnSubscribe: true, SkipUnchanged: false, FlushOnStop: false, OneAtATime: false, SameDebounce: true };
-const list = { Peers: ["A", "B"], InitLen: 2, MaxEdits: 3, Isolated: false, Shrink: true };
+const list = { Peers: ["A", "B"], InitLen: 2, MaxEdits: 3, Isolated: false, CloseGaps: false, Shrink: true };
 const core = { Effects: ["e1", "e2", "e3"], MaxVal: 2, MaxOps: 5, MaxDepth: 1, KillAt: 3, Feedback: true, Order: "preact", Mut: "none" };
 const CORE_ALL = ["GlitchFree", "NoMissedUpdate", "NoLostSubscription", "NoLeakedSubscription", "OncePerGeneration", "DeadNeverRuns", "Lazy"];
 
@@ -42,12 +42,15 @@ export const ROWS = [
   row("S8r", "SyncPeers", "repair", "pass", "same, subscriber re-run on open", { ...sync, WritersOf: "single", MaxFaults: 1, FaultAt: "first", ResendOnOpen: true }, ["NoLostWrite", "Converged"]),
   row("S9", "SyncPeers", "bug", "fail", "same with batchUpdates (flat state), subscriber re-run on open", { ...sync, Paths: ["x", "y"], WritersOf: "single", MaxFaults: 1, FaultAt: "first", ResendOnOpen: true, Batching: true }, ["NoLostWrite"], "sync-7"),
   row("S10", "SyncPeers", "limit", "fail", "one writer, a reader's socket closes and reopens, re-run on open", { ...sync, WritersOf: "single", MaxFaults: 1, FaultAt: "others", ResendOnOpen: true }, ["NoLostWrite"], "sync-8"),
+  row("S12", "SyncPeers", "repair", "pass", "every sync repair, a batch diffs when it sends; one writer whose socket closes and reopens", { ...sync, ...fixed, WritersOf: "single", SendLatest: true, ResendOnOpen: true, Batching: true, MaxFaults: 1, FaultAt: "first" }, ["NoLostWrite", "Converged", "NoEcho"]),
+  row("S13", "SyncPeers", "repair", "pass", "same, 3 peers, each path has one writer, reliable sockets", { ...sync, ...fixed, SendLatest: true, ResendOnOpen: true, Peers: ["A", "B", "C"], Batching: true }, ["NoLostWrite", "Converged", "NoEcho"]),
   row("S11", "SyncPeers", "holds", "pass", "first peer blocks x and u.b; throttle + batch, any writer", { ...sync, WritersOf: "any", Batching: true, Blocked: ["x", "ub"] }, ["NoLeak", "Guarded"]),
   row("S11x", "SyncPeers", "can-fail", "fail", "outgoing diffs not filtered", { ...sync, WritersOf: "any", Blocked: ["x"], FilterOut: false }, ["NoLeak"]),
   row("S11y", "SyncPeers", "can-fail", "fail", "incoming diffs not filtered", { ...sync, WritersOf: "any", Blocked: ["x"], FilterIn: false }, ["Guarded"]),
   // ---- jods/sync on arrays ----------------------------------------------
   row("L1", "SyncList", "holds", "pass", "peers take turns (nothing in flight when editing)", { ...list, Isolated: true, MaxEdits: 4 }, ["NoHoles", "Converged", "NoLostItem"]),
   row("L2", "SyncList", "bug", "fail", "concurrent remove and push", list, ["NoHoles"], "list-1"),
+  row("L2r", "SyncList", "repair", "pass", "same, patch() closes gaps", { ...list, CloseGaps: true }, ["NoHoles"]),
   row("L3", "SyncList", "limit", "fail", "concurrent pushes", list, ["Converged"], "list-2"),
   row("L4", "SyncList", "limit", "fail", "concurrent pushes", list, ["NoLostItem"], "list-2"),
   // ---- jods/persist -----------------------------------------------------
