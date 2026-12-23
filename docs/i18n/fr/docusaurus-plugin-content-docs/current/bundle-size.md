@@ -28,7 +28,7 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](./benchmarks). 
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
-| `jods/sync` | `jods/sync` | 4.71 kB | - |
+| `jods/sync` | `jods/sync` | 5.29 kB | - |
 | `jods/stream` | `jods/stream` | 3.27 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
 | `jods/react` | `jods/react` | 9.62 kB | `react`, `react-dom` |
@@ -50,7 +50,7 @@ Les imports par sous-chemin sont favorables au tree-shaking et indépendants des
 import { store, computed, json } from "jods";
 ```
 
-**13.59 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.77 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.78 kB**) seulement quand vous avez besoin de mises à jour coalescées.
+**4.98 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.78 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.78 kB**) seulement quand vous avez besoin de mises à jour coalescées.
 
 ### Store + Web Components / modèles HTML
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Liaison React (**9.52 kB**, React lui-même non compté) + persist (**4.01 kB**) + history (**3.74 kB**), en plus du store cœur que vous utilisez déjà.
+Liaison React (**9.62 kB**, React lui-même non compté) + persist (**4.01 kB**) + history (**3.74 kB**), en plus du store cœur que vous utilisez déjà.
 
 ### React Router / Remix full-stack
 

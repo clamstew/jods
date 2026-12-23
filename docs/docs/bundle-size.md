@@ -28,7 +28,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
-| `jods/sync` | `jods/sync` | 4.71 kB | - |
+| `jods/sync` | `jods/sync` | 5.29 kB | - |
 | `jods/stream` | `jods/stream` | 3.27 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
 | `jods/react` | `jods/react` | 9.62 kB | `react`, `react-dom` |
@@ -50,7 +50,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**13.59 kB** gzipped for `{ store }` (full main is **6.77 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.78 kB**) only when you need coalesced updates.
+**4.98 kB** gzipped for `{ store }` (full main is **6.78 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.78 kB**) only when you need coalesced updates.
 
 ### Store + Web Components / HTML templates
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**9.52 kB**, React itself not counted) + persist (**4.01 kB**) + history (**3.74 kB**), on top of the core store you already use.
+React binding (**9.62 kB**, React itself not counted) + persist (**4.01 kB**) + history (**3.74 kB**), on top of the core store you already use.
 
 ### Full-stack React Router / Remix
 

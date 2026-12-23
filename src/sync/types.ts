@@ -86,9 +86,13 @@ export interface SyncOptions<T extends StoreState> {
   onDiffSend?: (message: SyncMessage<T>) => void;
 
   /**
-   * Called when a patch is received from the remote
+   * Called when a patch is received from the remote, before it is applied.
+   * Return a message to apply its changes instead, `null` to block the patch,
+   * or nothing to apply it as received. Throwing also blocks it.
    */
-  onPatchReceive?: (message: SyncMessage<T>) => void;
+  onPatchReceive?: (
+    message: SyncMessage<T>
+  ) => SyncMessage<T> | null | undefined | void;
 
   /**
    * Only receive updates, never send local changes
@@ -101,12 +105,15 @@ export interface SyncOptions<T extends StoreState> {
   allowKeys?: Array<keyof T>;
 
   /**
-   * List of nested property paths that are allowed to be synced (e.g., 'user.settings.theme')
+   * List of nested property paths that are allowed to be synced (e.g., 'user.settings.theme').
+   * `*` matches any one key. A path below a key in `allowKeys` narrows that key.
    */
   allowPaths?: string[];
 
   /**
-   * List of property paths that should never be synced (e.g., 'user.password')
+   * List of property paths that should never be synced (e.g., 'user.password').
+   * Wins over `allowKeys` and `allowPaths`. `*` matches any one key. A name
+   * without a dot is blocked at any depth.
    */
   sensitiveKeys?: string[];
 
@@ -117,16 +124,20 @@ export interface SyncOptions<T extends StoreState> {
   maxMessageSize?: number;
 
   /**
-   * Validate incoming changes against a schema
-   * Returns true if valid, or false if invalid
+   * Validate incoming changes before they are applied. Invalid ones are
+   * rejected and reported through `onError`.
+   * - Function: gets the raw changes, which use `diff()` markers such as
+   *   `{ __old, __new }`. Return true, false, or `{ valid, message }`.
+   * - Schema with `parse()` (such as Zod): checks the state the changes would
+   *   produce. The parsed output is not used.
    */
-  validateSchema?: (
-    changes: Changes<T>
-  ) => boolean | { valid: boolean; message?: string };
+  validateSchema?:
+    | ((changes: Changes<T>) => boolean | { valid: boolean; message?: string })
+    | { parse: (state: any) => unknown };
 
   /**
    * Sanitize incoming data before applying to store
-   * This is applied after validation and filtering
+   * This is applied after validation and filtering. Throwing blocks the changes.
    */
   sanitize?: (changes: Changes<T>) => Changes<T>;
 
