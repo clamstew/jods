@@ -33,8 +33,11 @@ export function getTrap<T extends StoreState>(
     const def = (target as any)[key];
     if (isComputed(def)) {
       // The signal tells readers outside this store about a new definition.
-      if (currentSub && !trackOwn(sc, currentSub, key))
-        observe(signals.get(key)!, currentSub);
+      if (currentSub && !trackOwn(sc, currentSub, key)) {
+        const signal = signals.get(key)!;
+        (signal[0] as any).subscribers._c = 1; // _c: computed subscriber-set tag
+        observe(signal, currentSub);
+      }
       return (def as ComputedValue<any, any>)(inst);
     }
     return def;

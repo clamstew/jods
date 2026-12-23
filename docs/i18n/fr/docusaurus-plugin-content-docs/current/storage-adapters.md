@@ -197,7 +197,7 @@ const createAPIStorage = (endpoint, authToken) => {
         return data;
       } catch (error) {
         console.error("Échec de la lecture de l'élément :", error);
-        return null;
+        throw error;
       }
     },
 
@@ -550,7 +550,7 @@ const createEncryptedStorage = (baseStorage, secret) => {
         .join("");
     } catch (e) {
       console.error("Échec du déchiffrement des données");
-      return null;
+      throw e;
     }
   };
 
@@ -668,7 +668,7 @@ const createRobustStorage = (baseStorage) => {
         return await baseStorage.getItem(key);
       } catch (error) {
         console.error(`Échec de la lecture de l'élément ${key} :`, error);
-        return null;
+        throw error;
       }
     },
 
@@ -735,7 +735,7 @@ const createCompressedStorage = (baseStorage) => {
         return decompressData(compressedData);
       } catch (error) {
         console.error("Échec de la décompression des données :", error);
-        return null;
+        throw error;
       }
     },
 

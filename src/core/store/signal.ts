@@ -72,12 +72,11 @@ export function flagPendingComputedSubscriber(
 }
 
 /**
- * Run pending `.__pc` store trackers once. Optional `run` lets the writing
- * store dedupe against its own notify wave via notifyOne. Returns the first error.
+ * Run pending `.__pc` store trackers once. Returns the first error.
+ * The mark alone says who still needs a call: running clears it. The change may
+ * be another store's, so this store's wave says nothing about it (`__fw`).
  */
-export function flushPendingComputedSubscribers(
-  run?: (cb: () => void) => void
-): unknown {
+export function flushPendingComputedSubscribers(): unknown {
   let firstError: unknown;
   if (!signalDeferral.c.size) return firstError;
   const callbacks = [...signalDeferral.c];
@@ -87,8 +86,7 @@ export function flushPendingComputedSubscribers(
     if (!(callback as any).__pc) continue; // __pc: pending computed store tracker
     (callback as any).__pc = 0; // __pc: pending computed store tracker
     try {
-      if (run) run(callback);
-      else callback();
+      ((callback as any).__fw || callback)(); // __fw: foreign wrapper
     } catch (e) {
       firstError ??= e;
     }

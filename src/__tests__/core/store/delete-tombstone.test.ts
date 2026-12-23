@@ -91,6 +91,25 @@ describe("deleted-key __del tombstone pruning", () => {
     }
   });
 
+  it("a run that throws does not make a computed forget a deleted key", () => {
+    const s = store<Record<string, any>>({ k: 1, other: 0 });
+    let fail = false;
+    const c = computed(() => {
+      void s.other;
+      if (fail) throw new Error("not now");
+      return s.k ?? "none";
+    });
+    expect(c()).toBe(1);
+    delete s.k;
+    expect(c()).toBe("none");
+    fail = true;
+    s.other = 1;
+    expect(() => c()).toThrow("not now");
+    fail = false;
+    s.k = 5;
+    expect(c()).toBe(5);
+  });
+
   it("a subscriber can add the key back while it is being deleted", () => {
     const s = store<Record<string, number>>({ k: 1 });
     s.subscribe(() => {
