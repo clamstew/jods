@@ -131,17 +131,7 @@ const sidebars: SidebarsConfig = {
         {
           type: "doc",
           id: "sync/framework-integration",
-          label: "🔌 Framework Integration",
-        },
-        {
-          type: "doc",
-          id: "sync/framework-usage",
-          label: "🛠️ Framework Usage",
-        },
-        {
-          type: "doc",
-          id: "sync/framework-examples",
-          label: "🖼️ Framework Examples",
+          label: "🔌 Sync a Store",
         },
         {
           type: "doc",

@@ -107,17 +107,9 @@
     "message": "🧪 Integración con Zod",
     "description": "The label for the doc item 🧪 Zod Integration in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.🔌 Framework Integration": {
-    "message": "🔌 Integración con frameworks",
-    "description": "The label for the doc item 🔌 Framework Integration in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.🛠️ Framework Usage": {
-    "message": "🛠️ Uso con frameworks",
-    "description": "The label for the doc item 🛠️ Framework Usage in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.🖼️ Framework Examples": {
-    "message": "🖼️ Ejemplos con frameworks",
-    "description": "The label for the doc item 🖼️ Framework Examples in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.🔌 Sync a Store": {
+    "message": "🔌 Sincronizar un store",
+    "description": "The label for the doc item 🔌 Sync a Store in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.📡 Streaming": {
     "message": "📡 Streaming",
