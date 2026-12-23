@@ -110,4 +110,35 @@ describe("history.back() (#273)", () => {
     h.forward();
     expect(json(s)).toEqual({ a: 0 });
   });
+
+  it("finishes when a subscriber throws, and shows no state in between", () => {
+    const s: any = store({ items: [] });
+    const h = history(s);
+    batch(s, () => {
+      s.selection = { name: "x" };
+      s.selectedId = 1;
+    });
+    const seen: string[] = [];
+    s.subscribe((state: any) => void seen.push(JSON.stringify(state)), quiet);
+    s.subscribe(() => {
+      if (s.selectedId == null) throw new Error("nothing selected");
+    }, quiet);
+    h.back();
+    expect(json(s)).toEqual({ items: [] });
+    expect(Object.keys(s)).toEqual(["items"]);
+    expect(new Set(seen)).toEqual(new Set(['{"items":[]}']));
+    h.forward();
+    expect(json(s)).toEqual({ items: [], selection: { name: "x" }, selectedId: 1 });
+  });
+
+  it("removes a key named like an Object method, and one that holds a computed", () => {
+    const s: any = store({ a: 1 });
+    const h = history(s);
+    s.toString = "x";
+    s.stats = { n: 1 };
+    s.stats.total = computed(() => s.a * 2);
+    h.travelTo(0);
+    expect(json(s)).toEqual({ a: 1 });
+    expect(Object.keys(s)).toEqual(["a"]);
+  });
 });

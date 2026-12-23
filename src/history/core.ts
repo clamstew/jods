@@ -399,16 +399,26 @@ export class History<T extends StoreState> implements IHistory<T> {
       // Keys added since then go. Values that are not data, such as functions,
       // are in no entry and stay.
       const added = Object.keys(this.ents[this.idx].state).filter(
-        (key) => !(key in stateCopy)
+        (key) => !Object.hasOwn(stateCopy, key)
       );
+      for (const key of added) stateCopy[key] = undefined;
 
       // Publish the destination index before setState so subscribers that
       // read canBack / currentIndex during the restore already see it.
       this.idx = index;
 
-      // Update store state
-      this.store.setState(stateCopy);
-      for (const key of added) delete (this.store as any)[key];
+      // Every value changes in one step. A subscriber that throws must not stop
+      // the rest of the restore, so the first error waits until the end.
+      let failed: unknown[] | undefined;
+      const attempt = (change: () => unknown) => {
+        try {
+          change();
+        } catch (error) {
+          failed ||= [error];
+        }
+      };
+      attempt(() => this.store.setState(stateCopy));
+      for (const key of added) attempt(() => delete (this.store as any)[key]);
 
       // Re-apply computed property definitions that were active at this history index
       // This ensures computed properties work correctly after time-travel
@@ -417,6 +427,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       // Snapshot after restore so later comparisons match the live store,
       // including computed keys that JSON snapshots omit as functions.
       this.lastProcessedState = snapshot(this.store.getState(), targetEntry.state);
+      if (failed) throw failed[0];
     } catch (error) {
       debug.error("history", "Travel error:", error);
     } finally {
@@ -458,8 +469,9 @@ export class History<T extends StoreState> implements IHistory<T> {
       if (computedValue) {
         // Check if this is a nested path
         if (path.includes(".")) {
-          // Use setNestedValue for nested paths like "stats.total"
-          setNestedValue(this.store, path, computedValue);
+          // Nested paths like "stats.total", unless "stats" itself is gone
+          if (path.split(".")[0] in this.store)
+            setNestedValue(this.store, path, computedValue);
         } else {
           // Direct property assignment
           (this.store as any)[path] = computedValue;

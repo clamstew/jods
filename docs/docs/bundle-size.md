@@ -23,7 +23,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/html` | `jods/html` | 3.04 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/i18n` | `jods/i18n` | 624 B | - |
-| `jods/history` | `jods/history` | 3.27 kB | - |
+| `jods/history` | `jods/history` | 3.36 kB | - |
 | `jods/persist` | `jods/persist` | 4.62 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 741 B | - |
 | `jods/persist/session` | `jods/persist/session` | 742 B | - |
@@ -32,10 +32,10 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/sync` | `jods/sync` | 5.25 kB | - |
 | `jods/stream` | `jods/stream` | 3.28 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 10.18 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.98 kB | `preact` |
+| `jods/react` | `jods/react` | 10.19 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.99 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 14.15 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 14.16 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/i18n` ≤ **1 kB**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
@@ -77,7 +77,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**10.18 kB**, React itself not counted) + persist (**4.62 kB**) + history (**3.27 kB**), on top of the core store you already use.
+React binding (**10.19 kB**, React itself not counted) + persist (**4.62 kB**) + history (**3.36 kB**), on top of the core store you already use.
 
 ### Full-stack React Router / Remix
 
@@ -89,7 +89,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**14.15 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
+**14.16 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
 
 ## 🛠️ How to re-measure
 
