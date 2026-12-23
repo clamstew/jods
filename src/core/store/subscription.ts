@@ -238,13 +238,16 @@ export const subscribe_impl = <T extends StoreState>(
     tc.__rq = 0; // __rq: requeue during busy subscribe
     const ran = tc.__gen; // __gen: notify generation
     // Has run since this change was made, so it has seen it.
-    if (!again && !tc.__fxn && outer && ran >= outer.g) return; // __fxn: inside foreign wrapper
+    const seen = outer && ran >= outer.g;
+    if (!again && !tc.__fxn && seen) return; // __fxn: inside foreign wrapper
     tc.__gen = gen; // __gen: notify generation
 
     context.busy.add(subscriber);
     const base = context.pb.value;
+    // Called for another store's change after it has seen this wave: that is
+    // a change of its own, from the state it was last shown to the state now.
     const close =
-      (again || !outer) &&
+      (again || !outer || seen) &&
       openWave(
         context,
         isUnseen(context)
