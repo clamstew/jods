@@ -6,6 +6,7 @@ import {
   defaultErrorHandler,
   createDebouncedSave,
   getCombinedState,
+  same,
   setupSubscriptions,
   markStoresAsPersisted,
   unmarkStoresAsPersisted,
@@ -113,12 +114,12 @@ export function persist<T extends Record<string, any>>(
     unmarkStoresAsPersisted(stores);
   };
 
-  const current = () => JSON.stringify(getCombinedState(stores));
-  let before: string | undefined; // state when an async load began
+  const current = () => getCombinedState<object>(stores);
+  let before: object | undefined; // state when an async load began
 
   const start = (stored: string | null): (() => void) => {
     // Writes made while loading must be saved, even with nothing stored
-    const early = before !== undefined && before !== current();
+    const early = !!before && !same(before, current());
     failed ||= !loadStored(stored, stores, options, handleError);
     loaded = stored;
 

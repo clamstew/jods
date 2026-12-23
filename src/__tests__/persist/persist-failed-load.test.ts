@@ -234,13 +234,59 @@ describe("jods/persist after a failed load", () => {
     expect(onError.mock.calls.map((c) => c[1])).toEqual(["load", "save"]);
   });
 
-  it("createFallbackStorage reports a read error instead of null", async () => {
-    const broken = { ...memory({ k: GOOD }).storage, getItem: boom };
+  it("createFallbackStorage uses the next storage when one can't be read", async () => {
+    const down = memory({ k: '{"theme":"newest"}' });
+    const broken = { ...down.storage, getItem: boom };
     const spare = memory();
-    const storage = createFallbackStorage([broken, spare.storage]);
+    for (const theme of ["dark", "blue"]) {
+      const s = store({ theme: "light" });
+      const onError = vi.fn();
+      const storage = createFallbackStorage([broken, spare.storage]);
+      const stop = await persist(storage, s, { key: "k", onError });
+      if (theme === "blue") expect(s.theme).toBe("dark");
+      s.theme = theme;
+      await settle();
+      stop();
+      expect(spare.data.k).toBe(`{"theme":"${theme}"}`);
+      expect(onError).not.toHaveBeenCalled();
+    }
+    // It still holds data nobody has seen
+    expect(down.data.k).toBe('{"theme":"newest"}');
+  });
+
+  it("createFallbackStorage reports the error when no storage can be read", async () => {
+    const broken = { ...memory({ k: GOOD }).storage, getItem: boom };
+    const storage = createFallbackStorage([broken, broken]);
     await expect(storage.getItem("k")).rejects.toThrow("boom");
-    spare.data.k = "{}";
-    expect(await storage.getItem("k")).toBe("{}");
+  });
+
+  it("loads async state that JSON.stringify can't handle", async () => {
+    const big = {
+      serialize: (v: unknown) =>
+        JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? `${x}n` : x)),
+      deserialize: (v: string) =>
+        JSON.parse(v, (_k, x) => (/^\d+n$/.test(x) ? BigInt(x.slice(0, -1)) : x)),
+    };
+    const m = memory({ k: '{"balance":"5n"}' });
+    const s = store<any>({ balance: 0n });
+    s.self = null;
+    await persist(asAsync(m.storage), s, { key: "k", ...big });
+    expect(s.balance).toBe(5n);
+    s.balance = 7n;
+    await settle();
+    expect(m.data.k).toContain('"7n"');
+  });
+
+  it("clearPersisted works on storage that refuses unknown keys", async () => {
+    const m = memory({ k: GOOD });
+    const strict = {
+      ...m.storage,
+      getItem: (k: string) => (k === "k" ? m.data.k : boom()),
+    };
+    await clearPersisted(strict, "k");
+    m.data.k = GOOD;
+    await clearPersisted(asAsync(strict), "k");
+    expect(m.data).toEqual({});
   });
 
   it("saves on load only when the stored value should change", async () => {
@@ -271,7 +317,6 @@ describe("jods/persist after a failed load", () => {
     it.each([
       ["cut-off JSON", CUT_OFF, {}],
       ["a throwing migrate", GOOD, { version: 2, migrate: boom }],
-      ["a version with no migrate", GOOD, { version: 2 }],
       ["a value that is not an object", "[1]", {}],
     ])("backs up the stored value after %s", async (_n, raw, o) => {
       const area = globalThis[kind];
@@ -285,6 +330,18 @@ describe("jods/persist after a failed load", () => {
       await settle();
       expect(JSON.parse(area.getItem("k")!).todos).toEqual(["mine"]);
       expect(area.getItem("k.backup")).toBe(raw);
+      stop();
+    });
+
+    it("starts fresh, with no backup, on a new version with no migrate", async () => {
+      const area = globalThis[kind];
+      area.setItem("k", GOOD);
+      const s = store<any>({ todos: [] });
+      const stop = lean(s, "k", { version: 2 });
+      s.todos.push("mine");
+      await settle();
+      expect(area.getItem("k")).toBe('{"todos":["mine"],"version":2}');
+      expect(area.length).toBe(1);
       stop();
     });
 

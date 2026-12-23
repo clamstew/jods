@@ -167,9 +167,18 @@ export function clearPersisted(
 
   // The backup can hold the same private data, so it goes too
   const cleared = remove(key);
-  const backup = after(storage.getItem(backupKey(key)), (old) => {
+  const clearBackup = (old: string | null) => {
     if (old) return remove(backupKey(key));
-  });
+  };
+  // Storage that refuses to read an unknown key holds no backup
+  let old: string | null | Promise<string | null> = null;
+  try {
+    old = storage.getItem(backupKey(key));
+    if (old instanceof Promise) old = old.catch(() => null);
+  } catch {
+    // Same as above, for sync storage
+  }
+  const backup = after(old, clearBackup);
   if (cleared instanceof Promise || backup instanceof Promise)
     return Promise.all([cleared, backup]).then(() => {});
 }
