@@ -396,12 +396,19 @@ export class History<T extends StoreState> implements IHistory<T> {
       // Create clean copy to avoid reference issues
       const stateCopy = JSON.parse(JSON.stringify(targetEntry.state));
 
+      // Keys added since then go. Values that are not data, such as functions,
+      // are in no entry and stay.
+      const added = Object.keys(this.ents[this.idx].state).filter(
+        (key) => !(key in stateCopy)
+      );
+
       // Publish the destination index before setState so subscribers that
       // read canBack / currentIndex during the restore already see it.
       this.idx = index;
 
       // Update store state
       this.store.setState(stateCopy);
+      for (const key of added) delete (this.store as any)[key];
 
       // Re-apply computed property definitions that were active at this history index
       // This ensures computed properties work correctly after time-travel

@@ -612,7 +612,7 @@ describe("batch operations", () => {
       s.setState({ a: 1 });
       s.rows[0].n = 2;
     });
-    expect(prev).toEqual({ a: 1, rows: [{ n: 1 }] });
+    expect(prev).toEqual({ a: 0, rows: [{ n: 1 }] });
   });
 
   it("does not carry a pending copy into the next unbatched write", () => {

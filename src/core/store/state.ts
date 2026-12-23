@@ -14,7 +14,7 @@ import {
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { openWave, type SubscriptionContext } from "./subscription";
 import { getRawValue, writeKey } from "./traps/helpers";
-import { bumpStoreGen } from "./store-meta";
+import { bumpStoreGen, STORE_QUIET } from "./store-meta";
 import { debug } from "../../utils/debug";
 
 // Forward declaration for proxy to be used in getState_impl etc.
@@ -120,7 +120,7 @@ export const setState_impl = <T extends StoreState>(
 
   // First, collect all changed keys but don't notify yet
   const held = holdReaders(() => {
-    for (const [key, value] of Object.entries(partial)) {
+    for (const [key, value] of Object.entries(partial || {})) {
       // Computed keys are not writable via setState (json() includes them).
       // Assigning a new computed() replaces the definition.
       if (ck.has(key) && !isComputed(value)) {
@@ -141,7 +141,9 @@ export const setState_impl = <T extends StoreState>(
         continue;
       }
       const raw = getRawValue(value);
-      if (writeKey(sc, target, key, raw)) changedKeys.add(key);
+      // Inside a batch these are ordinary writes: the batch tells everyone once.
+      if (sc[STORE_QUIET]) (proxy as any)[key] = raw;
+      else if (writeKey(sc, target, key, raw)) changedKeys.add(key);
     }
   });
 
