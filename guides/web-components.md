@@ -512,7 +512,7 @@ Gzip sizes from [Bundle Size](https://jods.run/bundle-size.md). Unused optional 
 
 | Choice | Gzip | Use when |
 | --- | --- | --- |
-| `jods/html` | **4.68 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
+| `jods/html` | **4.68 kB** with `jods/element`, **2.97 kB** standalone | Recommended default - familiar Lit-style HTML |
 | `jods/h` | **2.21 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
 | Plain `jods/element` | **1.96 kB** | Manual DOM bindings, no markup helper |
 | `jods/list` | **+554 B** | Keyed rows that keep focus and DOM identity |

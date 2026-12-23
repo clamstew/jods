@@ -1905,7 +1905,7 @@ const sel = h(
 
 #### 📄 `html` / `render` (`jods/html`)
 
-Markup con plantillas etiquetadas y actualizaciones in situ. Medido en **2.93 kB** gzip. Impórtalo desde `jods/html`. `JodsElement.render()` puede devolver un resultado de `html\`...\``. El elemento lo monta en `this.root`.
+Markup con plantillas etiquetadas y actualizaciones in situ. Medido en **2.97 kB** gzip. Impórtalo desde `jods/html`. `JodsElement.render()` puede devolver un resultado de `html\`...\``. El elemento lo monta en `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -11088,7 +11088,7 @@ Tamaños gzip de [Tamaño del bundle](https://jods.run/es/bundle-size.md). Las e
 
 | Opción | Gzip | Úsalo cuando |
 | --- | --- | --- |
-| `jods/html` | **4.68 kB** con `jods/element`, **2.93 kB** standalone | Valor predeterminado recomendado - HTML familiar al estilo Lit |
+| `jods/html` | **4.68 kB** con `jods/element`, **2.97 kB** standalone | Valor predeterminado recomendado - HTML familiar al estilo Lit |
 | `jods/h` | **2.21 kB** con `jods/element`, **401 B** standalone | Sustitución más pequeña para bundles mínimos / agentes de código |
 | `jods/element` plano | **1.96 kB** | Enlaces DOM manuales, sin ayudante de markup |
 | `jods/list` | **+554 B** | Filas con clave que conservan foco e identidad DOM |
@@ -14383,7 +14383,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/batch` | `jods/batch` | 1.78 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
-| `jods/html` | `jods/html` | 2.93 kB | - |
+| `jods/html` | `jods/html` | 2.97 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/history` | `jods/history` | 3.74 kB | - |
 | `jods/persist` | `jods/persist` | 4.01 kB | - |
@@ -14422,11 +14422,11 @@ import { store } from "jods";
 import { define } from "jods/element";
 // elige un helper de markup solo si lo necesitas:
 // import { h } from "jods/h";       // +401 B
-// import { html } from "jods/html"; // +2.93 kB
+// import { html } from "jods/html"; // +2.97 kB
 // import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Store núcleo + **1.96 kB** para `jods/element`. Añade `jods/h` (**401 B**) para hyperscript o `jods/html` (**2.93 kB**) para tagged templates. Añade `jods/list` (**554 B**) para filas con clave. Los helpers no usados se quedan en 0 bytes.
+Store núcleo + **1.96 kB** para `jods/element`. Añade `jods/h` (**401 B**) para hyperscript o `jods/html` (**2.97 kB**) para tagged templates. Añade `jods/list` (**554 B**) para filas con clave. Los helpers no usados se quedan en 0 bytes.
 
 `JodsElement.render()` puede devolver un resultado `html\`...\``, o un `Node` / `Node[]` de `h(...)`. El elemento monta `html` a través de `Symbol.for("jods.render")` y monta nodos con `replaceChildren`. Importar `jods/element` no arrastra `jods/html` ni `jods/list`.
 
