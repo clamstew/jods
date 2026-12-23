@@ -6,6 +6,7 @@ import {
   defaultErrorHandler,
   createDebouncedSave,
   getCombinedState,
+  same,
   setupSubscriptions,
   markStoresAsPersisted,
   unmarkStoresAsPersisted,
@@ -120,18 +121,10 @@ export function persist<T extends Record<string, any>>(
   let before: Record<string, any> | undefined; // state when an async load began
 
   const start = (stored: string | null): (() => void) => {
-    // Writes made while loading win over the stored value, and must be saved
+    // Writes made while loading are kept, and must be saved
     const now = before && current();
-    const written = (k: string) =>
-      JSON.stringify(before![k]) !== JSON.stringify(now![k]);
-    const early = !!now && Object.keys({ ...before, ...now }).some(written);
-    failed ||= !loadStored(
-      stored,
-      stores,
-      options,
-      handleError,
-      early ? written : undefined
-    );
+    const early = !same(before, now);
+    failed ||= !loadStored(stored, stores, options, handleError, before, now);
     loaded = stored;
 
     // If loadOnlyMode is true, don't subscribe to changes
@@ -158,11 +151,10 @@ export function persist<T extends Record<string, any>>(
   // Async storage loads later; the returned promise resolves to the cleanup
   let stored: string | null | Promise<string | null>;
   try {
+    stored = storage.getItem(key);
     // A save from before a remount may still be on its way
-    const saving = pendingSave(storage, key);
-    stored = saving
-      ? saving.then(() => storage.getItem(key))
-      : storage.getItem(key);
+    const saving = stored instanceof Promise && pendingSave(storage, key);
+    if (saving) stored = saving.then(() => storage.getItem(key));
   } catch (err) {
     return unreadable(err);
   }

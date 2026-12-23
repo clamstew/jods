@@ -39,7 +39,7 @@ const LEGACY_META_KEY = "Symbol()";
  */
 export function defaultErrorHandler(
   error: Error,
-  operation: PersistOperation,
+  operation: PersistOperation
 ): void {
   debug.error("persist", `Error during ${operation} operation:`, error);
 }
@@ -69,7 +69,7 @@ function isComputedKey(target: any, key: string): boolean {
 function hasComputedInRaw(
   value: any,
   seen: WeakSet<object> = new WeakSet(),
-  memo?: WeakMap<object, boolean>, // memo: cached subtree computed flags
+  memo?: WeakMap<object, boolean> // memo: cached subtree computed flags
 ): boolean {
   if (typeof value === "function") return isComputed(value);
   if (!value || typeof value !== "object") return false;
@@ -119,7 +119,7 @@ function storeHasComputed(store: Store<any>): boolean {
 
 function liveHasComputed(
   live: any,
-  memo: WeakMap<object, boolean>, // memo: cached subtree computed flags
+  memo: WeakMap<object, boolean> // memo: cached subtree computed flags
 ): boolean {
   if (!live || typeof live !== "object") return false;
 
@@ -146,7 +146,7 @@ function omitComputedFromSnapshot(snapshot: any, raw: any): any {
   if (Array.isArray(snapshot)) {
     const rawArr = Array.isArray(raw) ? raw : [];
     return snapshot.map((item, index) =>
-      omitComputedFromSnapshot(item, rawArr[index]),
+      omitComputedFromSnapshot(item, rawArr[index])
     );
   }
   if (!isPlainDataObject(snapshot)) return snapshot;
@@ -174,6 +174,19 @@ function snapshotStoreState(store: Store<any>): any {
   return omitComputedFromSnapshot(snap, raw);
 }
 
+/** Run `fn` for every item, then throw the first error, if any. */
+function each<T>(list: T[], fn: (item: T, i: number) => void): void {
+  const errors: unknown[] = [];
+  list.forEach((item, i) => {
+    try {
+      fn(item, i);
+    } catch (err) {
+      errors.push(err);
+    }
+  });
+  if (errors.length) throw errors[0];
+}
+
 /**
  * Write `next` to `live[key]`. An object or list that holds `computed()` values
  * is updated in place, so those survive; anything else is replaced.
@@ -182,7 +195,7 @@ function assign(
   live: any,
   key: string | number,
   next: any,
-  memo: WeakMap<object, boolean> | undefined,
+  memo: WeakMap<object, boolean> | undefined
 ): void {
   const current = live[key];
   if (
@@ -193,7 +206,7 @@ function assign(
     liveHasComputed(current, memo)
   ) {
     if (Array.isArray(next)) {
-      next.forEach((item, i) => assign(current, i, item, memo));
+      each(next, (item, i) => assign(current, i, item, memo));
       if (current.length > next.length) current.length = next.length;
     } else assignKeys(current, next, memo);
   } else live[key] = clonePersistedValue(next);
@@ -203,9 +216,9 @@ function assignKeys(
   live: any,
   data: Record<string, any>,
   memo: WeakMap<object, boolean> | undefined, // memo: computed flags, or none when nothing is computed
-  skip?: (key: string) => boolean,
+  skip?: (key: string) => boolean
 ): void {
-  for (const key of Object.keys(data))
+  each(Object.keys(data), (key) => {
     if (
       key !== LEGACY_META_KEY &&
       !isUnsafePersistKey(key) &&
@@ -213,6 +226,7 @@ function assignKeys(
       !(memo && isComputedKey(live, key))
     )
       assign(live, key, data[key], memo);
+  });
 }
 
 /**
@@ -221,21 +235,23 @@ function assignKeys(
  */
 export function applyLoadedData<T>(
   data: VersionedState<T>,
-  stores: Store<any>[],
+  stores: Store<any>[]
 ): void {
   if (!data || typeof data !== "object") return;
   const memo = stores.some(storeHasComputed)
     ? new WeakMap<object, boolean>()
     : undefined;
-  for (const store of stores)
+  // A subscriber that throws on half-loaded state must not stop the rest
+  each(stores, (store) =>
     assignKeys(
       store,
       data,
       memo,
       (key) =>
         key === "version" ||
-        (stores.length > 1 && stores.find((s) => key in s) !== store),
-    );
+        (stores.length > 1 && stores.find((s) => key in s) !== store)
+    )
+  );
 }
 
 /**
@@ -243,7 +259,7 @@ export function applyLoadedData<T>(
  */
 export function setupSubscriptions<T>(
   stores: Store<any>[],
-  save: (state: VersionedState<T>) => void,
+  save: (state: VersionedState<T>) => void
 ): (() => void)[] {
   const unsubscribes = stores.map((store) => {
     return onUpdate(store, () => {
@@ -253,6 +269,36 @@ export function setupSubscriptions<T>(
   });
 
   return unsubscribes;
+}
+
+/** Deep equality of two snapshots. Parts that did not change are the same object. */
+export function same(a: any, b: any): boolean {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => key in b && same(a[key], b[key]))
+  );
+}
+
+/**
+ * The stored value with the app's writes since `before` put back on top. An
+ * object is merged key by key, items added to the end of a list go after the
+ * stored ones, and for anything else the app's value wins.
+ */
+export function keepWrites(before: any, now: any, stored: any): any {
+  if (same(before, now)) return stored;
+  const all = [before, now, stored];
+  if (all.every(Array.isArray) && same(before, now.slice(0, before.length)))
+    return stored.concat(now.slice(before.length));
+  if (!all.every(isPlainDataObject)) return now;
+  const out = { ...stored };
+  for (const key of Object.keys({ ...before, ...now }))
+    if (!(key in now)) delete out[key];
+    else if (key in stored || !same(before[key], now[key]))
+      out[key] = keepWrites(before[key], now[key], stored[key]);
+  return out;
 }
 
 /**
@@ -273,7 +319,7 @@ export function getCombinedState<T>(stores: Store<any>[]): T {
       if (Object.prototype.hasOwnProperty.call(combinedState, key)) {
         debug.warn(
           "persist",
-          `Property "${key}" exists in multiple stores and may be overwritten`,
+          `Property "${key}" exists in multiple stores and may be overwritten`
         );
       }
     }
@@ -291,7 +337,7 @@ export function createDebouncedSave<T>(
   key: string,
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void,
-  stores: Store<any>[],
+  stores: Store<any>[]
 ): ((state: VersionedState<T>) => void) & { flush: () => void } {
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingState: VersionedState<T> | null = null;
@@ -306,19 +352,18 @@ export function createDebouncedSave<T>(
     } else {
       // Each key is filtered by the rules of the store that owns it
       const filteredState: Record<string, any> = {};
-      const snapshots = stores.map((store) => json(store));
+      const lastFirst = [...stores].reverse();
       for (const key of Object.keys(state)) {
-        const ownerStore =
-          stores[snapshots.findLastIndex((snap) => Object.hasOwn(snap, key))];
-        if (
-          key === "version" ||
+        const ownerStore = lastFirst.find((store) => key in store);
+        if (key === "version") filteredState[key] = state[key];
+        else if (
           shouldPersistProperty(key, state[key], [], options, ownerStore)
         )
           filteredState[key] = filterValue(
             state[key],
             [key],
             options,
-            ownerStore,
+            ownerStore
           );
       }
 
@@ -372,7 +417,7 @@ export function createDebouncedSave<T>(
 export function markStoresAsPersisted(
   stores: Store<any>[],
   key: string,
-  storage: PersistStorage,
+  storage: PersistStorage
 ): void {
   for (const store of stores) {
     persistMeta.set(store as object, {

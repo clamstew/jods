@@ -6,7 +6,7 @@ import type {
   PersistOperation,
 } from "./types";
 import type { Store } from "../core/store";
-import { applyLoadedData } from "./utils"; // Will be created later
+import { applyLoadedData, keepWrites } from "./utils"; // Will be created later
 
 /**
  * Save state to storage with error handling
@@ -48,7 +48,8 @@ export function loadStored<T>(
   stores: Store<any>[],
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void,
-  written?: (key: string) => boolean
+  before?: object, // state when the load began, and now
+  now?: object
 ): boolean {
   // clearPersisted() writes "" when the storage has no removeItem
   if (!stored) return true;
@@ -77,13 +78,7 @@ export function loadStored<T>(
         );
     }
 
-    // Keys the app wrote while the value was loading are newer than it
-    if (written && state && typeof state === "object")
-      state = Object.fromEntries(
-        Object.entries(state).filter(([k]) => !written(k))
-      ) as VersionedState<T>;
-
-    applyLoadedData(state, stores);
+    applyLoadedData(keepWrites(before, now, state), stores);
     return true;
   } catch (err) {
     handleError(err as Error, "load");
@@ -156,6 +151,9 @@ export const pendingSave = (
   return busy?.then(() => pendingSave(storage, key));
 };
 
+/** After this long, stop waiting for an operation that has not settled. */
+const STUCK_MS = 30_000;
+
 /** Mark the key busy until `work` settles, then start the waiting save. */
 function track(queue: Queue, work: Promise<unknown>): void {
   const done = () => {
@@ -163,7 +161,11 @@ function track(queue: Queue, work: Promise<unknown>): void {
     queue.busy = queue.next = undefined;
     if (next) runSave(queue, next);
   };
-  queue.busy = work.then(done, done);
+  queue.busy = new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, STUCK_MS);
+    const end = () => resolve(clearTimeout(timer));
+    work.then(end, end);
+  }).then(done);
 }
 
 function runSave(queue: Queue, save: () => void | Promise<void>): void {
@@ -234,9 +236,18 @@ export function clearPersisted(
 
   // The backup can hold the same private data, so it goes too
   const cleared = remove(key);
-  const backup = after(storage.getItem(backupKey(key)), (old) => {
+  const clearBackup = (old: string | null) => {
     if (old) return remove(backupKey(key));
-  });
+  };
+  // Storage that refuses to read an unknown key holds no backup
+  let old: string | null | Promise<string | null> = null;
+  try {
+    old = storage.getItem(backupKey(key));
+    if (old instanceof Promise) old = old.catch(() => null);
+  } catch {
+    // Same as above, for sync storage
+  }
+  const backup = after(old, clearBackup);
   if (cleared instanceof Promise || backup instanceof Promise) {
     const work = Promise.all([cleared, backup]).then(() => {});
     track(queue, work);

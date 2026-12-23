@@ -117,8 +117,7 @@ describe("🔒 security API", () => {
       (path) => {
         const out = applySecurityFiltering(state(), { sensitiveKeys: [path] });
         expect(out.users[0].token).toBe(undefined);
-        // `*` can stand for `deep` as well, so it blocks more rather than less
-        expect(out.users[0].deep[0].token).toBe(path.includes("*") ? undefined : "S");
+        expect(out.users[0].deep[0].token).toBe("S");
         expect(out.user.token).toBe("S");
         expect(out.byId).toEqual(state().byId);
       }
@@ -133,6 +132,32 @@ describe("🔒 security API", () => {
         42: { n: 2 },
       });
       expect("tags" in f("tags.*")).toBe(false);
+    });
+
+    it("a number in a rule is an ordinary key when there is no array", () => {
+      const s = { byId: { 41: { t: 1 }, 42: { t: 2 } }, totals: { 2024: 1, n: 2 } };
+      const f = (o: object) => applySecurityFiltering(s as any, o);
+      expect(f({ sensitiveKeys: ["byId.42"] }).byId).toEqual({ 41: { t: 1 } });
+      expect(f({ denyList: ["totals.2024"] }).totals).toEqual({ n: 2 });
+      expect(f({ allowList: ["totals.2024"] })).toEqual({ totals: { 2024: 1 } });
+    });
+
+    it.each(["users.name", "users.*.name"])(
+      "allowList %s keeps only the name of every user",
+      (path) => {
+        const users = [{ name: "a", token: "S", profile: { name: "p" } }];
+        expect(
+          applySecurityFiltering({ users } as any, { allowList: [path] })
+        ).toEqual({ users: [{ name: "a" }] });
+      }
+    );
+
+    it("persistenceFilter gets a path without array indexes", () => {
+      const paths: string[][] = [];
+      applySecurityFiltering({ a: [{ b: 1 }] } as any, {
+        persistenceFilter: (_k, _v, path) => !!paths.push(path),
+      });
+      expect(paths).toEqual([[], ["a"]]);
     });
 
     it("allowList keeps all of a listed key, unless a deeper path narrows it", () => {

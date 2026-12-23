@@ -358,7 +358,7 @@ persist(localStorage, stateStore, {
 Las claves anidadas funcionan igual en todas las opciones, también dentro de arrays:
 
 - `"token"` en `sensitiveKeys` o `denyList` coincide con esa clave a cualquier profundidad.
-- `"user.token"` coincide con una sola ruta. En un array, `"users.token"` y `"users.*.token"` significan el token de cada elemento. `*` también coincide con cualquier clave de un objeto. No se puede elegir un solo elemento.
+- `"user.token"` coincide con una sola ruta. En un array, `"users.token"` y `"users.*.token"` significan el token de cada elemento. `*` equivale a un nivel: un índice de array o cualquier clave de un objeto. No se puede elegir un solo elemento.
 - `allowList: ["user"]` conserva todo lo que hay en `user`. `allowList: ["user.name"]` conserva solo el nombre.
 - `persistenceFilter` se ejecuta para cada clave, también dentro de los elementos de un array. `path` omite los índices. Si tu filtro enumera lo que se conserva, comprueba primero `path[0]`, o descartará el contenido de los elementos.
 
@@ -452,15 +452,15 @@ persist(localStorage, myStore, {
 });
 ```
 
-Cuando no se puede cargar un valor guardado (está cortado, o falla `migrate` o `validate`), `persist` lo deja en el almacenamiento y llama a `onError` con `"load"`. La primera escritura de la app lo copia a `<key>.backup` antes de guardar. Una copia existente nunca se reemplaza. `clearPersisted()` borra ambos. `jods/persist/local`, `jods/persist/session` y `jods/persist/indexeddb` guardan la misma copia, pero no tienen `onError`.
+Cuando no se puede cargar un valor guardado (está cortado, o falla `migrate` o `validate`), `persist` lo deja en el almacenamiento y llama a `onError` con `"load"`. La primera escritura de la app lo copia a `<key>.backup` antes de guardar. Una copia existente nunca se reemplaza. `clearPersisted()` borra ambos. `jods/persist/local`, `jods/persist/session` y `jods/persist/indexeddb` guardan la misma copia, pero no tienen `onError`. En esas tres, una `version` nueva sin `migrate` empieza de cero y no hace copia.
 
-Si no se puede leer el almacenamiento, por ejemplo porque un servidor está caído, no se guarda nada hasta que una lectura funcione. Los adaptadores propios deben devolver `null` solo cuando no hay nada guardado, y lanzar un error en cualquier otro fallo.
+Si no se puede leer el almacenamiento, por ejemplo porque un servidor está caído, no se guarda nada hasta que una lectura funcione. Los adaptadores propios deben devolver `null` solo cuando no hay nada guardado, y lanzar un error en cualquier otro fallo. También deben aceptar la clave `<key>.backup`. `createFallbackStorage` guarda en su siguiente almacenamiento mientras uno no se pueda leer.
 
 No se escribe nada hasta que la app cambia el store. Al cargar un valor que `migrate`, `sensitiveKeys` u otro filtro modifica, también se guarda el resultado.
 
 La función que devuelve `persist` deja de guardar. Antes guarda la escritura que esté pendiente, así que llamar después a `clearPersisted()` deja la clave vacía.
 
-Con almacenamiento asíncrono, las claves que la app escribe mientras se carga el valor guardado conservan el valor de la app. Solo hay un guardado en curso a la vez, y después se envía el estado más reciente.
+Con almacenamiento asíncrono, lo que la app escribe mientras se carga el valor guardado se aplica encima de él. Un objeto se combina clave por clave, y los elementos añadidos al final de una lista van después de los guardados. En cualquier otro caso gana el valor de la app. Solo se ejecuta un guardado a la vez, y después se envía el estado más reciente. Un guardado que no termina en 30 segundos deja de retener al siguiente. Pasa `timeout` a `createAPIStorage` para cortarlo antes.
 
 Cuando dos pestañas editan la misma clave, gana el último guardado para toda la clave, no para cada propiedad.
 

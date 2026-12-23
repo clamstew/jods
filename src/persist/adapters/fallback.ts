@@ -4,6 +4,8 @@ import { createMemoryStorage } from "./memory";
 /**
  * Creates a composite storage adapter that tries multiple storage mechanisms in order.
  * If a storage mechanism fails, it falls back to the next one in the list.
+ * A storage that could not be read is not written to until a read works, so
+ * data it holds is never replaced by older data from another storage.
  *
  * @param storages - Array of storage mechanisms to try in order
  * @returns A storage adapter compatible with persist()
@@ -59,28 +61,34 @@ export function createFallbackStorage(
     }
   });
 
+  // Storages whose last read failed. They may hold data nobody has seen, so
+  // nothing is written to them until a read works.
+  const unread = new Set<PersistStorage>();
+
   return {
     async getItem(key) {
-      let failed: { error: unknown } | undefined;
+      let lastError: unknown;
 
       // Try each storage in order
       for (const storage of availableStorages) {
         try {
           const result = await storage.getItem?.(key);
+          unread.delete(storage);
           if (result !== null) {
             return result;
           }
         } catch (error) {
           // Continue to next storage on error
-          failed ||= { error };
+          unread.add(storage);
+          lastError = error;
         }
       }
 
       // Final fallback to memory storage
       const value = await memoryStorage.getItem(key);
-      // Nothing found, but a storage could not be read: say so, because
-      // "nothing stored" would let persist() save over what it holds.
-      if (value === null && failed) throw failed.error;
+      // With no storage left to save to, saying "nothing stored" would hide it
+      if (value === null && lastError && availableStorages.every((s) => unread.has(s)))
+        throw lastError;
       return value;
     },
 
@@ -89,6 +97,7 @@ export function createFallbackStorage(
       let lastError = null;
 
       for (const storage of availableStorages) {
+        if (unread.has(storage)) continue;
         try {
           await storage.setItem?.(key, value);
           return; // Successfully saved, exit early

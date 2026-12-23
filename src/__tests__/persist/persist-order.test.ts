@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
 import { json } from "../../json";
+import { onUpdate } from "../../life-cycle/on-update";
 import { clearPersisted, persist } from "../../persist";
 import type { PersistStorage } from "../../persist";
 
@@ -96,6 +97,78 @@ describe("jods/persist ordering (#289)", () => {
     await vi.advanceTimersByTimeAsync(100);
     await m.finishAll();
     expect(JSON.parse(m.data.k)).toEqual({ draft: "typed", theme: "dark" });
+  });
+
+  it("keeps the rest of an object or list the app wrote into while loading", async () => {
+    const m = slow(
+      '{"user":{"name":"Ann","theme":"dark","seen":1},"todos":["milk","mum"],"tags":["x"]}'
+    );
+    const s = store<any>({
+      user: { name: "", theme: "light", seen: 0, draft: 1 },
+      todos: [],
+      tags: ["a", "b"],
+    });
+    const ready = persist(m.storage, s, { key: "k" });
+    s.user.seen = 2;
+    delete s.user.theme;
+    s.todos.push("new");
+    s.tags = [];
+    await m.finishAll();
+    await ready;
+    const want = {
+      user: { name: "Ann", seen: 2 },
+      todos: ["milk", "mum", "new"],
+      tags: [],
+    };
+    expect(json(s)).toEqual(want);
+    await vi.advanceTimersByTimeAsync(100);
+    await m.finishAll();
+    expect(JSON.parse(m.data.k)).toEqual(want);
+  });
+
+  it("stops waiting for a save that never settles", async () => {
+    const m = slow();
+    const s = store({ n: 0 });
+    const ready = persist(m.storage, s, { key: "k" });
+    await m.finishAll();
+    const stop = await ready;
+    s.n = 1;
+    await vi.advanceTimersByTimeAsync(100);
+    stop();
+    const cleared = vi.fn();
+    void Promise.resolve(clearPersisted(m.storage, "k")).then(cleared);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(m.open.map((o) => o.op)).toContain("remove k");
+    m.open.splice(0, 1); // the stuck save
+    await m.finishAll();
+    expect(cleared).toHaveBeenCalled();
+  });
+
+  it("returns the stop function when reads are sync, even during a save", () => {
+    const storage = {
+      getItem: () => null,
+      setItem: () => new Promise<void>(() => {}),
+    };
+    const s = store({ n: 0 });
+    const stop = persist(storage, s, { key: "k" }) as () => void;
+    s.n = 1;
+    stop();
+    expect(persist(storage, s, { key: "k" })).toBeTypeOf("function");
+  });
+
+  it.each([1, 2])("loads every key when a subscriber throws (%i store)", async (n) => {
+    const raw = '{"selected":2,"items":[{"id":1},{"id":2,"name":"b"}]}';
+    const m = local();
+    m.data.k = raw;
+    const s = store<any>({ selected: 0, items: [{ id: 0, name: "" }] });
+    onUpdate(s, () => void s.items.find((i: any) => i.id === s.selected).name);
+    const onError = vi.fn();
+    const stores = [s, store<any>({ other: 1 })].slice(0, n);
+    persist(m.storage, stores, { key: "k", onError });
+    expect(json(s)).toEqual(JSON.parse(raw));
+    s.items.push({ id: 3 });
+    await settle();
+    expect(JSON.parse(m.data.k)).toMatchObject({ items: { length: 3 } });
   });
 
   it("does not bring back a key deleted while loading", async () => {

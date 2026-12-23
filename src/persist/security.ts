@@ -12,27 +12,30 @@ export const NEVER_PERSIST = Symbol("jods.neverPersist");
  */
 export const ALWAYS_PERSIST = Symbol("jods.alwaysPersist");
 
+/** Object keys are strings. The index of an array item is a number. */
+type Path = (string | number)[];
+
 const WILD = /^(\*|\d+)$/;
 
 /**
  * How a dotted rule relates to a path: 1 when it names the path or something
- * above it, -1 when it names something below it, 0 when neither. Paths carry
- * no array indexes, so `users.token`, `users.*.token` and `users.0.token` all
- * mean the token of every user. `*` also stands for any object key.
+ * above it, -1 when it names something below it, 0 when neither. A rule may
+ * leave array indexes out, and any index means every item, so `users.token`,
+ * `users.*.token` and `users.0.token` all mean the token of every user. `*`
+ * also stands for any object key.
  */
-function relate(rule: string[], path: string[], r = 0, p = 0): number {
+function relate(rule: string[], path: Path, r = 0, p = 0): number {
   if (r === rule.length) return 1;
   if (p === path.length) return -1;
   const name = rule[r];
-  const here =
-    name === path[p] || name === "*" ? relate(rule, path, r + 1, p + 1) : 0;
-  // `*` or an index may also stand for an array index, which paths leave out
-  return here > 0 || !WILD.test(name)
-    ? here
-    : relate(rule, path, r + 1, p) || here;
+  if (typeof path[p] === "number")
+    return relate(rule, path, WILD.test(name) ? r + 1 : r, p + 1);
+  return name === path[p] || name === "*"
+    ? relate(rule, path, r + 1, p + 1)
+    : 0;
 }
 
-const relation = (rule: string, path: string[], fullPath: string): number =>
+const relation = (rule: string, path: Path, fullPath: string): number =>
   rule === fullPath || fullPath.startsWith(rule + ".")
     ? 1
     : rule.includes(".")
@@ -43,21 +46,28 @@ const relation = (rule: string, path: string[], fullPath: string): number =>
 const covers = (
   rules: string[] | undefined,
   key: string,
-  path: string[],
+  path: Path,
   fullPath: string
 ): boolean =>
-  !!rules?.some((rule) => rule === key || relation(rule, path, fullPath) > 0);
+  Array.isArray(rules) &&
+  rules.some((rule) => rule === key || relation(rule, path, fullPath) > 0);
 
 /**
  * True when the path is listed, is above a listed path, or is inside a listed
  * one. Listing something deeper narrows it: `["user", "user.name"]` keeps
  * only the name.
  */
-const allows = (rules: string[], path: string[], fullPath: string): boolean =>
+const allows = (
+  rules: string[],
+  path: Path,
+  fullPath: string,
+  value: any
+): boolean =>
   rules.some((rule) => {
     const found = relation(rule, path, fullPath);
     return (
-      found < 0 ||
+      // A plain value has nothing below it to keep
+      (found < 0 && (value == null || typeof value === "object")) ||
       (found > 0 &&
         (rule === fullPath || !rules.some((r) => r.startsWith(rule + "."))))
     );
@@ -69,34 +79,28 @@ const allows = (rules: string[], path: string[], fullPath: string): boolean =>
 export function shouldPersistProperty<T>(
   key: string,
   value: any,
-  path: string[] = [],
+  path: Path = [],
   options: PersistOptions<T> = {},
   store?: Store<any>
 ): boolean {
-  const fullPath = path.length > 0 ? [...path, key].join(".") : key;
-
   const keys = [...path, key];
+  const names = path.filter((k): k is string => typeof k === "string");
+  const fullPath = [...names, key].join(".");
   const listed = (rules: string[] | undefined) =>
     covers(rules, key, keys, fullPath);
 
-  if (store && NEVER_PERSIST in store) {
-    const never = (store as any)[NEVER_PERSIST];
-    if (Array.isArray(never) && listed(never)) {
-      debug.log(
-        "persist",
-        `Excluding property marked as never persist: ${fullPath}`
-      );
-      return false;
-    }
+  if (listed((store as any)?.[NEVER_PERSIST])) {
+    debug.log(
+      "persist",
+      `Excluding property marked as never persist: ${fullPath}`
+    );
+    return false;
   }
 
   // ALWAYS_PERSIST wins over everything below
-  if (store && ALWAYS_PERSIST in store) {
-    const always = (store as any)[ALWAYS_PERSIST];
-    if (Array.isArray(always) && listed(always)) {
-      debug.log("persist", `Always persisting property: ${fullPath}`);
-      return true;
-    }
+  if (listed((store as any)?.[ALWAYS_PERSIST])) {
+    debug.log("persist", `Always persisting property: ${fullPath}`);
+    return true;
   }
 
   if (listed(options.sensitiveKeys)) {
@@ -104,7 +108,10 @@ export function shouldPersistProperty<T>(
     return false;
   }
 
-  if (options.allowList?.length && !allows(options.allowList, keys, fullPath)) {
+  if (
+    options.allowList?.length &&
+    !allows(options.allowList, keys, fullPath, value)
+  ) {
     debug.log("persist", `Excluding key not in allowList: ${fullPath}`);
     return false;
   }
@@ -116,7 +123,7 @@ export function shouldPersistProperty<T>(
 
   // Use custom filter if provided
   if (options.persistenceFilter) {
-    const shouldPersist = options.persistenceFilter(key, value, path);
+    const shouldPersist = options.persistenceFilter(key, value, names);
     if (!shouldPersist) {
       debug.log("persist", `Custom filter excluded key: ${fullPath}`);
     }
@@ -171,12 +178,14 @@ export function applySecurityFiltering<T>(
  */
 export function filterValue<T>(
   value: any,
-  path: string[],
+  path: Path,
   options: PersistOptions<T>,
   store?: Store<any>
 ): any {
   if (Array.isArray(value))
-    return value.map((item) => filterValue(item, path, options, store));
+    return value.map((item, i) =>
+      filterValue(item, [...path, i], options, store)
+    );
   return value && typeof value === "object"
     ? filterNestedObject(value, path, options, store)
     : value;
@@ -187,7 +196,7 @@ export function filterValue<T>(
  */
 export function filterNestedObject<T>(
   obj: Record<string, any>,
-  path: string[],
+  path: Path,
   options: PersistOptions<T>,
   store?: Store<any>
 ): Record<string, any> {
