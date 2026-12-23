@@ -803,16 +803,9 @@ export default function TodoApp() {
 3. **Valida los datos entrantes**:
    ```jsx
    const stopSync = sync(socket, store, {
-     validateSchema: (changes) => {
-       // Usar Zod, Yup o validación personalizada
-       try {
-         mySchema.parse(changes);
-         return true;
-       } catch (error) {
-         console.error("Invalid data received:", error);
-         return false;
-       }
-     },
+     // Comprueba el estado que producirían los cambios y rechaza los no válidos
+     validateSchema: mySchema,
+     onError: (error) => console.error("Sync error:", error),
    });
    ```
 

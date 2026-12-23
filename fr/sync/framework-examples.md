@@ -1272,15 +1272,7 @@ const stopSync = sync(socket, store, {
   sensitiveKeys: ["user.password", "user.email", "paymentInfo"],
 
   // Valider par rapport au schéma
-  validateSchema: (changes) => {
-    try {
-      mySchema.parse(changes);
-      return true;
-    } catch (error) {
-      console.error("Schema validation failed:", error);
-      return false;
-    }
-  },
+  validateSchema: mySchema,
 });
 ```
 
