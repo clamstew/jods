@@ -16,14 +16,22 @@ export type HtmlResult = {
   [jodsRender](root: ParentNode): void;
 };
 
-const htmlProto = {
-  [jodsRender](this: HtmlResult, root: ParentNode): void {
+/**
+ * What `html` returns. Only `html` makes these, so `instanceof` tells a real
+ * result from data that merely has `strings` and `values` (parsed JSON).
+ */
+class Result {
+  constructor(
+    readonly strings: TemplateStringsArray,
+    readonly values: readonly unknown[]
+  ) {}
+  [jodsRender](root: ParentNode): void {
     render(root, this);
-  },
-};
+  }
+}
 
 type AttrPart = {
-  t: 1; // t: part kind
+  t: 1 | 2 | 3 | 4; // t: part kind (attribute, boolean, property, event)
   i: number; // i: template value index
   name: string;
   el: number; // el: element index
@@ -32,18 +40,17 @@ type AttrPart = {
   whole: boolean;
 };
 
-type BoundPart = {
-  t: 0 | 2 | 3 | 4; // t: part kind
+type ChildPart = {
+  t: 0; // t: part kind (child)
   i: number; // i: template value index
-  name?: string;
-  el?: number; // el: element index
 };
 
-type TplPart = AttrPart | BoundPart;
+type TplPart = AttrPart | ChildPart;
 
 type Compiled = {
   markup: string;
   parts: TplPart[];
+  tpl?: (Proto | undefined)[]; // tpl: parsed call site, [html, svg]
   k?: number; // k: template value index of the root element's `key`
 };
 
@@ -55,16 +62,14 @@ type Slot =
 type PartInst = {
   t: number; // t: part kind
   i: number; // i: template value index
+  c: AttrPart; // c: compiled part (name, holes, strs, whole)
   prev: unknown;
-  name?: string;
-  el?: Element;
-  handler?: EventListener | null;
-  holes?: number[];
-  strs?: string[];
-  whole?: boolean;
-  start?: Comment;
+  el?: Element; // el: bound element (attribute, property, event parts)
+  handler: EventListener | null;
+  handleEvent: (e: Event) => void;
+  start?: Comment; // start, end: child part markers
   end?: Comment;
-  slots?: Slot[];
+  slots: Slot[];
 };
 
 type Inst = {
@@ -72,6 +77,7 @@ type Inst = {
   nodes: Node[];
   parts: PartInst[];
   key?: unknown;
+  tops?: Map<Node, PartInst>; // tops: start marker to part, for holes at the root
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -79,8 +85,8 @@ const M = "j" + Math.random().toString(36).slice(2, 8); // M: marker prefix
 const MARK = "data-" + M; // MARK: marker attribute
 const START = M + "#"; // START: start comment prefix
 const END = "/" + START; // END: end comment prefix
+const MARKER = new RegExp("^(/?)" + START + "(\\d+)$"); // MARKER: a start or end comment
 const NO_VAL = {}; // NO_VAL: no previous value
-const branded = new WeakSet<object>();
 const compiled = new WeakMap<TemplateStringsArray, Compiled>();
 const views = new WeakMap<Node, Inst>();
 const fragNodes = new WeakMap<DocumentFragment, Node[]>();
@@ -96,12 +102,6 @@ const isTagStart = (c: string) =>
 
 const isRawTag = (n: string) =>
   n === "textarea" || n === "title" || n === "style" || n === "script";
-
-function holeIndex(src: string, i: number): [number, number] {
-  let j = i + 1;
-  while (src.charCodeAt(j) !== 1) j++;
-  return [+src.slice(i + 1, j), j + 1];
-}
 
 /** Parse static markup + drop zones once per call-site strings. */
 function compile(strings: TemplateStringsArray): Compiled {
@@ -139,7 +139,7 @@ function compile(strings: TemplateStringsArray): Compiled {
   const finishAttr = () => {
     if (!holes.length) {
       pushStaticAttr();
-    } else if (attrName === "key" && !markup.trim().lastIndexOf("<")) {
+    } else if (attrName === "key" && holes.length < 2 && !markup.trim().lastIndexOf("<")) {
       // `key=${id}` on the template's first element is identity, not markup.
       key = holes[0];
       pending = "";
@@ -147,29 +147,17 @@ function compile(strings: TemplateStringsArray): Compiled {
       pending = "";
       const prefix = attrName[0];
       const el = markEl();
-      if (prefix === "?" || prefix === "." || prefix === "@") {
-        parts.push({
-          t: prefix === "?" ? 2 : prefix === "." ? 3 : 4,
-          i: holes[0],
-          name: attrName.slice(1),
-          el,
-        });
-      } else {
-        const whole =
-          holes.length === 1 &&
-          strs.length === 2 &&
-          strs[0] === "" &&
-          strs[1] === "";
-        parts.push({
-          t: 1,
-          i: holes[0],
-          name: attrName,
-          el,
-          holes: holes.slice(),
-          strs: strs.slice(),
-          whole,
-        });
-      }
+      // 1 attribute, 2 boolean (?), 3 property (.), 4 event (@)
+      const t = ("?.@".indexOf(prefix) + 2) as 1 | 2 | 3 | 4;
+      parts.push({
+        t,
+        i: holes[0],
+        name: t > 1 ? attrName.slice(1) : attrName,
+        el,
+        holes,
+        strs,
+        whole: holes.length < 2 && !strs[0] && !strs[1],
+      });
     }
     holes = [];
     strs = [""];
@@ -208,8 +196,9 @@ function compile(strings: TemplateStringsArray): Compiled {
 
   while (i < src.length) {
     if (src.charCodeAt(i) === 1) {
-      const [idx, next] = holeIndex(src, i);
-      i = next;
+      const close = src.indexOf("\u0001", i + 1); // close: end of the hole token
+      const idx = +src.slice(i + 1, close);
+      i = close + 1;
       if (st === 0) {
         parts.push({ t: 0, i: idx });
         markup += "<!--" + START + idx + "--><!--" + END + idx + "-->";
@@ -379,37 +368,6 @@ function getCompiled(strings: TemplateStringsArray): Compiled {
   return c;
 }
 
-function walk(
-  node: Node,
-  els: Element[],
-  starts: Map<number, Comment>,
-  ends: Map<number, Comment>
-): void {
-  const type = node.nodeType;
-  if (type === 1) {
-    const el = node as Element;
-    const mark = el.getAttribute(MARK);
-    if (mark != null) {
-      els[+mark] = el;
-      el.removeAttribute(MARK);
-    }
-    for (let c = node.firstChild; c; c = c.nextSibling) walk(c, els, starts, ends);
-  } else if (type === 8) {
-    const d = (node as Comment).data;
-    const close = d[0] === "/";
-    const pre = close ? END : START;
-    const rest = d.slice(pre.length);
-    if (d.indexOf(pre) === 0 && /^\d+$/.test(rest)) {
-      const id = +rest;
-      if (close) {
-        if (starts.has(id) && !ends.has(id)) ends.set(id, node as Comment);
-      } else if (!starts.has(id)) starts.set(id, node as Comment);
-    }
-  } else if (type === 11) {
-    for (let c = node.firstChild; c; c = c.nextSibling) walk(c, els, starts, ends);
-  }
-}
-
 function isSvgContext(node: Node | null | undefined): boolean {
   const el = node as Element;
   return (
@@ -419,60 +377,100 @@ function isSvgContext(node: Node | null | undefined): boolean {
   );
 }
 
-function cloneMarkup(markup: string, svg: boolean): DocumentFragment {
-  const t = document.createElement("template");
-  const wrap = svg && !/^\s*<svg[\s>/]/i.test(markup);
-  t.innerHTML = wrap ? "<svg>" + markup + "</svg>" : markup;
-  const frag = document.createDocumentFragment();
-  if (wrap) {
-    const root = t.content.firstChild as Element;
-    while (root.firstChild) frag.appendChild(root.firstChild);
-  } else {
-    frag.appendChild(t.content);
-  }
-  return frag;
+/** A parsed call site: the node to clone and where each part's nodes sit. */
+type Proto = {
+  root: Node;
+  at: number[]; // at: two node indexes per part (element, or start and end)
+  n: number; // n: nodes to visit to reach the last index
+};
+
+let walker: TreeWalker | undefined; // walker: shared element + comment walker
+
+/** Walk elements and comments under `root` in document order. */
+function walkFrom(root: Node): TreeWalker {
+  walker ||= document.createTreeWalker(document, 129);
+  walker.currentNode = root;
+  return walker;
 }
 
-function bind(c: Compiled, frag: DocumentFragment): PartInst[] {
-  const els: Element[] = [];
-  const starts = new Map<number, Comment>();
-  const ends = new Map<number, Comment>();
-  walk(frag, els, starts, ends);
-  const out: PartInst[] = [];
-  for (let p = 0; p < c.parts.length; p++) {
-    const part = c.parts[p];
-    if (part.t === 0) {
-      out.push({
-        t: 0,
-        i: part.i,
-        prev: NO_VAL,
-        start: starts.get(part.i),
-        end: ends.get(part.i),
-        slots: [],
-      });
-    } else if (part.t === 1) {
-      out.push({
-        t: 1,
-        i: part.i,
-        prev: NO_VAL,
-        name: part.name,
-        el: els[part.el],
-        holes: part.holes,
-        strs: part.strs,
-        whole: part.whole,
-      });
+/**
+ * Parse a call site's markup once and record each part's node by its position
+ * in document order, so an instance finds its nodes without reading markers.
+ */
+function parse(c: Compiled, svg: boolean): Proto {
+  const t = document.createElement("template");
+  const wrap = svg && !/^\s*<svg[\s>/]/i.test(c.markup);
+  t.innerHTML = wrap ? "<svg>" + c.markup + "</svg>" : c.markup;
+  const root = wrap ? t.content.firstChild! : t.content;
+  const els: number[] = [];
+  const starts: number[] = [];
+  const ends: number[] = [];
+  const w = walkFrom(root);
+  let node: Node | null;
+  let n = 0;
+  for (; (node = w.nextNode()); n++) {
+    if (node.nodeType === 1) {
+      const mark = (node as Element).getAttribute(MARK);
+      if (mark != null) {
+        els[+mark] = n;
+        (node as Element).removeAttribute(MARK);
+      }
     } else {
-      out.push({
-        t: part.t,
-        i: part.i,
-        prev: NO_VAL,
-        name: part.name,
-        el: els[part.el!],
-        handler: null,
-      });
+      // The first start and the first end after it win.
+      const m = MARKER.exec((node as Comment).data);
+      if (m) {
+        if (!m[1]) starts[+m[2]] ??= n;
+        else if (starts[+m[2]] != null) ends[+m[2]] ??= n;
+      }
     }
   }
-  return out;
+  const at: number[] = [];
+  for (const part of c.parts) {
+    // A hole in raw text or inside <template> has no nodes: index n finds none.
+    at.push((part.t ? els[part.el] : starts[part.i]) ?? n, ends[part.i] ?? n);
+  }
+  return { root, at, n };
+}
+
+/**
+ * Clone a parsed call site and bind its parts. The clone is made inside the
+ * template's inert document so custom elements still upgrade on insertion.
+ */
+function mountInst(result: HtmlResult, svg: boolean): Inst {
+  const c = getCompiled(result.strings);
+  const cache = c.tpl || (c.tpl = []);
+  const proto = cache[+svg] || (cache[+svg] = parse(c, svg));
+  const root = proto.root.cloneNode(true);
+  const found: (Node | null)[] = []; // found: clone nodes by position
+  const w = walkFrom(root);
+  for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
+  w.currentNode = document;
+  const at = proto.at;
+  const parts: PartInst[] = [];
+  const nodes = Array.from(root.childNodes);
+  let tops: Map<Node, PartInst> | undefined;
+  for (let p = 0; p < c.parts.length; p++) {
+    const part = c.parts[p];
+    const node = found[at[p * 2]];
+    const inst: PartInst = {
+      t: part.t,
+      i: part.i,
+      c: part as AttrPart,
+      prev: NO_VAL,
+      el: node as Element,
+      start: node as Comment,
+      end: found[at[p * 2 + 1]] as Comment,
+      slots: [],
+      handler: null,
+      handleEvent: onEvent,
+    };
+    parts.push(inst);
+    // A child hole at the template's root: its content sits between root nodes.
+    if (!part.t && nodes.includes(node as ChildNode)) {
+      (tops ||= new Map()).set(node!, inst);
+    }
+  }
+  return { strings: result.strings, nodes, parts, tops };
 }
 
 function flatten(v: unknown, out: unknown[]): void {
@@ -496,7 +494,7 @@ function flatten(v: unknown, out: unknown[]): void {
 }
 
 function isHtmlResult(v: unknown): v is HtmlResult {
-  return !!v && typeof v === "object" && branded.has(v as object);
+  return v instanceof Result;
 }
 
 function place(parent: Node, node: Node, cursor: Node | null): Node | null {
@@ -511,25 +509,31 @@ function place(parent: Node, node: Node, cursor: Node | null): Node | null {
   return cursor;
 }
 
-function slotNodes(slot: Slot): Node[] {
-  return slot.k === 2 ? slot.inst.nodes : [slot.n];
-}
-
-function removeSlot(slot: Slot): void {
-  for (const n of slotNodes(slot)) n.parentNode?.removeChild(n);
-}
-
-function mountInst(result: HtmlResult, svg: boolean): Inst {
-  const c = getCompiled(result.strings);
-  const frag = cloneMarkup(c.markup, svg);
-  const parts = bind(c, frag);
-  const nodes = Array.from(frag.childNodes);
-  return { strings: result.strings, nodes, parts };
-}
-
 /** Root `key` of an html result, or undefined when it has none. */
 function keyOf(v: unknown): unknown {
   return isHtmlResult(v) ? v.values[getCompiled(v.strings).k!] : undefined;
+}
+
+/**
+ * Call `fn` with each of a slot's nodes, in order. A hole at the root of a
+ * nested template keeps its content between two of the instance's own nodes,
+ * so that content counts as the slot's nodes too.
+ */
+function eachNode(slot: Slot, fn: (node: Node) => void): void {
+  if (slot.k !== 2) return fn(slot.n);
+  const inst = slot.inst;
+  for (const node of inst.nodes) {
+    fn(node);
+    inst.tops?.get(node)?.slots.forEach((inner) => eachNode(inner, fn));
+  }
+}
+
+function removeNode(node: Node): void {
+  node.parentNode?.removeChild(node);
+}
+
+function removeSlot(slot: Slot): void {
+  eachNode(slot, removeNode);
 }
 
 function commitChild(part: PartInst, value: unknown): void {
@@ -539,7 +543,7 @@ function commitChild(part: PartInst, value: unknown): void {
   const parent = start.parentNode;
   const items: unknown[] = [];
   flatten(value, items);
-  const prev = part.slots!;
+  const prev = part.slots;
   const next: Slot[] = [];
   const svg = isSvgContext(parent);
 
@@ -547,7 +551,10 @@ function commitChild(part: PartInst, value: unknown): void {
   // from an old slot into a new template is not removed from its new home.
   const keyed = new Map<unknown, Slot>(); // keyed: previous slots by key
   const unused = new Set(prev);
-  for (const slot of prev) keyed.set((slot as any).inst?.key, slot);
+  for (const slot of prev) {
+    const k = (slot as any).inst?.key;
+    if (!keyed.has(k)) keyed.set(k, slot);
+  }
   const match = items.map((item: any, i) => {
     const key = keyOf(item);
     const slot: any = key == null ? prev[i] : keyed.get(key);
@@ -555,7 +562,7 @@ function commitChild(part: PartInst, value: unknown): void {
     if (
       unused.has(slot) &&
       (slot.k === 2
-        ? slot.inst.strings === item.strings && slot.inst.key == key
+        ? isHtmlResult(item) && slot.inst.strings === item.strings && slot.inst.key == key
         : slot.k ? slot.n === item : !(item instanceof Node || isHtmlResult(item)))
     ) {
       unused.delete(slot);
@@ -586,14 +593,20 @@ function commitChild(part: PartInst, value: unknown): void {
   }
 
   let cursor: Node | null = start.nextSibling;
-  for (const slot of next)
-    for (const n of slotNodes(slot)) cursor = place(parent, n, cursor);
+  const put = (node: Node) => {
+    cursor = place(parent, node, cursor);
+  };
+  for (let i = 0; i < next.length; i++) eachNode(next[i], put);
   while (cursor && cursor !== end) {
     const n = cursor.nextSibling;
     parent.removeChild(cursor);
     cursor = n;
   }
   part.slots = next;
+}
+
+function onEvent(this: PartInst, e: Event): void {
+  this.handler!.call(this.el, e);
 }
 
 function attrText(v: unknown): string {
@@ -615,16 +628,16 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
     }
     if (part.t === 1) {
       const el = part.el!;
-      const name = part.name!;
-      if (part.whole) {
+      const name = part.c.name;
+      if (part.c.whole) {
         const v = values[part.i];
         if (part.prev === v) continue;
         part.prev = v;
         if (v == null || v === false) el.removeAttribute(name);
         else el.setAttribute(name, v === true ? "" : String(v));
       } else {
-        const holes = part.holes!;
-        const strs = part.strs!;
+        const holes = part.c.holes;
+        const strs = part.c.strs;
         let same = part.prev !== NO_VAL;
         if (same) {
           const prevH = part.prev as unknown[];
@@ -652,18 +665,23 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
       const v = values[part.i];
       if (part.prev === v) continue;
       part.prev = v;
-      if (v) part.el!.setAttribute(part.name!, "");
-      else part.el!.removeAttribute(part.name!);
+      if (v) part.el!.setAttribute(part.c.name, "");
+      else part.el!.removeAttribute(part.c.name);
       continue;
     }
-    const v = values[part.i] as EventListener | null | undefined | false;
-    if (v === part.handler && part.prev !== NO_VAL) continue;
+    // Events: the part itself is the listener and calls the current handler,
+    // so a new inline function each render costs no DOM call.
+    const v = values[part.i];
+    if (part.prev === v) continue;
     part.prev = v;
-    const el = part.el!;
-    const name = part.name!;
-    if (part.handler) el.removeEventListener(name, part.handler);
-    part.handler = typeof v === "function" ? v : null;
-    if (part.handler) el.addEventListener(name, part.handler);
+    const handler = typeof v === "function" ? (v as EventListener) : null;
+    if (!handler !== !part.handler) {
+      part.el![handler ? "addEventListener" : "removeEventListener"](
+        part.c.name,
+        part
+      );
+    }
+    part.handler = handler;
   }
 
   for (let p = 0; p < parts.length; p++) {
@@ -671,7 +689,7 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
     if (part.t !== 3 || !part.el) continue;
     const v = values[part.i];
     const el = part.el as any;
-    const name = part.name!;
+    const name = part.c.name;
     if (el[name] !== v) el[name] = v;
   }
 }
@@ -684,12 +702,7 @@ export function html(
   strings: TemplateStringsArray,
   ...values: unknown[]
 ): HtmlResult {
-  const result = Object.assign(Object.create(htmlProto), {
-    strings,
-    values,
-  }) as HtmlResult;
-  branded.add(result);
-  return result;
+  return new Result(strings, values);
 }
 
 /**

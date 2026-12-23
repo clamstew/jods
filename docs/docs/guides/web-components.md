@@ -104,7 +104,7 @@ html`<ul>
 </ul>`;
 ```
 
-`key` is identity only and is never written to the DOM. Keys should be unique within one child hole. With duplicates every row still renders, but the repeated rows are recreated. A `key` on any other element stays a normal attribute.
+`key` is identity only and is never written to the DOM. Keys should be unique within one child hole. With duplicates every row still renders, but only the first of them keeps its nodes and the others are recreated. The key must be one value: write `key=${`${a}-${b}`}`, not `key="${a}-${b}"`, which stays a normal attribute. A `key` on any other element stays a normal attribute.
 
 #### `jods/html` caveats {#jodshtml-caveats}
 
@@ -526,10 +526,10 @@ Gzip sizes from [Bundle Size](../bundle-size). Unused optional entries stay **0 
 
 | Choice | Gzip | Use when |
 | --- | --- | --- |
-| `jods/html` | **4.68 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
+| `jods/html` | **4.68 kB** with `jods/element`, **3.07 kB** standalone | Recommended default - familiar Lit-style HTML |
 | `jods/h` | **2.21 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
 | Plain `jods/element` | **1.96 kB** | Manual DOM bindings, no markup helper |
-| `jods/list` | **+522 B** | Keyed rows that keep focus and DOM identity |
+| `jods/list` | **+554 B** | Keyed rows that keep focus and DOM identity |
 | Shadow DOM / `static props` | (in `jods/element`) | Encapsulation and parent-to-child props |
 | Plain `HTMLElement` | **0 B** | Zero dependency on `jods/element` |
 | Already on Lit | **0 B** extra | Call `store.subscribe(() => this.requestUpdate())` and skip `JodsElement` |

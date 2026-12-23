@@ -96,12 +96,20 @@ Zones d'insertion :
 | `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
 | `` @click=${fn} `` | Écouteur d'événement. Se remplace lorsque l'identité de la fonction change ; se retire avec `null` / `undefined` / `false` ; ne fait rien lorsque la même référence est passée à nouveau. |
 
-Les tableaux enfants dans `html` se réconcilient toujours **par position**. Pour des lignes avec clé, conservez un nœud conteneur stable et appelez `reconcileList` depuis `jods/list` (voir [Listes et inputs](#lists-and-inputs)).
+Les tableaux enfants se réconcilient **par position**, sauf si le template de la ligne a un `key`. Mettez `key=${id}` sur le premier élément de la ligne et elle garde ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression :
+
+```js
+html`<ul>
+  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+</ul>`;
+```
+
+`key` ne sert qu'à l'identité et n'est jamais écrit dans le DOM. Les clés doivent être uniques dans une même zone d'insertion. En cas de doublons, toutes les lignes s'affichent, mais seule la première garde ses nœuds et les autres sont recréées. La clé doit être une seule valeur : écrivez `key=${`${a}-${b}`}`, et non `key="${a}-${b}"`, qui reste un attribut normal. Un `key` sur tout autre élément reste aussi un attribut normal.
 
 #### Mises en garde de `jods/html` {#jodshtml-caveats}
 
 - **Identité du point d'appel.** L'analyse est mise en cache sur l'objet `TemplateStringsArray`. Gardez le template à un seul point d'appel. Voir [Idiomes partagés](#shared-idioms).
-- **Listes positionnelles.** Les tableaux enfants déplacent le contenu par index. Utilisez `jods/list` lorsque les lignes doivent conserver leur identité lors d'un réordonnancement.
+- **Listes sans clé.** Les tableaux enfants sans `key` déplacent le contenu par index. Ajoutez `key=${id}` lorsque les lignes doivent garder leur identité lors d'un réordonnancement.
 - **Éléments à texte brut.** Les trous à l'intérieur de `<textarea>`, `<style>`, `<title>` et `<script>` ne sont pas fiables. Ces éléments traitent le markup comme du texte. Définissez plutôt `.value` / `textContent`.
 - **Contenu de `<template>`.** Les trous à l'intérieur d'un élément `<template>` imbriqué ne sont pas parcourus.
 - **Marqueurs de commentaire.** Les trous d'enfant laissent des marqueurs de commentaire avec nonce dans le DOM vivant (`innerHTML` les affichera). Les marqueurs internes de commentaire et d'attribut utilisent un nonce par chargement, afin que des commentaires statiques tels que `<!--j#0-->` n'entrent pas en collision.
@@ -515,10 +523,10 @@ Tailles gzip depuis [Taille du bundle](../bundle-size). Les entrées optionnelle
 
 | Choix | Gzip | Utiliser quand |
 | --- | --- | --- |
-| `jods/html` | **4.68 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
+| `jods/html` | **4.68 kB** avec `jods/element`, **3.07 kB** standalone | Défaut recommandé - HTML familier style Lit |
 | `jods/h` | **2.21 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
 | `jods/element` brut | **1.96 kB** | Liaisons DOM manuelles, sans aide de markup |
-| `jods/list` | **+522 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
+| `jods/list` | **+554 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
 | Shadow DOM / `static props` | (dans `jods/element`) | Encapsulation et props parent-enfant |
 | `HTMLElement` brut | **0 B** | Zéro dépendance à `jods/element` |
 | Déjà sur Lit | **0 B** en plus | Appelez `store.subscribe(() => this.requestUpdate())` et ignorez `JodsElement` |

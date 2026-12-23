@@ -662,7 +662,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Tagged-template markup with in-place updates. Measured **2.93 kB** gzip. Import from `jods/html`. `JodsElement.render()` may return an `html\`...\`` result. The element mounts it into `this.root`.
+Tagged-template markup with in-place updates. Measured **3.07 kB** gzip. Import from `jods/html`. `JodsElement.render()` may return an `html\`...\`` result. The element mounts it into `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -680,7 +680,7 @@ render(document.body, view());
 
 ### `reconcileList` (`jods/list`)
 
-Optional keyed-list helper. Measured **522 B** gzip. Import from `jods/list` so unused apps pay 0 bytes on `jods`, `jods/element`, `jods/h`, and `jods/html`.
+Optional keyed-list helper. Measured **554 B** gzip. Import from `jods/list` so unused apps pay 0 bytes on `jods`, `jods/element`, `jods/h`, and `jods/html`.
 
 ```js
 import { reconcileList } from "jods/list";

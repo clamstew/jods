@@ -71,6 +71,33 @@ describe("jods/html keyed children", () => {
     expect(node.isConnected).toBe(true);
   });
 
+  it("a key built from several holes is an ordinary attribute, not an identity", () => {
+    const view = () =>
+      html`<ul>${[1, 2, 3].map((id) => html`<li key="${"todo"}-${id}"><input /></li>`)}</ul>`;
+    render(root, view());
+    const before = lis();
+    render(root, view());
+    expect(lis()).toEqual(before);
+    lis().forEach((li, i) => expect(li).toBe(before[i]));
+    expect(before[1].getAttribute("key")).toBe("todo-2");
+  });
+
+  it("the first of several rows with one key keeps its own nodes", () => {
+    render(root, list(rows(1, 7, 7, 7, 2)));
+    const before = lis();
+    render(root, list(rows(1, 7, 7, 7, 2)));
+    const now = lis();
+    for (const i of [0, 1, 4]) expect(now[i]).toBe(before[i]);
+  });
+
+  it("does not throw on a copy of a template result", () => {
+    const row = (x: string) => html`<li>${x}</li>`;
+    const view = (items: unknown[]) => html`<ul>${items}</ul>`;
+    render(root, view([row("a"), row("b")]));
+    render(root, view([{ ...(row("A") as object) }, row("B")]));
+    expect(lis().at(-1)!.textContent).toBe("B");
+  });
+
   it("does not lose a node that moves from a slot into a new template", () => {
     const node = document.createElement("i");
     const view = (wrap: boolean) => html`<div>${wrap ? html`<p>${node}</p>` : node}</div>`;

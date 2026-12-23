@@ -645,7 +645,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Markup par templates étiquetés avec mises à jour sur place. Mesuré à **2.93 kB** gzip. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
+Markup par templates étiquetés avec mises à jour sur place. Mesuré à **3.07 kB** gzip. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -663,7 +663,7 @@ render(document.body, view());
 
 ### `reconcileList` (`jods/list`)
 
-Utilitaire facultatif de listes avec clé. Mesuré à **522 B** gzip. Importez-le depuis `jods/list` afin que les apps qui ne l'utilisent pas paient 0 B sur `jods`, `jods/element`, `jods/h` et `jods/html`.
+Utilitaire facultatif de listes avec clé. Mesuré à **554 B** gzip. Importez-le depuis `jods/list` afin que les apps qui ne l'utilisent pas paient 0 B sur `jods`, `jods/element`, `jods/h` et `jods/html`.
 
 ```js
 import { reconcileList } from "jods/list";

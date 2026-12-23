@@ -96,12 +96,20 @@ Zonas de inserción:
 | `` .value=${v} `` / `` .checked=${v} `` | Propiedad DOM, aplicada después de los hijos (`<select .value=${v}>`). Revierte ediciones de usuario rechazadas en re-render conservando el foco. Las formas de atributo (`value=${v}`) dejan las ediciones del usuario en paz. |
 | `` @click=${fn} `` | Listener de evento. Se intercambia cuando cambia la identidad de la función; se quita con `null` / `undefined` / `false`; no hace nada cuando se pasa la misma referencia de nuevo. |
 
-Los arrays hijos en `html` siguen reconciliándose **por posición**. Para filas con clave, mantén un nodo contenedor estable y llama a `reconcileList` de `jods/list` (consulta [Listas e inputs](#lists-and-inputs)).
+Los arrays hijos se reconcilian **por posición**, salvo que la plantilla de la fila tenga un `key`. Pon `key=${id}` en el primer elemento de la fila y esta conserva sus nodos DOM al reordenar, insertar y borrar:
+
+```js
+html`<ul>
+  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+</ul>`;
+```
+
+`key` solo da identidad y nunca se escribe en el DOM. Las claves deben ser únicas dentro de un mismo hueco. Si se repiten, todas las filas se muestran, pero solo la primera conserva sus nodos y las demás se vuelven a crear. La clave debe ser un único valor: escribe `key=${`${a}-${b}`}`, no `key="${a}-${b}"`, que queda como un atributo normal. Un `key` en cualquier otro elemento también es un atributo normal.
 
 #### Caveats de `jods/html` {#jodshtml-caveats}
 
 - **Identidad del punto de llamada.** El parseo se cachea en el objeto `TemplateStringsArray`. Mantén la plantilla en un solo punto de llamada. Consulta [Convenciones compartidas](#shared-idioms).
-- **Listas posicionales.** Los arrays hijos mueven el contenido por índice. Usa `jods/list` cuando las filas deben conservar identidad ante reordenación.
+- **Listas sin clave.** Los arrays hijos sin `key` mueven el contenido por índice. Añade `key=${id}` cuando las filas deban conservar su identidad al reordenar.
 - **Elementos de texto crudo.** Los huecos dentro de `<textarea>`, `<style>`, `<title>` y `<script>` no son fiables. Esos elementos tratan el markup como texto. Usa `.value` / `textContent` en su lugar.
 - **Contenido de `<template>`.** Los huecos dentro de un `<template>` anidado no se recorren.
 - **Marcadores de comentario.** Los huecos hijos dejan marcadores de comentario nonce en el DOM vivo (`innerHTML` los mostrará). Los marcadores internos de comentario y atributo usan un nonce por carga para que comentarios estáticos como `<!--j#0-->` no colisionen.
@@ -515,10 +523,10 @@ Tamaños gzip de [Tamaño del bundle](../bundle-size). Las entradas opcionales n
 
 | Opción | Gzip | Úsalo cuando |
 | --- | --- | --- |
-| `jods/html` | **4.68 kB** con `jods/element`, **2.93 kB** standalone | Valor predeterminado recomendado - HTML familiar al estilo Lit |
+| `jods/html` | **4.68 kB** con `jods/element`, **3.07 kB** standalone | Valor predeterminado recomendado - HTML familiar al estilo Lit |
 | `jods/h` | **2.21 kB** con `jods/element`, **401 B** standalone | Sustitución más pequeña para bundles mínimos / agentes de código |
 | `jods/element` plano | **1.96 kB** | Enlaces DOM manuales, sin ayudante de markup |
-| `jods/list` | **+522 B** | Filas con clave que conservan foco e identidad DOM |
+| `jods/list` | **+554 B** | Filas con clave que conservan foco e identidad DOM |
 | Shadow DOM / `static props` | (en `jods/element`) | Encapsulación y props de padre a hijo |
 | `HTMLElement` plano | **0 B** | Cero dependencia de `jods/element` |
 | Ya estás en Lit | **0 B** extra | Llama a `store.subscribe(() => this.requestUpdate())` y omite `JodsElement` |
