@@ -1206,7 +1206,7 @@ Règles à fort signal. Sûres à citer dans `llms.txt` / `llms-full.txt`.
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas en place.
 - Utilisez `store()` pour les collections mutables et l'état par instance.
 - Utilisez `reconcileList` depuis `jods/list` lorsque les lignes contiennent des inputs ou doivent conserver le focus.
-- Ajoutez `jods/persist` (**4.38 kB**) pour la sauvegarde automatique, `jods/persist/local` lorsque vous n'avez besoin que de `localStorage`, ou `jods/persist/indexeddb` pour une persistance IndexedDB légère. Ajoutez `jods/history` (**3.74 kB**) pour undo et redo. Les sous-chemins inutilisés ajoutent **0 B**.
+- Ajoutez `jods/persist` (**4.68 kB**) pour la sauvegarde automatique, `jods/persist/local` lorsque vous n'avez besoin que de `localStorage`, ou `jods/persist/indexeddb` pour une persistance IndexedDB légère. Ajoutez `jods/history` (**3.74 kB**) pour undo et redo. Les sous-chemins inutilisés ajoutent **0 B**.
 
 ### 🔌 Serveur MCP local (`jods-mcp`) {#jods-mcp}
 
@@ -3743,6 +3743,13 @@ persist(localStorage, stateStore, {
 });
 ```
 
+Les clés imbriquées fonctionnent de la même façon dans toutes les options, y compris dans les tableaux :
+
+- `"token"` dans `sensitiveKeys` ou `denyList` correspond à cette clé à toute profondeur.
+- `"user.token"` correspond à un seul chemin. Pour un tableau, `"users.token"` et `"users.*.token"` désignent le token de chaque élément. `*` représente un niveau : un index de tableau ou n'importe quelle clé d'objet. On ne peut pas viser un seul élément.
+- `allowList: ["user"]` garde tout le contenu de `user`. `allowList: ["user.name"]` ne garde que le nom.
+- `persistenceFilter` s'exécute pour chaque clé, y compris dans les éléments d'un tableau. `path` omet les index. Si votre filtre liste ce qu'il faut garder, vérifiez d'abord `path[0]`, sinon il supprime le contenu des éléments.
+
 #### Versionnage et migrations
 
 Lorsque le schéma de votre état change, utilisez le versionnage pour migrer les anciennes données :
@@ -3838,6 +3845,12 @@ Quand une valeur stockée ne peut pas être chargée (elle est tronquée, ou `mi
 Si le stockage ne peut pas être lu, par exemple parce qu'un serveur est en panne, rien n'est enregistré tant qu'une lecture n'a pas réussi. Un store qui a déjà lu cette clé continue d'enregistrer. Les adaptateurs personnalisés doivent renvoyer `null` uniquement quand rien n'est stocké, et lever une erreur pour tout autre échec. Ils doivent aussi accepter la clé `<key>.backup`. `createFallbackStorage` enregistre dans le stockage suivant tant qu'un stockage est illisible. Dès que le premier stockage est de nouveau lisible, le démarrage suivant charge sa valeur, et ce qui a été enregistré entre-temps dans l'autre n'est pas fusionné.
 
 Rien n'est écrit tant que l'app ne modifie pas le store. Charger une valeur que `migrate`, `sensitiveKeys` ou un autre filtre modifie enregistre aussi le résultat.
+
+La fonction renvoyée par `persist` arrête les enregistrements. Elle enregistre d'abord l'écriture encore en attente ; appeler ensuite `clearPersisted()` laisse donc la clé vide.
+
+Avec un stockage asynchrone, ce que l'app écrit pendant le chargement est réappliqué par-dessus la valeur stockée. Un objet est fusionné clé par clé, et les éléments ajoutés à la fin d'une liste vont après ceux stockés. Si l'app modifie une liste autrement, ou la remplace, la liste stockée reste et cette modification est perdue. Il en va de même pour une nouvelle liste dans une clé qui était vide. Pour toute autre valeur, celle de l'app l'emporte, dans le stockage aussi. Ne mettez donc pas de valeur provisoire comme « Chargement… » dans un store persisté : attendez d'abord `persist()`, ou gardez-la dans un autre store. Une seule sauvegarde s'exécute à la fois, puis le dernier état est envoyé. Une sauvegarde non terminée après 30 secondes ne bloque plus la suivante, mais si elle se termine plus tard, elle peut écraser des données plus récentes. Passez `timeout` à `createAPIStorage` pour l'arrêter plus tôt.
+
+Quand deux onglets modifient la même clé, le dernier enregistrement l'emporte pour toute la clé, pas pour chaque propriété.
 
 ### Plusieurs stores
 
@@ -14469,24 +14482,24 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](https://jods.ru
 | --- | --- | ---: | --- |
 | Cœur `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | `jods` principal complet | `import * from "jods"` | 6.69 kB | - |
-| `jods/batch` | `jods/batch` | 1.78 kB | - |
+| `jods/batch` | `jods/batch` | 1.77 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 3.07 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/history` | `jods/history` | 3.74 kB | - |
-| `jods/persist` | `jods/persist` | 4.38 kB | - |
+| `jods/persist` | `jods/persist` | 4.68 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 741 B | - |
 | `jods/persist/session` | `jods/persist/session` | 742 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.10 kB | - |
-| `jods/persist/adapters` | `jods/persist/adapters` | 1.49 kB | - |
+| `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
 | `jods/sync` | `jods/sync` | 5.29 kB | - |
 | `jods/stream` | `jods/stream` | 3.27 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.93 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.77 kB | `preact` |
+| `jods/react` | `jods/react` | 10.16 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.99 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 13.93 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 14.16 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` et `jods/remix` sont mesurés avec la même méthode size-limit que les entrées CI (ils ne figurent pas dans `.size-limit.json` aujourd'hui). La CI applique les budgets `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, et `jods/persist/indexeddb` ≤ **1.2 kB**.
@@ -14502,7 +14515,7 @@ Les imports par sous-chemin sont favorables au tree-shaking et indépendants des
 import { store, computed, json } from "jods";
 ```
 
-**4.98 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.78 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.78 kB**) seulement quand vous avez besoin de mises à jour coalescées.
+**4.98 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.78 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.77 kB**) seulement quand vous avez besoin de mises à jour coalescées.
 
 #### Store + Web Components / modèles HTML
 
@@ -14528,7 +14541,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Liaison React (**9.93 kB**, React lui-même non compté) + persist (**4.38 kB**) + history (**3.74 kB**), en plus du store cœur que vous utilisez déjà.
+Liaison React (**10.16 kB**, React lui-même non compté) + persist (**4.68 kB**) + history (**3.74 kB**), en plus du store cœur que vous utilisez déjà.
 
 #### React Router / Remix full-stack
 
@@ -14540,7 +14553,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**13.93 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
+**14.16 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
 
 ### 🛠️ Comment remesurer
 

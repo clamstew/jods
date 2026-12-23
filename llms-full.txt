@@ -1206,7 +1206,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
 - Use `reconcileList` from `jods/list` when rows contain inputs or must keep focus.
-- Add `jods/persist` (**4.38 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.74 kB**) for undo and redo. Unused subpaths add **0 B**.
+- Add `jods/persist` (**4.68 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.74 kB**) for undo and redo. Unused subpaths add **0 B**.
 
 ### 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
@@ -3767,6 +3767,13 @@ persist(localStorage, stateStore, {
 });
 ```
 
+Nested keys work the same way in every option, including inside arrays:
+
+- `"token"` in `sensitiveKeys` or `denyList` matches that key at any depth.
+- `"user.token"` matches one path. For an array, `"users.token"` and `"users.*.token"` both mean the token of every item. `*` stands for one level: an array index or any object key. You can't pick out a single item.
+- `allowList: ["user"]` keeps everything in `user`. `allowList: ["user.name"]` keeps only the name.
+- `persistenceFilter` runs for every key, including keys inside array items. `path` leaves out array indexes. If your filter lists what to keep, check `path[0]` first, or it drops the contents of the items.
+
 #### Versioning and Migrations
 
 When your state schema changes, use versioning to migrate old data:
@@ -3862,6 +3869,12 @@ When a stored value can't be loaded (it is cut off, or `migrate` or `validate` f
 If storage can't be read at all, for example because a server is down, nothing is saved until a read works. A store that has already read this key keeps saving. Custom adapters should return `null` only when nothing is stored, and throw on any other failure. They must also accept the `<key>.backup` key. `createFallbackStorage` saves to its next storage while one can't be read. Once the first storage can be read again, the next start loads its value, and what went to the other storage in the meantime is not merged in.
 
 Nothing is written until the app changes the store. Loading a value that `migrate`, `sensitiveKeys` or another filter changes also saves the result.
+
+The function that `persist` returns stops saving. It first saves a write that is still waiting, so calling `clearPersisted()` after it leaves the key empty.
+
+With async storage, writes the app makes while the stored value is loading are put back on top of it. An object is merged key by key, and items added to the end of a list go after the stored ones. If the app changes a list in any other way, or replaces it, the stored list stays and that change is lost. The same goes for a new list in a key that was empty. For any other value the app's wins, also in storage. So don't put placeholder values such as "Loading…" into a persisted store: await `persist()` first, or keep them in another store. Only one save runs at a time, and the latest state is sent after it. A save that has not finished after 30 seconds no longer holds up the next one, but if it still finishes later, it can overwrite newer data. Give `createAPIStorage` a `timeout` to end it sooner.
+
+When two tabs edit the same key, the last save wins for the whole key, not for each property.
 
 ### Multiple Stores
 
@@ -14494,24 +14507,24 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | --- | --- | ---: | --- |
 | Core `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | Full main `jods` | `import * from "jods"` | 6.69 kB | - |
-| `jods/batch` | `jods/batch` | 1.78 kB | - |
+| `jods/batch` | `jods/batch` | 1.77 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 3.07 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/history` | `jods/history` | 3.74 kB | - |
-| `jods/persist` | `jods/persist` | 4.38 kB | - |
+| `jods/persist` | `jods/persist` | 4.68 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 741 B | - |
 | `jods/persist/session` | `jods/persist/session` | 742 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.10 kB | - |
-| `jods/persist/adapters` | `jods/persist/adapters` | 1.49 kB | - |
+| `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
 | `jods/sync` | `jods/sync` | 5.29 kB | - |
 | `jods/stream` | `jods/stream` | 3.27 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.93 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.77 kB | `preact` |
+| `jods/react` | `jods/react` | 10.16 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.99 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 13.93 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 14.16 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
@@ -14527,7 +14540,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**4.98 kB** gzipped for `{ store }` (full main is **6.78 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.78 kB**) only when you need coalesced updates.
+**4.98 kB** gzipped for `{ store }` (full main is **6.78 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.77 kB**) only when you need coalesced updates.
 
 #### Store + Web Components / HTML templates
 
@@ -14553,7 +14566,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**9.93 kB**, React itself not counted) + persist (**4.38 kB**) + history (**3.74 kB**), on top of the core store you already use.
+React binding (**10.16 kB**, React itself not counted) + persist (**4.68 kB**) + history (**3.74 kB**), on top of the core store you already use.
 
 #### Full-stack React Router / Remix
 
@@ -14565,7 +14578,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**13.93 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
+**14.16 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
 
 ### 🛠️ How to re-measure
 

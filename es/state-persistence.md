@@ -351,6 +351,13 @@ persist(localStorage, stateStore, {
 });
 ```
 
+Las claves anidadas funcionan igual en todas las opciones, también dentro de arrays:
+
+- `"token"` en `sensitiveKeys` o `denyList` coincide con esa clave a cualquier profundidad.
+- `"user.token"` coincide con una sola ruta. En un array, `"users.token"` y `"users.*.token"` significan el token de cada elemento. `*` equivale a un nivel: un índice de array o cualquier clave de un objeto. No se puede elegir un solo elemento.
+- `allowList: ["user"]` conserva todo lo que hay en `user`. `allowList: ["user.name"]` conserva solo el nombre.
+- `persistenceFilter` se ejecuta para cada clave, también dentro de los elementos de un array. `path` omite los índices. Si tu filtro enumera lo que se conserva, comprueba primero `path[0]`, o descartará el contenido de los elementos.
+
 ### Versionado y migraciones
 
 Cuando cambie el esquema de tu estado, usa versionado para migrar los datos antiguos:
@@ -446,6 +453,12 @@ Cuando no se puede cargar un valor guardado (está cortado, o falla `migrate` o 
 Si no se puede leer el almacenamiento, por ejemplo porque un servidor está caído, no se guarda nada hasta que una lectura funcione. Un store que ya leyó esta clave sigue guardando. Los adaptadores propios deben devolver `null` solo cuando no hay nada guardado, y lanzar un error en cualquier otro fallo. También deben aceptar la clave `<key>.backup`. `createFallbackStorage` guarda en su siguiente almacenamiento mientras uno no se pueda leer. Cuando el primer almacenamiento se vuelve a poder leer, el siguiente inicio carga su valor, y lo que se guardó mientras tanto en el otro no se fusiona.
 
 No se escribe nada hasta que la app cambia el store. Al cargar un valor que `migrate`, `sensitiveKeys` u otro filtro modifica, también se guarda el resultado.
+
+La función que devuelve `persist` deja de guardar. Antes guarda la escritura que esté pendiente, así que llamar después a `clearPersisted()` deja la clave vacía.
+
+Con almacenamiento asíncrono, lo que la app escribe mientras se carga el valor guardado se aplica encima de él. Un objeto se combina clave por clave, y los elementos añadidos al final de una lista van después de los guardados. Si la app cambia una lista de otra forma, o la sustituye, se conserva la lista guardada y ese cambio se pierde. Lo mismo vale para una lista nueva en una clave que estaba vacía. Con cualquier otro valor gana el de la app, y es el que se guarda. Por eso, no pongas valores provisionales como "Cargando…" en un store persistido: espera antes a `persist()`, o guárdalos en otro store. Solo se ejecuta un guardado a la vez, y después se envía el estado más reciente. Un guardado que no termina en 30 segundos deja de retener al siguiente, pero si termina más tarde puede sobrescribir datos más nuevos. Pasa `timeout` a `createAPIStorage` para cortarlo antes.
+
+Cuando dos pestañas editan la misma clave, gana el último guardado para toda la clave, no para cada propiedad.
 
 ## Varios stores
 
