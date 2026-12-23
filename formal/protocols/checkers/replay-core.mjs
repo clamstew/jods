@@ -19,9 +19,7 @@ const arg = (name) => { const i = process.argv.indexOf(name); return i < 0 ? nul
 async function loadEngine() {
   const file = arg("--engine");
   if (file) return (await import(pathToFileURL(path.resolve(file)).href)).default;
-  const req = createRequire(import.meta.url);
-  let p;
-  try { p = req("@preact/signals-core"); } catch { p = createRequire(path.resolve(process.env.JODS_REPO_ROOT || path.resolve(import.meta.dirname, "../../.."), "package.json"))("@preact/signals-core"); }
+  const p = createRequire(import.meta.url)("@preact/signals-core"); // a devDependency of the repository
   return {
     signal: (v) => { const s = p.signal(v); return { get: () => s.value, peek: () => s.peek(), set: (x) => { s.value = x; } }; },
     computed: (fn) => { const c = p.computed(fn); return { get: () => c.value, peek: () => c.peek() }; },

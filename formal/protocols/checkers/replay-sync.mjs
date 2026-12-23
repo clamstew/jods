@@ -55,10 +55,16 @@ function world(c) {
     };
     peers[name] = { s, socket };
   }
-  for (const name of names)
-    as(name, () => sync(peers[name].socket, peers[name].s, {
-      throttle: c.Throttled ? THROTTLE_MS : 0, batchUpdates: c.Batching, batchTimeWindow: BATCH_MS,
-    }));
+  const dotted = (p) => (p === "ua" || p === "ub" ? "u." + p[1] : p);
+  for (const name of names) {
+    const options = { throttle: c.Throttled ? THROTTLE_MS : 0, batchUpdates: c.Batching, batchTimeWindow: BATCH_MS };
+    // The first peer protects the Blocked paths
+    if (name === names[0] && c.Blocked.length) {
+      if (process.env.JODS_SYNC_PROTECT === "sensitiveKeys") options.sensitiveKeys = c.Blocked.map(dotted);
+      else options.allowKeys = c.Paths.filter((p) => !c.Blocked.includes(p)).map(dotted);
+    }
+    as(name, () => sync(peers[name].socket, peers[name].s, options));
+  }
   const flat = (o) => {
     const out = {};
     for (const p of c.Paths) out[p] = p === "ua" || p === "ub" ? o.u[p[1]] : o[p];
@@ -104,7 +110,7 @@ function modelView(st) {
 }
 
 // The constants that describe the code as it is today.
-const TODAY = { SnapshotReset: true, ShallowMerge: true, EchoGuard: true };
+const TODAY = { FaultAt: "any", ResendOnOpen: false, SnapshotReset: true, ShallowMerge: true, EchoGuard: true, Blocked: [], FilterOut: true, FilterIn: true };
 const base = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "any", MaxWrites: 2, MaxFaults: 0, Reorder: false, ...TODAY };
 const CONFIGS = [
   ["throttle",          { ...base, Throttled: true,  Batching: false, MaxWrites: 3, Paths: ["x", "y"] }],
@@ -113,6 +119,7 @@ const CONFIGS = [
   ["throttle+batch",    { ...base, Throttled: true,  Batching: true, MaxWrites: 2 }],
   ["reorder",           { ...base, Throttled: false, Batching: false, Reorder: true }],
   ["close/open",        { ...base, Throttled: true,  Batching: true, Paths: ["x", "ua"], MaxFaults: 1 }],
+  ["protected paths",   { ...base, Throttled: true, Batching: true, Blocked: ["x", "ub"] }],
   ["3 peers",           { ...base, Peers: ["A", "B", "C"], Paths: ["x", "y"], Throttled: true, Batching: false, MaxWrites: 2 }],
 ];
 // Each of these differs from today's code in one rule; the replay must notice.
@@ -120,6 +127,8 @@ const WRONG = [
   ["baseline patched, not reset", { ...base, Throttled: true, Batching: false, SnapshotReset: false }],
   ["deep batch merge",            { ...base, Throttled: false, Batching: true, ShallowMerge: false }],
   ["no echo guard",               { ...base, Throttled: true, Batching: false, EchoGuard: false }],
+  ["no outgoing filter",          { ...base, Throttled: false, Batching: false, Blocked: ["x"], FilterOut: false }],
+  ["no incoming filter",          { ...base, Throttled: false, Batching: false, Blocked: ["x"], FilterIn: false }],
 ];
 
 await conformance("replay-sync", { module: "SyncPeers", makeWorld: world, modelView, configs: CONFIGS, wrong: WRONG });

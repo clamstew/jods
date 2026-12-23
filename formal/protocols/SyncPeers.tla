@@ -20,12 +20,17 @@ CONSTANTS
   WritersOf,      \* "disjoint": each path has one writer; "single": only one peer writes; "any"
   MaxWrites,      \* bound on local writes
   MaxFaults,      \* bound on socket close events (0 = reliable connection)
+  FaultAt,        \* which sockets may close: "any", "first" (the first peer's), "others"
+  ResendOnOpen,   \* FALSE = code today: reopening the socket sends nothing
   Throttled,      \* TRUE: throttle > 0 (default 100 ms); FALSE: throttle: 0
   Batching,       \* batchUpdates
   Reorder,        \* TRUE: the transport may deliver out of order
   SnapshotReset,  \* TRUE = code today: lastSnapshot := snapshot(store) after a remote patch
   ShallowMerge,   \* TRUE = code today: Object.assign(batchedChanges, changes)
-  EchoGuard       \* TRUE = code today: a remote patch updates lastSnapshot at all
+  EchoGuard,      \* TRUE = code today: a remote patch updates lastSnapshot at all
+  Blocked,        \* paths the first peer must neither send nor accept (allowKeys / sensitiveKeys)
+  FilterOut,      \* TRUE = code: outgoing diffs are filtered
+  FilterIn        \* TRUE = code: incoming diffs are filtered
 
 VARIABLES store, last, queued, pend, btimer, open, chan, nw, nf, origin, lastWrite, act
 
@@ -42,6 +47,10 @@ MayWrite(p, path) ==
   CASE WritersOf = "any"      -> TRUE
     [] WritersOf = "single"   -> p = PeerSeq[1]
     [] WritersOf = "disjoint" -> p = PeerSeq[((Idx(PathSeq, path) - 1) % Cardinality(Peers)) + 1]
+
+\* The protection rules of peer p, applied to a diff
+BlockedAt(p) == IF p = PeerSeq[1] THEN Blocked ELSE {}
+Strip(p, d) == [q \in DOMAIN d \ BlockedAt(p) |-> d[q]]
 
 Diff(old, new) == [p \in {q \in Paths : old[q] # new[q]} |-> new[p]]
 Apply(s, d)    == [p \in Paths |-> IF p \in DOMAIN d THEN d[p] ELSE s[p]]
@@ -77,9 +86,9 @@ Init ==
   /\ act = <<"Init">>
 
 \* sendDiff() for peer p against store value st
-SendDiff(p, st) ==
-  LET d == Diff(last[p], st) IN
-  IF ~open[p] \/ d = Empty
+SendDiffIf(p, st, isOpen) ==
+  LET d == IF FilterOut THEN Strip(p, Diff(last[p], st)) ELSE Diff(last[p], st) IN
+  IF ~isOpen \/ d = Empty
     THEN UNCHANGED <<last, pend, btimer, chan>>
     ELSE /\ last' = [last EXCEPT ![p] = st]
          /\ IF Batching
@@ -88,6 +97,8 @@ SendDiff(p, st) ==
                    /\ UNCHANGED chan
               ELSE /\ chan' = Broadcast(p, d, chan)
                    /\ UNCHANGED <<pend, btimer>>
+
+SendDiff(p, st) == SendDiffIf(p, st, open[p])
 
 \* A local write, then the store subscriber `schedule`
 Write(p, path) ==
@@ -129,11 +140,12 @@ BatchFire(p) ==
 Deliver(p, q, i) ==
   /\ i \in DOMAIN chan[<<p, q>>]
   /\ Reorder \/ i = 1
-  /\ LET d == chan[<<p, q>>][i]
+  /\ LET d == IF FilterIn THEN Strip(q, chan[<<p, q>>][i]) ELSE chan[<<p, q>>][i]
          st == Apply(store[q], d) IN
      /\ store' = [store EXCEPT ![q] = st]
+     \* a message with nothing left after filtering is dropped before the patch
      /\ last' = [last EXCEPT ![q] =
-                   IF ~EchoGuard THEN @
+                   IF ~EchoGuard \/ d = Empty THEN @
                    ELSE IF SnapshotReset THEN st ELSE Apply(@, d)]
      /\ chan' = [chan EXCEPT ![<<p, q>>] =
                    SubSeq(@, 1, i - 1) \o SubSeq(@, i + 1, Len(@))]
@@ -143,6 +155,7 @@ Deliver(p, q, i) ==
 \* The socket of p closes: everything in flight to p is lost
 Close(p) ==
   /\ nf < MaxFaults
+  /\ CASE FaultAt = "any" -> TRUE [] FaultAt = "first" -> p = PeerSeq[1] [] FaultAt = "others" -> p # PeerSeq[1]
   /\ open[p]
   /\ open' = [open EXCEPT ![p] = FALSE]
   /\ chan' = [e \in DOMAIN chan |-> IF e[2] = p THEN <<>> ELSE chan[e]]
@@ -150,11 +163,16 @@ Close(p) ==
   /\ UNCHANGED <<store, last, queued, pend, btimer, nw, origin, lastWrite>>
   /\ act' = <<"Close", p>>
 
-\* The socket reopens.  sync() only updates its status: nothing is re-sent.
+\* The socket reopens.  sync() only updates its status: nothing is re-sent
+\* (ResendOnOpen is the obvious repair: run the subscriber once).
 Open(p) ==
   /\ ~open[p]
   /\ open' = [open EXCEPT ![p] = TRUE]
-  /\ UNCHANGED <<store, last, queued, pend, btimer, chan, nw, nf, origin, lastWrite>>
+  /\ IF ~ResendOnOpen \/ queued[p] THEN UNCHANGED <<last, queued, pend, btimer, chan>>
+     ELSE IF Throttled
+       THEN queued' = [queued EXCEPT ![p] = TRUE] /\ UNCHANGED <<last, pend, btimer, chan>>
+       ELSE SendDiffIf(p, store[p], TRUE) /\ UNCHANGED queued
+  /\ UNCHANGED <<store, nw, nf, origin, lastWrite>>
   /\ act' = <<"Open", p>>
 
 Next ==
@@ -179,6 +197,12 @@ NoLostWrite == Quiescent => \A p \in Peers, path \in Paths : store[p][path] = la
 \* A peer only ever sends values it wrote itself (no echo of remote patches).
 NoEcho == \A e \in DOMAIN chan : \A i \in DOMAIN chan[e] :
             \A path \in DOMAIN chan[e][i] : origin[chan[e][i][path]] = e[1]
+
+\* A blocked path never leaves the peer that blocks it.
+NoLeak == \A e \in DOMAIN chan : \A i \in DOMAIN chan[e] : DOMAIN chan[e][i] \cap BlockedAt(e[1]) = {}
+
+\* A blocked path only ever holds values its own peer wrote.
+Guarded == \A p \in Peers : \A path \in BlockedAt(p) : origin[store[p][path]] \in {p, "init"}
 
 \* The observable part of a state, for the JS replay
 View == <<store, queued, btimer, open, chan>>

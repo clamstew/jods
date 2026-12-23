@@ -83,39 +83,32 @@ export function stateGraph(module, constants, spec = "Spec") {
 }
 
 // Walks from the initial state that together take every edge at least once.
-// Each walk is a list of node ids (without the initial node).
+// Each walk is a list of node ids (without the initial node): the shortest
+// path to a node that still has an untaken edge, then untaken edges for as
+// long as there are any.  Deepest nodes go first, so their paths cover the
+// edges of the shallower ones.
 export function edgeCover({ edges, init }) {
   const left = new Map([...edges].map(([n, out]) => [n, new Set(out)]));
-  let remaining = 0;
-  for (const s of left.values()) remaining += s.size;
+  const parent = new Map([[init, null]]);
+  const order = [init];
+  for (let k = 0; k < order.length; k++)
+    for (const m of edges.get(order[k])) if (!parent.has(m)) { parent.set(m, order[k]); order.push(m); }
   const walks = [];
-  while (remaining > 0) {
-    const walk = [];
-    let at = init;
-    for (;;) {
-      let next = [...left.get(at)][0];
-      if (next !== undefined) { left.get(at).delete(next); remaining--; walk.push(next); at = next; continue; }
-      // nearest node that still has an untaken edge
-      const prev = new Map([[at, null]]);
-      const queue = [at];
-      let goal = null;
-      while (queue.length && goal === null) {
-        const n = queue.shift();
-        for (const m of edges.get(n)) {
-          if (prev.has(m)) continue;
-          prev.set(m, n);
-          if (left.get(m).size) { goal = m; break; }
-          queue.push(m);
-        }
+  for (let k = order.length - 1; k >= 0; k--) {
+    const start = order[k];
+    while (left.get(start).size) {
+      const walk = [];
+      for (let n = start; n !== init; n = parent.get(n)) { walk.unshift(n); left.get(parent.get(n)).delete(n); }
+      let at = start;
+      for (;;) {
+        const next = left.get(at).values().next().value;
+        if (next === undefined) break;
+        left.get(at).delete(next);
+        walk.push(next);
+        at = next;
       }
-      if (goal === null) break;
-      const hop = [];
-      for (let n = goal; n !== at; n = prev.get(n)) hop.unshift(n);
-      walk.push(...hop);
-      at = goal;
+      walks.push(walk);
     }
-    if (!walk.length) throw new Error("edge cover made no progress");
-    walks.push(walk);
   }
   return walks;
 }
