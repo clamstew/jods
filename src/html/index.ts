@@ -102,12 +102,6 @@ const isTagStart = (c: string) =>
 const isRawTag = (n: string) =>
   n === "textarea" || n === "title" || n === "style" || n === "script";
 
-function holeIndex(src: string, i: number): [number, number] {
-  let j = i + 1;
-  while (src.charCodeAt(j) !== 1) j++;
-  return [+src.slice(i + 1, j), j + 1];
-}
-
 /** Parse static markup + drop zones once per call-site strings. */
 function compile(strings: TemplateStringsArray): Compiled {
   let src = strings[0];
@@ -201,8 +195,9 @@ function compile(strings: TemplateStringsArray): Compiled {
 
   while (i < src.length) {
     if (src.charCodeAt(i) === 1) {
-      const [idx, next] = holeIndex(src, i);
-      i = next;
+      const close = src.indexOf("\u0001", i + 1); // close: end of the hole token
+      const idx = +src.slice(i + 1, close);
+      i = close + 1;
       if (st === 0) {
         parts.push({ t: 0, i: idx });
         markup += "<!--" + START + idx + "--><!--" + END + idx + "-->";
