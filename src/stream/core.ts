@@ -172,7 +172,7 @@ export function stream<T extends StoreState>(
     };
 
     if (coalesce) {
-      runBatch(store as Store<T>, applyAll, "jods-stream-flush");
+      runBatch(store as Store<T>, applyAll);
     } else {
       applyAll();
     }

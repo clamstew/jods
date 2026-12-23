@@ -250,7 +250,7 @@ console.log(json(counter)); // { count: 3 }
 
 Pour plus de détails sur le débogage par voyage dans le temps, voir la page [Débogage par voyage dans le temps](/time-travel-debugging).
 
-### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
+### 🔋 `batch(store, fn)` (`jods/batch`)
 
 Exécute une fonction qui effectue plusieurs mises à jour du store, en les traitant comme une seule mise à jour atomique. Les abonnés ne sont notifiés qu'une seule fois après la fin de tous les changements. Importez depuis `jods/batch` pour que les apps qui ne l'utilisent pas paient 0 octet sur l'entrée principale.
 
@@ -260,7 +260,6 @@ Exécute une fonction qui effectue plusieurs mises à jour du store, en les trai
 | ----------- | ---------- | -------------------------------------------------- |
 | `store`     | `Store`    | Store dont les écritures doivent être coalescées   |
 | `fn`        | `Function` | Fonction contenant plusieurs mises à jour du store |
-| `batchName` | `string`   | Nom optionnel pour le débogage (par défaut : sans nom) |
 
 **Renvoie :** La valeur de retour de la fonction fournie
 

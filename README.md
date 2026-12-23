@@ -164,25 +164,25 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 
 | Subpath | Key exports | Size (gzip) | Docs |
 | --- | --- | ---: | --- |
-| `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.95 kB** (`{ store }`); full main **6.78 kB** | [API](https://jods.run/api-reference) |
-| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.74 kB** | [Batch](https://jods.run/batch) |
+| `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.95 kB** (`{ store }`); full main **6.70 kB** | [API](https://jods.run/api-reference) |
+| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.73 kB** | [Batch](https://jods.run/batch) |
 | `jods/i18n` | `i18n` | **624 B** | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define` | **1.99 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | **3.05 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/h` | `h` | **398 B** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | **554 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | **3.36 kB** | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/persist` | `persist` | **4.62 kB** | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist` | `persist` | **4.47 kB** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/local` | `persist` (lean `localStorage`) | **741 B** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/session` | `persist` (lean `sessionStorage`) | **742 B** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | **1.10 kB** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/adapters` | IndexedDB / fallback / API adapters | **1.52 kB** | [Storage adapters](https://jods.run/storage-adapters) |
 | `jods/sync` | `sync` | **5.25 kB** | [Sync](https://jods.run/sync/api-reference) |
-| `jods/stream` | `stream` | **3.28 kB** | [Streaming](https://jods.run/streaming) |
+| `jods/stream` | `stream` | **3.27 kB** | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | **1.20 kB** | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` (peers excluded) | **10.17 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` (peers excluded) | **9.99 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/react-router` | `defineStore`, `useJods` | **14.16 kB** | [React Router](https://jods.run/react-router) |
+| `jods/react-router` | `defineStore`, `useJods` | **13.97 kB** | [React Router](https://jods.run/react-router) |
 | `jods/remix` | `defineStore`, `useJods` | **13.34 kB** | [Remix](https://jods.run/remix) |
 
 ## 🔌 Integrations

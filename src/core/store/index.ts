@@ -1,11 +1,5 @@
 import { createStore } from "./core";
-import { Store, StoreState, StoreContextOptions, StoreData } from "./types";
-
-export {
-  createSignal,
-  getCurrentSubscriber,
-  setCurrentSubscriber,
-} from "./signal";
+import { Store, StoreState, StoreData } from "./types";
 
 /**
  * Creates a reactive store with fine-grained updates via signals.
@@ -38,13 +32,8 @@ export {
  * Initial state may include `computed()` values alongside plain data.
  *
  * @param initialState Initial store state
- * @param options Configuration options
  * @returns Mutable proxy object with Store interface
  */
-export function store<T extends StoreState>(
-  initialState: T,
-  options?: StoreContextOptions
-): StoreData<T> & Store<StoreData<T>>;
 export function store<T extends StoreState>(
   initialState: T
 ): StoreData<T> & Store<StoreData<T>> {
@@ -52,4 +41,4 @@ export function store<T extends StoreState>(
 }
 
 // Export types
-export type { Store, StoreState, StoreContextOptions, StoreData } from "./types";
+export type { Store, StoreState, StoreData } from "./types";

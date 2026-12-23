@@ -37,10 +37,6 @@ const ENTRY_FILES: Record<string, string> = {
 
 const SKIP_EXPORT_NAMES = new Set([
   "default",
-  "_INTERNAL_PERSIST_SYMBOL_DO_NOT_USE_DIRECTLY",
-  "COMPUTED_SYMBOL",
-  "COMPUTED_IS_DIRTY",
-  "JodsCore",
 ]);
 
 function toImportPath(exportKey: string): string {

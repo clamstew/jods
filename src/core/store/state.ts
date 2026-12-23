@@ -17,42 +17,6 @@ import { getRawValue, writeKey } from "./traps/helpers";
 import { bumpStoreGen, STORE_QUIET } from "./store-meta";
 import { debug } from "../../utils/debug";
 
-// Forward declaration for proxy to be used in getState_impl etc.
-// This will need to be passed in or accessed differently once core.ts is refactored.
-// For now, we'll assume it's available in the scope where these functions are called.
-// let proxy: T & Store<T>; // This line will be problematic and needs to be addressed.
-
-/**
- * Get the current state by reading all signals, with computed values unwrapped
- */
-export const getStateWithComputedUnwrapped_impl = <T extends StoreState>(
-  signals: Map<string, Signal<any>>,
-  ck: Set<string>, // ck: definedComputedKeys
-  proxy: T & Store<T> // Pass proxy as an argument
-): T => {
-  const state: Record<string, any> = {};
-  // Process signals (skip tombstoned keys kept for computed rebind after delete)
-  for (const [key, signal] of signals) {
-    if ((signal[0] as any).__del) continue; // __del: deleted tombstone
-    const valueFromSignal = signal[0]();
-    // Unwrap computed values stored in signals (e.g., from initialState)
-    if (isComputed(valueFromSignal)) {
-      state[key] = valueFromSignal();
-    } else {
-      state[key] = valueFromSignal;
-    }
-  }
-  // Process directly defined computed properties (which are getters on proxyTargetInstance)
-  for (const key of ck) {
-    // Ensure it wasn't already processed if it somehow got into signals too (defensive)
-    if (!Object.hasOwn(state, key)) {
-      // Access the getter via the proxy to ensure full get trap logic (like dep tracking) runs
-      state[key] = proxy[key as keyof T];
-    }
-  }
-  return state as T;
-};
-
 /**
  * Get the current state by reading all signals (may include raw computed functions from signals)
  */

@@ -321,12 +321,10 @@ describe("JodsElement static props default freeze", () => {
     )
       return;
 
-    expect(readFileSync(distIndex, "utf8")).toContain("./subscriber-bag.js");
     expect(readFileSync(distDev, "utf8")).toContain("./subscriber-bag.js");
     expect(readFileSync(resolve(__dirname, "../../../dist/element.js"), "utf8")).toContain(
       "./subscriber-bag.js"
     );
-    expect(readFileSync(distIndexCjs, "utf8")).toContain("./subscriber-bag.cjs");
     expect(readFileSync(distDevCjs, "utf8")).toContain("./subscriber-bag.cjs");
     expect(readFileSync(resolve(__dirname, "../../../dist/element.cjs"), "utf8")).toContain(
       "./subscriber-bag.cjs"

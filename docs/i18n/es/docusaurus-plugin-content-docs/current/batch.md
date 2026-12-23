@@ -14,7 +14,7 @@ El agrupamiento por lotes reúne varias actualizaciones de estado y aplaza las n
 
 ## 🧰 Referencia de la API
 
-### 📦 `batch(store, fn, batchName?)`
+### 📦 `batch(store, fn)`
 
 Ejecuta una función que puede hacer varias actualizaciones del store y las agrupa en una sola notificación.
 
@@ -24,7 +24,6 @@ Ejecuta una función que puede hacer varias actualizaciones del store y las agru
 | ----------- | ---------- | ------------------------------------------------------------------------ |
 | `store`     | `Store`    | El store de jods cuyas escrituras deben fusionarse                       |
 | `fn`        | `Function` | Una función con varias actualizaciones del store que se agrupan en un lote |
-| `batchName` | `string?`  | Nombre opcional para depuración (por defecto queda sin nombre)           |
 
 **Devuelve:** el valor de retorno de la función proporcionada
 

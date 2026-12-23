@@ -203,12 +203,10 @@ function finishFrame(frame: Frame, outer?: boolean): void {
  * Run `fn` and coalesce store writes into one subscriber notification.
  * Nested batches merge into the parent. Throws rethrow after cleanup.
  * Nested throws unwind only that batch's frames.
- * `batchName` is accepted for debugging labels and is currently unused.
  */
 export function batch<T extends object, R>(
   store: Store<T>,
-  fn: () => R,
-  _batchName?: string
+  fn: () => R
 ): R {
   const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
   const { sc: context } = sx.pc;
@@ -245,11 +243,9 @@ export function batch<T extends object, R>(
 
 /**
  * Start a manual batch. Pair with {@link commitBatch}.
- * `batchName` is accepted for debugging labels and is currently unused.
  */
 export function beginBatch<T extends object>(
-  store: Store<T>,
-  _batchName?: string
+  store: Store<T>
 ): void {
   const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
   const { sc: context } = sx.pc;

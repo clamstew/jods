@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import {
   initializeStateAndSignals,
   getState_impl,
-  getStateWithComputedUnwrapped_impl,
 } from "../../../core/store/state";
 import { createSignal } from "../../../core/store/signal";
 import { computed, ComputedValue } from "../../../computed";
@@ -95,54 +94,6 @@ describe("State Management (state.ts)", () => {
       expect(state.a).toBe(5);
       expect(state.b).toBe(10);
       expect(state).toEqual({ a: 5, b: 10 });
-    });
-  });
-
-  describe("getStateWithComputedUnwrapped_impl", () => {
-    it("should return state with computed values unwrapped from signals", () => {
-      const signals = new Map<string, Signal<any>>();
-      signals.set("a", createSignal(3));
-      signals.set(
-        "b",
-        createSignal(computed(() => signals.get("a")![0]() * 3))
-      ); // b depends on a
-      const ck = new Set<string>(); // b is in signals here
-
-      const mockStoreProxy = {} as Store<StoreState>; // Simpler mock
-
-      const state = getStateWithComputedUnwrapped_impl(
-        signals,
-        ck,
-        mockStoreProxy
-      );
-      expect(state).toEqual({ a: 3, b: 9 });
-    });
-
-    it("should return state with computed values from proxy getters unwrapped", () => {
-      const signals = new Map<string, Signal<any>>();
-      signals.set("a", createSignal(4));
-      const ck = new Set<string>(["b"]);
-
-      const mockStoreInstance = {
-        a: 4,
-        get b() {
-          return this.a * 2;
-        },
-        getState: () => ({ a: mockStoreInstance.a, b: mockStoreInstance.b }),
-        setState: vi.fn(),
-        subscribe: vi.fn(),
-        toJSON: vi.fn(),
-        batch: vi.fn(),
-        beginBatch: vi.fn(),
-        commitBatch: vi.fn(),
-      } as { a: number; b: number } & Store<{ a: number; b: number }>;
-
-      const state = getStateWithComputedUnwrapped_impl(
-        signals,
-        ck,
-        mockStoreInstance
-      );
-      expect(state).toEqual({ a: 4, b: 8 });
     });
   });
 

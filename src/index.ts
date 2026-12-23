@@ -18,10 +18,11 @@
  * - `jods/react` / `jods/preact` / `jods/remix`: framework integrations
  * - `jods/zod`: Zod schema helpers
  */
-export * from "./core";
-export * from "./computed";
-export * from "./diff";
-export * from "./json";
+// Named one by one, so nothing internal becomes public by accident.
+export { store } from "./core";
+export { computed, isComputed } from "./computed";
+export { diff } from "./diff";
+export { json } from "./json";
 
 // Export hooks
 export { onUpdate } from "./life-cycle/on-update";
@@ -36,4 +37,4 @@ export type {
   UnwrapComputedStore,
 } from "./types";
 export type { ComputedValue } from "./computed";
-export type { StoreData } from "./core";
+export type { Store, StoreState, StoreData } from "./core";

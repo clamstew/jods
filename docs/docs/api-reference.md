@@ -250,7 +250,7 @@ console.log(json(counter)); // { count: 3 }
 
 For more details on time-travel debugging, see the [Time-Travel Debugging](/time-travel-debugging) page.
 
-### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
+### 🔋 `batch(store, fn)` (`jods/batch`)
 
 Runs a function that makes multiple store updates, treating them as a single atomic update. Subscribers are notified only once after all changes are complete. Import from `jods/batch` so unused apps pay 0 bytes on the main entry.
 
@@ -260,7 +260,6 @@ Runs a function that makes multiple store updates, treating them as a single ato
 | ----------- | ---------- | ---------------------------------------------- |
 | `store`     | `Store`    | Store whose writes should coalesce             |
 | `fn`        | `Function` | Function containing multiple store updates     |
-| `batchName` | `string`   | Optional name for debugging (default: unnamed) |
 
 **Returns:** The return value of the provided function
 
