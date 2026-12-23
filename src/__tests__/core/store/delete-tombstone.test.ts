@@ -36,13 +36,36 @@ describe("deleted-key __del tombstone pruning", () => {
 
     delete s.a;
     const signals = signalsOf(s);
+    expect(c()).toBe(-1);
     expect(signals.has("a")).toBe(true);
     expect((signals.get("a")![0] as any).__del).toBe(1);
-    expect(c()).toBe(-1);
 
     s.a = 4;
     expect(c()).toBe(4);
     expect("a" in s).toBe(true);
+  });
+
+  it("does not accumulate tombstones when a computed lists the whole store", () => {
+    for (const read of [
+      (s: any) => Object.keys(s).length,
+      (s: any) => Object.keys(json(s)).length,
+      (s: any) => Object.keys(s.getState()).length,
+    ]) {
+      const s = store<Record<string, number>>({ a: 1 });
+      const other = store({ n: 0 });
+      const c = computed(() => read(s));
+      const seen: number[] = [];
+      other.subscribe(() => void seen.push(c()));
+      for (let i = 0; i < 20; i++) {
+        s["k" + i] = i;
+        expect(c()).toBe(2);
+        delete s["k" + i];
+        expect(c()).toBe(1);
+      }
+      expect(signalsOf(s).size).toBe(1);
+      expect(seen.at(-1)).toBe(1);
+      expect(seen.length).toBe(41);
+    }
   });
 
   it("recomputes a value-reading computed after delete and re-add", () => {
@@ -126,6 +149,7 @@ describe("deleted-key __del tombstone pruning", () => {
     const c = computed(() => ("a" in held ? held.a : -1));
     expect(c()).toBe(1);
     delete held.a;
+    expect(c()).toBe(-1);
     expect(signalsOf(held).has("a")).toBe(true);
     expect(json(held)).toEqual({ b: 2 });
   });

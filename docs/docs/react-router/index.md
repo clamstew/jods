@@ -99,13 +99,30 @@ import { todoStore } from "./stores/todo";
 rehydrateClient((window as any).__JODS_DATA__, [todoStore]);
 ```
 
+## State on the server {#state-on-the-server}
+
+A server handles many users in one process, so a store kept in a module would mix up their data. On the server, `defineStore()` therefore never uses its shared store:
+
+- `loader` and `action` work on a new copy of `defaults` for each call. `action` runs the store's `loader` first, so `current` in a handler is the state of the user who sent the form.
+- `useJods()`, `useJodsStore()` and `useOptimisticUpdate()` render the loader data of the current request, or `defaults` if no loader returned that store. Export the store's loader, or `withJods([...])`, from a route on the page.
+- `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` and `rehydrateClient()` throw an error. In loaders and actions, use the value that `loader` or `action` returns.
+- `createPersistedStore().getState(request)` returns a new store for each call. Pass that one to `persistState()`, because the exported `store` throws too.
+
+A route can add other data to the result of a store's loader: `{ ...(await user.loader(args)), posts }`. Keep the whole result. Its `"__jods:user"` key marks the `user` data as the state of that store, so the page never takes other loader data called `user` for it. `withJods()` data does not need this key.
+
+The server renders these keys as they are. Never return an object whose top-level keys come from someone else, such as a stored document, as loader data by itself. Put it under a name of your own: `{ document }`. If you write `__jods` yourself, include every field of the store, because missing ones are not filled in from `defaults`.
+
+State that only an action has set is gone after the request. Save it in the handler, for example in a database, session or cookie, and read it back in `loader`.
+
+"On the server" means that there is no global `document`. If your server defines one, for example with jsdom, the shared store is used and this protection is off. Unit tests that use `store.store` or `getState()` need a DOM test environment. Class instances in `defaults` are not copied, and a plain `store()` that you create in a module is still shared by all requests.
+
 ## API overview
 
 | Export | Role |
 | --- | --- |
 | `defineStore` | Named store + Zod-like schema + handlers + `loader` / `action` |
 | `withJods` | Loader HOF that merges `{ __jods: … }` into loader data |
-| `getJodsSnapshot` | Snapshot map from an array of defineStore wrappers |
+| `getJodsSnapshot` | Snapshot map from an array of defineStore wrappers (browser only) |
 | `rehydrateClient` | Apply server snapshot onto client stores |
 | `useJods` | Reactive state + action forms + loader data |
 | `useJodsStore` / `useJodsForm` | Lower-level hooks |

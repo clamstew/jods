@@ -12,3 +12,6 @@ What changes for existing code:
 - A subscriber whose only store read is a missing key is called when that key appears, not on every write. An element that reads a missing key in `render()` repaints when the key is added.
 - A deleted top-level key that is added again is listed last, as in a plain object.
 - A subscriber that reads an array both directly and through a `computed()` runs once per array method, not twice.
+- `history()` lists a deleted top-level key as `{ __removed: 1 }` in `entry.diff`, the form it already used for nested keys.
+
+Two things cost more, because they are now tracked: adding and deleting a nested key (about 1.3 to 2.3 µs), and a `computed()` that loops over a large array (10-30%).

@@ -15,15 +15,15 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 
 | Entry | Import | Gzipped | Peers excluded |
 | --- | --- | ---: | --- |
-| Core `{ store }` | `import { store } from "jods"` | **4.99 kB** | - |
-| Full main `jods` | `import * from "jods"` | 6.75 kB | - |
+| Core `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
+| Full main `jods` | `import * from "jods"` | 6.69 kB | - |
 | `jods/batch` | `jods/batch` | 1.77 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
-| `jods/html` | `jods/html` | 2.93 kB | - |
-| `jods/list` | `jods/list` | 522 B | - |
+| `jods/html` | `jods/html` | 3.07 kB | - |
+| `jods/list` | `jods/list` | 554 B | - |
 | `jods/history` | `jods/history` | 3.76 kB | - |
-| `jods/persist` | `jods/persist` | 4.02 kB | - |
+| `jods/persist` | `jods/persist` | 4.03 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
@@ -31,13 +31,13 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/sync` | `jods/sync` | 4.73 kB | - |
 | `jods/stream` | `jods/stream` | 3.26 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.49 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.45 kB | `preact` |
-| `jods/remix` | `jods/remix` | 12.43 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 12.74 kB | `react`, `react-router` |
+| `jods/react` | `jods/react` | 9.62 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.48 kB | `preact` |
+| `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
+| `jods/react-router` | `jods/react-router` | 13.57 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
+`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
 :::
 
 ## 🧩 Mix and match
@@ -50,7 +50,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**4.99 kB** gzipped for `{ store }` (full main is **6.75 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.77 kB**) only when you need coalesced updates.
+**13.57 kB** gzipped for `{ store }` (full main is **6.77 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.78 kB**) only when you need coalesced updates.
 
 ### Store + Web Components / HTML templates
 
@@ -59,11 +59,11 @@ import { store } from "jods";
 import { define } from "jods/element";
 // pick a markup helper only if you need it:
 // import { h } from "jods/h";       // +401 B
-// import { html } from "jods/html"; // +2.93 kB
-// import { reconcileList } from "jods/list"; // +522 B
+// import { html } from "jods/html"; // +3.07 kB
+// import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Core store + **1.96 kB** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.93 kB**) for tagged templates. Add `jods/list` (**522 B**) for keyed rows. Unused helpers stay at 0 bytes.
+Core store + **1.96 kB** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**3.07 kB**) for tagged templates. Add `jods/list` (**554 B**) for keyed rows. Unused helpers stay at 0 bytes.
 
 `JodsElement.render()` may return an `html\`...\`` result, or a `Node` / `Node[]` from `h(...)`. The element mounts `html` through `Symbol.for("jods.render")` and mounts nodes with `replaceChildren`. Importing `jods/element` does not pull in `jods/html` or `jods/list`.
 
@@ -88,7 +88,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**12.74 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
+**13.57 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
 
 ## 🛠️ How to re-measure
 

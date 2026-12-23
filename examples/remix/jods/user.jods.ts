@@ -1,4 +1,5 @@
 import { defineStore, j } from "../../../src/remix";
+import { userRecord } from "./fake.db";
 
 // Define a schema for our user data
 const userSchema = j.object({
@@ -12,6 +13,8 @@ const userSchema = j.object({
   }),
   lastLogin: j.string().optional(),
 });
+
+const savedUser = userRecord<any>("user");
 
 // Create the store with type safety using inferred type
 export const user = defineStore({
@@ -28,44 +31,43 @@ export const user = defineStore({
   },
   // Server-side handlers for form submissions
   handlers: {
-    async updateProfile({ current, form }) {
+    async updateProfile({ current, form, request }) {
       // Update user profile with form data
-      return {
+      return savedUser.set(request, {
         ...current,
         name: (form.get("name") as string) || current.name,
         email: (form.get("email") as string) || current.email,
-      };
+      });
     },
 
-    async updateTheme({ current, form }) {
+    async updateTheme({ current, form, request }) {
       const theme = form.get("theme") as "light" | "dark" | "system";
 
       // Only update the theme preference, demonstrating fine-grained reactivity
-      return {
+      return savedUser.set(request, {
         ...current,
         preferences: {
           ...current.preferences,
           theme,
         },
-      };
+      });
     },
 
-    async toggleNotifications({ current }) {
+    async toggleNotifications({ current, request }) {
       // Toggle the notification preference
-      return {
+      return savedUser.set(request, {
         ...current,
         preferences: {
           ...current.preferences,
           notifications: !current.preferences.notifications,
         },
-      };
+      });
     },
   },
   // Optional server-side loader
-  loader: async ({ request: _request }) => {
-    // This would typically fetch user data from a database
-    // For this example, just set the last login time
-    return {
+  loader: async ({ request }) => {
+    // What this user saved, or sample data on the first visit
+    const user = savedUser.get(request) ?? {
       name: "Pip Hazel",
       email: "pip.hazel@acorn.cache",
       role: "user" as const,
@@ -73,7 +75,7 @@ export const user = defineStore({
         theme: "light" as const,
         notifications: true,
       },
-      lastLogin: new Date().toISOString(),
     };
+    return { ...user, lastLogin: new Date().toISOString() };
   },
 });
