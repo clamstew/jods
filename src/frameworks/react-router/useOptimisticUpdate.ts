@@ -1,5 +1,7 @@
 /** @jsxImportSource react */
+import { useMatches } from "react-router";
 import { StoreState } from "../../index";
+import { serverState } from "../requestScope";
 import { useJodsFetchers } from "./useJodsFetchers";
 import { getBasicHooks } from "../../utils/reactUtils";
 
@@ -16,7 +18,8 @@ export function useOptimisticUpdate<T extends StoreState>(
   optimisticData: (currentState: T) => Partial<T>
 ) {
   const { useState, useEffect } = getBasicHooks();
-  const currentState = store.getState() as T;
+  const currentState = (serverState(store, () => useMatches()) ??
+    store.getState()) as T;
   const actionId = `${store.name}.${actionName}`;
   const { isSubmitting } = useJodsFetchers(actionId);
   const [optimisticState, setOptimisticState] = useState<T | null>(null);
