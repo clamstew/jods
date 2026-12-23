@@ -59,6 +59,7 @@ type PartInst = {
   prev: unknown;
   el?: Element; // el: bound element (attribute, property, event parts)
   handler: EventListener | null;
+  handleEvent: (e: Event) => void;
   start?: Comment; // start, end: child part markers
   end?: Comment;
   slots: Slot[];
@@ -469,6 +470,7 @@ function mountInst(result: HtmlResult, svg: boolean): Inst {
       end: (found[at[p * 2 + 1]] || undefined) as Comment,
       slots: [],
       handler: null,
+      handleEvent: onEvent,
     });
   }
   return { strings: result.strings, nodes: Array.from(root.childNodes), parts };
@@ -577,6 +579,10 @@ function commitChild(part: PartInst, value: unknown): void {
   part.slots = next;
 }
 
+function onEvent(this: PartInst, e: Event): void {
+  this.handler!.call(this.el, e);
+}
+
 function attrText(v: unknown): string {
   return v == null || v === false ? "" : String(v);
 }
@@ -637,14 +643,19 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
       else part.el!.removeAttribute(part.c.name);
       continue;
     }
-    const v = values[part.i] as EventListener | null | undefined | false;
-    if (v === part.handler && part.prev !== NO_VAL) continue;
+    // Events: the part itself is the listener and calls the current handler,
+    // so a new inline function each render costs no DOM call.
+    const v = values[part.i];
+    if (part.prev === v) continue;
     part.prev = v;
-    const el = part.el!;
-    const name = part.c.name;
-    if (part.handler) el.removeEventListener(name, part.handler);
-    part.handler = typeof v === "function" ? v : null;
-    if (part.handler) el.addEventListener(name, part.handler);
+    const handler = typeof v === "function" ? (v as EventListener) : null;
+    if (!handler !== !part.handler) {
+      part.el![handler ? "addEventListener" : "removeEventListener"](
+        part.c.name,
+        part
+      );
+    }
+    part.handler = handler;
   }
 
   for (let p = 0; p < parts.length; p++) {
