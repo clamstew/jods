@@ -5,6 +5,7 @@ import type { PersistOptions, PersistStorage, VersionedState } from "./types";
 import {
   defaultErrorHandler,
   createDebouncedSave,
+  getCombinedState,
   setupSubscriptions,
   markStoresAsPersisted,
   unmarkStoresAsPersisted,
@@ -112,7 +113,12 @@ export function persist<T extends Record<string, any>>(
     unmarkStoresAsPersisted(stores);
   };
 
+  const current = () => JSON.stringify(getCombinedState(stores));
+  let before: string | undefined; // state when an async load began
+
   const start = (stored: string | null): (() => void) => {
+    // Writes made while loading must be saved, even with nothing stored
+    const early = before !== undefined && before !== current();
     failed ||= !loadStored(stored, stores, options, handleError);
     loaded = stored;
 
@@ -122,7 +128,8 @@ export function persist<T extends Record<string, any>>(
       unsubscribes = setupSubscriptions(stores, (state) => {
         // Subscribing runs this once. With nothing loaded that would save the
         // store's defaults, over data this tab has not seen, so wait for a write.
-        if (!starting || (stored && !failed)) scheduleSave(state as VersionedState<T>);
+        if (!starting || early || (stored && !failed))
+          scheduleSave(state as VersionedState<T>);
       });
       starting = false;
       debug.log("persist", `Set up subscriptions for ${stores.length} store(s)`);
@@ -143,7 +150,7 @@ export function persist<T extends Record<string, any>>(
   } catch (err) {
     return unreadable(err);
   }
-  return stored instanceof Promise
-    ? stored.then(start, unreadable)
-    : start(stored);
+  if (!(stored instanceof Promise)) return start(stored);
+  before = current();
+  return stored.then(start, unreadable);
 }
