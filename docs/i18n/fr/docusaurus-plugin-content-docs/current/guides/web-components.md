@@ -110,6 +110,7 @@ html`<ul>
 
 - **Identité du point d'appel.** L'analyse est mise en cache sur l'objet `TemplateStringsArray`. Gardez le template à un seul point d'appel. Voir [Idiomes partagés](#shared-idioms).
 - **Listes sans clé.** Les tableaux enfants sans `key` déplacent le contenu par index. Ajoutez `key=${id}` lorsque les lignes doivent garder leur identité lors d'un réordonnancement.
+- **Focus sur les lignes déplacées.** Les réordonnancements utilisent `moveBefore()` si le navigateur le propose, ce qui conserve le focus. Les autres navigateurs utilisent `insertBefore()`, et un input qui a le focus dans une ligne déplacée le perd (sa valeur reste). `reconcileList` restaure le focus lui-même.
 - **Éléments à texte brut.** Les trous à l'intérieur de `<textarea>`, `<style>`, `<title>` et `<script>` ne sont pas fiables. Ces éléments traitent le markup comme du texte. Définissez plutôt `.value` / `textContent`.
 - **Contenu de `<template>`.** Les trous à l'intérieur d'un élément `<template>` imbriqué ne sont pas parcourus.
 - **Marqueurs de commentaire.** Les trous d'enfant laissent des marqueurs de commentaire avec nonce dans le DOM vivant (`innerHTML` les affichera). Les marqueurs internes de commentaire et d'attribut utilisent un nonce par chargement, afin que des commentaires statiques tels que `<!--j#0-->` n'entrent pas en collision.
@@ -295,6 +296,8 @@ a.items = [...a.items, "x"]; // reactive replace
 
 ### Listes et inputs {#lists-and-inputs}
 
+Dans `jods/html`, commencez par [`key=${id}` sur la ligne](#jodshtml-tagged-templates-293-kb-gzip). Utilisez `jods/list` avec `jods/h` ou des nœuds créés à la main, ou lorsque vous avez besoin qu'il restaure le focus dans tous les navigateurs.
+
 Les listes avec clé réutilisent les nœuds de ligne par id pour qu'un `<input>` dans une ligne conserve le focus lors d'un réordonnancement, d'une insertion ou d'une suppression. Importez `reconcileList` depuis l'entrée optionnelle `jods/list`. Les apps qui ne l'utilisent pas paient **0 B** sur `jods`, `jods/element`, `jods/h` et `jods/html`. Taille : [Quand utiliser quoi](#when-to-use-which).
 
 `reconcileList(parent, items, keyOf, render)` :
@@ -403,7 +406,7 @@ class TodoList extends JodsElement {
 TodoList.define("x-todo-list");
 ```
 
-Les tableaux enfants de `html` restent positionnels. C'est le nœud stable `this.ul` qui conserve l'identité des lignes.
+Cet exemple n'utilise pas `key` : c'est donc le nœud stable `this.ul` qui conserve l'identité des lignes. Avec `key=${item.id}` sur chaque `<li>`, `html` le fait pour vous et vous pouvez retirer `this.ul` et `jods/list`.
 
 :::tip 🪶 Remplacement pour un bundle plus petit
 Besoin de la même liste avec `jods/h` ? Ouvrez les détails ci-dessous, ou parcourez le court extrait de liste `jods/h` dans [Référence](#reference-jodsh-list).
@@ -523,7 +526,7 @@ Tailles gzip depuis [Taille du bundle](../bundle-size). Les entrées optionnelle
 
 | Choix | Gzip | Utiliser quand |
 | --- | --- | --- |
-| `jods/html` | **4.68 kB** avec `jods/element`, **3.07 kB** standalone | Défaut recommandé - HTML familier style Lit |
+| `jods/html` | **4.82 kB** avec `jods/element`, **3.07 kB** standalone | Défaut recommandé - HTML familier style Lit |
 | `jods/h` | **2.21 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
 | `jods/element` brut | **1.96 kB** | Liaisons DOM manuelles, sans aide de markup |
 | `jods/list` | **+554 B** | Lignes avec clé qui conservent le focus et l'identité DOM |

@@ -81,7 +81,7 @@ Native custom elements that bridge plain jods stores into the DOM. `JodsElement.
 
 Three paths in recommended order. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
-#### 1. `jods/html` - recommended default (**3.07 kB** standalone / **4.68 kB** with `jods/element`, **0 B** when unused)
+#### 1. `jods/html` - recommended default (**3.07 kB** standalone / **4.82 kB** with `jods/element`, **0 B** when unused)
 
 ```js
 // counter-card.ts
