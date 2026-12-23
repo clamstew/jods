@@ -24,7 +24,7 @@ export type Changes<T extends StoreState> = {
 
 const hasOwn = Object.prototype.hasOwnProperty; // hasOwn: hasOwnProperty
 
-function isUnsafeKey(key: string): boolean {
+export function isUnsafeKey(key: string): boolean {
   return key === "__proto__" || key === "constructor" || key === "prototype";
 }
 
@@ -112,37 +112,23 @@ function applyPatch(target: any, changes: any, memo: Memo | null): any {
 
     const value = changes[key];
 
-    // Handle deletions (null values)
-    if (value === null && key in target) {
-      delete target[key];
+    // Circular placeholders from diff() leave the current value in place
+    if (isObject(value) && value.__circular === true) continue;
+
+    // Deletions: null, { __removed }, and `{ __old, __new: undefined }`, which
+    // JSON turns into `{ __old }`
+    if (
+      isObject(value)
+        ? "__removed" in value ||
+          ("__old" in value && Object.keys(value).length === 1)
+        : value === null && key in target
+    ) {
+      if (key in target) delete target[key];
       if (Array.isArray(target)) removedIndex = true;
       continue;
     }
 
     if (isObject(value)) {
-      // Circular placeholders from diff() leave the current value in place
-      if (value.__circular === true) {
-        continue;
-      }
-
-      // { __removed } deletes object keys and array indices
-      if ("__removed" in value) {
-        if (key in target) delete target[key];
-        if (Array.isArray(target)) removedIndex = true;
-        continue;
-      }
-
-      // JSON drops `__new: undefined` from `{ __old, __new: undefined }`
-      if (
-        "__old" in value &&
-        !("__new" in value) &&
-        Object.keys(value).length === 1
-      ) {
-        if (key in target) delete target[key];
-        if (Array.isArray(target)) removedIndex = true;
-        continue;
-      }
-
       // { __added } writes the new value
       if ("__added" in value) {
         assignValue(target, key, value.__added, memo);

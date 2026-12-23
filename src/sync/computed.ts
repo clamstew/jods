@@ -37,15 +37,10 @@ export function hasComputed(
   if (cached !== undefined) return cached;
   seen.add(target);
   let found = false;
-  if (Array.isArray(target)) {
-    for (let i = 0; i < target.length && !found; i++)
-      found = hasComputed(target[i], seen, memo);
-  } else {
-    for (const key in target) {
-      if (hasComputed(target[key], seen, memo)) {
-        found = true;
-        break;
-      }
+  for (const key in target) {
+    if (hasComputed(target[key], seen, memo)) {
+      found = true;
+      break;
     }
   }
   memo?.set(target, found);

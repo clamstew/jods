@@ -129,10 +129,11 @@ interface SyncOptions<T extends StoreState> {
   onDiffSend?: (message: SyncMessage<T>) => void;
 
   /**
-   * Appelé lorsqu'un patch est reçu du pair distant
-   * Retourner un patch modifié ou null pour empêcher son application
+   * Appelé lorsqu'un patch est reçu du pair distant, avant son application
+   * Retourner un message pour l'appliquer à la place, null pour bloquer le patch,
+   * ou rien pour l'appliquer tel quel. Lever une erreur le bloque aussi
    */
-  onPatchReceive?: (message: SyncMessage<T>) => SyncMessage<T> | null;
+  onPatchReceive?: (message: SyncMessage<T>) => SyncMessage<T> | null | void;
 
   /**
    * Gestionnaire d'erreurs pour les opérations de sync
@@ -171,12 +172,13 @@ interface SyncOptions<T extends StoreState> {
   maxMessageSize?: number;
 
   /**
-   * Schéma pour valider les patches entrants
-   * Doit avoir une méthode parse() (comme les schémas Zod)
+   * Valide les changements entrants avant leur application
+   * Un schéma avec parse() (comme Zod) vérifie l'état obtenu
+   * Une fonction reçoit les changements bruts et retourne true ou false
    */
-  validateSchema?: {
-    parse: (data: any) => any;
-  };
+  validateSchema?:
+    | { parse: (state: any) => unknown }
+    | ((changes: Changes<T>) => boolean | { valid: boolean; message?: string });
 }
 ```
 
@@ -257,6 +259,8 @@ const stopSync = sync(socket, store, {
 });
 ```
 
+`*` correspond à n'importe quelle clé, donc `"messages.*.text"` n'autorise que `text` sur chaque message. Les chemins s'ajoutent à `allowKeys`. Un chemin situé sous une clé de `allowKeys` restreint cette clé : avec `allowKeys: ["user"]` et `allowPaths: ["user.name"]`, seul `user.name` est synchronisé.
+
 #### `sensitiveKeys`
 
 Empêche la synchronisation de propriétés spécifiques :
@@ -268,6 +272,13 @@ const stopSync = sync(socket, store, {
   sensitiveKeys: ["user.apiKey", "user.password", "settings.authToken"],
 });
 ```
+
+La règle s'applique dans les deux sens. Les valeurs bloquées ne sont pas envoyées, même à l'intérieur d'un parent ajouté, remplacé ou supprimé. Les changements entrants ne peuvent ni les définir ni les supprimer : si le pair distant remplace ou supprime `user`, le `user.password` local est conservé.
+
+- Un chemin avec des points bloque ce chemin et tout ce qui se trouve en dessous. `*` correspond à n'importe quelle clé : `"users.*.email"`.
+- Un nom sans point, comme `"password"`, est bloqué à toute profondeur.
+- Quand le pair distant supprime un élément entier d'une liste, les valeurs bloquées qu'il contient disparaissent aussi. Les changements de liste sont envoyés par index : une suppression distante au milieu d'une liste peut donc laisser une valeur bloquée à côté d'un autre élément. Gardez les valeurs privées dans un objet indexé par id plutôt que dans les éléments de la liste.
+- `mapToPatch` et `onDiffSend` s'exécutent après cette vérification. N'y ajoutez pas de valeurs privées.
 
 #### `validateSchema`
 
@@ -295,6 +306,16 @@ const schema = z.object({
 
 const stopSync = sync(socket, store, {
   validateSchema: schema,
+});
+```
+
+Un schéma avec `parse()` vérifie l'état que les changements produiraient, sans les clés `computed()`. S'il lève une erreur, le message entier est rejeté et `onError` est appelé. Le résultat de `parse()` n'est pas utilisé : les valeurs par défaut et les transformations ne modifient pas le store.
+
+Vous pouvez aussi passer une fonction. Elle reçoit les changements bruts, qui utilisent les marqueurs de `diff()` décrits plus haut (`{ __old, __new }`) : n'y appliquez donc pas un schéma d'état. Retournez `true` pour accepter. Toute autre valeur, ou une erreur, rejette le message :
+
+```javascript
+const stopSync = sync(socket, store, {
+  validateSchema: (changes) => !("role" in changes),
 });
 ```
 
@@ -344,18 +365,16 @@ const stopSync = sync(socket, store, {
   onPatchReceive: (message) => {
     console.log("Received changes:", message.changes);
 
-    // Modifier le message si besoin
-    if (message.changes.count < 0) {
-      message.changes.count = 0; // Imposer un count non négatif
-    }
+    // Les changements utilisent les marqueurs de diff(), ou des valeurs simples venant d'autres émetteurs
+    const { count } = message.changes;
+    if ((count?.__new ?? count) < 0) return null; // Bloquer le patch
 
-    return message; // Retourner le message modifié
-
-    // Ou retourner null pour empêcher l'application des changements
-    // if (hasInvalidData(message.changes)) return null;
+    // Retourner un message pour l'appliquer à la place, ou rien pour l'appliquer tel quel
   },
 });
 ```
+
+Les changements entrants passent par ces étapes dans l'ordre : `mapFromPatch`, règles de chemins et `filter`, `validateSchema`, `sanitize`, `onPatchReceive`, puis de nouveau les règles de chemins. Une erreur dans l'une d'elles rejette le message et appelle `onError`.
 
 #### `onError`
 
@@ -457,16 +476,10 @@ const stopSync = sync(socket, chatStore, {
 
   // Valider les données entrantes
   onPatchReceive: (message) => {
-    // Assainir les messages entrants
-    if (message.changes.messages) {
-      message.changes.messages.forEach((msg) => {
-        // Retirer tout HTML pour empêcher le XSS
-        if (msg.text) {
-          msg.text = msg.text.replace(/<[^>]*>/g, "");
-        }
-      });
-    }
-    return message;
+    // Retirer les balises HTML de chaque texte entrant
+    return JSON.parse(JSON.stringify(message), (key, value) =>
+      typeof value === "string" ? value.replace(/<[^>]*>/g, "") : value
+    );
   },
 });
 

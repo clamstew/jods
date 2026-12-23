@@ -59,7 +59,7 @@
     "path": "dist/sync.js",
     "import": "*",
     "gzip": true,
-    "limit": "5 kB"
+    "limit": "5.3 kB"
   },
   {
     "name": "stream entry",
