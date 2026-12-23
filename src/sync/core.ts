@@ -100,17 +100,10 @@ export function sync<T extends StoreState>(
 
   // Check if socket is likely open
   const isSocketOpen = (): boolean => {
-    // For WebSocket-like objects with readyState
-    if (
-      "readyState" in socket &&
-      typeof (socket as any).readyState === "number"
-    ) {
-      // WebSocket.OPEN is 1
-      return (socket as any).readyState === 1;
-    }
-
-    // No reliable way to check - assume it's open
-    return true;
+    // WebSocket.OPEN is 1. Without a readyState there is no reliable way to
+    // check, so assume it's open.
+    const state = (socket as any).readyState;
+    return typeof state !== "number" || state === 1;
   };
 
   // Attempt reconnection with exponential backoff
