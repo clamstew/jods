@@ -6,6 +6,11 @@
  * is reused. Import from `jods/html` so unused apps pay 0 bytes elsewhere.
  */
 
+import {
+  getCurrentSubscriber,
+  setCurrentSubscriber,
+} from "../core/store/subscriber-bag";
+
 /** Runtime key is `Symbol.for("jods.render")`. */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
@@ -27,6 +32,133 @@ class Result {
   ) {}
   [jodsRender](root: ParentNode): void {
     render(root, this);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// PROTOTYPE (not for merge as is): memo(key, deps, fn)
+//
+// A child value that owns one keyed, memoized, self-tracking template region:
+// - `key` matches it to its previous DOM like `key=${id}` does
+// - `fn` is skipped while every entry of `deps` is the same as last time
+// - `fn` runs with its own jods tracker, so a store key it read repaints only
+//   this region, without running the surrounding render()
+// ---------------------------------------------------------------------------
+
+type Scope = {
+  d: readonly unknown[]; // d: deps of the last run
+  f: () => HtmlResult; // f: latest template function
+  s: (() => void) & { _j?: number; _fx?: Set<Set<unknown>> | 0 }; // s: store tracker
+  q: number; // q: queued for a self repaint
+  dead: number; // dead: untracked, must run on the next commit
+  inst: Inst;
+};
+
+class Memo {
+  constructor(
+    readonly k: unknown,
+    readonly d: readonly unknown[],
+    readonly f: () => HtmlResult
+  ) {}
+}
+
+/** PROTOTYPE: keyed, memoized, self-tracking child. See the block comment above. */
+export function memo(
+  key: unknown,
+  deps: readonly unknown[],
+  fn: () => HtmlResult
+): unknown {
+  return new Memo(key, deps, fn);
+}
+
+let liveScopes = 0; // liveScopes: tracked scopes, so plain templates skip disposal walks
+let dirty: Scope[] = []; // dirty: scopes waiting for the flush microtask
+
+function untrack(scope: Scope): void {
+  const sub = scope.s;
+  if (sub._fx) for (const set of sub._fx) set.delete(sub);
+  sub._fx = 0;
+}
+
+function runScope(scope: Scope): HtmlResult {
+  untrack(scope);
+  scope.q = scope.dead = 0;
+  const prev = getCurrentSubscriber();
+  setCurrentSubscriber(scope.s);
+  try {
+    const result = scope.f();
+    if (!isHtmlResult(result)) throw new TypeError("memo fn must return html`...`");
+    return result;
+  } finally {
+    setCurrentSubscriber(prev);
+  }
+}
+
+function newScope(item: Memo): Scope {
+  const scope: Scope = {
+    d: item.d,
+    f: item.f,
+    s: () => {
+      if (!scope.q && !scope.dead) {
+        scope.q = 1;
+        if (dirty.push(scope) === 1) queueMicrotask(flushScopes);
+      }
+    },
+    q: 0,
+    dead: 0,
+    inst: undefined as unknown as Inst,
+  };
+  scope.s._j = 1; // _j: jods store tracker (see core get trap)
+  liveScopes++;
+  return scope;
+}
+
+function disposeInst(inst: Inst): void {
+  const scope = inst.m;
+  if (scope && !scope.dead) {
+    untrack(scope);
+    scope.dead = 1;
+    liveScopes--;
+  }
+  for (const part of inst.parts)
+    for (const slot of part.slots) if (slot.k === 2) disposeInst(slot.inst);
+}
+
+/** Run a scope again and commit into its own nodes. */
+function rerunScope(scope: Scope): void {
+  if (scope.dead) liveScopes++;
+  const result = runScope(scope);
+  const inst = scope.inst;
+  if (result.strings !== inst.strings) {
+    // Another template: swap this region's nodes in place.
+    const first = inst.nodes[0];
+    const parent = first.parentNode!;
+    const fresh = mountInst(result, isSvgContext(parent));
+    for (const n of fresh.nodes) parent.insertBefore(n, first);
+    for (const part of inst.parts)
+      for (const slot of part.slots) removeSlot(slot);
+    for (const n of inst.nodes) n.parentNode?.removeChild(n);
+    inst.strings = fresh.strings;
+    inst.nodes = fresh.nodes;
+    inst.parts = fresh.parts;
+  }
+  commitInst(inst, result.values);
+}
+
+function flushScopes(): void {
+  const list = dirty;
+  dirty = [];
+  for (const scope of list) {
+    if (!scope.q || scope.dead) continue;
+    if (!scope.inst.nodes[0].isConnected) {
+      // Detached since it was queued: stop tracking, repaint on the next commit.
+      scope.q = 0;
+      untrack(scope);
+      scope.dead = 1;
+      liveScopes--;
+      continue;
+    }
+    rerunScope(scope);
   }
 }
 
@@ -77,6 +209,7 @@ type Inst = {
   nodes: Node[];
   parts: PartInst[];
   key?: unknown;
+  m?: Scope; // m: memo scope that owns this instance (prototype)
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -505,12 +638,17 @@ function slotNodes(slot: Slot): Node[] {
 }
 
 function removeSlot(slot: Slot): void {
+  if (liveScopes && slot.k === 2) disposeInst(slot.inst);
   for (const n of slotNodes(slot)) n.parentNode?.removeChild(n);
 }
 
 /** Root `key` of an html result, or undefined when it has none. */
 function keyOf(v: unknown): unknown {
-  return isHtmlResult(v) ? v.values[getCompiled(v.strings).k!] : undefined;
+  return v instanceof Memo
+    ? v.k
+    : isHtmlResult(v)
+      ? v.values[getCompiled(v.strings).k!]
+      : undefined;
 }
 
 function commitChild(part: PartInst, value: unknown): void {
@@ -536,8 +674,13 @@ function commitChild(part: PartInst, value: unknown): void {
     if (
       unused.has(slot) &&
       (slot.k === 2
-        ? slot.inst.strings === item.strings && slot.inst.key == key
-        : slot.k ? slot.n === item : !(item instanceof Node || isHtmlResult(item)))
+        ? (item instanceof Memo
+            ? !!slot.inst.m
+            : !slot.inst.m && slot.inst.strings === item.strings) &&
+          slot.inst.key == key
+        : slot.k
+          ? slot.n === item
+          : !(item instanceof Node || isHtmlResult(item) || item instanceof Memo))
     ) {
       unused.delete(slot);
       return slot;
@@ -548,7 +691,27 @@ function commitChild(part: PartInst, value: unknown): void {
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
     let slot = match[i];
-    if (isHtmlResult(item)) {
+    if (item instanceof Memo) {
+      if (!slot) {
+        const scope = newScope(item);
+        const result = runScope(scope);
+        const inst = (scope.inst = mountInst(result, svg));
+        inst.key = item.k;
+        inst.m = scope;
+        for (const n of inst.nodes) parent.insertBefore(n, end);
+        commitInst(inst, result.values);
+        slot = { k: 2, inst };
+      } else {
+        const scope: Scope = slot.inst.m;
+        const was = scope.d;
+        const now = item.d;
+        let same = !scope.dead && was.length === now.length;
+        for (let d = 0; same && d < now.length; d++) same = Object.is(was[d], now[d]);
+        scope.f = item.f;
+        scope.d = now;
+        if (!same) rerunScope(scope);
+      }
+    } else if (isHtmlResult(item)) {
       if (!slot) {
         const inst = mountInst(item, svg);
         inst.key = keyOf(item);
@@ -567,8 +730,21 @@ function commitChild(part: PartInst, value: unknown): void {
   }
 
   let cursor: Node | null = start.nextSibling;
-  for (const slot of next)
-    for (const n of slotNodes(slot)) cursor = place(parent, n, cursor);
+  let firsts: Map<Node, Slot> | undefined; // firsts: first node of each kept slot
+  for (const slot of next) {
+    const ns = slotNodes(slot);
+    // A kept slot that moves down sits in front of the one we want: step over
+    // it and let its own turn move it (see jods/list).
+    if (cursor && ns.length && ns[0] !== cursor) {
+      firsts ||= new Map(next.map((s) => [slotNodes(s)[0], s]));
+      const other = firsts.get(cursor);
+      if (other && other !== slot) {
+        const on = slotNodes(other);
+        if (on[on.length - 1].nextSibling === ns[0]) cursor = ns[0];
+      }
+    }
+    for (const n of ns) cursor = place(parent, n, cursor);
+  }
   while (cursor && cursor !== end) {
     const n = cursor.nextSibling;
     parent.removeChild(cursor);
@@ -694,6 +870,7 @@ export function render(container: ParentNode, result: HtmlResult): void {
       : container.childNodes.length);
 
   if (!inst || inst.strings !== result.strings || detached) {
+    if (inst && liveScopes) disposeInst(inst);
     const svg = isSvgContext(container as Node);
     inst = mountInst(result, svg);
     container.replaceChildren(...inst.nodes);
