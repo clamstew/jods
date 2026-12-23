@@ -1,12 +1,7 @@
 import { StoreState } from "../types";
-import {
-  notifySubscribersForProxySet,
-  queueStoreTrackersForKey,
-} from "../subscription";
 import { isBatchingStore } from "../../batch-hook";
 import { queueSignalSubscribers } from "../signal";
-import { ExtendedProxyContext, pruneIdleTombstones } from "./helpers";
-import { bumpStoreGen, STORE_QUIET } from "../store-meta";
+import { ExtendedProxyContext, announce, pruneIdleTombstones } from "./helpers";
 
 export function deletePropertyTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -30,14 +25,7 @@ export function deletePropertyTrap<T extends StoreState>(
       Reflect.deleteProperty(target, prop);
     } catch {}
 
-    if (batching) {
-      queueStoreTrackersForKey(sc, key);
-      pruneIdleTombstones(signals, sc.sd, key); // sd: subscriberDeps
-      return true;
-    }
-
-    bumpStoreGen(sc);
-    if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
+    announce(sc, key, batching);
     pruneIdleTombstones(signals, sc.sd, key); // sd: subscriberDeps
     return true;
   }
