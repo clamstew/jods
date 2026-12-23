@@ -117,10 +117,19 @@ function omitComputed(snapshot: any, source: any): any {
 
 /** Snapshot used for sync diffs, with read-only `computed()` keys omitted. */
 export function syncSnapshot<T extends StoreState>(store: T): T {
-  const snap = json(store);
+  const snap = json(store) as any;
+  // json() returns the same object until something changes
+  let out = snapshots.get(snap);
+  if (!out) snapshots.set(snap, (out = withoutComputed(store, snap)));
+  return out;
+}
+
+const snapshots = new WeakMap<object, any>();
+
+function withoutComputed(store: any, snap: any): any {
   if (!treeHasComputed(store)) return snap;
   const ctx = (store as any)?.[STORE_CTX]; // ctx: store subscription context
-  if (!ctx?.signals) return omitComputed(snap, store) as T;
+  if (!ctx?.signals) return omitComputed(snap, store);
   const out: Record<string, any> = {};
   for (const key of Object.keys(snap)) {
     if (ctx.ck?.has?.(key)) continue; // ck: definedComputedKeys
@@ -130,5 +139,5 @@ export function syncSnapshot<T extends StoreState>(store: T): T {
       signal && !(signal[0] as any).__del ? signal[0]() : undefined // __del: deleted tombstone
     );
   }
-  return out as T;
+  return out;
 }

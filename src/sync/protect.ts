@@ -9,7 +9,7 @@ interface Rules {
   allow: Path[] | null; // null: everything below is allowed
   deny: Path[];
   names: Set<string>; // blocked at any depth
-  item?: boolean; // a list item, or matched by `*`
+  item?: boolean; // a list item
 }
 
 const isObj = (v: any): v is Record<string, any> => !!v && typeof v === "object";
@@ -22,26 +22,36 @@ const toPath = (path: PropertyKey): Path => {
   return parts;
 };
 
-const step = (paths: Path[], key: string): Path[] =>
-  paths.filter((p) => p[0] === key || p[0] === "*").map((p) => p.slice(1));
+/** Names that `diff()` gives a meaning. As data keys they would be read as one. */
+const MARKER = /^__(old|new|added|removed|circular)$/;
+
+// List items move, so a position in a rule says nothing about which item is
+// meant: it blocks every item, and allows none.
+const step = (paths: Path[], key: string, inList: boolean, deny: boolean): Path[] =>
+  paths
+    .filter(
+      ([p]) =>
+        p === "*" ||
+        (p === key && (deny || !inList)) ||
+        (deny && inList && /^\d+$/.test(p))
+    )
+    .map((p) => p.slice(1));
 
 /** Rules for `parent[key]`, or null when that key must not sync. */
 function child(r: Rules, key: string, inList: boolean): Rules | null {
-  if (isUnsafeKey(key) || r.names.has(key)) return null;
-  const deny = step(r.deny, key);
+  if (isUnsafeKey(key) || MARKER.test(key) || r.names.has(key)) return null;
+  const deny = step(r.deny, key, inList, true);
   if (deny.some((p) => !p.length)) return null;
-  let allow = r.allow && step(r.allow, key);
+  let allow = r.allow && step(r.allow, key, inList, false);
   if (allow) {
     if (!allow.length) return null;
     if (allow.some((p) => !p.length)) allow = null;
   }
-  const item = inList || [...(r.allow ?? []), ...r.deny].some((p) => p[0] === "*");
-  return { allow, deny, names: r.names, item };
+  return { allow, deny, names: r.names, item: inList };
 }
 
 /** Copy of a plain value without the parts that must not sync. */
 function strip(value: any, r: Rules): any {
-  if (isFree(r)) return value;
   // Only something below this point is allowed, and a primitive has no "below"
   if (!isObj(value)) return r.allow ? undefined : value;
   const list = Array.isArray(value);
@@ -56,7 +66,8 @@ function strip(value: any, r: Rules): any {
 
 /** True when `local` holds a value that the remote must not touch. */
 function guards(local: any, r: Rules): boolean {
-  if (isFree(r) || local === undefined) return false;
+  // A user that is null until login is not a value to protect
+  if (isFree(r) || local == null) return false;
   if (!isObj(local)) return !!r.allow;
   const list = Array.isArray(local);
   return Object.keys(local).some((key) => {
@@ -72,6 +83,7 @@ function replace(value: any, r: Rules, local: any): any {
     return kept === undefined ? kept : { __new: kept };
   }
   const list = Array.isArray(local);
+  value ??= list ? [] : {};
   // Not mergeable, so the guarded value wins
   if (!isObj(value) || !isObj(local) || Array.isArray(value) !== list) return;
   const out: Record<string, any> = {};
@@ -91,7 +103,7 @@ function replace(value: any, r: Rules, local: any): any {
 function remove(r: Rules, local: any): any {
   return r.item || !guards(local, r)
     ? { __removed: true }
-    : replace(Array.isArray(local) ? [] : {}, r, local);
+    : replace(null, r, local);
 }
 
 function filterChange(change: any, r: Rules, local: any, incoming: boolean): any {
@@ -114,9 +126,7 @@ function filterChange(change: any, r: Rules, local: any, incoming: boolean): any
   if (!marked) return strip(change, r);
   const out: Record<string, any> = {};
   for (const key of Object.keys(change)) {
-    const kept = /^__(old|new|added|removed|circular)$/.test(key)
-      ? strip(change[key], r)
-      : undefined;
+    const kept = MARKER.test(key) ? strip(change[key], r) : undefined;
     if (kept !== undefined) out[key] = kept;
   }
   return Object.keys(out).length ? out : undefined;
@@ -134,24 +144,30 @@ function filterKeys(changes: any, r: Rules, local: any, incoming: boolean): any 
 
 /**
  * Build the filter for `allowKeys`, `allowPaths` and `sensitiveKeys`.
- * Returns undefined when none are set. `local` is the current snapshot and is
- * passed for incoming changes only, so blocked local values are kept.
+ * Returns undefined when none are set. `local` is the current snapshot.
+ * Blocked values in it are kept when `incoming` is set.
  */
 export function createPathFilter<T extends StoreState>(
   options: SyncOptions<T>
-): ((changes: Changes<T>, local?: T) => Changes<T> | undefined) | undefined {
+): ((
+      changes: Changes<T>,
+      local: T,
+      incoming: boolean
+    ) => Changes<T> | undefined) | undefined {
   const paths = (options.allowPaths ?? []).map(toPath);
   // A path below an allowed key narrows that key.
   const keys = (options.allowKeys ?? [])
     .map(toPath)
     .filter((k) => k.length > 1 || !paths.some((p) => p[0] === k[0]));
   const allow = [...paths, ...keys];
-  const sensitive = (options.sensitiveKeys ?? []).map(toPath);
+  const sensitive = (options.sensitiveKeys ?? []).map(String);
+  const isPath = (key: string) => /[.*]/.test(key);
   const rules: Rules = {
     allow: allow.length ? allow : null,
-    deny: sensitive.filter((p) => p.length > 1),
-    names: new Set(sensitive.filter((p) => p.length === 1).map((p) => p[0])),
+    deny: sensitive.filter(isPath).map(toPath),
+    names: new Set(sensitive.filter((key) => !isPath(key))),
   };
   if (isFree(rules)) return;
-  return (changes, local) => filterKeys(changes, rules, local, !!local);
+  return (changes, local, incoming) =>
+    filterKeys(changes, rules, local, incoming);
 }

@@ -187,7 +187,7 @@ export function sync<T extends StoreState>(
       setConnectionStatus(SyncConnectionStatus.CONNECTED);
 
       // Ignore if no data or not a sync message
-      if (!data || !data.changes) {
+      if (!data?.changes || typeof data.changes !== "object") {
         debug.log("sync", "Received non-sync message, ignoring");
         return;
       }
@@ -216,7 +216,8 @@ export function sync<T extends StoreState>(
       const local = syncSnapshot(store as T);
       let finalChanges = applySecurityFiltering(
         options.mapFromPatch ? options.mapFromPatch(changes) : changes,
-        local
+        local,
+        true
       );
       if (!finalChanges || Object.keys(finalChanges).length === 0) {
         debug.log("sync", `No changes left after security filtering, ignoring`);
@@ -240,11 +241,12 @@ export function sync<T extends StoreState>(
           debug.log("sync", "onPatchReceive rejected the patch");
           return;
         }
-        finalChanges = (result || message).changes;
+        finalChanges = (result as any)?.changes ?? message.changes;
       }
 
       // Callbacks may have added blocked paths back
-      if (filterPaths) finalChanges = filterPaths(finalChanges, local);
+      if (filterPaths)
+        finalChanges = filterPaths(finalChanges as Changes<T>, local, true);
       if (!finalChanges) return;
 
       // Apply changes to store
@@ -278,12 +280,14 @@ export function sync<T extends StoreState>(
   };
 
   // Apply allowKeys / allowPaths / sensitiveKeys, then the custom filter.
-  // `local` is passed for incoming changes only.
   const applySecurityFiltering = (
     changes: Changes<T>,
-    local?: T
+    local: T,
+    incoming: boolean
   ): Changes<T> | undefined => {
-    const allowed = filterPaths ? filterPaths(changes, local) : changes;
+    const allowed = filterPaths
+      ? filterPaths(changes, local, incoming)
+      : changes;
     return allowed && (!options.filter || options.filter(allowed))
       ? allowed
       : undefined;
@@ -399,7 +403,7 @@ export function sync<T extends StoreState>(
     let changes = rawChanges as Changes<T>;
 
     // Apply security filtering
-    const filteredChanges = applySecurityFiltering(changes);
+    const filteredChanges = applySecurityFiltering(changes, next, false);
 
     // Only proceed if we have changes to send after filtering
     if (!filteredChanges || Object.keys(filteredChanges).length === 0) {

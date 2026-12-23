@@ -277,6 +277,8 @@ La regla se aplica en ambas direcciones. Los valores bloqueados no se envían, n
 
 - Una ruta con puntos bloquea esa ruta y todo lo que hay debajo. `*` coincide con una clave cualquiera: `"users.*.email"`.
 - Un nombre sin punto, como `"password"`, se bloquea a cualquier profundidad.
+- En una lista, una posición como `"coords.1"` bloquea todos los elementos, porque se mueven. En `allowPaths` no permite ninguno. Usa `*` para los elementos de una lista.
+- Con `sensitiveKeys`, `allowPaths` o `allowKeys`, las claves de datos llamadas `__old`, `__new`, `__added`, `__removed` o `__circular` no se sincronizan. Esos nombres marcan cambios en los mensajes.
 - Cuando el remoto elimina un elemento completo de una lista, también desaparecen los valores bloqueados que contiene. Los cambios de listas se envían por índice, así que un borrado remoto en medio de una lista puede dejar un valor bloqueado junto a otro elemento. Guarda los valores privados en un objeto indexado por id, no dentro de los elementos de la lista.
 - `mapToPatch` y `onDiffSend` se ejecutan después de esta comprobación. No añadas valores privados ahí.
 
