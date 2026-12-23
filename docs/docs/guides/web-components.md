@@ -96,12 +96,21 @@ Drop zones:
 | `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus. Attribute forms (`value=${v}`) leave user edits alone. |
 | `` @click=${fn} `` | Event listener. Swaps when the function identity changes; removes on `null` / `undefined` / `false`; no-ops when the same reference is passed again. |
 
-Child arrays in `html` still reconcile **by position**. For keyed rows, keep a stable container node and call `reconcileList` from `jods/list` (see [Lists and inputs](#lists-and-inputs)).
+Child arrays reconcile **by position** unless the row template has a `key`. Put `key=${id}` on the row's first element and the row keeps its DOM nodes across reorder, insert, and delete:
+
+```js
+html`<ul>
+  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+</ul>`;
+```
+
+`key` is identity only and is never written to the DOM. Keys should be unique within one child hole. With duplicates every row still renders, but only the first of them keeps its nodes and the others are recreated. The key must be one value: write `` key=${`${a}-${b}`} ``, not `key="${a}-${b}"`, which stays a normal attribute. A `key` on any other element stays a normal attribute.
 
 #### `jods/html` caveats {#jodshtml-caveats}
 
 - **Call-site identity.** Parsing is cached on the `TemplateStringsArray` object. Keep the template at one call site. See [Shared idioms](#shared-idioms).
-- **Positional lists.** Child arrays move content by index. Use `jods/list` when rows must keep identity across reorder.
+- **Unkeyed lists.** Child arrays without `key` move content by index. Add `key=${id}` when rows must keep identity across reorder.
+- **Focus on moved rows.** Reorders use `moveBefore()` where the browser has it, which keeps focus in the row that moves. Other browsers fall back to `insertBefore()`, and a focused input inside a moved row loses focus (its value stays). `reconcileList` restores focus itself.
 - **Raw-text elements.** Holes inside `<textarea>`, `<style>`, `<title>`, and `<script>` are not reliable. Those elements treat markup as text. Set `.value` / `textContent` instead.
 - **`<template>` content.** Holes inside a nested `<template>` element are not walked.
 - **Comment markers.** Child holes leave nonce comment markers in the live DOM (`innerHTML` will show them). Internal comment and attribute markers use a per-load nonce so static comments such as `<!--j#0-->` do not collide.
@@ -287,6 +296,8 @@ a.items = [...a.items, "x"]; // reactive replace
 
 ### Lists and inputs {#lists-and-inputs}
 
+In `jods/html`, start with [`key=${id}` on the row](#jodshtml-tagged-templates-293-kb-gzip). Use `jods/list` with `jods/h` or hand-built nodes, or when you need its focus restore in every browser.
+
 Keyed lists reuse row nodes by id so an `<input>` inside a row keeps focus across reorder, insert, and delete. Import `reconcileList` from optional `jods/list`. Apps that do not use it pay **0 B** on `jods`, `jods/element`, `jods/h`, and `jods/html`. Size: [When to use which](#when-to-use-which).
 
 `reconcileList(parent, items, keyOf, render)`:
@@ -395,7 +406,7 @@ class TodoList extends JodsElement {
 TodoList.define("x-todo-list");
 ```
 
-`html` child arrays stay positional. The stable `this.ul` node is what keeps row identity.
+This example does not use `key`, so the stable `this.ul` node is what keeps row identity. With `key=${item.id}` on each `<li>`, `html` does that for you and you can drop `this.ul` and `jods/list`.
 
 :::tip 🪶 Smaller bundle swap
 Need the same list with `jods/h`? Open the details below, or see the short `jods/h` list snippet in [Reference](#reference-jodsh-list).
@@ -515,7 +526,7 @@ Gzip sizes from [Bundle Size](../bundle-size). Unused optional entries stay **0 
 
 | Choice | Gzip | Use when |
 | --- | --- | --- |
-| `jods/html` | **4.68 kB** with `jods/element`, **2.97 kB** standalone | Recommended default - familiar Lit-style HTML |
+| `jods/html` | **4.82 kB** with `jods/element`, **3.07 kB** standalone | Recommended default - familiar Lit-style HTML |
 | `jods/h` | **2.21 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
 | Plain `jods/element` | **1.96 kB** | Manual DOM bindings, no markup helper |
 | `jods/list` | **+554 B** | Keyed rows that keep focus and DOM identity |
