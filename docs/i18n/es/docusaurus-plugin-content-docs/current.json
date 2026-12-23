@@ -67,9 +67,9 @@
     "message": "🧩 Patrones de estado complejos",
     "description": "The label for the doc item 🧩 Complex State Patterns in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.⚡ Performance Best Practices": {
-    "message": "⚡ Mejores prácticas de rendimiento",
-    "description": "The label for the doc item ⚡ Performance Best Practices in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.⚡ Which Tool When": {
+    "message": "⚡ Qué herramienta usar",
+    "description": "The label for the doc item ⚡ Which Tool When in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.🔁 State Update Flow": {
     "message": "🔁 Flujo de actualización de estado",

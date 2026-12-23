@@ -74,7 +74,7 @@ const sidebars: SidebarsConfig = {
         {
           type: "doc",
           id: "guides/performance-best-practices",
-          label: "⚡ Performance Best Practices",
+          label: "⚡ Which Tool When",
         },
         {
           type: "doc",

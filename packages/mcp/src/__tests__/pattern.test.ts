@@ -8,6 +8,7 @@ describe("recommend_jods_pattern", () => {
     expect(result.imports.some((line) => line.includes("jods/h"))).toBe(true);
     expect(result.bundle.totalBytes).toBeGreaterThan(0);
     expect(result.autoTracking).toMatch(/auto-tracks/);
+    expect(result.efficiency.join(" ")).toMatch(/batch\(\) only when/);
   });
 
   it("picks html for forms and element for canvas", () => {
