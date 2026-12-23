@@ -6,16 +6,13 @@ import {
   getCurrentSubscriber,
   flushIsolated,
 } from "./signal";
-import {
-  SubscriptionContext,
-  notifySubscribersForProxySet,
-  queueStoreTrackersForKey,
-} from "./subscription";
-import { STORE_NESTED, bumpStoreGen, STORE_QUIET } from "./store-meta";
+import type { SubscriptionContext } from "./subscription";
+import { STORE_NESTED, STORE_QUIET } from "./store-meta";
 import {
   getRawValue,
   isPlainObject,
   arrayMutatorMethods,
+  announce,
   getTrap,
   setTrap,
   deletePropertyTrap,
@@ -28,6 +25,23 @@ import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
 import { isBatchingStore } from "../batch-hook";
 
+/** Immutable step in a nested path, shared by every object below it. */
+interface PathStep {
+  k: string; // k: key
+  u?: PathStep; // u: up, the parent step; missing for a root key
+  r: string; // r: root key
+}
+
+interface NestedNode {
+  x: any; // x: proxy
+  p?: PathStep; // p: path of the last read
+}
+
+const stepTo = (k: string, u?: PathStep): PathStep => ({ k, u, r: u ? u.r : k });
+
+const pathOf = (step?: PathStep): string =>
+  step ? (step.u ? pathOf(step.u) + "." : "") + step.k : "";
+
 /**
  * Creates the proxy handler for the store instance.
  * The handler delegates to specialized trap functions for each proxy trap.
@@ -35,16 +49,8 @@ import { isBatchingStore } from "../batch-hook";
 export function createProxyHandler<T extends StoreState>(
   context: ProxyContext<T> & { sc: SubscriptionContext<T> }
 ) {
-  // Create a proxiedCache WeakMap to store references to already proxied objects
-  const proxiedCache = new WeakMap<object, any>();
-
-  // Track paths for nested objects (for computed registry + root-key notify)
-  const objectToPath = new WeakMap<object, string>();
-
-  function rootKeyOf(target: object, fallback = ""): string {
-    const path = objectToPath.get(target) || fallback;
-    return path.split(".", 1)[0];
-  }
+  // One record per nested raw object: its proxy and where it was last read.
+  const nodes = new WeakMap<object, NestedNode>();
 
   /**
    * Bubble a nested mutation to whole-store / root-key subscribers (#72).
@@ -65,21 +71,32 @@ export function createProxyHandler<T extends StoreState>(
     sc[STORE_NESTED] =
       prevNested && prevNested !== rootKey ? true : rootKey;
 
-    // During batch, defer STORE_GEN bumps to the single flush (#90).
-    if (isBatchingStore(sc)) {
-      // Own `._j` trackers stay off nested/root signals; queue them so a
-      // foreign store's batch flush still notifies this store's subscribers.
-      queueStoreTrackersForKey(sc, rootKey);
-      return;
-    }
-    bumpStoreGen(sc);
-    // COW from pb so later shallow notifies see nested writes.
-    if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, rootKey);
+    // Own `._j` trackers stay off nested/root signals; in a batch this queues
+    // them, so a foreign store's flush still reaches this store's subscribers.
+    announce(sc, rootKey, isBatchingStore(sc));
   }
 
-  /** Defer non-markDirty notifies across a nested signal sync, then flush once. */
-  function deferFlush(work: () => void): void {
-    flushIsolated(work);
+  /**
+   * Run a nested signal sync. Outside a batch, defer non-markDirty notifies
+   * across it, then flush once.
+   */
+  function syncSignals(work: () => void): void {
+    if (isBatchingStore(context.sc) || context.sc?.[STORE_QUIET]) work();
+    else flushIsolated(work);
+  }
+
+  /**
+   * Proxy already made for `value`, if any. A moved or shared subtree keeps its
+   * proxy but may live under a new root key, so the path follows the last read
+   * (#89 review).
+   */
+  function seenProxy(value: object, key: string, up?: PathStep): any {
+    const node = nodes.get(value);
+    if (!node) return;
+    const step = node.p;
+    if (!step || step.k !== key || step.u !== up)
+      node.p = stepTo(key, up);
+    return node.x;
   }
 
   // Create the makeReactive function for nested objects
@@ -87,20 +104,22 @@ export function createProxyHandler<T extends StoreState>(
   function makeReactiveImpl(
     value: any,
     notifyParent?: () => void,
-    currentPath?: string
+    key?: string,
+    up?: PathStep
   ): any {
     const rawValue = getRawValue(value);
 
-    if (typeof rawValue !== "object" || !rawValue || (rawValue as any).__isProxy)
-      return rawValue;
+    if (typeof rawValue !== "object" || !rawValue) return rawValue;
 
-    if (currentPath) objectToPath.set(rawValue, currentPath);
-
-    // Check if we have a cached proxy for this raw value
-    const cached = proxiedCache.get(rawValue);
+    const cached = key ? seenProxy(rawValue, key, up) : nodes.get(rawValue)?.x;
     if (cached) return cached;
 
     if (!isPlainObject(rawValue) && !Array.isArray(rawValue)) return rawValue;
+
+    const node: NestedNode = {
+      x: undefined,
+      p: key ? stepTo(key, up) : undefined,
+    };
 
     // Nested signals are lazy (#92): Map allocated on first tracked read only.
     let nestedSignals: Map<string | symbol, any> | undefined;
@@ -111,18 +130,18 @@ export function createProxyHandler<T extends StoreState>(
         if (prop === "__raw" || prop === "__isProxy") // __raw: raw nested value; __isProxy: nested proxy marker
           return prop === "__raw" ? target : true;
 
+        const own = target[prop as any];
         if (
+          typeof own === "function" &&
           Array.isArray(target) &&
-          typeof prop === "string" &&
-          arrayMutatorMethods.includes(prop)
+          arrayMutatorMethods.includes(prop as string)
         ) {
-          const originalMethod = target[prop as any];
           return function (...args: any[]) {
             // Args to array mutators should also be raw if they are objects/proxies
             const rawArgs = args.map(getRawValue);
             // Dev-only: warn about non-serializable values pushed/spliced into arrays
             if (process.env.NODE_ENV !== "production") {
-              const parentPath = objectToPath.get(target) || "state";
+              const parentPath = pathOf(node.p) || "state";
               for (let i = 0; i < rawArgs.length; i++) {
                 // Methods like splice pass index/deleteCount before items
                 if (
@@ -140,63 +159,64 @@ export function createProxyHandler<T extends StoreState>(
               }
             }
             context.sc?.bd?.(); // bd: batchDetach (before in-place write)
-            const result = originalMethod.apply(target, rawArgs);
-            const arrayPath = objectToPath.get(target);
-            const arrayRoot = rootKeyOf(target);
-            const nestedContainer = arrayPath?.includes(".");
-            const sync = () => {
+            const result = own.apply(target, rawArgs);
+            const step = node.p; // before subscribers run: a read can move it
+            syncSignals(() => {
               if (nestedSignals)
                 for (const [p, sig] of nestedSignals) {
                   if (typeof p !== "symbol")
                     sig[1](p === "length" ? target.length : target[p as any]);
                 }
-              if (!nestedContainer && notifyParent) notifyParent();
-            };
-            if (!isBatchingStore(context.sc) && !context.sc?.[STORE_QUIET]) deferFlush(sync);
-            else sync();
-            if (arrayRoot) notifyRootKeySubscribers(arrayRoot);
+              if (!step?.u) notifyParent?.();
+            });
+            if (step) notifyRootKeySubscribers(step.r);
             return result;
           };
         }
 
         // #92: untracked reads skip signal allocation (deep-write hot path).
+        // This store's own subscribers depend on the root key, so they do not
+        // need a nested signal either.
         const currentSub = getCurrentSubscriber() as any;
+        // `k` still names this store after a tracker unsubscribed mid-run.
+        const foreign =
+          currentSub?._j && // _j: jods store tracker
+          currentSub.k !== context.sc &&
+          !context.sc?.cbMap?.get(currentSub);
         let localSignal = nestedSignals?.get(prop);
-        let valueFromLocalSignal: any;
-        if (localSignal) valueFromLocalSignal = localSignal[0]();
-        else if (currentSub) {
+        if (!localSignal && currentSub && (foreign || !currentSub._j)) {
           localSignal = createSignal(
-            prop in target ? getRawValue(target[prop as any]) : undefined,
+            prop in target ? getRawValue(own) : undefined,
             context.sc
           );
           (nestedSignals || (nestedSignals = new Map())).set(prop, localSignal);
-          valueFromLocalSignal = localSignal[0]();
-        } else valueFromLocalSignal = getRawValue(target[prop as any]);
+        }
+        const value = localSignal ? localSignal[0]() : getRawValue(own);
 
         // Foreign store tracker (`._j` not in this store's cbMap): register the
         // `__fw` wrapper on the nested signal (mirrors top-level getTrap).
-        if (localSignal && currentSub?._j && !context.sc?.cbMap?.get(currentSub)) { // _j: jods store tracker
-          const subs = (localSignal[0] as any).subscribers;
+        if (foreign) {
+          const subs = localSignal[0].subscribers;
           subs.add(currentSub.__fw || currentSub); // __fw: foreign wrapper
           (currentSub._fx || (currentSub._fx = new Set())).add(subs); // _fx: foreign subscription sets
         }
 
-        if (isComputed(valueFromLocalSignal)) {
-          return (valueFromLocalSignal as any).call(context.inst);
-        }
-        // Cache by prop + raw identity. On hit, still refresh objectToPath —
-        // a moved/shared subtree keeps the same proxy but may live under a
-        // new root key; nested writes attribute via objectToPath (#89 review).
-        const parentPath = objectToPath.get(target);
-        return makeReactiveImpl(
-          valueFromLocalSignal,
-          () => {
-            if (localSignal) {
-              (localSignal[0] as any).N = 1; // N: force write after revive
-              localSignal[1](localSignal[0]());
-            } else notifyParent?.();
-          },
-          (parentPath ? parentPath + "." : "") + String(prop)
+        if (typeof value !== "object" || !value)
+          return isComputed(value) ? (value as any).call(context.inst) : value;
+        const key = String(prop);
+        return (
+          seenProxy(value, key, node.p) ||
+          makeReactiveImpl(
+            value,
+            () => {
+              if (localSignal) {
+                localSignal[0].N = 1; // N: force write after revive
+                localSignal[1](localSignal[0]());
+              } else notifyParent?.();
+            },
+            key,
+            node.p
+          )
         );
       },
       set(target, prop, newValue, _receiver) {
@@ -206,18 +226,19 @@ export function createProxyHandler<T extends StoreState>(
         // Nested computed: register, then write the nested signal so readers
         // and markDirty see the new definition.
         if (isComputed(newValue)) {
-          const parentPath = objectToPath.get(target);
-          const nestedPath = (parentPath ? parentPath + "." : "") + key;
           if (context.inst)
-            registerComputedDefinition(context.inst, nestedPath, newValue);
+            registerComputedDefinition(
+              context.inst,
+              pathOf(stepTo(key, node.p)),
+              newValue
+            );
         }
         const rawNewValue = getRawValue(newValue);
 
         if (process.env.NODE_ENV !== "production") {
-          const parentPath = objectToPath.get(target);
           checkStoreStateSerializable(
             rawNewValue,
-            (parentPath ? parentPath + "." : "") + key
+            pathOf(stepTo(key, node.p))
           );
         }
 
@@ -238,19 +259,19 @@ export function createProxyHandler<T extends StoreState>(
           const writeSignals = () => {
             if (isArr && prop === "length") {
               localSignal?.[1](target.length);
-              if (nestedSignals)
-                for (const [p, sig] of nestedSignals) {
-                  if (p !== "length" && !(p in target)) sig[1](undefined);
-                }
+              for (const [p, sig] of nestedSignals!)
+                if (p !== "length" && !(p in target)) sig[1](undefined);
             } else {
               localSignal?.[1](rawNewValue);
-              if (isArr) nestedSignals?.get("length")?.[1](target.length);
+              if (isArr) nestedSignals!.get("length")?.[1](target.length);
             }
           };
-          if (isArr && context.sc && !context.sc[STORE_QUIET] && !isBatchingStore(context.sc))
-            deferFlush(writeSignals);
-          else writeSignals();
-          notifyRootKeySubscribers(rootKeyOf(target, key));
+          // No nested signals: nothing observes this object directly
+          if (nestedSignals) {
+            if (isArr) syncSignals(writeSignals);
+            else writeSignals();
+          }
+          notifyRootKeySubscribers(node.p ? node.p.r : key);
         }
         return true;
       },
@@ -264,13 +285,10 @@ export function createProxyHandler<T extends StoreState>(
           // own trackers that stay off signals. Skip leaf write on depth-1 so
           // foreign readers of `s.a.b` (also on the root signal) are not doubled.
           const existing = nestedSignals?.get(prop);
-          const parentPath = objectToPath.get(target);
-          const rootKey = rootKeyOf(target);
           if (existing) existing[1](undefined);
           nestedSignals?.delete(prop);
-          if (!parentPath?.includes(".") && notifyParent)
-            notifyParent();
-          if (rootKey) notifyRootKeySubscribers(rootKey);
+          if (!node.p?.u) notifyParent?.();
+          if (node.p) notifyRootKeySubscribers(node.p.r);
           return true;
         }
         return false;
@@ -278,15 +296,14 @@ export function createProxyHandler<T extends StoreState>(
       has: (target, prop) => prop === "__raw" || prop === "__isProxy" || prop in target,
     };
 
-    const thisProxy = new Proxy(rawValue, handler);
-    proxiedCache.set(rawValue, thisProxy);
-    return thisProxy;
+    nodes.set(rawValue, node);
+    return (node.x = new Proxy(rawValue, handler));
   }
 
-  // Create extended context to include makeReactive and proxiedCache
+  // Create extended context to include makeReactive
   const extendedContext = {
     ...context,
-    proxiedCache,
+    seenProxy,
     makeReactive: makeReactiveImpl,
     inst: context.inst || {},
   };

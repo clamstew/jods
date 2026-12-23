@@ -3,6 +3,7 @@ export {
   getRawValue,
   isPlainObject,
   arrayMutatorMethods,
+  announce,
 } from "./helpers";
 
 export { getTrap } from "./get";
