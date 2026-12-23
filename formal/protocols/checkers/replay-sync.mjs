@@ -61,7 +61,7 @@ function world(c) {
     const options = { throttle: c.Throttled ? THROTTLE_MS : 0, batchUpdates: c.Batching, batchTimeWindow: BATCH_MS };
     // The first peer protects the Blocked paths
     if (name === names[0] && c.Blocked.length) {
-      if (process.env.JODS_SYNC_PROTECT === "sensitiveKeys") options.sensitiveKeys = c.Blocked.map(dotted);
+      if (c.sensitiveKeys) options.sensitiveKeys = c.Blocked.map(dotted);
       else options.allowKeys = c.Paths.filter((p) => !c.Blocked.includes(p)).map(dotted);
     }
     as(name, () => sync(peers[name].socket, peers[name].s, options));
@@ -119,6 +119,7 @@ const CONFIGS = [
   ["reorder",           { ...base, Throttled: false, Batching: false, Reorder: true }],
   ["close/open",        { ...base, Throttled: true,  Batching: true, Paths: ["x", "ua"], MaxFaults: 1 }],
   ["protected paths",   { ...base, Throttled: true, Batching: true, Blocked: ["x", "ub"] }],
+  ["sensitiveKeys",     { ...base, Throttled: true, Batching: true, Blocked: ["x", "ub"] }, { sensitiveKeys: true }],
   ["3 peers",           { ...base, Peers: ["A", "B", "C"], Paths: ["x", "y"], Throttled: true, Batching: false, MaxWrites: 2 }],
 ];
 // Each of these differs from today's code in one rule; the replay must notice.

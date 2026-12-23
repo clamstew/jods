@@ -148,9 +148,10 @@ export async function replay({ module, constants, makeWorld, modelView }) {
 export async function conformance(name, { module, makeWorld, modelView, configs, wrong }) {
   let failed = false;
   const t0 = Date.now();
-  for (const [label, constants] of configs) {
+  // `real` sets something in the build that the model does not know about
+  for (const [label, constants, real] of configs) {
     const t = Date.now();
-    const r = await replay({ module, constants, makeWorld, modelView });
+    const r = await replay({ module, constants, makeWorld: (c) => makeWorld({ ...c, ...real }), modelView });
     console.log(`${r.divergence ? "DIVERGED" : "ok      "} ${label.padEnd(18)} ${r.states} states, ${r.edges} transitions, ${r.steps} JS steps, ${((Date.now() - t) / 1000).toFixed(1)} s`);
     if (!r.edges) { failed = true; console.log("  the model has no transitions, so nothing was compared"); }
     if (r.divergence) { failed = true; console.log("  " + r.divergence.split("\n").join("\n  ")); }

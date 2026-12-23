@@ -31,7 +31,7 @@ Needs Java 11+, `tla2tools.jar` (v1.8.0, SHA-256
 node formal/protocols/checkers/all.mjs              # every check
 node formal/protocols/checkers/all.mjs --self-test  # what CI runs: each replay must also catch a wrong model
 node formal/protocols/checkers/run.mjs Persist      # TLC only, rows matching "Persist"
-node formal/protocols/checkers/repro.mjs sync-1     # one JS reproduction
+node formal/protocols/checkers/repro.mjs sync-5     # one JS reproduction
 ```
 
 Every script exits 1 on anything unexpected. A TLC error is reported as an
@@ -91,7 +91,7 @@ the code changes:
 To check a fix before changing anything, override the rules for one run:
 
 ```bash
-JODS_MODEL='{"CloseGaps":false}' node formal/protocols/checkers/replay-list.mjs
+JODS_MODEL='{"SaveOnSubscribe":false}' node formal/protocols/checkers/replay-persist.mjs
 ```
 
 `replay-core.mjs` does the same for `LazyCore.tla` against

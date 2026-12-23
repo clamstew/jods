@@ -21,6 +21,9 @@ globalThis.setTimeout = (fn, ms) => { if (ms >= 10_000) return ++timerId; timers
 globalThis.clearTimeout = (id) => { timers = timers.filter((t) => t.id !== id); };
 const as = (tab, fn) => { const prev = current; current = tab; try { return fn(); } finally { current = prev; } };
 
+// Text that is not JSON is compared as it is, so it shows up as a difference
+const parsed = (text) => { try { return JSON.parse(text); } catch { return `not JSON: ${text}`; } };
+
 function world(c) {
   timers = [];
   let disk = c.OldData ? JSON.stringify(Object.fromEntries(c.Keys.map((k) => [k, 9]))) : null;
@@ -64,10 +67,10 @@ function world(c) {
       for (const t of c.Tabs) rank[t] = 0;
       timers.forEach((t, i) => (rank[t.tab] = i + 1)); // timers[] is in arming order
       return {
-        disk: disk ? JSON.parse(disk) : null,
+        disk: parsed(disk),
         store: Object.fromEntries(c.Tabs.map((t) => [t, json(tabs[t].s)])),
         timer: rank,
-        flight: flight.map((f) => JSON.parse(f.value)),
+        flight: flight.map((f) => parsed(f.value)),
       };
     },
   };
