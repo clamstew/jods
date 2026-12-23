@@ -28,7 +28,7 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](./benchmarks). 
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.35 kB | - |
-| `jods/sync` | `jods/sync` | 4.71 kB | - |
+| `jods/sync` | `jods/sync` | 5.22 kB | - |
 | `jods/stream` | `jods/stream` | 3.27 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
 | `jods/react` | `jods/react` | 9.42 kB | `react`, `react-dom` |

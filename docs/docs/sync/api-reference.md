@@ -129,10 +129,11 @@ interface SyncOptions<T extends StoreState> {
   onDiffSend?: (message: SyncMessage<T>) => void;
 
   /**
-   * Called when a patch is received from the remote
-   * Return modified patch or null to prevent applying
+   * Called when a patch is received from the remote, before it is applied
+   * Return a message to apply it instead, null to block the patch,
+   * or nothing to apply it as received. Throwing also blocks it
    */
-  onPatchReceive?: (message: SyncMessage<T>) => SyncMessage<T> | null;
+  onPatchReceive?: (message: SyncMessage<T>) => SyncMessage<T> | null | void;
 
   /**
    * Error handler for sync operations
@@ -171,12 +172,13 @@ interface SyncOptions<T extends StoreState> {
   maxMessageSize?: number;
 
   /**
-   * Schema to validate incoming patches
-   * Must have a parse() method (like Zod schemas)
+   * Validates incoming changes before they are applied
+   * A schema with parse() (such as Zod) checks the resulting state
+   * A function gets the raw changes and returns true or false
    */
-  validateSchema?: {
-    parse: (data: any) => any;
-  };
+  validateSchema?:
+    | { parse: (state: any) => unknown }
+    | ((changes: Changes<T>) => boolean | { valid: boolean; message?: string });
 }
 ```
 
@@ -258,6 +260,8 @@ const stopSync = sync(socket, store, {
 });
 ```
 
+`*` matches any one key, so `"messages.*.text"` allows only `text` on each message. Paths add to `allowKeys`. A path below a key in `allowKeys` narrows that key: with `allowKeys: ["user"]` and `allowPaths: ["user.name"]`, only `user.name` syncs.
+
 #### `sensitiveKeys`
 
 Prevents specific properties from being synced:
@@ -269,6 +273,13 @@ const stopSync = sync(socket, store, {
   sensitiveKeys: ["user.apiKey", "user.password", "settings.authToken"],
 });
 ```
+
+The rule applies in both directions. Blocked values are not sent, even inside a parent that is added, replaced, or removed. Incoming changes cannot set or delete them: if the remote replaces or removes `user`, the local `user.password` stays.
+
+- A dotted path blocks that path and everything below it. `*` matches any one key: `"users.*.email"`.
+- A name without a dot, such as `"password"`, is blocked at any depth.
+- When the remote removes a whole list item, blocked values inside it go too. List changes are sent by index, so a remote delete in the middle of a list can leave a blocked value next to a different item. Keep private values in an object keyed by id instead of inside list items.
+- `mapToPatch` and `onDiffSend` run after this check. Do not add private values there.
 
 #### `validateSchema`
 
@@ -296,6 +307,16 @@ const schema = z.object({
 
 const stopSync = sync(socket, store, {
   validateSchema: schema,
+});
+```
+
+A schema with `parse()` checks the state the changes would produce, without `computed()` keys. If it throws, the whole message is rejected and `onError` is called. The parsed output is not used, so defaults and transforms do not change the store.
+
+You can also pass a function. It gets the raw changes, which use the `diff()` markers described above (`{ __old, __new }`), so do not run a state schema on them. Return `true` to accept. Anything else, or a throw, rejects the message:
+
+```javascript
+const stopSync = sync(socket, store, {
+  validateSchema: (changes) => !("role" in changes),
 });
 ```
 
@@ -345,18 +366,16 @@ const stopSync = sync(socket, store, {
   onPatchReceive: (message) => {
     console.log("Received changes:", message.changes);
 
-    // Optionally modify the message
-    if (message.changes.count < 0) {
-      message.changes.count = 0; // Enforce non-negative count
-    }
+    // Changes use diff() markers, or plain values from other senders
+    const { count } = message.changes;
+    if ((count?.__new ?? count) < 0) return null; // Block the patch
 
-    return message; // Return modified message
-
-    // Or return null to prevent applying the changes
-    // if (hasInvalidData(message.changes)) return null;
+    // Return a message to apply it instead, or nothing to apply it as received
   },
 });
 ```
+
+Incoming changes go through these steps in order: `mapFromPatch`, path rules and `filter`, `validateSchema`, `sanitize`, `onPatchReceive`, then the path rules once more. A throw in any of them rejects the message and calls `onError`.
 
 #### `onError`
 
@@ -458,16 +477,10 @@ const stopSync = sync(socket, chatStore, {
 
   // Validate incoming data
   onPatchReceive: (message) => {
-    // Sanitize incoming messages
-    if (message.changes.messages) {
-      message.changes.messages.forEach((msg) => {
-        // Remove any HTML to prevent XSS
-        if (msg.text) {
-          msg.text = msg.text.replace(/<[^>]*>/g, "");
-        }
-      });
-    }
-    return message;
+    // Strip HTML tags from every incoming string
+    return JSON.parse(JSON.stringify(message), (key, value) =>
+      typeof value === "string" ? value.replace(/<[^>]*>/g, "") : value
+    );
   },
 });
 
