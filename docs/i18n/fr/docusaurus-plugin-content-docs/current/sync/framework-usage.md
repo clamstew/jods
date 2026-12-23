@@ -450,16 +450,9 @@ const stopSync = sync(socket, store, {
 
 ```jsx
 const stopSync = sync(socket, store, {
-  onPatchReceive: (patch) => {
-    // Valider le patch avant de l'appliquer
-    try {
-      MySchema.parse(patch.changes);
-      return patch; // Valide, poursuivre la sync
-    } catch (error) {
-      console.error("Invalid incoming data:", error);
-      return null; // Rejeter le patch
-    }
-  },
+  // Vérifie l'état que les changements produiraient et rejette les invalides
+  validateSchema: MySchema,
+  onError: (error) => console.error("Sync error:", error),
 });
 ```
 
