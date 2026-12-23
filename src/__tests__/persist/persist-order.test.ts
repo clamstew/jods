@@ -1,0 +1,195 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { store } from "../../core/store";
+import { json } from "../../json";
+import { clearPersisted, persist } from "../../persist";
+import type { PersistStorage } from "../../persist";
+
+const settle = () => vi.advanceTimersByTimeAsync(1000);
+
+/** Async storage where the test decides when each operation finishes. */
+function slow(initial?: string) {
+  const data: Record<string, string> = initial ? { k: initial } : {};
+  const open: Array<{ op: string; finish: (ok?: boolean) => void }> = [];
+  const run = <T>(op: string, fn: () => T) =>
+    new Promise<T>((ok, fail) =>
+      open.push({
+        op,
+        finish: (good = true) =>
+          good ? ok(fn()) : fail(new Error(`${op} failed`)),
+      })
+    );
+  const storage: PersistStorage = {
+    getItem: (k) => run(`get ${k}`, () => data[k] ?? null),
+    setItem: (k, v) => run(`set ${v}`, () => void (data[k] = v)),
+    removeItem: (k) => run(`remove ${k}`, () => void delete data[k]),
+  };
+  const finish = async (i = 0, ok = true) => {
+    open.splice(i, 1)[0].finish(ok);
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  const finishAll = async () => {
+    while (open.length) await finish();
+  };
+  return { data, open, storage, finish, finishAll };
+}
+
+function local() {
+  const data: Record<string, string> = {};
+  const storage: PersistStorage = {
+    getItem: (k) => data[k] ?? null,
+    setItem: (k, v) => void (data[k] = v),
+    removeItem: (k) => void delete data[k],
+  };
+  return { data, storage };
+}
+
+describe("jods/persist ordering (#289)", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("stop() saves a waiting write at once", () => {
+    const { data, storage } = local();
+    const s = store({ n: 0 });
+    const stop = persist(storage, s, { key: "k" }) as () => void;
+    s.n = 1;
+    stop();
+    expect(data.k).toBe('{"n":1}');
+  });
+
+  it("stop() then clearPersisted() stays cleared", async () => {
+    const { data, storage } = local();
+    const s = store({ secret: "" });
+    const stop = persist(storage, s, { key: "k" }) as () => void;
+    s.secret = "token";
+    stop();
+    clearPersisted(storage, "k");
+    await settle();
+    expect(data).toEqual({});
+  });
+
+  it("clearPersisted() waits for the save in flight", async () => {
+    const m = slow();
+    const s = store({ secret: "" });
+    const ready = persist(m.storage, s, { key: "k" });
+    await m.finishAll();
+    const stop = await ready;
+    s.secret = "one";
+    await vi.advanceTimersByTimeAsync(100);
+    s.secret = "two";
+    stop(); // "two" waits behind "one"
+    const cleared = clearPersisted(m.storage, "k");
+    expect(m.open.map((o) => o.op)).toEqual(['set {"secret":"one"}']);
+    await m.finishAll();
+    await cleared;
+    await settle();
+    expect(m.data).toEqual({});
+  });
+
+  it("keeps keys written while loading, and saves them", async () => {
+    const m = slow('{"draft":"old","theme":"dark"}');
+    const s = store({ draft: "", theme: "light" });
+    const ready = persist(m.storage, s, { key: "k" });
+    s.draft = "typed";
+    await m.finishAll();
+    await ready;
+    expect(json(s)).toEqual({ draft: "typed", theme: "dark" });
+    await vi.advanceTimersByTimeAsync(100);
+    await m.finishAll();
+    expect(JSON.parse(m.data.k)).toEqual({ draft: "typed", theme: "dark" });
+  });
+
+  it("does not bring back a key deleted while loading", async () => {
+    const m = slow('{"a":1,"b":2}');
+    const s = store<any>({ a: 0, b: 0 });
+    const ready = persist(m.storage, s, { key: "k" });
+    delete s.b;
+    await m.finishAll();
+    await ready;
+    expect(json(s)).toEqual({ a: 1 });
+  });
+
+  it("runs one save at a time and then sends only the latest", async () => {
+    const m = slow();
+    const s = store({ n: 0 });
+    const ready = persist(m.storage, s, { key: "k" });
+    await m.finishAll();
+    await ready;
+    for (const n of [1, 2, 3]) {
+      s.n = n;
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(m.open.map((o) => o.op)).toEqual(['set {"n":1}']);
+    await m.finish();
+    expect(m.open.map((o) => o.op)).toEqual(['set {"n":3}']);
+    await m.finish();
+    expect(m.data.k).toBe('{"n":3}');
+  });
+
+  it("still sends the waiting save after one fails", async () => {
+    const m = slow();
+    const s = store({ n: 0 });
+    const onError = vi.fn();
+    const ready = persist(m.storage, s, { key: "k", onError });
+    await m.finishAll();
+    await ready;
+    s.n = 1;
+    await vi.advanceTimersByTimeAsync(100);
+    s.n = 2;
+    await vi.advanceTimersByTimeAsync(100);
+    await m.finish(0, false);
+    await m.finishAll();
+    expect(onError.mock.calls.map((c) => c[1])).toEqual(["save"]);
+    expect(m.data.k).toBe('{"n":2}');
+  });
+
+  it("a remount reads the save that was still in flight", async () => {
+    const m = slow('{"n":1}');
+    const a = store({ n: 0 });
+    const ready = persist(m.storage, a, { key: "k" });
+    await m.finishAll();
+    const stop = await ready;
+    a.n = 5;
+    stop();
+    const b = store({ n: 0 });
+    const again = persist(m.storage, b, { key: "k" });
+    await m.finishAll();
+    await again;
+    expect(b.n).toBe(5);
+  });
+
+  it("ends with the last write whatever order storage works in", async () => {
+    let seed = 11;
+    const rnd = (n: number) =>
+      ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 8) % n;
+    for (let run = 0; run < 500; run++) {
+      const m = slow(rnd(2) ? '{"a":-1,"b":-1}' : undefined);
+      const s = store({ a: 0, b: 0 });
+      const wrote: Record<string, number> = {};
+      const ready = Promise.resolve(persist(m.storage, s, { key: "k" }));
+      let stop: (() => void) | undefined;
+      ready.then((fn) => (stop = fn));
+      for (let i = 1; i <= 8; i++) {
+        const k = rnd(2) ? "a" : "b";
+        if (rnd(2)) s[k] = wrote[k] = i;
+        if (rnd(2)) await vi.advanceTimersByTimeAsync(rnd(150));
+        if (m.open.length && rnd(2)) await m.finish(rnd(m.open.length));
+      }
+      while (!stop) await m.finishAll();
+      if (rnd(2)) stop();
+      await settle();
+      await m.finishAll();
+      await settle();
+      await m.finishAll();
+      const saved = JSON.parse(m.data.k ?? "{}");
+      expect(json(s), `run ${run}`).toMatchObject(wrote);
+      expect(saved, `run ${run}`).toMatchObject(wrote);
+      if (!rnd(2)) continue;
+      stop();
+      const cleared = clearPersisted(m.storage, "k");
+      while (m.open.length) await m.finishAll();
+      await cleared;
+      await settle();
+      expect(m.data, `run ${run}`).toEqual({});
+    }
+  });
+});

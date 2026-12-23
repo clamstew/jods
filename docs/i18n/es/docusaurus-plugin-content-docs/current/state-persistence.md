@@ -451,6 +451,12 @@ Si no se puede leer el almacenamiento, por ejemplo porque un servidor está caí
 
 No se escribe nada hasta que la app cambia el store. Al cargar un valor que `migrate`, `sensitiveKeys` u otro filtro modifica, también se guarda el resultado.
 
+La función que devuelve `persist` deja de guardar. Antes guarda la escritura que esté pendiente, así que llamar después a `clearPersisted()` deja la clave vacía.
+
+Con almacenamiento asíncrono, las claves que la app escribe mientras se carga el valor guardado conservan el valor de la app. Solo hay un guardado en curso a la vez, y después se envía el estado más reciente.
+
+Cuando dos pestañas editan la misma clave, gana el último guardado para toda la clave, no para cada propiedad.
+
 ## Varios stores
 
 Puedes persistir varios stores bajo una sola clave de almacenamiento:

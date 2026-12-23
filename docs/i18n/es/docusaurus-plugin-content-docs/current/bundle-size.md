@@ -23,7 +23,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
 | `jods/history` | `jods/history` | 3.74 kB | - |
-| `jods/persist` | `jods/persist` | 4.28 kB | - |
+| `jods/persist` | `jods/persist` | 4.58 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 741 B | - |
 | `jods/persist/session` | `jods/persist/session` | 742 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.10 kB | - |
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Enlace con React (**9.42 kB**, sin contar React) + persist (**4.28 kB**) + history (**3.74 kB**), encima del store núcleo que ya usas.
+Enlace con React (**9.42 kB**, sin contar React) + persist (**4.58 kB**) + history (**3.74 kB**), encima del store núcleo que ya usas.
 
 ### React Router / Remix full-stack
 

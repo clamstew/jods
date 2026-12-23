@@ -10,7 +10,7 @@ import {
   markStoresAsPersisted,
   unmarkStoresAsPersisted,
 } from "./utils";
-import { backUp, loadStored } from "./storage";
+import { backUp, enqueueSave, loadStored, pendingSave } from "./storage";
 
 // Initialize the persist debug category
 // Safely add 'persist' to debug categories if needed
@@ -77,9 +77,16 @@ export function persist<T extends Record<string, any>>(
         failed = false;
         return storage.setItem(k, value);
       };
-      if (!failed) return write();
-      const saved = backUp(storage, k);
-      return saved instanceof Promise ? saved.then(write) : write();
+      const report = (err: unknown) => handleError(err as Error, "save");
+      enqueueSave(storage, k, () => {
+        try {
+          const saved = failed ? backUp(storage, k) : undefined;
+          const work = saved instanceof Promise ? saved.then(write) : write();
+          if (work instanceof Promise) return work.catch(report);
+        } catch (err) {
+          report(err);
+        }
+      });
     },
   } as PersistStorage;
 
@@ -97,13 +104,9 @@ export function persist<T extends Record<string, any>>(
   const cleanup = (): void => {
     debug.log("persist", `Cleaning up persistence for key: ${key}`);
 
-    // Clean up any pending saves
-    // Accessing private properties like saveTimer is not ideal. Consider refactoring createDebouncedSave to return a cleanup method.
-    const debouncedSaveInstance = scheduleSave as any;
-    if (debouncedSaveInstance.saveTimer) {
-      clearTimeout(debouncedSaveInstance.saveTimer);
-      debouncedSaveInstance.saveTimer = null;
-    }
+    // Save a waiting write now, so it is neither lost nor saved after the
+    // app has moved on, for example to clearPersisted() on logout.
+    scheduleSave.flush();
 
     // Unsubscribe all listeners
     unsubscribes.forEach((unsubscribe) => unsubscribe());
@@ -113,13 +116,22 @@ export function persist<T extends Record<string, any>>(
     unmarkStoresAsPersisted(stores);
   };
 
-  const current = () => JSON.stringify(getCombinedState(stores));
-  let before: string | undefined; // state when an async load began
+  const current = () => getCombinedState<Record<string, any>>(stores);
+  let before: Record<string, any> | undefined; // state when an async load began
 
   const start = (stored: string | null): (() => void) => {
-    // Writes made while loading must be saved, even with nothing stored
-    const early = before !== undefined && before !== current();
-    failed ||= !loadStored(stored, stores, options, handleError);
+    // Writes made while loading win over the stored value, and must be saved
+    const now = before && current();
+    const written = (k: string) =>
+      JSON.stringify(before![k]) !== JSON.stringify(now![k]);
+    const early = !!now && Object.keys({ ...before, ...now }).some(written);
+    failed ||= !loadStored(
+      stored,
+      stores,
+      options,
+      handleError,
+      early ? written : undefined
+    );
     loaded = stored;
 
     // If loadOnlyMode is true, don't subscribe to changes
@@ -146,7 +158,11 @@ export function persist<T extends Record<string, any>>(
   // Async storage loads later; the returned promise resolves to the cleanup
   let stored: string | null | Promise<string | null>;
   try {
-    stored = storage.getItem(key);
+    // A save from before a remount may still be on its way
+    const saving = pendingSave(storage, key);
+    stored = saving
+      ? saving.then(() => storage.getItem(key))
+      : storage.getItem(key);
   } catch (err) {
     return unreadable(err);
   }

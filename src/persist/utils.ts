@@ -475,13 +475,24 @@ export function createDebouncedSave<T>(
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void,
   stores: Store<any>[]
-): (state: VersionedState<T>) => void {
+): ((state: VersionedState<T>) => void) & { flush: () => void } {
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingState: VersionedState<T> | null = null;
   const debounceMs = options.debounceMs ?? options.throttleMs ?? 100;
   const serialize = options.serialize ?? JSON.stringify;
 
-  return (state: VersionedState<T>): void => {
+  const flush = (): void => {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+    if (pendingState === null) return;
+
+    const stateToSave = pendingState;
+    pendingState = null;
+
+    saveStateToStorage(storage, key, stateToSave, serialize, handleError);
+  };
+
+  const schedule = (state: VersionedState<T>): void => {
     // For single store, use it for security filtering
     if (stores.length === 1) {
       state = applySecurityFiltering(state, options, stores[0]);
@@ -554,16 +565,10 @@ export function createDebouncedSave<T>(
       clearTimeout(saveTimer);
     }
 
-    saveTimer = setTimeout(() => {
-      saveTimer = null;
-      if (pendingState === null) return;
-
-      const stateToSave = pendingState;
-      pendingState = null;
-
-      saveStateToStorage(storage, key, stateToSave, serialize, handleError);
-    }, debounceMs);
+    saveTimer = setTimeout(flush, debounceMs);
   };
+
+  return Object.assign(schedule, { flush });
 }
 
 /**
