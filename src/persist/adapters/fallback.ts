@@ -4,8 +4,8 @@ import { createMemoryStorage } from "./memory";
 /**
  * Creates a composite storage adapter that tries multiple storage mechanisms in order.
  * If a storage mechanism fails, it falls back to the next one in the list.
- * A storage that could not be read is not written to until a read works, so
- * data it holds is never replaced by older data from another storage.
+ * A key that could not be read from a storage is not written there until a read
+ * of it works, because that would replace data nobody has seen.
  *
  * @param storages - Array of storage mechanisms to try in order
  * @returns A storage adapter compatible with persist()
@@ -61,9 +61,13 @@ export function createFallbackStorage(
     }
   });
 
-  // Storages whose last read failed. They may hold data nobody has seen, so
-  // nothing is written to them until a read works.
-  const unread = new Set<PersistStorage>();
+  // Per storage and key: false after a failed read, true once a read worked.
+  // A storage may hold data nobody has seen where this is false.
+  const reads = new Map<PersistStorage, Map<string, boolean>>(
+    availableStorages.map((storage) => [storage, new Map()])
+  );
+  const isUnread = (storage: PersistStorage, key: string) =>
+    reads.get(storage)!.get(key) === false;
 
   return {
     async getItem(key) {
@@ -73,13 +77,14 @@ export function createFallbackStorage(
       for (const storage of availableStorages) {
         try {
           const result = await storage.getItem?.(key);
-          unread.delete(storage);
+          reads.get(storage)!.set(key, true);
           if (result !== null) {
             return result;
           }
         } catch (error) {
           // Continue to next storage on error
-          unread.add(storage);
+          const seen = reads.get(storage)!;
+          if (!seen.has(key)) seen.set(key, false);
           lastError = error;
         }
       }
@@ -87,7 +92,7 @@ export function createFallbackStorage(
       // Final fallback to memory storage
       const value = await memoryStorage.getItem(key);
       // With no storage left to save to, saying "nothing stored" would hide it
-      if (value === null && lastError && availableStorages.every((s) => unread.has(s)))
+      if (value === null && lastError && availableStorages.every((s) => isUnread(s, key)))
         throw lastError;
       return value;
     },
@@ -97,7 +102,7 @@ export function createFallbackStorage(
       let lastError = null;
 
       for (const storage of availableStorages) {
-        if (unread.has(storage)) continue;
+        if (isUnread(storage, key)) continue;
         try {
           await storage.setItem?.(key, value);
           return; // Successfully saved, exit early

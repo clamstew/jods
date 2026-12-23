@@ -452,7 +452,7 @@ persist(localStorage, myStore, {
 
 When a stored value can't be loaded (it is cut off, or `migrate` or `validate` fails), `persist` leaves it in storage and calls `onError` with `"load"`. The first write from the app then copies it to `<key>.backup` before saving. An existing backup is never replaced. `clearPersisted()` removes both. `jods/persist/local`, `jods/persist/session` and `jods/persist/indexeddb` keep the same backup, but have no `onError`. In those three, a new `version` with no `migrate` starts fresh and makes no backup.
 
-If storage can't be read at all, for example because a server is down, nothing is saved until a read works. Custom adapters should return `null` only when nothing is stored, and throw on any other failure. They must also accept the `<key>.backup` key. `createFallbackStorage` saves to its next storage while one can't be read.
+If storage can't be read at all, for example because a server is down, nothing is saved until a read works. Custom adapters should return `null` only when nothing is stored, and throw on any other failure. They must also accept the `<key>.backup` key. `createFallbackStorage` saves to its next storage while one can't be read. Once the first storage can be read again, the next start loads its value, and what went to the other storage in the meantime is not merged in.
 
 Nothing is written until the app changes the store. Loading a value that `migrate`, `sensitiveKeys` or another filter changes also saves the result.
 

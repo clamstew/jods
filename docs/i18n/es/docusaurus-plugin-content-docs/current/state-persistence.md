@@ -447,7 +447,7 @@ persist(localStorage, myStore, {
 
 Cuando no se puede cargar un valor guardado (está cortado, o falla `migrate` o `validate`), `persist` lo deja en el almacenamiento y llama a `onError` con `"load"`. La primera escritura de la app lo copia a `<key>.backup` antes de guardar. Una copia existente nunca se reemplaza. `clearPersisted()` borra ambos. `jods/persist/local`, `jods/persist/session` y `jods/persist/indexeddb` guardan la misma copia, pero no tienen `onError`. En esas tres, una `version` nueva sin `migrate` empieza de cero y no hace copia.
 
-Si no se puede leer el almacenamiento, por ejemplo porque un servidor está caído, no se guarda nada hasta que una lectura funcione. Los adaptadores propios deben devolver `null` solo cuando no hay nada guardado, y lanzar un error en cualquier otro fallo. También deben aceptar la clave `<key>.backup`. `createFallbackStorage` guarda en su siguiente almacenamiento mientras uno no se pueda leer.
+Si no se puede leer el almacenamiento, por ejemplo porque un servidor está caído, no se guarda nada hasta que una lectura funcione. Los adaptadores propios deben devolver `null` solo cuando no hay nada guardado, y lanzar un error en cualquier otro fallo. También deben aceptar la clave `<key>.backup`. `createFallbackStorage` guarda en su siguiente almacenamiento mientras uno no se pueda leer. Cuando el primer almacenamiento se vuelve a poder leer, el siguiente inicio carga su valor, y lo que se guardó mientras tanto en el otro no se fusiona.
 
 No se escribe nada hasta que la app cambia el store. Al cargar un valor que `migrate`, `sensitiveKeys` u otro filtro modifica, también se guarda el resultado.
 
