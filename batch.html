@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.66d35288.css">
-<script src="/assets/js/runtime~main.c437b876.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.92c6c202.js" defer="defer"></script>
 <script src="/assets/js/main.5012cdd9.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -32,6 +32,7 @@
 <li><strong>Consistency</strong>: <code>computed()</code> reads during the batch see fresh values</li>
 <li><strong>Atomicity</strong>: Updates to multiple properties land as a single notification</li>
 </ul>
+<p>A batch that writes only top-level keys costs the same on small and large stores. The first nested write in a batch (such as <code>cart.items[0].qty = 2</code> or <code>cart.items.push(item)</code>) copies the previous state of the whole store so subscribers get a correct previous snapshot. <code>JodsElement</code>, <code>useJods</code>, and debounced <code>persist</code> already combine several writes without <code>batch()</code>.</p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="-api-reference">🧰 API Reference<a href="#-api-reference" class="hash-link" aria-label="Direct link to 🧰 API Reference" title="Direct link to 🧰 API Reference">​</a></h2>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="-batchstore-fn-batchname">📦 <code>batch(store, fn, batchName?)</code><a href="#-batchstore-fn-batchname" class="hash-link" aria-label="Direct link to -batchstore-fn-batchname" title="Direct link to -batchstore-fn-batchname">​</a></h3>
 <p>Runs a function that can make multiple store updates, batching them into a single notification.</p>

@@ -16,10 +16,10 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](https://jods.ru
 | --- | --- | ---: | --- |
 | Cœur `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | `jods` principal complet | `import * from "jods"` | 6.69 kB | - |
-| `jods/batch` | `jods/batch` | 1.62 kB | - |
+| `jods/batch` | `jods/batch` | 1.74 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
-| `jods/html` | `jods/html` | 3.07 kB | - |
+| `jods/html` | `jods/html` | 3.04 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/history` | `jods/history` | 3.80 kB | - |
 | `jods/persist` | `jods/persist` | 4.70 kB | - |
@@ -28,12 +28,12 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](https://jods.ru
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.10 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
 | `jods/sync` | `jods/sync` | 5.30 kB | - |
-| `jods/stream` | `jods/stream` | 3.16 kB | - |
+| `jods/stream` | `jods/stream` | 3.28 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 10.14 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.95 kB | `preact` |
+| `jods/react` | `jods/react` | 10.15 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.96 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 14.13 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 14.15 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` et `jods/remix` sont mesurés avec la même méthode size-limit que les entrées CI (ils ne figurent pas dans `.size-limit.json` aujourd'hui). La CI applique les budgets `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, et `jods/persist/indexeddb` ≤ **1.2 kB**.
@@ -49,7 +49,7 @@ Les imports par sous-chemin sont favorables au tree-shaking et indépendants des
 import { store, computed, json } from "jods";
 ```
 
-**4.92 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.74 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.62 kB**) seulement quand vous avez besoin de mises à jour coalescées.
+**4.93 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.76 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.74 kB**) seulement quand vous avez besoin de mises à jour coalescées.
 
 ### Store + Web Components / modèles HTML
 
@@ -62,7 +62,7 @@ import { define } from "jods/element";
 // import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Store cœur + **1.96 kB** pour `jods/element`. Ajoutez `jods/h` (**401 B**) pour l'hyperscript ou `jods/html` (**3.07 kB**) pour les tagged templates. Ajoutez `jods/list` (**554 B**) pour les lignes avec clé. Les helpers inutilisés restent à 0 octet.
+Store cœur + **1.96 kB** pour `jods/element`. Ajoutez `jods/h` (**401 B**) pour l'hyperscript ou `jods/html` (**3.04 kB**) pour les tagged templates. Ajoutez `jods/list` (**554 B**) pour les lignes avec clé. Les helpers inutilisés restent à 0 octet.
 
 `JodsElement.render()` peut renvoyer un résultat `html\`...\``, ou un `Node` / `Node[]` depuis `h(...)`. L'élément monte `html` via `Symbol.for("jods.render")` et monte les nœuds avec `replaceChildren`. Importer `jods/element` n'entraîne ni `jods/html` ni `jods/list`.
 
@@ -75,7 +75,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Liaison React (**10.14 kB**, React lui-même non compté) + persist (**4.70 kB**) + history (**3.80 kB**), en plus du store cœur que vous utilisez déjà.
+Liaison React (**10.15 kB**, React lui-même non compté) + persist (**4.70 kB**) + history (**3.80 kB**), en plus du store cœur que vous utilisez déjà.
 
 ### React Router / Remix full-stack
 
@@ -87,7 +87,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**14.13 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
+**14.15 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
 
 ## 🛠️ Comment remesurer
 
