@@ -129,10 +129,11 @@ interface SyncOptions<T extends StoreState> {
   onDiffSend?: (message: SyncMessage<T>) => void;
 
   /**
-   * Called when a patch is received from the remote
-   * Return modified patch or null to prevent applying
+   * Called when a patch is received from the remote, before it is applied
+   * Return a message to apply it instead, null to block the patch,
+   * or nothing to apply it as received. Throwing also blocks it
    */
-  onPatchReceive?: (message: SyncMessage<T>) => SyncMessage<T> | null;
+  onPatchReceive?: (message: SyncMessage<T>) => SyncMessage<T> | null | void;
 
   /**
    * Error handler for sync operations
@@ -171,12 +172,13 @@ interface SyncOptions<T extends StoreState> {
   maxMessageSize?: number;
 
   /**
-   * Schema to validate incoming patches
-   * Must have a parse() method (like Zod schemas)
+   * Validates incoming changes before they are applied
+   * A schema with parse() (such as Zod) checks the resulting state
+   * A function gets the raw changes and returns true or false
    */
-  validateSchema?: {
-    parse: (data: any) => any;
-  };
+  validateSchema?:
+    | { parse: (state: any) => unknown }
+    | ((changes: Changes<T>) => boolean | { valid: boolean; message?: string });
 }
 ```
 
@@ -226,7 +228,7 @@ patch(remote, diff(json({ cards: [] }), json(local)));
 // remote.cards is ["c1"]
 ```
 
-Array diffs keep a dense array. Trailing removals shrink `length`. Reorders and splices rewrite the affected indices.
+Array diffs keep a dense array. Trailing removals shrink `length`. Reorders and splices rewrite the affected indices. If the target list changed meanwhile, an index past its end adds at the end, and a removal closes its gap. A slot set to `undefined` stays empty.
 
 ## Options Reference
 
@@ -258,6 +260,8 @@ const stopSync = sync(socket, store, {
 });
 ```
 
+`*` matches any one key, so `"messages.*.text"` allows only `text` on each message. Paths add to `allowKeys`. A path below a key in `allowKeys` narrows that key: with `allowKeys: ["user"]` and `allowPaths: ["user.name"]`, only `user.name` syncs.
+
 #### `sensitiveKeys`
 
 Prevents specific properties from being synced:
@@ -269,6 +273,15 @@ const stopSync = sync(socket, store, {
   sensitiveKeys: ["user.apiKey", "user.password", "settings.authToken"],
 });
 ```
+
+The rule applies in both directions. Blocked values are not sent, even inside a parent that is added, replaced, or removed. Incoming changes cannot set or delete them: if the remote replaces or removes `user`, the local `user.password` stays.
+
+- A dotted path blocks that path and everything below it. `*` matches any one key: `"users.*.email"`.
+- A name without a dot, such as `"password"`, is blocked at any depth.
+- A number in a blocked path, such as the `1` in `users.1.email`, blocks every numbered key in that place, in lists and in objects. List items move, so a position can't name one item. In `allowPaths` a number below the top level allows nothing. Use `*`.
+- Don't use `__old`, `__new`, `__added`, `__removed` or `__circular` as keys in your data. They mark changes in messages.
+- When the remote removes a whole list item, blocked values inside it go too. List changes are sent by index, so a remote delete in the middle of a list can leave a blocked value next to a different item. Keep private values in an object keyed by id instead of inside list items.
+- `mapToPatch` and `onDiffSend` run after this check. Do not add private values there.
 
 #### `validateSchema`
 
@@ -296,6 +309,16 @@ const schema = z.object({
 
 const stopSync = sync(socket, store, {
   validateSchema: schema,
+});
+```
+
+A schema with `parse()` checks the state the changes would produce, without `computed()` keys. If it throws, the whole message is rejected and `onError` is called. The parsed output is not used, so defaults and transforms do not change the store.
+
+You can also pass a function. It gets the raw changes, which use the `diff()` markers described above (`{ __old, __new }`), so do not run a state schema on them. Return `true` to accept. Anything else, or a throw, rejects the message:
+
+```javascript
+const stopSync = sync(socket, store, {
+  validateSchema: (changes) => !("role" in changes),
 });
 ```
 
@@ -345,18 +368,16 @@ const stopSync = sync(socket, store, {
   onPatchReceive: (message) => {
     console.log("Received changes:", message.changes);
 
-    // Optionally modify the message
-    if (message.changes.count < 0) {
-      message.changes.count = 0; // Enforce non-negative count
-    }
+    // Changes use diff() markers, or plain values from other senders
+    const { count } = message.changes;
+    if ((count?.__new ?? count) < 0) return null; // Block the patch
 
-    return message; // Return modified message
-
-    // Or return null to prevent applying the changes
-    // if (hasInvalidData(message.changes)) return null;
+    // Return a message to apply it instead, or nothing to apply it as received
   },
 });
 ```
+
+Incoming changes go through these steps in order: `mapFromPatch`, path rules and `filter`, `validateSchema`, `sanitize`, `onPatchReceive`, then the path rules once more. A throw in any of them rejects the message and calls `onError`.
 
 #### `onError`
 
@@ -415,6 +436,19 @@ const stopSync = sync(socket, store, {
 });
 ```
 
+`filter` accepts or rejects the whole message. Everything in a rejected message is skipped for good, not kept for later. To pause sync, call `stopSync()` and load the state again when you resume.
+
+## What sync guarantees
+
+A write you make reaches the other side when all of these hold:
+
+- **One side writes each key.** If two sides change the same key at about the same time, they can end up with different values. This includes adding to the same list: no item becomes a hole, but the order can differ and an item can be lost. Give each side its own key, or key items by id in an object.
+- **Messages arrive in order.** WebSocket, `BroadcastChannel` and `MessagePort` do this. Separate `fetch` calls do not.
+- **The socket stays open, or only the sender's closes.** Writes made while your socket is closed are sent when it opens again. Messages that others sent meanwhile are not repeated, so load the current state again after a disconnect. This covers one socket object that opens again. If you create a new socket and call `sync()` again, writes made in between are not sent.
+- **It is not made while a remote change is being applied.** When a subscriber writes to the store in response to a remote change, that write does not send a message of its own, so that two sides cannot answer each other forever. It may go out with a later write, or not at all, so don't rely on it reaching the other side.
+- **The message is not larger than `maxMessageSize`,** and `filter` accepts it. Otherwise it is dropped.
+- **A list stays a list.** Replacing a list with an object, or an object with a list, is not carried over. Use a different key for each.
+
 ## Example: Secure Chat Application
 
 ```javascript
@@ -458,16 +492,10 @@ const stopSync = sync(socket, chatStore, {
 
   // Validate incoming data
   onPatchReceive: (message) => {
-    // Sanitize incoming messages
-    if (message.changes.messages) {
-      message.changes.messages.forEach((msg) => {
-        // Remove any HTML to prevent XSS
-        if (msg.text) {
-          msg.text = msg.text.replace(/<[^>]*>/g, "");
-        }
-      });
-    }
-    return message;
+    // Strip HTML tags from every incoming string
+    return JSON.parse(JSON.stringify(message), (key, value) =>
+      typeof value === "string" ? value.replace(/<[^>]*>/g, "") : value
+    );
   },
 });
 

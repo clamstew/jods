@@ -30,7 +30,7 @@ export function setTrap<T extends StoreState>(
 
   if (ck.has(key)) {
     if (isComputed(value)) {
-      Reflect.set(target, prop, value);
+      (target as any)[prop] = value;
       const sig = signals.get(key);
       if (sig) sig[1](value);
       else signals.set(key, createSignal(value, sc));
@@ -59,7 +59,7 @@ export function setTrap<T extends StoreState>(
   let changed = false;
   if (!signal) {
     signals.set(key, createSignal(raw, sc));
-    Reflect.set(target, prop, raw);
+    (target as any)[prop] = raw;
     changed = true;
   } else {
     const wasDeleted = !!(signal[0] as any).__del; // __del: deleted tombstone
@@ -71,12 +71,12 @@ export function setTrap<T extends StoreState>(
       if (wasDeleted) signal[1](raw);
       changed = true;
     }
-    Reflect.set(target, prop, raw);
+    (target as any)[prop] = raw;
   }
 
   if (isComputed(value)) {
     ck.add(key);
-    Reflect.set(target, prop, value);
+    (target as any)[prop] = value;
     registerComputedDefinition(inst, key, value);
     changed = true;
   }

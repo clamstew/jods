@@ -28,6 +28,7 @@ export interface SubscriptionContext<T extends StoreState> {
   pb: { value: T }; // pb: previousStateContainer
   pe?: T; // pe: previous evaluated snapshot
   po?: T; // po: previous state object no subscriber has seen
+  vw?: number; // vw: active subscribers that take (state, previous)
   sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
   globals: Set<Subscriber<T>>; // globals: allSubscribers
   busy: Set<Subscriber<T>>; // busy: trackingInProgress
@@ -41,12 +42,20 @@ export interface SubscriptionContext<T extends StoreState> {
   [STORE_NESTED]?: string | true;
 }
 
+/**
+ * True when nobody will look at the (state, previous) arguments, so writes can
+ * skip building them. Stores with computed() keys always build them: that is
+ * also what evaluates those keys on each write.
+ */
+const isUnseen = (context: SubscriptionContext<any>): boolean =>
+  !context.vw && !context.ck.size;
+
 /** Evaluate computed keys once per notify wave and reuse the last snap as prev. */
 function evaluatedWaveSnap<T extends StoreState>(
   context: SubscriptionContext<T>,
   current: T,
   previous: T,
-  useCachedPrev: boolean
+  useCachedPrev: boolean,
 ): { current: T; previous: T } {
   const snap = context[STORE_SNAP] as
     | { current: T; previous: T; e?: number }
@@ -75,13 +84,17 @@ function evaluatedWaveSnap<T extends StoreState>(
 
 /** Snapshot intent comes only from the formal parameter list. */
 function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
-  return !!fn.length || /^[^(]*\([^)]*(?:\.\.\.|=)/.test("" + fn);
+  return !!fn.length || /^[^(]*\([^)]*(\.\.\.|=)/.test("" + fn);
 }
+
+/** Could `fn` look at the state it is called with? When unsure, yes. */
+const takesState = (fn: (...args: any[]) => unknown): boolean =>
+  isSnapshotStyleSubscriber(fn) || /arguments|native code|bytecode/.test("" + fn);
 
 /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
 function detachFx(
   callback: () => void,
-  fx: Set<Set<() => void>> | undefined
+  fx: Set<Set<() => void>> | undefined,
 ): void {
   if (!fx) return;
   const wrap = ((callback as any).__fw as (() => void) | undefined) || callback; // __fw: foreign wrapper
@@ -98,10 +111,18 @@ function detachFx(
 export const subscribe_impl = <T extends StoreState>(
   subscriber: Subscriber<T>,
   context: SubscriptionContext<T>,
-  options?: { skipInitialCall?: boolean }
+  options?: { skipInitialCall?: boolean },
 ): Unsubscribe => {
+  const looks = takesState(subscriber as any);
+  if (looks && !context.active.has(subscriber)) {
+    // Added during a wave that skipped building its state: build it now.
+    const wave = context[STORE_SNAP];
+    if (wave && isUnseen(context))
+      wave.current = getState_impl(context.signals, context.ck, context.proxy);
+    context.vw = (context.vw || 0) + 1;
+    context.po = undefined;
+  }
   context.active.add(subscriber);
-  context.po = undefined;
   if (!context.sd.has(subscriber)) context.sd.set(subscriber, new Set());
   context.busy.add(subscriber);
 
@@ -115,14 +136,16 @@ export const subscribe_impl = <T extends StoreState>(
     deps: Set<string>,
     prev: Set<string>,
     fx: Set<Set<() => void>> | undefined,
-    prevFx: Set<() => void>[] | null
+    prevFx: Set<() => void>[] | null,
   ) => {
     // Foreign-only subscribers have no prev deps but prevFx set — must restore
     // foreign regs without promoting to global.
     if (!prev.size && !prevFx) context.globals.add(subscriber);
     for (const k of prev) deps.add(k);
     for (const subs of prevFx || []) {
-      subs.add((subs as any)._c ? trackingCallback : (trackingCallback as any).__fw); // _c: computed subscriber-set tag; __fw: foreign wrapper
+      subs.add(
+        (subs as any)._c ? trackingCallback : (trackingCallback as any).__fw,
+      ); // _c: computed subscriber-set tag; __fw: foreign wrapper
       fx!.add(subs);
     }
   };
@@ -154,7 +177,8 @@ export const subscribe_impl = <T extends StoreState>(
     // Unsubscribed during run (self-unsub) — do not revive via restore/global.
     if (!context.active.has(subscriber)) return;
     // getState() → global (unrelated writes), even with computed own deps/fx.
-    if (tc.__g) { // __g: global dependency flag
+    if (tc.__g) {
+      // __g: global dependency flag
       context.globals.add(subscriber);
       return;
     }
@@ -186,7 +210,8 @@ export const subscribe_impl = <T extends StoreState>(
     }
     tc.__pc = 0; // __pc: pending computed store tracker
     const gen = context[STORE_GEN] ?? 0;
-    if (!tc.__fxn && context[STORE_SNAP] && tc.__gen === gen && gen !== 0) return; // __fxn: inside foreign wrapper; __gen: notify generation
+    if (!tc.__fxn && context[STORE_SNAP] && tc.__gen === gen && gen !== 0)
+      return; // __fxn: inside foreign wrapper; __gen: notify generation
     tc.__gen = gen; // __gen: notify generation
 
     context.busy.add(subscriber);
@@ -194,18 +219,21 @@ export const subscribe_impl = <T extends StoreState>(
     try {
       let snap = context[STORE_SNAP];
       if (!snap) {
-        snap = {
-          current: getState_impl(context.signals, context.ck, context.proxy),
-          previous: context.pb.value,
+        const previous = context.pb.value;
+        snap = context[STORE_SNAP] = {
+          current: isUnseen(context)
+            ? previous
+            : getState_impl(context.signals, context.ck, context.proxy),
+          previous,
         };
-        context[STORE_SNAP] = snap;
       }
       snap = evaluatedWaveSnap(context, snap.current, snap.previous, true);
       retrack(snap.current, snap.previous);
     } finally {
       if (ownedSnap) context[STORE_SNAP] = null;
       context.busy.delete(subscriber);
-      if (tc.__rq && context.active.has(subscriber) && !tc.__rd) { // __rq: requeue during busy subscribe; __rd: requeue depth
+      if (tc.__rq && context.active.has(subscriber) && !tc.__rd) {
+        // __rq: requeue during busy subscribe; __rd: requeue depth
         tc.__rq = 0; // __rq: requeue during busy subscribe
         tc.__rd = (tc.__rd || 0) + 1; // __rd: requeue depth
         const prevSnap = context[STORE_SNAP];
@@ -223,7 +251,8 @@ export const subscribe_impl = <T extends StoreState>(
   (trackingCallback as any).k = context; // k: subscriptionContext
   (trackingCallback as any)._j = 1; // _j: jods store tracker; skip signal.subscribers (see signal.read)
   // Foreign signals call this wrapper so `__fxn` bypasses own-wave __gen dedupe.
-  (trackingCallback as any).__fw = () => { // __fw: foreign wrapper
+  (trackingCallback as any).__fw = () => {
+    // __fw: foreign wrapper
     (trackingCallback as any).__fxn = 1; // __fxn: inside foreign wrapper
     try {
       trackingCallback();
@@ -237,7 +266,7 @@ export const subscribe_impl = <T extends StoreState>(
 
   const unsubscribe: Unsubscribe = () => {
     debug.log("store", "Unsubscribing subscriber");
-    context.active.delete(subscriber);
+    if (context.active.delete(subscriber) && looks) context.vw!--;
     context.globals.delete(subscriber);
 
     const callback = context.cbs.get(subscriber);
@@ -254,7 +283,7 @@ export const subscribe_impl = <T extends StoreState>(
       // _fx: foreign subscription sets
       detachFx(
         callback,
-        (callback as any)._fx as Set<Set<() => void>> | undefined
+        (callback as any)._fx as Set<Set<() => void>> | undefined,
       );
     }
 
@@ -267,7 +296,8 @@ export const subscribe_impl = <T extends StoreState>(
   // nested `subscribe()` calls without that mark run normally.
   // Paint-time `render()` does not pass the mark, so plain `store.subscribe()`
   // calls there are not collected.
-  if ((options as any)?.j) { // j: jods subscriber marker
+  if ((options as any)?.j) {
+    // j: jods subscriber marker
     installBag(trackingCallback, context, subscriber, detachFx);
     context.globals.add(subscriber);
     subscriberBag.push(trackingCallback);
@@ -297,7 +327,7 @@ export const subscribe_impl = <T extends StoreState>(
         "store",
         `Initial subscriber deps: [${[
           ...(context.sd.get(subscriber) || []),
-        ].join(", ")}] `
+        ].join(", ")}] `,
       );
     } else {
       // No tracking run yet — treat as global so later writes notify.
@@ -329,19 +359,19 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   context: SubscriptionContext<T>,
   changedKey: string,
   currentState?: T,
-  previousState?: T
+  previousState?: T,
 ) => {
   if (context[STORE_QUIET]) return;
 
   const previous = previousState ?? context.pb.value;
   const read = context.signals.get(changedKey)?.[0] as any;
-  const idle = !context.active.size;
+  const unseen = isUnseen(context);
   let current = currentState as T;
   if (currentState === undefined) {
     // `po` marks a base that no subscriber has seen, so it can be updated in
-    // place. Otherwise writes with no subscriber would copy every root key.
+    // place. Otherwise every write would copy every root key.
     const value = read?.();
-    if (idle && context.po === previous)
+    if (unseen && context.po === previous)
       (current = previous as any)[changedKey] = value;
     else current = { ...(previous as object), [changedKey]: value } as T;
     if (read?.__del) delete (current as any)[changedKey]; // __del: deleted tombstone
@@ -357,13 +387,13 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
 
   // No local subscribers — still flush cross-store computed trackers flagged
   // during this write (shared pending set).
-  if (idle) {
-    context.po = current;
+  if (unseen) context.po = current;
+  if (!context.active.size) {
     flushPendingComputedSubscribers();
     return;
   }
 
-  const delivered = { ...(current as object) } as T;
+  const delivered = unseen ? current : ({ ...(current as object) } as T);
 
   if (!context[STORE_SNAP]) {
     context[STORE_SNAP] = { current: delivered, previous };
@@ -398,7 +428,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
               return sd ? Array.from(sd) : undefined;
             },
             StoreTestModeEnum: null,
-          }
+          },
         );
         if (hookDecision.skip) return;
       }
@@ -441,7 +471,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
  */
 export function queueStoreTrackersForKey<T extends StoreState>(
   context: SubscriptionContext<T>,
-  key: string
+  key: string,
 ): void {
   if (!context.active.size) return;
   const queue = (sub: Subscriber<T>) => {
