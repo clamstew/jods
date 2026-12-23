@@ -20,7 +20,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | `jods/batch` | `jods/batch` | 1.74 kB | - |
 | `jods/element` | `jods/element` | 1.99 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
-| `jods/html` | `jods/html` | 3.07 kB | - |
+| `jods/html` | `jods/html` | 3.04 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/history` | `jods/history` | 3.27 kB | - |
 | `jods/persist` | `jods/persist` | 4.62 kB | - |
@@ -31,8 +31,8 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | `jods/sync` | `jods/sync` | 5.25 kB | - |
 | `jods/stream` | `jods/stream` | 3.28 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 10.17 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.97 kB | `preact` |
+| `jods/react` | `jods/react` | 10.18 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.98 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 14.14 kB | `react`, `react-router` |
 
@@ -63,7 +63,7 @@ import { define } from "jods/element";
 // import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Store núcleo + **1.99 kB** para `jods/element`. Añade `jods/h` (**401 B**) para hyperscript o `jods/html` (**3.07 kB**) para tagged templates. Añade `jods/list` (**554 B**) para filas con clave. Los helpers no usados se quedan en 0 bytes.
+Store núcleo + **1.96 kB** para `jods/element`. Añade `jods/h` (**401 B**) para hyperscript o `jods/html` (**3.04 kB**) para tagged templates. Añade `jods/list` (**554 B**) para filas con clave. Los helpers no usados se quedan en 0 bytes.
 
 `JodsElement.render()` puede devolver un resultado `html\`...\``, o un `Node` / `Node[]` de `h(...)`. El elemento monta `html` a través de `Symbol.for("jods.render")` y monta nodos con `replaceChildren`. Importar `jods/element` no arrastra `jods/html` ni `jods/list`.
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Enlace con React (**10.17 kB**, sin contar React) + persist (**4.62 kB**) + history (**3.27 kB**), encima del store núcleo que ya usas.
+Enlace con React (**10.18 kB**, sin contar React) + persist (**4.62 kB**) + history (**3.27 kB**), encima del store núcleo que ya usas.
 
 ### React Router / Remix full-stack
 

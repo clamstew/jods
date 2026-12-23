@@ -526,8 +526,8 @@ Tailles gzip depuis [Taille du bundle](../bundle-size). Les entrées optionnelle
 
 | Choix | Gzip | Utiliser quand |
 | --- | --- | --- |
-| `jods/html` | **4.85 kB** avec `jods/element`, **3.07 kB** standalone | Défaut recommandé - HTML familier style Lit |
-| `jods/h` | **2.24 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
+| `jods/html` | **4.82 kB** avec `jods/element`, **3.04 kB** standalone | Défaut recommandé - HTML familier style Lit |
+| `jods/h` | **2.23 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
 | `jods/element` brut | **1.99 kB** | Liaisons DOM manuelles, sans aide de markup |
 | `jods/list` | **+554 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
 | Shadow DOM / `static props` | (dans `jods/element`) | Encapsulation et props parent-enfant |
