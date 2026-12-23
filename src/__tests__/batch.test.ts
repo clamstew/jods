@@ -1042,6 +1042,31 @@ describe("batch operations", () => {
     expect(sd.a.length).toBe(start);
   });
 
+  it("keeps `previous` right when a subscriber leaves a beginBatch() open", () => {
+    const s = store({ x: 0, o: { n: 0 } });
+    const seen: any[] = [];
+    let began = false;
+    s.subscribe(() => {
+      if (s.x === 1 && !began) {
+        began = true;
+        beginBatch(s);
+      }
+    });
+    s.subscribe(
+      (st: any, pv: any) => void seen.push(JSON.stringify([pv.x, pv.o.n, st.x, st.o.n])),
+      { skipInitialCall: true },
+    );
+    batch(s, () => {
+      s.x = 1;
+    });
+    s.o.n = 5;
+    s.x = 2;
+    commitBatch();
+    expect(seen).toEqual(["[0,0,1,0]", "[1,0,2,5]"]);
+    // Nothing is left that would copy the store on later nested writes.
+    expect((s as any)[Symbol.for("jods.sc")].bd).toBeUndefined();
+  });
+
   it("should support named batches for debugging", () => {
     // This is more for debugging support but we can verify it doesn't break
     const testStore = store({ count: 0 });

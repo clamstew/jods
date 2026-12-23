@@ -7,6 +7,7 @@ import {
   flushPendingComputedSubscribers,
   queuePendingCallback,
 } from "../core/store/signal";
+import { pruneIdleTombstones } from "../core/store/traps/helpers";
 import {
   COMPUTED_SYMBOL,
   isComputed,
@@ -120,6 +121,7 @@ export function computed<T, S = any>(
     }
   };
   (markDirty as any).__m = 1; // __m: markDirty brand
+  const tombstones = ((markDirty as any).tk = new Set<any>()); // tk: tombstones held
   (markDirty as any).cs = subscribers; // cs: computed subscribers
 
   const getter = function (this: any, inst?: S) {
@@ -155,6 +157,14 @@ export function computed<T, S = any>(
       recomputeLoopCounter++;
       isDirty = false;
       (markDirty as any).__g = 0; // __g: global dependency flag
+
+      // Let go of deleted keys, so ones it no longer reads do not pile up.
+      for (const read of tombstones) {
+        read.subscribers.delete(markDirty);
+        // sc: subscriptionContext; __del: tombstone, [key]
+        if (read.__del) pruneIdleTombstones(read.sc, read.__del);
+      }
+      tombstones.clear();
 
       setCurrentSubscriber(markDirty);
 

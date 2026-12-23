@@ -91,20 +91,23 @@ function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
  * Keep the state in `box[key]` as it is now. Nested writes change raw objects
  * in place, so it gets its own copy before the first one. Root-key writes only
  * swap signal values, so a batch without nested writes never copies the store.
- * Returns the function that ends this.
+ * Returns the function that ends this; it returns false if a copy was made.
  */
 function keepState(sc: SubscriptionContext<any>, box: any, key: string) { // sc: subscriptionContext
-  const outer = sc.bd; // bd: batchDetach
-  let done = false;
-  sc.bd = () => {
-    if (done) return;
-    done = true;
+  // They do not end in order: a subscriber can leave a beginBatch() open.
+  const kept: Set<() => void> = ((sc as any).bk ||= new Set()); // bk: batch states kept
+  const copy = () => {
+    end();
     box[key] = detachBatchState(box[key]);
-    outer?.();
   };
-  return () => {
-    sc.bd = outer;
+  const end = () => {
+    const pending = kept.delete(copy);
+    if (!kept.size) sc.bd = undefined; // bd: batchDetach
+    return pending;
   };
+  kept.add(copy);
+  sc.bd = () => kept.forEach((run) => run()); // bd: batchDetach
+  return end;
 }
 
 type Frame = (typeof batchStack)[number];
@@ -167,7 +170,7 @@ function finishFrame(frame: Frame, outer?: boolean): void {
   // an ordinary notify. Unless `fn` left a beginBatch() open: then these writes
   // too wait for its commitBatch().
   const queues = (sc as any).bq; // bq: batchQueues
-  queues.u(); // u: undo
+  const shared = queues.u(); // u: undo
   endSignalNotificationDeferral();
   endStoreQueues(sc);
   if (frameFor(sc)) openQueues(sc);
@@ -176,8 +179,10 @@ function finishFrame(frame: Frame, outer?: boolean): void {
   const current = getState_impl(signals, ck, sc.proxy);
   pb.value = current;
   const close = sc.ow!(sc, current, previous);
-  // Subscribers may write too, and later ones still need `previous`.
-  const undo = keepState(sc, sc[STORE_SNAP], "previous");
+  // Subscribers may write too, and later ones still need `previous`. After a
+  // nested write in the batch it is a copy already.
+  const undo =
+    (shared || ck.size) && keepState(sc, sc[STORE_SNAP], "previous");
   try {
     const readerError = callReaders(queues.p); // p: readers and trackers
     firstError ??= readerError;
@@ -188,7 +193,7 @@ function finishFrame(frame: Frame, outer?: boolean): void {
     const error = flushPendingComputedSubscribers();
     firstError ??= error;
   } finally {
-    undo();
+    if (undo) undo();
     close();
   }
   if (firstError !== undefined) throw firstError;
