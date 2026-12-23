@@ -658,7 +658,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Tagged-template markup with in-place updates. Measured **2.97 kB** gzip. Import from `jods/html`. `JodsElement.render()` may return an `html\`...\`` result. The element mounts it into `this.root`.
+Tagged-template markup with in-place updates. Measured **3.07 kB** gzip. Import from `jods/html`. `JodsElement.render()` may return an `html\`...\`` result. The element mounts it into `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -672,7 +672,7 @@ const view = () => html`
 render(document.body, view());
 ```
 
-`html` returns `{ strings, values }` (`HtmlResult`). `render(container, result)` mounts once and updates drop zones when the same call-site template is reused. Supports child holes, whole-value and partial attributes, `?boolean`, `.property`, and `@event`. Child arrays are positional. For keyed rows, use `jods/list`. Browser-only. See the [Web Components guide](/guides/web-components) for caveats (raw-text elements, `<template>` content, comment markers, Trusted Types).
+`html` returns `{ strings, values }` (`HtmlResult`). `render(container, result)` mounts once and updates drop zones when the same call-site template is reused. Supports child holes, whole-value and partial attributes, `?boolean`, `.property`, and `@event`. Child arrays are positional, unless the first element of the row template has `key=${id}`: then each row keeps its DOM nodes across reorder, insert, and delete. Browser-only. See the [Web Components guide](/guides/web-components) for caveats (raw-text elements, `<template>` content, comment markers, Trusted Types).
 
 ### `reconcileList` (`jods/list`)
 

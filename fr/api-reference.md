@@ -641,7 +641,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Markup par templates étiquetés avec mises à jour sur place. Mesuré à **2.97 kB** gzip. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
+Markup par templates étiquetés avec mises à jour sur place. Mesuré à **3.07 kB** gzip. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -655,7 +655,7 @@ const view = () => html`
 render(document.body, view());
 ```
 
-`html` retourne `{ strings, values }` (`HtmlResult`). `render(container, result)` monte une fois et met à jour les zones d'insertion lorsque le même template du site d'appel est réutilisé. Prend en charge les trous d'enfants, les attributs de valeur entière et partiels, `?boolean`, `.property` et `@event`. Les tableaux d'enfants sont positionnels. Pour les lignes avec clé, utilisez `jods/list`. Navigateur uniquement. Voir le [guide Web Components](/guides/web-components) pour les mises en garde (éléments de texte brut, contenu de `<template>`, marqueurs de commentaire, Trusted Types).
+`html` retourne `{ strings, values }` (`HtmlResult`). `render(container, result)` monte une fois et met à jour les zones d'insertion lorsque le même template du site d'appel est réutilisé. Prend en charge les trous d'enfants, les attributs de valeur entière et partiels, `?boolean`, `.property` et `@event`. Les tableaux d'enfants sont positionnels, sauf si le premier élément du template de la ligne a `key=${id}` : chaque ligne garde alors ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression. Navigateur uniquement. Voir le [guide Web Components](/guides/web-components) pour les mises en garde (éléments de texte brut, contenu de `<template>`, marqueurs de commentaire, Trusted Types).
 
 ### `reconcileList` (`jods/list`)
 
