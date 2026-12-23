@@ -26,10 +26,10 @@ Crée un store réactif avec des handlers et loaders côté serveur.
 **Retourne :** Un objet store avec les propriétés suivantes :
 
 - 📦 `name` : Le nom du store
-- 🔍 `getState()` : Fonction pour obtenir l'état actuel
-- 🔄 `setState(newState)` : Fonction pour mettre à jour l'état
+- 🔍 `getState()` : Fonction pour obtenir l'état actuel (navigateur uniquement)
+- 🔄 `setState(newState)` : Fonction pour mettre à jour l'état (navigateur uniquement)
 - ⚡ `actions` : Objet contenant toutes les fonctions handler
-- 🗄️ `store` : Le store réactif sous-jacent
+- 🗄️ `store` : Le store réactif sous-jacent (navigateur uniquement, voir [État sur le serveur](#state-on-the-server))
 
 **Exemple :**
 
@@ -62,6 +62,23 @@ export const user = defineStore({
   },
 });
 ```
+
+## État sur le serveur {#state-on-the-server}
+
+Un serveur traite de nombreux utilisateurs dans un seul processus : un store gardé dans un module mélangerait donc leurs données. C'est pourquoi, sur le serveur, `defineStore()` n'utilise jamais son store partagé :
+
+- `loader` et `action` travaillent sur une nouvelle copie de `defaults` à chaque appel. `action` exécute d'abord le `loader` du store : dans un handler, `current` est donc l'état de l'utilisateur qui a envoyé le formulaire.
+- `useJods()`, `useJodsStore()` et `useOptimisticUpdate()` affichent les données du loader de la requête en cours, ou `defaults` si aucun loader n'a renvoyé ce store. Exportez le loader du store, ou `withJods([...])`, depuis une route de la page.
+- `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` et `rehydrateClient()` lèvent une erreur. Dans les loaders et les actions, utilisez la valeur renvoyée par `loader` ou `action`.
+- `createPersistedStore().getState(request)` renvoie un nouveau store à chaque appel. Passez celui-ci à `persistState()`, car le `store` exporté lève aussi une erreur.
+
+Une route peut ajouter d'autres données au résultat du loader d'un store : `{ ...(await user.loader(args)), posts }`. Gardez le résultat complet. Sa clé `"__jods:user"` marque les données `user` comme l'état de ce store : la page ne le confond donc jamais avec d'autres données de loader nommées `user`. Les données de `withJods()` n'ont pas besoin de cette clé.
+
+Le serveur affiche ces clés telles quelles. Ne renvoyez jamais comme données de loader un objet dont les clés de premier niveau viennent de quelqu'un d'autre, comme un document enregistré. Placez-le sous un nom à vous : `{ document }`. Si vous écrivez `__jods` vous-même, incluez tous les champs du store, car ceux qui manquent ne sont pas complétés par `defaults`.
+
+Un état défini uniquement par une action disparaît après la requête. Enregistrez-le dans le handler, par exemple dans une base de données, une session ou un cookie, et relisez-le dans `loader`.
+
+« Sur le serveur » signifie qu'il n'y a pas de `document` global. Si votre serveur en définit un, par exemple avec jsdom, le store partagé est utilisé et cette protection est inactive. Les tests unitaires qui utilisent `store.store` ou `getState()` ont besoin d'un environnement de test avec DOM. Les instances de classes dans `defaults` ne sont pas copiées, et un `store()` ordinaire créé dans un module reste partagé par toutes les requêtes.
 
 ## 🪝 Hooks React
 
@@ -548,7 +565,7 @@ export default function App() {
 
 ### 📸 `getJodsSnapshot()`
 
-Crée un instantané de tous les stores jods enregistrés.
+Crée un instantané des stores donnés. Réservé au navigateur : lève une erreur sur le serveur, où [`withJods`](#state-on-the-server) place l'état de la requête dans les données du loader.
 
 **Retourne :** Un objet contenant tous les états des stores par nom
 
@@ -557,15 +574,9 @@ Crée un instantané de tous les stores jods enregistrés.
 ```typescript
 import { getJodsSnapshot } from "jods/remix";
 
-// Dans votre loader
-export const loader = async () => {
-  // ...charger les données et mettre à jour les stores
-
-  // Obtenir un instantané de tous les stores
-  const storeSnapshot = getJodsSnapshot();
-
-  return { snapshot: storeSnapshot };
-};
+// Dans le navigateur
+const snapshot = getJodsSnapshot([user, cart]);
+// => { user: {...}, cart: {...} }
 ```
 
 ### 🔌 `connectActionToJods(store, actionHandler)`

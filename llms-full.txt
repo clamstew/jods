@@ -2237,7 +2237,7 @@ const cookieStorage = createCookieStorage({
   },
 });
 
-// Create your store outside component (shared between requests)
+// Default settings. All requests share this store, so never write a user's data to it
 const settingsStore = store({
   theme: "light",
   fontSize: "medium",
@@ -9836,14 +9836,16 @@ const todoStore = defineStore({
   name: "todos",
   schema: j.object({ items: j.array(j.object({ id: j.string(), text: j.string() })) }),
   defaults: { items: [] },
+  // Read and save each user's list: the server keeps nothing in memory
+  loader: async ({ request }) => ({ items: await getTodos(request) }),
   handlers: {
-    addTodo({ current, form }) {
-      return {
-        items: [
-          ...current.items,
-          { id: crypto.randomUUID(), text: String(form.get("text") || "") },
-        ],
-      };
+    async addTodo({ current, form, request }) {
+      const items = [
+        ...current.items,
+        { id: crypto.randomUUID(), text: String(form.get("text") || "") },
+      ];
+      await saveTodos(request, items);
+      return { items };
     },
   },
 });
@@ -11650,10 +11652,10 @@ Creates a reactive store with server-side handlers and loaders.
 **Returns:** A store object with the following properties:
 
 - 📦 `name`: The store name
-- 🔍 `getState()`: Function to get the current state
-- 🔄 `setState(newState)`: Function to update the state
+- 🔍 `getState()`: Function to get the current state (browser only)
+- 🔄 `setState(newState)`: Function to update the state (browser only)
 - ⚡ `actions`: Object containing all handler functions
-- 🗄️ `store`: The underlying reactive store
+- 🗄️ `store`: The underlying reactive store (browser only, see [State on the server](#state-on-the-server))
 
 **Example:**
 
@@ -11686,6 +11688,23 @@ export const user = defineStore({
   },
 });
 ```
+
+### State on the server {#state-on-the-server}
+
+A server handles many users in one process, so a store kept in a module would mix up their data. On the server, `defineStore()` therefore never uses its shared store:
+
+- `loader` and `action` work on a new copy of `defaults` for each call. `action` runs the store's `loader` first, so `current` in a handler is the state of the user who sent the form.
+- `useJods()`, `useJodsStore()` and `useOptimisticUpdate()` render the loader data of the current request, or `defaults` if no loader returned that store. Export the store's loader, or `withJods([...])`, from a route on the page.
+- `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` and `rehydrateClient()` throw an error. In loaders and actions, use the value that `loader` or `action` returns.
+- `createPersistedStore().getState(request)` returns a new store for each call. Pass that one to `persistState()`, because the exported `store` throws too.
+
+A route can add other data to the result of a store's loader: `{ ...(await user.loader(args)), posts }`. Keep the whole result. Its `"__jods:user"` key marks the `user` data as the state of that store, so the page never takes other loader data called `user` for it. `withJods()` data does not need this key.
+
+The server renders these keys as they are. Never return an object whose top-level keys come from someone else, such as a stored document, as loader data by itself. Put it under a name of your own: `{ document }`. If you write `__jods` yourself, include every field of the store, because missing ones are not filled in from `defaults`.
+
+State that only an action has set is gone after the request. Save it in the handler, for example in a database, session or cookie, and read it back in `loader`.
+
+"On the server" means that there is no global `document`. If your server defines one, for example with jsdom, the shared store is used and this protection is off. Unit tests that use `store.store` or `getState()` need a DOM test environment. Class instances in `defaults` are not copied, and a plain `store()` that you create in a module is still shared by all requests.
 
 ### 🪝 React Hooks
 
@@ -12172,7 +12191,7 @@ export default function App() {
 
 #### 📸 `getJodsSnapshot()`
 
-Creates a snapshot of all registered jods stores.
+Creates a snapshot of the given stores. For the browser only: it throws on the server, where [`withJods`](#state-on-the-server) puts the state of the request in the loader data.
 
 **Returns:** An object containing all store states by name
 
@@ -12181,15 +12200,9 @@ Creates a snapshot of all registered jods stores.
 ```typescript
 import { getJodsSnapshot } from "jods/remix";
 
-// In your loader
-export const loader = async () => {
-  // ...load data and update stores
-
-  // Get snapshot of all stores
-  const storeSnapshot = getJodsSnapshot();
-
-  return { snapshot: storeSnapshot };
-};
+// In the browser
+const snapshot = getJodsSnapshot([user, cart]);
+// => { user: {...}, cart: {...} }
 ```
 
 #### 🔌 `connectActionToJods(store, actionHandler)`
@@ -12339,9 +12352,9 @@ This guide covers common patterns and best practices for using jods with Remix a
 
 ### 🚨 Error Handling
 
-Handling errors gracefully in form submissions and loaders:
+Handling errors gracefully in form submissions and loaders. Errors and success messages belong to one submission, so read them from the fetcher. The store's state on the next page load comes from its `loader`:
 
-```typescript
+```tsx
 export const user = defineStore({
   // ...
   handlers: {
@@ -12382,14 +12395,16 @@ export const user = defineStore({
 // In your component
 function ProfileForm() {
   const userData = useJodsStore(user);
-  const { Form } = useJodsForm(user, "updateProfile");
+  const { Form, fetcher } = useJodsForm(user, "updateProfile");
+  // What this submission returned
+  const result = fetcher.data?.user;
 
   return (
     <Form>
-      {userData.formError && <div className="error">{userData.error}</div>}
+      {result?.formError && <div className="error">{result.error}</div>}
       <input name="name" defaultValue={userData.name} />
       <button type="submit">Update Profile</button>
-      {userData.updated && <div className="success">Profile updated!</div>}
+      {result?.updated && <div className="success">Profile updated!</div>}
     </Form>
   );
 }
@@ -12425,9 +12440,9 @@ export const loader = withJods([user, posts]);
 
 ### ✅ Form Validation
 
-Using Zod for form validation:
+Using Zod for form validation. The schema of the store also accepts invalid input, because the handler returns it with the errors:
 
-```typescript
+```tsx
 import { z } from "zod";
 
 const contactSchema = z.object({
@@ -12438,9 +12453,13 @@ const contactSchema = z.object({
 
 export const contact = defineStore({
   name: "contact",
-  schema: contactSchema.extend({
+  schema: z.object({
+    // Invalid input is accepted too
+    name: z.string(),
+    email: z.string(),
+    message: z.string(),
     // Add additional fields for form state
-    errors: z.record(z.string()).optional(),
+    errors: z.record(z.array(z.string())).optional(),
     success: z.boolean().optional(),
   }),
   defaults: {
@@ -12481,6 +12500,26 @@ export const contact = defineStore({
     },
   },
 });
+
+// In your component
+function ContactForm() {
+  const { Form, fetcher } = useJodsForm(contact, "submit");
+  const result = fetcher.data?.contact;
+
+  return (
+    <Form>
+      <input name="name" />
+      {result?.errors?.name && <p className="error">{result.errors.name[0]}</p>}
+      <input name="email" />
+      {result?.errors?.email && (
+        <p className="error">{result.errors.email[0]}</p>
+      )}
+      <textarea name="message" />
+      <button type="submit">Send</button>
+      {result?.success && <p className="success">Message sent!</p>}
+    </Form>
+  );
+}
 ```
 
 ### ⚡ Optimistic UI Updates
@@ -12633,7 +12672,33 @@ export const products = defineStore({
 
 ### 📝 Sequential Form Submissions
 
-Handling forms that should be submitted in a specific order:
+Handling forms that should be submitted in a specific order. The server does not remember a step after the request, so each handler saves the draft and `loader` reads it back. `getDraft`, `saveDraft` and `deleteDraft` stand for your own storage, such as a database row for the session:
+
+```typescript
+export const formStore = defineStore({
+  name: "formStore",
+  schema: z.object({ name: z.string(), email: z.string() }),
+  defaults: { name: "", email: "" },
+  loader: async ({ request }) => (await getDraft(request)) ?? {},
+  handlers: {
+    async saveStep1({ current, form, request }) {
+      const draft = { ...current, name: String(form.get("name")) };
+      await saveDraft(request, draft);
+      return draft;
+    },
+    async saveStep2({ current, form, request }) {
+      const draft = { ...current, email: String(form.get("email")) };
+      await saveDraft(request, draft);
+      return draft;
+    },
+    async submit({ current, request }) {
+      await sendForm(current);
+      await deleteDraft(request);
+      return { name: "", email: "" };
+    },
+  },
+});
+```
 
 ```tsx
 import { useEffect, useRef, useState } from "react";
@@ -14430,10 +14495,10 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | `jods/sync` | `jods/sync` | 4.71 kB | - |
 | `jods/stream` | `jods/stream` | 3.27 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.42 kB | `react`, `react-dom` |
+| `jods/react` | `jods/react` | 9.43 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.38 kB | `preact` |
-| `jods/remix` | `jods/remix` | 12.43 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 12.67 kB | `react`, `react-router` |
+| `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
+| `jods/react-router` | `jods/react-router` | 13.35 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
@@ -14475,7 +14540,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**9.42 kB**, React itself not counted) + persist (**4.01 kB**) + history (**3.74 kB**), on top of the core store you already use.
+React binding (**9.43 kB**, React itself not counted) + persist (**4.01 kB**) + history (**3.74 kB**), on top of the core store you already use.
 
 #### Full-stack React Router / Remix
 
@@ -14487,7 +14552,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**12.67 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
+**13.35 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
 
 ### 🛠️ How to re-measure
 
@@ -15220,7 +15285,7 @@ export const loader = user.loader;
 export const action = user.action;
 ```
 
-`action` reads `_jods_handler` from `FormData`, runs the named handler, validates with `schema.parse`, and returns `{ [name]: json(store) }`.
+`action` reads `_jods_handler` from `FormData`, runs the named handler, validates with `schema.parse`, and returns `{ [name]: json(store) }`. On the server each call has its own state: see [State on the server](https://jods.run/react-router.md#state-on-the-server).
 
 ### `withJods(stores, loaderFn?)`
 
@@ -15254,7 +15319,7 @@ Returns `{ stores, actions, loaderData }`.
 ### Persistence
 
 - `createCookieStorage({ cookie, request, limits? })` - `PersistStorage` backed by a React Router `Cookie` (`createCookie` from `react-router`).
-- `createPersistedStore(options)` - request/response helpers around a jods store.
+- `createPersistedStore(options)` - request/response helpers around a jods store. On the server, `getState(request)` returns a new store for each call.
 - `useClientPersist(storage, store, options?)` - browser-only persist hook (SSR-safe).
 
 ### Core re-exports
@@ -15360,13 +15425,30 @@ import { todoStore } from "./stores/todo";
 rehydrateClient((window as any).__JODS_DATA__, [todoStore]);
 ```
 
+### State on the server {#state-on-the-server}
+
+A server handles many users in one process, so a store kept in a module would mix up their data. On the server, `defineStore()` therefore never uses its shared store:
+
+- `loader` and `action` work on a new copy of `defaults` for each call. `action` runs the store's `loader` first, so `current` in a handler is the state of the user who sent the form.
+- `useJods()`, `useJodsStore()` and `useOptimisticUpdate()` render the loader data of the current request, or `defaults` if no loader returned that store. Export the store's loader, or `withJods([...])`, from a route on the page.
+- `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` and `rehydrateClient()` throw an error. In loaders and actions, use the value that `loader` or `action` returns.
+- `createPersistedStore().getState(request)` returns a new store for each call. Pass that one to `persistState()`, because the exported `store` throws too.
+
+A route can add other data to the result of a store's loader: `{ ...(await user.loader(args)), posts }`. Keep the whole result. Its `"__jods:user"` key marks the `user` data as the state of that store, so the page never takes other loader data called `user` for it. `withJods()` data does not need this key.
+
+The server renders these keys as they are. Never return an object whose top-level keys come from someone else, such as a stored document, as loader data by itself. Put it under a name of your own: `{ document }`. If you write `__jods` yourself, include every field of the store, because missing ones are not filled in from `defaults`.
+
+State that only an action has set is gone after the request. Save it in the handler, for example in a database, session or cookie, and read it back in `loader`.
+
+"On the server" means that there is no global `document`. If your server defines one, for example with jsdom, the shared store is used and this protection is off. Unit tests that use `store.store` or `getState()` need a DOM test environment. Class instances in `defaults` are not copied, and a plain `store()` that you create in a module is still shared by all requests.
+
 ### API overview
 
 | Export | Role |
 | --- | --- |
 | `defineStore` | Named store + Zod-like schema + handlers + `loader` / `action` |
 | `withJods` | Loader HOF that merges `{ __jods: … }` into loader data |
-| `getJodsSnapshot` | Snapshot map from an array of defineStore wrappers |
+| `getJodsSnapshot` | Snapshot map from an array of defineStore wrappers (browser only) |
 | `rehydrateClient` | Apply server snapshot onto client stores |
 | `useJods` | Reactive state + action forms + loader data |
 | `useJodsStore` / `useJodsForm` | Lower-level hooks |

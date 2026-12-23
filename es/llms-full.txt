@@ -2220,7 +2220,7 @@ const cookieStorage = createCookieStorage({
   },
 });
 
-// Crear el store fuera del componente (compartido entre peticiones)
+// Ajustes por defecto. Todas las peticiones comparten este store: nunca escribas en él datos de un usuario
 const settingsStore = store({
   theme: "light",
   fontSize: "medium",
@@ -9809,14 +9809,16 @@ const todoStore = defineStore({
   name: "todos",
   schema: j.object({ items: j.array(j.object({ id: j.string(), text: j.string() })) }),
   defaults: { items: [] },
+  // Lee y guarda la lista de cada usuario: el servidor no guarda nada en memoria
+  loader: async ({ request }) => ({ items: await getTodos(request) }),
   handlers: {
-    addTodo({ current, form }) {
-      return {
-        items: [
-          ...current.items,
-          { id: crypto.randomUUID(), text: String(form.get("text") || "") },
-        ],
-      };
+    async addTodo({ current, form, request }) {
+      const items = [
+        ...current.items,
+        { id: crypto.randomUUID(), text: String(form.get("text") || "") },
+      ];
+      await saveTodos(request, items);
+      return { items };
     },
   },
 });
@@ -11625,10 +11627,10 @@ Crea un store reactivo con handlers y loaders del lado del servidor.
 **Devuelve:** Un objeto store con las siguientes propiedades:
 
 - 📦 `name`: El nombre del store
-- 🔍 `getState()`: Función para obtener el estado actual
-- 🔄 `setState(newState)`: Función para actualizar el estado
+- 🔍 `getState()`: Función para obtener el estado actual (solo navegador)
+- 🔄 `setState(newState)`: Función para actualizar el estado (solo navegador)
 - ⚡ `actions`: Objeto que contiene todas las funciones handler
-- 🗄️ `store`: El store reactivo subyacente
+- 🗄️ `store`: El store reactivo subyacente (solo navegador, consulta [Estado en el servidor](#state-on-the-server))
 
 **Ejemplo:**
 
@@ -11661,6 +11663,23 @@ export const user = defineStore({
   },
 });
 ```
+
+### Estado en el servidor {#state-on-the-server}
+
+Un servidor atiende a muchos usuarios en un solo proceso, así que un store guardado en un módulo mezclaría sus datos. Por eso, en el servidor `defineStore()` nunca usa su store compartido:
+
+- `loader` y `action` trabajan sobre una copia nueva de `defaults` en cada llamada. `action` ejecuta primero el `loader` del store, así que `current` en un handler es el estado del usuario que envió el formulario.
+- `useJods()`, `useJodsStore()` y `useOptimisticUpdate()` renderizan los datos del loader de la petición actual, o `defaults` si ningún loader devolvió ese store. Exporta el loader del store, o `withJods([...])`, desde una ruta de la página.
+- `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` y `rehydrateClient()` lanzan un error. En loaders y actions, usa el valor que devuelve `loader` o `action`.
+- `createPersistedStore().getState(request)` devuelve un store nuevo en cada llamada. Pasa ese a `persistState()`, porque el `store` exportado también lanza un error.
+
+Una ruta puede añadir otros datos al resultado del loader de un store: `{ ...(await user.loader(args)), posts }`. Conserva el resultado completo. Su clave `"__jods:user"` marca los datos `user` como el estado de ese store, así que la página nunca lo confunde con otros datos de loader llamados `user`. Los datos de `withJods()` no necesitan esta clave.
+
+El servidor renderiza estas claves tal cual. Nunca devuelvas como datos de loader un objeto cuyas claves de primer nivel vengan de otra persona, como un documento guardado. Ponlo bajo un nombre propio: `{ document }`. Si escribes `__jods` tú mismo, incluye todos los campos del store, porque los que falten no se completan con `defaults`.
+
+El estado que solo ha fijado una action desaparece al terminar la petición. Guárdalo en el handler, por ejemplo en una base de datos, sesión o cookie, y vuelve a leerlo en `loader`.
+
+"En el servidor" significa que no existe un `document` global. Si tu servidor define uno, por ejemplo con jsdom, se usa el store compartido y esta protección no actúa. Las pruebas unitarias que usan `store.store` o `getState()` necesitan un entorno de pruebas con DOM. Las instancias de clases en `defaults` no se copian, y un `store()` normal creado en un módulo sigue siendo compartido por todas las peticiones.
 
 ### 🪝 Hooks de React
 
@@ -12147,7 +12166,7 @@ export default function App() {
 
 #### 📸 `getJodsSnapshot()`
 
-Crea una instantánea de todos los stores de jods registrados.
+Crea una instantánea de los stores indicados. Solo para el navegador: lanza un error en el servidor, donde [`withJods`](#state-on-the-server) pone el estado de la petición en los datos del loader.
 
 **Devuelve:** Un objeto que contiene todos los estados de los stores por nombre
 
@@ -12156,15 +12175,9 @@ Crea una instantánea de todos los stores de jods registrados.
 ```typescript
 import { getJodsSnapshot } from "jods/remix";
 
-// En tu loader
-export const loader = async () => {
-  // ...cargar datos y actualizar stores
-
-  // Obtener instantánea de todos los stores
-  const storeSnapshot = getJodsSnapshot();
-
-  return { snapshot: storeSnapshot };
-};
+// En el navegador
+const snapshot = getJodsSnapshot([user, cart]);
+// => { user: {...}, cart: {...} }
 ```
 
 #### 🔌 `connectActionToJods(store, actionHandler)`
@@ -12314,9 +12327,9 @@ Esta guía cubre patrones habituales y buenas prácticas para usar jods con apli
 
 ### 🚨 Manejo de errores
 
-Manejar errores de forma elegante en envíos de formularios y loaders:
+Manejar errores de forma elegante en envíos de formularios y loaders. Los errores y mensajes de éxito pertenecen a un solo envío, así que léelos del fetcher. El estado del store en la siguiente carga de página viene de su `loader`:
 
-```typescript
+```tsx
 export const user = defineStore({
   // ...
   handlers: {
@@ -12357,14 +12370,16 @@ export const user = defineStore({
 // En tu componente
 function ProfileForm() {
   const userData = useJodsStore(user);
-  const { Form } = useJodsForm(user, "updateProfile");
+  const { Form, fetcher } = useJodsForm(user, "updateProfile");
+  // Lo que devolvió este envío
+  const result = fetcher.data?.user;
 
   return (
     <Form>
-      {userData.formError && <div className="error">{userData.error}</div>}
+      {result?.formError && <div className="error">{result.error}</div>}
       <input name="name" defaultValue={userData.name} />
       <button type="submit">Update Profile</button>
-      {userData.updated && <div className="success">Profile updated!</div>}
+      {result?.updated && <div className="success">Profile updated!</div>}
     </Form>
   );
 }
@@ -12400,9 +12415,9 @@ export const loader = withJods([user, posts]);
 
 ### ✅ Validación de formularios
 
-Usar Zod para la validación de formularios:
+Usar Zod para la validación de formularios. El schema del store también acepta datos no válidos, porque el handler los devuelve junto con los errores:
 
-```typescript
+```tsx
 import { z } from "zod";
 
 const contactSchema = z.object({
@@ -12413,9 +12428,13 @@ const contactSchema = z.object({
 
 export const contact = defineStore({
   name: "contact",
-  schema: contactSchema.extend({
+  schema: z.object({
+    // También se aceptan datos no válidos
+    name: z.string(),
+    email: z.string(),
+    message: z.string(),
     // Añadir campos adicionales para el estado del formulario
-    errors: z.record(z.string()).optional(),
+    errors: z.record(z.array(z.string())).optional(),
     success: z.boolean().optional(),
   }),
   defaults: {
@@ -12456,6 +12475,26 @@ export const contact = defineStore({
     },
   },
 });
+
+// En tu componente
+function ContactForm() {
+  const { Form, fetcher } = useJodsForm(contact, "submit");
+  const result = fetcher.data?.contact;
+
+  return (
+    <Form>
+      <input name="name" />
+      {result?.errors?.name && <p className="error">{result.errors.name[0]}</p>}
+      <input name="email" />
+      {result?.errors?.email && (
+        <p className="error">{result.errors.email[0]}</p>
+      )}
+      <textarea name="message" />
+      <button type="submit">Send</button>
+      {result?.success && <p className="success">Message sent!</p>}
+    </Form>
+  );
+}
 ```
 
 ### ⚡ Actualizaciones de UI optimistas
@@ -12608,7 +12647,33 @@ export const products = defineStore({
 
 ### 📝 Envíos secuenciales de formularios
 
-Manejar formularios que deben enviarse en un orden concreto:
+Manejar formularios que deben enviarse en un orden concreto. El servidor no recuerda un paso después de la petición, así que cada handler guarda el borrador y `loader` vuelve a leerlo. `getDraft`, `saveDraft` y `deleteDraft` representan tu propio almacenamiento, por ejemplo una fila de base de datos para la sesión:
+
+```typescript
+export const formStore = defineStore({
+  name: "formStore",
+  schema: z.object({ name: z.string(), email: z.string() }),
+  defaults: { name: "", email: "" },
+  loader: async ({ request }) => (await getDraft(request)) ?? {},
+  handlers: {
+    async saveStep1({ current, form, request }) {
+      const draft = { ...current, name: String(form.get("name")) };
+      await saveDraft(request, draft);
+      return draft;
+    },
+    async saveStep2({ current, form, request }) {
+      const draft = { ...current, email: String(form.get("email")) };
+      await saveDraft(request, draft);
+      return draft;
+    },
+    async submit({ current, request }) {
+      await sendForm(current);
+      await deleteDraft(request);
+      return { name: "", email: "" };
+    },
+  },
+});
+```
 
 ```tsx
 import { useEffect, useRef, useState } from "react";
@@ -14405,10 +14470,10 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/sync` | `jods/sync` | 4.71 kB | - |
 | `jods/stream` | `jods/stream` | 3.27 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 9.42 kB | `react`, `react-dom` |
+| `jods/react` | `jods/react` | 9.43 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.38 kB | `preact` |
-| `jods/remix` | `jods/remix` | 12.43 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 12.67 kB | `react`, `react-router` |
+| `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
+| `jods/react-router` | `jods/react-router` | 13.35 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, y `jods/persist/indexeddb` ≤ **1.2 kB**.
@@ -14450,7 +14515,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Enlace con React (**9.42 kB**, sin contar React) + persist (**4.01 kB**) + history (**3.74 kB**), encima del store núcleo que ya usas.
+Enlace con React (**9.43 kB**, sin contar React) + persist (**4.01 kB**) + history (**3.74 kB**), encima del store núcleo que ya usas.
 
 #### React Router / Remix full-stack
 
@@ -14462,7 +14527,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**12.67 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync`, `jods/stream` o `jods/batch` solo cuando esas funciones aparezcan en el grafo de importaciones.
+**13.35 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync`, `jods/stream` o `jods/batch` solo cuando esas funciones aparezcan en el grafo de importaciones.
 
 ### 🛠️ Cómo volver a medir
 
@@ -15195,7 +15260,7 @@ export const loader = user.loader;
 export const action = user.action;
 ```
 
-`action` lee `_jods_handler` de `FormData`, ejecuta el handler nombrado, valida con `schema.parse` y devuelve `{ [name]: json(store) }`.
+`action` lee `_jods_handler` de `FormData`, ejecuta el handler nombrado, valida con `schema.parse` y devuelve `{ [name]: json(store) }`. En el servidor cada llamada tiene su propio estado: consulta [Estado en el servidor](https://jods.run/es/react-router.md#state-on-the-server).
 
 ### `withJods(stores, loaderFn?)`
 
@@ -15229,7 +15294,7 @@ Devuelve `{ stores, actions, loaderData }`.
 ### Persistencia
 
 - `createCookieStorage({ cookie, request, limits? })` - `PersistStorage` respaldado por un `Cookie` de React Router (`createCookie` de `react-router`).
-- `createPersistedStore(options)` - auxiliares de petición/respuesta alrededor de un store de jods.
+- `createPersistedStore(options)` - auxiliares de petición/respuesta alrededor de un store de jods. En el servidor, `getState(request)` devuelve un store nuevo en cada llamada.
 - `useClientPersist(storage, store, options?)` - hook de persistencia solo del navegador (seguro para SSR).
 
 ### Reexportaciones principales
@@ -15335,13 +15400,30 @@ import { todoStore } from "./stores/todo";
 rehydrateClient((window as any).__JODS_DATA__, [todoStore]);
 ```
 
+### Estado en el servidor {#state-on-the-server}
+
+Un servidor atiende a muchos usuarios en un solo proceso, así que un store guardado en un módulo mezclaría sus datos. Por eso, en el servidor `defineStore()` nunca usa su store compartido:
+
+- `loader` y `action` trabajan sobre una copia nueva de `defaults` en cada llamada. `action` ejecuta primero el `loader` del store, así que `current` en un handler es el estado del usuario que envió el formulario.
+- `useJods()`, `useJodsStore()` y `useOptimisticUpdate()` renderizan los datos del loader de la petición actual, o `defaults` si ningún loader devolvió ese store. Exporta el loader del store, o `withJods([...])`, desde una ruta de la página.
+- `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` y `rehydrateClient()` lanzan un error. En loaders y actions, usa el valor que devuelve `loader` o `action`.
+- `createPersistedStore().getState(request)` devuelve un store nuevo en cada llamada. Pasa ese a `persistState()`, porque el `store` exportado también lanza un error.
+
+Una ruta puede añadir otros datos al resultado del loader de un store: `{ ...(await user.loader(args)), posts }`. Conserva el resultado completo. Su clave `"__jods:user"` marca los datos `user` como el estado de ese store, así que la página nunca lo confunde con otros datos de loader llamados `user`. Los datos de `withJods()` no necesitan esta clave.
+
+El servidor renderiza estas claves tal cual. Nunca devuelvas como datos de loader un objeto cuyas claves de primer nivel vengan de otra persona, como un documento guardado. Ponlo bajo un nombre propio: `{ document }`. Si escribes `__jods` tú mismo, incluye todos los campos del store, porque los que falten no se completan con `defaults`.
+
+El estado que solo ha fijado una action desaparece al terminar la petición. Guárdalo en el handler, por ejemplo en una base de datos, sesión o cookie, y vuelve a leerlo en `loader`.
+
+"En el servidor" significa que no existe un `document` global. Si tu servidor define uno, por ejemplo con jsdom, se usa el store compartido y esta protección no actúa. Las pruebas unitarias que usan `store.store` o `getState()` necesitan un entorno de pruebas con DOM. Las instancias de clases en `defaults` no se copian, y un `store()` normal creado en un módulo sigue siendo compartido por todas las peticiones.
+
 ### Resumen de la API
 
 | Exportación | Rol |
 | --- | --- |
 | `defineStore` | Store con nombre + esquema tipo Zod + handlers + `loader` / `action` |
 | `withJods` | HOF de loader que fusiona `{ __jods: … }` en los datos del loader |
-| `getJodsSnapshot` | Mapa de instantáneas a partir de un array de envoltorios defineStore |
+| `getJodsSnapshot` | Mapa de instantáneas a partir de un array de envoltorios defineStore (solo navegador) |
 | `rehydrateClient` | Aplicar la instantánea del servidor a los stores del cliente |
 | `useJods` | Estado reactivo + formularios de action + datos del loader |
 | `useJodsStore` / `useJodsForm` | Hooks de nivel más bajo |

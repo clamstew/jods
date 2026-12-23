@@ -272,14 +272,16 @@ const todoStore = defineStore({
   name: "todos",
   schema: j.object({ items: j.array(j.object({ id: j.string(), text: j.string() })) }),
   defaults: { items: [] },
+  // Read and save each user's list: the server keeps nothing in memory
+  loader: async ({ request }) => ({ items: await getTodos(request) }),
   handlers: {
-    addTodo({ current, form }) {
-      return {
-        items: [
-          ...current.items,
-          { id: crypto.randomUUID(), text: String(form.get("text") || "") },
-        ],
-      };
+    async addTodo({ current, form, request }) {
+      const items = [
+        ...current.items,
+        { id: crypto.randomUUID(), text: String(form.get("text") || "") },
+      ];
+      await saveTodos(request, items);
+      return { items };
     },
   },
 });

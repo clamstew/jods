@@ -956,7 +956,7 @@ const cookieStorage = createCookieStorage({
   },
 });
 
-// Créer votre store en dehors du composant (partagé entre les requêtes)
+// Réglages par défaut. Toutes les requêtes partagent ce store : n'y écrivez jamais les données d'un utilisateur
 const settingsStore = store({
   theme: "light",
   fontSize: "medium",

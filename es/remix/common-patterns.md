@@ -8,9 +8,9 @@ Esta guía cubre patrones habituales y buenas prácticas para usar jods con apli
 
 ## 🚨 Manejo de errores
 
-Manejar errores de forma elegante en envíos de formularios y loaders:
+Manejar errores de forma elegante en envíos de formularios y loaders. Los errores y mensajes de éxito pertenecen a un solo envío, así que léelos del fetcher. El estado del store en la siguiente carga de página viene de su `loader`:
 
-```typescript
+```tsx
 export const user = defineStore({
   // ...
   handlers: {
@@ -51,14 +51,16 @@ export const user = defineStore({
 // En tu componente
 function ProfileForm() {
   const userData = useJodsStore(user);
-  const { Form } = useJodsForm(user, "updateProfile");
+  const { Form, fetcher } = useJodsForm(user, "updateProfile");
+  // Lo que devolvió este envío
+  const result = fetcher.data?.user;
 
   return (
     <Form>
-      {userData.formError && <div className="error">{userData.error}</div>}
+      {result?.formError && <div className="error">{result.error}</div>}
       <input name="name" defaultValue={userData.name} />
       <button type="submit">Update Profile</button>
-      {userData.updated && <div className="success">Profile updated!</div>}
+      {result?.updated && <div className="success">Profile updated!</div>}
     </Form>
   );
 }
@@ -94,9 +96,9 @@ export const loader = withJods([user, posts]);
 
 ## ✅ Validación de formularios
 
-Usar Zod para la validación de formularios:
+Usar Zod para la validación de formularios. El schema del store también acepta datos no válidos, porque el handler los devuelve junto con los errores:
 
-```typescript
+```tsx
 import { z } from "zod";
 
 const contactSchema = z.object({
@@ -107,9 +109,13 @@ const contactSchema = z.object({
 
 export const contact = defineStore({
   name: "contact",
-  schema: contactSchema.extend({
+  schema: z.object({
+    // También se aceptan datos no válidos
+    name: z.string(),
+    email: z.string(),
+    message: z.string(),
     // Añadir campos adicionales para el estado del formulario
-    errors: z.record(z.string()).optional(),
+    errors: z.record(z.array(z.string())).optional(),
     success: z.boolean().optional(),
   }),
   defaults: {
@@ -150,6 +156,26 @@ export const contact = defineStore({
     },
   },
 });
+
+// En tu componente
+function ContactForm() {
+  const { Form, fetcher } = useJodsForm(contact, "submit");
+  const result = fetcher.data?.contact;
+
+  return (
+    <Form>
+      <input name="name" />
+      {result?.errors?.name && <p className="error">{result.errors.name[0]}</p>}
+      <input name="email" />
+      {result?.errors?.email && (
+        <p className="error">{result.errors.email[0]}</p>
+      )}
+      <textarea name="message" />
+      <button type="submit">Send</button>
+      {result?.success && <p className="success">Message sent!</p>}
+    </Form>
+  );
+}
 ```
 
 ## ⚡ Actualizaciones de UI optimistas
@@ -302,7 +328,33 @@ export const products = defineStore({
 
 ## 📝 Envíos secuenciales de formularios
 
-Manejar formularios que deben enviarse en un orden concreto:
+Manejar formularios que deben enviarse en un orden concreto. El servidor no recuerda un paso después de la petición, así que cada handler guarda el borrador y `loader` vuelve a leerlo. `getDraft`, `saveDraft` y `deleteDraft` representan tu propio almacenamiento, por ejemplo una fila de base de datos para la sesión:
+
+```typescript
+export const formStore = defineStore({
+  name: "formStore",
+  schema: z.object({ name: z.string(), email: z.string() }),
+  defaults: { name: "", email: "" },
+  loader: async ({ request }) => (await getDraft(request)) ?? {},
+  handlers: {
+    async saveStep1({ current, form, request }) {
+      const draft = { ...current, name: String(form.get("name")) };
+      await saveDraft(request, draft);
+      return draft;
+    },
+    async saveStep2({ current, form, request }) {
+      const draft = { ...current, email: String(form.get("email")) };
+      await saveDraft(request, draft);
+      return draft;
+    },
+    async submit({ current, request }) {
+      await sendForm(current);
+      await deleteDraft(request);
+      return { name: "", email: "" };
+    },
+  },
+});
+```
 
 ```tsx
 import { useEffect, useRef, useState } from "react";
