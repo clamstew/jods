@@ -345,6 +345,7 @@
     "fake-indexeddb": "6.2.9",
     "husky": "^9.1.7",
     "jsdom": "^26.1.0",
+    "linkedom": "^0.18.15",
     "knip": "^5.56.0",
     "magic-string": "0.30.17",
     "preact": "^11.3.0",
