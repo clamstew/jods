@@ -290,6 +290,35 @@ describe("jods/persist/indexeddb", () => {
     stop();
   });
 
+  it.each([
+    ["cut-off JSON", '{"count":4', {}],
+    [
+      "a throwing migrate",
+      '{"count":4,"version":1}',
+      {
+        version: 2,
+        migrate: () => {
+          throw new Error("boom");
+        },
+      },
+    ],
+  ])("backs up the stored value after %s", async (_name, raw, options) => {
+    seedWrite("jods", "persist", "k", raw);
+    const testStore = store({ count: 0 });
+    const stop = await persist(testStore, "k", { debounceMs: 0, ...options });
+    await wait(10);
+    expect(idb.read("jods", "persist", "k")).toBe(raw);
+
+    testStore.count = 9;
+    await wait(10);
+    testStore.count = 10;
+    await wait(10);
+    const saved = JSON.parse(idb.read("jods", "persist", "k") as string);
+    expect(saved.count).toBe(10);
+    expect(idb.read("jods", "persist", "k.backup")).toBe(raw);
+    stop();
+  });
+
   it("uses options.key, dbName, and storeName when provided", async () => {
     seedWrite("app-db", "state", "custom", JSON.stringify({ count: 11 }));
     const testStore = store({ count: 0 });

@@ -1,7 +1,7 @@
 import { debug } from "../utils/debug";
 import type { Store } from "../core/store";
 import type { StoreState } from "../core/store/types";
-import type { PersistOptions, PersistStorage } from "./types";
+import type { PersistOptions, PersistStorage, VersionedState } from "./types";
 import {
   defaultErrorHandler,
   createDebouncedSave,
@@ -9,7 +9,7 @@ import {
   markStoresAsPersisted,
   unmarkStoresAsPersisted,
 } from "./utils";
-import { loadDataAsync, loadDataSync } from "./storage";
+import { backUp, loadStored } from "./storage";
 
 // Initialize the persist debug category
 // Safely add 'persist' to debug categories if needed
@@ -62,9 +62,29 @@ export function persist<T extends Record<string, any>>(
   // Mark stores as being persisted
   markStoresAsPersisted(stores, key, storage);
 
+  let failed = false; // the stored value is there but could not be loaded
+  let loaded: string | null | undefined; // stored value, until the first save
+
+  // Only the app's own writes may replace what is stored.
+  const target = {
+    setItem(k: string, value: string): void | Promise<void> {
+      const same = value === loaded;
+      loaded = undefined;
+      // Another tab may have saved since: don't put the old value back
+      if (same) return;
+      const write = () => {
+        failed = false;
+        return storage.setItem(k, value);
+      };
+      if (!failed) return write();
+      const saved = backUp(storage, k);
+      return saved instanceof Promise ? saved.then(write) : write();
+    },
+  } as PersistStorage;
+
   // Create debounced save function
   const scheduleSave = createDebouncedSave(
-    storage,
+    target,
     key,
     options,
     handleError,
@@ -92,39 +112,38 @@ export function persist<T extends Record<string, any>>(
     unmarkStoresAsPersisted(stores);
   };
 
-  // Check if storage is async or sync
-  const maybePromise = storage.getItem(key);
-  const isAsync = maybePromise instanceof Promise;
-
-  // Handle async vs sync paths
-  if (isAsync) {
-    return loadDataAsync(storage, key, stores, options, handleError).then(
-      () => {
-        // If loadOnlyMode is true, don't subscribe to changes
-        if (!options.loadOnlyMode) {
-          unsubscribes = setupSubscriptions(stores, scheduleSave);
-          debug.log(
-            "persist",
-            `Set up subscriptions for ${stores.length} store(s)`
-          );
-        }
-
-        return cleanup;
-      }
-    );
-  } else {
-    // Synchronous path
-    loadDataSync(storage, key, stores, options, handleError);
+  const start = (stored: string | null): (() => void) => {
+    failed ||= !loadStored(stored, stores, options, handleError);
+    loaded = stored;
 
     // If loadOnlyMode is true, don't subscribe to changes
     if (!options.loadOnlyMode) {
-      unsubscribes = setupSubscriptions(stores, scheduleSave);
-      debug.log(
-        "persist",
-        `Set up subscriptions for ${stores.length} store(s) (sync)`
-      );
+      let starting = true;
+      unsubscribes = setupSubscriptions(stores, (state) => {
+        // Subscribing runs this once. With nothing loaded that would save the
+        // store's defaults, over data this tab has not seen, so wait for a write.
+        if (!starting || (stored && !failed)) scheduleSave(state as VersionedState<T>);
+      });
+      starting = false;
+      debug.log("persist", `Set up subscriptions for ${stores.length} store(s)`);
     }
 
     return cleanup;
+  };
+  const unreadable = (err: unknown): (() => void) => {
+    failed = true;
+    handleError(err as Error, "load");
+    return start(null);
+  };
+
+  // Async storage loads later; the returned promise resolves to the cleanup
+  let stored: string | null | Promise<string | null>;
+  try {
+    stored = storage.getItem(key);
+  } catch (err) {
+    return unreadable(err);
   }
+  return stored instanceof Promise
+    ? stored.then(start, unreadable)
+    : start(stored);
 }

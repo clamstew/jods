@@ -1,0 +1,328 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { store } from "../../core/store";
+import { json } from "../../json";
+import { clearPersisted, persist } from "../../persist";
+import {
+  createAPIStorage,
+  createEncryptedStorage,
+  createFallbackStorage,
+} from "../../persist/adapters";
+import { persist as persistLocal } from "../../persist/local";
+import { persist as persistSession } from "../../persist/session";
+import type { PersistStorage } from "../../persist";
+
+const GOOD = '{"todos":["a","b"],"version":1}';
+const CUT_OFF = '{"todos":["a","b"]';
+const boom = () => {
+  throw new Error("boom");
+};
+
+function memory(data: Record<string, string> = {}) {
+  const writes: string[] = [];
+  const storage: PersistStorage = {
+    getItem: (k) => data[k] ?? null,
+    setItem: (k, v) => {
+      writes.push(k);
+      data[k] = v;
+    },
+    removeItem: (k) => {
+      delete data[k];
+    },
+  };
+  return { data, writes, storage };
+}
+
+const asAsync = (s: PersistStorage): PersistStorage => ({
+  getItem: async (k) => s.getItem(k),
+  setItem: async (k, v) => s.setItem(k, v),
+  removeItem: async (k) => s.removeItem!(k),
+});
+
+const settle = () => vi.advanceTimersByTimeAsync(1000);
+
+describe("jods/persist after a failed load", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  const failures = [
+    ["cut-off JSON", CUT_OFF, {}],
+    ["a throwing migrate", GOOD, { version: 2, migrate: boom }],
+    ["a throwing validate", GOOD, { validate: boom }],
+    ["a rejecting validate", GOOD, { validate: () => false }],
+  ] as const;
+
+  describe.each(["sync", "async"])("%s storage", (mode) => {
+    const open = (m: ReturnType<typeof memory>) =>
+      mode === "sync" ? m.storage : asAsync(m.storage);
+
+    it.each(failures)("keeps the stored value after %s", async (_n, raw, o) => {
+      const m = memory({ k: raw });
+      const s = store<any>({ todos: [] });
+      const onError = vi.fn();
+      await persist(open(m), s, { key: "k", onError, ...o });
+      await settle();
+
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(onError.mock.calls[0][1]).toBe("load");
+      expect(m.writes).toEqual([]);
+
+      s.todos.push("mine");
+      await settle();
+      expect(JSON.parse(m.data.k).todos).toEqual(["mine"]);
+      expect(m.data["k.backup"]).toBe(raw);
+    });
+
+    it("keeps the first backup when loading fails again", async () => {
+      const m = memory({ k: GOOD });
+      for (const text of ["one", "two"]) {
+        const s = store<any>({ todos: [] });
+        const o = { key: "k", onError: () => {}, validate: () => false };
+        const stop = await persist(open(m), s, o);
+        s.todos.push(text);
+        await settle();
+        stop();
+      }
+      expect(m.data["k.backup"]).toBe(GOOD);
+      expect(JSON.parse(m.data.k).todos).toEqual(["two"]);
+    });
+
+    it("clearPersisted() removes the backup", async () => {
+      const m = memory({ k: "{}", "k.backup": CUT_OFF, other: "1" });
+      await clearPersisted(open(m), "k");
+      expect(m.data).toEqual({ other: "1" });
+    });
+
+    it("does not save over a value it could not back up", async () => {
+      const m = memory({ k: CUT_OFF });
+      const { setItem } = m.storage;
+      m.storage.setItem = (k, v) =>
+        k === "k.backup" ? boom() : setItem(k, v);
+      const onError = vi.fn();
+      const s = store<any>({ todos: [] });
+      await persist(open(m), s, { key: "k", onError });
+      s.todos.push("mine");
+      await settle();
+      expect(m.data).toEqual({ k: CUT_OFF });
+      expect(onError.mock.calls.map((c) => c[1])).toEqual(["load", "save"]);
+
+      m.storage.setItem = setItem;
+      s.todos.push("more");
+      await settle();
+      expect(m.data["k.backup"]).toBe(CUT_OFF);
+      expect(JSON.parse(m.data.k).todos).toEqual(["mine", "more"]);
+    });
+  });
+
+  it("still loads and saves when getItem throws once", async () => {
+    const m = memory({ k: GOOD });
+    const { getItem } = m.storage;
+    m.storage.getItem = boom;
+    const onError = vi.fn();
+    const s = store<any>({ todos: [] });
+    persist(m.storage, s, { key: "k", onError });
+    await settle();
+    expect(m.data).toEqual({ k: GOOD });
+
+    // Still unreadable: saving now could destroy something nobody has seen.
+    s.todos.push("x");
+    await settle();
+    expect(m.data).toEqual({ k: GOOD });
+    expect(onError.mock.calls.map((c) => c[1])).toEqual(["load", "save"]);
+
+    m.storage.getItem = getItem;
+    s.todos.push("y");
+    await settle();
+    expect(m.data["k.backup"]).toBe(GOOD);
+    expect(JSON.parse(m.data.k).todos).toEqual(["x", "y"]);
+  });
+
+  it("does not PUT defaults after one 503", async () => {
+    const calls: string[] = [];
+    const server: Record<string, string> = { k: GOOD };
+    let down = true;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const key = url.split("/").pop()!;
+      calls.push(`${init?.method ?? "GET"} ${key}`);
+      if (down) return new Response("", { status: 503 });
+      if (init?.method === "PUT") server[key] = String(init.body);
+      else if (!(key in server)) return new Response("", { status: 404 });
+      return new Response(server[key]);
+    });
+    const onError = vi.fn();
+    const s = store<any>({ todos: [] });
+    await persist(createAPIStorage("https://x.test"), s, { key: "k", onError });
+    await settle();
+    expect(calls).toEqual(["GET k"]);
+    expect(onError).toHaveBeenCalledWith(expect.any(Error), "load");
+
+    down = false;
+    s.todos.push("mine");
+    await settle();
+    expect(server["k.backup"]).toBe(GOOD);
+    expect(JSON.parse(server.k)).toEqual({ todos: ["mine"] });
+  });
+
+  it("treats 404 as nothing stored", async () => {
+    vi.stubGlobal("fetch", async () => new Response("", { status: 404 }));
+    expect(await createAPIStorage("https://x.test").getItem("k")).toBe(null);
+  });
+
+  it("opening a second tab keeps the first tab's edit (#289)", async () => {
+    const m = memory({ k: '{"t":"old"}' });
+    const a = store({ t: "" });
+    const b = store({ t: "" });
+    persist(m.storage, a, { key: "k" });
+    await settle();
+    a.t = "new";
+    await vi.advanceTimersByTimeAsync(50);
+    persist(m.storage, b, { key: "k" });
+    expect(b.t).toBe("old");
+    await settle();
+    expect(m.data.k).toBe('{"t":"new"}');
+  });
+
+  it("opening a second tab keeps the first edit when nothing was stored", async () => {
+    const m = memory();
+    const a = store({ t: "" });
+    persist(m.storage, a, { key: "k" });
+    a.t = "new";
+    await vi.advanceTimersByTimeAsync(50);
+    persist(m.storage, store({ t: "" }), { key: "k" });
+    await settle();
+    expect(m.data.k).toBe('{"t":"new"}');
+  });
+
+  it("keeps encrypted data when the secret is wrong", async () => {
+    const m = memory();
+    const seal = {
+      encrypt: (text: string, secret: string) => secret + text,
+      decrypt: (text: string, secret: string) =>
+        text.startsWith(secret) ? text.slice(secret.length) : null,
+      logErrors: false,
+    };
+    const good = createEncryptedStorage(m.storage, "one:", seal as any);
+    await good.setItem("k", GOOD);
+    const before = { ...m.data };
+    const s = store<any>({ todos: [] });
+    const onError = vi.fn();
+    const bad = createEncryptedStorage(m.storage, "two:", seal as any);
+    await persist(bad, s, { key: "k", onError });
+    s.todos.push("mine");
+    await settle();
+    expect(m.data).toEqual(before);
+    expect(onError.mock.calls.map((c) => c[1])).toEqual(["load", "save"]);
+  });
+
+  it("createFallbackStorage reports a read error instead of null", async () => {
+    const broken = { ...memory({ k: GOOD }).storage, getItem: boom };
+    const spare = memory();
+    const storage = createFallbackStorage([broken, spare.storage]);
+    await expect(storage.getItem("k")).rejects.toThrow("boom");
+    spare.data.k = "{}";
+    expect(await storage.getItem("k")).toBe("{}");
+  });
+
+  it("saves on load only when the stored value should change", async () => {
+    const m = memory({ k: '{"a":1,"token":"x"}' });
+    persist(m.storage, store({ a: 0 }), { key: "k", sensitiveKeys: ["token"] });
+    await settle();
+    expect(m.data.k).toBe('{"a":1}');
+
+    const n = memory({ k: '{"a":1}' });
+    const s = store({ a: 0 });
+    persist(n.storage, s, { key: "k" });
+    await settle();
+    expect(n.writes).toEqual([]);
+    s.a = 2;
+    await settle();
+    s.a = 1;
+    await settle();
+    expect(n.writes).toEqual(["k", "k"]);
+    expect(n.data.k).toBe('{"a":1}');
+  });
+
+  describe.each([
+    ["local", "localStorage", persistLocal],
+    ["session", "sessionStorage", persistSession],
+  ] as const)("jods/persist/%s", (_name, kind, lean) => {
+    beforeEach(() => globalThis[kind].clear());
+
+    it.each([
+      ["cut-off JSON", CUT_OFF, {}],
+      ["a throwing migrate", GOOD, { version: 2, migrate: boom }],
+      ["a version with no migrate", GOOD, { version: 2 }],
+      ["a value that is not an object", "[1]", {}],
+    ])("backs up the stored value after %s", async (_n, raw, o) => {
+      const area = globalThis[kind];
+      area.setItem("k", raw);
+      const s = store<any>({ todos: [] });
+      const stop = lean(s, "k", o);
+      await settle();
+      expect(area.getItem("k")).toBe(raw);
+      expect(area.getItem("k.backup")).toBe(null);
+      s.todos.push("mine");
+      await settle();
+      expect(JSON.parse(area.getItem("k")!).todos).toEqual(["mine"]);
+      expect(area.getItem("k.backup")).toBe(raw);
+      stop();
+    });
+
+    it("makes no backup after a normal load", async () => {
+      const area = globalThis[kind];
+      area.setItem("k", GOOD);
+      const s = store<any>({ todos: [] });
+      const stop = lean(s, "k");
+      s.todos.push("c");
+      await settle();
+      expect(area.length).toBe(1);
+      stop();
+    });
+  });
+
+  // A stored value may only disappear if it was loaded, or was backed up.
+  it("never loses a stored value in random runs", async () => {
+    let seed = 7;
+    const rnd = (n: number) =>
+      ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 8) % n;
+    for (let run = 0; run < 400; run++) {
+      const raw = [GOOD, CUT_OFF, "[", '{"todos":["z"]}'][rnd(4)];
+      const m = memory({ k: raw });
+      const flaky = { ...m.storage };
+      const chance = rnd(3);
+      flaky.getItem = (k) => (rnd(4) < chance ? boom() : m.storage.getItem(k));
+      flaky.setItem = (k, v) =>
+        rnd(4) < chance ? boom() : m.storage.setItem(k, v);
+      const storage = rnd(2) ? asAsync(flaky) : flaky;
+      const o = [{}, { version: 2, migrate: boom }, { validate: () => false }][
+        rnd(3)
+      ];
+      let seen = false;
+      for (let tab = 0; tab < 2; tab++) {
+        const s = store<any>({ todos: [] });
+        const stop = await persist(storage, s, {
+          key: "k",
+          onError: () => {},
+          ...o,
+        });
+        const first = JSON.parse(raw === CUT_OFF || raw === "[" ? "{}" : raw);
+        if (JSON.stringify(json(s).todos) === JSON.stringify(first.todos))
+          seen = true;
+        for (let i = rnd(3); i > 0; i--) {
+          s.todos.push(`w${run}`);
+          if (rnd(2)) await settle();
+        }
+        await settle();
+        stop();
+        const kept = Object.values(m.data).includes(raw);
+        expect(kept || seen, `run ${run}: ${JSON.stringify(m.data)}`).toBe(true);
+      }
+    }
+  });
+});
