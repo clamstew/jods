@@ -12,6 +12,8 @@ Batching groups multiple state updates and defers subscriber notifications until
 - **Consistency**: `computed()` reads during the batch see fresh values
 - **Atomicity**: Updates to multiple properties land as a single notification
 
+A batch that writes only top-level keys costs the same on small and large stores. The first nested write in a batch (such as `cart.items[0].qty = 2` or `cart.items.push(item)`) copies the previous state of the whole store so subscribers get a correct previous snapshot. `JodsElement`, `useJods`, and debounced `persist` already combine several writes without `batch()`.
+
 ## 🧰 API Reference
 
 ### 📦 `batch(store, fn, batchName?)`

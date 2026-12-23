@@ -185,6 +185,7 @@ export function createProxyHandler<T extends StoreState>(
                 );
               }
             }
+            context.sc.bd?.(); // bd: batchDetach, before an in-place write
             const result = own.apply(target, rawArgs);
             const step = node.p; // before subscribers run: a read can move it
             const held = holdReaders(() => {
@@ -253,6 +254,7 @@ export function createProxyHandler<T extends StoreState>(
 
         // Mutate the raw target first so subscribers never see a signal value
         // that disagrees with the underlying object.
+        context.sc.bd?.(); // bd: batchDetach, before an in-place write
         Reflect.set(target, prop, rawNewValue);
         const lenChanged = isArr && target.length !== prevLen;
         if (added || lenChanged || !Object.is(currentValue, rawNewValue)) {
@@ -278,6 +280,7 @@ export function createProxyHandler<T extends StoreState>(
       deleteProperty(target, prop) {
         // target is rawValue
         const had = Object.hasOwn(target, prop);
+        context.sc.bd?.(); // bd: batchDetach, before an in-place write
         if (!Reflect.deleteProperty(target, prop)) return false;
         if (had) {
           const held =
