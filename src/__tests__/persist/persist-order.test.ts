@@ -200,6 +200,18 @@ describe("jods/persist ordering (#289)", () => {
     expect(seen).toEqual([expect.any(AbortSignal), undefined]);
   });
 
+  it("a list written over an empty value does not replace the stored list", async () => {
+    const { storage, finish } = slow('{"todos":["a"],"done":["b"],"inbox":["m"]}');
+    const s: any = store({ todos: null, inbox: [] as string[], done: null });
+    const ready = persist(storage, s, { key: "k" });
+    s.todos ??= [];
+    s.todos.push("typed");
+    s.done = s.inbox; // a list from another key
+    await finish();
+    await ready;
+    expect(json(s)).toEqual({ todos: ["a"], done: ["b"], inbox: ["m"] });
+  });
+
   it("loads when a computed starts to fail while loading", async () => {
     const m = slow('{"user":{"name":"ann"},"theme":"dark"}');
     const s = store<any>({ user: { name: "guest" }, theme: "light" });

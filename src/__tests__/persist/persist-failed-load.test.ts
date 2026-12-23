@@ -434,6 +434,33 @@ describe("jods/persist after a failed load", () => {
     });
   });
 
+  it("a remount during an outage keeps saving to the spare storage", async () => {
+    let down = false;
+    const server = memory({ k: '{"todos":["one"]}' });
+    const spare = memory({});
+    const call = (fn: any) => async (...args: any[]) => {
+      if (down) throw new Error("503");
+      return fn(...args);
+    };
+    const { getItem, setItem, removeItem } = server.storage as any;
+    const api: any = {
+      getItem: call(getItem),
+      setItem: call(setItem),
+      removeItem: call(removeItem),
+    };
+    const storage = createFallbackStorage([api, spare.storage]);
+    const onError = vi.fn();
+    const s = store<any>({ todos: [] });
+    (await persist(storage, s, { key: "k", onError }))();
+    down = true;
+    const stop = await persist(storage, s, { key: "k", onError });
+    expect(onError).toHaveBeenCalledTimes(1); // the failed read is reported
+    s.todos.push("offline");
+    await settle();
+    expect(JSON.parse(spare.data.k).todos).toEqual(["one", "offline"]);
+    stop();
+  });
+
   // A stored value may only disappear if it was loaded, or was backed up.
   it("never loses a stored value in random runs", async () => {
     let seed = 7;

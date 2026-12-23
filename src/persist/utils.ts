@@ -3,6 +3,7 @@ import { onUpdate } from "../life-cycle/on-update";
 import { debug } from "../utils/debug";
 import { isComputed } from "../core/computed-value";
 import { STORE_CTX } from "../core/store/store-meta";
+import { getRawValue, isPlainObject } from "../core/store/traps/helpers";
 import type { Store } from "../core/store";
 import type {
   PersistStorage,
@@ -44,26 +45,15 @@ export function defaultErrorHandler(
   debug.error("persist", `Error during ${operation} operation:`, error);
 }
 
-function rawTarget(value: any): any {
-  return value?.__isProxy ? value.__raw : value; // __isProxy: nested proxy marker; __raw: raw nested value
-}
-
 /** Skip prototype-mutating keys when rehydrating untrusted persisted JSON. */
 function isUnsafePersistKey(key: string): boolean {
   return key === "__proto__" || key === "constructor" || key === "prototype";
 }
 
-function isPlainDataObject(value: any): value is Record<string, any> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const proto = Object.getPrototypeOf(value); // proto: object prototype
-  return proto === Object.prototype || proto === null;
-}
-
 function isComputedKey(target: any, key: string): boolean {
-  if (!target || typeof target !== "object") return false;
-  const ctx = target[STORE_CTX]; // ctx: store subscription context
+  const ctx = target?.[STORE_CTX]; // ctx: store subscription context
   if (ctx) return !!ctx.ck?.has?.(key); // ck: definedComputedKeys
-  return isComputed(rawTarget(target)?.[key]);
+  return isComputed(getRawValue(target)?.[key]);
 }
 
 function hasComputedInRaw(
@@ -71,8 +61,8 @@ function hasComputedInRaw(
   seen: WeakSet<object> = new WeakSet(),
   memo?: WeakMap<object, boolean> // memo: cached subtree computed flags
 ): boolean {
-  if (typeof value === "function") return isComputed(value);
-  const raw = rawTarget(value);
+  if (isComputed(value)) return true;
+  const raw = getRawValue(value);
   if (!raw || typeof raw !== "object" || seen.has(raw)) return false;
   let found = memo?.get(raw);
   if (found === undefined) {
@@ -115,18 +105,17 @@ export function clonePersistedValue(value: any): any {
 
 function omitComputedFromSnapshot(snapshot: any, raw: any): any {
   if (Array.isArray(snapshot)) {
-    const rawArr = Array.isArray(raw) ? raw : [];
     return snapshot.map((item, index) =>
-      omitComputedFromSnapshot(item, rawArr[index])
+      omitComputedFromSnapshot(item, raw?.[index])
     );
   }
-  if (!isPlainDataObject(snapshot)) return snapshot;
+  if (!isPlainObject(snapshot)) return snapshot;
 
   const result: Record<string, any> = {};
-  const rawObj = raw && typeof raw === "object" ? rawTarget(raw) : undefined;
+  const rawObj = getRawValue(raw);
   for (const key of Object.keys(snapshot)) {
     if (key === LEGACY_META_KEY || isUnsafePersistKey(key)) continue;
-    if (rawObj && isComputed(rawObj[key])) continue;
+    if (isComputed(rawObj?.[key])) continue;
     result[key] = omitComputedFromSnapshot(snapshot[key], rawObj?.[key]);
   }
   return result;
@@ -173,7 +162,7 @@ function assign(
     memo &&
     (Array.isArray(next)
       ? Array.isArray(current)
-      : isPlainDataObject(next) && !Array.isArray(current)) &&
+      : isPlainObject(next) && !Array.isArray(current)) &&
     liveHasComputed(current, memo)
   ) {
     if (Array.isArray(next)) {
@@ -260,8 +249,8 @@ const liveState = (stores: Store<any>[]) => Object.assign({}, ...stores);
 export function findLists(stores: Store<any>[]): WeakSet<object> {
   const seen = new WeakSet<object>();
   const visit = (value: any) => {
-    value = rawTarget(value);
-    if (seen.has(value) || !(Array.isArray(value) || isPlainDataObject(value)))
+    value = getRawValue(value);
+    if (seen.has(value) || !(Array.isArray(value) || isPlainObject(value)))
       return;
     seen.add(value);
     Object.values(value).forEach(visit);
@@ -290,14 +279,16 @@ export function keepWrites(
 ): any {
   const merge = (before: any, now: any, stored: any, live: any): any => {
     if (same(before, now)) return stored;
-    live = rawTarget(live);
+    live = getRawValue(live);
     // Items added to a list go after the stored ones. After any other change
     // the lists can't be matched up, so the stored items stay.
-    if ([before, now, stored].every(Array.isArray))
-      return lists.has(live) && same(before, now.slice(0, before.length))
+    if (Array.isArray(now) && Array.isArray(stored))
+      return Array.isArray(before) &&
+        lists.has(live) &&
+        same(before, now.slice(0, before.length))
         ? stored.concat(live.slice(before.length))
         : stored;
-    if (![before, stored, live].every(isPlainDataObject)) return live;
+    if (![before, stored, live].every(isPlainObject)) return live;
     const out = { ...stored };
     for (const key of Object.keys({ ...before, ...now }))
       if (!(key in now)) delete out[key];
@@ -346,7 +337,7 @@ export function createDebouncedSave<T>(
   handleError: (err: Error, op: PersistOperation) => void,
   stores: Store<any>[]
 ): ((state: VersionedState<T>) => void) & { flush: () => void } {
-  let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingState: VersionedState<T> | null = null;
   const debounceMs = options.debounceMs ?? options.throttleMs ?? 100;
   const serialize = options.serialize ?? JSON.stringify;
@@ -389,8 +380,7 @@ export function createDebouncedSave<T>(
   };
 
   const flush = (): void => {
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = null;
+    clearTimeout(saveTimer);
     if (pendingState === null) return;
 
     const state = pendingState;
@@ -407,10 +397,7 @@ export function createDebouncedSave<T>(
   const schedule = (state: VersionedState<T>): void => {
     pendingState = state;
 
-    if (saveTimer) {
-      clearTimeout(saveTimer);
-    }
-
+    clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, debounceMs);
   };
 
@@ -447,9 +434,7 @@ export function unmarkStoresAsPersisted(stores: Store<any>[]): void {
  */
 export function isPersistStorage(value: unknown): value is PersistStorage {
   return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as PersistStorage).getItem === "function" &&
+    typeof (value as PersistStorage)?.getItem === "function" &&
     typeof (value as PersistStorage).setItem === "function"
   );
 }
@@ -458,11 +443,7 @@ export function isPersistStorage(value: unknown): value is PersistStorage {
  * Type guard to check if a store is being persisted
  */
 export function isPersisted(store: unknown): boolean {
-  return (
-    typeof store === "object" &&
-    store !== null &&
-    persistMeta.has(store as object)
-  );
+  return persistMeta.has(store as object);
 }
 
 /**
@@ -470,7 +451,6 @@ export function isPersisted(store: unknown): boolean {
  * Used internally by helper functions like clearPersisted
  */
 export function getPersistMeta(store: unknown): PersistMeta | undefined {
-  if (!isPersisted(store)) return undefined;
   return persistMeta.get(store as object);
 }
 
