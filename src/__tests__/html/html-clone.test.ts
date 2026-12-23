@@ -48,7 +48,7 @@ describe("jods/html template clones", () => {
     const row = (n: number) => html`<p title=${"t" + n} ?hidden=${n > 1}>${n}</p>`;
     const view = (ns: number[]) => html`<div>${ns.map(row)}</div>`;
     render(root, view([1, 2, 3]));
-    for (const p of root.querySelectorAll("p")) {
+    for (const p of Array.from(root.querySelectorAll("p"))) {
       expect(p.getAttributeNames().sort()).toEqual(
         p.textContent === "1" ? ["title"] : ["hidden", "title"]
       );
@@ -145,8 +145,8 @@ describe("jods/html template clones", () => {
       ["a2", "b2", "c2"],
     ] as const) {
       const host = document.createElement("div");
-      render(host, view(...args));
-      render(host, view(...args));
+      render(host, view(args[0], args[1], args[2]));
+      render(host, view(args[0], args[1], args[2]));
       const b = host.querySelector("b")!;
       expect(b.title).toBe(args[0]);
       expect(b.textContent).toBe(args[1]);
