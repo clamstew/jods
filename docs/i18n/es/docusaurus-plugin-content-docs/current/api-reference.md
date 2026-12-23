@@ -645,7 +645,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Markup con plantillas etiquetadas y actualizaciones in situ. Medido en **2.97 kB** gzip. Impórtalo desde `jods/html`. `JodsElement.render()` puede devolver un resultado de `html\`...\``. El elemento lo monta en `this.root`.
+Markup con plantillas etiquetadas y actualizaciones in situ. Medido en **3.07 kB** gzip. Impórtalo desde `jods/html`. `JodsElement.render()` puede devolver un resultado de `html\`...\``. El elemento lo monta en `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -659,7 +659,7 @@ const view = () => html`
 render(document.body, view());
 ```
 
-`html` devuelve `{ strings, values }` (`HtmlResult`). `render(container, result)` monta una vez y actualiza las zonas de inserción cuando se reutiliza la misma plantilla del sitio de llamada. Admite huecos de hijos, atributos de valor completo y parciales, `?boolean`, `.property` y `@event`. Los arrays de hijos son posicionales. Para filas con clave, usa `jods/list`. Solo navegador. Consulta la [guía de Web Components](/guides/web-components) para las advertencias (elementos de texto crudo, contenido de `<template>`, marcadores de comentario, Trusted Types).
+`html` devuelve `{ strings, values }` (`HtmlResult`). `render(container, result)` monta una vez y actualiza las zonas de inserción cuando se reutiliza la misma plantilla del sitio de llamada. Admite huecos de hijos, atributos de valor completo y parciales, `?boolean`, `.property` y `@event`. Los arrays de hijos son posicionales, salvo que el primer elemento de la plantilla de la fila tenga `key=${id}`: entonces cada fila conserva sus nodos DOM al reordenar, insertar y borrar. Solo navegador. Consulta la [guía de Web Components](/guides/web-components) para las advertencias (elementos de texto crudo, contenido de `<template>`, marcadores de comentario, Trusted Types).
 
 ### `reconcileList` (`jods/list`)
 
@@ -960,7 +960,7 @@ const cookieStorage = createCookieStorage({
   },
 });
 
-// Crear el store fuera del componente (compartido entre peticiones)
+// Ajustes por defecto. Todas las peticiones comparten este store: nunca escribas en él datos de un usuario
 const settingsStore = store({
   theme: "light",
   fontSize: "medium",

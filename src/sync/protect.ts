@@ -22,25 +22,23 @@ const toPath = (path: PropertyKey): Path => {
   return parts;
 };
 
-// List items move, so a position in a rule says nothing about which item is
-// meant: it blocks every item, and allows none.
-const step = (paths: Path[], key: string, inList: boolean, deny: boolean): Path[] =>
-  paths
-    .filter(
-      ([p]) =>
-        p === "*" ||
-        (p === key && (deny || !inList)) ||
-        (deny && inList && /^\d+$/.test(p))
-    )
-    .map((p) => p.slice(1));
+// List items move, so a number in a blocked path says nothing about which item
+// is meant: it blocks all of them. Lists can also turn into objects and back
+// between two messages, so this holds for any key that is a number.
+const anyNumber = (key: string) => key.replace(/^\d+$/, "0");
+
+const step = (paths: Path[], key: string): Path[] =>
+  paths.filter(([p]) => p === "*" || p === key).map((p) => p.slice(1));
 
 /** Rules for `parent[key]`, or null when that key must not sync. */
 function child(r: Rules, key: string, inList: boolean): Rules | null {
+  const id = anyNumber(key);
   // As a data key, a marker name would be read as a marker
-  if (isUnsafeKey(key) || MARKERS.includes(key) || r.names.has(key)) return null;
-  const deny = step(r.deny, key, inList, true);
+  if (isUnsafeKey(key) || MARKERS.includes(key) || r.names.has(id)) return null;
+  const deny = step(r.deny, id);
   if (deny.some((p) => !p.length)) return null;
-  let allow = r.allow && step(r.allow, key, inList, false);
+  // A position allows nothing, for the same reason
+  let allow = r.allow && step(r.allow, inList ? "*" : key);
   if (allow) {
     if (!allow.length) return null;
     if (allow.some((p) => !p.length)) allow = null;
@@ -158,8 +156,8 @@ export function createPathFilter<T extends StoreState>(
   const isPath = (key: string) => /[.*]/.test(key);
   const rules: Rules = {
     allow: allow.length ? allow : null,
-    deny: sensitive.filter(isPath).map(toPath),
-    names: new Set(sensitive.filter((key) => !isPath(key))),
+    deny: sensitive.filter(isPath).map((key) => toPath(key).map(anyNumber)),
+    names: new Set(sensitive.filter((key) => !isPath(key)).map(anyNumber)),
   };
   if (isFree(rules)) return;
   return (changes, local, incoming) =>

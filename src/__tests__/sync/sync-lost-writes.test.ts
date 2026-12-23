@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
 import { computed } from "../../computed";
 import { json } from "../../json";
-import { sync } from "../../sync";
+import { patch, sync } from "../../sync";
 import type { SyncOptions } from "../../sync";
 
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -87,6 +87,41 @@ describe("jods/sync keeps every write (#288)", () => {
     B.n = 2;
     await tick(1000);
     expect(json(A)).toEqual({ n: 2, twice: 5 });
+  });
+
+  it("keeps a key that is computed here when the parent arrives whole", async () => {
+    const [a, b] = wire(5);
+    const A: any = store<any>({ note: "", cart: { qty: 1, price: 2 } });
+    A.cart.total = computed(() => A.cart.qty * A.cart.price);
+    const B = store<any>({ note: "", cart: null });
+    sync(a, A);
+    sync(b, B);
+    B.cart = { qty: 3, price: 2, total: 6 };
+    await tick(102);
+    A.note = "hi"; // waiting while the cart arrives
+    await tick(1000);
+    expect(json(B)).toEqual({ note: "hi", cart: { qty: 3, price: 2, total: 6 } });
+  });
+
+  it("does not hold back an answer after a write that changed nothing", async () => {
+    const { A, B, b } = pair(() => ({ n: 0, ack: 0, ui: 0, note: "" }), {}, 1);
+    B.subscribe((s: any) => {
+      if (s.ack !== s.n) B.ack = s.n;
+    });
+    B.ui = 1;
+    B.ui = 0;
+    await tick(200);
+    A.n = 5;
+    await tick(200);
+    B.note = "later";
+    await tick(1000);
+    expect(b.sent).toEqual([{ note: { __old: "", __new: "later" } }]);
+  });
+
+  it("only an item number can close a gap in a list", () => {
+    const list = () => ({ l: ["a", "b", "c"] }) as any;
+    for (const key of ["-1", "1.5", "x"])
+      expect(patch(list(), { l: { [key]: { __removed: true } } })).toEqual(list());
   });
 
   it("batchUpdates sends every nested change, as one message", async () => {

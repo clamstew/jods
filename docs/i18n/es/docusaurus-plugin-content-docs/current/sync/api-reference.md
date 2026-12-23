@@ -277,8 +277,8 @@ La regla se aplica en ambas direcciones. Los valores bloqueados no se envían, n
 
 - Una ruta con puntos bloquea esa ruta y todo lo que hay debajo. `*` coincide con una clave cualquiera: `"users.*.email"`.
 - Un nombre sin punto, como `"password"`, se bloquea a cualquier profundidad.
-- En una lista, una posición como `"coords.1"` bloquea todos los elementos, porque se mueven. En `allowPaths` no permite ninguno. Usa `*` para los elementos de una lista.
-- Con `sensitiveKeys`, `allowPaths` o `allowKeys`, las claves de datos llamadas `__old`, `__new`, `__added`, `__removed` o `__circular` no se sincronizan. Esos nombres marcan cambios en los mensajes.
+- Un número en una ruta bloqueada, como el `1` de `users.1.email`, bloquea todas las claves numéricas en ese lugar, en listas y en objetos. Los elementos de una lista se mueven, así que una posición no identifica a uno. En `allowPaths`, un número no permite ningún elemento de una lista. Usa `*` para los elementos de una lista.
+- No uses `__old`, `__new`, `__added`, `__removed` ni `__circular` como claves en tus datos. Marcan cambios en los mensajes. Donde se aplica una de estas reglas, esas claves se omiten.
 - Cuando el remoto elimina un elemento completo de una lista, también desaparecen los valores bloqueados que contiene. Los cambios de listas se envían por índice, así que un borrado remoto en medio de una lista puede dejar un valor bloqueado junto a otro elemento. Guarda los valores privados en un objeto indexado por id, no dentro de los elementos de la lista.
 - `mapToPatch` y `onDiffSend` se ejecutan después de esta comprobación. No añadas valores privados ahí.
 
@@ -444,7 +444,7 @@ Una escritura tuya llega al otro lado si se cumple todo esto:
 - **Solo un lado escribe cada clave.** Si dos lados cambian la misma clave casi a la vez, pueden quedar con valores distintos. Esto incluye añadir a la misma lista: ningún elemento se convierte en un hueco, pero el orden puede diferir y puede perderse un elemento. Da a cada lado su propia clave o guarda los elementos por id en un objeto.
 - **Los mensajes llegan en orden.** WebSocket, `BroadcastChannel` y `MessagePort` lo cumplen. Las llamadas separadas a `fetch` no.
 - **El socket sigue abierto, o solo se cierra el del emisor.** Lo que escribes con tu socket cerrado se envía cuando se vuelve a abrir. Los mensajes que otros enviaron mientras tanto no se repiten, así que vuelve a cargar el estado actual tras una desconexión. Esto vale para un mismo objeto socket que se vuelve a abrir. Si creas un socket nuevo y llamas otra vez a `sync()`, lo escrito entre medias no se envía.
-- **No se hace mientras se aplica un cambio remoto.** Un suscriptor que escribe en el store como respuesta a un cambio remoto solo actualiza su propio lado, para que dos lados no se respondan sin fin.
+- **No se hace mientras se aplica un cambio remoto.** Cuando un suscriptor escribe en el store como respuesta a un cambio remoto, esa escritura no envía un mensaje propio, para que los dos lados no se respondan sin fin. Puede salir con una escritura posterior, o no salir nunca, así que no cuentes con que llegue al otro lado.
 - **El mensaje no supera `maxMessageSize`** y `filter` lo acepta. Si no, se descarta.
 - **Una lista sigue siendo una lista.** Sustituir una lista por un objeto, o un objeto por una lista, no se transmite. Usa una clave distinta para cada uno.
 

@@ -278,8 +278,8 @@ The rule applies in both directions. Blocked values are not sent, even inside a 
 
 - A dotted path blocks that path and everything below it. `*` matches any one key: `"users.*.email"`.
 - A name without a dot, such as `"password"`, is blocked at any depth.
-- In a list, a position such as `"coords.1"` blocks every item, because items move. In `allowPaths` it allows none. Use `*` for list items.
-- With `sensitiveKeys`, `allowPaths` or `allowKeys` set, data keys named `__old`, `__new`, `__added`, `__removed` or `__circular` do not sync. Those names mark changes in messages.
+- A number in a blocked path, such as the `1` in `users.1.email`, blocks every numbered key in that place, in lists and in objects. List items move, so a position can't name one item. In `allowPaths` a number allows no list item. Use `*` for list items.
+- Don't use `__old`, `__new`, `__added`, `__removed` or `__circular` as keys in your data. They mark changes in messages. Where one of these rules applies, such keys are left out.
 - When the remote removes a whole list item, blocked values inside it go too. List changes are sent by index, so a remote delete in the middle of a list can leave a blocked value next to a different item. Keep private values in an object keyed by id instead of inside list items.
 - `mapToPatch` and `onDiffSend` run after this check. Do not add private values there.
 
@@ -445,7 +445,7 @@ A write you make reaches the other side when all of these hold:
 - **One side writes each key.** If two sides change the same key at about the same time, they can end up with different values. This includes adding to the same list: no item becomes a hole, but the order can differ and an item can be lost. Give each side its own key, or key items by id in an object.
 - **Messages arrive in order.** WebSocket, `BroadcastChannel` and `MessagePort` do this. Separate `fetch` calls do not.
 - **The socket stays open, or only the sender's closes.** Writes made while your socket is closed are sent when it opens again. Messages that others sent meanwhile are not repeated, so load the current state again after a disconnect. This covers one socket object that opens again. If you create a new socket and call `sync()` again, writes made in between are not sent.
-- **It is not made while a remote change is being applied.** A subscriber that writes to the store in response to a remote change updates only its own side, so that two sides cannot answer each other forever.
+- **It is not made while a remote change is being applied.** When a subscriber writes to the store in response to a remote change, that write does not send a message of its own, so that two sides cannot answer each other forever. It may go out with a later write, or not at all, so don't rely on it reaching the other side.
 - **The message is not larger than `maxMessageSize`,** and `filter` accepts it. Otherwise it is dropped.
 - **A list stays a list.** Replacing a list with an object, or an object with a list, is not carried over. Use a different key for each.
 

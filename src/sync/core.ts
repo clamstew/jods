@@ -246,6 +246,7 @@ export function sync<T extends StoreState>(
       // the other side has. Patch copies: the store keeps the originals.
       const base =
         lastSnapshot !== local &&
+        !options.receiveOnly &&
         patch(copy(lastSnapshot), copy(finalChanges, store));
       // Suppress echo sends while the remote patch mutates the store.
       applying = true;
@@ -359,6 +360,7 @@ export function sync<T extends StoreState>(
 
     if (!rawChanges || Object.keys(rawChanges).length === 0) {
       debug.log("sync", `No changes detected, skipping diff send`);
+      lastSnapshot = next;
       return;
     }
 

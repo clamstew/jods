@@ -86,11 +86,28 @@ describe("sync rules on lists, entries and empty values", () => {
     expect(JSON.stringify(sent)).toBe('[{"box":{"0":{"__added":"x"}}}]');
   });
 
-  it("a number still names an object key", () => {
-    const { s, sent } = setup({ byId: { 1: "a", 2: "b" } }, { sensitiveKeys: ["byId.1"] });
-    s.byId[1] = "x";
-    s.byId[2] = "y";
-    expect(sent).toEqual([{ byId: { 2: { __old: "b", __new: "y" } } }]);
+  it("a number blocks every numbered key, also when a list becomes an object", () => {
+    const { s, sent } = setup(
+      { users: [{ email: "e0" }, { email: "SECRET" }] },
+      { sensitiveKeys: ["users.1.email"] }
+    );
+    s.users.shift();
+    s.users = { note: 1, 7: { email: "SECRET" } };
+    expect(JSON.stringify(sent)).toContain("note");
+    expect(JSON.stringify(sent)).not.toContain("SECRET");
+  });
+
+  it("a number blocks items of a list that is not there yet", () => {
+    const { s, receive } = setup({ users: null }, { sensitiveKeys: ["users.0.email"] });
+    receive({ users: { 1: { __added: { name: "x", email: "EVIL" } } } });
+    expect(JSON.stringify(json(s))).toContain('"x"');
+    expect(JSON.stringify(json(s))).not.toContain("EVIL");
+  });
+
+  it("a number on its own blocks numbered keys at any depth", () => {
+    const { s, receive } = setup({ coords: [] }, { sensitiveKeys: ["1"] });
+    receive({ coords: { 0: { __added: "A" }, 2: { __added: "EVIL" } } });
+    expect(json(s).coords).toEqual([]);
   });
 
   it("removing an entry, or the whole map, keeps what `*` blocks in it", () => {

@@ -105,7 +105,8 @@ export function copy(value: any, live?: any): any {
   const out: Record<string, any> = {};
   for (const key of Object.keys(value))
     if (key !== "__proto__" && !isComputedKey(live, key))
-      out[key] = copy(value[key], liveValue(live, key));
+      // The value inside a marker belongs to the key the marker is on
+      out[key] = copy(value[key], MARKERS.includes(key) ? live : liveValue(live, key));
   return out;
 }
 

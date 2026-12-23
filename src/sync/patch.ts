@@ -33,7 +33,7 @@ function isObject(value: unknown): value is Record<string, any> {
 }
 
 function isIndexKey(key: string): boolean {
-  return key !== "" && String(Number(key)) === key && Number(key) >= 0;
+  return /^(0|[1-9]\d*)$/.test(key);
 }
 
 function containerFor(change: Record<string, any>): any[] | Record<string, any> {
@@ -131,7 +131,7 @@ function applyPatch(target: any, changes: any, memo: Memo | null): any {
       if (key in target) delete target[key];
       if (Array.isArray(target)) {
         removed ??= [];
-        if (value && "__removed" in value) removed.push(+key);
+        if (value && "__removed" in value && isIndexKey(key)) removed.push(+key);
       }
       continue;
     }
