@@ -56,14 +56,6 @@ export function useJods<T extends StoreState>(
   // Get necessary React hooks
   const { useState, useEffect, useMemo } = getBasicHooks();
 
-  // Set the React context flag on the store
-  useMemo(() => {
-    // Set the React context flag using a less-than-ideal approach
-    // In future versions, we'll use the proper API
-    (store as any)._reactContext = true;
-    return store;
-  }, [store]);
-
   // Use React's useState to manage the component state
   const [state, setState] = useState<T>(() => store.getState());
 

@@ -180,7 +180,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/sync` | `sync` | **5.25 kB** | [Sync](https://jods.run/sync/api-reference) |
 | `jods/stream` | `stream` | **3.28 kB** | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | **1.20 kB** | [Zod](https://jods.run/zod-integration) |
-| `jods/react` | `useJods` (peers excluded) | **10.19 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/react` | `useJods` (peers excluded) | **10.17 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` (peers excluded) | **9.99 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/react-router` | `defineStore`, `useJods` | **14.16 kB** | [React Router](https://jods.run/react-router) |
 | `jods/remix` | `defineStore`, `useJods` | **13.34 kB** | [Remix](https://jods.run/remix) |
