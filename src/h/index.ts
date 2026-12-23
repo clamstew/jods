@@ -24,7 +24,7 @@ function append(el: HTMLElement, children: readonly unknown[]): void {
     const c = children[i];
     if (c == null || c === true || c === false) continue;
     if (Array.isArray(c)) append(el, c);
-    else if (c instanceof Node) el.appendChild(c);
+    else if ((c as Node).nodeType) el.appendChild(c as Node);
     else el.appendChild(document.createTextNode(String(c)));
   }
 }

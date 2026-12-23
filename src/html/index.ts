@@ -89,7 +89,7 @@ const MARKER = new RegExp("^(/?)" + START + "(\\d+)$"); // MARKER: a start or en
 const NO_VAL = {}; // NO_VAL: no previous value
 const compiled = new WeakMap<TemplateStringsArray, Compiled>();
 const views = new WeakMap<Node, Inst>();
-const fragNodes = new WeakMap<DocumentFragment, Node[]>();
+const fragNodes = new WeakMap<Node, Node[]>();
 
 const isSkip = (v: unknown) =>
   v == null || v === true || v === false;
@@ -469,13 +469,16 @@ function mountInst(result: HtmlResult, svg: boolean): Inst {
   return { strings: result.strings, nodes, parts, tops };
 }
 
+/** By shape, so it works for nodes of another window and without a global `Node`. */
+const isNode = (v: any): v is Node => v.nodeType > 0;
+
 function flatten(v: unknown, out: unknown[]): void {
   if (isSkip(v)) return;
   if (Array.isArray(v)) {
     for (let i = 0; i < v.length; i++) flatten(v[i], out);
     return;
   }
-  if (v instanceof DocumentFragment) {
+  if (isNode(v) && v.nodeType === 11) {
     let tracked = fragNodes.get(v);
     if (v.childNodes.length) {
       tracked = Array.from(v.childNodes);
@@ -559,7 +562,7 @@ function commitChild(part: PartInst, value: unknown): void {
       unused.has(slot) &&
       (slot.k === 2
         ? isHtmlResult(item) && slot.inst.strings === item.strings && slot.inst.key == key
-        : slot.k ? slot.n === item : !(item instanceof Node || isHtmlResult(item)))
+        : slot.k ? slot.n === item : !(isNode(item) || isHtmlResult(item)))
     ) {
       unused.delete(slot);
       return slot;
@@ -578,7 +581,7 @@ function commitChild(part: PartInst, value: unknown): void {
         slot = { k: 2, inst };
       }
       commitInst(slot.inst, item.values);
-    } else if (item instanceof Node) {
+    } else if (isNode(item)) {
       slot ||= { k: 1, n: item };
     } else {
       const text = String(item);

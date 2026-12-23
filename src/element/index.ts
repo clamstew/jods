@@ -208,6 +208,7 @@ export class JodsElement extends HTMLElement {
       typeof customElements !== "undefined"
     ) {
       const ctor = this as unknown as PropsCtor & { shadow?: unknown }; // ctor: element constructor
+      ensureProps(ctor); // linkedom does not read observedAttributes in define()
       const s0 = ctor.shadow; // s0: shadow at define time
       const k0 = ctor._a2k; // k0: _a2k at define time
       const p0 = ctor.props; // p0: props at define time
