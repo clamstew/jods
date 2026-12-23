@@ -70,7 +70,7 @@ export function useJods<T extends StoreState>(
   // Setup subscription to store changes
   useEffect(() => {
     // Create subscription to store changes
-    const unsubscribe = store.subscribe((_receivedState, _prevState) => {
+    const unsubscribe = store.subscribe(() => {
       setState(store.getState());
     });
 
