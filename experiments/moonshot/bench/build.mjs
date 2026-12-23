@@ -13,9 +13,23 @@ const esbuild = require("esbuild");
 mkdirSync(out, { recursive: true });
 
 const gz = (file) => gzipSync(readFileSync(file), { level: 9 }).length;
-async function bundle(entry, name, format = "iife") {
+// For one extra line in the table: the same code with every error message
+// emptied, to show how many bytes the messages are.
+const noText = {
+  name: "no-error-text",
+  setup(build) {
+    build.onLoad({ filter: /moonshot[\\/]src[\\/].*\.ts$/ }, (args) => ({
+      loader: "ts",
+      contents: readFileSync(args.path, "utf8")
+        .replace(/fail\(\s*(`[^`]*`|"[^"]*")\s*\)/g, 'fail("")')
+        .replace(/new Error\(\s*(`[^`]*`|"[^"]*")\s*\)/g, 'new Error("")'),
+    }));
+  },
+};
+async function bundle(entry, name, format = "iife", plugins = []) {
   const outfile = resolve(out, name + ".js");
   await esbuild.build({
+    plugins,
     entryPoints: [entry], outfile, bundle: true, minify: true, format, target: "es2022",
     // The repo has its own preact; make every import use the one copy next to @preact/signals.
     alias: { JODS34: jods34, preact: resolve(scratch, "node_modules/preact"), "@preact/signals": resolve(scratch, "node_modules/@preact/signals") }, logLevel: "error",
@@ -29,22 +43,19 @@ for (const impl of ["moonshot", "plain", "jods34", "preact"])
   sizes["app: " + impl] = await bundle(resolve(here, "impl", impl + ".js"), impl);
 
 // Library sizes on their own: what an app pays before it writes a line.
-const lib = async (label, code) => {
+const lib = async (label, code, plugins) => {
   const entry = resolve(out, "_entry.js");
   writeFileSync(entry, code);
-  sizes[label] = await bundle(entry, "_lib", "esm");
+  sizes[label] = await bundle(entry, "_lib", "esm", plugins);
 };
 const src = resolve(here, "../src");
 await lib("moonshot: store", `export { store, computed, json, batch, effect, onUpdate } from "${src}/core.ts"`);
 await lib("moonshot: store + html + each + JodsElement", `export { store, computed, json, batch, effect, onUpdate } from "${src}/core.ts"; export { html, each, mount, JodsElement } from "${src}/html.ts"`);
-for (const extra of ["undo", "persist", "sync"])
-  try {
-    readFileSync(`${src}/${extra}.ts`);
-    await lib(`moonshot: + ${extra}`, `export * from "${src}/core.ts"; export * from "${src}/html.ts"; export * from "${src}/${extra}.ts"`);
-  } catch {}
-try {
-  await lib("moonshot: everything", `export * from "${src}/index.ts"`);
-} catch {}
+await lib("moonshot: the same, error messages emptied", `export { store, computed, json, batch, effect, onUpdate } from "${src}/core.ts"; export { html, each, mount, JodsElement } from "${src}/html.ts"`, [noText]);
+const base = `export { store, computed, json, batch, effect, onUpdate } from "${src}/core.ts"; export { html, each, mount, JodsElement } from "${src}/html.ts";`;
+await lib("moonshot: + undo", `${base} export { undo } from "${src}/undo.ts"`);
+await lib("moonshot: + undo + persist", `${base} export { undo } from "${src}/undo.ts"; export { persist } from "${src}/persist.ts"`);
+await lib("moonshot: + undo + persist + sync (everything)", `${base} export { undo } from "${src}/undo.ts"; export { persist } from "${src}/persist.ts"; export { sync } from "${src}/sync.ts"`);
 await lib("jods 3.4: store", `export { store, computed, json, onUpdate } from "${jods34}/index.js"; export { batch } from "${jods34}/batch.js"`);
 await lib("jods 3.4: store + batch + html + element", `export { store, computed, json, onUpdate } from "${jods34}/index.js"; export { batch } from "${jods34}/batch.js"; export { html, render } from "${jods34}/html.js"; export { JodsElement } from "${jods34}/element.js"`);
 await lib("jods 3.4: + history + persist + sync", `export * from "${jods34}/index.js"; export { batch } from "${jods34}/batch.js"; export { html, render } from "${jods34}/html.js"; export { JodsElement } from "${jods34}/element.js"; export { history } from "${jods34}/history.js"; export { persist } from "${jods34}/persist.js"; export { sync } from "${jods34}/sync.js"`);

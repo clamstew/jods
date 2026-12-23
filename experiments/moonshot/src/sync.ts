@@ -184,6 +184,8 @@ export function sync(
         keys.add(op.key);
       }
     }
+    const idEdited: object[] = [];
+    for (const [t, keys] of targets) if (keys && keys.has("id")) idEdited.push(t);
     const out: Wire[] = [];
     const set = (p: Seg[], value: any, r: Reg, o?: string): void => {
       const c = tick();
@@ -211,12 +213,9 @@ export function sync(
       if (Array.isArray(v)) {
         const r = reg(p);
         let dirty = targets.has(v);
-        const rows = keyed(v);
-        if (!dirty && rows && r.list)
-          for (const x of v) {
-            const k = targets.get(x);
-            if (k && k.has("id")) dirty = true; // an id was edited: treat as remove + insert
-          }
+        // An edited id is a remove and an insert, so the list must be looked at.
+        if (!dirty && idEdited.length) dirty = idEdited.some((x) => v.includes(x));
+        const rows = !dirty && r.list ? true : keyed(v);
         if (!rows || !r.list) {
           // Not a list of rows (or not known as one yet): send it whole.
           if (dirty || has(v, targets)) set(p, v, r);
@@ -224,7 +223,10 @@ export function sync(
         }
         if (dirty) diffRows(v, r, p);
         for (const x of v) {
-          if (!fresh.has(r.k!.get(x.id)!)) visit(x, [...p, x.id], depth + 1);
+          // Most rows were not written and hold no objects: skip them cheaply.
+          let look = targets.has(x);
+          if (!look) for (const key in x) if (isObj(x[key])) { look = true; break; }
+          if (look && !(fresh.size && fresh.has(r.k!.get(x.id)!))) visit(x, [...p, x.id], depth + 1);
         }
         return;
       }

@@ -45,7 +45,19 @@ export interface SpliceOp {
 export type Listener = (ops: Op[]) => void;
 
 const hasOwn = Object.prototype.hasOwnProperty;
-const nodes = new WeakMap<object, Node>();
+/**
+ * Each object in a store carries its node under this symbol. A WeakMap
+ * would keep the objects clean, but adding 1,000 fresh objects to one
+ * costs about 0.8 ms, which was a fifth of the first render of 1,000 rows.
+ * Objects that cannot take a new key (frozen ones) go in the WeakMap.
+ */
+const NODE = Symbol("jods.node");
+const frozen = new WeakMap<object, Node>();
+function find(v: any): Node | undefined {
+  const n = v[NODE];
+  if (n !== undefined && n.raw === v) return n; // n.raw !== v: the key was copied by a spread
+  return Object.isExtensible(v) ? undefined : frozen.get(v);
+}
 
 let epoch = 1; // goes up on every write; versions are epoch values
 let stamp = 0; // one id per tracked run, to record each object once
@@ -87,6 +99,12 @@ export class Scope {
 const MANY = { gone: false };
 const CAP = 64;
 let dirty: Cell[] = []; // cells written since views last looked
+let edirty: Cell[] = []; // cells written since effects last ran
+
+function mark(c: Cell): void {
+  if (views.size > 0 && dirty.length <= CAP) dirty.push(c);
+  if (effects.size > 0 && edirty.length <= CAP) edirty.push(c);
+}
 
 function dep(c: Cell): void {
   const s = ctx!;
@@ -156,7 +174,7 @@ function adopt(v: any, root: Root): any {
   if (v === null || typeof v !== "object") return v;
   const r = v[RAW];
   if (r !== undefined) v = r;
-  const n = nodes.get(v);
+  const n = find(v);
   if (n !== undefined) {
     if (n === n.root)
       fail("A store cannot be put inside a store. Put json(other) or a plain object in.");
@@ -174,11 +192,15 @@ function adopt(v: any, root: Root): any {
 }
 
 function wrap(v: any, root: Root): any {
-  const n = nodes.get(v);
-  return n !== undefined ? n.proxy : make(v, root);
+  const n = v[NODE];
+  return n !== undefined && n.raw === v ? n.proxy : make(v, root);
 }
 
 function make(v: any, root: Root): any {
+  if (!Object.isExtensible(v)) {
+    const n = frozen.get(v);
+    if (n !== undefined) return n.proxy;
+  }
   if (Array.isArray(v)) return new ArrayNode(v, root).proxy;
   const p = Object.getPrototypeOf(v);
   if (p === Object.prototype || p === null) return new Node(v, root).proxy;
@@ -198,13 +220,14 @@ export class Node {
     this.raw = raw;
     this.root = root || (this as unknown as Root);
     this.proxy = new Proxy(raw, this as ProxyHandler<object>);
-    nodes.set(raw, this);
+    if (Object.isExtensible(raw)) (raw as any)[NODE] = this;
+    else frozen.set(raw, this);
   }
 
   /** Mark key `k` as written. `shape` is true when a key came or went. */
   touch(_k: PropertyKey, _shape: boolean): void {
     this.v = ++epoch;
-    if (dirty.length <= CAP) dirty.push(this);
+    mark(this);
   }
 
   get(t: any, k: PropertyKey): any {
@@ -221,7 +244,14 @@ export class Node {
 
   ownKeys(t: any): (string | symbol)[] {
     if (ctx !== null) dep(this);
-    return Reflect.ownKeys(t);
+    const keys = Reflect.ownKeys(t);
+    const i = keys.lastIndexOf(NODE);
+    if (i >= 0) keys.splice(i, 1);
+    return keys;
+  }
+
+  preventExtensions(): boolean {
+    return fail("Objects in a store cannot be frozen or sealed. Freeze a copy: Object.freeze(json(x)).");
   }
 
   set(t: any, k: PropertyKey, val: any): boolean {
@@ -289,12 +319,8 @@ export class Root extends Node {
   touch(k: PropertyKey, shape: boolean): void {
     const c = this.cells[k];
     ++epoch;
-    if (dirty.length <= CAP) {
-      if (c !== undefined) dirty.push(c);
-      if (shape) dirty.push(this);
-    }
-    if (c !== undefined) c.v = epoch;
-    if (shape) this.v = epoch;
+    if (c !== undefined) ((c.v = epoch), mark(c));
+    if (shape) ((this.v = epoch), mark(this));
   }
 
   pc(k: PropertyKey): number | undefined {
@@ -335,7 +361,7 @@ const HOLES =
   "Arrays cannot have holes. Use push() to add and splice(i, 1) to remove.";
 
 function nodeOf(proxy: any): ArrayNode {
-  return nodes.get(proxy[RAW]) as ArrayNode;
+  return proxy[RAW][NODE] as ArrayNode;
 }
 
 /** The one place a list changes length or order. */
@@ -578,12 +604,12 @@ export function store<T extends object>(init: T): T {
   const p = Object.getPrototypeOf(init);
   if (p !== Object.prototype && p !== null)
     fail(`store() needs a plain object, got ${init.constructor?.name}. Use store({ ... }).`);
-  if (nodes.has(init)) fail("This object is already inside a store. Copy it first: store({ ...obj }).");
+  if (find(init)) fail("This object is already inside a store. Copy it first: store({ ...obj }).");
   return new Root(init, null).proxy;
 }
 
 function rootOf(s: any, who: string): Root {
-  const n = s && typeof s === "object" ? nodes.get(s[RAW]) : undefined;
+  const n = s && typeof s === "object" && s[RAW] ? find(s[RAW]) : undefined;
   if (!n || n.root !== n)
     fail(`${who}: the first argument must be a store made by store().`);
   return n as Root;
@@ -597,7 +623,7 @@ export function raw<T>(x: T): T {
 
 /** The node of an object in a store, or undefined. For undo, saving, sync. */
 export function nodeFor(x: any): Node | undefined {
-  return x !== null && typeof x === "object" ? nodes.get(raw(x)) : undefined;
+  return x !== null && typeof x === "object" ? find(raw(x)) : undefined;
 }
 
 /** After a deleted key is put back, move it to where it was among the keys. */
@@ -711,8 +737,15 @@ function drain(): void {
           }
         i = j;
       }
-      for (const e of effects)
-        if (stale(e.s))
+      // Same shortcut as tick(): when every written cell has one known
+      // reader, only those effects are looked at.
+      const d = edirty;
+      edirty = [];
+      const work: any[] = [];
+      let fast = d.length <= CAP;
+      for (let i = 0; fast && i < d.length; i++) fast = collect(d[i], work, 0);
+      for (const e of fast ? work : effects)
+        if (e instanceof Effect && effects.has(e) && stale(e.s))
           try {
             e.go();
           } catch (x) {
@@ -736,20 +769,20 @@ function tick(): void {
   const d = dirty;
   dirty = [];
   let fast = d.length <= CAP;
-  const work = new Set<{ wake(): void }>();
+  const work: { wake(): void }[] = []; // may name a reader twice; waking twice is harmless
   for (let i = 0; fast && i < d.length; i++) fast = collect(d[i], work, 0);
   if (fast) for (const w of work) w.wake();
   else for (const v of views) v.refresh();
 }
 
-function collect(c: Cell, work: Set<any>, n: number): boolean {
+function collect(c: Cell, work: any[], n: number): boolean {
   const o = c.o;
   if (o === null || o.gone) return true;
   if (o === MANY || n > 50) return false;
   const t = o.own;
-  if (t === null) return true; // an effect: the flush already ran it
+  if (t === null) return true;
   if (t instanceof Computed) return collect(t, work, n + 1);
-  work.add(t);
+  work.push(t);
   return true;
 }
 
@@ -790,7 +823,9 @@ class Effect {
   fn: () => void;
   constructor(fn: () => void) {
     this.fn = fn;
+    this.s.own = this;
   }
+  wake(): void {} // effects run in the flush, before any repaint
   go(): void {
     run(this.s, this.fn);
   }
@@ -802,7 +837,10 @@ export function effect(fn: () => void): () => void {
   const e = new Effect(fn);
   e.go();
   effects.add(e);
-  return () => effects.delete(e);
+  return () => {
+    e.s.gone = true;
+    effects.delete(e);
+  };
 }
 
 /** A plain deep copy, with computed values worked out. */
@@ -819,11 +857,11 @@ function copy(v: any, path: any[], root: Root | undefined): any {
     if (p !== Object.prototype && p !== null) return v;
   }
   if (path.includes(v)) fail("json(): the data contains a cycle.");
-  let n = nodes.get(v);
+  let n = find(v);
   if (n !== undefined) root = n.root;
   // Inside a computed, effect or render, a copy still counts as a read.
   if (ctx !== null && root !== undefined) {
-    if (n === undefined) (wrap(v, root), (n = nodes.get(v)));
+    if (n === undefined) (wrap(v, root), (n = find(v)));
     dep(n!);
   }
   path.push(v);
