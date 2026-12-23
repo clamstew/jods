@@ -16,11 +16,19 @@ export type HtmlResult = {
   [jodsRender](root: ParentNode): void;
 };
 
-const htmlProto = {
-  [jodsRender](this: HtmlResult, root: ParentNode): void {
+/**
+ * What `html` returns. Only `html` makes these, so `instanceof` tells a real
+ * result from data that merely has `strings` and `values` (parsed JSON).
+ */
+class Result {
+  constructor(
+    readonly strings: TemplateStringsArray,
+    readonly values: readonly unknown[]
+  ) {}
+  [jodsRender](root: ParentNode): void {
     render(root, this);
-  },
-};
+  }
+}
 
 type AttrPart = {
   t: 1; // t: part kind
@@ -77,7 +85,6 @@ const MARK = "data-" + M; // MARK: marker attribute
 const START = M + "#"; // START: start comment prefix
 const END = "/" + START; // END: end comment prefix
 const NO_VAL = {}; // NO_VAL: no previous value
-const branded = new WeakSet<object>();
 const compiled = new WeakMap<TemplateStringsArray, Compiled>();
 const views = new WeakMap<Node, Inst>();
 const fragNodes = new WeakMap<DocumentFragment, Node[]>();
@@ -497,7 +504,7 @@ function flatten(v: unknown, out: unknown[]): void {
 }
 
 function isHtmlResult(v: unknown): v is HtmlResult {
-  return !!v && typeof v === "object" && branded.has(v as object);
+  return v instanceof Result;
 }
 
 function place(parent: Node, node: Node, cursor: Node | null): Node | null {
@@ -676,12 +683,7 @@ export function html(
   strings: TemplateStringsArray,
   ...values: unknown[]
 ): HtmlResult {
-  const result = Object.assign(Object.create(htmlProto), {
-    strings,
-    values,
-  }) as HtmlResult;
-  branded.add(result);
-  return result;
+  return new Result(strings, values);
 }
 
 /**
