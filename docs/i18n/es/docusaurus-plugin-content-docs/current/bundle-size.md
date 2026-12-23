@@ -33,7 +33,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
 | `jods/react` | `jods/react` | 9.43 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.38 kB | `preact` |
-| `jods/remix` | `jods/remix` | 13.33 kB | `react`, `@remix-run/*` |
+| `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 13.35 kB | `react`, `react-router` |
 
 :::note
