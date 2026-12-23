@@ -29,6 +29,7 @@ export function deletePropertyTrap<T extends StoreState>(
     bumpKeys(sc.ks); // ks: keysSignal
   });
   announce(sc, key, isBatchingStore(sc), held);
-  pruneIdleTombstones(sc, read.__del); // __del: tombstone, [key]
+  // A subscriber may have added the key again by now.
+  if (read.__del) pruneIdleTombstones(sc, read.__del); // __del: tombstone, [key]
   return true;
 }
