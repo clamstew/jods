@@ -247,7 +247,10 @@ describe("JodsElement this.signal", () => {
 
   it("still aborts when ondisconnect throws", () => {
     class El extends JodsElement {
+      failed = false;
       ondisconnect() {
+        if (this.failed) return; // removed again after the test
+        this.failed = true;
         throw new Error("from ondisconnect");
       }
     }
