@@ -42,7 +42,8 @@ describe("jods/html @event", () => {
     const view = (n: number) => html`<button @click=${() => n}>x</button>`;
     render(root, view(1));
     const btn = root.querySelector("button")!;
-    const on = (spy: typeof add) => spy.mock.instances.filter((t) => t === btn).length;
+    const on = (spy: typeof add) =>
+      (spy.mock.instances as unknown[]).filter((t) => t === btn).length;
     expect(on(add)).toBe(1);
     for (let n = 2; n < 6; n++) render(root, view(n));
     expect(on(add)).toBe(1);
@@ -56,7 +57,8 @@ describe("jods/html @event", () => {
     const view = (h: unknown) => html`<button @click=${h}>x</button>`;
     render(root, view(fn));
     const btn = root.querySelector("button")!;
-    const on = (spy: typeof add) => spy.mock.instances.filter((t) => t === btn).length;
+    const on = (spy: typeof add) =>
+      (spy.mock.instances as unknown[]).filter((t) => t === btn).length;
 
     for (const off of [null, undefined, false]) {
       render(root, view(off));
