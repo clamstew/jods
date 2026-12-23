@@ -81,18 +81,16 @@ export function useJodsStore<T extends StoreState>(store: any): T {
       typeof storeRef.current.store.subscribe === "function"
     ) {
       const actualStore = storeRef.current.store;
-      const unsubscribe = actualStore.subscribe(
-        (_newState: T, _prevState: T) => {
-          setState(actualStore.getState());
-        }
-      );
+      const unsubscribe = actualStore.subscribe(() => {
+        setState(actualStore.getState());
+      });
       // Ensure state is current if subscribe doesn't fire immediately or store changed before effect
       setState(actualStore.getState());
       return unsubscribe;
     }
     // Fallback for direct store instance if not wrapped (consistent with useState logic)
     if (typeof store.subscribe === "function") {
-      const unsubscribe = store.subscribe((_newState: T, _prevState: T) => {
+      const unsubscribe = store.subscribe(() => {
         setState(store.getState());
       });
       setState(store.getState());
