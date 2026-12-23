@@ -75,6 +75,7 @@ type Inst = {
   strings: TemplateStringsArray;
   nodes: Node[];
   parts: PartInst[];
+  tops?: Map<Node, PartInst>; // tops: start marker to part, for holes at the root
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -438,10 +439,12 @@ function mountInst(result: HtmlResult, svg: boolean): Inst {
   for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
   const at = proto.at;
   const parts: PartInst[] = [];
+  const nodes = Array.from(root.childNodes);
+  let tops: Map<Node, PartInst> | undefined;
   for (let p = 0; p < c.parts.length; p++) {
     const part = c.parts[p];
     const node = found[at[p * 2]];
-    parts.push({
+    const inst: PartInst = {
       t: part.t,
       i: part.i,
       c: part as AttrPart,
@@ -452,9 +455,14 @@ function mountInst(result: HtmlResult, svg: boolean): Inst {
       slots: [],
       handler: null,
       handleEvent: onEvent,
-    });
+    };
+    parts.push(inst);
+    // A child hole at the template's root: its content sits between root nodes.
+    if (!part.t && nodes.includes(node as ChildNode)) {
+      (tops ||= new Map()).set(node!, inst);
+    }
   }
-  return { strings: result.strings, nodes: Array.from(root.childNodes), parts };
+  return { strings: result.strings, nodes, parts, tops };
 }
 
 function flatten(v: unknown, out: unknown[]): void {
@@ -487,13 +495,26 @@ function place(parent: Node, node: Node, cursor: Node | null): Node | null {
   return cursor;
 }
 
-function removeSlot(slot: Slot): void {
-  if (slot.k === 2) {
-    const ns = slot.inst.nodes;
-    for (let i = 0; i < ns.length; i++) ns[i].parentNode?.removeChild(ns[i]);
-  } else {
-    slot.n.parentNode?.removeChild(slot.n);
+/**
+ * Call `fn` with each of a slot's nodes, in order. A hole at the root of a
+ * nested template keeps its content between two of the instance's own nodes,
+ * so that content counts as the slot's nodes too.
+ */
+function eachNode(slot: Slot, fn: (node: Node) => void): void {
+  if (slot.k !== 2) return fn(slot.n);
+  const inst = slot.inst;
+  for (const node of inst.nodes) {
+    fn(node);
+    inst.tops?.get(node)?.slots.forEach((inner) => eachNode(inner, fn));
   }
+}
+
+function removeNode(node: Node): void {
+  node.parentNode?.removeChild(node);
+}
+
+function removeSlot(slot: Slot): void {
+  eachNode(slot, removeNode);
 }
 
 function commitChild(part: PartInst, value: unknown): void {
@@ -543,15 +564,10 @@ function commitChild(part: PartInst, value: unknown): void {
   for (let i = items.length; i < prev.length; i++) removeSlot(prev[i]);
 
   let cursor: Node | null = start.nextSibling;
-  for (let i = 0; i < next.length; i++) {
-    const slot = next[i];
-    if (slot.k === 2) {
-      const ns = slot.inst.nodes;
-      for (let n = 0; n < ns.length; n++) cursor = place(parent, ns[n], cursor);
-    } else {
-      cursor = place(parent, slot.n, cursor);
-    }
-  }
+  const put = (node: Node) => {
+    cursor = place(parent, node, cursor);
+  };
+  for (let i = 0; i < next.length; i++) eachNode(next[i], put);
   while (cursor && cursor !== end) {
     const n = cursor.nextSibling;
     parent.removeChild(cursor);
