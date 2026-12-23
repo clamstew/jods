@@ -240,7 +240,7 @@ export default function JodsElement(): React.ReactElement {
                   id="homepage.element.lead.sentence4.suffix"
                   description="Element section lead sentence 4 size note"
                 >
-                  (522 B gzip).
+                  (554 B gzip).
                 </Translate>
               </span>
             </p>

@@ -81,7 +81,7 @@ Native custom elements that bridge plain jods stores into the DOM. `JodsElement.
 
 Three paths in recommended order. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
-#### 1. `jods/html` - recommended default (**2.93 kB** standalone / **4.68 kB** with `jods/element`, **0 B** when unused)
+#### 1. `jods/html` - recommended default (**2.97 kB** standalone / **4.68 kB** with `jods/element`, **0 B** when unused)
 
 ```js
 // counter-card.ts
@@ -149,7 +149,7 @@ XCounter.define("x-counter");
 
 Prefer `MyEl.define("tag")` after the class body. Explicit `store` / `stores` remain supported for custom stores and for stores that should repaint even when a given render does not read them.
 
-Keyed lists (TodoList, feeds) use optional `jods/list` (**522 B**). `reconcileList(parent, items, keyOf, render)` reuses row nodes across reorder, insert, and delete.
+Keyed lists (TodoList, feeds) use optional `jods/list` (**554 B**). `reconcileList(parent, items, keyOf, render)` reuses row nodes across reorder, insert, and delete.
 
 See [Using jods with Web Components](https://jods.run/guides/web-components).
 
@@ -166,9 +166,9 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.87 kB** (`{ store }`); full main **6.67 kB** | [API](https://jods.run/api-reference) |
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.78 kB** | [Batch](https://jods.run/batch) |
 | `jods/element` | `JodsElement`, `define` | **1.96 kB** | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | **2.93 kB** | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html` | `html` | **2.97 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/h` | `h` | **401 B** | [Web Components](https://jods.run/guides/web-components) |
-| `jods/list` | `reconcileList` | **522 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
+| `jods/list` | `reconcileList` | **554 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | **3.74 kB** | [Time-travel](https://jods.run/time-travel-debugging) |
 | `jods/persist` | `persist` | **4.01 kB** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/local` | `persist` (lean `localStorage`) | **709 B** | [Persistence](https://jods.run/state-persistence) |
