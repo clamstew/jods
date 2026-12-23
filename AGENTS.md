@@ -2,6 +2,8 @@
 
 Guidance for coding agents working in **jods** (JSON On Demand Store / JavaScript Object Dynamics System).
 
+What jods is for, and what wins when goals conflict: [CONSTITUTION.md](./CONSTITUTION.md). Read it before proposing a feature or a trade-off.
+
 Human contributors: see [CONTRIBUTING.md](./CONTRIBUTING.md) for the full process. Prefer this file for setup, layout, and commands; prefer CONTRIBUTING for review and PR detail.
 
 ## What this is

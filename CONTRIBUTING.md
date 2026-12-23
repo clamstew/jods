@@ -1,6 +1,6 @@
 # Contributing to jods
 
-Thank you for your interest in contributing to jods! This document covers how to open pull requests, what CI expects, and how reviews are handled.
+Thank you for your interest in contributing to jods! This document covers how to open pull requests, what CI expects, and how reviews are handled. For the goals of the project, read [CONSTITUTION.md](./CONSTITUTION.md).
 
 ## Code of Conduct
 
