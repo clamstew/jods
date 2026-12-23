@@ -31,7 +31,7 @@ class Result {
 }
 
 type AttrPart = {
-  t: 1; // t: part kind
+  t: 1 | 2 | 3 | 4; // t: part kind (attribute, boolean, property, event)
   i: number; // i: template value index
   name: string;
   el: number; // el: element index
@@ -40,14 +40,12 @@ type AttrPart = {
   whole: boolean;
 };
 
-type BoundPart = {
-  t: 0 | 2 | 3 | 4; // t: part kind
+type ChildPart = {
+  t: 0; // t: part kind (child)
   i: number; // i: template value index
-  name?: string;
-  el?: number; // el: element index
 };
 
-type TplPart = AttrPart | BoundPart;
+type TplPart = AttrPart | ChildPart;
 
 type Compiled = {
   markup: string;
@@ -84,6 +82,7 @@ const M = "j" + Math.random().toString(36).slice(2, 8); // M: marker prefix
 const MARK = "data-" + M; // MARK: marker attribute
 const START = M + "#"; // START: start comment prefix
 const END = "/" + START; // END: end comment prefix
+const MARKER = new RegExp("^(/?)" + START + "(\\d+)$"); // MARKER: a start or end comment
 const NO_VAL = {}; // NO_VAL: no previous value
 const compiled = new WeakMap<TemplateStringsArray, Compiled>();
 const views = new WeakMap<Node, Inst>();
@@ -146,29 +145,17 @@ function compile(strings: TemplateStringsArray): Compiled {
       pending = "";
       const prefix = attrName[0];
       const el = markEl();
-      if (prefix === "?" || prefix === "." || prefix === "@") {
-        parts.push({
-          t: prefix === "?" ? 2 : prefix === "." ? 3 : 4,
-          i: holes[0],
-          name: attrName.slice(1),
-          el,
-        });
-      } else {
-        const whole =
-          holes.length === 1 &&
-          strs.length === 2 &&
-          strs[0] === "" &&
-          strs[1] === "";
-        parts.push({
-          t: 1,
-          i: holes[0],
-          name: attrName,
-          el,
-          holes: holes.slice(),
-          strs: strs.slice(),
-          whole,
-        });
-      }
+      // 1 attribute, 2 boolean (?), 3 property (.), 4 event (@)
+      const t = ("?.@".indexOf(prefix) + 2) as 1 | 2 | 3 | 4;
+      parts.push({
+        t,
+        i: holes[0],
+        name: t > 1 ? attrName.slice(1) : attrName,
+        el,
+        holes,
+        strs,
+        whole: holes.length < 2 && !strs[0] && !strs[1],
+      });
     }
     holes = [];
     strs = [""];
@@ -413,39 +400,31 @@ function parse(c: Compiled, svg: boolean): Proto {
   t.innerHTML = wrap ? "<svg>" + c.markup + "</svg>" : c.markup;
   const root = wrap ? t.content.firstChild! : t.content;
   const els: number[] = [];
-  const starts = new Map<number, number>();
-  const ends = new Map<number, number>();
+  const starts: number[] = [];
+  const ends: number[] = [];
   const w = walkFrom(root);
   let node: Node | null;
   let n = 0;
   for (; (node = w.nextNode()); n++) {
     if (node.nodeType === 1) {
-      const el = node as Element;
-      const mark = el.getAttribute(MARK);
+      const mark = (node as Element).getAttribute(MARK);
       if (mark != null) {
         els[+mark] = n;
-        el.removeAttribute(MARK);
+        (node as Element).removeAttribute(MARK);
       }
     } else {
-      const d = (node as Comment).data;
-      const close = d[0] === "/";
-      const pre = close ? END : START;
-      const rest = d.slice(pre.length);
-      if (d.indexOf(pre) === 0 && /^\d+$/.test(rest)) {
-        const id = +rest;
-        if (close) {
-          if (starts.has(id) && !ends.has(id)) ends.set(id, n);
-        } else if (!starts.has(id)) starts.set(id, n);
+      // The first start and the first end after it win.
+      const m = MARKER.exec((node as Comment).data);
+      if (m) {
+        if (!m[1]) starts[+m[2]] ??= n;
+        else if (starts[+m[2]] != null) ends[+m[2]] ??= n;
       }
     }
   }
   const at: number[] = [];
   for (const part of c.parts) {
     // A hole in raw text or inside <template> has no nodes: index n finds none.
-    at.push(
-      (part.t ? els[part.el!] : starts.get(part.i)) ?? n,
-      ends.get(part.i) ?? n
-    );
+    at.push((part.t ? els[part.el] : starts[part.i]) ?? n, ends[part.i] ?? n);
   }
   return { root, at, n };
 }
@@ -459,14 +438,14 @@ function mountInst(result: HtmlResult, svg: boolean): Inst {
   const cache = c.tpl || (c.tpl = []);
   const proto = cache[+svg] || (cache[+svg] = parse(c, svg));
   const root = proto.root.cloneNode(true);
-  const found: (Node | null)[] = [];
+  const found: (Node | null)[] = []; // found: clone nodes by position
   const w = walkFrom(root);
   for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
   const at = proto.at;
   const parts: PartInst[] = [];
   for (let p = 0; p < c.parts.length; p++) {
     const part = c.parts[p];
-    const node = found[at[p * 2]] || undefined;
+    const node = found[at[p * 2]];
     parts.push({
       t: part.t,
       i: part.i,
@@ -474,7 +453,7 @@ function mountInst(result: HtmlResult, svg: boolean): Inst {
       prev: NO_VAL,
       el: node as Element,
       start: node as Comment,
-      end: (found[at[p * 2 + 1]] || undefined) as Comment,
+      end: found[at[p * 2 + 1]] as Comment,
       slots: [],
       handler: null,
       handleEvent: onEvent,
