@@ -23,7 +23,8 @@ type Spec =
   | { t: "list"; rows: { k: Prim; child: Spec }[] }
   | { t: "table"; rows: { id: number; label: string; sel: boolean }[] }
   | { t: "svg"; xs: number[]; child: Spec }
-  | { t: "pair"; a: Spec; b: Spec };
+  | { t: "pair"; a: Spec; b: Spec }
+  | { t: "bare"; a: Spec; b: Spec };
 
 /** Canonical tree: [tag, sorted attributes, children] or merged text. */
 type Canon = string | [string, string[], Canon[]];
@@ -103,6 +104,8 @@ function model(s: Spec, svg = false): Canon[] {
           el("svg:foreignObject", [], model(s.child, false)),
         ]),
       ];
+    case "bare":
+      return [...model(s.a, svg), el(ns("hr"), [], []), ...model(s.b, svg)];
     case "pair":
       return [
         el(ns("div"), ["class=pair"], [...model(s.a, svg), el(ns("hr"), [], []), ...model(s.b, svg)]),
@@ -137,6 +140,9 @@ function view(s: Spec): unknown {
       return html`<svg><g>${s.xs.map(
         (x) => html`<circle cx=${x} r="1"></circle>`
       )}</g><foreignObject>${view(s.child)}</foreignObject></svg>`;
+    case "bare":
+      // Holes at the root of a nested template.
+      return html`${view(s.a)}<hr />${view(s.b)}`;
     case "pair":
       return html`<div class="pair">${view(s.a)}<hr />${view(s.b)}</div>`;
   }
@@ -182,7 +188,7 @@ function generator(rand: () => number) {
         rows: many(5, () => ({ id: pick(50), label: String(prim()), sel: rand() < 0.3 })),
       };
     if (r < 0.92) return { t: "svg", xs: many(4, () => pick(9)), child: spec(d - 1) };
-    return { t: "pair", a: spec(d - 1), b: spec(d - 1) };
+    return { t: r < 0.96 ? "pair" : "bare", a: spec(d - 1), b: spec(d - 1) };
   };
   /** New values in the same shape: every element must keep its node. */
   const retouch = (s: Spec): Spec => {
@@ -203,7 +209,8 @@ function generator(rand: () => number) {
       case "svg":
         return { t: "svg", xs: s.xs.map(() => pick(9)), child: retouch(s.child) };
       case "pair":
-        return { t: "pair", a: retouch(s.a), b: retouch(s.b) };
+      case "bare":
+        return { t: s.t, a: retouch(s.a), b: retouch(s.b) };
     }
   };
   return { spec, retouch, rand };
