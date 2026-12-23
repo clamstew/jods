@@ -49,7 +49,7 @@ Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/
 | Tool | Purpose |
 | --- | --- |
 | `get_jods_api` | Exact TypeScript exports from `dist/*.d.ts` |
-| `get_jods_example` | Short jods@3.4.0 examples |
+| `get_jods_example` | Short examples |
 | `recommend_jods_pattern` | Role-based helper choice, bundle impact, and what costs least at run time |
 | `plan_jods_setup` | Setup questions, imports, gzip budget, starter snippet |
 | `check_jods_usage` | Structured snippet findings |
@@ -62,9 +62,9 @@ Agent rendering precedence:
 2. `jods/html` for inspectors, modals, and forms that must keep focus
 3. plain `jods/element` for tiny leaves or canvas/SVG work
 
-`JodsElement.render()` auto-tracks store reads in jods@3.4.0. Prefer `ClassName.define("...")` after the class body. If you register inside the class, place `static { this.define("..."); }` after `static props` and `static shadow`. Treat `static props` array/object defaults as read-only. Opt in with `static hydrate = true` to keep existing Light DOM or open Declarative Shadow DOM until the first update; pair open DSD with `static shadow = true` (development warns if an open `shadowRoot` exists without it).
+`JodsElement.render()` auto-tracks store reads. Prefer `ClassName.define("...")` after the class body. If you register inside the class, place `static { this.define("..."); }` after `static props` and `static shadow`. Treat `static props` array/object defaults as read-only. Opt in with `static hydrate = true` to keep existing Light DOM or open Declarative Shadow DOM until the first update; pair open DSD with `static shadow = true` (development warns if an open `shadowRoot` exists without it).
 
-`estimate_bundle_size` gzips each published `dist/` file, including local ESM chunks. Those figures are unbundled estimates. The same response includes size-limit production numbers: `{ store }` is 4.87 kB and the full main entry is 6.67 kB. The unbundled jods main entry is larger (about 11.57 kB) because unused exports and separate chunks remain.
+`estimate_bundle_size` gzips each published `dist/` file, including local ESM chunks. Those figures are unbundled estimates. The same response includes size-limit production numbers: `{ store }` is 4.95 kB and the full main entry is 6.70 kB. The unbundled jods main entry is larger (about 11.57 kB) because unused exports and separate chunks remain.
 
 `compare_migration_size` baselines are versioned minified+gzipped production bundles: React + Zustand 69.26 kB, React + Redux Toolkit 73.43 kB, Lit 5.83 kB, Preact + Signals 7.93 kB. They are not single-file `node_modules` gzip sizes.
 
