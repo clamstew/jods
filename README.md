@@ -163,14 +163,14 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 
 | Subpath | Key exports | Size (gzip) | Docs |
 | --- | --- | ---: | --- |
-| `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.87 kB** (`{ store }`); full main **6.67 kB** | [API](https://jods.run/api-reference) |
+| `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.87 kB** (`{ store }`); full main **6.66 kB** | [API](https://jods.run/api-reference) |
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.78 kB** | [Batch](https://jods.run/batch) |
 | `jods/element` | `JodsElement`, `define` | **1.96 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | **2.93 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/h` | `h` | **401 B** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | **522 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
-| `jods/history` | `history` | **3.74 kB** | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/persist` | `persist` | **4.01 kB** | [Persistence](https://jods.run/state-persistence) |
+| `jods/history` | `history` | **3.17 kB** | [Time-travel](https://jods.run/time-travel-debugging) |
+| `jods/persist` | `persist` | **3.95 kB** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/local` | `persist` (lean `localStorage`) | **709 B** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/session` | `persist` (lean `sessionStorage`) | **709 B** | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | **1.05 kB** | [Persistence](https://jods.run/state-persistence) |

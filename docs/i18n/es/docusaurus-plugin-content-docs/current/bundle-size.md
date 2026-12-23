@@ -16,14 +16,14 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | Entrada | Importación | Gzip | Peers excluidos |
 | --- | --- | ---: | --- |
 | Núcleo `{ store }` | `import { store } from "jods"` | **4.87 kB** | - |
-| `jods` principal completo | `import * from "jods"` | 6.67 kB | - |
+| `jods` principal completo | `import * from "jods"` | 6.66 kB | - |
 | `jods/batch` | `jods/batch` | 1.78 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 3.74 kB | - |
-| `jods/persist` | `jods/persist` | 4.01 kB | - |
+| `jods/history` | `jods/history` | 3.17 kB | - |
+| `jods/persist` | `jods/persist` | 3.95 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
@@ -50,7 +50,7 @@ Las importaciones por subruta son amigables con el tree-shaking e independientes
 import { store, computed, json } from "jods";
 ```
 
-**4.87 kB** gzip para `{ store }` (la entrada principal completa es **6.67 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.78 kB**) solo cuando necesites actualizaciones coalescidas.
+**4.87 kB** gzip para `{ store }` (la entrada principal completa es **6.66 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.78 kB**) solo cuando necesites actualizaciones coalescidas.
 
 ### Store + Web Components / plantillas HTML
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Enlace con React (**9.42 kB**, sin contar React) + persist (**4.01 kB**) + history (**3.74 kB**), encima del store núcleo que ya usas.
+Enlace con React (**9.42 kB**, sin contar React) + persist (**3.95 kB**) + history (**3.17 kB**), encima del store núcleo que ya usas.
 
 ### React Router / Remix full-stack
 

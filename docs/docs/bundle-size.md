@@ -16,14 +16,14 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | Entry | Import | Gzipped | Peers excluded |
 | --- | --- | ---: | --- |
 | Core `{ store }` | `import { store } from "jods"` | **4.87 kB** | - |
-| Full main `jods` | `import * from "jods"` | 6.67 kB | - |
+| Full main `jods` | `import * from "jods"` | 6.66 kB | - |
 | `jods/batch` | `jods/batch` | 1.78 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 3.74 kB | - |
-| `jods/persist` | `jods/persist` | 4.01 kB | - |
+| `jods/history` | `jods/history` | 3.17 kB | - |
+| `jods/persist` | `jods/persist` | 3.95 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
@@ -50,7 +50,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**4.87 kB** gzipped for `{ store }` (full main is **6.67 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.78 kB**) only when you need coalesced updates.
+**4.87 kB** gzipped for `{ store }` (full main is **6.66 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.78 kB**) only when you need coalesced updates.
 
 ### Store + Web Components / HTML templates
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**9.42 kB**, React itself not counted) + persist (**4.01 kB**) + history (**3.74 kB**), on top of the core store you already use.
+React binding (**9.42 kB**, React itself not counted) + persist (**3.95 kB**) + history (**3.17 kB**), on top of the core store you already use.
 
 ### Full-stack React Router / Remix
 

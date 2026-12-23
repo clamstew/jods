@@ -16,14 +16,14 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](./benchmarks). 
 | Entrée | Import | Gzip | Peers exclus |
 | --- | --- | ---: | --- |
 | Cœur `{ store }` | `import { store } from "jods"` | **4.87 kB** | - |
-| `jods` principal complet | `import * from "jods"` | 6.67 kB | - |
+| `jods` principal complet | `import * from "jods"` | 6.66 kB | - |
 | `jods/batch` | `jods/batch` | 1.78 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 2.93 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
-| `jods/history` | `jods/history` | 3.74 kB | - |
-| `jods/persist` | `jods/persist` | 4.01 kB | - |
+| `jods/history` | `jods/history` | 3.17 kB | - |
+| `jods/persist` | `jods/persist` | 3.95 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 709 B | - |
 | `jods/persist/session` | `jods/persist/session` | 709 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.05 kB | - |
@@ -50,7 +50,7 @@ Les imports par sous-chemin sont favorables au tree-shaking et indépendants des
 import { store, computed, json } from "jods";
 ```
 
-**4.87 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.67 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.78 kB**) seulement quand vous avez besoin de mises à jour coalescées.
+**4.87 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.66 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.78 kB**) seulement quand vous avez besoin de mises à jour coalescées.
 
 ### Store + Web Components / modèles HTML
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Liaison React (**9.42 kB**, React lui-même non compté) + persist (**4.01 kB**) + history (**3.74 kB**), en plus du store cœur que vous utilisez déjà.
+Liaison React (**9.42 kB**, React lui-même non compté) + persist (**3.95 kB**) + history (**3.17 kB**), en plus du store cœur que vous utilisez déjà.
 
 ### React Router / Remix full-stack
 
