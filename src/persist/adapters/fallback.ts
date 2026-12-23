@@ -72,6 +72,7 @@ export function createFallbackStorage(
   return {
     async getItem(key) {
       let lastError: unknown;
+      let hidden = false; // a storage that had answered for this key fails now
 
       // Try each storage in order
       for (const storage of availableStorages) {
@@ -84,15 +85,19 @@ export function createFallbackStorage(
         } catch (error) {
           // Continue to next storage on error
           const seen = reads.get(storage)!;
-          if (!seen.has(key)) seen.set(key, false);
+          if (seen.get(key)) hidden = true;
+          else seen.set(key, false);
           lastError = error;
         }
       }
 
       // Final fallback to memory storage
       const value = await memoryStorage.getItem(key);
-      // With no storage left to save to, saying "nothing stored" would hide it
-      if (value === null && lastError && availableStorages.every((s) => isUnread(s, key)))
+      // "Nothing stored" would hide data that the next save replaces
+      if (
+        value === null &&
+        (hidden || (lastError && availableStorages.every((s) => isUnread(s, key))))
+      )
         throw lastError;
       return value;
     },

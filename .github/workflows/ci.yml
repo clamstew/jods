@@ -52,6 +52,9 @@ jobs:
       - name: Verify debug calls stripped from dist
         run: pnpm check:debug-stripped
 
+      - name: Check React entries load in ESM
+        run: pnpm check:react-esm
+
       - name: Verify GitHub-style install builds dist entry points
         run: pnpm check:github-install
 

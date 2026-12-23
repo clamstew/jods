@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
+import { computed } from "../../computed";
 import { json } from "../../json";
 import { clearPersisted, persist } from "../../persist";
 import {
@@ -264,12 +265,57 @@ describe("jods/persist after a failed load", () => {
     const storage = createFallbackStorage([flaky]);
     await storage.getItem("a");
     down = "a"; // one failed read after a good one
-    await Promise.resolve(storage.getItem("a")).catch(() => {});
+    await expect(storage.getItem("a")).rejects.toThrow("boom");
     down = "b"; // never read
-    await Promise.resolve(storage.getItem("b")).catch(() => {});
+    await expect(storage.getItem("b")).rejects.toThrow("boom");
     await storage.setItem("a", "new a");
     await storage.setItem("b", "new b");
     expect(m.data).toEqual({ a: "new a", b: '{"n":1}' });
+  });
+
+  it("createFallbackStorage backs up what a failed read hid, with a spare too", async () => {
+    const m = memory({ doc: GOOD });
+    let down = false;
+    const api = {
+      ...m.storage,
+      getItem: (k: string) => (down ? boom() : m.storage.getItem(k)),
+    };
+    const storage = createFallbackStorage([api, memory({}).storage]);
+    (await persist(storage, store<any>({ n: 0 }), { key: "doc" }))();
+    down = true;
+    const s = store<any>({ n: 0 });
+    const errors: unknown[] = [];
+    const stop = await persist(storage, s, {
+      key: "doc",
+      debounceMs: 0,
+      onError: (_e, op) => void errors.push(op),
+    });
+    down = false;
+    s.n = 7;
+    await vi.advanceTimersByTimeAsync(200);
+    stop();
+    expect(errors).toEqual(["load"]);
+    expect(JSON.parse(m.data["doc.backup"]).todos).toEqual(["a", "b"]);
+  });
+
+  it("loads async data when a computed fails on the default state", async () => {
+    const m = memory({ k: '{"user":{"name":"ann"},"theme":"dark"}' });
+    const s = store<any>({ user: null, theme: "light" });
+    s.shout = computed(() => s.user.name.toUpperCase());
+    const storage = { ...m.storage, getItem: async (k: string) => m.storage.getItem(k) };
+    const stop = await persist(storage, s, { key: "k", debounceMs: 0 });
+    expect([s.theme, s.shout]).toEqual(["dark", "ANN"]);
+    s.theme = "blue";
+    await vi.advanceTimersByTimeAsync(200);
+    stop();
+    expect(JSON.parse(m.data.k).theme).toBe("blue");
+  });
+
+  it("clearPersisted throws when the backup can be read but not removed", () => {
+    const m = memory({ k: GOOD, "k.backup": GOOD });
+    const removeItem = (k: string) =>
+      k === "k.backup" ? boom() : m.storage.removeItem!(k);
+    expect(() => clearPersisted({ ...m.storage, removeItem }, "k")).toThrow("boom");
   });
 
   it("createFallbackStorage reports the error when no storage can be read", async () => {

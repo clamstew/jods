@@ -9,8 +9,9 @@ import {
   setCurrentSubscriber,
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
+import type { SubscriptionContext } from "./subscription";
 import { getRawValue } from "./traps/helpers";
-import { STORE_CTX, bumpStoreGen } from "./store-meta";
+import { bumpStoreGen } from "./store-meta";
 import { debug } from "../../utils/debug";
 
 // Forward declaration for proxy to be used in getState_impl etc.
@@ -106,16 +107,10 @@ export const snapshotForSubscriber = <T extends StoreState>(
  */
 export const setState_impl = <T extends StoreState>(
   partial: Partial<T>,
-  signals: Map<string, Signal<any>>,
-  ck: Set<string>, // ck: definedComputedKeys
-  proxy: T & Store<T>, // Pass proxy
-  pb: { value: T }, // pb: previousStateContainer
-  sd: Map<any, Set<string>>, // sd: subscriberDeps
-  globals: Set<any>, // globals: allSubscribers
-  active: Set<any>, // active: activeSubscriptions
-  cbs: Map<any, () => void>, // cbs: subscriberCallbacks
+  sc: SubscriptionContext<T>, // sc: storeCtx
   target: T // proxy target kept in sync with signals (same as setTrap)
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
+  const { signals, ck, proxy, pb } = sc;
   const prevState = getState_impl(signals, ck, proxy);
   pb.value = { ...prevState };
 
@@ -146,7 +141,7 @@ export const setState_impl = <T extends StoreState>(
     let signal = signals.get(key);
     if (!signal) {
       // New property
-      signal = createSignal(raw, (proxy as any)[STORE_CTX]);
+      signal = createSignal(raw, sc);
       signals.set(key, signal);
       Reflect.set(target, key, raw);
       changedKeys.add(key); // Add to changedKeys because it's a new property
@@ -170,34 +165,32 @@ export const setState_impl = <T extends StoreState>(
   if (!changedKeys.size) return null;
 
   // Bump before notify so json() inside setState subscribers sees the new gen.
-  const sc = (proxy as any)[STORE_CTX]; // sc: storeCtx
-  if (sc) bumpStoreGen(sc);
+  bumpStoreGen(sc);
 
   const currentState = getState_impl(signals, ck, proxy);
 
   const notified = new Set();
   let firstError: unknown;
   const run = (subscriber: any, snap: boolean) => {
-    if (!active.has(subscriber) || notified.has(subscriber)) return;
-    const callback = cbs.get(subscriber);
+    if (!sc.active.has(subscriber) || notified.has(subscriber)) return;
+    const callback = sc.cbs.get(subscriber);
     if (!callback && !(snap && typeof subscriber === "function")) return;
     notified.add(subscriber);
     try {
       if (callback) callback();
       else {
-        const sc = (proxy as any)[STORE_CTX];
         const cur = ck.size
           ? snapshotForSubscriber(currentState, proxy, ck)
           : currentState;
-        subscriber(cur, (ck.size && sc?.pe) || prevState);
-        if (sc) sc.pe = cur;
+        (subscriber as any)(cur, (ck.size && sc.pe) || prevState);
+        sc.pe = cur;
       }
     } catch (e) {
       firstError ??= e;
     }
   };
 
-  for (const [subscriber, deps] of sd) {
+  for (const [subscriber, deps] of sc.sd) {
     for (const changedKey of changedKeys) {
       if (deps.has(changedKey)) {
         run(subscriber, false);
@@ -205,7 +198,7 @@ export const setState_impl = <T extends StoreState>(
       }
     }
   }
-  for (const subscriber of globals) run(subscriber, true);
+  for (const subscriber of sc.globals) run(subscriber, true);
 
   // Re-read live state so a reentrant write during delivery is not overwritten.
   pb.value = getState_impl(signals, ck, proxy);

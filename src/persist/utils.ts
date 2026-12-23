@@ -291,14 +291,12 @@ export function keepWrites(
   const merge = (before: any, now: any, stored: any, live: any): any => {
     if (same(before, now)) return stored;
     live = rawTarget(live);
-    // A new list is the app's list. Only one it added to is merged.
-    if (
-      Array.isArray(before) &&
-      Array.isArray(stored) &&
-      lists.has(live) &&
-      same(before, now.slice(0, before.length))
-    )
-      return stored.concat(live.slice(before.length));
+    // Items added to a list go after the stored ones. After any other change
+    // the lists can't be matched up, so the stored items stay.
+    if ([before, now, stored].every(Array.isArray))
+      return lists.has(live) && same(before, now.slice(0, before.length))
+        ? stored.concat(live.slice(before.length))
+        : stored;
     if (![before, stored, live].every(isPlainDataObject)) return live;
     const out = { ...stored };
     for (const key of Object.keys({ ...before, ...now }))
@@ -395,16 +393,15 @@ export function createDebouncedSave<T>(
     saveTimer = null;
     if (pendingState === null) return;
 
-    let stateToSave = pendingState;
+    const state = pendingState;
     pendingState = null;
-    try {
-      stateToSave = prepare(stateToSave);
-    } catch (err) {
-      handleError(err as Error, "save");
-      return;
-    }
-
-    saveStateToStorage(storage, key, stateToSave, serialize, handleError);
+    saveStateToStorage(
+      storage,
+      key,
+      state,
+      (state) => serialize(prepare(state)),
+      handleError
+    );
   };
 
   const schedule = (state: VersionedState<T>): void => {

@@ -23,22 +23,11 @@ export function saveStateToStorage<T>(
   serialize: (state: VersionedState<T>) => string,
   handleError: (err: Error, op: PersistOperation) => void
 ): void {
-  let serialized: string;
   try {
-    serialized = serialize(state);
     debug.log("persist", `Saving data to key: ${key}`);
-  } catch (err) {
-    handleError(err as Error, "save");
-    return;
-  }
-
-  try {
-    const result = storage.setItem(key, serialized);
-    if (result instanceof Promise) {
-      result.catch((err: Error) => {
-        handleError(err, "save");
-      });
-    }
+    const result = storage.setItem(key, serialize(state));
+    if (result instanceof Promise)
+      result.catch((err: Error) => handleError(err, "save"));
   } catch (err) {
     handleError(err as Error, "save");
   }
@@ -252,16 +241,18 @@ export function clearPersisted(
       // Same as above, for sync storage
     }
   };
-  let backup: void | Promise<void>;
+  let old: string | null | undefined | Promise<string | null>;
   try {
-    const old = storage.getItem(backupKey(key));
-    backup =
-      old instanceof Promise
+    old = storage.getItem(backupKey(key));
+  } catch {
+    // Left undefined: unseen
+  }
+  const backup =
+    old === undefined
+      ? removeUnseen()
+      : old instanceof Promise
         ? old.then(clearBackup, removeUnseen)
         : clearBackup(old);
-  } catch {
-    backup = removeUnseen();
-  }
   if (cleared instanceof Promise || backup instanceof Promise) {
     const work = Promise.all([cleared, backup]).then(() => {});
     track(queue, work);

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { computed } from "../../computed";
 import { store } from "../../core/store";
 import { json } from "../../json";
 import { onUpdate } from "../../life-cycle/on-update";
@@ -102,24 +103,32 @@ describe("jods/persist ordering (#289)", () => {
 
   it("keeps the rest of an object or list the app wrote into while loading", async () => {
     const m = slow(
-      '{"user":{"name":"Ann","theme":"dark","seen":1},"todos":["milk","mum"],"tags":["x"]}'
+      '{"user":{"name":"Ann","theme":"dark","seen":1},"todos":["milk","mum"],"tags":["x"],"tabs":[{"id":7}],"view":["old"]}'
     );
     const s = store<any>({
       user: { name: "", theme: "light", seen: 0, draft: 1 },
       todos: [],
       tags: ["a", "b"],
+      tabs: [{ id: 1 }],
+      view: [],
+      defaults: { cols: 3 },
     });
     const ready = persist(m.storage, s, { key: "k" });
     s.user.seen = 2;
     delete s.user.theme;
     s.todos.push("new");
-    s.tags = [];
+    s.tags = ["b"]; // these two can't be matched up with the stored list
+    s.tabs[0].active = true;
+    s.view = s.defaults; // no longer a list
     await m.finishAll();
     await ready;
     const want = {
       user: { name: "Ann", seen: 2 },
       todos: ["milk", "mum", "new"],
-      tags: [],
+      tags: ["x"],
+      tabs: [{ id: 7 }],
+      view: { cols: 3 },
+      defaults: { cols: 3 },
     };
     expect(json(s)).toEqual(want);
     await vi.advanceTimersByTimeAsync(100);
@@ -145,15 +154,15 @@ describe("jods/persist ordering (#289)", () => {
     expect(json(s).ui).toEqual({ a: 1, panel });
   });
 
-  it("merges a list the app added to, but not a new list", async () => {
-    const { storage, finish } = slow('{"added":[1,2],"set":[1,2]}');
+  it("merges a list the app added to; a new list gives way to the stored one", async () => {
+    const { storage, finish } = slow('{"added":[1,2],"set":[9]}');
     const s: any = store({ added: [] as number[], set: [] as number[] });
     const ready = persist(storage, s, { key: "k" });
     s.added.push(3);
     s.set = [1, 2];
     await finish();
     await ready;
-    expect(json(s)).toEqual({ added: [1, 2, 3], set: [1, 2] });
+    expect(json(s)).toEqual({ added: [1, 2, 3], set: [9] });
   });
 
   it("a remount reports one failed read, and no unhandled rejection", async () => {
@@ -189,6 +198,22 @@ describe("jods/persist ordering (#289)", () => {
     AbortSignal.timeout = timeout;
     vi.unstubAllGlobals();
     expect(seen).toEqual([expect.any(AbortSignal), undefined]);
+  });
+
+  it("loads when a computed starts to fail while loading", async () => {
+    const m = slow('{"user":{"name":"ann"},"theme":"dark"}');
+    const s = store<any>({ user: { name: "guest" }, theme: "light" });
+    s.shout = computed(() => s.user.name.toUpperCase());
+    const ready = persist(m.storage, s, { key: "k" });
+    s.user = null;
+    await m.finishAll();
+    const stop = await ready;
+    expect(s.theme).toBe("dark");
+    s.theme = "blue";
+    await vi.advanceTimersByTimeAsync(100);
+    await m.finishAll();
+    expect(JSON.parse(m.data.k).theme).toBe("blue");
+    stop();
   });
 
   it("stops waiting for a save that never settles", async () => {
