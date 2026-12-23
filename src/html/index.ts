@@ -384,14 +384,11 @@ type Proto = {
   n: number; // n: nodes to visit to reach the last index
 };
 
-let walker: TreeWalker | undefined; // walker: shared element + comment walker
-
-/** Walk elements and comments under `root` in document order. */
-function walkFrom(root: Node): TreeWalker {
-  walker ||= document.createTreeWalker(document, 129);
-  walker.currentNode = root;
-  return walker;
-}
+/**
+ * Walk elements and comments under `root` in document order. One walker per
+ * root: linkedom, which many tests run on, cannot move a walker to a new root.
+ */
+const walkFrom = (root: Node) => document.createTreeWalker(root, 129);
 
 /**
  * Parse a call site's markup once and record each part's node by its position
@@ -444,7 +441,6 @@ function mountInst(result: HtmlResult, svg: boolean): Inst {
   const found: (Node | null)[] = []; // found: clone nodes by position
   const w = walkFrom(root);
   for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
-  w.currentNode = document;
   const at = proto.at;
   const parts: PartInst[] = [];
   const nodes = Array.from(root.childNodes);
