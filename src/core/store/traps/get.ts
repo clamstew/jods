@@ -10,6 +10,26 @@ import { subscribe_impl } from "../subscription";
 import { ExtendedProxyContext, getRawValue } from "./helpers";
 import { STORE_QUIET } from "../store-meta";
 
+/** Record `key` as a dependency when `sub` tracks this store. */
+function trackOwn(
+  sc: ExtendedProxyContext<any>["sc"], // sc: subscriptionContext
+  sub: any,
+  key: string
+): boolean {
+  // k: subscriptionContext of a plain tracker; dp: its live dependency set.
+  // Element bags track several stores, so they go through cbMap.
+  let deps = sub.k === sc && sub.dp;
+  if (!deps) {
+    const subscriber = sc.cbMap.get(sub);
+    if (!subscriber) return false;
+    deps = sc.sd.get(subscriber);
+    if (!deps) sc.sd.set(subscriber, (deps = new Set<string>()));
+  }
+  deps.add(key);
+  sub.rec = 1; // rec: recorded own-store dependency
+  return true;
+}
+
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
   target: T,
@@ -21,35 +41,16 @@ export function getTrap<T extends StoreState>(
     return Reflect.get(target, prop, receiver);
   }
 
-  const { signals, ck, sd, pb, inst, sc } = context;
+  const { signals, ck, inst, sc } = context;
 
-  // Ensure inst is set
-  if (!inst) {
-    return /^(getState|subscribe|setState|toJSON)$/.test(String(prop))
-      ? () => undefined
-      : Reflect.get(target, prop, receiver);
-  }
-
-  const { globals, cbs, active, cbMap } = sc;
-
-  const key = String(prop);
+  const key = prop;
   const currentSub = getCurrentSubscriber();
-  const trackOwn = (sub: typeof currentSub) => {
-    if (!sub) return false;
-    const actualSubscriber = cbMap.get(sub);
-    if (!actualSubscriber) return false;
-    const deps = sd.get(actualSubscriber) || new Set<string>();
-    deps.add(key);
-    sd.set(actualSubscriber, deps);
-    (sub as any).rec = 1; // rec: recorded own-store dependency
-    return true;
-  };
 
   // #91: computed keys before API method checks / signal / makeReactive.
   if (ck.has(key)) {
     const def = (target as any)[key];
     if (isComputed(def)) {
-      trackOwn(currentSub);
+      if (currentSub) trackOwn(sc, currentSub, key);
       return (def as ComputedValue<any, any>)(inst);
     }
     return def;
@@ -63,7 +64,7 @@ export function getTrap<T extends StoreState>(
       const c: any = getCurrentSubscriber(); // c: currentSubscriber
       if (c) {
         c.__g = c.rec = 1; // __g: global dependency flag; rec: recorded own-store dependency
-        if (cbMap.get(c) === c) globals.add(c);
+        if (sc.cbMap.get(c) === c) sc.globals.add(c);
       }
       return getState_impl(signals, ck, inst);
     };
@@ -85,9 +86,7 @@ export function getTrap<T extends StoreState>(
             sc[STORE_QUIET] = quiet;
           }
         }
-        return setState_impl(
-          partialState, signals, ck, inst, pb, sd, globals, active, cbs, target
-        );
+        return setState_impl(partialState, sc, target);
       } finally {
         // setState writes signals (markDirty may flag `.__pc`) but notifies via
         // its own sd/globals loop. Always flush — including when a subscriber
@@ -118,14 +117,14 @@ export function getTrap<T extends StoreState>(
 
   if (isComputed(valueFromSignal)) {
     // Track computed key dependency; invoke even during recompute (#91 review).
-    trackOwn(currentSub);
+    if (currentSub) trackOwn(sc, currentSub, key);
     return (valueFromSignal as ComputedValue<any, any>)(inst);
   }
 
   // #91: during computed recompute, skip proxy bookkeeping. markDirty still
   // registers via signal read; primitives skip makeReactive.
   if (currentSub && !(currentSub as any).__m) { // __m: markDirty brand
-    if (trackOwn(currentSub)) {
+    if (trackOwn(sc, currentSub, key)) {
       debug.log(
         "store" as DebugCategory,
         `Subscriber for ${key} now tracking: YES (via proxy get signal)`
@@ -140,7 +139,8 @@ export function getTrap<T extends StoreState>(
 
   return valueFromSignal === null || typeof valueFromSignal !== "object"
     ? valueFromSignal
-    : context.makeReactive(valueFromSignal, () => {
+    : context.seenProxy(valueFromSignal, key) ||
+        context.makeReactive(valueFromSignal, () => {
         const sig = signals.get(key);
         if (sig) {
           (sig[0] as any).N = 1; // N: force write after revive

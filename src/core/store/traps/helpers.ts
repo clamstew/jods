@@ -1,11 +1,16 @@
 import { StoreState, ProxyContext } from "../types";
-import type { SubscriptionContext } from "../subscription";
+import {
+  notifySubscribersForProxySet,
+  queueStoreTrackersForKey,
+  type SubscriptionContext,
+} from "../subscription";
+import { bumpStoreGen } from "../store-meta";
 
 // Extended context with shared state and functionality
 export interface ExtendedProxyContext<T extends StoreState>
   extends ProxyContext<T> {
   sc: SubscriptionContext<T>; // sc: subscriptionContext
-  proxiedCache: WeakMap<object, any>;
+  seenProxy: (value: object, key: string) => any;
   makeReactive: (
     value: any,
     notifyParent?: () => void,
@@ -42,4 +47,16 @@ export function pruneIdleTombstones(
   };
   if (key) drop(key);
   else for (const k of [...signals.keys()]) drop(k);
+}
+
+/** Tell subscribers that root `key` changed: queued in a batch, else now. */
+export function announce(
+  sc: SubscriptionContext<any>, // sc: subscriptionContext
+  key: string,
+  batching?: boolean
+): void {
+  // A batch also leaves STORE_GEN to its single flush (#90).
+  if (batching) return queueStoreTrackersForKey(sc, key);
+  bumpStoreGen(sc);
+  notifySubscribersForProxySet(sc, key); // does nothing while quiet
 }

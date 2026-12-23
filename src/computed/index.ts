@@ -177,6 +177,7 @@ export function computed<T, S = any>(
 
   (getter as any).subscribers = subscribers;
   (getter as any).markDirty = markDirty;
+  (getter as any).fn = fn; // fn: source, to make an independent copy
 
   Object.defineProperty(getter, COMPUTED_IS_DIRTY, {
     get: () => isDirty,
