@@ -12,8 +12,8 @@ describe("defineStore() loader types", () => {
 
   it.each([remixStore, routerStore])("a computed field is its value", (define) => {
     const cart = define(config as typeof config);
-    type Data = Awaited<ReturnType<typeof cart.loader>>;
-    expectTypeOf<Data["cart"]["count"]>().toEqualTypeOf<number>();
-    expectTypeOf<Data["cart"]["items"]>().toEqualTypeOf<number[]>();
+    const data = expectTypeOf(cart.loader).returns.resolves.toHaveProperty("cart");
+    data.toHaveProperty("count").toEqualTypeOf<number>();
+    data.toHaveProperty("items").toEqualTypeOf<number[]>();
   });
 });
