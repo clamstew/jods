@@ -23,7 +23,8 @@ export interface SyncMessageEvent {
  */
 export interface SyncSocket {
   send: (msg: string) => void;
-  onmessage: ((event: SyncMessageEvent) => void) | null;
+  /** Used when there is no addEventListener(). `any`, so a WebSocket fits. */
+  onmessage?: ((event: any) => void) | null;
   addEventListener?: (
     type: "message" | "open" | "close" | "error",
     fn: (event: any) => void
@@ -32,7 +33,7 @@ export interface SyncSocket {
     type: "message" | "open" | "close" | "error",
     fn: (event: any) => void
   ) => void;
-  readyState?: number; // WebSocket readyState-like property
+  readyState?: number | string; // WebSocket numbers, RTCDataChannel text
 }
 
 /**
@@ -50,8 +51,8 @@ export enum SyncConnectionStatus {
  */
 export interface SyncOptions<T extends StoreState> {
   /**
-   * Number of milliseconds to wait before sending updates
-   * Set to 0 to send updates immediately
+   * Milliseconds to wait between sending updates. 0 sends each one at once.
+   * @default 100
    */
   throttleMs?: number;
 
@@ -141,10 +142,7 @@ export interface SyncOptions<T extends StoreState> {
    */
   sanitize?: (changes: Changes<T>) => Changes<T>;
 
-  /**
-   * Minimum time to wait between sending updates (in ms)
-   * @default 100
-   */
+  /** @deprecated Use `throttleMs`, as in `jods/history`. */
   throttle?: number;
 
   /**

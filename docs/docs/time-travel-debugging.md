@@ -79,7 +79,7 @@ interface HistoryOptions {
 
 `active` defaults to **`true`**. Importing `jods/history` opts into recording in development and production. Pass `{ active: false }` if you want a no-op tracker.
 
-`throttleMs` coalesces rapid mutations. When it is omitted, `<= 0`, or non-finite, every change is recorded immediately. When it is `> 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later.
+`throttleMs` coalesces rapid mutations. When it is omitted, `<= 0`, or non-finite, every change is recorded immediately. When it is `> 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later. Call `flush()` to end a step early, for example when a text field loses focus.
 
 #### 📊 Return Value (`IHistory<T>`)
 
@@ -100,6 +100,7 @@ interface IHistory<T> {
   travelTo(index: number): void;
   back(): void; // no-op at the start of history
   forward(): void; // no-op at the end of history
+  flush(): void; // end the current step now
   clear(): void;
   destroy(): void; // unsubscribe and release
 }

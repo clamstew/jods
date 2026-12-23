@@ -49,6 +49,12 @@ class FakeStore {
   constructor(initial: any) {
     this.state = initial;
     this.listeners = [];
+    // Like a store: keys can be read and written directly
+    for (const key of Object.keys(initial))
+      Object.defineProperty(this, key, {
+        get: () => this.state[key],
+        set: (value) => this.setState({ [key]: value }),
+      });
   }
 
   getState() {
@@ -65,28 +71,6 @@ class FakeStore {
   setState(newState: any) {
     const oldState = { ...this.state };
     this.state = { ...this.state, ...newState };
-    this.listeners.forEach((cb) => cb(this.state, oldState));
-  }
-
-  // Add a helper method to handle the special diff format
-  patchState(changes: any) {
-    const oldState = { ...this.state };
-    const newState = { ...this.state };
-
-    for (const key in changes) {
-      const value = changes[key];
-
-      // Handle the diff format
-      if (value && typeof value === "object" && "__new" in value) {
-        newState[key] = value.__new;
-      } else if (value === null) {
-        delete newState[key];
-      } else if (value !== undefined) {
-        newState[key] = value;
-      }
-    }
-
-    this.state = newState;
     this.listeners.forEach((cb) => cb(this.state, oldState));
   }
 }

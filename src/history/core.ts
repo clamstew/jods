@@ -239,12 +239,15 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     this.throttleTimer = setTimeout(() => {
       this.throttleTimer = null;
-      this.flushPendingCapture();
+      this.flush();
     }, this.throttleMs);
   }
 
-  // Record the latest live state against the last stored entry, not a dropped mutation.
-  private flushPendingCapture(): void {
+  /**
+   * End the current undo step now, for example on blur. Only needed with
+   * `throttleMs`; without it every write is already recorded.
+   */
+  flush(): void {
     if (!this.throttlePending) {
       return;
     }
@@ -260,7 +263,8 @@ export class History<T extends StoreState> implements IHistory<T> {
       return;
     }
 
-    this.captureCurrentState();
+    // What subscribers last saw: inside batch() the store itself is half way.
+    this.captureCurrentState(false, this.lastProcessedState);
   }
 
   private cancelPendingCapture(): void {
@@ -369,7 +373,7 @@ export class History<T extends StoreState> implements IHistory<T> {
   travelTo(index: number): void {
     // Commit any coalesced mutation first so travel cannot be overwritten by a
     // stale timer, and so undo/redo see the latest store state as a real entry.
-    this.flushPendingCapture();
+    this.flush();
 
     if (
       index < 0 ||
@@ -488,7 +492,7 @@ export class History<T extends StoreState> implements IHistory<T> {
    * Go back one step in history
    */
   back(): void {
-    this.flushPendingCapture();
+    this.flush();
     if (this.idx > 0) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log(
@@ -504,7 +508,7 @@ export class History<T extends StoreState> implements IHistory<T> {
    * Go forward one step in history
    */
   forward(): void {
-    this.flushPendingCapture();
+    this.flush();
     if (this.idx < this.ents.length - 1) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log(
@@ -598,7 +602,7 @@ export class History<T extends StoreState> implements IHistory<T> {
   clear(): void {
     // Drop the timer so a late flush cannot append after the reset. Capture the
     // live state first so the kept entry matches the store.
-    this.flushPendingCapture();
+    this.flush();
     this.open = false;
 
     // Already a single current snapshot: skip the no-op notify.

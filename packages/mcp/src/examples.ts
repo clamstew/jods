@@ -350,12 +350,12 @@ import { sync, syncWithBroadcastChannel } from "jods/sync";
 
 const state = store({ count: 0 });
 const socket = new WebSocket("wss://example.com");
-sync(socket, state, { throttle: 100 });
+sync(socket, state, { throttleMs: 100 });
 syncWithBroadcastChannel(state, "jods-demo");
 `,
     notes: [
       "Pass a socket with send/onmessage, or use syncWithBroadcastChannel.",
-      "Use throttle, not throttleMs, on jods/sync.",
+      "throttleMs is the wait between sends. Before jods 4 it was called throttle.",
     ],
   },
   stream: {
@@ -372,7 +372,7 @@ const socket = new WebSocket("wss://example.com/chat");
 const stop = stream(socket, chat, {
   into: "messages",
   parseJson: true,
-  throttle: 50,
+  throttleMs: 50,
 });
 `,
     notes: [

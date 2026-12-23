@@ -110,7 +110,7 @@ export function stream<T extends StoreState>(
     filter,
     transform,
     schema,
-    throttle = 0,
+    throttleMs = options.throttle ?? 0,
     batch = false,
     parseJson = false,
     eventName = "message",
@@ -151,7 +151,7 @@ export function stream<T extends StoreState>(
   const canRAF = useRAF && typeof requestAnimationFrame === "function";
   // Any coalesced flush (throttle window or batch mode) goes through
   // jods/batch so subscribers fire once per flush.
-  const coalesce = throttle > 0 || batch;
+  const coalesce = throttleMs > 0 || batch;
 
   const flush = () => {
     timer = null;
@@ -180,8 +180,8 @@ export function stream<T extends StoreState>(
 
   const scheduleFlush = () => {
     if (timer !== null || rafId !== null) return;
-    if (throttle > 0) {
-      timer = setTimeout(flush, throttle);
+    if (throttleMs > 0) {
+      timer = setTimeout(flush, throttleMs);
     } else if (canRAF) {
       rafId = requestAnimationFrame(() => flush());
     } else if (batch) {

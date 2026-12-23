@@ -209,7 +209,7 @@ Crée un suivi d'historique avec des capacités de voyage dans le temps pour un 
 | `options.throttleMs` | `number`  | Regroupe les mutations rapides en une entrée par fenêtre (`<= 0`, omis ou non fini enregistre immédiatement) |
 | `options.debug`      | `boolean` | Journaux de débogage supplémentaires de l'historique (par défaut : `false`) |
 
-Lorsque `throttleMs > 0`, les mutations à l'intérieur de la fenêtre partagent une entrée finale qui se compare au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout minuteur en attente afin qu'il ne puisse pas écrire plus tard.
+Lorsque `throttleMs > 0`, les mutations à l'intérieur de la fenêtre partagent une entrée finale qui se compare au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout minuteur en attente afin qu'il ne puisse pas écrire plus tard. Appelez `flush()` pour terminer une étape plus tôt, par exemple quand un champ de texte perd le focus.
 
 L'historique enregistre les écritures imbriquées sur place et les mutateurs de tableaux (`push`, `splice`, `pop` et similaires) comme des entrées distinctes. Utilisez `batch()` pour regrouper plusieurs de ces mutations en une seule étape d'historique.
 
@@ -222,6 +222,7 @@ L'historique enregistre les écritures imbriquées sur place et les mutateurs de
 - 📍 `getCurrentIndex()` / `currentIndex` : Index actuel dans la liste d'entrées
 - ↩️ `canBack` : Vrai lorsque `back()` peut se déplacer
 - ↪️ `canForward` : Vrai lorsque `forward()` peut se déplacer
+- ✅ `flush()` : Termine l'étape en cours tout de suite, si `throttleMs` attend
 - 🧹 `clear()` : Réinitialiser l'historique à l'état actuel
 - 🗑️ `destroy()` : Se désabonner et libérer les ressources
 
