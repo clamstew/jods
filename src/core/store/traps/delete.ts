@@ -1,7 +1,12 @@
 import { StoreState } from "../types";
 import { isBatchingStore } from "../../batch-hook";
-import { queueSignalSubscribers } from "../signal";
-import { ExtendedProxyContext, announce, pruneIdleTombstones } from "./helpers";
+import { holdReaders } from "../signal";
+import {
+  ExtendedProxyContext,
+  announce,
+  bumpKeys,
+  pruneIdleTombstones,
+} from "./helpers";
 
 export function deletePropertyTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -10,29 +15,19 @@ export function deletePropertyTrap<T extends StoreState>(
 ): boolean {
   const { signals, ck, sc } = context;
   const key = String(prop);
-  const batching = isBatchingStore(sc);
+  const signal = signals.get(key);
+  const done = Reflect.deleteProperty(target, prop);
+  if (!signal || (signal[0] as any).__del) return done; // __del: tombstone
 
-  if (batching || signals.has(key) || ck.has(key)) {
-    if (signals.has(key)) {
-      const signal = signals.get(key)!;
-      if (batching) queueSignalSubscribers(signal[0] as any, sc);
-      signal[1](undefined);
-      (signal[0] as any).__del = 1; // __del: deleted tombstone
-    }
-    ck.delete(key);
-
-    try {
-      Reflect.deleteProperty(target, prop);
-    } catch {}
-
-    announce(sc, key, batching);
-    pruneIdleTombstones(signals, sc.sd, key); // sd: subscriberDeps
-    return true;
-  }
-
-  try {
-    return Reflect.deleteProperty(target, prop);
-  } catch {
-    return false;
-  }
+  ck.delete(key);
+  const held = holdReaders(() => {
+    const read = signal[0] as any;
+    read.N = 1; // N: force write, the value may already be undefined
+    signal[1](undefined);
+    read.__del = 1; // __del: tombstone
+    bumpKeys(sc.ks); // ks: keysSignal
+  });
+  announce(sc, key, isBatchingStore(sc), held);
+  pruneIdleTombstones(signals, sc.sd, key); // sd: subscriberDeps
+  return true;
 }

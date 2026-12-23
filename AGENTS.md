@@ -125,6 +125,11 @@ Full detail: [CONTRIBUTING.md](./CONTRIBUTING.md). Keep this summary aligned wit
 - Follow-ups to a **merged** PR: new PR from current `main`. Do not push more commits onto a merged PR’s branch.
 - Use `.github/pull_request_template.md`. Include what/why, linked issue, stacking, test results, bundle size for touched entries, docs and changeset status.
 
+### Core rule: notifications
+
+- Every subscriber runs for every write, and the first error is thrown after that. Any new write path in `src/core/` or `src/batch/` must keep this: write the signals inside `holdReaders()`, then call `announce()`.
+- `src/__tests__/core/store/missed-notify.test.ts` checks it for each kind of write and reader.
+
 ### Testing
 
 - Prefer **behavior** tests over matching source text or minified bundles.
