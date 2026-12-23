@@ -145,7 +145,7 @@ export function createTestHistory<T extends StoreState>(
           handleDirectPropertyAccess(store, "count", stateCopy.count);
 
           // Update last processed state to avoid duplicate entries
-          this.lastProcessedState = JSON.stringify(stateCopy);
+          this.lastProcessedState = snapshot(stateCopy);
 
           // Update the current index
           this.idx = index;
@@ -182,3 +182,4 @@ export function createTestHistory<T extends StoreState>(
 
 // Re-export the diff function for testing, as it's imported in this context
 import { diff } from "../diff";
+import { snapshot } from "./snapshot";
