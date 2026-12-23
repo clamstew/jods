@@ -109,9 +109,6 @@ export function getTrap<T extends StoreState>(
     : context.seenProxy(valueFromSignal, key) ||
         context.makeReactive(valueFromSignal, () => {
         const sig = signals.get(key);
-        if (sig) {
-          (sig[0] as any).N = 1; // N: force write after revive
-          sig[1](sig[0]());
-        }
+        if (sig) sig[1](sig[0](), 1);
       }, key);
 }

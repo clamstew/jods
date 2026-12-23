@@ -291,7 +291,7 @@ export const subscribe_impl = <T extends StoreState>(
 
     context.sd.delete(subscriber);
     context.cbs.delete(subscriber);
-    pruneIdleTombstones(context.signals, context.sd); // sd: subscriberDeps
+    pruneIdleTombstones(context);
   };
 
   // Connect-time bag only. `JodsElement` marks its own `subscribe()` call;

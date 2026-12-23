@@ -232,16 +232,17 @@ export function createSignal<T>(initialValue: T, sc?: object): Signal<T> { // sc
     // Register computed markDirty (etc). Store trackers tagged `._j` notify
     // only via notifySubscribersForProxySet (one paint per write).
     const sub = getCurrentSubscriber();
-    if (sub && !(sub as any)._j) subscribers.add(sub); // _j: jods store tracker
+    if (sub && !(sub as any)._j) { // _j: jods store tracker
+      subscribers.add(sub);
+      if ((read as any).__del) (sub as any).tk?.add(read); // __del: tombstone; tk: tombstones held
+    }
     return value;
   }
 
-  function write(newValue: T): boolean {
-    // Revive-after-delete may rewrite the tombstone value (`undefined`).
-    // Object.is would skip markDirty and leave in-check computeds stale.
-    const force = (read as any).N; // N: force write after revive
-    if (force) (read as any).N = 0; // N: force write after revive
-    else if (Object.is(value, newValue)) return false;
+  // `force` tells readers even when the value is the same: a nested change, or
+  // a deleted key that comes back as `undefined`.
+  function write(newValue: T, force?: unknown): boolean {
+    if (!force && Object.is(value, newValue)) return false;
     value = newValue;
 
     if (!subscribers.size) return true;
