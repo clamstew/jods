@@ -515,7 +515,7 @@ Tailles gzip depuis [Taille du bundle](https://jods.run/fr/bundle-size.md). Les 
 | `jods/html` | **4.68 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
 | `jods/h` | **2.21 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
 | `jods/element` brut | **1.96 kB** | Liaisons DOM manuelles, sans aide de markup |
-| `jods/list` | **+522 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
+| `jods/list` | **+554 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
 | Shadow DOM / `static props` | (dans `jods/element`) | Encapsulation et props parent-enfant |
 | `HTMLElement` brut | **0 B** | Zéro dépendance à `jods/element` |
 | Déjà sur Lit | **0 B** en plus | Appelez `store.subscribe(() => this.requestUpdate())` et ignorez `JodsElement` |

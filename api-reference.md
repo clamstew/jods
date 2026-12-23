@@ -676,7 +676,7 @@ render(document.body, view());
 
 ### `reconcileList` (`jods/list`)
 
-Optional keyed-list helper. Measured **522 B** gzip. Import from `jods/list` so unused apps pay 0 bytes on `jods`, `jods/element`, `jods/h`, and `jods/html`.
+Optional keyed-list helper. Measured **554 B** gzip. Import from `jods/list` so unused apps pay 0 bytes on `jods`, `jods/element`, `jods/h`, and `jods/html`.
 
 ```js
 import { reconcileList } from "jods/list";
