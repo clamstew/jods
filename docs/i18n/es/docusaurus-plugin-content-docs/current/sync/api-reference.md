@@ -433,6 +433,16 @@ const stopSync = sync(socket, store, {
 });
 ```
 
+Un cambio rechazado se omite, no se guarda para después: el siguiente mensaje contiene solo lo que cambie a partir de ahí.
+
+## Qué garantiza sync
+
+Cada escritura llega al otro lado si se cumplen tres condiciones:
+
+- **Solo un lado escribe cada clave.** Si dos lados cambian la misma clave casi a la vez, pueden quedar con valores distintos. Esto incluye añadir a la misma lista: ningún elemento se convierte en un hueco, pero el orden puede diferir y puede perderse un elemento. Da a cada lado su propia clave o guarda los elementos por id en un objeto.
+- **Los mensajes llegan en orden.** WebSocket, `BroadcastChannel` y `MessagePort` lo cumplen. Las llamadas separadas a `fetch` no.
+- **El socket sigue abierto, o solo se cierra el del emisor.** Lo que escribes con tu socket cerrado se envía cuando se vuelve a abrir. Los mensajes que otros enviaron mientras tanto no se repiten, así que vuelve a cargar el estado actual tras una desconexión.
+
 ## Ejemplo: aplicación de chat segura
 
 ```javascript

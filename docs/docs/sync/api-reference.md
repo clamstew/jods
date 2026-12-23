@@ -434,6 +434,16 @@ const stopSync = sync(socket, store, {
 });
 ```
 
+A rejected change is skipped, not kept for later: the next message contains only what changes after it.
+
+## What sync guarantees
+
+Every write reaches the other side when three things hold:
+
+- **One side writes each key.** If two sides change the same key at about the same time, they can end up with different values. This includes adding to the same list: no item becomes a hole, but the order can differ and an item can be lost. Give each side its own key, or key items by id in an object.
+- **Messages arrive in order.** WebSocket, `BroadcastChannel` and `MessagePort` do this. Separate `fetch` calls do not.
+- **The socket stays open, or only the sender's closes.** Writes made while your socket is closed are sent when it opens again. Messages that others sent meanwhile are not repeated, so load the current state again after a disconnect.
+
 ## Example: Secure Chat Application
 
 ```javascript
