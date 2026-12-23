@@ -135,6 +135,29 @@ describe("jods/html template clones", () => {
     expect(b.querySelector("span")!.textContent).toBe("2");
   });
 
+  it("binds the right nodes after inert, raw-text, and comment content", () => {
+    const view = (a: string, b: string, c: string) =>
+      html`<template><p></p><!-- inert --><i></i></template
+        ><textarea>${a}</textarea><!-- c1 -->text<!-- c2 --><b title=${a}>${b}</b
+        ><ul><li>x</li><li class=${c}>${c}<em @click=${() => {}}>e</em></li></ul>`;
+    for (const args of [
+      ["a1", "b1", "c1"],
+      ["a2", "b2", "c2"],
+    ] as const) {
+      const host = document.createElement("div");
+      render(host, view(...args));
+      render(host, view(...args));
+      const b = host.querySelector("b")!;
+      expect(b.title).toBe(args[0]);
+      expect(b.textContent).toBe(args[1]);
+      const li = host.querySelectorAll("li")[1];
+      expect(li.className).toBe(args[2]);
+      expect(li.textContent).toBe(args[2] + "e");
+      expect(host.querySelectorAll("li")[0].hasAttribute("class")).toBe(false);
+      expect(host.querySelector("template")!.content.childNodes).toHaveLength(3);
+    }
+  });
+
   describe("custom elements inside a template", () => {
     function defineProbe() {
       const log: string[] = [];

@@ -44,7 +44,7 @@ type TplPart = AttrPart | BoundPart;
 type Compiled = {
   markup: string;
   parts: TplPart[];
-  tpl?: (Node | undefined)[]; // tpl: parsed markup to clone, [html, svg]
+  tpl?: (Proto | undefined)[]; // tpl: parsed call site, [html, svg]
 };
 
 type Slot =
@@ -55,16 +55,13 @@ type Slot =
 type PartInst = {
   t: number; // t: part kind
   i: number; // i: template value index
+  c: AttrPart; // c: compiled part (name, holes, strs, whole)
   prev: unknown;
-  name?: string;
-  el?: Element;
-  handler?: EventListener | null;
-  holes?: number[];
-  strs?: string[];
-  whole?: boolean;
-  start?: Comment;
+  el?: Element; // el: bound element (attribute, property, event parts)
+  handler: EventListener | null;
+  start?: Comment; // start, end: child part markers
   end?: Comment;
-  slots?: Slot[];
+  slots: Slot[];
 };
 
 type Inst = {
@@ -373,37 +370,6 @@ function getCompiled(strings: TemplateStringsArray): Compiled {
   return c;
 }
 
-function walk(
-  node: Node,
-  els: Element[],
-  starts: Map<number, Comment>,
-  ends: Map<number, Comment>
-): void {
-  const type = node.nodeType;
-  if (type === 1) {
-    const el = node as Element;
-    const mark = el.getAttribute(MARK);
-    if (mark != null) {
-      els[+mark] = el;
-      el.removeAttribute(MARK);
-    }
-    for (let c = node.firstChild; c; c = c.nextSibling) walk(c, els, starts, ends);
-  } else if (type === 8) {
-    const d = (node as Comment).data;
-    const close = d[0] === "/";
-    const pre = close ? END : START;
-    const rest = d.slice(pre.length);
-    if (d.indexOf(pre) === 0 && /^\d+$/.test(rest)) {
-      const id = +rest;
-      if (close) {
-        if (starts.has(id) && !ends.has(id)) ends.set(id, node as Comment);
-      } else if (!starts.has(id)) starts.set(id, node as Comment);
-    }
-  } else if (type === 11) {
-    for (let c = node.firstChild; c; c = c.nextSibling) walk(c, els, starts, ends);
-  }
-}
-
 function isSvgContext(node: Node | null | undefined): boolean {
   const el = node as Element;
   return (
@@ -413,63 +379,99 @@ function isSvgContext(node: Node | null | undefined): boolean {
   );
 }
 
-/**
- * Parse a call site's markup once. Each instance is a clone, made inside the
- * template's inert document so custom elements still upgrade on insertion.
- * Returns the node whose children are the instance's nodes.
- */
-function cloneMarkup(c: Compiled, svg: boolean): Node {
-  const cache = c.tpl || (c.tpl = []);
-  let root = cache[+svg];
-  if (!root) {
-    const t = document.createElement("template");
-    const wrap = svg && !/^\s*<svg[\s>/]/i.test(c.markup);
-    t.innerHTML = wrap ? "<svg>" + c.markup + "</svg>" : c.markup;
-    root = cache[+svg] = wrap ? t.content.firstChild! : t.content;
-  }
-  return root.cloneNode(true);
+/** A parsed call site: the node to clone and where each part's nodes sit. */
+type Proto = {
+  root: Node;
+  at: number[]; // at: two node indexes per part (element, or start and end)
+  n: number; // n: nodes to visit to reach the last index
+};
+
+let walker: TreeWalker | undefined; // walker: shared element + comment walker
+
+/** Walk elements and comments under `root` in document order. */
+function walkFrom(root: Node): TreeWalker {
+  walker ||= document.createTreeWalker(document, 129);
+  walker.currentNode = root;
+  return walker;
 }
 
-function bind(c: Compiled, frag: Node): PartInst[] {
-  const els: Element[] = [];
-  const starts = new Map<number, Comment>();
-  const ends = new Map<number, Comment>();
-  walk(frag, els, starts, ends);
-  const out: PartInst[] = [];
-  for (let p = 0; p < c.parts.length; p++) {
-    const part = c.parts[p];
-    if (part.t === 0) {
-      out.push({
-        t: 0,
-        i: part.i,
-        prev: NO_VAL,
-        start: starts.get(part.i),
-        end: ends.get(part.i),
-        slots: [],
-      });
-    } else if (part.t === 1) {
-      out.push({
-        t: 1,
-        i: part.i,
-        prev: NO_VAL,
-        name: part.name,
-        el: els[part.el],
-        holes: part.holes,
-        strs: part.strs,
-        whole: part.whole,
-      });
+/**
+ * Parse a call site's markup once and record each part's node by its position
+ * in document order, so an instance finds its nodes without reading markers.
+ */
+function parse(c: Compiled, svg: boolean): Proto {
+  const t = document.createElement("template");
+  const wrap = svg && !/^\s*<svg[\s>/]/i.test(c.markup);
+  t.innerHTML = wrap ? "<svg>" + c.markup + "</svg>" : c.markup;
+  const root = wrap ? t.content.firstChild! : t.content;
+  const els: number[] = [];
+  const starts = new Map<number, number>();
+  const ends = new Map<number, number>();
+  const w = walkFrom(root);
+  let node: Node | null;
+  let n = 0;
+  for (; (node = w.nextNode()); n++) {
+    if (node.nodeType === 1) {
+      const el = node as Element;
+      const mark = el.getAttribute(MARK);
+      if (mark != null) {
+        els[+mark] = n;
+        el.removeAttribute(MARK);
+      }
     } else {
-      out.push({
-        t: part.t,
-        i: part.i,
-        prev: NO_VAL,
-        name: part.name,
-        el: els[part.el!],
-        handler: null,
-      });
+      const d = (node as Comment).data;
+      const close = d[0] === "/";
+      const pre = close ? END : START;
+      const rest = d.slice(pre.length);
+      if (d.indexOf(pre) === 0 && /^\d+$/.test(rest)) {
+        const id = +rest;
+        if (close) {
+          if (starts.has(id) && !ends.has(id)) ends.set(id, n);
+        } else if (!starts.has(id)) starts.set(id, n);
+      }
     }
   }
-  return out;
+  const at: number[] = [];
+  for (const part of c.parts) {
+    // A hole in raw text or inside <template> has no nodes: index n finds none.
+    at.push(
+      (part.t ? els[part.el!] : starts.get(part.i)) ?? n,
+      ends.get(part.i) ?? n
+    );
+  }
+  return { root, at, n };
+}
+
+/**
+ * Clone a parsed call site and bind its parts. The clone is made inside the
+ * template's inert document so custom elements still upgrade on insertion.
+ */
+function mountInst(result: HtmlResult, svg: boolean): Inst {
+  const c = getCompiled(result.strings);
+  const cache = c.tpl || (c.tpl = []);
+  const proto = cache[+svg] || (cache[+svg] = parse(c, svg));
+  const root = proto.root.cloneNode(true);
+  const found: (Node | null)[] = [];
+  const w = walkFrom(root);
+  for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
+  const at = proto.at;
+  const parts: PartInst[] = [];
+  for (let p = 0; p < c.parts.length; p++) {
+    const part = c.parts[p];
+    const node = found[at[p * 2]] || undefined;
+    parts.push({
+      t: part.t,
+      i: part.i,
+      c: part as AttrPart,
+      prev: NO_VAL,
+      el: node as Element,
+      start: node as Comment,
+      end: (found[at[p * 2 + 1]] || undefined) as Comment,
+      slots: [],
+      handler: null,
+    });
+  }
+  return { strings: result.strings, nodes: Array.from(root.childNodes), parts };
 }
 
 function flatten(v: unknown, out: unknown[]): void {
@@ -511,14 +513,6 @@ function removeSlot(slot: Slot): void {
   }
 }
 
-function mountInst(result: HtmlResult, svg: boolean): Inst {
-  const c = getCompiled(result.strings);
-  const frag = cloneMarkup(c, svg);
-  const parts = bind(c, frag);
-  const nodes = Array.from(frag.childNodes);
-  return { strings: result.strings, nodes, parts };
-}
-
 function commitChild(part: PartInst, value: unknown): void {
   const start = part.start;
   const end = part.end;
@@ -526,7 +520,7 @@ function commitChild(part: PartInst, value: unknown): void {
   const parent = start.parentNode;
   const items: unknown[] = [];
   flatten(value, items);
-  const prev = part.slots!;
+  const prev = part.slots;
   const next: Slot[] = [];
   const svg = isSvgContext(parent);
 
@@ -602,16 +596,16 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
     }
     if (part.t === 1) {
       const el = part.el!;
-      const name = part.name!;
-      if (part.whole) {
+      const name = part.c.name;
+      if (part.c.whole) {
         const v = values[part.i];
         if (part.prev === v) continue;
         part.prev = v;
         if (v == null || v === false) el.removeAttribute(name);
         else el.setAttribute(name, v === true ? "" : String(v));
       } else {
-        const holes = part.holes!;
-        const strs = part.strs!;
+        const holes = part.c.holes;
+        const strs = part.c.strs;
         let same = part.prev !== NO_VAL;
         if (same) {
           const prevH = part.prev as unknown[];
@@ -639,15 +633,15 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
       const v = values[part.i];
       if (part.prev === v) continue;
       part.prev = v;
-      if (v) part.el!.setAttribute(part.name!, "");
-      else part.el!.removeAttribute(part.name!);
+      if (v) part.el!.setAttribute(part.c.name, "");
+      else part.el!.removeAttribute(part.c.name);
       continue;
     }
     const v = values[part.i] as EventListener | null | undefined | false;
     if (v === part.handler && part.prev !== NO_VAL) continue;
     part.prev = v;
     const el = part.el!;
-    const name = part.name!;
+    const name = part.c.name;
     if (part.handler) el.removeEventListener(name, part.handler);
     part.handler = typeof v === "function" ? v : null;
     if (part.handler) el.addEventListener(name, part.handler);
@@ -658,7 +652,7 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
     if (part.t !== 3 || !part.el) continue;
     const v = values[part.i];
     const el = part.el as any;
-    const name = part.name!;
+    const name = part.c.name;
     if (el[name] !== v) el[name] = v;
   }
 }
