@@ -9,11 +9,13 @@ When a subscriber throws, or writes to the store while it runs, the other subscr
 - `setState({ key: computed(...) })` returned `null` and notified nobody.
 - Replacing a `computed()` did not notify other stores' subscribers, or computeds that read it. Inside `batch()` it notified nobody.
 - Inside `batch()`, what a computed's setter wrote reached nobody.
-- When a subscriber wrote during a write, `setState()`, undo or batch, others could be left on an older value. A `(state, previous)` subscriber now gets the state after that write. If it had not been told about the first change yet, it gets one call that covers both, with `previous` from before the first. On a store with a `computed()` key, `previous` can still be from a later moment.
+- When a subscriber wrote during a write, `setState()`, undo or batch, others could be left on an older value. A `(state, previous)` subscriber now gets the state after that write. If it had not been told about the first change yet, it gets one call that covers both, with `previous` from before the first. On a store with a `computed()` key, `previous` can still be older than the change, after writes that nothing looked at.
 - A subscriber that reads a `computed()` over another store could miss a change made while its own store was being written.
+- A subscriber could be given the same `(state, previous)` pair twice when another store it reads changed during a write. The second call now goes from the state it was last shown to the state now.
 - A subscriber that reads the whole store (`getState()`, `json()`) and threw once was no longer called for keys it had not read directly.
 - After `commitBatch()` inside a nested `batch()` that then threw, later writes in the outer batch were never delivered.
 - `computed(() => json(store).x)` could stay stale when `history` was attached or after a batch.
+- With `history`, a batch during which a subscriber wrote was saved as two undo steps. It is now one.
 - `json()` returned `0` for `-0` next to a nested `computed()`.
 
 A write that a sealed or frozen store refuses now throws and changes nothing. Before, it could be half applied.
