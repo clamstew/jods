@@ -193,7 +193,7 @@ const createAPIStorage = (endpoint, authToken) => {
         return data;
       } catch (error) {
         console.error("Failed to get item:", error);
-        return null;
+        throw error; // null would mean "nothing stored"
       }
     },
 
@@ -546,7 +546,7 @@ const createEncryptedStorage = (baseStorage, secret) => {
         .join("");
     } catch (e) {
       console.error("Failed to decrypt data");
-      return null;
+      throw e;
     }
   };
 
@@ -664,7 +664,7 @@ const createRobustStorage = (baseStorage) => {
         return await baseStorage.getItem(key);
       } catch (error) {
         console.error(`Failed to get item ${key}:`, error);
-        return null;
+        throw error;
       }
     },
 
@@ -731,7 +731,7 @@ const createCompressedStorage = (baseStorage) => {
         return decompressData(compressedData);
       } catch (error) {
         console.error("Failed to decompress data:", error);
-        return null;
+        throw error;
       }
     },
 
