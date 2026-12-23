@@ -71,6 +71,7 @@ Verified against root `package.json` and `.github/workflows/ci.yml` / `bench.yml
 | Coverage | `pnpm test:coverage` |
 | Size limits | `pnpm size` (after build) |
 | Benchmarks | `pnpm bench` (or `pnpm bench:runtime` / `pnpm bench:size`) |
+| Compare behaviour with `main` using random programs | `pnpm fuzz` (see `scripts/fuzz/README.md`) |
 | Docs build | `pnpm docs:build` |
 | Docs dev | `pnpm docs:dev` |
 | Changeset | `pnpm changeset` |
@@ -125,6 +126,11 @@ Full detail: [CONTRIBUTING.md](./CONTRIBUTING.md). Keep this summary aligned wit
 - **No duplicate fixes on different bases.** Land a fix once and rebase other work onto it.
 - Follow-ups to a **merged** PR: new PR from current `main`. Do not push more commits onto a merged PR’s branch.
 - Use `.github/pull_request_template.md`. Include what/why, linked issue, stacking, test results, bundle size for touched entries, docs and changeset status.
+
+### Core rule: notifications
+
+- Every subscriber runs for every write, and the first error is thrown after that. Any new write path in `src/core/` or `src/batch/` must keep this: write the signals inside `holdReaders()`, then call `announce()`.
+- `src/__tests__/core/store/missed-notify.test.ts` checks it for each kind of write and reader.
 
 ### Testing
 

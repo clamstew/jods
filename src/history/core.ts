@@ -1,7 +1,11 @@
 import { Store, StoreState } from "../core/store";
-import { getCurrentSubscriber } from "../core/store/subscriber-bag";
+import {
+  getCurrentSubscriber,
+  setCurrentSubscriber,
+} from "../core/store/subscriber-bag";
 import { flushPendingComputedSubscribers } from "../core/store/signal";
-import { diff } from "../diff";
+import { diffSnapshots } from "../diff/walk";
+import { snapshot } from "./snapshot";
 import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
 import { HistoryEntry, HistoryOptions, IHistory } from "./types";
@@ -27,9 +31,9 @@ export class History<T extends StoreState> implements IHistory<T> {
   private isTimeTraveling = false;
   private throttleTimer: ReturnType<typeof setTimeout> | null = null;
   private throttlePending = false;
-  // Detached JSON of the last state history observed. Subscriber `prev` and
+  // Detached snapshot of the last state history observed. Subscriber `prev` and
   // `getState()` share nested object identity, so in-place writes rewrite both.
-  private lastProcessedState: string = "";
+  private lastProcessedState: any;
   private navSubs = new Set<() => void>(); // navSubs: navigation subscribers
   private rec: (() => void) | null = null; // rec: record subscriber
   private open = false; // open: unsealed entry for the in-flight store write
@@ -61,7 +65,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     if (this.active) {
       // Record initial state immediately
       const initialState = store.getState();
-      this.lastProcessedState = JSON.stringify(initialState);
+      this.lastProcessedState = snapshot(initialState);
 
       // Debug log
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
@@ -69,7 +73,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       }
 
       // Add initial state as first entry
-      this.addEntry(initialState, null);
+      this.addEntry(initialState, null, false, this.lastProcessedState);
 
       // Subscribe to store changes - global subscriber to catch all signal changes
       const rec = () => { // rec: record subscriber
@@ -93,16 +97,16 @@ export class History<T extends StoreState> implements IHistory<T> {
 
         // Compare against a detached snapshot. Nested in-place mutations keep
         // the same array/object identity on both subscriber arguments.
-        const currentStateJson = JSON.stringify(currentState);
+        const next = snapshot(currentState, this.lastProcessedState);
 
-        if (currentStateJson === this.lastProcessedState) {
+        if (next === this.lastProcessedState) {
           // Pre-notify commit already stored this write. Seal it so a later
           // subscriber write appends instead of replacing the open entry.
           // History-only readers are not store-notified (`navSubs` on `_fx`),
           // so they still need this wave's navigation notify.
           const sealed = this.open;
           this.open = false;
-          if (sealed) this.notifyNav();
+          if (sealed) this.notifyNav(false, true);
           if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
             debug.log("history", "Duplicate state detected, skipping");
           }
@@ -113,10 +117,10 @@ export class History<T extends StoreState> implements IHistory<T> {
           debug.log("history", "Store updated:", currentState);
         }
 
-        this.lastProcessedState = currentStateJson;
+        this.lastProcessedState = next;
 
         // Capture current state (or coalesce into the open throttle window)
-        this.scheduleCapture();
+        this.scheduleCapture(next);
         this.open = false;
       };
       this.rec = rec;
@@ -164,7 +168,17 @@ export class History<T extends StoreState> implements IHistory<T> {
     const sc = (this.store as any)[Symbol.for("jods.sc")]; // sc: storeCtx
     if (!sc?.signals) return;
     this.sigs = sc.signals;
-    this.pre = () => this.commitLive();
+    this.pre = () => {
+      // Runs inside whatever read or write touched the signal. What it reads
+      // is not that reader's dependency.
+      const sub = getCurrentSubscriber();
+      setCurrentSubscriber(null);
+      try {
+        this.commitLive();
+      } finally {
+        setCurrentSubscriber(sub);
+      }
+    };
     for (const sig of sc.signals.values()) this.watchSig(sig);
     this.setSig = sc.signals.set.bind(sc.signals);
     sc.signals.set = (key: string, sig: any) => {
@@ -190,33 +204,31 @@ export class History<T extends StoreState> implements IHistory<T> {
       return;
     const sc = (this.store as any)[Symbol.for("jods.sc")]; // sc: storeCtx
     if (sc?.[Symbol.for("jods.sq")]) return; // sq: storeQuiet
-    const currentState = this.store.getState();
-    const currentJson = JSON.stringify(currentState);
-    if (currentJson === this.lastProcessedState) return;
-    this.lastProcessedState = currentJson;
+    const next = snapshot(this.store.getState(), this.lastProcessedState);
+    if (next === this.lastProcessedState) return;
+    this.lastProcessedState = next;
     if (this.open && this.idx >= 0) {
-      this.replaceOpen(currentState);
+      this.replaceOpen(next);
       this.notifyNav(true);
       return;
     }
-    this.captureCurrentState(true);
+    this.captureCurrentState(true, next);
     this.open = true;
   }
 
   private replaceOpen(state: T): void {
-    const stateCopy = JSON.parse(JSON.stringify(state));
     const entry = this.ents[this.idx];
-    entry.state = stateCopy;
+    entry.state = state;
     entry.timestamp = Date.now();
     const prev = this.idx > 0 ? this.ents[this.idx - 1].state : null;
-    if (prev) entry.diff = diff(prev, stateCopy) as DiffResult;
+    if (prev) entry.diff = diffSnapshots(prev, state);
     else delete entry.diff;
   }
 
   // Immediate path when throttleMs is disabled; otherwise coalesce until the window ends.
-  private scheduleCapture(): void {
+  private scheduleCapture(snap: any): void {
     if (this.throttleMs <= 0) {
-      this.captureCurrentState();
+      this.captureCurrentState(false, snap);
       return;
     }
 
@@ -260,9 +272,9 @@ export class History<T extends StoreState> implements IHistory<T> {
   }
 
   // Capture the current state and add it to history if it's different
-  private captureCurrentState(pre = false): void {
-    // Get current state
-    const currentState = this.store.getState();
+  // `snap` is a snapshot the caller already took of the current state.
+  private captureCurrentState(pre = false, snap?: any): void {
+    const currentState = snap ?? this.store.getState();
 
     if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
       debug.log("history", "Capturing state:", currentState);
@@ -284,33 +296,34 @@ export class History<T extends StoreState> implements IHistory<T> {
     }
 
     // Normal mode - check if state actually changed
-    const currentJson = JSON.stringify(currentState);
-    const prevJson = JSON.stringify(previousState);
+    const next = snap ?? snapshot(currentState, previousState);
+    const diffResult = diffSnapshots(previousState, next);
 
-    if (currentJson === prevJson) {
+    // No diff can still mean reordered keys, which are recorded.
+    if (!diffResult && snapshot(next, previousState) === previousState) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "State unchanged, skipping");
       }
       return;
     }
 
-    // Calculate diff
-    const diffResult = diff(previousState, currentState);
-
     if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
       debug.log("history", "Adding entry with diff:", diffResult);
     }
 
     // Add new entry
-    this.addEntry(currentState, diffResult as DiffResult, pre);
+    this.addEntry(next, diffResult as DiffResult, pre, next);
   }
 
-  private addEntry(state: T, diffObj: DiffResult | null, pre = false): void {
-    // Create a deep clone of the state to ensure immutability
-    const stateCopy = JSON.parse(JSON.stringify(state));
-
+  private addEntry(
+    state: T,
+    diffObj: DiffResult | null,
+    pre = false,
+    snap: any = snapshot(state, this.ents[this.idx]?.state)
+  ): void {
     const entry: HistoryEntry<T> = {
-      state: stateCopy,
+      // Detached from the store; shares unchanged parts with the last entry
+      state: snap,
       timestamp: Date.now(),
     };
 
@@ -396,7 +409,7 @@ export class History<T extends StoreState> implements IHistory<T> {
 
       // Snapshot after restore so later comparisons match the live store,
       // including computed keys that JSON snapshots omit as functions.
-      this.lastProcessedState = JSON.stringify(this.store.getState());
+      this.lastProcessedState = snapshot(this.store.getState(), targetEntry.state);
     } catch (error) {
       debug.error("history", "Travel error:", error);
     } finally {
@@ -529,7 +542,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     if (tracked._j) (tracked._fx || (tracked._fx = new Set())).add(this.navSubs); // _j: jods store tracker; _fx: foreign subscription sets
   }
 
-  private notifyNav(pre = false): void {
+  private notifyNav(pre = false, sealed = false): void {
     const sc = (this.store as any)[Symbol.for("jods.sc")]; // sc: storeCtx
     // During a store notify wave, same-store subscribers run in that wave and
     // already see the committed entry. Re-entering them would double-fire.
@@ -542,6 +555,8 @@ export class History<T extends StoreState> implements IHistory<T> {
         continue;
       }
       const tracked = sub as any;
+      // Sealing changes nothing, and computeds were told when it was recorded.
+      if (sealed && tracked.__m) continue; // __m: markDirty brand
       if (sc?.cbMap?.has(sub) && (pre || (wave && tracked.__gen === gen)))
         continue; // __gen: notify generation
       try {

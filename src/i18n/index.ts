@@ -88,7 +88,9 @@ function walk(tree: unknown, path: string): unknown {
   let cur: any = tree; // cur: current node
   const parts = path.split("."); // parts: key segments
   for (let i = 0; i < parts.length; i++) {
-    if (cur == null || typeof cur !== "object") return undefined;
+    // Own keys only: "constructor.name" is not a message.
+    if (cur == null || typeof cur !== "object" || !Object.hasOwn(cur, parts[i]))
+      return undefined;
     cur = cur[parts[i]];
   }
   return cur;
@@ -99,7 +101,7 @@ function fill(template: string, values?: TranslateValues): string {
   if (!values) return template;
   return template.replace(TOKEN, (m, name: string) => {
     // m: full match
-    const v = values[name]; // v: value for token
+    const v = Object.hasOwn(values, name) ? values[name] : null; // v: value for token
     return v == null ? m : String(v);
   });
 }

@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { store, onUpdate } from "../../index";
+import { JodsElement } from "../../element";
 import { i18n, type I18nState } from "../../i18n";
 
 const en = {
@@ -119,6 +120,35 @@ describe("jods/i18n", () => {
     const i18nStore = makeStore("en");
     const t = i18n(i18nStore);
     expect(t("hello")).toBe("Hello, {name}!");
+  });
+
+  it("does not find messages or values on built-in prototypes", () => {
+    const t = i18n(makeStore("en"));
+    expect(t("constructor.name")).toBe("constructor.name");
+    expect(t("nested.constructor.name")).toBe("nested.constructor.name");
+    const plain = i18n({
+      locale: "en",
+      messages: { en: { say: "{toString}" } },
+    });
+    expect(plain("say", {})).toBe("{toString}");
+  });
+
+  it("re-renders a component when its locale is loaded later", async () => {
+    const s = makeStore("fr");
+    const t = i18n(s);
+    class Hello extends JodsElement {
+      render() {
+        this.textContent = t("hello", { name: "Ada" });
+      }
+    }
+    Hello.define("i18n-late-locale");
+    const el = new Hello();
+    document.body.append(el);
+    expect(el.textContent).toBe("Hello, Ada!");
+    s.messages.fr = { hello: "Bonjour, {name} !" };
+    await new Promise((r) => setTimeout(r));
+    expect(el.textContent).toBe("Bonjour, Ada !");
+    el.remove();
   });
 
   it("accepts newly loaded locale JSON into messages", () => {

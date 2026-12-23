@@ -33,7 +33,7 @@ const useSyncExternalStore = getUseSyncExternalStore();
 
 ### 🧩 Available Functions
 
-- `getReact()`: Dynamically loads React
+- `getReact()`: Returns the host app's React (static import, external in the build)
 - `getUseState()`: Gets React's useState hook
 - `getUseEffect()`: Gets React's useEffect hook
 - `getCreateElement()`: Gets React's createElement function

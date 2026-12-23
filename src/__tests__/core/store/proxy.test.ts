@@ -283,7 +283,8 @@ describe("Proxy Handler (proxy.ts)", () => {
       // Fast path (#88): notify owns lazy/COW snapshots — only key is passed.
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "count"
+        "count",
+        undefined // no other readers
       );
     });
 
@@ -296,7 +297,8 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "newProp"
+        "newProp",
+        undefined // no other readers
       );
     });
 
@@ -328,6 +330,10 @@ describe("Proxy Handler (proxy.ts)", () => {
 
       // Set prevState explicitly for this test case, as it's used by the proxy handler.
       pb.value = { mySettableComputed: 30 };
+      // The setter runs as part of the wave, so that its errors are collected.
+      vi.mocked(notifySubscribersForProxySet).mockImplementationOnce(
+        (_sc, _key, held) => held?.forEach((run) => run())
+      );
 
       proxy.mySettableComputed = 35;
 
@@ -336,8 +342,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
         "mySettableComputed",
-        undefined,
-        { mySettableComputed: 30 } // State before computed set
+        expect.any(Set) // the setter call
       );
       // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
@@ -382,7 +387,8 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "toBeDeleted"
+        "toBeDeleted",
+        undefined // no other readers
       );
       // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
@@ -396,7 +402,7 @@ describe("Proxy Handler (proxy.ts)", () => {
 
       expect(delete proxy.held).toBe(true);
       expect(signals.has("held")).toBe(true);
-      expect((signals.get("held")![0] as any).__del).toBe(1);
+      expect((signals.get("held")![0] as any).__del).toBeTruthy();
     });
 
     it("keeps a tombstone when a store subscriber still lists the key in sd", () => {
@@ -407,7 +413,7 @@ describe("Proxy Handler (proxy.ts)", () => {
 
       expect(delete proxy.held).toBe(true);
       expect(signals.has("held")).toBe(true);
-      expect((signals.get("held")![0] as any).__del).toBe(1);
+      expect((signals.get("held")![0] as any).__del).toBeTruthy();
     });
 
     it("should return Reflect.deleteProperty result for non-signal properties", () => {

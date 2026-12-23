@@ -97,16 +97,20 @@ export async function persist<T extends object>(
     (!!exc && exc.indexOf(k) >= 0) ||
     (ver !== undefined && k == "version");
 
+  let lost = true; // lost: stored value could not be loaded
   try {
     // raw: stored value
     const raw = await done(db.transaction(sn).objectStore(sn).get(key));
-    if (typeof raw == "string") {
+    if (typeof raw != "string") lost = false;
+    else {
       let data: any = JSON.parse(raw); // data: parsed snapshot
       if (data && typeof data == "object" && !Array.isArray(data)) {
         if (ver !== undefined && data.version !== ver)
-          data = o.migrate ? o.migrate(data) : null;
-        if (data && typeof data == "object" && !Array.isArray(data))
+          data = o.migrate ? o.migrate(data) : (lost = false); // no migrate: start fresh
+        if (data && typeof data == "object" && !Array.isArray(data)) {
           merge(store, data, drop);
+          lost = false;
+        }
       }
     }
   } catch {
@@ -123,9 +127,14 @@ export async function persist<T extends object>(
         }
         if (ver !== undefined) snap.version = ver;
         const d = await ready(); // d: connection for this save
-        await done(
-          d.transaction(sn, "readwrite").objectStore(sn).put(JSON.stringify(snap), key)
-        );
+        const t = d.transaction(sn, "readwrite").objectStore(sn); // t: write transaction
+        if (lost) {
+          const bak = key + ".backup"; // bak: backup key, never overwritten
+          const old = await done(t.get(key)); // old: value about to be replaced
+          if (old && !(await done(t.get(bak)))) await done(t.put(old, bak));
+        }
+        await done(t.put(JSON.stringify(snap), key));
+        lost = false;
       } catch {
         /* quota / transaction / serialization errors */
       }

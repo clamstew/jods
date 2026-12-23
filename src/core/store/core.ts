@@ -3,7 +3,7 @@ import { Signal, Subscriber } from "../../types";
 import { Store, StoreState, ProxyContext } from "./types";
 
 import { initializeStateAndSignals } from "./state";
-import { SubscriptionContext } from "./subscription";
+import { openWave, type SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
 import { checkStoreStateSerializable } from "./serializable";
 import { STORE_CTX } from "./store-meta";
@@ -62,6 +62,7 @@ export function createStore<T extends StoreState>(
     ck,
     proxy: null as any,
     pb,
+    ow: openWave,
     sd,
     globals,
     busy,
