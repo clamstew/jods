@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   // NEVER_PERSIST,
   // ALWAYS_PERSIST,
@@ -6,6 +7,8 @@ import {
   filterNestedObject,
 } from "../../persist/security";
 import { store as createStore } from "../../core/store";
+import { json } from "../../json";
+import { persist } from "../../persist";
 // import type { PersistOptions } from "../../persist/types";
 
 describe("🔒 security API", () => {
@@ -53,10 +56,10 @@ describe("🔒 security API", () => {
       ).toBe(false);
     });
 
-    it("should be false when allowList contains parent's name but not the specific nested path", () => {
+    it("should be true for everything inside an allowed parent", () => {
       expect(
         shouldPersistProperty("foo", "bar", ["foo"], { allowList: ["foo"] })
-      ).toBe(false);
+      ).toBe(true);
     });
   });
 
@@ -83,6 +86,138 @@ describe("🔒 security API", () => {
         version: 1,
       });
       expect(applySecurityFiltering(store, {})).toEqual(store);
+    });
+  });
+
+  describe("arrays and nested keys", () => {
+    const state = () =>
+      ({
+        user: { name: "a", token: "S" },
+        users: [{ name: "b", token: "S", deep: [{ token: "S", n: 1 }] }, 7],
+        byId: { x: { name: "c", token: "S" }, 42: { token: "S", n: 2 } },
+        tags: ["t"],
+      }) as any;
+
+    it.each(["sensitiveKeys", "denyList"])(
+      "%s names a key at any depth, in arrays too",
+      (option) => {
+        const out = applySecurityFiltering(state(), { [option]: ["token"] });
+        expect(JSON.stringify(out)).not.toContain("S");
+        expect(out).toEqual({
+          user: { name: "a" },
+          users: [{ name: "b", deep: [{ n: 1 }] }, 7],
+          byId: { x: { name: "c" }, 42: { n: 2 } },
+          tags: ["t"],
+        });
+      }
+    );
+
+    it.each(["users.token", "users.*.token", "users.0.token"])(
+      "%s means the token of every user",
+      (path) => {
+        const out = applySecurityFiltering(state(), { sensitiveKeys: [path] });
+        expect(out.users[0].token).toBe(undefined);
+        // `*` can stand for `deep` as well, so it blocks more rather than less
+        expect(out.users[0].deep[0].token).toBe(path.includes("*") ? undefined : "S");
+        expect(out.user.token).toBe("S");
+        expect(out.byId).toEqual(state().byId);
+      }
+    );
+
+    it("* stands for any object key, and a trailing .* is the key itself", () => {
+      const f = (path: string) =>
+        applySecurityFiltering(state(), { sensitiveKeys: [path] });
+      expect(f("byId.*.token").byId).toEqual({ x: { name: "c" }, 42: { n: 2 } });
+      expect(f("byId.42.token").byId).toEqual({
+        x: { name: "c", token: "S" },
+        42: { n: 2 },
+      });
+      expect("tags" in f("tags.*")).toBe(false);
+    });
+
+    it("allowList keeps all of a listed key, unless a deeper path narrows it", () => {
+      const f = (...allowList: string[]) =>
+        applySecurityFiltering(state(), { allowList });
+      expect(f("user", "tags")).toEqual({ user: state().user, tags: ["t"] });
+      expect(f("users").users).toEqual(state().users);
+      expect(f("user", "user.name")).toEqual({ user: { name: "a" } });
+      expect(f("users.name")).toEqual({ users: [{ name: "b" }, 7] });
+      expect(
+        applySecurityFiltering(state(), {
+          allowList: ["user"],
+          sensitiveKeys: ["token"],
+        })
+      ).toEqual({ user: { name: "a" } });
+    });
+
+    it("persistenceFilter runs for keys inside array items", () => {
+      const calls: string[] = [];
+      const out = applySecurityFiltering(state(), {
+        persistenceFilter: (key, _value, path) => {
+          calls.push([...path, key].join("."));
+          return key !== "token";
+        },
+      });
+      expect(JSON.stringify(out)).not.toContain("S");
+      expect(calls).toContain("users.deep.token");
+    });
+  });
+
+  describe("through persist()", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const open = (data: Record<string, string>) => ({
+      getItem: (k: string) => data[k] ?? null,
+      setItem: (k: string, v: string) => void (data[k] = v),
+    });
+
+    it("keeps an allowed object across a reload (the docs example)", () => {
+      const data: Record<string, string> = {};
+      const make = () =>
+        createStore({ name: "", preferences: { lang: "en" }, tmp: 1 });
+      const o = { key: "k", allowList: ["name", "preferences"] };
+      const a = make();
+      persist(open(data), a, o);
+      a.preferences.lang = "fr";
+      vi.advanceTimersByTime(200);
+      const b = make();
+      persist(open(data), b, o);
+      expect(b.preferences.lang).toBe("fr");
+      expect(data.k).not.toContain("tmp");
+    });
+
+    it("filters arrays when two stores share a key", () => {
+      const data: Record<string, string> = {};
+      const a = createStore({ users: [{ n: 1, token: "S" }] });
+      persist(open(data), [a, createStore({ b: 1 })], {
+        key: "k",
+        sensitiveKeys: ["token"],
+      });
+      a.users.push({ n: 2, token: "S" });
+      vi.advanceTimersByTime(200);
+      expect(JSON.parse(data.k)).toEqual({ users: [{ n: 1 }, { n: 2 }], b: 1 });
+    });
+
+    it("filters once per save, reports a throwing filter, and leaves json() alone", () => {
+      const data: Record<string, string> = {};
+      const s = createStore({ n: 0 });
+      const filter = vi.fn(() => true);
+      const onError = vi.fn();
+      const o = { key: "k", version: 2, persistenceFilter: filter, onError };
+      persist(open(data), s, o);
+      for (let i = 1; i < 6; i++) s.n = i;
+      vi.advanceTimersByTime(200);
+      expect(filter).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(data.k)).toEqual({ n: 5, version: 2 });
+      expect(json(s)).toEqual({ n: 5 });
+
+      filter.mockImplementation(() => {
+        throw new Error("no");
+      });
+      s.n = 6;
+      vi.advanceTimersByTime(200);
+      expect(onError).toHaveBeenCalledWith(expect.any(Error), "save");
+      expect(JSON.parse(data.k).n).toBe(5);
     });
   });
 

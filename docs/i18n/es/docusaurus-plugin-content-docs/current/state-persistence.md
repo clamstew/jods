@@ -354,6 +354,13 @@ persist(localStorage, stateStore, {
 });
 ```
 
+Las claves anidadas funcionan igual en todas las opciones, también dentro de arrays:
+
+- `"token"` en `sensitiveKeys` o `denyList` coincide con esa clave a cualquier profundidad.
+- `"user.token"` coincide con una sola ruta. En un array, `"users.token"` y `"users.*.token"` significan el token de cada elemento. `*` también coincide con cualquier clave de un objeto. No se puede elegir un solo elemento.
+- `allowList: ["user"]` conserva todo lo que hay en `user`. `allowList: ["user.name"]` conserva solo el nombre.
+- `persistenceFilter` se ejecuta para cada clave, también dentro de los elementos de un array. `path` omite los índices. Si tu filtro enumera lo que se conserva, comprueba primero `path[0]`, o descartará el contenido de los elementos.
+
 ### Versionado y migraciones
 
 Cuando cambie el esquema de tu estado, usa versionado para migrar los datos antiguos:
