@@ -5,6 +5,7 @@ Runs random programs against two builds of jods and reports the first difference
 ```bash
 pnpm fuzz                      # 60 seconds, this checkout against origin/main
 pnpm fuzz 30 HEAD~1            # 30 seconds, against another commit
+pnpm fuzz 60 origin/main 42    # the same programs again (seed 42)
 pnpm fuzz 60 origin/main --loose
 ```
 
@@ -16,8 +17,8 @@ A difference is not always a bug: it can be the new build fixing one. The defaul
 
 ## What it covers
 
-Stores, nested objects and arrays, `setState`, `batch`, `computed`, subscribers of every style, `history`, and `JodsElement` with a stub DOM.
+Stores, nested objects and arrays, `setState`, `batch`, `computed`, subscribers of every style, `history`, and when `JodsElement` renders and subscribes, with a stub DOM.
 
-It does not cover `persist`, `sync`, `stream`, the framework bindings, `h`, `html`, `list`, real timers, or development builds.
+It does not cover what `JodsElement` puts in the DOM, `persist`, `sync`, `stream`, the framework bindings, `h`, `html`, `list`, real timers, or development builds.
 
-`node scripts/fuzz/fuzz.mjs <build> --oracle` looks for missed notifications and stale values in a single build. Check what it reports by hand before filing it.
+`node scripts/fuzz/fuzz.mjs dist --oracle` looks for missed notifications and stale values in a single build. Check what it reports by hand before filing it.

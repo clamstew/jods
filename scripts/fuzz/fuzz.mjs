@@ -1237,6 +1237,7 @@ class Differ {
     if (ra.then) ra = await ra;
     if (this.opts.oracle) {
       const a = ra.trace;
+      if (/^LOAD FAILED/.test(a[0])) throw new Error(a[0]);
       const at = a.findIndex((l) => /^\s*ORACLE /.test(l));
       if (at < 0 || ra.timeout) return { equal: true, body };
       const kind = /ORACLE ([\w-]+)/.exec(a[at])[1];
@@ -1245,6 +1246,8 @@ class Differ {
     }
     let rb = runInRealm(this.newB, script, load, this.opts);
     if (rb.then) rb = await rb;
+    // Two builds that both fail to load would look the same
+    if (/^LOAD FAILED/.test(ra.trace[0]) && /^LOAD FAILED/.test(rb.trace[0])) throw new Error("neither build loads: " + ra.trace[0]);
     let a = ra.trace, b = rb.trace;
     if (this.opts.loose) (a = looseFilter(a)), (b = looseFilter(b));
     if ((ra.timeout && rb.timeout) || (ra.overflow && rb.overflow)) return { equal: true, skip: ra.timeout ? "timeout" : "overflow", body };
@@ -1517,11 +1520,20 @@ function parseArgs(argv) {
     else pos.push(a);
   }
   o.oldDist = pos[0];
-  o.newDist = pos[1];
-  o.seconds = pos[2] != null ? +pos[2] : 60;
-  o.seed = pos[3] != null ? +pos[3] >>> 0 : (Math.random() * 0xffffffff) >>> 0;
+  // --oracle runs one build: a second path is optional, and not used
+  const one = o.oracle && (pos.length < 2 || !fs.existsSync(pos[1]));
+  o.newDist = one ? pos[0] : pos[1];
+  const [seconds = 60, seed = Math.random() * 0xffffffff] = pos.slice(one ? 1 : 2);
+  o.seconds = +seconds;
+  if (!(o.seconds > 0)) throw new Error(`seconds must be a number above 0, not "${seconds}"`);
+  if (!(+seed >= 0)) throw new Error(`seed must be a number, not "${seed}"`);
+  o.seed = +seed >>> 0;
   return o;
 }
+
+// The options that decide which program an index stands for
+const replayOptions = (o) =>
+  (o.profile ? ` --profile ${o.profile}` : "") + (o.oracle ? ` --oracle ${o.oracle === 2 ? 2 : ""}`.trimEnd() : "") + (o.dense ? " --dense" : "") + (o.loose ? " --loose" : "");
 
 function diffContext(a, b, at, ctxLines = 14) {
   const from = Math.max(0, at - ctxLines);
@@ -1546,7 +1558,7 @@ async function main() {
     process.exit(2);
   }
   if (!o.oldDist || !o.newDist) {
-    console.error("usage: node fuzz.mjs <oldDist> <newDist> [seconds=60] [seed] [--jobs 2] [--replay I --show] [--loader esm] [--loose] [--profile P] [--keep-going] [--no-shrink] [--out DIR]");
+    console.error("usage: node fuzz.mjs <oldDist> <newDist> [seconds=60] [seed] (or one build with --oracle) [--jobs 2] [--replay I --show] [--loader esm] [--loose] [--profile P] [--keep-going] [--no-shrink] [--out DIR]");
     process.exit(2);
   }
   let oldB, newB;
@@ -1643,6 +1655,10 @@ async function main() {
   if (!found.length) {
     say(`NO DIFFERENCE  ${n} programs in ${el.toFixed(1)}s (${(n / el).toFixed(0)}/s), ${skipped} skipped (both timed out / overflowed), ${flaky} flaky`);
     say(`  profiles: ${Object.entries(prof).map(([k, v]) => k + "=" + v).join(" ")}`);
+    if (flaky) {
+      say("FUZZER ERROR: some differences did not repeat, so this run proves nothing about them");
+      process.exit(2);
+    }
     process.exit(0);
   }
   const outDir = path.resolve(o.out || path.join(path.dirname(SELF), "repros"));
@@ -1664,7 +1680,7 @@ async function main() {
     say(`  ${file}`);
     say(`  node ${file} ${oldB.dist} > old.txt; node ${file} ${newB.dist} > new.txt; diff old.txt new.txt`);
     say(`  confirmed ${o.oracle ? "in a separate node process" : "in two separate node processes"} with real ESM imports: ${confirmed ? "YES" : "NO (difference only shows inside the vm realms - suspect the harness)"}`);
-    say(`  replay unshrunk: node ${SELF} ${oldB.dist} ${newB.dist} 5 ${o.seed} --replay ${m.index} --show`);
+    say(`  replay unshrunk: node ${SELF} ${oldB.dist} ${newB.dist} 5 ${o.seed} --replay ${m.index} --show${replayOptions(o)}`);
   }
   process.exit(1);
 }

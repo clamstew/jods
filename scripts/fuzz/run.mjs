@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Compare this checkout with another commit, using random programs.
 //
-//   pnpm fuzz [seconds=60] [base=origin/main] [fuzz.mjs options]
+//   pnpm fuzz [seconds=60] [base=origin/main] [seed] [fuzz.mjs options]
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,12 +14,21 @@ const root = path.resolve(
 );
 const args = process.argv.slice(2);
 const first = args.findIndex((a) => a.startsWith("--"));
-const [seconds = "60", base = "origin/main"] =
+const [seconds = "60", base = "origin/main", seed = String(Date.now() % 1e9)] =
   first < 0 ? args : args.slice(0, first);
 const options = first < 0 ? [] : args.slice(first);
 
+if (!(+seconds > 0)) {
+  console.error(`seconds must be a number above 0, not "${seconds}"`);
+  process.exit(2);
+}
+// Ctrl-C stops the running step; this script then cleans up as usual
+process.on("SIGINT", () => {});
+
 const work = mkdtempSync(path.join(tmpdir(), "jods-fuzz-"));
 const old = path.join(work, "old");
+// Node 18 needs this to load the builds as ES modules
+writeFileSync(path.join(work, "package.json"), '{"type":"module"}');
 
 function run(
   command,
@@ -45,8 +54,7 @@ try {
   symlinkSync(path.join(root, "node_modules"), path.join(old, "node_modules"));
   build(old, "old-dist");
   build(root, "new-dist");
-  const seed = String(Date.now() % 1e9);
-  const out = path.join(tmpdir(), "jods-fuzz-repros");
+  const out = path.join(work, "repros");
   const fuzz = path.join(root, "scripts/fuzz/fuzz.mjs");
   const fuzzArgs = [
     path.join(work, "old-dist"),
