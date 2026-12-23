@@ -1,5 +1,5 @@
 import { defineStore, j } from "../../../src/remix";
-import { db } from "./fake.db";
+import { db, userRecord } from "./fake.db";
 
 // Define types for the cart store
 type CartItem = {
@@ -11,6 +11,8 @@ type CartItem = {
 type CartState = {
   items: CartItem[];
 };
+
+const savedCart = userRecord<CartState>("cart");
 
 export const cart = defineStore({
   name: "cart",
@@ -26,8 +28,18 @@ export const cart = defineStore({
   defaults: {
     items: [],
   },
+  loader: async ({ request }: { request: Request }) =>
+    savedCart.get(request) ?? { items: [] },
   handlers: {
-    async addItem({ current, form }: { current: CartState; form: FormData }) {
+    async addItem({
+      current,
+      form,
+      request,
+    }: {
+      current: CartState;
+      form: FormData;
+      request: Request;
+    }) {
       const productId = form.get("productId")!;
       const quantity = Number(form.get("quantity") || 1);
 
@@ -47,7 +59,7 @@ export const cart = defineStore({
         });
       }
 
-      return current;
+      return savedCart.set(request, current);
     },
   },
 });

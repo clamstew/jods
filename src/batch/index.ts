@@ -34,7 +34,6 @@ import {
 } from "../core/store/signal";
 import {
   STORE_CTX,
-  STORE_SNAP,
   bumpStoreGen,
   STORE_QUIET,
   STORE_QUIET0,
@@ -148,15 +147,17 @@ function finishFrame(frame: Frame, outer?: boolean): void {
   markAllComputedDirty(sc.proxy, ck);
 
   // Close the queues before anyone runs: a subscriber that writes now starts
-  // an ordinary notify.
+  // an ordinary notify. Unless `fn` left a beginBatch() open: then these writes
+  // too wait for its commitBatch().
   const queues = (sc as any).bq; // bq: batchQueues
   endSignalNotificationDeferral();
   endStoreQueues(sc);
+  if (frameFor(sc)) openQueues(sc);
 
   const previous = pb.value;
   const current = getState_impl(signals, ck, sc.proxy);
   pb.value = current;
-  sc[STORE_SNAP] = { current, previous };
+  const close = sc.ow!(sc, current, previous);
   try {
     const readerError = callReaders(queues.p); // p: readers and trackers
     firstError ??= readerError;
@@ -167,10 +168,8 @@ function finishFrame(frame: Frame, outer?: boolean): void {
     const error = flushPendingComputedSubscribers();
     firstError ??= error;
   } finally {
-    sc[STORE_SNAP] = null;
+    close();
   }
-  // `fn` left a beginBatch() open: later writes wait for its commitBatch().
-  if (frameFor(sc)) openQueues(sc);
   if (firstError !== undefined) throw firstError;
 }
 

@@ -128,14 +128,13 @@ export function pruneIdleTombstones(
   key?: string
 ): void {
   const drop = (k: string) => {
-    const signal = signals.get(k);
-    if (!signal || !(signal[0] as any).__del) return; // __del: deleted tombstone
-    if ((signal[0] as any).subscribers?.size) return;
+    const read = signals.get(k)?.[0] as any;
+    if (!read?.__del || read.subscribers.size) return; // __del: deleted tombstone
     for (const deps of sd.values()) if (deps.has(k)) return;
     signals.delete(k);
   };
   if (key) drop(key);
-  else for (const k of [...signals.keys()]) drop(k);
+  else for (const k of signals.keys()) drop(k);
 }
 
 /** Tell subscribers that root `key` changed: queued in a batch, else now. */

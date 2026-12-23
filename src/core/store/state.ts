@@ -12,7 +12,7 @@ import {
   setCurrentSubscriber,
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
-import type { SubscriptionContext } from "./subscription";
+import { openWave, type SubscriptionContext } from "./subscription";
 import { getRawValue, writeKey } from "./traps/helpers";
 import { bumpStoreGen } from "./store-meta";
 import { debug } from "../../utils/debug";
@@ -115,7 +115,6 @@ export const setState_impl = <T extends StoreState>(
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
   const { signals, ck, proxy, pb } = sc;
   const prevState = getState_impl(signals, ck, proxy);
-  pb.value = { ...prevState };
 
   const changedKeys = new Set<string>();
 
@@ -151,46 +150,37 @@ export const setState_impl = <T extends StoreState>(
   // Bump before notify so json() inside setState subscribers sees the new gen.
   bumpStoreGen(sc);
 
-  let firstError = callReaders(held);
+  // As in notifySubscribersForProxySet: a write made while these run builds on
+  // the new state.
   const currentState = getState_impl(signals, ck, proxy);
-
-  const notified = new Set();
-  const run = (subscriber: any, snap: boolean) => {
-    if (!sc.active.has(subscriber) || notified.has(subscriber)) return;
-    const callback = sc.cbs.get(subscriber);
-    if (!callback && !(snap && typeof subscriber === "function")) return;
-    notified.add(subscriber);
-    try {
-      if (callback) callback();
-      else {
-        const cur = ck.size
-          ? snapshotForSubscriber(currentState, proxy, ck)
-          : currentState;
-        (subscriber as any)(cur, (ck.size && sc.pe) || prevState);
-        sc.pe = cur;
+  pb.value = { ...currentState };
+  const close = openWave(sc, currentState, prevState);
+  let firstError: unknown;
+  try {
+    firstError = callReaders(held);
+    const notified = new Set();
+    const run = (subscriber: any) => {
+      if (!sc.active.has(subscriber) || notified.has(subscriber)) return;
+      notified.add(subscriber);
+      try {
+        sc.cbs.get(subscriber)?.();
+      } catch (e) {
+        firstError ??= e;
       }
-    } catch (e) {
-      firstError ??= e;
-    }
-  };
+    };
+    sc.sd.forEach((deps, subscriber) => {
+      for (const changedKey of changedKeys)
+        if (deps.has(changedKey)) return run(subscriber);
+    });
+    sc.globals.forEach(run);
 
-  for (const [subscriber, deps] of sc.sd) {
-    for (const changedKey of changedKeys) {
-      if (deps.has(changedKey)) {
-        run(subscriber, false);
-        break;
-      }
-    }
+    // setState has its own loop, so it also delivers the trackers its writes
+    // flagged through a computed.
+    const error = flushPendingComputedSubscribers();
+    firstError ??= error;
+  } finally {
+    close();
   }
-  for (const subscriber of sc.globals) run(subscriber, true);
-
-  // setState has its own loop, so it also delivers the trackers its writes
-  // flagged through a computed.
-  const error = flushPendingComputedSubscribers();
-  firstError ??= error;
-
-  // Re-read live state so a reentrant write during delivery is not overwritten.
-  pb.value = getState_impl(signals, ck, proxy);
 
   if (firstError !== undefined) throw firstError;
   return { changedKeys, prevState, currentState };

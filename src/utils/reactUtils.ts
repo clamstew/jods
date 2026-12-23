@@ -1,7 +1,12 @@
 /**
- * Utility functions for dynamically loading React
- * Allows for React to be a peer dependency and prevents bundling issues
+ * Shared access to React for the `jods/react`, `jods/remix` and
+ * `jods/react-router` entries.
+ *
+ * React is a static import (left external by the build). A runtime
+ * `require("react")` breaks in ESM: Vite 5-7 leave it in production bundles
+ * and Node has no `require` there. Do not import this from the main entry.
  */
+import * as React from "react";
 
 // Types for React hooks we need
 type SetStateAction<S> = S | ((prevState: S) => S);
@@ -25,17 +30,11 @@ type UseSyncExternalStoreType = <T>(
 ) => T;
 
 /**
- * Dynamically loads React
- * @returns The React module or throws an error if not available
+ * Gets the host app's React.
+ * @returns The React module namespace
  */
-export function getReact() {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require("react");
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  } catch (_error) {
-    throw new Error("React is required but could not be loaded");
-  }
+export function getReact(): any {
+  return React;
 }
 
 /**
