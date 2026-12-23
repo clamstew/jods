@@ -1206,7 +1206,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
 - Use `reconcileList` from `jods/list` when rows contain inputs or must keep focus.
-- Add `jods/persist` (**4.68 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.74 kB**) for undo and redo. Unused subpaths add **0 B**.
+- Add `jods/persist` (**4.70 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.76 kB**) for undo and redo. Unused subpaths add **0 B**.
 
 ### 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
@@ -8988,6 +8988,7 @@ When you subscribe to a store, JODS uses an automatic dependency tracking mechan
 3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change, including **in-place nested writes** (for example `store.user.profile.theme = "dark"`). Subscribers that depend on a root key are also notified when nested data under that key changes.
 4. A parameter list with a named parameter, including a destructured parameter, a rest parameter, or a default value marks a snapshot reader. Those subscribers receive a plain structuredClone-safe snapshot, including after nested writes.
 5. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. After `store.items.push(2)`, `store.items`, `getState().items`, and `computed(() => store.items)()` are the same reference as before the write. Compare contents, or a field such as `length`, when a reference check is meant to detect an in-place change. A `React.memo` child that receives `state.items` and compares that prop by reference can skip an update after such a write.
+6. Reads of the key list are tracked too. `Object.keys()`, spread, `for...in`, `in`, and reading a key that does not exist yet all hear about it when that key is added or deleted, on the store and on nested objects.
 
 #### 🎯 Dependency tracking scope
 
@@ -11391,7 +11392,6 @@ repaint even if a given `render()` does not read it.
 
 :::note ⚠️ Auto-tracking caveats
 
-- Reading a missing key on an undeclared store does not subscribe. Adding that key later does not repaint the element until you call `update()` or an observed attribute changes, unless you declare the store with `store` / `stores`.
 - Calling `json(store)` or `getState()` inside `render()` does not auto-subscribe on undeclared stores. Declare `store` or `stores` when you need whole-store subscription.
 - If `render()` throws before any store read, the element has not subscribed yet and will not recover automatically on later store writes until you call `update()` or an observed attribute changes.
 - A read-modify-write inside `render()` (such as `telemetry.renders += 1`) reads the key and subscribes the element to its own write, so keep writes in event handlers or local counters.
@@ -14512,19 +14512,19 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 3.07 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
-| `jods/history` | `jods/history` | 3.74 kB | - |
-| `jods/persist` | `jods/persist` | 4.68 kB | - |
+| `jods/history` | `jods/history` | 3.76 kB | - |
+| `jods/persist` | `jods/persist` | 4.70 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 741 B | - |
 | `jods/persist/session` | `jods/persist/session` | 742 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.10 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
 | `jods/sync` | `jods/sync` | 5.29 kB | - |
-| `jods/stream` | `jods/stream` | 3.27 kB | - |
+| `jods/stream` | `jods/stream` | 3.26 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 10.16 kB | `react`, `react-dom` |
+| `jods/react` | `jods/react` | 10.19 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.99 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 14.16 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 14.20 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
@@ -14540,7 +14540,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**4.98 kB** gzipped for `{ store }` (full main is **6.78 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.77 kB**) only when you need coalesced updates.
+**4.98 kB** gzipped for `{ store }` (full main is **6.79 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.77 kB**) only when you need coalesced updates.
 
 #### Store + Web Components / HTML templates
 
@@ -14566,7 +14566,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**10.16 kB**, React itself not counted) + persist (**4.68 kB**) + history (**3.74 kB**), on top of the core store you already use.
+React binding (**10.19 kB**, React itself not counted) + persist (**4.70 kB**) + history (**3.76 kB**), on top of the core store you already use.
 
 #### Full-stack React Router / Remix
 
@@ -14578,7 +14578,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**14.16 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
+**14.20 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
 
 ### 🛠️ How to re-measure
 

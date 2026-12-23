@@ -762,7 +762,6 @@ repaint even if a given `render()` does not read it.
 
 :::note ⚠️ Auto-tracking caveats
 
-- Reading a missing key on an undeclared store does not subscribe. Adding that key later does not repaint the element until you call `update()` or an observed attribute changes, unless you declare the store with `store` / `stores`.
 - Calling `json(store)` or `getState()` inside `render()` does not auto-subscribe on undeclared stores. Declare `store` or `stores` when you need whole-store subscription.
 - If `render()` throws before any store read, the element has not subscribed yet and will not recover automatically on later store writes until you call `update()` or an observed attribute changes.
 - A read-modify-write inside `render()` (such as `telemetry.renders += 1`) reads the key and subscribes the element to its own write, so keep writes in event handlers or local counters.

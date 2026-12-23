@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.66d35288.css">
-<script src="/es/assets/js/runtime~main.a113a153.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.638e1295.js" defer="defer"></script>
 <script src="/es/assets/js/main.6576878f.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -193,7 +193,6 @@ vuelven a pintar. Un cambio en una clave leída de cualquiera de los stores prog
 <p>Usa declaraciones explícitas para stores personalizados con <code>subscribe()</code>, o cuando un store deba
 volver a pintar aunque un <code>render()</code> concreto no lo lea.</p>
 <div class="theme-admonition theme-admonition-note admonition_ABE0 alert alert--secondary"><div class="admonitionHeading_UCTV"><span class="admonitionIcon_IaT7"><svg viewBox="0 0 14 16"><path fill-rule="evenodd" d="M6.3 5.69a.942.942 0 0 1-.28-.7c0-.28.09-.52.28-.7.19-.18.42-.28.7-.28.28 0 .52.09.7.28.18.19.28.42.28.7 0 .28-.09.52-.28.7a1 1 0 0 1-.7.3c-.28 0-.52-.11-.7-.3zM8 7.99c-.02-.25-.11-.48-.31-.69-.2-.19-.42-.3-.69-.31H6c-.27.02-.48.13-.69.31-.2.2-.3.44-.31.69h1v3c.02.27.11.5.31.69.2.2.42.31.69.31h1c.27 0 .48-.11.69-.31.2-.19.3-.42.31-.69H8V7.98v.01zM7 2.3c-3.14 0-5.7 2.54-5.7 5.68 0 3.14 2.56 5.7 5.7 5.7s5.7-2.55 5.7-5.7c0-3.15-2.56-5.69-5.7-5.69v.01zM7 .98c3.86 0 7 3.14 7 7s-3.14 7-7 7-7-3.12-7-7 3.14-7 7-7z"></path></svg></span>⚠️ Caveats del auto-seguimiento</div><div class="admonitionContent_fCrL"><ul>
-<li>Leer una clave ausente en un store no declarado no suscribe. Añadir esa clave más tarde no vuelve a pintar el elemento hasta que llames a <code>update()</code> o cambie un atributo observado, a menos que declares el store con <code>store</code> / <code>stores</code>.</li>
 <li>Llamar a <code>json(store)</code> o <code>getState()</code> dentro de <code>render()</code> no auto-suscribe en stores no declarados. Declara <code>store</code> o <code>stores</code> cuando necesites suscripción al store completo.</li>
 <li>Si <code>render()</code> lanza antes de cualquier lectura de store, el elemento aún no se ha suscrito y no se recuperará automáticamente con escrituras posteriores al store hasta que llames a <code>update()</code> o cambie un atributo observado.</li>
 <li>Un read-modify-write dentro de <code>render()</code> (como <code>telemetry.renders += 1</code>) lee la clave y suscribe el elemento a su propia escritura, así que mantén las escrituras en manejadores de eventos o contadores locales.</li>
