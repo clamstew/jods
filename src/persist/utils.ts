@@ -438,6 +438,17 @@ export function setupSubscriptions<T>(
   return unsubscribes;
 }
 
+/** Deep equality of two snapshots. Parts that did not change are the same object. */
+export function same(a: any, b: any): boolean {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => key in b && same(a[key], b[key]))
+  );
+}
+
 /**
  * Get combined state from all stores
  */

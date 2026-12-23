@@ -222,7 +222,8 @@ Pour une persistance distante :
 const apiStorage = {
   getItem: async (key) => {
     const response = await fetch(`/api/state/${key}`);
-    if (!response.ok) return null;
+    if (response.status === 404) return null; // Nothing stored yet
+    if (!response.ok) throw new Error(`API error: ${response.status}`);
     return response.text();
   },
   setItem: async (key, value) => {
@@ -443,6 +444,12 @@ persist(localStorage, myStore, {
   },
 });
 ```
+
+Quand une valeur stockée ne peut pas être chargée (elle est tronquée, ou `migrate` ou `validate` échoue), `persist` la laisse dans le stockage et appelle `onError` avec `"load"`. La première écriture de l'app la copie dans `<key>.backup` avant d'enregistrer. Une copie existante n'est jamais remplacée. `clearPersisted()` supprime les deux. `jods/persist/local`, `jods/persist/session` et `jods/persist/indexeddb` gardent la même copie, mais n'ont pas `onError`. Dans ces trois-là, une nouvelle `version` sans `migrate` repart de zéro, sans copie.
+
+Si le stockage ne peut pas être lu, par exemple parce qu'un serveur est en panne, rien n'est enregistré tant qu'une lecture n'a pas réussi. Un store qui a déjà lu cette clé continue d'enregistrer. Les adaptateurs personnalisés doivent renvoyer `null` uniquement quand rien n'est stocké, et lever une erreur pour tout autre échec. Ils doivent aussi accepter la clé `<key>.backup`. `createFallbackStorage` enregistre dans le stockage suivant tant qu'un stockage est illisible. Dès que le premier stockage est de nouveau lisible, le démarrage suivant charge sa valeur, et ce qui a été enregistré entre-temps dans l'autre n'est pas fusionné.
+
+Rien n'est écrit tant que l'app ne modifie pas le store. Charger une valeur que `migrate`, `sensitiveKeys` ou un autre filtre modifie enregistre aussi le résultat.
 
 ## Plusieurs stores
 

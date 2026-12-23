@@ -40,7 +40,52 @@ export function saveStateToStorage<T>(
 }
 
 /**
- * Load data from storage asynchronously
+ * Put a stored value into the stores. Returns false when there was a value
+ * but it could not be parsed, migrated or validated.
+ */
+export function loadStored<T>(
+  stored: string | null | undefined,
+  stores: Store<any>[],
+  options: PersistOptions<T>,
+  handleError: (err: Error, op: PersistOperation) => void
+): boolean {
+  // clearPersisted() writes "" when the storage has no removeItem
+  if (!stored) return true;
+  try {
+    let state: VersionedState<T> = (options.deserialize ?? JSON.parse)(stored);
+
+    // Apply migration if version changed
+    if (
+      options.migrate &&
+      options.version !== undefined &&
+      state.version !== options.version
+    ) {
+      debug.log(
+        "persist",
+        `Migrating from version ${state.version} to ${options.version}`
+      );
+      state = options.migrate(state);
+    }
+
+    // Validate state if a validator is provided
+    if (options.validate) {
+      const result = options.validate(state);
+      if (!(typeof result === "boolean" ? result : result.valid))
+        throw new Error(
+          (typeof result === "object" && result.message) || "Validation failed"
+        );
+    }
+
+    applyLoadedData(state, stores);
+    return true;
+  } catch (err) {
+    handleError(err as Error, "load");
+    return false;
+  }
+}
+
+/**
+ * Load data from storage asynchronously. Resolves to false when it failed.
  */
 export async function loadDataAsync<T>(
   storage: PersistStorage,
@@ -48,74 +93,20 @@ export async function loadDataAsync<T>(
   stores: Store<any>[],
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void
-): Promise<void> {
+): Promise<boolean> {
   debug.log("persist", `Loading data from key: ${key} (async)`);
-
+  let stored: string | null;
   try {
-    const storedValue = await storage.getItem(key);
-    if (storedValue != null) {
-      let state: VersionedState<T>;
-      try {
-        const deserialize = options.deserialize ?? JSON.parse;
-        state = deserialize(storedValue);
-      } catch (err) {
-        handleError(err as Error, "load");
-        return;
-      }
-
-      // Apply migration if version changed
-      if (
-        options.migrate &&
-        options.version !== undefined &&
-        state.version !== options.version
-      ) {
-        try {
-          debug.log(
-            "persist",
-            `Migrating from version ${state.version} to ${options.version}`
-          );
-          state = options.migrate(state);
-        } catch (err) {
-          handleError(err as Error, "load");
-          return;
-        }
-      }
-
-      // Validate state if a validator is provided
-      if (options.validate) {
-        try {
-          const validationResult = options.validate(state);
-          const isValid =
-            typeof validationResult === "boolean"
-              ? validationResult
-              : validationResult.valid;
-
-          if (!isValid) {
-            const message =
-              typeof validationResult === "boolean"
-                ? "Validation failed"
-                : validationResult.message || "Validation failed";
-
-            const validationError = new Error(message);
-            handleError(validationError, "load");
-            return;
-          }
-        } catch (err) {
-          handleError(err as Error, "load");
-          return;
-        }
-      }
-
-      // Apply state to stores
-      applyLoadedData(state, stores);
-    }
+    stored = await storage.getItem(key);
   } catch (err) {
     handleError(err as Error, "load");
+    return false;
   }
+  return loadStored(stored, stores, options, handleError);
 }
 
 /**
- * Load data from storage synchronously
+ * Load data from storage synchronously. Returns false when it failed.
  */
 export function loadDataSync<T>(
   storage: PersistStorage,
@@ -123,74 +114,47 @@ export function loadDataSync<T>(
   stores: Store<any>[],
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void
-): void {
+): boolean {
   debug.log("persist", `Loading data from key: ${key} (sync)`);
-
+  let stored: string | null;
   try {
-    const storedValue = storage.getItem(key) as string | null;
-    if (storedValue != null) {
-      let state: VersionedState<T>;
-      try {
-        const deserialize = options.deserialize ?? JSON.parse;
-        state = deserialize(storedValue);
-      } catch (err) {
-        handleError(err as Error, "load");
-        return;
-      }
-
-      // Apply migration if version changed
-      if (
-        options.migrate &&
-        options.version !== undefined &&
-        state.version !== options.version
-      ) {
-        try {
-          debug.log(
-            "persist",
-            `Migrating from version ${state.version} to ${options.version}`
-          );
-          state = options.migrate(state);
-        } catch (err) {
-          handleError(err as Error, "load");
-          return;
-        }
-      }
-
-      // Validate state if a validator is provided
-      if (options.validate) {
-        try {
-          const validationResult = options.validate(state);
-          const isValid =
-            typeof validationResult === "boolean"
-              ? validationResult
-              : validationResult.valid;
-
-          if (!isValid) {
-            const message =
-              typeof validationResult === "boolean"
-                ? "Validation failed"
-                : validationResult.message || "Validation failed";
-
-            const validationError = new Error(message);
-            handleError(validationError, "load");
-            return;
-          }
-        } catch (err) {
-          handleError(err as Error, "load");
-          return;
-        }
-      }
-
-      // Apply state to stores
-      applyLoadedData(state, stores);
-    }
+    stored = storage.getItem(key) as string | null;
   } catch (err) {
     handleError(err as Error, "load");
+    return false;
   }
+  return loadStored(stored, stores, options, handleError);
+}
+
+/** Run `fn` on a value now, or once its promise settles. */
+function after<V, R>(value: V | Promise<V>, fn: (v: V) => R): R | Promise<R> {
+  return value instanceof Promise
+    ? (value.then(fn) as Promise<R>)
+    : fn(value);
+}
+
+/** Where a value that could not be loaded is kept. */
+const backupKey = (key: string) => key + ".backup";
+
+/**
+ * Copy the stored value to `<key>.backup` before it is replaced. An existing
+ * backup is kept: it is the older one, and later failures may only hold what
+ * was saved after the first. Throws when the stored value can't be read.
+ */
+export function backUp(
+  storage: PersistStorage,
+  key: string
+): void | Promise<void> {
+  return after(storage.getItem(key), (stored) => {
+    if (stored)
+      return after(storage.getItem(backupKey(key)), (old) => {
+        if (!old) return storage.setItem(backupKey(key), stored);
+      });
+  }) as void | Promise<void>;
 }
 
 /**
- * Clears persisted state from storage
+ * Clears persisted state from storage, and the backup of a failed load
  */
 export function clearPersisted(
   storage: PersistStorage,
@@ -198,11 +162,38 @@ export function clearPersisted(
 ): void | Promise<void> {
   debug.log("persist", `Clearing persisted data for key: ${key}`);
 
-  if (storage.removeItem) {
-    return storage.removeItem(key);
-  } else {
-    return storage.setItem(key, "");
+  const remove = (k: string) =>
+    storage.removeItem ? storage.removeItem(k) : storage.setItem(k, "");
+
+  // The backup can hold the same private data, so it goes too
+  const cleared = remove(key);
+  const clearBackup = (old: string | null) => {
+    if (old) return remove(backupKey(key));
+  };
+  // A failed read may hide a backup, so remove it unseen. Storage that refuses
+  // unknown keys fails again here, and then there is no backup.
+  const removeUnseen = (): void | Promise<void> => {
+    try {
+      const removed = remove(backupKey(key));
+      return removed instanceof Promise ? removed.catch(() => {}) : removed;
+    } catch {
+      // Same as above, for sync storage
+    }
+  };
+  let old: string | null | undefined | Promise<string | null>;
+  try {
+    old = storage.getItem(backupKey(key));
+  } catch {
+    // Left undefined: unseen
   }
+  const backup =
+    old === undefined
+      ? removeUnseen()
+      : old instanceof Promise
+        ? old.then(clearBackup, removeUnseen)
+        : clearBackup(old);
+  if (cleared instanceof Promise || backup instanceof Promise)
+    return Promise.all([cleared, backup]).then(() => {});
 }
 
 /**
