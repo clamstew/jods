@@ -1789,7 +1789,9 @@ describe("JodsElement helper (jods/element)", () => {
   });
 
   it("documented rAF update recipe paints once on connect", async () => {
-    const wait = () => new Promise<void>((r) => setTimeout(r, 60));
+    // A few frames, however long they take on a busy machine.
+    const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
+    const wait = async () => void (await frame(), await frame(), await frame());
     const recipe = {
       update(this: JodsElement) {
         if (this._queued || !this._subs) return;

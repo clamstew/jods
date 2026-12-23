@@ -41,7 +41,7 @@ type PropsCtor = {
   _a2k?: Record<string, string>; // _a2k: attribute-to-key map
 };
 
-const hop = Object.prototype.hasOwnProperty; // hop: hasOwnProperty
+const hop = Object.hasOwn; // hop: has own property
 const rs: any[] = []; // rs: render subscriber stack
 
 function kebab(name: string): string {
@@ -83,17 +83,17 @@ function frz(v: unknown, seen: WeakSet<object>): void {
 
 function ensureProps(ctor: PropsCtor): void {
   // ctor: element constructor
-  if (!ctor || (ctor as unknown) === HTMLElement || hop.call(ctor, "_a2k"))
+  if (!ctor || (ctor as unknown) === HTMLElement || hop(ctor, "_a2k"))
     return;
   ensureProps(Object.getPrototypeOf(ctor) as PropsCtor);
   const props = ctor.props;
   const a2k: Record<string, string> = (ctor._a2k = {}); // a2k: attribute-to-key map
   if (!props) return;
   const proto = ctor.prototype as any; // proto: subclass prototype
-  const own = hop.call(ctor, "props"); // own: own static props
+  const own = hop(ctor, "props"); // own: own static props
   for (const key in props) {
     if (prim(props[key])) a2k[kebab(key)] = key;
-    if (!own || hop.call(proto, key)) continue;
+    if (!own || hop(proto, key)) continue;
     Object.defineProperty(proto, key, {
       get(this: JodsElement) {
         return ((this as any)._pv || props)[key]; // _pv: prop values
@@ -101,10 +101,10 @@ function ensureProps(ctor: PropsCtor): void {
       set(this: JodsElement, v: unknown) {
         // v: next prop value
         const el = this as any; // el: element as any
-        const pv = el._pv || (el._pv = Object.assign({}, props)); // pv: prop values
+        const pv = (el._pv ||= { ...props }); // pv: prop values
         if (Object.is(pv[key], v)) return;
         pv[key] = v;
-        (el._pa || (el._pa = {}))[key] = 1; // _pa: props assigned in JS
+        (el._pa ||= {})[key] = 1; // _pa: props assigned in JS
         this.update();
       },
     });
@@ -136,7 +136,7 @@ function initProps(el: JodsElement): void {
   ensureProps(ctor);
   const props = ctor.props;
   if (!props) return;
-  const pv = anyEl._pv || (anyEl._pv = Object.assign({}, props)); // pv: prop values
+  const pv = (anyEl._pv ||= { ...props }); // pv: prop values
   for (const key in props) {
     if (anyEl._pa?.[key] || !prim(props[key])) continue;
     pv[key] = coerce(
@@ -145,7 +145,7 @@ function initProps(el: JodsElement): void {
     );
   }
   for (const key in props) {
-    if (!hop.call(el, key)) continue;
+    if (!hop(el, key)) continue;
     const v = anyEl[key]; // v: pre-upgrade own value
     delete anyEl[key];
     anyEl[key] = v;
@@ -190,7 +190,7 @@ export class JodsElement extends HTMLElement {
   static get observedAttributes(): string[] {
     const ctor = this as unknown as PropsCtor; // ctor: element constructor
     ensureProps(ctor);
-    return ctor._a2k ? Object.keys(ctor._a2k) : [];
+    return Object.keys(ctor._a2k || {});
   }
   static set observedAttributes(v: string[]) {
     // v: assigned observed attribute names
@@ -251,13 +251,23 @@ export class JodsElement extends HTMLElement {
     }
     return this;
   }
-  _q(): void {
-    // _q: teardown subscriptions
-    const bag = this._s as any, a = bag && bag.a; // bag: subscriber bag; a: auto-tracker
-    if (a) for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
+  _q(): any {
+    // _q: teardown subscriptions; returns the connect AbortController
+    const bag = this._s as any, a = bag?.a; // bag: subscriber bag; a: auto-tracker
+    for (const set of a?._fx || []) set.delete(a); // _fx: foreign subscription sets
     for (const u of bag || []) u();
     this._s = this._subs = null;
     this._n = 0;
+    return bag?.ac; // ac: connect AbortController
+  }
+  get signal(): AbortSignal {
+    // signal: connect-scoped AbortSignal; ac: connect AbortController
+    if (this._s) return (this._s.ac ||= new AbortController()).signal;
+    if (process.env.NODE_ENV !== "production")
+      console.warn(
+        "[jods/element] this.signal read while disconnected (or inside build()). Read it in onconnect() or an event handler so listeners survive reconnects."
+      );
+    return AbortSignal.abort();
   }
   attributeChangedCallback(
     name?: string,
@@ -270,7 +280,7 @@ export class JodsElement extends HTMLElement {
       const key = ctor._a2k?.[name];
       const props = ctor.props;
       if (key && props) {
-        const pv = this._pv || (this._pv = Object.assign({}, props)); // pv: prop values
+        const pv = (this._pv ||= { ...props }); // pv: prop values
         const next = coerce(props[key], newVal ?? null);
         if (Object.is(pv[key], next)) return;
         pv[key] = next;
@@ -283,8 +293,12 @@ export class JodsElement extends HTMLElement {
     if (!this._s) this._hd = 1;
   }
   disconnectedCallback(): void {
-    this._q();
-    this.ondisconnect?.();
+    const ac = this._q(); // ac: connect AbortController
+    try {
+      this.ondisconnect?.();
+    } finally {
+      ac?.abort();
+    }
   }
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
@@ -331,7 +345,7 @@ export class JodsElement extends HTMLElement {
       });
     } catch (e) {
       this._paint(f);
-      this._q();
+      this._q()?.abort();
       throw e;
     }
     // Track before onconnect so auto-tracked store writes there can dirty the skip.
@@ -382,8 +396,8 @@ export class JodsElement extends HTMLElement {
             ns: any[] = []; // ns: mountable children
           const add = (x: any) => {
             // x: child; add: collect a Node or string child
-            if (x == null || x === false || x === true) return;
-            if (Array.isArray(x)) for (let i = 0; i < x.length; i++) add(x[i]);
+            if (x == null || typeof x == "boolean") return;
+            if (Array.isArray(x)) x.forEach(add);
             else ns.push(x.nodeType ? x : x + "");
           };
           if (typeof fn == "function") fn.call(v, r);

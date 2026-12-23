@@ -18,7 +18,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | Core `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | Full main `jods` | `import * from "jods"` | 6.69 kB | - |
 | `jods/batch` | `jods/batch` | 1.74 kB | - |
-| `jods/element` | `jods/element` | 1.96 kB | - |
+| `jods/element` | `jods/element` | 1.99 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 3.04 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
@@ -31,8 +31,8 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/sync` | `jods/sync` | 5.25 kB | - |
 | `jods/stream` | `jods/stream` | 3.28 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 10.17 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.97 kB | `preact` |
+| `jods/react` | `jods/react` | 10.18 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.98 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 14.14 kB | `react`, `react-router` |
 
@@ -76,7 +76,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**10.17 kB**, React itself not counted) + persist (**4.62 kB**) + history (**3.27 kB**), on top of the core store you already use.
+React binding (**10.18 kB**, React itself not counted) + persist (**4.62 kB**) + history (**3.27 kB**), on top of the core store you already use.
 
 ### Full-stack React Router / Remix
 
