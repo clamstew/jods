@@ -355,6 +355,13 @@ persist(localStorage, stateStore, {
 });
 ```
 
+Les clés imbriquées fonctionnent de la même façon dans toutes les options, y compris dans les tableaux :
+
+- `"token"` dans `sensitiveKeys` ou `denyList` correspond à cette clé à toute profondeur.
+- `"user.token"` correspond à un seul chemin. Pour un tableau, `"users.token"` et `"users.*.token"` désignent le token de chaque élément. `*` correspond aussi à n'importe quelle clé d'objet. On ne peut pas viser un seul élément.
+- `allowList: ["user"]` garde tout le contenu de `user`. `allowList: ["user.name"]` ne garde que le nom.
+- `persistenceFilter` s'exécute pour chaque clé, y compris dans les éléments d'un tableau. `path` omet les index. Si votre filtre liste ce qu'il faut garder, vérifiez d'abord `path[0]`, sinon il supprime le contenu des éléments.
+
 ### Versionnage et migrations
 
 Lorsque le schéma de votre état change, utilisez le versionnage pour migrer les anciennes données :

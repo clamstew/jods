@@ -360,6 +360,13 @@ persist(localStorage, stateStore, {
 });
 ```
 
+Nested keys work the same way in every option, including inside arrays:
+
+- `"token"` in `sensitiveKeys` or `denyList` matches that key at any depth.
+- `"user.token"` matches one path. For an array, `"users.token"` and `"users.*.token"` both mean the token of every item. `*` also matches any object key. You can't pick out a single item.
+- `allowList: ["user"]` keeps everything in `user`. `allowList: ["user.name"]` keeps only the name.
+- `persistenceFilter` runs for every key, including keys inside array items. `path` leaves out array indexes. If your filter lists what to keep, check `path[0]` first, or it drops the contents of the items.
+
 ### Versioning and Migrations
 
 When your state schema changes, use versioning to migrate old data:

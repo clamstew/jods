@@ -13,7 +13,7 @@ import type {
 } from "./types";
 import {
   applySecurityFiltering,
-  filterNestedObject,
+  filterValue,
   shouldPersistProperty,
 } from "./security";
 import { saveStateToStorage } from "./storage"; // Import from local storage.ts
@@ -481,7 +481,8 @@ export function createDebouncedSave<T>(
   const debounceMs = options.debounceMs ?? options.throttleMs ?? 100;
   const serialize = options.serialize ?? JSON.stringify;
 
-  return (state: VersionedState<T>): void => {
+  // Runs once per save, not once per write
+  const prepare = (state: VersionedState<T>): VersionedState<T> => {
     // For single store, use it for security filtering
     if (stores.length === 1) {
       state = applySecurityFiltering(state, options, stores[0]);
@@ -517,21 +518,12 @@ export function createDebouncedSave<T>(
 
         const ownerStore = storePropertyMap.get(key);
         if (shouldPersistProperty(key, state[key], [], options, ownerStore)) {
-          // If it's an object, recursively filter its properties
-          if (
-            typeof state[key] === "object" &&
-            state[key] !== null &&
-            !Array.isArray(state[key])
-          ) {
-            filteredState[key] = filterNestedObject(
-              state[key],
-              [key],
-              options,
-              ownerStore
-            );
-          } else {
-            filteredState[key] = state[key];
-          }
+          filteredState[key] = filterValue(
+            state[key],
+            [key],
+            options,
+            ownerStore
+          );
         }
       }
 
@@ -543,11 +535,13 @@ export function createDebouncedSave<T>(
       state = options.partial(state) as VersionedState<T>;
     }
 
-    // Add version if specified
-    if (options.version !== undefined) {
-      state.version = options.version;
-    }
+    // Add version if specified. A copy, because json() caches its snapshot.
+    return options.version === undefined
+      ? state
+      : { ...state, version: options.version };
+  };
 
+  return (state: VersionedState<T>): void => {
     pendingState = state;
 
     if (saveTimer) {
@@ -558,8 +552,14 @@ export function createDebouncedSave<T>(
       saveTimer = null;
       if (pendingState === null) return;
 
-      const stateToSave = pendingState;
+      let stateToSave = pendingState;
       pendingState = null;
+      try {
+        stateToSave = prepare(stateToSave);
+      } catch (err) {
+        handleError(err as Error, "save");
+        return;
+      }
 
       saveStateToStorage(storage, key, stateToSave, serialize, handleError);
     }, debounceMs);
