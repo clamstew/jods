@@ -85,15 +85,10 @@ export function sync<T extends StoreState>(
     connectionStatus = status;
     debug.log("sync", `Connection status changed to: ${status}`);
 
-    if (options.onConnectionStatusChange) {
-      try {
-        options.onConnectionStatusChange(status);
-      } catch (err) {
-        debug.error(
-          "sync",
-          `Error in onConnectionStatusChange callback: ${err}`,
-        );
-      }
+    try {
+      options.onConnectionStatusChange?.(status);
+    } catch (err) {
+      debug.error("sync", `Error in onConnectionStatusChange callback: ${err}`);
     }
   };
 
@@ -116,7 +111,7 @@ export function sync<T extends StoreState>(
     }
 
     setConnectionStatus(SyncConnectionStatus.CONNECTING);
-    const delay = reconnectDelay * Math.pow(2, reconnectAttempts);
+    const delay = reconnectDelay * 2 ** reconnectAttempts;
     reconnectAttempts++;
 
     debug.log(

@@ -2,6 +2,7 @@ import { StoreState } from "../core/store";
 import {
   hasComputed,
   isComputedKey,
+  isObj,
   isPlain,
   patchTouchesComputed,
   type Memo,
@@ -22,14 +23,12 @@ export type Changes<T extends StoreState> = {
     | Changes<any>;
 };
 
-const hasOwn = Object.prototype.hasOwnProperty; // hasOwn: hasOwnProperty
-
 export function isUnsafeKey(key: string): boolean {
   return key === "__proto__" || key === "constructor" || key === "prototype";
 }
 
 function isObject(value: unknown): value is Record<string, any> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+  return isObj(value) && !Array.isArray(value);
 }
 
 function isIndexKey(key: string): boolean {
@@ -66,12 +65,12 @@ function mergeObject(
   memo: Memo
 ): void {
   for (const key in incoming) {
-    if (!hasOwn.call(incoming, key) || isUnsafeKey(key)) continue;
+    if (!Object.hasOwn(incoming, key) || isUnsafeKey(key)) continue;
     if (isComputedKey(live, key)) continue;
     writeMerged(live, key, incoming[key], memo);
   }
   for (const key of Object.keys(live)) {
-    if (isComputedKey(live, key) || hasOwn.call(incoming, key)) continue;
+    if (isComputedKey(live, key) || Object.hasOwn(incoming, key)) continue;
     delete live[key];
   }
 }
@@ -108,7 +107,7 @@ function applyPatch(target: any, changes: any, memo: Memo | null): any {
   let removed: number[] | undefined; // indexes to close up, for a list
 
   for (let key in changes) {
-    if (!hasOwn.call(changes, key) || isUnsafeKey(key)) {
+    if (!Object.hasOwn(changes, key) || isUnsafeKey(key)) {
       continue;
     }
     const value = changes[key];

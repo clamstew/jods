@@ -47,7 +47,7 @@ export type SignalReader<T> = () => T;
  * Signal write function type
  * @public
  */
-export type SignalWriter<T> = (value: T) => void;
+export type SignalWriter<T> = (value: T, force?: unknown) => void;
 
 /**
  * Signal tuple type [read, write]

@@ -7,6 +7,7 @@ import {
   flushPendingComputedSubscribers,
   queuePendingCallback,
 } from "../core/store/signal";
+import { pruneIdleTombstones } from "../core/store/traps/helpers";
 import {
   COMPUTED_SYMBOL,
   isComputed,
@@ -24,14 +25,6 @@ export {
  * Symbol for accessing isDirty flag on computed
  */
 export const COMPUTED_IS_DIRTY = /*#__PURE__*/ Symbol();
-
-/**
- * Root global object used to detect unbound `this` in the computed getter.
- * Resolved once at module load so hot paths avoid repeated `typeof window`
- * checks (from #73 — keep production `computed` free of debug noise).
- */
-const GLOBAL_ROOT: object | undefined =
-  typeof globalThis !== "undefined" ? globalThis : undefined;
 
 /** Guard synchronous markDirty cascades against A↔B cycles. */
 let dirtyCascadeDepth = 0;
@@ -120,13 +113,14 @@ export function computed<T, S = any>(
     }
   };
   (markDirty as any).__m = 1; // __m: markDirty brand
+  const tombstones = ((markDirty as any).tk = new Set<any>()); // tk: tombstones held
   (markDirty as any).cs = subscribers; // cs: computed subscribers
 
   const getter = function (this: any, inst?: S) {
     // Prefer an explicit `this` (store property access). Unbound calls land on
     // the global root — fall back to the passed instance or last known store.
     const context =
-      this !== undefined && this !== GLOBAL_ROOT ? this : inst || storeRef;
+      this !== undefined && this !== globalThis ? this : inst || storeRef;
 
     if (context !== lastThisContext) {
       if (context && typeof context === "object") storeRef = context;
@@ -156,19 +150,25 @@ export function computed<T, S = any>(
       isDirty = false;
       (markDirty as any).__g = 0; // __g: global dependency flag
 
+      const held = [...tombstones];
+      tombstones.clear();
+      let done = 0;
+
       setCurrentSubscriber(markDirty);
 
       try {
         cachedValue = fn.call(context);
+        done = 1;
       } finally {
         setCurrentSubscriber(currentOuterSubscriber);
-      }
-      // Reading an absent store key during recompute sets `__miss` on markDirty
-      // (see getTrap). Stay dirty so a later re-add of that key re-pulls and
-      // re-subscribes markDirty to the new signal.
-      if ((markDirty as any).__miss) { // __miss: recompute saw missing key
-        (markDirty as any).__miss = 0; // __miss: recompute saw missing key
-        isDirty = true;
+        // Let go of the deleted keys it no longer reads, so they do not pile
+        // up. A run that threw may not have reached them: keep those.
+        for (const read of held)
+          if (!done) tombstones.add(read);
+          else if (read.__del && !tombstones.has(read)) { // __del: tombstone, [key]
+            read.subscribers.delete(markDirty);
+            pruneIdleTombstones(read.sc, read.__del); // sc: subscriptionContext
+          }
       }
     }
 

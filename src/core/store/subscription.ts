@@ -4,6 +4,7 @@ import { Subscriber, Unsubscribe, Signal } from "../../types";
 import { Store, StoreState } from "./types";
 import { debug } from "../../utils/debug";
 import {
+  callReaders,
   getCurrentSubscriber,
   setCurrentSubscriber,
   flushPendingComputedSubscribers,
@@ -24,6 +25,7 @@ import {
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
   ck: Set<string>; // ck: definedComputedKeys
+  ks?: Signal<any>; // ks: keysSignal, written when a root key comes or goes
   proxy: T & Store<T>;
   pb: { value: T }; // pb: previousStateContainer
   pe?: T; // pe: previous evaluated snapshot
@@ -289,7 +291,7 @@ export const subscribe_impl = <T extends StoreState>(
 
     context.sd.delete(subscriber);
     context.cbs.delete(subscriber);
-    pruneIdleTombstones(context.signals, context.sd); // sd: subscriberDeps
+    pruneIdleTombstones(context);
   };
 
   // Connect-time bag only. `JodsElement` marks its own `subscribe()` call;
@@ -358,16 +360,16 @@ export const subscribe_impl = <T extends StoreState>(
 export const notifySubscribersForProxySet = <T extends StoreState>(
   context: SubscriptionContext<T>,
   changedKey: string,
-  currentState?: T,
   previousState?: T,
+  held?: Set<() => void>, // held: other readers, from holdReaders()
 ) => {
-  if (context[STORE_QUIET]) return;
-
-  const previous = previousState ?? context.pb.value;
-  const read = context.signals.get(changedKey)?.[0] as any;
-  const unseen = isUnseen(context);
-  let current = currentState as T;
-  if (currentState === undefined) {
+  // Every subscriber runs. The first error is thrown after that.
+  let firstError = callReaders(held);
+  if (!context[STORE_QUIET]) {
+    const previous = previousState ?? context.pb.value;
+    const read = context.signals.get(changedKey)?.[0] as any;
+    const unseen = isUnseen(context);
+    let current: T;
     // `po` marks a base that no subscriber has seen, so it can be updated in
     // place. Otherwise every write would copy every root key.
     const value = read?.();
@@ -380,86 +382,83 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
         const sig = context.signals.get(k);
         (current as any)[k] = sig ? sig[0]() : (context.proxy as any)[k];
       }
-  }
 
-  // Advance pb before delivery; keep stored base private from subscribers (#88).
-  context.pb.value = current;
+    // Advance pb before delivery; keep stored base private from subscribers (#88).
+    context.pb.value = current;
 
-  // No local subscribers — still flush cross-store computed trackers flagged
-  // during this write (shared pending set).
-  if (unseen) context.po = current;
-  if (!context.active.size) {
-    flushPendingComputedSubscribers();
-    return;
-  }
+    // No local subscribers — still flush cross-store computed trackers flagged
+    // during this write (shared pending set).
+    if (unseen) context.po = current;
+    if (!context.active.size) flushPendingComputedSubscribers();
+    else {
+      const delivered = unseen ? current : ({ ...(current as object) } as T);
 
-  const delivered = unseen ? current : ({ ...(current as object) } as T);
-
-  if (!context[STORE_SNAP]) {
-    context[STORE_SNAP] = { current: delivered, previous };
-  }
-
-  let firstError: unknown;
-  try {
-    // The first subscriber needs no Set: most waves only have one.
-    let first: Subscriber<T> | undefined;
-    let notified: Set<Subscriber<T>> | undefined;
-    const notifyOne = (sub: Subscriber<T>) => {
-      if (sub === first || notified?.has(sub) || !context.active.has(sub))
-        return;
-
-      if (
-        process.env.NODE_ENV !== "production" &&
-        activeTestHooks?.filterSubscriberNotification
-      ) {
-        const hookDecision = activeTestHooks.filterSubscriberNotification(
-          sub,
-          {
-            key: changedKey,
-            currentState: delivered,
-            previousState: previous,
-            isGlobal: context.globals.has(sub),
-            deps: context.sd.get(sub),
-          },
-          {
-            isTestSubscriber: () => false,
-            getTestDependencies: (s) => {
-              const sd = context.sd.get(s);
-              return sd ? Array.from(sd) : undefined;
-            },
-            StoreTestModeEnum: null,
-          },
-        );
-        if (hookDecision.skip) return;
+      if (!context[STORE_SNAP]) {
+        context[STORE_SNAP] = { current: delivered, previous };
       }
 
-      if (first) (notified ||= new Set()).add(sub);
-      else first = sub;
-      const callback = context.cbs.get(sub);
       try {
-        if (callback) callback();
-        else if (typeof sub === "function") sub(delivered, previous);
-      } catch (e) {
-        firstError ??= e;
-      }
-    };
+        // The first subscriber needs no Set: most waves only have one.
+        let first: Subscriber<T> | undefined;
+        let notified: Set<Subscriber<T>> | undefined;
+        const notifyOne = (sub: Subscriber<T>) => {
+          if (sub === first || notified?.has(sub) || !context.active.has(sub))
+            return;
 
-    context.sd.forEach((deps, sub) => {
-      if (deps.has(changedKey)) notifyOne(sub);
-    });
-    context.globals.forEach(notifyOne);
+          if (
+            process.env.NODE_ENV !== "production" &&
+            activeTestHooks?.filterSubscriberNotification
+          ) {
+            const hookDecision = activeTestHooks.filterSubscriberNotification(
+              sub,
+              {
+                key: changedKey,
+                currentState: delivered,
+                previousState: previous,
+                isGlobal: context.globals.has(sub),
+                deps: context.sd.get(sub),
+              },
+              {
+                isTestSubscriber: () => false,
+                getTestDependencies: (s) => {
+                  const sd = context.sd.get(s);
+                  return sd ? Array.from(sd) : undefined;
+                },
+                StoreTestModeEnum: null,
+              },
+            );
+            if (hookDecision.skip) return;
+          }
 
-    flushPendingComputedSubscribers((callback) => {
-      const sub = context.cbMap.get(callback);
-      if (sub) notifyOne(sub);
-      else {
-        try {
-          callback();
-        } catch {}
+          if (first) (notified ||= new Set()).add(sub);
+          else first = sub;
+          const callback = context.cbs.get(sub);
+          try {
+            if (callback) callback();
+            else if (typeof sub === "function") sub(delivered, previous);
+          } catch (e) {
+            firstError ??= e;
+          }
+        };
+
+        context.sd.forEach((deps, sub) => {
+          if (deps.has(changedKey)) notifyOne(sub);
+        });
+        context.globals.forEach(notifyOne);
+
+        flushPendingComputedSubscribers((callback) => {
+          const sub = context.cbMap.get(callback);
+          if (sub) notifyOne(sub);
+          else {
+            try {
+              callback();
+            } catch {}
+          }
+        });
+      } finally {
+        context[STORE_SNAP] = null;
       }
-    });
-  } finally {
-    context[STORE_SNAP] = null;
+    }
   }
   if (firstError !== undefined) throw firstError;
 };

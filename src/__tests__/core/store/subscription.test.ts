@@ -35,6 +35,7 @@ vi.mock("../../../core/store/signal", () => ({
   }),
   getCurrentSubscriber: vi.fn(),
   setCurrentSubscriber: vi.fn(),
+  callReaders: vi.fn(),
   flushPendingComputedSubscribers: vi.fn(),
   queuePendingCallback: vi.fn(),
   flagPendingComputedSubscriber: vi.fn(),
