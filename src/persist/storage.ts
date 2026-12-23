@@ -6,7 +6,12 @@ import type {
   PersistOperation,
 } from "./types";
 import type { Store } from "../core/store";
-import { applyLoadedData, keepWrites, type Early } from "./utils";
+import {
+  applyLoadedData,
+  clonePersistedValue,
+  keepWrites,
+  type Early,
+} from "./utils";
 
 /**
  * Save state to storage with error handling
@@ -77,6 +82,7 @@ export function loadStored<T>(
         );
     }
 
+    state = clonePersistedValue(state); // deserialize() may return a shared object
     applyLoadedData(early ? keepWrites(early, state, stores) : state, stores);
     return true;
   } catch (err) {
@@ -96,14 +102,13 @@ export async function loadDataAsync<T>(
   handleError: (err: Error, op: PersistOperation) => void
 ): Promise<boolean> {
   debug.log("persist", `Loading data from key: ${key} (async)`);
-  let stored: string | null;
   try {
-    stored = await storage.getItem(key);
+    const stored = await storage.getItem(key);
+    return loadStored(stored, stores, options, handleError);
   } catch (err) {
     handleError(err as Error, "load");
     return false;
   }
-  return loadStored(stored, stores, options, handleError);
 }
 
 /**
@@ -117,14 +122,13 @@ export function loadDataSync<T>(
   handleError: (err: Error, op: PersistOperation) => void
 ): boolean {
   debug.log("persist", `Loading data from key: ${key} (sync)`);
-  let stored: string | null;
   try {
-    stored = storage.getItem(key) as string | null;
+    const stored = storage.getItem(key) as string | null;
+    return loadStored(stored, stores, options, handleError);
   } catch (err) {
     handleError(err as Error, "load");
     return false;
   }
-  return loadStored(stored, stores, options, handleError);
 }
 
 interface Queue {
@@ -274,25 +278,13 @@ export function getPersisted<T>(
 ): T | null | Promise<T | null> {
   debug.log("persist", `Getting persisted data for key: ${key}`);
 
-  const result = storage.getItem(key);
-
-  if (result instanceof Promise) {
-    return result.then((value) => {
-      if (!value) return null;
-      try {
-        return JSON.parse(value) as T;
-      } catch {
-        return null;
-      }
-    });
-  } else {
-    if (!result) return null;
+  return after(storage.getItem(key), (value) => {
     try {
-      return JSON.parse(result) as T;
+      return value ? (JSON.parse(value) as T) : null;
     } catch {
       return null;
     }
-  }
+  });
 }
 
 /**

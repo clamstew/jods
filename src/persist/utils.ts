@@ -72,36 +72,14 @@ function hasComputedInRaw(
   memo?: WeakMap<object, boolean> // memo: cached subtree computed flags
 ): boolean {
   if (typeof value === "function") return isComputed(value);
-  if (!value || typeof value !== "object") return false;
-
   const raw = rawTarget(value);
   if (!raw || typeof raw !== "object" || seen.has(raw)) return false;
-  if (memo) {
-    const cached = memo.get(raw);
-    if (cached !== undefined) return cached;
+  let found = memo?.get(raw);
+  if (found === undefined) {
+    seen.add(raw);
+    found = Object.values(raw).some((v) => hasComputedInRaw(v, seen, memo));
+    memo?.set(raw, found);
   }
-  seen.add(raw);
-
-  let found = false;
-  if (Array.isArray(raw)) {
-    for (let i = 0; i < raw.length; i++) {
-      if (hasComputedInRaw(raw[i], seen, memo)) {
-        found = true;
-        break;
-      }
-    }
-  } else {
-    for (const key in raw) {
-      if (
-        Object.prototype.hasOwnProperty.call(raw, key) &&
-        hasComputedInRaw(raw[key], seen, memo)
-      ) {
-        found = true;
-        break;
-      }
-    }
-  }
-  memo?.set(raw, found);
   return found;
 }
 
@@ -121,19 +99,12 @@ function liveHasComputed(
   live: any,
   memo: WeakMap<object, boolean> // memo: cached subtree computed flags
 ): boolean {
-  if (!live || typeof live !== "object") return false;
-
-  const ctx = live[STORE_CTX]; // ctx: store subscription context
-  if (ctx) return storeHasComputed(live);
-
-  const raw = rawTarget(live);
-  if (!raw || typeof raw !== "object") return false;
-  const cached = memo.get(raw);
-  if (cached !== undefined) return cached;
-  return hasComputedInRaw(raw, new WeakSet(), memo);
+  return live?.[STORE_CTX] // STORE_CTX: store subscription context
+    ? storeHasComputed(live)
+    : hasComputedInRaw(live, undefined, memo);
 }
 
-function clonePersistedValue(value: any): any {
+export function clonePersistedValue(value: any): any {
   if (typeof structuredClone !== "function") return value;
   try {
     return structuredClone(value);
@@ -209,7 +180,7 @@ function assign(
       each(next, (item, i) => assign(current, i, item, memo));
       if (current.length > next.length) current.length = next.length;
     } else assignKeys(current, next, memo);
-  } else live[key] = clonePersistedValue(next);
+  } else live[key] = next;
 }
 
 function assignKeys(
@@ -282,8 +253,6 @@ export function same(a: any, b: any): boolean {
   );
 }
 
-const raw = (value: any): any => value?.__raw ?? value; // __raw: raw nested value
-
 /** The stores' own values, not copies. */
 const liveState = (stores: Store<any>[]) => Object.assign({}, ...stores);
 
@@ -291,7 +260,7 @@ const liveState = (stores: Store<any>[]) => Object.assign({}, ...stores);
 export function findLists(stores: Store<any>[]): WeakSet<object> {
   const seen = new WeakSet<object>();
   const visit = (value: any) => {
-    value = raw(value);
+    value = rawTarget(value);
     if (seen.has(value) || !(Array.isArray(value) || isPlainDataObject(value)))
       return;
     seen.add(value);
@@ -321,7 +290,7 @@ export function keepWrites(
 ): any {
   const merge = (before: any, now: any, stored: any, live: any): any => {
     if (same(before, now)) return stored;
-    live = raw(live);
+    live = rawTarget(live);
     // A new list is the app's list. Only one it added to is merged.
     if (
       Array.isArray(before) &&
@@ -356,7 +325,7 @@ export function getCombinedState<T>(stores: Store<any>[]): T {
     const storeState = snapshotStoreState(storeItem);
     // Check for property name collisions
     for (const key in storeState) {
-      if (Object.prototype.hasOwnProperty.call(combinedState, key)) {
+      if (key in combinedState) {
         debug.warn(
           "persist",
           `Property "${key}" exists in multiple stores and may be overwritten`
@@ -483,8 +452,6 @@ export function isPersistStorage(value: unknown): value is PersistStorage {
   return (
     typeof value === "object" &&
     value !== null &&
-    "getItem" in value &&
-    "setItem" in value &&
     typeof (value as PersistStorage).getItem === "function" &&
     typeof (value as PersistStorage).setItem === "function"
   );

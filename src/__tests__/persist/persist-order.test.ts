@@ -3,6 +3,7 @@ import { store } from "../../core/store";
 import { json } from "../../json";
 import { onUpdate } from "../../life-cycle/on-update";
 import { clearPersisted, persist } from "../../persist";
+import { createAPIStorage } from "../../persist/adapters";
 import type { PersistStorage } from "../../persist";
 
 const settle = () => vi.advanceTimersByTimeAsync(1000);
@@ -124,6 +125,70 @@ describe("jods/persist ordering (#289)", () => {
     await vi.advanceTimersByTimeAsync(100);
     await m.finishAll();
     expect(JSON.parse(m.data.k)).toEqual(want);
+  });
+
+  it("gives the app its own values back, not copies", async () => {
+    class Connection {
+      send = () => "sent";
+    }
+    const { storage, finish } = slow('{"theme":"dark","ui":{"a":1}}');
+    const s: any = store({ theme: "light", conn: null, at: null, ui: { a: 0 } });
+    const ready = persist(storage, s, { key: "k", denyList: ["conn"] });
+    s.conn = new Connection();
+    s.at = new Date();
+    const panel = (s.ui.panel = { open: false });
+    await finish();
+    await ready;
+    expect(s.theme).toBe("dark");
+    expect(s.conn.send()).toBe("sent");
+    expect(s.at).toBeInstanceOf(Date);
+    expect(json(s).ui).toEqual({ a: 1, panel });
+  });
+
+  it("merges a list the app added to, but not a new list", async () => {
+    const { storage, finish } = slow('{"added":[1,2],"set":[1,2]}');
+    const s: any = store({ added: [] as number[], set: [] as number[] });
+    const ready = persist(storage, s, { key: "k" });
+    s.added.push(3);
+    s.set = [1, 2];
+    await finish();
+    await ready;
+    expect(json(s)).toEqual({ added: [1, 2, 3], set: [1, 2] });
+  });
+
+  it("a remount reports one failed read, and no unhandled rejection", async () => {
+    const { storage, finish, finishAll } = slow('{"n":1}');
+    const s: any = store({ n: 0 });
+    const mounting = persist(storage, s, { key: "k" });
+    await finish();
+    s.n = 2;
+    (await mounting)(); // this save is in flight during the remount
+    const onError = vi.fn();
+    const getItem = vi.fn().mockImplementation(async () => {
+      throw new Error("down");
+    });
+    storage.getItem = getItem;
+    const again = persist(storage, s, { key: "k", onError });
+    await finishAll();
+    await again;
+    expect(getItem).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it("createAPIStorage gives up after `timeout`, where the browser can", async () => {
+    const seen: any[] = [];
+    vi.stubGlobal("fetch", async (_: string, init: any) => {
+      seen.push(init.signal);
+      return { ok: false, status: 404 };
+    });
+    const api = createAPIStorage("/x", undefined, { timeout: 50 });
+    await api.getItem("k");
+    const { timeout } = AbortSignal;
+    (AbortSignal as any).timeout = undefined;
+    await api.getItem("k");
+    AbortSignal.timeout = timeout;
+    vi.unstubAllGlobals();
+    expect(seen).toEqual([expect.any(AbortSignal), undefined]);
   });
 
   it("stops waiting for a save that never settles", async () => {
