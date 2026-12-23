@@ -31,64 +31,80 @@ function readComputed(read: () => any): any {
   }
 }
 
-function deepClone(obj: any, vis = new WeakMap(), cp?: Path[], path?: Path): any { // vis: visited clone map
+// Values same() may still compare for this root key. Cyclic or heavily shared
+// data would otherwise be walked again on every path that leads to it.
+let left = 0;
+
+/**
+ * True when `prev` is still an exact snapshot of `obj`. Nothing is allocated.
+ * Computed values, very deep (maybe cyclic) data and an empty budget answer
+ * false: the caller then clones, which handles all three.
+ */
+function same(obj: any, prev: any, depth: number): boolean {
+  if (obj === null || typeof obj !== "object") return Object.is(obj, prev) && !isComputed(obj);
+  if (!prev || typeof prev !== "object" || --left < 0) return false;
+  if (depth > 199) return !!(left = 0);
+  if (Array.isArray(obj)) {
+    let i = obj.length;
+    if (!Array.isArray(prev) || prev.length !== i) return false;
+    while (i--) if (!same(obj[i], prev[i], depth + 1)) return false;
+    return true;
+  }
+  if (Array.isArray(prev)) return false;
+  const keys = Object.keys(prev);
+  let n = 0; // n: keys matched so far; order counts, JSON text shows it
+  for (const key in obj)
+    if (keys[n++] !== key || !same(obj[key], prev[key], depth + 1)) return false;
+  return n === keys.length;
+}
+
+/**
+ * Clone `obj`, reusing the direct children of `prev` (its last snapshot) that
+ * still hold the same values. Values are compared, not tracked, so a reused
+ * part cannot be stale.
+ */
+function deepClone(
+  obj: any,
+  vis = new Map<object, any>(), // vis: visited clone map
+  cp?: Path[],
+  path?: Path,
+  prev?: any // prev: last snapshot of the same slot
+): any {
   if (obj === null || typeof obj !== "object") return obj;
   if (vis.has(obj)) return vis.get(obj);
-  const out: any = Array.isArray(obj) ? [] : {}; // out: cloned object
+  const arr = Array.isArray(obj);
+  const out: any = arr ? [] : {}; // out: cloned object
   vis.set(obj, out);
-  if (Array.isArray(obj)) {
-    for (let i = 0; i < obj.length; i++)
-      out[i] = deepClone(obj[i], vis, cp, cp ? path!.concat(i) : path);
-    return out;
-  }
-  for (const key in obj) {
-    const value = obj[key];
-    if (isComputed(value)) {
-      if (cp) cp.push(path ? path.concat(key) : [key]);
-      out[key] = readComputed(() => value());
-    } else if (value !== null && typeof value === "object")
-      out[key] = deepClone(value, vis, cp, cp ? (path ? path.concat(key) : [key]) : path);
-    else out[key] = value;
-  }
+  const put = (key: any, value: any): void => {
+    if (value !== null && typeof value === "object") {
+      const old = prev?.[key]; // old: last snapshot of this slot
+      value =
+        old && same(value, old, 0)
+          ? old
+          : deepClone(value, vis, cp, cp && path!.concat(key), old);
+    } else if (!arr && isComputed(value)) {
+      if (cp) cp.push(path!.concat(key));
+      value = readComputed(() => value());
+    }
+    out[key] = value;
+  };
+  if (arr) for (let i = 0; i < obj.length; i++) put(i, obj[i]);
+  else for (const key in obj) put(key, obj[key]);
   return out;
 }
 
-function sameSnapshot(a: any, b: any, seen?: WeakMap<object, any>): boolean {
-  if (Object.is(a, b)) return true;
-  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
-  seen ??= new WeakMap();
-  if (seen.get(a) === b) return true;
-  seen.set(a, b);
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  const ka = Object.keys(a);
-  if (ka.length !== Object.keys(b).length) return false;
-  for (const k of ka) {
-    if (!Object.prototype.hasOwnProperty.call(b, k) || !sameSnapshot(a[k], b[k], seen))
-      return false;
-  }
-  return true;
-}
+const at = (root: any, path: Path): any => // at: value at computed path
+  path.reduce((value, key) => value[key], root);
 
-function at(root: any, path: Path): any { // at: value at computed path
-  for (let i = 0; i < path.length; i++) root = root[path[i]];
-  return root;
-}
-
-function cloneAlong(root: any, path: Path, value: any): any {
+function cloneAlong(root: any, path: Path, value: any, i = 0): any {
   const next = Array.isArray(root) ? root.slice() : { ...root };
-  let dst = next, src = root;
-  for (let i = 0; i < path.length - 1; i++) {
-    const k = path[i], cur = src[k];
-    if (dst[k] === cur) dst[k] = Array.isArray(cur) ? cur.slice() : { ...cur };
-    dst = dst[k];
-    src = cur;
-  }
-  dst[path[path.length - 1]] = value;
+  const k = path[i++];
+  next[k] = i < path.length ? cloneAlong(root[k], path, value, i) : value;
   return next;
 }
 
 function refreshComputed(proxy: any, cached: Snap): any {
-  let snap = cached.snap;
+  const snap = cached.snap;
   const ch: [Path, any][] = []; // ch: changed computed paths
   readComputed(() => {
     for (const path of cached.cp!) {
@@ -96,35 +112,39 @@ function refreshComputed(proxy: any, cached: Snap): any {
       if (!Object.is(value, at(snap, path))) ch.push([path, value]);
     }
   });
-  if (!ch.length) return snap;
-  for (const [path, value] of ch) snap = cloneAlong(snap, path, value);
-  cached.snap = snap;
-  return snap;
-}
-
-function nestedComputed(cp: Path[] | undefined, key: string): boolean {
-  if (cp) for (const p of cp) if (p[0] === key && p.length > 1) return true;
-  return false;
+  for (const [path, value] of ch)
+    cached.snap = cloneAlong(cached.snap, path, value);
+  return cached.snap;
 }
 
 function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp: Path[]): any {
   const { signals, ck, proxy } = ctx;
   const nested = ctx[STORE_NESTED];
   ctx[STORE_NESTED] = undefined;
-  let raws = lastRaws.get(proxy); // raws: last raw top-level values
-  if (!raws) lastRaws.set(proxy, (raws = new Map()));
+  const seen = lastRaws.get(proxy); // seen: raw top-level values of the last build
+  const raws = new Map<string, any>();
+  lastRaws.set(proxy, raws);
   const next: any = {};
   for (const [key, signal] of signals) {
     if (ck.has(key) || (signal[0] as any).__del) continue; // __del: deleted tombstone
     const raw = signal[0]();
     if (raw !== null && typeof raw === "object") {
-      if (nestedComputed(prevCp, key) || nested === true) {
-        const cloned = deepClone(raw, new WeakMap(), cp, [key]);
-        next[key] = prev && sameSnapshot(prev[key], cloned) ? prev[key] : cloned;
-      } else if (prev && nested !== key && raws.get(key) === raw) {
+      if (
+        prev &&
+        nested !== true &&
+        nested !== key &&
+        seen!.get(key) === raw &&
+        !prevCp?.some((p) => p[0] === key && p.length > 1)
+      ) {
         next[key] = prev[key];
-        if (prevCp) for (const p of prevCp) if (p[0] === key) cp.push(p);
-      } else next[key] = deepClone(raw, new WeakMap(), cp, [key]);
+      } else {
+        const old = prev?.[key]; // old: last snapshot of this root key
+        left = 1e6;
+        next[key] =
+          old && same(raw, old, 0)
+            ? old
+            : deepClone(raw, undefined, cp, [key], old);
+      }
     } else next[key] = raw;
     raws.set(key, raw);
   }
@@ -132,7 +152,6 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
     cp.push([key]);
     next[key] = readComputed(() => proxy[key]);
   }
-  for (const key of raws.keys()) if (!(key in next) && !ck.has(key)) raws.delete(key);
   return next;
 }
 
