@@ -278,7 +278,7 @@ The rule applies in both directions. Blocked values are not sent, even inside a 
 
 - A dotted path blocks that path and everything below it. `*` matches any one key: `"users.*.email"`.
 - A name without a dot, such as `"password"`, is blocked at any depth.
-- A number in a blocked path, such as the `1` in `users.1.email`, blocks every numbered key in that place, in lists and in objects. List items move, so a position can't name one item. In `allowPaths` a number allows nothing. Use `*`.
+- A number in a blocked path, such as the `1` in `users.1.email`, blocks every numbered key in that place, in lists and in objects. List items move, so a position can't name one item. In `allowPaths` a number below the top level allows nothing. Use `*`.
 - Don't use `__old`, `__new`, `__added`, `__removed` or `__circular` as keys in your data. They mark changes in messages.
 - When the remote removes a whole list item, blocked values inside it go too. List changes are sent by index, so a remote delete in the middle of a list can leave a blocked value next to a different item. Keep private values in an object keyed by id instead of inside list items.
 - `mapToPatch` and `onDiffSend` run after this check. Do not add private values there.

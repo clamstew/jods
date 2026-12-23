@@ -128,6 +128,27 @@ describe("sync rules on lists, entries and empty values", () => {
     expect(json(s)).toEqual({ n: 1 });
   });
 
+  it("a rule that names `length` also covers the length of a list", () => {
+    for (const rule of ["length", "list.length", "*.length"]) {
+      const { s, receive } = setup({ list: ["a", "b", "c"] }, { sensitiveKeys: [rule] });
+      receive({ list: { length: { __new: 0 } } });
+      receive({ list: { length: 5 } });
+      expect(json(s).list).toEqual(["a", "b", "c"]);
+    }
+  });
+
+  it("a numbered top-level key in allowKeys syncs: the store itself is never a list", () => {
+    const { s, sent, receive } = setup(
+      { 2024: { total: 1 }, 2025: { total: 2 } },
+      { allowKeys: [2024] }
+    );
+    s[2024].total = 10;
+    s[2025].total = 20;
+    receive({ 2024: { total: { __new: 99 } }, 2025: { total: { __new: 0 } } });
+    expect(sent).toEqual([{ 2024: { total: { __old: 1, __new: 10 } } }]);
+    expect(json(s)).toEqual({ 2024: { total: 99 }, 2025: { total: 20 } });
+  });
+
   it("removing an entry, or the whole map, keeps what `*` blocks in it", () => {
     const users = () => ({ ann: { name: "a", email: "A" }, bob: { name: "b", email: "B" } });
     const { s, receive } = setup({ users: users() }, { sensitiveKeys: ["users.*.email"] });

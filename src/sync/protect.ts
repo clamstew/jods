@@ -33,13 +33,16 @@ const step = (paths: Path[], key: string): Path[] =>
 /** Rules for `parent[key]`, or null when that key must not sync. */
 function child(r: Rules, key: string, inList: boolean): Rules | null {
   // Setting the length of a list removes items, so it needs access to all of them
-  const id = inList && key === "length" ? "0" : anyNumber(key);
+  if (inList && key === "length" && !child(r, "0", inList)) return null;
+  const id = anyNumber(key);
   // As a data key, a marker name would be read as a marker
   if (isUnsafeKey(key) || MARKERS.includes(key) || r.names.has(id)) return null;
   const deny = step(r.deny, id);
   if (deny.some((p) => !p.length)) return null;
-  // A position allows nothing, for the same reason
-  let allow = r.allow && step(r.allow, inList || id === "0" ? "*" : key);
+  // A position allows nothing, for the same reason. The store itself is never
+  // a list, so there a number is a name
+  let allow =
+    r.allow && step(r.allow, inList || (id === "0" && r.item != null) ? "*" : key);
   if (allow) {
     if (!allow.length) return null;
     if (allow.some((p) => !p.length)) allow = null;

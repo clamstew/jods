@@ -277,7 +277,7 @@ La règle s'applique dans les deux sens. Les valeurs bloquées ne sont pas envoy
 
 - Un chemin avec des points bloque ce chemin et tout ce qui se trouve en dessous. `*` correspond à n'importe quelle clé : `"users.*.email"`.
 - Un nom sans point, comme `"password"`, est bloqué à toute profondeur.
-- Un nombre dans un chemin bloqué, comme le `1` de `users.1.email`, bloque toutes les clés numériques à cet endroit, dans les listes et les objets. Les éléments d'une liste se déplacent, donc une position n'en désigne pas un seul. Dans `allowPaths`, un nombre n'autorise rien. Utilisez `*`.
+- Un nombre dans un chemin bloqué, comme le `1` de `users.1.email`, bloque toutes les clés numériques à cet endroit, dans les listes et les objets. Les éléments d'une liste se déplacent, donc une position n'en désigne pas un seul. Dans `allowPaths`, un nombre sous le premier niveau n'autorise rien. Utilisez `*`.
 - N'utilisez pas `__old`, `__new`, `__added`, `__removed` ou `__circular` comme clés dans vos données. Ils marquent les changements dans les messages.
 - Quand le pair distant supprime un élément entier d'une liste, les valeurs bloquées qu'il contient disparaissent aussi. Les changements de liste sont envoyés par index : une suppression distante au milieu d'une liste peut donc laisser une valeur bloquée à côté d'un autre élément. Gardez les valeurs privées dans un objet indexé par id plutôt que dans les éléments de la liste.
 - `mapToPatch` et `onDiffSend` s'exécutent après cette vérification. N'y ajoutez pas de valeurs privées.
