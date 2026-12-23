@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { computed, json, store } from "../../../index";
-import { batch, beginBatch } from "../../../batch";
+import { batch, beginBatch, commitBatch } from "../../../batch";
 import { resetBatchState } from "../../../core/batch-hook";
 import { history } from "../../../history";
 
@@ -264,14 +264,25 @@ describe("missing keys", () => {
   });
 });
 
-it("a write after an unclosed beginBatch() still reaches history", () => {
+it("writes after an unclosed beginBatch() arrive at its commit", () => {
   const s = make();
   const h = history(s as any);
+  let seen: unknown;
+  (s as any).subscribe(() => {
+    seen = s.v;
+  });
   batch(s as any, () => {
     beginBatch(s as any);
+    s.v = 2;
   });
-  s.v = 2;
-  expect(h.getEntries().length).toBe(2);
+  expect(seen).toBe(2);
+  s.v = 3;
+  expect(seen).toBe(2);
+  commitBatch();
+  expect(seen).toBe(3);
+  expect(h.getEntries().map((e: any) => e.state.v)).toEqual([1, 2, 3]);
+  s.v = 4;
+  expect(seen).toBe(4);
   h.destroy();
 });
 

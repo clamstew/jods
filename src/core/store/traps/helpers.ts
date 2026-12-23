@@ -5,7 +5,9 @@ import {
   type SubscriptionContext,
 } from "../subscription";
 import { bumpStoreGen } from "../store-meta";
-import { callReaders, createSignal, getCurrentSubscriber } from "../signal";
+import { createSignal, getCurrentSubscriber } from "../signal";
+import { isComputed } from "../../computed-value";
+import { registerComputedDefinition } from "../../computed-hooks";
 import type { Signal } from "../../../types";
 
 // Extended context with shared state and functionality
@@ -95,11 +97,17 @@ export function bumpKeys(keys?: Signal<any>): void {
 /** Write root `key`, adding it if need be. True when anything changed. */
 export function writeKey(
   sc: SubscriptionContext<any>, // sc: subscriptionContext
+  target: any,
   key: string,
   raw: any
 ): boolean {
   const { signals } = sc;
   let signal = signals.get(key);
+  target[key] = raw;
+  if (isComputed(raw)) {
+    sc.ck.add(key); // ck: definedComputedKeys
+    registerComputedDefinition(sc.proxy, key, raw);
+  }
   if (signal && !(signal[0] as any).__del) return signal[1](raw) as any; // __del: tombstone
   signal ||= createSignal<any>(undefined, sc);
   const read = signal[0] as any;
@@ -138,11 +146,7 @@ export function announce(
   held?: Set<() => void> // held: other readers, from holdReaders()
 ): void {
   // A batch also leaves STORE_GEN to its single flush (#90).
-  if (batching) {
-    // Empty while the batch queues are open: those took the readers.
-    callReaders(held);
-    return queueStoreTrackersForKey(sc, key);
-  }
+  if (batching) return queueStoreTrackersForKey(sc, key);
   bumpStoreGen(sc);
-  notifySubscribersForProxySet(sc, key, undefined, held);
+  notifySubscribersForProxySet(sc, key, held);
 }

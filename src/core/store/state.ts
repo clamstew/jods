@@ -6,6 +6,7 @@ import { Signal } from "../../types";
 import {
   callReaders,
   createSignal,
+  flushPendingComputedSubscribers,
   getCurrentSubscriber,
   holdReaders,
   setCurrentSubscriber,
@@ -122,9 +123,9 @@ export const setState_impl = <T extends StoreState>(
   const held = holdReaders(() => {
     for (const [key, value] of Object.entries(partial)) {
       // Computed keys are not writable via setState (json() includes them).
-      // Assigning a new computed() is handled by the proxy set trap first.
-      if (ck.has(key)) {
-        if (process.env.NODE_ENV !== "production" && !isComputed(value)) {
+      // Assigning a new computed() replaces the definition.
+      if (ck.has(key) && !isComputed(value)) {
+        if (process.env.NODE_ENV !== "production") {
           const definition = Reflect.get(target, key);
           if (
             !(
@@ -141,8 +142,7 @@ export const setState_impl = <T extends StoreState>(
         continue;
       }
       const raw = getRawValue(value);
-      if (writeKey(sc, key, raw)) changedKeys.add(key);
-      Reflect.set(target, key, raw);
+      if (writeKey(sc, target, key, raw)) changedKeys.add(key);
     }
   });
 
@@ -183,6 +183,11 @@ export const setState_impl = <T extends StoreState>(
     }
   }
   for (const subscriber of sc.globals) run(subscriber, true);
+
+  // setState has its own loop, so it also delivers the trackers its writes
+  // flagged through a computed.
+  const error = flushPendingComputedSubscribers();
+  firstError ??= error;
 
   // Re-read live state so a reentrant write during delivery is not overwritten.
   pb.value = getState_impl(signals, ck, proxy);

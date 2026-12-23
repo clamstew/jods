@@ -360,13 +360,12 @@ export const subscribe_impl = <T extends StoreState>(
 export const notifySubscribersForProxySet = <T extends StoreState>(
   context: SubscriptionContext<T>,
   changedKey: string,
-  previousState?: T,
   held?: Set<() => void>, // held: other readers, from holdReaders()
 ) => {
   // Every subscriber runs. The first error is thrown after that.
   let firstError = callReaders(held);
   if (!context[STORE_QUIET]) {
-    const previous = previousState ?? context.pb.value;
+    const previous = context.pb.value;
     const read = context.signals.get(changedKey)?.[0] as any;
     const unseen = isUnseen(context);
     let current: T;
@@ -389,13 +388,16 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
     // No local subscribers — still flush cross-store computed trackers flagged
     // during this write (shared pending set).
     if (unseen) context.po = current;
-    if (!context.active.size) flushPendingComputedSubscribers();
+    if (!context.active.size) {
+      const error = flushPendingComputedSubscribers();
+      firstError ??= error;
+    }
     else {
       const delivered = unseen ? current : ({ ...(current as object) } as T);
 
-      if (!context[STORE_SNAP]) {
-        context[STORE_SNAP] = { current: delivered, previous };
-      }
+      // Also when a subscriber wrote in the middle of another wave: these runs
+      // get the state after that write.
+      context[STORE_SNAP] = { current: delivered, previous };
 
       try {
         // The first subscriber needs no Set: most waves only have one.
@@ -446,15 +448,12 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
         });
         context.globals.forEach(notifyOne);
 
-        flushPendingComputedSubscribers((callback) => {
+        const error = flushPendingComputedSubscribers((callback) => {
           const sub = context.cbMap.get(callback);
           if (sub) notifyOne(sub);
-          else {
-            try {
-              callback();
-            } catch {}
-          }
+          else callback();
         });
+        firstError ??= error;
       } finally {
         context[STORE_SNAP] = null;
       }

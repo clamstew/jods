@@ -28,13 +28,6 @@ const signalDeferral: SignalDeferralState = ((globalThis as any)[
   a: [],
 });
 
-/**
- * True while signal writes should queue subscribers instead of calling them.
- */
-export function isSignalNotificationDeferred(): boolean {
-  return signalDeferral.d > 0;
-}
-
 /** This store's batch queues, or the shared ones when it is not batching. */
 const queuesFor = (sc?: object): { p: Set<() => void>; c: Set<() => void> } => // sc: subscriptionContext
   ((sc || signalDeferral.w) as any)?.bq || signalDeferral; // bq: batchQueues
@@ -80,69 +73,27 @@ export function flagPendingComputedSubscriber(
 
 /**
  * Run pending `.__pc` store trackers once. Optional `run` lets the writing
- * store dedupe against its own notify wave via notifyOne.
+ * store dedupe against its own notify wave via notifyOne. Returns the first error.
  */
 export function flushPendingComputedSubscribers(
   run?: (cb: () => void) => void
-): void {
-  if (!signalDeferral.c.size) return;
+): unknown {
+  let firstError: unknown;
+  if (!signalDeferral.c.size) return firstError;
   const callbacks = [...signalDeferral.c];
   signalDeferral.c.clear();
   for (const callback of callbacks) {
     // Skip if the tracker already ran (cleared __pc) e.g. via foreign signal.write.
     if (!(callback as any).__pc) continue; // __pc: pending computed store tracker
     (callback as any).__pc = 0; // __pc: pending computed store tracker
-    if (run) {
-      run(callback);
-    } else {
-      try {
-        callback();
-      } catch {
-        // Ignore subscriber errors
-      }
+    try {
+      if (run) run(callback);
+      else callback();
+    } catch (e) {
+      firstError ??= e;
     }
   }
-}
-
-/**
- * Phase 1 of batch flush: run deferred markDirty callbacks (no `__gen`) so
- * computeds flip dirty before the snapshot is built. Leaves store
- * trackingCallbacks (`__gen` set) in the pending set for phase 2 once
- * STORE_SNAP is ready. While still deferred, markDirty queues its
- * computed.subscribers into the pending set (see computed.ts).
- */
-export function flushDeferredMarkDirtyCallbacks(): void {
-  if (!signalDeferral.p.size) return;
-  const pending = [...signalDeferral.p];
-  signalDeferral.p.clear();
-  for (const callback of pending) {
-    // #107 store trackers have no `__gen` until first notify. Phase 1 is `__m` only.
-    if ((callback as any).__m) callback(); // __m: markDirty brand
-    else signalDeferral.p.add(callback);
-  }
-}
-
-/**
- * Run each deferred signal callback once. Call while deferral is still active
- * so computed `markDirty` only flips dirty bits and does not cascade notifies;
- * store tracking callbacks in the pending set still run exactly once.
- * Then flush any `.__pc` trackers markDirty flagged during that pass.
- */
-export function flushDeferredSignalNotifications(): void {
-  let firstError: unknown;
-  if (signalDeferral.p.size) {
-    const callbacks = [...signalDeferral.p];
-    signalDeferral.p.clear();
-    for (const callback of callbacks) {
-      try {
-        callback();
-      } catch (e) {
-        firstError ??= e;
-      }
-    }
-  }
-  flushPendingComputedSubscribers();
-  if (firstError !== undefined) throw firstError;
+  return firstError;
 }
 
 /**
@@ -169,22 +120,6 @@ export function endStoreQueues(sc: object): void { // sc: subscriptionContext
   const a = signalDeferral.a;
   const i = a.lastIndexOf(sc);
   if (i >= 0) a.splice(i, 1);
-}
-
-/** Run `work` against this store's batch queues when they are open. */
-export function withStoreQueues(sc: object, work: () => void): void { // sc: subscriptionContext
-  const storeQ = (sc as any).bq; // bq: batchQueues
-  if (!storeQ) return work();
-  const p = signalDeferral.p;
-  const c = signalDeferral.c;
-  signalDeferral.p = storeQ.p;
-  signalDeferral.c = storeQ.c;
-  try {
-    work();
-  } finally {
-    signalDeferral.p = p;
-    signalDeferral.c = c;
-  }
 }
 
 /**
