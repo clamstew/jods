@@ -98,6 +98,63 @@ describe("jods/persist ordering (#289)", () => {
     expect(JSON.parse(m.data.k)).toEqual({ draft: "typed", theme: "dark" });
   });
 
+  it("keeps the rest of an object or list the app wrote into while loading", async () => {
+    const m = slow(
+      '{"user":{"name":"Ann","theme":"dark","seen":1},"todos":["milk","mum"],"tags":["x"]}'
+    );
+    const s = store<any>({
+      user: { name: "", theme: "light", seen: 0, draft: 1 },
+      todos: [],
+      tags: ["a", "b"],
+    });
+    const ready = persist(m.storage, s, { key: "k" });
+    s.user.seen = 2;
+    delete s.user.theme;
+    s.todos.push("new");
+    s.tags = [];
+    await m.finishAll();
+    await ready;
+    const want = {
+      user: { name: "Ann", seen: 2 },
+      todos: ["milk", "mum", "new"],
+      tags: [],
+    };
+    expect(json(s)).toEqual(want);
+    await vi.advanceTimersByTimeAsync(100);
+    await m.finishAll();
+    expect(JSON.parse(m.data.k)).toEqual(want);
+  });
+
+  it("stops waiting for a save that never settles", async () => {
+    const m = slow();
+    const s = store({ n: 0 });
+    const ready = persist(m.storage, s, { key: "k" });
+    await m.finishAll();
+    const stop = await ready;
+    s.n = 1;
+    await vi.advanceTimersByTimeAsync(100);
+    stop();
+    const cleared = vi.fn();
+    void Promise.resolve(clearPersisted(m.storage, "k")).then(cleared);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(m.open.map((o) => o.op)).toContain("remove k");
+    m.open.splice(0, 1); // the stuck save
+    await m.finishAll();
+    expect(cleared).toHaveBeenCalled();
+  });
+
+  it("returns the stop function when reads are sync, even during a save", () => {
+    const storage = {
+      getItem: () => null,
+      setItem: () => new Promise<void>(() => {}),
+    };
+    const s = store({ n: 0 });
+    const stop = persist(storage, s, { key: "k" }) as () => void;
+    s.n = 1;
+    stop();
+    expect(persist(storage, s, { key: "k" })).toBeTypeOf("function");
+  });
+
   it("does not bring back a key deleted while loading", async () => {
     const m = slow('{"a":1,"b":2}');
     const s = store<any>({ a: 0, b: 0 });

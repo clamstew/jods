@@ -287,22 +287,7 @@ function applyPlainDataToStore<T>(
       !isUnsafePersistKey(key) &&
       Object.prototype.hasOwnProperty.call(data, key)
     ) {
-      try {
-        if (typeof structuredClone === "function") {
-          (store as Record<string, any>)[key] = structuredClone(
-            (data as Record<string, any>)[key]
-          );
-        } else {
-          (store as Record<string, any>)[key] = (data as Record<string, any>)[
-            key
-          ];
-        }
-      } catch (err) {
-        debug.warn("persist", `Error assigning property ${key}:`, err);
-        (store as Record<string, any>)[key] = (data as Record<string, any>)[
-          key
-        ];
-      }
+      assignPersistedValue(store, key, (data as Record<string, any>)[key], true);
     }
   }
 }
@@ -436,6 +421,36 @@ export function setupSubscriptions<T>(
   });
 
   return unsubscribes;
+}
+
+/** Deep equality of two snapshots. Parts that did not change are the same object. */
+export function same(a: any, b: any): boolean {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => key in b && same(a[key], b[key]))
+  );
+}
+
+/**
+ * The stored value with the app's writes since `before` put back on top. An
+ * object is merged key by key, items added to the end of a list go after the
+ * stored ones, and for anything else the app's value wins.
+ */
+export function keepWrites(before: any, now: any, stored: any): any {
+  if (same(before, now)) return stored;
+  const all = [before, now, stored];
+  if (all.every(Array.isArray) && same(before, now.slice(0, before.length)))
+    return stored.concat(now.slice(before.length));
+  if (!all.every(isPlainDataObject)) return now;
+  const out = { ...stored };
+  for (const key of Object.keys({ ...before, ...now }))
+    if (!(key in now)) delete out[key];
+    else if (key in stored || !same(before[key], now[key]))
+      out[key] = keepWrites(before[key], now[key], stored[key]);
+  return out;
 }
 
 /**

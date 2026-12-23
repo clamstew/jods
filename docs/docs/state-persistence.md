@@ -450,15 +450,15 @@ persist(localStorage, myStore, {
 });
 ```
 
-When a stored value can't be loaded (it is cut off, or `migrate` or `validate` fails), `persist` leaves it in storage and calls `onError` with `"load"`. The first write from the app then copies it to `<key>.backup` before saving. An existing backup is never replaced. `clearPersisted()` removes both. `jods/persist/local`, `jods/persist/session` and `jods/persist/indexeddb` keep the same backup, but have no `onError`.
+When a stored value can't be loaded (it is cut off, or `migrate` or `validate` fails), `persist` leaves it in storage and calls `onError` with `"load"`. The first write from the app then copies it to `<key>.backup` before saving. An existing backup is never replaced. `clearPersisted()` removes both. `jods/persist/local`, `jods/persist/session` and `jods/persist/indexeddb` keep the same backup, but have no `onError`. In those three, a new `version` with no `migrate` starts fresh and makes no backup.
 
-If storage can't be read at all, for example because a server is down, nothing is saved until a read works. Custom adapters should return `null` only when nothing is stored, and throw on any other failure.
+If storage can't be read at all, for example because a server is down, nothing is saved until a read works. Custom adapters should return `null` only when nothing is stored, and throw on any other failure. They must also accept the `<key>.backup` key. `createFallbackStorage` saves to its next storage while one can't be read.
 
 Nothing is written until the app changes the store. Loading a value that `migrate`, `sensitiveKeys` or another filter changes also saves the result.
 
 The function that `persist` returns stops saving. It first saves a write that is still waiting, so calling `clearPersisted()` after it leaves the key empty.
 
-With async storage, keys the app writes while the stored value is loading keep the app's value. Only one save runs at a time, and the latest state is sent after it.
+With async storage, writes the app makes while the stored value is loading are put back on top of it. An object is merged key by key, and items added to the end of a list go after the stored ones. For any other value the app's wins. Only one save runs at a time, and the latest state is sent after it. A save that has not finished after 30 seconds no longer holds up the next one. Give `createAPIStorage` a `timeout` to end it sooner.
 
 When two tabs edit the same key, the last save wins for the whole key, not for each property.
 

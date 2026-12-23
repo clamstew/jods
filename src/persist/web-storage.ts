@@ -83,7 +83,7 @@ export function persistWebStorage<T extends object>(
       let data: any = JSON.parse(raw); // data: parsed snapshot
       if (data && typeof data == "object" && !Array.isArray(data)) {
         if (ver !== undefined && data.version !== ver)
-          data = o.migrate ? o.migrate(data) : null;
+          data = o.migrate ? o.migrate(data) : (lost = null); // no migrate: start fresh
         if (data && typeof data == "object" && !Array.isArray(data)) {
           merge(store, data, drop);
           lost = null;
