@@ -12,100 +12,118 @@ export const NEVER_PERSIST = Symbol("jods.neverPersist");
  */
 export const ALWAYS_PERSIST = Symbol("jods.alwaysPersist");
 
+/** Object keys are strings. The index of an array item is a number. */
+type Path = (string | number)[];
+
+const WILD = /^(\*|\d+)$/;
+
+/**
+ * How a dotted rule relates to a path: 1 when it names the path or something
+ * above it, -1 when it names something below it, 0 when neither. A rule may
+ * leave array indexes out, and any index means every item, so `users.token`,
+ * `users.*.token` and `users.0.token` all mean the token of every user. `*`
+ * also stands for any object key.
+ */
+function relate(rule: string[], path: Path, r = 0, p = 0): number {
+  if (r === rule.length) return 1;
+  if (p === path.length) return -1;
+  const name = rule[r];
+  if (typeof path[p] === "number")
+    return relate(rule, path, WILD.test(name) ? r + 1 : r, p + 1);
+  return name === path[p] || name === "*"
+    ? relate(rule, path, r + 1, p + 1)
+    : 0;
+}
+
+const relation = (rule: string, path: Path, fullPath: string): number =>
+  rule === fullPath || fullPath.startsWith(rule + ".")
+    ? 1
+    : rule.includes(".")
+      ? relate(rule.replace(/(\.\*)+$/, "").split("."), path)
+      : 0;
+
+/** True when a rule names this key at any depth, this path, or a parent. */
+const covers = (
+  rules: string[] | undefined,
+  key: string,
+  path: Path,
+  fullPath: string
+): boolean =>
+  Array.isArray(rules) &&
+  rules.some((rule) => rule === key || relation(rule, path, fullPath) > 0);
+
+/**
+ * True when the path is listed, is above a listed path, or is inside a listed
+ * one. Listing something deeper narrows it: `["user", "user.name"]` keeps
+ * only the name.
+ */
+const allows = (
+  rules: string[],
+  path: Path,
+  fullPath: string,
+  value: any
+): boolean =>
+  rules.some((rule) => {
+    const found = relation(rule, path, fullPath);
+    return (
+      // A plain value has nothing below it to keep
+      (found < 0 && (value == null || typeof value === "object")) ||
+      (found > 0 &&
+        (rule === fullPath || !rules.some((r) => r.startsWith(rule + "."))))
+    );
+  });
+
 /**
  * Checks if a property should be persisted based on security options
  */
 export function shouldPersistProperty<T>(
   key: string,
   value: any,
-  path: string[] = [],
+  path: Path = [],
   options: PersistOptions<T> = {},
   store?: Store<any>
 ): boolean {
-  const fullPath = path.length > 0 ? [...path, key].join(".") : key;
+  const keys = [...path, key];
+  const names = path.filter((k): k is string => typeof k === "string");
+  const fullPath = [...names, key].join(".");
+  const listed = (rules: string[] | undefined) =>
+    covers(rules, key, keys, fullPath);
 
-  // If store has NEVER_PERSIST metadata, check if this property is in the list
-  if (store && NEVER_PERSIST in store) {
-    const neverPersistList = (store as any)[NEVER_PERSIST];
-    if (Array.isArray(neverPersistList)) {
-      for (const neverPersistPath of neverPersistList) {
-        if (
-          neverPersistPath === key ||
-          neverPersistPath === fullPath ||
-          fullPath.startsWith(`${neverPersistPath}.`) ||
-          (path.length === 0 && key.startsWith(`${neverPersistPath}.`))
-        ) {
-          debug.log(
-            "persist",
-            `Excluding property marked as never persist: ${fullPath}`
-          );
-          return false;
-        }
-      }
-    }
+  if (listed((store as any)?.[NEVER_PERSIST])) {
+    debug.log(
+      "persist",
+      `Excluding property marked as never persist: ${fullPath}`
+    );
+    return false;
   }
 
-  // If store has ALWAYS_PERSIST metadata and this property is in the list, always persist it
-  if (store && ALWAYS_PERSIST in store) {
-    const alwaysPersistList = (store as any)[ALWAYS_PERSIST];
-    if (Array.isArray(alwaysPersistList)) {
-      for (const alwaysPersistPath of alwaysPersistList) {
-        if (
-          alwaysPersistPath === key ||
-          alwaysPersistPath === fullPath ||
-          fullPath.startsWith(`${alwaysPersistPath}.`) ||
-          (path.length === 0 && key.startsWith(`${alwaysPersistPath}.`))
-        ) {
-          debug.log("persist", `Always persisting property: ${fullPath}`);
-          return true;
-        }
-      }
-    }
+  // ALWAYS_PERSIST wins over everything below
+  if (listed((store as any)?.[ALWAYS_PERSIST])) {
+    debug.log("persist", `Always persisting property: ${fullPath}`);
+    return true;
   }
 
-  // Check sensitive keys (highest priority)
-  if (
-    options.sensitiveKeys?.includes(fullPath) ||
-    options.sensitiveKeys?.includes(key)
-  ) {
+  if (listed(options.sensitiveKeys)) {
     debug.log("persist", `Excluding sensitive key: ${fullPath}`);
     return false;
   }
 
-  // Check explicit allow list (if provided)
-  if (options.allowList && options.allowList.length > 0) {
-    const isAllowed = options.allowList.some(
-      (allowedPattern) =>
-        fullPath === allowedPattern || // Exact match for the current path
-        allowedPattern.startsWith(fullPath + ".") // Current path is an ancestor of an allowed path
-    );
-
-    if (!isAllowed) {
-      debug.log(
-        "persist",
-        `Excluding key not in allowList (or not an ancestor of an allowed item): ${fullPath}`
-      );
-      return false;
-    }
+  if (
+    options.allowList?.length &&
+    !allows(options.allowList, keys, fullPath, value)
+  ) {
+    debug.log("persist", `Excluding key not in allowList: ${fullPath}`);
+    return false;
   }
 
-  // Check explicit deny list
-  if (
-    options.denyList?.some(
-      (denied) =>
-        denied === fullPath ||
-        denied === key ||
-        fullPath.startsWith(`${denied}.`) ||
-        (path.length === 0 && key.startsWith(`${denied}.`))
-    )
-  ) {
+  if (listed(options.denyList)) {
     debug.log("persist", `Excluding denied key: ${fullPath}`);
     return false;
   }
 
   // Use custom filter if provided
   if (options.persistenceFilter) {
-    const shouldPersist = options.persistenceFilter(key, value, path);
+    const shouldPersist = options.persistenceFilter(key, value, names);
     if (!shouldPersist) {
       debug.log("persist", `Custom filter excluded key: ${fullPath}`);
     }
@@ -147,21 +165,7 @@ export function applySecurityFiltering<T>(
     if (key === "version") continue; // Already handled
 
     if (shouldPersistProperty(key, state[key], [], options, store)) {
-      // If it's an object, recursively filter its properties
-      if (
-        typeof state[key] === "object" &&
-        state[key] !== null &&
-        !Array.isArray(state[key])
-      ) {
-        filteredState[key] = filterNestedObject(
-          state[key],
-          [key],
-          options,
-          store
-        );
-      } else {
-        filteredState[key] = state[key];
-      }
+      filteredState[key] = filterValue(state[key], [key], options, store);
     }
   }
 
@@ -169,31 +173,37 @@ export function applySecurityFiltering<T>(
 }
 
 /**
+ * Filters objects at any depth. Array items are filtered too, and keep their
+ * place in the array.
+ */
+export function filterValue<T>(
+  value: any,
+  path: Path,
+  options: PersistOptions<T>,
+  store?: Store<any>
+): any {
+  if (Array.isArray(value))
+    return value.map((item, i) =>
+      filterValue(item, [...path, i], options, store)
+    );
+  return value && typeof value === "object"
+    ? filterNestedObject(value, path, options, store)
+    : value;
+}
+
+/**
  * Recursively filters nested objects based on security options
  */
 export function filterNestedObject<T>(
   obj: Record<string, any>,
-  path: string[],
+  path: Path,
   options: PersistOptions<T>,
   store?: Store<any>
 ): Record<string, any> {
   const result: Record<string, any> = {};
-
   for (const key in obj) {
-    const currentPath = [...path, key];
-
-    if (shouldPersistProperty(key, obj[key], path, options, store)) {
-      if (
-        typeof obj[key] === "object" &&
-        obj[key] !== null &&
-        !Array.isArray(obj[key])
-      ) {
-        result[key] = filterNestedObject(obj[key], currentPath, options, store);
-      } else {
-        result[key] = obj[key];
-      }
-    }
+    if (shouldPersistProperty(key, obj[key], path, options, store))
+      result[key] = filterValue(obj[key], [...path, key], options, store);
   }
-
   return result;
 }

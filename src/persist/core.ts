@@ -5,13 +5,14 @@ import type { PersistOptions, PersistStorage, VersionedState } from "./types";
 import {
   defaultErrorHandler,
   createDebouncedSave,
+  findLists,
   getCombinedState,
   same,
   setupSubscriptions,
   markStoresAsPersisted,
   unmarkStoresAsPersisted,
 } from "./utils";
-import { backUp, loadStored } from "./storage";
+import { backUp, enqueueSave, loadStored, pendingSave } from "./storage";
 
 // Where a store last loaded its data from. It has seen what is stored there.
 const sources = new WeakMap<object, { key: string; storage: PersistStorage }>();
@@ -74,13 +75,21 @@ export function persist<T extends Record<string, any>>(
         failed = false;
         return storage.setItem(k, value);
       };
-      if (!failed) return write();
-      const saved = backUp(storage, k);
-      // During an outage nothing can be backed up. A store that has seen the data
-      // saves anyway, so that a fallback storage can keep its writes.
-      return saved instanceof Promise
-        ? saved.then(write, seen ? write : undefined)
-        : write();
+      const report = (err: unknown) => handleError(err as Error, "save");
+      enqueueSave(storage, k, () => {
+        try {
+          const saved = failed ? backUp(storage, k) : undefined;
+          // During an outage nothing can be backed up. A store that has seen the
+          // data saves anyway, so that a fallback storage can keep its writes.
+          const work =
+            saved instanceof Promise
+              ? saved.then(write, seen ? write : undefined)
+              : write();
+          if (work instanceof Promise) return work.catch(report);
+        } catch (err) {
+          report(err);
+        }
+      });
     },
   } as PersistStorage;
 
@@ -98,13 +107,9 @@ export function persist<T extends Record<string, any>>(
   const cleanup = (): void => {
     debug.log("persist", `Cleaning up persistence for key: ${key}`);
 
-    // Clean up any pending saves
-    // Accessing private properties like saveTimer is not ideal. Consider refactoring createDebouncedSave to return a cleanup method.
-    const debouncedSaveInstance = scheduleSave as any;
-    if (debouncedSaveInstance.saveTimer) {
-      clearTimeout(debouncedSaveInstance.saveTimer);
-      debouncedSaveInstance.saveTimer = null;
-    }
+    // Save a waiting write now, so it is neither lost nor saved after the
+    // app has moved on, for example to clearPersisted() on logout.
+    scheduleSave.flush();
 
     // Unsubscribe all listeners
     unsubscribes.forEach((unsubscribe) => unsubscribe());
@@ -117,17 +122,19 @@ export function persist<T extends Record<string, any>>(
   // A computed can fail until the data is there. Then nothing is compared.
   const current = () => {
     try {
-      return getCombinedState<object>(stores);
+      return getCombinedState<Record<string, any>>(stores);
     } catch {
       return undefined;
     }
   };
-  let before: object | undefined; // state when an async load began
+  let before: Record<string, any> | undefined; // state when an async load began
+  let lists: WeakSet<object>; // and the lists in it
 
   const start = (stored: string | null): (() => void) => {
-    // Writes made while loading must be saved, even with nothing stored
-    const early = !!before && !same(before, current());
-    failed ||= !loadStored(stored, stores, options, handleError);
+    // Writes made while loading are kept, and must be saved
+    const now = before && current();
+    const early = now && !same(before, now) ? { before, now, lists } : undefined;
+    failed ||= !loadStored(stored, stores, options, handleError, early);
     loaded = stored;
     seen &&= !stored; // a value that is there is never replaced without a backup
     if (!failed)
@@ -158,10 +165,17 @@ export function persist<T extends Record<string, any>>(
   let stored: string | null | Promise<string | null>;
   try {
     stored = storage.getItem(key);
+    // A save from before a remount may still be on its way
+    const saving = stored instanceof Promise && pendingSave(storage, key);
+    if (saving) {
+      (stored as Promise<unknown>).catch(() => {}); // read again below
+      stored = saving.then(() => storage.getItem(key));
+    }
   } catch (err) {
     return unreadable(err);
   }
   if (!(stored instanceof Promise)) return start(stored);
   before = current();
+  if (before) lists = findLists(stores);
   return stored.then(start, unreadable);
 }

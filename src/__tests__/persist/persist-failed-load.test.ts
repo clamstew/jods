@@ -295,7 +295,7 @@ describe("jods/persist after a failed load", () => {
     await vi.advanceTimersByTimeAsync(200);
     stop();
     expect(errors).toEqual(["load"]);
-    expect(m.data["doc.backup"]).toBe(GOOD);
+    expect(JSON.parse(m.data["doc.backup"]).todos).toEqual(["a", "b"]);
   });
 
   it("loads async data when a computed fails on the default state", async () => {

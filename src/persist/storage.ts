@@ -6,7 +6,12 @@ import type {
   PersistOperation,
 } from "./types";
 import type { Store } from "../core/store";
-import { applyLoadedData } from "./utils"; // Will be created later
+import {
+  applyLoadedData,
+  clonePersistedValue,
+  keepWrites,
+  type Early,
+} from "./utils";
 
 /**
  * Save state to storage with error handling
@@ -18,22 +23,11 @@ export function saveStateToStorage<T>(
   serialize: (state: VersionedState<T>) => string,
   handleError: (err: Error, op: PersistOperation) => void
 ): void {
-  let serialized: string;
   try {
-    serialized = serialize(state);
     debug.log("persist", `Saving data to key: ${key}`);
-  } catch (err) {
-    handleError(err as Error, "save");
-    return;
-  }
-
-  try {
-    const result = storage.setItem(key, serialized);
-    if (result instanceof Promise) {
-      result.catch((err: Error) => {
-        handleError(err, "save");
-      });
-    }
+    const result = storage.setItem(key, serialize(state));
+    if (result instanceof Promise)
+      result.catch((err: Error) => handleError(err, "save"));
   } catch (err) {
     handleError(err as Error, "save");
   }
@@ -47,7 +41,8 @@ export function loadStored<T>(
   stored: string | null | undefined,
   stores: Store<any>[],
   options: PersistOptions<T>,
-  handleError: (err: Error, op: PersistOperation) => void
+  handleError: (err: Error, op: PersistOperation) => void,
+  early?: Early // the app wrote while this was loading
 ): boolean {
   // clearPersisted() writes "" when the storage has no removeItem
   if (!stored) return true;
@@ -76,7 +71,8 @@ export function loadStored<T>(
         );
     }
 
-    applyLoadedData(state, stores);
+    state = clonePersistedValue(state); // deserialize() may return a shared object
+    applyLoadedData(early ? keepWrites(early, state, stores) : state, stores);
     return true;
   } catch (err) {
     handleError(err as Error, "load");
@@ -95,14 +91,13 @@ export async function loadDataAsync<T>(
   handleError: (err: Error, op: PersistOperation) => void
 ): Promise<boolean> {
   debug.log("persist", `Loading data from key: ${key} (async)`);
-  let stored: string | null;
   try {
-    stored = await storage.getItem(key);
+    const stored = await storage.getItem(key);
+    return loadStored(stored, stores, options, handleError);
   } catch (err) {
     handleError(err as Error, "load");
     return false;
   }
-  return loadStored(stored, stores, options, handleError);
 }
 
 /**
@@ -116,14 +111,73 @@ export function loadDataSync<T>(
   handleError: (err: Error, op: PersistOperation) => void
 ): boolean {
   debug.log("persist", `Loading data from key: ${key} (sync)`);
-  let stored: string | null;
   try {
-    stored = storage.getItem(key) as string | null;
+    const stored = storage.getItem(key) as string | null;
+    return loadStored(stored, stores, options, handleError);
   } catch (err) {
     handleError(err as Error, "load");
     return false;
   }
-  return loadStored(stored, stores, options, handleError);
+}
+
+interface Queue {
+  busy?: Promise<void>; // the operation storage is working on
+  next?: () => void | Promise<void>; // the latest save waiting for it
+}
+const queues = new WeakMap<object, Map<string, Queue>>();
+
+function queueFor(storage: PersistStorage, key: string): Queue {
+  let keys = queues.get(storage);
+  if (!keys) queues.set(storage, (keys = new Map()));
+  let queue = keys.get(key);
+  if (!queue) keys.set(key, (queue = {}));
+  return queue;
+}
+
+/** The save in flight for this key, if any. Settles when storage is quiet. */
+export const pendingSave = (
+  storage: PersistStorage,
+  key: string
+): Promise<void> | undefined => {
+  const { busy } = queueFor(storage, key);
+  return busy?.then(() => pendingSave(storage, key));
+};
+
+/** After this long, stop waiting for an operation that has not settled. */
+const STUCK_MS = 30_000;
+
+/** Mark the key busy until `work` settles, then start the waiting save. */
+function track(queue: Queue, work: Promise<unknown>): void {
+  const done = () => {
+    const { next } = queue;
+    queue.busy = queue.next = undefined;
+    if (next) runSave(queue, next);
+  };
+  queue.busy = new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, STUCK_MS);
+    const end = () => resolve(clearTimeout(timer));
+    work.then(end, end);
+  }).then(done);
+}
+
+function runSave(queue: Queue, save: () => void | Promise<void>): void {
+  const work = save();
+  if (work instanceof Promise) track(queue, work);
+}
+
+/**
+ * Save now, or after the save in flight. Async storage may finish two saves in
+ * any order, so only one runs at a time, and only the latest waits.
+ * `save` must not throw or reject.
+ */
+export function enqueueSave(
+  storage: PersistStorage,
+  key: string,
+  save: () => void | Promise<void>
+): void {
+  const queue = queueFor(storage, key);
+  if (queue.busy) queue.next = save;
+  else runSave(queue, save);
 }
 
 /** Run `fn` on a value now, or once its promise settles. */
@@ -162,6 +216,13 @@ export function clearPersisted(
 ): void | Promise<void> {
   debug.log("persist", `Clearing persisted data for key: ${key}`);
 
+  // A save that lands after the delete would bring the data back
+  const queue = queueFor(storage, key);
+  if (queue.busy) {
+    queue.next = undefined;
+    return queue.busy.then(() => clearPersisted(storage, key));
+  }
+
   const remove = (k: string) =>
     storage.removeItem ? storage.removeItem(k) : storage.setItem(k, "");
 
@@ -192,8 +253,11 @@ export function clearPersisted(
       : old instanceof Promise
         ? old.then(clearBackup, removeUnseen)
         : clearBackup(old);
-  if (cleared instanceof Promise || backup instanceof Promise)
-    return Promise.all([cleared, backup]).then(() => {});
+  if (cleared instanceof Promise || backup instanceof Promise) {
+    const work = Promise.all([cleared, backup]).then(() => {});
+    track(queue, work);
+    return work;
+  }
 }
 
 /**
@@ -205,25 +269,13 @@ export function getPersisted<T>(
 ): T | null | Promise<T | null> {
   debug.log("persist", `Getting persisted data for key: ${key}`);
 
-  const result = storage.getItem(key);
-
-  if (result instanceof Promise) {
-    return result.then((value) => {
-      if (!value) return null;
-      try {
-        return JSON.parse(value) as T;
-      } catch {
-        return null;
-      }
-    });
-  } else {
-    if (!result) return null;
+  return after(storage.getItem(key), (value) => {
     try {
-      return JSON.parse(result) as T;
+      return value ? (JSON.parse(value) as T) : null;
     } catch {
       return null;
     }
-  }
+  });
 }
 
 /**

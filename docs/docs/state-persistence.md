@@ -360,6 +360,13 @@ persist(localStorage, stateStore, {
 });
 ```
 
+Nested keys work the same way in every option, including inside arrays:
+
+- `"token"` in `sensitiveKeys` or `denyList` matches that key at any depth.
+- `"user.token"` matches one path. For an array, `"users.token"` and `"users.*.token"` both mean the token of every item. `*` stands for one level: an array index or any object key. You can't pick out a single item.
+- `allowList: ["user"]` keeps everything in `user`. `allowList: ["user.name"]` keeps only the name.
+- `persistenceFilter` runs for every key, including keys inside array items. `path` leaves out array indexes. If your filter lists what to keep, check `path[0]` first, or it drops the contents of the items.
+
 ### Versioning and Migrations
 
 When your state schema changes, use versioning to migrate old data:
@@ -455,6 +462,12 @@ When a stored value can't be loaded (it is cut off, or `migrate` or `validate` f
 If storage can't be read at all, for example because a server is down, nothing is saved until a read works. A store that has already read this key keeps saving. Custom adapters should return `null` only when nothing is stored, and throw on any other failure. They must also accept the `<key>.backup` key. `createFallbackStorage` saves to its next storage while one can't be read. Once the first storage can be read again, the next start loads its value, and what went to the other storage in the meantime is not merged in.
 
 Nothing is written until the app changes the store. Loading a value that `migrate`, `sensitiveKeys` or another filter changes also saves the result.
+
+The function that `persist` returns stops saving. It first saves a write that is still waiting, so calling `clearPersisted()` after it leaves the key empty.
+
+With async storage, writes the app makes while the stored value is loading are put back on top of it. An object is merged key by key, and items added to the end of a list go after the stored ones. If the app changes a list in any other way, or replaces it, the stored list stays and that change is lost. The same goes for a new list in a key that was empty. For any other value the app's wins, also in storage. So don't put placeholder values such as "Loading…" into a persisted store: await `persist()` first, or keep them in another store. Only one save runs at a time, and the latest state is sent after it. A save that has not finished after 30 seconds no longer holds up the next one, but if it still finishes later, it can overwrite newer data. Give `createAPIStorage` a `timeout` to end it sooner.
+
+When two tabs edit the same key, the last save wins for the whole key, not for each property.
 
 ## Multiple Stores
 
