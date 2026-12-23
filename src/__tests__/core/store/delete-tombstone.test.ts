@@ -91,6 +91,15 @@ describe("deleted-key __del tombstone pruning", () => {
     }
   });
 
+  it("a subscriber can add the key back while it is being deleted", () => {
+    const s = store<Record<string, number>>({ k: 1 });
+    s.subscribe(() => {
+      if (!("k" in s)) s.k = 2;
+    });
+    delete s.k;
+    expect(s.getState()).toEqual({ k: 2 });
+  });
+
   it("a computed keeps only the missing keys it read last", () => {
     const s = store<Record<string, any>>({ current: 0 });
     const c = computed(() => s["id" + s.current] ?? "none");
