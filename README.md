@@ -149,7 +149,7 @@ XCounter.define("x-counter");
 
 Prefer `MyEl.define("tag")` after the class body. Explicit `store` / `stores` remain supported for custom stores and for stores that should repaint even when a given render does not read them.
 
-Keyed lists (TodoList, feeds) use optional `jods/list` (**522 B**). `reconcileList(parent, items, keyOf, render)` reuses row nodes across reorder, insert, and delete.
+Keyed lists (TodoList, feeds) use optional `jods/list` (**554 B**). `reconcileList(parent, items, keyOf, render)` reuses row nodes across reorder, insert, and delete.
 
 See [Using jods with Web Components](https://jods.run/guides/web-components).
 
