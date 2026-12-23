@@ -117,7 +117,7 @@ export const contact = defineStore({
     email: z.string(),
     message: z.string(),
     // Ajouter des champs supplémentaires pour l'état du formulaire
-    errors: z.record(z.string()).optional(),
+    errors: z.record(z.array(z.string())).optional(),
     success: z.boolean().optional(),
   }),
   defaults: {

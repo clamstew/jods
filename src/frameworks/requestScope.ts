@@ -106,7 +106,7 @@ export function serverState(wrapper: any, getMatches: () => any[]): any {
   for (const match of [...matches].reverse()) {
     const data = match?.loaderData ?? match?.data;
     const state = data?.__jods?.[name] ?? (data?.[ownKey(name)] && data[name]);
-    if (state) return state;
+    if (state && typeof state === "object") return state;
   }
   return json(freshStore(defaults));
 }

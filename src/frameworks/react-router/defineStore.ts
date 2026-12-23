@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { j } from "./index"; // Import j from React Router index instead of directly from utils
 /* eslint-enable @typescript-eslint/no-unused-vars */
-import { store, json, type StoreState } from "../../index";
+import { store, json, type StoreData, type StoreState } from "../../index";
 import { freshStore, isServer, ownKey, serverStore } from "../requestScope";
 
 type StoreConfig<T extends StoreState> = {
@@ -47,7 +47,7 @@ export function defineStore<T extends StoreState>(config: StoreConfig<T>) {
       return {
         [config.name]: json(await load(request, true)),
         ...(server && { [ownKey(config.name)]: 1 }),
-      } as { [name: string]: T };
+      } as { [name: string]: StoreData<T> };
     },
     action: async ({ request }: { request: Request }) => {
       const form = await request.formData();
