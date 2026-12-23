@@ -104,7 +104,7 @@ html`<ul>
 </ul>`;
 ```
 
-`key` is identity only and is never written to the DOM. Keys should be unique within one child hole. With duplicates every row still renders, but only the first of them keeps its nodes and the others are recreated. The key must be one value: write `key=${`${a}-${b}`}`, not `key="${a}-${b}"`, which stays a normal attribute. A `key` on any other element stays a normal attribute.
+`key` is identity only and is never written to the DOM. Keys should be unique within one child hole. With duplicates every row still renders, but only the first of them keeps its nodes and the others are recreated. The key must be one value: write `` key=${`${a}-${b}`} ``, not `key="${a}-${b}"`, which stays a normal attribute. A `key` on any other element stays a normal attribute.
 
 #### `jods/html` caveats {#jodshtml-caveats}
 

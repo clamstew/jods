@@ -104,7 +104,7 @@ html`<ul>
 </ul>`;
 ```
 
-`key` solo da identidad y nunca se escribe en el DOM. Las claves deben ser únicas dentro de un mismo hueco. Si se repiten, todas las filas se muestran, pero solo la primera conserva sus nodos y las demás se vuelven a crear. La clave debe ser un único valor: escribe `key=${`${a}-${b}`}`, no `key="${a}-${b}"`, que queda como un atributo normal. Un `key` en cualquier otro elemento también es un atributo normal.
+`key` solo da identidad y nunca se escribe en el DOM. Las claves deben ser únicas dentro de un mismo hueco. Si se repiten, todas las filas se muestran, pero solo la primera conserva sus nodos y las demás se vuelven a crear. La clave debe ser un único valor: escribe `` key=${`${a}-${b}`} ``, no `key="${a}-${b}"`, que queda como un atributo normal. Un `key` en cualquier otro elemento también es un atributo normal.
 
 #### Caveats de `jods/html` {#jodshtml-caveats}
 
