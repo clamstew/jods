@@ -199,6 +199,20 @@ describe("jods/persist after a failed load", () => {
     expect(m.data.k).toBe('{"t":"new"}');
   });
 
+  it.each([
+    ["nothing is stored", undefined],
+    ["the stored value is broken", CUT_OFF],
+  ])("saves what was typed during an async load when %s", async (_n, raw) => {
+    const m = memory(raw ? { k: raw } : {});
+    const s = store({ t: "" });
+    const ready = persist(asAsync(m.storage), s, { key: "k", onError: () => {} });
+    s.t = "typed";
+    await ready;
+    await settle();
+    expect(m.data.k).toBe('{"t":"typed"}');
+    expect(m.data["k.backup"]).toBe(raw);
+  });
+
   it("keeps encrypted data when the secret is wrong", async () => {
     const m = memory();
     const seal = {

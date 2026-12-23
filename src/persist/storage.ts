@@ -47,7 +47,8 @@ export function loadStored<T>(
   stored: string | null | undefined,
   stores: Store<any>[],
   options: PersistOptions<T>,
-  handleError: (err: Error, op: PersistOperation) => void
+  handleError: (err: Error, op: PersistOperation) => void,
+  written?: (key: string) => boolean
 ): boolean {
   // clearPersisted() writes "" when the storage has no removeItem
   if (!stored) return true;
@@ -75,6 +76,12 @@ export function loadStored<T>(
           (typeof result === "object" && result.message) || "Validation failed"
         );
     }
+
+    // Keys the app wrote while the value was loading are newer than it
+    if (written && state && typeof state === "object")
+      state = Object.fromEntries(
+        Object.entries(state).filter(([k]) => !written(k))
+      ) as VersionedState<T>;
 
     applyLoadedData(state, stores);
     return true;
@@ -126,6 +133,59 @@ export function loadDataSync<T>(
   return loadStored(stored, stores, options, handleError);
 }
 
+interface Queue {
+  busy?: Promise<void>; // the operation storage is working on
+  next?: () => void | Promise<void>; // the latest save waiting for it
+}
+const queues = new WeakMap<object, Map<string, Queue>>();
+
+function queueFor(storage: PersistStorage, key: string): Queue {
+  let keys = queues.get(storage);
+  if (!keys) queues.set(storage, (keys = new Map()));
+  let queue = keys.get(key);
+  if (!queue) keys.set(key, (queue = {}));
+  return queue;
+}
+
+/** The save in flight for this key, if any. Settles when storage is quiet. */
+export const pendingSave = (
+  storage: PersistStorage,
+  key: string
+): Promise<void> | undefined => {
+  const { busy } = queueFor(storage, key);
+  return busy?.then(() => pendingSave(storage, key));
+};
+
+/** Mark the key busy until `work` settles, then start the waiting save. */
+function track(queue: Queue, work: Promise<unknown>): void {
+  const done = () => {
+    const { next } = queue;
+    queue.busy = queue.next = undefined;
+    if (next) runSave(queue, next);
+  };
+  queue.busy = work.then(done, done);
+}
+
+function runSave(queue: Queue, save: () => void | Promise<void>): void {
+  const work = save();
+  if (work instanceof Promise) track(queue, work);
+}
+
+/**
+ * Save now, or after the save in flight. Async storage may finish two saves in
+ * any order, so only one runs at a time, and only the latest waits.
+ * `save` must not throw or reject.
+ */
+export function enqueueSave(
+  storage: PersistStorage,
+  key: string,
+  save: () => void | Promise<void>
+): void {
+  const queue = queueFor(storage, key);
+  if (queue.busy) queue.next = save;
+  else runSave(queue, save);
+}
+
 /** Run `fn` on a value now, or once its promise settles. */
 function after<V, R>(value: V | Promise<V>, fn: (v: V) => R): R | Promise<R> {
   return value instanceof Promise
@@ -162,6 +222,13 @@ export function clearPersisted(
 ): void | Promise<void> {
   debug.log("persist", `Clearing persisted data for key: ${key}`);
 
+  // A save that lands after the delete would bring the data back
+  const queue = queueFor(storage, key);
+  if (queue.busy) {
+    queue.next = undefined;
+    return queue.busy.then(() => clearPersisted(storage, key));
+  }
+
   const remove = (k: string) =>
     storage.removeItem ? storage.removeItem(k) : storage.setItem(k, "");
 
@@ -170,8 +237,11 @@ export function clearPersisted(
   const backup = after(storage.getItem(backupKey(key)), (old) => {
     if (old) return remove(backupKey(key));
   });
-  if (cleared instanceof Promise || backup instanceof Promise)
-    return Promise.all([cleared, backup]).then(() => {});
+  if (cleared instanceof Promise || backup instanceof Promise) {
+    const work = Promise.all([cleared, backup]).then(() => {});
+    track(queue, work);
+    return work;
+  }
 }
 
 /**

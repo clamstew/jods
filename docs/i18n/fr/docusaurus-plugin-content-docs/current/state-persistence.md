@@ -458,6 +458,12 @@ Si le stockage ne peut pas être lu, par exemple parce qu'un serveur est en pann
 
 Rien n'est écrit tant que l'app ne modifie pas le store. Charger une valeur que `migrate`, `sensitiveKeys` ou un autre filtre modifie enregistre aussi le résultat.
 
+La fonction renvoyée par `persist` arrête les enregistrements. Elle enregistre d'abord l'écriture encore en attente ; appeler ensuite `clearPersisted()` laisse donc la clé vide.
+
+Avec un stockage asynchrone, les clés que l'app écrit pendant le chargement gardent la valeur de l'app. Un seul enregistrement est en cours à la fois, puis l'état le plus récent est envoyé.
+
+Quand deux onglets modifient la même clé, le dernier enregistrement l'emporte pour toute la clé, pas pour chaque propriété.
+
 ## Plusieurs stores
 
 Vous pouvez persister plusieurs stores sous une seule clé de stockage :

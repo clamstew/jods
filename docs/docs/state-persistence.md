@@ -463,6 +463,12 @@ If storage can't be read at all, for example because a server is down, nothing i
 
 Nothing is written until the app changes the store. Loading a value that `migrate`, `sensitiveKeys` or another filter changes also saves the result.
 
+The function that `persist` returns stops saving. It first saves a write that is still waiting, so calling `clearPersisted()` after it leaves the key empty.
+
+With async storage, keys the app writes while the stored value is loading keep the app's value. Only one save runs at a time, and the latest state is sent after it.
+
+When two tabs edit the same key, the last save wins for the whole key, not for each property.
+
 ## Multiple Stores
 
 You can persist multiple stores under a single storage key:
