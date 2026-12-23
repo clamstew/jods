@@ -51,28 +51,32 @@ export const ${counter} = defineStore({
     ${countProperty}: 0,
     lastUpdated: null,
   },
+  // The server keeps nothing in memory: read each user's counter...
+  loader: ({ request }) => getCounter(request),
   handlers: {
-    async increment({ current }) {
-      return {
+    async increment({ current, request }) {
+      const next = {
         ...current,
         ${countProperty}: current.${countProperty} + 1,
         lastUpdated: new Date().toISOString(),
       };
+      await saveCounter(request, next); // ...and save it
+      return next;
     }
   }
 });
 
 // In your component
 function Counter() {
-  const { store, actions } = useJods(${counter}, 'increment');
+  const { stores, actions } = useJods(${counter}, 'increment');
   
   return (
     <div>
-      <h1>Count: {store.${countProperty}}</h1>
+      <h1>Count: {stores.${countProperty}}</h1>
       
-      {store.lastUpdated && (
+      {stores.lastUpdated && (
         <p className="update-time">
-          Last updated: {store.lastUpdated}
+          Last updated: {stores.lastUpdated}
         </p>
       )}
       

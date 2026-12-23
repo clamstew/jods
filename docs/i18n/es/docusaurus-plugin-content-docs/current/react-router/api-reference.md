@@ -29,7 +29,7 @@ export const loader = user.loader;
 export const action = user.action;
 ```
 
-`action` lee `_jods_handler` de `FormData`, ejecuta el handler nombrado, valida con `schema.parse` y devuelve `{ [name]: json(store) }`.
+`action` lee `_jods_handler` de `FormData`, ejecuta el handler nombrado, valida con `schema.parse` y devuelve `{ [name]: json(store) }`. En el servidor cada llamada tiene su propio estado: consulta [Estado en el servidor](./index.md#state-on-the-server).
 
 ## `withJods(stores, loaderFn?)`
 
@@ -63,7 +63,7 @@ Devuelve `{ stores, actions, loaderData }`.
 ## Persistencia
 
 - `createCookieStorage({ cookie, request, limits? })` - `PersistStorage` respaldado por un `Cookie` de React Router (`createCookie` de `react-router`).
-- `createPersistedStore(options)` - auxiliares de petición/respuesta alrededor de un store de jods.
+- `createPersistedStore(options)` - auxiliares de petición/respuesta alrededor de un store de jods. En el servidor, `getState(request)` devuelve un store nuevo en cada llamada.
 - `useClientPersist(storage, store, options?)` - hook de persistencia solo del navegador (seguro para SSR).
 
 ## Reexportaciones principales
