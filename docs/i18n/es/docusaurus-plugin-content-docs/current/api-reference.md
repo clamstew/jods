@@ -663,7 +663,7 @@ render(document.body, view());
 
 ### `reconcileList` (`jods/list`)
 
-Auxiliar opcional de listas con clave. Medido en **522 B** gzip. Impórtalo desde `jods/list` para que las apps que no lo usan paguen 0 B en `jods`, `jods/element`, `jods/h` y `jods/html`.
+Auxiliar opcional de listas con clave. Medido en **554 B** gzip. Impórtalo desde `jods/list` para que las apps que no lo usan paguen 0 B en `jods`, `jods/element`, `jods/h` y `jods/html`.
 
 ```js
 import { reconcileList } from "jods/list";

@@ -518,7 +518,7 @@ Gzip sizes from [Bundle Size](../bundle-size). Unused optional entries stay **0 
 | `jods/html` | **4.68 kB** with `jods/element`, **2.93 kB** standalone | Recommended default - familiar Lit-style HTML |
 | `jods/h` | **2.21 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
 | Plain `jods/element` | **1.96 kB** | Manual DOM bindings, no markup helper |
-| `jods/list` | **+522 B** | Keyed rows that keep focus and DOM identity |
+| `jods/list` | **+554 B** | Keyed rows that keep focus and DOM identity |
 | Shadow DOM / `static props` | (in `jods/element`) | Encapsulation and parent-to-child props |
 | Plain `HTMLElement` | **0 B** | Zero dependency on `jods/element` |
 | Already on Lit | **0 B** extra | Call `store.subscribe(() => this.requestUpdate())` and skip `JodsElement` |
