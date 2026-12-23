@@ -39,7 +39,7 @@ const LEGACY_META_KEY = "Symbol()";
  */
 export function defaultErrorHandler(
   error: Error,
-  operation: PersistOperation
+  operation: PersistOperation,
 ): void {
   debug.error("persist", `Error during ${operation} operation:`, error);
 }
@@ -69,7 +69,7 @@ function isComputedKey(target: any, key: string): boolean {
 function hasComputedInRaw(
   value: any,
   seen: WeakSet<object> = new WeakSet(),
-  memo?: WeakMap<object, boolean> // memo: cached subtree computed flags
+  memo?: WeakMap<object, boolean>, // memo: cached subtree computed flags
 ): boolean {
   if (typeof value === "function") return isComputed(value);
   if (!value || typeof value !== "object") return false;
@@ -119,7 +119,7 @@ function storeHasComputed(store: Store<any>): boolean {
 
 function liveHasComputed(
   live: any,
-  memo: WeakMap<object, boolean> // memo: cached subtree computed flags
+  memo: WeakMap<object, boolean>, // memo: cached subtree computed flags
 ): boolean {
   if (!live || typeof live !== "object") return false;
 
@@ -142,26 +142,11 @@ function clonePersistedValue(value: any): any {
   }
 }
 
-function assignPersistedValue(
-  target: Record<string, any>,
-  key: string,
-  value: any,
-  retryRaw: boolean
-): void {
-  try {
-    target[key] = clonePersistedValue(value);
-  } catch (err) {
-    debug.warn("persist", `Error assigning property ${key}:`, err);
-    if (!retryRaw) return;
-    target[key] = value;
-  }
-}
-
 function omitComputedFromSnapshot(snapshot: any, raw: any): any {
   if (Array.isArray(snapshot)) {
     const rawArr = Array.isArray(raw) ? raw : [];
     return snapshot.map((item, index) =>
-      omitComputedFromSnapshot(item, rawArr[index])
+      omitComputedFromSnapshot(item, rawArr[index]),
     );
   }
   if (!isPlainDataObject(snapshot)) return snapshot;
@@ -189,236 +174,68 @@ function snapshotStoreState(store: Store<any>): any {
   return omitComputedFromSnapshot(snap, raw);
 }
 
-function mergeArray(
-  incoming: any[],
-  live: any[],
-  memo: WeakMap<object, boolean>
+/**
+ * Write `next` to `live[key]`. An object or list that holds `computed()` values
+ * is updated in place, so those survive; anything else is replaced.
+ */
+function assign(
+  live: any,
+  key: string | number,
+  next: any,
+  memo: WeakMap<object, boolean> | undefined,
 ): void {
-  const nextLen = incoming.length;
-  const shared = Math.min(live.length, nextLen);
-
-  for (let i = 0; i < shared; i++) {
-    const next = incoming[i];
-    const current = live[i];
-
-    if (
-      isPlainDataObject(next) &&
-      current &&
-      typeof current === "object" &&
-      !Array.isArray(current) &&
-      liveHasComputed(current, memo)
-    ) {
-      applyDataToTarget(next, current, false, memo);
-      continue;
-    }
-
-    if (
-      Array.isArray(next) &&
-      Array.isArray(current) &&
-      liveHasComputed(current, memo)
-    ) {
-      mergeArray(next, current, memo);
-      continue;
-    }
-
-    live[i] = clonePersistedValue(next);
-  }
-
-  for (let i = shared; i < nextLen; i++) {
-    live[i] = clonePersistedValue(incoming[i]);
-  }
-
-  if (live.length > nextLen) live.length = nextLen;
+  const current = live[key];
+  if (
+    memo &&
+    (Array.isArray(next)
+      ? Array.isArray(current)
+      : isPlainDataObject(next) && !Array.isArray(current)) &&
+    liveHasComputed(current, memo)
+  ) {
+    if (Array.isArray(next)) {
+      next.forEach((item, i) => assign(current, i, item, memo));
+      if (current.length > next.length) current.length = next.length;
+    } else assignKeys(current, next, memo);
+  } else live[key] = clonePersistedValue(next);
 }
 
-function applyDataToTarget(
+function assignKeys(
+  live: any,
   data: Record<string, any>,
-  target: Record<string, any>,
-  isRoot: boolean,
-  memo: WeakMap<object, boolean>
+  memo: WeakMap<object, boolean> | undefined, // memo: computed flags, or none when nothing is computed
+  skip?: (key: string) => boolean,
 ): void {
-  if (!data || typeof data !== "object") return;
-
-  for (const key in data) {
-    if (!Object.prototype.hasOwnProperty.call(data, key)) continue;
-    if (isRoot && key === "version") continue;
-    if (key === LEGACY_META_KEY || isUnsafePersistKey(key)) continue;
-    if (isComputedKey(target, key)) continue;
-
-    try {
-      const incoming = data[key];
-      const live = target[key];
-
-      if (
-        isPlainDataObject(incoming) &&
-        live &&
-        typeof live === "object" &&
-        !Array.isArray(live) &&
-        liveHasComputed(live, memo)
-      ) {
-        applyDataToTarget(incoming, live, false, memo);
-        continue;
-      }
-
-      if (
-        Array.isArray(incoming) &&
-        Array.isArray(live) &&
-        liveHasComputed(live, memo)
-      ) {
-        mergeArray(incoming, live, memo);
-        continue;
-      }
-
-      target[key] = clonePersistedValue(incoming);
-    } catch (err) {
-      debug.warn("persist", `Error assigning property ${key}:`, err);
-    }
-  }
-}
-
-function applyPlainDataToStore<T>(
-  data: VersionedState<T>,
-  store: Store<any>
-): void {
-  for (const key in data) {
+  for (const key of Object.keys(data))
     if (
-      key !== "version" &&
       key !== LEGACY_META_KEY &&
       !isUnsafePersistKey(key) &&
-      Object.prototype.hasOwnProperty.call(data, key)
-    ) {
-      try {
-        if (typeof structuredClone === "function") {
-          (store as Record<string, any>)[key] = structuredClone(
-            (data as Record<string, any>)[key]
-          );
-        } else {
-          (store as Record<string, any>)[key] = (data as Record<string, any>)[
-            key
-          ];
-        }
-      } catch (err) {
-        debug.warn("persist", `Error assigning property ${key}:`, err);
-        (store as Record<string, any>)[key] = (data as Record<string, any>)[
-          key
-        ];
-      }
-    }
-  }
+      !skip?.(key) &&
+      !(memo && isComputedKey(live, key))
+    )
+      assign(live, key, data[key], memo);
 }
 
 /**
- * Apply loaded data to a single store, skipping the version property
- */
-function applyDataToSingleStore<T>(
-  data: VersionedState<T>,
-  store: Store<any>
-): void {
-  if (!data || typeof data !== "object") {
-    return;
-  }
-
-  if (!storeHasComputed(store)) {
-    applyPlainDataToStore(data, store);
-    return;
-  }
-
-  applyDataToTarget(
-    data as Record<string, any>,
-    store as Record<string, any>,
-    true,
-    new WeakMap()
-  );
-}
-
-/**
- * Apply data to multiple stores, matching properties to the appropriate store
- */
-function applyDataToMultipleStores<T>(
-  data: VersionedState<T>,
-  stores: Store<any>[]
-): void {
-  if (!data || typeof data !== "object") {
-    return;
-  }
-
-  const anyComputed = stores.some((store) => storeHasComputed(store));
-  const memo = new WeakMap<object, boolean>(); // memo: cached subtree computed flags
-
-  // Track which properties have been applied to avoid duplicates
-  const appliedProps = new Set<string>();
-
-  for (const store of stores) {
-    for (const key in data) {
-      if (
-        key !== "version" &&
-        key !== LEGACY_META_KEY &&
-        !isUnsafePersistKey(key) &&
-        Object.prototype.hasOwnProperty.call(data, key) &&
-        key in store &&
-        !appliedProps.has(key)
-      ) {
-        if (anyComputed && isComputedKey(store, key)) {
-          appliedProps.add(key);
-          continue;
-        }
-
-        try {
-          const incoming = (data as Record<string, any>)[key];
-          const live = (store as Record<string, any>)[key];
-
-          if (
-            anyComputed &&
-            isPlainDataObject(incoming) &&
-            live &&
-            typeof live === "object" &&
-            !Array.isArray(live) &&
-            liveHasComputed(live, memo)
-          ) {
-            applyDataToTarget(incoming, live, false, memo);
-          } else if (
-            anyComputed &&
-            Array.isArray(incoming) &&
-            Array.isArray(live) &&
-            liveHasComputed(live, memo)
-          ) {
-            mergeArray(incoming, live, memo);
-          } else {
-            assignPersistedValue(
-              store as Record<string, any>,
-              key,
-              incoming,
-              true
-            );
-          }
-          appliedProps.add(key);
-        } catch (err) {
-          debug.warn("persist", `Error assigning property ${key}:`, err);
-        }
-      }
-    }
-  }
-}
-
-/**
- * Apply loaded data to stores
+ * Apply loaded data to stores. With several, each key goes to the first store
+ * that has it.
  */
 export function applyLoadedData<T>(
   data: VersionedState<T>,
-  stores: Store<any>[]
+  stores: Store<any>[],
 ): void {
-  if (!data || typeof data !== "object") {
-    return;
-  }
-
-  // For a single store
-  if (stores.length === 1) {
-    applyDataToSingleStore(data, stores[0]);
-    return;
-  }
-
-  // For multiple stores
-  applyDataToMultipleStores(data, stores);
+  if (!data || typeof data !== "object") return;
+  const memo = stores.some(storeHasComputed)
+    ? new WeakMap<object, boolean>()
+    : undefined;
+  for (const store of stores)
+    assignKeys(
+      store,
+      data,
+      memo,
+      (key) =>
+        key === "version" ||
+        (stores.length > 1 && stores.find((s) => key in s) !== store),
+    );
 }
 
 /**
@@ -426,7 +243,7 @@ export function applyLoadedData<T>(
  */
 export function setupSubscriptions<T>(
   stores: Store<any>[],
-  save: (state: VersionedState<T>) => void
+  save: (state: VersionedState<T>) => void,
 ): (() => void)[] {
   const unsubscribes = stores.map((store) => {
     return onUpdate(store, () => {
@@ -456,7 +273,7 @@ export function getCombinedState<T>(stores: Store<any>[]): T {
       if (Object.prototype.hasOwnProperty.call(combinedState, key)) {
         debug.warn(
           "persist",
-          `Property "${key}" exists in multiple stores and may be overwritten`
+          `Property "${key}" exists in multiple stores and may be overwritten`,
         );
       }
     }
@@ -474,7 +291,7 @@ export function createDebouncedSave<T>(
   key: string,
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void,
-  stores: Store<any>[]
+  stores: Store<any>[],
 ): ((state: VersionedState<T>) => void) & { flush: () => void } {
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingState: VersionedState<T> | null = null;
@@ -487,44 +304,22 @@ export function createDebouncedSave<T>(
     if (stores.length === 1) {
       state = applySecurityFiltering(state, options, stores[0]);
     } else {
-      // For multiple stores, we need more complex handling
-      // Security filtering needs to know which store owns each property
-
-      // First, get the original property assignments
-      const storePropertyMap = new Map<string, Store<any>>();
-      for (const store of stores) {
-        const storeState = json(store);
-        for (const key in storeState) {
-          if (
-            Object.prototype.hasOwnProperty.call(storeState, key) &&
-            key !== "version"
-          ) {
-            storePropertyMap.set(key, store);
-          }
-        }
-      }
-
-      // Now do property-by-property filtering
+      // Each key is filtered by the rules of the store that owns it
       const filteredState: Record<string, any> = {};
-
-      // Always preserve version information
-      if (state.version !== undefined) {
-        filteredState.version = state.version;
-      }
-
-      // Check each top-level property
-      for (const key in state) {
-        if (key === "version") continue; // Already handled
-
-        const ownerStore = storePropertyMap.get(key);
-        if (shouldPersistProperty(key, state[key], [], options, ownerStore)) {
+      const snapshots = stores.map((store) => json(store));
+      for (const key of Object.keys(state)) {
+        const ownerStore =
+          stores[snapshots.findLastIndex((snap) => Object.hasOwn(snap, key))];
+        if (
+          key === "version" ||
+          shouldPersistProperty(key, state[key], [], options, ownerStore)
+        )
           filteredState[key] = filterValue(
             state[key],
             [key],
             options,
-            ownerStore
+            ownerStore,
           );
-        }
       }
 
       state = filteredState as VersionedState<T>;
@@ -577,7 +372,7 @@ export function createDebouncedSave<T>(
 export function markStoresAsPersisted(
   stores: Store<any>[],
   key: string,
-  storage: PersistStorage
+  storage: PersistStorage,
 ): void {
   for (const store of stores) {
     persistMeta.set(store as object, {
