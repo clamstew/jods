@@ -139,6 +139,7 @@ export function createProxyHandler<T extends StoreState>(
                 );
               }
             }
+            context.sc?.bd?.(); // bd: batchDetach (before in-place write)
             const result = originalMethod.apply(target, rawArgs);
             const arrayPath = objectToPath.get(target);
             const arrayRoot = rootKeyOf(target);
@@ -230,6 +231,7 @@ export function createProxyHandler<T extends StoreState>(
 
         // Mutate the raw target first so subscribers never see a signal value
         // that disagrees with the underlying object.
+        context.sc?.bd?.(); // bd: batchDetach (before in-place write)
         Reflect.set(target, prop, rawNewValue);
         const lenChanged = isArr && target.length !== prevLen;
         if (!Object.is(currentValue, rawNewValue) || lenChanged) {
@@ -254,6 +256,7 @@ export function createProxyHandler<T extends StoreState>(
       },
       deleteProperty(target, prop) {
         // target is rawValue
+        context.sc?.bd?.(); // bd: batchDetach (before in-place write)
         if (Reflect.deleteProperty(target, prop)) {
           // Deep nested: leaf write (markDirty) + root-key notify (own `._j`).
           // Depth-1: notifyParent writes the container signal so foreign `._j`
