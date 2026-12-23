@@ -10,9 +10,9 @@ This guide covers common patterns and best practices for using jods with Remix a
 
 ## 🚨 Error Handling
 
-Handling errors gracefully in form submissions and loaders:
+Handling errors gracefully in form submissions and loaders. Errors and success messages belong to one submission, so read them from the fetcher. The store's state on the next page load comes from its `loader`:
 
-```typescript
+```tsx
 export const user = defineStore({
   // ...
   handlers: {
@@ -53,14 +53,16 @@ export const user = defineStore({
 // In your component
 function ProfileForm() {
   const userData = useJodsStore(user);
-  const { Form } = useJodsForm(user, "updateProfile");
+  const { Form, fetcher } = useJodsForm(user, "updateProfile");
+  // What this submission returned
+  const result = fetcher.data?.user;
 
   return (
     <Form>
-      {userData.formError && <div className="error">{userData.error}</div>}
+      {result?.formError && <div className="error">{result.error}</div>}
       <input name="name" defaultValue={userData.name} />
       <button type="submit">Update Profile</button>
-      {userData.updated && <div className="success">Profile updated!</div>}
+      {result?.updated && <div className="success">Profile updated!</div>}
     </Form>
   );
 }
@@ -96,9 +98,9 @@ export const loader = withJods([user, posts]);
 
 ## ✅ Form Validation
 
-Using Zod for form validation:
+Using Zod for form validation. The schema of the store also accepts invalid input, because the handler returns it with the errors:
 
-```typescript
+```tsx
 import { z } from "zod";
 
 const contactSchema = z.object({
@@ -109,7 +111,11 @@ const contactSchema = z.object({
 
 export const contact = defineStore({
   name: "contact",
-  schema: contactSchema.extend({
+  schema: z.object({
+    // Invalid input is accepted too
+    name: z.string(),
+    email: z.string(),
+    message: z.string(),
     // Add additional fields for form state
     errors: z.record(z.string()).optional(),
     success: z.boolean().optional(),
@@ -152,6 +158,26 @@ export const contact = defineStore({
     },
   },
 });
+
+// In your component
+function ContactForm() {
+  const { Form, fetcher } = useJodsForm(contact, "submit");
+  const result = fetcher.data?.contact;
+
+  return (
+    <Form>
+      <input name="name" />
+      {result?.errors?.name && <p className="error">{result.errors.name[0]}</p>}
+      <input name="email" />
+      {result?.errors?.email && (
+        <p className="error">{result.errors.email[0]}</p>
+      )}
+      <textarea name="message" />
+      <button type="submit">Send</button>
+      {result?.success && <p className="success">Message sent!</p>}
+    </Form>
+  );
+}
 ```
 
 ## ⚡ Optimistic UI Updates
@@ -304,7 +330,33 @@ export const products = defineStore({
 
 ## 📝 Sequential Form Submissions
 
-Handling forms that should be submitted in a specific order:
+Handling forms that should be submitted in a specific order. The server does not remember a step after the request, so each handler saves the draft and `loader` reads it back. `getDraft`, `saveDraft` and `deleteDraft` stand for your own storage, such as a database row for the session:
+
+```typescript
+export const formStore = defineStore({
+  name: "formStore",
+  schema: z.object({ name: z.string(), email: z.string() }),
+  defaults: { name: "", email: "" },
+  loader: async ({ request }) => (await getDraft(request)) ?? {},
+  handlers: {
+    async saveStep1({ current, form, request }) {
+      const draft = { ...current, name: String(form.get("name")) };
+      await saveDraft(request, draft);
+      return draft;
+    },
+    async saveStep2({ current, form, request }) {
+      const draft = { ...current, email: String(form.get("email")) };
+      await saveDraft(request, draft);
+      return draft;
+    },
+    async submit({ current, request }) {
+      await sendForm(current);
+      await deleteDraft(request);
+      return { name: "", email: "" };
+    },
+  },
+});
+```
 
 ```tsx
 import { useEffect, useRef, useState } from "react";

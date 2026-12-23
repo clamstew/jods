@@ -108,6 +108,8 @@ A server handles many users in one process, so a store kept in a module would mi
 - `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` and `rehydrateClient()` throw an error. In loaders and actions, use the value that `loader` or `action` returns.
 - `createPersistedStore().getState(request)` returns a new store for each call. Pass that one to `persistState()`, because the exported `store` throws too.
 
+A route can add other data to the result of a store's loader: `{ ...(await user.loader(args)), posts }`. Keep the whole result. Its `"__jods:user"` key marks the `user` data as the state of that store, so the page never takes other loader data called `user` for it. `withJods()` data does not need this key.
+
 State that only an action has set is gone after the request. Save it in the handler, for example in a database, session or cookie, and read it back in `loader`.
 
 "On the server" means that there is no global `document`. If your server defines one, for example with jsdom, the shared store is used and this protection is off. Unit tests that use `store.store` or `getState()` need a DOM test environment. Class instances in `defaults` are not copied, and a plain `store()` that you create in a module is still shared by all requests.

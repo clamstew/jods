@@ -2,7 +2,7 @@
 import { j } from "./index"; // Import j from Remix index instead of directly from utils
 /* eslint-enable @typescript-eslint/no-unused-vars */
 import { store, json, type StoreState } from "../../index";
-import { freshStore, isServer, serverStore } from "../requestScope";
+import { freshStore, isServer, ownKey, serverStore } from "../requestScope";
 
 type StoreConfig<T extends StoreState> = {
   name: string;
@@ -44,7 +44,10 @@ export function defineStore<T extends StoreState>(config: StoreConfig<T>) {
       Object.assign(jodsStore, newState);
     },
     loader: async ({ request }: { request: Request }) => {
-      return { [config.name]: json(await load(request, true)) };
+      return {
+        [config.name]: json(await load(request, true)),
+        ...(server && { [ownKey(config.name)]: 1 }),
+      } as { [name: string]: T };
     },
     action: async ({ request }: { request: Request }) => {
       const form = await request.formData();

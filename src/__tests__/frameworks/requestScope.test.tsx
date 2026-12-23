@@ -1,5 +1,8 @@
 // @vitest-environment node
 /** @jsxImportSource react */
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, it, expect } from "vitest";
 import { renderToString } from "react-dom/server";
 import * as rr from "react-router";
@@ -7,6 +10,7 @@ import * as remixReact from "@remix-run/react";
 import { createRequestHandler as remixHandler } from "@remix-run/node";
 import * as jodsRemix from "../../remix-integration";
 import * as jodsRouter from "../../react-router-integration";
+import { computed, json } from "../../index";
 
 // One server process, two users at once (#274). There is no `document` here,
 // as on a real server, and pages render through each framework's own handler.
@@ -28,10 +32,22 @@ const manifest = {
   entry: { module: "/e.js", imports: [] },
   routes: {
     root: { id: "root", path: "", module: "/r.js", hasLoader: true },
+    child: {
+      id: "child",
+      parentId: "root",
+      index: true,
+      module: "/c.js",
+      hasLoader: true,
+    },
   },
 };
 
-function server(lib: string, loader: any, Page: any) {
+function server(
+  lib: string,
+  loader: any,
+  Page: any,
+  childLoader: any = () => null
+) {
   const isRemix = lib === "remix";
   const Entry: any = isRemix ? remixReact.RemixServer : rr.ServerRouter;
   const build: any = {
@@ -45,6 +61,12 @@ function server(lib: string, loader: any, Page: any) {
     routeDiscovery: { mode: "initial" },
     routes: {
       root: { id: "root", path: "", module: { default: Page, loader } },
+      child: {
+        id: "child",
+        parentId: "root",
+        index: true,
+        module: { default: () => null, loader: childLoader },
+      },
     },
     entry: {
       module: {
@@ -174,6 +196,7 @@ describe.each([
     expect(() =>
       jods.rehydrateClient({ user: { name: "alice" } }, [user])
     ).toThrow(error);
+    expect(() => jods.rehydrateClient({}, [user])).toThrow(error);
   });
 
   it("gives every request its own persisted store", async () => {
@@ -194,6 +217,138 @@ describe.each([
     expect(a).toMatchObject({ name: "alice", admin: true });
     expect(b).toMatchObject({ name: "bob", admin: false });
     expect(() => persisted.store.name).toThrow(/shared by all requests/);
+    await expect(
+      persisted.persistState(new Response(), persisted.store)
+    ).rejects.toThrow(/shared by all requests/);
+  });
+
+  it("gives each request its own nested initial state and computed values", async () => {
+    const persisted = jods.createPersistedStore({
+      initialState: {
+        name: "",
+        prefs: { tags: [] as string[], seen: new Map([["fn", () => 1]]) },
+        view: {
+          hello: computed(function (this: any) {
+            return `hello ${this?.name}`;
+          }),
+        },
+      },
+      storage: {
+        getState: async (request: Request) => ({ name: userOf(request) }),
+      },
+    });
+    const a = await persisted.getState(get("alice"));
+    a.prefs.tags.push("vip");
+    a.prefs.seen.set("card", () => 2);
+    expect(a.view.hello).toBe("hello alice");
+    const b = await persisted.getState(get("bob"));
+    expect(b.prefs.tags).toEqual([]);
+    expect([...b.prefs.seen.keys()]).toEqual(["fn"]);
+    expect(JSON.stringify(json(b))).not.toContain("alice");
+    expect(b.view.hello).toBe("hello bob");
+  });
+
+  it("copies stored state that a storage handler shares", async () => {
+    const empty = { docs: [] as string[] };
+    const persisted = jods.createPersistedStore({
+      initialState: { docs: [] },
+      storage: { getState: async () => empty },
+    });
+    (await persisted.getState(get("alice"))).docs.push("private");
+    expect((await persisted.getState(get("bob"))).docs).toEqual([]);
+  });
+
+  it("gives each loader call its own nested computed values", async () => {
+    const user = defineUser({
+      loader,
+      defaults: {
+        name: "",
+        view: {
+          hello: computed(function (this: any) {
+            return `hello ${this?.name}`;
+          }),
+        },
+        banner: computed(function (this: any) {
+          return this.view.hello;
+        }),
+      },
+    });
+    const a = await user.loader({ request: get("alice") });
+    expect(a.user.banner).toBe("hello alice");
+    const b = await user.loader({ request: get("bob") });
+    expect(JSON.stringify(b)).not.toContain("alice");
+  });
+
+  it("does not take other loader data with the store's name for its state", async () => {
+    const user = defineUser({ loader });
+    const Page = () => <main>{jods.useJodsStore(user).name || "none"}</main>;
+    const other = () => ({ user: { name: "someone else" } });
+    expect(await server(lib, other, Page)("alice")).toBe("none");
+    expect(await server(lib, user.loader, Page, other)("alice")).toBe("alice");
+    expect(
+      await server(lib, jods.withJods([user]), Page, other)("alice")
+    ).toBe("alice");
+    // The loader's result still counts when a route adds data to it
+    const more = async (args: any) => ({
+      ...(await user.loader(args)),
+      posts: [],
+    });
+    expect(await server(lib, more, Page)("alice")).toBe("alice");
+  });
+
+  it("renders the state from the deepest route", async () => {
+    const user = defineUser({ loader });
+    const Page = () => <main>{jods.useJodsStore(user).name}</main>;
+    const deep = defineUser({ loader: () => ({ name: "deep" }) });
+    for (const root of [user.loader, jods.withJods([user])])
+      for (const child of [deep.loader, jods.withJods([deep])])
+        expect(await server(lib, root, Page, child)("alice")).toBe("deep");
+  });
+
+  it("only shows an app the state in withJods() data", async () => {
+    const user = defineUser({ loader });
+    const data = await jods.withJods([user])({ request: get("bob") });
+    expect(Object.keys(data.__jods)).toEqual(["user"]);
+  });
+
+  it("serializes the store from useJods(), and still rejects writes", async () => {
+    const user = defineUser({ loader });
+    let write: any;
+    const Page = () => {
+      const { stores } = jods.useJods(user);
+      const many = jods.useJods([user]).stores;
+      write = () => (stores.store.name = "x");
+      const name = JSON.parse(JSON.stringify(stores)).store.name;
+      return (
+        <main>
+          {name},{JSON.parse(JSON.stringify(many)).user.store.name}
+        </main>
+      );
+    };
+    expect(await server(lib, user.loader, Page)("alice")).toBe("alice,alice");
+    expect(write).toThrow(/shared by all requests/);
+  });
+
+  it("reports the shared store from inside a storage handler", async () => {
+    const persisted = jods.createPersistedStore({
+      initialState: { name: "" },
+      storage: {
+        getState: async () => ({ name: persisted.store.name }),
+        setState: async () => new Response(persisted.store.name),
+      },
+    });
+    const error = /shared by all requests/;
+    await expect(persisted.getState(get("alice"))).rejects.toThrow(error);
+    await expect(persisted.persistState(new Response(), {})).rejects.toThrow(
+      error
+    );
+  });
+
+  it("rejects the shared store in persistState() in the built package", async () => {
+    const dist = resolve(__dirname, `../../../dist/${lib}.js`);
+    if (!existsSync(dist)) return;
+    const built = await import(/* @vite-ignore */ pathToFileURL(dist).href);
+    const persisted = built.createPersistedStore({ initialState: {} });
     await expect(
       persisted.persistState(new Response(), persisted.store)
     ).rejects.toThrow(/shared by all requests/);

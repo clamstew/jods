@@ -1,7 +1,14 @@
 import { store } from "../../core";
 import type { Store } from "../../core";
 import { debug } from "../../utils/debug";
-import { freshStore, isServer, serverStore } from "../requestScope";
+import {
+  assertNotShared,
+  copy,
+  freshStore,
+  isServer,
+  rethrowShared,
+  serverStore,
+} from "../requestScope";
 
 /**
  * Options for creating a persisted store in React Router
@@ -85,10 +92,12 @@ export function createPersistedStore<T extends Record<string, any>>(
       try {
         const storedState = await options.storage.getState(request);
         if (storedState) {
-          // Update store with persisted data
-          Object.assign(target, storedState);
+          // Update store with persisted data. The handler may return an object
+          // that other requests get too, so the server copies it.
+          Object.assign(target, server ? copy(storedState) : storedState);
         }
       } catch (err) {
+        rethrowShared(err);
         debug.error("persist", "Error getting state from request:", err);
       }
     }
@@ -103,14 +112,14 @@ export function createPersistedStore<T extends Record<string, any>>(
   ): Promise<Response> => {
     debug.log("persist", `Persisting React Router store state to response`);
 
-    // Throws for the shared store on the server, outside the catch below
-    Object.keys(state);
+    assertNotShared(state);
 
     // Use custom storage handler if provided
     if (options.storage?.setState) {
       try {
         return await options.storage.setState(response, state);
       } catch (err) {
+        rethrowShared(err);
         debug.error("persist", "Error persisting state to response:", err);
       }
     }
