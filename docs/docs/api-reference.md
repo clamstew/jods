@@ -977,7 +977,7 @@ const cookieStorage = createCookieStorage({
   },
 });
 
-// Create your store outside component (shared between requests)
+// Default settings. All requests share this store, so never write a user's data to it
 const settingsStore = store({
   theme: "light",
   fontSize: "medium",

@@ -29,7 +29,7 @@ export const loader = user.loader;
 export const action = user.action;
 ```
 
-`action` reads `_jods_handler` from `FormData`, runs the named handler, validates with `schema.parse`, and returns `{ [name]: json(store) }`.
+`action` reads `_jods_handler` from `FormData`, runs the named handler, validates with `schema.parse`, and returns `{ [name]: json(store) }`. On the server each call has its own state: see [State on the server](./index.md#state-on-the-server).
 
 ## `withJods(stores, loaderFn?)`
 
@@ -63,7 +63,7 @@ Returns `{ stores, actions, loaderData }`.
 ## Persistence
 
 - `createCookieStorage({ cookie, request, limits? })` - `PersistStorage` backed by a React Router `Cookie` (`createCookie` from `react-router`).
-- `createPersistedStore(options)` - request/response helpers around a jods store.
+- `createPersistedStore(options)` - request/response helpers around a jods store. On the server, `getState(request)` returns a new store for each call.
 - `useClientPersist(storage, store, options?)` - browser-only persist hook (SSR-safe).
 
 ## Core re-exports

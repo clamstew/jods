@@ -1,6 +1,7 @@
 import { store } from "../../core";
 import type { Store } from "../../core";
 import { debug } from "../../utils/debug";
+import { freshStore, isServer, serverStore } from "../requestScope";
 
 /**
  * Options for creating a persisted store in Remix
@@ -46,12 +47,13 @@ export interface CreatePersistedStoreOptions<T extends Record<string, any>> {
  *   const formData = await request.formData();
  *   const values = Object.fromEntries(formData);
  *
- *   // Update store with form values
- *   Object.assign(userStore, values);
+ *   // This request's own store. `userStore` is for the browser only.
+ *   const state = await getState(request);
+ *   Object.assign(state, values);
  *
  *   // Create response and persist state
  *   const response = redirect('/success');
- *   return persistState(response, userStore);
+ *   return persistState(response, state);
  * }
  * ```
  */
@@ -65,13 +67,18 @@ export function createPersistedStore<T extends Record<string, any>>(
   const key = options.key ?? "jods";
 
   // Create store with initial state
-  const jodsStore = store<T>(options.initialState);
+  const server = isServer();
+  const jodsStore = server
+    ? serverStore<T>(`the persisted "${key}" store`)
+    : store<T>(options.initialState);
 
   debug.log("persist", `Created persistable Remix store with key: ${key}`);
 
   // Function to get state from request
   const getState = async (request: Request): Promise<T> => {
     debug.log("persist", `Getting Remix store state from request`);
+    // On the server every request gets its own store
+    const target = server ? freshStore(options.initialState) : jodsStore;
 
     // Use custom storage handler if provided
     if (options.storage?.getState) {
@@ -79,14 +86,14 @@ export function createPersistedStore<T extends Record<string, any>>(
         const storedState = await options.storage.getState(request);
         if (storedState) {
           // Update store with persisted data
-          Object.assign(jodsStore, storedState);
+          Object.assign(target, storedState);
         }
       } catch (err) {
         debug.error("persist", "Error getting state from request:", err);
       }
     }
 
-    return jodsStore as unknown as T;
+    return target as unknown as T;
   };
 
   // Function to persist state to response
@@ -95,6 +102,9 @@ export function createPersistedStore<T extends Record<string, any>>(
     state: T
   ): Promise<Response> => {
     debug.log("persist", `Persisting Remix store state to response`);
+
+    // Throws for the shared store on the server, outside the catch below
+    Object.keys(state);
 
     // Use custom storage handler if provided
     if (options.storage?.setState) {
