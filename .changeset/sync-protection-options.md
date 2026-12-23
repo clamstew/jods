@@ -4,8 +4,8 @@
 
 Make the `jods/sync` protection options work. Before this release `sensitiveKeys`, `allowPaths` and `validateSchema` were accepted but ignored, and `onPatchReceive` could not block a patch. If you relied on them, blocked values may have been sent and unvalidated changes may have been applied.
 
-- `sensitiveKeys` and `allowPaths` now apply to outgoing and incoming changes, including values inside a parent that is replaced or removed. `*` matches any one key. A number in `sensitiveKeys` blocks every numbered key in that place, because list items move.
-- Where a rule applies, data keys named `__old`, `__new`, `__added`, `__removed` or `__circular` are left out. A remote could use them to remove a blocked value.
+- `sensitiveKeys` and `allowPaths` now apply to outgoing and incoming changes, including values inside a parent that is replaced or removed. `*` matches any one key. A number in `sensitiveKeys` blocks every numbered key in that place, because list items move. A number in `allowPaths` allows nothing: use `*`.
+- Don't use `__old`, `__new`, `__added`, `__removed` or `__circular` as data keys. With path rules set, incoming changes to such keys are dropped, because a remote could use them to remove a blocked value.
 - `validateSchema` accepts a function or a schema with `parse()`. Rejected messages are reported through `onError`.
 - `onPatchReceive` blocks the patch when it returns `null`, and applies the returned message when it returns one. Returning anything else still applies the patch.
 - A throw in `mapFromPatch`, `mapToPatch`, `sanitize` or `onPatchReceive` now stops that message and calls `onError`. Before, the unprocessed changes went through.

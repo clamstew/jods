@@ -110,6 +110,24 @@ describe("sync rules on lists, entries and empty values", () => {
     expect(json(s).coords).toEqual([]);
   });
 
+  it("`length` cannot remove blocked list items", () => {
+    for (const rule of ["coords.1", "1"]) {
+      const { s, receive } = setup(
+        { coords: ["a", "SECRET", "c"], note: "" },
+        { sensitiveKeys: [rule] }
+      );
+      for (const length of [{ __new: 1 }, 0, null, { __removed: true }])
+        receive({ coords: { length }, note: { __new: "after" } });
+      expect(json(s)).toEqual({ coords: ["a", "SECRET", "c"], note: "after" });
+    }
+  });
+
+  it("a number in allowPaths allows nothing, also in a list that is not there yet", () => {
+    const { s, receive } = setup({ n: 0 }, { allowPaths: ["slots.1", "slots.3", "n"] });
+    receive({ slots: { 1: { __added: "R1" }, 3: { __added: "R3" } }, n: { __new: 1 } });
+    expect(json(s)).toEqual({ n: 1 });
+  });
+
   it("removing an entry, or the whole map, keeps what `*` blocks in it", () => {
     const users = () => ({ ann: { name: "a", email: "A" }, bob: { name: "b", email: "B" } });
     const { s, receive } = setup({ users: users() }, { sensitiveKeys: ["users.*.email"] });
