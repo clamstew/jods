@@ -182,7 +182,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/zod` | `j`, `jod` (peer: `zod`) | **1.20 kB** | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` (peers excluded) | **10.20 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` (peers excluded) | **9.92 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/react-router` | `defineStore`, `useJods` | **14.01 kB** | [React Router](https://jods.run/react-router) |
+| `jods/react-router` | `defineStore`, `useJods` | **12.95 kB** | [React Router](https://jods.run/react-router) |
 | `jods/remix` | `defineStore`, `useJods` | **12.93 kB** | [Remix](https://jods.run/remix) |
 
 ## 🔌 Integrations

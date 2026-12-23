@@ -4,7 +4,7 @@ import { render, screen, cleanup } from "@testing-library/react";
 import * as React from "react";
 import { useJods } from "../../../frameworks/react-router";
 import { defineStore } from "../../../frameworks/react-router";
-import { j, jod } from "../../../utils/zod";
+import { j, jod } from "../../../zod";
 
 // Mock the React Router hooks
 vi.mock("react-router", () => ({

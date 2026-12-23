@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { rehydrateClient } from "../../../frameworks/remix/rehydrateClient";
 import { defineStore } from "../../../frameworks/remix/defineStore";
-import { j } from "../../../utils/zod";
+import { j } from "../../../zod";
 
 // Define types for test data
 interface UserState {

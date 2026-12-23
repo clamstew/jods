@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { getJodsSnapshot } from "../../../frameworks/react-router/getJodsSnapshot";
 import { defineStore } from "../../../frameworks/react-router/defineStore";
-import { j } from "../../../utils/zod";
+import { j } from "../../../zod";
 
 describe("getJodsSnapshot", () => {
   it("should combine states from multiple stores into a snapshot", () => {

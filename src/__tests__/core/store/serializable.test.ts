@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { defineStore } from "../../../frameworks/remix/defineStore";
-import { j } from "../../../utils/zod";
+import { j } from "../../../zod";
 import { debug } from "../../../utils/debug";
 
 describe("store serializability guards (dev)", () => {

@@ -33,7 +33,8 @@ npm install react react-dom
 
 ```tsx
 // app/stores/todo.ts
-import { defineStore, j } from "jods/react-router";
+import { defineStore } from "jods/react-router";
+import { j } from "jods/zod";
 
 export const todoStore = defineStore({
   name: "todos",

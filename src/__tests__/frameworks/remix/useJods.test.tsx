@@ -4,7 +4,7 @@ import { render, screen, cleanup } from "@testing-library/react";
 import * as React from "react";
 import { useJods } from "../../../frameworks/remix";
 import { defineStore } from "../../../frameworks/remix";
-import { j, jod } from "../../../utils/zod";
+import { j, jod } from "../../../zod";
 
 // Mock the Remix hooks
 vi.mock("@remix-run/react", () => ({

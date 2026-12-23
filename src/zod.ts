@@ -1,26 +1,11 @@
 /**
- * jods/zod - Zod Schema Integration
+ * `j` and `jod` are Zod's `z`, under a name that fits jods.
  *
- * This file provides the j and jod aliases for Zod integration.
- *
- * @example
  * ```ts
- * import { store } from 'jods';
- * import { j } from 'jods/zod';
+ * import { j } from "jods/zod";
  *
- * const TodoSchema = j.object({
- *   id: j.string(),
- *   title: j.string().min(3),
- *   completed: j.boolean().default(false),
- * });
- *
- * const todoStore = store({
- *   id: "1",
- *   title: "Learn jods",
- *   completed: false,
- * });
+ * const Todo = j.object({ id: j.string(), title: j.string().min(3) });
+ * type Todo = j.infer<typeof Todo>;
  * ```
  */
-
-// Export j and jod for Zod integration
-export { j, jod } from "./utils/zod";
+export { z as j, z as jod } from "zod";
