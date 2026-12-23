@@ -9,7 +9,8 @@
 // on.  A future jods core plugs in with a module that exports
 //   { signal(v) -> { get(), peek(), set(v) }, computed(fn) -> { get(), peek() },
 //     effect(fn) -> dispose, batch(fn) }
-// and `node replay-core.mjs --engine ./that-module.mjs [--order fifo]`.
+// (as its default export) and
+//   node replay-core.mjs --engine ./that-module.mjs [--order fifo] [--ignore-evals]
 import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -61,12 +62,14 @@ function world(c) {
       else if (kind === "Dispose") kill(x);
       else throw new Error("unknown action " + kind);
     },
-    view: () => ({ log, evald, rd }),
+    view: () => (lax ? { log, rd } : { log, evald, rd }),
   };
 }
 // Mid-flush states have no counterpart in synchronous JS
 const busy = (m) => m.depth === 0 && (m.cur.length > 0 || m.queue.length > 0);
-const modelView = (st) => (busy(st.m) ? null : { log: st.m.log, evald: st.m.evald, rd: st.m.rd });
+// --ignore-evals compares what effects and callers saw, not how often computeds were evaluated
+const lax = process.argv.includes("--ignore-evals");
+const modelView = (st) => (busy(st.m) ? null : lax ? { log: st.m.log, rd: st.m.rd } : { log: st.m.log, evald: st.m.evald, rd: st.m.rd });
 
 function replay(constants) {
   const g = stateGraph("LazyCore", constants);
