@@ -874,18 +874,6 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-For more advanced debugging, enable jods debug logging:
-
-```jsx
-import { debug } from "jods";
-
-// Enable debug logging for sync operations
-debug.configure({
-  enabled: true,
-  categories: ["sync"],
-});
-```
-
 ## Next Steps
 
 - Check the [Sync API Reference](./api-reference.md) for all available options

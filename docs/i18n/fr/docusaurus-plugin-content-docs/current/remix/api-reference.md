@@ -611,43 +611,6 @@ const existingAction = async ({ request }) => {
 export const action = connectActionToJods(user, existingAction);
 ```
 
-### 🔒 `setJodsCacheControl(headers, options)`
-
-Utilitaire pour définir les en-têtes de contrôle de cache des loaders de stores jods.
-
-**Paramètres :**
-
-| Nom                            | Type      | Description                                                 |
-| ------------------------------ | --------- | ----------------------------------------------------------- |
-| `headers`                      | `Headers` | L'objet headers du loader                                   |
-| `options`                      | `Object`  | Options de configuration du cache                           |
-| `options.maxAge`               | `number`  | Âge maximal en secondes (par défaut : 0)                    |
-| `options.staleWhileRevalidate` | `number`  | Durée stale-while-revalidate en secondes (par défaut : 0)   |
-| `options.private`              | `boolean` | Indique si la réponse est privée (par défaut : true)        |
-
-**Exemple :**
-
-```typescript
-import { setJodsCacheControl } from "jods/remix";
-
-export const products = defineStore({
-  name: "products",
-  // ...
-  loader: async ({ request }) => {
-    const headers = new Headers();
-
-    // Définir un cache de 5 minutes
-    setJodsCacheControl(headers, {
-      maxAge: 300,
-      staleWhileRevalidate: 600,
-      private: false,
-    });
-
-    return getProducts();
-  },
-});
-```
-
 ## 🧠 Techniques avancées
 
 ### 🔍 Accéder aux données serveur initiales via `useLoaderData()`
@@ -693,27 +656,3 @@ export default function DebugComponent() {
 
 ## 🧰 Utilitaires internes
 
-### 🔄 `parseFormData(formData)`
-
-Convertit un objet FormData en objet JavaScript structuré.
-
-**Paramètres :**
-
-| Nom        | Type       | Description                    |
-| ---------- | ---------- | ------------------------------ |
-| `formData` | `FormData` | L'objet FormData à analyser    |
-
-**Retourne :** Objet JavaScript analysé
-
-**Exemple :**
-
-```typescript
-import { parseFormData } from "jods/remix";
-
-const form = new FormData();
-form.append("user.name", "Pip Hazel");
-form.append("user.email", "pip.hazel@acorn.cache");
-
-const parsed = parseFormData(form);
-// Résultat : { user: { name: "Pip Hazel", email: "pip.hazel@acorn.cache" } }
-```

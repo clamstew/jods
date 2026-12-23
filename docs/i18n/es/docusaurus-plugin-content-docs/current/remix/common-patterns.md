@@ -298,36 +298,6 @@ function SubmitButton() {
 }
 ```
 
-## 💾 Estrategias de caché
-
-Usar las utilidades de control de caché:
-
-```typescript
-import { setJodsCacheControl } from "jods/remix";
-
-export const products = defineStore({
-  name: "products",
-  schema: productsSchema,
-  loader: async ({ request }) => {
-    // Obtener cabeceras de la petición
-    const url = new URL(request.url);
-    const headers = new Headers();
-
-    // Obtener datos de productos
-    const products = await getProducts();
-
-    // Establecer cabeceras de control de caché - caché de 5 minutos
-    setJodsCacheControl(headers, {
-      maxAge: 300,
-      staleWhileRevalidate: 600,
-      private: false,
-    });
-
-    return products;
-  },
-});
-```
-
 ## 📝 Envíos secuenciales de formularios
 
 Manejar formularios que deben enviarse en un orden concreto. El servidor no recuerda un paso después de la petición, así que cada handler guarda el borrador y `loader` vuelve a leerlo. `getDraft`, `saveDraft` y `deleteDraft` representan tu propio almacenamiento, por ejemplo una fila de base de datos para la sesión:

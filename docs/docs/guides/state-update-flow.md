@@ -1,339 +1,68 @@
 ---
 sidebar_position: 4
-title: State Update Flow
-description: Visual guide to understanding how jods handles state updates
+title: What Happens When You Write
+description: From an assignment to an updated page, in one page
 ---
 
-# State Update Flow
+# What Happens When You Write
 
-This guide provides a visual explanation of how jods processes state updates, helping you understand the internal mechanics of the library.
+You write to a store as you write to any object. This page shows what jods does next.
 
-## Basic State Update Flow
-
-When you update a value in a jods store, several steps occur in sequence:
-
-```
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Property       │         │  Proxy Handler  │         │  State Update   │
-│  Assignment     │────────▶│  Intercepts     │────────▶│  Processing     │
-│                 │         │                 │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-                                                                │
-                                                                │
-                                                                ▼
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Subscriber     │◀────────│  Dependency     │◀────────│  Value Change   │
-│  Notifications  │         │  Tracking       │         │  Detection      │
-│                 │         │                 │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
+```text
+user.name = "Alice";
+  │
+  ├─ same value as before? stop here
+  ├─ store the new value
+  ├─ mark every computed() that read user.name as out of date
+  ├─ run onUpdate callbacks that read user.name        (now)
+  └─ ask components that read user.name to render      (soon, once)
 ```
 
-### 1. Property Assignment
+## Only readers are told
 
-It all begins when you assign a value to a property in your store:
+jods notes which values a callback, `computed()` or component reads. A write tells only those that read that value.
 
 ```js
-store.user.name = "Alice";
+const user = store({ first: "Pip", last: "Hazel", clicks: 0 });
+user.full = computed(() => `${user.first} ${user.last}`);
+
+onUpdate(user, () => console.log(user.full)); // logs "Pip Hazel"
+
+user.first = "Ash"; // logs "Ash Hazel"
+user.clicks++; //      logs nothing: the callback does not read clicks
 ```
 
-### 2. Proxy Handler Intercepts
+What it reads can change from one run to the next. jods updates its notes each time.
 
-The jods proxy handler intercepts this assignment operation:
+## Nested values work the same way
 
 ```js
-// Inside jods proxy handler
-set(target, prop, value, receiver) {
-  // Check if the value is actually changing
-  const currentVal = Reflect.get(target, prop, receiver);
-  const valueActuallyChanged = !Object.is(currentVal, value);
-
-  // Proceed with update if the value is changing
-  if (valueActuallyChanged) {
-    // ...processing continues
-  }
-
-  return true;
-}
+store.user.address.city = "Oslo"; // tells readers of city
+store.user.address = { city: "Oslo" }; // tells readers of anything in address
 ```
 
-### 3. State Update Processing
+So change the smallest part you mean. See [Which Tool When](./performance-best-practices.md).
 
-jods processes the update, handling special cases like:
+## Computed values wait until they are read
 
-- Computed properties
-- Circular references
-- Type changes (e.g., from object to primitive)
+A write only marks a `computed()` as out of date. It runs again when something reads it, and then keeps the result until one of its inputs changes.
 
-### 4. Value Change Detection
+## Now or soon
 
-The library determines if the value actually changed:
+- `onUpdate`, `history` and `sync` hear about each write at once.
+- Components render once, after the current code has finished. Ten writes in a click handler are one render.
+
+To have `onUpdate` hear about several writes as one, use [`batch`](../batch.md):
 
 ```js
-// Only if the value truly changed (not just same reference)
-// will we proceed to notify subscribers
-if (valueActuallyChanged) {
-  notifySubscribers(path);
-}
+batch(user, () => {
+  user.first = "Pip";
+  user.last = "Oak";
+}); // logs "Pip Oak" once
 ```
 
-### 5. Dependency Tracking
+## Objects that contain themselves
 
-jods identifies which computed properties and subscribers depend on the changed value:
+A store can hold an object that refers back to itself. `json()` and `diff()` stop at the repeat and mark it, instead of looping forever.
 
-```
-┌───────────────────┐
-│ store.user.name   │──────┐
-└───────────────────┘      │
-                           │  depends on
-┌───────────────────┐      │
-│ store.displayName │◀─────┘
-└───────────────────┘
-```
-
-### 6. Subscriber Notifications
-
-Finally, all affected subscribers are notified about the change:
-
-```js
-// Pseudocode for notification
-function notifySubscribers(path) {
-  for (const subscriber of subscribers) {
-    if (subscriber.watchesPath(path)) {
-      subscriber.callback(currentState);
-    }
-  }
-}
-```
-
-## Computed Properties Flow
-
-Computed properties add another layer to the update flow:
-
-```
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  State Value    │         │  Computed       │         │  Dependency     │
-│  Changes        │────────▶│  Property       │────────▶│  Tracking       │
-│                 │         │  Triggered      │         │  System         │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-                                                                │
-                                                                │
-                                                                ▼
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Subscriber     │◀────────│  Computed       │◀────────│  Computed Value │
-│  Notifications  │         │  Value Cache    │         │  Recalculation  │
-│                 │         │                 │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-```
-
-When a computed property's dependencies change:
-
-1. The dependecy tracking system identifies affected computed properties
-2. jods recalculates the computed value only if dependencies changed
-3. The new computed value is cached
-4. Subscribers to the computed property are notified
-
-## Nested Updates
-
-For nested updates, the flow is similar but includes path tracking:
-
-```
-store.user.contact.address.city = 'New York';
-
-Path: ['user', 'contact', 'address', 'city']
-```
-
-This generates multiple update paths:
-
-```
-['user', 'contact', 'address', 'city']
-['user', 'contact', 'address']
-['user', 'contact']
-['user']
-```
-
-Each path is processed for dependency tracking.
-
-## Circular Reference Handling
-
-jods handles circular references with special tracking:
-
-```
-┌─────────────────┐                  ┌─────────────────┐
-│                 │                  │                 │
-│  Object A       │                  │  Object B       │
-│                 │──────────────────▶                 │
-│                 │                  │                 │
-└─────────────────┘                  └─────────────────┘
-         ▲                                    │
-         │                                    │
-         └────────────────────────────────────┘
-```
-
-During operations like `json()` or `diff()`, jods detects cycles. `diff()`
-walks ancestor pairs so a circular property is reported as
-`{ __circular: true }` under any key name, while shared non-cyclic
-references are still compared on each path:
-
-```js
-// Simplified pseudocode for diff()
-function walk(a, b, ancestorsA = new WeakMap(), ancestorsB = new WeakSet()) {
-  if (a === b) return undefined;
-  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) {
-    return { __old: a, __new: b };
-  }
-
-  // Ancestor-pair cycle: stop under any key name
-  if (ancestorsA.has(a) || ancestorsB.has(b)) {
-    return { __circular: true };
-  }
-
-  ancestorsA.set(a, b);
-  ancestorsB.add(b);
-
-  // Compare keys / build the diff object
-  // ...
-
-  ancestorsA.delete(a);
-  ancestorsB.delete(b);
-}
-```
-
-## Batch Update Flow (Coming Soon)
-
-The upcoming batching feature will change the flow slightly:
-
-```
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Multiple       │         │  Batch          │         │  Collect All    │
-│  State Updates  │────────▶│  Context        │────────▶│  Changes        │
-│                 │         │                 │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-                                                                │
-                                                                │
-                                                                ▼
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Subscriber     │◀────────│  Apply All      │◀────────│  Optimize       │
-│  Notifications  │         │  Changes        │         │  Changes        │
-│  (Once)         │         │  At Once        │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-```
-
-This pattern will:
-
-1. Collect multiple changes in a queue
-2. Optimize changes (e.g., remove redundant operations)
-3. Apply all changes in a single operation
-4. Notify subscribers only once after all changes are applied
-
-## Complete Internal Flow Diagram
-
-This more detailed diagram shows the complete internal flow:
-
-```
-┌───────────────────────────────────────────────────────────────┐
-│                                                               │
-│                      User Code                                │
-│                                                               │
-│   store.user.name = 'Alice';     console.log(store.fullName)  │
-│         │                                  │                  │
-└─────────┼──────────────────────────────────┼──────────────────┘
-          ▼                                  ▼
-┌─────────────────────┐             ┌──────────────────────┐
-│                     │             │                      │
-│  Proxy Set Handler  │             │  Proxy Get Handler   │
-│                     │             │                      │
-└─────────┬───────────┘             └──────────┬───────────┘
-          │                                    │
-          ▼                                    ▼
-┌─────────────────────┐             ┌──────────────────────┐
-│                     │             │                      │
-│  Value Change       │             │  Signal Tracker      │
-│  Detection          │             │                      │
-│                     │             │                      │
-└─────────┬───────────┘             └──────────┬───────────┘
-          │                                    │
-          ▼                                    │
-┌─────────────────────┐                        │
-│                     │                        │
-│  Dependency         │◀───────────────────────┘
-│  Tracking System    │
-│                     │
-└─────────┬───────────┘
-          │
-          ▼
-┌─────────────────────┐             ┌──────────────────────┐
-│                     │             │                      │
-│  Affected Computed  │────────────▶│  Compute Value       │
-│  Properties         │             │                      │
-│                     │             │                      │
-└─────────┬───────────┘             └──────────┬───────────┘
-          │                                    │
-          ▼                                    │
-┌─────────────────────┐                        │
-│                     │◀───────────────────────┘
-│  Subscription       │
-│  System             │
-│                     │
-└─────────┬───────────┘
-          │
-          ▼
-┌───────────────────────────────────────────────────────────────┐
-│                                                               │
-│                    Subscriber Callbacks                       │
-│                                                               │
-│   UI Updates         Side Effects        Other Computations   │
-│                                                               │
-└───────────────────────────────────────────────────────────────┘
-```
-
-## Key Insights
-
-Understanding this flow helps you optimize your jods usage:
-
-1. **Value Change Detection**: jods only triggers updates when values actually change
-2. **Computed Property Efficiency**: Computed properties only recalculate when dependencies change
-3. **Path-Based Subscriptions**: Subscribe to specific paths for more efficient updates
-4. **Circular Reference Safety**: Circular references are handled gracefully
-5. **Batch Updates (Coming)**: Will group changes for more efficient processing
-
-## Framework Integration Flow
-
-When using jods with React, Preact, or other frameworks, the update flow extends:
-
-```
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  jods Store     │         │  Framework      │         │  Component      │
-│  Update         │────────▶│  Integration    │────────▶│  Re-render      │
-│                 │         │  Hook           │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-```
-
-For example, with React:
-
-```jsx
-import { useStore } from "jods/react";
-
-function UserProfile() {
-  // Subscribe component to store changes
-  const store = useStore(userStore);
-
-  // Component re-renders when relevant store parts change
-  return <div>{store.user.name}</div>;
-}
-```
-
-## Further Reading
-
-To understand more about jods internals:
-
-- [API Reference](../api-reference.md)
-- [Which Tool When](./performance-best-practices.md)
-- [Complex State Patterns](./complex-state-patterns.md)
-- [Fine-Grained Reactivity](../fine-grained-reactivity.md)
+See also: [Fine-Grained Reactivity](../fine-grained-reactivity.md) for more detail.

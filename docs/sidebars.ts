@@ -69,7 +69,7 @@ const sidebars: SidebarsConfig = {
         {
           type: "doc",
           id: "guides/complex-state-patterns",
-          label: "🧩 Complex State Patterns",
+          label: "🧩 Organize Your State",
         },
         {
           type: "doc",
@@ -79,7 +79,7 @@ const sidebars: SidebarsConfig = {
         {
           type: "doc",
           id: "guides/state-update-flow",
-          label: "🔁 State Update Flow",
+          label: "🔁 What Happens When You Write",
         },
       ],
     },

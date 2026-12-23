@@ -63,17 +63,17 @@
     "message": "🔌 Intégrations frameworks",
     "description": "The label for the doc item 🔌 Framework Integrations in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.🧩 Complex State Patterns": {
-    "message": "🧩 Motifs d'état complexes",
-    "description": "The label for the doc item 🧩 Complex State Patterns in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.🧩 Organize Your State": {
+    "message": "🧩 Organiser votre état",
+    "description": "The label for the doc item 🧩 Organize Your State in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.⚡ Which Tool When": {
     "message": "⚡ Quel outil choisir",
     "description": "The label for the doc item ⚡ Which Tool When in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.🔁 State Update Flow": {
-    "message": "🔁 Flux de mise à jour d'état",
-    "description": "The label for the doc item 🔁 State Update Flow in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.🔁 What Happens When You Write": {
+    "message": "🔁 Ce qui se passe quand vous écrivez",
+    "description": "The label for the doc item 🔁 What Happens When You Write in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.🧬 Fine-Grained Reactivity": {
     "message": "🧬 Réactivité fine",

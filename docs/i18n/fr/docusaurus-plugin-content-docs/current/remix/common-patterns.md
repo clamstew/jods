@@ -298,36 +298,6 @@ function SubmitButton() {
 }
 ```
 
-## 💾 Stratégies de cache
-
-Utiliser les utilitaires de contrôle de cache :
-
-```typescript
-import { setJodsCacheControl } from "jods/remix";
-
-export const products = defineStore({
-  name: "products",
-  schema: productsSchema,
-  loader: async ({ request }) => {
-    // Obtenir les en-têtes de la requête
-    const url = new URL(request.url);
-    const headers = new Headers();
-
-    // Obtenir les données produits
-    const products = await getProducts();
-
-    // Définir les en-têtes de contrôle de cache - cache pendant 5 minutes
-    setJodsCacheControl(headers, {
-      maxAge: 300,
-      staleWhileRevalidate: 600,
-      private: false,
-    });
-
-    return products;
-  },
-});
-```
-
 ## 📝 Soumissions séquentielles de formulaires
 
 Gérer des formulaires qui doivent être soumis dans un ordre précis. Le serveur ne se souvient pas d'une étape après la requête : chaque handler enregistre donc le brouillon et `loader` le relit. `getDraft`, `saveDraft` et `deleteDraft` représentent votre propre stockage, par exemple une ligne de base de données pour la session :

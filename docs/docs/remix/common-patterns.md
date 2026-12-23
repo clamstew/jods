@@ -298,36 +298,6 @@ function SubmitButton() {
 }
 ```
 
-## 💾 Caching Strategies
-
-Using the cache control utilities:
-
-```typescript
-import { setJodsCacheControl } from "jods/remix";
-
-export const products = defineStore({
-  name: "products",
-  schema: productsSchema,
-  loader: async ({ request }) => {
-    // Get headers from request
-    const url = new URL(request.url);
-    const headers = new Headers();
-
-    // Get products data
-    const products = await getProducts();
-
-    // Set cache control headers - cache for 5 minutes
-    setJodsCacheControl(headers, {
-      maxAge: 300,
-      staleWhileRevalidate: 600,
-      private: false,
-    });
-
-    return products;
-  },
-});
-```
-
 ## 📝 Sequential Form Submissions
 
 Handling forms that should be submitted in a specific order. The server does not remember a step after the request, so each handler saves the draft and `loader` reads it back. `getDraft`, `saveDraft` and `deleteDraft` stand for your own storage, such as a database row for the session:

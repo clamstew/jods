@@ -611,43 +611,6 @@ const existingAction = async ({ request }) => {
 export const action = connectActionToJods(user, existingAction);
 ```
 
-### 🔒 `setJodsCacheControl(headers, options)`
-
-Utility to set cache control headers for jods store loaders.
-
-**Parameters:**
-
-| Name                           | Type      | Description                                         |
-| ------------------------------ | --------- | --------------------------------------------------- |
-| `headers`                      | `Headers` | The headers object from the loader                  |
-| `options`                      | `Object`  | Cache configuration options                         |
-| `options.maxAge`               | `number`  | Maximum age in seconds (default: 0)                 |
-| `options.staleWhileRevalidate` | `number`  | Stale-while-revalidate time in seconds (default: 0) |
-| `options.private`              | `boolean` | Whether the response is private (default: true)     |
-
-**Example:**
-
-```typescript
-import { setJodsCacheControl } from "jods/remix";
-
-export const products = defineStore({
-  name: "products",
-  // ...
-  loader: async ({ request }) => {
-    const headers = new Headers();
-
-    // Set cache for 5 minutes
-    setJodsCacheControl(headers, {
-      maxAge: 300,
-      staleWhileRevalidate: 600,
-      private: false,
-    });
-
-    return getProducts();
-  },
-});
-```
-
 ## 🧠 Advanced Techniques
 
 ### 🔍 Accessing Initial Server Data via `useLoaderData()`
@@ -693,27 +656,3 @@ export default function DebugComponent() {
 
 ## 🧰 Internal Utilities
 
-### 🔄 `parseFormData(formData)`
-
-Converts a FormData object into a structured JavaScript object.
-
-**Parameters:**
-
-| Name       | Type       | Description                  |
-| ---------- | ---------- | ---------------------------- |
-| `formData` | `FormData` | The FormData object to parse |
-
-**Returns:** Parsed JavaScript object
-
-**Example:**
-
-```typescript
-import { parseFormData } from "jods/remix";
-
-const form = new FormData();
-form.append("user.name", "Pip Hazel");
-form.append("user.email", "pip.hazel@acorn.cache");
-
-const parsed = parseFormData(form);
-// Result: { user: { name: "Pip Hazel", email: "pip.hazel@acorn.cache" } }
-```

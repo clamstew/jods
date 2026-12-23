@@ -874,18 +874,6 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-Pour un débogage plus avancé, activez la journalisation de débogage de jods :
-
-```jsx
-import { debug } from "jods";
-
-// Activer la journalisation de débogage pour les opérations sync
-debug.configure({
-  enabled: true,
-  categories: ["sync"],
-});
-```
-
 ## Étapes suivantes
 
 - Consultez la [référence de l'API sync](./api-reference.md) pour toutes les options disponibles

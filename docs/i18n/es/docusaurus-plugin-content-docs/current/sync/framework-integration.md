@@ -874,18 +874,6 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-Para una depuración más avanzada, activa el registro de depuración de jods:
-
-```jsx
-import { debug } from "jods";
-
-// Activar el registro de depuración para las operaciones de sync
-debug.configure({
-  enabled: true,
-  categories: ["sync"],
-});
-```
-
 ## Siguientes pasos
 
 - Consulta la [referencia de la API de sync](./api-reference.md) para ver todas las opciones disponibles
