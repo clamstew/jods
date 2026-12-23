@@ -1,0 +1,15 @@
+{
+  "name": "jods-formal-protocols",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node checkers/all.mjs",
+    "check:self-test": "node checkers/all.mjs --self-test",
+    "tlc": "node checkers/run.mjs",
+    "repro": "node checkers/repro.mjs",
+    "replay:sync": "node checkers/replay-sync.mjs",
+    "replay:list": "node checkers/replay-list.mjs",
+    "replay:persist": "node checkers/replay-persist.mjs",
+    "replay:core": "node checkers/replay-core.mjs"
+  }
+}
