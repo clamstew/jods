@@ -515,7 +515,7 @@ Tamaños gzip de [Tamaño del bundle](../bundle-size). Las entradas opcionales n
 
 | Opción | Gzip | Úsalo cuando |
 | --- | --- | --- |
-| `jods/html` | **4.68 kB** con `jods/element`, **2.93 kB** standalone | Valor predeterminado recomendado - HTML familiar al estilo Lit |
+| `jods/html` | **4.68 kB** con `jods/element`, **2.97 kB** standalone | Valor predeterminado recomendado - HTML familiar al estilo Lit |
 | `jods/h` | **2.21 kB** con `jods/element`, **401 B** standalone | Sustitución más pequeña para bundles mínimos / agentes de código |
 | `jods/element` plano | **1.96 kB** | Enlaces DOM manuales, sin ayudante de markup |
 | `jods/list` | **+522 B** | Filas con clave que conservan foco e identidad DOM |

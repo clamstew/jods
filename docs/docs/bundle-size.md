@@ -20,7 +20,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/batch` | `jods/batch` | 1.78 kB | - |
 | `jods/element` | `jods/element` | 1.96 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
-| `jods/html` | `jods/html` | 2.93 kB | - |
+| `jods/html` | `jods/html` | 2.97 kB | - |
 | `jods/list` | `jods/list` | 522 B | - |
 | `jods/history` | `jods/history` | 3.74 kB | - |
 | `jods/persist` | `jods/persist` | 4.01 kB | - |
@@ -59,11 +59,11 @@ import { store } from "jods";
 import { define } from "jods/element";
 // pick a markup helper only if you need it:
 // import { h } from "jods/h";       // +401 B
-// import { html } from "jods/html"; // +2.93 kB
+// import { html } from "jods/html"; // +2.97 kB
 // import { reconcileList } from "jods/list"; // +522 B
 ```
 
-Core store + **1.96 kB** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.93 kB**) for tagged templates. Add `jods/list` (**522 B**) for keyed rows. Unused helpers stay at 0 bytes.
+Core store + **1.96 kB** for `jods/element`. Add `jods/h` (**401 B**) for hyperscript or `jods/html` (**2.97 kB**) for tagged templates. Add `jods/list` (**522 B**) for keyed rows. Unused helpers stay at 0 bytes.
 
 `JodsElement.render()` may return an `html\`...\`` result, or a `Node` / `Node[]` from `h(...)`. The element mounts `html` through `Symbol.for("jods.render")` and mounts nodes with `replaceChildren`. Importing `jods/element` does not pull in `jods/html` or `jods/list`.
 
