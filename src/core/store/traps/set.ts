@@ -1,13 +1,10 @@
 import { StoreState } from "../types";
 import { createSignal } from "../signal";
-import {
-  notifySubscribersForProxySet,
-  queueStoreTrackersForKey,
-} from "../subscription";
+import { notifySubscribersForProxySet } from "../subscription";
 import { getState_impl } from "../state";
 import { isComputed } from "../../computed-value";
 import { isBatchingStore, recordBatchChange } from "../../batch-hook";
-import { ExtendedProxyContext, getRawValue } from "./helpers";
+import { ExtendedProxyContext, announce, getRawValue } from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
 import { STORE_QUIET, bumpStoreGen } from "../store-meta";
@@ -38,10 +35,7 @@ export function setTrap<T extends StoreState>(
       if (sig) sig[1](value);
       else signals.set(key, createSignal(value, sc));
       registerComputedDefinition(inst, key, value);
-      if (!batching) {
-        bumpStoreGen(sc);
-        if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
-      }
+      if (!batching) announce(sc, key);
       return true;
     }
     const def = Reflect.get(target, prop, _receiver);
@@ -87,12 +81,6 @@ export function setTrap<T extends StoreState>(
     changed = true;
   }
 
-  if (!changed) return true;
-  if (batching) {
-    queueStoreTrackersForKey(sc, key);
-    return true;
-  }
-  bumpStoreGen(sc);
-  if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
+  if (changed) announce(sc, key, batching);
   return true;
 }
