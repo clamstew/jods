@@ -121,8 +121,9 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
   const { signals, ck, proxy } = ctx;
   const nested = ctx[STORE_NESTED];
   ctx[STORE_NESTED] = undefined;
-  let raws = lastRaws.get(proxy); // raws: last raw top-level values
-  if (!raws) lastRaws.set(proxy, (raws = new Map()));
+  const seen = lastRaws.get(proxy); // seen: raw top-level values of the last build
+  const raws = new Map<string, any>();
+  lastRaws.set(proxy, raws);
   const next: any = {};
   for (const [key, signal] of signals) {
     if (ck.has(key) || (signal[0] as any).__del) continue; // __del: deleted tombstone
@@ -132,7 +133,7 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
         prev &&
         nested !== true &&
         nested !== key &&
-        raws.get(key) === raw &&
+        seen!.get(key) === raw &&
         !prevCp?.some((p) => p[0] === key && p.length > 1)
       ) {
         next[key] = prev[key];
@@ -151,7 +152,6 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
     cp.push([key]);
     next[key] = readComputed(() => proxy[key]);
   }
-  for (const key of raws.keys()) if (!(key in next) && !ck.has(key)) raws.delete(key);
   return next;
 }
 
