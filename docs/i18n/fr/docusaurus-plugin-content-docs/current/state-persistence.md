@@ -222,7 +222,8 @@ Pour une persistance distante :
 const apiStorage = {
   getItem: async (key) => {
     const response = await fetch(`/api/state/${key}`);
-    if (!response.ok) return null;
+    if (response.status === 404) return null; // Nothing stored yet
+    if (!response.ok) throw new Error(`API error: ${response.status}`);
     return response.text();
   },
   setItem: async (key, value) => {
@@ -354,6 +355,13 @@ persist(localStorage, stateStore, {
 });
 ```
 
+Les clés imbriquées fonctionnent de la même façon dans toutes les options, y compris dans les tableaux :
+
+- `"token"` dans `sensitiveKeys` ou `denyList` correspond à cette clé à toute profondeur.
+- `"user.token"` correspond à un seul chemin. Pour un tableau, `"users.token"` et `"users.*.token"` désignent le token de chaque élément. `*` représente un niveau : un index de tableau ou n'importe quelle clé d'objet. On ne peut pas viser un seul élément.
+- `allowList: ["user"]` garde tout le contenu de `user`. `allowList: ["user.name"]` ne garde que le nom.
+- `persistenceFilter` s'exécute pour chaque clé, y compris dans les éléments d'un tableau. `path` omet les index. Si votre filtre liste ce qu'il faut garder, vérifiez d'abord `path[0]`, sinon il supprime le contenu des éléments.
+
 ### Versionnage et migrations
 
 Lorsque le schéma de votre état change, utilisez le versionnage pour migrer les anciennes données :
@@ -443,6 +451,18 @@ persist(localStorage, myStore, {
   },
 });
 ```
+
+Quand une valeur stockée ne peut pas être chargée (elle est tronquée, ou `migrate` ou `validate` échoue), `persist` la laisse dans le stockage et appelle `onError` avec `"load"`. La première écriture de l'app la copie dans `<key>.backup` avant d'enregistrer. Une copie existante n'est jamais remplacée. `clearPersisted()` supprime les deux. `jods/persist/local`, `jods/persist/session` et `jods/persist/indexeddb` gardent la même copie, mais n'ont pas `onError`. Dans ces trois-là, une nouvelle `version` sans `migrate` repart de zéro, sans copie.
+
+Si le stockage ne peut pas être lu, par exemple parce qu'un serveur est en panne, rien n'est enregistré tant qu'une lecture n'a pas réussi. Un store qui a déjà lu cette clé continue d'enregistrer. Les adaptateurs personnalisés doivent renvoyer `null` uniquement quand rien n'est stocké, et lever une erreur pour tout autre échec. Ils doivent aussi accepter la clé `<key>.backup`. `createFallbackStorage` enregistre dans le stockage suivant tant qu'un stockage est illisible. Dès que le premier stockage est de nouveau lisible, le démarrage suivant charge sa valeur, et ce qui a été enregistré entre-temps dans l'autre n'est pas fusionné.
+
+Rien n'est écrit tant que l'app ne modifie pas le store. Charger une valeur que `migrate`, `sensitiveKeys` ou un autre filtre modifie enregistre aussi le résultat.
+
+La fonction renvoyée par `persist` arrête les enregistrements. Elle enregistre d'abord l'écriture encore en attente ; appeler ensuite `clearPersisted()` laisse donc la clé vide.
+
+Avec un stockage asynchrone, ce que l'app écrit pendant le chargement est réappliqué par-dessus la valeur stockée. Un objet est fusionné clé par clé, et les éléments ajoutés à la fin d'une liste vont après ceux stockés. Si l'app modifie une liste autrement, ou la remplace, la liste stockée reste et cette modification est perdue. Il en va de même pour une nouvelle liste dans une clé qui était vide. Pour toute autre valeur, celle de l'app l'emporte, dans le stockage aussi. Ne mettez donc pas de valeur provisoire comme « Chargement… » dans un store persisté : attendez d'abord `persist()`, ou gardez-la dans un autre store. Une seule sauvegarde s'exécute à la fois, puis le dernier état est envoyé. Une sauvegarde non terminée après 30 secondes ne bloque plus la suivante, mais si elle se termine plus tard, elle peut écraser des données plus récentes. Passez `timeout` à `createAPIStorage` pour l'arrêter plus tôt.
+
+Quand deux onglets modifient la même clé, le dernier enregistrement l'emporte pour toute la clé, pas pour chaque propriété.
 
 ## Plusieurs stores
 

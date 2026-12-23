@@ -7,25 +7,27 @@
  *   - JodsElement.connectedCallback() paints once per bound store (N stores ->
  *     N synchronous initial _paint() calls) on main e857da1 and main a2af28f.
  *     PR #108 (merged in 9cd55ec) collects the connect-time subscriptions in a
- *     subscriber bag and paints once after subscribing, so main @ cdc267c0
+ *     subscriber bag and paints once after subscribing, so main @ 97921d84
  *     paints once.
  *   - Leaving a conditional branch that read a second store (S2) continues
  *     triggering paints on S2 writes until stale deps are cleared.
  *
- * Maps to (clamstew/jods @ cdc267c0b12572804d3ed07bcee4762b800dd62e, jods@3.3.0):
- *   - src/element/index.ts (connectedCallback 243-280, _paint 291-329; note: static props
- *     and dev-only deep-freeze at lines 10-129, static define() with dev ordering warning
- *     at 158-208 (#225), and zero-config auto-tracking fallback in _paint 310-323 /
- *     _q 209-216 added in PR #217 / #213 when no explicit store/stores are declared
- *     are unmodelled)
+ * Maps to (clamstew/jods @ 97921d84fc8cecf845b551f5a428f7b668e7d680, jods@3.4.0):
+ *   - src/element/index.ts (connectedCallback 292-351, _paint 366-422; note: static props
+ *     and dev-only deep-freeze at lines 47-153, static define() with dev ordering warning
+ *     at 203-253 (#225), static hydrate skip + dirty tracking (setAttribute 281-284,
+ *     connectedCallback 338-350, update 352-365, _paint 379) and DSD warning (295-302),
+ *     Node/Node[] render mounting (_paint 378-396), and zero-config auto-tracking fallback
+ *     in _paint 403-416 / _q 254-261 added in PR #217 / #213 when no explicit store/stores
+ *     are declared are unmodelled)
  *   - src/core/store/subscriber-bag.ts (withSubscriberBag 32-41,
  *     runWithSubscriberBag 43-65)
- *   - src/core/store/subscription.ts (connect-time bag option { j: 1 }, 280-286)
+ *   - src/core/store/subscription.ts (connect-time bag option { j: 1 }, 284-289)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ cdc267c0), or "fixed_pr108"
+    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ 97921d84), or "fixed_pr108"
     MaxSteps    \* e.g. 5
 
 VARIABLES

@@ -646,7 +646,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Markup con plantillas etiquetadas y actualizaciones in situ. Medido en **2.93 kB** gzip. Impórtalo desde `jods/html`. `JodsElement.render()` puede devolver un resultado de `html\`...\``. El elemento lo monta en `this.root`.
+Markup con plantillas etiquetadas y actualizaciones in situ. Medido en **3.07 kB** gzip. Impórtalo desde `jods/html`. `JodsElement.render()` puede devolver un resultado de `html\`...\``. El elemento lo monta en `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -660,11 +660,11 @@ const view = () => html`
 render(document.body, view());
 ```
 
-`html` devuelve `{ strings, values }` (`HtmlResult`). `render(container, result)` monta una vez y actualiza las zonas de inserción cuando se reutiliza la misma plantilla del sitio de llamada. Admite huecos de hijos, atributos de valor completo y parciales, `?boolean`, `.property` y `@event`. Los arrays de hijos son posicionales. Para filas con clave, usa `jods/list`. Solo navegador. Consulta la [guía de Web Components](/guides/web-components) para las advertencias (elementos de texto crudo, contenido de `<template>`, marcadores de comentario, Trusted Types).
+`html` devuelve `{ strings, values }` (`HtmlResult`). `render(container, result)` monta una vez y actualiza las zonas de inserción cuando se reutiliza la misma plantilla del sitio de llamada. Admite huecos de hijos, atributos de valor completo y parciales, `?boolean`, `.property` y `@event`. Los arrays de hijos son posicionales, salvo que el primer elemento de la plantilla de la fila tenga `key=${id}`: entonces cada fila conserva sus nodos DOM al reordenar, insertar y borrar. Solo navegador. Consulta la [guía de Web Components](/guides/web-components) para las advertencias (elementos de texto crudo, contenido de `<template>`, marcadores de comentario, Trusted Types).
 
 ### `reconcileList` (`jods/list`)
 
-Auxiliar opcional de listas con clave. Medido en **522 B** gzip. Impórtalo desde `jods/list` para que las apps que no lo usan paguen 0 B en `jods`, `jods/element`, `jods/h` y `jods/html`.
+Auxiliar opcional de listas con clave. Medido en **554 B** gzip. Impórtalo desde `jods/list` para que las apps que no lo usan paguen 0 B en `jods`, `jods/element`, `jods/h` y `jods/html`.
 
 ```js
 import { reconcileList } from "jods/list";
@@ -961,7 +961,7 @@ const cookieStorage = createCookieStorage({
   },
 });
 
-// Crear el store fuera del componente (compartido entre peticiones)
+// Ajustes por defecto. Todas las peticiones comparten este store: nunca escribas en él datos de un usuario
 const settingsStore = store({
   theme: "light",
   fontSize: "medium",
@@ -1129,7 +1129,7 @@ La función `subscribe` de forma automática:
 4. Trata a los suscriptores que no acceden a ninguna propiedad como suscriptores globales (notificados ante cualquier cambio, incluidas escrituras anidadas in situ)
 5. Trata a un suscriptor como lector de instantáneas cuando su lista de parámetros tiene un parámetro con nombre, incluido un parámetro desestructurado, un parámetro rest o un valor por defecto. Los lectores de instantáneas reciben un objeto de estado plano seguro para structuredClone, incluso tras escrituras anidadas como `push` y asignación por índice. El texto en el cuerpo de la función no cuenta como intención de instantánea.
 
-Si un suscriptor lanza un error, el error se relanza al código que hizo el cambio, y los suscriptores posteriores siguen ejecutándose.
+Todos los suscriptores se ejecutan en cada escritura, y el primer error se lanza después, al código que hizo el cambio.
 
 Al llamar a `unsubscribe()`:
 

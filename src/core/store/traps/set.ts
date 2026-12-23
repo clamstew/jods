@@ -1,16 +1,14 @@
 import { StoreState } from "../types";
-import { createSignal } from "../signal";
-import {
-  notifySubscribersForProxySet,
-  queueStoreTrackersForKey,
-} from "../subscription";
-import { getState_impl } from "../state";
+import { holdReaders } from "../signal";
 import { isComputed } from "../../computed-value";
 import { isBatchingStore, recordBatchChange } from "../../batch-hook";
-import { ExtendedProxyContext, getRawValue } from "./helpers";
-import { registerComputedDefinition } from "../../computed-hooks";
+import {
+  ExtendedProxyContext,
+  announce,
+  getRawValue,
+  writeKey,
+} from "./helpers";
 import { checkStoreStateSerializable } from "../serializable";
-import { STORE_QUIET, bumpStoreGen } from "../store-meta";
 
 export function setTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -19,7 +17,7 @@ export function setTrap<T extends StoreState>(
   value: any,
   _receiver: any
 ): boolean {
-  const { signals, ck, inst, sc } = context;
+  const { ck, inst, sc } = context;
   const key = String(prop);
   const raw = getRawValue(value);
   const batching = isBatchingStore(sc);
@@ -31,68 +29,20 @@ export function setTrap<T extends StoreState>(
     checkStoreStateSerializable(raw, key);
   }
 
-  if (ck.has(key)) {
-    if (isComputed(value)) {
-      Reflect.set(target, prop, value);
-      const sig = signals.get(key);
-      if (sig) sig[1](value);
-      else signals.set(key, createSignal(value, sc));
-      registerComputedDefinition(inst, key, value);
-      if (!batching) {
-        bumpStoreGen(sc);
-        if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
-      }
-      return true;
-    }
-    const def = Reflect.get(target, prop, _receiver);
-    if (isComputed(def) && typeof (def as any).set === "function") {
-      if (batching) {
-        recordBatchChange(sc, key, raw);
-        return true;
-      }
-      const prev = getState_impl(signals, ck, inst);
-      (def as any).set.call(inst, raw);
-      if (!sc[STORE_QUIET]) {
-        bumpStoreGen(sc);
-        notifySubscribersForProxySet(sc, key, undefined, prev);
-      }
-      return true;
-    }
-    return false;
-  }
-
-  let signal = signals.get(key);
-  let changed = false;
-  if (!signal) {
-    signals.set(key, createSignal(raw, sc));
-    Reflect.set(target, prop, raw);
-    changed = true;
-  } else {
-    const wasDeleted = !!(signal[0] as any).__del; // __del: deleted tombstone
-    if (wasDeleted) {
-      delete (signal[0] as any).__del; // __del: deleted tombstone
-      (signal[0] as any).N = 1; // N: force write after revive
-    }
-    if (wasDeleted || (signal[1] as (v: unknown) => boolean)(raw)) {
-      if (wasDeleted) signal[1](raw);
-      changed = true;
-    }
-    Reflect.set(target, prop, raw);
-  }
-
-  if (isComputed(value)) {
-    ck.add(key);
-    Reflect.set(target, prop, value);
-    registerComputedDefinition(inst, key, value);
-    changed = true;
-  }
-
-  if (!changed) return true;
-  if (batching) {
-    queueStoreTrackersForKey(sc, key);
+  if (ck.has(key) && !isComputed(value)) {
+    const def: any = Reflect.get(target, prop, _receiver);
+    if (typeof def?.set !== "function") return false;
+    if (batching) recordBatchChange(sc, key, raw);
+    // The setter's own writes notify like any other.
+    else announce(sc, key, false, new Set([() => def.set.call(inst, raw)]));
     return true;
   }
-  bumpStoreGen(sc);
-  if (!sc[STORE_QUIET]) notifySubscribersForProxySet(sc, key);
+
+  let changed = false;
+  const held = holdReaders(() => {
+    changed = writeKey(sc, target, key, raw);
+  });
+
+  if (changed) announce(sc, key, batching, held);
   return true;
 }

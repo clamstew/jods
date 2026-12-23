@@ -96,12 +96,21 @@ Zones d'insertion :
 | `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
 | `` @click=${fn} `` | Écouteur d'événement. Se remplace lorsque l'identité de la fonction change ; se retire avec `null` / `undefined` / `false` ; ne fait rien lorsque la même référence est passée à nouveau. |
 
-Les tableaux enfants dans `html` se réconcilient toujours **par position**. Pour des lignes avec clé, conservez un nœud conteneur stable et appelez `reconcileList` depuis `jods/list` (voir [Listes et inputs](#lists-and-inputs)).
+Les tableaux enfants se réconcilient **par position**, sauf si le template de la ligne a un `key`. Mettez `key=${id}` sur le premier élément de la ligne et elle garde ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression :
+
+```js
+html`<ul>
+  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+</ul>`;
+```
+
+`key` ne sert qu'à l'identité et n'est jamais écrit dans le DOM. Les clés doivent être uniques dans une même zone d'insertion. En cas de doublons, toutes les lignes s'affichent, mais seule la première garde ses nœuds et les autres sont recréées. La clé doit être une seule valeur : écrivez `` key=${`${a}-${b}`} ``, et non `key="${a}-${b}"`, qui reste un attribut normal. Un `key` sur tout autre élément reste aussi un attribut normal.
 
 #### Mises en garde de `jods/html` {#jodshtml-caveats}
 
 - **Identité du point d'appel.** L'analyse est mise en cache sur l'objet `TemplateStringsArray`. Gardez le template à un seul point d'appel. Voir [Idiomes partagés](#shared-idioms).
-- **Listes positionnelles.** Les tableaux enfants déplacent le contenu par index. Utilisez `jods/list` lorsque les lignes doivent conserver leur identité lors d'un réordonnancement.
+- **Listes sans clé.** Les tableaux enfants sans `key` déplacent le contenu par index. Ajoutez `key=${id}` lorsque les lignes doivent garder leur identité lors d'un réordonnancement.
+- **Focus sur les lignes déplacées.** Les réordonnancements utilisent `moveBefore()` si le navigateur le propose, ce qui conserve le focus. Les autres navigateurs utilisent `insertBefore()`, et un input qui a le focus dans une ligne déplacée le perd (sa valeur reste). `reconcileList` restaure le focus lui-même.
 - **Éléments à texte brut.** Les trous à l'intérieur de `<textarea>`, `<style>`, `<title>` et `<script>` ne sont pas fiables. Ces éléments traitent le markup comme du texte. Définissez plutôt `.value` / `textContent`.
 - **Contenu de `<template>`.** Les trous à l'intérieur d'un élément `<template>` imbriqué ne sont pas parcourus.
 - **Marqueurs de commentaire.** Les trous d'enfant laissent des marqueurs de commentaire avec nonce dans le DOM vivant (`innerHTML` les affichera). Les marqueurs internes de commentaire et d'attribut utilisent un nonce par chargement, afin que des commentaires statiques tels que `<!--j#0-->` n'entrent pas en collision.
@@ -287,6 +296,8 @@ a.items = [...a.items, "x"]; // reactive replace
 
 ### Listes et inputs {#lists-and-inputs}
 
+Dans `jods/html`, commencez par [`key=${id}` sur la ligne](#jodshtml-tagged-templates-293-kb-gzip). Utilisez `jods/list` avec `jods/h` ou des nœuds créés à la main, ou lorsque vous avez besoin qu'il restaure le focus dans tous les navigateurs.
+
 Les listes avec clé réutilisent les nœuds de ligne par id pour qu'un `<input>` dans une ligne conserve le focus lors d'un réordonnancement, d'une insertion ou d'une suppression. Importez `reconcileList` depuis l'entrée optionnelle `jods/list`. Les apps qui ne l'utilisent pas paient **0 B** sur `jods`, `jods/element`, `jods/h` et `jods/html`. Taille : [Quand utiliser quoi](#when-to-use-which).
 
 `reconcileList(parent, items, keyOf, render)` :
@@ -395,7 +406,7 @@ class TodoList extends JodsElement {
 TodoList.define("x-todo-list");
 ```
 
-Les tableaux enfants de `html` restent positionnels. C'est le nœud stable `this.ul` qui conserve l'identité des lignes.
+Cet exemple n'utilise pas `key` : c'est donc le nœud stable `this.ul` qui conserve l'identité des lignes. Avec `key=${item.id}` sur chaque `<li>`, `html` le fait pour vous et vous pouvez retirer `this.ul` et `jods/list`.
 
 :::tip 🪶 Remplacement pour un bundle plus petit
 Besoin de la même liste avec `jods/h` ? Ouvrez les détails ci-dessous, ou parcourez le court extrait de liste `jods/h` dans [Référence](#reference-jodsh-list).
@@ -515,10 +526,10 @@ Tailles gzip depuis [Taille du bundle](../bundle-size). Les entrées optionnelle
 
 | Choix | Gzip | Utiliser quand |
 | --- | --- | --- |
-| `jods/html` | **4.77 kB** avec `jods/element`, **2.93 kB** standalone | Défaut recommandé - HTML familier style Lit |
-| `jods/h` | **2.29 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
-| `jods/element` brut | **2.04 kB** | Liaisons DOM manuelles, sans aide de markup |
-| `jods/list` | **+522 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
+| `jods/html` | **4.85 kB** avec `jods/element`, **3.07 kB** standalone | Défaut recommandé - HTML familier style Lit |
+| `jods/h` | **2.24 kB** avec `jods/element`, **401 B** standalone | Remplacement plus petit pour bundles minimaux / agents de code |
+| `jods/element` brut | **1.99 kB** | Liaisons DOM manuelles, sans aide de markup |
+| `jods/list` | **+554 B** | Lignes avec clé qui conservent le focus et l'identité DOM |
 | Shadow DOM / `static props` | (dans `jods/element`) | Encapsulation et props parent-enfant |
 | `HTMLElement` brut | **0 B** | Zéro dépendance à `jods/element` |
 | Déjà sur Lit | **0 B** en plus | Appelez `store.subscribe(() => this.requestUpdate())` et ignorez `JodsElement` |
@@ -754,7 +765,6 @@ repeindre même si un `render()` donné ne le lit pas.
 
 :::note ⚠️ Mises en garde du suivi automatique
 
-- Lire une clé absente sur un store non déclaré ne s'abonne pas. Ajouter cette clé plus tard ne repeint pas l'élément tant que vous n'appelez pas `update()` ou qu'un attribut observé ne change, sauf si vous déclarez le store avec `store` / `stores`.
 - Appeler `json(store)` ou `getState()` dans `render()` ne s'abonne pas automatiquement sur les stores non déclarés. Déclarez `store` ou `stores` lorsque vous avez besoin d'un abonnement au store entier.
 - Si `render()` lève avant toute lecture de store, l'élément ne s'est pas encore abonné et ne se rétablira pas automatiquement sur les écritures de store ultérieures tant que vous n'appelez pas `update()` ou qu'un attribut observé ne change.
 - Une lecture-modification-écriture dans `render()` (telle que `telemetry.renders += 1`) lit la clé et abonne l'élément à sa propre écriture, donc gardez les écritures dans les gestionnaires d'événements ou des compteurs locaux.

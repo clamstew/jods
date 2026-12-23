@@ -1220,8 +1220,21 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(c()).toBe(10);
   });
 
-  it("notifies cross-store subscriber reading parent object on nested delete", () => {
+  it("notifies cross-store subscriber listing an object's keys on nested delete", () => {
     const s1 = store({ a: { b: 1 } as { b?: number } });
+    const s2 = store({ z: 0 });
+    let n = 0;
+    s2.subscribe(() => {
+      n++;
+      Object.keys(s1.a);
+    });
+    n = 0;
+    delete s1.a.b;
+    expect(n).toBe(1);
+  });
+
+  it("does not notify a cross-store subscriber that only holds the object (#290)", () => {
+    const s1 = store({ a: { b: 1 } as { b?: number; c?: number } });
     const s2 = store({ z: 0 });
     let n = 0;
     s2.subscribe(() => {
@@ -1229,8 +1242,10 @@ describe("subscribe dynamic dependency re-tracking", () => {
       void s1.a;
     });
     n = 0;
+    s1.a.b = 2;
+    s1.a.c = 3;
     delete s1.a.b;
-    expect(n).toBe(1);
+    expect(n).toBe(0);
   });
 
 });

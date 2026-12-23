@@ -197,7 +197,7 @@ const createAPIStorage = (endpoint, authToken) => {
         return data;
       } catch (error) {
         console.error("No se pudo obtener el elemento:", error);
-        return null;
+        throw error;
       }
     },
 
@@ -550,7 +550,7 @@ const createEncryptedStorage = (baseStorage, secret) => {
         .join("");
     } catch (e) {
       console.error("No se pudieron descifrar los datos");
-      return null;
+      throw e;
     }
   };
 
@@ -668,7 +668,7 @@ const createRobustStorage = (baseStorage) => {
         return await baseStorage.getItem(key);
       } catch (error) {
         console.error(`No se pudo obtener el elemento ${key}:`, error);
-        return null;
+        throw error;
       }
     },
 
@@ -735,7 +735,7 @@ const createCompressedStorage = (baseStorage) => {
         return decompressData(compressedData);
       } catch (error) {
         console.error("No se pudieron descomprimir los datos:", error);
-        return null;
+        throw error;
       }
     },
 

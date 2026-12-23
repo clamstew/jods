@@ -82,6 +82,10 @@ Docs changes should also pass:
 pnpm docs:build
 ```
 
+### Core rule: notifications
+
+Every subscriber runs for every write, and the first error is thrown after that. A new way to write to a store needs a row in `src/__tests__/core/store/missed-notify.test.ts`, which checks this for each kind of write and reader.
+
 ### Docs and changesets
 
 1. **Changeset required** when published behavior, API, types, or published package output change:
@@ -105,7 +109,7 @@ CI enforces gzipped size-limit budgets in `.size-limit.json`. Notable boundaries
 | Entry | CI limit |
 | --- | --- |
 | `{ store }` from the main entry | **5 kB** |
-| `jods/element` | **2.1 kB** |
+| `jods/element` | **2 kB** |
 
 Other entry limits are unchanged. Report size (and the delta from the PR’s base) when your change touches a measured entry. Growth under the limit should still be called out; over the limit blocks the size check.
 

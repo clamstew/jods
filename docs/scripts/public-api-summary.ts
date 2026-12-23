@@ -167,13 +167,13 @@ export function buildPublicApiRootContent(): string {
 
   const lines = [
     "Optional modules are separate import paths so unused features add 0 bytes.",
-    "Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (2.93 kB gzip), then plain jods/element (2.04 kB gzip).",
+    "Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (3.07 kB gzip), then plain jods/element (1.99 kB gzip).",
     "JodsElement.signal is a lazy connect-scoped AbortSignal. It aborts on disconnect and a reconnect gets a fresh signal. Read it in onconnect() or an event handler.",
     "JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.",
     "JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.",
     "Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed (0 B in production). Both return the subclass constructor (no-op if already registered).",
     "Optional static hydrate = true keeps existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it (0 B in production).",
-    "Optional keyed lists: import reconcileList from jods/list (522 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.",
+    "Optional keyed lists: import reconcileList from jods/list (554 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.",
     "jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canBack, canForward, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).",
     "JodsElement supports plain-object static props for parent-to-child fields and observed attributes.",
     "Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/",

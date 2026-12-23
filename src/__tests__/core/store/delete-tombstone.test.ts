@@ -36,13 +36,99 @@ describe("deleted-key __del tombstone pruning", () => {
 
     delete s.a;
     const signals = signalsOf(s);
-    expect(signals.has("a")).toBe(true);
-    expect((signals.get("a")![0] as any).__del).toBe(1);
     expect(c()).toBe(-1);
+    expect(signals.has("a")).toBe(true);
+    expect((signals.get("a")![0] as any).__del).toBeTruthy();
 
     s.a = 4;
     expect(c()).toBe(4);
     expect("a" in s).toBe(true);
+  });
+
+  it("does not accumulate tombstones when a computed lists the whole store", () => {
+    for (const read of [
+      (s: any) => Object.keys(s).length,
+      (s: any) => Object.keys(json(s)).length,
+      (s: any) => Object.keys(s.getState()).length,
+    ]) {
+      const s = store<Record<string, number>>({ a: 1 });
+      const other = store({ n: 0 });
+      const c = computed(() => read(s));
+      const seen: number[] = [];
+      other.subscribe(() => void seen.push(c()));
+      for (let i = 0; i < 20; i++) {
+        s["k" + i] = i;
+        expect(c()).toBe(2);
+        delete s["k" + i];
+        expect(c()).toBe(1);
+      }
+      expect(signalsOf(s).size).toBe(1);
+      expect(seen.at(-1)).toBe(1);
+      expect(seen.length).toBe(41);
+    }
+  });
+
+  it("a reader that skipped a computed during the delete still hears later writes", () => {
+    for (const read of [
+      (s: any) => s.k ?? 0,
+      (s: any) => Object.keys(s).map((k) => s[k]).join(),
+    ]) {
+      const s = store<Record<string, number>>({ k: 1, z: 1 });
+      const other = store({ n: 0 });
+      const c = computed(() => read(s));
+      const seen: unknown[] = [];
+      let look = true;
+      other.subscribe(() => {
+        if (look) seen.push(c());
+      });
+      look = false;
+      delete s.k;
+      s.k = 5;
+      look = true;
+      s.k = 6;
+      expect(seen).toHaveLength(2);
+      expect(seen[1]).toBe(read(s));
+    }
+  });
+
+  it("a run that throws does not make a computed forget a deleted key", () => {
+    const s = store<Record<string, any>>({ k: 1, other: 0 });
+    let fail = false;
+    const c = computed(() => {
+      void s.other;
+      if (fail) throw new Error("not now");
+      return s.k ?? "none";
+    });
+    expect(c()).toBe(1);
+    delete s.k;
+    expect(c()).toBe("none");
+    fail = true;
+    s.other = 1;
+    expect(() => c()).toThrow("not now");
+    fail = false;
+    s.k = 5;
+    expect(c()).toBe(5);
+  });
+
+  it("a subscriber can add the key back while it is being deleted", () => {
+    const s = store<Record<string, number>>({ k: 1 });
+    s.subscribe(() => {
+      if (!("k" in s)) s.k = 2;
+    });
+    delete s.k;
+    expect(s.getState()).toEqual({ k: 2 });
+  });
+
+  it("a computed keeps only the missing keys it read last", () => {
+    const s = store<Record<string, any>>({ current: 0 });
+    const c = computed(() => s["id" + s.current] ?? "none");
+    for (let i = 0; i < 50; i++) {
+      s.current = i;
+      expect(c()).toBe("none");
+    }
+    expect(signalsOf(s).size).toBe(2);
+    s.id49 = "found";
+    expect(c()).toBe("found");
   });
 
   it("recomputes a value-reading computed after delete and re-add", () => {
@@ -126,6 +212,7 @@ describe("deleted-key __del tombstone pruning", () => {
     const c = computed(() => ("a" in held ? held.a : -1));
     expect(c()).toBe(1);
     delete held.a;
+    expect(c()).toBe(-1);
     expect(signalsOf(held).has("a")).toBe(true);
     expect(json(held)).toEqual({ b: 2 });
   });

@@ -2,6 +2,7 @@ import { StoreState } from "../core/store";
 import {
   hasComputed,
   isComputedKey,
+  isObj,
   isPlain,
   patchTouchesComputed,
   type Memo,
@@ -22,18 +23,16 @@ export type Changes<T extends StoreState> = {
     | Changes<any>;
 };
 
-const hasOwn = Object.prototype.hasOwnProperty; // hasOwn: hasOwnProperty
-
-function isUnsafeKey(key: string): boolean {
+export function isUnsafeKey(key: string): boolean {
   return key === "__proto__" || key === "constructor" || key === "prototype";
 }
 
 function isObject(value: unknown): value is Record<string, any> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+  return isObj(value) && !Array.isArray(value);
 }
 
 function isIndexKey(key: string): boolean {
-  return key !== "" && String(Number(key)) === key && Number(key) >= 0;
+  return /^(0|[1-9]\d*)$/.test(key);
 }
 
 function containerFor(change: Record<string, any>): any[] | Record<string, any> {
@@ -41,10 +40,13 @@ function containerFor(change: Record<string, any>): any[] | Record<string, any> 
   return keys.length > 0 && keys.every(isIndexKey) ? [] : {};
 }
 
-function shrinkArray(target: any[]): void {
+function shrinkArray(target: any[], removed: number[]): void {
   let len = target.length;
   while (len > 0 && !((len - 1) in target)) len--;
   if (len !== target.length) target.length = len;
+  // diff() removes items at the end only. When this list got longer meanwhile,
+  // close the gap. A slot that was emptied on purpose stays.
+  for (const i of removed.reverse()) if (i < len && !(i in target)) target.splice(i, 1);
 }
 
 function mergeArray(incoming: any[], live: any[], memo: Memo): void {
@@ -63,12 +65,12 @@ function mergeObject(
   memo: Memo
 ): void {
   for (const key in incoming) {
-    if (!hasOwn.call(incoming, key) || isUnsafeKey(key)) continue;
+    if (!Object.hasOwn(incoming, key) || isUnsafeKey(key)) continue;
     if (isComputedKey(live, key)) continue;
     writeMerged(live, key, incoming[key], memo);
   }
   for (const key of Object.keys(live)) {
-    if (isComputedKey(live, key) || hasOwn.call(incoming, key)) continue;
+    if (isComputedKey(live, key) || Object.hasOwn(incoming, key)) continue;
     delete live[key];
   }
 }
@@ -102,47 +104,38 @@ function assignValue(target: any, key: string, value: any, memo: Memo | null) {
 }
 
 function applyPatch(target: any, changes: any, memo: Memo | null): any {
-  let removedIndex = false;
+  let removed: number[] | undefined; // indexes to close up, for a list
 
-  for (const key in changes) {
-    if (!hasOwn.call(changes, key) || isUnsafeKey(key)) {
+  for (let key in changes) {
+    if (!Object.hasOwn(changes, key) || isUnsafeKey(key)) {
       continue;
     }
+    const value = changes[key];
+    // This list got shorter meanwhile: add at the end, not past it
+    if (Array.isArray(target) && isIndexKey(key) && +key > target.length)
+      key = String(target.length);
     if (memo && isComputedKey(target, key)) continue;
 
-    const value = changes[key];
+    // Circular placeholders from diff() leave the current value in place
+    if (isObject(value) && value.__circular === true) continue;
 
-    // Handle deletions (null values)
-    if (value === null && key in target) {
-      delete target[key];
-      if (Array.isArray(target)) removedIndex = true;
+    // Deletions: null, { __removed }, and `{ __old, __new: undefined }`, which
+    // JSON turns into `{ __old }`
+    if (
+      isObject(value)
+        ? "__removed" in value ||
+          ("__old" in value && Object.keys(value).length === 1)
+        : value === null && key in target
+    ) {
+      if (key in target) delete target[key];
+      if (Array.isArray(target)) {
+        removed ??= [];
+        if (value && "__removed" in value && isIndexKey(key)) removed.push(+key);
+      }
       continue;
     }
 
     if (isObject(value)) {
-      // Circular placeholders from diff() leave the current value in place
-      if (value.__circular === true) {
-        continue;
-      }
-
-      // { __removed } deletes object keys and array indices
-      if ("__removed" in value) {
-        if (key in target) delete target[key];
-        if (Array.isArray(target)) removedIndex = true;
-        continue;
-      }
-
-      // JSON drops `__new: undefined` from `{ __old, __new: undefined }`
-      if (
-        "__old" in value &&
-        !("__new" in value) &&
-        Object.keys(value).length === 1
-      ) {
-        if (key in target) delete target[key];
-        if (Array.isArray(target)) removedIndex = true;
-        continue;
-      }
-
       // { __added } writes the new value
       if ("__added" in value) {
         assignValue(target, key, value.__added, memo);
@@ -179,9 +172,7 @@ function applyPatch(target: any, changes: any, memo: Memo | null): any {
     }
   }
 
-  if (removedIndex && Array.isArray(target)) {
-    shrinkArray(target);
-  }
+  if (removed) shrinkArray(target, removed);
 
   return target;
 }

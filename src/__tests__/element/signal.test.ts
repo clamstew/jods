@@ -43,7 +43,6 @@ describe("JodsElement this.signal", () => {
     document.body.appendChild(el);
     expect(el.textContent).toBe("ok");
     expect(spy).not.toHaveBeenCalled();
-    expect((el as any)._ac).toBeUndefined();
   });
 
   it("returns a live signal while connected; same instance on repeated reads", () => {
@@ -199,6 +198,23 @@ describe("JodsElement this.signal", () => {
     expect(s.n).toBe(1);
     await tick();
     expect(renders).toBe(1);
+  });
+
+  it("an abort listener that puts the element back gets a live signal", () => {
+    class El extends JodsElement {
+      sig!: AbortSignal;
+      onconnect() {
+        this.sig = this.signal;
+      }
+    }
+    define(uniqueName("sig-back"), El);
+    const el = new El();
+    document.body.appendChild(el);
+    el.sig.addEventListener("abort", () => document.body.appendChild(el));
+    el.remove();
+    expect(el.isConnected).toBe(true);
+    expect(el.signal).toBe(el.sig);
+    expect(el.signal.aborted).toBe(false);
   });
 
   it('subclass static props = { signal: "ok" } still works without breaking', () => {
