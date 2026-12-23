@@ -114,7 +114,14 @@ export function persist<T extends Record<string, any>>(
     unmarkStoresAsPersisted(stores);
   };
 
-  const current = () => getCombinedState<object>(stores);
+  // A computed can fail until the data is there. Then nothing is compared.
+  const current = () => {
+    try {
+      return getCombinedState<object>(stores);
+    } catch {
+      return undefined;
+    }
+  };
   let before: object | undefined; // state when an async load began
 
   const start = (stored: string | null): (() => void) => {
