@@ -20,7 +20,7 @@ const sync = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "disjoint
   Throttled: true, Batching: false, Reorder: false, SnapshotReset: true, ShallowMerge: true, EchoGuard: true, Blocked: [], FilterOut: true, FilterIn: true };
 const fixed = { SnapshotReset: false, ShallowMerge: false };
 const persist = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: true, MaxWrites: 3, CanUnload: false, CanClear: false,
-  WritersOf: "any", CancelOnStop: false, LoadMerges: false, SaveOnSubscribe: true, SameDebounce: true };
+  WritersOf: "any", CancelOnStop: false, LoadMerges: false, SaveOnSubscribe: true, SkipUnchanged: false, SameDebounce: true };
 const list = { Peers: ["A", "B"], InitLen: 2, MaxEdits: 3, Isolated: false, Shrink: true };
 const core = { Effects: ["e1", "e2", "e3"], MaxVal: 2, MaxOps: 5, MaxDepth: 1, KillAt: 3, Feedback: true, Order: "preact", Mut: "none" };
 const CORE_ALL = ["GlitchFree", "NoMissedUpdate", "NoLostSubscription", "NoLeakedSubscription", "OncePerGeneration", "DeadNeverRuns", "Lazy"];
@@ -62,6 +62,9 @@ export const ROWS = [
   row("P6", "PersistTabs", "limit", "fail", "the tab goes away inside the debounce window", { ...persist, CanUnload: true }, ["Durable"], "persist-4"),
   row("P7", "PersistTabs", "bug", "fail", "two tabs, only one ever writes", { ...persist, Tabs: ["T1", "T2"], WritersOf: "single" }, ["NoLostKey"], "persist-5"),
   row("P7r", "PersistTabs", "repair", "pass", "same, no save on subscribe", { ...persist, Tabs: ["T1", "T2"], WritersOf: "single", SaveOnSubscribe: false }, ["NoLostKey"]),
+  row("P7s", "PersistTabs", "repair", "pass", "same, no save on start unless loading changed the value", { ...persist, Tabs: ["T1", "T2"], WritersOf: "single", SkipUnchanged: true }, ["NoLostKey"]),
+  row("P7e", "PersistTabs", "repair", "pass", "same, nothing stored yet", { ...persist, Tabs: ["T1", "T2"], WritersOf: "single", SkipUnchanged: true, OldData: false }, ["NoLostKey"]),
+  row("P1s", "PersistTabs", "repair", "pass", "one tab, no save on start unless loading changed the value", { ...persist, SkipUnchanged: true }, ["Durable", "NoClobber"]),
   row("P8", "PersistTabs", "limit", "fail", "two tabs write different keys, no save on subscribe", { ...persist, Tabs: ["T1", "T2"], WritersOf: "disjoint", SaveOnSubscribe: false }, ["NoLostKey"], "persist-6"),
   // ---- LazyCore: the future core ----------------------------------------
   row("C1", "LazyCore", "holds", "pass", "5 calls, batches, kill and feedback effects, Preact order", core, CORE_ALL),
