@@ -1,5 +1,7 @@
 /** @jsxImportSource react */
+import { useMatches } from "react-router";
 import { StoreState } from "../../index";
+import { serverState } from "../requestScope";
 import { getBasicHooks } from "../../utils/reactUtils";
 
 /**
@@ -44,7 +46,10 @@ import { getBasicHooks } from "../../utils/reactUtils";
  * ```
  */
 export function useJodsStore<T extends StoreState>(store: any): T {
-  const { useState, useEffect, useRef, useMemo } = getBasicHooks();
+  const { useState, useEffect, useRef } = getBasicHooks();
+
+  // On the server, the state of this request instead of the shared store
+  const requestState = serverState(store, () => useMatches());
 
   // Store reference won't change during component lifetime
   const storeRef = useRef(store);
@@ -52,17 +57,9 @@ export function useJodsStore<T extends StoreState>(store: any): T {
   // Track which paths are accessed during rendering
   const accessedPaths = useRef(new Set<string>());
 
-  // Set the React context flag on the store
-  useMemo(() => {
-    // Mark the store as being used in a React context to enable enhanced proxying
-    if (storeRef.current && storeRef.current.store) {
-      (storeRef.current.store as any)._reactContext = true;
-    }
-    return storeRef.current;
-  }, [storeRef]);
-
   // Get initial state
   const [state, setState] = useState(() => {
+    if (requestState) return requestState;
     if (
       storeRef.current &&
       storeRef.current.store &&

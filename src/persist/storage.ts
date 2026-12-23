@@ -248,16 +248,18 @@ export function clearPersisted(
       // Same as above, for sync storage
     }
   };
-  let backup: void | Promise<void>;
+  let old: string | null | undefined | Promise<string | null>;
   try {
-    const old = storage.getItem(backupKey(key));
-    backup =
-      old instanceof Promise
+    old = storage.getItem(backupKey(key));
+  } catch {
+    // Left undefined: unseen
+  }
+  const backup =
+    old === undefined
+      ? removeUnseen()
+      : old instanceof Promise
         ? old.then(clearBackup, removeUnseen)
         : clearBackup(old);
-  } catch {
-    backup = removeUnseen();
-  }
   if (cleared instanceof Promise || backup instanceof Promise) {
     const work = Promise.all([cleared, backup]).then(() => {});
     track(queue, work);

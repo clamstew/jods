@@ -118,14 +118,21 @@ export function persist<T extends Record<string, any>>(
     unmarkStoresAsPersisted(stores);
   };
 
-  const current = () => getCombinedState<Record<string, any>>(stores);
+  // A computed can fail until the data is there. Then nothing is compared.
+  const current = () => {
+    try {
+      return getCombinedState<Record<string, any>>(stores);
+    } catch {
+      return undefined;
+    }
+  };
   let before: Record<string, any> | undefined; // state when an async load began
   let lists: WeakSet<object>; // and the lists in it
 
   const start = (stored: string | null): (() => void) => {
     // Writes made while loading are kept, and must be saved
     const now = before && current();
-    const early = same(before, now) ? undefined : { before, now, lists };
+    const early = now && !same(before, now) ? { before, now, lists } : undefined;
     failed ||= !loadStored(stored, stores, options, handleError, early);
     loaded = stored;
 
@@ -165,6 +172,6 @@ export function persist<T extends Record<string, any>>(
   }
   if (!(stored instanceof Promise)) return start(stored);
   before = current();
-  lists = findLists(stores);
+  if (before) lists = findLists(stores);
   return stored.then(start, unreadable);
 }

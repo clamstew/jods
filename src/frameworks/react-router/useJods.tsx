@@ -1,5 +1,6 @@
 import { useJodsStore } from "./useJodsStore";
 import { useJodsForm } from "./useJodsForm";
+import { enhance } from "../requestScope";
 import { useLoaderData } from "react-router";
 
 /**
@@ -47,10 +48,7 @@ export function useJods(
     const storeState = useJodsStore(storeInput);
 
     // Create enhanced store that combines the original store methods with reactive state
-    const enhancedStore = {
-      ...storeInput, // Include all original store methods
-      ...storeState, // Spread in the reactive state
-    };
+    const enhancedStore = enhance(storeInput, storeState);
 
     // Process handlers if provided
     const actionHandlers: Record<string, any> = {};
@@ -82,10 +80,7 @@ export function useJods(
   storeInput.forEach((s: any) => {
     if (s && s.name) {
       const storeState = useJodsStore(s);
-      combinedStores[s.name] = {
-        ...s, // Original store methods
-        ...storeState, // Reactive state
-      };
+      combinedStores[s.name] = enhance(s, storeState);
     }
   });
 
