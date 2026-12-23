@@ -5,8 +5,7 @@ import type { StoreState } from "../core/store";
 
 export type Memo = WeakMap<object, boolean>; // Memo: cached subtree computed flags
 
-const raw = (value: any): any =>
-  value?.__isProxy ? value.__raw : value; // __isProxy: nested proxy marker; __raw: raw nested value
+const raw = (value: any): any => (value?.__isProxy ? value.__raw : value); // __isProxy: nested proxy marker; __raw: raw nested value
 
 export function isPlain(value: any): value is Record<string, any> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -27,7 +26,7 @@ function liveValue(target: any, key: string): any {
 export function hasComputed(
   value: any,
   seen: WeakSet<object> = new WeakSet(),
-  memo?: Memo
+  memo?: Memo,
 ): boolean {
   if (isComputed(value)) return true;
   if (!value || typeof value !== "object") return false;
@@ -100,10 +99,26 @@ export function patchTouchesComputed(target: any, changes: any): boolean {
   return false;
 }
 
+/**
+ * Deep copy of plain data. With `live`, leaves out the keys that are
+ * `computed()` there, as `patch()` does.
+ */
+export function copy(value: any, live?: any): any {
+  if (Array.isArray(value)) return value.map((item) => copy(item));
+  if (!isPlain(value)) return value;
+  const out: Record<string, any> = {};
+  for (const key of Object.keys(value))
+    if (key !== "__proto__" && !isComputedKey(live, key))
+      out[key] = copy(value[key], liveValue(live, key));
+  return out;
+}
+
 function omitComputed(snapshot: any, source: any): any {
   if (Array.isArray(snapshot)) {
     const rawArr = Array.isArray(source) ? raw(source) : [];
-    return snapshot.map((item: any, i: number) => omitComputed(item, rawArr[i]));
+    return snapshot.map((item: any, i: number) =>
+      omitComputed(item, rawArr[i]),
+    );
   }
   if (!isPlain(snapshot)) return snapshot;
   const out: Record<string, any> = {};
@@ -127,7 +142,7 @@ export function syncSnapshot<T extends StoreState>(store: T): T {
     const signal = ctx.signals.get(key);
     out[key] = omitComputed(
       snap[key],
-      signal && !(signal[0] as any).__del ? signal[0]() : undefined // __del: deleted tombstone
+      signal && !(signal[0] as any).__del ? signal[0]() : undefined, // __del: deleted tombstone
     );
   }
   return out as T;

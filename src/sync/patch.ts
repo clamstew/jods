@@ -45,6 +45,8 @@ function shrinkArray(target: any[]): void {
   let len = target.length;
   while (len > 0 && !((len - 1) in target)) len--;
   if (len !== target.length) target.length = len;
+  // This list got longer meanwhile: close the gap instead of leaving a hole
+  while (len--) if (!(len in target)) target.splice(len, 1);
 }
 
 function mergeArray(incoming: any[], live: any[], memo: Memo): void {
@@ -104,13 +106,15 @@ function assignValue(target: any, key: string, value: any, memo: Memo | null) {
 function applyPatch(target: any, changes: any, memo: Memo | null): any {
   let removedIndex = false;
 
-  for (const key in changes) {
+  for (let key in changes) {
     if (!hasOwn.call(changes, key) || isUnsafeKey(key)) {
       continue;
     }
-    if (memo && isComputedKey(target, key)) continue;
-
     const value = changes[key];
+    // This list got shorter meanwhile: add at the end, not past it
+    if (Array.isArray(target) && isIndexKey(key) && +key > target.length)
+      key = String(target.length);
+    if (memo && isComputedKey(target, key)) continue;
 
     // Circular placeholders from diff() leave the current value in place
     if (isObject(value) && value.__circular === true) continue;
