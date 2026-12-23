@@ -1,3 +1,5 @@
+import { ownKey } from "../requestScope";
+
 export function withJods(
   stores: any[],
   loaderFn?: (args: any) => Promise<any>
@@ -8,6 +10,7 @@ export function withJods(
     for (const store of stores) {
       const result = await store.loader?.(args);
       Object.assign(jodsData, result);
+      delete jodsData[ownKey(store.name)]; // `__jods` says it already
     }
 
     const userData = loaderFn ? await loaderFn(args) : {};

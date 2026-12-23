@@ -62,6 +62,24 @@ describe("subscribers that take no arguments", () => {
     expect(got).toEqual([1, 1, 1]);
   });
 
+  it("still pass state when the engine keeps no function source (Hermes)", () => {
+    const real = Function.prototype.toString;
+    const s = store({ a: 0, b: 0 });
+    const got: unknown[] = [];
+    const rest = (...args: any[]) => void got.push({ ...args[1] });
+    Function.prototype.toString = function () {
+      return this === rest ? "function (){ [bytecode] }" : real.call(this);
+    };
+    try {
+      s.subscribe(rest, { skipInitialCall: true });
+    } finally {
+      Function.prototype.toString = real;
+    }
+    s.a = 1;
+    s.b = 2;
+    expect(got.at(-1)).toEqual({ a: 1, b: 0 });
+  });
+
   it("still evaluate computed keys on each write", () => {
     const s = store<any>({ n: 1 });
     s.double = computed(() => s.n * 2);

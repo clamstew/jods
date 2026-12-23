@@ -89,7 +89,7 @@ function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
 
 /** Could `fn` look at the state it is called with? When unsure, yes. */
 const takesState = (fn: (...args: any[]) => unknown): boolean =>
-  isSnapshotStyleSubscriber(fn) || /arguments|native code/.test("" + fn);
+  isSnapshotStyleSubscriber(fn) || /arguments|native code|bytecode/.test("" + fn);
 
 /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
 function detachFx(

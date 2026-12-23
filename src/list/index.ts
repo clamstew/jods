@@ -75,8 +75,19 @@ export function reconcileList<T, N extends Element | Text = Element>(
       ? (active as HTMLInputElement).selectionEnd
       : null; // end: caret end
   let cursor: Node | null = parent.firstChild; // cursor: next expected child
+  let rows: Set<Node> | undefined; // rows: kept row nodes, built on first use
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i];
+    // A kept row that moves down sits in front of the one we want: step over
+    // it and let its own turn move it, so the rows between stay where they are.
+    // Placed rows are always behind the cursor, so a kept row here is unplaced.
+    if (
+      node !== cursor &&
+      cursor &&
+      cursor.nextSibling === node &&
+      (rows ||= new Set(nodes)).has(cursor)
+    )
+      cursor = node;
     if (node !== cursor) parent.insertBefore(node, cursor);
     else cursor = cursor.nextSibling;
   }
