@@ -77,7 +77,7 @@ commitBatch();
 
 `isBatchActive()` reports whether any batch is currently open.
 
-Each store keeps its own batch frames. Batching one store does not defer writes or nested array flushes on a different store. If a nested `batch()` throws, only that nested batch unwinds; an outer batch that catches the error still commits, and batches on other stores stay open.
+Each store keeps its own batch frames. Batching one store does not defer writes or nested array flushes on a different store. If a nested `batch()` throws, only that nested batch unwinds; an outer batch that catches the error still commits, and batches on other stores stay open. If `fn` leaves a `beginBatch()` open, later writes to that store wait for its `commitBatch()`.
 
 ## Best Practices
 

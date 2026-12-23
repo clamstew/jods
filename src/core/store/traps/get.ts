@@ -1,8 +1,5 @@
 import { StoreState } from "../types";
-import {
-  getCurrentSubscriber,
-  flushPendingComputedSubscribers,
-} from "../signal";
+import { getCurrentSubscriber } from "../signal";
 import { getState_impl, setState_impl } from "../state";
 import { isComputed, type ComputedValue } from "../../computed-value";
 import { subscribe_impl } from "../subscription";
@@ -14,7 +11,6 @@ import {
   trackKeys,
   trackOwn,
 } from "./helpers";
-import { STORE_QUIET } from "../store-meta";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -36,7 +32,12 @@ export function getTrap<T extends StoreState>(
   if (ck.has(key)) {
     const def = (target as any)[key];
     if (isComputed(def)) {
-      if (currentSub) trackOwn(sc, currentSub, key);
+      // The signal tells readers outside this store about a new definition.
+      if (currentSub && !trackOwn(sc, currentSub, key)) {
+        const signal = signals.get(key)!;
+        (signal[0] as any).subscribers._c = 1; // _c: computed subscriber-set tag
+        observe(signal, currentSub);
+      }
       return (def as ComputedValue<any, any>)(inst);
     }
     return def;
@@ -61,27 +62,7 @@ export function getTrap<T extends StoreState>(
       subscribe_impl(subscriber, sc, options);
 
   if (key === "setState")
-    return (partialState: any) => {
-      try {
-        if (partialState) {
-          const quiet = sc[STORE_QUIET];
-          sc[STORE_QUIET] = true;
-          try {
-            for (const k in partialState)
-              if (isComputed(partialState[k])) (inst as any)[k] = partialState[k];
-          } finally {
-            sc[STORE_QUIET] = quiet;
-          }
-        }
-        return setState_impl(partialState, sc, target);
-      } finally {
-        // setState writes signals (markDirty may flag `.__pc`) but notifies via
-        // its own sd/globals loop. Always flush — including when a subscriber
-        // throws mid-notify — so pending computed trackers are not delivered on
-        // a later unrelated write.
-        flushPendingComputedSubscribers();
-      }
-    };
+    return (partialState: any) => setState_impl(partialState, sc, target);
 
   if (key === "toJSON")
     return () => JSON.parse(JSON.stringify(inst.getState()));

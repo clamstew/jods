@@ -54,7 +54,7 @@ function deepClone(obj: any, vis = new WeakMap(), cp?: Path[], path?: Path): any
 }
 
 function sameSnapshot(a: any, b: any, seen?: WeakMap<object, any>): boolean {
-  if (a === b) return true;
+  if (Object.is(a, b)) return true;
   if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
   seen ??= new WeakMap();
   if (seen.get(a) === b) return true;

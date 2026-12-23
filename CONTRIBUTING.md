@@ -82,6 +82,10 @@ Docs changes should also pass:
 pnpm docs:build
 ```
 
+### Core rule: notifications
+
+Every subscriber runs for every write, and the first error is thrown after that. A new way to write to a store needs a row in `src/__tests__/core/store/missed-notify.test.ts`, which checks this for each kind of write and reader.
+
 ### Docs and changesets
 
 1. **Changeset required** when published behavior, API, types, or published package output change:

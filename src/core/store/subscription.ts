@@ -22,6 +22,15 @@ import {
   STORE_QUIET0,
 } from "./store-meta";
 
+/** What the subscribers of one change are given. */
+interface Wave<T> {
+  current: T;
+  previous: T;
+  o?: Wave<T>; // o: outer wave, when a subscriber made this change
+  g: number; // g: generation it started at
+  e?: number; // e: computed keys are evaluated
+}
+
 export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
   ck: Set<string>; // ck: definedComputedKeys
@@ -29,6 +38,7 @@ export interface SubscriptionContext<T extends StoreState> {
   proxy: T & Store<T>;
   pb: { value: T }; // pb: previousStateContainer
   pe?: T; // pe: previous evaluated snapshot
+  ow?: typeof openWave; // ow: for jods/batch, which cannot import it for free
   po?: T; // po: previous state object no subscriber has seen
   vw?: number; // vw: active subscribers that take (state, previous)
   sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
@@ -39,7 +49,7 @@ export interface SubscriptionContext<T extends StoreState> {
   active: Set<Subscriber<T>>; // active: activeSubscriptions
   [STORE_QUIET]?: boolean;
   [STORE_QUIET0]?: boolean;
-  [STORE_SNAP]?: { current: T; previous: T } | null;
+  [STORE_SNAP]?: Wave<T>;
   [STORE_GEN]?: number;
   [STORE_NESTED]?: string | true;
 }
@@ -52,36 +62,46 @@ export interface SubscriptionContext<T extends StoreState> {
 const isUnseen = (context: SubscriptionContext<any>): boolean =>
   !context.vw && !context.ck.size;
 
-/** Evaluate computed keys once per notify wave and reuse the last snap as prev. */
-function evaluatedWaveSnap<T extends StoreState>(
+/**
+ * Start a notify wave: the states that every subscriber of one change is given.
+ * A subscriber that writes starts another wave inside this one. The returned
+ * function goes back to the outer wave, which continues with the newer state
+ * but keeps its own `previous`.
+ */
+export function openWave<T extends StoreState>(
   context: SubscriptionContext<T>,
   current: T,
   previous: T,
-  useCachedPrev: boolean,
-): { current: T; previous: T } {
-  const snap = context[STORE_SNAP] as
-    | { current: T; previous: T; e?: number }
-    | null
-    | undefined;
-  if (snap?.e) return snap;
-  const needsEval = context.ck.size > 0; // ck: definedComputedKeys
-  let nextCurrent = current;
-  let nextPrevious = previous;
-  if (needsEval) {
-    nextCurrent = snapshotForSubscriber(current, context.proxy, context.ck);
-    nextPrevious =
-      useCachedPrev && context.pe
-        ? context.pe
-        : snapshotForSubscriber(previous, context.proxy, context.ck);
-  }
-  const next = {
-    current: nextCurrent,
-    previous: nextPrevious,
-    e: 1, // e: evaluated computed keys
+  pe: T | null | undefined = context.pe, // pe: previous evaluated snapshot
+): () => void {
+  const { ck, proxy } = context;
+  const o = context[STORE_SNAP];
+  const wave: Wave<T> = (context[STORE_SNAP] = {
+    current,
+    previous: (ck.size && pe) || snapshotForSubscriber(previous, proxy, ck),
+    o,
+    g: context[STORE_GEN] ?? 0,
+  });
+  return () => {
+    if (o) o.current = evaluated(context, wave).current;
+    context[STORE_SNAP] = o;
   };
-  context.pe = next.current;
-  context[STORE_SNAP] = next;
-  return next;
+}
+
+/** The wave, with its computed keys evaluated. Done once, by its first reader. */
+function evaluated<T extends StoreState>(
+  context: SubscriptionContext<T>,
+  wave: Wave<T>,
+): Wave<T> {
+  if (!wave.e) {
+    context.pe = wave.current = snapshotForSubscriber(
+      wave.current,
+      context.proxy,
+      context.ck,
+    );
+    wave.e = 1;
+  }
+  return wave;
 }
 
 /** Snapshot intent comes only from the formal parameter list. */
@@ -158,7 +178,7 @@ export const subscribe_impl = <T extends StoreState>(
     const deps = (tc.dp = new Set<string>()); // dp: live dependency set
     context.sd.set(subscriber, deps);
     const prevFx = tc._fx?.size ? ([...tc._fx] as Set<() => void>[]) : null; // _fx: foreign subscription sets
-    context.globals.delete(subscriber);
+    const wasGlobal = context.globals.delete(subscriber);
     tc.__g = 0; // __g: global dependency flag
     if (prevFx) detachFx(trackingCallback, tc._fx);
     // Nest-safe: a subscribe() inside `run` must not clobber the outer tracker.
@@ -172,6 +192,7 @@ export const subscribe_impl = <T extends StoreState>(
       deps.clear();
       detachFx(trackingCallback, tc._fx);
       restorePrev(deps, prev, tc._fx, prevFx);
+      if (wasGlobal) context.globals.add(subscriber);
       throw err;
     } finally {
       setCurrentSubscriber(prevSub);
@@ -212,41 +233,42 @@ export const subscribe_impl = <T extends StoreState>(
     }
     tc.__pc = 0; // __pc: pending computed store tracker
     const gen = context[STORE_GEN] ?? 0;
-    if (!tc.__fxn && context[STORE_SNAP] && tc.__gen === gen && gen !== 0)
-      return; // __fxn: inside foreign wrapper; __gen: notify generation
+    const outer = context[STORE_SNAP];
+    const again = tc.__rq; // __rq: requeue during busy subscribe
+    tc.__rq = 0; // __rq: requeue during busy subscribe
+    const ran = tc.__gen; // __gen: notify generation
+    // Has run since this change was made, so it has seen it.
+    const seen = outer && ran >= outer.g;
+    if (!again && !tc.__fxn && seen) return; // __fxn: inside foreign wrapper
     tc.__gen = gen; // __gen: notify generation
 
     context.busy.add(subscriber);
-    const ownedSnap = !context[STORE_SNAP];
+    const base = context.pb.value;
+    // Called for another store's change after it has seen this wave: that is
+    // a change of its own, from the state it was last shown to the state now.
+    const close =
+      (again || !outer || seen) &&
+      openWave(
+        context,
+        isUnseen(context)
+          ? base
+          : getState_impl(context.signals, context.ck, context.proxy),
+        base,
+      );
     try {
-      let snap = context[STORE_SNAP];
-      if (!snap) {
-        const previous = context.pb.value;
-        snap = context[STORE_SNAP] = {
-          current: isUnseen(context)
-            ? previous
-            : getState_impl(context.signals, context.ck, context.proxy),
-          previous,
-        };
-      }
-      snap = evaluatedWaveSnap(context, snap.current, snap.previous, true);
-      retrack(snap.current, snap.previous);
+      let wave: Wave<T> | undefined = evaluated(context, context[STORE_SNAP]!);
+      const { current } = wave;
+      let { previous } = wave;
+      // Not told about the outer change yet: this run covers both.
+      while ((wave = wave.o) && !(ran >= wave.g)) previous = wave.previous;
+      retrack(current, previous);
     } finally {
-      if (ownedSnap) context[STORE_SNAP] = null;
+      if (close) close();
       context.busy.delete(subscriber);
-      if (tc.__rq && context.active.has(subscriber) && !tc.__rd) {
-        // __rq: requeue during busy subscribe; __rd: requeue depth
-        tc.__rq = 0; // __rq: requeue during busy subscribe
-        tc.__rd = (tc.__rd || 0) + 1; // __rd: requeue depth
-        const prevSnap = context[STORE_SNAP];
-        context[STORE_SNAP] = null;
-        try {
-          trackingCallback();
-        } finally {
-          context[STORE_SNAP] = prevSnap;
-          tc.__rd--; // __rd: requeue depth
-        }
-      } else tc.__rq = 0; // __rq: requeue during busy subscribe
+      // It wrote a key it had read: run it once more, as a change inside this
+      // one, so those still waiting are given the newer state.
+      if (tc.__rq && !again) trackingCallback(); // __rq: requeue during busy subscribe
+      tc.__rq = 0; // __rq: requeue during busy subscribe
       tc.__gen = context[STORE_GEN] ?? gen; // __gen: notify generation
     }
   };
@@ -317,12 +339,14 @@ export const subscribe_impl = <T extends StoreState>(
       // keys; getState() itself stays raw.
       const previous = context.pb.value;
       const current = getState_impl(context.signals, context.ck, context.proxy);
-      const snap = evaluatedWaveSnap(context, current, previous, false);
-
+      const close = openWave(context, current, previous, null);
       try {
-        retrack(snap.current, snap.previous);
+        retrack(
+          evaluated(context, context[STORE_SNAP]!).current,
+          context[STORE_SNAP]!.previous,
+        );
       } finally {
-        context[STORE_SNAP] = null;
+        close();
       }
 
       debug.log(
@@ -360,13 +384,13 @@ export const subscribe_impl = <T extends StoreState>(
 export const notifySubscribersForProxySet = <T extends StoreState>(
   context: SubscriptionContext<T>,
   changedKey: string,
-  previousState?: T,
   held?: Set<() => void>, // held: other readers, from holdReaders()
 ) => {
   // Every subscriber runs. The first error is thrown after that.
-  let firstError = callReaders(held);
-  if (!context[STORE_QUIET]) {
-    const previous = previousState ?? context.pb.value;
+  let firstError: unknown;
+  if (context[STORE_QUIET]) firstError = callReaders(held);
+  else {
+    const previous = context.pb.value;
     const read = context.signals.get(changedKey)?.[0] as any;
     const unseen = isUnseen(context);
     let current: T;
@@ -383,21 +407,23 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
         (current as any)[k] = sig ? sig[0]() : (context.proxy as any)[k];
       }
 
-    // Advance pb before delivery; keep stored base private from subscribers (#88).
+    // Advance pb before anyone runs, so a write they make builds on it. Keep
+    // the stored base private from subscribers (#88).
     context.pb.value = current;
+    if (unseen) context.po = current;
 
     // No local subscribers — still flush cross-store computed trackers flagged
     // during this write (shared pending set).
-    if (unseen) context.po = current;
-    if (!context.active.size) flushPendingComputedSubscribers();
-    else {
+    if (!context.active.size) {
+      firstError = callReaders(held);
+      const error = flushPendingComputedSubscribers();
+      firstError ??= error;
+    } else {
       const delivered = unseen ? current : ({ ...(current as object) } as T);
-
-      if (!context[STORE_SNAP]) {
-        context[STORE_SNAP] = { current: delivered, previous };
-      }
+      const close = openWave(context, delivered, previous);
 
       try {
+        firstError = callReaders(held);
         // The first subscriber needs no Set: most waves only have one.
         let first: Subscriber<T> | undefined;
         let notified: Set<Subscriber<T>> | undefined;
@@ -446,17 +472,10 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
         });
         context.globals.forEach(notifyOne);
 
-        flushPendingComputedSubscribers((callback) => {
-          const sub = context.cbMap.get(callback);
-          if (sub) notifyOne(sub);
-          else {
-            try {
-              callback();
-            } catch {}
-          }
-        });
+        const error = flushPendingComputedSubscribers();
+        firstError ??= error;
       } finally {
-        context[STORE_SNAP] = null;
+        close();
       }
     }
   }

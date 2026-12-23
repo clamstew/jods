@@ -1,3 +1,5 @@
+import { getCurrentSubscriber, setCurrentSubscriber } from "./store/subscriber-bag";
+
 /**
  * Lightweight computed-value helpers used by the store runtime.
  *
@@ -55,9 +57,13 @@ export function markAllComputedDirty<T extends object>(
   proxy: T,
   ck: Set<string> // ck: definedComputedKeys
 ): void {
+  // Whoever is running now did not ask for these: no dependency.
+  const sub = getCurrentSubscriber();
+  setCurrentSubscriber(null);
   for (const key of ck) {
     try {
       void (proxy as any)[key];
     } catch {}
   }
+  setCurrentSubscriber(sub);
 }

@@ -284,7 +284,6 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
         "count",
-        undefined, // previous state: notify works it out
         undefined // no other readers
       );
     });
@@ -299,7 +298,6 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
         "newProp",
-        undefined, // previous state: notify works it out
         undefined // no other readers
       );
     });
@@ -332,6 +330,10 @@ describe("Proxy Handler (proxy.ts)", () => {
 
       // Set prevState explicitly for this test case, as it's used by the proxy handler.
       pb.value = { mySettableComputed: 30 };
+      // The setter runs as part of the wave, so that its errors are collected.
+      vi.mocked(notifySubscribersForProxySet).mockImplementationOnce(
+        (_sc, _key, held) => held?.forEach((run) => run())
+      );
 
       proxy.mySettableComputed = 35;
 
@@ -340,7 +342,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
         "mySettableComputed",
-        { mySettableComputed: 30 } // State before computed set
+        expect.any(Set) // the setter call
       );
       // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
@@ -386,7 +388,6 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
         "toBeDeleted",
-        undefined, // previous state: notify works it out
         undefined // no other readers
       );
       // pb is advanced inside notifySubscribersForProxySet (mocked here).

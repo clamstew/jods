@@ -1128,7 +1128,7 @@ La fonction `subscribe` automatiquement :
 4. Traite les abonnés qui n'accèdent à aucune propriété comme des abonnés globaux (notifiés à tout changement, y compris les écritures imbriquées sur place)
 5. Traite un abonné comme un lecteur d'instantané lorsque sa liste de paramètres a un paramètre nommé, y compris un paramètre déstructuré, un paramètre rest ou une valeur par défaut. Les lecteurs d'instantané reçoivent un objet d'état simple compatible structuredClone, y compris après des écritures imbriquées telles que `push` et l'affectation par index. Le texte dans le corps de la fonction ne compte pas comme intention d'instantané.
 
-Si un abonné lève une erreur, l'erreur est relancée vers le code qui a effectué le changement, et les abonnés suivants s'exécutent quand même.
+Chaque abonné s'exécute à chaque écriture, et la première erreur est levée ensuite, vers le code qui a effectué le changement.
 
 Lors de l'appel à `unsubscribe()` :
 
