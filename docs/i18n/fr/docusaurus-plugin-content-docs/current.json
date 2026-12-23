@@ -198,5 +198,9 @@
   "sidebar.jodsSidebar.doc.⚙️ Advanced Usage": {
     "message": "⚙️ Utilisation avancée",
     "description": "The label for the doc item ⚙️ Advanced Usage in sidebar jodsSidebar, linking to the doc design-iterations/screenshot-system/advanced"
+  },
+  "sidebar.jodsSidebar.doc.🌍 Localization": {
+    "message": "🌍 Localisation",
+    "description": "The label for the doc item 🌍 Localization in sidebar jodsSidebar"
   }
 }

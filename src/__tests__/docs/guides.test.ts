@@ -21,7 +21,7 @@ it("computed values wait until they are read", () => {
   const s: any = store({ n: 1 });
   const run = vi.fn(() => s.n * 2);
   s.double = computed(run);
-  s.double;
+  void s.double;
   run.mockClear();
   s.n = 2;
   s.n = 3;

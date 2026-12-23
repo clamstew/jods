@@ -72,7 +72,7 @@ interface SyncSocket {
   send: (msg: string) => void;
 
   // Gestionnaire onmessage facultatif
-  onmessage?: ((event: { data: string }) => void) | null;
+  onmessage?: ((event: any) => void) | null;
 
   // Méthodes addEventListener/removeEventListener facultatives
   addEventListener?: (
@@ -86,7 +86,7 @@ interface SyncSocket {
   ) => void;
 
   // Propriété readyState facultative (comme WebSocket)
-  readyState?: number;
+  readyState?: number | string;
 }
 ```
 
