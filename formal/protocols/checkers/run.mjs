@@ -1,0 +1,114 @@
+// Checks every property of formal/protocols with TLC and compares the
+// result with what is expected.  Exits 1 when anything differs: a property
+// expected to hold that fails, an expected counterexample that is gone, or
+// a TLC error (which is never counted as a counterexample).
+//
+//   node run.mjs            check everything, print the table
+//   node run.mjs --json F   also write the results to F
+//   node run.mjs Sync       only rows whose model or id contains "Sync"
+//
+// Row kinds:
+//   holds     the property holds for the code as it is today
+//   bug       the property fails for today's code; `repro` names the JS reproduction
+//   limit     the property fails by design; documented, with a JS reproduction
+//   repair    the property holds once one rule of the model is changed (a proposed fix)
+//   can-fail  one rule is broken on purpose and the property must fail (the check has teeth)
+import { writeFileSync } from "node:fs";
+import { cfgText, runTlc, traceActs } from "./tlc.mjs";
+import { today } from "./today.mjs";
+
+const sync = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "disjoint", MaxWrites: 3, MaxFaults: 0, FaultAt: "any",
+  Throttled: true, Batching: false, Reorder: false, Blocked: [], ...today("SyncPeers") };
+const persist = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: true, MaxWrites: 3, CanUnload: false, CanClear: false,
+  WritersOf: "any", SameDebounce: true, ...today("PersistTabs") };
+const list = { Peers: ["A", "B"], InitLen: 2, MaxEdits: 3, Isolated: false, ...today("SyncList") };
+const core = { Effects: ["e1", "e2", "e3"], MaxVal: 2, MaxOps: 5, MaxDepth: 1, KillAt: 3, Feedback: true, Order: "preact", Mut: "none" };
+const CORE_ALL = ["GlitchFree", "NoMissedUpdate", "NoLostSubscription", "NoLeakedSubscription", "OncePerGeneration", "DeadNeverRuns", "Lazy"];
+
+const row = (id, module, kind, expect, what, constants, invariants, repro) => ({ id, module, kind, expect, what, constants, invariants, repro });
+export const ROWS = [
+  // ---- jods/sync, two or three peers -----------------------------------
+  row("S1", "SyncPeers", "holds", "pass", "throttle + batch, any writer, one socket close", { ...sync, WritersOf: "any", Batching: true, MaxWrites: 2, MaxFaults: 1 }, ["NoEcho"]),
+  row("S1x", "SyncPeers", "can-fail", "fail", "remote patch does not update the baseline", { ...sync, WritersOf: "any", EchoGuard: false }, ["NoEcho"]),
+  row("S2", "SyncPeers", "holds", "pass", "throttle: 0, no batching, each path has one writer", { ...sync, Throttled: false }, ["NoLostWrite", "Converged"]),
+  row("S3", "SyncPeers", "holds", "pass", "default throttle, each path has one writer", sync, ["NoLostWrite", "Converged", "NoEcho"]),
+  row("S3x", "SyncPeers", "can-fail", "fail", "same, a remote patch resets the baseline", { ...sync, SnapshotReset: true }, ["NoLostWrite"]),
+  row("S4", "SyncPeers", "holds", "pass", "batchUpdates, one writer, nested object", { ...sync, WritersOf: "single", Throttled: false, Batching: true }, ["NoLostWrite", "Converged"]),
+  row("S4x", "SyncPeers", "can-fail", "fail", "same, a batch collects diffs and merges them shallowly", { ...sync, WritersOf: "single", Throttled: false, Batching: true, SendLatest: false, ShallowMerge: true }, ["NoLostWrite"]),
+  row("S5", "SyncPeers", "holds", "pass", "3 peers, throttle + batch, each path has one writer", { ...sync, Peers: ["A", "B", "C"], Batching: true }, ["NoLostWrite", "Converged", "NoEcho"]),
+  row("S6", "SyncPeers", "limit", "fail", "throttle: 0, two peers write the same path", { ...sync, WritersOf: "any", Throttled: false, MaxWrites: 2 }, ["Converged"], "sync-5"),
+  row("S7", "SyncPeers", "limit", "fail", "throttle: 0, one writer, transport reorders", { ...sync, WritersOf: "single", Throttled: false, Reorder: true }, ["NoLostWrite"], "sync-6"),
+  row("S8", "SyncPeers", "holds", "pass", "one writer, its socket closes and reopens", { ...sync, WritersOf: "single", MaxFaults: 1, FaultAt: "first" }, ["NoLostWrite", "Converged"]),
+  row("S8x", "SyncPeers", "can-fail", "fail", "same, nothing is sent on open", { ...sync, WritersOf: "single", MaxFaults: 1, FaultAt: "first", ResendOnOpen: false }, ["NoLostWrite"]),
+  row("S9", "SyncPeers", "holds", "pass", "same as S8 with batchUpdates", { ...sync, WritersOf: "single", MaxFaults: 1, FaultAt: "first", Batching: true }, ["NoLostWrite", "Converged", "NoEcho"]),
+  row("S9x", "SyncPeers", "can-fail", "fail", "same, a batch keeps the diffs it collected", { ...sync, Paths: ["x", "y"], WritersOf: "single", MaxFaults: 1, FaultAt: "first", Batching: true, SendLatest: false }, ["NoLostWrite"]),
+  row("S10", "SyncPeers", "limit", "fail", "one writer, a reader's socket closes and reopens", { ...sync, WritersOf: "single", MaxFaults: 1, FaultAt: "others" }, ["NoLostWrite"], "sync-8"),
+  row("S11", "SyncPeers", "holds", "pass", "first peer blocks x and u.b; throttle + batch, any writer", { ...sync, WritersOf: "any", Batching: true, Blocked: ["x", "ub"] }, ["NoLeak", "Guarded"]),
+  row("S11x", "SyncPeers", "can-fail", "fail", "outgoing diffs not filtered", { ...sync, WritersOf: "any", Blocked: ["x"], FilterOut: false }, ["NoLeak"]),
+  row("S11y", "SyncPeers", "can-fail", "fail", "incoming diffs not filtered", { ...sync, WritersOf: "any", Blocked: ["x"], FilterIn: false }, ["Guarded"]),
+  // ---- jods/sync on arrays ----------------------------------------------
+  row("L1", "SyncList", "holds", "pass", "peers take turns (nothing in flight when editing)", { ...list, Isolated: true, MaxEdits: 4 }, ["NoHoles", "Converged", "NoLostItem"]),
+  row("L2", "SyncList", "holds", "pass", "concurrent remove and push", list, ["NoHoles"]),
+  row("L2x", "SyncList", "can-fail", "fail", "same, patch() leaves gaps", { ...list, CloseGaps: false }, ["NoHoles"]),
+  row("L3", "SyncList", "limit", "fail", "concurrent pushes", list, ["Converged"], "list-2"),
+  row("L4", "SyncList", "limit", "fail", "concurrent pushes", list, ["NoLostItem"], "list-2"),
+  // ---- jods/persist -----------------------------------------------------
+  row("P1", "PersistTabs", "holds", "pass", "one tab, sync storage", persist, ["Durable", "NoClobber"]),
+  row("P1x", "PersistTabs", "can-fail", "fail", "no save on subscribe, empty key", { ...persist, OldData: false, SaveOnSubscribe: false }, ["Durable"]),
+  row("P2", "PersistTabs", "holds", "pass", "one tab, async storage", { ...persist, Async: true }, ["NoClobber", "Durable"]),
+  row("P2x", "PersistTabs", "can-fail", "fail", "same, loaded data replaces what was written meanwhile", { ...persist, Async: true, LoadMerges: false }, ["NoClobber"]),
+  row("P3", "PersistTabs", "holds", "pass", "one tab, async storage that lands writes in order", { ...persist, Async: true }, ["Durable"]),
+  row("P4", "PersistTabs", "holds", "pass", "one tab, async storage that may land writes out of order", { ...persist, Async: true, InOrder: false }, ["Durable"]),
+  row("P4x", "PersistTabs", "can-fail", "fail", "same, saves are not kept one at a time", { ...persist, Async: true, InOrder: false, OneAtATime: false }, ["Durable"]),
+  row("P5", "PersistTabs", "holds", "pass", "stop() then clearPersisted()", { ...persist, CanClear: true }, ["ClearSticks"]),
+  row("P5x", "PersistTabs", "can-fail", "fail", "same, stop() leaves the timer armed", { ...persist, CanClear: true, FlushOnStop: false }, ["ClearSticks"]),
+  row("P9", "PersistTabs", "holds", "pass", "one tab, async storage that lands writes in any order, clear after stop", { ...persist, Async: true, InOrder: false, CanClear: true }, ["NoClobber", "ClearSticks"]),
+  row("P6", "PersistTabs", "limit", "fail", "the tab goes away inside the debounce window", { ...persist, CanUnload: true }, ["Durable"], "persist-4"),
+  row("P7", "PersistTabs", "holds", "pass", "two tabs, only one ever writes", { ...persist, Tabs: ["T1", "T2"], WritersOf: "single" }, ["NoLostKey"]),
+  row("P7e", "PersistTabs", "holds", "pass", "same, nothing stored yet", { ...persist, Tabs: ["T1", "T2"], WritersOf: "single", OldData: false }, ["NoLostKey"]),
+  row("P7x", "PersistTabs", "can-fail", "fail", "same as P7, a tab saves on start", { ...persist, Tabs: ["T1", "T2"], WritersOf: "single", SkipUnchanged: false }, ["NoLostKey"]),
+  row("P8", "PersistTabs", "limit", "fail", "two tabs write different keys", { ...persist, Tabs: ["T1", "T2"], WritersOf: "disjoint" }, ["NoLostKey"], "persist-6"),
+  // ---- LazyCore: the future core ----------------------------------------
+  row("C1", "LazyCore", "holds", "pass", "5 calls, batches, kill and feedback effects, Preact order", core, CORE_ALL),
+  row("C2", "LazyCore", "holds", "pass", "same, subscription order", { ...core, Order: "fifo" }, CORE_ALL),
+  row("C3", "LazyCore", "holds", "pass", "4 calls, nested batches", { ...core, MaxOps: 4, MaxDepth: 2 }, CORE_ALL),
+  row("C4", "LazyCore", "holds", "pass", "5 calls, no batches", { ...core, MaxDepth: 0 }, ["NoSpuriousRun"]),
+  row("C5", "LazyCore", "limit", "fail", "batches with a computed read inside", core, ["NoSpuriousRun"], "core-1"),
+  row("C6x", "LazyCore", "can-fail", "fail", "noOutdated", { ...core, MaxOps: 3, Mut: "noOutdated" }, ["GlitchFree"]),
+  row("C7x", "LazyCore", "can-fail", "fail", "trustCache", { ...core, MaxOps: 3, Mut: "trustCache" }, ["GlitchFree"]),
+  row("C8x", "LazyCore", "can-fail", "fail", "noRetrack", { ...core, MaxOps: 3, Mut: "noRetrack" }, ["NoMissedUpdate"]),
+  row("C9x", "LazyCore", "can-fail", "fail", "noRetrack", { ...core, MaxOps: 3, Mut: "noRetrack" }, ["NoLostSubscription"]),
+  row("C10x", "LazyCore", "can-fail", "fail", "noParentBump", { ...core, MaxOps: 3, Mut: "noParentBump" }, ["NoMissedUpdate"]),
+  row("C11x", "LazyCore", "can-fail", "fail", "leakSub", { ...core, MaxOps: 3, Mut: "leakSub" }, ["NoLeakedSubscription"]),
+  row("C12x", "LazyCore", "can-fail", "fail", "zombie", { ...core, MaxOps: 3, Mut: "zombie" }, ["DeadNeverRuns"]),
+  row("C13x", "LazyCore", "can-fail", "fail", "noCutoff", { ...core, MaxOps: 3, MaxDepth: 0, Mut: "noCutoff" }, ["NoSpuriousRun"]),
+  row("C14x", "LazyCore", "can-fail", "fail", "noReconcile", { ...core, MaxOps: 4, Effects: ["e3"], Mut: "noReconcile" }, ["NoSpuriousRun"]),
+  row("C15x", "LazyCore", "can-fail", "fail", "dupQueue", { ...core, MaxOps: 4, Mut: "dupQueue" }, ["OncePerGeneration"]),
+  row("C16x", "LazyCore", "can-fail", "fail", "eager", { ...core, MaxOps: 3, Effects: ["e1"], Mut: "eager" }, ["Lazy"]),
+];
+
+if (import.meta.url === new URL(process.argv[1], "file:").href) {
+  const i = process.argv.indexOf("--json");
+  const jsonFile = i > 0 ? process.argv[i + 1] : undefined;
+  if (i > 0 && !jsonFile) throw new Error("--json needs a file name");
+  const only = process.argv.slice(2).find((a) => !a.startsWith("--") && a !== jsonFile);
+  const rows = ROWS.filter((r) => !only || r.module.includes(only) || r.id.includes(only));
+  if (!rows.length) throw new Error(`no row matches "${only}"`);
+  const results = [];
+  let bad = 0;
+  const t0 = Date.now();
+  for (const r of rows) {
+    const res = runTlc({ module: r.module, cfg: cfgText({ constants: r.constants, invariants: r.invariants }) });
+    const got = res.broken ? "ERROR" : res.ok ? "pass" : "fail";
+    const ok = got === r.expect;
+    if (!ok) bad++;
+    const trace = res.ok ? "" : traceActs(res.out).slice(1).map((a) => a.replace(/[<>" ]/g, "").replace(/,/g, ":")).join(" ");
+    results.push({ id: r.id, module: r.module, kind: r.kind, properties: r.invariants, config: r.what, expect: r.expect, got, violated: res.violated, states: res.distinct, seconds: res.seconds, trace, repro: r.repro });
+    console.log(`${ok ? "ok " : "BAD"} ${r.id.padEnd(5)} ${r.module.padEnd(11)} ${r.kind.padEnd(8)} ${got.padEnd(5)} ${String(res.distinct ?? "?").padStart(7)} states ${res.seconds.toFixed(1).padStart(5)} s  ${r.invariants.length > 3 ? r.invariants.length + " properties" : r.invariants.join(", ")}  [${r.what}]`);
+    if (!res.ok && !res.broken) console.log(`          ${res.violated} violated by: ${trace}`);
+    if (res.broken) console.log(res.out.split("\n").filter((l) => !l.startsWith("Picked up")).slice(-20).join("\n"));
+  }
+  if (jsonFile) writeFileSync(jsonFile, JSON.stringify(results, null, 2));
+  console.log(`run: ${rows.length} checks, ${bad} unexpected, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  process.exit(bad ? 1 : 0);
+}
