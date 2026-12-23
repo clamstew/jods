@@ -4,13 +4,17 @@ import { isComputed } from "../computed-value";
 import { Store, StoreState } from "./types";
 import { Signal } from "../../types";
 import {
+  callReaders,
   createSignal,
+  flushPendingComputedSubscribers,
   getCurrentSubscriber,
+  holdReaders,
   setCurrentSubscriber,
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
-import { getRawValue } from "./traps/helpers";
-import { STORE_CTX, bumpStoreGen } from "./store-meta";
+import { openWave, type SubscriptionContext } from "./subscription";
+import { getRawValue, writeKey } from "./traps/helpers";
+import { bumpStoreGen } from "./store-meta";
 import { debug } from "../../utils/debug";
 
 // Forward declaration for proxy to be used in getState_impl etc.
@@ -106,109 +110,77 @@ export const snapshotForSubscriber = <T extends StoreState>(
  */
 export const setState_impl = <T extends StoreState>(
   partial: Partial<T>,
-  signals: Map<string, Signal<any>>,
-  ck: Set<string>, // ck: definedComputedKeys
-  proxy: T & Store<T>, // Pass proxy
-  pb: { value: T }, // pb: previousStateContainer
-  sd: Map<any, Set<string>>, // sd: subscriberDeps
-  globals: Set<any>, // globals: allSubscribers
-  active: Set<any>, // active: activeSubscriptions
-  cbs: Map<any, () => void>, // cbs: subscriberCallbacks
+  sc: SubscriptionContext<T>, // sc: storeCtx
   target: T // proxy target kept in sync with signals (same as setTrap)
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
+  const { signals, ck, proxy, pb } = sc;
   const prevState = getState_impl(signals, ck, proxy);
-  pb.value = { ...prevState };
 
   const changedKeys = new Set<string>();
 
   // First, collect all changed keys but don't notify yet
-  for (const [key, value] of Object.entries(partial)) {
-    // Computed keys are not writable via setState (json() includes them).
-    // Assigning a new computed() is handled by the proxy set trap first.
-    if (ck.has(key)) {
-      if (process.env.NODE_ENV !== "production" && !isComputed(value)) {
-        const definition = Reflect.get(target, key);
-        if (
-          !(
-            isComputed(definition) &&
-            typeof (definition as any).set === "function"
-          )
-        ) {
-          debug.warn(
-            "store",
-            `setState ignored read-only computed key "${key}"`
-          );
+  const held = holdReaders(() => {
+    for (const [key, value] of Object.entries(partial)) {
+      // Computed keys are not writable via setState (json() includes them).
+      // Assigning a new computed() replaces the definition.
+      if (ck.has(key) && !isComputed(value)) {
+        if (process.env.NODE_ENV !== "production") {
+          const definition = Reflect.get(target, key);
+          if (
+            !(
+              isComputed(definition) &&
+              typeof (definition as any).set === "function"
+            )
+          ) {
+            debug.warn(
+              "store",
+              `setState ignored read-only computed key "${key}"`
+            );
+          }
         }
+        continue;
       }
-      continue;
+      const raw = getRawValue(value);
+      if (writeKey(sc, target, key, raw)) changedKeys.add(key);
     }
-    const raw = getRawValue(value);
-    let signal = signals.get(key);
-    if (!signal) {
-      // New property
-      signal = createSignal(raw, (proxy as any)[STORE_CTX]);
-      signals.set(key, signal);
-      Reflect.set(target, key, raw);
-      changedKeys.add(key); // Add to changedKeys because it's a new property
-    } else {
-      // Existing / tombstoned-after-delete — revive like setTrap so
-      // `"key" in store` and in-check computeds update after setState/history.
-      const wasDeleted = !!(signal[0] as any).__del; // __del: deleted tombstone
-      if (wasDeleted) {
-        delete (signal[0] as any).__del; // __del: deleted tombstone
-        (signal[0] as any).N = 1; // N: force write after revive
-      }
-      const currentValue = signal[0]();
-      if (wasDeleted || !Object.is(currentValue, raw)) {
-        signal[1](raw); // write(raw)
-        changedKeys.add(key);
-      }
-      Reflect.set(target, key, raw);
-    }
-  }
+  });
 
   if (!changedKeys.size) return null;
 
   // Bump before notify so json() inside setState subscribers sees the new gen.
-  const sc = (proxy as any)[STORE_CTX]; // sc: storeCtx
-  if (sc) bumpStoreGen(sc);
+  bumpStoreGen(sc);
 
+  // As in notifySubscribersForProxySet: a write made while these run builds on
+  // the new state.
   const currentState = getState_impl(signals, ck, proxy);
-
-  const notified = new Set();
+  pb.value = { ...currentState };
+  const close = openWave(sc, currentState, prevState);
   let firstError: unknown;
-  const run = (subscriber: any, snap: boolean) => {
-    if (!active.has(subscriber) || notified.has(subscriber)) return;
-    const callback = cbs.get(subscriber);
-    if (!callback && !(snap && typeof subscriber === "function")) return;
-    notified.add(subscriber);
-    try {
-      if (callback) callback();
-      else {
-        const sc = (proxy as any)[STORE_CTX];
-        const cur = ck.size
-          ? snapshotForSubscriber(currentState, proxy, ck)
-          : currentState;
-        subscriber(cur, (ck.size && sc?.pe) || prevState);
-        if (sc) sc.pe = cur;
+  try {
+    firstError = callReaders(held);
+    const notified = new Set();
+    const run = (subscriber: any) => {
+      if (!sc.active.has(subscriber) || notified.has(subscriber)) return;
+      notified.add(subscriber);
+      try {
+        sc.cbs.get(subscriber)?.();
+      } catch (e) {
+        firstError ??= e;
       }
-    } catch (e) {
-      firstError ??= e;
-    }
-  };
+    };
+    sc.sd.forEach((deps, subscriber) => {
+      for (const changedKey of changedKeys)
+        if (deps.has(changedKey)) return run(subscriber);
+    });
+    sc.globals.forEach(run);
 
-  for (const [subscriber, deps] of sd) {
-    for (const changedKey of changedKeys) {
-      if (deps.has(changedKey)) {
-        run(subscriber, false);
-        break;
-      }
-    }
+    // setState has its own loop, so it also delivers the trackers its writes
+    // flagged through a computed.
+    const error = flushPendingComputedSubscribers();
+    firstError ??= error;
+  } finally {
+    close();
   }
-  for (const subscriber of globals) run(subscriber, true);
-
-  // Re-read live state so a reentrant write during delivery is not overwritten.
-  pb.value = getState_impl(signals, ck, proxy);
 
   if (firstError !== undefined) throw firstError;
   return { changedKeys, prevState, currentState };

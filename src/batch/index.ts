@@ -22,20 +22,18 @@
 
 import type { Store, StoreState } from "../core/store";
 import { getState_impl } from "../core/store/state";
-import { isComputed, markAllComputedDirty } from "../core/computed-value";
+import { markAllComputedDirty } from "../core/computed-value";
 import {
   beginSignalNotificationDeferral,
   endSignalNotificationDeferral,
-  flushDeferredMarkDirtyCallbacks,
-  flushDeferredSignalNotifications,
+  callReaders,
+  flagPendingComputedSubscriber,
+  flushPendingComputedSubscribers,
   beginStoreQueues,
   endStoreQueues,
-  withStoreQueues,
 } from "../core/store/signal";
-import type { Subscriber } from "../types";
 import {
   STORE_CTX,
-  STORE_GEN,
   STORE_SNAP,
   bumpStoreGen,
   STORE_QUIET,
@@ -45,10 +43,12 @@ import { isPlainObject } from "../core/store/traps/helpers";
 import {
   batchStack,
   isBatchActive,
-  isBatchingStore,
   type BatchStoreContext,
 } from "../core/batch-hook";
-import type { SubscriptionContext } from "../core/store/subscription";
+import {
+  queueStoreTrackersForKey,
+  type SubscriptionContext,
+} from "../core/store/subscription";
 
 export { isBatchActive };
 
@@ -88,103 +88,110 @@ function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
 }
 
 /**
- * Nested writes mutate raw objects in place, so previous state needs its own
- * copy before the first one. Root-key writes only swap signal values, so a
- * batch without nested writes never pays for a copy of the store.
+ * Keep the state in `box[key]` as it is now. Nested writes change raw objects
+ * in place, so it gets its own copy before the first one. Root-key writes only
+ * swap signal values, so a batch without nested writes never copies the store.
+ * Returns the function that ends this.
  */
-function detachOnNestedWrite(sc: SubscriptionContext<any>): void {
-  sc.bd = () => { // bd: batchDetach
-    sc.bd = undefined;
-    sc.pb.value = detachBatchState(sc.pb.value);
+function keepState(sc: SubscriptionContext<any>, box: any, key: string) { // sc: subscriptionContext
+  const outer = sc.bd; // bd: batchDetach
+  let done = false;
+  sc.bd = () => {
+    if (done) return;
+    done = true;
+    box[key] = detachBatchState(box[key]);
+    outer?.();
+  };
+  return () => {
+    sc.bd = outer;
   };
 }
 
-function mergeNestedBatch(
-  child: (typeof batchStack)[number],
-  parent: (typeof batchStack)[number]
-): void {
-  child.changes.forEach((value, key) => parent.changes.set(key, value));
-}
+type Frame = (typeof batchStack)[number];
 
 function frameFor(sc: object) { // sc: subscriptionContext
   for (let i = batchStack.length; i--; )
     if (batchStack[i].sx.pc.sc === sc) return batchStack[i];
 }
 
-function finishFrame(frame: (typeof batchStack)[number], outer: boolean): void {
-  const parent = frameFor(frame.sx.pc.sc);
-  if (!outer && parent) return mergeNestedBatch(frame, parent);
-  if (frame.changes.size) applyBatchedChanges(frame.sx, frame.changes);
-  else {
-    frame.sx.pc.sc[STORE_QUIET] = false;
-    flushOuterBatchNotifications(frame.sx);
-  }
+function openQueues(sc: SubscriptionContext<any>): void { // sc: subscriptionContext
+  beginStoreQueues(sc);
+  beginSignalNotificationDeferral();
+  sc[STORE_QUIET] = true;
+  (sc as any).bq.u = keepState(sc, sc.pb, "value"); // bq: batchQueues; u: undo
 }
 
-function flushOuterBatchNotifications<T extends StoreState>(
-  sx: BatchStoreContext<T> // sx: batchStoreContext
-): void {
-  const { pc, proxy } = sx;
-  const { sc, signals, ck } = pc;
+function openFrame(sx: BatchStoreContext<any>): Frame { // sx: batchStoreContext
+  if (!frameFor(sx.pc.sc)) openQueues(sx.pc.sc); // sc: subscriptionContext
+  const frame = { changes: new Map(), sx };
+  batchStack.push(frame);
+  return frame;
+}
 
-  withStoreQueues(sc, () => {
-    flushDeferredMarkDirtyCallbacks();
-    markAllComputedDirty(proxy, ck);
+function finishFrame(frame: Frame, outer?: boolean): void {
+  const { sc, signals, ck, pb } = frame.sx.pc; // sc: subscriptionContext
+  // Inside a parent batch of this store, the parent delivers.
+  const parent = !outer && frameFor(sc);
+  if (parent) {
+    frame.changes.forEach((value, key) => parent.changes.set(key, value));
+    return;
+  }
 
-    bumpStoreGen(sc);
-    const previous = pc.pb.value;
-    const current = getState_impl(signals, ck, proxy);
-    pc.pb.value = current;
-    sc[STORE_SNAP] = { current, previous };
-
+  // Every subscriber runs. The first error is thrown after that.
+  let firstError: unknown;
+  const attempt = (work: () => void) => {
     try {
-      flushDeferredSignalNotifications();
-      if (sc.active.size) {
-        const notified = new Set<Subscriber<T>>();
-        const gen = sc[STORE_GEN];
-        const run = (sub: Subscriber<T>) => {
-          if (notified.has(sub) || !sc.active.has(sub)) return;
-          const callback = sc.cbs.get(sub);
-          notified.add(sub);
-          if (callback) {
-            if ((callback as any).__gen !== gen) callback(); // __gen: notify generation
-          } else if (typeof sub === "function") sub(current, previous);
-        };
-        for (const sub of sc.globals) run(sub);
-      }
-    } finally {
-      sc[STORE_SNAP] = null;
-      endSignalNotificationDeferral();
-      endStoreQueues(sc);
+      work();
+    } catch (e) {
+      firstError ??= e;
     }
-  });
-}
+  };
 
-function applyBatchedChanges<T extends StoreState>(
-  sx: BatchStoreContext<T>, // sx: batchStoreContext
-  changes: Map<string, any>
-): void {
-  const { pc, proxy } = sx;
-  const { sc: context } = pc;
-  const prevQuiet = context[STORE_QUIET];
-  context[STORE_QUIET] = true;
-
-  try {
-    for (const [key, value] of changes) {
-      if (!pc.ck.has(key)) continue;
-      const computedDefinition = pc.signals.get(key)?.[0]();
-      if (
-        isComputed(computedDefinition) &&
-        typeof (computedDefinition as any).set === "function"
-      ) {
-        (computedDefinition as any).set.call(proxy, value);
-      }
+  if (frame.changes.size) {
+    // Back on the stack, so what the setters write queues with the rest.
+    batchStack.push(frame);
+    for (const [key, value] of frame.changes) {
+      const definition: any = signals.get(key)?.[0]();
+      if (typeof definition?.set !== "function") continue;
+      attempt(() => definition.set.call(sc.proxy, value));
+      queueStoreTrackersForKey(sc, key);
     }
-    context[STORE_QUIET] = false;
-    flushOuterBatchNotifications(sx);
-  } finally {
-    context[STORE_QUIET] = prevQuiet;
+    batchStack.splice(batchStack.lastIndexOf(frame), 1);
   }
+
+  sc[STORE_QUIET] = false;
+  bumpStoreGen(sc); // before computeds run again: one may read json(store)
+  markAllComputedDirty(sc.proxy, ck);
+
+  // Close the queues before anyone runs: a subscriber that writes now starts
+  // an ordinary notify. Unless `fn` left a beginBatch() open: then these writes
+  // too wait for its commitBatch().
+  const queues = (sc as any).bq; // bq: batchQueues
+  queues.u(); // u: undo
+  endSignalNotificationDeferral();
+  endStoreQueues(sc);
+  if (frameFor(sc)) openQueues(sc);
+
+  const previous = pb.value;
+  const current = getState_impl(signals, ck, sc.proxy);
+  pb.value = current;
+  const close = sc.ow!(sc, current, previous);
+  // Subscribers may write too, and later ones still need `previous`.
+  const undo = keepState(sc, sc[STORE_SNAP], "previous");
+  try {
+    const readerError = callReaders(queues.p); // p: readers and trackers
+    firstError ??= readerError;
+    for (const sub of sc.globals) {
+      const callback = sc.cbs.get(sub);
+      if (callback) flagPendingComputedSubscriber(callback);
+    }
+    const error = flushPendingComputedSubscribers();
+    firstError ??= error;
+  } finally {
+    undo();
+    close();
+  }
+  if (firstError !== undefined) throw firstError;
 }
 
 /**
@@ -200,68 +207,34 @@ export function batch<T extends object, R>(
 ): R {
   const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
   const { sc: context } = sx.pc;
-  let keep = 0;
-  for (let i = batchStack.length; i--; ) if (batchStack[i].sx.pc.sc === context) keep++;
-  const isOuterBatch = !keep;
+  const isOuterBatch = !frameFor(context);
   const prevQuiet = context[STORE_QUIET];
-
-  if (isOuterBatch) detachOnNestedWrite(context);
-
-  const frame = { changes: new Map(), sx };
-  batchStack.push(frame);
-  context[STORE_QUIET] = true;
+  const depth = batchStack.length;
+  const frame = openFrame(sx);
 
   let result!: R;
   let error: unknown;
-
   try {
-    if (isOuterBatch) {
-      beginStoreQueues(context);
-      beginSignalNotificationDeferral();
-    }
     result = fn();
     if (!isOuterBatch) markAllComputedDirty(sx.proxy, sx.pc.ck);
   } catch (e) {
     error = e;
-  } finally {
-    if (isOuterBatch) context.bd = undefined; // bd: batchDetach
-    const i = batchStack.lastIndexOf(frame);
-    if (i >= 0) {
-      batchStack.splice(i, 1);
-      try {
-        finishFrame(frame, isOuterBatch);
-      } finally {
-        // Error paths can skip the normal flush; drop this store from the open-queue list.
-        if (isOuterBatch && !isBatchingStore(context) && (context as any).bq) { // bq: batchQueues
-          endSignalNotificationDeferral();
-          endStoreQueues(context);
-        }
-      }
-    }
-
-    if (isOuterBatch) context[STORE_QUIET] = prevQuiet;
-
-    if (error !== undefined) {
-      let depth = 0;
-      for (let n = batchStack.length; n--; )
-        if (batchStack[n].sx.pc.sc === context) depth++;
-      while (depth-- > keep)
-        for (let n = batchStack.length; n--; )
-          if (batchStack[n].sx.pc.sc === context) {
-            batchStack.splice(n, 1);
-            break;
-          }
-      if (!isBatchingStore(context)) {
-        context[STORE_QUIET] = prevQuiet;
-        if (isOuterBatch) {
-          endStoreQueues(context);
-          context.pb.value = getState_impl(sx.pc.signals, sx.pc.ck, sx.proxy);
-        }
-      }
-      throw error;
-    }
+    // Unwind what `fn` opened on this store and did not commit.
+    for (let i = batchStack.length; --i > depth; )
+      if (batchStack[i].sx.pc.sc === context) batchStack.splice(i, 1);
   }
 
+  const i = batchStack.lastIndexOf(frame);
+  if (i >= 0) {
+    batchStack.splice(i, 1);
+    try {
+      finishFrame(frame, isOuterBatch);
+    } catch (e) {
+      error ??= e;
+    }
+  }
+  if (isOuterBatch && !frameFor(context)) context[STORE_QUIET] = prevQuiet;
+  if (error !== undefined) throw error;
   return result;
 }
 
@@ -275,14 +248,8 @@ export function beginBatch<T extends object>(
 ): void {
   const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
   const { sc: context } = sx.pc;
-  if (!isBatchingStore(context)) {
-    detachOnNestedWrite(context);
-    context[STORE_QUIET0] = context[STORE_QUIET];
-    beginStoreQueues(context);
-    beginSignalNotificationDeferral();
-  }
-  context[STORE_QUIET] = true;
-  batchStack.push({ changes: new Map(), sx });
+  if (!frameFor(context)) context[STORE_QUIET0] = context[STORE_QUIET];
+  openFrame(sx);
 }
 
 /** Commit the innermost open batch and notify once at the outer commit. */
@@ -292,26 +259,11 @@ export function commitBatch(): void {
   const currentBatch = batchStack.pop()!;
   const ctx = currentBatch.sx;
   const { sc: context } = ctx.pc;
-  const parent = frameFor(context);
+  if (frameFor(context)) return finishFrame(currentBatch);
 
-  if (parent) {
-    mergeNestedBatch(currentBatch, parent);
-    return;
-  }
-
-  context.bd = undefined; // bd: batchDetach
   try {
-    if (currentBatch.changes.size) {
-      applyBatchedChanges(ctx, currentBatch.changes);
-    } else {
-      context[STORE_QUIET] = false;
-      flushOuterBatchNotifications(ctx);
-    }
+    finishFrame(currentBatch);
   } finally {
-    if ((context as any).bq) { // bq: batchQueues
-      endSignalNotificationDeferral();
-      endStoreQueues(context);
-    }
     if (context[STORE_QUIET0] !== undefined) {
       context[STORE_QUIET] = context[STORE_QUIET0];
       delete context[STORE_QUIET0];

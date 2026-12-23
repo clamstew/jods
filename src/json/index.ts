@@ -54,7 +54,7 @@ function deepClone(obj: any, vis = new WeakMap(), cp?: Path[], path?: Path): any
 }
 
 function sameSnapshot(a: any, b: any, seen?: WeakMap<object, any>): boolean {
-  if (a === b) return true;
+  if (Object.is(a, b)) return true;
   if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
   seen ??= new WeakMap();
   if (seen.get(a) === b) return true;
@@ -158,6 +158,7 @@ export function json<T extends StoreState>(
     const c: any = getCurrentSubscriber(); // c: currentSubscriber
     if (c) {
       c.__g = 1; // __g: global dependency flag
+      if (!c._j) Reflect.ownKeys(ctx.proxy); // tracks the key list; _j: jods store tracker
       if ((ctx as any).cbMap.get(c) === c) {
         c.rec = 1; // rec: recorded own-store dependency
         (ctx as any).globals.add(c);

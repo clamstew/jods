@@ -1,14 +1,16 @@
 import { StoreState } from "../types";
-import { debug, DebugCategory } from "../../../utils/debug";
-import {
-  getCurrentSubscriber,
-  flushPendingComputedSubscribers,
-} from "../signal";
+import { getCurrentSubscriber } from "../signal";
 import { getState_impl, setState_impl } from "../state";
 import { isComputed, type ComputedValue } from "../../computed-value";
 import { subscribe_impl } from "../subscription";
-import { ExtendedProxyContext, getRawValue } from "./helpers";
-import { STORE_QUIET } from "../store-meta";
+import {
+  ExtendedProxyContext,
+  getRawValue,
+  observe,
+  trackKey,
+  trackKeys,
+  trackOwn,
+} from "./helpers";
 
 export function getTrap<T extends StoreState>(
   context: ExtendedProxyContext<T>,
@@ -21,35 +23,18 @@ export function getTrap<T extends StoreState>(
     return Reflect.get(target, prop, receiver);
   }
 
-  const { signals, ck, sd, pb, inst, sc } = context;
+  const { signals, ck, inst, sc } = context;
 
-  // Ensure inst is set
-  if (!inst) {
-    return /^(getState|subscribe|setState|toJSON)$/.test(String(prop))
-      ? () => undefined
-      : Reflect.get(target, prop, receiver);
-  }
-
-  const { globals, cbs, active, cbMap } = sc;
-
-  const key = String(prop);
+  const key = prop;
   const currentSub = getCurrentSubscriber();
-  const trackOwn = (sub: typeof currentSub) => {
-    if (!sub) return false;
-    const actualSubscriber = cbMap.get(sub);
-    if (!actualSubscriber) return false;
-    const deps = sd.get(actualSubscriber) || new Set<string>();
-    deps.add(key);
-    sd.set(actualSubscriber, deps);
-    (sub as any).rec = 1; // rec: recorded own-store dependency
-    return true;
-  };
 
   // #91: computed keys before API method checks / signal / makeReactive.
   if (ck.has(key)) {
     const def = (target as any)[key];
     if (isComputed(def)) {
-      trackOwn(currentSub);
+      // The signal tells readers outside this store about a new definition.
+      if (currentSub && !trackOwn(sc, currentSub, key))
+        observe(signals.get(key)!, currentSub);
       return (def as ComputedValue<any, any>)(inst);
     }
     return def;
@@ -63,7 +48,8 @@ export function getTrap<T extends StoreState>(
       const c: any = getCurrentSubscriber(); // c: currentSubscriber
       if (c) {
         c.__g = c.rec = 1; // __g: global dependency flag; rec: recorded own-store dependency
-        if (cbMap.get(c) === c) globals.add(c);
+        if (sc.cbMap.get(c) === c) sc.globals.add(c);
+        if (!c._j) trackKeys(sc); // _j: jods store tracker
       }
       return getState_impl(signals, ck, inst);
     };
@@ -73,74 +59,33 @@ export function getTrap<T extends StoreState>(
       subscribe_impl(subscriber, sc, options);
 
   if (key === "setState")
-    return (partialState: any) => {
-      try {
-        if (partialState) {
-          const quiet = sc[STORE_QUIET];
-          sc[STORE_QUIET] = true;
-          try {
-            for (const k in partialState)
-              if (isComputed(partialState[k])) (inst as any)[k] = partialState[k];
-          } finally {
-            sc[STORE_QUIET] = quiet;
-          }
-        }
-        return setState_impl(
-          partialState, signals, ck, inst, pb, sd, globals, active, cbs, target
-        );
-      } finally {
-        // setState writes signals (markDirty may flag `.__pc`) but notifies via
-        // its own sd/globals loop. Always flush — including when a subscriber
-        // throws mid-notify — so pending computed trackers are not delivered on
-        // a later unrelated write.
-        flushPendingComputedSubscribers();
-      }
-    };
+    return (partialState: any) => setState_impl(partialState, sc, target);
 
   if (key === "toJSON")
     return () => JSON.parse(JSON.stringify(inst.getState()));
 
-  let signal = signals.get(key);
-  if (!signal) {
-    // Computed recompute reading a deleted/missing key — stay dirty so a
-    // later re-add re-subscribes markDirty to the new signal.
-    if ((currentSub as any)?.__m) (currentSub as any).__miss = 1; // __m: markDirty brand; __miss: recompute saw missing key
-    if (key in target) {
-      const raw = (target as any)[key];
-      if (typeof raw === "function" && !Object.hasOwn(target, key))
-        return raw;
-      return getRawValue(Reflect.get(target, prop, receiver));
-    }
-    return undefined;
-  }
+  const signal = signals.get(key);
+  if (!signal)
+    return key in target ? getRawValue((target as any)[key]) : trackKey(sc, key);
 
   const valueFromSignal = signal[0]();
 
   if (isComputed(valueFromSignal)) {
     // Track computed key dependency; invoke even during recompute (#91 review).
-    trackOwn(currentSub);
+    if (currentSub) trackOwn(sc, currentSub, key);
     return (valueFromSignal as ComputedValue<any, any>)(inst);
   }
 
   // #91: during computed recompute, skip proxy bookkeeping. markDirty still
   // registers via signal read; primitives skip makeReactive.
-  if (currentSub && !(currentSub as any).__m) { // __m: markDirty brand
-    if (trackOwn(currentSub)) {
-      debug.log(
-        "store" as DebugCategory,
-        `Subscriber for ${key} now tracking: YES (via proxy get signal)`
-      );
-    } else if ((currentSub as any)._j) { // _j: jods store tracker
-      const sub = currentSub as any;
-      const subs = (signal[0] as any).subscribers;
-      subs.add(sub.__fw || sub); // __fw: foreign wrapper
-      (sub._fx || (sub._fx = new Set())).add(subs); // _fx: foreign subscription sets
-    }
-  }
+  // __m: markDirty brand
+  if (currentSub && !(currentSub as any).__m && !trackOwn(sc, currentSub, key))
+    observe(signal, currentSub);
 
   return valueFromSignal === null || typeof valueFromSignal !== "object"
     ? valueFromSignal
-    : context.makeReactive(valueFromSignal, () => {
+    : context.seenProxy(valueFromSignal, key) ||
+        context.makeReactive(valueFromSignal, () => {
         const sig = signals.get(key);
         if (sig) {
           (sig[0] as any).N = 1; // N: force write after revive

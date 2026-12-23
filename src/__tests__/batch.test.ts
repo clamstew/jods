@@ -581,6 +581,27 @@ describe("batch operations", () => {
     }
   });
 
+  it("keeps previous state when a subscriber writes nested data", () => {
+    const s = store({ x: 0, o: { n: 0 }, list: [1] });
+    const seen: unknown[] = [];
+    s.subscribe((cur, prev) => void seen.push([prev!.o.n, prev!.list.length, cur.x]), {
+      skipInitialCall: true,
+    });
+    s.subscribe(() => {
+      if (s.x !== 1 || s.o.n) return;
+      s.o.n = 9;
+      s.list.push(2);
+    });
+    s.subscribe((_cur, prev) => void seen.push([prev!.o.n, prev!.list.length]), {
+      skipInitialCall: true,
+    });
+    batch(s, () => {
+      s.x = 1;
+    });
+    expect(seen[0]).toEqual([0, 1, 1]);
+    expect(seen).toContainEqual([0, 1]);
+  });
+
   it("reports the pre-write value after setState in the same batch", () => {
     const s = store({ a: 0, rows: [{ n: 1 }] });
     let prev: unknown;
