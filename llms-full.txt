@@ -34,7 +34,7 @@ jods is a tiny state management library designed to be simple, flexible, and pow
 - 🧪 Diff detection baked in
 - 🧩 Framework agnostic, but integrates well with React/Preact/Remix
 
-Optional subpaths keep unused features out of your bundle: `jods/history`, `jods/persist`, `jods/persist/local`, `jods/persist/session`, `jods/persist/indexeddb`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, and more.
+Optional subpaths keep unused features out of your bundle: `jods/history`, `jods/persist`, `jods/persist/local`, `jods/persist/session`, `jods/persist/indexeddb`, `jods/batch`, `jods/i18n`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, and more.
 
 ### 📦 Installation
 
@@ -1568,6 +1568,42 @@ cart.total = 30;
 commitBatch();
 ```
 
+#### 🌍 `i18n(state)` (`jods/i18n`)
+
+Opt-in localization helper. Bind a translator to an ordinary store (or plain object) that holds `locale`, optional `fallback`, and `messages` loaded from JSON per locale. Import from `jods/i18n` so unused apps pay 0 bytes on the main entry.
+
+**Parameters:**
+
+| Name    | Type        | Description                                      |
+| ------- | ----------- | ------------------------------------------------ |
+| `state` | `I18nState` | `{ locale, fallback?, messages }` store or object |
+
+**Returns:** A callable `t(key, values?)` with `number`, `currency`, `date`, `relativeTime`, and `list` helpers backed by `Intl`.
+
+**Example:**
+
+```js
+import { store } from "jods";
+import { i18n } from "jods/i18n";
+import en from "./locales/en.json";
+import es from "./locales/es.json";
+
+const i18nStore = store({
+  locale: "en",
+  fallback: "en",
+  messages: { en, es },
+});
+const t = i18n(i18nStore);
+
+t("hello", { name: "Ada" });
+t("cart.items", { count: 3 });
+t.currency(19.99, "USD");
+
+i18nStore.locale = "es"; // reactive readers of t() update
+```
+
+For message JSON shape, plurals, and framework usage, see [Localization](/i18n).
+
 #### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
 Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Lean browser-only helpers live at `jods/persist/local`, `jods/persist/session`, and `jods/persist/indexeddb`. `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. Rehydration skips `__proto__`, `constructor`, and `prototype` keys. General REST/CRUD stays with `fetch`.
@@ -1877,7 +1913,8 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | `render()` | Patch from the **live** store, return `html\`...\`` / another `Symbol.for("jods.render")` value, or return a `Node` / `Node[]` to mount with `replaceChildren`. `undefined` keeps an imperative paint. `null` / `false` clear `this.root` (try/catch + spin cap of 8) |
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
-| `onconnect` / `ondisconnect` | Outside resources (window listeners, timers). Listener-only `onconnect()` keeps a hydrate skip; store, prop, or attribute writes inside it commit. |
+| `signal` | Connect-scoped `AbortSignal`. Created lazily on the first read while connected, aborted on disconnect, and replaced with a fresh signal on reconnect. Read it in `onconnect()` or an event handler. A read before connect, inside `build()`, or after disconnect returns an already-aborted signal and warns in development (**0 B** in production). A `static props` key named `signal` replaces it, but TypeScript no longer lets a subclass declare a member with that name. |
+| `onconnect` / `ondisconnect` | Outside resources (window listeners, timers). Listener-only `onconnect()` keeps a hydrate skip; store, prop, or attribute writes inside it commit. Prefer `this.signal` for listeners and `fetch()` so they abort on disconnect. |
 | `static define(tag)` | Prefer after the class body. Registers the subclass tag and returns the constructor. No-ops if the tag is already registered or `customElements` is missing (HMR / SSR safe). For `static { this.define(tag); }`, place it below `static props` and `static shadow`; development warns if reversed (**0 B** in production). |
 | `define(name, Class)` | `customElements.define` that no-ops if already registered |
 
@@ -2826,6 +2863,30 @@ onUpdate(todoStore, (newState) => {
 addTask("Learn jods");
 addTask("Build an app");
 ```
+
+### 🌍 Localization (`jods/i18n`)
+
+Load plain JSON catalogs per locale into an ordinary store, then call `t` during render:
+
+```ts
+import { store } from "jods";
+import { i18n } from "jods/i18n";
+import en from "./locales/en.json";
+import es from "./locales/es.json";
+
+const i18nStore = store({
+  locale: "en",
+  fallback: "en",
+  messages: { en, es },
+});
+const t = i18n(i18nStore);
+
+t("hello", { name: "Ada" });
+t.currency(19.99, "USD");
+i18nStore.locale = "es";
+```
+
+See [Localization](/i18n) and `examples/i18n-example.ts` in the repo.
 
 ### 💿 Remix Integration
 
@@ -10651,7 +10712,7 @@ What `JodsElement` does for you on every path:
 - **subscribe / unsubscribe**: wired in `connectedCallback` / `disconnectedCallback`. Explicit `store` / `stores` remain supported for custom stores and for stores that should repaint even when a given render does not read them.
 - **batching**: store notifications route through `update()`, and several sync writes or observed attributes coalesce into one microtask render.
 
-Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers), not for DOM setup.
+Use `onconnect` / `ondisconnect` for outside resources (window listeners, timers), not for DOM setup. Prefer `this.signal` in `onconnect()` so those listeners and `fetch()` calls abort automatically on disconnect.
 
 ### Tutorial {#tutorial}
 
@@ -11156,9 +11217,9 @@ Gzip sizes from [Bundle Size](https://jods.run/bundle-size.md). Unused optional 
 
 | Choice | Gzip | Use when |
 | --- | --- | --- |
-| `jods/html` | **4.82 kB** with `jods/element`, **3.07 kB** standalone | Recommended default - familiar Lit-style HTML |
-| `jods/h` | **2.21 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
-| Plain `jods/element` | **1.96 kB** | Manual DOM bindings, no markup helper |
+| `jods/html` | **4.82 kB** with `jods/element`, **3.04 kB** standalone | Recommended default - familiar Lit-style HTML |
+| `jods/h` | **2.23 kB** with `jods/element`, **401 B** standalone | Smaller drop-in swap for minimal bundles / coding agents |
+| Plain `jods/element` | **1.99 kB** | Manual DOM bindings, no markup helper |
 | `jods/list` | **+554 B** | Keyed rows that keep focus and DOM identity |
 | Shadow DOM / `static props` | (in `jods/element`) | Encapsulation and parent-to-child props |
 | Plain `HTMLElement` | **0 B** | Zero dependency on `jods/element` |
@@ -11355,7 +11416,7 @@ Lifecycle details, multi-store notes, recipes, and escape hatches.
 ```
 first connect:  build(root) → onconnect → subscribe → render (sync)
 store change:   schedule → render (one microtask)
-disconnect:     unsubscribe → ondisconnect
+disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
@@ -11458,18 +11519,17 @@ update() {
 
 ##### `AbortSignal` cleanup
 
+`this.signal` is a connect-scoped `AbortSignal`. `JodsElement` creates the controller lazily on the first read while the element is connected, aborts it on disconnect, right after `ondisconnect()`, and returns a fresh signal after reconnect. Pass it to `addEventListener`, `fetch`, `scheduler.postTask`, or `signal.addEventListener("abort", cleanup)`.
+
 ```js
 onconnect() {
-  this.ac = new AbortController();
-  window.addEventListener("resize", () => this.update(), {
-    signal: this.ac.signal,
-  });
-  fetch("/api", { signal: this.ac.signal });
-}
-ondisconnect() {
-  this.ac.abort();
+  const { signal } = this;
+  window.addEventListener("resize", () => this.update(), { signal });
+  fetch("/api", { signal });
 }
 ```
+
+Read `this.signal` in `onconnect()` or an event handler. A read before connect, inside `build()`, or after disconnect returns an already-aborted signal and logs a development warning (stripped from production builds). A `static props` key named `signal` replaces it, but TypeScript no longer lets a subclass declare a member with that name. Assigning `this.signal = ...` yourself throws, because it is read-only. Keep each `JodsElement` class in its own file.
 
 ##### `adoptedStyleSheets`
 
@@ -14511,10 +14571,11 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | Core `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | Full main `jods` | `import * from "jods"` | 6.69 kB | - |
 | `jods/batch` | `jods/batch` | 1.74 kB | - |
-| `jods/element` | `jods/element` | 1.96 kB | - |
+| `jods/element` | `jods/element` | 1.99 kB | - |
 | `jods/h` | `jods/h` | 401 B | - |
 | `jods/html` | `jods/html` | 3.04 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
+| `jods/i18n` | `jods/i18n` | 624 B | - |
 | `jods/history` | `jods/history` | 3.27 kB | - |
 | `jods/persist` | `jods/persist` | 4.62 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 741 B | - |
@@ -14524,13 +14585,13 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | `jods/sync` | `jods/sync` | 5.25 kB | - |
 | `jods/stream` | `jods/stream` | 3.28 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
-| `jods/react` | `jods/react` | 10.17 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.97 kB | `preact` |
+| `jods/react` | `jods/react` | 10.18 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.98 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
 | `jods/react-router` | `jods/react-router` | 14.14 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
+`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/i18n` ≤ **1 kB**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
 :::
 
 ### 🧩 Mix and match
@@ -14569,7 +14630,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**10.17 kB**, React itself not counted) + persist (**4.62 kB**) + history (**3.27 kB**), on top of the core store you already use.
+React binding (**10.18 kB**, React itself not counted) + persist (**4.62 kB**) + history (**3.27 kB**), on top of the core store you already use.
 
 #### Full-stack React Router / Remix
 
@@ -15024,6 +15085,168 @@ A **Dynamics System** is more than just a state container - it's a living model 
 The days of complex state management are coming to an end. 🎬
 
 👋 Welcome to the era of Dynamics Systems, where your objects come alive. 🐿️ 🦆
+
+---
+
+## 🌍 Localization (`jods/i18n`)
+
+## 🌍 Localization (`jods/i18n`)
+
+Opt-in localization for jods apps. Locale and message dictionaries live in an **ordinary jods store** (plain JSON-serializable state). Helpers wrap built-in `Intl` APIs. Unused apps pay **0 B** on the main `jods` entry.
+
+```js
+import { i18n } from "jods/i18n";
+```
+
+### Why a store?
+
+jods is a plain-object state primitive. Keeping `locale` and `messages` in a store means:
+
+- Components that call `t(...)` during render re-read translations when the locale changes
+- `json(i18nStore)` snapshots cleanly for SSR, persist, or sync
+- Message catalogs stay ordinary JSON files per locale (`en.json`, `es.json`, `fr.json`)
+
+### Setup
+
+Load JSON catalogs and put them on a store. Bundlers such as Vite import JSON as shown:
+
+`locales/en.json`:
+
+```json
+{
+  "hello": "Hello, {name}!",
+  "cart": {
+    "items": {
+      "one": "{count} item",
+      "other": "{count} items"
+    }
+  }
+}
+```
+
+`locales/es.json`:
+
+```json
+{
+  "hello": "¡Hola, {name}!",
+  "cart": {
+    "items": {
+      "one": "{count} artículo",
+      "other": "{count} artículos"
+    }
+  }
+}
+```
+
+```js
+import { store } from "jods";
+import { i18n } from "jods/i18n";
+import en from "./locales/en.json";
+import es from "./locales/es.json";
+
+export const i18nStore = store({
+  locale: "en",
+  fallback: "en",
+  messages: { en, es },
+});
+
+export const t = i18n(i18nStore);
+```
+
+In TypeScript, write `store<I18nState>({ ... })` if you add locales later.
+
+Switch language by writing the store:
+
+```js
+i18nStore.locale = "es";
+```
+
+### API
+
+#### `i18n(state)`
+
+Returns a callable translator bound to `state.locale`, `state.fallback`, and `state.messages`.
+
+| Method | Description |
+| --- | --- |
+| `t(key, values?)` | Look up a dotted key, interpolate `{name}` tokens, resolve plurals via `values.count` |
+| `t.number(value, options?)` | `Intl.NumberFormat` |
+| `t.currency(value, currency, options?)` | Currency `NumberFormat` |
+| `t.date(value, options?)` | `Intl.DateTimeFormat` |
+| `t.relativeTime(value, unit, options?)` | `Intl.RelativeTimeFormat` |
+| `t.list(values, options?)` | `Intl.ListFormat` |
+
+Missing keys try `fallback`, then return the key string.
+
+Name locales with tags that `Intl` knows, such as `en` or `pt-BR`, not `pt_BR`. An object with a text `other` is read as plural forms, so do not name an ordinary message `other` inside a group.
+
+#### Plurals
+
+Store plural forms as a JSON object with `Intl.PluralRules` categories. Pass `count` in the values object:
+
+```js
+t("cart.items", { count: 1 }); // "1 item"
+t("cart.items", { count: 3 }); // "3 items"
+```
+
+#### Formatting
+
+```js
+t.number(1234.5);
+t.currency(19.99, "USD");
+t.date(new Date(), { dateStyle: "medium" });
+t.relativeTime(-1, "day");
+t.list(["Ada", "Grace"]);
+```
+
+### Reactive reads
+
+Call `t` (and the format helpers) **while rendering** so the active locale is read on the live store proxy.
+
+#### Web Components
+
+```js
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { i18nStore, t } from "./i18n-store";
+
+class XGreeting extends JodsElement {
+  render() {
+    return html`
+      <p>${t("hello", { name: "Ada" })}</p>
+      <p>${t.currency(19.99, "USD")}</p>
+      <button @click=${() => (i18nStore.locale = "es")}>ES</button>
+    `;
+  }
+}
+XGreeting.define("x-greeting");
+```
+
+`JodsElement` auto-tracks store reads during `render()`, so changing `i18nStore.locale` repaints translated text. Prefer translating in `render()` (or another tracked update path), not as a one-shot write in `build()`.
+
+#### React / Preact
+
+Subscribe to the i18n store so the component re-renders when `locale` changes, then call the module-level `t`:
+
+```jsx
+import { useJods } from "jods/react";
+import { i18nStore, t } from "./i18n-store";
+
+function Greeting({ name }) {
+  useJods(i18nStore);
+  return <h1>{t("hello", { name })}</h1>;
+}
+```
+
+Or bind `i18n` to the snapshot from `useJods(i18nStore)` each render.
+
+### Message data
+
+Keep UI copy in locale JSON. Keep domain state as keys or structured data, and translate at render time with `t(...)`, so a locale switch does not leave English (or any single language) frozen inside other stores.
+
+### Bundle size
+
+`jods/i18n` is a separate entry. Importing it does not change the main `{ store }` budget. See [Bundle size](https://jods.run/bundle-size.md).
 
 ---
 

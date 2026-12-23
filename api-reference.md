@@ -304,6 +304,42 @@ cart.total = 30;
 commitBatch();
 ```
 
+### 🌍 `i18n(state)` (`jods/i18n`)
+
+Opt-in localization helper. Bind a translator to an ordinary store (or plain object) that holds `locale`, optional `fallback`, and `messages` loaded from JSON per locale. Import from `jods/i18n` so unused apps pay 0 bytes on the main entry.
+
+**Parameters:**
+
+| Name    | Type        | Description                                      |
+| ------- | ----------- | ------------------------------------------------ |
+| `state` | `I18nState` | `{ locale, fallback?, messages }` store or object |
+
+**Returns:** A callable `t(key, values?)` with `number`, `currency`, `date`, `relativeTime`, and `list` helpers backed by `Intl`.
+
+**Example:**
+
+```js
+import { store } from "jods";
+import { i18n } from "jods/i18n";
+import en from "./locales/en.json";
+import es from "./locales/es.json";
+
+const i18nStore = store({
+  locale: "en",
+  fallback: "en",
+  messages: { en, es },
+});
+const t = i18n(i18nStore);
+
+t("hello", { name: "Ada" });
+t("cart.items", { count: 3 });
+t.currency(19.99, "USD");
+
+i18nStore.locale = "es"; // reactive readers of t() update
+```
+
+For message JSON shape, plurals, and framework usage, see [Localization](/i18n).
+
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
 Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Lean browser-only helpers live at `jods/persist/local`, `jods/persist/session`, and `jods/persist/indexeddb`. `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. Rehydration skips `__proto__`, `constructor`, and `prototype` keys. General REST/CRUD stays with `fetch`.
@@ -613,7 +649,8 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | `render()` | Patch from the **live** store, return `html\`...\`` / another `Symbol.for("jods.render")` value, or return a `Node` / `Node[]` to mount with `replaceChildren`. `undefined` keeps an imperative paint. `null` / `false` clear `this.root` (try/catch + spin cap of 8) |
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
-| `onconnect` / `ondisconnect` | Outside resources (window listeners, timers). Listener-only `onconnect()` keeps a hydrate skip; store, prop, or attribute writes inside it commit. |
+| `signal` | Connect-scoped `AbortSignal`. Created lazily on the first read while connected, aborted on disconnect, and replaced with a fresh signal on reconnect. Read it in `onconnect()` or an event handler. A read before connect, inside `build()`, or after disconnect returns an already-aborted signal and warns in development (**0 B** in production). A `static props` key named `signal` replaces it, but TypeScript no longer lets a subclass declare a member with that name. |
+| `onconnect` / `ondisconnect` | Outside resources (window listeners, timers). Listener-only `onconnect()` keeps a hydrate skip; store, prop, or attribute writes inside it commit. Prefer `this.signal` for listeners and `fetch()` so they abort on disconnect. |
 | `static define(tag)` | Prefer after the class body. Registers the subclass tag and returns the constructor. No-ops if the tag is already registered or `customElements` is missing (HMR / SSR safe). For `static { this.define(tag); }`, place it below `static props` and `static shadow`; development warns if reversed (**0 B** in production). |
 | `define(name, Class)` | `customElements.define` that no-ops if already registered |
 

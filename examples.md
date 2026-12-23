@@ -376,6 +376,30 @@ addTask("Learn jods");
 addTask("Build an app");
 ```
 
+## 🌍 Localization (`jods/i18n`)
+
+Load plain JSON catalogs per locale into an ordinary store, then call `t` during render:
+
+```ts
+import { store } from "jods";
+import { i18n } from "jods/i18n";
+import en from "./locales/en.json";
+import es from "./locales/es.json";
+
+const i18nStore = store({
+  locale: "en",
+  fallback: "en",
+  messages: { en, es },
+});
+const t = i18n(i18nStore);
+
+t("hello", { name: "Ada" });
+t.currency(19.99, "USD");
+i18nStore.locale = "es";
+```
+
+See [Localization](/i18n) and `examples/i18n-example.ts` in the repo.
+
 ## 💿 Remix Integration
 
 jods provides a first-class integration with 💿 Remix that simplifies state management across server and client. The integration combines loaders, actions, schema validation, and reactive client state.

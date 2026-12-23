@@ -3,7 +3,8 @@
 > Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React/Preact/Remix integrations.
 
 Optional modules are separate import paths so unused features add 0 bytes.
-Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (3.07 kB gzip), then plain jods/element (1.96 kB gzip).
+Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (3.07 kB gzip), then plain jods/element (1.99 kB gzip).
+JodsElement.signal is a lazy connect-scoped AbortSignal. It aborts on disconnect and a reconnect gets a fresh signal. Read it in onconnect() or an event handler.
 JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.
 JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.
 Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed (0 B in production). Both return the subclass constructor (no-op if already registered).
@@ -35,6 +36,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - `jods/html`: `html`, `render`
 - `jods/list`: `reconcileList`
 - `jods/batch`: `batch`, `beginBatch`, `commitBatch`, `isBatchActive`
+- `jods/i18n`: `i18n`
 
 
 ## Table of Contents
@@ -71,6 +73,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - [Bundle Size](https://jods.run/bundle-size.md): Measured gzipped sizes for every jods entry point, and how to mix and match subpath imports
 - [Comparison](https://jods.run/comparison.md): How jods compares to other state management and reactivity libraries
 - [What is a Dynamics System?](https://jods.run/dynamics-system.md): Understanding jods as a JavaScript Object Dynamics System
+- [🌍 Localization (`jods/i18n`)](https://jods.run/i18n.md): Opt-in localization for jods apps. Locale and message dictionaries live in an **ordinary jods store** (plain JSON-serializable state). Helpers wrap...
 - [Maintainer's Guide](https://jods.run/maintainers-guide.md): This guide outlines all the places that need to be updated when adding a new feature to jods.
 - [Migrating to 2.0](https://jods.run/migration-2.0.md): Breaking import-path changes and new features in jods 2.0
 - [The Philosophy Behind Remixing Remix](https://jods.run/philosophy/remix-philosophy.md): How jods brings Rails-like conventions to Remix for a more seamless full-stack experience
