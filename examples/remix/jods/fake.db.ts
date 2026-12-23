@@ -33,3 +33,25 @@ class FakeDB {
 }
 
 export const db = new FakeDB();
+
+// What each user saved. The server does not keep store state between requests,
+// so handlers save it here and loaders read it back.
+const saved = new Map<string, unknown>();
+
+// A real app would read a signed session cookie.
+const userOf = (request: Request) =>
+  /(?:^|;\s*)userId=([^;]+)/.exec(request.headers.get("Cookie") ?? "")?.[1];
+
+/** One kind of record per user. Visitors without a user id have none. */
+export const userRecord = <T>(kind: string) => ({
+  get(request: Request): T | undefined {
+    const user = userOf(request);
+    return user ? (saved.get(`${kind}:${user}`) as T | undefined) : undefined;
+  },
+  set(request: Request, value: T): T {
+    const user = userOf(request);
+    if (!user) throw new Error("Sign in first");
+    saved.set(`${kind}:${user}`, value);
+    return value;
+  },
+});
