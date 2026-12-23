@@ -119,3 +119,56 @@ export function edgeCover({ edges, init }) {
   }
   return walks;
 }
+
+const sortKeys = (o) => Array.isArray(o) ? o.map(sortKeys) : o && typeof o === "object" ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, sortKeys(o[k])])) : o;
+export const canon = (o) => JSON.stringify(sortKeys(o));
+
+// Drives an implementation through every transition of the model's state
+// graph.  `makeWorld(constants)` returns { step(act), view() } (either may
+// be async); `modelView(state)` projects a model state onto what view()
+// reports.  Returns { divergence: null | string, states, edges, walks, steps }.
+export async function replay({ module, constants, makeWorld, modelView }) {
+  const g = stateGraph(module, constants);
+  const walks = edgeCover(g);
+  let steps = 0, edges = 0;
+  for (const out of g.edges.values()) edges += out.length;
+  const stats = () => ({ states: g.nodes.size, edges, walks: walks.length, steps });
+  for (const walk of walks) {
+    const w = await makeWorld(constants);
+    const got0 = canon(await w.view()), want0 = canon(modelView(g.nodes.get(g.init)));
+    if (got0 !== want0) return { divergence: `in the initial state\n  model ${want0}\n  code  ${got0}`, ...stats() };
+    const acts = [];
+    for (const id of walk) {
+      const st = g.nodes.get(id);
+      acts.push(st.act.join(":"));
+      try { await w.step(st.act); } catch (e) { return { divergence: `after ${acts.join(" ")}\n  the code cannot take the step: ${e.message}`, ...stats() }; }
+      steps++;
+      const got = canon(await w.view()), want = canon(modelView(st));
+      if (got !== want) return { divergence: `after ${acts.join(" ")}\n  model ${want}\n  code  ${got}`, ...stats() };
+    }
+  }
+  return { divergence: null, ...stats() };
+}
+
+// Runs the configurations that must conform and, with --self-test, the
+// deliberately wrong ones that must be caught.  Exits 1 on any surprise.
+export async function conformance(name, { module, makeWorld, modelView, configs, wrong }) {
+  let failed = false;
+  const t0 = Date.now();
+  for (const [label, constants] of configs) {
+    const t = Date.now();
+    const r = await replay({ module, constants, makeWorld, modelView });
+    console.log(`${r.divergence ? "DIVERGED" : "ok      "} ${label.padEnd(18)} ${r.states} states, ${r.edges} transitions, ${r.steps} JS steps, ${((Date.now() - t) / 1000).toFixed(1)} s`);
+    if (r.divergence) { failed = true; console.log("  " + r.divergence.split("\n").join("\n  ")); }
+  }
+  if (process.argv.includes("--self-test")) {
+    for (const [label, constants] of wrong) {
+      const r = await replay({ module, constants, makeWorld, modelView });
+      console.log(`${r.divergence ? "caught  " : "MISSED  "} wrong model: ${label} (after ${r.steps} JS steps)`);
+      if (!r.divergence) failed = true;
+      else console.log("  " + r.divergence.split("\n").join("\n  "));
+    }
+  }
+  console.log(`${name}: ${failed ? "FAILED" : "passed"} in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  process.exit(failed ? 1 : 0);
+}

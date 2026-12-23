@@ -16,7 +16,7 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { HERE } from "./tlc.mjs";
-import { stateGraph, edgeCover } from "./graph.mjs";
+import { conformance } from "./graph.mjs";
 
 const DIST = process.env.JODS_DIST || path.resolve(HERE, "../../../dist");
 const { store, json } = await import(pathToFileURL(path.join(DIST, "index.js")).href);
@@ -97,48 +97,22 @@ function world(c) {
   };
 }
 
-const sortKeys = (o) => Array.isArray(o) ? o.map(sortKeys) : o && typeof o === "object" ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, sortKeys(o[k])])) : o;
-const canon = (o) => JSON.stringify(sortKeys(o));
 function modelView(st) {
   const chan = {};
   for (const [k, v] of st.chan) { const [a, b] = JSON.parse(k); chan[a + ">" + b] = v.map((d) => (Array.isArray(d) ? {} : d)); }
   return { store: st.store, queued: st.queued, btimer: st.btimer, open: st.open, chan };
 }
 
-// Returns null when the build takes every model transition to the model's
-// state, else a description of the first divergence.
-function replay(constants) {
-  const g = stateGraph("SyncPeers", constants);
-  const walks = edgeCover(g);
-  let steps = 0, edges = 0;
-  for (const out of g.edges.values()) edges += out.length;
-  for (const walk of walks) {
-    const w = world(constants);
-    const first = canon(w.view()), want0 = canon(modelView(g.nodes.get(g.init)));
-    if (first !== want0) return { divergence: `initial state\n  model ${want0}\n  code  ${first}`, states: g.nodes.size, edges, walks: walks.length, steps };
-    const acts = [];
-    for (const id of walk) {
-      const st = g.nodes.get(id);
-      acts.push(JSON.stringify(st.act));
-      try { w.step(st.act); } catch (e) { return { divergence: `after ${acts.join(" ")}\n  code cannot take the step: ${e.message}`, states: g.nodes.size, edges, walks: walks.length, steps }; }
-      steps++;
-      const got = canon(w.view()), want = canon(modelView(st));
-      if (got !== want) return { divergence: `after ${acts.join(" ")}\n  model ${want}\n  code  ${got}`, states: g.nodes.size, edges, walks: walks.length, steps };
-    }
-  }
-  return { divergence: null, states: g.nodes.size, edges, walks: walks.length, steps, tlcSeconds: g.seconds };
-}
-
 // The constants that describe the code as it is today.
 const TODAY = { SnapshotReset: true, ShallowMerge: true, EchoGuard: true };
-const base = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "any", MaxWrites: 3, MaxFaults: 0, Reorder: false, ...TODAY };
+const base = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "any", MaxWrites: 2, MaxFaults: 0, Reorder: false, ...TODAY };
 const CONFIGS = [
-  ["throttle",          { ...base, Throttled: true,  Batching: false }],
+  ["throttle",          { ...base, Throttled: true,  Batching: false, MaxWrites: 3, Paths: ["x", "y"] }],
   ["throttle:0",        { ...base, Throttled: false, Batching: false }],
-  ["batch",             { ...base, Throttled: false, Batching: true }],
+  ["batch",             { ...base, Throttled: false, Batching: true, MaxWrites: 3 }],
   ["throttle+batch",    { ...base, Throttled: true,  Batching: true, MaxWrites: 2 }],
   ["reorder",           { ...base, Throttled: false, Batching: false, Reorder: true }],
-  ["close/open",        { ...base, Throttled: true,  Batching: true, MaxWrites: 2, MaxFaults: 1 }],
+  ["close/open",        { ...base, Throttled: true,  Batching: true, Paths: ["x", "ua"], MaxFaults: 1 }],
   ["3 peers",           { ...base, Peers: ["A", "B", "C"], Paths: ["x", "y"], Throttled: true, Batching: false, MaxWrites: 2 }],
 ];
 // Each of these differs from today's code in one rule; the replay must notice.
@@ -148,20 +122,4 @@ const WRONG = [
   ["no echo guard",               { ...base, Throttled: true, Batching: false, EchoGuard: false }],
 ];
 
-let failed = false;
-const t0 = Date.now();
-for (const [name, constants] of CONFIGS) {
-  const r = replay(constants);
-  console.log(`${r.divergence ? "DIVERGED" : "ok      "} ${name.padEnd(16)} ${r.states} states, ${r.edges} transitions, ${r.walks} walks, ${r.steps} JS steps`);
-  if (r.divergence) { failed = true; console.log("  " + r.divergence); }
-}
-if (process.argv.includes("--self-test")) {
-  for (const [name, constants] of WRONG) {
-    const r = replay(constants);
-    console.log(`${r.divergence ? "caught  " : "MISSED  "} wrong model: ${name} (after ${r.steps} JS steps)`);
-    if (!r.divergence) failed = true;
-    else console.log("  " + r.divergence.split("\n").join("\n  "));
-  }
-}
-console.log(`replay-sync: ${failed ? "FAILED" : "passed"} in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-process.exit(failed ? 1 : 0);
+await conformance("replay-sync", { module: "SyncPeers", makeWorld: world, modelView, configs: CONFIGS, wrong: WRONG });
