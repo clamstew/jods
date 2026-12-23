@@ -33,8 +33,8 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
 | `jods/react` | `jods/react` | 9.42 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.38 kB | `preact` |
-| `jods/remix` | `jods/remix` | 12.43 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 12.67 kB | `react`, `react-router` |
+| `jods/remix` | `jods/remix` | 13.16 kB | `react`, `@remix-run/*` |
+| `jods/react-router` | `jods/react-router` | 13.18 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
@@ -88,7 +88,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**12.67 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
+**13.18 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
 
 ## 🛠️ How to re-measure
 

@@ -99,13 +99,26 @@ import { todoStore } from "./stores/todo";
 rehydrateClient((window as any).__JODS_DATA__, [todoStore]);
 ```
 
+## État sur le serveur {#state-on-the-server}
+
+Un serveur traite de nombreux utilisateurs dans un seul processus : un store gardé dans un module mélangerait donc leurs données. C'est pourquoi, sur le serveur, `defineStore()` n'utilise jamais son store partagé :
+
+- `loader` et `action` travaillent sur une nouvelle copie de `defaults` à chaque appel. `action` exécute d'abord le `loader` du store : dans un handler, `current` est donc l'état de l'utilisateur qui a envoyé le formulaire.
+- `useJods()`, `useJodsStore()` et `useOptimisticUpdate()` affichent les données du loader de la requête en cours, ou `defaults` si aucun loader n'a renvoyé ce store. Exportez le loader du store, ou `withJods([...])`, depuis une route de la page.
+- `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` et `rehydrateClient()` lèvent une erreur. Dans les loaders et les actions, utilisez la valeur renvoyée par `loader` ou `action`.
+- `createPersistedStore().getState(request)` renvoie un nouveau store à chaque appel. Passez celui-ci à `persistState()`, car le `store` exporté lève aussi une erreur.
+
+Un état défini uniquement par une action disparaît après la requête. Enregistrez-le dans le handler, par exemple dans une base de données, une session ou un cookie, et relisez-le dans `loader`.
+
+« Sur le serveur » signifie qu'il n'y a pas de `document` global. Si votre serveur en définit un, par exemple avec jsdom, le store partagé est utilisé et cette protection est inactive. Les tests unitaires qui utilisent `store.store` ou `getState()` ont besoin d'un environnement de test avec DOM. Les instances de classes dans `defaults` ne sont pas copiées, et un `store()` ordinaire créé dans un module reste partagé par toutes les requêtes.
+
 ## Aperçu de l'API
 
 | Export | Rôle |
 | --- | --- |
 | `defineStore` | Store nommé + schéma de type Zod + handlers + `loader` / `action` |
 | `withJods` | HOF de loader qui fusionne `{ __jods: … }` dans les données du loader |
-| `getJodsSnapshot` | Carte d'instantanés à partir d'un tableau de wrappers defineStore |
+| `getJodsSnapshot` | Carte d'instantanés à partir d'un tableau de wrappers defineStore (navigateur uniquement) |
 | `rehydrateClient` | Appliquer l'instantané serveur aux stores client |
 | `useJods` | État réactif + formulaires d'action + données du loader |
 | `useJodsStore` / `useJodsForm` | Hooks de plus bas niveau |

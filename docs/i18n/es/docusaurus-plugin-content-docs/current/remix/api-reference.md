@@ -28,10 +28,10 @@ Crea un store reactivo con handlers y loaders del lado del servidor.
 **Devuelve:** Un objeto store con las siguientes propiedades:
 
 - 📦 `name`: El nombre del store
-- 🔍 `getState()`: Función para obtener el estado actual
-- 🔄 `setState(newState)`: Función para actualizar el estado
+- 🔍 `getState()`: Función para obtener el estado actual (solo navegador)
+- 🔄 `setState(newState)`: Función para actualizar el estado (solo navegador)
 - ⚡ `actions`: Objeto que contiene todas las funciones handler
-- 🗄️ `store`: El store reactivo subyacente
+- 🗄️ `store`: El store reactivo subyacente (solo navegador, consulta [Estado en el servidor](#state-on-the-server))
 
 **Ejemplo:**
 
@@ -64,6 +64,19 @@ export const user = defineStore({
   },
 });
 ```
+
+## Estado en el servidor {#state-on-the-server}
+
+Un servidor atiende a muchos usuarios en un solo proceso, así que un store guardado en un módulo mezclaría sus datos. Por eso, en el servidor `defineStore()` nunca usa su store compartido:
+
+- `loader` y `action` trabajan sobre una copia nueva de `defaults` en cada llamada. `action` ejecuta primero el `loader` del store, así que `current` en un handler es el estado del usuario que envió el formulario.
+- `useJods()`, `useJodsStore()` y `useOptimisticUpdate()` renderizan los datos del loader de la petición actual, o `defaults` si ningún loader devolvió ese store. Exporta el loader del store, o `withJods([...])`, desde una ruta de la página.
+- `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` y `rehydrateClient()` lanzan un error. En loaders y actions, usa el valor que devuelve `loader` o `action`.
+- `createPersistedStore().getState(request)` devuelve un store nuevo en cada llamada. Pasa ese a `persistState()`, porque el `store` exportado también lanza un error.
+
+El estado que solo ha fijado una action desaparece al terminar la petición. Guárdalo en el handler, por ejemplo en una base de datos, sesión o cookie, y vuelve a leerlo en `loader`.
+
+"En el servidor" significa que no existe un `document` global. Si tu servidor define uno, por ejemplo con jsdom, se usa el store compartido y esta protección no actúa. Las pruebas unitarias que usan `store.store` o `getState()` necesitan un entorno de pruebas con DOM. Las instancias de clases en `defaults` no se copian, y un `store()` normal creado en un módulo sigue siendo compartido por todas las peticiones.
 
 ## 🪝 Hooks de React
 
@@ -550,7 +563,7 @@ export default function App() {
 
 ### 📸 `getJodsSnapshot()`
 
-Crea una instantánea de todos los stores de jods registrados.
+Crea una instantánea de los stores indicados. Solo para el navegador: lanza un error en el servidor, donde [`withJods`](#state-on-the-server) pone el estado de la petición en los datos del loader.
 
 **Devuelve:** Un objeto que contiene todos los estados de los stores por nombre
 
@@ -559,15 +572,9 @@ Crea una instantánea de todos los stores de jods registrados.
 ```typescript
 import { getJodsSnapshot } from "jods/remix";
 
-// En tu loader
-export const loader = async () => {
-  // ...cargar datos y actualizar stores
-
-  // Obtener instantánea de todos los stores
-  const storeSnapshot = getJodsSnapshot();
-
-  return { snapshot: storeSnapshot };
-};
+// En el navegador
+const snapshot = getJodsSnapshot([user, cart]);
+// => { user: {...}, cart: {...} }
 ```
 
 ### 🔌 `connectActionToJods(store, actionHandler)`
