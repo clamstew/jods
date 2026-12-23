@@ -13,6 +13,7 @@ const parts = [
   ["replay SyncList against the build", "replay-list.mjs", self],
   ["replay PersistTabs against the build", "replay-persist.mjs", self],
   ["replay LazyCore against @preact/signals-core", "replay-core.mjs", self],
+  ["random test of jods/stream (not a model)", "random-stream.mjs", []],
 ];
 let failed = 0;
 const lines = [];

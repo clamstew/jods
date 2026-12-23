@@ -110,7 +110,8 @@ function modelView(st) {
 }
 
 // The constants that describe the code as it is today.
-const TODAY = { FaultAt: "any", ResendOnOpen: false, SnapshotReset: true, ShallowMerge: true, EchoGuard: true, Blocked: [], FilterOut: true, FilterIn: true };
+const TODAY = { FaultAt: "any", ResendOnOpen: false, SnapshotReset: true, ShallowMerge: true, EchoGuard: true, Blocked: [], FilterOut: true, FilterIn: true , ...JSON.parse(process.env.JODS_MODEL || "{}") };
+// JODS_MODEL='{"Rule":false}' overrides rules, to check a fix against the repaired model before flipping TODAY.
 const base = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "any", MaxWrites: 2, MaxFaults: 0, Reorder: false, ...TODAY };
 const CONFIGS = [
   ["throttle",          { ...base, Throttled: true,  Batching: false, MaxWrites: 3, Paths: ["x", "y"] }],

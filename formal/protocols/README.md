@@ -49,6 +49,7 @@ fresh temp directory per run.
 | `checkers/run.mjs` | The table of properties: model, configuration, property, expected result. Runs TLC on each row |
 | `checkers/repro.mjs` | A JS reproduction, against the build, of every counterexample |
 | `checkers/replay-*.mjs` | Model-to-code conformance (see below) |
+| `checkers/random-stream.mjs` | Not a model: a seeded random test of `jods/stream`, as the example of what is cheaper to test than to model |
 | `checkers/graph.mjs`, `tlc.mjs` | TLC driver, state-graph reader, edge-cover planner |
 
 ## Reading a result
@@ -78,7 +79,13 @@ model's state graph at least once and compare, after every step:
 The constants named `TODAY` in each script say which rules describe the code
 as it is. When a bug is fixed: flip the constant in `TODAY`, move the row in
 `run.mjs` from `bug` to `holds`, and delete the reproduction. The replay
-tells you if you forgot.
+tells you if you forgot. To check a fix before flipping anything, override
+the rules for one run:
+
+```bash
+JODS_MODEL='{"SnapshotReset":false,"ShallowMerge":false}' node formal/protocols/checkers/replay-sync.mjs
+JODS_MODEL='{"CancelOnStop":true}' node formal/protocols/checkers/replay-persist.mjs
+```
 
 `replay-core.mjs` does the same for `LazyCore.tla` against
 `@preact/signals-core`, comparing which effects ran, in which order, with
