@@ -30,7 +30,7 @@ export type MessageTree = {
   [key: string]: string | PluralForms | MessageTree;
 };
 
-/** Locale id → message tree (e.g. `{ en, es }` from `en.json` / `es.json`). */
+/** Locale tag (`en`, `pt-BR`) → message tree (e.g. `{ en, es }` from `en.json` / `es.json`). */
 export type I18nMessages = Record<string, MessageTree>;
 
 /**
@@ -84,7 +84,6 @@ const TOKEN = /\{(\w+)\}/g; // TOKEN: interpolation placeholder
 
 function walk(tree: unknown, path: string): unknown {
   // walk: resolve dotted message key
-  if (tree == null || path === "") return tree;
   let cur: any = tree; // cur: current node
   const parts = path.split("."); // parts: key segments
   for (let i = 0; i < parts.length; i++) {
@@ -106,13 +105,27 @@ function fill(template: string, values?: TranslateValues): string {
   });
 }
 
+const made = new Map<string, any>(); // made: Intl objects by constructor, locale and options
+
+/** Intl constructors cost microseconds each; reuse one per locale and options. */
+function intl<T>(
+  C: new (locale: string, options?: any) => T,
+  locale: string,
+  options?: object
+): T {
+  const k = C.name + locale + JSON.stringify(options); // k: cache key
+  let f = made.get(k); // f: formatter
+  if (!f) made.set(k, (f = new C(locale, options)));
+  return f;
+}
+
 function pick(
   forms: PluralForms,
   count: number,
   locale: string
 ): string {
   // pick: plural category string
-  const rule = new Intl.PluralRules(locale).select(count); // rule: plural category
+  const rule = intl(Intl.PluralRules, locale).select(count); // rule: plural category
   return (forms as Record<string, string | undefined>)[rule] ?? forms.other;
 }
 
@@ -154,25 +167,25 @@ export function i18n(state: I18nState): Translator {
   }) as Translator;
 
   t.number = (value, options) =>
-    new Intl.NumberFormat(state.locale, options).format(value);
+    intl(Intl.NumberFormat, state.locale, options).format(value);
 
   t.currency = (value, currency, options) =>
-    new Intl.NumberFormat(state.locale, {
+    intl(Intl.NumberFormat, state.locale, {
       ...options,
       style: "currency",
       currency,
     }).format(value);
 
   t.date = (value, options) =>
-    new Intl.DateTimeFormat(state.locale, options).format(
+    intl(Intl.DateTimeFormat, state.locale, options).format(
       value instanceof Date ? value : new Date(value)
     );
 
   t.relativeTime = (value, unit, options) =>
-    new Intl.RelativeTimeFormat(state.locale, options).format(value, unit);
+    intl(Intl.RelativeTimeFormat, state.locale, options).format(value, unit);
 
   t.list = (values, options) =>
-    new Intl.ListFormat(state.locale, options).format(Array.from(values));
+    intl(Intl.ListFormat, state.locale, options).format(Array.from(values));
 
   return t;
 }
