@@ -1,5 +1,7 @@
 # Jods Formal Verification (`formal/`)
 
+> Newer work lives in [`protocols/`](./protocols/README.md): models of `jods/sync`, `jods/persist` and the planned reactive core that are replayed against the real build, so they fail when the code drifts. Start there.
+
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
 - **Repository:** `clamstew/jods` (default branch `main`)

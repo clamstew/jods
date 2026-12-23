@@ -112,3 +112,35 @@ it("history tells readers of a computed over it once per write", () => {
   expect(own).toEqual([0, 1, 2, 1]);
   expect(far).toEqual([0, 1, 2, 1]);
 });
+
+it.each(["a computed", "its own computed key", "a plain key"])(
+  "never hands over the same change twice (reads the other store by %s)",
+  (kind) => {
+    const s: any = store({ x: 0 });
+    const t = store({ a: 0 });
+    const outside = computed(() => t.a * 10);
+    if (kind === "its own computed key") s.c = computed(() => t.a * 10);
+    const read = () =>
+      kind === "a computed"
+        ? outside()
+        : kind === "a plain key"
+          ? s.x && t.a * 10
+          : s.x && s.c;
+    const calls: unknown[] = [];
+    s.subscribe((state: any, previous: any) =>
+      calls.push([previous.x, state.x, read()])
+    );
+    s.subscribe(
+      (state: any) => {
+        if (state.x === 1 && t.a === 0) t.a = 1;
+      },
+      { skipInitialCall: true }
+    );
+    calls.length = 0;
+    s.x = 1;
+    expect(calls).toEqual([
+      [0, 1, 0],
+      [1, 1, 10],
+    ]);
+  }
+);

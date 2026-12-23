@@ -168,7 +168,8 @@ export function buildPublicApiRootContent(): string {
 
   const lines = [
     "Optional modules are separate import paths so unused features add 0 bytes.",
-    "Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (3.07 kB gzip), then plain jods/element (1.96 kB gzip).",
+    "Web Components markup preference: jods/h (401 B gzip, recommended), then jods/html (3.07 kB gzip), then plain jods/element (1.99 kB gzip).",
+    "JodsElement.signal is a lazy connect-scoped AbortSignal. It aborts on disconnect and a reconnect gets a fresh signal. Read it in onconnect() or an event handler.",
     "JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.",
     "JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.",
     "Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed (0 B in production). Both return the subclass constructor (no-op if already registered).",
