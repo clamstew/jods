@@ -1,0 +1,3 @@
+# local bench deps are a symlink to a scratch install; never commit
+node_modules
+out/
