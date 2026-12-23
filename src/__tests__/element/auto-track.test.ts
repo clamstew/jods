@@ -666,7 +666,7 @@ describe("JodsElement zero-config auto-track", () => {
   });
 
   describe("caveats", () => {
-    it("reading a not-yet-existing key on an undeclared store does not subscribe", async () => {
+    it("reading a not-yet-existing key on an undeclared store subscribes to it (#290)", async () => {
       const s = store({} as { ghost?: number });
       let renders = 0;
       class El extends JodsElement {
@@ -683,11 +683,7 @@ describe("JodsElement zero-config auto-track", () => {
 
       (s as any).ghost = 1;
       await tick();
-      expect(renders).toBe(1);
-      expect(el.textContent).toBe("-");
-
-      el.update();
-      await tick();
+      expect(renders).toBe(2);
       expect(el.textContent).toBe("1");
     });
 

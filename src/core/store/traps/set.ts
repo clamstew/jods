@@ -1,10 +1,15 @@
 import { StoreState } from "../types";
-import { createSignal } from "../signal";
+import { holdReaders } from "../signal";
 import { notifySubscribersForProxySet } from "../subscription";
 import { getState_impl } from "../state";
 import { isComputed } from "../../computed-value";
 import { isBatchingStore, recordBatchChange } from "../../batch-hook";
-import { ExtendedProxyContext, announce, getRawValue } from "./helpers";
+import {
+  ExtendedProxyContext,
+  announce,
+  getRawValue,
+  writeKey,
+} from "./helpers";
 import { registerComputedDefinition } from "../../computed-hooks";
 import { checkStoreStateSerializable } from "../serializable";
 import { STORE_QUIET, bumpStoreGen } from "../store-meta";
@@ -28,16 +33,7 @@ export function setTrap<T extends StoreState>(
     checkStoreStateSerializable(raw, key);
   }
 
-  if (ck.has(key)) {
-    if (isComputed(value)) {
-      (target as any)[prop] = value;
-      const sig = signals.get(key);
-      if (sig) sig[1](value);
-      else signals.set(key, createSignal(value, sc));
-      registerComputedDefinition(inst, key, value);
-      if (!batching) announce(sc, key);
-      return true;
-    }
+  if (ck.has(key) && !isComputed(value)) {
     const def = Reflect.get(target, prop, _receiver);
     if (isComputed(def) && typeof (def as any).set === "function") {
       if (batching) {
@@ -48,39 +44,24 @@ export function setTrap<T extends StoreState>(
       (def as any).set.call(inst, raw);
       if (!sc[STORE_QUIET]) {
         bumpStoreGen(sc);
-        notifySubscribersForProxySet(sc, key, undefined, prev);
+        notifySubscribersForProxySet(sc, key, prev);
       }
       return true;
     }
     return false;
   }
 
-  let signal = signals.get(key);
   let changed = false;
-  if (!signal) {
-    signals.set(key, createSignal(raw, sc));
+  const held = holdReaders(() => {
+    changed = writeKey(sc, key, raw);
     (target as any)[prop] = raw;
-    changed = true;
-  } else {
-    const wasDeleted = !!(signal[0] as any).__del; // __del: deleted tombstone
-    if (wasDeleted) {
-      delete (signal[0] as any).__del; // __del: deleted tombstone
-      (signal[0] as any).N = 1; // N: force write after revive
-    }
-    if (wasDeleted || (signal[1] as (v: unknown) => boolean)(raw)) {
-      if (wasDeleted) signal[1](raw);
+    if (isComputed(value)) {
+      ck.add(key);
+      registerComputedDefinition(inst, key, value);
       changed = true;
     }
-    (target as any)[prop] = raw;
-  }
+  });
 
-  if (isComputed(value)) {
-    ck.add(key);
-    (target as any)[prop] = value;
-    registerComputedDefinition(inst, key, value);
-    changed = true;
-  }
-
-  if (changed) announce(sc, key, batching);
+  if (changed) announce(sc, key, batching, held);
   return true;
 }

@@ -4,13 +4,15 @@ import { isComputed } from "../computed-value";
 import { Store, StoreState } from "./types";
 import { Signal } from "../../types";
 import {
+  callReaders,
   createSignal,
   getCurrentSubscriber,
+  holdReaders,
   setCurrentSubscriber,
 } from "./signal";
 import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import type { SubscriptionContext } from "./subscription";
-import { getRawValue } from "./traps/helpers";
+import { getRawValue, writeKey } from "./traps/helpers";
 import { bumpStoreGen } from "./store-meta";
 import { debug } from "../../utils/debug";
 
@@ -117,60 +119,42 @@ export const setState_impl = <T extends StoreState>(
   const changedKeys = new Set<string>();
 
   // First, collect all changed keys but don't notify yet
-  for (const [key, value] of Object.entries(partial)) {
-    // Computed keys are not writable via setState (json() includes them).
-    // Assigning a new computed() is handled by the proxy set trap first.
-    if (ck.has(key)) {
-      if (process.env.NODE_ENV !== "production" && !isComputed(value)) {
-        const definition = Reflect.get(target, key);
-        if (
-          !(
-            isComputed(definition) &&
-            typeof (definition as any).set === "function"
-          )
-        ) {
-          debug.warn(
-            "store",
-            `setState ignored read-only computed key "${key}"`
-          );
+  const held = holdReaders(() => {
+    for (const [key, value] of Object.entries(partial)) {
+      // Computed keys are not writable via setState (json() includes them).
+      // Assigning a new computed() is handled by the proxy set trap first.
+      if (ck.has(key)) {
+        if (process.env.NODE_ENV !== "production" && !isComputed(value)) {
+          const definition = Reflect.get(target, key);
+          if (
+            !(
+              isComputed(definition) &&
+              typeof (definition as any).set === "function"
+            )
+          ) {
+            debug.warn(
+              "store",
+              `setState ignored read-only computed key "${key}"`
+            );
+          }
         }
+        continue;
       }
-      continue;
-    }
-    const raw = getRawValue(value);
-    let signal = signals.get(key);
-    if (!signal) {
-      // New property
-      signal = createSignal(raw, sc);
-      signals.set(key, signal);
-      Reflect.set(target, key, raw);
-      changedKeys.add(key); // Add to changedKeys because it's a new property
-    } else {
-      // Existing / tombstoned-after-delete — revive like setTrap so
-      // `"key" in store` and in-check computeds update after setState/history.
-      const wasDeleted = !!(signal[0] as any).__del; // __del: deleted tombstone
-      if (wasDeleted) {
-        delete (signal[0] as any).__del; // __del: deleted tombstone
-        (signal[0] as any).N = 1; // N: force write after revive
-      }
-      const currentValue = signal[0]();
-      if (wasDeleted || !Object.is(currentValue, raw)) {
-        signal[1](raw); // write(raw)
-        changedKeys.add(key);
-      }
+      const raw = getRawValue(value);
+      if (writeKey(sc, key, raw)) changedKeys.add(key);
       Reflect.set(target, key, raw);
     }
-  }
+  });
 
   if (!changedKeys.size) return null;
 
   // Bump before notify so json() inside setState subscribers sees the new gen.
   bumpStoreGen(sc);
 
+  let firstError = callReaders(held);
   const currentState = getState_impl(signals, ck, proxy);
 
   const notified = new Set();
-  let firstError: unknown;
   const run = (subscriber: any, snap: boolean) => {
     if (!sc.active.has(subscriber) || notified.has(subscriber)) return;
     const callback = sc.cbs.get(subscriber);

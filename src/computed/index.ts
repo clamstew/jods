@@ -163,13 +163,6 @@ export function computed<T, S = any>(
       } finally {
         setCurrentSubscriber(currentOuterSubscriber);
       }
-      // Reading an absent store key during recompute sets `__miss` on markDirty
-      // (see getTrap). Stay dirty so a later re-add of that key re-pulls and
-      // re-subscribes markDirty to the new signal.
-      if ((markDirty as any).__miss) { // __miss: recompute saw missing key
-        (markDirty as any).__miss = 0; // __miss: recompute saw missing key
-        isDirty = true;
-      }
     }
 
     return cachedValue;

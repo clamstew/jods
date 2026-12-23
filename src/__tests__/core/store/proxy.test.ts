@@ -283,7 +283,9 @@ describe("Proxy Handler (proxy.ts)", () => {
       // Fast path (#88): notify owns lazy/COW snapshots — only key is passed.
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "count"
+        "count",
+        undefined, // previous state: notify works it out
+        undefined // no other readers
       );
     });
 
@@ -296,7 +298,9 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "newProp"
+        "newProp",
+        undefined, // previous state: notify works it out
+        undefined // no other readers
       );
     });
 
@@ -336,7 +340,6 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
         "mySettableComputed",
-        undefined,
         { mySettableComputed: 30 } // State before computed set
       );
       // pb is advanced inside notifySubscribersForProxySet (mocked here).
@@ -382,7 +385,9 @@ describe("Proxy Handler (proxy.ts)", () => {
       expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
       expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
         mockSubscriptionContext,
-        "toBeDeleted"
+        "toBeDeleted",
+        undefined, // previous state: notify works it out
+        undefined // no other readers
       );
       // pb is advanced inside notifySubscribersForProxySet (mocked here).
     });
