@@ -108,11 +108,14 @@ export function usePersist<T extends Record<string, any>>(
       error: null,
     });
 
+    const update = (changes: Partial<typeof state>) =>
+      setState((prev) => ({ ...prev, ...changes }));
+
     // Enhanced error handler that updates Preact state
     const enhancedOptions: PersistOptions<T> = {
       ...options,
       onError: (err: Error, operation: PersistOperation) => {
-        setState((prev) => ({ ...prev, error: err }));
+        update({ error: err });
         options?.onError?.(err, operation);
       },
     };
@@ -126,28 +129,30 @@ export function usePersist<T extends Record<string, any>>(
     useEffect(() => {
       // Only run in browser environment
       if (typeof window === "undefined") {
-        setState((prev) => ({ ...prev, isLoading: false }));
+        update({ isLoading: false });
         return;
       }
 
-      const result = Array.isArray(storeOrStores)
-        ? persist(storage, storeOrStores, enhancedOptions)
-        : persist(storage, storeOrStores, enhancedOptions);
+      const result = persist(
+        storage,
+        storeOrStores as Store<any>[],
+        enhancedOptions
+      );
 
       if (result instanceof Promise) {
         // Handle async storage
         result
           .then((cleanup) => {
             cleanupRef.current = cleanup;
-            setState((prev) => ({ ...prev, isLoading: false }));
+            update({ isLoading: false });
           })
           .catch((err) => {
-            setState((prev) => ({ ...prev, isLoading: false, error: err }));
+            update({ isLoading: false, error: err });
           });
       } else {
         // Handle sync storage
         cleanupRef.current = result;
-        setState((prev) => ({ ...prev, isLoading: false }));
+        update({ isLoading: false });
       }
 
       // Cleanup on unmount
@@ -160,13 +165,12 @@ export function usePersist<T extends Record<string, any>>(
     // Always return a fresh object that's guaranteed to be extensible
     // This avoids the "Cannot add property __, object is not extensible" error in Preact
     return {
-      isLoading: state.isLoading,
-      error: state.error,
+      ...state,
       clear,
     };
   } catch (e) {
     // If we encounter any errors with hooks, fall back to the non-render version
-    console.warn("Falling back to non-render implementation due to error:", e);
+    console.warn("usePersist is not running:", e);
     return usePersistNonRender(storage, storeOrStores, options);
   }
 }

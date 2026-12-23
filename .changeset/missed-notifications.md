@@ -10,6 +10,7 @@ When a subscriber throws, or writes to the store while it runs, the other subscr
 - Replacing a `computed()` did not notify other stores' subscribers, or computeds that read it. Inside `batch()` it notified nobody.
 - Inside `batch()`, what a computed's setter wrote reached nobody.
 - When a subscriber wrote during a write, `setState()`, undo or batch, others could be left on an older value. A `(state, previous)` subscriber now gets the state after that write. If it had not been told about the first change yet, it gets one call that covers both, with `previous` from before the first. On a store with a `computed()` key, `previous` can still be from a later moment.
+- A subscriber that reads a `computed()` over another store could miss a change made while its own store was being written.
 - A subscriber that reads the whole store (`getState()`, `json()`) and threw once was no longer called for keys it had not read directly.
 - After `commitBatch()` inside a nested `batch()` that then threw, later writes in the outer batch were never delivered.
 - `computed(() => json(store).x)` could stay stale when `history` was attached or after a batch.

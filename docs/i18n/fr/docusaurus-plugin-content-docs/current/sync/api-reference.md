@@ -129,10 +129,11 @@ interface SyncOptions<T extends StoreState> {
   onDiffSend?: (message: SyncMessage<T>) => void;
 
   /**
-   * Appelé lorsqu'un patch est reçu du pair distant
-   * Retourner un patch modifié ou null pour empêcher son application
+   * Appelé lorsqu'un patch est reçu du pair distant, avant son application
+   * Retourner un message pour l'appliquer à la place, null pour bloquer le patch,
+   * ou rien pour l'appliquer tel quel. Lever une erreur le bloque aussi
    */
-  onPatchReceive?: (message: SyncMessage<T>) => SyncMessage<T> | null;
+  onPatchReceive?: (message: SyncMessage<T>) => SyncMessage<T> | null | void;
 
   /**
    * Gestionnaire d'erreurs pour les opérations de sync
@@ -171,12 +172,13 @@ interface SyncOptions<T extends StoreState> {
   maxMessageSize?: number;
 
   /**
-   * Schéma pour valider les patches entrants
-   * Doit avoir une méthode parse() (comme les schémas Zod)
+   * Valide les changements entrants avant leur application
+   * Un schéma avec parse() (comme Zod) vérifie l'état obtenu
+   * Une fonction reçoit les changements bruts et retourne true ou false
    */
-  validateSchema?: {
-    parse: (data: any) => any;
-  };
+  validateSchema?:
+    | { parse: (state: any) => unknown }
+    | ((changes: Changes<T>) => boolean | { valid: boolean; message?: string });
 }
 ```
 
@@ -225,7 +227,7 @@ patch(remote, diff(json({ cards: [] }), json(local)));
 // remote.cards vaut ["c1"]
 ```
 
-Les diffs de tableaux conservent un tableau dense. Les suppressions en fin de liste réduisent `length`. Les réordonnancements et les splices réécrivent les index concernés.
+Les diffs de tableaux conservent un tableau dense. Les suppressions en fin de liste réduisent `length`. Les réordonnancements et les splices réécrivent les index concernés. Si la liste cible a changé entre-temps, un index au-delà de la fin ajoute à la fin, et une suppression referme son trou. Un emplacement mis à `undefined` reste vide.
 
 ## Référence des options
 
@@ -257,6 +259,8 @@ const stopSync = sync(socket, store, {
 });
 ```
 
+`*` correspond à n'importe quelle clé, donc `"messages.*.text"` n'autorise que `text` sur chaque message. Les chemins s'ajoutent à `allowKeys`. Un chemin situé sous une clé de `allowKeys` restreint cette clé : avec `allowKeys: ["user"]` et `allowPaths: ["user.name"]`, seul `user.name` est synchronisé.
+
 #### `sensitiveKeys`
 
 Empêche la synchronisation de propriétés spécifiques :
@@ -268,6 +272,15 @@ const stopSync = sync(socket, store, {
   sensitiveKeys: ["user.apiKey", "user.password", "settings.authToken"],
 });
 ```
+
+La règle s'applique dans les deux sens. Les valeurs bloquées ne sont pas envoyées, même à l'intérieur d'un parent ajouté, remplacé ou supprimé. Les changements entrants ne peuvent ni les définir ni les supprimer : si le pair distant remplace ou supprime `user`, le `user.password` local est conservé.
+
+- Un chemin avec des points bloque ce chemin et tout ce qui se trouve en dessous. `*` correspond à n'importe quelle clé : `"users.*.email"`.
+- Un nom sans point, comme `"password"`, est bloqué à toute profondeur.
+- Un nombre dans un chemin bloqué, comme le `1` de `users.1.email`, bloque toutes les clés numériques à cet endroit, dans les listes et les objets. Les éléments d'une liste se déplacent, donc une position n'en désigne pas un seul. Dans `allowPaths`, un nombre sous le premier niveau n'autorise rien. Utilisez `*`.
+- N'utilisez pas `__old`, `__new`, `__added`, `__removed` ou `__circular` comme clés dans vos données. Ils marquent les changements dans les messages.
+- Quand le pair distant supprime un élément entier d'une liste, les valeurs bloquées qu'il contient disparaissent aussi. Les changements de liste sont envoyés par index : une suppression distante au milieu d'une liste peut donc laisser une valeur bloquée à côté d'un autre élément. Gardez les valeurs privées dans un objet indexé par id plutôt que dans les éléments de la liste.
+- `mapToPatch` et `onDiffSend` s'exécutent après cette vérification. N'y ajoutez pas de valeurs privées.
 
 #### `validateSchema`
 
@@ -295,6 +308,16 @@ const schema = z.object({
 
 const stopSync = sync(socket, store, {
   validateSchema: schema,
+});
+```
+
+Un schéma avec `parse()` vérifie l'état que les changements produiraient, sans les clés `computed()`. S'il lève une erreur, le message entier est rejeté et `onError` est appelé. Le résultat de `parse()` n'est pas utilisé : les valeurs par défaut et les transformations ne modifient pas le store.
+
+Vous pouvez aussi passer une fonction. Elle reçoit les changements bruts, qui utilisent les marqueurs de `diff()` décrits plus haut (`{ __old, __new }`) : n'y appliquez donc pas un schéma d'état. Retournez `true` pour accepter. Toute autre valeur, ou une erreur, rejette le message :
+
+```javascript
+const stopSync = sync(socket, store, {
+  validateSchema: (changes) => !("role" in changes),
 });
 ```
 
@@ -344,18 +367,16 @@ const stopSync = sync(socket, store, {
   onPatchReceive: (message) => {
     console.log("Received changes:", message.changes);
 
-    // Modifier le message si besoin
-    if (message.changes.count < 0) {
-      message.changes.count = 0; // Imposer un count non négatif
-    }
+    // Les changements utilisent les marqueurs de diff(), ou des valeurs simples venant d'autres émetteurs
+    const { count } = message.changes;
+    if ((count?.__new ?? count) < 0) return null; // Bloquer le patch
 
-    return message; // Retourner le message modifié
-
-    // Ou retourner null pour empêcher l'application des changements
-    // if (hasInvalidData(message.changes)) return null;
+    // Retourner un message pour l'appliquer à la place, ou rien pour l'appliquer tel quel
   },
 });
 ```
+
+Les changements entrants passent par ces étapes dans l'ordre : `mapFromPatch`, règles de chemins et `filter`, `validateSchema`, `sanitize`, `onPatchReceive`, puis de nouveau les règles de chemins. Une erreur dans l'une d'elles rejette le message et appelle `onError`.
 
 #### `onError`
 
@@ -414,6 +435,19 @@ const stopSync = sync(socket, store, {
 });
 ```
 
+`filter` accepte ou refuse le message entier. Tout ce que contient un message refusé est ignoré définitivement, pas gardé pour plus tard. Pour suspendre la synchronisation, appelez `stopSync()` et rechargez l'état à la reprise.
+
+## Ce que sync garantit
+
+Une écriture de votre part arrive de l'autre côté si toutes ces conditions sont réunies :
+
+- **Un seul côté écrit chaque clé.** Si deux côtés modifient la même clé presque en même temps, ils peuvent finir avec des valeurs différentes. Cela vaut aussi pour les ajouts à une même liste : aucun élément ne devient un trou, mais l'ordre peut différer et un élément peut être perdu. Donnez à chaque côté sa propre clé, ou rangez les éléments par id dans un objet.
+- **Les messages arrivent dans l'ordre.** C'est le cas de WebSocket, `BroadcastChannel` et `MessagePort`, mais pas d'appels `fetch` séparés.
+- **Le socket reste ouvert, ou seul celui de l'émetteur se ferme.** Ce que vous écrivez pendant que votre socket est fermé est envoyé à sa réouverture. Les messages envoyés par les autres entre-temps ne sont pas répétés : rechargez l'état actuel après une déconnexion. Cela vaut pour un même objet socket qui se rouvre. Si vous créez un nouveau socket et rappelez `sync()`, ce qui a été écrit entre-temps n'est pas envoyé.
+- **Elle n'est pas faite pendant l'application d'un changement distant.** Quand un abonné écrit dans le store en réponse à un changement distant, cette écriture n'envoie pas de message à elle seule, pour que les deux côtés ne se répondent pas sans fin. Elle peut partir avec une écriture suivante, ou jamais : ne comptez pas sur son arrivée de l'autre côté.
+- **Le message ne dépasse pas `maxMessageSize`** et `filter` l'accepte. Sinon, il est abandonné.
+- **Une liste reste une liste.** Remplacer une liste par un objet, ou un objet par une liste, n'est pas transmis. Utilisez une clé différente pour chacun.
+
 ## Exemple : application de chat sécurisée
 
 ```javascript
@@ -457,16 +491,10 @@ const stopSync = sync(socket, chatStore, {
 
   // Valider les données entrantes
   onPatchReceive: (message) => {
-    // Assainir les messages entrants
-    if (message.changes.messages) {
-      message.changes.messages.forEach((msg) => {
-        // Retirer tout HTML pour empêcher le XSS
-        if (msg.text) {
-          msg.text = msg.text.replace(/<[^>]*>/g, "");
-        }
-      });
-    }
-    return message;
+    // Retirer les balises HTML de chaque texte entrant
+    return JSON.parse(JSON.stringify(message), (key, value) =>
+      typeof value === "string" ? value.replace(/<[^>]*>/g, "") : value
+    );
   },
 });
 

@@ -38,12 +38,20 @@ export function createAPIStorage(
     ...(options?.headers || {}),
   };
 
+  const request = (key: string, init?: RequestInit) =>
+    fetch(`${endpoint}/${key}`, {
+      ...init,
+      headers: defaultHeaders,
+      // Old browsers have no AbortSignal.timeout(). There the option does nothing.
+      ...(options?.timeout && {
+        signal: AbortSignal.timeout?.(options.timeout),
+      }),
+    });
+
   return {
     async getItem(key) {
       try {
-        const response = await fetch(`${endpoint}/${key}`, {
-          headers: defaultHeaders,
-        });
+        const response = await request(key);
 
         if (!response.ok) {
           if (response.status === 404) {
@@ -55,18 +63,15 @@ export function createAPIStorage(
         const data = await response.text();
         return data;
       } catch (error) {
+        // Not the same as "nothing stored": persist() would save over it
         console.error("Failed to get item:", error);
-        return null;
+        throw error;
       }
     },
 
     async setItem(key, value) {
       try {
-        const response = await fetch(`${endpoint}/${key}`, {
-          method: "PUT",
-          headers: defaultHeaders,
-          body: value,
-        });
+        const response = await request(key, { method: "PUT", body: value });
 
         if (!response.ok) {
           throw new Error(`API error: ${response.status}`);
@@ -79,10 +84,7 @@ export function createAPIStorage(
 
     async removeItem(key) {
       try {
-        const response = await fetch(`${endpoint}/${key}`, {
-          method: "DELETE",
-          headers: defaultHeaders,
-        });
+        const response = await request(key, { method: "DELETE" });
 
         if (!response.ok) {
           throw new Error(`API error: ${response.status}`);

@@ -106,7 +106,7 @@ export class History<T extends StoreState> implements IHistory<T> {
           // so they still need this wave's navigation notify.
           const sealed = this.open;
           this.open = false;
-          if (sealed) this.notifyNav();
+          if (sealed) this.notifyNav(false, true);
           if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
             debug.log("history", "Duplicate state detected, skipping");
           }
@@ -542,7 +542,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     if (tracked._j) (tracked._fx || (tracked._fx = new Set())).add(this.navSubs); // _j: jods store tracker; _fx: foreign subscription sets
   }
 
-  private notifyNav(pre = false): void {
+  private notifyNav(pre = false, sealed = false): void {
     const sc = (this.store as any)[Symbol.for("jods.sc")]; // sc: storeCtx
     // During a store notify wave, same-store subscribers run in that wave and
     // already see the committed entry. Re-entering them would double-fire.
@@ -555,6 +555,8 @@ export class History<T extends StoreState> implements IHistory<T> {
         continue;
       }
       const tracked = sub as any;
+      // Sealing changes nothing, and computeds were told when it was recorded.
+      if (sealed && tracked.__m) continue; // __m: markDirty brand
       if (sc?.cbMap?.has(sub) && (pre || (wave && tracked.__gen === gen)))
         continue; // __gen: notify generation
       try {
