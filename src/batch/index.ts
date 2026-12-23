@@ -87,6 +87,18 @@ function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
   return Object.setPrototypeOf(copy, Object.getPrototypeOf(value));
 }
 
+/**
+ * Nested writes mutate raw objects in place, so previous state needs its own
+ * copy before the first one. Root-key writes only swap signal values, so a
+ * batch without nested writes never pays for a copy of the store.
+ */
+function detachOnNestedWrite(sc: SubscriptionContext<any>): void {
+  sc.bd = () => { // bd: batchDetach
+    sc.bd = undefined;
+    sc.pb.value = detachBatchState(sc.pb.value);
+  };
+}
+
 function mergeNestedBatch(
   child: (typeof batchStack)[number],
   parent: (typeof batchStack)[number]
@@ -193,11 +205,7 @@ export function batch<T extends object, R>(
   const isOuterBatch = !keep;
   const prevQuiet = context[STORE_QUIET];
 
-  // Detach before the batch is active so exotic previous-state reads cannot
-  // record a no-op write or notify while the stack is already pushed.
-  if (isOuterBatch) {
-    sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
-  }
+  if (isOuterBatch) detachOnNestedWrite(context);
 
   const frame = { changes: new Map(), sx };
   batchStack.push(frame);
@@ -216,6 +224,7 @@ export function batch<T extends object, R>(
   } catch (e) {
     error = e;
   } finally {
+    if (isOuterBatch) context.bd = undefined; // bd: batchDetach
     const i = batchStack.lastIndexOf(frame);
     if (i >= 0) {
       batchStack.splice(i, 1);
@@ -267,7 +276,7 @@ export function beginBatch<T extends object>(
   const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
   const { sc: context } = sx.pc;
   if (!isBatchingStore(context)) {
-    sx.pc.pb.value = detachBatchState(sx.pc.pb.value);
+    detachOnNestedWrite(context);
     context[STORE_QUIET0] = context[STORE_QUIET];
     beginStoreQueues(context);
     beginSignalNotificationDeferral();
@@ -290,6 +299,7 @@ export function commitBatch(): void {
     return;
   }
 
+  context.bd = undefined; // bd: batchDetach
   try {
     if (currentBatch.changes.size) {
       applyBatchedChanges(ctx, currentBatch.changes);

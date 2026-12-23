@@ -27,6 +27,7 @@ export interface SubscriptionContext<T extends StoreState> {
   proxy: T & Store<T>;
   pb: { value: T }; // pb: previousStateContainer
   pe?: T; // pe: previous evaluated snapshot
+  bd?: () => void; // bd: batchDetach, copies pb before the first nested write
   sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
   globals: Set<Subscriber<T>>; // globals: allSubscribers
   busy: Set<Subscriber<T>>; // busy: trackingInProgress

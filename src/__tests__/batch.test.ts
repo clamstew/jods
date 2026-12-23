@@ -396,8 +396,8 @@ describe("batch operations", () => {
       prev = p;
     });
     batch(detailStore, () => {
-      nested.n = 2;
       detailStore.nullProto.v = 2;
+      nested.n = 2;
       detailStore.n = 1;
     });
     expect(prev.withSym[sym]).toEqual({ n: 1 });
@@ -524,6 +524,90 @@ describe("batch operations", () => {
     expect(quietCalls).toBe(0);
   });
 
+  it("does not read nested state in a batch of root-key writes", () => {
+    let reads = 0;
+    const rows = new Proxy([{ id: 1 }, { id: 2 }], {
+      ownKeys(target) {
+        reads++;
+        return Reflect.ownKeys(target);
+      },
+      getOwnPropertyDescriptor(target, key) {
+        reads++;
+        return Reflect.getOwnPropertyDescriptor(target, key);
+      },
+    });
+    const s = store({ a: 0, b: 0, rows });
+    const seen: Array<[number, number]> = [];
+    s.subscribe((cur, prev) => {
+      seen.push([prev!.a, cur.a]);
+    });
+    seen.length = 0;
+    reads = 0;
+
+    batch(s, () => {
+      s.a = 1;
+      s.b = 1;
+    });
+    beginBatch(s);
+    s.a = 2;
+    commitBatch();
+
+    expect(reads).toBe(0);
+    expect(seen).toEqual([
+      [0, 1],
+      [1, 2],
+    ]);
+  });
+
+  it("detaches previous state when a nested write follows root writes", () => {
+    const row = { n: 1 };
+    const s = store({ a: 0, rows: [row], picked: row });
+    let prev: unknown;
+    s.subscribe((_cur, p) => {
+      prev = p;
+    });
+    const edits: Array<() => void> = [
+      () => void (s.rows[0].n = 2),
+      () => void s.rows.push({ n: 9 }),
+      () => void delete (s.rows[0] as any).n,
+    ];
+    for (const edit of edits) {
+      const before = structuredClone(s.getState());
+      batch(s, () => {
+        s.a++;
+        edit();
+      });
+      expect(prev).toEqual(before);
+    }
+  });
+
+  it("reports the pre-write value after setState in the same batch", () => {
+    const s = store({ a: 0, rows: [{ n: 1 }] });
+    let prev: unknown;
+    s.subscribe((_cur, p) => {
+      prev = p;
+    });
+    batch(s, () => {
+      s.setState({ a: 1 });
+      s.rows[0].n = 2;
+    });
+    expect(prev).toEqual({ a: 1, rows: [{ n: 1 }] });
+  });
+
+  it("does not carry a pending copy into the next unbatched write", () => {
+    const s = store({ a: 0, rows: [{ n: 1 }] });
+    expect(() =>
+      batch(s, () => {
+        s.a = 1;
+        throw new Error("boom");
+      })
+    ).toThrow("boom");
+    const before = s.getState().rows;
+    s.rows[0].n = 2;
+    expect(s.getState().rows).toBe(before);
+    expect(isBatchActive()).toBe(false);
+  });
+
   it("cleans up batching if the previous snapshot copy fails", () => {
     const failing = () => {
       let armed = false;
@@ -553,14 +637,14 @@ describe("batch operations", () => {
     const batchFail = failing();
     const batched = store({ obj: batchFail.obj, x: 0 });
     batchFail.arm();
-    let ran = false;
+    let finished = false;
     expect(() => {
       batch(batched, () => {
-        ran = true;
-        batched.x = 1;
+        batched.obj.a = 2;
+        finished = true;
       });
     }).toThrow("copy");
-    expect(ran).toBe(false);
+    expect(finished).toBe(false);
     expect(isBatchActive()).toBe(false);
     const other = store({ count: 0 });
     const seen: number[] = [];
@@ -573,7 +657,11 @@ describe("batch operations", () => {
     const beginFail = failing();
     const manual = store({ obj: beginFail.obj, x: 0 });
     beginFail.arm();
-    expect(() => beginBatch(manual)).toThrow("copy");
+    beginBatch(manual);
+    expect(() => {
+      manual.obj.a = 2;
+    }).toThrow("copy");
+    commitBatch();
     expect(isBatchActive()).toBe(false);
     const afterBegin = store({ count: 0 });
     const beginSeen: number[] = [];
