@@ -6482,7 +6482,7 @@ Chaque intégration de framework suit un motif cohérent :
 2. **Hooks** : les hooks propres à chaque framework se trouvent dans leurs répertoires `src/frameworks/{framework}/` respectifs (par exemple, `useJods.ts`, `useJodsPreact.ts`).
 3. **Utilitaires supplémentaires** : utilitaires propres à chaque framework dans leurs répertoires respectifs
 
-### Intégration React
+### Intégration React {#react-integration}
 
 L'intégration React offre un moyen fluide d'utiliser les stores jods dans des composants React.
 
@@ -6605,7 +6605,7 @@ Pour une sécurité de typage encore meilleure avec le hook `useJods`, suivez ce
    }
    ```
 
-### Intégration Preact
+### Intégration Preact {#preact-integration}
 
 L'intégration Preact suit un motif similaire à React, mais elle est optimisée pour l'API de hooks propre à Preact.
 

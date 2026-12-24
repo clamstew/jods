@@ -23,7 +23,7 @@ Cada integración con un framework sigue un patrón coherente:
 2. **Hooks**: los hooks específicos de cada framework están en sus directorios `src/frameworks/{framework}/` respectivos (por ejemplo, `useJods.ts`, `useJodsPreact.ts`).
 3. **Utilidades adicionales**: utilidades específicas de cada framework en sus directorios respectivos
 
-## Integración con React
+## Integración con React {#react-integration}
 
 La integración con React ofrece una forma fluida de usar stores de jods en componentes React.
 
@@ -146,7 +146,7 @@ Para una seguridad de tipos aún mejor con el hook `useJods`, sigue estos patron
    }
    ```
 
-## Integración con Preact
+## Integración con Preact {#preact-integration}
 
 La integración con Preact sigue un patrón similar al de React, pero está optimizada para la API de hooks específica de Preact.
 
