@@ -227,7 +227,7 @@ const config: Config = {
       title: "jods",
       logo: {
         alt: "jods Logo with Squirrel and Duck",
-        src: "img/simple-jods-mascots-logo.png", // Using the squirrel and duck illustration
+        src: "img/logo.webp", // 36px high on the page, four times that in the file
       },
       items: [
         {
