@@ -4,6 +4,7 @@
 (* debounce timer fires, an async setItem lands, stop() is called, the user    *)
 (* clears the key, the tab goes away.  Mirrors src/persist/core.ts,            *)
 (* utils.ts (createDebouncedSave, setupSubscriptions) and storage.ts.          *)
+(* With PerKeyMerge it is jods/persist/local instead: src/persist/local.ts.    *)
 (*                                                                             *)
 (*   disk      = the stored snapshot, or None                                  *)
 (*   store[t]  = tab t's store                                                 *)
@@ -29,11 +30,26 @@ CONSTANTS
   FlushOnStop,   \* FALSE: stop() does not save what is waiting
   OneAtATime,    \* FALSE: a tab starts a save while its last one is in flight
   SaveOnSubscribe, \* TRUE: subscribing schedules a save at once
-  SameDebounce    \* TRUE: every tab uses the same debounceMs, so timers fire in the order they were (re)armed
+  SameDebounce,   \* TRUE: every tab uses the same debounceMs, so timers fire in the order they were (re)armed
+  \* jods/persist/local.  The rest of these say nothing when PerKeyMerge is FALSE.
+  PerKeyMerge,    \* TRUE: a tab takes the keys that only another tab changed, and saves the others
+  KeepUnsaved,    \* FALSE: a stored value also replaces a key this tab has changed and not saved
+  AbsorbAnswers,  \* FALSE: what a subscriber writes while values are taken counts as this tab's change
+  Locked,         \* FALSE: another tab can run between the read and the write of a save
+  Stamp           \* keys that a subscriber in each tab sets to the tab's own value on every change
 
 None == <<>>   \* "nothing stored" (the empty function)
+Unseen == 99   \* no stored value has been seen
 VARIABLES disk, store, phase, rd, timer, pending, flight, nw, local, lastW, cleared, fresh, wait, act
-vars == <<disk, store, phase, rd, timer, pending, flight, nw, local, lastW, cleared, fresh, wait, act>>
+\* Only used by jods/persist/local:
+VARIABLES
+  base,     \* base[t][k]: the value of k that t has saved or taken; another value in the store is unsaved
+  seen,     \* seen[t][k]: what t found or put in storage when it last looked
+  told,     \* told[t]: a "storage" event is on its way to t
+  unsaved,  \* unsaved[t]: the keys t wrote since its last save (only for the properties)
+  lastS     \* lastS[k]: the value of k in the last save by a tab that had written k (same)
+mergeVars == <<base, seen, told, unsaved, lastS>>
+vars == <<disk, store, phase, rd, timer, pending, flight, nw, local, lastW, cleared, fresh, wait, act, mergeVars>>
 
 TabSeq == CHOOSE s \in [1..Cardinality(Tabs) -> Tabs] : \A i, j \in DOMAIN s : i # j => s[i] # s[j]
 KeySeq == CHOOSE s \in [1..Cardinality(Keys) -> Keys] : \A i, j \in DOMAIN s : i # j => s[i] # s[j]
@@ -58,6 +74,11 @@ Init ==
   /\ fresh = [t \in Tabs |-> None]                \* what t loaded, until its first save
   /\ wait = [t \in Tabs |-> None]                 \* the save t will start when its last one lands
   /\ act = <<"Init">>
+  /\ base = store
+  /\ seen = [t \in Tabs |-> [k \in Keys |-> Unseen]]
+  /\ told = [t \in Tabs |-> FALSE]
+  /\ unsaved = [t \in Tabs |-> {}]
+  /\ lastS = lastW
 
 \* Timers are kept as ranks (1 = armed longest ago), so only their order
 \* is part of the state.
@@ -174,11 +195,112 @@ Unload(t) ==
   /\ UNCHANGED <<disk, store, rd, pending, flight, nw, local, lastW, cleared, fresh, wait>>
   /\ act' = <<"Unload", t>>
 
-Next ==
+PersistNext ==
   \/ \E t \in Tabs : Start(t) \/ LoadDone(t) \/ TimerFire(t) \/ Stop(t) \/ Unload(t)
   \/ \E t \in Tabs, k \in Keys : Write(t, k)
   \/ \E i \in 1..(MaxWrites + Cardinality(Tabs)) : Land(i)
   \/ Clear
+
+------------------------------------------------------------------------------
+\* jods/persist/local.  Storage is always sync, and a save reads it first.
+\* save() in local.ts is Sync here.
+
+\* The subscriber that stamps every change.  It was there before persist().
+Answer(t, st) == [k \in Keys |-> IF k \in Stamp THEN 10 + Idx(TabSeq, t) ELSE st[k]]
+
+\* Each other tab that listens gets an event, unless the text stayed the same
+Tell(t, v) == IF v = disk THEN told ELSE [u \in Tabs |-> told[u] \/ (u # t /\ phase[u] = "on")]
+
+\* A tab in the middle of a save does nothing else
+Free(t) == \A i \in DOMAIN flight : flight[i].t # t
+
+\* Take what only other tabs changed.  With `saves`, then save what this tab
+\* changed.  An event and the first call only take.
+Sync(t, saves) ==
+  LET changed == {k \in Keys : store[t][k] # base[t][k]}
+      kept    == IF KeepUnsaved THEN changed ELSE {}
+      new     == IF disk = None THEN {} ELSE {k \in Keys \ kept : disk[k] # seen[t][k]}
+      taken   == [k \in Keys |-> IF k \in new THEN disk[k] ELSE store[t][k]]
+      st      == IF taken = store[t] THEN taken ELSE Answer(t, taken)
+      answers == ~AbsorbAnswers /\ st # taken IN
+  /\ store' = [store EXCEPT ![t] = st]
+  /\ IF saves /\ changed # {}
+       THEN /\ base' = [base EXCEPT ![t] = st]
+            /\ seen' = [seen EXCEPT ![t] = st]
+            /\ unsaved' = [unsaved EXCEPT ![t] = {}]
+            /\ lastS' = [k \in Keys |-> IF k \in unsaved[t] THEN local[t][k] ELSE lastS[k]]
+            /\ timer' = Disarm(t)
+            /\ IF Locked THEN disk' = st /\ told' = Tell(t, st) /\ UNCHANGED flight
+                         ELSE flight' = Append(flight, [t |-> t, v |-> st]) /\ UNCHANGED <<disk, told>>
+       ELSE /\ base' = [base EXCEPT ![t] = [k \in Keys |->
+                 IF k \in kept THEN base[t][k] ELSE IF answers THEN taken[k] ELSE st[k]]]
+            /\ seen' = [seen EXCEPT ![t] = [k \in Keys |->
+                 IF disk = None THEN Unseen ELSE IF k \in new THEN disk[k] ELSE seen[t][k]]]
+            /\ told' = [told EXCEPT ![t] = saves /\ told[t]]
+            /\ timer' = IF saves THEN Disarm(t) ELSE IF answers THEN Arm(t) ELSE timer
+            /\ UNCHANGED <<disk, flight, unsaved, lastS>>
+
+LocalStart(t) ==
+  /\ phase[t] = "new"
+  /\ phase' = [phase EXCEPT ![t] = "on"]
+  /\ Sync(t, FALSE)
+  /\ UNCHANGED <<nw, local, lastW>>
+  /\ act' = <<"Start", t>>
+
+\* The browser sends "storage"
+Take(t) ==
+  /\ told[t] /\ phase[t] = "on" /\ Free(t)
+  /\ Sync(t, FALSE)
+  /\ UNCHANGED <<phase, nw, local, lastW>>
+  /\ act' = <<"Take", t>>
+
+LocalWrite(t, k) ==
+  /\ nw < MaxWrites
+  /\ phase[t] # "gone" /\ Free(t)
+  /\ MayWrite(t, k) /\ k \notin Stamp
+  /\ store' = [store EXCEPT ![t] = Answer(t, [@ EXCEPT ![k] = nw + 1])]
+  /\ IF phase[t] = "new" THEN base' = [base EXCEPT ![t] = store'[t]] ELSE UNCHANGED base
+  /\ IF phase[t] = "on"
+       THEN /\ local' = [local EXCEPT ![t][k] = nw + 1]
+            /\ lastW' = [lastW EXCEPT ![k] = nw + 1]
+            /\ unsaved' = [unsaved EXCEPT ![t] = @ \cup {k}]
+            /\ timer' = Arm(t)
+       ELSE UNCHANGED <<local, lastW, unsaved, timer>>
+  /\ nw' = nw + 1
+  /\ UNCHANGED <<disk, phase, flight, seen, told, lastS>>
+  /\ act' = <<"Write", t, k, nw + 1>>
+
+LocalTimerFire(t) ==
+  /\ timer[t] # 0 /\ Free(t)
+  /\ SameDebounce => Earliest(t)
+  /\ Sync(t, TRUE)
+  /\ UNCHANGED <<phase, nw, local, lastW>>
+  /\ act' = <<"TimerFire", t>>
+
+LocalStop(t) ==
+  /\ phase[t] = "on" /\ Free(t)
+  /\ phase' = [phase EXCEPT ![t] = "stopped"]
+  /\ IF timer[t] # 0 THEN Sync(t, TRUE)
+     ELSE UNCHANGED <<disk, store, timer, flight, base, seen, told, unsaved, lastS>>
+  /\ UNCHANGED <<nw, local, lastW>>
+  /\ act' = <<"Stop", t>>
+
+\* The second half of a save, when saves are not Locked
+LocalLand(i) ==
+  /\ i \in DOMAIN flight
+  /\ disk' = flight[i].v
+  /\ told' = Tell(flight[i].t, flight[i].v)
+  /\ flight' = SubSeq(flight, 1, i - 1) \o SubSeq(flight, i + 1, Len(flight))
+  /\ UNCHANGED <<store, phase, timer, nw, local, lastW, base, seen, unsaved, lastS>>
+  /\ act' = <<"Land", i>>
+
+LocalNext ==
+  \/ \E t \in Tabs : LocalStart(t) \/ Take(t) \/ LocalTimerFire(t) \/ LocalStop(t)
+  \/ \E t \in Tabs, k \in Keys : LocalWrite(t, k)
+  \/ \E i \in 1..Cardinality(Tabs) : LocalLand(i)
+
+Next == IF PerKeyMerge THEN LocalNext /\ UNCHANGED <<rd, pending, cleared, fresh, wait>>
+                       ELSE PersistNext /\ UNCHANGED mergeVars
 
 Spec == Init /\ [][Next]_vars
 ------------------------------------------------------------------------------
@@ -197,4 +319,16 @@ NoLostKey == Quiet => \A k \in Keys : lastW[k] # 0 => (disk # None /\ disk[k] = 
 
 \* After stop() everywhere and clearPersisted(), the key stays empty.
 ClearSticks == cleared => disk = None
+
+\* The rest is about jods/persist/local.
+\* When nothing is pending, every tab shows what is stored.
+Agree == Quiet /\ (\A t \in Tabs : ~told[t]) => \A t \in Tabs : disk = None \/ store[t] = disk
+
+\* When nothing is pending, storage holds each key as the last tab that had
+\* written it saved it.
+LastSaveWins == Quiet => \A k \in Keys : lastS[k] # 0 => disk[k] = lastS[k]
+
+\* A tab only waits to save something that was written in it, never an answer
+\* to another tab.  So there are never more saves than writes.
+NoAnswers == \A t \in Tabs : timer[t] # 0 => unsaved[t] # {}
 ==============================================================================

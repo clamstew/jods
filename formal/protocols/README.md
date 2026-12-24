@@ -44,7 +44,7 @@ fresh temp directory per run.
 |---|---|
 | `SyncPeers.tla` | `sync()` between 2 or 3 peers: throttle timer, `batchUpdates`, echo suppression, loss on a closed socket, reordering, protected paths |
 | `SyncList.tla` | `sync()` on an array: index-based diffs under concurrent edits |
-| `PersistTabs.tla` | `persist()` for 1 or 2 tabs: sync or async storage, debounce, hydration, `stop()`, `clearPersisted()`, unload |
+| `PersistTabs.tla` | `persist()` for 1 or 2 tabs: sync or async storage, debounce, hydration, `stop()`, `clearPersisted()`, unload. With `PerKeyMerge` it is `jods/persist/local`: tabs that take each other's keys |
 | `LazyCore.tla` | A spec, written before the code, of a core with per-path dependencies, version counters and lazy recomputation |
 | `checkers/today.mjs` | The rules of the code as it is today, used by every checker |
 | `checkers/run.mjs` | The table of properties: model, configuration, property, expected result. Runs TLC on each row |
@@ -65,17 +65,37 @@ fresh temp directory per run.
   before anyone writes it.
 - `can-fail`: one rule broken on purpose; the property must fail.
 
+## `jods/persist/local`
+
+`PersistTabs.tla` has two sets of steps. `PerKeyMerge` picks one: off is
+`jods/persist`, on is `jods/persist/local`, where a tab takes the keys that
+only another tab changed. The rows `M1` to `M5x` say, for two tabs:
+
+- Different keys: no write is lost (`M1`). Without the merge one is (`M1x`,
+  and `P8` for `jods/persist`).
+- The same key: the last save wins, and both tabs show it in the end (`M2`).
+- `localStorage` has no lock. If a tab saves between the read and the write
+  of another tab's save, its change is lost (`M3`, a limit), but both tabs
+  still show the same (`M4`). `Locked` turns this off for the other rows.
+- A subscriber in each tab may write its own value on every change, as with
+  `updatedAt = Date.now()`. The tabs do not answer each other (`M5`): a tab
+  only saves after something else was written in it. This is only about a
+  subscriber that writes at once. One that writes later, for example from a
+  timer, makes a change like any other.
+
 ## Conformance replay
 
 `replay-sync.mjs`, `replay-list.mjs` and `replay-persist.mjs` use fake
 timers, a fake transport or storage, and real stores with the real `sync()`
-and `persist()`. For each configuration they take every transition of the
+and `persist()`, from `jods/persist` and from `jods/persist/local`. For each configuration they take every transition of the
 model's state graph at least once and compare, after every step:
 
 - sync: every peer's store, which throttle and batch timers are pending,
   socket state, and the diffs in flight;
 - persist: the stored snapshot, every tab's store, which debounce timers are
-  armed and in which order, and the async writes in flight.
+  armed and in which order, and the async writes in flight;
+- persist/local: the same without async writes, and which tabs have a
+  `storage` event on its way.
 
 `checkers/today.mjs` holds the rules that describe the code as it is. When
 the code changes:
@@ -124,6 +144,11 @@ caching policy differs from Preact's.
   `u` with two keys) or one array. Deletes of object keys, nested arrays,
   `computed()` keys in synced state, `mapToPatch` and the other callbacks are
   not modelled. Neither are `receiveOnly` and a change of the socket object.
+- For `jods/persist/local`: nested values, deleted keys, `include` and
+  `exclude`, `version`, `debounceMs: 0`, clearing the storage, `pagehide` and
+  `pageshow`. The tests in `src/__tests__/persist` cover them. The replay runs
+  each save whole, because one process cannot stop a save halfway; for that,
+  see `persist-7` in `repro.mjs`.
 - Time is order only. `PersistTabs` keeps debounce timers in arming order
   (same `debounceMs` everywhere); `SyncPeers` lets any pending timer fire.
 - Bounds are small (2 or 3 writes, 5 core calls). A bug that needs more steps

@@ -128,7 +128,7 @@ export async function replay({ module, constants, makeWorld, modelView }) {
   const stats = () => ({ states: g.nodes.size, edges, walks: walks.length, steps });
   for (const walk of walks) {
     const w = await makeWorld(constants);
-    const got0 = canon(await w.view()), want0 = canon(modelView(g.nodes.get(g.init)));
+    const got0 = canon(await w.view()), want0 = canon(modelView(g.nodes.get(g.init), constants));
     if (got0 !== want0) return { divergence: `in the initial state\n  model ${want0}\n  code  ${got0}`, ...stats() };
     const acts = [];
     for (const id of walk) {
@@ -136,7 +136,7 @@ export async function replay({ module, constants, makeWorld, modelView }) {
       acts.push(st.act.join(":"));
       try { await w.step(st.act); } catch (e) { return { divergence: `after ${acts.join(" ")}\n  the code cannot take the step: ${e.message}`, ...stats() }; }
       steps++;
-      const got = canon(await w.view()), want = canon(modelView(st));
+      const got = canon(await w.view()), want = canon(modelView(st, constants));
       if (got !== want) return { divergence: `after ${acts.join(" ")}\n  model ${want}\n  code  ${got}`, ...stats() };
     }
   }

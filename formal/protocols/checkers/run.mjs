@@ -20,7 +20,8 @@ import { today } from "./today.mjs";
 const sync = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "disjoint", MaxWrites: 3, MaxFaults: 0, FaultAt: "any",
   Throttled: true, Batching: false, Reorder: false, Blocked: [], ...today("SyncPeers") };
 const persist = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: true, MaxWrites: 3, CanUnload: false, CanClear: false,
-  WritersOf: "any", SameDebounce: true, ...today("PersistTabs") };
+  WritersOf: "any", SameDebounce: true, PerKeyMerge: false, Locked: true, Stamp: [], ...today("PersistTabs") };
+const local = { ...persist, Tabs: ["T1", "T2"], PerKeyMerge: true };
 const list = { Peers: ["A", "B"], InitLen: 2, MaxEdits: 3, Isolated: false, ...today("SyncList") };
 const core = { Effects: ["e1", "e2", "e3"], MaxVal: 2, MaxOps: 5, MaxDepth: 1, KillAt: 3, Feedback: true, Order: "preact", Mut: "none" };
 const CORE_ALL = ["GlitchFree", "NoMissedUpdate", "NoLostSubscription", "NoLeakedSubscription", "OncePerGeneration", "DeadNeverRuns", "Lazy"];
@@ -68,6 +69,16 @@ export const ROWS = [
   row("P7e", "PersistTabs", "holds", "pass", "same, nothing stored yet", { ...persist, Tabs: ["T1", "T2"], WritersOf: "single", OldData: false }, ["NoLostKey"]),
   row("P7x", "PersistTabs", "can-fail", "fail", "same as P7, a tab saves on start", { ...persist, Tabs: ["T1", "T2"], WritersOf: "single", SkipUnchanged: false }, ["NoLostKey"]),
   row("P8", "PersistTabs", "limit", "fail", "two tabs write different keys", { ...persist, Tabs: ["T1", "T2"], WritersOf: "disjoint" }, ["NoLostKey"], "persist-6"),
+  // ---- jods/persist/local, two tabs --------------------------------------
+  row("M1", "PersistTabs", "holds", "pass", "persist/local, two tabs write different keys", { ...local, WritersOf: "disjoint" }, ["NoLostKey", "Agree"]),
+  row("M1e", "PersistTabs", "holds", "pass", "same, nothing stored yet", { ...local, WritersOf: "disjoint", OldData: false }, ["NoLostKey", "Agree"]),
+  row("M1x", "PersistTabs", "can-fail", "fail", "same as M1, no merge per key", { ...local, WritersOf: "disjoint", PerKeyMerge: false }, ["NoLostKey"]),
+  row("M2", "PersistTabs", "holds", "pass", "persist/local, two tabs write the same keys", local, ["LastSaveWins", "Agree"]),
+  row("M2x", "PersistTabs", "can-fail", "fail", "same, a stored value replaces an unsaved one", { ...local, KeepUnsaved: false }, ["LastSaveWins"]),
+  row("M3", "PersistTabs", "limit", "fail", "persist/local, different keys, two saves overlap (no lock)", { ...local, WritersOf: "disjoint", Locked: false }, ["NoLostKey"], "persist-7"),
+  row("M4", "PersistTabs", "holds", "pass", "same as M3, but the tabs show the same in the end", { ...local, WritersOf: "disjoint", Locked: false }, ["Agree"]),
+  row("M5", "PersistTabs", "holds", "pass", "persist/local, a subscriber in each tab writes its own value to b", { ...local, OldData: false, Stamp: ["b"] }, ["NoAnswers", "NoLostKey"]),
+  row("M5x", "PersistTabs", "can-fail", "fail", "same, that value counts as a change of this tab", { ...local, OldData: false, Stamp: ["b"], AbsorbAnswers: false }, ["NoAnswers"]),
   // ---- LazyCore: the future core ----------------------------------------
   row("C1", "LazyCore", "holds", "pass", "5 calls, batches, kill and feedback effects, Preact order", core, CORE_ALL),
   row("C2", "LazyCore", "holds", "pass", "same, subscription order", { ...core, Order: "fifo" }, CORE_ALL),
