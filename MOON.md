@@ -8,7 +8,7 @@ The small core (`claude/moon-five`), rows by a row function (`claude/moon-rowfn`
 
 **Many writes at once** (`experiments/lab/check`: `node build.mjs && node burst.mjs`). An element that delays its own `update()` to the next frame was slow in the first version: each write asked the computed values and compared a long list of reads. Three changes in `src/core/store/engine.ts`: during `batch()` the readers hear once, at the end; an element that heard through a computed value does not compare after each write; `raw()` looks at objects only.
 
-| One step: 1,200 writes, two computed sums, two elements | jods 4.6 | small core before | small core now |
+| One step: 1,200 writes, two computed sums, two elements | jods 4.5 | small core before | small core now |
 |---|---:|---:|---:|
 | with `batch()` | 1.33 ms | 0.91 ms | 0.72 ms |
 | without | 1.13 ms | 0.90 ms | 0.86 ms |
