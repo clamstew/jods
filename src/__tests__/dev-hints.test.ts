@@ -413,6 +413,16 @@ describe("a form that loads the page again", () => {
     expect(jodsHints()).toEqual([]);
   });
 
+  it("is quiet when the form went to a new tab and the page is left later", async () => {
+    const form = plain().querySelector("form");
+    form.dispatchEvent(Object.assign(new Event("submit", { bubbles: true }), { submitter: null }));
+    form.dispatchEvent(Object.assign(new Event("formdata", { bubbles: true }), { formData: new FormData() }));
+    await new Promise((done) => setTimeout(done, 130));
+    navigation.dispatchEvent(new Event("navigate"));
+    await wait();
+    expect(jodsHints()).toEqual([]);
+  });
+
   it("does not fire the app's own formdata handler", () => {
     const own = vi.fn();
     const el = mount(() => html`<form @formdata=${own}><button>x</button></form>`);

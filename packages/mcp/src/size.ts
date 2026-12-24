@@ -15,7 +15,7 @@ export type SizeEntry = {
   files: string[];
 };
 
-type Sizes = { version: string; entries: Record<string, number> };
+type Sizes = { version: string; adds: Record<string, number>; entries: Record<string, number> };
 
 /** Measured sizes. The build copies this file next to the compiled code. */
 function readSizes(): Sizes {
@@ -27,15 +27,14 @@ function readSizes(): Sizes {
   return JSON.parse(readFileSync(file, "utf8")) as Sizes;
 }
 
-const { version: SIZES_VERSION, entries: SIZES } = readSizes();
+const { version: SIZES_VERSION, adds: ADDS, entries: SIZES } = readSizes();
 
 const sizeOf = (bytes: number) => ({ bytes, formatted: formatBytes(bytes) });
 
 /** Gzip size of each whole entry, as size-limit measures it (esbuild minify + gzip). */
 export const SIZE_LIMIT_REFERENCE = {
   version: SIZES_VERSION,
-  method:
-    "size-limit: esbuild minify and gzip of a production import from the published entry",
+  method: "size-limit: esbuild minify and gzip of a production import",
   entries: {
     ...Object.fromEntries(
       SUBPATHS.filter((subpath) => subpath !== "jods").map((subpath) => [
@@ -59,7 +58,17 @@ export const SIZE_LIMIT_REFERENCE = {
   },
 };
 
-const UNBUNDLED_NOTE = `totalBytes is zlib.gzipSync of each published dist file, including local ESM chunks. These are unbundled chunk estimates: files are not minified into one production import, and gzip is applied per file. size-limit tree-shakes and minifies, so \`{ store }\` is ${SIZE_LIMIT_REFERENCE.entries.jods.storeFormatted} and the full main entry is ${SIZE_LIMIT_REFERENCE.entries.jods.fullMainFormatted}. The unbundled main entry is larger because unused exports and separate chunks remain. Use sizeLimit for production bundle comparisons.`;
+/** "about 6.75 kB: store 4.95 kB, jods/element adds 1.80 kB". Whole entries share code, so they do not add up. */
+export function productionSizes(subpaths: string[]): string {
+  const added = subpaths.filter((subpath) => subpath !== "jods");
+  const store = `store ${formatBytes(SIZES.store)}`;
+  if (!added.length) return store;
+  const total = added.reduce((sum, subpath) => sum + ADDS[subpath], SIZES.store);
+  const parts = added.map((subpath) => `${subpath} adds ${formatBytes(ADDS[subpath])}`);
+  return `about ${formatBytes(total)}: ${[store, ...parts].join(", ")}`;
+}
+
+const UNBUNDLED_NOTE = `sizeLimit is what an app pays in a production build: ${SIZE_LIMIT_REFERENCE.entries.jods.storeFormatted} for { store }, ${SIZE_LIMIT_REFERENCE.entries.jods.fullMainFormatted} for all of jods. totalBytes is larger: the unbundled dist files, not minified together, with exports you do not use.`;
 
 function collectLocalFiles(entry: string, seen = new Set<string>()): string[] {
   const abs = normalize(entry);
@@ -139,16 +148,11 @@ export function estimateBundleSize(input: {
   }
   return {
     version: resolved.version,
-    method:
-      "unbundled ESM chunk estimate: zlib.gzipSync of each published dist file, including local chunks",
+    method: "unbundled: zlib.gzipSync of each published dist file, including local chunks",
     note: UNBUNDLED_NOTE,
-    entries,
+    entries: entries.map(({ subpath, bytes, formatted }) => ({ subpath, bytes, formatted })),
     totalBytes,
     totalFormatted: formatBytes(totalBytes),
     sizeLimit: sizeLimitFor(requested),
   };
-}
-
-export function measureAllKnown(projectDir?: string) {
-  return estimateBundleSize({ subpaths: [...SUBPATHS], projectDir });
 }

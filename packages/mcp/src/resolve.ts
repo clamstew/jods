@@ -12,7 +12,7 @@ export type ResolvedJods = {
   packageRoot: string;
   distDir: string;
   version: string;
-  source: "projectDir" | "cwd" | "repo";
+  source: "projectDir" | "cwd" | "released" | "repo";
 };
 
 function readVersion(packageRoot: string): string {
@@ -83,6 +83,17 @@ export function resolveJods(projectDir?: string): ResolvedJods {
     };
   }
 
+  // In this repo: the version that the examples are for, not the unreleased code.
+  const released = resolve(mcpDir(), "../node_modules/jods-latest");
+  if (looksLikeJodsRoot(released)) {
+    return {
+      packageRoot: released,
+      distDir: join(released, "dist"),
+      version: readVersion(released),
+      source: "released",
+    };
+  }
+
   const fromMcp = findRepoRoot(mcpDir());
   const fromCwd = findRepoRoot(process.cwd());
   const repo = fromMcp ?? fromCwd;
@@ -90,7 +101,7 @@ export function resolveJods(projectDir?: string): ResolvedJods {
     return {
       packageRoot: repo,
       distDir: join(repo, "dist"),
-      version: readVersion(repo),
+      version: `${readVersion(repo)} with unreleased changes`,
       source: "repo",
     };
   }

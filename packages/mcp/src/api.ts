@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import ts from "typescript";
 import { dtsPathFor, isJodsSubpath, resolveJods } from "./resolve.js";
-import type { JodsSubpath } from "./constants.js";
+import { SUBPATHS, type JodsSubpath } from "./constants.js";
 
 export type ApiExport = {
   name: string;
@@ -25,6 +25,21 @@ function kindOf(symbol: ts.Symbol): string {
   if (flags & ts.SymbolFlags.Variable) return "variable";
   if (flags & ts.SymbolFlags.Module) return "module";
   return "export";
+}
+
+/** The declaration without members such as `_paint`, which are not for users. */
+function publicText(decl: ts.Declaration): string {
+  const text = decl.getText();
+  if (!ts.isClassDeclaration(decl)) return text;
+  return decl.members
+    .filter((member) => member.name?.getText().startsWith("_"))
+    .reverse()
+    .reduce(
+      (rest, member) =>
+        rest.slice(0, member.getFullStart() - decl.getStart()) +
+        rest.slice(member.getEnd() - decl.getStart()),
+      text
+    );
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -54,7 +69,7 @@ function constClassSignature(
   return oneLine(
     [
       "export " +
-        base.getText().replace(new RegExp(`\\b${base.name.text}\\b`, "g"), name),
+        publicText(base).replace(new RegExp(`\\b${base.name.text}\\b`, "g"), name),
       ...constructors.map(
         (signature) =>
           `${checker.signatureToString(signature, undefined, undefined, ts.SignatureKind.Construct)};`
@@ -70,7 +85,7 @@ function declarationSignature(
 ): string {
   const decls = target.getDeclarations() ?? [];
   const texts = decls
-    .map((decl) => oneLine(decl.getText(decl.getSourceFile())))
+    .map((decl) => oneLine(publicText(decl)))
     .filter(Boolean);
   if (texts.length) {
     const unique = [...new Set(texts)];
@@ -122,7 +137,7 @@ export function getJodsApi(input: GetJodsApiInput = {}) {
   const subpath = (input.subpath ?? "jods") as string;
   if (!isJodsSubpath(subpath)) {
     throw new Error(
-      `Unknown subpath "${subpath}". Use one of: jods, jods/element, jods/h, jods/html, jods/list, jods/history, jods/persist, jods/persist/adapters, jods/persist/local, jods/persist/session, jods/persist/indexeddb, jods/sync, jods/stream, jods/batch, jods/i18n, jods/react, jods/preact, jods/react-router.`
+      `Unknown subpath "${subpath}". Use one of: ${SUBPATHS.join(", ")}.`
     );
   }
   const resolved = resolveJods(input.projectDir);
@@ -146,4 +161,14 @@ export function getJodsApi(input: GetJodsApiInput = {}) {
     source: resolved.source,
     exports,
   };
+}
+
+/** The declarations as TypeScript: shorter than JSON, and what agents know best. */
+export function formatApi({ version, subpath, exports }: ReturnType<typeof getJodsApi>): string {
+  return [
+    `// ${subpath}, jods@${version}`,
+    ...exports.map(({ name, kind, signature }) =>
+      kind === "variable" ? `${name}: ${signature}` : signature.replace(/(^|; )export (declare )?/g, "$1")
+    ),
+  ].join("\n");
 }

@@ -1,0 +1,23 @@
+/** The names in each entry of the released jods. Made by scripts/write-exports.mjs. */
+export const EXPORTS: Record<string, readonly string[]> = {
+  "jods": "computed ComputedValue ComputeFunction diff DiffResult isComputed json onUpdate store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedStore UnwrapComputedValue".split(" "),
+  "jods/element": "define JodsElement JodsRenderChild JodsRenderResult JodsStoreLike".split(" "),
+  "jods/h": "h HChild HProps".split(" "),
+  "jods/html": "html HtmlResult render".split(" "),
+  "jods/list": "ListKeyFn ListRenderFn reconcileList".split(" "),
+  "jods/history": "history History HistoryEntry HistoryOptions IHistory".split(" "),
+  "jods/persist": "ALWAYS_PERSIST clearPersisted defaultErrorHandler getPersisted getPersistMeta isPersistAvailable isPersisted isPersistStorage NEVER_PERSIST persist PersistMeta PersistOperation PersistOptions PersistStorage VersionedState".split(" "),
+  "jods/persist/adapters": "createAPIStorage createEncryptedStorage createFallbackStorage createIndexedDBStorage createMemoryStorage EncryptedStorageOptions".split(" "),
+  "jods/persist/local": "LocalPersistOptions persist WebPersistOptions".split(" "),
+  "jods/persist/session": "persist WebPersistOptions".split(" "),
+  "jods/persist/indexeddb": "IndexedDBPersistOptions persist".split(" "),
+  "jods/sync": "Changes createSyncStatusTracker patch sync SyncConnectionStatus SyncMessage SyncMessageEvent SyncOptions SyncSocket syncWithBroadcastChannel".split(" "),
+  "jods/stream": "attachSource fromLineStream SchemaLike stream StreamApply streamFromBroadcastChannel StreamFunctionSource StreamInto StreamOptions StreamSchema StreamSource StreamTeardown".split(" "),
+  "jods/batch": "batch beginBatch commitBatch isBatchActive".split(" "),
+  "jods/i18n": "i18n I18nMessages I18nState MessageTree PluralForms TranslateValues Translator".split(" "),
+  "jods/react": "clearPersisted computed ComputedValue createDebugger diff getPersisted isComputed isPersisted json onUpdate persist PersistOperation PersistOptions PersistStorage store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedValue useJods usePersist".split(" "),
+  "jods/preact": "clearPersisted computed ComputedValue diff getPersisted isComputed isPersisted json onUpdate persist PersistOperation PersistOptions PersistStorage store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedValue useJods usePersist".split(" "),
+  "jods/react-router": "ALWAYS_PERSIST clearPersisted computed connectActionToJods createCookieStorage createPersistedStore CreatePersistedStoreOptions defaultErrorHandler defineStore diff getJodsSnapshot getPersisted getPersistMeta isPersistAvailable isPersisted isPersistStorage json NEVER_PERSIST persist PersistMeta PersistOperation PersistOptions PersistStorage rehydrateClient store useClientPersist useJods useJodsFetchers useJodsForm useJodsStore useJodsTransition useOptimisticUpdate VersionedState withJods".split(" "),
+  "jods/remix": "ALWAYS_PERSIST clearPersisted computed connectActionToJods createCookieStorage createPersistedStore CreatePersistedStoreOptions defaultErrorHandler defineStore diff getJodsSnapshot getPersisted getPersistMeta isPersistAvailable isPersisted isPersistStorage json NEVER_PERSIST persist PersistMeta PersistOperation PersistOptions PersistStorage rehydrateClient store useClientPersist useJods useJodsFetchers useJodsForm useJodsStore useJodsTransition useOptimisticUpdate VersionedState withJods".split(" "),
+  "jods/zod": "j jod".split(" "),
+};

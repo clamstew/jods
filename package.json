@@ -245,7 +245,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "USAGE.md"
   ],
   "typesVersions": {
     "*": {
