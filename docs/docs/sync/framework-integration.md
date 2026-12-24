@@ -63,12 +63,13 @@ In Remix and React Router this is the same code. Effects run only in the browser
 ```js
 class TaskBoard extends JodsElement {
   onconnect() {
-    this.socket = new WebSocket("wss://example.com/board");
-    this.stop = sync(this.socket, board);
-  }
-  ondisconnect() {
-    this.stop();
-    this.socket.close();
+    const socket = new WebSocket("wss://example.com/board");
+    const stop = sync(socket, board);
+    // The signal ends when the element leaves the page
+    this.signal.addEventListener("abort", () => {
+      stop();
+      socket.close();
+    });
   }
   render() {
     return html`<ul>

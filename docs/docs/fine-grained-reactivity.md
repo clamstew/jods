@@ -4,224 +4,80 @@ sidebar_position: 6
 
 # 🧬 Fine-grained Reactivity
 
-JODS uses a signal-based reactive system to provide efficient, fine-grained updates to subscribers. This optimization ensures that subscribers are only notified when the specific data they depend on changes.
-
-## 🤔 How It Works
-
-Unlike many state management libraries that notify all subscribers whenever any part of the state changes, JODS tracks which properties each subscriber actually uses and only triggers updates when those specific properties change.
-
-### 📡 Signal-based Architecture
-
-The store implementation uses these key concepts:
-
-1. **Signals**: Each property in your store is backed by a signal (a read/write pair of functions)
-2. **Dependency Tracking**: JODS automatically tracks which properties are accessed during a subscriber function
-3. **Fine-grained Notifications**: Updates only trigger for subscribers that depend on changed properties
-
-## 🚀 Benefits
-
-This approach provides several advantages:
-
-- ✅ **Reduced Re-renders**: Components only re-render when data they actually use changes
-- ⚡ **Better Performance**: Fewer wasted update cycles, especially in larger applications
-- 🪄 **Automatic Optimization**: No manual selector functions needed - dependencies are tracked automatically
-
-## 🔄 Subscription Behavior
-
-When you subscribe to a store, JODS uses an automatic dependency tracking mechanism:
-
-1. JODS runs your subscriber function immediately, and again on each notification, to track which properties are accessed
-2. It notifies the subscriber when those currently tracked properties change
-3. If your subscriber doesn't access any properties, it becomes a global subscriber that gets notified on any change, including **in-place nested writes** (for example `store.user.profile.theme = "dark"`). Subscribers that depend on a root key are also notified when nested data under that key changes.
-4. A parameter list with a named parameter, including a destructured parameter, a rest parameter, or a default value marks a snapshot reader. Those subscribers receive a plain structuredClone-safe snapshot, including after nested writes.
-5. Nested writes keep the same array or object identity on the store, `getState()`, and `computed()` reads of that key. After `store.items.push(2)`, `store.items`, `getState().items`, and `computed(() => store.items)()` are the same reference as before the write. Compare contents, or a field such as `length`, when a reference check is meant to detect an in-place change. A `React.memo` child that receives `state.items` and compares that prop by reference can skip an update after such a write.
-6. Reads of the key list are tracked too. `Object.keys()`, spread, `for...in`, `in`, and reading a key that does not exist yet all hear about it when that key is added or deleted, on the store and on nested objects.
-7. Every subscriber runs for every write, and the first error is thrown after that. If a subscriber throws, the others still run, `json()` is up to date, and the code that made the write gets the error. This holds for assignments, array methods, `delete`, `setState()`, a computed's setter, and the end of a `batch()`.
-
-### 🎯 Dependency tracking scope
-
-For `store.subscribe()`, dependencies are **re-tracked on every notification** (and on the initial call). The callback runs under the tracking subscriber, previous signal and computed subscriptions are detached, and only the keys and computeds read on that run are registered again. Keys you start reading after a condition flips receive later updates, and keys you stop reading no longer notify that subscriber. (`computed()` also re-tracks on each recompute.)
-
-If a subscriber schedules work (for example with `queueMicrotask`) and does **not** read the proxy during the notify callback itself, jods keeps the previous dep set so deferred UI paints stay fine-grained. `JodsElement` re-tracks dependencies on every paint (including when you override `update()` to use `requestAnimationFrame` and still call `_paint()`), so conditional reads in `render()` stay fine-grained across one or more bound stores. On an explicitly declared `store` / `stores`, `getState()` or `json()` during `render()` keeps that store globally subscribed, including when `render()` also reads a specific key. On an undeclared store, `json()` / `getState()` alone do not auto-subscribe.
+jods notes which values each reader uses. When a value changes, only its readers run. You write no selectors.
 
 ```js
-// Tracks `title` on every run. After showDetails flips to true, `description` is also tracked.
-// If showDetails flips back to false, later `description` writes no longer notify this subscriber.
-store.subscribe(() => {
-  console.log("Always shows:", store.title);
-  if (store.showDetails) {
-    console.log("Only when details shown:", store.description);
-  }
-});
+import { onUpdate, store } from "jods";
+
+const app = store({ user: { name: "Pip" }, theme: "light", count: 0 });
+
+onUpdate(app, () => console.log("Count:", app.count));
+onUpdate(app, () => console.log("Theme:", app.theme));
+
+app.count++; // only the first one runs
+app.theme = "dark"; // only the second one runs
 ```
 
-### 🗑️ Unsubscribe Behavior
+Both also run once at the start. That is how jods learns what they read.
 
-The `subscribe` method returns an unsubscribe function that you can call to stop receiving updates:
+## Read the store, not the argument {#read-the-store}
+
+A callback can take the new and the old state as arguments. Those are plain copies, so jods cannot see what you read in them. **Such a callback runs after every change:**
 
 ```js
-const unsubscribe = store.subscribe((state) => {
-  console.log("Count:", state.count);
-});
+// Runs after every change to the store
+onUpdate(app, (state) => console.log(state.count));
 
-// Later, when you want to stop receiving updates
-unsubscribe();
+// Runs only when count changes
+onUpdate(app, () => console.log(app.count));
 ```
 
-When you call the unsubscribe function:
+Use the arguments when you want every change, for example to compare the old and the new state with `diff()`. A callback that reads nothing from the store also runs after every change.
 
-1. The subscriber is immediately removed from the notification list
-2. All signal subscriptions associated with this subscriber are properly cleaned up
-3. The subscriber will never be called again when properties change
-4. Memory usage is optimized by removing all references to the subscriber
+## Who reads what
 
-This clean unsubscribe behavior ensures your application doesn't experience memory leaks or unexpected behavior when components are unmounted or subscriptions are no longer needed.
+| Reader | Runs again when |
+| --- | --- |
+| `render()` in a `JodsElement` | a value it read changes, once for several writes |
+| `computed()` | a value it read has changed, and someone asks for the result |
+| `onUpdate(store, fn)`, `store.subscribe(fn)` | something below a top-level key it read changes |
+| `useJods(store)` in React and Preact | anything in the store changes |
 
-## 💡 Examples
+For `onUpdate`, a callback that reads `app.user.name` also runs when `app.user.age` changes, because both are below `user`.
 
-### 🟢 Basic Example
+With `useJods`, split the state into several stores if a component renders too often. `React.memo` does not see a `push()`, because the list stays the same object: pass the values the child shows instead.
+
+## What it reads can change
+
+jods makes new notes on each run:
 
 ```js
-import { store } from "jods";
-
-const appState = store({
-  user: { name: "Pip" },
-  theme: "light",
-  counter: 0,
+onUpdate(app, () => {
+  console.log(app.theme);
+  if (app.showDetails) console.log(app.count);
 });
-
-// This subscriber only depends on counter
-appState.subscribe((state) => {
-  console.log("Counter:", state.counter);
-});
-
-// This subscriber only depends on theme
-appState.subscribe((state) => {
-  console.log("Theme:", state.theme);
-});
-
-// Updating counter only notifies the first subscriber
-appState.counter++;
-
-// Updating theme only notifies the second subscriber
-appState.theme = "dark";
 ```
 
-### ⚛️ React Component Example
+While `showDetails` is false, a change to `count` does not run this. Once it is true, it does.
 
-```jsx
-import { store } from "jods";
-import { useJods } from "jods/react";
+Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and reading a key that is not there yet are all told when that key is added or deleted.
 
-// Create a store with multiple sections
-const appStore = store({
-  user: { name: "Pip", role: "admin" },
-  settings: { theme: "light", notifications: true },
-  todos: [{ text: "Buy milk", done: false }],
-});
+## Good to know
 
-// UserProfile component only re-renders when user data changes
-function UserProfile() {
-  const state = useJods(appStore);
-  console.log("UserProfile render");
+- **The object stays the same.** After `app.items.push(1)`, `app.items` is still the same array. To notice such a change, read a value such as `app.items.length`.
+- **Read before you wait.** What a callback reads later, for example after `await` or in a timer, is not noted.
+- **One error does not stop the others.** If a callback throws, all the others still run, and then the line that made the change gets the error.
+- **Do not call `json(store)` in `render()`.** The component would miss later changes. [What to do instead](./guides/performance-best-practices).
 
-  return <div>User: {state.user.name}</div>;
-}
+## Stop listening
 
-// SettingsPanel component only re-renders when settings change
-function SettingsPanel() {
-  const state = useJods(appStore);
-  console.log("SettingsPanel render");
-
-  return (
-    <div>
-      <div>Theme: {state.settings.theme}</div>
-      <button
-        onClick={() =>
-          (appStore.settings.theme =
-            state.settings.theme === "light" ? "dark" : "light")
-        }
-      >
-        Toggle Theme
-      </button>
-    </div>
-  );
-}
-
-// TodoList component only re-renders when todos change
-function TodoList() {
-  const state = useJods(appStore);
-  console.log("TodoList render");
-
-  return (
-    <div>
-      <h3>Todos:</h3>
-      <ul>
-        {state.todos.map((todo, i) => (
-          <li key={i}>{todo.text}</li>
-        ))}
-      </ul>
-      <button
-        onClick={() =>
-          appStore.todos.push({
-            text: "New todo",
-            done: false,
-          })
-        }
-      >
-        Add Todo
-      </button>
-    </div>
-  );
-}
-```
-
-## 🛠️ Technical Implementation
-
-Under the hood, JODS implements this optimization using a combination of JavaScript's Proxy and a dependency tracking system:
-
-1. When a subscriber runs, on the initial call and on every later notification, JODS tracks which properties are accessed
-2. These dependencies are stored in a map for that specific subscriber and replaced on each run
-3. When properties are updated, JODS only notifies subscribers that currently depend on those properties
-
-This approach is similar to the reactivity systems in modern frameworks like Vue 3 and SolidJS, but it's packaged in a framework-agnostic way that feels like working with plain JavaScript objects.
-
-## ⚖️ Comparison with Other Approaches
-
-| Approach                  | Update Strategy                                       | Performance                    |
-| ------------------------- | ----------------------------------------------------- | ------------------------------ |
-| Redux                     | Notify all subscribers, components must use selectors | Requires manual optimization   |
-| Zustand                   | Store-wide updates, selector functions needed         | Requires manual optimization   |
-| Signals (SolidJS, Preact) | Property-level granularity                            | Automatic fine-grained updates |
-| JODS                      | Property-level granularity with automatic tracking    | Automatic fine-grained updates |
-
-## 👍 Best Practices
-
-To get the most out of JODS's fine-grained reactivity:
-
-1. **Keep subscriber functions focused**: Access only the properties you need
-2. **Structure your state logically**: Group related data together
-3. **Use computed values**: These automatically track their dependencies too
-
-## 🌳 Deep Nesting and Arrays
-
-JODS's fine-grained tracking works with deeply nested properties and arrays. When you access a nested property or array element, JODS tracks that specific path as a dependency.
+`onUpdate` and `store.subscribe` return a function that stops them:
 
 ```js
-const store = createStore({
-  nested: {
-    deeply: {
-      value: 42,
-    },
-  },
-  items: [1, 2, 3],
-});
-
-// This only tracks nested.deeply.value as a dependency
-store.subscribe((state) => console.log(state.nested.deeply.value));
-
-// This only tracks items as a dependency
-store.subscribe((state) => console.log(state.items.length));
+const stop = onUpdate(app, () => console.log(app.count));
+stop();
 ```
 
-A plain `store.subscribe(fn)` that does not read a specific nested path (a whole-store / global subscriber) is still notified when nested data changes in place. jods bubbles nested writes to the root key's subscribers without cloning parent objects on every write.
+Components and hooks do this by themselves.
+
+See also: [What happens when you write](./guides/state-update-flow), and [which tool when](./guides/performance-best-practices).

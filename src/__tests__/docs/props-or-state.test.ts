@@ -24,22 +24,12 @@ it("a prop from the store is shared, and a draft is not", async () => {
   TodoRow.define("todo-row");
   class TodoEdit extends JodsElement {
     static props = { todo: null as any };
-    draft = store({ text: "" });
-    copied: unknown = null;
-
     render({ todo }: any) {
-      const { draft } = this;
-      // Another todo: start a new draft.
-      if (this.copied !== todo) {
-        this.copied = todo;
-        draft.text = todo.text;
-      }
       return html`
-        <input
-          .value=${draft.text}
-          @input=${(e: any) => (draft.text = e.target.value)}
-        />
-        <button @click=${() => (todo.text = draft.text)}>Save</button>
+        <form @submit=${(e: any) => (todo.text = e.target.elements.text.value)}>
+          <input name="text" .value=${todo.text} />
+          <button>Save</button>
+        </form>
       `;
     }
   }
@@ -57,8 +47,10 @@ it("a prop from the store is shared, and a draft is not", async () => {
   const input = edit.querySelector("input");
   expect(input.value).toBe("Nap");
   input.value = "Sleep";
-  input.dispatchEvent(new Event("input"));
+  list.todos[0].done = false;
+  list.todos[0].done = true;
   await Promise.resolve();
+  expect(input.value).toBe("Sleep");
   expect(row.textContent).toContain("✅ Nap");
   edit.querySelector("button").click();
   await Promise.resolve();
@@ -66,7 +58,6 @@ it("a prop from the store is shared, and a draft is not", async () => {
 
   // Another todo while a draft is open: the draft must not be saved into it.
   input.value = "Lost";
-  input.dispatchEvent(new Event("input"));
   await Promise.resolve();
   edit.todo = list.todos[1];
   await Promise.resolve();

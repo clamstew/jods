@@ -63,6 +63,25 @@ it("the todo list adds, checks, and keeps its rows", async () => {
   expect(el.querySelectorAll("li")[1]).toBe(row);
 });
 
+it("a form with start values keeps what was typed until it is saved", async () => {
+  const code = blocks.find((block) => block.includes("SettingsForm.define"))!;
+  const settings = store({ name: "Pip", size: "small", saves: 0 });
+  new Function("settings", "JodsElement", "html", code.replace("return html`", "return html`${settings.saves}"))(
+    settings, JodsElement, html
+  );
+  const el = add("settings-form");
+  const [name, size] = [el.querySelector("input"), el.querySelector("select")];
+  expect([name.value, size.value]).toEqual(["Pip", "small"]);
+  name.value = "Ash";
+  size.value = "large";
+  settings.saves++; // renders again, for another reason
+  await paint();
+  expect(el.textContent).toContain("1");
+  expect([name.value, size.value]).toEqual(["Ash", "large"]);
+  el.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
+  expect([settings.name, settings.size]).toEqual(["Ash", "large"]);
+});
+
 it("the clock stops when it is removed", async () => {
   vi.useFakeTimers({ now: new Date(2026, 0, 1, 12, 0, 0) });
   run("LiveClock", "LiveClock").define("live-clock");

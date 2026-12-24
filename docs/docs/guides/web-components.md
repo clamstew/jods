@@ -36,13 +36,13 @@ You do not subscribe or clean up. Several changes in one event give one render, 
 
 ## State for one component or for many
 
-A store outside the class, as above, is shared by every `<my-counter>`. For state that belongs to one element, make the store a field:
+A store outside the class, as above, is shared by every `<my-counter>`. For state that belongs to one element, make the store a field. `render()` gets the element, so take it from there:
 
 ```js
 class MyCounter extends JodsElement {
   state = store({ count: 0 });
-  render() {
-    return html`<button @click=${() => this.state.count++}>${this.state.count}</button>`;
+  render({ state }) {
+    return html`<button @click=${() => state.count++}>${state.count}</button>`;
   }
 }
 ```
@@ -120,50 +120,41 @@ html`<todo-row .todo=${list.todos[0]}></todo-row>`;
 
 Plain values, like `size` or a label, are props too. The parent changes them, and the element renders again.
 
-**Copy a prop into state only when the user edits a draft**, for example a form with a Save button. Then the original stays as it is until they save:
+**A form with a Save button needs no copy either.** The input keeps what someone types until they save:
 
 ```js
 class TodoEdit extends JodsElement {
   static props = { todo: null };
-  draft = store({ text: "" });
-  copied = null;
-
   render({ todo }) {
-    const { draft } = this;
-    // Another todo: start a new draft.
-    if (this.copied !== todo) {
-      this.copied = todo;
-      draft.text = todo.text;
-    }
     return html`
-      <input
-        .value=${draft.text}
-        @input=${(e) => (draft.text = e.target.value)}
-      />
-      <button @click=${() => (todo.text = draft.text)}>
-        Save
-      </button>
+      <form @submit=${(e) => (todo.text = e.target.elements.text.value)}>
+        <input name="text" .value=${todo.text} />
+        <button>Save</button>
+      </form>
     `;
   }
 }
 TodoEdit.define("todo-edit");
 ```
 
-In a list, give each row a `key`, so a draft stays with its row.
+This works while `render()` reads only `todo.text`. Each render sets `.value` again, so if the component also shows something that changes, the typed text would be lost. Then keep the draft in a store.
+
+In a list, give each row a `key`, so typed text stays with its row.
 
 ## Lists and inputs {#lists-and-inputs}
 
 ```js
 const todos = store({ items: [{ id: 1, text: "Try jods", done: false }], draft: "" });
 
+function add() {
+  todos.items.push({ id: Date.now(), text: todos.draft, done: false });
+  todos.draft = "";
+}
+
 class TodoList extends JodsElement {
-  add() {
-    todos.items.push({ id: Date.now(), text: todos.draft, done: false });
-    todos.draft = "";
-  }
   render() {
     return html`
-      <form @submit=${() => this.add()}>
+      <form @submit=${add}>
         <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
       </form>
       <ul>
@@ -184,27 +175,59 @@ TodoList.define("todo-list");
 
 The page does not reload: `@submit` on a form without `action` or `method` calls `preventDefault()` for you. A button that should not send the form needs `type="button"`.
 
+### Fields you read only on submit {#form-fields}
+
+`.value=` sets the field at every render. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice.
+
+For a form with a Save button, set only the start value, with `value=` and `?selected=`, and read the fields on submit. Then the form can also show other things that change:
+
+```js
+function save(event) {
+  const { name, size } = event.target.elements;
+  settings.name = name.value;
+  settings.size = size.value;
+}
+
+class SettingsForm extends JodsElement {
+  render() {
+    return html`
+      <form @submit=${save}>
+        <input name="name" value=${settings.name} />
+        <select name="size">
+          ${["small", "large"].map(
+            (size) => html`<option ?selected=${size === settings.size}>${size}</option>`
+          )}
+        </select>
+        <button>Save</button>
+      </form>
+    `;
+  }
+}
+SettingsForm.define("settings-form");
+```
+
 ## Start and stop other things
 
 Use `onconnect()` for timers, page events and requests. Pass `this.signal`, and they stop when the element is removed:
 
 ```js
+const clock = store({ now: "" });
+const tick = () => (clock.now = new Date().toLocaleTimeString());
+
 class LiveClock extends JodsElement {
-  state = store({ now: new Date().toLocaleTimeString() });
   onconnect() {
-    this.timer = setInterval(() => (this.state.now = new Date().toLocaleTimeString()), 1000);
-    window.addEventListener("focus", () => this.update(), { signal: this.signal });
-  }
-  ondisconnect() {
-    clearInterval(this.timer);
+    tick();
+    const timer = setInterval(tick, 1000);
+    this.signal.addEventListener("abort", () => clearInterval(timer));
+    window.addEventListener("focus", tick, { signal: this.signal });
   }
   render() {
-    return html`<time>${this.state.now}</time>`;
+    return html`<time>${clock.now}</time>`;
   }
 }
 ```
 
-For anything that does not take a signal, clean up in `ondisconnect()`.
+For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
 
 ## Styling {#styling}
 
