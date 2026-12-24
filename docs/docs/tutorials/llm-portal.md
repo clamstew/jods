@@ -766,7 +766,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
 - Use `reconcileList` from `jods/list` when rows contain inputs or must keep focus.
-- Add `jods/persist` (**4.56 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.36 kB**) for undo and redo.
+- Add `jods/persist` (**4.58 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.36 kB**) for undo and redo.
 
 ## 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
