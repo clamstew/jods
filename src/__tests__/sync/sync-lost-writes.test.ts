@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
 import { computed } from "../../computed";
 import { json } from "../../json";
+import { onUpdate } from "../../life-cycle/on-update";
 import { patch, sync } from "../../sync";
 import type { SyncOptions } from "../../sync";
 
@@ -172,17 +173,23 @@ describe("jods/sync keeps every write (#288)", () => {
     expect(B.l[2]).toBe("c");
   });
 
-  it("keeps sending after a remote patch that cannot be applied", async () => {
+  it("applies all of a remote change when a subscriber throws", async () => {
     const onError = vi.fn();
-    const { A, a, b } = pair(() => ({ l: [1], x: 0 }), { onError }, 10);
+    const { A, a, b } = pair(() => ({ u: { p: 0, q: 0 }, l: [1, 2], x: 0 }), { onError }, 10);
     await tick(200);
     A.x = 1; // waiting, so the patch is also applied to a copy
-    b.send(JSON.stringify({ clientId: "z", changes: { l: { length: -1 } } }));
+    const fail = vi.fn(() => {
+      if (A.u.p) throw new Error("subscriber");
+    });
+    onUpdate(A, fail);
+    const u = { p: { __new: 1 }, q: { __new: 1 } };
+    const l = { 1: { __removed: 2 } };
+    b.send(JSON.stringify({ clientId: "z", changes: { u, l, y: { __added: 1 } } }));
     await tick(15);
-    expect(onError).toHaveBeenCalled();
-    A.x = 2;
-    await tick(1000);
-    expect(a.sent.at(-1)).toEqual({ x: { __old: 0, __new: 2 } });
+    expect(onError).toHaveBeenCalledWith(new Error("subscriber"));
+    expect(json(A)).toEqual({ u: { p: 1, q: 1 }, l: [1], x: 1, y: 1 });
+    await tick(1000); // and it does not go back to where it came from
+    expect(a.sent).toEqual([{ x: { __old: 0, __new: 1 } }]);
   });
 
   it("a reply delivered inside send() does not lose track", () => {

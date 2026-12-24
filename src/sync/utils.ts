@@ -1,5 +1,4 @@
 import { Store, StoreState } from "../core/store";
-import { debug } from "../utils/debug";
 import { sync } from "./core";
 import { SyncOptions, SyncSocket, SyncConnectionStatus } from "./types";
 
@@ -54,14 +53,7 @@ export function syncWithBroadcastChannel<T extends StoreState>(
 
   // Create an adapter that implements SyncSocket
   const channelAdapter: SyncSocket = {
-    send: (msg: string) => {
-      // Don't send if in receiveOnly mode
-      if (options.receiveOnly) {
-        debug.log("sync", "Not sending message due to receiveOnly mode");
-        return;
-      }
-      channel.postMessage(msg);
-    },
+    send: (msg: string) => channel.postMessage(msg),
     onmessage: null,
     addEventListener: (type, listener) => {
       channel.addEventListener(type, listener);
@@ -77,7 +69,7 @@ export function syncWithBroadcastChannel<T extends StoreState>(
     autoReconnect: false,
     onError: (err) => {
       console.error(`BroadcastChannel sync error:`, err);
-      if (options.onError) options.onError(err);
+      options.onError?.(err);
     },
   });
 
