@@ -27,6 +27,9 @@ export type Finding = {
 /** The entry to suggest for a name that several entries export. */
 const HOME: Record<string, string> = { persist: "jods/persist/local" };
 
+const CLASS_FORM =
+  'import { JodsElement } from "jods/element"; class MyApp extends JodsElement { render() { return html`...`; } } and then MyApp.define("my-app").';
+
 const MUTATORS = new Set(["push", "splice", "pop", "shift", "unshift", "sort", "reverse"]);
 
 /** They call their function at once, so what is in it runs in render() too. */
@@ -34,8 +37,6 @@ const AT_ONCE = new Set(["map", "flatMap", "filter", "find", "some", "every", "f
 
 const DOM_EVENT =
   /\son(?:click|dblclick|input|change|submit|reset|focus|blur|key\w+|mouse\w+|pointer\w+|touch\w+|drag\w*|drop|scroll|wheel|toggle|close|load|error)=["']?$/i;
-
-const name = (id: string) => id.replace(/\$/g, "\\$");
 
 const isIn = (node: ts.Node, outer: ts.Node) => node.pos >= outer.pos && node.end <= outer.end;
 
@@ -187,60 +188,26 @@ function mayBeStore({ declared, isJods }: Snippet, id: string): boolean {
 const readsValue = (node: ts.Node) =>
   [...nodesIn(node)].some((inner) => ts.isPropertyAccessExpression(inner) && inner.name.text === "value");
 
-/** Does typing in a field with this handler write to the store `id` on every key? */
-function typesInto(id: string, handler: ts.Expression, { functions, imports }: Snippet): boolean {
-  handler = bare(handler);
-  const writes = (fn: Fn, theText: boolean) =>
-    [...nodesIn(fn)].some((node) => {
-      const target = writtenBy(node);
-      if (!target || !isMember(target) || rootOf(target) !== id) return false;
-      return !theText || (ts.isBinaryExpression(node) && readsValue(node.right));
-    });
-  const nameOf = (node: ts.Expression) => {
-    node = bare(node);
-    if (ts.isIdentifier(node)) return node.text;
-    if (!ts.isPropertyAccessExpression(node)) return "";
-    return node.expression.kind === ts.SyntaxKind.ThisKeyword ? node.name.text : "";
-  };
-  if (!isFn(handler)) {
-    // A handler from outside the snippet may do the same. Of an imported one, nothing is known.
-    const passed = nameOf(handler);
-    return !!passed && !imports.some(({ local }) => local === passed) && (functions.get(passed)?.some((fn) => writes(fn, true)) ?? true);
+/** Does a text field write to one of the stores `ids` on every key? */
+function typesInto(ids: string[], snippet: Snippet): boolean {
+  const choice = /^<select\b|\stype=["']?(?:radio|checkbox)/i;
+  const handlers: ts.Node[] = [...templateValues(snippet)]
+    .filter(({ before, after }) => /\s@input=["']?$/.test(before) && !choice.test(before + after))
+    .map(({ value }) => value);
+  for (const node of snippet.nodes) {
+    if (!ts.isJsxAttribute(node) || !/^on(?:Input|Change)$/.test(node.name.getText())) continue;
+    if (!choice.test(node.parent.parent.getText())) handlers.push(node);
   }
-  return (
-    writes(handler, true) ||
-    // It hands the text to a function of the snippet that writes it: `e => setTitle(e.target.value)`.
+  return handlers.some((handler) =>
     [...nodesIn(handler)].some(
       (node) =>
-        ts.isCallExpression(node) &&
-        node.arguments.some(readsValue) &&
-        !!functions.get(nameOf(node.expression))?.some((fn) => writes(fn, false))
+        ts.isBinaryExpression(node) &&
+        writtenBy(node) &&
+        isMember(node.left) &&
+        ids.includes(rootOf(node.left)) &&
+        readsValue(node.right)
     )
   );
-}
-
-/** The handlers that run on every key: not those of a <select>, a radio button or a checkbox. */
-function typingHandlers(snippet: Snippet): ts.Expression[] {
-  const found: ts.Expression[] = [];
-  const byChoice = (tag: string) => /^<select\b|\stype=["']?(?:radio|checkbox)/i.test(tag);
-  for (const { value, before, after } of templateValues(snippet)) {
-    if (/\s@input=["']?$/.test(before) && !byChoice(before + after)) found.push(value);
-  }
-  for (const node of snippet.nodes) {
-    if (ts.isJsxAttribute(node) && /^on(?:input|change)$/i.test(node.name.getText())) {
-      const value = node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression;
-      const others = node.parent.properties.filter((other) => other !== node).map((other) => other.getText());
-      if (value && !byChoice(`<${node.parent.parent.tagName.getText()} ${others.join(" ")}`)) found.push(value);
-    } else if (ts.isCallExpression(node) && calledName(node) === "addEventListener") {
-      const [type, handler] = node.arguments;
-      if (handler && ts.isStringLiteralLike(type) && type.text === "input") found.push(handler);
-    } else if (ts.isPropertyAssignment(node) && /^(?:oninput|onChange)$/i.test(node.name.getText())) {
-      found.push(node.initializer);
-    } else if (ts.isBinaryExpression(node) && writtenBy(node) && ts.isPropertyAccessExpression(node.left)) {
-      if (node.left.name.text === "oninput") found.push(node.right);
-    }
-  }
-  return found;
 }
 
 function wrongImports({ imports, reexports }: Snippet): Finding[] {
@@ -253,7 +220,7 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
         severity: "error",
         rule: "wrong-import",
         message: `"${source}" does not exist.`,
-        suggestion: `The entries are: ${SUBPATHS.join(", ")}.`,
+        suggestion: id === "defineComponent" ? CLASS_FORM : `The entries are: ${SUBPATHS.join(", ")}.`,
       });
     } else if (id !== "*" && !entry.includes(id)) {
       const home = HOME[id] ?? SUBPATHS.find((subpath) => EXPORTS[subpath].includes(id));
@@ -261,17 +228,33 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
         severity: "error",
         rule: "wrong-import",
         message: `"${source}" does not export ${id === "default" ? "a default" : id} (jods ${JODS_VERSION}).`,
-        suggestion: home ? `import { ${id} } from "${home}"` : `It exports: ${entry.join(", ")}.`,
+        suggestion: id === "defineComponent" ? CLASS_FORM : home ? `import { ${id} } from "${home}"` : `It exports: ${entry.join(", ")}.`,
       });
     }
   }
   return [...findings.values()];
 }
 
+const PRIMITIVE_CALLS = /^(?:Number|String|Boolean|join|toFixed|includes|some|every|indexOf|findIndex|trim)$/;
+
+/** Clearly a number, a text or true/false. */
+function isPrimitive(value: ts.Expression): boolean {
+  value = bare(value);
+  if (ts.isConditionalExpression(value)) return isPrimitive(value.whenTrue) && isPrimitive(value.whenFalse);
+  if (ts.isBinaryExpression(value)) return !/^(?:&&|\|\||\?\?|,|=)$/.test(value.operatorToken.getText());
+  if (ts.isPropertyAccessExpression(value)) return value.name.text === "length";
+  if (ts.isCallExpression(value)) {
+    const [each, start] = value.arguments;
+    if (calledName(value) !== "reduce") return PRIMITIVE_CALLS.test(calledName(value));
+    return !!start && isPrimitive(start) && isFn(each) && returnsOf(each).every(isPrimitive);
+  }
+  return ts.isLiteralExpression(value) || ts.isTemplateExpression(value) || ts.isPrefixUnaryExpression(value);
+}
+
 /** Reads of a computed in a store as `store.total()` or `store.total.value`. */
 function wrongReads(snippet: Snippet): Set<string> {
   const { nodes, declared, isJods } = snippet;
-  const computeds = new Map<string, ts.CallExpression>();
+  const computeds = new Set<string>();
   for (const [id, [made, ...others]] of declared) {
     if (others.length || !made || !ts.isCallExpression(made) || !mayBeStore(snippet, id)) continue;
     const [start] = made.arguments;
@@ -280,7 +263,11 @@ function wrongReads(snippet: Snippet): Set<string> {
       if (!ts.isPropertyAssignment(field)) continue;
       const value = bare(field.initializer);
       if (!ts.isCallExpression(value) || !ts.isIdentifier(value.expression)) continue;
-      if (isJods(value.expression.text, "computed")) computeds.set(`${id}.${field.name.getText()}`, value);
+      const [compute] = value.arguments;
+      const results = isFn(compute) ? returnsOf(compute) : [];
+      // An object can have a `value`, and a function can be called.
+      if (!isJods(value.expression.text, "computed") || !results.length || !results.every(isPrimitive)) continue;
+      computeds.add(`${id}.${field.name.getText()}`);
     }
   }
   const wrong = new Set<string>();
@@ -290,15 +277,8 @@ function wrongReads(snippet: Snippet): Set<string> {
     const read = bare(node.expression);
     if (!ts.isPropertyAccessExpression(read) || !ts.isIdentifier(read.expression)) continue;
     const id = `${read.expression.text}.${read.name.text}`;
-    const made = computeds.get(id);
-    if (!made) continue;
-    const [compute] = made.arguments;
-    if (ts.isCallExpression(node)) {
-      // The value can be a function.
-      if (isFn(compute) && !returnsOf(compute).some((value) => isFn(bare(value)))) wrong.add(id);
-    } else if (node.name.text === "value" && !/\bvalue\b/.test(made.getText())) {
-      wrong.add(id);
-    }
+    if (!computeds.has(id)) continue;
+    if (ts.isCallExpression(node) || node.name.text === "value") wrong.add(id);
   }
   return wrong;
 }
@@ -308,7 +288,11 @@ export function checkJodsUsage(
   target: Target = "npm"
 ): { findings: Finding[]; ok: boolean; note: string } {
   const snippet = readSnippet(input.snippet ?? "");
-  const { raw, code, nodes, imports, declared, used, isJods } = snippet;
+  const { code, nodes, imports, reexports, declared, used, isJods } = snippet;
+  const sources = [...imports, ...reexports].map(({ source }) => source);
+  if (sources.some((source) => !source.startsWith(".")) && !/["'`]jods(?:\/[^"'`]*)?["'`]/.test(code)) {
+    return { findings: [], ok: true, note: "Not checked: this file does not import jods." };
+  }
   const findings = wrongImports(snippet);
   const calls = nodes.filter(ts.isCallExpression);
   /** Calls of jods' own function: `history(...)`. */
@@ -324,15 +308,14 @@ export function checkJodsUsage(
         ({ local, name, source }) => local === expression.getText() && name === "define" && source.startsWith("jods")
       );
     if (!isDefine) return false;
-    return isFn(component) || (ts.isIdentifier(component) && !!declared.get(component.text)?.some(isFn));
+    return isFn(component) || ts.isObjectLiteralExpression(component) || (ts.isIdentifier(component) && !!declared.get(component.text)?.some(isFn));
   });
   if (takesFunction) {
     findings.push({
       severity: "error",
       rule: "function-component",
-      message: "define() takes a class, not a function.",
-      suggestion:
-        'class MyApp extends JodsElement { render() { return html`...`; } } and then MyApp.define("my-app").',
+      message: "define() takes a class, not a function or an object.",
+      suggestion: CLASS_FORM,
     });
   }
 
@@ -360,43 +343,6 @@ export function checkJodsUsage(
           "Treat (state, prevState) as read-only JSON snapshots. Mutate the live store proxy instead.",
       });
     }
-  }
-
-  // Two writes to one store on lines that follow each other, while something
-  // that runs on every write listens to that store. Components render once per
-  // event anyway. Blank lines (comments are gone by now) do not separate writes.
-  const lines = code.split(/\r?\n/).filter((line) => line.trim());
-  const written = lines.map(
-    (line) =>
-      /^\s*([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*|\[[^\]]+\])+\s*(?:[-+*/%]?=(?!=)|\+\+|--)/.exec(
-        line
-      )?.[1]
-  );
-  const heard = new Map<string, number>();
-  const heardAt = (root: string) => {
-    const known = heard.get(root);
-    if (known !== undefined) return known;
-    const listener = new RegExp(
-      `\\bonUpdate\\s*\\(\\s*${name(root)}\\b|\\bhistory\\s*\\(\\s*${name(root)}\\s*\\)|(?<![\\w$.])${name(root)}\\.subscribe\\s*\\(`
-    );
-    const at = lines.findIndex((line) => listener.test(line));
-    heard.set(root, at);
-    return at;
-  };
-  const inARow = written.some((root, i) => {
-    if (!root || root !== written[i + 1]) return false;
-    const at = heardAt(root);
-    // Writes at the top level that run before the listener exists do not reach it.
-    return at >= 0 && !(/^\S/.test(lines[i]) && at > i);
-  });
-  if (inARow && !/\bbatch\s*\(/.test(code)) {
-    findings.push({
-      severity: "warning",
-      rule: "missing-batch",
-      message: "Several store writes in a row, and a listener here runs on each one.",
-      suggestion:
-        'Import { batch } from "jods/batch" and wrap the consecutive writes: batch(store, () => { ... }).',
-    });
   }
 
   const classes = nodes.filter(
@@ -438,6 +384,15 @@ export function checkJodsUsage(
       rule: "on-attribute",
       message: `${event}=\${...} in jods/html is a plain attribute with the text of the function, so nothing happens.`,
       suggestion: `@${event.slice(2).toLowerCase()}=\${...}`,
+    });
+  }
+
+  if (calls.some(({ expression: call }) => ts.isPropertyAccessExpression(call) && call.name.text === "key" && isTemplate(call.expression))) {
+    findings.push({
+      severity: "error",
+      rule: "key-method",
+      message: "html`...` has no key().",
+      suggestion: "Write key=${item.id} on the first element of the row.",
     });
   }
 
@@ -493,6 +448,23 @@ export function checkJodsUsage(
   }
 
   const tooNew = newNames(target);
+  const apart = histories.some(
+    ({ call: { parent } }) =>
+      ts.isVariableDeclaration(parent) &&
+      ts.isObjectBindingPattern(parent.name) &&
+      parent.name.elements.some(({ name, propertyName }) =>
+        /^(?:undo|redo|back|forward|travelTo|flush|clear|destroy)$/.test((propertyName ?? name).getText())
+      )
+  );
+  if (apart) {
+    findings.push({
+      severity: "error",
+      rule: "history-apart",
+      message: "The methods of history() do not work without it: they need their `this`.",
+      suggestion: `const todosHistory = history(todos), then todosHistory.${tooNew ? "back" : "undo"}().`,
+    });
+  }
+
   if (tooNew && histories.length) {
     const made = histories.flatMap(({ call: { parent } }) =>
       ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name) ? parent.name.text : []
@@ -538,18 +510,15 @@ export function checkJodsUsage(
     break;
   }
 
-  const recorded = histories.filter(({ call }) => call.arguments.length === 1);
-  if (recorded.length) {
-    const handlers = typingHandlers(snippet);
-    if (recorded.some(({ id }) => handlers.some((handler) => typesInto(id, handler, snippet)))) {
-      findings.push({
-        severity: "warning",
-        rule: "undo-step-per-key",
-        message: "history(store) records every write, so typing makes one undo step per key.",
-        suggestion:
-          "Use history(store, { throttleMs: 300 }), and call flush() on blur to end a step.",
-      });
-    }
+  const recorded = histories.filter(({ call }) => call.arguments.length === 1).map(({ id }) => id);
+  if (recorded.length && typesInto(recorded, snippet)) {
+    findings.push({
+      severity: "warning",
+      rule: "undo-step-per-key",
+      message: "history(store) records every write, so typing makes one undo step per key.",
+      suggestion:
+        "Use history(store, { throttleMs: 300 }), and call flush() on blur to end a step.",
+    });
   }
 
   const wholeFile = imports.some(({ name, source }) => name === "JodsElement" && source === "jods/element");
@@ -614,29 +583,6 @@ export function checkJodsUsage(
       });
     }
 
-    // In a list from a store, push() is right. The default list is shared by all elements, and frozen in development.
-    for (const { initializer } of fieldsOf(element, "props")) {
-      const defaults = initializer && bare(initializer);
-      if (!defaults || !ts.isObjectLiteralExpression(defaults)) continue;
-      for (const prop of defaults.properties) {
-        if (!ts.isPropertyAssignment(prop) || !ts.isArrayLiteralExpression(bare(prop.initializer))) continue;
-        const key = prop.name.getText();
-        const changed = own.some(
-          (node) =>
-            ts.isCallExpression(node) &&
-            ts.isPropertyAccessExpression(node.expression) &&
-            MUTATORS.has(node.expression.name.text) &&
-            node.expression.expression.getText() === `this.${key}`
-        );
-        if (!changed || raw.includes(`.${key}=\${`)) continue;
-        findings.push({
-          severity: "info",
-          rule: "static-props-inplace-mutation",
-          message: `this.${key} is changed in place. That is right for a list from a store, and wrong for the default list: all elements share that one.`,
-          suggestion: `From a store: leave it. The element's own list: this.${key} = [...this.${key}, item], or keep it in a store().`,
-        });
-      }
-    }
   }
 
   for (const { local, source } of imports) {
@@ -680,37 +626,6 @@ export function checkJodsUsage(
     });
   }
 
-  if (/from\s+["']jods\/(sync|stream)["']/.test(code) && /\bthrottle\s*:/.test(code)) {
-    findings.push({
-      severity: "warning",
-      rule: "sync-throttle",
-      message: "throttle is the old name of this option.",
-      suggestion: "Use throttleMs, as in jods/history. Before jods 4, only throttle works.",
-    });
-  }
-
-  if (/from\s+["']jods\/stream["']/.test(code)) {
-    if (!/\b(WebSocket|EventSource|BroadcastChannel|ReadableStream|into|parseJson)\b/.test(code)) {
-      findings.push({
-        severity: "info",
-        rule: "stream-transport",
-        message: "jods/stream is imported. Confirm the event source and destination.",
-        suggestion:
-          "Pass a WebSocket, EventSource, BroadcastChannel, ReadableStream, async iterable, or function source. Use into, parseJson, and throttleMs as needed.",
-      });
-    }
-  }
-  if (/from\s+["']jods\/sync["']/.test(code)) {
-    if (!/\b(syncWithBroadcastChannel|WebSocket|BroadcastChannel|send)\b/.test(code)) {
-      findings.push({
-        severity: "info",
-        rule: "sync-transport",
-        message: "jods/sync needs a socket-like transport.",
-        suggestion:
-          "Pass an object with send/onmessage, or call syncWithBroadcastChannel(store, channelName).",
-      });
-    }
-  }
   if (
     /from\s+["']jods\/persist["']/.test(code) &&
     /\bpersist\s*\(\s*(?:(?:window|globalThis)\.)?(?:(?:local|session)Storage\b|\w+\s*\))/.test(code)
@@ -721,21 +636,6 @@ export function checkJodsUsage(
       message: "jods/persist is for storage of your own, such as a server.",
       suggestion:
         'For localStorage, use the smaller jods/persist/local: persist(store, "key"). It also keeps the changes of other tabs. For sessionStorage: jods/persist/session.',
-    });
-  }
-
-  if (
-    /class\s+\w+\s+extends\s+JodsElement/.test(code) &&
-    /shadowrootmode\s*=\s*["']open["']/.test(code) &&
-    !/static\s+shadow\s*=/.test(code)
-  ) {
-    findings.push({
-      severity: "warning",
-      rule: "open-dsd-without-shadow",
-      message:
-        "Open Declarative Shadow DOM markup is present without static shadow = true.",
-      suggestion:
-        "Add static shadow = true so render() targets the reused shadowRoot. Optionally set static hydrate = true to keep the static DSD until the first update.",
     });
   }
 

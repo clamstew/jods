@@ -42,17 +42,50 @@ function publicText(decl: ts.Declaration): string {
     );
 }
 
-function declarationSignature(
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/**
+ * `JodsElement` is a const with constructor types, plus an interface that
+ * extends a class the package does not export. To someone who uses it, that is
+ * one class: show it under its public name, with its members, the ways to
+ * extend it, and its doc comment. `undefined` for everything else.
+ */
+function constClassSignature(
   symbol: ts.Symbol,
   checker: ts.TypeChecker
+): string | undefined {
+  const value = symbol.valueDeclaration;
+  if (!value || !(symbol.flags & ts.SymbolFlags.Variable)) return;
+  const constructors = checker
+    .getTypeOfSymbolAtLocation(symbol, value)
+    .getConstructSignatures();
+  if (!constructors.length || !(symbol.flags & ts.SymbolFlags.Interface)) return;
+  const base = checker
+    .getBaseTypes(checker.getDeclaredTypeOfSymbol(symbol) as ts.InterfaceType)
+    .map((type) => type.symbol?.valueDeclaration)
+    .find((decl) => decl && ts.isClassDeclaration(decl));
+  if (!base || !ts.isClassDeclaration(base) || !base.name) return;
+  const name = symbol.getName();
+  return oneLine(
+    [
+      "export " +
+        publicText(base).replace(new RegExp(`\\b${base.name.text}\\b`, "g"), name),
+      ...constructors.map(
+        (signature) =>
+          `${checker.signatureToString(signature, undefined, undefined, ts.SignatureKind.Construct)};`
+      ),
+      `/** ${ts.displayPartsToString(symbol.getDocumentationComment(checker))} */`,
+    ].join(" ")
+  );
+}
+
+function declarationSignature(
+  target: ts.Symbol,
+  checker: ts.TypeChecker
 ): string {
-  const target =
-    symbol.flags & ts.SymbolFlags.Alias
-      ? checker.getAliasedSymbol(symbol)
-      : symbol;
   const decls = target.getDeclarations() ?? [];
   const texts = decls
-    .map((decl) => publicText(decl).replace(/\s+/g, " ").trim())
+    .map((decl) => oneLine(publicText(decl)))
     .filter(Boolean);
   if (texts.length) {
     const unique = [...new Set(texts)];
@@ -85,15 +118,18 @@ export function readDtsExports(dtsFile: string): ApiExport[] {
   if (!moduleSymbol) return [];
   const exported = checker.getExportsOfModule(moduleSymbol);
   return exported
-    .map((symbol) => ({
-      name: symbol.getName(),
-      kind: kindOf(
+    .map((symbol) => {
+      const target =
         symbol.flags & ts.SymbolFlags.Alias
           ? checker.getAliasedSymbol(symbol)
-          : symbol
-      ),
-      signature: declarationSignature(symbol, checker),
-    }))
+          : symbol;
+      const asClass = constClassSignature(target, checker);
+      return {
+        name: symbol.getName(),
+        kind: asClass ? "class" : kindOf(target),
+        signature: asClass ?? declarationSignature(target, checker),
+      };
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

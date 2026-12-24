@@ -148,6 +148,63 @@ repro("persist-7", "persist/local: another tab saves between the read and the wr
   return { broken: !timers.length && disk === '{"a":1,"b":9}', detail: `storage ${disk}; tab 2 saved b: 2` };
 });
 
+repro("persist-8", "persist/local: an old and a new version keep saving, only the first backup is kept", () => {
+  timers = [];
+  const disk = { k: '{"old":[],"version":1}' };
+  globalThis.addEventListener = globalThis.removeEventListener = () => {};
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k) => disk[k] ?? null, setItem: (k, v) => { disk[k] = v; } } });
+  const v2 = () => { const s = store({ new: [] }); return { s, stop: persistLocal(s, "k", { version: 2, migrate: (d) => ({ new: d.old }), debounceMs: 0 }) }; };
+  const old = store({ old: [] });
+  persistLocal(old, "k", { version: 1, debounceMs: 0 });
+  for (const n of [1, 2]) {
+    const tab = v2();
+    tab.s.new.push(`new ${n}`);
+    tab.stop();
+    old.old.push(`old ${n}`);
+  }
+  delete globalThis.localStorage;
+  const all = JSON.stringify(disk);
+  return { broken: all.includes("new 1") && !all.includes("new 2"), detail: all };
+});
+
+// ---- persist/local and sync on one store ----------------------------------
+// Two tabs. Only T1 writes. The order of the steps is TLC's.
+function tabsWithSync() {
+  timers = [];
+  let disk = null;
+  const hear = {}, net = network(), stores = {};
+  globalThis.addEventListener = (type, fn) => { if (type === "storage") hear[owner] = fn; };
+  globalThis.removeEventListener = () => {};
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k) => (k === "k" ? disk : null), setItem: (_k, v) => { disk = v; } } });
+  for (const t of ["T1", "T2"]) { stores[t] = net.join(t, { x: 0 }, { throttle: 100 }); as(t, () => persistLocal(stores[t], "k", { debounceMs: 70 })); fire(t, 100); }
+  return {
+    write: (t, v) => as(t, () => { stores[t].x = v; }),
+    save: (t) => fire(t, 70),
+    take(t) { as(t, () => hear[t]({ key: "k" })); },
+    send: (t) => fire(t, 100),
+    deliver: (t) => net.deliver(net.wire.findIndex((m) => m.to === t)),
+    values: () => `${stores.T1.x},${stores.T2.x},${JSON.parse(disk).x}`,
+    quiet: () => !timers.length && !net.wire.length,
+    end() { delete globalThis.localStorage; },
+  };
+}
+repro("both-1", "persist/local and sync in two tabs: an older value replaces the last write", () => {
+  const w = tabsWithSync();
+  w.write("T1", 1); w.save("T1"); w.take("T2"); w.write("T1", 2); w.send("T2"); w.deliver("T1");
+  w.save("T1"); w.send("T1");
+  const quiet = w.quiet(), detail = w.values();
+  w.end();
+  return { broken: quiet && detail === "1,1,1", detail: `T1 wrote 1, then 2. Now T1, T2, storage: ${detail}` };
+});
+repro("both-2", "persist/local and sync in two tabs: two values go around without end", () => {
+  const w = tabsWithSync();
+  w.write("T1", 1); w.save("T1"); w.take("T2"); w.write("T1", 2); w.send("T2"); w.save("T1"); w.deliver("T1"); w.send("T1");
+  const seen = [];
+  for (let i = 0; i < 6; i++) { w.take("T2"); w.send("T2"); w.save("T1"); w.deliver("T1"); seen.push(w.values()); }
+  w.end();
+  return { broken: seen[0] !== seen[1] && seen.every((v, i) => v === seen[i % 2]), detail: `nobody writes any more. T1, T2, storage: ${seen.join("  ")}` };
+});
+
 // ---- the design LazyCore.tla specifies, shown on @preact/signals-core -----
 repro("core-1", "an effect re-runs with the value it already saw after a computed is read inside a batch", () => {
   const p = createRequire(import.meta.url)("@preact/signals-core");

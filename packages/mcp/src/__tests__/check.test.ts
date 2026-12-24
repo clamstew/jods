@@ -18,23 +18,6 @@ describe("check_jods_usage", () => {
     expect(findings).toContain("subscribe-snapshot-mutation");
   });
 
-  it("asks for batch() only when something listens per write", () => {
-    const writes = `user.name = "Grace";\nuser.age = 40;`;
-    expect(rules(writes)).not.toContain("missing-batch");
-    expect(rules(`onUpdate(user, save);\n${writes}`)).toContain("missing-batch");
-    expect(
-      rules(`onUpdate(user, save);\nbatch(user, () => {\n${writes}\n});`)
-    ).not.toContain("missing-batch");
-    for (const code of [
-      `history(user, { throttleMs: 300 });\n${writes}`,
-      `sync(socket, user);\n${writes}`, // sync groups writes itself
-      `onUpdate(user, save);\nuser.name = "Grace";\n}\nfunction b() {\nuser.age = 40;`,
-      `onUpdate(user, save);\nbadge.textContent = "a";\nbadge.className = "b";`,
-    ]) {
-      expect(rules(code)).not.toContain("missing-batch");
-    }
-  });
-
   it("flags copying an object or array to change part of it", () => {
     for (const code of [
       "store.votes = { ...store.votes, [id]: 1 };",
@@ -51,20 +34,6 @@ describe("check_jods_usage", () => {
       "function send(options) { options.headers = { ...options.headers, a }; }",
     ]) {
       expect(rules(code)).not.toContain("copied-to-change");
-    }
-  });
-
-  it("flags one undo step per key", () => {
-    const code = (call: string) => `${call};\nhtml\`<input @input=\${set} />\``;
-    expect(rules(code("history(note)"))).toContain("undo-step-per-key");
-    expect(rules(code("history(note, { throttleMs: 300 })"))).not.toContain(
-      "undo-step-per-key"
-    );
-    for (const code of [
-      "history(board);\nhtml`<input @input=${(e) => (search.text = e.target.value)} />`",
-      "history(todos);\n<input type=\"checkbox\" onChange={() => (todo.done = !todo.done)} />",
-    ]) {
-      expect(rules(code)).not.toContain("undo-step-per-key");
     }
   });
 
@@ -200,11 +169,6 @@ describe("check_jods_usage", () => {
         el("return html`<input @input=${e => note.text = e.target.value} />`;"),
       ],
       [
-        "undo-step-per-key",
-        el("return html`<input @input=${(e) => this.set(e.target.value)} />`;", "set = (v) => (note.text = v);"),
-        el("return html`<input @input=${e => this.set(e.target.value)} />`;", "set = v => note.text = v;"),
-      ],
-      [
         "bare-list-in-render",
         el("return note.rows.map((row) => html`<li>${row}</li>`);"),
         el("return note.rows.map(row => html`<li>${row}</li>`);"),
@@ -262,26 +226,6 @@ describe("check_jods_usage", () => {
     expect(findings).toContain("define-before-static-fields");
   });
 
-  it("flags open DSD markup without static shadow", () => {
-    const findings = rules(`
-      class Counter extends JodsElement {
-        render() { this.textContent = "0"; }
-      }
-      const html = \`<counter-el><template shadowrootmode="open"><b>0</b></template></counter-el>\`;
-    `);
-    expect(findings).toContain("open-dsd-without-shadow");
-  });
-
-  it("flags in-place static props mutation", () => {
-    const findings = rules(`
-      class ItemList extends JodsElement {
-        static props = { items: [] };
-        add(item) { this.items.push(item); }
-      }
-    `);
-    expect(findings).toContain("static-props-inplace-mutation");
-  });
-
   it("flags unused jods imports", () => {
     const findings = rules(`
       import { h } from "jods/h";
@@ -328,64 +272,11 @@ describe("check_jods_usage", () => {
     expect(findings).toContain("mixed-h-and-html");
   });
 
-  it("prefers throttleMs on jods/sync", () => {
-    const code = (option: string) =>
-      `import { sync } from "jods/sync"; sync(socket, state, { ${option}: 100 });`;
-    expect(rules(code("throttle"))).toContain("sync-throttle");
-    expect(rules(code("throttleMs"))).not.toContain("sync-throttle");
-  });
-
-  it("looks at every pair of writes, and only at stores with a listener", () => {
-    const code = (body: string) => `import { store, onUpdate } from "jods";
-const ui = store({ a: 0, b: 0 });
-const cart = store({ count: 0, total: 0, rows: [{}, {}] });
-${body}`;
-    const listen = "onUpdate(cart, save);\n";
-    for (const writes of [
-      "  cart.count += 1;\n  cart.total += 5;",
-      "  cart.rows[0].n = 1;\n  cart.rows[1].n = 2;",
-      "  cart.count = 0;\n  // and the total\n  cart.total = 0;",
-      "  ui.a = 1;\n  ui.b = 1;\n  go();\n  cart.count = 0;\n  cart.total = 0;",
-    ]) {
-      expect(rules(code(`${listen}function f() {\n${writes}\n}`))).toContain("missing-batch");
-    }
-    // Before the listener exists, nobody hears the writes.
-    expect(rules(code(`cart.count = 1;\ncart.total = 5;\n${listen}`))).not.toContain("missing-batch");
-  });
-
-  it("flags typing into a recorded store only when the text goes there", () => {
-    const code = (body: string) => `import { store } from "jods";
-import { history } from "jods/history";
-const doc = store({ title: "", plan: "" });
-const docHistory = history(doc);
-${body}`;
-    for (const body of [
-      "const change = (e) => {\n  doc.title = e.target.value;\n};\nexport const F = () => <input onChange={change} />;",
-      'input.addEventListener("input", () => {\n  doc.title = input.value;\n});',
-      "export const F = ({ change }) => <input onChange={change} />;",
-    ]) {
-      expect(rules(code(body))).toContain("undo-step-per-key");
-    }
-    for (const body of [
-      "onInput = (e) => {\n  this.draft = e.target.value;\n};\nhtml`<input @input=${this.onInput} />`;",
-      "html`<input type=range @input=${(e) => docHistory.travelTo(Number(e.target.value))} />`;",
-      "<select onChange={(e) => (doc.plan = e.target.value)}></select>;",
-    ]) {
-      expect(rules(code(body))).not.toContain("undo-step-per-key");
-    }
-  });
-
-  it("sees a store that has a type, and props after a nested default", () => {
+  it("sees a store that has a type", () => {
     expect(
       rules(`const cart: Store<Cart> = store({ lines: [] });
 cart.lines = [...cart.lines, line];`)
     ).toContain("copied-to-change");
-    expect(
-      rules(`class T extends JodsElement {
-  static props = { options: { max: 5 }, tags: [] };
-  add(tag) { this.tags.push(tag); }
-}`)
-    ).toContain("static-props-inplace-mutation");
   });
 
   it("flags an own this.signal", () => {
@@ -396,9 +287,7 @@ class Live extends JodsElement { onconnect() { ${line} } render() { return ""; }
     expect(rules(code("if (this.signal === other) go(this.signal);"))).not.toContain("assigned-signal");
   });
 
-  it("emits transport and adapter reminders", () => {
-    expect(rules(`import { stream } from "jods/stream";`)).toContain("stream-transport");
-    expect(rules(`import { sync } from "jods/sync";`)).toContain("sync-transport");
+  it("names the smaller entry for localStorage", () => {
     expect(rules(`import { persist } from "jods/persist"; persist(store);`)).toContain(
       "persist-adapter"
     );
@@ -440,19 +329,6 @@ ${rest}`;
     expect(found('import { of$ } from "./a";\nimport "rxjs";\nof$.subscribe((e) => { e.a.b = 1; });')).toBe(false);
     expect(found("s.subscribe((state) => { state.items[0].done = true; });")).toBe(true);
     expect(found("s.subscribe((state) => { state.items.push(1); });")).toBe(true);
-  });
-
-  it("does not call push() on a list from a store an error", () => {
-    const card = `${I}class A extends JodsElement {
-  static props = { items: [] };
-  add(x) { this.items.push(x); }
-  render({ items }) { return html\`<b>\${items.length}</b>\`; }
-}
-A.define("a-a");`;
-    const [finding] = checkJodsUsage({ snippet: card.replace("import { store }", "// import { store }") }).findings;
-    expect(finding).toMatchObject({ rule: "static-props-inplace-mutation", severity: "info" });
-    const used = `${card}\nconst s = store({ items: [] });\nhtml\`<a-a .items=\${s.items}></a-a>\`;`;
-    expect(rules(used)).toEqual([]);
   });
 
   it("answers quickly, or says why not", () => {
@@ -498,8 +374,11 @@ A.define("a-a");`;
     expect(rules(code("log(s.total());"))).toEqual(["computed-read"]);
     expect(rules(code("log(s.total.value);"))).toEqual(["computed-read"]);
     expect(rules(code("log(s.total, s.total.toFixed(2), s.a.value);"))).toEqual([]);
-    expect(rules(code("log(s.total.value);", "({ value: s.a })"))).toEqual([]);
-    expect(rules(code("log(s.total(1));", "(x) => x * s.a"))).toEqual([]);
+    expect(rules(code("log(s.total());", "s.list.reduce((sum, item) => sum + item.price, 0)"))).toEqual(["computed-read"]);
+    // The result can have a `value`, or be a function.
+    for (const result of ["({ value: s.a })", "(x) => x * s.a", "s.options[s.a]", "s.options.find((o) => o.id === s.a)", "pick(s)"]) {
+      expect(rules(code("log(s.total.value, s.total(3));", result)), result).toEqual([]);
+    }
   });
 
   it("flags wrong arguments of persist()", () => {
@@ -526,6 +405,10 @@ A.define("a-a");`;
     expect(rules('import { define } from "jods/element";\nconst App = () => "";\ndefine("a-a", App);')).toEqual([
       "function-component",
     ]);
+    expect(rules('import { define } from "jods/element";\ndefine("a-a", { render() {} });')).toEqual(["function-component"]);
+    expect(checkJodsUsage({ snippet: 'import { defineComponent } from "jods/web";\ndefineComponent("a-a", {});' }).findings[0].suggestion).toContain(
+      "class MyApp extends JodsElement"
+    );
     expect(rules('import { define } from "./registry";\ndefine("a-a", () => 1);')).toEqual([]);
   });
 
@@ -605,10 +488,46 @@ A.define("a-a"); B.define("b-b");`;
     const template = "<form><button @click=${save}>Add</button></form>";
     expect(rules(inRender(template))).toContain("button-sends-form");
     expect(rules(inRender(template, 'import { save } from "./save";'))).toEqual([]);
-    const typing = (imported: string) =>
-      rules(`${imported}\nconst h = history(doc);\nconst F = () => <input onInput={onType} />;`);
-    expect(typing('import { onType } from "./form";')).not.toContain("undo-step-per-key");
-    expect(typing("")).toContain("undo-step-per-key");
+  });
+
+  it("flags text that is typed into a recorded store, one undo step per key", () => {
+    const code = (field: string, call = "history(doc)") => rules(`const past = ${call};\nhtml\`${field}\`;`);
+    const typed = "<input @input=${e => doc.title = e.target.value} />";
+    expect(code(typed)).toContain("undo-step-per-key");
+    expect(code(typed, "history(doc, { throttleMs: 300 })")).not.toContain("undo-step-per-key");
+    for (const fine of [
+      "<input @input=${e => search.text = e.target.value} />",
+      "<input @change=${e => doc.title = e.target.value} />",
+      "<input type=range @input=${e => past.travelTo(Number(e.target.value))} />",
+      "<input @input=${save} />",
+    ]) {
+      expect(code(fine), fine).not.toContain("undo-step-per-key");
+    }
+  });
+
+  it("skips a file of other packages, and checks a part of a file", () => {
+    const wrong = "s.subscribe((state) => { state.a = 1; });";
+    expect(checkJodsUsage({ snippet: `import { s } from "other";\n${wrong}` })).toEqual({
+      findings: [],
+      ok: true,
+      note: "Not checked: this file does not import jods.",
+    });
+    for (const start of ["", 'import { s } from "./stores";\n', 'import "other";\nconst { json } = await import("jods");\n']) {
+      expect(rules(start + wrong), start).toContain("subscribe-snapshot-mutation");
+    }
+  });
+
+  it("flags methods of history() without it", () => {
+    const found = (code: string) => rules(code).includes("history-apart");
+    expect(found("const { undo, redo } = history(doc);")).toBe(true);
+    expect(found("const { back: undo } = history(doc);")).toBe(true);
+    expect(found("const past = history(doc);\nconst { entries } = history(other);")).toBe(false);
+    expect(found('import { history } from "./router";\nconst { back } = history(doc);')).toBe(false);
+  });
+
+  it("flags html`...`.key()", () => {
+    expect(rules(inRender("${s.items.map((item) => html`<li>${item}</li>`.key(item.id))}"))).toContain("key-method");
+    expect(rules(inRender("${s.items.map((item) => html`<li key=${item.id}>${item.key()}</li>`)}"))).toEqual([]);
   });
 
   it("reads the scripts of a page", () => {

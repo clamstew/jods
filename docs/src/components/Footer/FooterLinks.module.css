@@ -41,9 +41,10 @@
   position: absolute;
   bottom: -8px;
   left: 0;
-  width: 30px;
+  width: 50px;
   height: 2px;
   background: var(--remix-btn, #ffd166);
+  transform-origin: left;
   animation: titleUnderline 3s ease-in-out infinite alternate;
 }
 
@@ -54,10 +55,10 @@
 
 @keyframes titleUnderline {
   from {
-    width: 30px;
+    transform: scaleX(0.6);
   }
   to {
-    width: 50px;
+    transform: none;
   }
 }
 

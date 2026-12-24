@@ -152,14 +152,10 @@ export function readSnippet(raw: string) {
   const reexports: Imported[] = [];
   /** Every name the snippet declares, with its value or function when it has one. */
   const declared = new Map<string, (ts.Node | undefined)[]>();
-  /** Functions, methods and function fields. */
-  const functions = new Map<string, Fn[]>();
   /** How often a name is used outside imports. */
   const used = new Map<string, number>();
-  const add = <T>(map: Map<string, T[]>, name: string, value: T) => {
-    const values = map.get(name);
-    if (values) values.push(value);
-    else map.set(name, [value]);
+  const declare = (name: ts.Node, value?: ts.Node) => {
+    if (ts.isIdentifier(name)) declared.set(name.text, [...(declared.get(name.text) ?? []), value]);
   };
 
   for (const node of nodes) {
@@ -185,28 +181,12 @@ export function readSnippet(raw: string) {
       for (const { name, propertyName } of names) {
         reexports.push({ local: "", name: (propertyName ?? name).text, source: from });
       }
-    } else if ((ts.isVariableDeclaration(node) || ts.isParameter(node)) && ts.isIdentifier(node.name)) {
-      const value = node.initializer && bare(node.initializer);
-      add(declared, node.name.text, value);
-      if (isFn(value)) add(functions, node.name.text, value);
-    } else if (ts.isBindingElement(node) && ts.isIdentifier(node.name)) {
-      add(declared, node.name.text, undefined);
-    } else if (ts.isFunctionDeclaration(node) && node.name) {
-      add(declared, node.name.text, node);
-      add(functions, node.name.text, node);
-    } else if (ts.isClassDeclaration(node) && node.name) {
-      add(declared, node.name.text, node);
-    } else if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name)) {
-      add(functions, node.name.text, node);
-    } else if (ts.isPropertyDeclaration(node) && ts.isIdentifier(node.name)) {
-      const value = node.initializer && bare(node.initializer);
-      if (isFn(value)) add(functions, node.name.text, value);
-    } else if (ts.isBinaryExpression(node) && writtenBy(node)) {
-      // `save = () => ...` and `this.save = () => ...`
-      const value = bare(node.right);
-      const { left } = node;
-      const to = ts.isPropertyAccessExpression(left) ? left.name : left;
-      if (isFn(value) && ts.isIdentifier(to)) add(functions, to.text, value);
+    } else if (ts.isVariableDeclaration(node) || ts.isParameter(node)) {
+      declare(node.name, node.initializer && bare(node.initializer));
+    } else if (ts.isBindingElement(node)) {
+      declare(node.name);
+    } else if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name) {
+      declare(node.name, node);
     }
   }
 
@@ -220,7 +200,7 @@ export function readSnippet(raw: string) {
     return local === name && !declared.has(local);
   };
 
-  return { raw, code: stripComments(source), nodes, imports, reexports, declared, functions, used, isJods };
+  return { code: stripComments(source), nodes, imports, reexports, declared, used, isJods };
 }
 
 export type Snippet = ReturnType<typeof readSnippet>;

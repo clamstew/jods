@@ -1,6 +1,7 @@
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { getJodsApi } from "../api.js";
-import { JODS_VERSION } from "../constants.js";
+import { getJodsApi, readDtsExports } from "../api.js";
+import { JODS_VERSION, SUBPATH_DTS } from "../constants.js";
 
 describe("get_jods_api", () => {
   it("reads main entry exports from dist declarations", () => {
@@ -40,6 +41,31 @@ describe("get_jods_api", () => {
     const [{ signature }] = getJodsApi({ subpath: "jods/element", symbol: "JodsElement" }).exports;
     expect(signature).toMatch(/get signal\(\): AbortSignal;.*update\(\): void;/);
     expect(signature).not.toMatch(/[;{] _\w/);
+  });
+
+  it("shows JodsElement as one class with its members", () => {
+    // Of this repo: its types are not in the released version yet.
+    const { signature } = readDtsExports(resolve("node_modules/jods-repo", SUBPATH_DTS["jods/element"])).find(
+      ({ name }) => name === "JodsElement"
+    )!;
+    expect(signature).toMatch(/^export declare class JodsElement extends HTMLElement \{/);
+    for (const member of [
+      "static define<",
+      "static props?:",
+      "static shadow?:",
+      "static styles?:",
+      "render?(",
+      "onconnect?(",
+      "ondisconnect?(",
+      "onrender?(",
+      "update(): void",
+      "get signal()",
+    ])
+      expect(signature).toContain(member);
+    expect(signature).toContain("new <P extends object = JodsElement>(): JodsElement & P;");
+    expect(signature).toContain("extends JodsElement<typeof UserCard.props>");
+    expect(signature).not.toContain("JodsElementBase"); // not exported
+    expect(signature).not.toMatch(/[;{] _\w/); // not for users
   });
 
   it("rejects unknown subpaths and symbols", () => {

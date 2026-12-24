@@ -306,12 +306,13 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `render(element)` | Returns `html`, a DOM node or a list of nodes. It gets the element itself, so you can write `render({ label })`. `null` or `false` shows nothing. With `undefined`, the page stays as it is: for code that changes the DOM itself |
 | `build(root)` | Runs once, before the first `render()`, to make the DOM by hand |
 | `onconnect()`, `ondisconnect()` | Run when the element comes into the page or leaves it |
+| `onrender()` | Runs after each render, when the new elements are in the page. [Example](./guides/web-components#after-render). From 4.6 on |
 
 **What you can set**
 
 | Member | What it does |
 | --- | --- |
-| `static props` | The props with their start values. Text, numbers and booleans can also be set as attributes: `maxItems` is `max-items` |
+| `static props` | The props with their start values. Text, numbers and booleans can also be set as attributes: `maxItems` is `max-items`. For types, from 4.6 on: `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | `true` uses a shadow root, so page styles do not get in. Or give the options of `attachShadow()` |
 | `static styles` | CSS for the shadow root: text, a `CSSStyleSheet`, or a list of them. Needs `static shadow` |
 | `static hydrate` | `true` keeps the HTML that is already in the element until the first change. [When to use it](./guides/web-components-reference#static-hydrate) |
