@@ -25,3 +25,5 @@ pnpm bench:size
 ```
 
 Results are recorded in [`docs/docs/benchmarks.md`](../docs/docs/benchmarks.md). Re-run on your machine before updating that page — only publish numbers you measured.
+
+Sizes are the exception: `node scripts/sizes/write.mjs` measures them, writes [`sizes.json`](./sizes.json) and updates the docs.

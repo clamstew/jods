@@ -4,7 +4,7 @@ export function formatBytes(bytes: number): string {
     throw new Error("bytes must be a non-negative finite number");
   }
   if (bytes >= 1000) {
-    return `${(bytes / 1000).toFixed(2)} kB`;
+    return `${(Math.round(bytes / 10) / 100).toFixed(2)} kB`;
   }
   return `${Math.round(bytes)} B`;
 }

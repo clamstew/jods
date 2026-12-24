@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "@docusaurus/Link";
 import Translate, { translate } from "@docusaurus/Translate";
+import { sizes, useFormatSize } from "../../sizes";
 import styles from "./HeroContent.module.css";
 
 const INSTALL = "npm i jods";
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export default function HeroContent({ announce }: Props): React.ReactElement {
+  const formatSize = useFormatSize();
   const labels = {
     idle: translate({ id: "homepage.hero.install.copy", message: "Copy", description: "Install copy button" }),
     copied: translate({ id: "homepage.hero.install.copied", message: "Copied!", description: "Install copy success" }),
@@ -81,8 +83,8 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
         </button>
       </div>
       <p className={styles.facts}>
-        <Translate id="homepage.hero.facts" description="Size, dependencies and license, under the install command">
-          The store is about 5 kB gzipped. No dependencies. MIT.
+        <Translate id="homepage.hero.facts" description="Size, dependencies and license, under the install command" values={{ size: formatSize(sizes.store) }}>
+          {"The store is {size} gzipped. No dependencies. MIT."}
         </Translate>
       </p>
     </div>

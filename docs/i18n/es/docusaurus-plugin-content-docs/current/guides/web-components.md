@@ -34,7 +34,7 @@ MyCounter.define("my-counter");
 
 No te suscribes ni limpias nada. Varios cambios en un evento dan un solo render, y solo se tocan las partes de la página que cambian, así que el foco y el texto escrito se conservan.
 
-## Estado para un componente o para muchos
+## Estado para un componente o para muchos {#state-for-one-component-or-for-many}
 
 Un store fuera de la clase, como arriba, lo comparten todos los `<my-counter>`. Para un estado propio de cada elemento, haz del store un campo:
 
@@ -213,10 +213,10 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **9.60 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
-| `jods/h` | **6.95 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
-| `jods/element` | **6.70 kB** | Cambias la página tú mismo. |
-| `jods/list` | **+554 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
+| `jods/html` | **9,54 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/h` | **6,90 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
+| `jods/element` | **6,65 kB** | Cambias la página tú mismo. |
+| `jods/list` | **+389 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
 
 **¿Por qué algunos componentes tienen `build()`?** `jods/html` actualiza los elementos en su sitio, así que basta con `render()`. Con los otros dos, conservas tú los elementos: `build(root)` se ejecuta una vez y los crea, y `render()` se ejecuta con cada cambio y los actualiza.
 
@@ -278,7 +278,8 @@ Escribimos tres componentes de las dos maneras (un contador, una lista de tareas
 | --- | ---: | ---: |
 | Líneas de código | 227 a 252 | **93 a 109** |
 | Tamaño (gzip), los tres | **1,8 kB** | 10,7 kB |
-| Cambiar una de 1000 filas | **0,7 ms** | de 3 a 6 ms, o **0,6 ms** si cada fila es un elemento propio |
+| Cambiar una de 1000 filas | **0,7 ms** | de 3 a 6 ms |
+| Lo mismo, si cada fila es un elemento propio | - | **0,6 ms** |
 
 Las líneas dependen de cómo se cuenten: a mano, con o sin una pequeña clase base propia; con jods, con o sin que Prettier divida las plantillas.
 

@@ -97,7 +97,8 @@
 .points a:focus-visible,
 .button:focus-visible,
 .more:focus-visible,
-.counters button:focus-visible {
+.counters button:focus-visible,
+.counters a:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -157,6 +158,11 @@
   color: var(--muted);
   font-size: 0.92rem;
   font-weight: 600;
+}
+
+.counters a {
+  color: var(--accent-text);
+  text-decoration: underline;
 }
 
 @media (max-width: 960px) {

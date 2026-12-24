@@ -1,15 +1,15 @@
 {
   "homepage.comparison.title.prefix": {
-    "message": "How jods "
+    "message": "Cómo se "
   },
   "homepage.comparison.title.gradient": {
-    "message": "compares"
+    "message": "compara jods"
   },
   "homepage.comparison.title.suffix": {
     "message": " 📊"
   },
   "homepage.comparison.tagline": {
-    "message": "Brillantez en bytes - código compacto con capacidades de escala cósmica 💠",
+    "message": "La misma tarea en cuatro bibliotecas: cómo se escribe y cuánto pesa.",
     "description": "Tagline for the comparison table section"
   },
   "homepage.comparison.cta.lead": {
@@ -29,68 +29,48 @@
     "description": "Feature header in comparison table"
   },
   "homepage.comparison.feature.bundle_size": {
-    "message": "📦 Tamaño del Bundle",
-    "description": "Bundle size feature in comparison table"
+    "message": "📦 Tamaño (gzip)",
+    "description": "Size row in the comparison table"
   },
   "homepage.comparison.feature.framework_dependency": {
-    "message": "🔗 Dependencia de Framework",
-    "description": "Framework dependency feature in comparison table"
+    "message": "🔗 Framework",
+    "description": "Framework row in the comparison table"
   },
   "homepage.comparison.feature.state_access": {
-    "message": "🔑 Acceso al Estado",
-    "description": "State access feature in comparison table"
-  },
-  "homepage.comparison.jods.state_access": {
-    "message": "Objeto proxy (store.foo)",
-    "description": "State access value for jods"
+    "message": "🔑 Leer el estado",
+    "description": "Reading state row in the comparison table"
   },
   "homepage.comparison.zustand.state_access": {
-    "message": "Hook (useStore)",
-    "description": "State access value for Zustand"
+    "message": "getState(), o un hook con un selector",
+    "description": "How to read state in Zustand"
   },
   "homepage.comparison.redux.state_access": {
-    "message": "A través de selectores",
-    "description": "State access value for Redux"
-  },
-  "homepage.comparison.signals.state_access": {
-    "message": "Signal.value o JSX unwrap",
-    "description": "State access value for Preact Signals"
+    "message": "getState(), o un hook con un selector",
+    "description": "How to read state in Redux Toolkit"
   },
   "homepage.comparison.feature.direct_mutations": {
-    "message": "✏️ Mutaciones Directas",
-    "description": "Direct mutations feature in comparison table"
+    "message": "✏️ Cambiar el estado",
+    "description": "Changing state row in the comparison table"
   },
   "homepage.comparison.redux.direct_mutations": {
-    "message": "👨‍💻 (requiere creadores de acciones)",
-    "description": "Direct mutations value for Redux"
-  },
-  "homepage.comparison.signals.direct_mutations": {
-    "message": "signal.value = x",
-    "description": "Direct mutations value for Preact Signals"
+    "message": "state.count++ en un reducer, ejecutado con dispatch()",
+    "description": "How to change state in Redux Toolkit"
   },
   "homepage.comparison.feature.computed_values": {
-    "message": "🧮 Valores Calculados",
-    "description": "Computed values feature in comparison table"
+    "message": "🧮 Valores calculados",
+    "description": "Computed values row in the comparison table"
   },
   "homepage.comparison.feature.json_snapshots": {
-    "message": "📸 Instantáneas JSON",
-    "description": "JSON snapshots feature in comparison table"
+    "message": "📸 Datos simples",
+    "description": "Snapshot row in the comparison table"
   },
   "homepage.comparison.feature.built_in_diff": {
-    "message": "🔄 Diff Integrado",
-    "description": "Built-in diff feature in comparison table"
+    "message": "🔄 Diff entre dos copias",
+    "description": "Diff row in the comparison table"
   },
   "homepage.comparison.feature.time_travel_debugging": {
-    "message": "⏮️ Depuración Temporal",
-    "description": "Time-travel debugging feature in comparison table"
-  },
-  "homepage.comparison.feature.conceptual_simplicity": {
-    "message": "🧠 Simplicidad Conceptual",
-    "description": "Conceptual simplicity feature in comparison table"
-  },
-  "homepage.comparison.feature.server_integration": {
-    "message": "🖥️ Integración con Servidor",
-    "description": "Server integration feature in comparison table"
+    "message": "⏮️ Viaje en el tiempo",
+    "description": "Time travel row in the comparison table"
   },
   "homepage.element.cta": {
     "message": "Crea un componente",
@@ -213,7 +193,7 @@
     "description": "Install copy failure"
   },
   "homepage.hero.facts": {
-    "message": "El store pesa unos 5 kB con gzip. Sin dependencias. MIT.",
+    "message": "El store pesa {size} con gzip. Sin dependencias. MIT.",
     "description": "Size, dependencies and license, under the install command"
   },
   "homepage.duck.ask": {
@@ -731,10 +711,6 @@
     "message": "GitHub",
     "description": "Navbar item with label GitHub"
   },
-  "homepage.comparison.title": {
-    "message": "Cómo jods {gradientText}se compara{/gradientText} 📊",
-    "description": "Title of the comparison table section"
-  },
   "homepage.features.title": {
     "message": "Cuando necesitas más",
     "description": "Title above the feature cards"
@@ -786,6 +762,10 @@
   "homepage.element.live": {
     "message": "Son dos, con un solo store. Pulsa cualquiera.",
     "description": "Beside two running counters that read the same store"
+  },
+  "homepage.element.own": {
+    "message": "Para que cada uno cuente por su lado, mueve el store dentro de la clase.",
+    "description": "After the two counters: how to give each its own count"
   },
   "homepage.frameworks.lead": {
     "message": "Usa solo el store y cambia paso a paso.",
@@ -888,7 +868,7 @@
     "description": "Web Components point 4, link to the comparison with code written by hand"
   },
   "homepage.element.size": {
-    "message": "9,60 kB con gzip, store incluido.",
+    "message": "{size} con gzip, store incluido.",
     "description": "Gzipped size, under the Web Components buttons"
   },
   "homepage.live.title": {
@@ -942,5 +922,49 @@
   "homepage.live.redo": {
     "message": "Rehacer",
     "description": "Button that repeats the change that was taken back"
+  },
+  "homepage.comparison.jods.framework": {
+    "message": "No hace falta. Hooks para React y Preact.",
+    "description": "Framework value for jods"
+  },
+  "homepage.comparison.zustand.framework": {
+    "message": "No hace falta. Hook para React.",
+    "description": "Framework value for Zustand"
+  },
+  "homepage.comparison.redux.framework": {
+    "message": "No hace falta. Hooks para React en react-redux.",
+    "description": "Framework value for Redux Toolkit"
+  },
+  "homepage.comparison.signals.framework": {
+    "message": "No hace falta. Paquetes para Preact y React.",
+    "description": "Framework value for Preact Signals"
+  },
+  "homepage.comparison.zustand.computed": {
+    "message": "Con un selector que escribes tú",
+    "description": "Computed values in Zustand"
+  },
+  "homepage.comparison.signals.snapshot": {
+    "message": "Por señal: toJSON()",
+    "description": "Plain state in Preact Signals"
+  },
+  "homepage.comparison.zustand.time_travel": {
+    "message": "✅ Con devtools y la extensión Redux DevTools",
+    "description": "Time travel in Zustand"
+  },
+  "homepage.comparison.redux.time_travel": {
+    "message": "✅ Con la extensión Redux DevTools",
+    "description": "Time travel in Redux Toolkit"
+  },
+  "homepage.comparison.note": {
+    "message": "jods es más grande que Zustand y Preact Signals, y más pequeño que Redux Toolkit en su uso habitual. Su store sigue cada cambio dentro de objetos y arrays anidados, y eso necesita código. Los tamaños son de lo que importas para crear un store de la forma habitual, sin React ni Preact. En Redux Toolkit es configureStore + createSlice; solo configureStore son {configureStore}, menos que jods. Medidos: jods {jods}, Zustand {zustand}, Redux Toolkit {redux}, Preact Signals {signals}.",
+    "description": "Under the comparison table: why jods is bigger or smaller, and the versions measured"
+  },
+  "homepage.comparison.aria_label": {
+    "message": "Tabla comparativa, desplázate de lado para ver todas las bibliotecas",
+    "description": "Name of the comparison table for screen readers"
+  },
+  "homepage.comparison.not_included": {
+    "message": "No incluido",
+    "description": "Value in the comparison table when a library does not have a feature"
   }
 }

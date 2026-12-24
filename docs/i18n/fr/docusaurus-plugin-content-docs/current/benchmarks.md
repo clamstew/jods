@@ -6,7 +6,7 @@ sidebar_position: 3
 
 Comparaisons reproductibles de runtime et de taille de bundle de **jods** face à **Valtio** (le pair le plus proche : proxies profonds mutables), avec **Zustand** et **Preact signals** comme points de référence plus légers.
 
-Ces chiffres sont des **médianes de 5 exécutions** de `pnpm bench:runtime` sur la machine décrite ci-dessous (plus une passe `pnpm bench:size` / `pnpm size`), mesurés au sommet de la pile de performance #88→#90→#91→#89→#92. Les correctifs de revue sur #97/#99/#100 (dont le correctif de notification computed-only en lot) échangent le chemin rapide de notification globale seule contre la correction. Attendez des valeurs plus basses en shallow/fan-out/deep que sur les pointes antérieures à ces correctifs ; les gains de batch/`json()` restent. Les tableaux ci-dessous sont actualisés quand cette pointe est remesurée après rebase sur main actuel. Relancez-les avant de vous y fier sur un autre hôte : les microbenchmarks varient.
+Ces chiffres sont des **médianes de 5 exécutions** de `pnpm bench:runtime` sur la machine décrite ci-dessous, mesurés au sommet de la pile de performance #88→#90→#91→#89→#92. Les correctifs de revue sur #97/#99/#100 (dont le correctif de notification computed-only en lot) échangent le chemin rapide de notification globale seule contre la correction. Attendez des valeurs plus basses en shallow/fan-out/deep que sur les pointes antérieures à ces correctifs ; les gains de batch/`json()` restent. Les tableaux ci-dessous sont actualisés quand cette pointe est remesurée après rebase sur main actuel. Relancez-les avant de vous y fier sur un autre hôte : les microbenchmarks varient.
 
 Pour une vue narrative des concurrents, voir la page [Comparaison](./comparison).
 
@@ -116,7 +116,7 @@ Opérations par seconde (hz) de `pnpm bench:runtime` : **médiane de 5 exécutio
 | zustand | `structuredClone(getState())` après écriture | 26,496 |
 | preact | `structuredClone(signal.peek())` après écriture | 25,813 |
 
-**À retenir :** **jods gagne** ici (environ **3.4×** Valtio sur cette machine) : racines en cache plus partage structurel par égalité de référence, sous la limite CI `{ store }` ≤ 5 kB. Traitez les instantanés comme en lecture seule.
+**À retenir :** **jods gagne** ici (environ **3.4×** Valtio sur cette machine) : racines en cache plus partage structurel par égalité de référence, sous la limite CI `{ store }` ≤ 5 ko. Traitez les instantanés comme en lecture seule.
 
 ### Moteurs computed (à égalité)
 
@@ -153,26 +153,21 @@ Opérations par seconde (hz) de `pnpm bench:runtime` : **médiane de 5 exécutio
 
 **À retenir :** parmi les pairs à proxy, **jods bat Valtio** sur le fan-out. Zustand mène encore la ligne parmi les bibliothèques de référence.
 
-## Taille de bundle
+## Taille de bundle {#size}
 
-Mesurée avec la **même** méthode pour chaque bibliothèque (`bench/bundle-size.mjs`) :
+Ce que vous importez pour créer un store de la façon habituelle (2026-12-24), minifié et compressé avec [size-limit](https://github.com/ai/size-limit). Pour Redux Toolkit, c'est `configureStore` avec `createSlice`. `node scripts/sizes/write.mjs` mesure à nouveau et met ce tableau à jour.
 
-1. Une petite entrée ESM qui n'importe que le symbole store/create.
-2. `esbuild --bundle --minify --format=esm --platform=browser`.
-3. `zlib.gzipSync(buffer, { level: 9 })`.
+| Bibliothèque | Version | Import | Gzip |
+| --- | --- | --- | ---: |
+| jods | 4.2.0 | `{ store }` | 4,95 ko |
+| valtio | 2.3.2 | `{ proxy }` | 964 o |
+| zustand | 5.1.0 | `{ createStore }` | 209 o |
+| @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |
+| @reduxjs/toolkit | 2.17.0 | `{ configureStore, createSlice }` | 8,98 ko |
 
-jods est bundlé depuis `dist/index.js`. Les concurrents utilisent les entrées de leur paquet vanilla / cœur (`valtio/vanilla`, `zustand/vanilla`, `@preact/signals-core`).
+**À retenir :** jods est plus gros que Zustand, Valtio et Preact Signals, et plus petit que Redux Toolkit dans son usage habituel. `configureStore` seul fait 2,44 ko, moins que jods. L'essentiel de `store` est le code qui suit les objets et tableaux imbriqués, et ne prévient que les lecteurs de ce qui a changé. Valtio suit aussi les objets imbriqués, avec beaucoup moins de code.
 
-| Bibliothèque | Import | Minifié | Gzip |
-| --- | --- | ---: | ---: |
-| jods | `{ store }` | 11.22 kB | 4.63 kB |
-| valtio | `{ proxy }` | 2.05 kB | **1.01 kB** |
-| zustand | `{ createStore }` | 340 B | **260 B** |
-| @preact/signals-core | `{ signal }` | 4.55 kB | 1.64 kB |
-
-`pnpm size` (size-limit) mesure le même import jods `{ store }` face à la limite CI de **5 kB** (relevée sur main via #126). Le tableau ci-dessus est la méthode inter-bibliothèques de `bench:size`. Relancez `pnpm size` / `pnpm bench:size` sur cette pointe pour le décompte exact d'octets après rebase et correctifs de revue.
-
-**À retenir :** sur la taille minimale d'import du cœur, **Valtio, Zustand et Preact signals restent plus petits** que jods. L'arbre `{ store }` de jods tire un runtime réactif plus grand (signaux, abonnement, helpers de lot, `json` à partage structurel, etc.), et reste sous la limite CI gzip ≤ 5 kB.
+[Taille du bundle](./bundle-size) montre ce que chaque fonction de jods ajoute.
 
 ## Résumé phare
 
@@ -184,6 +179,6 @@ jods est bundlé depuis `dist/index.js`. Les concurrents utilisent les entrées 
 | **Instantané** | **jods** (~3.4× Valtio) | Cache + partage structurel sur les chemins sales ; à traiter en lecture seule |
 | **Computed (à égalité)** | Preact ; jods > valtio-reactive | #91 a fermé l'essentiel de l'ancien écart face à valtio-reactive |
 | **Fan-out** (100 abonnés) | Zustand ; **jods sur Valtio** | Victoire de pair à proxy pour jods ; Zustand reste le plus rapide au global |
-| **Taille gzip du cœur** | Zustand / Valtio | `{ store }` minimal de jods plus grand (≤ 5 kB CI) |
+| **Taille gzip du cœur** | Zustand / Valtio | `{ store }` minimal de jods plus grand (≤ 5 ko CI) |
 
 Les victoires mesurées les plus nettes de jods face à Valtio dans cette suite sont la **création** d'un store proxy imbriqué moyen, **`json()` après écriture**, **computed** (à égalité face à `valtio-reactive`) et le **fan-out à 100 abonnés**. Préférez ces benches comme une carte des compromis (abonnés au suivi de dépendances, sémantique de lot, taille), plutôt que comme une affirmation que jods serait plus rapide partout.
