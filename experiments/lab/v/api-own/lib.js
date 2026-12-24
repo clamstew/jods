@@ -14,7 +14,7 @@ const changed = () => {
 
 const plain = (value) => originals.get(value) || value;
 
-export const store = (value) => {
+const store = (value) => {
   if (!value || typeof value !== "object" || originals.has(value)) return value;
   // Only plain objects and lists. A Date, a Map or a DOM node stays what it is.
   if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype) return value;
@@ -34,7 +34,7 @@ export const store = (value) => {
 // ---- html ----
 const HOLE = /§(\d+)§/, templates = new WeakMap();
 class Template { constructor(strings, values) { this.strings = strings; this.values = values; } }
-export const html = (strings, ...values) => new Template(strings, values);
+const html = (strings, ...values) => new Template(strings, values);
 
 // Reads the markup once: which node, by number, has which hole.
 const parse = (strings) => {
@@ -97,7 +97,7 @@ const move = ({ first, last }, before) => {
 };
 
 // Shows a value, a template or a list of them between two comments. A row with the same key keeps its nodes.
-export const fillList = (hole, value) => {
+const fillList = (hole, value) => {
   const items = [value].flat(Infinity).filter((item) => item != null && typeof item !== "boolean"), old = new Map();
   hole.views.forEach((view, i) => old.set(view.key ?? "§" + i, view));
   const views = items.map((item, i) => {
@@ -116,7 +116,7 @@ export const fillList = (hole, value) => {
   while (node !== hole.end) { const gone = node; node = node.nextSibling; gone.remove(); } // two rows had the same key
 };
 
-export const mount = (root, draw) => {
+const mount = (root, draw) => {
   const hole = { node: document.createComment(""), end: document.createComment(""), views: [] };
   root.append(hole.node, hole.end);
   const run = () => { if (root.isConnected) fillList(hole, draw()); };
@@ -124,3 +124,4 @@ export const mount = (root, draw) => {
   run();
   return () => draws.delete(run);
 };
+export { store, html, mount, fillList, parse, Template, draws };
