@@ -1,6 +1,6 @@
 {
   "name": "jods",
-  "version": "4.0.1",
+  "version": "4.1.0",
   "description": "State as a plain object, and Web Components that follow it. Also works with React, Preact, Remix and React Router.",
   "homepage": "https://jods.run",
   "repository": {
