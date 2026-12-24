@@ -37,12 +37,34 @@ function importedNames(code: string): Map<string, string> {
   return map;
 }
 
+/** `return list.map((x) => html...)` by render() itself: no template around the list. */
+function returnsBareList(render: string): boolean {
+  for (const match of render.matchAll(/\breturn\s+\(?\s*(?!html`)([\w$][^;`]*?)\.map\s*\(/g)) {
+    const count = (text: string, mark: string) => text.split(mark).length;
+    // In a function inside render(), or in the arguments of a call: that code may wrap the list.
+    const before = render.slice(0, match.index);
+    if (count(before, "{") - count(before, "}") !== 1) continue;
+    if (count(match[1], "(") !== count(match[1], ")")) continue;
+    const start = match.index + match[0].length;
+    let end = start;
+    for (let depth = 1; end < render.length && depth; end++) {
+      if (render[end] === "(") depth++;
+      else if (render[end] === ")") depth--;
+    }
+    // `.map(...).some(...) ? a : b` returns something else than the list.
+    const used = /^\s*[.?[&|<>=+*/,-]/.test(render.slice(end));
+    if (!used && /(?:=>\s*\(?|\breturn)\s*html`/.test(render.slice(start, end))) return true;
+  }
+  return false;
+}
+
 function methodBody(classBody: string, name: string): string {
-  const start = classBody.search(
-    new RegExp(`(?:^|[\\s;}])${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`)
-  );
-  if (start < 0) return "";
-  const open = classBody.indexOf("{", start);
+  const start = new RegExp(
+    `(?:^|[\\s;}])${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`
+  ).exec(classBody);
+  if (!start) return "";
+  // The last brace of the match: a parameter can have braces too.
+  const open = start.index + start[0].length - 1;
   let depth = 0;
   for (let i = open; i < classBody.length; i++) {
     if (classBody[i] === "{") depth++;
@@ -265,6 +287,14 @@ export function checkJodsUsage(input: { snippet: string }): {
 
   const classBodies = extractJodsElementBodies(code);
   for (const body of classBodies) {
+    if (returnsBareList(methodBody(body, "render"))) {
+      findings.push({
+        severity: "error",
+        rule: "bare-list-in-render",
+        message: "render() returns a list of html templates, which shows as [object Object].",
+        suggestion: "Return one template around the list: html`${items.map((item) => html`...`)}`.",
+      });
+    }
     if (/(?<![.\w$])json\s*\(/.test(methodBody(body, "render"))) {
       findings.push({
         severity: "warning",

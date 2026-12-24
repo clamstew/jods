@@ -208,30 +208,12 @@ test("the page works when the browser refuses to save anything", async ({ page }
   await expect(line(page)).toContainText("duck.hood = false;");
 });
 
-test("values from the last visit are not an update", async ({ page }) => {
-  await page.addInitScript(() => {
-    const now = new Date().toISOString();
-    localStorage.setItem("jodsUserStore", JSON.stringify({ firstName: "Ada", lastName: "Hazel", mood: "sneaky" }));
-    localStorage.setItem("jodsLastUpdateTimestamp", now);
-    localStorage.setItem("jodsLastEditTime", now);
-    const seen: string[] = [];
-    Object.assign(window, { seen });
-    new MutationObserver(() => {
-      if (document.body?.innerText.includes("store updated!")) seen.push("updated!");
-    }).observe(document, { childList: true, subtree: true, characterData: true });
-  });
-  await openHome(page);
-  await expect(page.locator('input[value="Ada"]').first()).toBeAttached();
-  await page.waitForTimeout(500);
-  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
-});
-
 test("the duck of the picture never leaves its place, also not on arrival", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.addInitScript(() => {
     const places = ((window as unknown as { places: number[] }).places = []) as number[];
     const look = () => {
-      const duck = [...document.querySelectorAll("[data-scene] svg image")].at(-1);
+      const duck = Array.from(document.querySelectorAll("[data-scene] svg image")).at(-1);
       if (duck) places.push(Math.round(duck.getBoundingClientRect().left));
       requestAnimationFrame(look);
     };

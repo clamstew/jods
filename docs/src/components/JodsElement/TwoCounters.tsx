@@ -5,12 +5,12 @@ import styles from "./JodsElement.module.css";
 /** The code above, running. Custom elements exist only in browsers, so it loads there. */
 export default function TwoCounters(): React.ReactElement {
   useEffect(() => {
-    import("./my-counter.js");
+    import(/* webpackChunkName: "running" */ "./my-counter.js");
   }, []);
 
   return (
     <div className={styles.result} data-testid="two-counters">
-      <p className={styles.usage}>{"<my-counter></my-counter>"}</p>
+      <p className={styles.usage}>{"<my-counter></my-counter>\n<my-counter></my-counter>"}</p>
       <div className={styles.counters}>
         {createElement("my-counter")}
         {createElement("my-counter")}

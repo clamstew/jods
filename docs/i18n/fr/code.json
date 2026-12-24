@@ -92,38 +92,6 @@
     "message": "🖥️ Intégration Serveur",
     "description": "Server integration feature in comparison table"
   },
-  "homepage.demo.counter.example.counter": {
-    "message": "compteur",
-    "description": "French translation for 'counter' in Counter example"
-  },
-  "homepage.demo.counter.example.count": {
-    "message": "Compteur",
-    "description": "French translation for 'Count' in Counter example"
-  },
-  "homepage.demo.counter.example.property.count": {
-    "message": "nombre",
-    "description": "French translation for the count property name in Counter example"
-  },
-  "homepage.demo.title.prefix": {
-    "message": "Essayez jods ",
-    "description": "First part of interactive demo section title"
-  },
-  "homepage.demo.title.gradient": {
-    "message": "en direct",
-    "description": "Gradient part of interactive demo section title"
-  },
-  "homepage.demo.title.suffix": {
-    "message": " 🧑‍💻",
-    "description": "Last part of interactive demo section title"
-  },
-  "homepage.demo.tagline": {
-    "message": "Simple. Réactif. Puissant.",
-    "description": "Interactive demo tagline"
-  },
-  "homepage.demo.screenreader_text": {
-    "message": "Modifiez les valeurs ci-dessous et voyez comment jods met à jour de manière réactive avec le système d'état réactif intégré",
-    "description": "Hidden text for screen readers explaining the demo"
-  },
   "homepage.element.cta": {
     "message": "Créer un composant",
     "description": "Button to the Web Components guide"
@@ -767,10 +735,6 @@
     "message": "Comment jods {gradientText}se compare{/gradientText} 📊",
     "description": "Title of the comparison table section"
   },
-  "homepage.demo.title": {
-    "message": "🚀 Essayez jods {gradientText}en direct{/gradientText} 🧑‍💻",
-    "description": "Titre de la démo interactive"
-  },
   "homepage.features.title": {
     "message": "Quand il vous faut plus",
     "description": "Title above the feature cards"
@@ -926,5 +890,57 @@
   "homepage.element.size": {
     "message": "9,55 ko avec gzip, store compris.",
     "description": "Gzipped size, under the Web Components buttons"
+  },
+  "homepage.live.title": {
+    "message": "Une liste qui sait annuler",
+    "description": "Title of the live list section"
+  },
+  "homepage.live.lead": {
+    "message": "Chaque ligne montre sa part du store. Ce que vous changez s'allume.",
+    "description": "Line under the title of the live list section"
+  },
+  "homepage.live.state": {
+    "message": "Ce fichier contient tout son état. {history} enregistre chaque changement, et Annuler appelle {back}.",
+    "description": "Beside the code of the live list. {history} and {back} are code"
+  },
+  "homepage.live.cta": {
+    "message": "Essayer dans votre projet",
+    "description": "Button from the live list to the quickstart"
+  },
+  "homepage.live.source": {
+    "message": "Voir le code de la liste",
+    "description": "Link to the source file of the live list on GitHub"
+  },
+  "homepage.live.first": {
+    "message": "Cacher les glands",
+    "description": "First to-do of the squirrel in the live list"
+  },
+  "homepage.live.second": {
+    "message": "Se rappeler où",
+    "description": "Second to-do of the squirrel in the live list"
+  },
+  "homepage.live.left": {
+    "message": "Reste : {n}",
+    "description": "How many to-dos are not done. {n} is a number, 0 or more"
+  },
+  "homepage.live.new": {
+    "message": "Nouvelle tâche",
+    "description": "Label of the text field in the live list"
+  },
+  "homepage.live.add": {
+    "message": "Ajouter",
+    "description": "Button that adds a to-do"
+  },
+  "homepage.live.remove": {
+    "message": "Retirer : {text}",
+    "description": "Button that removes a to-do, for screen readers. {text} is the to-do"
+  },
+  "homepage.live.undo": {
+    "message": "Annuler",
+    "description": "Button that takes back the last change"
+  },
+  "homepage.live.redo": {
+    "message": "Rétablir",
+    "description": "Button that repeats the change that was taken back"
   }
 }

@@ -19,7 +19,7 @@ async function openHome(page: Page) {
 test("components come right after the header, then frameworks, then cards", async ({ page }) => {
   await openHome(page);
   const order = await page.locator("section").evaluateAll((all) => all.map((one) => one.id));
-  expect(order.slice(1, 4)).toEqual(["web-components", "framework-showcase", "features"]);
+  expect(order.slice(1, 6)).toEqual(["web-components", "framework-showcase", "features", "try-jods-live", "compare"]);
   await expect(page.locator("#remix-integration")).toHaveCount(0);
   await expect(components(page).getByRole("tab")).toHaveCount(0);
   await expect(components(page).locator("pre")).toHaveCount(1);
@@ -35,6 +35,8 @@ test("the code on the page is the code that runs", async ({ page }) => {
 test("two counters read one store, and a button keeps the focus", async ({ page }) => {
   await openHome(page);
   const counters = page.locator("my-counter");
+  const shown = await page.getByTestId("two-counters").innerText();
+  expect(shown.match(/<my-counter>/g)).toHaveLength(await counters.count());
   await counters.first().getByRole("button").click();
   await page.keyboard.press("Enter");
   await expect(counters.locator("b")).toHaveText(["2", "2"]);
@@ -67,7 +69,7 @@ for (const width of [320, 390, 768, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     // The body hides what is too wide, so look at the parts themselves.
     const right = await page
-      .locator("#web-components .container > *, #framework-showcase .container > *, #features .container > *")
+      .locator("#web-components .container > *, #framework-showcase .container > *, #features .container > *, #try-jods-live .container > *")
       .evaluateAll((all) => Math.max(...all.map((one) => one.getBoundingClientRect().right)));
     expect(right).toBeLessThanOrEqual(width);
   });

@@ -12,13 +12,17 @@ Una hoja de cálculo funciona igual. Escribes un número en una celda, y los tot
 
 ## Tres partes
 
+Primero, tus herramientas:
+
+```js
+import { store, computed, onUpdate } from "jods"; // hechos, reglas, reacciones
+import { JodsElement } from "jods/element"; // un componente
+import { html } from "jods/html"; // lo que muestra
+```
+
 **1. Hechos.** Lo que sabes, en un objeto normal:
 
 ```js
-import { store, computed, onUpdate } from "jods";
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-
 const stash = store({ acorns: 0, goal: 10 });
 ```
 

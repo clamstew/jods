@@ -60,6 +60,8 @@ Dentro de `` html`...` ``:
 | `?disabled=${busy}` | Añade o quita un atributo |
 | `key=${id}` | En una fila: conserva sus elementos cuando la lista cambia de orden |
 
+Para mostrar solo una lista, ponla en una plantilla: devuelve `` html`${rows}` ``.
+
 El texto siempre se muestra como texto, así que lo que escribe un usuario no puede añadir HTML.
 
 ## Pasa datos {#props}
@@ -69,14 +71,27 @@ Escribe las entradas y sus valores por defecto en `static props`:
 ```js
 class UserCard extends JodsElement {
   static props = { user: null, size: 40, compact: false };
-  render() {
-    return html`<img width=${this.size} src=${this.user.photo} /> ${this.user.name}`;
+  render({ user, size }) {
+    return html`<img width=${size} src=${user.photo} /> ${user.name}`;
   }
 }
 UserCard.define("user-card");
 
 // in another component
 html`<user-card .user=${team.lead} size="64"></user-card>`;
+```
+
+El elemento se pasa a `render()`, así que puedes tomar las props que necesitas. Extrae valores, no métodos: llama a un método con `this.save()`.
+
+En TypeScript, `static props` también te da los tipos:
+
+```ts
+class UserCard extends JodsElement {
+  static props = { user: null as User | null, size: 40 };
+  render({ user, size }: typeof UserCard.props) {
+    return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
+  }
+}
 ```
 
 Los objetos, listas y funciones se pasan con un punto: `.user=${...}`. Los textos, números e interruptores también pueden ser atributos normales. Para cambiar una lista recibida, asigna una nueva: `this.items = [...this.items, x]`.
@@ -247,8 +262,7 @@ import { html } from "jods/html";
 
 class UserCard extends JodsElement {
   static props = { user: null, size: 40 };
-  render() {
-    const { user, size } = this;
+  render({ user, size }) {
     return html`
       <img alt="" width=${size} src=${user?.photo}> <b>${user?.name}</b>
     `;
