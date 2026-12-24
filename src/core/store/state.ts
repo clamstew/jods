@@ -1,7 +1,7 @@
 // This file will contain state-related logic from core.ts
 
 import { isComputed } from "../computed-value";
-import { Store, StoreState } from "./types";
+import { StoreState } from "./types";
 import { Signal } from "../../types";
 import {
   callReaders,
@@ -21,17 +21,12 @@ import { debug } from "../../utils/debug";
  * Get the current state by reading all signals (may include raw computed functions from signals)
  */
 export const getState_impl = <T extends StoreState>(
-  signals: Map<string, Signal<any>>,
-  ck: Set<string>, // ck: definedComputedKeys
-  proxy: T & Store<T> // Pass proxy as an argument
+  signals: Map<string, Signal<any>>
 ): T => {
   const state: Record<string, any> = {};
   // Skip tombstoned keys kept for computed rebind after delete.
   for (const [key, signal] of signals) {
     if (!(signal[0] as any).__del) state[key] = signal[0](); // __del: deleted tombstone
-  }
-  for (const key of ck) {
-    if (!Object.hasOwn(state, key)) state[key] = proxy[key as keyof T];
   }
 
   return state as T;
@@ -44,29 +39,22 @@ export const getState_impl = <T extends StoreState>(
  */
 export const snapshotForSubscriber = <T extends StoreState>(
   state: T,
-  proxy: T & Store<T>,
-  ck: Set<string> // ck: definedComputedKeys
+  { ck, proxy }: SubscriptionContext<T> // ck: definedComputedKeys
 ): T => {
-  if (!ck.size || !state || typeof state !== "object") return state;
+  if (!ck.size) return state;
   const prev = getCurrentSubscriber();
-  if (prev) setCurrentSubscriber(null);
-  try {
-    const out = { ...(state as object) } as T;
-    for (const key of ck) {
-      const value = (state as any)[key];
-      if (!isComputed(value)) continue;
-      try {
-        (out as any)[key] = value(proxy);
-      } catch {
-        (out as any)[key] = value;
-      }
+  setCurrentSubscriber(null);
+  const out: any = { ...state };
+  for (const key of ck) {
+    const value = out[key];
+    try {
+      if (isComputed(value)) out[key] = value(proxy);
+    } catch {
+      // It threw: leave the computed() itself there.
     }
-    return out;
-  } catch {
-    return state;
-  } finally {
-    if (prev) setCurrentSubscriber(prev);
   }
+  setCurrentSubscriber(prev);
+  return out;
 };
 
 /**
@@ -78,7 +66,7 @@ export const setState_impl = <T extends StoreState>(
   target: T // proxy target kept in sync with signals (same as setTrap)
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
   const { signals, ck, proxy, pb } = sc;
-  const prevState = getState_impl(signals, ck, proxy);
+  const prevState = getState_impl<T>(signals);
 
   const changedKeys = new Set<string>();
 
@@ -118,7 +106,7 @@ export const setState_impl = <T extends StoreState>(
 
   // As in notifySubscribersForProxySet: a write made while these run builds on
   // the new state.
-  const currentState = getState_impl(signals, ck, proxy);
+  const currentState = getState_impl<T>(signals);
   pb.value = { ...currentState };
   const close = openWave(sc, currentState, prevState);
   let firstError: unknown;

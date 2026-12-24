@@ -75,11 +75,11 @@ export function openWave<T extends StoreState>(
   previous: T,
   pe: T | null | undefined = context.pe, // pe: previous evaluated snapshot
 ): () => void {
-  const { ck, proxy } = context;
+  const { ck } = context;
   const o = context[STORE_SNAP];
   const wave: Wave<T> = (context[STORE_SNAP] = {
     current,
-    previous: (ck.size && pe) || snapshotForSubscriber(previous, proxy, ck),
+    previous: (ck.size && pe) || snapshotForSubscriber(previous, context),
     o,
     g: context[STORE_GEN] ?? 0,
   });
@@ -95,11 +95,7 @@ function evaluated<T extends StoreState>(
   wave: Wave<T>,
 ): Wave<T> {
   if (!wave.e) {
-    context.pe = wave.current = snapshotForSubscriber(
-      wave.current,
-      context.proxy,
-      context.ck,
-    );
+    context.pe = wave.current = snapshotForSubscriber(wave.current, context);
     wave.e = 1;
   }
   return wave;
@@ -141,7 +137,7 @@ export const subscribe_impl = <T extends StoreState>(
     // Added during a wave that skipped building its state: build it now.
     const wave = context[STORE_SNAP];
     if (wave && isUnseen(context))
-      wave.current = getState_impl(context.signals, context.ck, context.proxy);
+      wave.current = getState_impl<T>(context.signals);
     context.vw = (context.vw || 0) + 1;
     context.po = undefined;
   }
@@ -253,7 +249,7 @@ export const subscribe_impl = <T extends StoreState>(
         context,
         isUnseen(context)
           ? base
-          : getState_impl(context.signals, context.ck, context.proxy),
+          : getState_impl<T>(context.signals),
         base,
       );
     try {
@@ -298,13 +294,6 @@ export const subscribe_impl = <T extends StoreState>(
     if (callback) {
       context.cbMap.delete(callback);
 
-      for (const signal of context.signals.values()) {
-        const signalSubscribers = (signal[0] as any).subscribers;
-        if (!signalSubscribers) continue;
-        signalSubscribers.delete(callback);
-        signalSubscribers.delete((callback as any).__fw); // __fw: foreign wrapper
-      }
-
       // _fx: foreign subscription sets
       detachFx(
         callback,
@@ -339,7 +328,7 @@ export const subscribe_impl = <T extends StoreState>(
       // the subscriber reads the live proxy. Delivered snaps evaluate computed()
       // keys; getState() itself stays raw.
       const previous = context.pb.value;
-      const current = getState_impl(context.signals, context.ck, context.proxy);
+      const current = getState_impl<T>(context.signals);
       const close = openWave(context, current, previous, null);
       try {
         retrack(
@@ -359,10 +348,8 @@ export const subscribe_impl = <T extends StoreState>(
     } else {
       // No tracking run yet — treat as global so later writes notify.
       // Still freeze the subscribe-time snap so the first prev is stable.
-      const initial = getState_impl(context.signals, context.ck, context.proxy);
-      context.pe = context.ck.size
-        ? snapshotForSubscriber(initial, context.proxy, context.ck)
-        : initial;
+      const initial = getState_impl<T>(context.signals);
+      context.pe = snapshotForSubscriber(initial, context);
       context.globals.add(subscriber);
     }
   } catch (err) {
@@ -402,11 +389,9 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
       (current = previous as any)[changedKey] = value;
     else current = { ...(previous as object), [changedKey]: value } as T;
     if (read?.__del) delete (current as any)[changedKey]; // __del: deleted tombstone
+    // Missing only when jods/history threw while the key was being added.
     for (const k of context.ck)
-      if (!(k in current)) {
-        const sig = context.signals.get(k);
-        (current as any)[k] = sig ? sig[0]() : (context.proxy as any)[k];
-      }
+      if (!(k in current)) (current as any)[k] = context.signals.get(k)![0]();
 
     // Advance pb before anyone runs, so a write they make builds on it. Keep
     // the stored base private from subscribers (#88).
@@ -461,8 +446,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
           else first = sub;
           const callback = context.cbs.get(sub);
           try {
-            if (callback) callback();
-            else if (typeof sub === "function") sub(delivered, previous);
+            ((callback || sub) as any)(delivered, previous);
           } catch (e) {
             firstError ??= e;
           }

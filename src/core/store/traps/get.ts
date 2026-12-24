@@ -54,7 +54,7 @@ export function getTrap<T extends StoreState>(
         if (sc.cbMap.get(c) === c) sc.globals.add(c);
         if (!c._j) trackKeys(sc); // _j: jods store tracker
       }
-      return getState_impl(signals, ck, inst);
+      return getState_impl(signals);
     };
 
   if (key === "subscribe")
@@ -72,12 +72,6 @@ export function getTrap<T extends StoreState>(
     return key in target ? getRawValue((target as any)[key]) : trackKey(sc, key);
 
   const valueFromSignal = signal[0]();
-
-  if (isComputed(valueFromSignal)) {
-    // Track computed key dependency; invoke even during recompute (#91 review).
-    if (currentSub) trackOwn(sc, currentSub, key);
-    return (valueFromSignal as ComputedValue<any, any>)(inst);
-  }
 
   // #91: during computed recompute, skip proxy bookkeeping. markDirty still
   // registers via signal read; primitives skip makeReactive.

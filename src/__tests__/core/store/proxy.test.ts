@@ -144,11 +144,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       const mockGetStateResult = { a: 1 };
       vi.mocked(getState_impl).mockReturnValue(mockGetStateResult);
       expect(proxy.getState()).toBe(mockGetStateResult);
-      expect(getState_impl).toHaveBeenCalledWith(
-        signals,
-        ck,
-        pc.inst
-      );
+      expect(getState_impl).toHaveBeenCalledWith(signals);
 
       // setState writes signals directly (own keys, skip computeds / no-ops)
       signals.set("b", createSignal(0));
@@ -176,11 +172,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       const jsonResult = proxy.toJSON();
       expect(jsonResult).toEqual(stateForToJSON);
       expect(jsonResult).not.toBe(stateForToJSON); // Ensure it's a clone
-      expect(getState_impl).toHaveBeenCalledWith(
-        signals,
-        ck,
-        pc.inst
-      );
+      expect(getState_impl).toHaveBeenCalledWith(signals);
     });
 
     it("should track dependency if a subscriber is active", () => {
@@ -243,24 +235,9 @@ describe("Proxy Handler (proxy.ts)", () => {
       mockSubscriptionContext.active.add(mockSubscriberFn);
 
       // Ensure getState_impl returns a consistent object for prev/current state checks
-      vi.mocked(getState_impl).mockImplementation((s, d, p) => {
+      vi.mocked(getState_impl).mockImplementation((s) => {
         const state: Record<string, any> = {};
         s.forEach((sig, key) => (state[key] = sig[0]()));
-        // For computed keys in ck (d), try to get from proxy (p)
-        // This simulates how getState_impl would access them via the proxy.
-        d.forEach((key) => {
-          if (p && typeof p[key] !== "undefined") {
-            state[key] = p[key];
-          } else if (s.has(key)) {
-            // Fallback if not on proxy (e.g. raw computed in signal)
-            const val = s.get(key)![0]();
-            if (typeof val === "function" && (val as any)[COMPUTED_SYMBOL]) {
-              state[key] = (val as ComputedValue<any>)();
-            } else {
-              state[key] = val;
-            }
-          }
-        });
         return state;
       });
     });
@@ -353,21 +330,9 @@ describe("Proxy Handler (proxy.ts)", () => {
       mockSubscriptionContext.active.add(mockSubscriberFn);
 
       // Copied from "set trap" describe block to ensure getState_impl is properly mocked
-      vi.mocked(getState_impl).mockImplementation((s, d, p) => {
+      vi.mocked(getState_impl).mockImplementation((s) => {
         const state: Record<string, any> = {};
         s.forEach((sig, key) => (state[key] = sig[0]()));
-        d.forEach((key) => {
-          if (p && typeof p[key] !== "undefined") {
-            state[key] = p[key];
-          } else if (s.has(key)) {
-            const val = s.get(key)![0]();
-            if (typeof val === "function" && (val as any)[COMPUTED_SYMBOL]) {
-              state[key] = (val as ComputedValue<any>)();
-            } else {
-              state[key] = val;
-            }
-          }
-        });
         return state;
       });
     });
@@ -427,7 +392,9 @@ describe("Proxy Handler (proxy.ts)", () => {
 
   describe("has trap", () => {
     it("should return true if property is in signals", () => {
+      // Each signal's key is on the target too, see same-keys.test.ts
       signals.set("propInSignal", createSignal(1));
+      target.propInSignal = 1;
       expect("propInSignal" in proxy).toBe(true);
     });
 

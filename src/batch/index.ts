@@ -176,7 +176,7 @@ function finishFrame(frame: Frame, outer?: boolean): void {
   if (frameFor(sc)) openQueues(sc);
 
   const previous = pb.value;
-  const current = getState_impl(signals, ck, sc.proxy);
+  const current = getState_impl(signals);
   pb.value = current;
   const close = sc.ow!(sc, current, previous);
   // Subscribers may write too, and later ones still need `previous`. After a

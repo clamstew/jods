@@ -60,40 +60,9 @@ describe("State Management (state.ts)", () => {
       const signals = new Map<string, Signal<any>>();
       signals.set("count", createSignal(10));
       signals.set("name", createSignal("example"));
-      const ck = new Set<string>();
-      const mockStoreProxy = {} as Store<StoreState>;
 
-      const state = getState_impl(signals, ck, mockStoreProxy);
+      const state = getState_impl(signals);
       expect(state).toEqual({ count: 10, name: "example" });
-    });
-
-    it("should return evaluated computed values if they are accessed via proxy", () => {
-      const signals = new Map<string, Signal<any>>();
-      signals.set("a", createSignal(5));
-      const ck = new Set<string>(["b"]);
-
-      const mockStoreInstance = {
-        a: 5,
-        get b() {
-          return this.a * 2;
-        },
-        getState: () => ({ a: mockStoreInstance.a, b: mockStoreInstance.b }),
-        setState: vi.fn(),
-        subscribe: vi.fn(),
-        toJSON: vi.fn(),
-        batch: vi.fn(),
-        beginBatch: vi.fn(),
-        commitBatch: vi.fn(),
-      } as { a: number; b: number } & Store<{ a: number; b: number }>;
-
-      const state = getState_impl(
-        signals,
-        ck,
-        mockStoreInstance
-      );
-      expect(state.a).toBe(5);
-      expect(state.b).toBe(10);
-      expect(state).toEqual({ a: 5, b: 10 });
     });
   });
 
