@@ -61,7 +61,7 @@ Zonas de inserción:
 | Sintaxis | Función |
 | --- | --- |
 | `` html`<p>${v}</p>` `` | Texto / hijo. Cadenas, números, `Node`, resultados `html` anidados, arrays anidados. Omite `null` / `undefined` / `false` / `true`. |
-| `` attr=${v} `` / `` attr="${v}" `` | Atributo de valor completo. `null` / `undefined` / `false` lo quitan; `true` asigna `""`. Un atributo `aria-` necesita un texto: `` aria-expanded=${String(open)} ``. |
+| `` attr=${v} `` / `` attr="${v}" `` | Atributo de valor completo. `null` / `undefined` / `false` lo quitan; `true` asigna `""`. |
 | `` class="card ${active ? "on" : ""}" `` | Atributo parcial / con varios huecos. Segmentos estáticos + valores convertidos a string; `null` / `undefined` / `false` se convierten en `""`. También `style="width:${w}%"` y `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Atributo booleano. Un valor truthy asigna `""`; un valor falsy lo quita. |
 | `` .value=${v} `` / `` .checked=${v} `` | Propiedad DOM, aplicada después de los hijos (`<select .value=${v}>`). Revierte ediciones de usuario rechazadas en re-render conservando el foco, y deja el cursor detrás de la misma letra cuando cambia el texto. Un cursor al final se queda al final. Las formas de atributo (`value=${v}`) dejan las ediciones del usuario en paz. |

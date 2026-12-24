@@ -92,7 +92,6 @@ function Counter() {
 - **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits typing. The next change after that starts a new step.
 - **`flush()` ends a step now.** Call it when a field loses the focus.
 - **[`batch()`](https://jods.run/batch.md) makes one step of several writes,** such as moving a card from one list to another.
-- **Undo takes back the last change to the store,** also when it came from another person or tab. Put what should not be undone together into separate stores.
 - **After an undo, a new change removes the redo steps.**
 - **`computed()` values follow.** They are worked out again from the restored state.
 

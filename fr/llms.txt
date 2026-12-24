@@ -73,7 +73,6 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [Taille du bundle](https://jods.run/fr/bundle-size.md): Ce que votre application paie pour jods, fonction par fonction, et la taille de chaque point d'entrée
 - [Comparaison](https://jods.run/fr/comparison.md): jods face aux autres bibliothèques d'état, et quand en choisir une autre
 - [Qu'est-ce qu'un système dynamique ?](https://jods.run/fr/dynamics-system.md): L'unique idée derrière jods, en un exemple
-- [Questions et réponses](https://jods.run/fr/faq.md): Réponses courtes aux questions que se posent les personnes et les agents de code qui créent avec jods
 - [🌍 Localisation (`jods/i18n`)](https://jods.run/fr/i18n.md): Traduisez votre application avec un store ordinaire : gardez-y la langue et les messages, et appelez `t()` pendant le rendu. Les formats utilisent ...
 - [Guide du mainteneur](https://jods.run/fr/maintainers-guide.md): Comment travailler sur jods. Trois fichiers du dépôt disent tout, cette page ne fait donc que les indiquer :
 - [Migration vers 2.0](https://jods.run/fr/migration-2.0.md): Changements incompatibles des chemins d'import et nouvelles fonctionnalités de jods 2.0

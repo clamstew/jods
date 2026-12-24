@@ -78,15 +78,13 @@ save() {
 `batch()` es para quienes escuchan al instante: `onUpdate`, y `history` sin `throttleMs`. Sin él, se ejecutan en cada escritura. `sync` ya agrupa las escrituras.
 
 ```js
-form.subscribe(sendToServer, { skipInitialCall: true });
+onUpdate(form, sendToServer);
 
 batch(form, () => {
   form.name = "Pip";
   form.age = 4;
 }); // sendToServer se ejecuta una vez
 ```
-
-`onUpdate(form, sendToServer)` se ejecutaría también una vez al principio, y enviaría una petición al cargar la página.
 
 ## Deshacer palabras, no letras sueltas {#undo}
 
