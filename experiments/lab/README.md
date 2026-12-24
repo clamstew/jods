@@ -8,6 +8,8 @@ node lab.mjs check <variant,...>   # 250 random programs against plain objects, 
 node lab.mjs time  <variant,...> [edit,select]   # script time of 1,000 rows, variants in turns; takes the shared lock itself
 ```
 
+`jods46` is the published 4.6.0: set `NPM_JODS` to the `dist` folder of the unpacked package. `check/final.mjs` compares it with this branch.
+
 Baselines for `size` and `time`: `jods` (this branch's `src`), `preact`, `preact-memo`, `preact-signals`, `lit`, `hand`, `jods-row-elements`.
 It needs esbuild, preact, lit and playwright-core in `/tmp/jods-bench` (made by `node bench/run.mjs`), or in `$LAB_MODULES`.
 
