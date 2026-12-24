@@ -212,15 +212,22 @@ En TypeScript, `render({ label }: typeof XBadge.props)` suffit pour le composant
 
 ```ts
 export class XBadge extends JodsElement {
-  static props = { label: "", maxItems: 10 };
-  render({ label, maxItems }: Props) {
-    return html`${label}: ${maxItems}`;
+  static props = {
+    label: "",
+    maxItems: 10,
+    user: null as { name: string } | null,
+    onSelect: (_id: number): void => {},
+  };
+  render({ label, user }: Props) {
+    return html`${label}: ${user?.name}`;
   }
 }
 
 type Props = typeof XBadge.props;
 export interface XBadge extends Props {}
 ```
+
+Les valeurs par défaut portent les types : écrivez-les pour les listes, les objets et les fonctions. Avec typescript-eslint, désactivez `no-unsafe-declaration-merging` et `no-empty-object-type` pour la dernière ligne.
 
 Coercion pour les primitifs observés :
 
