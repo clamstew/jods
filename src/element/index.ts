@@ -355,7 +355,7 @@ class JodsElementBase extends HTMLElement {
       this.build?.(this.root);
     }
     // s: this connection. a: called at once after a write, l: what render() read, u: to unsubscribe, n: painted
-    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.n = 0; s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write. x: rows that are drawn alone, see row() in jods/html
+    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write. x: rows that are drawn alone, see row() in jods/html
     // With `store` it hears of everything below the keys it reads, as in 4.6. Without, only of what it reads.
     s.deep = [this.store, this.stores].flat().map(storeOf);
     s.n = first; // n: what render() writes itself is no reason to draw again

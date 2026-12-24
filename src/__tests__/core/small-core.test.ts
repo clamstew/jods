@@ -40,10 +40,10 @@ it("a write elsewhere does not run or check a computed value over a long list", 
 });
 
 it("a subscriber that changes what it reads stops, and says so", () => {
-  const error = vi.spyOn(console, "error").mockImplementation(() => {}), s = store({ go: 0, n: 0 });
+  const error = vi.spyOn(console, "warn").mockImplementation(() => {}), s = store({ go: 0, n: 0 });
   s.subscribe(() => void (s.go && s.n++));
   s.go = 1;
-  expect(s.n).toBeLessThanOrEqual(100);
+  expect(s.n).toBe(2);
   expect(error).toHaveBeenCalledTimes(1);
   error.mockRestore();
 });

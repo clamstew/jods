@@ -1,12 +1,12 @@
 // @ts-nocheck
-import { cur, gen, bare as raw, copiesOf } from "../core/store/engine";
+import { G, bare as raw, copiesOf } from "../core/store/engine";
 // object -> { o: it, c: the copy, old: it was written since, in: the same of the objects inside }
-let last, round = 0, quick; // quick: a part of a store, and nobody listens
+let last, quick; // quick: a part of a store, and nobody listens
 /** Is the last copy still right? Then nothing in it has to be looked at. */
 const clean = (e) => {
   if (e.old || !e.in) return false;
-  if (e.r !== round) {
-    (e.r = round), (e.ok = false); // an object inside of itself: look at all of it
+  if (e.r !== G.round) {
+    (e.r = G.round), (e.ok = false); // an object inside of itself: look at all of it
     e.ok = e.in.every(clean);
   }
   return e.ok;
@@ -14,20 +14,20 @@ const clean = (e) => {
 /** A plain copy, with the values of computed keys. Parts that did not change are the same objects as in the copy before. */
 export function json(v) {
   // Nothing was written since: the same copy. Someone who listens has to read it all.
-  const o = raw(v), was = !cur && o !== v && all.get(o);
-  if (was && was[0] === gen) return was[1];
+  const o = raw(v), was = !G.cur && o !== v && all.get(o);
+  if (was && was[0] === G.gen) return was[1];
   if (o === v && typeof v?.getState === "function") v = v.getState(); // something else that works like a store
   last = copiesOf();
-  round++;
-  const at = gen, before = quick;
+  G.round++;
+  const at = G.gen, before = quick;
   let out;
-  quick = !cur && o !== v;
+  quick = !G.cur && o !== v;
   try {
     out = copy(v, new Map(), v);
   } finally {
     quick = before;
   }
-  if (!cur && o !== v) all.set(o, [at, out]);
+  if (!G.cur && o !== v) all.set(o, [at, out]);
   return out;
 }
 const all = new WeakMap();
@@ -59,7 +59,7 @@ function copy(v, seen, root, own) {
     }
     if (o[k] !== x && o[k]?.[Symbol.for("jods.cv")]) by = 1;
     if (typeof x === "function" && x[Symbol.for("jods.cv")]) (by = 1), (x = x.call(root));
-    out[k] = x = copy(cur ? x : raw(x), seen, root, by); // nobody listens: no need to go through the proxies
+    out[k] = x = copy(G.cur ? x : raw(x), seen, root, by); // nobody listens: no need to go through the proxies
     if (inside) {
       if (by || typeof is === "function" || (!list && Object.getOwnPropertyDescriptor(o, k)?.get)) inside = false;
       else if (typeof is === "object" && is) {

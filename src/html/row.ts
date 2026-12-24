@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { cur, watch, changed, stop } from "../core/store/engine";
+import { G, watch, changed, stop } from "../core/store/engine";
 
 const hinted = new WeakSet();
 const differ = (a, b) => {
@@ -72,23 +72,25 @@ class Rows {
 export const row = (fn) => {
   // One parameter that is only the item, `(todo) => ...`: then the place in the list does not matter.
   const only = /^\(?[^,=.()]*\)?\s*=>/.test(fn);
-  return (item, i) => draw(fn, only, item, i);
+  // It looks at the whole list: no row can be drawn alone.
+  const all = fn.length > 2 || /^[^(]*\([^)]*\.\.\.|\barguments\b/.test(fn);
+  return (item, i, list) => (all ? fn(item, i, list) : draw(fn, only, item, i, list));
 };
-const draw = (fn, only, item, i) => {
-  const s = cur;
-  if (!s?.d) return fn(item, i); // not in render() of an element
+const draw = (fn, only, item, i, list) => {
+  const s = G.cur;
+  if (!s?.d) return fn(item, i, list); // not in render() of an element
   // A row that changes is no reason to draw the element, also when it has `store`.
-  if (!s.x && s.deep) (s.deep = 0), (s.l = s.l.filter((_, i, l) => !l[i - (i % 3)].in));
+  if (!s.x && s.deep[0]) (s.deep = []), (s.l = s.l.filter((_, i, l) => !l[i - (i % 3)].in));
   const x = (s.x ||= new Rows(s)), last = x.last.get(fn);
   let now = x.now.get(fn);
   if (!now) x.now.set(fn, (now = new Map()));
   // The first drawing remembers nothing: many lists never change.
-  if (!last) return fn(item, i);
+  if (!last) return fn(item, i, list);
   let r = last.get(item)?.find((r) => !r.n && (only || r.i === i));
   if (r) r.n = 1; // n: taken
   if (!r || s.all || r.e || r.c || changed(r)) {
     if (r) stop(r);
-    r = { on: 1, a: 1, l: [], k: item, i, f: () => (x.late.add(r), s.f()), d: () => ((r.e = 1), (r.v = watch(r, () => fn(item, i))), (r.e = 0), r.v) }; // e: it threw
+    r = { on: 1, a: 1, l: [], k: item, i, f: () => (x.late.add(r), s.f()), d: () => ((r.e = 1), (r.v = watch(r, () => fn(item, i, list))), (r.e = 0), r.v) }; // e: it threw
   }
   const rows = now.get(item);
   rows ? rows.push(r) : now.set(item, [r]);
@@ -96,7 +98,7 @@ const draw = (fn, only, item, i) => {
     try {
       r.d();
     } catch {
-      return fn(item, i); // it throws again, and now the element knows what it read
+      return fn(item, i, list); // it throws again, and now the element knows what it read
     }
   return r.v;
 };

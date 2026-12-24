@@ -1,5 +1,5 @@
 import { Store, StoreState } from "../core/store";
-import { bare, computed, createStore, cur, gen, isOpen, untracked } from "../core/store/engine";
+import { bare, computed, createStore, G, isOpen, untracked } from "../core/store/engine";
 import { isComputed } from "../core/computed-value";
 import { diffSnapshots } from "../diff/walk";
 import { met, snapshot } from "./snapshot";
@@ -163,9 +163,9 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   /** Records what was written since the last entry. Inside `batch()` the store is half way, so that waits. */
   private commitLive(): void {
-    if (!this.active || this.isTimeTraveling || !this.unsubscribe || this.throttleMs > 0 || isOpen(this.store) || this.at === gen)
+    if (!this.active || this.isTimeTraveling || !this.unsubscribe || this.throttleMs > 0 || isOpen(this.store) || this.at === G.gen)
       return;
-    this.at = gen; // nothing was written since: nothing to look for
+    this.at = G.gen; // nothing was written since: nothing to look for
     untracked(() => {
       const next = snapshot(this.store.getState(), this.lastProcessedState);
       if (next === this.lastProcessedState) return;
@@ -473,7 +473,7 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   /** The list stays the same object, so a reader hears of every change. */
   private look(): void {
-    if (cur) this.seen();
+    if (G.cur) this.seen();
     else this.commitLive();
   }
 

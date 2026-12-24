@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { computed, store } from "../../../index";
+import { computed, diff, store } from "../../../index";
 import { batch, beginBatch, commitBatch } from "../../../batch";
 import { JodsElement } from "../../../element";
 
@@ -190,4 +190,12 @@ describe("code that is right in 4.6: `previous`", () => {
     s.a = 1;
     expect(seen).toEqual([{ a: 0, b: 0 }, { a: 0, b: 1 }]);
   });
+});
+
+it("code that is right in 4.6: diff(previous, state) shows a nested change in a batch", () => {
+  const s = store({ a: 0, rows: [{ n: 1 }] });
+  let change: unknown;
+  s.subscribe((now, before) => (change = diff(before, now)), { skipInitialCall: true });
+  batch(s, () => (s.rows[0].n = 2));
+  expect(change).toEqual({ rows: { 0: { n: { __old: 1, __new: 2 } } } });
 });

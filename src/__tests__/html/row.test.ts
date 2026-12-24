@@ -121,3 +121,16 @@ it("in development it names a function that uses something outside of a store", 
   expect(warn).toHaveBeenCalledTimes(1);
   expect(warn.mock.calls[0][0]).toContain("counted");
 });
+
+it("a function that uses the list as third argument works, and never shows old values", async () => {
+  const s = make();
+  const line = row((r: any, i: number, all: any[]) => html`<li key=${r.id}>${i + 1}/${all.length} ${all[i - 1]?.t ?? "-"}</li>`);
+  const { text } = await show(() => html`${s.rows.map(line)}`);
+  expect(text()).toBe("1/3-2/3t13/3t2");
+  s.rows[0].t = "x";
+  await tick();
+  expect(text()).toBe("1/3-2/3x3/3t2");
+  s.rows.push({ id: 4, t: "t4", n: 4 });
+  await tick();
+  expect(text()).toBe("1/4-2/4x3/4t24/4t3");
+});
