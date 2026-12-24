@@ -115,7 +115,9 @@ function* templateValues({ nodes, isJods }: Snippet) {
     };
     read(head.text);
     for (const { expression, literal } of templateSpans) {
-      yield { value: bare(expression), tags, before: tag, after: literal.text.split(">", 1)[0] };
+      // Behind the end of the tag it is text: `<p>key=${key}</p>`.
+      const inTag = !/^<(?:[^>"']|"[^"]*"|'[^']*')*>/.test(tag);
+      yield { value: bare(expression), tags, before: inTag ? tag : "", after: literal.text.split(">", 1)[0] };
       read("${}" + literal.text);
     }
   }
@@ -292,7 +294,7 @@ export function checkJodsUsage(
   const snippet = readSnippet(input.snippet ?? "");
   const { code, nodes, imports, reexports, declared, used, isJods } = snippet;
   const sources = [...imports, ...reexports].map(({ source }) => source);
-  if (sources.some((source) => !source.startsWith(".")) && !/["'`]jods(?:\/[^"'`]*)?["'`]/.test(code)) {
+  if (sources.some((source) => !source.startsWith(".")) && !/["'`](?:[^"'`\s]*\/)?jods(?:[@/][^"'`]*)?["'`]/.test(code)) {
     return { findings: [], ok: true, note: "Not checked: this file does not import jods." };
   }
   const findings = wrongImports(snippet);

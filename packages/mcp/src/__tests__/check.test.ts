@@ -517,6 +517,11 @@ A.define("a-a"); B.define("b-b");`;
     }
   });
 
+  it("sees jods from a CDN", () => {
+    const { note } = checkJodsUsage({ snippet: 'import { store } from "https://esm.sh/jods@4.5.0";' });
+    expect(note).not.toContain("does not import jods");
+  });
+
   it("flags methods of history() without it", () => {
     const found = (code: string) => rules(code).includes("history-apart");
     expect(found("const { undo, redo } = history(doc);")).toBe(true);
@@ -533,6 +538,7 @@ A.define("a-a"); B.define("b-b");`;
       "<main>${html`<todo-edit .todo=${s} key=${s.id}></todo-edit>`}</main>",
       "<ul>${s.items.map((item) => html`\n  <!-- <b> --><li class=${item.a} key=${item.id}><b>${item.a}</b></li>`)}</ul>",
       "<main><api-form .key=${s.id} data-key=${s.id}></api-form></main>",
+      '<label>Link</label><p title="a > b">https://example.com/?a=1& key="${s.id}"</p>',
     ]) {
       expect(found(fine), fine).toBe(false);
     }
