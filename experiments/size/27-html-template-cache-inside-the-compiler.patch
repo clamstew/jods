@@ -1,0 +1,19 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..f752d85 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -211,12 +211,8 @@ function compile(strings: TemplateStringsArray): Compiled {
+ }
+ 
+ function getCompiled(strings: TemplateStringsArray): Compiled {
+-  let c = compiled.get(strings);
+-  if (!c) {
+-    c = compile(strings);
+-    compiled.set(strings, c);
+-  }
+-  return c;
++  if (!compiled.has(strings)) compiled.set(strings, compile(strings));
++  return compiled.get(strings)!;
+ }
+ 
+ function isSvgContext(node: Node | null | undefined): boolean {
