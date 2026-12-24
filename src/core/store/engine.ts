@@ -135,7 +135,8 @@ class Node {
     v = raw(v);
     if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(v, String(k));
     const old = Object.getOwnPropertyDescriptor(o, k), size = o.length;
-    if (old?.value?.set && old.value[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return old.value.set.call(this.x, v), true;
+    const c = old?.value; // a computed value is read-only, unless it has a setter
+    if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
     if (old && !old.get && Object.is(old.value, v)) return true;
     this.s.r?.(o); // r: someone keeps a record, see jods/record
     if (!Reflect.set(o, k, v)) return false;

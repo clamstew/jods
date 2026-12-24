@@ -1,9 +1,16 @@
-# html-text-holes: a hole is one empty text node
+# five: how small can the same jods be?
 
-**Idea.** In 4.5 each hole in the content leaves two comments in the page, plus a text node for what it shows. Here a hole is one text node. It shows a text itself. Anything else stands in front of it. A row keeps one object, and no object per hole.
+**Idea.** The store has no signals. Each read is written down as object, key and value. After a write, whoever read from that object compares, and runs again only if a value is different now. `src/core/store/engine.ts` is the whole store, with `computed` and `batch`.
 
-**Run.** `cd experiments/lab && node lab.mjs time jods45,jods,preact-memo` (`jods45/src` is 4.5.0: `mkdir -p v/jods45/src && git archive claude/moon-lab src | tar x -C v/jods45`)
+**In it.** The public API of `store`, `jods/element` and `jods/html` 4.5. `src/record/index.ts` is new: undo and sync on one record of changes. Not typed yet (`@ts-nocheck`).
 
-**Result.** 417 of 418 tests of jods/html and jods/element pass. The one that fails wants each row to be connected before the next one is made; here all rows are made first, and then connected together.
+**Run** (in `experiments/lab`; `v/jods45/src` is a copy of `src` of 4.5.0)
 
-**Watch out.** `normalize()` on such a page removes the empty text nodes and breaks the holes. The file is not typed (`@ts-nocheck`).
+- `node lab.mjs size jods45,jods`, `node lab.mjs time jods45,jods,preact,preact-memo`
+- `node store-fuzz.mjs ../../src 5000`, `node record-fuzz.mjs ../../src 3000`, `node lab.mjs check jods`
+- `python3 cuts.py`: what each feature costs; `node addon.mjs v/jods45/src,../../src`: what each optional part adds
+- `node scale.mjs jods45,jods`, `node leak.mjs jods45,jods`
+
+**Branch `claude/moon-five-rows`** adds rows of a plain `.map()` that draw alone.
+
+**Missing.** Types. `jods/json` that keeps unchanged parts. `jods/persist`, `jods/history` and `jods/sync` of 4.5 are not moved over. Reading order of subscribers that write is different.
