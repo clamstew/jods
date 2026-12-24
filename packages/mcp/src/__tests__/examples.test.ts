@@ -10,7 +10,7 @@ const jodsVersion = (
 ).version;
 
 describe("get_jods_example", () => {
-  it("returns the agent-default h example with auto-tracking notes", () => {
+  it("returns the h example with auto-tracking notes", () => {
     const example = getJodsExample({ topic: "h" });
     // The examples may be ahead of an unreleased package, never a major version behind.
     expect(parseInt(example.version)).toBeGreaterThanOrEqual(parseInt(jodsVersion));
@@ -18,7 +18,7 @@ describe("get_jods_example", () => {
     expect(example.code).toContain('from "jods/h"');
     expect(example.code).toContain('XCounter.define("x-counter")');
     expect(example.notes.join(" ")).toMatch(/auto-tracks/);
-    expect(example.precedence[0]).toMatch(/jods\/h/);
+    expect(example.precedence[0]).toMatch(/jods\/html/);
   });
 
   it("returns html form guidance and props guidance", () => {
@@ -60,7 +60,7 @@ describe("get_jods_example", () => {
     expect(example.code).toContain('CounterEl.define("counter-el")');
     expect(example.code).not.toContain("static { this.define");
     expect(example.notes.join(" ")).toMatch(/Declarative Shadow DOM/);
-    expect(example.precedence[0]).toMatch(/jods\/h/);
+    expect(example.precedence[0]).toMatch(/jods\/html/);
   });
 
   it("returns a reactive history example with canBack, canForward, and currentIndex", () => {
@@ -69,13 +69,13 @@ describe("get_jods_example", () => {
     expect(example.code).toContain("counterHistory.canBack");
     expect(example.code).toContain("counterHistory.canForward");
     expect(example.code).toContain("counterHistory.currentIndex");
-    expect(example.code).toContain('from "jods/h"');
+    expect(example.code).toContain('from "jods/html"');
     expect(example.code).toContain('HistoryBar.define("history-bar")');
-    expect(example.code).toContain("return [");
+    expect(example.code).toContain("return html`");
     expect(example.code).not.toContain("replaceChildren");
     expect(example.code).not.toContain("static { this.define");
     expect(example.notes.join(" ")).toMatch(/reactive/);
-    expect(example.precedence[0]).toMatch(/jods\/h/);
+    expect(example.precedence[0]).toMatch(/jods\/html/);
   });
 
   it("rejects unknown topics", () => {

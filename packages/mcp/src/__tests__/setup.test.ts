@@ -38,8 +38,8 @@ describe("plan_jods_setup", () => {
     expect(result.hydrate).toMatch(/static hydrate = true/);
   });
 
-  it("selects html-first templates when requested", () => {
-    const result = planJodsSetup({ answers: { templateStyle: "html-first" } });
+  it.each([{ templateStyle: "html-first" as const }, { list: false }])("uses jods/html for %j", (answers) => {
+    const result = planJodsSetup({ answers });
     if (result.mode !== "plan") throw new Error("expected plan");
     expect(result.helper).toBe("jods/html");
     expect(result.starter).toContain("jods/html");

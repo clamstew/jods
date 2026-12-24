@@ -124,7 +124,7 @@ Idioms in this file (full detail in the [Web Components guide](../guides/web-com
 - Prefer `AcornCounter.define(tag)` after the class body; keep the `html` template at one call site
 
 :::tip 🪶 Smaller bundle swap
-Want the smallest possible markup helper? Swap `jods/html` for `jods/h`. Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](../guides/web-components-reference#h) and [When to use which](../guides/web-components#when-to-use-which) for sizes.
+Want the smallest possible markup helper? Swap `jods/html` for `jods/h`. See the [Web Components guide](../guides/web-components-reference#h) and [When to use which](../guides/web-components#when-to-use-which) for sizes.
 :::
 
 :::note 🛠️ No-build HTML

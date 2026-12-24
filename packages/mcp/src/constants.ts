@@ -74,9 +74,9 @@ export const SUBPATH_JS: Record<JodsSubpath, string> = {
 };
 
 export const AGENT_PRECEDENCE = [
-  "jods/h (#1 default for agents)",
-  "jods/html (#2)",
-  "plain jods/element (#3)",
+  "jods/html (#1 default: normal HTML, keeps focus)",
+  "jods/h (#2: smallest markup helper, makes new elements on each render)",
+  "plain jods/element (#3: you change the DOM yourself)",
 ] as const;
 
 export const STATIC_PROPS_GUIDANCE =

@@ -83,7 +83,7 @@ const name = (id: string) => id.replace(/\$/g, "\\$");
 /** False when the snippet creates `id` itself, and not with store(). */
 function mayBeStore(code: string, id: string): boolean {
   const n = name(id);
-  if (new RegExp(`\\b${n}\\s*=\\s*(?:\\w+\\.)?store\\s*[<(]`).test(code)) return true;
+  if (new RegExp(`\\b${n}\\s*(?::[^=;]+)?=\\s*(?:\\w+\\.)?store\\s*[<(]`).test(code)) return true;
   return !new RegExp(
     `\\b(?:const|let|var)\\s+${n}\\b|[(,]\\s*${n}\\s*(?::[^,)]*)?[,)=]|\\b${n}\\s*=>`
   ).test(code);
@@ -143,19 +143,27 @@ export function checkJodsUsage(input: { snippet: string }): {
     }
   }
 
-  // Two writes to one store on consecutive lines, while something that runs on
-  // every write listens to that store. Components render once per event anyway.
-  const written = code
-    .split(/\r?\n/)
-    .map((line) => /^\s*([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)+\s*=(?!=)/.exec(line)?.[1]);
-  const inARow = written.find((root, i) => root && root === written[i + 1]);
-  if (
-    inARow &&
-    !/\bbatch\s*\(/.test(code) &&
+  // Two writes to one store on lines that follow each other, while something
+  // that runs on every write listens to that store. Components render once per
+  // event anyway. Blank lines (comments are gone by now) do not separate writes.
+  const lines = code.split(/\r?\n/).filter((line) => line.trim());
+  const written = lines.map(
+    (line) =>
+      /^\s*([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*|\[[^\]]+\])+\s*(?:[-+*/%]?=(?!=)|\+\+|--)/.exec(
+        line
+      )?.[1]
+  );
+  const listener = (root: string) =>
     new RegExp(
-      `\\bonUpdate\\s*\\(\\s*${name(inARow)}\\b|\\bhistory\\s*\\(\\s*${name(inARow)}\\s*\\)|(?<![\\w$.])${name(inARow)}\\.subscribe\\s*\\(`
-    ).test(code)
-  ) {
+      `\\bonUpdate\\s*\\(\\s*${name(root)}\\b|\\bhistory\\s*\\(\\s*${name(root)}\\s*\\)|(?<![\\w$.])${name(root)}\\.subscribe\\s*\\(`
+    );
+  const inARow = written.some((root, i) => {
+    if (!root || root !== written[i + 1]) return false;
+    const at = lines.findIndex((line) => listener(root).test(line));
+    // Writes at the top level that run before the listener exists do not reach it.
+    return at >= 0 && !(/^\S/.test(lines[i]) && at > i);
+  });
+  if (inARow && !/\bbatch\s*\(/.test(code)) {
     findings.push({
       severity: "warning",
       rule: "missing-batch",
@@ -197,17 +205,25 @@ export function checkJodsUsage(input: { snippet: string }): {
   }
 
   const recorded = /\bhistory\s*\(\s*([A-Za-z_$][\w$]*)[\w$.]*\s*\)/.exec(code)?.[1];
-  if (recorded) {
-    // Text inputs. React's onChange also fires for checkboxes, so it must read the text.
-    const handlers = [
-      ...code.matchAll(/(?:@input|\boninput)\b[^\n]*|\bonChange\b[^\n]*\.value\b[^\n]*/gi),
-    ].map((match) => match[0]);
-    // Skip a handler that shows it writes to another store.
-    const typed = handlers.some((handler) => {
-      const root = /([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)+\s*=(?![=>])/.exec(handler)?.[1];
-      return !root || root === recorded;
-    });
-    if (typed) {
+  if (recorded && /@input\b|\boninput\b|\bonChange\b|["']input["']/i.test(code)) {
+    // The recorded store takes a field's value: `doc.title = e.target.value`.
+    // A <select> gives one step per choice, so it is fine.
+    const takesValue = new RegExp(
+      `(?<![\\w$.])${name(recorded)}(?:\\.[A-Za-z_$][\\w$]*|\\[[^\\]]+\\])+\\s*=(?![=>])[^;]*\\.value\\b`
+    );
+    const typed = code
+      .split(/\r?\n/)
+      .some((line) => !/<select\b/i.test(line) && takesValue.test(line));
+    // A handler that is passed by name and is not in the snippet may do the same.
+    const unseen = [
+      ...code.matchAll(/(?:@input|\boninput|\bonChange)\s*=\s*\$?\{\s*(?:this\.)?([A-Za-z_$][\w$]*)\s*\}/gi),
+    ].some(
+      ([, fn]) =>
+        !new RegExp(
+          `\\b(?:function|const|let|var)\\s+${name(fn)}\\b|(?<![\\w$.])${name(fn)}\\s*(?:=(?!=)|\\([^)]*\\)\\s*\\{)`
+        ).test(code)
+    );
+    if (typed || unseen) {
       findings.push({
         severity: "warning",
         rule: "undo-step-per-key",
@@ -259,13 +275,19 @@ export function checkJodsUsage(input: { snippet: string }): {
       }
     }
 
-    const propKeys = [
-      ...body.matchAll(/static\s+props\s*=\s*\{([\s\S]*?)\}/g),
-    ].flatMap((propsMatch) =>
-      [...(propsMatch[1] ?? "").matchAll(/([A-Za-z_$][\w$]*)\s*:/g)].map(
-        (item) => item[1]
-      )
-    );
+    const propKeys: string[] = [];
+    for (const propsMatch of body.matchAll(/static\s+props\s*=\s*\{/g)) {
+      let depth = 1;
+      let top = "";
+      for (let i = propsMatch.index + propsMatch[0].length; i < body.length && depth; i++) {
+        const ch = body[i];
+        if ("{[(".includes(ch)) depth++;
+        else if ("}])".includes(ch)) depth--;
+        else if (depth === 1) top += ch;
+        if (depth === 1 && "}])".includes(ch)) top += " ";
+      }
+      for (const item of top.matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) propKeys.push(item[1]);
+    }
     for (const key of propKeys) {
       const mutate = new RegExp(
         `this\\.${key}\\.(?:${MUTATORS.join("|")})\\(`

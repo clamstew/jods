@@ -22,16 +22,16 @@ export const SETUP_QUESTIONS = [
   {
     id: "templateStyle",
     prompt:
-      "Will you read and hand-edit the frontend templates often, or do you want the smallest/fastest output?",
+      "How do you want to write markup? Take the default unless size matters most.",
     options: [
       {
         id: "html-first",
-        label: "Hand-edited / HTML-first",
+        label: "Normal HTML (default)",
         chooses: "jods/html",
       },
       {
         id: "smallest",
-        label: "Smallest bundle / default lean choice",
+        label: "Smallest bundle",
         chooses: "jods/h",
       },
       {
@@ -163,11 +163,11 @@ export function planJodsSetup(input: {
   const helper =
     answers.react || answers.preact || environment === "node"
       ? "jods"
-      : answers.templateStyle === "html-first"
-        ? "jods/html"
+      : answers.templateStyle === "smallest"
+        ? "jods/h"
         : answers.templateStyle === "plain"
           ? "jods/element"
-          : "jods/h";
+          : "jods/html";
 
   const imports = ['import { store } from "jods";'];
   const subpaths = ["jods"];

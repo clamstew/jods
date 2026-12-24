@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { recommendJodsPattern } from "../pattern.js";
 
 describe("recommend_jods_pattern", () => {
-  it("defaults web components to jods/h", () => {
+  it("defaults web components to jods/html", () => {
     const result = recommendJodsPattern({ environment: "web-components" });
-    expect(result.helper).toBe("jods/h");
-    expect(result.imports.some((line) => line.includes("jods/h"))).toBe(true);
+    expect(result.helper).toBe("jods/html");
+    expect(result.imports.some((line) => line.includes("jods/html"))).toBe(true);
     expect(result.bundle.totalBytes).toBeGreaterThan(0);
     expect(result.autoTracking).toMatch(/auto-tracks/);
     expect(result.efficiency.join(" ")).toMatch(/batch\(\) only when/);
@@ -18,10 +18,10 @@ describe("recommend_jods_pattern", () => {
     expect(recommendJodsPattern({ role: "leaf" }).helper).toBe("jods/element");
   });
 
-  it("pairs list roles with jods/list", () => {
+  it("tells list roles to use keys", () => {
     const result = recommendJodsPattern({ role: "list" });
-    expect(result.helper).toBe("jods/h");
-    expect(result.imports.some((line) => line.includes("jods/list"))).toBe(true);
+    expect(result.helper).toBe("jods/html");
+    expect(result.reason).toContain("key=${id}");
   });
 
   it("uses core jods for node and state-only roles", () => {
