@@ -21,13 +21,16 @@ Busca lo que usas:
 | --- | --- |
 | `persist` | No se guarda nada hasta que la aplicación cambia el store. La primera carga ya no escribe los valores por defecto. |
 | `persist` con almacenamiento asíncrono | Lo que la aplicación escribe durante la carga se combina con el valor guardado. Si muestras valores provisionales, haz antes `await persist()`. |
-| `persist` con `allowList` o `persistenceFilter` | También se aplican dentro de los arrays. Un filtro que enumera las claves que conserva debe comprobar también `path`. |
+| `persist` con `allowList`, `denyList`, `sensitiveKeys` o `persistenceFilter` | También se aplican dentro de los arrays. Un filtro que enumera las claves que conserva debe comprobar también `path`. |
 | `createAPIStorage`, `createEncryptedStorage`, `createFallbackStorage` | Una lectura que falla lanza un error y ya no devuelve `null`. `persist()` pasa el error a `onError`. |
-| `jods/remix` o `jods/react-router` | En el servidor, cada petición tiene su propio estado. Allí `getState()`, `setState()` y `store.store` lanzan un error. Usa lo que devuelve el loader o la action. |
+| `jods/remix` o `jods/react-router` | En el servidor, cada petición tiene su propio estado. Allí, y en las pruebas sin DOM, `getState()`, `setState()` y `store.store` lanzan un error. Usa lo que devuelve el loader o la action. |
+| Una `action` en `jods/remix` o `jods/react-router` | Lo que asigna desaparece en la siguiente petición. Guárdalo en el handler y devuélvelo desde el `loader`. |
+| Una ruta que añade datos al resultado de un loader | Conserva el resultado completo: `{ ...(await user.loader(args)), posts }`. Si solo tomas algunos stores, la página muestra los valores por defecto. |
 | `j` o `jod` desde `jods/remix` o `jods/react-router` | Impórtalos desde `jods/zod`. |
 | `jods/zod` | Ahora sí valida los datos en módulos ES, así que puede rechazar datos que antes pasaban. Zod debe estar instalado. |
 | `JodsElement` con un `signal` propio | Cámbiale el nombre. `this.signal` es ahora un `AbortSignal` que termina cuando el elemento sale de la página. |
 | Tus propios elementos en una plantilla de `jods/html` | Reciben sus props antes de que se ejecute `connectedCallback()`, no después. |
+| `sync` con `throttleMs` | Ahora funciona. Antes se ignoraba. |
 | `isBatchActive` desde `jods` | Impórtalo desde `jods/batch`. |
 | Un nombre como último argumento de `batch()` o `beginBatch()` | Quítalo. No hacía nada. |
 

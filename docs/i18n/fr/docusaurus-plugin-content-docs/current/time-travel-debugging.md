@@ -58,6 +58,37 @@ const last = counterHistory.getEntries().length - 1;
 counterHistory.travelTo(last);
 ```
 
+## 🐞 Seulement en développement {#only-in-development}
+
+`history()` enregistre aussi en production, car les boutons d'annulation en ont besoin. Si vous ne le voulez que pour déboguer, mettez-le dans un fichier à part et chargez ce fichier en développement :
+
+```js
+// debug.js
+import { history } from "jods/history";
+import { cart } from "./stores.js";
+
+window.cartHistory = history(cart);
+```
+
+```js
+// main.js, tout en haut
+if (import.meta.env.DEV) await import("./debug.js");
+```
+
+`import.meta.env.DEV` est propre à Vite. Avec webpack et la plupart des autres bundlers, écrivez `process.env.NODE_ENV !== "production"`. Avec Next.js, mettez cette ligne dans `instrumentation-client.js`, car `window` n'existe pas sur le serveur.
+
+L'historique commence avec le store tel qu'il est au chargement de `debug.js`.
+
+Vous pouvez maintenant l'utiliser dans la console du navigateur, et la page suit :
+
+```js
+cartHistory.entries; // chaque changement, avec son heure et son diff
+cartHistory.back(); // un pas en arrière
+cartHistory.travelTo(0); // le début
+```
+
+Le build de production laisse de côté tout le fichier, et `jods/history` avec lui. Cela ne marche qu'avec `import()` à l'intérieur du `if`. Un `import` normal en haut du fichier est toujours inclus.
+
 ## 🌐 Référence de l'API
 
 Pour la documentation complète de l'API jods, voir la [📚 Référence de l'API](/api-reference).
