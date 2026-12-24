@@ -394,13 +394,14 @@ Solo para DOM creado a mano. Con `html`, usa `key=${item.id}`.
 
 ## 🔎 Avisos en desarrollo {#development-hints}
 
-Desde la versión 4.6, `jods` y `jods/element` avisan en la consola cuando una llamada no haría nada ni diría nada. Cada aviso nombra la llamada correcta y aparece una sola vez.
+Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en la consola cuando una llamada no haría nada ni diría nada. Cada aviso nombra la llamada correcta y aparece una sola vez.
 
 | Llamada | Aviso |
 | --- | --- |
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Pasa un objeto con claves: `store({ items: [...] })` |
 | `total.value` en un `computed()` | `total()`, o `store.total` |
 | `onUpdate(s.items, ...)` | Pasa el store completo |
+| `persist("todos", s)` de `jods/persist/local`, que lanza un error | `persist(s, "todos")` |
 | `render()` que devuelve una lista de plantillas o HTML como texto | Devuelve ``html`...` `` |
 | `define("my-app", () => ...)` | Una clase: `class MyApp extends JodsElement` |
 | `${total}` en una plantilla, que muestra el código de la función | `${total()}` |

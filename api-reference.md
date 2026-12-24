@@ -394,13 +394,14 @@ Only for DOM made by hand. With `html`, use `key=${item.id}`.
 
 ## 🔎 Hints in development {#development-hints}
 
-From 4.6 on, `jods` and `jods/element` tell you in the console when a call would do nothing and say nothing. Each hint names the right call and appears once.
+From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the console when a call would do nothing and say nothing. Each hint names the right call and appears once.
 
 | Call | Hint |
 | --- | --- |
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Give it an object with keys: `store({ items: [...] })` |
 | `total.value` on a `computed()` | `total()`, or `store.total` |
 | `onUpdate(s.items, ...)` | Pass the store itself |
+| `persist("todos", s)` from `jods/persist/local`, which throws | `persist(s, "todos")` |
 | `render()` that returns a list of templates or HTML as text | Return ``html`...` `` |
 | `define("my-app", () => ...)` | A class: `class MyApp extends JodsElement` |
 | `${total}` in a template, which shows the function's code | `${total()}` |

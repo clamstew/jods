@@ -1338,13 +1338,14 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 
 ### 🔎 Conseils en développement {#development-hints}
 
-À partir de la version 4.6, `jods` et `jods/element` préviennent dans la console quand un appel ne ferait rien et ne dirait rien. Chaque conseil nomme le bon appel et n'apparaît qu'une fois.
+À partir de la version 4.6, `jods`, `jods/element` et `jods/persist/local` préviennent dans la console quand un appel ne ferait rien et ne dirait rien. Chaque conseil nomme le bon appel et n'apparaît qu'une fois.
 
 | Appel | Conseil |
 | --- | --- |
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Donnez un objet avec des clés : `store({ items: [...] })` |
 | `total.value` sur un `computed()` | `total()`, ou `store.total` |
 | `onUpdate(s.items, ...)` | Passez le store lui-même |
+| `persist("todos", s)` de `jods/persist/local`, qui lève une erreur | `persist(s, "todos")` |
 | `render()` qui renvoie une liste de templates ou du HTML en texte | Renvoyez ``html`...` `` |
 | `define("my-app", () => ...)` | Une classe : `class MyApp extends JodsElement` |
 | `${total}` dans un template, qui affiche le code de la fonction | `${total()}` |
