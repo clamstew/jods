@@ -9,7 +9,7 @@ Los detalles. ¿Es tu primera vez? Empieza por [Crea Web Components](./web-compo
 
 ## Convenciones compartidas {#shared-idioms}
 
-Decláralas una vez y reutilízalas en todas partes:
+Valen para cada componente:
 
 - **Archivos propios.** Mantén cada clase `JodsElement` en su propio archivo.
 - **Orden de define.** Prefiere `MyEl.define("x-tag")` después del cuerpo de la clase (sin trampas de orden de registro). `define("x-tag", MyEl)` también funciona. Si registras dentro del cuerpo de la clase, coloca `static { this.define("x-tag"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir shadow en nodos DOM que ya están en el documento). En desarrollo (`process.env.NODE_ENV !== "production"`), `jods/element` registra una advertencia. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
@@ -35,7 +35,7 @@ todos.left = computed(
 
 ## `jods/html` {#html}
 
-Valor predeterminado recomendado para humanos. Plantillas etiquetadas al estilo Lit. Consulta [Cuándo usar cuál](./web-components#when-to-use-which) para los tamaños.
+La opción por defecto: HTML en una plantilla. Consulta [Cuándo usar cuál](./web-components#when-to-use-which) para los tamaños.
 
 ```js
 // counter-card.ts
@@ -97,7 +97,7 @@ html`<ul>
 
 ## `jods/h` {#h}
 
-Sustitución más pequeña cuando tú o un agente de código quieren el bundle más pequeño posible. Consulta [Cuándo usar cuál](./web-components#when-to-use-which) para los tamaños. Mantén las clases en sus propios archivos ([Convenciones compartidas](#shared-idioms)).
+Más pequeño que `jods/html`, y da más trabajo al escribir: creas los elementos en `build()` y los cambias en `render()`. Consulta [Cuándo usar cuál](./web-components#when-to-use-which) para los tamaños. Mantén las clases en sus propios archivos ([Convenciones compartidas](#shared-idioms)).
 
 ```js
 // counter-card.ts

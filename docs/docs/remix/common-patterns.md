@@ -42,7 +42,7 @@ export const contact = defineStore({
 
 export function ContactForm() {
   const { Form, fetcher } = useJodsForm(contact, "submit");
-  const result = fetcher.data?.contact;
+  const result = (fetcher.data as any)?.contact;
   return (
     <Form>
       <input name="email" />

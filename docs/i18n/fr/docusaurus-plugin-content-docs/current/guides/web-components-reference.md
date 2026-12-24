@@ -9,7 +9,7 @@ Les détails. Vous débutez ? Commencez par [Créer des Web Components](./web-co
 
 ## Idiomes partagés {#shared-idioms}
 
-Énoncez-les une fois et réutilisez-les partout :
+Ils valent pour chaque composant :
 
 - **Fichiers dédiés.** Gardez chaque classe `JodsElement` dans son propre fichier.
 - **Ordre de définition.** Préférez `MyEl.define("x-tag")` après le corps de la classe (zéro piège d'ordre). `define("x-tag", MyEl)` fonctionne aussi. Si vous enregistrez dans le corps de la classe, placez `static { this.define("x-tag"); }` **sous** `static props` et `static shadow`. Inverser cet ordre casse les props réactives (et peut ignorer le shadow pour des nœuds DOM déjà dans le document). En développement (`process.env.NODE_ENV !== "production"`), `jods/element` journalise un avertissement. `MyEl.define(tag)` et `static { this.define(tag); }` renvoient le constructeur de la sous-classe et ne font rien lorsque la balise est déjà enregistrée.
@@ -35,7 +35,7 @@ todos.left = computed(
 
 ## `jods/html` {#html}
 
-Défaut recommandé pour les humains. Templates étiquetés style Lit. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles.
+Le choix par défaut : du HTML dans un template. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles.
 
 ```js
 // counter-card.ts
@@ -97,7 +97,7 @@ html`<ul>
 
 ## `jods/h` {#h}
 
-Remplacement plus petit lorsque vous ou un agent de code voulez le bundle le plus petit possible. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles. Gardez les classes dans leurs propres fichiers ([Idiomes partagés](#shared-idioms)).
+Plus petit que `jods/html`, et plus de travail à écrire : vous créez les éléments dans `build()` et les modifiez dans `render()`. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles. Gardez les classes dans leurs propres fichiers ([Idiomes partagés](#shared-idioms)).
 
 ```js
 // counter-card.ts

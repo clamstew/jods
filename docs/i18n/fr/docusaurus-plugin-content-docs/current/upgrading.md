@@ -13,6 +13,16 @@ La version 4 est la première que nous recommandons en production. Si vous utili
 
 **Utilisiez-vous `sync` avec `sensitiveKeys`, `allowPaths` ou `validateSchema` ?** Avant la version 4, ces options étaient ignorées : des clés privées ont donc pu être envoyées. Si un mot de passe ou un jeton se trouvait dans un tel store, changez-le. [Détails](https://github.com/clamstew/jods/issues/340)
 
+## Au sein de la version 4 {#within-4}
+
+Trois petits changements peuvent concerner des composants que vous avez déjà :
+
+| Depuis | Ce qui a changé |
+| --- | --- |
+| 4.1 | `render()` reçoit l'élément en argument. Si le vôtre a son propre paramètre facultatif, comme `render(force = false)`, lisez cette valeur dans `this`. |
+| 4.3 | `@submit` dans `jods/html` ne recharge plus la page, sauf si le formulaire a un `action` ou une `method`. Pour retrouver le rechargement, écrivez `action=""`. |
+| 4.4 | `static styles` est maintenant le CSS du shadow root. Si le vôtre a un autre sens, renommez-le. |
+
 ## Depuis la version 3 {#from-version-3}
 
 Cherchez ce que vous utilisez :

@@ -6,22 +6,7 @@ description: Streaming unidireccional de eventos desde fuentes asíncronas hacia
 
 # 📡 Streaming con `stream()`
 
-`stream()` es un transporte unidireccional y de solo anexado. **No es exclusivo de WebSocket**. Cualquier fuente admitida puede empujar eventos a un store de jods **mutando el proxy del store directamente**.
-
-Las fuentes admitidas incluyen `WebSocket`, `EventSource` (SSE), `BroadcastChannel`, `EventTarget` del DOM, `EventEmitter` de Node, `ReadableStream`, `AsyncIterable` y una función de callback simple.
-
-Se publica como **entrada independiente** para que las apps que nunca hacen streaming no paguen nada:
-
-```javascript
-import { store } from "jods";
-import { stream } from "jods/stream";
-```
-
-Complementa las demás primitivas de transporte:
-
-- **`stream()`** - solo recibe. De solo anexado y transformable. Ideal para feeds de chat, telemetría, fragmentos de archivos y difusión entre pestañas.
-- **`sync()`** - bidireccional. Detecta cambios locales y los envía mientras aplica los remotos.
-- **`persist()`** - hace instantáneas y restaura el estado completo en el almacenamiento.
+`stream()` pone en un store mensajes que llegan de fuera, por ejemplo mensajes de chat o mediciones. Solo recibe. Para enviar también tus propios cambios, usa [`sync()`](./sync/framework-integration.md).
 
 ```javascript
 import { store } from "jods";

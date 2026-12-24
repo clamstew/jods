@@ -2,74 +2,59 @@
 sidebar_position: 1
 ---
 
-# Integración con React Router
+# React Router
 
-`jods/react-router` conecta stores de jods a apps de [React Router](https://reactrouter.com) en modo framework: loaders, actions, hidratación del cliente y formularios fetcher.
+`jods/react-router` es para apps de [React Router](https://reactrouter.com) con loaders y actions. Una sola definición contiene los valores iniciales de un store, su loader, sus manejadores de formularios y la comprobación de sus datos.
 
-Refleja la API existente de [`jods/remix`](../remix/index.md) contra el paquete `react-router` en lugar de `@remix-run/*`. **El soporte de Remix se mantiene** (`jods/remix` no se elimina ni queda obsoleto).
-
-Discusión relacionada: [#27](https://github.com/clamstew/jods/issues/27) (SPA / React Router frente a Remix). Un auxiliar de configuración simplificado de una sola llamada se sigue por separado para Remix como [#28](https://github.com/clamstew/jods/issues/28) y aún no forma parte de esta entrada.
-
-## Versiones soportadas
-
-Peer opcional: **`react-router >= 7.0.0`**.
-
-| Línea | Estado |
-| --- | --- |
-| React Router **7** (p. ej. 7.18.x) | Soportado - linaje del “framework mode” de Remix |
-| React Router **8** (p. ej. 8.5.x) | Soportado - última versión actual; peer React ≥ 19.2.7 |
-
-Este paquete se desarrolla y prueba contra React Router 8. El uso de React Router solo SPA, sin loaders/actions, puede seguir usando `jods/react`; esta entrada apunta a flujos de loader/action + hidratación.
-
-## Instalación
+**Sin loaders ni actions,** usa [`jods/react`](../guides/framework-integrations#react-integration). Es más sencillo.
 
 ```bash
-npm install jods react-router
-# React Router 8 también necesita un React 19 reciente:
-npm install react react-dom
+npm install jods react-router zod
 ```
 
-## Inicio rápido
+Funcionan React Router 7 y 8. Probamos con la 8.
 
-```tsx
-// app/stores/todo.ts
+## 1. Define el store {#quick-start}
+
+```ts
+// app/stores/todos.ts
 import { defineStore } from "jods/react-router";
 import { j } from "jods/zod";
+import { getTodos, saveTodos } from "../db.server";
 
 export const todoStore = defineStore({
   name: "todos",
   schema: j.object({
     items: j.array(j.object({ id: j.string(), text: j.string() })),
   }),
-  defaults: { items: [] },
+  defaults: { items: [] as { id: string; text: string }[] },
+  loader: async ({ request }) => ({ items: await getTodos(request) }),
   handlers: {
-    addTodo({ current, form }) {
-      return {
-        items: [
-          ...current.items,
-          { id: crypto.randomUUID(), text: String(form.get("text") || "") },
-        ],
-      };
+    async addTodo({ current, form, request }) {
+      const items = [
+        ...current.items,
+        { id: crypto.randomUUID(), text: String(form.get("text")) },
+      ];
+      await saveTodos(request, items);
+      return { items };
     },
-  },
-  async loader() {
-    // cargar desde DB / cookies / etc.
-    return { items: [] };
   },
 });
 ```
 
+**Guarda en el manejador.** El servidor olvida todo lo demás después de la petición.
+
+## 2. Úsalo en una ruta
+
 ```tsx
 // app/routes/todos.tsx
-import { withJods, useJods } from "jods/react-router";
-import { todoStore } from "../stores/todo";
+import { useJods } from "jods/react-router";
+import { todoStore } from "../stores/todos";
 
-export const loader = withJods([todoStore]);
 export const action = todoStore.action;
 
-export default function TodosRoute() {
+export default function Todos() {
   const { stores, actions } = useJods(todoStore, "addTodo");
-
   return (
     <>
       <ul>
@@ -86,19 +71,65 @@ export default function TodosRoute() {
 }
 ```
 
-### Hidratación
+## 3. Lleva los datos al navegador {#hydration}
 
-1. El loader raíz envuelve los stores con `withJods` para que los datos del loader incluyan `__jods`.
-2. El documento raíz serializa esa instantánea (por ejemplo `window.__JODS_DATA__ = …`).
-3. La entrada del cliente llama a `rehydrateClient(window.__JODS_DATA__, [todoStore])` antes de hidratar.
+El navegador tiene su propia copia del store. Llénala con lo que envió el loader, una vez al principio y otra después de cada formulario:
 
 ```tsx
-// app/entry.client.tsx
+// app/root.tsx
+import { useEffect } from "react";
+import { Outlet, Scripts, useLoaderData } from "react-router";
+import { rehydrateClient, withJods } from "jods/react-router";
+import { todoStore } from "./stores/todos";
+
+export const loader = withJods([todoStore]);
+
+export default function Root() {
+  const data = useLoaderData();
+  // Tras un formulario, React Router vuelve a cargar. Pon los datos nuevos en el store
+  useEffect(() => rehydrateClient(data.__jods, [todoStore]), [data]);
+
+  // Se escapa "<" para que un texto con "</script>" no pueda salirse
+  const json = JSON.stringify(data.__jods).replace(/</g, "\\u003c");
+  return (
+    <html lang="en">
+      <body>
+        <Outlet />
+        <script
+          dangerouslySetInnerHTML={{ __html: `window.__JODS_DATA__ = ${json}` }}
+        />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+```
+
+```tsx
+// app/entry.client.tsx, antes de hydrateRoot()
 import { rehydrateClient } from "jods/react-router";
-import { todoStore } from "./stores/todo";
+import { todoStore } from "./stores/todos";
 
 rehydrateClient((window as any).__JODS_DATA__, [todoStore]);
 ```
+
+Sin el último archivo, React dibuja primero los valores iniciales y avisa de que la página es distinta. Sin el `useEffect`, el resultado de un formulario enviado no aparece en la página.
+
+:::danger Todo lo que hay en el store llega al navegador
+
+Deja los campos secretos fuera del store, o quítalos en el `loader`.
+
+:::
+
+## Cámbialo en el navegador
+
+Escribe en `.store`. La página lo sigue, pero el servidor no se entera:
+
+```tsx
+<button onClick={() => (todoStore.store.items = [])}>Ocultar todo</button>
+```
+
+`stores` de `useJods()` es para leer.
 
 ## Estado en el servidor {#state-on-the-server}
 
@@ -117,31 +148,7 @@ El estado que solo ha fijado una action desaparece al terminar la petición. Gu�
 
 "En el servidor" significa que no existe un `document` global. Si tu servidor define uno, por ejemplo con jsdom, se usa el store compartido y esta protección no actúa. Las pruebas unitarias que usan `store.store` o `getState()` necesitan un entorno de pruebas con DOM. Las instancias de clases en `defaults` no se copian, y un `store()` normal creado en un módulo sigue siendo compartido por todas las peticiones.
 
-## Resumen de la API
+## Siguiente
 
-| Exportación | Rol |
-| --- | --- |
-| `defineStore` | Store con nombre + esquema tipo Zod + handlers + `loader` / `action` |
-| `withJods` | HOF de loader que fusiona `{ __jods: … }` en los datos del loader |
-| `getJodsSnapshot` | Mapa de instantáneas a partir de un array de envoltorios defineStore (solo navegador) |
-| `rehydrateClient` | Aplicar la instantánea del servidor a los stores del cliente |
-| `useJods` | Estado reactivo + formularios de action + datos del loader |
-| `useJodsStore` / `useJodsForm` | Hooks de nivel más bajo |
-| `useJodsFetchers` / `useJodsTransition` / `useOptimisticUpdate` | UI pendiente |
-| `createCookieStorage` / `createPersistedStore` / `useClientPersist` | Auxiliares de persistencia |
-| `j` / `jod`, `store`, `computed`, `json`, `diff` | Reexportaciones de conveniencia |
-
-Los envíos de formularios establecen `_jods_handler` (para `defineStore.action`) y `__jods_action` (para los auxiliares de fetcher/transición).
-
-Consulta la [referencia de la API](./api-reference.md) para firmas y detalles de hidratación.
-
-## Remix frente a React Router
-
-| Aspecto | `jods/remix` | `jods/react-router` |
-| --- | --- | --- |
-| Peer del paquete | `@remix-run/react` | `react-router` |
-| Tipos de cookie | `@remix-run/node` | `react-router` (`createCookie`) |
-| Forma de la API | Misma superficie conceptual | Misma superficie conceptual |
-| Estado | Se conserva y se mantiene | Nueva entrada opcional |
-
-Elige **una** integración por app. Las apps Remix que ya usan `jods/remix` deben conservarlo; las apps nuevas de React Router en modo framework deben usar `jods/react-router`.
+- [Todas las funciones](./api-reference.md) de `jods/react-router`
+- [Patrones habituales](../remix/common-patterns.md): errores, comprobaciones, pasos. Están escritos para Remix, y aquí funcionan igual con `jods/react-router`

@@ -36,13 +36,13 @@ No te suscribes ni limpias nada. Varios cambios en un evento dan un solo render,
 
 ## Estado para un componente o para muchos {#state-for-one-component-or-for-many}
 
-Un store fuera de la clase, como arriba, lo comparten todos los `<my-counter>`. Para un estado propio de cada elemento, haz del store un campo:
+Un store fuera de la clase, como arriba, lo comparten todos los `<my-counter>`. Para un estado propio de cada elemento, haz del store un campo. `render()` recibe el elemento, así que tómalo de ahí:
 
 ```js
 class MyCounter extends JodsElement {
   state = store({ count: 0 });
-  render() {
-    return html`<button @click=${() => this.state.count++}>${this.state.count}</button>`;
+  render({ state }) {
+    return html`<button @click=${() => state.count++}>${state.count}</button>`;
   }
 }
 ```
@@ -120,50 +120,41 @@ html`<todo-row .todo=${list.todos[0]}></todo-row>`;
 
 Los valores simples, como `size` o una etiqueta, también son props. El padre los cambia y el elemento se renderiza de nuevo.
 
-**Copia una prop al estado solo cuando el usuario edita un borrador**, por ejemplo un formulario con un botón Guardar. Así el original no cambia hasta que guarda:
+**Un formulario con un botón Guardar tampoco necesita una copia.** El campo conserva lo que alguien escribe hasta que guarda:
 
 ```js
 class TodoEdit extends JodsElement {
   static props = { todo: null };
-  draft = store({ text: "" });
-  copied = null;
-
   render({ todo }) {
-    const { draft } = this;
-    // Another todo: start a new draft.
-    if (this.copied !== todo) {
-      this.copied = todo;
-      draft.text = todo.text;
-    }
     return html`
-      <input
-        .value=${draft.text}
-        @input=${(e) => (draft.text = e.target.value)}
-      />
-      <button @click=${() => (todo.text = draft.text)}>
-        Save
-      </button>
+      <form @submit=${(e) => (todo.text = e.target.elements.text.value)}>
+        <input name="text" .value=${todo.text} />
+        <button>Save</button>
+      </form>
     `;
   }
 }
 TodoEdit.define("todo-edit");
 ```
 
-En una lista, pon un `key` a cada fila para que el borrador se quede con ella.
+Esto funciona mientras `render()` lea solo `todo.text`. Cada render vuelve a poner `.value`, así que si el componente muestra además algo que cambia, se perdería el texto escrito. En ese caso, guarda el borrador en un store.
+
+En una lista, pon un `key` a cada fila para que el texto escrito se quede con ella.
 
 ## Listas e inputs {#lists-and-inputs}
 
 ```js
 const todos = store({ items: [{ id: 1, text: "Try jods", done: false }], draft: "" });
 
+function add() {
+  todos.items.push({ id: Date.now(), text: todos.draft, done: false });
+  todos.draft = "";
+}
+
 class TodoList extends JodsElement {
-  add() {
-    todos.items.push({ id: Date.now(), text: todos.draft, done: false });
-    todos.draft = "";
-  }
   render() {
     return html`
-      <form @submit=${() => this.add()}>
+      <form @submit=${add}>
         <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
       </form>
       <ul>
@@ -184,27 +175,59 @@ TodoList.define("todo-list");
 
 La página no se recarga: `@submit` en un formulario sin `action` ni `method` llama a `preventDefault()` por ti. Un botón que no deba enviar el formulario necesita `type="button"`.
 
+### Campos que solo lees al enviar {#form-fields}
+
+`.value=` pone el valor del campo en cada render. Si el store no lo sigue con `@input` o `@change`, el siguiente render vuelve a poner el valor anterior, y un `<select>` salta a su opción anterior.
+
+En un formulario con un botón Guardar, pon solo el valor inicial, con `value=` y `?selected=`, y lee los campos al enviar. Así el formulario también puede mostrar otras cosas que cambian:
+
+```js
+function save(event) {
+  const { name, size } = event.target.elements;
+  settings.name = name.value;
+  settings.size = size.value;
+}
+
+class SettingsForm extends JodsElement {
+  render() {
+    return html`
+      <form @submit=${save}>
+        <input name="name" value=${settings.name} />
+        <select name="size">
+          ${["small", "large"].map(
+            (size) => html`<option ?selected=${size === settings.size}>${size}</option>`
+          )}
+        </select>
+        <button>Save</button>
+      </form>
+    `;
+  }
+}
+SettingsForm.define("settings-form");
+```
+
 ## Inicia y detén otras cosas
 
 Usa `onconnect()` para temporizadores, eventos de la página y peticiones. Pasa `this.signal` y se detienen al quitar el elemento:
 
 ```js
+const clock = store({ now: "" });
+const tick = () => (clock.now = new Date().toLocaleTimeString());
+
 class LiveClock extends JodsElement {
-  state = store({ now: new Date().toLocaleTimeString() });
   onconnect() {
-    this.timer = setInterval(() => (this.state.now = new Date().toLocaleTimeString()), 1000);
-    window.addEventListener("focus", () => this.update(), { signal: this.signal });
-  }
-  ondisconnect() {
-    clearInterval(this.timer);
+    tick();
+    const timer = setInterval(tick, 1000);
+    this.signal.addEventListener("abort", () => clearInterval(timer));
+    window.addEventListener("focus", tick, { signal: this.signal });
   }
   render() {
-    return html`<time>${this.state.now}</time>`;
+    return html`<time>${clock.now}</time>`;
   }
 }
 ```
 
-Para lo que no acepta una señal, limpia en `ondisconnect()`.
+Lo que no acepta una señal, límpialo cuando esta termine, como el temporizador de aquí. `ondisconnect()` también sirve.
 
 ## Estilos {#styling}
 

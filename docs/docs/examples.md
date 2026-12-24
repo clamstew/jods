@@ -8,14 +8,14 @@ Small, complete pieces to copy. For whole apps, see the [quickstart](./tutorials
 
 ## 🧩 Basic Usage
 
-```ts
+```js
 import { computed, diff, json, onUpdate, store } from "jods";
 
 const user = store({
   first: "Pip",
   last: "Hazel",
-  tags: [] as string[],
-  full: computed((): string => `${user.first} ${user.last}`),
+  tags: [],
+  full: computed(() => `${user.first} ${user.last}`),
 });
 
 // Runs now (with no difference yet), and after every change
