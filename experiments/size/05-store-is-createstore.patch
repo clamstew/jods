@@ -1,0 +1,18 @@
+diff --git a/src/core/store/index.ts b/src/core/store/index.ts
+index 2702303..00b1d4a 100644
+--- a/src/core/store/index.ts
++++ b/src/core/store/index.ts
+@@ -1,3 +1,4 @@
++export { createStore as store } from "./core";
+ import { createStore } from "./core";
+ import { Store, StoreState, StoreData } from "./types";
+ 
+@@ -34,7 +35,7 @@ import { Store, StoreState, StoreData } from "./types";
+  * @param initialState Initial store state
+  * @returns Mutable proxy object with Store interface
+  */
+-export function store<T extends StoreState>(
++function storex<T extends StoreState>(
+   initialState: T
+ ): StoreData<T> & Store<StoreData<T>> {
+   return createStore(initialState) as StoreData<T> & Store<StoreData<T>>;

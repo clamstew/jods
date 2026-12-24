@@ -10,3 +10,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [2](02-key-list-from-one-set-of-three-lists.patch) | Key list from one Set of three lists | +9 | larger | `07cdac248` |
 | [3](03-key-list-from-the-target-and-the-computed-keys-o.patch) | Key list from the target and the computed keys only | -17 | number-like keys come in another order (breaking) | `07cdac248` |
 | [4](04-start-values-in-one-branch.patch) | Start values in one branch | +5 | larger in this form; a shorter form is in the winners | `07cdac248` |
+| [5](05-store-is-createstore.patch) | `store()` is `createStore` | -5 | not worth the change | `07cdac248` |
