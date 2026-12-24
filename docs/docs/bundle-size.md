@@ -18,7 +18,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `jods/preact` | +116 B | Preact | `useJods` |
 | `jods/element` | +1.70 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.89 kB | HTML templates for them | `html` |
-| `jods/persist/local` | +538 B | Save in `localStorage` | `persist` |
+| `jods/persist/local` | +858 B | Save in `localStorage` | `persist` |
 | `jods/persist` | +3.62 kB | Save in any storage, with versions and more options | `persist` |
 | `jods/history` | +2.91 kB | Undo and time travel | `history` |
 | `jods/sync` | +4.59 kB | Two-way sync between tabs or devices | `sync` |
@@ -85,7 +85,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/html` | 3.12 kB | 3.2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
-| `jods/persist/local` | 745 B | 750 B |
+| `jods/persist/local` | 1.08 kB | 1.1 kB |
 | `jods/persist/session` | 746 B | 750 B |
 | `jods/persist/indexeddb` | 1.19 kB | 1.2 kB |
 | `jods/persist` | 4.56 kB | 5 kB |

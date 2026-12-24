@@ -38,7 +38,7 @@
     "path": "dist/persist-local.js",
     "import": "*",
     "gzip": true,
-    "limit": "750 B"
+    "limit": "1.1 kB"
   },
   {
     "name": "persist/session entry",

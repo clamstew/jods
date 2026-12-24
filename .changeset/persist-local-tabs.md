@@ -1,0 +1,5 @@
+---
+"jods": minor
+---
+
+feat(persist): two open tabs with `jods/persist/local` keep each other's changes. Before, the last save replaced everything the other tab had saved. Now a save keeps each top-level key that only the other tab changed, and an open tab shows those changes. When both tabs change the same key, the last save wins for that key. Of two saves within about a millisecond, one can still be lost, and up to about 15 milliseconds when a tab closes or reloads with an unsaved change. Use the same `include` and `exclude` in every tab, or another key. Things that belong to one tab, such as the open item or a busy flag, now follow the other tab: put them in `exclude`. Do not let each tab insist on its own value for one key, or they answer each other forever. A tab that still runs an older release overwrites everything until it is closed. That also removes keys that only your new version has, even from an open new tab. The entry grows from 745 B to 1,080 B. `jods/persist/session`, `jods/persist/indexeddb` and full `jods/persist` work as before.
