@@ -6,7 +6,7 @@ import { COMPUTED_SYMBOL } from "../computed-value";
 
 const NODE = Symbol.for("jods.n"), KEYS = Symbol(), ALL = Symbol();
 const isPlain = (v, p = Object.getPrototypeOf(v)) => Array.isArray(v) || !p || p === Object.prototype;
-export const raw = (v) => (v && v[NODE]?.o) || v;
+export const raw = (v) => (typeof v === "object" && v && v[NODE]?.o) || v;
 
 export let cur;
 let gen = 0, hold = 0, running;
@@ -68,7 +68,7 @@ export const changed = (w) => {
   w.g = at;
 };
 export const flush = () => {
-  if (hold || running) return;
+  if (hold || running || !queue.size) return;
   let error, failed;
   const runs = new Map(), more = (w) => w.on && changed(w) && (runs.set(w, (runs.get(w) || 0) + 1), runs.get(w) < 100 || console.error("[jods] A subscriber changes what it reads. Stopped after 100 times."));
   running = new Set();
@@ -88,26 +88,31 @@ export const flush = () => {
   running = 0;
   if (failed) throw error;
 };
+/** What was written during a batch. Its readers hear of it once, at the end. */
+const dirty = new Set();
 const wake = (n) => {
   n.t = n.s.t = ++gen;
   n.s.n++;
-  const now = new Set(); // elements: they look at once, but not before all computed values know
-  tell(n, now);
-  tell(n.s, now);
-  for (const w of now) w.t || ((w.l.length > 99 || changed(w)) && w.f());
+  hold ? dirty.add(n).add(n.s) : news([n, n.s]);
+};
+const news = (from) => {
+  const now = []; // elements: they look at once, but not before all computed values know
+  for (const n of from) dirty.delete(n), tell(n, now);
+  // To look can take long after many reads or for a computed value (y). Then the element looks once, when it is about to draw.
+  for (const w of now) w.t || ((w.y === gen || w.l.length > 99 || changed(w)) && w.f());
   flush();
 };
-const tell = (from, now) => {
+const tell = (from, now, y) => {
   for (const w of from.w)
     // z: when a computed value heard of a write
-    if (w.fn) w.z !== gen && ((w.z = gen), tell(w, now));
-    else w.on ? (w.a ? now : queue).add(w) : from.w.delete(w);
+    if (w.fn) w.z !== gen && ((w.z = gen), tell(w, now, 1));
+    else w.on ? (w.a ? (y && (w.y = gen), now.push(w)) : queue.add(w)) : from.w.delete(w);
 };
 export const isOpen = () => hold > 0;
 export const open = () => hold++;
 export const close = () => {
   if (hold) --hold;
-  flush();
+  hold || (dirty.size ? news(dirty) : flush());
 };
 export const batch = (fn) => {
   hold++;
@@ -278,7 +283,7 @@ export function computed(fn) {
   c.w = new Set();
   c.by = c;
   c.v = () => {
-    if (c.by !== c.me || (c.q !== gen && !(c.w.size && c.z <= c.q) && changed(c))) {
+    if (c.by !== c.me || (c.q !== gen && !(c.w.size && c.z <= c.q && !dirty.size) && changed(c))) {
       const old = c.l;
       c.by = c.me;
       c.on = 1;
