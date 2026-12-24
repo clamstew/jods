@@ -203,7 +203,20 @@ export class JodsElement extends HTMLElement {
       writable: true,
     });
   }
-  static define<T extends typeof JodsElement>(this: T, tag: string): T {
+  static define<T extends typeof JodsElement>(this: T, tag: string): T;
+  /** A component without a class: its props with their defaults, and its render function. */
+  static define<P extends PropsBag>(
+    tag: string,
+    props: P,
+    render: (el: JodsElement & P) => JodsRenderResult
+  ): typeof JodsElement & (new () => JodsElement & P);
+  static define(tag: string, props?: PropsBag, render?: any): any {
+    if (render) {
+      const C = class extends this {};
+      C.props = props;
+      C.prototype.render = render;
+      return C.define(tag);
+    }
     if (typeof customElements !== "undefined")
       define(tag, this as unknown as CustomElementConstructor);
     if (
