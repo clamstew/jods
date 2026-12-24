@@ -21,7 +21,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/persist/local` | +858 o | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +3,62 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
 | `jods/history` | +2,91 ko | Annuler et voyager dans le temps | `history` |
-| `jods/sync` | +4,59 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
+| `jods/sync` | +4,58 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
 
 Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
 
@@ -101,7 +101,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ## Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 4.1.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 4.2.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 

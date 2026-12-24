@@ -21,7 +21,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `jods/persist/local` | +858 B | Save in `localStorage` | `persist` |
 | `jods/persist` | +3.62 kB | Save in any storage, with versions and more options | `persist` |
 | `jods/history` | +2.91 kB | Undo and time travel | `history` |
-| `jods/sync` | +4.59 kB | Two-way sync between tabs or devices | `sync` |
+| `jods/sync` | +4.58 kB | Two-way sync between tabs or devices | `sync` |
 
 Your framework and Zod are not counted, because your app has them already.
 
@@ -101,7 +101,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ## How we measure {#how}
 
-All sizes on this page come from one run (jods 4.1.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 4.2.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 

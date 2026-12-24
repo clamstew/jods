@@ -215,6 +215,14 @@ describe("what a remote can send (#318)", () => {
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
+  it("onPatchReceive sees only the four known fields", () => {
+    const seen = vi.fn();
+    const { socket } = receiver({ x: 0 }, { onPatchReceive: seen });
+    const message = { clientId: "remote", changes: { x: 1 }, prefix: "jods-sync", timestamp: 5 };
+    socket.onmessage({ data: JSON.stringify({ ...message, admin: true }) });
+    expect(seen).toHaveBeenCalledWith(message);
+  });
+
   it("receiveOnly never copies the baseline", () => {
     const { s, receive } = receiver({ big: { a: 1 }, x: 0 }, { receiveOnly: true });
     const before = json(s).big;
@@ -283,6 +291,46 @@ describe("a subscriber that throws does not stop a patch", () => {
     const target = { c: computed(() => 1), x: mk() };
     expect(() => patch(target as any, { c: 1, x: mk() })).toThrow(RangeError);
     expect(() => patch({ x: mk() } as any, { x: mk() })).toThrow(RangeError);
+  });
+});
+
+describe("send and onError both throw", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  const setup = (text: string) => {
+    const sent: any[] = [];
+    let broken = true;
+    const socket: any = {
+      readyState: 1,
+      onmessage: null,
+      send: (m: string) => {
+        if (broken) throw new Error(text);
+        sent.push(JSON.parse(m).changes);
+      },
+    };
+    const s: any = store({ x: 0, y: 0 });
+    const onError = () => {
+      throw new Error("mine");
+    };
+    sync(socket, s, { throttleMs: 0, reconnectDelay: 100, onError });
+    expect(() => (s.x = 1)).toThrow("mine");
+    broken = false;
+    return { s, sent };
+  };
+
+  it("sends the change with the next write", () => {
+    const { s, sent } = setup("network");
+    s.y = 1;
+    expect(sent).toEqual([{ x: { __old: 0, __new: 1 }, y: { __old: 0, __new: 1 } }]);
+  });
+
+  it("sends it again after the reconnect delay when the socket is closed", async () => {
+    const { sent } = setup("socket closed");
+    await tick(99);
+    expect(sent).toEqual([]);
+    await tick(1);
+    expect(sent).toEqual([{ x: { __old: 0, __new: 1 } }]);
   });
 });
 

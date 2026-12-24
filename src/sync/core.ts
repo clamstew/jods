@@ -68,7 +68,6 @@ export function sync<T extends StoreState>(
   // Configuration values
   const throttleMs = options.throttleMs ?? options.throttle ?? 100;
   const maxMessageSize = options.maxMessageSize ?? 1048576; // 1MB default
-  const batchUpdates = options.batchUpdates;
   const batchTimeWindow = options.batchTimeWindow ?? 300;
   const autoReconnect = options.autoReconnect ?? true;
   const maxReconnectAttempts = options.maxReconnectAttempts ?? 5;
@@ -189,15 +188,14 @@ export function sync<T extends StoreState>(
         return;
       }
 
-      // Validate incoming changes
-      const changes = data.changes as Changes<T>;
-
       // Every step below fails closed: a throw rejects the whole message and
       // is reported through onError at the end.
       // Paths name local keys, so they are checked after mapFromPatch.
       const local = syncSnapshot(store as T);
       let finalChanges = applySecurityFiltering(
-        options.mapFromPatch ? options.mapFromPatch(changes) : changes,
+        options.mapFromPatch
+          ? options.mapFromPatch(data.changes)
+          : data.changes,
         local,
         true
       );
@@ -212,13 +210,18 @@ export function sync<T extends StoreState>(
       // Returning null blocks the patch, a message replaces it, and nothing
       // keeps it as received.
       if (options.onPatchReceive) {
-        data.changes = finalChanges;
-        const result = options.onPatchReceive(data);
+        const message = {
+          clientId: data.clientId,
+          changes: finalChanges,
+          prefix: data.prefix,
+          timestamp: data.timestamp,
+        };
+        const result = options.onPatchReceive(message);
         if (result === null) {
           debug.log("sync", "onPatchReceive rejected the patch");
           return;
         }
-        finalChanges = (result as any)?.changes ?? data.changes;
+        finalChanges = (result as any)?.changes ?? message.changes;
       }
 
       // Callbacks may have added blocked paths back
@@ -312,7 +315,7 @@ export function sync<T extends StoreState>(
       return;
     }
 
-    if (batchUpdates && !flush) {
+    if (options.batchUpdates && !flush) {
       // Wait, then send everything that changed as one diff
       batchTimeout ??= setTimeout(() => {
         batchTimeout = undefined;
@@ -322,14 +325,14 @@ export function sync<T extends StoreState>(
     }
 
     // Apply security filtering
-    const filteredChanges = applySecurityFiltering(
+    let changes = applySecurityFiltering(
       rawChanges as Changes<T>,
       next,
       false
     );
 
     // Only proceed if we have changes to send after filtering
-    if (!filteredChanges) {
+    if (!changes) {
       debug.log(
         "sync",
         `No changes left after security filtering, skipping diff send`,
@@ -339,7 +342,6 @@ export function sync<T extends StoreState>(
       return;
     }
 
-    let changes = filteredChanges;
     // A failed transform must not send the untransformed data
     if (options.mapToPatch) {
       try {

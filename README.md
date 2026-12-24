@@ -193,7 +193,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/persist/session` | `persist` (lean `sessionStorage`) | +539 B | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +954 B | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/adapters` | `createIndexedDBStorage` and others | +289 B | [Storage adapters](https://jods.run/storage-adapters) |
-| `jods/sync` | `sync` | +4.59 kB | [Sync](https://jods.run/sync/api-reference) |
+| `jods/sync` | `sync` | +4.58 kB | [Sync](https://jods.run/sync/api-reference) |
 | `jods/stream` | `stream` | +2.27 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +29 B | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` | +197 B | [Frameworks](https://jods.run/guides/framework-integrations) |

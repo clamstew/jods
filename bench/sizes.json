@@ -1,6 +1,6 @@
 {
   "measured": "2026-12-24",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "store": 4953,
   "adds": {
     "computed": 386,
@@ -22,7 +22,7 @@
     "jods/persist/adapters": 289,
     "jods/history": 2910,
     "jods/batch": 833,
-    "jods/sync": 4587,
+    "jods/sync": 4583,
     "jods/stream": 2272,
     "jods/i18n": 468,
     "jods/zod": 29
@@ -43,7 +43,7 @@
     "jods/persist/local": 1080,
     "jods/persist/session": 746,
     "jods/persist/indexeddb": 1185,
-    "jods/sync": 5298,
+    "jods/sync": 5299,
     "jods/stream": 3282,
     "jods/element": 1995,
     "jods/react": 10251,
