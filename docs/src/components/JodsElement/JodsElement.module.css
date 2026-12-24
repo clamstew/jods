@@ -111,7 +111,7 @@
   white-space: pre;
   background: var(--install-bg);
   color: var(--install-text);
-  font: 700 1.05rem/1.6 var(--jods-mono);
+  font: 700 1.05rem/1.6 var(--jods-font-mono);
 }
 
 .counters {

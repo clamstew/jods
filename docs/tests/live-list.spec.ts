@@ -10,8 +10,6 @@ const press = (page: Page, name: string) => list(page).getByRole("button", { nam
 const START = ['{ text: "Hide acorns", done: true }', '{ text: "Remember where", done: false }', "left: 1"];
 
 async function openHome(page: Page) {
-  // Fonts come from another site, which the tests do not need.
-  await page.route(/^https:/, (route) => route.abort());
   await page.goto("/");
   await expect(lines(page)).toHaveText(START);
 }
@@ -119,7 +117,6 @@ test("arriving moves nothing", async ({ page }) => {
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));
   // Keep the element's own files back until the still list is measured.
-  await page.route(/^https:/, (route) => route.abort());
   await page.route(/assets\/js\//, async (route) => {
     const response = await route.fetch();
     const body = await response.text();

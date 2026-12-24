@@ -22,12 +22,14 @@ export default function Home(): React.ReactElement {
 
   return (
     <Layout title={layoutTitle} description={layoutDescription}>
-      <HomepageHero />
-      <JodsElement />
-      <FrameworkShowcase />
-      <FeatureHighlights />
-      <LiveList />
-      <ComparisonTable />
+      <main>
+        <HomepageHero />
+        <JodsElement />
+        <FrameworkShowcase />
+        <FeatureHighlights />
+        <LiveList />
+        <ComparisonTable />
+      </main>
     </Layout>
   );
 }
