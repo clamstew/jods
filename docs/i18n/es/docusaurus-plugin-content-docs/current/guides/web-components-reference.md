@@ -227,7 +227,7 @@ type Props = typeof XBadge.props;
 export interface XBadge extends Props {}
 ```
 
-Los valores por defecto llevan los tipos, así que escríbelos en listas, objetos y funciones. Si usas typescript-eslint, desactiva `no-unsafe-declaration-merging` y `no-empty-object-type` en la última línea.
+Los valores por defecto llevan los tipos, así que escríbelos en listas, objetos y funciones. Si usas typescript-eslint, desactiva `no-unsafe-declaration-merging` y `no-empty-object-type` en los archivos que hacen esto.
 
 Coerción para primitivos observados:
 

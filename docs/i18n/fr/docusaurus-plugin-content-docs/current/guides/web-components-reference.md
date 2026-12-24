@@ -227,7 +227,7 @@ type Props = typeof XBadge.props;
 export interface XBadge extends Props {}
 ```
 
-Les valeurs par défaut portent les types : écrivez-les pour les listes, les objets et les fonctions. Avec typescript-eslint, désactivez `no-unsafe-declaration-merging` et `no-empty-object-type` pour la dernière ligne.
+Les valeurs par défaut portent les types : écrivez-les pour les listes, les objets et les fonctions. Avec typescript-eslint, désactivez `no-unsafe-declaration-merging` et `no-empty-object-type` dans les fichiers qui font cela.
 
 Coercion pour les primitifs observés :
 
