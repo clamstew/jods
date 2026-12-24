@@ -537,12 +537,12 @@
     "description": "Footer link to npm package"
   },
   "footer.mascots.duck.title": {
-    "message": "Click to make friends with the duck!",
-    "description": "Title for duck mascot"
+    "message": "Say hi to Dewey the duck",
+    "description": "Label of the duck button in the footer"
   },
   "footer.mascots.squirrel.title": {
-    "message": "Click to make friends with the squirrel!",
-    "description": "Title for squirrel mascot"
+    "message": "Say hi to Pip the squirrel",
+    "description": "Label of the squirrel button in the footer"
   },
   "homepage.layout.title": {
     "message": "JSON Dynamics System",
