@@ -648,6 +648,10 @@
     "message": "Two of them, one store. Press either one.",
     "description": "Beside two running counters that read the same store"
   },
+  "homepage.element.own": {
+    "message": "To count separately, move the store into the class.",
+    "description": "After the two counters: how to give each its own count"
+  },
   "homepage.frameworks.lead": {
     "message": "Use only the store, and move over step by step.",
     "description": "Line under the frameworks title"

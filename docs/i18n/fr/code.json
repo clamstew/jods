@@ -787,6 +787,10 @@
     "message": "Il y en a deux, pour un seul store. Appuyez sur l’un ou l’autre.",
     "description": "Beside two running counters that read the same store"
   },
+  "homepage.element.own": {
+    "message": "Pour que chacun compte de son côté, placez le store dans la classe.",
+    "description": "After the two counters: how to give each its own count"
+  },
   "homepage.frameworks.lead": {
     "message": "Prenez seulement le store, et avancez pas à pas.",
     "description": "Line under the frameworks title"

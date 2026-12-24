@@ -34,7 +34,7 @@ MyCounter.define("my-counter");
 
 No te suscribes ni limpias nada. Varios cambios en un evento dan un solo render, y solo se tocan las partes de la página que cambian, así que el foco y el texto escrito se conservan.
 
-## Estado para un componente o para muchos
+## Estado para un componente o para muchos {#state-for-one-component-or-for-many}
 
 Un store fuera de la clase, como arriba, lo comparten todos los `<my-counter>`. Para un estado propio de cada elemento, haz del store un campo:
 
