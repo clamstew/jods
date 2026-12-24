@@ -110,7 +110,7 @@ class TodoList extends JodsElement {
 TodoList.define("todo-list");
 ```
 
-`push()` e `item.done = ...` actualizan la página. Con `key`, una fila conserva su foco y su texto cuando se añaden o mueven otras.
+`push()` e `item.done = ...` actualizan la página. Con `key`, una fila conserva su texto cuando se añaden o mueven otras. También conserva el foco, pero en Safari puede perderlo cuando cambia el orden ([#357](https://github.com/clamstew/jods/issues/357)).
 
 ## Inicia y detén otras cosas
 
@@ -201,7 +201,74 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 | `jods/element` | **6.70 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+554 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
 
+**¿Por qué algunos componentes tienen `build()`?** `jods/html` actualiza los elementos en su sitio, así que basta con `render()`. Con los otros dos, conservas tú los elementos: `build(root)` se ejecuta una vez y los crea, y `render()` se ejecuta con cada cambio y los actualiza.
+
 ¿Ya usas Lit? Sigue con él: llama a `this.requestUpdate()` desde `store.subscribe()`. Mira [Lit](https://jods.run/es/guides/web-components-reference.md#lit).
+
+## Comparado con escribirlo a mano {#by-hand}
+
+Puedes crear custom elements solo con lo que trae el navegador. Este es un mismo `<user-card>`, de las dos maneras:
+
+```js
+// A mano
+class UserCard extends HTMLElement {
+  static observedAttributes = ["size"];
+  #user = null;
+  get user() { return this.#user; }
+  set user(user) { this.#user = user; this.render(); }
+  get size() { return Number(this.getAttribute("size")) || 40; }
+  set size(size) { this.setAttribute("size", size); }
+  attributeChangedCallback() { this.render(); }
+  connectedCallback() {
+    this.innerHTML = `<img alt=""> <b></b>`;
+    for (const name of ["user", "size"]) {
+      if (!Object.hasOwn(this, name)) continue;
+      const value = this[name]; // asignado antes de define()
+      delete this[name];
+      this[name] = value;
+    }
+    this.render();
+  }
+  render() {
+    if (!this.firstChild) return;
+    this.querySelector("img").width = this.size;
+    this.querySelector("img").src = this.user?.photo ?? "";
+    this.querySelector("b").textContent = this.user?.name;
+  }
+}
+customElements.define("user-card", UserCard);
+```
+
+```js
+// Con jods
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+class UserCard extends JodsElement {
+  static props = { user: null, size: 40 };
+  render() {
+    const { user, size } = this;
+    return html`
+      <img alt="" width=${size} src=${user?.photo}> <b>${user?.name}</b>
+    `;
+  }
+}
+UserCard.define("user-card");
+```
+
+Escribimos tres componentes de las dos maneras (un contador, una lista de tareas y una tarjeta de usuario) y ejecutamos las mismas pruebas en cada uno:
+
+| | A mano | jods |
+| --- | ---: | ---: |
+| Líneas de código | 227 a 252 | **93 a 109** |
+| Tamaño (gzip), los tres | **1,8 kB** | 10,7 kB |
+| Cambiar una de 1000 filas | **0,7 ms** | de 3 a 6 ms, o **0,6 ms** si cada fila es un elemento propio |
+
+Las líneas dependen de cómo se cuenten: a mano, con o sin una pequeña clase base propia; con jods, con o sin que Prettier divida las plantillas.
+
+**Lo que ganas es menos código y menos errores.** jods se encarga de esto: el texto del usuario no puede convertirse en HTML, una propiedad asignada antes de que exista el elemento sigue funcionando, varios cambios dan un solo render y las suscripciones al store terminan cuando se quita el elemento.
+
+**A mano es más pequeño y más rápido.** Para un único widget pequeño en la página de otra persona, es la mejor opción. También permite reflejar propiedades en atributos, algo que jods no hace.
 
 ## Más
 
