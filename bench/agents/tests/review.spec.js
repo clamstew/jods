@@ -65,6 +65,7 @@ test("[repaint] shows a change from another tab", async ({ page, context, site }
   await add(page, "Tent");
   const other = await context.newPage();
   await other.goto(site);
+  await expect(other.getByTestId("item")).toHaveCount(1); // an app may save a moment later
   await add(other, "Soap");
   await expectValues(page, "name", ["Tent", "Soap"]);
 });
