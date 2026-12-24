@@ -7718,7 +7718,7 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **9,54 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/html` | **9,57 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
 | `jods/h` | **6,90 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
 | `jods/element` | **6,65 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+389 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
@@ -10074,7 +10074,7 @@ Lo que importas para crear un store de la forma habitual (2026-12-24), minificad
 
 | Biblioteca | Versión | Importación | Gzip |
 | --- | --- | --- | ---: |
-| jods | 4.2.0 | `{ store }` | 4,95 kB |
+| jods | 4.3.0 | `{ store }` | 4,95 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 kB |
@@ -10116,7 +10116,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/react` | +197 B | React | `useJods` |
 | `jods/preact` | +116 B | Preact | `useJods` |
 | `jods/element` | +1,70 kB | Web Components | `JodsElement` |
-| `jods/html` | +2,94 kB | Plantillas HTML para ellos | `html` |
+| `jods/html` | +2,97 kB | Plantillas HTML para ellos | `html` |
 | `jods/persist/local` | +858 B | Guardar en `localStorage` | `persist` |
 | `jods/persist` | +3,62 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
 | `jods/history` | +2,91 kB | Deshacer y viajar en el tiempo | `history` |
@@ -10152,7 +10152,7 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | --- | ---: |
 | `store` + `jods/element` | 6,65 kB |
 | `store` + `jods/element` + `jods/h` | 6,90 kB |
-| `store` + `jods/element` + `jods/html` | 9,54 kB |
+| `store` + `jods/element` + `jods/html` | 9,57 kB |
 | `store` + `jods/react` | 5,15 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11,56 kB |
 
@@ -10181,7 +10181,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/react-router` | 13,02 kB | 15 kB |
 | `jods/remix` | 12,99 kB | ninguno |
 | `jods/element` | 2,00 kB | 2 kB |
-| `jods/html` | 3,16 kB | 3,2 kB |
+| `jods/html` | 3,20 kB | 3,2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
 | `jods/persist/local` | 1,08 kB | 1,1 kB |
@@ -10200,7 +10200,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 ### Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 4.2.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 4.3.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 
