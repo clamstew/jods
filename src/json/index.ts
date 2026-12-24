@@ -16,7 +16,8 @@ type Ctx = { // Ctx: store subscription context
 };
 
 type Path = (string | number)[]; // Path: computed slot path
-type Snap = { gen: number; snap: any; cp?: Path[] }; // Snap: cached json() snapshot; cp: computedPaths
+type Paths = Path[] & { s?: number }; // Paths: slots of computed values and of other stores; s: there is another store
+type Snap = { gen: number; snap: any; cp: Paths }; // Snap: cached json() snapshot; cp: computedPaths
 
 const storeSnapshots = new WeakMap<object, Snap>();
 const lastRaws = new WeakMap<object, Map<string, any>>();
@@ -37,13 +38,13 @@ let left = 0;
 
 /**
  * True when `prev` is still an exact snapshot of `obj`. Nothing is allocated.
- * Computed values, very deep (maybe cyclic) data and an empty budget answer
- * false: the caller then clones, which handles all three.
+ * Computed values, other stores, very deep (maybe cyclic) data and an empty
+ * budget answer false: the caller then clones, which handles all of them.
  */
 function same(obj: any, prev: any, depth: number): boolean {
   if (obj === null || typeof obj !== "object") return Object.is(obj, prev) && !isComputed(obj);
   // A date has no keys, so it would look like `{}`. Its snapshot is a string.
-  if (!prev || typeof prev !== "object" || obj instanceof Date || --left < 0) return false;
+  if (!prev || typeof prev !== "object" || obj instanceof Date || obj[STORE_CTX] || --left < 0) return false;
   if (depth > 199) return !!(left = 0);
   if (Array.isArray(obj)) {
     let i = obj.length;
@@ -67,7 +68,7 @@ function same(obj: any, prev: any, depth: number): boolean {
 function deepClone(
   obj: any,
   vis = new Map<object, any>(), // vis: visited clone map
-  cp?: Path[],
+  cp?: Paths,
   path?: Path,
   prev?: any // prev: last snapshot of the same slot
 ): any {
@@ -75,6 +76,7 @@ function deepClone(
   // As in JSON.stringify(). A date has no keys, so a copy would be `{}`.
   if (obj instanceof Date) return obj.toJSON();
   if (vis.has(obj)) return vis.get(obj);
+  if (cp && obj[STORE_CTX]) cp.s = cp.push(path!);
   const arr = Array.isArray(obj);
   const out: any = arr ? [] : {}; // out: cloned object
   vis.set(obj, out);
@@ -107,20 +109,15 @@ function cloneAlong(root: any, path: Path, value: any, i = 0): any {
 }
 
 function refreshComputed(proxy: any, cached: Snap): any {
-  const snap = cached.snap;
-  const ch: [Path, any][] = []; // ch: changed computed paths
-  readComputed(() => {
-    for (const path of cached.cp!) {
-      const value = at(proxy, path);
-      if (!Object.is(value, at(snap, path))) ch.push([path, value]);
-    }
-  });
-  for (const [path, value] of ch)
-    cached.snap = cloneAlong(cached.snap, path, value);
+  for (const path of cached.cp) {
+    const value = readComputed(() => at(proxy, path));
+    if (!Object.is(value, at(cached.snap, path)))
+      cached.snap = cloneAlong(cached.snap, path, value);
+  }
   return cached.snap;
 }
 
-function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp: Path[]): any {
+function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Paths | undefined, cp: Paths): any {
   const { signals, ck, proxy } = ctx;
   const nested = ctx[STORE_NESTED];
   ctx[STORE_NESTED] = undefined;
@@ -137,7 +134,7 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
         nested !== true &&
         nested !== key &&
         seen!.get(key) === raw &&
-        !prevCp?.some((p) => p[0] === key && p.length > 1)
+        !prevCp?.some((p) => p[0] === key)
       ) {
         next[key] = prev[key];
       } else {
@@ -189,13 +186,16 @@ export function json<T extends StoreState>(
     const storeRef = storeOrState as object;
     const gen = ctx[STORE_GEN] ?? 0;
     const cached = storeSnapshots.get(storeRef);
-    if (!ctx[STORE_QUIET] && cached && cached.gen === gen) {
+    if (!ctx[STORE_QUIET] && cached && cached.gen === gen && !cached.cp.s) {
       if (c) for (const signal of ctx.signals.values()) signal[0]();
-      return (cached.cp ? refreshComputed(ctx.proxy, cached) : cached.snap) as T;
+      return refreshComputed(ctx.proxy, cached) as T;
     }
-    const cp: Path[] = []; // cp: computedPaths
-    const snap = buildStoreSnapshot(ctx, cached?.snap, cached?.cp, cp);
-    storeSnapshots.set(storeRef, { gen, snap, cp: cp.length ? cp : undefined });
+    const cp: Paths = []; // cp: computedPaths
+    let snap = buildStoreSnapshot(ctx, cached?.snap, cached?.cp, cp);
+    // A store inside this one does not change `gen` here, so look on every call.
+    // When nothing changed, give the same object again.
+    if (cp.s && same(snap, cached?.snap, 0)) snap = cached!.snap;
+    storeSnapshots.set(storeRef, { gen, snap, cp });
     return snap as T;
   }
 

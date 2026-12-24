@@ -7,7 +7,7 @@ import {
   holdReaders,
 } from "./signal";
 import type { SubscriptionContext } from "./subscription";
-import { STORE_NESTED } from "./store-meta";
+import { STORE_CTX, STORE_NESTED } from "./store-meta";
 import {
   getRawValue,
   isPlainObject,
@@ -105,6 +105,8 @@ export function createProxyHandler<T extends StoreState>(
     key?: string,
     up?: PathStep
   ): any {
+    // The raw object is the key, also for a proxy of another store: with stores
+    // that hold each other, a new proxy per level would never end.
     const rawValue = getRawValue(value);
 
     if (typeof rawValue !== "object" || !rawValue) return rawValue;
@@ -137,7 +139,7 @@ export function createProxyHandler<T extends StoreState>(
       let signal = (nestedSignals ||= new Map()).get(prop);
       if (!signal)
         nestedSignals.set(prop, (signal = createSignal(value, context.sc)));
-      return observe(signal, sub);
+      observe(signal, sub);
     };
 
     // Array methods ask `index in array` once per item, so remember the last
@@ -155,9 +157,10 @@ export function createProxyHandler<T extends StoreState>(
       get(target, prop, _receiver) {
         // target is rawValue
         if (prop === "__raw" || prop === "__isProxy") // __raw: raw nested value; __isProxy: nested proxy marker
-          return prop === "__raw" ? target : true;
+          return prop === "__raw" ? getRawValue(target) : true;
 
         const own = target[prop as any];
+        if (prop === STORE_CTX) return own; // `target` is a store, and json() asks for it
         if (
           typeof own === "function" &&
           Array.isArray(target) &&
@@ -203,15 +206,19 @@ export function createProxyHandler<T extends StoreState>(
         }
 
         const sub = outsider();
-        const value = sub ? watch(prop, getRawValue(own), sub) : getRawValue(own);
+        // `target` may be another store, or a part of one: then `own` was read
+        // through that store, which tracks it, and stays its proxy, so writes reach
+        // both. The signal only wakes the reader: its value would be old when the
+        // other store was written by its own name.
+        if (sub) watch(prop, own, sub);
 
-        if (typeof value !== "object" || !value)
-          return isComputed(value) ? (value as any).call(context.inst) : value;
+        if (typeof own !== "object" || !own)
+          return isComputed(own) ? (own as any).call(context.inst) : own;
         const key = String(prop);
         return (
-          seenProxy(value, key, node.p) ||
+          seenProxy(own, key, node.p) ||
           makeReactiveImpl(
-            value,
+            own,
             () => {
               const signal = nestedSignals?.get(prop);
               if (signal) signal[1](target[prop as any], 1);
@@ -315,7 +322,7 @@ export function createProxyHandler<T extends StoreState>(
     };
 
     nodes.set(rawValue, node);
-    return (node.x = new Proxy(rawValue, handler));
+    return (node.x = new Proxy(value, handler));
   }
 
   // Create extended context to include makeReactive
