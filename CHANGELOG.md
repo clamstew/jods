@@ -1,5 +1,13 @@
 # jods
 
+## 4.4.0
+
+### Minor Changes
+
+- [#409](https://github.com/clamstew/jods/pull/409) [`78f7286`](https://github.com/clamstew/jods/commit/78f728651bb2a400743ac79fc9364f30437d6f98) Thanks [@clamstew](https://github.com/clamstew)! - New in `jods/element`: `static styles` for elements with `static shadow = true`. Give it CSS text, a stylesheet, or a list of them. All elements share one stylesheet for the same text, and you no longer need a `build()` for it.
+  
+  If a component of yours already has a `static styles` for something else, rename it: jods now reads that name.
+
 ## 4.3.1
 
 ### Patch Changes
