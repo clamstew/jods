@@ -1,11 +1,23 @@
 // @ts-nocheck
-/** A plain copy, with the values of computed keys. */
-export function json(v, seen = new Map()) {
+import { cur, raw } from "../core/store/engine";
+const last = new WeakMap(); // the copy that was made last of each object
+/** A plain copy, with the values of computed keys. Parts that did not change are the same objects as in the copy before. */
+export function json(v, seen = new Map(), root = v) {
   if (typeof v !== "object" || !v) return v;
   if (v instanceof Date) return v.toJSON();
-  if (seen.has(v)) return seen.get(v);
-  const out = Array.isArray(v) ? [] : {};
-  seen.set(v, out);
-  for (const k of Array.isArray(v) ? v.keys() : Object.keys(v)) out[k] = json(typeof v[k] === "function" && v[k][Symbol.for("jods.cv")] ? v[k]() : v[k], seen);
+  const o = raw(v);
+  if (seen.has(o)) return seen.get(o);
+  const old = last.get(o), list = Array.isArray(v), keys = list ? v : Object.keys(v), out = list ? [] : {}, n = keys.length;
+  seen.set(o, out);
+  let same = old && n === (list ? old : Object.keys(old)).length;
+  for (let i = 0; i < n; i++) {
+    const k = list ? i : keys[i];
+    let x = v[k];
+    if (typeof x === "function" && x[Symbol.for("jods.cv")]) x = x.call(root);
+    out[k] = x = json(cur ? x : raw(x), seen, root); // nobody listens: no need to go through the proxies
+    if (same && !(Object.is(old[k], x) && (x !== undefined || k in old))) same = false;
+  }
+  if (same) return seen.set(o, old), old;
+  last.set(o, out);
   return out;
 }

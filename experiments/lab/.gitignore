@@ -3,3 +3,5 @@ v/five*/src
 v/cut-*
 .size.mjs
 .cut-app.js
+check/*.production.mjs
+check/*.development.mjs
