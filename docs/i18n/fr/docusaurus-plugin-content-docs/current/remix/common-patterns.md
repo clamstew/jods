@@ -61,6 +61,8 @@ export function ContactForm() {
 }
 ```
 
+En cas d'erreur, la page est rendue de nouveau et les champs sont vides. Pour garder le texte, voir [l'étape 2](/remix#use).
+
 Si un gestionnaire retourne quelque chose qui ne correspond pas au schéma, ou lève une erreur, Remix affiche la page d'erreur de la route.
 
 ## 🔄 Montrer qu'un formulaire est en cours d'envoi {#-tracking-loadingsubmission-state}
@@ -140,14 +142,16 @@ export const profile = defineStore({
 
 ## 📝 Un formulaire en plusieurs étapes {#-sequential-form-submissions}
 
-Gardez toutes les étapes dans un seul `<form>` et masquez celles qui ne sont pas ouvertes. Le navigateur retient ce qui a été saisi, et vous l'envoyez une seule fois :
+Gardez toutes les étapes dans un seul `<Form>` de Remix, pas de jods, et masquez celles qui ne sont pas ouvertes. Le navigateur retient ce qui a été saisi, et vous l'envoyez une seule fois :
 
 ```tsx
+import { Form } from "@remix-run/react";
+
 function SignUp() {
   const [step, setStep] = useState(1);
-  const { Form } = useJodsForm(account, "create");
   return (
-    <Form>
+    <Form method="post">
+      <input type="hidden" name="_jods_handler" value="create" />
       <fieldset hidden={step !== 1}>
         <input name="name" />
         <button type="button" onClick={() => setStep(2)}>Suivant</button>

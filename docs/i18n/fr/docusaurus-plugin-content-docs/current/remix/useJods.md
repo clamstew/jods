@@ -39,7 +39,7 @@ export default function Todos() {
 ```
 
 - **`stores`** est l'état, pour la lecture.
-- **`actions.add.Form`** envoie ses champs au gestionnaire `add`. Remix le fait sans recharger la page.
+- **`actions.add.Form`** envoie ses champs au gestionnaire `add`. Remix le fait sans recharger la page. Le texte saisi peut se perdre : voir [l'étape 2](/remix#use).
 - **`actions.add.fetcher`** vous dit où cela en est : `fetcher.state` vaut `"idle"` quand rien n'est envoyé, et `fetcher.data` est ce que le dernier formulaire a retourné.
 - **`loaderData`** est ce que le loader de cette route a retourné.
 

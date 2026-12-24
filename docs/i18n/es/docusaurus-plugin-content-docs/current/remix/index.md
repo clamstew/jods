@@ -53,7 +53,7 @@ export const userServer = defineStore({
 
 **Guarda en el manejador.** El servidor olvida todo lo demás después de la petición. `current` es lo que leyó el loader cuando llegó este formulario. Si guardas una lista entera hecha a partir de él, dos formularios enviados seguidos pueden pisarse. Guarda solo el elemento que cambia.
 
-## 2. Úsalo en una ruta
+## 2. Úsalo en una ruta {#use}
 
 ```tsx
 // app/routes/profile.tsx
@@ -77,6 +77,8 @@ export default function Profile() {
   );
 }
 ```
+
+En la 4.5 y la 4.6, este formulario recibe campos nuevos cada vez que la página se renderiza de nuevo, así que el texto escrito puede perderse. Para conservarlo, usa el `<Form method="post">` propio de Remix, o `<fetcher.Form method="post">` de `useFetcher()`, con `<input type="hidden" name="_jods_handler" value="updateProfile" />` dentro. Ahí, el texto también se queda después de enviar. Si ese formulario puede mostrar otro elemento, ponle `key={item.id}`.
 
 ## 3. Lleva los datos al navegador {#hydration}
 

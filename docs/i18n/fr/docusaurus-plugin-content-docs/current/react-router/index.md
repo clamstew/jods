@@ -53,7 +53,7 @@ export const todoServer = defineStore({
 
 **Enregistrez dans le gestionnaire.** Le serveur oublie tout le reste après la requête. Enregistrez seulement ce que le formulaire change, ici un nouvel élément. `current` est ce que le loader a lu à l'arrivée de ce formulaire. Si vous enregistrez une liste entière faite à partir de lui, deux formulaires envoyés rapidement peuvent s'écraser.
 
-## 2. L'utiliser dans une route
+## 2. L'utiliser dans une route {#use}
 
 ```tsx
 // app/routes/todos.tsx
@@ -80,6 +80,8 @@ export default function Todos() {
   );
 }
 ```
+
+Avec la 4.5 et la 4.6, ce formulaire reçoit de nouveaux champs à chaque nouveau rendu de la page : le texte saisi peut donc se perdre. Pour le garder, utilisez le `<Form method="post">` de React Router, ou `<fetcher.Form method="post">` de `useFetcher()`, avec `<input type="hidden" name="_jods_handler" value="addTodo" />` dedans. Le texte y reste aussi après l'envoi. Si ce formulaire peut afficher un autre élément, donnez-lui `key={item.id}`.
 
 ## 3. Amener les données dans le navigateur {#hydration}
 

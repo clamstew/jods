@@ -61,6 +61,8 @@ export function ContactForm() {
 }
 ```
 
+If there is an error, the page renders again and the fields are empty. To keep the text, see [step 2](/remix#use).
+
 If a handler returns something that does not fit the schema, or throws, Remix shows the error page of the route.
 
 ## 🔄 Show that a form is being sent {#-tracking-loadingsubmission-state}
@@ -140,14 +142,16 @@ export const profile = defineStore({
 
 ## 📝 A form in several steps {#-sequential-form-submissions}
 
-Keep all steps in one `<form>` and hide the ones that are not open. The browser remembers what was typed, and you send it once:
+Keep all steps in one `<Form>` of Remix itself, not of jods, and hide the ones that are not open. The browser remembers what was typed, and you send it once:
 
 ```tsx
+import { Form } from "@remix-run/react";
+
 function SignUp() {
   const [step, setStep] = useState(1);
-  const { Form } = useJodsForm(account, "create");
   return (
-    <Form>
+    <Form method="post">
+      <input type="hidden" name="_jods_handler" value="create" />
       <fieldset hidden={step !== 1}>
         <input name="name" />
         <button type="button" onClick={() => setStep(2)}>Next</button>

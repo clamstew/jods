@@ -53,7 +53,7 @@ export const userServer = defineStore({
 
 **Save in the handler.** The server forgets everything else after the request. `current` is what the loader read when this form arrived. If you save a whole list made from it, two forms sent quickly can overwrite each other. Save only the item that changes.
 
-## 2. Use it in a route
+## 2. Use it in a route {#use}
 
 ```tsx
 // app/routes/profile.tsx
@@ -77,6 +77,8 @@ export default function Profile() {
   );
 }
 ```
+
+In 4.5 and 4.6, this form gets new fields each time the page renders again, so typed text can get lost. To keep it, use Remix's own `<Form method="post">`, or `<fetcher.Form method="post">` from `useFetcher()`, with `<input type="hidden" name="_jods_handler" value="updateProfile" />` in it. There, the text also stays after a send. If that form can show another item, give it `key={item.id}`.
 
 ## 3. Bring the data into the browser {#hydration}
 
