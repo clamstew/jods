@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import {
   persist,
   clearPersisted,
@@ -7,49 +7,6 @@ import {
   type PersistOperation,
 } from "../../persist";
 import type { StoreState, Store } from "../../core";
-
-/**
- * Detects if we're in a non-rendering test environment
- * This is important for hooks that should work without Preact rendering
- */
-function isNonRenderingTest() {
-  try {
-    // If we're in the mock hook execution context from non-render-tests.test.ts
-    // the useState and useEffect functions will be mocked
-    // @ts-expect-error - Checking for mock functions
-    return typeof useState === "function" && useState.mock !== undefined;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Non-rendering implementation of usePersist for test environments
- */
-function usePersistNonRender<T extends Record<string, any>>(
-  storage: PersistStorage,
-  storeOrStores: Store<any> | Store<any>[],
-  options?: PersistOptions<T>
-): {
-  isLoading: boolean;
-  error: Error | null;
-  clear: () => void | Promise<void>;
-} {
-  // In test environments, we'll call the storage method once
-  // to simulate what would happen in a real component
-  if (options?.key && storage.getItem) {
-    storage.getItem(options.key);
-  }
-
-  // Return a mocked state object with the expected API shape
-  return {
-    isLoading: false,
-    error: null,
-    clear: () => {
-      return Promise.resolve();
-    },
-  };
-}
 
 /**
  * Preact hook for persisting a jods store.
@@ -92,85 +49,77 @@ export function usePersist<T extends Record<string, any>>(
   error: Error | null;
   clear: () => void | Promise<void>;
 } {
-  // Check if we're in a non-rendering test environment and use the non-render version
-  if (isNonRenderingTest()) {
-    return usePersistNonRender(storage, storeOrStores, options);
-  }
+  // Use state object to trigger re-renders and avoid extensibility issues
+  const [state, setState] = useState<{
+    isLoading: boolean;
+    error: Error | null;
+  }>({
+    isLoading: true,
+    error: null,
+  });
 
-  try {
-    const cleanupRef = useRef<(() => void) | null>(null);
-    // Use state object to trigger re-renders and avoid extensibility issues
-    const [state, setState] = useState<{
-      isLoading: boolean;
-      error: Error | null;
-    }>({
-      isLoading: true,
-      error: null,
-    });
+  const update = (changes: Partial<typeof state>) =>
+    setState((prev) => ({ ...prev, ...changes }));
 
-    const update = (changes: Partial<typeof state>) =>
-      setState((prev) => ({ ...prev, ...changes }));
+  // Enhanced error handler that updates Preact state
+  const enhancedOptions: PersistOptions<T> = {
+    ...options,
+    onError: (err: Error, operation: PersistOperation) => {
+      update({ error: err });
+      options?.onError?.(err, operation);
+    },
+  };
 
-    // Enhanced error handler that updates Preact state
-    const enhancedOptions: PersistOptions<T> = {
-      ...options,
-      onError: (err: Error, operation: PersistOperation) => {
-        update({ error: err });
-        options?.onError?.(err, operation);
-      },
+  // Function to clear persisted data
+  const clear = () => {
+    return clearPersisted(storage, options?.key);
+  };
+
+  // Set up persistence on mount
+  useEffect(() => {
+    // Only run in browser environment
+    if (typeof window === "undefined") {
+      update({ isLoading: false });
+      return;
+    }
+
+    let stop: (() => void) | undefined;
+    let gone = false;
+    const result = persist(
+      storage,
+      storeOrStores as Store<any>[],
+      enhancedOptions
+    );
+
+    if (result instanceof Promise) {
+      // Handle async storage
+      result
+        .then((cleanup) => {
+          // Unmounted while the store was loading
+          if (gone) return cleanup();
+          stop = cleanup;
+          update({ isLoading: false });
+        })
+        .catch((err) => {
+          update({ isLoading: false, error: err });
+        });
+    } else {
+      // Handle sync storage
+      stop = result;
+      update({ isLoading: false });
+    }
+
+    // Cleanup on unmount
+    return () => {
+      gone = true;
+      stop?.();
     };
+  }, [storage, storeOrStores]);
 
-    // Function to clear persisted data
-    const clear = () => {
-      return clearPersisted(storage, options?.key);
-    };
-
-    // Set up persistence on mount
-    useEffect(() => {
-      // Only run in browser environment
-      if (typeof window === "undefined") {
-        update({ isLoading: false });
-        return;
-      }
-
-      const result = persist(
-        storage,
-        storeOrStores as Store<any>[],
-        enhancedOptions
-      );
-
-      if (result instanceof Promise) {
-        // Handle async storage
-        result
-          .then((cleanup) => {
-            cleanupRef.current = cleanup;
-            update({ isLoading: false });
-          })
-          .catch((err) => {
-            update({ isLoading: false, error: err });
-          });
-      } else {
-        // Handle sync storage
-        cleanupRef.current = result;
-        update({ isLoading: false });
-      }
-
-      // Cleanup on unmount
-      return () => {
-        cleanupRef.current?.();
-        cleanupRef.current = null;
-      };
-    }, [storage, storeOrStores]);
-
-    // Always return a fresh object that's guaranteed to be extensible
-    // This avoids the "Cannot add property __, object is not extensible" error in Preact
-    return {
-      ...state,
-      clear,
-    };
-  } catch (e) {
-    // If we encounter any errors with hooks, fall back to the non-render version
-    console.warn("usePersist is not running:", e);
-    return usePersistNonRender(storage, storeOrStores, options);
-  }
+  // Always return a fresh object that's guaranteed to be extensible
+  // This avoids the "Cannot add property __, object is not extensible" error in Preact
+  return {
+    ...state,
+    clear,
+  };
 }
