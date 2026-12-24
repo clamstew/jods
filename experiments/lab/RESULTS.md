@@ -14,7 +14,7 @@ It needs esbuild, preact, lit and playwright-core in `/tmp/jods-bench` (made by 
 
 | Command | What it counts | 4.5 | five | five-rows |
 | --- | --- | ---: | ---: | ---: |
-| `node lab.mjs size jods45,jods,preact,preact-memo` | A page with a table, with the library in it. Preact: 5,8xx | 10,110 | 6,383 | 6,921 |
+| `node lab.mjs size jods45,jods,preact,preact-memo` | A page with a table, with the library in it. Preact: 5,844, with `memo` rows 7,259 | 10,110 | 6,383 | 6,921 |
 | `node entries.mjs ../../src` | Store alone | 5,093 | 1,665 | 1,697 |
 | | `jods/element` alone | 2,073 | 1,885 | 2,300 |
 | | `jods/html` alone | 3,156 | 3,183 | 3,290 |
@@ -27,7 +27,7 @@ Not mangled, no types, development messages removed as in a production build.
 
 | Command | five and five-rows |
 | --- | --- |
-| `bash tests.sh` | The tests of jods, unchanged. html 172 of 173, element 233 of 245, core 806 of 887, list 16 of 16, stream 31 of 31, batch 36 of 53 |
+| `bash tests.sh` | The tests of jods, unchanged. html 172 of 173, element 233 of 245, core 790 of 870, list 16 of 16, stream 31 of 31, batch 36 of 53 |
 | `node lab.mjs check jods` | 250 random programs on a page in Chrome: right |
 | `node store-fuzz.mjs ../../src 5000` | 5,000 random store programs: right |
 | `node record-fuzz.mjs ../../src 2000` | Undo, redo and two synced stores: right. One side writes at a time |
@@ -36,7 +36,7 @@ Not mangled, no types, development messages removed as in a production build.
 The repository's own fuzzer, on this core:
 
 ```bash
-git archive origin/main scripts/fuzz | tar -x -C /tmp
+git -C ../.. archive origin/main scripts/fuzz | tar -x -C /tmp
 node fuzz-build.mjs "$PWD/../../src" /tmp/scripts/fuzz/new
 cd /tmp/scripts/fuzz && node fuzz.mjs new 50 23 --oracle --kind . --jobs 2
 ```
