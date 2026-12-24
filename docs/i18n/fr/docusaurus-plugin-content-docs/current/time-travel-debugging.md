@@ -71,11 +71,13 @@ window.cartHistory = history(cart);
 ```
 
 ```js
-// main.js, avant que quoi que ce soit ne modifie le store
+// main.js, tout en haut
 if (import.meta.env.DEV) await import("./debug.js");
 ```
 
-`import.meta.env.DEV` est propre à Vite. Avec webpack, Next.js et la plupart des autres bundlers, écrivez `process.env.NODE_ENV !== "production"`.
+`import.meta.env.DEV` est propre à Vite. Avec webpack et la plupart des autres bundlers, écrivez `process.env.NODE_ENV !== "production"`. Avec Next.js, mettez cette ligne dans `instrumentation-client.js`, car `window` n'existe pas sur le serveur.
+
+L'historique commence avec le store tel qu'il est au chargement de `debug.js`.
 
 Vous pouvez maintenant l'utiliser dans la console du navigateur, et la page suit :
 
