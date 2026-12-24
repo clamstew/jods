@@ -111,7 +111,7 @@ class TodoList extends JodsElement {
 TodoList.define("todo-list");
 ```
 
-`push()` and `item.done = ...` update the page. With `key`, a row keeps its focus and typed text when others are added or moved.
+`push()` and `item.done = ...` update the page. With `key`, a row keeps its typed text when others are added or moved. It keeps its focus too, but in Safari it can lose focus when the order changes ([#357](https://github.com/clamstew/jods/issues/357)).
 
 ## Start and stop other things
 
@@ -205,6 +205,69 @@ Start with `jods/html`. The others are for when size matters more.
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 
 Do you use Lit already? Keep it: call `this.requestUpdate()` from `store.subscribe()`. See [Lit](./web-components-reference#lit).
+
+## Compared with writing it by hand {#by-hand}
+
+You can build custom elements with nothing but the browser. This is one `<user-card>`, both ways:
+
+```js
+// By hand
+class UserCard extends HTMLElement {
+  static observedAttributes = ["size"];
+  #user = null;
+  get user() { return this.#user; }
+  set user(user) { this.#user = user; this.render(); }
+  get size() { return Number(this.getAttribute("size")) || 40; }
+  set size(size) { this.setAttribute("size", size); }
+  attributeChangedCallback() { this.render(); }
+  connectedCallback() {
+    this.innerHTML = `<img alt=""> <b></b>`;
+    for (const name of ["user", "size"]) {
+      if (!Object.hasOwn(this, name)) continue;
+      const value = this[name]; // set before define()
+      delete this[name];
+      this[name] = value;
+    }
+    this.render();
+  }
+  render() {
+    if (!this.firstChild) return;
+    this.querySelector("img").width = this.size;
+    this.querySelector("img").src = this.user?.photo ?? "";
+    this.querySelector("b").textContent = this.user?.name;
+  }
+}
+customElements.define("user-card", UserCard);
+```
+
+```js
+// With jods
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+class UserCard extends JodsElement {
+  static props = { user: null, size: 40 };
+  render() {
+    const { user, size } = this;
+    return html`
+      <img alt="" width=${size} src=${user?.photo}> <b>${user?.name}</b>
+    `;
+  }
+}
+UserCard.define("user-card");
+```
+
+We wrote three components both ways (a counter, a todo list and a user card) and ran the same tests on each:
+
+| | By hand | jods |
+| --- | ---: | ---: |
+| Lines of code | 252 | **93** |
+| Size (gzip), all three | **1.8 kB** | 10.7 kB |
+| Change one of 1,000 rows | **0.7 ms** | 3 to 5 ms, or **0.6 ms** if each row is its own element |
+
+**What you get is less code and fewer mistakes.** jods handles these for you: user text cannot become HTML, a property set before the element exists still works, several changes give one render, and store subscriptions end when the element is removed.
+
+**By hand is smaller and faster.** For one small widget on someone else's page, it is the better choice. It can also mirror properties to attributes, which jods does not do.
 
 ## More
 

@@ -62,6 +62,8 @@ AcornStash.define("acorn-stash");
 
 That is a complete component. It works in a plain HTML page and inside React, Vue or Svelte. You do not subscribe or clean up, and only the parts that changed are updated, so focus and typed text stay.
 
+In our [comparison with hand-written components](https://jods.run/guides/web-components#by-hand), jods needed about a third of the code. By hand is smaller and faster, so for one tiny widget you may not need jods.
+
 ## 📦 Installation
 
 ```bash
