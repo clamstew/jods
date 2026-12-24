@@ -100,7 +100,7 @@
   animation: changed 1.4s ease-out;
 }
 
-:global(html.animations-paused) .list samp span {
+:global(html[data-animations-paused]) .list samp span {
   animation: none !important;
 }
 

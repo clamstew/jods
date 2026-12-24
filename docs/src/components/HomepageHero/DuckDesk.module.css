@@ -159,7 +159,7 @@
 }
 
 /* Paused halfway, the yellow would stay. */
-:global(html.animations-paused) .now span {
+:global(html[data-animations-paused]) .now span {
   animation: none !important;
 }
 
