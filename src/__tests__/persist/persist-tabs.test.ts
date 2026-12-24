@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, store } from "../../index";
+import { batch, beginBatch, commitBatch } from "../../batch";
+import { JodsElement } from "../../element";
+import { html } from "../../html";
+import { json } from "../../json";
 import { persist } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
 
@@ -335,6 +339,238 @@ describe("jods/persist/local in two tabs", () => {
     expect(Reflect.ownKeys(b.l)).toEqual(["0", "1", "length"]);
     b.l.push({ id: 4 });
     expect(calls.length).toBe(4);
+  });
+
+  describe("readers that are not subscribers of this store", () => {
+    const items = (...n: number[]) => n.map((id) => ({ id, price: id }));
+    const open = () => {
+      put({ items: items(1, 2, 3, 4) });
+      return tab({}) as any;
+    };
+    const take = (value: unknown) => {
+      put(value);
+      tell();
+    };
+    const settled = (b: any, ...n: number[]) => {
+      expect(b.items).toEqual(items(...n));
+      b.other = 1;
+      wait();
+      expect(stored()).toEqual({ items: items(...n), other: 1 });
+    };
+
+    it.each<[string, (l: any[]) => unknown, unknown]>([
+      ["for-of", (l) => { let t = 0; for (const i of l) t += i.price; return t; }, 7],
+      ["find", (l) => l.find((i) => i.id === 4)?.price, 4],
+      ["map", (l) => l.map((i) => i.price).join(), "3,4"],
+    ])("another store's subscriber reads the list with %s", (_, read, result) => {
+      const b = open();
+      const cart = store({ value: null as unknown });
+      let runs = 0;
+      stops.push(
+        cart.subscribe(() => {
+          runs++;
+          cart.value = read(b.items);
+        })
+      );
+      runs = 0;
+      take({ items: items(3, 4) });
+      expect(cart.value).toBe(result);
+      expect(runs).toBe(1);
+      settled(b, 3, 4);
+      b.items.push({ id: 5, price: 5 });
+      expect(runs).toBe(2);
+    });
+
+    it("runs once when several keys change, and sees all of them", () => {
+      put({ items: items(1, 2), other: { x: 1 }, n: 1 });
+      const b: any = tab({});
+      const view = store({ n: 0 });
+      const seen: string[] = [];
+      stops.push(
+        view.subscribe(() => {
+          void view.n;
+          seen.push(b.items.length + ":" + b.other.x + ":" + b.n);
+        })
+      );
+      take({ items: items(2), other: { x: 2 }, n: 2 });
+      expect(seen).toEqual(["2:1:1", "1:2:2"]);
+    });
+
+    it.each([
+      ["uses batch()", false],
+      ["leaves a beginBatch() open", true],
+    ])("a subscriber that %s between two keys does no harm", (_, left) => {
+      put({ n: 1, items: items(1, 2, 3, 4), z: 1 });
+      const b: any = tab({});
+      const cart = store({ sum: 0 });
+      let runs = 0;
+      let open1 = left;
+      stops.push(
+        b.subscribe(
+          () => {
+            if (open1) beginBatch(b);
+            else if (!left) batch(b, () => void (b.count = b.n));
+            open1 = false;
+          },
+          { skipInitialCall: true }
+        ),
+        cart.subscribe(() => {
+          let sum = 0;
+          for (const i of b.items) sum += i.price;
+          cart.sum = sum;
+          runs++;
+        })
+      );
+      runs = 0;
+      take({ n: 2, items: items(3, 4), z: 2 });
+      if (left) commitBatch();
+      expect(cart.sum).toBe(7);
+      expect(runs).toBe(1);
+      expect(b).toMatchObject({ n: 2, z: 2 });
+      b.items.pop();
+      expect(cart.sum).toBe(3);
+      wait();
+      expect(stored()).toMatchObject({ n: 2, items: items(3), z: 2 });
+    });
+
+    it("a reader that throws harms neither the list nor the other readers", () => {
+      const b = open();
+      const [one, two] = [store({ n: 0 }), store({ n: 0 })];
+      let fail = false;
+      stops.push(
+        one.subscribe(() => {
+          let sum = 0;
+          for (const i of b.items) sum += i.price;
+          one.n = sum;
+          if (fail) throw new Error("reader");
+        }),
+        two.subscribe(() => void (two.n = b.items.length))
+      );
+      fail = true;
+      take({ items: items(3, 4) });
+      expect([one.n, two.n]).toEqual([7, 2]);
+      fail = false;
+      settled(b, 3, 4);
+      take({ items: items(4), other: 1 });
+      expect([one.n, two.n]).toEqual([4, 1]);
+    });
+
+    it("an event during an open beginBatch() waits for commitBatch()", () => {
+      const b = open();
+      const cart = store({ n: 0 });
+      let own = 0;
+      let other = 0;
+      stops.push(
+        b.subscribe(() => void (b.items.length, own++)),
+        cart.subscribe(() => {
+          other++;
+          cart.n = b.items.length;
+        })
+      );
+      own = other = 0;
+      beginBatch(b);
+      try {
+        b.mine = 1;
+        take({ items: items(3, 4) });
+        b.mine = 2;
+        // Nested writes wait too, and json() must not answer from its cache
+        for (const price of [9, 3]) {
+          b.items[0].price = price;
+          expect(json(b).items[0].price).toBe(price);
+        }
+        expect([own, other]).toEqual([0, 0]);
+      } finally {
+        commitBatch();
+      }
+      expect([own, other, cart.n]).toEqual([1, 1, 2]);
+      expect(b).toMatchObject({ items: items(3, 4), mine: 2 });
+      // The store notifies as usual afterwards, and batch() still works
+      b.items.pop();
+      expect([own, other, cart.n]).toEqual([2, 2, 1]);
+      batch(b, () => {
+        b.items.push({ id: 5, price: 5 });
+        b.items.push({ id: 6, price: 6 });
+      });
+      expect([own, other, cart.n]).toEqual([3, 3, 3]);
+      wait();
+      expect(stored()).toEqual({ items: items(3, 5, 6), mine: 2 });
+    });
+
+    it("a reader that stopped, or an element that left, before its turn does not run", () => {
+      const b = open();
+      const other = store({ n: 0 });
+      let runs = 0;
+      const stop = other.subscribe(() => {
+        runs++;
+        void b.items.length;
+      });
+      let renders = 0;
+      class TabsReader extends JodsElement {
+        render() {
+          renders++;
+          return html`${b.items.length}`;
+        }
+      }
+      TabsReader.define("tabs-reader");
+      const el = document.body.appendChild(document.createElement("tabs-reader"));
+      runs = renders = 0;
+      stops.push(
+        b.subscribe(
+          () => {
+            stop();
+            el.remove();
+          },
+          { skipInitialCall: true }
+        )
+      );
+      take({ items: items(3, 4) });
+      wait();
+      expect([runs, renders]).toEqual([0, 0]);
+      settled(b, 3, 4);
+    });
+
+    it("a reader that writes to this store causes no save, and its value is kept", () => {
+      const b = open();
+      const other = store({ n: 0 });
+      stops.push(
+        other.subscribe(() => {
+          void other.n;
+          b.total = b.items.reduce((sum: number, i: any) => sum + i.price, 0);
+          if (b.items.length > 1) b.items = b.items.slice(-1);
+        })
+      );
+      wait();
+      const set = vi.spyOn(Storage.prototype, "setItem");
+      put({ items: items(3, 4), total: 0 });
+      set.mockClear();
+      tell();
+      wait();
+      expect(set).not.toHaveBeenCalled();
+      expect(b.items).toEqual(items(4));
+      expect(b.total).toBe(4);
+      b.n = 1;
+      wait();
+      expect(stored()).toEqual({ items: items(4), total: 4, n: 1 });
+    });
+
+    it("computed() outside the store, and what depends on it, follow", () => {
+      const b = open();
+      const sum = computed(() => b.items.reduce((t: number, i: any) => t + i.price, 0));
+      const other = store({ n: 0 });
+      const own: number[] = [];
+      let runs = 0;
+      stops.push(
+        b.subscribe(() => void own.push(sum())),
+        other.subscribe(() => {
+          runs++;
+          other.n = sum();
+        })
+      );
+      own.length = runs = 0;
+      take({ items: items(3, 4) });
+      expect(own).toEqual([7]);
+      expect([other.n, runs]).toEqual([7, 1]);
+    });
   });
 
   it("keeps methods and nested computed() when only the key order differs", () => {

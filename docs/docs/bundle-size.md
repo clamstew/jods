@@ -25,7 +25,7 @@ For competitive runtime/size context, see [Benchmarks](./benchmarks). For the ho
 | `jods/i18n` | `jods/i18n` | 624 B | - |
 | `jods/history` | `jods/history` | 3.36 kB | - |
 | `jods/persist` | `jods/persist` | 4.58 kB | - |
-| `jods/persist/local` | `jods/persist/local` | 1.01 kB | - |
+| `jods/persist/local` | `jods/persist/local` | 1.06 kB | - |
 | `jods/persist/session` | `jods/persist/session` | 746 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.19 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |

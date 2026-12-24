@@ -100,7 +100,14 @@ export function persist(
       else out = seen = {};
 
       busy = 1;
+      // wait: other readers, such as subscribers of another store. They run once,
+      // when every value is complete: a half merged list has holes for them too.
+      const wait: any = new Set();
+      const queues = { p: wait, c: wait };
       for (const k in { ...now, ...out }) {
+        // bq: batchQueues, set already while a batch of this store is open. For each
+        // key, because a subscriber that ran for the last one can end or start a batch.
+        sc.bq ||= queues;
         try {
           if (!(k in kept || drop(k)) && text(out[k]) != text(seen[k])) {
             seen[k] = parse("", out[k]); // a copy, because the store may change `out[k]`
@@ -112,14 +119,21 @@ export function persist(
               sc[QUIET] = 1;
               merge(live, out[k], type > first); // the first time only lists are exact
               live[QUIET] = 1; // a key nobody sees: dropping it tells the subscribers
-              sc[QUIET] = 0;
+              sc[QUIET] = sc.bq != queues; // an open batch stays quiet
               delete live[QUIET];
             } else if (k in out) store[k] = out[k];
             else delete store[k];
           }
         } catch {
           /* a subscriber threw */
-          sc[QUIET] = 0;
+        }
+      }
+      if (sc.bq == queues) sc.bq = 0;
+      for (const run of wait) {
+        try {
+          (run.__fw || run)(); // __fw: foreign wrapper
+        } catch {
+          /* a subscriber threw */
         }
       }
       busy = 0;
@@ -133,7 +147,7 @@ export function persist(
           if (!s.getItem(key + ".backup")) s.setItem(key + ".backup", lost);
           lost = null;
         }
-        s.setItem(key, (out = text({ ...now, version: ver ?? now.version })));
+        s.setItem(key, (out = text({ ...now, ...(ver != undefined && { version: ver }) })));
         seen = parse(out);
         base = now;
       }
