@@ -4,7 +4,7 @@
 
 # ⚡ Inicio rápido - Contador de bellotas (5-10 min)
 
-Vas a construir este contador de bellotas. Aquí ya funciona, así que llena el tarro:
+Esto es lo que vas a construir. Aquí ya funciona, así que llena el tarro:
 
 **Ejemplo ejecutable:** [`examples/tutorials/acorn-counter`](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter) · [Abrir en StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/acorn-counter)
 
