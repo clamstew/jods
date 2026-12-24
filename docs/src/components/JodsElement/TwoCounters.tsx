@@ -10,7 +10,7 @@ export default function TwoCounters(): React.ReactElement {
 
   return (
     <div className={styles.result} data-testid="two-counters">
-      <p className={styles.usage}>{"<my-counter></my-counter>"}</p>
+      <p className={styles.usage}>{"<my-counter></my-counter>\n<my-counter></my-counter>"}</p>
       <div className={styles.counters}>
         {createElement("my-counter")}
         {createElement("my-counter")}

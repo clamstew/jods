@@ -35,6 +35,8 @@ test("the code on the page is the code that runs", async ({ page }) => {
 test("two counters read one store, and a button keeps the focus", async ({ page }) => {
   await openHome(page);
   const counters = page.locator("my-counter");
+  const shown = await page.getByTestId("two-counters").innerText();
+  expect(shown.match(/<my-counter>/g)).toHaveLength(await counters.count());
   await counters.first().getByRole("button").click();
   await page.keyboard.press("Enter");
   await expect(counters.locator("b")).toHaveText(["2", "2"]);
