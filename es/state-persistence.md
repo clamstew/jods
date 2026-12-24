@@ -56,6 +56,26 @@ cleanup(); // cancelar la suscripción, limpiar el temporizador de debounce, vol
 
 Opciones: `key` (por defecto `"jods"`), `debounceMs` (por defecto `100`), `include` / `exclude` de primer nivel, y `version` / `migrate`. Usa el `jods/persist` completo para adaptadores personalizados, claves multi-store, validación y filtros anidados.
 
+### Dos pestañas con `jods/persist/local` {#two-tabs-with-jodspersistlocal}
+
+Cuando dos pestañas usan la misma clave de almacenamiento, `jods/persist/local` conserva los cambios de ambas. Lo hace para cada clave de primer nivel del store:
+
+- Si solo la otra pestaña cambió una clave, esta pestaña toma el valor nuevo después de que la otra guarde. Una clave borrada allí también se borra aquí.
+- Si esta pestaña cambió una clave, su valor se queda y se guarda. El texto que aún no se ha guardado no se reemplaza.
+- Si ambas pestañas cambiaron la misma clave antes de que una viera el guardado de la otra, gana el último guardado para toda esa clave. Dos pestañas que añaden a la misma lista en el mismo momento conservan solo uno de los dos elementos.
+- El navegador no bloquea `localStorage`. Si dos pestañas guardan con cerca de un milisegundo de diferencia, por ejemplo desde el mismo temporizador, uno de los dos guardados se puede perder, incluso con claves distintas. Cuando una pestaña se cierra o se recarga con un cambio sin guardar, puede pasar con hasta unos 15 milisegundos de diferencia.
+
+Las claves que `include` o `exclude` deja fuera no se comparten. Una pestaña no toma datos guardados con otra `version`. Si otra pestaña vacía el almacenamiento, esta conserva sus valores y los guarda todos de nuevo en su próximo cambio.
+
+Antes de usarlo en una app que la gente abre en dos pestañas:
+
+- Usa los mismos `include` y `exclude` en todas las pestañas, u otra clave. Una clave que una pestaña deja fuera se quita del almacenamiento cuando esa pestaña guarda, y después de la otra pestaña.
+- Deja fuera lo que pertenece a una sola pestaña, como el elemento abierto o un indicador de ocupado: ponlo en `exclude` o en otro store. Si no, sigue a la otra pestaña.
+- No dejes que cada pestaña insista en su propio valor para una clave. Las pestañas se responderían sin fin.
+- Una pestaña que aún usa una versión anterior de jods sobrescribe todo el valor hasta que se cierra o se recarga. Entonces se quitan las claves que solo tiene tu versión nueva, también de una pestaña nueva abierta, así que un código como `state.settings.font` puede lanzar un error allí.
+
+`jods/persist/session` no hace esto, porque cada pestaña tiene su propio `sessionStorage`. El `jods/persist` completo y `jods/persist/indexeddb` siguen sobrescribiendo todo el valor.
+
 ## Helper ligero de IndexedDB
 
 Cuando la app quiere IndexedDB sin la factoría persist completa, importa `persist` desde `jods/persist/indexeddb`. La llamada es asíncrona y se resuelve después de la carga inicial. Haz `await persist(...)` antes de mutar para que termine la carga. `indexedDB` ausente o bloqueado con `SecurityError` (incluido SSR) se resuelve a una baja no-op. Los valores por defecto son `key` `"jods"`, `dbName` `"jods"` y `storeName` `"persist"`. El helper abre la base con su versión actual, crea el object store en el primer uso y sube la versión si una base existente no tiene ese store. Las conexiones abiertas se cierran en `versionchange` y se reabren en el siguiente guardado. Una conexión externa abierta que ignore `versionchange` bloquea la actualización hasta que se cierre.
@@ -462,7 +482,7 @@ La función que devuelve `persist` deja de guardar. Antes guarda la escritura qu
 
 Con almacenamiento asíncrono, lo que la app escribe mientras se carga el valor guardado se aplica encima de él. Un objeto se combina clave por clave, y los elementos añadidos al final de una lista van después de los guardados. Si la app cambia una lista de otra forma, o la sustituye, se conserva la lista guardada y ese cambio se pierde. Lo mismo vale para una lista nueva en una clave que estaba vacía. Con cualquier otro valor gana el de la app, y es el que se guarda. Por eso, no pongas valores provisionales como "Cargando…" en un store persistido: espera antes a `persist()`, o guárdalos en otro store. Solo se ejecuta un guardado a la vez, y después se envía el estado más reciente. Un guardado que no termina en 30 segundos deja de retener al siguiente, pero si termina más tarde puede sobrescribir datos más nuevos. Pasa `timeout` a `createAPIStorage` para cortarlo antes.
 
-Cuando dos pestañas editan la misma clave, gana el último guardado para toda la clave, no para cada propiedad. Para mantener iguales las pestañas abiertas, llama también a `syncWithBroadcastChannel(store, "my-channel")` de [`jods/sync`](https://jods.run/es/sync/framework-integration.md).
+Cuando dos pestañas usan la misma clave de almacenamiento, el `jods/persist` completo sobrescribe: el último guardado reemplaza todo el valor guardado. `jods/persist/local` [conserva lo que cambió la otra pestaña](#two-tabs-with-jodspersistlocal). Para mantener iguales las pestañas abiertas con el `jods/persist` completo, llama también a `syncWithBroadcastChannel(store, "my-channel")` de [`jods/sync`](https://jods.run/es/sync/framework-integration.md).
 
 Con `history`, llama primero a `persist()`, y usa `await` si el almacenamiento es asíncrono. Si no, la carga cuenta como un cambio: deshacer puede volver a los valores iniciales vacíos, y se guardan.
 

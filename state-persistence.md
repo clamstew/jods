@@ -56,6 +56,26 @@ cleanup(); // unsubscribe, clear the debounce timer, flush a pending save
 
 Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, and `version` / `migrate`. Use full `jods/persist` for custom adapters, multi-store keys, validation, and nested filters.
 
+### Two tabs with `jods/persist/local`
+
+When two tabs use the same storage key, `jods/persist/local` keeps both tabs' changes. It does this for each top-level key of the store:
+
+- If only the other tab changed a key, this tab takes the new value after the other tab saves. A key that was deleted there is deleted here too.
+- If this tab changed a key, its value stays and is saved. Text that is not saved yet is not replaced.
+- If both tabs changed the same key before one saw the other's save, the last save wins for that whole key. Two tabs that add to the same list at the same moment keep only one of the two items.
+- The browser does not lock `localStorage`. If two tabs save within about a millisecond of each other, for example from the same timer, one of the two saves can be lost, even for different keys. When a tab closes or reloads with an unsaved change, this can happen up to about 15 milliseconds apart.
+
+Keys that `include` or `exclude` leaves out are not shared. A tab does not take data that was saved with another `version`. If another tab clears the storage, this tab keeps its values and saves them all again on its next change.
+
+Before you use it in an app that people open in two tabs:
+
+- Use the same `include` and `exclude` in every tab, or another key. A key that one tab leaves out is removed from storage when that tab saves, and then from the other tab.
+- Keep out what belongs to one tab, such as the open item or a busy flag: put it in `exclude` or in another store. Otherwise it follows the other tab.
+- Do not let each tab insist on its own value for one key. The tabs would answer each other forever.
+- A tab that still runs an older jods release overwrites the whole value until it is closed or reloaded. Keys that only your new version has are then removed, also from an open new tab, so code such as `state.settings.font` can throw there.
+
+`jods/persist/session` does not do this, because each tab has its own `sessionStorage`. Full `jods/persist` and `jods/persist/indexeddb` still overwrite the whole value.
+
 ## Lean IndexedDB helper
 
 When the app wants IndexedDB without the full persist factory, import `persist` from `jods/persist/indexeddb`. The call is async and resolves after the initial load. `await persist(...)` before mutating so the load finishes first. Missing or `SecurityError`-blocked `indexedDB` (including SSR) resolves to a no-op unsubscribe. Defaults are `key` `"jods"`, `dbName` `"jods"`, and `storeName` `"persist"`. The helper opens the named database at its current version, creates the object store on first use, and bumps the database version when an existing database is missing that store. Open connections close on `versionchange` and reopen on the next save. An external open connection that ignores `versionchange` blocks the upgrade until that connection closes. Snapshots, nested `computed()` merges, prototype-key skipping, `include` / `exclude`, and `version` / `migrate` match the lean Web Storage helpers.
@@ -467,7 +487,7 @@ The function that `persist` returns stops saving. It first saves a write that is
 
 With async storage, writes the app makes while the stored value is loading are put back on top of it. An object is merged key by key, and items added to the end of a list go after the stored ones. If the app changes a list in any other way, or replaces it, the stored list stays and that change is lost. The same goes for a new list in a key that was empty. For any other value the app's wins, also in storage. So don't put placeholder values such as "Loading…" into a persisted store: await `persist()` first, or keep them in another store. Only one save runs at a time, and the latest state is sent after it. A save that has not finished after 30 seconds no longer holds up the next one, but if it still finishes later, it can overwrite newer data. Give `createAPIStorage` a `timeout` to end it sooner.
 
-When two tabs edit the same key, the last save wins for the whole key, not for each property. To keep open tabs the same, also call `syncWithBroadcastChannel(store, "my-channel")` from [`jods/sync`](https://jods.run/sync/framework-integration.md).
+When two tabs use the same storage key, full `jods/persist` overwrites: the last save replaces the whole stored value. `jods/persist/local` [keeps what the other tab changed](#two-tabs-with-jodspersistlocal). To keep open tabs the same with full `jods/persist`, also call `syncWithBroadcastChannel(store, "my-channel")` from [`jods/sync`](https://jods.run/sync/framework-integration.md).
 
 With `history`, call `persist()` first, and `await` it when the storage is async. Otherwise loading counts as a change: undo can go back to the empty defaults, and they are saved.
 

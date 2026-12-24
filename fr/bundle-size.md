@@ -17,7 +17,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/preact` | +116 o | Preact | `useJods` |
 | `jods/element` | +1,70 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,89 ko | Des templates HTML pour eux | `html` |
-| `jods/persist/local` | +538 o | Enregistrer dans `localStorage` | `persist` |
+| `jods/persist/local` | +858 o | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +3,62 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
 | `jods/history` | +2,91 ko | Annuler et voyager dans le temps | `history` |
 | `jods/sync` | +4,59 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
@@ -84,7 +84,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/html` | 3,12 ko | 3,2 ko |
 | `jods/h` | 398 o | 500 o |
 | `jods/list` | 554 o | 600 o |
-| `jods/persist/local` | 745 o | 750 o |
+| `jods/persist/local` | 1,08 ko | 1,1 ko |
 | `jods/persist/session` | 746 o | 750 o |
 | `jods/persist/indexeddb` | 1,19 ko | 1,2 ko |
 | `jods/persist` | 4,56 ko | 5 ko |
