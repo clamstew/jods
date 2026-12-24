@@ -57,10 +57,12 @@ function prim(def: unknown): boolean {
 function coerce(def: unknown, attr: string | null): unknown {
   // coerce: coerce attribute to prop type
   if (typeof def == "boolean") return attr != null;
-  if (attr == null) return def;
-  if (typeof def != "number") return attr;
-  const n = attr.trim() ? Number(attr) : def; // n: numeric attribute
-  return n != n ? def : n;
+  if (attr == null || (typeof def == "number" && attr.trim() == "")) return def;
+  if (typeof def == "number") {
+    const n = Number(attr); // n: numeric attribute
+    return n != n ? def : n;
+  }
+  return attr;
 }
 
 function frz(v: unknown, seen: WeakSet<object>): void {

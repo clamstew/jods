@@ -94,6 +94,7 @@ type Inst = {
   tops?: Map<Node, PartInst>; // tops: start marker to part, for holes at the root
 };
 
+const SVG_NS = "http://www.w3.org/2000/svg";
 const M = "j" + Math.random().toString(36).slice(2, 8); // M: marker prefix
 const MARK = "data-" + M; // MARK: marker attribute
 const START = M + "#"; // START: start comment prefix
@@ -232,7 +233,7 @@ function isSvgContext(node: Node | null | undefined): boolean {
   const el = node as Element;
   return (
     !!el &&
-    /svg$/.test(el.namespaceURI!) &&
+    el.namespaceURI === SVG_NS &&
     el.localName !== "foreignObject"
   );
 }
