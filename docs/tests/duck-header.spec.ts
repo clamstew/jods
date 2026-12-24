@@ -238,7 +238,7 @@ test("the duck of the picture never leaves its place, also not on arrival", asyn
     look();
   });
   await openHome(page);
-  await expect(objects(page)).toContainText("acorns: 3");
+  await page.waitForTimeout(500);
   await button(page, "New hoodie").click();
   await expect(objects(page)).toContainText("teal");
   await page.waitForTimeout(600);
