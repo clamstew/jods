@@ -42,3 +42,15 @@ node -e 'const fs = require("fs"); const pkg = JSON.parse(fs.readFileSync("packa
 
 echo "Publishing with: $(command -v npm) (npm $(npm --version), node $(node --version))"
 ./node_modules/.bin/changeset publish
+
+# changesets/action@v1 pushes the tag and makes the GitHub release only when it
+# reads "New tag:" in this output. @changesets/cli 3 creates the tag on this
+# machine but no longer prints that line, so releases got no tag (#356).
+tag="v$(node -p 'require("./package.json").version')"
+if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+  if [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+    echo "New tag: $tag"
+  fi
+elif [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+  echo "::warning::There is no Git tag $tag, here or on GitHub (#356)"
+fi
