@@ -633,22 +633,65 @@ export function Counter() {
   },
   "react-router": {
     subpath: "jods/react-router",
-    code: `import { defineStore, useJods, withJods } from "jods/react-router";
+    code: `// app/stores/todos.ts
+import { defineStore } from "jods/react-router";
 import { j } from "jods/zod";
 
-const todos = defineStore({
+export const todos = defineStore({
   name: "todos",
   schema: j.object({ items: j.array(j.string()) }),
   defaults: { items: [] as string[] },
+});
+
+// app/stores/todos.server.ts
+import { defineStore } from "jods/react-router";
+import { todos } from "./todos";
+
+export const todosServer = defineStore({
+  ...todos,
   loader: async () => ({ items: ["from your database"] }),
   handlers: {
-    // Save it here too: the server keeps nothing between requests.
+    // Save the new item here too: the server keeps nothing between requests.
     add: ({ current, form }) => ({ items: [...current.items, String(form.get("text"))] }),
   },
 });
 
-export const loader = withJods([todos]);
-export const action = todos.action;
+// app/root.tsx
+import { useEffect } from "react";
+import { Outlet, Scripts, useLoaderData } from "react-router";
+import { rehydrateClient, withJods } from "jods/react-router";
+import { todos } from "./stores/todos";
+import { todosServer } from "./stores/todos.server";
+
+export const loader = withJods([todosServer]);
+
+export default function Root() {
+  const data = useLoaderData();
+  useEffect(() => rehydrateClient(data.__jods, [todos]), [data]);
+  const json = JSON.stringify(data.__jods).replace(/</g, "\\\\u003c");
+  return (
+    <html lang="en">
+      <body>
+        <Outlet />
+        <script dangerouslySetInnerHTML={{ __html: "window.__JODS_DATA__ = " + json }} />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+// app/entry.client.tsx, before hydrateRoot()
+import { rehydrateClient } from "jods/react-router";
+import { todos } from "./stores/todos";
+
+rehydrateClient((window as any).__JODS_DATA__, [todos]);
+
+// app/routes/todos.tsx
+import { useJods } from "jods/react-router";
+import { todos } from "../stores/todos";
+import { todosServer } from "../stores/todos.server";
+
+export const action = todosServer.action;
 
 export default function Todos() {
   const { stores, actions } = useJods(todos, "add");
@@ -664,7 +707,8 @@ export default function Todos() {
 }
 `,
     notes: [
-      "In Remix, import the same names from jods/remix.",
+      "Load every store in the root route. In another route, the browser shows the start values.",
+      "In Remix, import from jods/remix and @remix-run/react, and put <head><Meta /><Links /></head> in the root.",
       "Never use a plain store() on a server: all visitors would share it.",
     ],
   },
