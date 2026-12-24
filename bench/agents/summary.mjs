@@ -79,7 +79,7 @@ if (!onlyTasks) {
 }
 
 for (const { id, version, result } of scored) {
-  const odd = [...(result.outside ?? []), ...result.addedPackages, ...(result.finished === false ? ["did not finish"] : [])];
+  const odd = [...(result.outside ?? []), ...(result.outsideSrc ?? []).map((path) => `code in ${path}`), ...result.addedPackages, ...(result.finished === false ? ["did not finish"] : [])];
   if (odd.length) console.log(`\nLook at run ${id} (${version}):`, ...odd);
 }
 

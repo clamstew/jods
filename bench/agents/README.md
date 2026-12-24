@@ -132,10 +132,13 @@ A separate question for [#371](https://github.com/clamstew/jods/issues/371), wit
 
 - Two versions, both jods 4.6.0: `jods` (classes only) and `jods-both` (the same, and `define()`)
 - `define()` is a small file in the template, [lib/define.ts](./templates/jods-both/lib/define.ts), that makes a class. Nothing else is added. It is not counted as code of the app, because it would be part of jods
-- Its guide has the same parts and about the same length (952 words, `jods` has 925). It shows the short form first, and classes for state of its own and for things to start and stop
+- Its guide has the same parts and about the same length (952 words, `jods` has 925). It shows the short form first, and classes for state of its own and for things to start and stop. The page to start from, `src/main.ts`, is the same page in the short form
+- Code that a builder puts next to `src/`, for example into `lib/`, counts as code of the app too. For a changed file of the template, what was added counts. `summary.mjs` names every such run
 - 3 tasks, 5 runs each, no changes: **30 builders**. All are new, the runs of the small round do not count. Same model and effort as there, same tests, mixed order, two at a time. No restarts: a builder that stumbles counts as it is
 
-**The pass line.** Merge the short form as an option only if both are true. Otherwise it is not merged for now:
+**One exception.** This round was started again from zero once, because of an objection of the fairness reviewer and not because of a result. `jods-both` had no page of its own to start from: its builders started from the page with a class, while their guide starts with `define()`, and that pulled them away from the short form. The objection was read after eight builders had finished and while two were running. These two were stopped. None of the ten was scored, and they are kept. There is no other exception.
+
+**The pass line,** unchanged since before the first start. Merge the short form as an option only if both are true. Otherwise it is not merged for now:
 
 - It passes at most 1 point fewer hidden tests than `jods`
 - It needs at least 10% fewer output tokens, **or** at least 10% fewer tokens of code, and the 90% range of that saving does not include 0
