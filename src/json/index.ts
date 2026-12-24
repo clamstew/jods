@@ -71,6 +71,8 @@ function deepClone(
   prev?: any // prev: last snapshot of the same slot
 ): any {
   if (obj === null || typeof obj !== "object") return obj;
+  // As in JSON.stringify(). A date has no keys, so a copy would be `{}`.
+  if (obj instanceof Date) return obj.toJSON();
   if (vis.has(obj)) return vis.get(obj);
   const arr = Array.isArray(obj);
   const out: any = arr ? [] : {}; // out: cloned object

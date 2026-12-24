@@ -41,6 +41,8 @@ cleanup(); // se désabonner et arrêter la sauvegarde
 
 Avec `localStorage` et `sessionStorage`, la dernière écriture est aussi enregistrée à la fermeture de la page. Les autres stockages peuvent ne pas finir à temps.
 
+Les valeurs sont enregistrées en JSON. Une `Date` revient sous forme de chaîne ISO, `NaN` devient `null`, et une `Map` ou un `Set` devient `{}`. Une clé supprimée ou `undefined` n'est pas enregistrée : après un rechargement, elle retrouve sa valeur initiale. Utilisez `null` pour « rien ».
+
 ## Helpers légers local et session
 
 Quand l'application n'a besoin que du Web Storage du navigateur, importez `persist` depuis `jods/persist/local` ou `jods/persist/session`. Ces entrées lisent le stockage dans un `try/catch` (sûr pour le SSR et le stockage bloqué), sérialisent avec `JSON.stringify(store)`, fusionnent les objets imbriqués et les éléments de tableaux au chargement pour que les propriétés `computed()` vivantes restent en place, et ignorent `__proto__`, `constructor` et `prototype` à tous les niveaux. Une clé `version` du store est persistée sauf si `options.version` est défini.

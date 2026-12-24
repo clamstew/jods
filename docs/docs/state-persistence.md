@@ -41,6 +41,8 @@ cleanup(); // unsubscribe and stop saving
 
 With `localStorage` and `sessionStorage`, the last write is also saved when the page closes. Other storage may not finish in time.
 
+Values are saved as JSON. A `Date` comes back as an ISO string, `NaN` as `null`, and a `Map` or `Set` as `{}`. A key that is deleted or `undefined` is not saved, so after a reload it has its default again. Use `null` for "nothing".
+
 ## Lean local and session helpers
 
 When the app only needs browser Web Storage, import `persist` from `jods/persist/local` or `jods/persist/session`. These entries read storage inside `try/catch` (safe for SSR and blocked storage), serialize with `JSON.stringify(store)`, merge nested objects and array items on load so live `computed()` properties stay in place, and skip `__proto__`, `constructor`, and `prototype` at every level. A store `version` key is persisted unless `options.version` is set.
