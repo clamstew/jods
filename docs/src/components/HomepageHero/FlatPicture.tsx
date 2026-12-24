@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { translate } from "@docusaurus/Translate";
 import { CHEEKS, type Demo } from "./demo";
 import { useStore } from "./useStore";
@@ -33,7 +33,7 @@ export default function FlatPicture({ demo }: { demo: Demo }): React.ReactElemen
         description: "Description of the homepage mascots for screen readers",
       })}
     >
-      <g key={`${pip.mood} ${pip.acorns}`} className={styles.zoom}>
+      <Hop when={`${pip.mood} ${pip.acorns}`}>
         <image href={squirrel} x="0" y="32" width="398" height="434" />
         {pip.mood === "sleepy" && <ClosedEyes />}
         {Array.from({ length: Math.min(pip.acorns, CHEEKS + 1) }, (_, i) => (
@@ -41,13 +41,28 @@ export default function FlatPicture({ demo }: { demo: Demo }): React.ReactElemen
             <Acorn />
           </g>
         ))}
-      </g>
-      <g key={`${duck.hoodie} ${duck.hood}`} className={styles.zoom} transform="translate(391 8)">
-        <image href={duckPicture} width="489" height="458" />
-        {hood && <path className={styles.tint} d={HOOD} fill={hood} />}
-        {cloth && <path className={styles.tint} d={HOODIE} fill={cloth} />}
+      </Hop>
+      {/* The place has its own element: while an animation moves an element, it ignores its transform attribute. */}
+      <g transform="translate(391 8)">
+        <Hop when={`${duck.hoodie} ${duck.hood}`}>
+          <image href={duckPicture} width="489" height="458" />
+          {hood && <path className={styles.tint} d={HOOD} fill={hood} />}
+          {cloth && <path className={styles.tint} d={HOODIE} fill={cloth} />}
+        </Hop>
       </g>
     </svg>
+  );
+}
+
+/** Hops each time `when` changes, but not when the page opens. */
+function Hop({ when, children }: { when: string; children: React.ReactNode }) {
+  const first = useRef(when);
+  const changed = useRef(false);
+  if (when !== first.current) changed.current = true;
+  return (
+    <g key={when} className={changed.current ? styles.zoom : undefined}>
+      {children}
+    </g>
   );
 }
 
