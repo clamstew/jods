@@ -1,0 +1,13 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..d97df3e 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -298,7 +298,7 @@ function mountInst(
+   const root = proto.root.cloneNode(true);
+   const found: (Node | null)[] = []; // found: clone nodes by position
+   const w = walkFrom(root);
+-  for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
++  while (w.nextNode()) found.push(w.currentNode);
+   const at = proto.at;
+   const parts: PartInst[] = [];
+   const nodes = Array.from(root.childNodes);
