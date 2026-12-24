@@ -1,67 +1,98 @@
 # How to repeat the numbers
 
-For the small core: [`claude/moon-five`](https://github.com/clamstew/jods/tree/claude/moon-five), and `claude/moon-five-rows`, where the rows of a plain `.map()` draw alone. On both, `jods` is the branch itself and `jods45` is jods 4.5.0.
+For the small core, [`claude/moon-five`](https://github.com/clamstew/jods/tree/claude/moon-five). `jods` is this branch, `jods45` is jods 4.5.0.
 
 ```bash
-git switch claude/moon-five      # or claude/moon-five-rows
+git switch claude/moon-five
 cd experiments/lab
 bash setup.sh                    # once per clone: gets jods 4.5.0 from its tag
 ```
 
-It needs esbuild, preact, lit and playwright-core in `/tmp/jods-bench` (made by `node bench/run.mjs`) or in `$LAB_MODULES`, and Chrome at `/opt/pw-browsers/chromium` or in `$CHROME`.
+It needs esbuild, preact, @preact/signals, lit and playwright-core in `/tmp/jods-bench` (made by `node bench/run.mjs`) or in `$LAB_MODULES`, and Chrome at `/opt/pw-browsers/chromium` or in `$CHROME`.
 
 ## Size, gzip
 
-| Command | What it counts | 4.5 | five | five-rows |
-| --- | --- | ---: | ---: | ---: |
-| `node lab.mjs size jods45,jods,preact,preact-memo` | A page with a table, with the library in it. Preact: 5,844, with `memo` rows 7,259 | 10,110 | 6,383 | 6,921 |
-| `node entries.mjs ../../src` | Store alone | 5,093 | 1,665 | 1,697 |
-| | `jods/element` alone | 2,073 | 1,885 | 2,300 |
-| | `jods/html` alone | 3,156 | 3,183 | 3,290 |
-| `node addon.mjs v/jods45/src,../../src` | What each optional part adds to store, element and html | | | |
-| `python3 cuts.py` | What the table page saves without one feature | | | |
+| Command | What it counts | 4.5 | Small core |
+| --- | --- | ---: | ---: |
+| `node lab.mjs size jods45,jods,preact,preact-memo,preact-signals` | A page with a table, with the library in it. Preact 5,844, with `memo` rows 7,259, with signals 8,562 | 10,110 | 6,671 |
+| `node addon.mjs v/jods45/src,../../src` | Store, element and html | 9,779 | 6,350 |
+| | + `computed` | 376 | 202 |
+| | + `batch` | 820 | 57 |
+| | + `json()`, which reuses parts that did not change | 824 | 199 |
+| | + undo of `src/record`. Fewer options than `jods/history` | 2,851 | 557 |
+| | + sync of `src/record`. Fewer options than `jods/sync`: no filters for keys, nothing sent for a new connection | 4,824 | 730 |
+| `python3 cuts.py` | What the table page saves without one feature. Written for the version of 18:15 UTC | | |
 
 Not mangled, no types, development messages removed as in a production build.
 
 ## Tests
 
-| Command | five and five-rows |
+| Command | Result |
 | --- | --- |
-| `bash tests.sh` | The tests of jods, unchanged. html 172 of 173, element 233 of 245, core 790 of 870, list 16 of 16, stream 31 of 31, batch 36 of 53 |
+| `bash tests.sh` | The tests of jods. html 172 of 173, element 233 of 245, core 805 of 876, list 16 of 16, stream 31 of 31, batch 36 of 53 |
 | `node lab.mjs check jods` | 250 random programs on a page in Chrome: right |
-| `node store-fuzz.mjs ../../src 5000` | 5,000 random store programs: right |
+| `node store-fuzz.mjs ../../src 5000` | Random store programs: right |
 | `node record-fuzz.mjs ../../src 2000` | Undo, redo and two synced stores: right. One side writes at a time |
-| `node lab.mjs rows jods` (`PROGRAMS=300`) | Only five-rows: 29 of 30 ways to write a list are right. `untold` changes a variable outside the store, without `update()` |
+| `cd check && node build.mjs && node fuzz.mjs five 3000` | An independent agent's random programs, compared with plain objects: right |
+| `cd check && node probe.mjs` | The same agent's small cases, next to 4.5 |
+| `cd check && lib=five node --expose-gc perf.mjs` | Its long lists with computed values. `lib=v45` for 4.5 |
 
 The repository's own fuzzer, on this core:
 
 ```bash
 git -C ../.. archive origin/main scripts/fuzz | tar -x -C /tmp
 node fuzz-build.mjs "$PWD/../../src" /tmp/scripts/fuzz/new
-cd /tmp/scripts/fuzz && node fuzz.mjs new 50 23 --oracle --kind . --jobs 2
+cd /tmp/scripts/fuzz && node fuzz.mjs new 50 31 --oracle --kind . --jobs 2
 ```
 
-0 findings in 4,248 programs. The number of programs depends on the machine.
+It finds two kinds of cases. A subscriber that changes what it reads without end stops after 100 times, so its last run is behind. A computed value that reads itself through `json(store)` can be old, as in 4.5.
 
-## Speed and memory
+## Speed
 
-Milliseconds are CPU time of the script on the page, not the time on the clock. Compare only numbers from the same run. `time` waits for a lock file; set `LAB_LOCK` to any path if the default folder does not exist.
+Milliseconds are CPU time of the script on the page. Compare only numbers from the same run. `time` waits for a lock file; set `LAB_LOCK` to any path if the default folder does not exist.
 
-| Command | What it measures |
-| --- | --- |
-| `ROUNDS=3 node lab.mjs time jods45,jods,preact,preact-memo` | 1,000 rows: draw, add, edit, select, swap, remove, reverse |
-| `node scale.mjs jods45,jods` | 1,000 to 10,000 elements on one store |
-| `node shared/mem.mjs jods45,jods,preact /tmp` | Heap per row |
-| `node leak.mjs jods45,jods` | What stays in memory after 1,000 elements, subscribers and computed values are gone |
+`ROUNDS=2 node lab.mjs time jods45,jods,preact,preact-memo,preact-signals`, 1,000 rows, load 8.5:
 
-One run with 2 rounds, load 9:
+| ms | Draw | Add | Edit | Every 10th | Select | Swap | Remove | Reverse |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4.5 | 8.01 | 10.06 | 1.14 | 1.40 | 1.09 | 1.21 | 1.33 | 3.16 |
+| Small core | **4.47** | **5.47** | 0.61 | 0.68 | 0.62 | 0.85 | 0.66 | **2.03** |
+| Preact | 6.26 | 6.61 | 1.02 | 1.00 | 1.00 | 1.03 | 0.99 | 3.25 |
+| Preact, `memo` rows | 9.42 | 7.21 | 0.35 | 0.83 | 0.34 | **0.33** | **0.30** | 3.74 |
+| Preact with signals | 13.39 | 9.65 | **0.01** | **0.07** | **0.17** | 0.42 | 0.44 | 4.11 |
 
-| ms | Draw | Add | Edit | Every 10th | Select | Swap | Remove | Reverse | Heap per row |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 4.5 | 8.21 | 9.42 | 1.01 | 1.15 | 0.97 | 1.03 | 1.07 | 2.88 | 2,136 B |
-| five | 4.50 | 5.43 | 0.85 | 0.85 | 0.81 | 0.98 | 0.82 | 2.18 | 614 B |
-| five-rows | 5.10 | 5.80 | 0.06 | 0.31 | 0.86 | 1.09 | 0.89 | 2.35 | 1,028 B |
-| Preact | 6.13 | 6.37 | 0.95 | 0.98 | 0.95 | 0.99 | 1.01 | 3.04 | 1,164 B |
-| Preact, `memo` rows | 8.14 | 6.97 | 0.28 | 0.73 | 0.32 | 0.30 | 0.25 | 3.38 | |
+`node scale.mjs jods45,jods`, ms per write:
 
-**Known loss:** a write looks at everyone who read from the same object. With 10,000 elements on one object, a write to a key that none of them reads takes 0.45 ms instead of 0.
+| | 4.5 | Small core |
+| --- | ---: | ---: |
+| 5,000 elements, one row each: change one row | 0.04 | 0.06 |
+| 10,000 elements that read one store: write a key that nobody reads | 0 | 0.06 |
+| The same: write the key that all read | 24.6 | 20.2 |
+| One element with 10,000 rows: change one row | 26.9 | 9.4 |
+
+`perf.mjs`, sorted and summed computed values over 10,000 rows, ms:
+
+| | 4.5 | Before the fix | Now |
+| --- | ---: | ---: | ---: |
+| A write elsewhere | 0.01 | 12.8 | 0.08 |
+| Change one row | 54 | 47.5 | 27 |
+| `json()` after one change | 2.7 | 39.9 | 5 to 7 |
+
+## Memory
+
+`node shared/mem.mjs jods45,jods,preact,preact-signals /tmp`, bytes per row of the table:
+
+| | JavaScript | Browser's own objects | Together |
+| --- | ---: | ---: | ---: |
+| 4.5 | 2,137 | 8,277 | 10,414 |
+| Small core | 602 | 7,973 | 8,575 |
+| Preact | 1,164 | 7,901 | 9,065 |
+| Preact with signals | 3,944 | 7,901 | 11,845 |
+
+`node leak.mjs jods45,jods`: what stays after 1,000 elements, subscribers and computed values are gone. 4.5 keeps 8.4 MB of 8 MB for computed values that were read once, the small core 0.01.
+
+## What was wrong here before
+
+- Memory counted only JavaScript, so the difference to Preact looked larger than it is
+- Preact with signals was missing. It is several times faster when one row changes, and the slowest at drawing
+- Rows that draw alone (`claude/moon-five-rows`) show old values when `.map()` changes a variable outside: group headers, numbers, totals after the list

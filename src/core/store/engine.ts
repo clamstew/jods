@@ -4,18 +4,19 @@
 import { checkStoreStateSerializable } from "./serializable";
 import { COMPUTED_SYMBOL } from "../computed-value";
 
-const NODE = Symbol.for("jods.n"), KEYS = Symbol();
+const NODE = Symbol.for("jods.n"), KEYS = Symbol(), ALL = Symbol();
 const isPlain = (v, p = Object.getPrototypeOf(v)) => Array.isArray(v) || !p || p === Object.prototype;
 export const raw = (v) => (v && v[NODE]?.o) || v;
 
-let cur, gen = 0, hold = 0, running;
+export let cur;
+let gen = 0, hold = 0, running;
 const queue = new Set();
 
 /** Runs `fn` and writes down on `w` what it reads. Without `w` nothing is written down. */
 export const watch = (w, fn) => {
   const before = cur, old = w?.l;
   cur = w || null;
-  if (w) w.l = [];
+  if (w) (w.l = []), (w.g = gen);
   let ok;
   try {
     const out = fn();
@@ -25,45 +26,59 @@ export const watch = (w, fn) => {
     cur = before;
     if (w) {
       if (!ok && old) again(old, w.l);
-      if (old) link(old, w);
-      if (w.on) link(w.l, w, 1);
+      relink(w, old || []);
     }
   }
 };
 /** What `old` read, with the values of now. */
 const again = (old, to) => {
-  for (let i = 0; i < old.length; i += 3) to.push(old[i], old[i + 1], old[i].v(old[i + 1]));
+  for (let i = 0; i < old.length; i += 3) to.push(old[i], old[i + 1], peek(old[i], old[i + 1]));
 };
-/** Every object in the log wakes `w` from now on, or no longer. */
-const link = (log, w, on) => {
-  for (let i = 0, last; i < log.length; i += 3) {
-    const from = log[i];
-    if (from !== last) from.w ? from.w[on ? "add" : "delete"](w) : ((w.c = 1), link(from.l, w, on));
-    last = from;
-  }
+/** `from` wakes `w`. A computed value listens to what it read only while someone listens to it, so nothing keeps it alive. */
+const on = (from, w) => {
+  if (from.w.has(w)) return;
+  from.w.add(w);
+  if (from.fn && from.w.size < 2) (from.z = gen), each(from.l, (f) => on(f, from));
+};
+const off = (from, w) => from.w.delete(w) && from.fn && !from.w.size && each(from.l, (f) => off(f, from));
+const each = (log, fn) => {
+  for (let i = 0; i < log.length; i += 3) if (log[i] !== log[i - 3]) fn(log[i]);
+};
+const relink = (w, old) => {
+  if (w.on) each(w.l, (f) => ((f.m = w.l), on(f, w)));
+  each(old, (f) => f.m !== w.l && off(f, w));
 };
 export const stop = (w) => {
   w.on = 0;
-  link(w.l, w);
+  each(w.l, (f) => off(f, w));
+};
+/** The value of now. One that throws is different each time, so its readers run and see the error themselves. */
+const peek = (n, k) => {
+  try {
+    return n.v(k);
+  } catch (e) {
+    return e;
+  }
 };
 /** Is a value that `w` read different now? */
 export const changed = (w) => {
-  const { l } = w;
-  for (let i = 0; i < l.length; i += 3) if (!Object.is(l[i].v(l[i + 1]), l[i + 2])) return true;
-  // A computed value can be the same and yet come from other objects now.
-  if (w.on && w.c) link(l, w, 1);
+  const { l } = w, at = gen;
+  // An object that was not written since `w` looked last has the same values. A computed value (without t) is asked.
+  for (let i = 0; i < l.length; i += 3) if (!(l[i].t <= w.g) && !Object.is(peek(l[i], l[i + 1]), l[i + 2])) return true;
+  w.g = at;
 };
 export const flush = () => {
   if (hold || running) return;
-  let error, failed, count = 0;
+  let error, failed;
+  const runs = new Map(), more = (w) => w.on && changed(w) && (runs.set(w, (runs.get(w) || 0) + 1), runs.get(w) < 100 || console.error("[jods] A subscriber changes what it reads. Stopped after 100 times."));
   running = new Set();
   for (const w of queue) {
     queue.delete(w);
-    if (w.on && changed(w) && count++ < 1e3)
+    if (more(w))
       try {
         // One that changes what it read runs again before the others hear of it.
         do w.f();
-        while (w.on && changed(w) && count++ < 1e3);
+        while (more(w));
         queue.delete(w);
       } catch (e) {
         failed ||= ((error = e), 1);
@@ -74,10 +89,19 @@ export const flush = () => {
   if (failed) throw error;
 };
 const wake = (n) => {
-  gen++;
+  n.t = n.s.t = ++gen;
   n.s.n++;
-  for (const from of [n, n.s]) for (const w of from.w) w.on ? (w.a ? w.t || ((w.l.length > 99 || changed(w)) && w.f()) : queue.add(w)) : from.w.delete(w);
+  const now = new Set(); // elements: they look at once, but not before all computed values know
+  tell(n, now);
+  tell(n.s, now);
+  for (const w of now) w.t || ((w.l.length > 99 || changed(w)) && w.f());
   flush();
+};
+const tell = (from, now) => {
+  for (const w of from.w)
+    // z: when a computed value heard of a write
+    if (w.fn) w.z !== gen && ((w.z = gen), tell(w, now));
+    else w.on ? (w.a ? now : queue).add(w) : from.w.delete(w);
 };
 export const isOpen = () => hold > 0;
 export const open = () => hold++;
@@ -94,17 +118,28 @@ export const batch = (fn) => {
   }
 };
 
+/** The same key twice in a row counts once. Of a long list, one note is enough: when it was written last. */
+const read = (n, k, v) => {
+  const { l } = cur;
+  if (n.l !== l) (n.l = l), (n.c = Array.isArray(n.o) ? 0 : NaN);
+  else if (n.j === k || n.c < 0) return;
+  n.j = k;
+  if (++n.c > 9) (n.c = -1), l.push(n, ALL, n.t);
+  else l.push(n, k, v);
+};
+
 /** What one object of one store needs. It is also the handler of its proxy. */
 class Node {
   constructor(o, s) {
     this.o = o;
     this.s = s;
     this.w = new Set(); // w: who read from it
+    this.t = gen; // t: when it was written last
     this.k = 0; // k: changes with the list of keys
     this.x = new Proxy(o, this);
   }
   v(k) {
-    return k === KEYS ? this.k : raw(Reflect.get(this.o, k, this.x));
+    return k === KEYS ? this.k : k === ALL ? this.t : raw(Reflect.get(this.o, k, this.x));
   }
   get(o, k, me) {
     if (k === NODE) return this;
@@ -125,7 +160,7 @@ class Node {
       return v;
     }
     if (typeof k === "symbol") return v;
-    cur?.l.push(this, k, v);
+    if (cur) read(this, k, v);
     return typeof v === "object" && v ? this.s.wrap(v) : v;
   }
   set(o, k, v) {
@@ -214,7 +249,7 @@ const api = {
 
 export function createStore(initial) {
   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
-  const nodes = new WeakMap(), s = { w: new Set(), n: 0, v: () => s.n, wrap(o) {
+  const nodes = new WeakMap(), s = { w: new Set(), n: 0, t: gen, v: () => s.n, wrap(o) {
     if (!isPlain(o)) return o;
     let n = nodes.get(o);
     if (!n) nodes.set(o, (n = new Node(o, s)));
@@ -230,23 +265,32 @@ export function computed(fn) {
     const me = this !== undefined && this !== globalThis ? this : inst || c.me;
     if (c.on) return c.r; // on: it is running, and reads itself
     c.me = me;
-    c.v();
-    cur?.l.push(c, 0, c.r);
-    return c.r;
+    try {
+      return c.v();
+    } finally {
+      cur?.l.push(c, 0, c.r);
+    }
   };
   c.fn = fn;
   c.l = [];
+  c.w = new Set();
   c.by = c;
   c.v = () => {
-    if (c.g !== gen || c.by !== c.me) {
-      if (c.by !== c.me || changed(c)) {
-        c.by = c.me;
-        c.on = 1;
-        const w = { l: [] };
-        try { c.r = watch(w, () => fn.call(c.me)); } catch (e) { c.by = c; throw e; } finally { c.l = w.l; c.on = 0; }
-      }
-      c.g = gen;
+    if (c.by !== c.me || (c.q !== gen && !(c.w.size && c.z <= c.q) && changed(c))) {
+      const old = c.l;
+      c.by = c.me;
+      c.on = 1;
+      c.e = 0;
+      // e: it threw, and c.r is the error. Who reads it gets the same error until something changes.
+      const w = { l: [] };
+      try { c.r = watch(w, () => fn.call(c.me)); } catch (e) { (c.r = e), (c.e = 1); }
+      c.l = w.l;
+      c.g = w.g;
+      if (c.w.size) relink(c, old);
+      c.on = 0;
     }
+    c.q = gen;
+    if (c.e) throw c.r;
     return c.r;
   };
   Object.defineProperty(c, COMPUTED_SYMBOL, { value: true });
