@@ -1,5 +1,13 @@
 # jods
 
+## 4.0.1
+
+### Patch Changes
+
+- [#355](https://github.com/clamstew/jods/pull/355) [`29f13d9`](https://github.com/clamstew/jods/commit/29f13d9d35388f59d6d6477db8045baac3bc102a) Thanks [@clamstew](https://github.com/clamstew)! - The README and the package description start with Web Components. Using only the store in React or another framework comes right after.
+
+- [#366](https://github.com/clamstew/jods/pull/366) [`76ba649`](https://github.com/clamstew/jods/commit/76ba649ff8b2ee950df12080f657839536391f7e) Thanks [@clamstew](https://github.com/clamstew)! - fix(html): in Safari, a keyed row keeps its focus and caret when the list changes order. Before, someone typing in a row could lose the focus, and on a phone the keyboard could close.
+
 ## 4.0.0
 
 ### Major Changes
