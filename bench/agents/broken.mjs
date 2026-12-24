@@ -27,7 +27,7 @@ export const broken = {
     {
       name: "saved data is not checked, only parsed",
       edits: [["state.ts", "if (!Array.isArray(saved)) return [];", "return saved;"]],
-      fails: ["saved list is changed"],
+      fails: ["saved list is damaged"],
     },
     {
       name: "every letter of a name is a step for undo",
@@ -77,7 +77,7 @@ export const broken = {
     {
       name: "saved data is not checked",
       edits: [["state.ts", "Array.isArray(data.items) && data.items.every(isItem)", "true || isItem(data)"]],
-      fails: ["saved list is changed"],
+      fails: ["saved list is damaged"],
     },
     {
       name: "the history starts before the saved list is loaded",

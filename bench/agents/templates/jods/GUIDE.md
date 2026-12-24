@@ -144,21 +144,26 @@ Use `fetch`, and keep the loading state next to the data:
 
 ```ts
 export const users = store({ list: [] as User[], loading: false, error: "" });
+let latest = 0;
 
-export async function loadUsers() {
+export async function loadUsers(q: string) {
+  const call = ++latest;
   users.loading = true;
   users.error = "";
   try {
-    const response = await fetch("/api/users");
+    const response = await fetch(`/api/users?q=${encodeURIComponent(q)}`);
     if (!response.ok) throw new Error("Could not load users");
-    users.list = await response.json();
+    const list = await response.json();
+    if (call === latest) users.list = list;
   } catch (error) {
-    users.error = (error as Error).message;
+    if (call === latest) users.error = (error as Error).message;
   } finally {
-    users.loading = false;
+    if (call === latest) users.loading = false;
   }
 }
 ```
+
+Without `latest`, a slow answer for an older `q` can replace the newer one.
 
 ## Save and undo
 
@@ -169,6 +174,8 @@ import { persist } from "jods/persist/local";
 
 persist(todos, "todos", { validate: (data: any) => Array.isArray(data.items) });
 ```
+
+When the storage is full, the page goes on without saving, and you are not told. `persist(localStorage, todos, { key: "todos", onError })` from `jods/persist` tells you, but it does not take over changes from other tabs.
 
 `history` records each change of a store:
 

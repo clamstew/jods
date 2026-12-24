@@ -81,7 +81,7 @@ html`<ul>
 </ul>`;
 ```
 
-With `repeat`, a row keeps its elements when others are added, removed or moved. With `map()`, the elements stay where they are and get other values. Do not use the index as the key.
+With `repeat`, a row keeps its elements when others are added, removed or moved. With `map()`, the elements stay where they are and get other values. Do not use the index as the key. A row that is moved can lose the focus: call `focus()` again after `update()`.
 
 ## Forms
 
@@ -112,7 +112,7 @@ lit-html compares a value with the one it has set last, not with what the user h
 
 Without `preventDefault()`, the page reloads. A button that should not send the form needs `type="button"`. For a checkbox, use `.checked` and `@change`.
 
-To reach an element, use `document.querySelector()` after `update()`, or `event.currentTarget` in a listener.
+To reach an element, use `event.currentTarget` in a listener, or a ref: `const input = createRef<HTMLInputElement>()` from `lit-html/directives/ref.js`, then `<input ${ref(input)} />` and `input.value?.focus()`.
 
 ## Timers and other things outside
 
@@ -137,24 +137,58 @@ Use `fetch`, and keep the loading state next to the data. Draw before and after:
 
 ```ts
 const users = { list: [] as User[], loading: false, error: "" };
+let latest = 0;
 
-async function loadUsers() {
+async function loadUsers(q: string) {
+  const call = ++latest;
   users.loading = true;
   users.error = "";
   update();
   try {
-    const response = await fetch("/api/users");
+    const response = await fetch(`/api/users?q=${encodeURIComponent(q)}`);
     if (!response.ok) throw new Error("Could not load users");
-    users.list = await response.json();
+    const list = await response.json();
+    if (call === latest) users.list = list;
   } catch (error) {
-    users.error = (error as Error).message;
+    if (call === latest) users.error = (error as Error).message;
   } finally {
-    users.loading = false;
+    if (call === latest) users.loading = false;
     update();
   }
 }
 ```
 
+Without `latest`, a slow answer for an older `q` can replace the newer one.
+
 ## Save and undo
 
-lit-html has nothing of its own for this. Use `localStorage` with JSON; the `storage` event of the window tells about changes from other tabs. For undo, keep copies of the state in a list, for example with `structuredClone()`, and draw again after you put one back.
+lit-html has nothing of its own for this. Use `localStorage`, and check what you read. The `storage` event tells about changes from other tabs:
+
+```ts
+function load(): Todo[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem("todos") ?? "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return []; // damaged
+  }
+}
+
+const todos = { items: load() };
+
+function save() {
+  try {
+    localStorage.setItem("todos", JSON.stringify(todos.items));
+  } catch {
+    // the storage is full
+  }
+}
+
+window.addEventListener("storage", (event) => {
+  if (event.key !== "todos") return;
+  todos.items = load();
+  update();
+});
+```
+
+For undo, put a copy of the items into a list `past` before each change, for example with `structuredClone()`, and empty `future`. Draw again after you put one back.

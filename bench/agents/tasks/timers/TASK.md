@@ -18,7 +18,7 @@ At 0:00 the timer stops, shows "Done", and stays in the list. It has no "Pause" 
 
 **Take back a remove.** After removing a timer, the page offers to undo that for 5 seconds. Undo puts the timer back in its old place, as if it had never been away: if it was running, its time went on. Only the last removed timer can be brought back.
 
-**Saving.** The timers are kept in `localStorage`, with their order. After a reload, or after the page was closed for a while, a running timer shows the time that is really left, and a paused one stays where it was.
+**Saving.** The timers are kept in `localStorage`, with their order. After a reload, or after the page was closed for a while, a running timer shows the time that is really left, and a paused one stays where it was. When the storage is full, the page works as always, only without saving. When what was saved is damaged and cannot be used, the page starts without it and saves again.
 
 The time on the page is always the real time left.
 

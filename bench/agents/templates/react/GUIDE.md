@@ -140,6 +140,7 @@ Use `fetch` in an effect. The clean-up runs before the next request starts:
 ```tsx
 useEffect(() => {
   let ignore = false;
+  setLoading(true);
   setError("");
   fetch(`/api/users/${id}`)
     .then((response) => {
@@ -151,6 +152,9 @@ useEffect(() => {
     })
     .catch((error) => {
       if (!ignore) setError(error.message);
+    })
+    .finally(() => {
+      if (!ignore) setLoading(false);
     });
   return () => {
     ignore = true;
@@ -158,6 +162,39 @@ useEffect(() => {
 }, [id]);
 ```
 
+Without `ignore`, a slow answer for an older `id` can replace the newer one.
+
 ## Save and undo
 
-React has nothing of its own for this. Use `localStorage` with JSON; the `storage` event of the window tells about changes from other tabs. Because each change makes a new array or object, older ones can be kept in a list to go back to.
+React has nothing of its own for this. Use `localStorage`, and check what you read. The `storage` event tells about changes from other tabs:
+
+```tsx
+function load(): Todo[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem("todos") ?? "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return []; // damaged
+  }
+}
+
+const [todos, setTodos] = useState(load);
+
+useEffect(() => {
+  try {
+    localStorage.setItem("todos", JSON.stringify(todos));
+  } catch {
+    // the storage is full
+  }
+}, [todos]);
+
+useEffect(() => {
+  const follow = (event: StorageEvent) => {
+    if (event.key === "todos") setTodos(load());
+  };
+  window.addEventListener("storage", follow);
+  return () => window.removeEventListener("storage", follow);
+}, []);
+```
+
+For undo, keep `{ past, present, future }` in one state. Each change makes a new array, so the old one can go into `past` as it is, and `future` gets empty.

@@ -13,18 +13,19 @@ Compared are the averages over the three tasks, each with its change. Every task
 | jods passes **at least 10 points more** hidden tests than lit-html on plain objects | Keep "best for agents" |
 | jods needs **at least 25% fewer output tokens** than lit-html on plain objects, not more tokens in all, and its tests are at most 1 point lower | Keep "best for agents" |
 | Preact or React passes at least 5 points more than jods, or is at most 1 point lower and needs 25% fewer output tokens | **Drop "best for agents"**, even if jods beats plain objects |
-| jods is more than 5 but less than 10 points ahead of plain objects, or is 10 ahead but the 90% range of the difference includes 0 | Run five more of everything, **once**. If it is still so, drop it |
+| jods is more than 5 but less than 10 points ahead of plain objects, or the 90% range of a difference that decides, for or against jods, includes 0 | Run five more of everything, **once**. If it is still so, drop it |
+| jods wins, but without "packing" it is less than 5 points ahead (or, if tokens decided, saves less than 10%) | Keep it only as "best for agents **in apps with saving and undo**" |
 | Anything else, so also "all of them are good" | **Drop "best for agents"**, and skip the new core |
 
 "Drop" means: change the goal in the constitution and the texts that say it, as the constitution asks for. `summary.mjs` applies this table, so nobody has to interpret it.
 
-The first two lines are from the issue. We added three things to it: tokens may not be bought with failed tests, Preact and React count too, because "best" means better than those as well, and there is one rule for a result in between.
+The first two lines are from the issue. We added three things to it: tokens may not be bought with failed tests, Preact and React count too, because "best" means better than those as well, and there is one rule for a result in between. An independent review before the first run added the last row and the range for all differences, not only for one.
 
 **If every version passes nearly everything, jods has lost.** Above 90%, plain objects cannot be beaten by 10 points any more, and then only tokens can save the claim. That is on purpose: it would mean that agents do not need the help. Do not make the tasks harder afterwards.
 
 ## What is measured
 
-- **Hidden tests** in Chrome, 17 or 18 for each task and 5 or 6 more for each change. The tests are the same file for all versions. After a change, the old tests run again
+- **Hidden tests** in Chrome, 17 for each task and 5 or 6 more for each change. The tests are the same file for all versions. After a change, the old tests run again
 - **Tokens.** Output tokens decide, all tokens are shown too
 - **Missed repaints:** failed tests with `[repaint]` in the name, which fail when the page shows old values
 - Lines and characters of code, size of the JavaScript after gzip, type errors, errors in the console
@@ -59,6 +60,27 @@ node bench/agents/new-run.mjs --followup <id>
 node bench/agents/summary.mjs                # tables, and the verdict when all is there
 ```
 
+### Start with a small round
+
+36 builders: 4 versions × 3 tasks × 3 runs, **without changes**, with a smaller and cheaper model that makes more mistakes. Then `node bench/agents/summary.mjs --first`. Do one run of each first (12), to see that everything works.
+
+- **Stop and drop the claim** if jods is less than 5 points ahead of lit-html and saves less than 15% of the output tokens, or if Preact or React is 5 points ahead and the 90% range is above 0
+- **Otherwise go on** with the full round and the model that people use for such work. Start it from zero (another `AGENT_BENCH_DIR`): runs of two models are never mixed
+
+The small round can end the matter, but it cannot keep the claim. A strong model may pass nearly everything, and then nobody can be 10 points ahead. A weaker one leaves room to see a difference, but a lead there says nothing yet about stronger ones.
+
+What can be seen depends on how much single runs differ, which nobody knows yet. Simulated, when one run varies by 5, 8 or 12 points (standard deviation):
+
+| Round | Builders | 90% range of a difference | Found 4 times out of 5 |
+| --- | ---: | --- | --- |
+| Small: 3 runs, no changes | 36 | ±4, ±6, ±9 points | 6, 9, 14 points |
+| Full: 5 runs with changes | 120 | ±3, ±4, ±7 points | 4, 7, 10 points |
+| Extended: 10 runs with changes | 240 | ±2, ±3, ±5 points | 3, 5, 7 points |
+
+If jods is really 10 points ahead, the small round stops by mistake in about 1 of 70, 1 of 11 or 1 of 5 cases, unless tokens save it. For output tokens that vary by 25 to 40% between runs, the range is about ±19 to ±31% in the small round and ±12 to ±20% in the full one. So a saving of 25% is only just visible.
+
+### The full round
+
 A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 builders**. Everything is kept in `/tmp/agent-bench` (or `AGENT_BENCH_DIR`), with the code and the transcript of each run in `results/`.
 
 **Rules for the person or agent who runs it**
@@ -70,7 +92,7 @@ A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 b
 - Do not change tasks, guides, tests or the pass line after the first run. If a test turns out to be wrong, say so, fix it, and score **all** kept apps again
 - Report every run, also the bad ones
 
-**Builders stay blind.** They must not know that libraries are compared, or that tests exist:
+**Builders stay blind.** They must not know that libraries are compared, or that tests exist. The command above lets them read files outside of their folder too, so keep `AGENT_BENCH_DIR` and the clone of this repository out of `/tmp`, or on another machine:
 
 - The folder is outside of the repository and called `app-` with random letters. The prompt ([prompt.md](./prompt.md), [prompt-followup.md](./prompt-followup.md)) differs only in folder and library
 - Use `claude -p` as above. A subagent of a longer session may get messages of that session, and these talk about jods
@@ -78,23 +100,25 @@ A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 b
 
 ## Is it fair?
 
-**The tests can be passed.** [solutions/](./solutions) has apps that pass everything, with no type or console errors. **The tests can fail.** [broken.mjs](./broken.mjs) has common mistakes, and for each the test that notices it. One mistake fails at most six tests, so none counts far too much.
+**The tests can be passed.** [solutions/](./solutions) has apps that pass everything, with no type or console errors. **The tests can fail.** [broken.mjs](./broken.mjs) has common mistakes, and for each the test that notices it. One mistake fails at most six tests, so none counts far too much. **Unusual apps pass too:** [react/orders-unusual](./solutions/react/orders-unusual) and [lit-html/packing-unusual](./solutions/lit-html/packing-unusual) are built in quite another way.
 
 ```bash
 node bench/agents/prove.mjs                  # all of it, about ten minutes
 node bench/agents/prove.mjs preact/packing   # one, with its mistakes
 ```
 
-**The guides** have the same parts in the same order, and 807 to 839 words. They come from the documentation of each library. Differences that remain:
+**The guides** have the same parts in the same order, and 915 to 949 words. All four show how to load and save with damaged data and a full storage, how to follow other tabs, and how to ignore a late answer. Differences that remain:
 
-- jods has saving, other tabs and undo built in, so its guide shows them. The others say to use `localStorage` and the `storage` event. This helps jods in "packing", less in "timers", and not at all in "orders"
-- The guides for React and Preact show how to ignore a late answer, because their docs do. The one for jods does not, because its docs do not. This helps the others in "orders"
+- jods has saving, other tabs and undo built in, so its guide has less to explain there. This helps jods in "packing", less in "timers", and not at all in "orders"
+- lit-html gets one hint more: a row that is moved can lose the focus. The other three keep it
 - jods is young. Models know React and Preact by heart, and have hardly seen jods. That is how it is for users too
 - The packages in `node_modules` have their own README and types, and builders may read them
 
 **The versions** are jods 4.5.0, Preact 11.3.0 with signals 2.12.0, React 19.3.1 and lit-html 3.3.3, all with the same Vite and TypeScript. The scripts pin these, but not what Vite itself needs.
 
-**What it cannot show:** large apps, other models than the one used, work with a person who answers questions, and how an app looks. All tasks and tests were written by one agent that knew the goal of jods, and that also wrote the solutions.
+**What the review changed before the first run.** The tests for a full and for a damaged storage asked for something that no task said, and that `persist()` does by itself. They were 3 of 18 tests in two of the three tasks, about 10 points in the average, as much as the pass line. Now the tasks say it, all guides show it, and damage is one test instead of two. "Sends an order only once" clicked twice without letting the page draw in between, which no user can do and which only failed apps that draw later, such as React.
+
+**What it cannot show:** kinds of apps that are missing here: lists that are loaded from and changed on a server, forms with many checks, several pages with addresses, dialogs, large tables, sign-in. All three tasks are one page with one list, and two of them save in the browser. Also large apps, other models than the one used, work with a person who answers questions, and how an app looks. All tasks and tests were written by one agent that knew the goal of jods, and that also wrote the solutions.
 
 ## Side question: classes only, or a short form too?
 

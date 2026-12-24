@@ -19,8 +19,8 @@ function run(solution, edits) {
   const [version, name] = solution.split("/");
   const folder = join(work, `prove-${process.pid}`, solution.replace("/", "-"));
   placeSolution(folder, solution, edits);
-  const task = name.replace("-followup", "");
-  return check(folder, version, name === task ? [task] : [task, name]);
+  const task = name.replace(/-(followup|unusual)$/, "");
+  return check(folder, version, name.endsWith("-followup") ? [task, name] : [task]);
 }
 
 const describe = (r) =>

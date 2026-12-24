@@ -117,7 +117,7 @@ test("undo after a reload does not empty the list", async ({ page }) => {
   // Steps from before the reload may be gone or still there. One of them took away B, not both.
   const undo = page.getByTestId("undo");
   if (await undo.isEnabled()) await undo.click();
-  expect(await values(page, "name")).toContain("A");
+  await expect.poll(() => values(page, "name")).toContain("A");
 });
 
 test("undoes and redoes adding and moving [repaint]", async ({ page }) => {
@@ -231,16 +231,19 @@ test("still works when the storage is full [repaint]", async ({ page }) => {
   await expectValues(page, "name", ["A", long]);
 });
 
-for (const how of ["cut", "changed"]) {
-  test(`starts and saves again when the saved list is ${how}`, async ({ page, site }) => {
-    await add(page, "A", "B");
-    await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain("B");
+// One test for both kinds of damage, so that one missing check does not count twice.
+test("starts and saves again when the saved list is damaged", async ({ page, site }) => {
+  for (const how of ["cut", "changed"]) {
+    await add(page, "A", `Before ${how}`);
+    await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain(`Before ${how}`);
     await damageStorage(page, site, how);
-    await add(page, "New");
-    expect(await values(page, "name")).toContain("New");
+    await add(page, `After ${how}`);
+    await expect.poll(() => values(page, "name")).toContain(`After ${how}`);
     await page.reload();
-    await expect.poll(() => values(page, "name")).toContain("New");
-    await button(page, 0, "packed").click();
-    await expect(button(page, 0, "packed")).toBeChecked();
-  });
-}
+    await expect.poll(() => values(page, "name")).toContain(`After ${how}`);
+    const box = button(page, 0, "packed");
+    const before = await box.isChecked(); // an app may save what it can of the damaged list
+    await box.click();
+    await expect(box).toBeChecked({ checked: !before });
+  }
+});

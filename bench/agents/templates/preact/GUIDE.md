@@ -124,7 +124,7 @@ function Clock() {
 
 A function in an effect sees the values of the draw it was made in. `useRef` holds a value that can change without drawing.
 
-To run code when a signal changes, use `effect(() => { ... })` from `@preact/signals`, for example to write to `localStorage`. It runs again when a signal it has read changes. It can return a clean-up function too, and gives back a function that stops it.
+To run code when a signal changes, use `effect(() => { ... })` from `@preact/signals`. It runs again when a signal it has read changes. It can return a clean-up function too, and gives back a function that stops it.
 
 ## Load data
 
@@ -133,6 +133,7 @@ Use `fetch` in an effect. The clean-up runs before the next request starts:
 ```tsx
 useEffect(() => {
   let ignore = false;
+  setLoading(true);
   setError("");
   fetch(`/api/users/${id}`)
     .then((response) => {
@@ -144,6 +145,9 @@ useEffect(() => {
     })
     .catch((error) => {
       if (!ignore) setError(error.message);
+    })
+    .finally(() => {
+      if (!ignore) setLoading(false);
     });
   return () => {
     ignore = true;
@@ -151,6 +155,35 @@ useEffect(() => {
 }, [id]);
 ```
 
+Without `ignore`, a slow answer for an older `id` can replace the newer one.
+
 ## Save and undo
 
-Preact has nothing of its own for this. Use `localStorage` with JSON; the `storage` event of the window tells about changes from other tabs. Because each change makes a new array or object, older ones can be kept in a list to go back to.
+Preact has nothing of its own for this. Use `localStorage`, and check what you read. The `storage` event tells about changes from other tabs:
+
+```tsx
+function load(): Todo[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem("todos") ?? "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return []; // damaged
+  }
+}
+
+export const todos = signal(load());
+
+effect(() => {
+  try {
+    localStorage.setItem("todos", JSON.stringify(todos.value));
+  } catch {
+    // the storage is full
+  }
+});
+
+window.addEventListener("storage", (event) => {
+  if (event.key === "todos") todos.value = load();
+});
+```
+
+For undo, keep two more signals, `past` and `future`. Each change makes a new array, so the old one can go into `past` as it is, and `future` gets empty.

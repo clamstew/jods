@@ -238,10 +238,7 @@ test("sends an order only once", async ({ page, api }) => {
   api.orderAnswer = () => new Promise((done) => (answer = () => done([201, { number: "A-9" }])));
   await fillOrder(page);
   const send = page.getByTestId("send");
-  await send.evaluate((button) => {
-    button.click();
-    button.click();
-  });
+  await send.dblclick(); // two real clicks: the page can draw in between, as with a user
   await expect(send).toBeDisabled();
   await settle(page);
   expect(api.orders).toHaveLength(1);

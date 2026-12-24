@@ -15,7 +15,7 @@ Build a page where a family keeps the packing list for a trip.
 
 **Undo and redo.** Every change to the list can be undone and done again, one step at a time: adding, packing, renaming, moving, removing. Renaming is one step, from entering the name field until leaving it, however many letters were typed. A new change after an undo ends what could be redone. The buttons are disabled when there is nothing to undo or redo.
 
-**Saving.** The list is kept in `localStorage`, so it is there again after closing or reloading the page. Undo steps do not have to survive a reload.
+**Saving.** The list is kept in `localStorage`, so it is there again after closing or reloading the page. Undo steps do not have to survive a reload. When the storage is full, the page works as always, only without saving. When what was saved is damaged and cannot be used, the page starts without it and saves again.
 
 **Two tabs.** People leave the page open in more than one tab. What is changed in one tab also appears in the others, without reloading.
 

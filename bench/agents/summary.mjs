@@ -1,18 +1,21 @@
 // Puts all scored runs together and compares them with the pass line in README.md.
 //   node bench/agents/summary.mjs
+//   node bench/agents/summary.mjs --first   the small first round: 3 runs, no changes
 import { allVersions, readLedger, tasks, versions } from "./lib.mjs";
 
-const RUNS = 5; // for each version, task and kind
+const first = process.argv.includes("--first");
+const RUNS = first ? 3 : 5; // for each version, task and kind
 const scored = readLedger().filter((run) => run.result);
-const cells = tasks.flatMap((task) => ["task", "followup"].map((kind) => ({ task, kind })));
+const kinds = first ? ["task"] : ["task", "followup"];
+const cells = tasks.flatMap((task) => kinds.map((kind) => ({ task, kind })));
 const runsOf = (version, { task, kind }) =>
   scored.filter((run) => run.version === version && run.task === task && run.kind === kind);
 
 const mean = (numbers) => numbers.reduce((sum, n) => sum + n, 0) / numbers.length;
 const percent = (run) => (100 * run.result.passed) / run.result.total;
 /** Each task and kind counts the same, however many tests it has. */
-const average = (version, value, pick = (runs) => runs) =>
-  mean(cells.map((cell) => mean(pick(runsOf(version, cell)).map(value))));
+const average = (version, value, only = cells) =>
+  mean(only.map((cell) => mean(runsOf(version, cell).map(value))));
 const of = (key) => (run) => run.result[key] ?? NaN;
 const show = (n, digits = 0) => (Number.isFinite(n) ? n.toFixed(digits) : "-");
 
@@ -65,56 +68,101 @@ const before = (version) => over("task", version, of("codeTokens"));
 const after = (version) => over("followup", version, of("codeTokens"));
 const added = (version) => over("followup", version, addedTokens);
 
-console.log("\nHow the code grows: tokens of code, average of the tasks\n");
-table(["first version", "after the change", "added"], (version) =>
-  [before, after, added].map((count) => show(count(version)))
-);
+if (!first) {
+  console.log("\nHow the code grows: tokens of code, average of the tasks\n");
+  table(["first version", "after the change", "added"], (version) =>
+    [before, after, added].map((count) => show(count(version)))
+  );
+}
 
 for (const { id, version, result } of scored) {
   const odd = [...(result.outside ?? []), ...result.addedPackages, ...(result.finished === false ? ["did not finish"] : [])];
   if (odd.length) console.log(`\nLook at run ${id} (${version}):`, ...odd);
 }
 
-/** 90% of the differences when the runs are drawn again at random, 5,000 times. */
-function interval(a, b) {
-  const again = (runs) => runs.map(() => runs[Math.floor(Math.random() * runs.length)]);
-  const all = Array.from({ length: 5000 }, () => average(a, percent, again) - average(b, percent, again));
-  all.sort((x, y) => x - y);
-  return [all[250], all[4749]];
+/**
+ * An average like `average()`, of runs that are drawn again at random. A change starts from the app
+ * of its first run and inherits its mistakes, so the two are drawn together.
+ */
+function drawnAgain(version, value) {
+  const sums = tasks.map((task) => {
+    const starts = runsOf(version, { task, kind: "task" });
+    const drawn = starts.map(() => starts[Math.floor(Math.random() * starts.length)]);
+    const parts = [mean(drawn.map(value))];
+    if (!first) {
+      const changes = drawn.flatMap(({ id }) => runsOf(version, { task, kind: "followup" }).filter((run) => run.from === id));
+      parts.push(changes.length ? mean(changes.map(value)) : NaN);
+    }
+    return parts;
+  });
+  return mean(sums.flat());
 }
+/** 90% of the results of `compare` when the runs are drawn again, 5,000 times. */
+function interval(a, b, value, compare) {
+  const all = Array.from({ length: 5000 }, () => compare(drawnAgain(a, value), drawnAgain(b, value)))
+    .filter(Number.isFinite)
+    .sort((x, y) => x - y);
+  return [all[Math.floor(all.length * 0.05)], all[Math.ceil(all.length * 0.95) - 1]];
+}
+const aheadRange = (a, b) => interval(a, b, percent, (x, y) => x - y);
+const savesRange = (a, b) => interval(a, b, of("outputTokens"), (x, y) => 1 - x / y);
 /** By how many points a is better than b. */
-const ahead = (a, b) => average(a, percent) - average(b, percent);
+const ahead = (a, b, only) => average(a, percent, only) - average(b, percent, only);
 /** 0.25 means: a uses 25% fewer than b. */
 const saves = (a, b, key) => 1 - average(a, of(key)) / average(b, of(key));
 
 function compare(a, b) {
-  const [low, high] = interval(a, b);
+  const [low, high] = aheadRange(a, b);
+  const [less, more] = savesRange(a, b);
   console.log(
     `- ${a} and ${b}: ${show(ahead(a, b), 1)} points (${show(low, 1)} to ${show(high, 1)}), ` +
-      `${show(100 * saves(a, b, "outputTokens"))}% fewer output tokens, ${show(100 * saves(a, b, "tokens"))}% fewer in all`
+      `${show(100 * saves(a, b, "outputTokens"))}% fewer output tokens (${show(100 * less)} to ${show(100 * more)}), ${show(100 * saves(a, b, "tokens"))}% fewer in all`
   );
 }
 
 console.log("\nCompared\n");
-if (versions.every(complete)) {
+if (first && versions.every(complete)) {
+  for (const other of versions.slice(1)) compare("jods", other);
+  const better = ["preact", "react"].filter((other) => ahead(other, "jods") >= 5 && aheadRange(other, "jods")[0] > 0);
+  const sign = ahead("jods", "lit-html") >= 5 || (ahead("jods", "lit-html") >= -1 && saves("jods", "lit-html", "outputTokens") >= 0.15);
+  // This round is too small to keep the claim. It can only end the matter early.
+  if (better.length) console.log(`\nSTOP and drop "best for agents": ${better.join(" and ")} did better`);
+  else if (!sign) console.log('\nSTOP and drop "best for agents": no sign that jods helps more than plain objects');
+  else console.log("\nGO ON with the full round. This one is too small to keep the claim");
+} else if (versions.every(complete)) {
   for (const other of versions.slice(1)) compare("jods", other);
 
   const plain = ahead("jods", "lit-html");
   const byTests = plain >= 10;
   const byTokens =
     plain >= -1 && saves("jods", "lit-html", "outputTokens") >= 0.25 && saves("jods", "lit-html", "tokens") >= 0;
-  const better = ["preact", "react"].filter(
-    (other) =>
-      ahead(other, "jods") >= 5 || (ahead(other, "jods") >= -1 && saves(other, "jods", "outputTokens") >= 0.25)
-  );
-  const unsure = !byTokens && (byTests ? interval("jods", "lit-html")[0] <= 0 : plain > 5);
+  const sureTests = (a, b) => aheadRange(a, b)[0] > 0;
+  const sureTokens = (a, b) => savesRange(a, b)[0] > 0;
+  /** Those that did better than jods, and whether that is more than chance. */
+  const rivals = ["preact", "react"].flatMap((other) => {
+    const tests = ahead(other, "jods") >= 5;
+    const tokens = ahead(other, "jods") >= -1 && saves(other, "jods", "outputTokens") >= 0.25;
+    if (!tests && !tokens) return [];
+    return [{ other, sure: (tests && sureTests(other, "jods")) || (tokens && sureTokens(other, "jods")) }];
+  });
+  const better = rivals.filter(({ sure }) => sure).map(({ other }) => other);
+  const proven = (byTests && sureTests("jods", "lit-html")) || (byTokens && sureTokens("jods", "lit-html"));
+  const unsure = proven ? rivals.length > 0 : byTests || byTokens || plain > 5;
+  // "packing" is saving, undo and two tabs, which only jods has built in.
+  const elsewhere = cells.filter(({ task }) => task !== "packing");
+  const onlyPacking = byTests
+    ? ahead("jods", "lit-html", elsewhere) < 5
+    : 1 - average("jods", of("outputTokens"), elsewhere) / average("lit-html", of("outputTokens"), elsewhere) < 0.1;
   const extended = versions.every((version) => Math.min(...counts(version)) >= 2 * RUNS);
 
   let verdict;
   if (better.length) verdict = `DROP "best for agents": ${better.join(" and ")} did better`;
   else if (unsure && !extended) verdict = "NOT SURE: run five more of everything, once, and look again";
-  else if (unsure || !(byTests || byTokens)) verdict = 'DROP "best for agents", and skip the new core';
+  else if (!proven || unsure) verdict = 'DROP "best for agents", and skip the new core';
   else verdict = `KEEP "best for agents": ${byTests ? "more tests passed" : "fewer tokens"} than with plain objects`;
+  if (verdict.startsWith("KEEP") && onlyPacking) {
+    verdict = 'KEEP it only as "best for agents in apps with saving and undo": without "packing" the lead is gone';
+  }
   console.log(`\n${verdict}`);
 
   const others = versions.slice(1);
