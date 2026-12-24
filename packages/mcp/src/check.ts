@@ -563,9 +563,9 @@ export function checkJodsUsage(
     findings.push({
       severity: "warning",
       rule: "undo-step-per-key",
-      message: "history(store) records every write, so typing makes one undo step per key.",
+      message: "Before jods 4.7, history(store) makes one undo step per key when someone types.",
       suggestion:
-        "Use history(store, { throttleMs: 300 }), and call flush() on blur to end a step.",
+        "From 4.7 on, nothing to change: typed text is one step. Before: history(store, { throttleMs: 300 }), and flush() on blur.",
     });
   }
 

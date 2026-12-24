@@ -91,7 +91,7 @@ export const RULES = [
 ] as const;
 
 const KEYS = "key=${id} on each row.";
-const TYPING = "Undo for typed text: history(store, { throttleMs: 300 }), and flush() on blur.";
+const TYPING = "Undo for typed text: history(store) is enough from 4.7 on. Before: { throttleMs: 300 }, and flush() on blur.";
 
 /** Added to RULES for these roles. */
 export const ROLE_RULES: Record<string, readonly string[]> = {

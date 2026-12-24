@@ -23,6 +23,8 @@ export interface HistoryOptions {
   /**
    * Coalesce rapid store mutations into one history entry per window.
    * `<= 0`, omitted, or non-finite values record immediately and use no timers.
+   * What someone types into a field is then one entry, until a pause of a second
+   * or until anything else is written.
    * When `> 0`, mutations inside the window are held and the latest state is
    * recorded when the window elapses. Navigation (`undo` / `redo` /
    * `travelTo`) and `clear()` flush a pending window first; `destroy()` drops it.
@@ -65,8 +67,8 @@ export interface IHistory<T extends StoreState> {
   /** @deprecated Use `canRedo`. This name goes away in jods 5. */
   readonly canForward: boolean;
   /**
-   * With `throttleMs`: record the open step now, so the next write starts a new
-   * one. Does nothing when no write is waiting.
+   * End the open step now, so the next write starts a new one: typed text, or
+   * the changes that `throttleMs` holds.
    */
   flush(): void;
   clear(): void;

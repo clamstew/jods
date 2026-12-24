@@ -93,7 +93,8 @@ function Counter() {
 ## ¿Qué es un paso? {#steps}
 
 - **Cada escritura es un paso,** también dentro de listas y objetos, como `push()` o `cards[0].title = "New"`.
-- **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para escribir texto. El siguiente cambio empieza un paso nuevo.
+- **El texto que se escribe es un solo paso, desde la 4.7.** El paso termina tras una pausa de un segundo, o cuando se escribe cualquier otra cosa en el store: otro campo, un botón, otra pestaña, `jods/sync`. Pegar en el campo forma parte de él. Un clic, una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición.
+- **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para escribir texto antes de la 4.7, y para valores que cambian solos. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Llámalo cuando un campo pierda el foco.
 - **[`batch()`](./batch) hace un solo paso de varias escrituras,** como mover una tarjeta de una lista a otra.
 - **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Pon en stores distintos lo que no debe deshacerse junto.
