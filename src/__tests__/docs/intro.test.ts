@@ -10,35 +10,42 @@ beforeEach(() => localStorage.clear());
 // The examples in docs/docs/intro.md, in order.
 it("the introduction works as written", async () => {
   const stash: any = store({ acorns: [] as string[], goal: 3 });
+  const add = () => stash.acorns.push("oak");
   class AcornStash extends JodsElement {
     render() {
       return html`
-        <p>${stash.acorns.length} of ${stash.goal}</p>
-        <button @click=${() => stash.acorns.push("oak")}>Add an acorn</button>
+        <p>
+          ${stash.acorns.length}
+          of ${stash.goal}
+        </p>
+        <button @click=${add}>
+          Add an acorn
+        </button>
       `;
     }
   }
   AcornStash.define("acorn-stash");
   const el = document.createElement("acorn-stash");
   document.body.append(el);
-  expect(el.querySelector("p")!.textContent).toBe("0 of 3");
+  const text = () => el.querySelector("p")!.textContent!.trim().replace(/\s+/g, " ");
+  expect(text()).toBe("0 of 3");
 
   stash.missing = computed(() => stash.goal - stash.acorns.length);
   expect(stash.missing).toBe(3);
   el.querySelector("button")!.click();
   expect(stash.missing).toBe(2);
   await Promise.resolve();
-  expect(el.querySelector("p")!.textContent).toBe("1 of 3");
+  expect(text()).toBe("1 of 3");
   expect(json(stash)).toEqual({ acorns: ["oak"], goal: 3, missing: 2 });
   el.remove();
 
   const log = vi.fn();
   onUpdate(stash, () => log(stash.missing));
   persist(stash, "stash");
-  const undo = history(stash);
+  const stashHistory = history(stash);
   stash.goal = 10;
   expect(log.mock.calls.flat()).toEqual([2, 9]);
-  undo.back();
+  stashHistory.back();
   expect(stash.goal).toBe(3);
 });
 
