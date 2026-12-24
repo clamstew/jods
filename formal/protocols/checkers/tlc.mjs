@@ -47,7 +47,7 @@ export function runTlc({ module, cfg, args = [], keep = false }) {
     out = execFileSync(
       process.env.JAVA || "java",
       ["-XX:+UseParallelGC", "-XX:ActiveProcessorCount=2", "-cp", jar(), "tlc2.TLC",
-        "-workers", process.env.TLC_WORKERS || "2", "-deadlock", "-noGenerateSpecTE",
+        "-workers", process.env.TLC_WORKERS || "2", "-deadlock",
         "-metadir", path.join(dir, "states"), "-config", "run.cfg", ...args, `${module}.tla`],
       { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 }
     );
