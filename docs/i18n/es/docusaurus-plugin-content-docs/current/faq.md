@@ -13,7 +13,7 @@ En los ejemplos, `form`, `todos` y los demás son stores creados con `store({ ..
 
 ### ¿Por qué mi elemento no muestra nada? {#nothing-shows}
 
-Lo habitual: el archivo no se importa, falta `define()` o su nombre no lleva guion, `render()` no devuelve nada, o falla porque los datos aún no están. Revisa las [cuatro causas](./guides/web-components#nothing-shows).
+Lo habitual: el archivo no se importa, falta `define()` o su nombre no lleva guion, `render()` no devuelve nada, o falla porque los datos aún no están. Revisa las [cuatro causas](./guides/web-components#nothing-shows), y mira la consola: en desarrollo, jods [nombra ahí algunos errores](./api-reference#development-hints).
 
 ### Añadí un elemento o cambié un valor, y la página no cambió. ¿Por qué? {#no-update}
 
@@ -63,6 +63,8 @@ Una plantilla siempre muestra el texto como texto. Para HTML en el que confías,
 - `render()` devolvió una lista. Ponla en una plantilla: `` return html`${rows}` ``.
 - Escribiste `${user}` en vez de `${user.name}`.
 - Con `const total = computed(...)`, escribe `${total()}`. En un store, `${cart.total}` es correcto.
+
+En desarrollo, la consola [nombra el primer error y el último](./api-reference#development-hints).
 
 ### `aria-expanded=${false}` no está en la página. ¿Por qué? {#aria-false}
 
@@ -272,7 +274,7 @@ class NameField extends JodsElement {
 }
 ```
 
-Con `static shadow`, usa `this.root.querySelector()`. Si el campo está en un componente hijo, usa allí [`onrender()`](./guides/web-components#after-render). El atributo `autofocus` no basta: los navegadores lo ignoran cuando algo en la página ya tiene el foco.
+Con `static shadow`, usa `this.root.querySelector()`. Si el campo está en un componente hijo, usa allí [`onrender()`](./guides/web-components#after-render), y solo una vez: se ejecuta después de cada render. El atributo `autofocus` no basta: los navegadores lo ignoran cuando algo en la página ya tiene el foco.
 
 ### ¿Es seguro mostrar texto escrito por usuarios? {#user-text}
 
@@ -326,7 +328,7 @@ Pon `form.busy = true` antes de la petición y `false` en `finally`, y escribe `
 
 ### ¿Cómo añado deshacer y rehacer? {#add-undo}
 
-`const boardHistory = history(board)` de `jods/history`. Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones, usa `?disabled=${!boardHistory.canUndo}`. [Ejemplo](./time-travel-debugging#undo)
+`const boardHistory = history(board)` de `jods/history`. Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones, usa `?disabled=${!boardHistory.canUndo}`. Desde la 4.6, `const { undo, redo } = history(board)` también funciona. Pero lee `canUndo` y `canRedo` del historial cada vez: una copia no cambia nunca. [Ejemplo](./time-travel-debugging#undo)
 
 ### ¿Cómo hago que escribir rápido sea un solo paso de deshacer? {#undo-typing}
 

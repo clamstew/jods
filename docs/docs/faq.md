@@ -13,7 +13,7 @@ In the examples, `form`, `todos` and so on are stores made with `store({ ... })`
 
 ### Why does my element show nothing at all? {#nothing-shows}
 
-Usually the file is not imported, `define()` is missing or its name has no hyphen, `render()` returns nothing, or it fails on data that is not there yet. Check the [four causes](./guides/web-components#nothing-shows).
+Usually the file is not imported, `define()` is missing or its name has no hyphen, `render()` returns nothing, or it fails on data that is not there yet. Check the [four causes](./guides/web-components#nothing-shows), and look in the console: in development, jods [names some mistakes](./api-reference#development-hints) there.
 
 ### I pushed an item or changed a value, and the page did not change. Why? {#no-update}
 
@@ -63,6 +63,8 @@ A template always shows text as text. For HTML that you trust, set the property:
 - `render()` returned a list. Put it into a template: `` return html`${rows}` ``.
 - You wrote `${user}` instead of `${user.name}`.
 - For `const total = computed(...)`, write `${total()}`. On a store, `${cart.total}` is right.
+
+In development, the console [names the first and the last mistake](./api-reference#development-hints).
 
 ### `aria-expanded=${false}` is not on the page. Why? {#aria-false}
 
@@ -272,7 +274,7 @@ class NameField extends JodsElement {
 }
 ```
 
-With `static shadow`, use `this.root.querySelector()`. For a field in a child component, use [`onrender()`](./guides/web-components#after-render) there. The `autofocus` attribute is not enough: browsers ignore it when something on the page already has the focus.
+With `static shadow`, use `this.root.querySelector()`. For a field in a child component, use [`onrender()`](./guides/web-components#after-render) there, and only once: it runs after each render. The `autofocus` attribute is not enough: browsers ignore it when something on the page already has the focus.
 
 ### Is it safe to show text that users typed? {#user-text}
 
@@ -326,7 +328,7 @@ Set `form.busy = true` before the request and `false` in `finally`, and write ``
 
 ### How do I add undo and redo? {#add-undo}
 
-`const boardHistory = history(board)` from `jods/history`. Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`. [Example](./time-travel-debugging#undo)
+`const boardHistory = history(board)` from `jods/history`. Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`. From 4.6 on, `const { undo, redo } = history(board)` works too. But read `canUndo` and `canRedo` from the history each time: a copy never changes. [Example](./time-travel-debugging#undo)
 
 ### How do I make fast typing one undo step? {#undo-typing}
 

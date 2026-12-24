@@ -13,7 +13,7 @@ Dans les exemples, `form`, `todos` et les autres sont des stores créés avec `s
 
 ### Pourquoi mon élément n'affiche-t-il rien du tout ? {#nothing-shows}
 
-Le plus souvent, le fichier n'est pas importé, `define()` manque ou son nom n'a pas de tiret, `render()` ne renvoie rien, ou il échoue car les données ne sont pas encore là. Vérifiez les [quatre causes](./guides/web-components#nothing-shows).
+Le plus souvent, le fichier n'est pas importé, `define()` manque ou son nom n'a pas de tiret, `render()` ne renvoie rien, ou il échoue car les données ne sont pas encore là. Vérifiez les [quatre causes](./guides/web-components#nothing-shows), et regardez la console : en développement, jods y [nomme certaines erreurs](./api-reference#development-hints).
 
 ### J'ai ajouté un élément ou changé une valeur, et la page n'a pas changé. Pourquoi ? {#no-update}
 
@@ -63,6 +63,8 @@ Un template affiche toujours le texte comme du texte. Pour du HTML de confiance,
 - `render()` a renvoyé une liste. Mettez-la dans un template : `` return html`${rows}` ``.
 - Vous avez écrit `${user}` au lieu de `${user.name}`.
 - Pour `const total = computed(...)`, écrivez `${total()}`. Sur un store, `${cart.total}` est correct.
+
+En développement, la console [nomme la première et la dernière erreur](./api-reference#development-hints).
 
 ### `aria-expanded=${false}` n'est pas dans la page. Pourquoi ? {#aria-false}
 
@@ -272,7 +274,7 @@ class NameField extends JodsElement {
 }
 ```
 
-Avec `static shadow`, utilisez `this.root.querySelector()`. Si le champ est dans un composant enfant, utilisez-y [`onrender()`](./guides/web-components#after-render). L'attribut `autofocus` ne suffit pas : les navigateurs l'ignorent quand quelque chose dans la page a déjà le focus.
+Avec `static shadow`, utilisez `this.root.querySelector()`. Si le champ est dans un composant enfant, utilisez-y [`onrender()`](./guides/web-components#after-render), et une seule fois : il s'exécute après chaque rendu. L'attribut `autofocus` ne suffit pas : les navigateurs l'ignorent quand quelque chose dans la page a déjà le focus.
 
 ### Est-il sûr d'afficher du texte tapé par des utilisateurs ? {#user-text}
 
@@ -326,7 +328,7 @@ Mettez `form.busy = true` avant la requête et `false` dans `finally`, et écriv
 
 ### Comment ajouter annuler et rétablir ? {#add-undo}
 
-`const boardHistory = history(board)` de `jods/history`. Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons, utilisez `?disabled=${!boardHistory.canUndo}`. [Exemple](./time-travel-debugging#undo)
+`const boardHistory = history(board)` de `jods/history`. Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons, utilisez `?disabled=${!boardHistory.canUndo}`. À partir de la 4.6, `const { undo, redo } = history(board)` marche aussi. Mais lisez `canUndo` et `canRedo` dans l'historique à chaque fois : une copie ne change jamais. [Exemple](./time-travel-debugging#undo)
 
 ### Comment faire d'une frappe rapide une seule étape d'annulation ? {#undo-typing}
 
