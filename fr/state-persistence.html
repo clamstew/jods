@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.3250395a.css">
-<script src="/fr/assets/js/runtime~main.76602175.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.2326df77.js" defer="defer"></script>
 <script src="/fr/assets/js/main.3fc55fcf.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -69,12 +69,13 @@
 <li>Si les deux onglets ont modifié la même clé avant que l&#x27;un voie l&#x27;enregistrement de l&#x27;autre, le dernier enregistrement l&#x27;emporte pour toute cette clé. Deux onglets qui ajoutent à la même liste au même moment ne gardent qu&#x27;un des deux éléments.</li>
 <li>Le navigateur ne verrouille pas <code>localStorage</code>. Si deux onglets enregistrent à environ une milliseconde d&#x27;intervalle, par exemple depuis le même minuteur, un des deux enregistrements peut être perdu, même pour des clés différentes. Quand un onglet se ferme ou se recharge avec une modification non enregistrée, cela peut arriver jusqu&#x27;à environ 15 millisecondes d&#x27;intervalle.</li>
 </ul>
-<p>Les clés que <code>include</code> ou <code>exclude</code> écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre <code>version</code>. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.</p>
+<p>Les clés que <code>include</code> ou <code>exclude</code> écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre <code>version</code>. À partir de la 4.6, il copie ces données dans <code>&lt;key&gt;.backup</code> avant son propre prochain enregistrement, sauf s&#x27;il y a déjà une copie. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.</p>
 <p>Avant de l&#x27;utiliser dans une application que l&#x27;on ouvre dans deux onglets :</p>
 <ul>
 <li>Utilisez les mêmes <code>include</code> et <code>exclude</code> dans tous les onglets, ou une autre clé. Une clé qu&#x27;un onglet écarte est retirée du stockage quand cet onglet enregistre, puis de l&#x27;autre onglet.</li>
 <li>Écartez ce qui appartient à un seul onglet, comme l&#x27;élément ouvert ou un indicateur d&#x27;occupation : mettez-le dans <code>exclude</code> ou dans un autre store. Sinon, il suit l&#x27;autre onglet.</li>
 <li>Ne laissez pas chaque onglet insister sur sa propre valeur pour une clé. Les onglets se répondraient sans fin.</li>
+<li>N&#x27;utilisez pas <code>jods/persist/local</code> et <code>jods/sync</code> pour les mêmes clés. Une modification arrive alors dans l&#x27;autre onglet par deux chemins, et une ancienne valeur peut remplacer une plus récente. Utilisez le <code>jods/persist</code> complet avec <code>jods/sync</code> : <code>persist(localStorage, store, { key })</code>.</li>
 <li>Un onglet qui utilise encore jods 4.1 ou plus ancien écrase toute la valeur jusqu&#x27;à ce qu&#x27;il soit fermé ou rechargé. Les clés que seule votre nouvelle version possède sont alors retirées, aussi d&#x27;un nouvel onglet ouvert : un code comme <code>state.settings.font</code> peut y lever une erreur.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="lean-indexeddb-helper">IndexedDB<a href="#lean-indexeddb-helper" class="hash-link" aria-label="Lien direct vers IndexedDB" title="Lien direct vers IndexedDB">​</a></h2>

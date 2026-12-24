@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.bab0563b.css">
-<script src="/es/assets/js/runtime~main.2efe88f0.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.7257191c.js" defer="defer"></script>
 <script src="/es/assets/js/main.b7984bd6.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -69,12 +69,13 @@
 <li>Si ambas pestañas cambiaron la misma clave antes de que una viera el guardado de la otra, gana el último guardado para toda esa clave. Dos pestañas que añaden a la misma lista en el mismo momento conservan solo uno de los dos elementos.</li>
 <li>El navegador no bloquea <code>localStorage</code>. Si dos pestañas guardan con cerca de un milisegundo de diferencia, por ejemplo desde el mismo temporizador, uno de los dos guardados se puede perder, incluso con claves distintas. Cuando una pestaña se cierra o se recarga con un cambio sin guardar, puede pasar con hasta unos 15 milisegundos de diferencia.</li>
 </ul>
-<p>Las claves que <code>include</code> o <code>exclude</code> deja fuera no se comparten. Una pestaña no toma datos guardados con otra <code>version</code>. Si otra pestaña vacía el almacenamiento, esta conserva sus valores y los guarda todos de nuevo en su próximo cambio.</p>
+<p>Las claves que <code>include</code> o <code>exclude</code> deja fuera no se comparten. Una pestaña no toma datos guardados con otra <code>version</code>. Desde la 4.6, copia esos datos a <code>&lt;key&gt;.backup</code> antes de su propio próximo guardado, salvo que ya haya una copia. Si otra pestaña vacía el almacenamiento, esta conserva sus valores y los guarda todos de nuevo en su próximo cambio.</p>
 <p>Antes de usarlo en una app que la gente abre en dos pestañas:</p>
 <ul>
 <li>Usa los mismos <code>include</code> y <code>exclude</code> en todas las pestañas, u otra clave. Una clave que una pestaña deja fuera se quita del almacenamiento cuando esa pestaña guarda, y después de la otra pestaña.</li>
 <li>Deja fuera lo que pertenece a una sola pestaña, como el elemento abierto o un indicador de ocupado: ponlo en <code>exclude</code> o en otro store. Si no, sigue a la otra pestaña.</li>
 <li>No dejes que cada pestaña insista en su propio valor para una clave. Las pestañas se responderían sin fin.</li>
+<li>No uses <code>jods/persist/local</code> y <code>jods/sync</code> para las mismas claves. Un cambio llega entonces a la otra pestaña por dos caminos, y un valor antiguo puede reemplazar a uno más nuevo. Usa el <code>jods/persist</code> completo con <code>jods/sync</code>: <code>persist(localStorage, store, { key })</code>.</li>
 <li>Una pestaña que aún usa jods 4.1 o anterior sobrescribe todo el valor hasta que se cierra o se recarga. Entonces se quitan las claves que solo tiene tu versión nueva, también de una pestaña nueva abierta, así que un código como <code>state.settings.font</code> puede lanzar un error allí.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="lean-indexeddb-helper">IndexedDB<a href="#lean-indexeddb-helper" class="hash-link" aria-label="Enlace directo al IndexedDB" title="Enlace directo al IndexedDB">​</a></h2>

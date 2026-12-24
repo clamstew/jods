@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.3250395a.css">
-<script src="/assets/js/runtime~main.b9d8b6aa.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.7fd474a3.js" defer="defer"></script>
 <script src="/assets/js/main.e205c4cd.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -69,12 +69,13 @@
 <li>If both tabs changed the same key before one saw the other&#x27;s save, the last save wins for that whole key. Two tabs that add to the same list at the same moment keep only one of the two items.</li>
 <li>The browser does not lock <code>localStorage</code>. If two tabs save within about a millisecond of each other, for example from the same timer, one of the two saves can be lost, even for different keys. When a tab closes or reloads with an unsaved change, this can happen up to about 15 milliseconds apart.</li>
 </ul>
-<p>Keys that <code>include</code> or <code>exclude</code> leaves out are not shared. A tab does not take data that was saved with another <code>version</code>. If another tab clears the storage, this tab keeps its values and saves them all again on its next change.</p>
+<p>Keys that <code>include</code> or <code>exclude</code> leaves out are not shared. A tab does not take data that was saved with another <code>version</code>. From 4.6 on, it copies that data to <code>&lt;key&gt;.backup</code> before its own next save, unless there is a backup already. If another tab clears the storage, this tab keeps its values and saves them all again on its next change.</p>
 <p>Before you use it in an app that people open in two tabs:</p>
 <ul>
 <li>Use the same <code>include</code> and <code>exclude</code> in every tab, or another key. A key that one tab leaves out is removed from storage when that tab saves, and then from the other tab.</li>
 <li>Keep out what belongs to one tab, such as the open item or a busy flag: put it in <code>exclude</code> or in another store. Otherwise it follows the other tab.</li>
 <li>Do not let each tab insist on its own value for one key. The tabs would answer each other forever.</li>
+<li>Do not use <code>jods/persist/local</code> and <code>jods/sync</code> for the same keys. A change then reaches the other tab in two ways, and an older value can replace a newer one. Use the full <code>jods/persist</code> with <code>jods/sync</code>: <code>persist(localStorage, store, { key })</code>.</li>
 <li>A tab that still runs jods 4.1 or older overwrites the whole value until it is closed or reloaded. Keys that only your new version has are then removed, also from an open new tab, so code such as <code>state.settings.font</code> can throw there.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="lean-indexeddb-helper">IndexedDB<a href="#lean-indexeddb-helper" class="hash-link" aria-label="Direct link to IndexedDB" title="Direct link to IndexedDB">​</a></h2>

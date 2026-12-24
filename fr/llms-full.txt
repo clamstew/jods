@@ -2065,13 +2065,14 @@ Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` gar
 - Si les deux onglets ont modifié la même clé avant que l'un voie l'enregistrement de l'autre, le dernier enregistrement l'emporte pour toute cette clé. Deux onglets qui ajoutent à la même liste au même moment ne gardent qu'un des deux éléments.
 - Le navigateur ne verrouille pas `localStorage`. Si deux onglets enregistrent à environ une milliseconde d'intervalle, par exemple depuis le même minuteur, un des deux enregistrements peut être perdu, même pour des clés différentes. Quand un onglet se ferme ou se recharge avec une modification non enregistrée, cela peut arriver jusqu'à environ 15 millisecondes d'intervalle.
 
-Les clés que `include` ou `exclude` écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre `version`. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.
+Les clés que `include` ou `exclude` écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre `version`. À partir de la 4.6, il copie ces données dans `<key>.backup` avant son propre prochain enregistrement, sauf s'il y a déjà une copie. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.
 
 Avant de l'utiliser dans une application que l'on ouvre dans deux onglets :
 
 - Utilisez les mêmes `include` et `exclude` dans tous les onglets, ou une autre clé. Une clé qu'un onglet écarte est retirée du stockage quand cet onglet enregistre, puis de l'autre onglet.
 - Écartez ce qui appartient à un seul onglet, comme l'élément ouvert ou un indicateur d'occupation : mettez-le dans `exclude` ou dans un autre store. Sinon, il suit l'autre onglet.
 - Ne laissez pas chaque onglet insister sur sa propre valeur pour une clé. Les onglets se répondraient sans fin.
+- N'utilisez pas `jods/persist/local` et `jods/sync` pour les mêmes clés. Une modification arrive alors dans l'autre onglet par deux chemins, et une ancienne valeur peut remplacer une plus récente. Utilisez le `jods/persist` complet avec `jods/sync` : `persist(localStorage, store, { key })`.
 - Un onglet qui utilise encore jods 4.1 ou plus ancien écrase toute la valeur jusqu'à ce qu'il soit fermé ou rechargé. Les clés que seule votre nouvelle version possède sont alors retirées, aussi d'un nouvel onglet ouvert : un code comme `state.settings.font` peut y lever une erreur.
 
 ### IndexedDB {#lean-indexeddb-helper}
