@@ -888,7 +888,7 @@
     "description": "Web Components point 4, link to the comparison with code written by hand"
   },
   "homepage.element.size": {
-    "message": "9,57 kB con gzip, store incluido.",
+    "message": "9,60 kB con gzip, store incluido.",
     "description": "Gzipped size, under the Web Components buttons"
   },
   "homepage.live.title": {

@@ -84,7 +84,7 @@ export default function JodsElement(): React.ReactElement {
           </div>
           <p className={styles.facts}>
             <Translate id="homepage.element.size" description="Gzipped size, under the Web Components buttons">
-              9.57 kB gzipped, with the store.
+              9.60 kB gzipped, with the store.
             </Translate>
           </p>
         </div>

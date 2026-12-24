@@ -40,7 +40,9 @@ describe("the caret when `.value` changes in the focused field", () => {
       ["hel|lo world", "hel|lo there", "change after it"],
       ["hel|lo", "oh hel|lo", "insert before it"],
       ["hello wo|rld", "wo|rld", "delete before it"],
-      ["hello|", "hello| there", "add at the end"],
+      ["hello|", "hello there|", "at the end, it stays at the end"],
+      ["|", "hello|", "an empty field"],
+      ["|hello|", "|hello| there", "all selected"],
       ["he|llo wo|rld", "oh he|llo wo|rld!", "a selection"],
       ["hel|lo", "HEL|LO", "every letter changes"],
       ["5555|-", "555-5|", "an app that adds dashes"],
@@ -62,6 +64,25 @@ describe("the caret when `.value` changes in the focused field", () => {
       }
     });
   }
+
+  it("typing goes on behind a suggestion that was picked", () => {
+    render(root, views.input("ap"));
+    const el = root.firstElementChild as Field;
+    el.focus();
+    el.setSelectionRange(2, 2);
+    render(root, views.input("apple"));
+    el.setRangeText(" pie", el.selectionStart!, el.selectionEnd!, "end");
+    expect(el.value).toBe("apple pie");
+  });
+
+  it("does not run away when the text changes on both sides", () => {
+    render(root, views.input("The cat sat on a mat. The end"));
+    const el = root.firstElementChild as Field;
+    el.focus();
+    el.setSelectionRange(7, 7);
+    render(root, views.input("he cat sat on a mat. The end!"));
+    expect(Math.abs(el.selectionStart! - 6)).toBeLessThan(5);
+  });
 
   it("leaves the caret alone when the text is the same", () => check("input", "he|llo", "he|llo"));
 

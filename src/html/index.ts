@@ -497,15 +497,22 @@ function setValue(el: any, value: unknown): void {
   const old = el.value;
   const { selectionStart, selectionEnd, selectionDirection } = el;
   el.value = value;
-  // Not every input type has a selection. Without old text there is no letter.
-  if (!old || typeof old !== "string" || selectionStart == null || el.getRootNode().activeElement !== el) return;
+  // Not every input type has a selection. A caret at the end stays at the end.
+  if (
+    typeof old !== "string" ||
+    selectionStart == null ||
+    selectionStart === old.length ||
+    el.getRootNode().activeElement !== el
+  )
+    return;
   const now = el.value;
   const move = (at: number) => {
     if (now.startsWith(old.slice(0, at))) return at;
     if (now.endsWith(old.slice(at))) return now.length - old.length + at;
-    // Changed on both sides, as when an app adds spaces to a number: find each letter.
+    // Changed on both sides, as when an app adds spaces to a number: find each
+    // letter, but only a few places ahead, so the caret does not run away.
     let to = 0;
-    for (let i = 0; i < at; i++) to = now.indexOf(old[i], to) + 1 || to + 1;
+    for (let i = 0; i < at; i++) to += now.slice(to, to + 4).indexOf(old[i]) + 1 || 1;
     return to;
   };
   el.setSelectionRange?.(move(selectionStart), move(selectionEnd), selectionDirection);
@@ -593,7 +600,9 @@ export function render(container: ParentNode, result: HtmlResult): void {
     else
       mountInst(result, isSvgContext(container as Node), (nodes, made) => {
         // A setter may have asked for another template: do not show this one first.
-        if ((busy.get(container) || result).strings !== result.strings) return;
+        // It may have taken nodes from the page, so the next one starts fresh.
+        if ((busy.get(container) || result).strings !== result.strings)
+          return void views.delete(container);
         views.set(container as Node, made);
         container.replaceChildren(...nodes);
       });

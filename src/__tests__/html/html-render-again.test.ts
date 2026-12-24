@@ -79,6 +79,20 @@ describe("a render that starts inside a render of the same container", () => {
     expect(root.textContent).toBe("ac");
   });
 
+  it("keeps a DOM node that a template which is not shown had taken", () => {
+    const node = document.createElement("i");
+    const first = () => render(root, html`<div>${node}</div>`);
+    customElements.define("x-goes-back", class extends HTMLElement {
+      set v(_: unknown) {
+        first();
+      }
+    });
+    first();
+    render(root, html`<div>${node}</div><x-goes-back .v=${1}></x-goes-back>`);
+    expect(root.querySelector("x-goes-back")).toBeNull();
+    expect(root.querySelector("div")!.contains(node)).toBe(true);
+  });
+
   it("another container does not wait", () => {
     const other = document.createElement("div");
     let seen = "";
