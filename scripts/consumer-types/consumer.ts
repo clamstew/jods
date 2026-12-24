@@ -56,7 +56,14 @@ const stop = onUpdate(counter, (state, prev) => {
 });
 
 const counterHistory = history(counter);
-counterHistory.back();
+counterHistory.undo();
+counterHistory.redo();
+const canUndo: boolean = counterHistory.canUndo;
+const canRedo: boolean = counterHistory.canRedo;
+counterHistory.back(); // the old names, until 5.0
+counterHistory.forward();
+const canBack: boolean = counterHistory.canBack;
+const canForward: boolean = counterHistory.canForward;
 const historyIndex: number = counterHistory.getCurrentIndex();
 
 const memory = createMemoryStorage();

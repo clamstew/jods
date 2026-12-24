@@ -1,234 +1,68 @@
 ---
 title: Comparaison
-description: Comment jods se compare aux autres bibliothèques de gestion d'état et de réactivité
+description: jods face aux autres bibliothèques d'état, et quand en choisir une autre
 ---
 
-# 🧠 Comparaison des bibliothèques de gestion d'état
+# 🧠 Comparaison
 
-Ce document compare jods à un éventail de bibliothèques de gestion d'état et de réactivité de l'écosystème React et du JS au sens large. Chaque entrée comprend une brève description, des liens vers son dépôt GitHub, sa documentation officielle et son paquet npm, ainsi qu'une analyse de la façon dont elle s'aligne ou s'écarte des objectifs de jods :
+jods est un store pour le navigateur : vous modifiez un objet ordinaire, et tout ce qui le lit se met à jour. Il a aussi des composants, l'annulation, la sauvegarde et la synchronisation, chacun dans son propre import.
 
-- 🪄 Stores réactifs déclaratifs et portables
-- 🧵 Réactivité fine pilotée par proxies (proxies + signaux)
-- 🧱 Cœur indépendant des frameworks, capable d'alimenter React, Preact, Remix ou des web components
-- 🌐 Instantanés JSON adaptés au SSR et prise en charge de l'hydratation
-- 📡 Primitives de streaming et de sync pour les flux de données du monde réel
-- 🛠️ Ergonomie développeur et DX
+## Lequel vous convient ? {#which}
 
-La surface cœur de jods aujourd'hui comprend `store`, `computed`, `json`, `diff`, les mises à jour fines basées sur les signaux, plus `jods/batch` optionnel, `jods/history` pour le débogage par voyage dans le temps, et des aides de transport comme `jods/stream` (et `sync` / `persist` quand vous en avez besoin).
+| Vous voulez | Un bon choix |
+| --- | --- |
+| Modifier des objets ordinaires, avec ou sans framework | jods, Valtio ou MobX |
+| Des Web Components avec état, annulation et sauvegarde dans une seule bibliothèque | jods |
+| Un très petit store pour React | Zustand ou Jotai |
+| Les valeurs isolées les plus rapides | Preact Signals |
+| Un seul chemin strict pour chaque changement, et un grand écosystème | Redux Toolkit |
+| Des étapes et des règles, comme une commande avec beaucoup d'états | XState |
+| Plusieurs personnes qui écrivent dans le même texte ou la même liste | [Yjs](https://yjs.dev) ou [Automerge](https://automerge.org) |
+| Des pages générées sur un serveur | Votre framework, par exemple React Router. jods peut garder l'état dans le navigateur |
 
----
+jods est jeune, et ce n'est pas le plus petit. Comparez [les tailles](./benchmarks#size) et [la vitesse](./benchmarks).
 
-## 🟥 Redux
+## Les plus proches {#closest}
 
-- GitHub : [reduxjs/redux](https://github.com/reduxjs/redux)
-- Docs : [redux.js.org](https://redux.js.org)
-- npm : [redux](https://www.npmjs.com/package/redux)
+### Valtio
 
-**Description :** Conteneur d'état prévisible pour les apps JavaScript. Un store global, des mises à jour via actions et reducers. Populaire, puissant, riche en boilerplate. 💼
+Avec [Valtio](https://github.com/pmndrs/valtio), vous modifiez aussi un objet ordinaire, y compris ses valeurs imbriquées. Dans React, `useSnapshot()` ne rend un composant que si quelque chose qu'il a lu a changé. `useJods()` rend à chaque changement du store : gardez donc de petits stores dans ce cas.
 
-**Analyse concurrentielle :**
-Redux est éprouvé et capable de SSR, mais il n'est pas réactif (pas de proxies), n'a pas d'intégration de formulaires intégrée, et exige beaucoup de colle manuelle. jods vise à faire plus avec moins : stores proxy mutables, `json()` / `diff()` / `computed()` intégrés, et moins de cérémonie.
+Valtio est plus petit. jods ajoute les composants, l'annulation, la sauvegarde et la synchronisation, et [dans nos tests](./benchmarks#store) il est plus rapide pour copier l'état et pour les valeurs calculées.
 
----
+### MobX
 
-## 🧰 Redux Toolkit
+[MobX](https://github.com/mobxjs/mobx) suit ce que chaque lecteur utilise, comme jods. Il est utilisé depuis de nombreuses années, et il y a plus à apprendre, comme les actions et la façon de rendre une classe observable. Avec jods, il vous faut `store()`, et `computed()` pour les valeurs qui dépendent d'autres.
 
-- GitHub : [reduxjs/redux-toolkit](https://github.com/reduxjs/redux-toolkit)
-- Docs : [redux-toolkit.js.org](https://redux-toolkit.js.org)
-- npm : [@reduxjs/toolkit](https://www.npmjs.com/package/@reduxjs/toolkit)
+### Preact Signals
 
-**Description :** La façon officielle et recommandée d'utiliser Redux. Inclut `createSlice`, Immer, les thunks, et plus. 🚀
+Chaque [Preact Signal](https://github.com/preactjs/signals) contient une valeur, que vous lisez et modifiez avec `.value`. C'est très rapide. Avec jods, vous écrivez `cart.items[0].quantity++` sur un objet ordinaire, et il trouve les lecteurs.
 
-**Analyse concurrentielle :**
-Meilleure DX que Redux vanilla, mais toujours pas réactif par proxies ni piloté par signaux. L'état est fait de données simples, et vous le changez dans des reducers. jods vous laisse changer le store de partout, et il a `diff()`.
+### Zustand
 
----
+[Zustand](https://github.com/pmndrs/zustand) est minuscule et marche aussi sans React. Vous remplacez l'état avec `set()`, en copiant ce qui a changé, et vous choisissez les valeurs avec des sélecteurs. Il a un middleware pour la sauvegarde, et pour le voyage dans le temps avec les Redux DevTools. Avec jods, vous modifiez l'objet lui-même, et il y a un import pour les boutons d'annulation de votre app.
 
-## 🚦 Relay
+### Lit
 
-- GitHub : [facebook/relay](https://github.com/facebook/relay)
-- Docs : [relay.dev](https://relay.dev)
-- npm : [react-relay](https://www.npmjs.com/package/react-relay)
+[Lit](https://lit.dev) sert à créer des composants, comme `jods/element` avec `jods/html`, et les templates se ressemblent. Lit est plus petit, peut refléter les propriétés dans les attributs, et a un paquet expérimental pour le rendu sur un serveur. Dans Lit, vous déclarez chaque propriété qui déclenche un rendu, et vous apportez votre propre store pour l'état partagé. Dans jods, les composants suivent tout store qu'ils lisent. Vous pouvez aussi [utiliser un store jods dans Lit](./guides/web-components-reference#lit).
 
-**Description :** Couche de données GraphQL-first pour React. Déclarative, très axée cache, et étroitement liée à GraphQL. 🧬
+## Autres
 
-**Analyse concurrentielle :**
-Relay est excellent pour GraphQL, mais ne gère pas l'état local général, la synchro de formulaires, ni les loaders/actions hors GraphQL. jods est plus généraliste : un store réactif que vous pouvez brancher sur la couche de données que vous avez déjà.
+| Bibliothèque | Comment elle fonctionne | Face à jods |
+| --- | --- | --- |
+| [Redux Toolkit](https://github.com/reduxjs/redux-toolkit) | Des actions et des reducers, avec Immer. C'est aujourd'hui la façon habituelle d'utiliser [Redux](https://redux.js.org) | Plus d'étapes par changement, et un journal clair de tous. jods n'a pas d'actions |
+| [Jotai](https://github.com/pmndrs/jotai) | De petits atomes à combiner, surtout pour React | jods garde les valeurs liées dans un seul objet |
+| [Recoil](https://github.com/facebookexperimental/Recoil) | Des atomes et des sélecteurs pour React | Son dépôt est archivé. Ne commencez pas une nouvelle app avec lui |
+| [`useState` de React](https://react.dev) | L'état dans un composant | Suffit pour un composant. Prenez un store quand plusieurs partagent l'état |
+| [Svelte](https://svelte.dev) | Des valeurs réactives intégrées au framework | Dans une app Svelte, commencez par ce que Svelte propose |
+| [Hookstate](https://github.com/avkonst/hookstate) | `useState`, étendu à l'état partagé et imbriqué | Pour React seulement |
+| [Effector](https://github.com/effector/effector) | Des événements, des stores et des effets à relier | Plus d'idées à apprendre, et adapté aux flux complexes |
+| [XState](https://github.com/statelyai/xstate) | Des machines à états et des acteurs | Résout un autre problème. Vous pouvez utiliser les deux |
+| [Relay](https://github.com/facebook/relay) | Les données d'un serveur GraphQL | Pour les données du serveur. jods est pour l'état de la page |
+| [RxJS](https://github.com/ReactiveX/rxjs) | Des flux d'événements, avec beaucoup d'opérateurs | Ce n'est pas un store. [`jods/stream`](./streaming) place seulement des événements dans un store |
 
----
+## Sans bibliothèque
 
-## 🦋 Zustand
+Pour un seul petit widget, le navigateur seul est plus léger et plus rapide. Nous avons [écrit les mêmes composants des deux façons](./guides/web-components#by-hand), avec les chiffres.
 
-- GitHub : [pmndrs/zustand](https://github.com/pmndrs/zustand)
-- Docs : [Premiers pas](https://docs.pmnd.rs/zustand/getting-started/introduction)
-- npm : [zustand](https://www.npmjs.com/package/zustand)
-
-**Description :** État global minimal avec des hooks. Très simple, sans boilerplate. 🪶
-
-**Analyse concurrentielle :**
-Excellente DX, re-rendus efficaces, et il marche aussi sans React. `getState()` donne des données simples, et le middleware `devtools` ajoute le voyage dans le temps avec l'extension Redux DevTools. Non inclus : diff, annulation dans votre application et streaming. jods les a, et il est plus gros.
-
----
-
-## 🔮 MobX
-
-- GitHub : [mobxjs/mobx](https://github.com/mobxjs/mobx)
-- Docs : [mobx.js.org](https://mobx.js.org)
-- npm : [mobx](https://www.npmjs.com/package/mobx)
-
-**Description :** État réactif via observables et valeurs calculées. Réactivité transparente. 🧼
-
-**Analyse concurrentielle :**
-Basé sur des proxies comme jods, mais plus lourd et plus « magique ». jods garde une API plus petite (`store`, `computed`, `json`, `diff`, plus `jods/batch` optionnel) et associe les proxies à un runtime de signaux explicite pour les mises à jour fines.
-
----
-
-## 🎭 XState
-
-- GitHub : [statelyai/xstate](https://github.com/statelyai/xstate)
-- Docs : [xstate.js.org/docs](https://xstate.js.org/docs)
-- npm : [xstate](https://www.npmjs.com/package/xstate)
-
-**Description :** Machines à états et acteurs pilotés par événements. Idéal pour les flux de travail et la logique de longue durée. 🎬
-
-**Analyse concurrentielle :**
-Résout un problème différent. Pas de store mutable généraliste, pas de réactivité par proxies, pas d'histoire JSON/diff/history comme jods. Toujours intéressant.
-
----
-
-## ⚛️ React Hooks (`useState` / `useReducer`)
-
-- GitHub : [facebook/react](https://github.com/facebook/react)
-- Docs : [react.dev](https://react.dev)
-- npm : [react](https://www.npmjs.com/package/react)
-
-**Description :** L'original. État local dans les composants fonctions. Parfois, on saupoudre du context par-dessus. 🧂
-
-**Analyse concurrentielle :**
-Convient aux besoins locaux, mais ne passe pas à l'échelle pour un état d'application partagé, réactif et sérialisable. Trop DIY pour les problèmes que jods résout avec `store` + `json` + abonnements.
-
----
-
-## 🧩 Preact Signals
-
-- GitHub : [preactjs/signals](https://github.com/preactjs/signals)
-- Docs : [Guide](https://preactjs.com/guide/v10/signals/)
-- npm : [@preact/signals](https://www.npmjs.com/package/@preact/signals)
-
-**Description :** Réactivité UI fine avec `.value`. Étonnamment puissant. ⚡
-
-**Analyse concurrentielle :**
-Le plus proche en esprit de la couche de signaux de jods, mais orienté UI, et `.value` est maladroit pour les graphes d'objets. jods enveloppe des proxies autour des signaux pour que vous mutiez des objets simples, puis pose des hooks React/Preact (ou des web components) par-dessus.
-
----
-
-## 🔥 Svelte Stores / Runes
-
-- GitHub : [sveltejs/svelte](https://github.com/sveltejs/svelte)
-- Docs : [Déclarations réactives](https://svelte.dev/docs/svelte/stores)
-- npm : [svelte](https://www.npmjs.com/package/svelte)
-
-**Description :** Réactivité pilotée par le compilateur. Pas de virtual DOM. `store.subscribe()` ou `$:` fonctionne tout simplement. 🧙
-
-**Analyse concurrentielle :**
-Formidable dans Svelte, peu portable. jods apporte une ergonomie similaire au JS simple (et aux frameworks qui s'appuient dessus) sans changer d'écosystème.
-
----
-
-## 🌌 Recoil
-
-- GitHub : [facebookexperimental/Recoil](https://github.com/facebookexperimental/Recoil)
-- Docs : [recoiljs.org](https://recoiljs.org)
-- npm : [recoil](https://www.npmjs.com/package/recoil)
-
-**Description :** Atomes et sélecteurs pour un état global borné. Bonne DX, bon pour React. 🌱
-
-**Analyse concurrentielle :**
-Client uniquement. Pas réactif en interne (pas de proxies/signaux). jods est plus large : signaux + proxies, instantanés, diff, history et streaming.
-
----
-
-## 🧪 Jotai
-
-- GitHub : [pmndrs/jotai](https://github.com/pmndrs/jotai)
-- Docs : [jotai.org](https://jotai.org)
-- npm : [jotai](https://www.npmjs.com/package/jotai)
-
-**Description :** Petit état atomique pour React. Hooks + atomes = bonheur. 🧬
-
-**Analyse concurrentielle :**
-Élégant, simple, favorable à React, mais toujours centré sur les atomes React. jods est indépendant des frameworks au cœur et ajoute `json()`, `diff()`, `jods/batch`, `jods/history` et `jods/stream`.
-
----
-
-## 🧭 Effector
-
-- GitHub : [effector/effector](https://github.com/effector/effector)
-- Docs : [effector.dev](https://effector.dev)
-- npm : [effector](https://www.npmjs.com/package/effector)
-
-**Description :** Système d'état FP réactif qui utilise événements et stores. Idéal pour une logique métier complexe. 🧠
-
-**Analyse concurrentielle :**
-Composable et puissant, mais avec un modèle mental plus lourd (événements, effets, stores). Moins accueillant pour les débutants que l'API de jods « mutez l'objet ».
-
----
-
-## 👁️‍🗨️ Valtio
-
-- GitHub : [pmndrs/valtio](https://github.com/pmndrs/valtio)
-- Docs : [valtio.dev](https://valtio.dev)
-- npm : [valtio](https://www.npmjs.com/package/valtio)
-
-**Description :** État réactif via proxies + `useSnapshot`. Suivi automatique et API minimale. 🪞
-
-**Analyse concurrentielle :**
-Le plus proche de jods en interne au premier regard : les deux utilisent des proxies et des API d'apparence mutable. Les architectures divergent d'une façon importante :
-
-Valtio a construit des proxies **sans** système interne de signaux. Il accroche une couche Proxy au modèle traditionnel de re-rendu de React via des **instantanés** (`useSnapshot` / `useSyncExternalStore`). À chaque mutation, Valtio parcourt l'arbre pour produire un nouvel instantané immuable par partage structurel, puis React re-rend quand les propriétés que vous avez lues ont changé. Cela fonctionne bien, mais chaque retouche peut allouer des objets d'instantané intermédiaires, un coût particulièrement élevé pour des arbres très imbriqués ou mis à jour rapidement.
-
-jods associe **proxies et signaux** : une mutation notifie les abonnés via un runtime réactif fin, sans régénérer un instantané immuable complet à chaque changement. Vous avez toujours `json()` quand vous *voulez* un instantané (sérialisation, SSR, débogage), plus `diff()`, `jods/batch`, `jods/history` et `jods/stream` pour le transport. En bref : Valtio est un traducteur malin d'immuabilité pour React ; jods vise à être un vrai runtime réactif sur lequel vous pouvez poser des hooks React, Preact, des intégrations Remix ou des web components.
-
-Note sur la durée de vie provider/ref (issue de la [discussion Valtio dans #47](https://github.com/clamstew/jods/issues/47)) : si l'état Valtio vit dans un ref React sous un provider, il survit au démontage des enfants, mais est détruit quand ce provider se démonte. Une vraie persistance globale implique encore de déclarer le proxy hors de l'arbre. Les stores jods sont par défaut des objets simples au niveau du module (ou autrement possédés), donc leur durée de vie n'est pas liée à un provider React sauf si vous le choisissez.
-
----
-
-## 🧵 Hookstate
-
-- GitHub : [avkonst/hookstate](https://github.com/avkonst/hookstate)
-- Docs : [hookstate.js.org](https://hookstate.js.org)
-- npm : [@hookstate/core](https://www.npmjs.com/package/@hookstate/core)
-
-**Description :** `useState` étendu avec réactivité, plugins et prise en charge globale. 🛠️
-
-**Analyse concurrentielle :**
-Réactivité locale à React puissante ; le support de plugins est appréciable. Mais c'est centré sur React. jods garde le cœur réactif indépendant des frameworks et ajoute instantanés, diff, history et streaming comme pièces de premier rang.
-
----
-
-## 🔁 RxJS
-
-- GitHub : [ReactiveX/rxjs](https://github.com/ReactiveX/rxjs)
-- Docs : [rxjs.dev](https://rxjs.dev)
-- npm : [rxjs](https://www.npmjs.com/package/rxjs)
-
-**Description :** Observables pour l'async et les flux de données. Outil puissant pour les événements. 🧪
-
-**Analyse concurrentielle :**
-Ce n'est pas un store. Ce n'est pas réactif par proxies. Excellent pour les streams. jods ne recoupe que légèrement via `jods/stream`, qui injecte des événements externes dans un store mutable : une histoire de streaming plus étroite et centrée sur le store, plutôt qu'une boîte à outils d'observables complète.
-
----
-
-## 🧠 Résumé
-
-jods occupe un point d'équilibre :
-
-- Réactivité par proxies appuyée sur des signaux
-- Stores déclaratifs et mutables (`store`, `computed`, plus `jods/batch` optionnel)
-- Instantanés et outils de changement de premier rang (`json`, `diff`, `history`)
-- Primitives de transport (`jods/stream`, plus sync/persist)
-- Un petit cœur que vous pouvez piloter depuis React, Preact, Remix ou des [web components](./guides/web-components)
-
-Aucune autre bibliothèque ne combine tout cela de la même façon. D'autres font bien certaines parties. jods vise à les faire ensemble, de façon intuitive.
-
-✨ jods n'est pas seulement un autre enrobage de signaux ou une autre lib de store. C'est un petit runtime réactif à l'ergonomie native JSON, conçu pour que vous composiez la couche UI (hooks, frameworks ou web components) par-dessus sans réécrire votre modèle d'état.
+Quelque chose est faux ou injuste ici ? [Dites-le-nous](https://github.com/clamstew/jods/issues).

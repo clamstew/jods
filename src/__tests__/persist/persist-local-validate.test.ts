@@ -94,3 +94,40 @@ describe("jods/persist/local: validate", () => {
     stop();
   });
 });
+
+describe("jods/persist/local: a tab with another version", () => {
+  const v1 = { version: 1 };
+  const v2 = { version: 2, migrate: (old: any) => ({ items: old.items, moved: true }) };
+
+  it("keeps what a newer version saved as a backup, when an old tab saves", () => {
+    put({ items: ["nap"], version: 1 });
+    const old = open({ items: [] }, v1);
+    const neu = open({ items: [], moved: false }, v2);
+    neu.s.items.push("an hour of work");
+    const newer = stored();
+    expect(newer).toEqual({ items: ["nap", "an hour of work"], moved: true, version: 2 });
+
+    old.s.items.push("click");
+    expect(stored()).toEqual({ items: ["nap", "click"], version: 1 });
+    expect(stored("k.backup")).toEqual(newer);
+    neu.stop();
+    old.stop();
+  });
+
+  it("makes no backup of what was there at the start, and was read or dropped then", () => {
+    put({ items: ["nap"], version: 1 });
+    const moved = open({ items: [] }, v2);
+    dispatchEvent(new Event("pageshow")); // looks at the storage again
+    moved.s.items.push("eat");
+    expect(stored().items).toEqual(["nap", "eat"]);
+    expect(localStorage.getItem("k.backup")).toBeNull();
+    moved.stop();
+
+    const fresh = open({ items: [] }, { version: 3 });
+    dispatchEvent(new Event("pageshow"));
+    fresh.s.items.push("run");
+    expect(stored()).toEqual({ items: ["run"], version: 3 });
+    expect(localStorage.getItem("k.backup")).toBeNull();
+    fresh.stop();
+  });
+});

@@ -9,7 +9,7 @@ Los detalles. ¿Es tu primera vez? Empieza por [Crea Web Components](./web-compo
 
 ## Convenciones compartidas {#shared-idioms}
 
-Decláralas una vez y reutilízalas en todas partes:
+Valen para cada componente:
 
 - **Archivos propios.** Mantén cada clase `JodsElement` en su propio archivo.
 - **Orden de define.** Prefiere `MyEl.define("x-tag")` después del cuerpo de la clase (sin trampas de orden de registro). `define("x-tag", MyEl)` también funciona. Si registras dentro del cuerpo de la clase, coloca `static { this.define("x-tag"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir shadow en nodos DOM que ya están en el documento). En desarrollo (`process.env.NODE_ENV !== "production"`), `jods/element` registra una advertencia. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
@@ -29,13 +29,13 @@ export const todos = store({
   nextId: 2,
 });
 todos.left = computed(
-  () => todos.items.filter((item) => !item.done).length
+  () => todos.items.filter(item => !item.done).length
 );
 ```
 
 ## `jods/html` {#html}
 
-Valor predeterminado recomendado para humanos. Plantillas etiquetadas al estilo Lit. Consulta [Cuándo usar cuál](./web-components#when-to-use-which) para los tamaños.
+La opción por defecto: HTML en una plantilla. Consulta [Cuándo usar cuál](./web-components#when-to-use-which) para los tamaños.
 
 ```js
 // counter-card.ts
@@ -74,7 +74,7 @@ Los arrays hijos se reconcilian **por posición**, salvo que la plantilla de la 
 
 ```js
 html`<ul>
-  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+  ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)}
 </ul>`;
 ```
 
@@ -97,7 +97,7 @@ html`<ul>
 
 ## `jods/h` {#h}
 
-Sustitución más pequeña cuando tú o un agente de código quieren el bundle más pequeño posible. Consulta [Cuándo usar cuál](./web-components#when-to-use-which) para los tamaños. Mantén las clases en sus propios archivos ([Convenciones compartidas](#shared-idioms)).
+Más pequeño que `jods/html`, y da más trabajo al escribir: creas los elementos en `build()` y los cambias en `render()`. Consulta [Cuándo usar cuál](./web-components#when-to-use-which) para los tamaños. Mantén las clases en sus propios archivos ([Convenciones compartidas](#shared-idioms)).
 
 ```js
 // counter-card.ts
@@ -173,6 +173,7 @@ Declara props por instancia con un objeto plano de valores por defecto. Los tipo
 ```js
 // badge-card.ts
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XBadge extends JodsElement {
   static shadow = true;
@@ -186,8 +187,8 @@ class XBadge extends JodsElement {
     user: null,
   };
 
-  render() {
-    this.root.textContent = `${this.label} (${this.maxItems})`;
+  render({ label, maxItems }) {
+    return html`${label} (${maxItems})`;
   }
 }
 XBadge.define("x-badge");
@@ -205,7 +206,7 @@ const badge = document.createElement("x-badge") as XBadge;
 badge.label = "Orders";
 badge.maxItems = 20;
 badge.user = { name: "Pip Hazel" };
-badge.onSelect = (id) => console.log(id);
+badge.onSelect = id => console.log(id);
 ```
 
 En TypeScript, `render({ label }: typeof XBadge.props)` es todo lo que un componente necesita para sí mismo. Si otro código asigna sus props, como arriba, añade dos líneas debajo de la clase. Dan sus tipos a `badge.label` y `this.label`, así que no necesitas campos `declare`:
@@ -228,6 +229,31 @@ export interface XBadge extends Props {}
 ```
 
 Los valores por defecto llevan los tipos, así que escríbelos en listas, objetos y funciones. Si usas typescript-eslint, desactiva `no-unsafe-declaration-merging` y `no-empty-object-type` en los archivos que hacen esto.
+
+Desde la 4.6 hay una forma más corta para una clase que extiende `JodsElement` directamente. No necesita líneas debajo de la clase ni una excepción de lint:
+
+```ts
+export class XBadge extends JodsElement<typeof XBadge.props> {
+  static props = { label: "", maxItems: 10 };
+  render({ label }: XBadge) {
+    return html`${label}`;
+  }
+}
+```
+
+En JavaScript con comprobación de tipos (`// @ts-check`), escríbelo como comentario encima de la clase: `/** @extends {JodsElement<typeof XBadge.props>} */`.
+
+¿TypeScript dice "Base constructor return type 'never'"? Entonces una prop tiene el nombre de una propiedad del navegador pero otro tipo, como `hidden: ""`. Con `title: 5` no hay mensaje, pero `this.title` tiene el tipo `never`. Dale otro nombre a la prop.
+
+Con las dos formas, `document.querySelector("x-badge")` conoce el tipo si añades la etiqueta a `HTMLElementTagNameMap`:
+
+```ts
+declare global {
+  interface HTMLElementTagNameMap {
+    "x-badge": XBadge;
+  }
+}
+```
 
 Coerción para primitivos observados:
 
@@ -257,11 +283,12 @@ Para colecciones mutables o estado reactivo por instancia, prefiere `store()`:
 // list-card.ts
 import { store } from "jods";
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XList extends JodsElement {
   state = store({ items: [] });
-  render() {
-    this.root.textContent = this.state.items.join(",");
+  render({ state }) {
+    return html`${state.items.join(",")}`;
   }
 }
 XList.define("x-list");
@@ -282,8 +309,8 @@ XList.define("x-list");
 ```js
 class XItems extends JodsElement {
   static props = { items: [] };
-  render() {
-    this.root.textContent = this.items.join(",");
+  render({ items }) {
+    return html`${items.join(",")}`;
   }
 }
 const a = new XItems();
@@ -367,8 +394,8 @@ Para theming intencional a través de un límite shadow, usa propiedades persona
 ```js
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
-  render() {
-    this.root.textContent = String(this.state.count);
+  render({ state }) {
+    return html`${state.count}`;
   }
 }
 ```
@@ -382,15 +409,18 @@ disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
+Desde la 4.6, `onrender()` se ejecuta justo después de cada render, antes de que el navegador pinte. Se omite si `render()` lanza un error, un error en él se registra en la consola, y un bucle de escrituras en el store se detiene tras 8 renders. [Ejemplo](./web-components#after-render).
+
 ## Varios stores {#several-stores}
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```
@@ -403,12 +433,13 @@ Las declaraciones explícitas `store` / `stores` siguen admitidas:
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   stores = [counter, todos];
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```
@@ -524,6 +555,8 @@ NavLinks.define("nav-links");
 - **El HTML incorrecto se queda.** Si el servidor escribió "Invitado" y el store dice "Ada", la página dice "Invitado".
 
 El primer cambio reemplaza todos los elementos, así que se pierde el foco.
+
+Con esta opción, `onrender()` (desde la 4.6) se ejecuta la primera vez antes de `onconnect()`, y entonces ve el HTML del servidor.
 
 **Las reglas exactas.** En la primera conexión, cuando el root de renderizado ya tiene un `firstElementChild` antes de que corra `build()`, aún no se ha confirmado ninguna plantilla `html` y la conexión no está sucia, `render()` sigue ejecutándose para que el auto-seguimiento registre lecturas del store, pero el resultado `html` no se confirma. Los shells vacíos solo con espacios en blanco siguen renderizando de inmediato, incluso si `build()` añade un hijo. Los atributos del parser y de `innerHTML` no ensucian la hidratación. Las escrituras de props antes de conectar, `setAttribute()` programático, actualizaciones de atributo, prop o store en `onconnect()`, y cualquier reconexión confirman DOM fresco. Un `onconnect()` solo de listeners mantiene el árbol estático. El siguiente pintado (mutación del `store`, cambio de prop o atributo, o `this.update()`) confirma el `html` una vez; luego las actualizaciones parchean in situ. Sin `static hydrate = true`, la conexión sigue reemplazando el markup estático de inmediato.
 
