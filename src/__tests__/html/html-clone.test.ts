@@ -247,7 +247,7 @@ describe("jods/html template clones", () => {
       expect(log.slice(2)).toEqual(["connected attr=one"]);
     });
 
-    it("sets every row of a nested list before any of them connects", () => {
+    it("sets each row of a nested list before that row connects", () => {
       const { log, tag } = defineProbe();
       const item = probeView(tag);
       const view = (ns: number[]) => html`<div>${ns.map((n) => item("a" + n, n))}</div>`;
@@ -255,11 +255,80 @@ describe("jods/html template clones", () => {
       expect(log).toEqual([
         "construct connected=false own=false attr=null",
         "set v=1",
+        "connected attr=a1",
         "construct connected=false own=false attr=null",
         "set v=2",
-        "connected attr=a1",
         "connected attr=a2",
       ]);
+    });
+
+    it("binds the right nodes when an element fills itself during its upgrade", () => {
+      let clicks = 0;
+      customElements.define("fills-on-attr", class extends HTMLElement {
+        static observedAttributes = ["name"];
+        attributeChangedCallback() {
+          this.innerHTML = "<svg><path></path></svg>";
+        }
+      });
+      customElements.define("fills-on-new", class extends HTMLElement {
+        constructor() {
+          super();
+          this.append(document.createElement("b"), document.createElement("i"));
+        }
+      });
+      const view = (title: string, text: string) => html`
+        <button><fills-on-attr name="check"></fills-on-attr> ${text}</button>
+        <fills-on-new></fills-on-new>
+        <p title=${title}>${text}</p><span @click=${() => clicks++}>x</span>`;
+      for (const [title, text] of [["a", "one"], ["b", "two"]]) {
+        render(root, view(title, text));
+        expect(root.querySelector("p")!.outerHTML.replace(/<!--.*?-->/g, "")).toBe(
+          `<p title="${title}">${text}</p>`
+        );
+        expect(root.querySelector("button")!.textContent).toBe(" " + text);
+        expect(root.querySelector("b")!.title).toBe("");
+      }
+      root.querySelector("span")!.click();
+      expect(clicks).toBe(1);
+    });
+
+    it("updates in place when a setter renders the same container again", () => {
+      let draws = 0;
+      let built = 0;
+      let state = "no";
+      customElements.define("draws-again", class extends HTMLElement {
+        constructor() {
+          super();
+          built++;
+        }
+        set v(_: unknown) {
+          if (state === "no") {
+            state = "yes";
+            draw();
+          }
+        }
+      });
+      const draw = () => {
+        if (++draws > 5) throw new Error("loop");
+        render(root, html`<draws-again .v=${1}></draws-again><p>${state}</p>`);
+      };
+      draw();
+      expect([draws, built]).toEqual([2, 1]);
+      expect(root.children).toHaveLength(2);
+    });
+
+    it("mounts again after a setter threw during the first render", () => {
+      let bad = true;
+      customElements.define("throws-once", class extends HTMLElement {
+        set v(_: unknown) {
+          if (bad) throw new Error("bad");
+        }
+      });
+      const view = () => html`<throws-once .v=${1}></throws-once><p>ok</p>`;
+      expect(() => render(root, view())).toThrow("bad");
+      bad = false;
+      render(root, view());
+      expect(root.querySelector("p")!.textContent).toBe("ok");
     });
   });
 });

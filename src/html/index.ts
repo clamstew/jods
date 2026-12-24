@@ -78,6 +78,7 @@ type Inst = {
   parts: PartInst[];
   key?: unknown;
   tops?: Map<Node, PartInst>; // tops: start marker to part, for holes at the root
+  m?: boolean; // m: its first values are being set, so it may not be in the page yet
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -430,19 +431,23 @@ function parse(c: Compiled, svg: boolean): Proto {
 }
 
 /**
- * Clone a parsed call site, bind its parts and set its values, then hand the
- * nodes to `insert`. importNode() upgrades custom elements, so their setters
- * run and their first render already has its props.
+ * Clone a parsed call site, bind its parts, set its values, and hand the nodes
+ * to `insert`. `made` gets the instance before any value is set, because a
+ * setter may render again.
+ *
+ * With a component in the markup, values come before `insert`, so its first
+ * render already has its props. Other templates go into the page first.
  */
 function mountInst(
   result: HtmlResult,
   svg: boolean,
-  insert: (...nodes: Node[]) => void
+  insert: (...nodes: Node[]) => void,
+  made?: (inst: Inst) => void
 ): Inst {
   const c = getCompiled(result.strings);
   const cache = c.tpl || (c.tpl = []);
   const proto = cache[+svg] || (cache[+svg] = parse(c, svg));
-  const root = document.importNode(proto.root, true);
+  const root = proto.root.cloneNode(true);
   const found: (Node | null)[] = []; // found: clone nodes by position
   const w = walkFrom(root);
   for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
@@ -471,10 +476,26 @@ function mountInst(
       (tops ||= new Map()).set(node!, inst);
     }
   }
-  const inst = { strings: result.strings, nodes, parts, tops };
-  commitInst(inst, result.values);
-  // An SVG template is parsed inside an <svg>; any other root is a fragment.
-  insert(...(root.nodeType === 1 ? Array.from(root.childNodes) : [root]));
+  const inst: Inst = { strings: result.strings, nodes, parts, tops, m: true };
+  made?.(inst);
+  const early = /<\w+-/.test(c.markup);
+  try {
+    if (early) {
+      // Upgrade after the nodes are found: an element may add children of its
+      // own as soon as it is upgraded. linkedom upgrades in cloneNode() instead.
+      if (document.adoptNode) {
+        document.adoptNode(root);
+        (customElements as any).initialize?.(root); // or Chrome skips <foreignObject>
+        customElements.upgrade(root);
+      }
+      commitInst(inst, result.values);
+    }
+    // An SVG template is parsed inside an <svg>; any other root is a fragment.
+    insert(...(root.nodeType === 1 ? nodes : [root]));
+    if (!early) commitInst(inst, result.values);
+  } finally {
+    inst.m = false;
+  }
   return inst;
 }
 
@@ -620,83 +641,41 @@ function attrText(v: unknown): string {
 }
 
 function commitInst(inst: Inst, values: readonly unknown[]): void {
-  const parts = inst.parts;
-  for (let p = 0; p < parts.length; p++) {
-    const part = parts[p];
-    if (part.t === 3) continue;
-    if (part.t !== 0 && !part.el) continue;
-    if (part.t === 0) {
-      const v = values[part.i];
-      if (part.prev === v) continue;
-      part.prev = v;
-      commitChild(part, v);
-      continue;
-    }
-    if (part.t === 1) {
-      const el = part.el!;
-      const name = part.c.name;
-      if (part.c.whole) {
-        const v = values[part.i];
-        if (part.prev === v) continue;
+  // Properties go last: `.value` of a <select> needs its options.
+  for (let late = 0; late < 2; late++) {
+    for (const part of inst.parts) {
+      const { t, c } = part;
+      const el = part.el as any;
+      if (+(t === 3) !== late || (t && !el)) continue;
+      const { name, strs } = c;
+      const prev = part.prev as unknown[];
+      let v = values[part.i];
+      if (late) {
+        if (el[name] !== v) el[name] = v;
+      } else if (t === 1 && !c.whole) {
+        const all = c.holes.map((h) => values[h]);
+        if (prev === NO_VAL || all.some((x, h) => x !== prev[h])) {
+          part.prev = all;
+          el.setAttribute(name, strs.reduce((out, str, h) => out + attrText(all[h - 1]) + str));
+        }
+      } else if (prev !== v) {
         part.prev = v;
-        if (v == null || v === false) el.removeAttribute(name);
-        else el.setAttribute(name, v === true ? "" : String(v));
-      } else {
-        const holes = part.c.holes;
-        const strs = part.c.strs;
-        let same = part.prev !== NO_VAL;
-        if (same) {
-          const prevH = part.prev as unknown[];
-          for (let h = 0; h < holes.length; h++) {
-            if (prevH[h] !== values[holes[h]]) {
-              same = false;
-              break;
-            }
+        if (!t) commitChild(part, v);
+        else if (t === 4) {
+          // The part itself is the listener and calls the current handler, so a
+          // new inline function each render costs no DOM call.
+          const handler = typeof v === "function" ? (v as EventListener) : null;
+          if (!handler !== !part.handler) {
+            el[handler ? "addEventListener" : "removeEventListener"](name, part);
           }
+          part.handler = handler;
+        } else {
+          if (t === 2) v = !!v;
+          if (v == null || v === false) el.removeAttribute(name);
+          else el.setAttribute(name, v === true ? "" : String(v));
         }
-        if (same) continue;
-        const snap: unknown[] = [];
-        let out = strs[0];
-        for (let h = 0; h < holes.length; h++) {
-          const hv = values[holes[h]];
-          snap.push(hv);
-          out += attrText(hv) + strs[h + 1];
-        }
-        part.prev = snap;
-        el.setAttribute(name, out);
       }
-      continue;
     }
-    if (part.t === 2) {
-      const v = values[part.i];
-      if (part.prev === v) continue;
-      part.prev = v;
-      if (v) part.el!.setAttribute(part.c.name, "");
-      else part.el!.removeAttribute(part.c.name);
-      continue;
-    }
-    // Events: the part itself is the listener and calls the current handler,
-    // so a new inline function each render costs no DOM call.
-    const v = values[part.i];
-    if (part.prev === v) continue;
-    part.prev = v;
-    const handler = typeof v === "function" ? (v as EventListener) : null;
-    if (!handler !== !part.handler) {
-      part.el![handler ? "addEventListener" : "removeEventListener"](
-        part.c.name,
-        part
-      );
-    }
-    part.handler = handler;
-  }
-
-  for (let p = 0; p < parts.length; p++) {
-    const part = parts[p];
-    if (part.t !== 3 || !part.el) continue;
-    const v = values[part.i];
-    const el = part.el as any;
-    const name = part.c.name;
-    if (el[name] !== v) el[name] = v;
   }
 }
 
@@ -723,16 +702,17 @@ export function render(container: ParentNode, result: HtmlResult): void {
   let inst = views.get(container as Node);
   const detached =
     inst &&
+    !inst.m &&
     (inst.nodes.length
       ? inst.nodes.some((n) => n.parentNode !== container)
       : container.childNodes.length);
 
   if (!inst || inst.strings !== result.strings || detached) {
-    views.set(
-      container as Node,
-      mountInst(result, isSvgContext(container as Node), (...nodes) =>
-        container.replaceChildren(...nodes)
-      )
+    mountInst(
+      result,
+      isSvgContext(container as Node),
+      (...nodes) => container.replaceChildren(...nodes),
+      (made) => views.set(container as Node, made)
     );
   } else commitInst(inst, result.values);
 }

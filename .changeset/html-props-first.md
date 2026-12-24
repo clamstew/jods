@@ -2,6 +2,6 @@
 "jods": major
 ---
 
-`jods/html`: a component in a template has its attributes and properties before it is added to the page. A `JodsElement` child renders once when it appears, with its props. It used to render first with its defaults, then again.
+`jods/html`: a component in a template has its props before its first render. `<user-card .user=${user}>` used to render once without `user`, and then again with it.
 
-**Breaking:** custom elements in a template are created before they are connected, and `connectedCallback()` runs after their values are set.
+**Breaking:** when a template contains a custom element, its values are set before the template goes into the page. So `connectedCallback()` runs after the values are set, and a property that only works in the page, such as `.scrollTop`, has no effect on the first render of such a template. Templates without custom elements work as before.
