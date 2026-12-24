@@ -1,0 +1,13 @@
+diff --git a/vite.config.ts b/vite.config.ts
+index ea7eb34..3d3e81a 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -54,7 +54,7 @@ export default defineConfig(({ command }) => ({
+     },
+     rollupOptions: {
+       output: {
+-        exports: "named",
++        exports: "named", generatedCode: "es2015",
+         // Keep subscriber-bag in its own chunk so element.dev can share it.
+         manualChunks(id) {
+           if (id.replace(/\\/g, "/").includes("/core/store/subscriber-bag"))

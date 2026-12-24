@@ -43,3 +43,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [35](35-element-only-the-kebab-case-name-of-an-attribute.patch) | element: only the kebab-case name of an attribute | -5 | camel-case attributes in HTML stop working | `07cdac248` |
 | [36](36-element-observedattributes-without-a-setter.patch) | element: `observedAttributes` without a setter | -26 | a class can no longer set it (breaking) | `07cdac248` |
 | [37](37-rollup-smallest-tree-shaking-preset.patch) | Rollup: smallest tree-shaking preset | +3 | larger | `07cdac248` |
+| [38](38-rollup-compact-output.patch) | Rollup: compact output | 0 | no gain | `07cdac248` |
