@@ -104,27 +104,6 @@
     "message": "Already have an app?",
     "description": "Title of the frameworks section"
   },
-  "homepage.demo.title": {
-    "message": "🚀 Try jods {gradientText}live{/gradientText} 🧑‍💻",
-    "description": "Interactive demo section title"
-  },
-  "homepage.demo.title.prefix": {
-    "message": "Try jods "
-  },
-  "homepage.demo.title.gradient": {
-    "message": "live"
-  },
-  "homepage.demo.title.suffix": {
-    "message": " 🧑‍💻"
-  },
-  "homepage.demo.tagline": {
-    "message": "Simple. Reactive. Powerful.",
-    "description": "Interactive demo tagline"
-  },
-  "homepage.demo.screenreader_text": {
-    "message": "Edit the values below and see how jods reactively updates with the built-in reactive state system",
-    "description": "Hidden text for screen readers explaining the demo"
-  },
   "homepage.element.cta": {
     "message": "Build a component",
     "description": "Button to the Web Components guide"
@@ -625,18 +604,6 @@
     "message": "Tags",
     "description": "The title of the tag list page"
   },
-  "homepage.demo.counter.example.counter": {
-    "message": "counter",
-    "description": "Translation for 'counter' in Counter example"
-  },
-  "homepage.demo.counter.example.count": {
-    "message": "Count",
-    "description": "Translation for 'Count' in Counter example"
-  },
-  "homepage.demo.counter.example.property.count": {
-    "message": "count",
-    "description": "Translation for the count property name in Counter example"
-  },
   "homepage.duck.drag": {
     "message": "Drag to turn us",
     "description": "Small hint on the 3D mascots: drag to turn them"
@@ -784,5 +751,57 @@
   "homepage.element.size": {
     "message": "9.53 kB gzipped, with the store.",
     "description": "Gzipped size, under the Web Components buttons"
+  },
+  "homepage.live.title": {
+    "message": "A list you can undo",
+    "description": "Title of the live list section"
+  },
+  "homepage.live.lead": {
+    "message": "Each row shows its part of the store. What you change lights up.",
+    "description": "Line under the title of the live list section"
+  },
+  "homepage.live.state": {
+    "message": "This file is all of its state. {history} records each change, and Undo calls {back}.",
+    "description": "Beside the code of the live list. {history} and {back} are code"
+  },
+  "homepage.live.cta": {
+    "message": "Try it in your project",
+    "description": "Button from the live list to the quickstart"
+  },
+  "homepage.live.source": {
+    "message": "See the list's code",
+    "description": "Link to the source file of the live list on GitHub"
+  },
+  "homepage.live.first": {
+    "message": "Hide acorns",
+    "description": "First to-do of the squirrel in the live list"
+  },
+  "homepage.live.second": {
+    "message": "Remember where",
+    "description": "Second to-do of the squirrel in the live list"
+  },
+  "homepage.live.left": {
+    "message": "{n} left",
+    "description": "How many to-dos are not done. {n} is a number, 0 or more"
+  },
+  "homepage.live.new": {
+    "message": "New to-do",
+    "description": "Label of the text field in the live list"
+  },
+  "homepage.live.add": {
+    "message": "Add",
+    "description": "Button that adds a to-do"
+  },
+  "homepage.live.remove": {
+    "message": "Remove: {text}",
+    "description": "Button that removes a to-do, for screen readers. {text} is the to-do"
+  },
+  "homepage.live.undo": {
+    "message": "Undo",
+    "description": "Button that takes back the last change"
+  },
+  "homepage.live.redo": {
+    "message": "Redo",
+    "description": "Button that repeats the change that was taken back"
   }
 }

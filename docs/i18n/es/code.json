@@ -92,38 +92,6 @@
     "message": "🖥️ Integración con Servidor",
     "description": "Server integration feature in comparison table"
   },
-  "homepage.demo.counter.example.counter": {
-    "message": "contador",
-    "description": "Spanish translation for 'counter' in Counter example"
-  },
-  "homepage.demo.counter.example.count": {
-    "message": "Contador",
-    "description": "Spanish translation for 'Count' in Counter example"
-  },
-  "homepage.demo.counter.example.property.count": {
-    "message": "cuenta",
-    "description": "Spanish translation for the count property name in Counter example"
-  },
-  "homepage.demo.title.prefix": {
-    "message": "Prueba jods ",
-    "description": "First part of interactive demo section title"
-  },
-  "homepage.demo.title.gradient": {
-    "message": "en vivo",
-    "description": "Gradient part of interactive demo section title"
-  },
-  "homepage.demo.title.suffix": {
-    "message": " 🧑‍💻",
-    "description": "Last part of interactive demo section title"
-  },
-  "homepage.demo.tagline": {
-    "message": "Simple. Reactivo. Potente.",
-    "description": "Interactive demo tagline"
-  },
-  "homepage.demo.screenreader_text": {
-    "message": "Edita los valores a continuación y observa cómo jods se actualiza de forma reactiva con el sistema de estado reactivo integrado",
-    "description": "Hidden text for screen readers explaining the demo"
-  },
   "homepage.element.cta": {
     "message": "Crea un componente",
     "description": "Button to the Web Components guide"
@@ -767,10 +735,6 @@
     "message": "Cómo jods {gradientText}se compara{/gradientText} 📊",
     "description": "Title of the comparison table section"
   },
-  "homepage.demo.title": {
-    "message": "🚀 Prueba jods {gradientText}en vivo{/gradientText} 🧑‍💻",
-    "description": "Título de la demo interactiva"
-  },
   "homepage.features.title": {
     "message": "Cuando necesitas más",
     "description": "Title above the feature cards"
@@ -926,5 +890,57 @@
   "homepage.element.size": {
     "message": "9,53 kB con gzip, store incluido.",
     "description": "Gzipped size, under the Web Components buttons"
+  },
+  "homepage.live.title": {
+    "message": "Una lista que puedes deshacer",
+    "description": "Title of the live list section"
+  },
+  "homepage.live.lead": {
+    "message": "Cada fila muestra su parte del store. Lo que cambias se ilumina.",
+    "description": "Line under the title of the live list section"
+  },
+  "homepage.live.state": {
+    "message": "Este archivo es todo su estado. {history} registra cada cambio, y Deshacer llama a {back}.",
+    "description": "Beside the code of the live list. {history} and {back} are code"
+  },
+  "homepage.live.cta": {
+    "message": "Pruébalo en tu proyecto",
+    "description": "Button from the live list to the quickstart"
+  },
+  "homepage.live.source": {
+    "message": "Ver el código de la lista",
+    "description": "Link to the source file of the live list on GitHub"
+  },
+  "homepage.live.first": {
+    "message": "Esconder bellotas",
+    "description": "First to-do of the squirrel in the live list"
+  },
+  "homepage.live.second": {
+    "message": "Recordar dónde",
+    "description": "Second to-do of the squirrel in the live list"
+  },
+  "homepage.live.left": {
+    "message": "Pendientes: {n}",
+    "description": "How many to-dos are not done. {n} is a number, 0 or more"
+  },
+  "homepage.live.new": {
+    "message": "Nueva tarea",
+    "description": "Label of the text field in the live list"
+  },
+  "homepage.live.add": {
+    "message": "Añadir",
+    "description": "Button that adds a to-do"
+  },
+  "homepage.live.remove": {
+    "message": "Quitar: {text}",
+    "description": "Button that removes a to-do, for screen readers. {text} is the to-do"
+  },
+  "homepage.live.undo": {
+    "message": "Deshacer",
+    "description": "Button that takes back the last change"
+  },
+  "homepage.live.redo": {
+    "message": "Rehacer",
+    "description": "Button that repeats the change that was taken back"
   }
 }

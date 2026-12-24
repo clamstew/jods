@@ -63,10 +63,6 @@
   --code-fn: #9a3412;
   --code-num: #7c3aed;
 
-  /* Status */
-  --live-bg: #dcfce7;
-  --live-text: #166534;
-
   /* Tables & footer */
   --table-head-bg: #0f5f73;
   --table-head-text: #ffffff;
@@ -151,9 +147,6 @@ html[data-theme="dark"] {
   --code-str: #bef264;
   --code-fn: #fdba74;
   --code-num: #c4b5fd;
-
-  --live-bg: #14532d;
-  --live-text: #bbf7d0;
 
   --table-head-bg: #155e70;
   --table-head-text: #ffffff;

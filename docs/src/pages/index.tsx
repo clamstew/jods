@@ -5,7 +5,7 @@ import HomepageHero from "@site/src/components/HomepageHero";
 import JodsElement from "@site/src/components/JodsElement";
 import FrameworkShowcase from "@site/src/components/FrameworkShowcase";
 import FeatureHighlights from "@site/src/components/FeatureHighlights";
-import InteractiveDemo from "@site/src/components/InteractiveDemo";
+import LiveList from "@site/src/components/LiveList";
 import ComparisonTable from "@site/src/components/ComparisonTable";
 
 export default function Home(): React.ReactElement {
@@ -26,7 +26,7 @@ export default function Home(): React.ReactElement {
       <JodsElement />
       <FrameworkShowcase />
       <FeatureHighlights />
-      <InteractiveDemo />
+      <LiveList />
       <ComparisonTable />
     </Layout>
   );
