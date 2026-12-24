@@ -27,3 +27,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [19](19-firsterror-without-a-const.patch) | `firstError ??=` without a const | +22 | larger, and it would skip calls | `07cdac248` |
 | [20](20-getstate-subscribe-in-one-object-per-store.patch) | `getState`, `subscribe`, … in one object per store | +2 | larger | `07cdac248` |
 | [21](21-html-results-of-functions-in-one-path.patch) | html(): results of functions in one path | 0 | no gain | `07cdac248` |
+| [22](22-html-one-node-field-per-part.patch) | html: one node field per part | -8 | -3 on the later code | `07cdac248` |

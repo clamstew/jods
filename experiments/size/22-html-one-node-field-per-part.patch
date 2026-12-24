@@ -1,0 +1,43 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..e3c7b3d 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -307,12 +307,9 @@ function mountInst(
+     const part = c.parts[p];
+     const node = found[at[p * 2]];
+     const inst: PartInst = {
+-      t: part.t,
+-      i: part.i,
+       c: part as AttrPart,
+       prev: NO_VAL,
+-      el: node as Element,
+-      start: node as Comment,
++      el: node as any,
+       end: found[at[p * 2 + 1]] as Comment,
+       slots: [],
+       handler: null,
+@@ -390,7 +387,7 @@ function eachNode(slot: Slot, fn: (node: Node) => void): void {
+ }
+ 
+ function commitChild(part: PartInst, value: unknown): void {
+-  const { start, end } = part;
++  const { el: start, end } = part as any;
+   const parent = start?.parentNode;
+   if (!parent || !end) return;
+   const items: unknown[] = [];
+@@ -526,12 +523,13 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
+   // Properties go last: `.value` of a <select> needs its options.
+   for (let late = 0; late < 2; late++) {
+     for (const part of inst.parts) {
+-      const { t, c } = part;
++      const { c } = part;
++      const t = c.t as number;
+       const el = part.el as any;
+       if (+(t === 3) !== late || (t && !el)) continue;
+       const { name, strs } = c;
+       const prev = part.prev as unknown[];
+-      let v = values[part.i];
++      let v = values[c.i];
+       if (late) {
+         if (el[name] !== v) {
+           if (name === "value") setValue(el, v);
