@@ -13,7 +13,7 @@ En los ejemplos, `form`, `todos` y los demás son stores creados con `store({ ..
 
 ### ¿Por qué mi elemento no muestra nada? {#nothing-shows}
 
-Revisa en este orden: el archivo se importa en la página, `define("user-card")` se ejecuta y el nombre lleva un guion, `render()` devuelve de verdad la plantilla, y la consola no muestra ningún error. El error habitual son datos que aún no están: escribe `user?.name`. [Más](./guides/web-components#nothing-shows)
+Lo habitual: el archivo no se importa, falta `define()` o su nombre no lleva guion, `render()` no devuelve nada, o falla porque los datos aún no están. Revisa las [cuatro causas](./guides/web-components#nothing-shows).
 
 ### Añadí un elemento o cambié un valor, y la página no cambió. ¿Por qué? {#no-update}
 
@@ -21,13 +21,13 @@ Seguramente cambiaste algo que no es el store:
 
 - **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente.
 - **El objeto que metiste:** después de `store.items.push(item)`, cambia `store.items.at(-1).done`, no `item.done`.
-- **Una lista en `static props`:** asigna una nueva, `card.items = [...card.items, x]`.
+- **Una lista en `static props` que no viene de un store:** asigna una nueva, `card.items = [...card.items, x]`. Con una lista de un store, usa `card.items.push(x)`.
 - **Un `Date`, `Map`, `Set` o una instancia de clase:** pon uno nuevo.
 - **En React:** escribe en el store, no en lo que devolvió `useJods()`. [Más](./guides/framework-integrations#troubleshooting)
 
 ### Saqué un valor a una variable y ahora nunca cambia. ¿Por qué? {#variable-never-changes}
 
-Un texto, un número o un booleano en una variable es una copia. Después de `const { count } = app`, `count` se queda como estaba. Lee `app.count` dentro de `render()` o `computed()`. Un objeto, como `const user = app.user`, sigue conectado hasta que alguien pone otro objeto ahí. [Más](./fine-grained-reactivity)
+Un texto, un número o un booleano en una variable es una copia. Lee `app.count` donde lo necesites, dentro de `render()` o `computed()`. [Más, también sobre objetos](./fine-grained-reactivity)
 
 ### Mi componente no sigue al store. ¿Por qué? {#component-does-not-follow}
 
@@ -56,13 +56,17 @@ El primer render en el navegador debe mostrar lo mismo que el servidor. Los dato
 
 ### Mi HTML aparece como texto, con las etiquetas a la vista. ¿Cómo lo muestro como HTML? {#html-as-text}
 
-Una plantilla siempre muestra el texto como texto. Para HTML en el que confías, como tu propio Markdown, pon la propiedad: `` html`<div .innerHTML=${article.html}></div>` ``. El texto de otras personas debe pasar antes por un limpiador como [DOMPurify](https://github.com/cure53/DOMPurify).
+Una plantilla siempre muestra el texto como texto. Para HTML en el que confías, pon la propiedad: `.innerHTML=${article.html}`. Limpia antes el texto de otras personas. [Ejemplo](./guides/web-components)
 
 ### La página muestra "[object Object]" o el código de una función. ¿Por qué? {#object-object}
 
 - `render()` devolvió una lista. Ponla en una plantilla: `` return html`${rows}` ``.
 - Escribiste `${user}` en vez de `${user.name}`.
 - Con `const total = computed(...)`, escribe `${total()}`. En un store, `${cart.total}` es correcto.
+
+### `aria-expanded=${false}` no está en la página. ¿Por qué? {#aria-false}
+
+`false` quita un atributo, y `true` lo pone con un texto vacío. Un atributo `aria-` necesita la palabra, así que escribe `` aria-expanded=${String(menu.open)} ``. [Todos los tipos de valores](./guides/web-components-reference#html)
 
 ### El texto que escribí desaparece. ¿Por qué? {#typed-text-gone}
 
@@ -92,7 +96,7 @@ Sí. Los archivos publicados son módulos normales del navegador. Añade un impo
 
 ### ¿Qué navegadores y qué versión de Node necesita? {#browsers}
 
-Chrome y Edge 93, Firefox 92, Safari 15.4, o posteriores. Los import maps y `static styles` necesitan versiones más nuevas: Safari 16.4, y Firefox 108 o 101. En un servidor: Node 18 o posterior.
+Chrome y Edge 93, Firefox 92, Safari 15.4, o posteriores, y Node 18 o posterior. Los import maps y `static styles` necesitan navegadores más nuevos: Safari 16.4, y Firefox 108 o 101. [Más](./intro)
 
 ### ¿Qué partes hay, y cuál necesito? {#which-part}
 
@@ -108,7 +112,7 @@ Cuando muchas personas editan el mismo texto o la misma lista, usa Yjs o Automer
 
 ### ¿En qué se diferencia de Lit? {#lit}
 
-Las plantillas se parecen. Lit es más pequeño y se usa desde hace más tiempo. En Lit, declaras cada propiedad que hace renderizar un componente, y traes tu propio estado compartido. En jods, los componentes siguen cada store que leen, y vienen incluidos deshacer, guardar y sincronizar. Los estilos también son distintos: Lit usa un shadow root por defecto, jods la propia página. Puedes [usar un store de jods en Lit](./guides/web-components-reference#lit). [Más](./comparison#closest)
+Las plantillas se parecen. Lit es más pequeño, y el store para el estado compartido lo pones tú. En jods, los componentes siguen cada store que leen, y vienen incluidos deshacer, guardar y sincronizar. También puedes [usar los dos juntos](./guides/web-components-reference#lit). [Más](./comparison#closest)
 
 ### ¿En qué se diferencia de Redux, Zustand, MobX, Valtio o signals? {#other-stores}
 
@@ -148,7 +152,7 @@ Un solo render. La línea siguiente ya ve el valor nuevo, y los valores `compute
 
 ### ¿Cómo ejecuto código cuando algo cambia, y cómo lo paro? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. No sigue a otros stores que lea. Llama a `stop()` para terminar. [Más](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. No sigue a otros stores que lea. Llama a `stop()` para terminar. Para enviar cambios a un servidor, salta la primera ejecución, o cada carga de la página envía una petición: `app.subscribe(send, { skipInitialCall: true })`. [Más](./api-reference#onupdate)
 
 ### ¿Cómo hago que varios cambios cuenten como uno? {#batch}
 
@@ -156,7 +160,7 @@ Un componente ya renderiza una sola vez. Para `onUpdate()` y deshacer, usa `batc
 
 ### ¿Puedo poner fechas, maps, sets o instancias de clase en un store? {#dates-and-maps}
 
-Sí, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `app.tags = new Set([...app.tags, "red"])`. Tras guardar, sincronizar o deshacer, una fecha es un texto y un `Map` o `Set` es un objeto vacío. Por eso es más seguro guardar las fechas como texto o números, y usar listas y objetos normales. [Más](./state-persistence#what-is-saved)
+Sí, pero un cambio dentro de ellos no actualiza la página, así que [pon uno nuevo](./api-reference#store). Tras guardar, sincronizar o deshacer, una fecha es un texto, y un `Map` o `Set` es un objeto vacío. Es más seguro usar fechas como texto o números, listas y objetos normales. [Más](./state-persistence#what-is-saved)
 
 ### ¿Cómo obtengo una copia normal, para mostrarla en la consola o enviarla? {#plain-copy}
 
@@ -197,7 +201,7 @@ Si otro código asigna las props, como `view.card = card`, hacen falta [dos lín
 
 ### ¿Cómo avisa un componente a su padre de que pasó algo? {#events}
 
-Si los dos usan el mismo store, cambia el store. Si no, envía un evento, `this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true }))`, y escúchalo con `@pick=${e => theme.color = e.detail}`. [Más](./guides/web-components#events)
+Si los dos usan el mismo store, cambia el store. Si no, envía un evento con `dispatchEvent()` y escúchalo con `@pick=${...}`. [Ejemplo](./guides/web-components#events)
 
 ### ¿Puede un hijo cambiar los datos de su padre? {#child-changes-data}
 
@@ -309,7 +313,7 @@ Pon `form.busy = true` antes de la petición y `false` en `finally`, y escribe `
 
 ### ¿Cómo hago que escribir rápido sea un solo paso de deshacer? {#undo-typing}
 
-`history(note, { throttleMs: 300 })`. Si no, cada letra es un paso. Llama a `noteHistory.flush()` cuando el campo pierde el foco. [Más](./time-travel-debugging#steps)
+`history(note, { throttleMs: 300 })`. Si no, cada letra es un paso. Los 300 ms cuentan desde la primera letra, no desde una pausa, así que un texto más largo da varios pasos. Llama a `noteHistory.flush()` cuando el campo pierde el foco. [Más](./time-travel-debugging#steps)
 
 ### ¿Hay un límite de pasos de deshacer, y sobreviven a una recarga? {#undo-limit}
 
@@ -317,7 +321,7 @@ Puedes volver 49 pasos: se conservan 50 estados, y uno de ellos es el actual. Pa
 
 ### ¿También se guarda un deshacer? ¿Un cambio de otra pestaña es aquí un paso de deshacer? {#undo-and-tabs}
 
-Sí a las dos. Deshacer es un cambio como cualquier otro, así que `persist()` lo guarda y las otras pestañas lo reciben. Un cambio de otra pestaña es aquí un paso más. **Por eso `undo()` en esta pestaña puede quitar lo que alguien hizo en la otra.** Separa lo que no debe deshacerse junto: ponlo en otro store, con su propia clave.
+Sí a las dos. Deshacer es un cambio como cualquier otro, así que `persist()` lo guarda y las otras pestañas lo reciben. Un cambio de otra pestaña o persona es aquí un paso más. **Por eso `undo()` quita el último cambio del store, también si lo hizo otra persona, y desaparece para todos.** Separa lo que no debe deshacerse junto: ponlo en otro store, con su propia clave.
 
 ### ¿Los objetos siguen siendo los mismos después de deshacer, o cuando otra pestaña los cambia? {#same-objects}
 
@@ -369,7 +373,7 @@ Llama primero a la función que devolvió `persist()`, y después a `clearPersis
 
 ### ¿Cómo comparto un store entre personas, dispositivos o pestañas? {#share}
 
-`sync(socket, board)` de `jods/sync` envía los cambios y aplica los que llegan. Para pestañas del mismo navegador, usa `syncWithBroadcastChannel(board, "board")`. Si guardas con `jods/persist/local`, las pestañas ya se siguen entre sí. [Más](./sync/framework-integration)
+`sync(socket, board)` de `jods/sync` envía los cambios y aplica los que llegan. Si solo deben seguirse las pestañas de un navegador, basta con `jods/persist/local`. **No uses los dos en un mismo store:** con dos pestañas abiertas, el último cambio se puede perder. Junto con `jods/sync`, guarda con el `jods/persist` completo. [Más](./sync/framework-integration)
 
 ### ¿Qué pueden ver y cambiar otros, y qué pasa si dos personas cambian lo mismo? {#sync-rules}
 
@@ -385,7 +389,7 @@ Server-Sent Events con `fetch`, Socket.io, workers e iframes funcionan. [Ejemplo
 
 ### ¿Cómo muestro una respuesta de IA mientras llega, y dejo que la gente la pare? {#streaming}
 
-`stream()` de `jods/stream` pone cada parte en el store. Un botón Parar debe llamar a la función que devolvió **y** abortar el `fetch`: sin lo segundo, el servidor sigue enviando. [Ejemplo](./streaming)
+`stream()` de `jods/stream` pone cada parte en el store. Un botón Parar debe llamar a la función que devolvió y también abortar el `fetch`. [Ejemplo](./streaming)
 
 ### Los datos en vivo llegan demasiado rápido. ¿Qué hago? {#too-fast}
 

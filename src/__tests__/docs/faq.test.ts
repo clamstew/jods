@@ -191,6 +191,26 @@ describe("the answers are true", () => {
     expect(told).toBe(before + 1);
   });
 
+  it("an element changes the list of a store with push(), and not by assigning", () => {
+    class List extends JodsElement {
+      declare items: number[];
+      static props = { items: [] as number[] };
+    }
+    List.define("faq-list");
+    const todos = jods.store({ items: [1] });
+    const el = document.body.appendChild(document.createElement("faq-list")) as List;
+    el.items = todos.items;
+    el.items.push(2);
+    el.items = [...el.items, 3];
+    expect(jods.json(todos).items).toEqual([1, 2]);
+  });
+
+  it("an aria attribute needs a text", () => {
+    const box = document.createElement("div");
+    render(box, html`<i aria-expanded=${false}></i><b aria-expanded=${String(false)}></b>`);
+    expect([...box.children].map((el) => el.getAttribute("aria-expanded"))).toEqual([null, "false"]);
+  });
+
   it("an undo makes new objects, and turns a Map into an empty object", () => {
     const app = jods.store({ user: { name: "Pip" }, tags: new Map([["a", 1]]) as object });
     const past = history(app);

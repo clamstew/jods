@@ -13,7 +13,7 @@ Dans les exemples, `form`, `todos` et les autres sont des stores créés avec `s
 
 ### Pourquoi mon élément n'affiche-t-il rien du tout ? {#nothing-shows}
 
-Vérifiez dans cet ordre : le fichier est importé dans la page, `define("user-card")` s'exécute et le nom contient un tiret, `render()` renvoie vraiment le template, et la console ne montre aucune erreur. L'erreur habituelle : des données qui ne sont pas encore là. Écrivez `user?.name`. [Plus](./guides/web-components#nothing-shows)
+Le plus souvent, le fichier n'est pas importé, `define()` manque ou son nom n'a pas de tiret, `render()` ne renvoie rien, ou il échoue car les données ne sont pas encore là. Vérifiez les [quatre causes](./guides/web-components#nothing-shows).
 
 ### J'ai ajouté un élément ou changé une valeur, et la page n'a pas changé. Pourquoi ? {#no-update}
 
@@ -21,13 +21,13 @@ Vous avez sans doute changé autre chose que le store :
 
 - **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement.
 - **L'objet que vous avez mis dedans :** après `store.items.push(item)`, changez `store.items.at(-1).done`, pas `item.done`.
-- **Une liste dans `static props` :** affectez-en une nouvelle, `card.items = [...card.items, x]`.
+- **Une liste dans `static props` qui ne vient pas d'un store :** affectez-en une nouvelle, `card.items = [...card.items, x]`. Pour une liste d'un store, utilisez `card.items.push(x)`.
 - **Un `Date`, `Map`, `Set` ou une instance de classe :** mettez-en un nouveau.
 - **Dans React :** écrivez dans le store, pas dans ce que `useJods()` a renvoyé. [Plus](./guides/framework-integrations#troubleshooting)
 
 ### J'ai mis une valeur dans une variable, et elle ne change plus jamais. Pourquoi ? {#variable-never-changes}
 
-Un texte, un nombre ou un booléen dans une variable est une copie. Après `const { count } = app`, `count` reste tel quel. Lisez `app.count` dans `render()` ou `computed()`. Un objet, comme `const user = app.user`, reste relié jusqu'à ce que quelqu'un mette un autre objet à cet endroit. [Plus](./fine-grained-reactivity)
+Un texte, un nombre ou un booléen dans une variable est une copie. Lisez `app.count` là où il vous le faut, dans `render()` ou `computed()`. [Plus, aussi sur les objets](./fine-grained-reactivity)
 
 ### Mon composant ne suit pas le store. Pourquoi ? {#component-does-not-follow}
 
@@ -56,13 +56,17 @@ Le premier rendu dans le navigateur doit montrer la même chose que le serveur. 
 
 ### Mon HTML s'affiche comme du texte, avec les balises visibles. Comment l'afficher en HTML ? {#html-as-text}
 
-Un template affiche toujours le texte comme du texte. Pour du HTML de confiance, comme votre propre Markdown, utilisez la propriété : `` html`<div .innerHTML=${article.html}></div>` ``. Le texte d'autres personnes doit d'abord passer par un nettoyeur comme [DOMPurify](https://github.com/cure53/DOMPurify).
+Un template affiche toujours le texte comme du texte. Pour du HTML de confiance, utilisez la propriété : `.innerHTML=${article.html}`. Nettoyez d'abord le texte d'autres personnes. [Exemple](./guides/web-components)
 
 ### La page affiche « [object Object] » ou le code d'une fonction. Pourquoi ? {#object-object}
 
 - `render()` a renvoyé une liste. Mettez-la dans un template : `` return html`${rows}` ``.
 - Vous avez écrit `${user}` au lieu de `${user.name}`.
 - Pour `const total = computed(...)`, écrivez `${total()}`. Sur un store, `${cart.total}` est correct.
+
+### `aria-expanded=${false}` n'est pas dans la page. Pourquoi ? {#aria-false}
+
+`false` retire un attribut, et `true` lui donne un texte vide. Un attribut `aria-` a besoin du mot : écrivez `` aria-expanded=${String(menu.open)} ``. [Toutes les sortes de valeurs](./guides/web-components-reference#html)
 
 ### Le texte que j'ai tapé disparaît. Pourquoi ? {#typed-text-gone}
 
@@ -92,7 +96,7 @@ Oui. Les fichiers publiés sont des modules normaux du navigateur. Ajoutez une i
 
 ### Quels navigateurs et quelle version de Node faut-il ? {#browsers}
 
-Chrome et Edge 93, Firefox 92, Safari 15.4, ou plus récents. Les import maps et `static styles` demandent des versions plus récentes : Safari 16.4, et Firefox 108 ou 101. Sur un serveur : Node 18 ou plus récent.
+Chrome et Edge 93, Firefox 92, Safari 15.4, ou plus récents, et Node 18 ou plus récent. Les import maps et `static styles` demandent des navigateurs plus récents : Safari 16.4, et Firefox 108 ou 101. [Plus](./intro)
 
 ### Quelles parties existe-t-il, et laquelle me faut-il ? {#which-part}
 
@@ -108,7 +112,7 @@ Quand beaucoup de personnes modifient le même texte ou la même liste, utilisez
 
 ### Quelle différence avec Lit ? {#lit}
 
-Les templates se ressemblent. Lit est plus petit et utilisé depuis plus longtemps. Dans Lit, vous déclarez chaque propriété qui déclenche un rendu, et vous apportez votre propre état partagé. Dans jods, les composants suivent chaque store qu'ils lisent, et l'annulation, l'enregistrement et la synchronisation sont fournis. Les styles diffèrent aussi : Lit utilise un shadow root par défaut, jods la page elle-même. Vous pouvez [utiliser un store jods dans Lit](./guides/web-components-reference#lit). [Plus](./comparison#closest)
+Les templates se ressemblent. Lit est plus petit, et vous apportez votre propre store pour l'état partagé. Dans jods, les composants suivent chaque store qu'ils lisent, et l'annulation, l'enregistrement et la synchronisation sont fournis. Vous pouvez aussi [utiliser les deux ensemble](./guides/web-components-reference#lit). [Plus](./comparison#closest)
 
 ### Quelle différence avec Redux, Zustand, MobX, Valtio ou les signals ? {#other-stores}
 
@@ -148,7 +152,7 @@ Un seul rendu. La ligne suivante voit déjà la nouvelle valeur, et les valeurs 
 
 ### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Il ne suit pas les autres stores qu'il lit. Appelez `stop()` pour y mettre fin. [Plus](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Il ne suit pas les autres stores qu'il lit. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](./api-reference#onupdate)
 
 ### Comment faire compter plusieurs changements comme un seul ? {#batch}
 
@@ -156,7 +160,7 @@ Un composant ne fait de toute façon qu'un rendu. Pour `onUpdate()` et l'annulat
 
 ### Puis-je mettre des dates, des maps, des sets ou des instances de classe dans un store ? {#dates-and-maps}
 
-Oui, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `app.tags = new Set([...app.tags, "red"])`. Après un enregistrement, une synchronisation ou une annulation, une date est un texte, et un `Map` ou `Set` est un objet vide. Il est donc plus sûr de garder les dates en texte ou en nombre, et d'utiliser des listes et des objets simples. [Plus](./state-persistence#what-is-saved)
+Oui, mais un changement à l'intérieur ne met pas la page à jour : [mettez-en un nouveau](./api-reference#store). Après un enregistrement, une synchronisation ou une annulation, une date est un texte, et un `Map` ou `Set` est un objet vide. Des dates en texte ou en nombre, des listes et des objets simples sont plus sûrs. [Plus](./state-persistence#what-is-saved)
 
 ### Comment obtenir une copie simple, à afficher dans la console ou à envoyer ? {#plain-copy}
 
@@ -197,7 +201,7 @@ Si un autre code affecte les props, comme `view.card = card`, il faut [deux lign
 
 ### Comment un composant dit-il à son parent qu'il s'est passé quelque chose ? {#events}
 
-Si les deux utilisent le même store, changez le store. Sinon, envoyez un événement, `this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true }))`, et écoutez-le avec `@pick=${e => theme.color = e.detail}`. [Plus](./guides/web-components#events)
+Si les deux utilisent le même store, changez le store. Sinon, envoyez un événement avec `dispatchEvent()` et écoutez-le avec `@pick=${...}`. [Exemple](./guides/web-components#events)
 
 ### Un enfant peut-il changer les données de son parent ? {#child-changes-data}
 
@@ -309,7 +313,7 @@ Mettez `form.busy = true` avant la requête et `false` dans `finally`, et écriv
 
 ### Comment faire d'une frappe rapide une seule étape d'annulation ? {#undo-typing}
 
-`history(note, { throttleMs: 300 })`. Sinon, chaque lettre est une étape. Appelez `noteHistory.flush()` quand le champ perd le focus. [Plus](./time-travel-debugging#steps)
+`history(note, { throttleMs: 300 })`. Sinon, chaque lettre est une étape. Les 300 ms comptent depuis la première lettre, pas depuis une pause : un texte plus long fait donc quelques étapes. Appelez `noteHistory.flush()` quand le champ perd le focus. [Plus](./time-travel-debugging#steps)
 
 ### Y a-t-il une limite d'étapes d'annulation, et survivent-elles à un rechargement ? {#undo-limit}
 
@@ -317,7 +321,7 @@ Vous pouvez revenir de 49 étapes : 50 états sont gardés, et l'un d'eux est l'
 
 ### Une annulation est-elle aussi enregistrée ? Un changement d'un autre onglet devient-il ici une étape d'annulation ? {#undo-and-tabs}
 
-Oui aux deux. Une annulation est un changement comme un autre : `persist()` l'enregistre et les autres onglets la reçoivent. Un changement d'un autre onglet devient ici une étape. **Donc `undo()` dans cet onglet peut défaire ce que quelqu'un a fait dans l'autre.** Séparez ce qui ne doit pas être annulé ensemble : mettez-le dans un autre store, avec sa propre clé.
+Oui aux deux. Une annulation est un changement comme un autre : `persist()` l'enregistre et les autres onglets la reçoivent. Un changement d'un autre onglet ou d'une autre personne devient ici une étape. **Donc `undo()` défait le dernier changement du store, même si quelqu'un d'autre l'a fait, et il disparaît pour tout le monde.** Séparez ce qui ne doit pas être annulé ensemble : mettez-le dans un autre store, avec sa propre clé.
 
 ### Les objets restent-ils les mêmes après une annulation, ou quand un autre onglet les change ? {#same-objects}
 
@@ -369,7 +373,7 @@ Appelez d'abord la fonction que `persist()` a renvoyée, puis `clearPersisted(lo
 
 ### Comment partager un store entre personnes, appareils ou onglets ? {#share}
 
-`sync(socket, board)` de `jods/sync` envoie les changements et applique ceux qui arrivent. Pour les onglets d'un même navigateur, utilisez `syncWithBroadcastChannel(board, "board")`. Si vous enregistrez avec `jods/persist/local`, les onglets se suivent déjà. [Plus](./sync/framework-integration)
+`sync(socket, board)` de `jods/sync` envoie les changements et applique ceux qui arrivent. Si seuls les onglets d'un même navigateur doivent se suivre, `jods/persist/local` suffit. **N'utilisez pas les deux sur un même store :** avec deux onglets ouverts, le dernier changement peut être perdu. Avec `jods/sync`, enregistrez avec le `jods/persist` complet. [Plus](./sync/framework-integration)
 
 ### Que peuvent voir et changer les autres, et si deux personnes changent la même chose ? {#sync-rules}
 
@@ -385,7 +389,7 @@ Les Server-Sent Events avec `fetch`, Socket.io, les workers et les iframes fonct
 
 ### Comment afficher une réponse d'IA pendant qu'elle arrive, et permettre de l'arrêter ? {#streaming}
 
-`stream()` de `jods/stream` met chaque morceau dans le store. Un bouton Arrêter doit appeler la fonction renvoyée **et** interrompre le `fetch` : sans cela, le serveur continue d'envoyer. [Exemple](./streaming)
+`stream()` de `jods/stream` met chaque morceau dans le store. Un bouton Arrêter doit appeler la fonction renvoyée et aussi interrompre le `fetch`. [Exemple](./streaming)
 
 ### Les données en direct arrivent trop vite. Que faire ? {#too-fast}
 

@@ -13,7 +13,7 @@ In the examples, `form`, `todos` and so on are stores made with `store({ ... })`
 
 ### Why does my element show nothing at all? {#nothing-shows}
 
-Check in this order: the file is imported on the page, `define("user-card")` runs and the name has a hyphen, `render()` really returns the template, and the console shows no error. The usual error is data that is not there yet: write `user?.name`. [More](./guides/web-components#nothing-shows)
+Usually the file is not imported, `define()` is missing or its name has no hyphen, `render()` returns nothing, or it fails on data that is not there yet. Check the [four causes](./guides/web-components#nothing-shows).
 
 ### I pushed an item or changed a value, and the page did not change. Why? {#no-update}
 
@@ -21,13 +21,13 @@ You probably changed something that is not the store:
 
 - **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself.
 - **The object you put in:** after `store.items.push(item)`, change `store.items.at(-1).done`, not `item.done`.
-- **A list in `static props`:** assign a new one, `card.items = [...card.items, x]`.
+- **A list in `static props` that is not from a store:** assign a new one, `card.items = [...card.items, x]`. For a list from a store, use `card.items.push(x)`.
 - **A `Date`, `Map`, `Set` or class instance:** put in a new one.
 - **In React:** write to the store, not to what `useJods()` returned. [More](./guides/framework-integrations#troubleshooting)
 
 ### I took a value out into a variable, and now it never changes. Why? {#variable-never-changes}
 
-A text, number or boolean in a variable is a copy. After `const { count } = app`, `count` stays as it was. Read `app.count` inside `render()` or `computed()`. An object, such as `const user = app.user`, stays connected until someone puts another object there. [More](./fine-grained-reactivity)
+A text, number or boolean in a variable is a copy. Read `app.count` where you need it, inside `render()` or `computed()`. [More, also about objects](./fine-grained-reactivity)
 
 ### My component does not follow the store. Why? {#component-does-not-follow}
 
@@ -56,13 +56,17 @@ The first render in the browser must show the same as the server. Saved data, a 
 
 ### My HTML shows up as plain text with the tags visible. How do I show it as HTML? {#html-as-text}
 
-A template always shows text as text. For HTML that you trust, such as your own Markdown, set the property: `` html`<div .innerHTML=${article.html}></div>` ``. Text from other people must go through a cleaner such as [DOMPurify](https://github.com/cure53/DOMPurify) first.
+A template always shows text as text. For HTML that you trust, set the property: `.innerHTML=${article.html}`. Clean text from other people first. [Example](./guides/web-components)
 
 ### The page shows "[object Object]" or the code of a function. Why? {#object-object}
 
 - `render()` returned a list. Put it into a template: `` return html`${rows}` ``.
 - You wrote `${user}` instead of `${user.name}`.
 - For `const total = computed(...)`, write `${total()}`. On a store, `${cart.total}` is right.
+
+### `aria-expanded=${false}` is not on the page. Why? {#aria-false}
+
+`false` removes an attribute, and `true` sets it to an empty text. An `aria-` attribute needs the word, so write `` aria-expanded=${String(menu.open)} ``. [All kinds of values](./guides/web-components-reference#html)
 
 ### The text I typed disappears. Why? {#typed-text-gone}
 
@@ -92,7 +96,7 @@ Yes. The published files are normal browser modules. Add an import map with `jod
 
 ### Which browsers and which Node version does it need? {#browsers}
 
-Chrome and Edge 93, Firefox 92, Safari 15.4, or later. Import maps and `static styles` need newer ones: Safari 16.4, and Firefox 108 or 101. On a server: Node 18 or later.
+Chrome and Edge 93, Firefox 92, Safari 15.4, or later, and Node 18 or later. Import maps and `static styles` need newer browsers: Safari 16.4, and Firefox 108 or 101. [More](./intro)
 
 ### Which parts are there, and which one do I need? {#which-part}
 
@@ -108,7 +112,7 @@ When many people edit the same text or list, use Yjs or Automerge. For one small
 
 ### How does it compare with Lit? {#lit}
 
-The templates look alike. Lit is smaller and has been in use for longer. In Lit, you name each property that makes a component render, and bring your own shared state. In jods, components follow each store they read, and undo, saving and sync come with it. Styles differ too: Lit uses a shadow root by default, jods the page itself. You can [use a jods store in Lit](./guides/web-components-reference#lit). [More](./comparison#closest)
+The templates look alike. Lit is smaller, and you bring your own store for shared state. In jods, components follow each store they read, and undo, saving and sync come with it. You can also [use both together](./guides/web-components-reference#lit). [More](./comparison#closest)
 
 ### How does it compare with Redux, Zustand, MobX, Valtio or signals? {#other-stores}
 
@@ -148,7 +152,7 @@ One render. The next line already sees the new value, and `computed()` values to
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. It does not follow other stores that it reads. Call `stop()` to end it. [More](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. It does not follow other stores that it reads. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](./api-reference#onupdate)
 
 ### How do I make several changes count as one? {#batch}
 
@@ -156,7 +160,7 @@ A component renders once anyway. For `onUpdate()` and undo, use `batch(board, ()
 
 ### Can I put dates, maps, sets or class instances into a store? {#dates-and-maps}
 
-Yes, but a change inside them does not update the page. Put in a new one: `app.tags = new Set([...app.tags, "red"])`. After saving, syncing or an undo, a date is a text and a `Map` or `Set` is an empty object. So it is safer to keep dates as text or numbers, and to use lists and plain objects. [More](./state-persistence#what-is-saved)
+Yes, but a change inside them does not update the page, so [put in a new one](./api-reference#store). After saving, syncing or an undo, a date is a text, and a `Map` or `Set` is an empty object. Dates as text or numbers, lists and plain objects are safer. [More](./state-persistence#what-is-saved)
 
 ### How do I get a plain copy, to log or send? {#plain-copy}
 
@@ -197,7 +201,7 @@ If other code sets the props, such as `view.card = card`, it needs [two more lin
 
 ### How does a component tell its parent that something happened? {#events}
 
-If both use the same store, change the store. Otherwise send an event, `this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true }))`, and listen with `@pick=${e => theme.color = e.detail}`. [More](./guides/web-components#events)
+If both use the same store, change the store. Otherwise send an event with `dispatchEvent()` and listen with `@pick=${...}`. [Example](./guides/web-components#events)
 
 ### May a child change the data of its parent? {#child-changes-data}
 
@@ -309,7 +313,7 @@ Set `form.busy = true` before the request and `false` in `finally`, and write ``
 
 ### How do I make fast typing one undo step? {#undo-typing}
 
-`history(note, { throttleMs: 300 })`. Otherwise each letter is a step. Call `noteHistory.flush()` when the field loses the focus. [More](./time-travel-debugging#steps)
+`history(note, { throttleMs: 300 })`. Otherwise each letter is a step. The 300 ms count from the first letter, not from a pause, so longer typing makes a few steps. Call `noteHistory.flush()` when the field loses the focus. [More](./time-travel-debugging#steps)
 
 ### Is there a limit on undo steps, and do they survive a reload? {#undo-limit}
 
@@ -317,7 +321,7 @@ You can go back 49 steps: 50 states are kept, and one of them is the current one
 
 ### Is an undo saved too? Does a change from another tab become an undo step here? {#undo-and-tabs}
 
-Yes to both. An undo is a change like any other, so `persist()` saves it and other tabs get it. A change from another tab becomes a step here. **So `undo()` in this tab can take back what someone did in the other one.** Keep apart what should not be undone together: put it into another store, with its own key.
+Yes to both. An undo is a change like any other, so `persist()` saves it and other tabs get it. A change from another tab or person becomes a step here. **So `undo()` takes back the last change to the store, also when someone else made it, and it is gone for everyone.** Keep apart what should not be undone together: put it into another store, with its own key.
 
 ### Do objects stay the same after an undo, or when another tab changes them? {#same-objects}
 
@@ -369,7 +373,7 @@ First call the function that `persist()` returned, and then `clearPersisted(loca
 
 ### How do I share a store between people, devices or tabs? {#share}
 
-`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. For tabs of one browser, use `syncWithBroadcastChannel(board, "board")`. If you save with `jods/persist/local`, tabs follow each other already. [More](./sync/framework-integration)
+`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, `jods/persist/local` alone is enough. **Do not use both on one store:** with two open tabs, the last change can be lost. Together with `jods/sync`, save with the full `jods/persist`. [More](./sync/framework-integration)
 
 ### What may others see and change, and what if two people change the same thing? {#sync-rules}
 
@@ -385,7 +389,7 @@ Server-Sent Events with `fetch`, Socket.io, workers and iframes all work. [Examp
 
 ### How do I show an AI answer while it is still coming in, and let people stop it? {#streaming}
 
-`stream()` from `jods/stream` puts each part into the store. A Stop button must call the function it returned **and** abort the `fetch`: without the second, the server goes on sending. [Example](./streaming)
+`stream()` from `jods/stream` puts each part into the store. A Stop button must call the function it returned and also abort the `fetch`. [Example](./streaming)
 
 ### Live data comes too fast. What now? {#too-fast}
 
