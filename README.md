@@ -29,7 +29,7 @@
 </div>
 
 > [!WARNING]
-> **Do not use jods 3.4 or older in production.** `sync` can send keys you marked as private, and `persist` can lose an edit. Version 4 fixes both and is coming soon. [Details](https://github.com/clamstew/jods/issues/340)
+> **Use version 4, not 3.4 or older.** In older versions, `sync` can send keys you marked as private, and `persist` can lose an edit. [Details](https://github.com/clamstew/jods/issues/340)
 >
 > jods is young and largely written by AI agents.
 
