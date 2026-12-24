@@ -1,0 +1,304 @@
+.section {
+  padding: 4.5rem 0;
+  background: var(--bg-alt);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 3.6vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 14px 0 24px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* The running list. It is a <todo-list>, or StillTodos before that. */
+.list {
+  overflow: hidden;
+  border: 2px solid var(--outline);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--offset);
+}
+
+.list :global(todo-list) {
+  display: block;
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Left what you use, right the store. */
+.list li,
+.list :global(.total) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+  min-height: 56px;
+  border-bottom: 1px solid var(--line-mid);
+}
+
+.list label,
+.list :global(.total) p {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  padding: 6px 0 6px 18px;
+  font-weight: 700;
+}
+
+.list label {
+  cursor: pointer;
+}
+
+.list label span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.list label input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.list input:checked + span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.list samp {
+  display: flex;
+  grid-column: 3;
+  align-items: center;
+  padding: 6px 18px;
+  overflow-wrap: anywhere;
+  border-left: 2px solid var(--outline);
+  background: var(--code-bg);
+  color: var(--code-text);
+  font: 400 0.92rem/1.55 var(--jods-mono);
+  font-variant-ligatures: none;
+}
+
+.list samp span {
+  border-radius: 5px;
+}
+
+.list samp:not([data-first]) span {
+  animation: changed 1.4s ease-out;
+}
+
+:global(html.animations-paused) .list samp span {
+  animation: none !important;
+}
+
+@keyframes changed {
+  from,
+  40% {
+    background: #ffd166;
+    color: #3b2a05;
+  }
+}
+
+.list li button {
+  align-self: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  font: 400 1.5rem/1 var(--jods-font);
+  cursor: pointer;
+}
+
+.list li button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.list :global(.bar) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--outline);
+  background: var(--hero-bg);
+}
+
+.list form {
+  display: flex;
+  flex: 1 1 260px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.list form input {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--outline);
+  border-radius: 12px;
+  background: var(--input-bg);
+  color: var(--text);
+  /* Under 16px, iPhones zoom in. */
+  font: 600 1rem var(--jods-font);
+}
+
+.list form input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.list :global(.bar) button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--outline);
+  border-radius: var(--btn-radius);
+  background: var(--surface);
+  color: var(--text);
+  font: 800 1rem var(--jods-font);
+  cursor: pointer;
+}
+
+.list :global(.bar) > button:not(:disabled, [aria-disabled="true"]) {
+  background: var(--remix-btn);
+  color: var(--on-remix-btn);
+}
+
+.list :global(.bar) > button:is(:disabled, [aria-disabled="true"]) {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+  cursor: default;
+}
+
+/* The file behind it. */
+.state {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+  gap: 44px;
+  align-items: center;
+  margin-top: 28px;
+}
+
+.state p {
+  margin-bottom: 18px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.state p samp {
+  font: 700 0.95em var(--jods-mono);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-right: 20px;
+  padding: 0 22px;
+  border: 2px solid var(--outline);
+  border-radius: var(--btn-radius);
+  background: var(--primary);
+  box-shadow: 4px 4px 0 var(--offset);
+  font-weight: 800;
+}
+
+.button,
+.button:hover {
+  color: var(--on-primary);
+  text-decoration: none;
+}
+
+.button:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--offset);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  color: var(--accent-text);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.button:focus-visible,
+.more:focus-visible,
+.list :is(input, button):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 960px) {
+  .section {
+    padding: 3rem 0;
+  }
+
+  .state {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+}
+
+/* On a phone the store goes under the row. */
+@media (max-width: 720px) {
+  .list li,
+  .list :global(.total) {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+
+  .list label,
+  .list :global(.total) p {
+    min-height: 48px;
+    padding-left: 14px;
+  }
+
+  .list samp {
+    grid-column: 1 / -1;
+    padding: 4px 14px;
+    border-left: 0;
+    font-size: 0.75rem;
+  }
+
+  .list :global(.bar) {
+    padding: 12px 14px;
+  }
+
+  .list :global(.bar) > button {
+    flex: 1;
+  }
+
+  /* No sideways scrolling to read one long line. */
+  .state :global(pre code) {
+    white-space: pre-wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list samp:not([data-first]) span {
+    animation: none;
+  }
+
+  .button:hover {
+    transform: none;
+  }
+}
