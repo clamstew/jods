@@ -12,3 +12,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [4](04-start-values-in-one-branch.patch) | Start values in one branch | +5 | larger in this form; a shorter form is in the winners | `07cdac248` |
 | [5](05-store-is-createstore.patch) | `store()` is `createStore` | -5 | not worth the change | `07cdac248` |
 | [6](06-traps-of-nested-objects-as-arrow-functions.patch) | Traps of nested objects as arrow functions | +2 | larger | `07cdac248` |
+| [7](07-look-up-the-wrapper-of-a-tracker-once.patch) | Look up the wrapper of a tracker once | +1 | larger; another form is in the winners | `07cdac248` |

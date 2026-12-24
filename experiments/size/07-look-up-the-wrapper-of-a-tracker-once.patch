@@ -1,0 +1,15 @@
+diff --git a/src/core/store/subscription.ts b/src/core/store/subscription.ts
+index 5332888..808c1f3 100644
+--- a/src/core/store/subscription.ts
++++ b/src/core/store/subscription.ts
+@@ -120,9 +120,8 @@ function detachFx(
+   fx: Set<Set<() => void>> | undefined,
+ ): void {
+   if (!fx) return;
+-  const wrap = ((callback as any).__fw as (() => void) | undefined) || callback; // __fw: foreign wrapper
+   for (const subs of fx) {
+-    subs.delete(wrap);
++    subs.delete((callback as any).__fw);
+     subs.delete(callback);
+   }
+   fx.clear();
