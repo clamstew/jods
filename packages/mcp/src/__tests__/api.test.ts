@@ -43,6 +43,12 @@ describe("get_jods_api", () => {
     ).toBe("persist");
   });
 
+  it("leaves out the private members of JodsElement", () => {
+    const [{ signature }] = getJodsApi({ subpath: "jods/element", symbol: "JodsElement" }).exports;
+    expect(signature).toMatch(/get signal\(\): AbortSignal;.*update\(\): void;/);
+    expect(signature).not.toMatch(/[;{] _\w/);
+  });
+
   it("rejects unknown subpaths and symbols", () => {
     expect(() => getJodsApi({ subpath: "jods/nope" })).toThrow(/Unknown subpath/);
     expect(() => getJodsApi({ subpath: "jods", symbol: "notARealExport" })).toThrow(

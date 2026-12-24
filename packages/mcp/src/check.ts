@@ -1,9 +1,27 @@
+import { SUBPATHS } from "./constants.js";
+
 export type Finding = {
   severity: "error" | "warning" | "info";
   rule: string;
   message: string;
   suggestion: string;
 };
+
+/** Names that agents expect in `jods`, or in another small entry, and the one entry that has them. */
+const HOME: Record<string, string> = {
+  JodsElement: "jods/element",
+  define: "jods/element",
+  html: "jods/html",
+  h: "jods/h",
+  reconcileList: "jods/list",
+  history: "jods/history",
+  persist: "jods/persist/local",
+  batch: "jods/batch",
+  sync: "jods/sync",
+  stream: "jods/stream",
+  i18n: "jods/i18n",
+};
+const SMALL_ENTRIES = new Set(["jods", "jods/element", "jods/html", "jods/h", "jods/history"]);
 
 const MUTATORS = ["push", "splice", "pop", "shift", "unshift", "sort", "reverse"];
 
@@ -78,7 +96,7 @@ function methodBody(classBody: string, name: string): string {
 /** The text of a function, method or arrow function of that name, or "". */
 function functionBody(code: string, fn: string): string {
   const start = new RegExp(
-    `(?:\\bfunction\\s+${name(fn)}\\s*\\(|\\b(?:const|let|var)\\s+${name(fn)}\\s*=|(?:^|[\\s;}])${name(fn)}\\s*(?:=\\s*(?:async\\s*)?\\(|\\([^)]*\\)\\s*(?::[^{]+)?\\{))[^\\n]*`
+    `(?:\\bfunction\\s+${name(fn)}\\s*\\(|\\b(?:const|let|var)\\s+${name(fn)}\\s*=|(?:^|[\\s;}])${name(fn)}\\s*(?:=\\s*(?:async\\s*)?(?:\\(|[\\w$]+\\s*=>)|\\([^)]*\\)\\s*(?::[^{]+)?\\{))[^\\n]*`
   ).exec(code);
   if (!start) return "";
   const open = start[0].lastIndexOf("{");
@@ -128,6 +146,69 @@ function mayBeStore(code: string, id: string): boolean {
   ).test(code);
 }
 
+/** `text` without what is inside braces: only the fields and method names of a class body. */
+function topLevel(text: string): string {
+  let depth = 0;
+  let out = "";
+  for (const ch of text) {
+    if (ch === "{") depth++;
+    if (!depth) out += ch;
+    if (ch === "}") depth--;
+  }
+  return out;
+}
+
+/** The start tags of that name: their attributes, with each `${...}` as `${}`, and where they end. */
+function startTags(code: string, tag: string): { attributes: string; end: number }[] {
+  const tags = [];
+  for (const { index } of code.matchAll(new RegExp(`<${tag}(?=[\\s>])`, "g"))) {
+    let attributes = "";
+    let quote = "";
+    let depth = 0;
+    let i = index + tag.length + 1;
+    for (; i < code.length; i++) {
+      const ch = code[i];
+      if (depth) {
+        if (ch === "{") depth++;
+        else if (ch === "}" && --depth === 0) attributes += "}";
+        continue;
+      }
+      if (code.startsWith("${", i)) {
+        attributes += "${";
+        depth = 1;
+        i++;
+        continue;
+      }
+      if (quote) quote = ch === quote ? "" : quote;
+      else if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === ">") break;
+      attributes += ch;
+    }
+    if (i < code.length) tags.push({ attributes, end: i + 1 });
+  }
+  return tags;
+}
+
+/**
+ * `<button @click=${...}>` in a form that nobody handles: the click also sends the
+ * form, and the page loads again. Only in jods/html templates, because of `@click=${`.
+ */
+function buttonSendsForm(code: string): boolean {
+  // Handled somewhere else, or on purpose.
+  if (/preventDefault|requestSubmit|\bonsubmit\b|["'`]submit["'`]\s*,/.test(code)) return false;
+  const html = code.replace(/<!--[\s\S]*?-->/g, (comment) => " ".repeat(comment.length));
+  return startTags(html, "form").some((form) => {
+    if (/@submit|\b(?:action|method|target)\b/.test(form.attributes)) return false;
+    const close = html.indexOf("</form", form.end);
+    if (close < 0) return false;
+    return startTags(html.slice(form.end, close), "button").some(
+      ({ attributes }) =>
+        /@click=["']?\$\{/.test(attributes) &&
+        !/(?:^|[\s.])(?:type\s*=\s*["']?(?!["']?submit)|form)/i.test(attributes)
+    );
+  });
+}
+
 export function checkJodsUsage(input: { snippet: string }): {
   findings: Finding[];
   ok: boolean;
@@ -136,6 +217,44 @@ export function checkJodsUsage(input: { snippet: string }): {
   const code = stripComments(raw);
   const findings: Finding[] = [];
   const imports = importedNames(code);
+
+  for (const [, source] of code.matchAll(/\bfrom\s+["'](jods\/[^"']+)["']/g)) {
+    if (!(SUBPATHS as readonly string[]).includes(source)) {
+      findings.push({
+        severity: "error",
+        rule: "wrong-import",
+        message: `"${source}" does not exist.`,
+        suggestion: `The entries are: ${SUBPATHS.join(", ")}.`,
+      });
+    }
+  }
+  for (const [, names, source] of code.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s+["'](jods[^"']*)["']/g)) {
+    if (!SMALL_ENTRIES.has(source)) continue;
+    for (const part of names.split(",")) {
+      const id = part.trim().split(/\s+as\s+/)[0];
+      if (Object.hasOwn(HOME, id) && HOME[id] !== source) {
+        findings.push({
+          severity: "error",
+          rule: "wrong-import",
+          message: `"${source}" does not export ${id}.`,
+          suggestion: `import { ${id} } from "${HOME[id]}"`,
+        });
+      }
+    }
+  }
+
+  if (
+    [...imports].some(([id, source]) => id === "define" && source.startsWith("jods")) &&
+    /(?<![\w$.])define\s*\(\s*["'`][\w-]+["'`]\s*,\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)/.test(code)
+  ) {
+    findings.push({
+      severity: "error",
+      rule: "function-component",
+      message: "define() takes a class, not a function.",
+      suggestion:
+        'class MyApp extends JodsElement { render() { return html`...`; } } and then MyApp.define("my-app").',
+    });
+  }
 
   const subscribeBlocks = [
     ...code.matchAll(
@@ -159,24 +278,6 @@ export function checkJodsUsage(input: { snippet: string }): {
           message: `subscribe() callback mutates snapshot argument "${param}".`,
           suggestion:
             "Treat (state, prevState) as read-only JSON snapshots. Mutate the live store proxy instead.",
-        });
-      }
-    }
-    if (params.length && /=\s*[^=]/.test(body) === false) {
-      const readsSnapshot = params.some((param) =>
-        new RegExp(`\\b${param}\\.`).test(body)
-      );
-      const readsLive = /\b(?:store|state|counter|todos|user)\.[A-Za-z_$]/.test(
-        body
-      );
-      if (readsSnapshot && !readsLive) {
-        findings.push({
-          severity: "info",
-          rule: "subscribe-snapshot-read",
-          message:
-            "subscribe() callback reads (state, prevState) snapshot fields.",
-          suggestion:
-            "Snapshots are fine for logging or diffing. For live UI updates, read the store proxy or use JodsElement auto-tracking.",
         });
       }
     }
@@ -212,11 +313,8 @@ export function checkJodsUsage(input: { snippet: string }): {
     });
   }
 
-  if (
-    /class\s+\w+\s+extends\s+JodsElement/.test(code) &&
-    /\brender\s*\(/.test(code) &&
-    (/\bstore\s*=/.test(code) || /\bstores\s*=/.test(code))
-  ) {
+  const classBodies = extractJodsElementBodies(code);
+  if (classBodies.some((body) => /(?:^|[\s;}])stores?\s*=(?!=)/.test(topLevel(body)))) {
     findings.push({
       severity: "info",
       rule: "unnecessary-store-declaration",
@@ -225,6 +323,29 @@ export function checkJodsUsage(input: { snippet: string }): {
       suggestion:
         "render() tracks the stores it reads. Keep store/stores only when a store must repaint even if a given render does not read it.",
     });
+  }
+
+  if (buttonSendsForm(code)) {
+    findings.push({
+      severity: "error",
+      rule: "button-sends-form",
+      message: "A <button @click> in a <form> without @submit also sends the form: the page loads again.",
+      suggestion:
+        'Move the action to the form: <form @submit=${save}>. A button that should not send it needs type="button".',
+    });
+  }
+
+  const recorder = /^(?:export\s+)?(?:const|let|var)\s[^\n]*?=\s*history\s*\(\s*([A-Za-z_$][\w$]*)\s*[,)]/gm;
+  for (const { index, 1: id } of code.matchAll(recorder)) {
+    const loads = new RegExp(`^(?:[^\\n=]*=\\s*)?(?:await\\s+)?persist\\s*\\([^\\n]*?\\b${name(id)}\\s*[,)]`, "m");
+    if (loads.test(code.slice(index)) && !loads.test(code.slice(0, index))) {
+      findings.push({
+        severity: "error",
+        rule: "history-before-persist",
+        message: `history(${id}) starts before persist() loads ${id}, so Undo removes everything that was loaded.`,
+        suggestion: "Call persist() first, then history().",
+      });
+    }
   }
 
   // `this.items = [...this.items, x]` is right for static props, so skip `this`.
@@ -285,7 +406,6 @@ export function checkJodsUsage(input: { snippet: string }): {
     }
   }
 
-  const classBodies = extractJodsElementBodies(code);
   for (const body of classBodies) {
     if (returnsBareList(methodBody(body, "render"))) {
       findings.push({
@@ -377,14 +497,19 @@ export function checkJodsUsage(input: { snippet: string }): {
   const usesH = /from\s+["']jods\/h["']/.test(code) || /\bh\s*\(/.test(code);
   const usesHtml =
     /from\s+["']jods\/html["']/.test(code) || /\bhtml\s*`/.test(code);
-  if (usesH && /h\(\s*["'](?:input|textarea|select)["']/.test(code) && /\brender\s*\(/.test(code)) {
+  const madeInRender = classBodies.some((body) => {
+    const render = methodBody(body, "render");
+    // reconcileList() keeps the rows, and what is in them.
+    return /\bh\(\s*["'](?:input|textarea|select)["']/.test(render) && !/\breconcileList\b/.test(render);
+  });
+  if (madeInRender) {
     findings.push({
       severity: "warning",
       rule: "h-recreates-form-controls",
       message:
-        "jods/h creates <input>, <textarea>, or <select> and the file also has render().",
+        "render() creates an <input>, <textarea> or <select> with jods/h: a new one each time, so it loses its focus.",
       suggestion:
-        "Use jods/html so focused form controls keep DOM identity, or build the control once in build() and update properties in render().",
+        "Use jods/html, or create it once in build() and change its properties in render().",
     });
   }
   if (usesH && usesHtml && /class\s+\w+\s+extends\s+JodsElement/.test(code)) {
@@ -428,13 +553,16 @@ export function checkJodsUsage(input: { snippet: string }): {
       });
     }
   }
-  if (/from\s+["']jods\/persist["']/.test(code) && !/jods\/persist\/adapters/.test(code)) {
+  if (
+    /from\s+["']jods\/persist["']/.test(code) &&
+    /\bpersist\s*\(\s*(?:(?:window|globalThis)\.)?(?:(?:local|session)Storage\b|\w+\s*\))/.test(code)
+  ) {
     findings.push({
       severity: "info",
       rule: "persist-adapter",
-      message: "jods/persist takes the storage first: persist(localStorage, store, { key }).",
+      message: "jods/persist is for storage of your own, such as a server.",
       suggestion:
-        "For persist(store, key), import persist from jods/persist/local or jods/persist/session. Import createIndexedDBStorage, createAPIStorage, createMemoryStorage, or createEncryptedStorage from jods/persist/adapters when you need a custom adapter.",
+        'For localStorage, use the smaller jods/persist/local: persist(store, "key"). It also keeps the changes of other tabs. For sessionStorage: jods/persist/session.',
     });
   }
 

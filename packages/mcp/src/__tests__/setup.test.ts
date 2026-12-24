@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getJodsExample } from "../examples.js";
 import { planJodsSetup } from "../setup.js";
 
 describe("plan_jods_setup", () => {
@@ -15,33 +16,31 @@ describe("plan_jods_setup", () => {
         "persist",
         "sync",
         "stream",
-        "batch",
         "react",
         "preact",
       ])
     );
   });
 
-  it("returns imports, gzip budget, and a starter for smallest style", () => {
+  it("returns a starter, examples and sizes for what was asked", () => {
     const result = planJodsSetup({
-      answers: { templateStyle: "smallest", list: true, persist: true },
+      answers: { templateStyle: "smallest", list: true, persist: true, history: true },
     });
-    expect(result.mode).toBe("plan");
     if (result.mode !== "plan") throw new Error("expected plan");
     expect(result.helper).toBe("jods/h");
-    expect(result.imports.join("\n")).toContain("jods/h");
-    expect(result.imports.join("\n")).toContain("jods/list");
-    expect(result.imports.join("\n")).toContain("jods/persist");
-    expect(result.bundle.totalBytes).toBeGreaterThan(0);
-    expect(result.bundle.totalFormatted).toMatch(/kB|B/);
-    expect(result.starter).toContain("jods/h");
-    expect(result.hydrate).toMatch(/static hydrate = true/);
+    expect(result.code).toContain('from "jods/h"');
+    expect(result.examples).toEqual(["jods/list", "history", "persist"]);
+    for (const topic of result.examples) expect(getJodsExample({ topic }).code).toBeTruthy();
+    expect(result.gzip).toContain("jods/list: ");
+    // The lean entry, and before history(): else Undo removes what was loaded.
+    expect(result.code).toContain('import { persist } from "jods/persist/local"');
+    expect(result.code.indexOf("persist(counter")).toBeLessThan(result.code.indexOf("history(counter)"));
   });
 
   it.each([{ templateStyle: "html-first" as const }, { list: false }])("uses jods/html for %j", (answers) => {
     const result = planJodsSetup({ answers });
     if (result.mode !== "plan") throw new Error("expected plan");
     expect(result.helper).toBe("jods/html");
-    expect(result.starter).toContain("jods/html");
+    expect(result.code).toContain("jods/html");
   });
 });

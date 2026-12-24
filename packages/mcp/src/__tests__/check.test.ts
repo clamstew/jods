@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getJodsApi } from "../api.js";
 import { checkJodsUsage } from "../check.js";
 
 function rules(snippet: string) {
@@ -108,6 +109,120 @@ describe("check_jods_usage", () => {
     }
   });
 
+  it("flags a button that also sends a form nobody handles", () => {
+    const found = (template: string, rest = "") =>
+      rules(`class A extends JodsElement { render() { return html\`${template}\`; } }\n${rest}`).includes(
+        "button-sends-form"
+      );
+    for (const wrong of [
+      "<form><input /><button @click=${() => add()}>Add</button></form>",
+      '<form class=${a > b ? "x" : "y"}>${open && html`<button class="b" @click=${add}>Add</button>`}</form>',
+      '<form><button type="submit" @click=${add}>Add</button></form>',
+      '<form><button title="a>b" disabled @click="${add}">Add</button></form>',
+    ]) {
+      expect(found(wrong), wrong).toBe(true);
+    }
+    for (const fine of [
+      "<form @submit=${add}><button @click=${log}>Add</button></form>",
+      '<form><button type="button" @click=${add}>Add</button></form>',
+      "<form><button type=button @click=${add}>Add</button></form>",
+      "<form><button type=${type} @click=${add}>Add</button></form>",
+      '<form action="/go"><button @click=${log}>Go</button></form>',
+      '<form method="dialog"><button @click=${log}>Close</button></form>',
+      "<form><input /></form><button @click=${add}>Add</button>",
+      "<form><button>Send</button></form>",
+      '<form><button formaction="/b" @click=${log}>B</button></form>',
+      "<form><button @click=${e => { e.preventDefault(); add(); }}>Add</button></form>",
+      "<!-- <form> --><button @click=${add}>Add</button><!-- </form> -->",
+      '<form><button @click="add">Vue</button></form>',
+      "<formula-bar><button @click=${add}>Add</button></formula-bar>",
+    ]) {
+      expect(found(fine), fine).toBe(false);
+    }
+    expect(
+      found("<form><button @click=${add}>Add</button></form>", 'el.addEventListener("submit", stop);')
+    ).toBe(false);
+  });
+
+  it("flags imports that do not exist, and names the right entry", () => {
+    const wrong = (code: string) =>
+      checkJodsUsage({ snippet: code }).findings.filter((item) => item.rule === "wrong-import");
+    expect(wrong('import { html } from "jods/web";\nhtml`x`;')).toHaveLength(1);
+    expect(wrong('import { store, history } from "jods";')[0].suggestion).toContain('"jods/history"');
+    expect(wrong('import { html, define } from "jods/html";')[0].suggestion).toContain('"jods/element"');
+    for (const fine of [
+      'import { store, computed, json, diff, onUpdate, type Store } from "jods";',
+      'import { JodsElement, define } from "jods/element";',
+      'import { html, render } from "jods/html";',
+      'import { useJods, persist } from "jods/react";',
+      'import { persist } from "jods/persist/session";',
+      'import { html } from "lit";',
+    ]) {
+      expect(wrong(fine), fine).toEqual([]);
+    }
+  });
+
+  it("checks wrong-import against what the entries really export", () => {
+    const names = (subpath: string) => getJodsApi({ subpath }).exports.map(({ name }) => name);
+    const wrong = (id: string, subpath: string) => rules(`import { ${id} } from "${subpath}";`).includes("wrong-import");
+    for (const subpath of ["jods", "jods/element", "jods/html", "jods/h", "jods/history"]) {
+      for (const id of names(subpath)) expect(wrong(id, subpath), `${id} from ${subpath}`).toBe(false);
+    }
+  });
+
+  it("flags a function where define() needs a class", () => {
+    const found = (call: string) =>
+      rules(`import { define } from "jods/element";\n${call}`).includes("function-component");
+    expect(found('define("todo-app", () => html`<p>x</p>`);')).toBe(true);
+    expect(found('define("todo-app", props => html`<p>x</p>`);')).toBe(true);
+    expect(found('define("todo-app", TodoApp);')).toBe(false);
+    expect(found('define("todo-app", class extends JodsElement {});')).toBe(false);
+  });
+
+  it("flags history() before persist() of the same store", () => {
+    const found = (code: string) => rules(code).includes("history-before-persist");
+    const undo = "const todosHistory = history(todos);";
+    expect(found(`${undo}\npersist(todos, "todos");`)).toBe(true);
+    expect(found(`${undo}\npersist(localStorage, todos, { key: "a" });`)).toBe(true);
+    expect(found(`persist(todos, "todos");\n${undo}`)).toBe(false);
+    expect(found(`${undo}\npersist(settings, "todos");`)).toBe(false);
+    expect(found(`persist(todos, "a");\n${undo}\nconst stop = persist(ui, "ui");`)).toBe(false);
+  });
+
+  it("reads short functions with and without the optional parentheses", () => {
+    const el = (render: string, field = "") =>
+      `const note = store({ text: "", rows: [] });\nconst noteHistory = history(note);\nclass A extends JodsElement {\n  ${field}\n  render() { ${render} } }`;
+    for (const [rule, ...forms] of [
+      [
+        "undo-step-per-key",
+        el("return html`<input @input=${(e) => (note.text = e.target.value)} />`;"),
+        el("return html`<input @input=${e => note.text = e.target.value} />`;"),
+      ],
+      [
+        "undo-step-per-key",
+        el("return html`<input @input=${(e) => this.set(e.target.value)} />`;", "set = (v) => (note.text = v);"),
+        el("return html`<input @input=${e => this.set(e.target.value)} />`;", "set = v => note.text = v;"),
+      ],
+      [
+        "bare-list-in-render",
+        el("return note.rows.map((row) => html`<li>${row}</li>`);"),
+        el("return note.rows.map(row => html`<li>${row}</li>`);"),
+      ],
+      [
+        "copied-to-change",
+        el("return html`<a @click=${() => (note.rows = [...note.rows, 1])}>+</a>`;"),
+        el("return html`<a @click=${() => note.rows = [...note.rows, 1]}>+</a>`;"),
+      ],
+      [
+        "subscribe-snapshot-mutation",
+        "note.subscribe((state) => { state.text = 1; });",
+        "note.subscribe(state => { state.text = 1; });",
+      ],
+    ]) {
+      for (const code of forms) expect(rules(code), code).toContain(rule);
+    }
+  });
+
   it("flags unnecessary store declarations on JodsElement", () => {
     const findings = rules(`
       class XCounter extends JodsElement {
@@ -116,6 +231,13 @@ describe("check_jods_usage", () => {
       }
     `);
     expect(findings).toContain("unnecessary-store-declaration");
+    expect(
+      rules(`const store = makeStore();
+      class A extends JodsElement {
+        static props = { store: null };
+        render() { const store = pick(); return html\`<b>x</b>\`; }
+      }`)
+    ).not.toContain("unnecessary-store-declaration");
   });
 
   it("flags define placed before static props or shadow", () => {
@@ -178,6 +300,18 @@ describe("check_jods_usage", () => {
       }
     `);
     expect(findings).toContain("h-recreates-form-controls");
+    expect(
+      rules(`class NameField extends JodsElement {
+        input = h("input");
+        build(root) { root.append(this.input, h("select")); }
+        render() { this.input.value = user.name; }
+      }`)
+    ).not.toContain("h-recreates-form-controls");
+    expect(
+      rules(`class Rows extends JodsElement {
+        render({ ul }) { reconcileList(ul, rows, r => r.id, (r, i, li) => li ?? h("li", null, h("input"))); }
+      }`)
+    ).not.toContain("h-recreates-form-controls");
   });
 
   it("flags mixed h and html helpers", () => {
@@ -267,6 +401,9 @@ class Live extends JodsElement { onconnect() { ${line} } render() { return ""; }
     expect(rules(`import { persist } from "jods/persist"; persist(store);`)).toContain(
       "persist-adapter"
     );
+    const full = (call: string) => rules(`import { persist } from "jods/persist"; ${call}`);
+    expect(full('persist(localStorage, todos, { key: "todos" });')).toContain("persist-adapter");
+    expect(full('persist(myStorage, todos, { key: "todos" });')).not.toContain("persist-adapter");
   });
 
   it("returns structured findings", () => {
