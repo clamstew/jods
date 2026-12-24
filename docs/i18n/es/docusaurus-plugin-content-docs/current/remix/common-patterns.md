@@ -8,6 +8,8 @@ description: Errores, comprobación de formularios, estados de espera y pasos co
 
 También funcionan en React Router, con `jods/react-router`.
 
+Para que sean cortos, los ejemplos muestran el store en una sola pieza. En tu app, `loader` y `handlers` van en un archivo `.server`, como en [el paso 1](/remix#define).
+
 ## ✅ Comprobar un formulario y mostrar errores {#-form-validation}
 
 Los errores pertenecen al formulario que se envió, no al store de la página. Por eso se leen de `fetcher.data`. El esquema del store tiene que permitirlos, porque el manejador los devuelve:

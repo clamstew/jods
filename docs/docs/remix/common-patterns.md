@@ -8,6 +8,8 @@ description: Errors, form checks, waiting states and steps with jods and Remix
 
 These also work in React Router, with `jods/react-router`.
 
+To keep them short, the examples show a store in one piece. In your app, `loader` and `handlers` go into a `.server` file, as in [step 1](/remix#define).
+
 ## ✅ Check a form and show errors {#-form-validation}
 
 Errors belong to one form that was sent, not to the store of the page. So read them from `fetcher.data`. The schema of the store must allow them, because the handler returns them:

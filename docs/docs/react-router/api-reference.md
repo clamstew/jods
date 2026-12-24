@@ -20,6 +20,8 @@ You get the same object back, with `loader` and `action` ready to export from a 
 
 `action` finds the handler by the hidden field `_jods_handler`, checks what it returns with `schema`, and answers `{ [name]: state }`. To go to another page, throw a `redirect()` in the handler. See also [State on the server](./index.md#state-on-the-server).
 
+Put `loader` and `handlers` into a [`.server` file](./index.md#quick-start). With an import from `db.server` in the file of the store, the app does not build.
+
 ## `withJods(stores, loaderFn?)`
 
 A loader for several stores, with your own data next to them:

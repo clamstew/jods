@@ -12,18 +12,30 @@ description: Usa un store de jods con loaders, actions y formularios de Remix
 npm install jods zod
 ```
 
-## 1. Define el store
+## 1. Define el store {#define}
+
+Haz dos archivos: lo que saben los dos lados, y lo que solo hace el servidor. En un solo archivo la app no compila, porque el navegador no puede importar `db.server`.
 
 ```ts
 // app/jods/user.jods.ts
 import { defineStore } from "jods/remix";
 import { j } from "jods/zod";
-import { getUser, saveUser } from "~/db.server";
 
 export const user = defineStore({
   name: "user",
   schema: j.object({ name: j.string(), email: j.string() }),
   defaults: { name: "", email: "" },
+});
+```
+
+```ts
+// app/jods/user.server.ts
+import { defineStore } from "jods/remix";
+import { getUser, saveUser } from "~/db.server";
+import { user } from "./user.jods";
+
+export const userServer = defineStore({
+  ...user,
   loader: async ({ request }) => getUser(request),
   handlers: {
     async updateProfile({ current, form, request }) {
@@ -39,7 +51,7 @@ export const user = defineStore({
 });
 ```
 
-**Guarda en el manejador.** El servidor olvida todo lo demás después de la petición.
+**Guarda en el manejador.** El servidor olvida todo lo demás después de la petición. `current` es lo que leyó el loader cuando llegó este formulario. Si guardas una lista entera hecha a partir de él, dos formularios enviados seguidos pueden pisarse. Guarda solo el elemento que cambia.
 
 ## 2. Úsalo en una ruta
 
@@ -47,8 +59,9 @@ export const user = defineStore({
 // app/routes/profile.tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
+import { userServer } from "~/jods/user.server";
 
-export const action = user.action;
+export const action = userServer.action;
 
 export default function Profile() {
   const { stores, actions } = useJods(user, "updateProfile");
@@ -72,11 +85,12 @@ El navegador tiene su propia copia del store. Llénala con lo que envió el load
 ```tsx
 // app/root.tsx
 import { useEffect } from "react";
-import { Outlet, Scripts, useLoaderData } from "@remix-run/react";
+import { Links, Meta, Outlet, Scripts, useLoaderData } from "@remix-run/react";
 import { rehydrateClient, withJods } from "jods/remix";
 import { user } from "./jods/user.jods";
+import { userServer } from "./jods/user.server";
 
-export const loader = withJods([user]);
+export const loader = withJods([userServer]);
 
 export default function App() {
   const data = useLoaderData<any>();
@@ -87,6 +101,10 @@ export default function App() {
   const json = JSON.stringify(data.__jods).replace(/</g, "\\u003c");
   return (
     <html lang="en">
+      <head>
+        <Meta />
+        <Links />
+      </head>
       <body>
         <Outlet />
         <script
@@ -111,6 +129,8 @@ hydrateRoot(document, <RemixBrowser />);
 ```
 
 Sin el último archivo, React dibuja primero los valores iniciales y avisa de que la página es distinta. Sin el `useEffect`, el resultado de un formulario enviado no aparece en la página.
+
+Carga aquí, en la ruta raíz, todos los stores. Si solo el loader de otra ruta devuelve un store, el navegador muestra sus valores iniciales. Para los datos que muestra una sola página, usa el loader de esa ruta y `useLoaderData()`, sin store.
 
 :::danger Todo lo que hay en el store llega al navegador
 

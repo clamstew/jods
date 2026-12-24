@@ -16,33 +16,42 @@ Funcionan React Router 7 y 8. Probamos con la 8. Con la versión 6, la compilaci
 
 ## 1. Define el store {#quick-start}
 
+Haz dos archivos: lo que saben los dos lados, y lo que solo hace el servidor. En un solo archivo la app no compila, porque el navegador no puede importar `db.server`.
+
 ```ts
 // app/stores/todos.ts
 import { defineStore } from "jods/react-router";
 import { j } from "jods/zod";
-import { getTodos, saveTodos } from "../db.server";
+
+const Todo = j.object({ id: j.string(), text: j.string() });
 
 export const todoStore = defineStore({
   name: "todos",
-  schema: j.object({
-    items: j.array(j.object({ id: j.string(), text: j.string() })),
-  }),
-  defaults: { items: [] as { id: string; text: string }[] },
+  schema: j.object({ items: j.array(Todo) }),
+  defaults: { items: [] as j.infer<typeof Todo>[] },
+});
+```
+
+```ts
+// app/stores/todos.server.ts
+import { defineStore } from "jods/react-router";
+import { getTodos, insertTodo } from "../db.server";
+import { todoStore } from "./todos";
+
+export const todoServer = defineStore({
+  ...todoStore,
   loader: async ({ request }) => ({ items: await getTodos(request) }),
   handlers: {
     async addTodo({ current, form, request }) {
-      const items = [
-        ...current.items,
-        { id: crypto.randomUUID(), text: String(form.get("text")) },
-      ];
-      await saveTodos(request, items);
-      return { items };
+      const item = { id: crypto.randomUUID(), text: String(form.get("text")) };
+      await insertTodo(request, item);
+      return { items: [...current.items, item] };
     },
   },
 });
 ```
 
-**Guarda en el manejador.** El servidor olvida todo lo demás después de la petición.
+**Guarda en el manejador.** El servidor olvida todo lo demás después de la petición. Guarda solo lo que cambia el formulario, aquí un elemento nuevo. `current` es lo que leyó el loader cuando llegó este formulario. Si guardas una lista entera hecha a partir de él, dos formularios enviados seguidos pueden pisarse.
 
 ## 2. Úsalo en una ruta
 
@@ -50,8 +59,9 @@ export const todoStore = defineStore({
 // app/routes/todos.tsx
 import { useJods } from "jods/react-router";
 import { todoStore } from "../stores/todos";
+import { todoServer } from "../stores/todos.server";
 
-export const action = todoStore.action;
+export const action = todoServer.action;
 
 export default function Todos() {
   const { stores, actions } = useJods(todoStore, "addTodo");
@@ -81,8 +91,9 @@ import { useEffect } from "react";
 import { Outlet, Scripts, useLoaderData } from "react-router";
 import { rehydrateClient, withJods } from "jods/react-router";
 import { todoStore } from "./stores/todos";
+import { todoServer } from "./stores/todos.server";
 
-export const loader = withJods([todoStore]);
+export const loader = withJods([todoServer]);
 
 export default function Root() {
   const data = useLoaderData();
@@ -115,6 +126,8 @@ rehydrateClient((window as any).__JODS_DATA__, [todoStore]);
 
 Sin el último archivo, React dibuja primero los valores iniciales y avisa de que la página es distinta. Sin el `useEffect`, el resultado de un formulario enviado no aparece en la página.
 
+Carga aquí, en la ruta raíz, todos los stores. Si solo el loader de otra ruta devuelve un store, el navegador muestra sus valores iniciales. Para los datos que muestra una sola página, usa el loader de esa ruta y `useLoaderData()`, sin store.
+
 :::danger Todo lo que hay en el store llega al navegador
 
 Deja los campos secretos fuera del store, o quítalos en el `loader`.
@@ -136,7 +149,7 @@ Escribe en `.store`. La página lo sigue, pero el servidor no se entera:
 Un servidor atiende a muchos usuarios en un solo proceso, así que un store guardado en un módulo mezclaría sus datos. Por eso, en el servidor `defineStore()` nunca usa su store compartido:
 
 - `loader` y `action` trabajan sobre una copia nueva de `defaults` en cada llamada. `action` ejecuta primero el `loader` del store, así que `current` en un handler es el estado del usuario que envió el formulario.
-- `useJods()`, `useJodsStore()` y `useOptimisticUpdate()` renderizan los datos del loader de la petición actual, o `defaults` si ningún loader devolvió ese store. Exporta el loader del store, o `withJods([...])`, desde una ruta de la página.
+- `useJods()`, `useJodsStore()` y `useOptimisticUpdate()` renderizan los datos del loader de la petición actual, o `defaults` si ningún loader devolvió ese store. Exporta el loader del store, o `withJods([...])`, desde la [ruta raíz](#hydration).
 - `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` y `rehydrateClient()` lanzan un error. En loaders y actions, usa el valor que devuelve `loader` o `action`.
 - `createPersistedStore().getState(request)` devuelve un store nuevo en cada llamada. Pasa ese a `persistState()`, porque el `store` exportado también lanza un error.
 

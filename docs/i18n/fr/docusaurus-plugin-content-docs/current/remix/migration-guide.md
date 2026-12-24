@@ -38,12 +38,22 @@ export default function Profile() {
 // app/jods/user.jods.ts
 import { defineStore } from "jods/remix";
 import { j } from "jods/zod";
-import { getUser, saveUser } from "~/db.server";
 
 export const user = defineStore({
   name: "user",
   schema: j.object({ name: j.string() }),
   defaults: { name: "" },
+});
+```
+
+```ts
+// app/jods/user.server.ts
+import { defineStore } from "jods/remix";
+import { getUser, saveUser } from "~/db.server";
+import { user } from "./user.jods";
+
+export const userServer = defineStore({
+  ...user,
   loader: async ({ request }) => getUser(request),
   handlers: {
     async rename({ current, form, request }) {
@@ -60,8 +70,9 @@ export const user = defineStore({
 ```tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
+import { userServer } from "~/jods/user.server";
 
-export const action = user.action;
+export const action = userServer.action;
 
 export default function Profile() {
   const { stores, actions } = useJods(user, "rename");
@@ -78,20 +89,14 @@ Faites ensuite une fois [l'étape 3 de l'aperçu](/remix#hydration). Elle charge
 
 ## Envoyer les gens vers une autre page {#-handling-redirects}
 
-Lancez le redirect dans un gestionnaire, ou dans un loader pour les pages qui demandent une connexion :
+Lancez le redirect dans un gestionnaire :
 
 ```ts
+// app/jods/account.server.ts
 import { redirect } from "@remix-run/node";
 
-export const account = defineStore({
-  name: "account",
-  schema: Account,
-  defaults: { id: "", name: "" },
-  loader: async ({ request }) => {
-    const user = await findUser(request);
-    if (!user) throw redirect("/login");
-    return user;
-  },
+export const accountServer = defineStore({
+  ...account,
   handlers: {
     async create({ form }) {
       const user = await createUser(String(form.get("name")));
@@ -100,3 +105,15 @@ export const account = defineStore({
   },
 });
 ```
+
+Pour une page qui demande une connexion, lancez-le dans le loader de cette route :
+
+```tsx
+// app/routes/account.tsx
+export async function loader({ request }) {
+  if (!(await findUser(request))) throw redirect("/login");
+  return null;
+}
+```
+
+Pas dans le loader d'un store. La route racine l'appelle pour toutes les pages, donc aussi pour `/login`, et le redirect ne finirait jamais. Le loader d'un store retourne les valeurs de départ si personne n'est connecté.

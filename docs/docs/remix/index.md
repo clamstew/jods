@@ -12,18 +12,30 @@ description: Use a jods store with Remix loaders, actions and forms
 npm install jods zod
 ```
 
-## 1. Define the store
+## 1. Define the store {#define}
+
+Make two files: what both sides know, and what only the server does. In one file the app does not build, because the browser cannot import `db.server`.
 
 ```ts
 // app/jods/user.jods.ts
 import { defineStore } from "jods/remix";
 import { j } from "jods/zod";
-import { getUser, saveUser } from "~/db.server";
 
 export const user = defineStore({
   name: "user",
   schema: j.object({ name: j.string(), email: j.string() }),
   defaults: { name: "", email: "" },
+});
+```
+
+```ts
+// app/jods/user.server.ts
+import { defineStore } from "jods/remix";
+import { getUser, saveUser } from "~/db.server";
+import { user } from "./user.jods";
+
+export const userServer = defineStore({
+  ...user,
   loader: async ({ request }) => getUser(request),
   handlers: {
     async updateProfile({ current, form, request }) {
@@ -39,7 +51,7 @@ export const user = defineStore({
 });
 ```
 
-**Save in the handler.** The server forgets everything else after the request.
+**Save in the handler.** The server forgets everything else after the request. `current` is what the loader read when this form arrived. If you save a whole list made from it, two forms sent quickly can overwrite each other. Save only the item that changes.
 
 ## 2. Use it in a route
 
@@ -47,8 +59,9 @@ export const user = defineStore({
 // app/routes/profile.tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
+import { userServer } from "~/jods/user.server";
 
-export const action = user.action;
+export const action = userServer.action;
 
 export default function Profile() {
   const { stores, actions } = useJods(user, "updateProfile");
@@ -72,11 +85,12 @@ The browser has its own copy of the store. Fill it with what the loader sent, on
 ```tsx
 // app/root.tsx
 import { useEffect } from "react";
-import { Outlet, Scripts, useLoaderData } from "@remix-run/react";
+import { Links, Meta, Outlet, Scripts, useLoaderData } from "@remix-run/react";
 import { rehydrateClient, withJods } from "jods/remix";
 import { user } from "./jods/user.jods";
+import { userServer } from "./jods/user.server";
 
-export const loader = withJods([user]);
+export const loader = withJods([userServer]);
 
 export default function App() {
   const data = useLoaderData<any>();
@@ -87,6 +101,10 @@ export default function App() {
   const json = JSON.stringify(data.__jods).replace(/</g, "\\u003c");
   return (
     <html lang="en">
+      <head>
+        <Meta />
+        <Links />
+      </head>
       <body>
         <Outlet />
         <script
@@ -111,6 +129,8 @@ hydrateRoot(document, <RemixBrowser />);
 ```
 
 Without the last file, React first draws the start values and warns that the page is different. Without the `useEffect`, a sent form does not show on the page.
+
+Load every store here, in the root route. If only the loader of another route returns a store, the browser shows its start values. For data that one page shows, use the loader of that route and `useLoaderData()`, without a store.
 
 :::danger Everything in the store goes to the browser
 

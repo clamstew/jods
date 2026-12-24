@@ -38,12 +38,22 @@ export default function Profile() {
 // app/jods/user.jods.ts
 import { defineStore } from "jods/remix";
 import { j } from "jods/zod";
-import { getUser, saveUser } from "~/db.server";
 
 export const user = defineStore({
   name: "user",
   schema: j.object({ name: j.string() }),
   defaults: { name: "" },
+});
+```
+
+```ts
+// app/jods/user.server.ts
+import { defineStore } from "jods/remix";
+import { getUser, saveUser } from "~/db.server";
+import { user } from "./user.jods";
+
+export const userServer = defineStore({
+  ...user,
   loader: async ({ request }) => getUser(request),
   handlers: {
     async rename({ current, form, request }) {
@@ -60,8 +70,9 @@ export const user = defineStore({
 ```tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
+import { userServer } from "~/jods/user.server";
 
-export const action = user.action;
+export const action = userServer.action;
 
 export default function Profile() {
   const { stores, actions } = useJods(user, "rename");
@@ -78,20 +89,14 @@ Después haz una vez [el paso 3 del resumen](/remix#hydration). Carga el store e
 
 ## Enviar a la gente a otra página {#-handling-redirects}
 
-Lanza el redirect en un manejador, o en un loader para las páginas que piden iniciar sesión:
+Lanza el redirect en un manejador:
 
 ```ts
+// app/jods/account.server.ts
 import { redirect } from "@remix-run/node";
 
-export const account = defineStore({
-  name: "account",
-  schema: Account,
-  defaults: { id: "", name: "" },
-  loader: async ({ request }) => {
-    const user = await findUser(request);
-    if (!user) throw redirect("/login");
-    return user;
-  },
+export const accountServer = defineStore({
+  ...account,
   handlers: {
     async create({ form }) {
       const user = await createUser(String(form.get("name")));
@@ -100,3 +105,15 @@ export const account = defineStore({
   },
 });
 ```
+
+Para una página que pide iniciar sesión, lánzalo en el loader de esa ruta:
+
+```tsx
+// app/routes/account.tsx
+export async function loader({ request }) {
+  if (!(await findUser(request))) throw redirect("/login");
+  return null;
+}
+```
+
+No en el loader de un store. La ruta raíz lo llama para todas las páginas, también para `/login`, y el redirect no terminaría nunca. El loader de un store devuelve los valores iniciales si nadie ha iniciado sesión.

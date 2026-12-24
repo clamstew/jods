@@ -16,33 +16,42 @@ React Router 7 et 8 fonctionnent. Nous testons avec la 8. Avec la version 6, la 
 
 ## 1. Définir le store {#quick-start}
 
+Faites deux fichiers : ce que les deux côtés connaissent, et ce que seul le serveur fait. En un seul fichier, l'app ne compile pas, car le navigateur ne peut pas importer `db.server`.
+
 ```ts
 // app/stores/todos.ts
 import { defineStore } from "jods/react-router";
 import { j } from "jods/zod";
-import { getTodos, saveTodos } from "../db.server";
+
+const Todo = j.object({ id: j.string(), text: j.string() });
 
 export const todoStore = defineStore({
   name: "todos",
-  schema: j.object({
-    items: j.array(j.object({ id: j.string(), text: j.string() })),
-  }),
-  defaults: { items: [] as { id: string; text: string }[] },
+  schema: j.object({ items: j.array(Todo) }),
+  defaults: { items: [] as j.infer<typeof Todo>[] },
+});
+```
+
+```ts
+// app/stores/todos.server.ts
+import { defineStore } from "jods/react-router";
+import { getTodos, insertTodo } from "../db.server";
+import { todoStore } from "./todos";
+
+export const todoServer = defineStore({
+  ...todoStore,
   loader: async ({ request }) => ({ items: await getTodos(request) }),
   handlers: {
     async addTodo({ current, form, request }) {
-      const items = [
-        ...current.items,
-        { id: crypto.randomUUID(), text: String(form.get("text")) },
-      ];
-      await saveTodos(request, items);
-      return { items };
+      const item = { id: crypto.randomUUID(), text: String(form.get("text")) };
+      await insertTodo(request, item);
+      return { items: [...current.items, item] };
     },
   },
 });
 ```
 
-**Enregistrez dans le gestionnaire.** Le serveur oublie tout le reste après la requête.
+**Enregistrez dans le gestionnaire.** Le serveur oublie tout le reste après la requête. Enregistrez seulement ce que le formulaire change, ici un nouvel élément. `current` est ce que le loader a lu à l'arrivée de ce formulaire. Si vous enregistrez une liste entière faite à partir de lui, deux formulaires envoyés rapidement peuvent s'écraser.
 
 ## 2. L'utiliser dans une route
 
@@ -50,8 +59,9 @@ export const todoStore = defineStore({
 // app/routes/todos.tsx
 import { useJods } from "jods/react-router";
 import { todoStore } from "../stores/todos";
+import { todoServer } from "../stores/todos.server";
 
-export const action = todoStore.action;
+export const action = todoServer.action;
 
 export default function Todos() {
   const { stores, actions } = useJods(todoStore, "addTodo");
@@ -81,8 +91,9 @@ import { useEffect } from "react";
 import { Outlet, Scripts, useLoaderData } from "react-router";
 import { rehydrateClient, withJods } from "jods/react-router";
 import { todoStore } from "./stores/todos";
+import { todoServer } from "./stores/todos.server";
 
-export const loader = withJods([todoStore]);
+export const loader = withJods([todoServer]);
 
 export default function Root() {
   const data = useLoaderData();
@@ -115,6 +126,8 @@ rehydrateClient((window as any).__JODS_DATA__, [todoStore]);
 
 Sans le dernier fichier, React affiche d'abord les valeurs de départ et signale que la page est différente. Sans le `useEffect`, le résultat d'un formulaire envoyé n'apparaît pas sur la page.
 
+Chargez tous les stores ici, dans la route racine. Si seul le loader d'une autre route retourne un store, le navigateur affiche ses valeurs de départ. Pour les données qu'une seule page affiche, utilisez le loader de cette route et `useLoaderData()`, sans store.
+
 :::danger Tout ce qui est dans le store arrive dans le navigateur
 
 Laissez les champs secrets hors du store, ou retirez-les dans le `loader`.
@@ -136,7 +149,7 @@ Laissez les champs secrets hors du store, ou retirez-les dans le `loader`.
 Un serveur traite de nombreux utilisateurs dans un seul processus : un store gardé dans un module mélangerait donc leurs données. C'est pourquoi, sur le serveur, `defineStore()` n'utilise jamais son store partagé :
 
 - `loader` et `action` travaillent sur une nouvelle copie de `defaults` à chaque appel. `action` exécute d'abord le `loader` du store : dans un handler, `current` est donc l'état de l'utilisateur qui a envoyé le formulaire.
-- `useJods()`, `useJodsStore()` et `useOptimisticUpdate()` affichent les données du loader de la requête en cours, ou `defaults` si aucun loader n'a renvoyé ce store. Exportez le loader du store, ou `withJods([...])`, depuis une route de la page.
+- `useJods()`, `useJodsStore()` et `useOptimisticUpdate()` affichent les données du loader de la requête en cours, ou `defaults` si aucun loader n'a renvoyé ce store. Exportez le loader du store, ou `withJods([...])`, depuis la [route racine](#hydration).
 - `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` et `rehydrateClient()` lèvent une erreur. Dans les loaders et les actions, utilisez la valeur renvoyée par `loader` ou `action`.
 - `createPersistedStore().getState(request)` renvoie un nouveau store à chaque appel. Passez celui-ci à `persistState()`, car le `store` exporté lève aussi une erreur.
 
