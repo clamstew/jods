@@ -696,6 +696,23 @@ Helpers de esquema `j` / `jod` para stores. Dependencia peer: `zod`. Consulta [I
 
 `defineStore` y `useJods` para flujos loader/action de React Router. Consulta [React Router](/react-router) y la [referencia de API de React Router](/react-router/api-reference).
 
+## 🔎 Avisos en desarrollo {#development-hints}
+
+Desde la versión 4.6, `jods` y `jods/element` avisan en la consola cuando una llamada no haría nada ni diría nada. Cada aviso nombra la llamada correcta y aparece una sola vez.
+
+| Llamada | Aviso |
+| --- | --- |
+| `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Pasa un objeto con claves: `store({ items: [...] })` |
+| `s.tags.add(x)` en un `Map`, `Set` o `Date` de un store que algo muestra | Usa un objeto o un array normal, o asigna una copia |
+| `s.total = 3` en un `computed()` | El error dice que cambies los valores que lee |
+| `json(s)` o `json({ total })` en `render()`, y el elemento no ve un cambio | Lee `s.count` o `total()` |
+| `onUpdate(s.items, ...)` | Pasa el store completo |
+| `render()` que devuelve una lista de plantillas o HTML como texto, o que es `async` | Qué devolver en su lugar |
+| `${total}` en una plantilla, que muestra el código de la función | `${total()}` |
+| Un botón en un formulario sin `@submit` que recarga la página | `type="button"`, o `@submit` |
+
+Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`.
+
 ## 🔌 Integración con frameworks
 
 ### ⚛️ React

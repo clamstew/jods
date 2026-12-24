@@ -696,6 +696,23 @@ Helpers de schéma `j` / `jod` pour les stores. Dépendance peer : `zod`. Voir [
 
 `defineStore` et `useJods` pour les flux loader/action de React Router. Voir [React Router](/react-router) et la [référence API React Router](/react-router/api-reference).
 
+## 🔎 Conseils en développement {#development-hints}
+
+À partir de la version 4.6, `jods` et `jods/element` préviennent dans la console quand un appel ne ferait rien et ne dirait rien. Chaque conseil nomme le bon appel et n'apparaît qu'une fois.
+
+| Appel | Conseil |
+| --- | --- |
+| `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Donnez un objet avec des clés : `store({ items: [...] })` |
+| `s.tags.add(x)` sur un `Map`, `Set` ou `Date` d'un store que quelque chose affiche | Utilisez un objet ou un tableau simple, ou affectez une copie |
+| `s.total = 3` sur un `computed()` | L'erreur dit de changer les valeurs qu'il lit |
+| `json(s)` ou `json({ total })` dans `render()`, et l'élément manque un changement | Lisez `s.count` ou `total()` |
+| `onUpdate(s.items, ...)` | Passez le store lui-même |
+| `render()` qui renvoie une liste de templates ou du HTML en texte, ou qui est `async` | Ce qu'il faut renvoyer à la place |
+| `${total}` dans un template, qui affiche le code de la fonction | `${total()}` |
+| Un bouton dans un formulaire sans `@submit` qui recharge la page | `type="button"`, ou `@submit` |
+
+Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`.
+
 ## 🔌 Intégration avec les frameworks
 
 ### ⚛️ React

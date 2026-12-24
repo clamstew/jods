@@ -749,6 +749,23 @@ Cross-tab and multi-client store sync lives on the separate `jods/sync` entry. S
 
 `defineStore` and `useJods` for React Router loader/action flows. See [React Router](/react-router) and the [React Router API reference](/react-router/api-reference).
 
+## 🔎 Hints in development {#development-hints}
+
+From 4.6 on, `jods` and `jods/element` tell you in the console when a call would do nothing and say nothing. Each hint names the right call and appears once.
+
+| Call | Hint |
+| --- | --- |
+| `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Give it an object with keys: `store({ items: [...] })` |
+| `s.tags.add(x)` on a `Map`, `Set` or `Date` in a store that something shows | Use a plain object or array, or assign a copy |
+| `s.total = 3` on a `computed()` | The error says to change what it reads |
+| `json(s)` or `json({ total })` in `render()`, and the element misses a change | Read `s.count` or `total()` |
+| `onUpdate(s.items, ...)` | Pass the store itself |
+| `render()` that returns a list of templates or HTML as text, or is `async` | What to return instead |
+| `${total}` in a template, which shows the function's code | `${total()}` |
+| A button in a form without `@submit` that loads the page again | `type="button"`, or `@submit` |
+
+Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
+
 ## 🔌 Framework Integration
 
 ### ⚛️ React

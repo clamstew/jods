@@ -4,6 +4,7 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
 } from "../core/store/subscriber-bag";
+import { checkForms, checkResult, countPaint } from "./hints";
 
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
@@ -355,6 +356,7 @@ export class JodsElement extends HTMLElement {
             "[jods/element] static styles needs static shadow = true. Without a shadow root, use the page's CSS."
           );
       }
+      if (process.env.NODE_ENV !== "production") checkForms(this);
       f = this.root.firstElementChild;
       this.build?.(this.root);
     }
@@ -438,16 +440,12 @@ export class JodsElement extends HTMLElement {
           else if (v === null || v === false) r.replaceChildren();
           else if (v?.nodeType) r.replaceChildren(v); // Node / DocumentFragment / Text
           else if (Array.isArray(v)) {
-            if (
-              process.env.NODE_ENV !== "production" &&
-              v.flat(9).some((x: any) => x?.[Symbol.for("jods.render")])
-            )
-              console.warn(
-                "[jods/element] render() returned a list of html templates, which shows as [object Object]. Return html`${list}` instead."
-              );
             add(v);
             r.replaceChildren(...ns);
           }
+          // Not an `if`: inside this `try`, the published build would keep its shell.
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          process.env.NODE_ENV !== "production" && checkResult(this, v, r);
         }
       } catch (e) {
         console.error(e);
@@ -462,6 +460,7 @@ export class JodsElement extends HTMLElement {
       a._fx = 0;
       rs.push(getCurrentSubscriber());
       setCurrentSubscriber(a);
+      if (process.env.NODE_ENV !== "production") countPaint(a, this);
     }
     try {
       if (list.length) runWithSubscriberBag(list, paint);
