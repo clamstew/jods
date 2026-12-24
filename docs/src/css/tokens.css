@@ -4,12 +4,12 @@
 
 :root {
   /* Typography */
-  --jods-font: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --jods-font-display: "Baloo 2", "Nunito", system-ui, sans-serif;
-  --jods-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --jods-font: "Nunito", "Nunito Arial", "Nunito Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --jods-font-display: Baloo, "Baloo Arial", "Baloo Roboto", system-ui, sans-serif;
+  --jods-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font: var(--jods-font);
   --font-display: var(--jods-font-display);
-  --mono: var(--jods-mono);
+  --mono: var(--jods-font-mono);
 
   --radius: 22px;
   --btn-radius: 999px;
@@ -57,6 +57,18 @@
   --code-bg: #fffdf9;
   --code-text: #2b2118;
   --code-fn: #9a3412;
+  /* Syntax colors. tests/code-colors.spec.ts checks a contrast of 4.5 on both backgrounds. */
+  --code-block-bg: #f6f8fa;
+  --code-block-text: #393a34;
+  --code-edge: rgba(74, 48, 24, 0.28);
+  --code-keyword: #0e7490;
+  --code-name: #0369a1;
+  --code-string: #047857;
+  --code-value: #0f766e;
+  --code-attribute-value: #be0b58;
+  --code-tag: #00009f;
+  --code-comment: #5b6779;
+  --code-punctuation: #334155;
 
   /* Tables & footer */
   --table-head-bg: #0f5f73;
@@ -137,6 +149,17 @@ html[data-theme="dark"] {
   --code-bg: #1f1a16;
   --code-text: #f1e7db;
   --code-fn: #fdba74;
+  --code-block-bg: #282a36;
+  --code-block-text: #f8f8f2;
+  --code-edge: rgba(0, 0, 0, 0.6);
+  --code-keyword: #61dafb;
+  --code-name: #b79bff;
+  --code-string: #ff9142;
+  --code-value: #22d3ee;
+  --code-attribute-value: #ff9142;
+  --code-tag: #ff79c6;
+  --code-comment: #9aa5b8;
+  --code-punctuation: #a3b1c6;
 
   --table-head-bg: #155e70;
   --table-head-text: #ffffff;

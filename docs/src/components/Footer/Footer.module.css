@@ -8,6 +8,12 @@
   background: transparent;
 }
 
+.resting *,
+.resting *::before,
+.resting *::after {
+  animation-play-state: paused !important;
+}
+
 /* Remove the dark mode background as well */
 [data-theme="dark"] .footer {
   background: transparent;

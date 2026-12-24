@@ -96,7 +96,7 @@ class UserCard extends JodsElement<typeof UserCard.props> {
 }
 ```
 
-Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. To change a list you received, assign a new one: `this.items = [...this.items, x]`.
+Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. Change a list from a store directly: `this.items.push(x)`. If you assign a new one, `this.items = [...]`, the store does not get it.
 
 ### Do props go into state? {#props-or-state}
 
@@ -128,9 +128,13 @@ Plain values, like `size` or a label, are props too. The parent changes them, an
 class TodoEdit extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
+    const save = event => {
+      todo.text = event.target.elements.text.value;
+      event.target.reset();
+    };
     return html`
-      <form @submit=${e => todo.text = e.target.elements.text.value}>
-        <input name="text" .value=${todo.text} />
+      <form @submit=${save}>
+        <input name="text" value=${todo.text} />
         <button>Save</button>
       </form>
     `;
@@ -139,9 +143,21 @@ class TodoEdit extends JodsElement {
 TodoEdit.define("todo-edit");
 ```
 
-This works while `render()` reads only `todo.text`. Each render sets `.value` again, so if the component also shows something that changes, the typed text would be lost. Then keep the draft in a store.
+`value=` is only the start value, so a render does not replace typed text. `reset()` after saving matters: without it, a field someone typed in no longer shows later changes from the store.
 
-In a list, give each row a `key`, so typed text stays with its row.
+Give the element a `key`, so typed text stays with its item:
+
+```js
+html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
+```
+
+Do the same when one place shows first one item, then another. There, a `key` only works in its own `` html`…` `` inside `${…}`:
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+With `<todo-edit>` written straight into `<main>`, the `key` does nothing, and text typed for the first item is saved into the second.
 
 ### Tell the page that something happened {#events}
 
@@ -209,6 +225,7 @@ function save(event) {
   const { name, size } = event.target.elements;
   settings.name = name.value;
   settings.size = size.value;
+  event.target.reset();
 }
 
 class SettingsForm extends JodsElement {
@@ -228,6 +245,12 @@ class SettingsForm extends JodsElement {
 }
 SettingsForm.define("settings-form");
 ```
+
+A `<textarea>` has no `value` attribute. Set its start value with `.defaultValue=`.
+
+`reset()` after saving lets the fields follow the store again. It resets every field in the form, so save all of them first. Text in a field you did not save is lost.
+
+Browsers ignore `autofocus` when something on the page already has the focus. To focus a field that has just appeared, see [Do something after a render](#after-render).
 
 ## Start and stop other things
 
@@ -262,8 +285,8 @@ const state = store({ open: false });
 class HelpDialog extends JodsElement {
   render() {
     return html`
-      <dialog @close=${e => state.open = e.target.open}>
-        <form method="dialog"><button>Close</button></form>
+      <dialog @cancel=${() => state.open = false}>
+        <button @click=${() => state.open = false}>Close</button>
       </dialog>
     `;
   }

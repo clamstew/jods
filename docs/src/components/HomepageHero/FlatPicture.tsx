@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import Head from "@docusaurus/Head";
 import { translate } from "@docusaurus/Translate";
 import useBaseUrl from "@docusaurus/useBaseUrl";
-import { CHEEKS, type Demo } from "./demo";
+import { CHEEKS, type Demo, type Request } from "./demo";
 import places from "./places.json";
 import { useStore } from "./useStore";
 import styles from "./DuckDemo.module.css";
@@ -11,13 +11,14 @@ interface Props {
   demo: Demo;
   /** The 3D scene is in front of it. */
   covered: boolean;
+  ask: (request: Request) => void;
 }
 
 /**
  * Pictures of the 3D scene in its first pose, so nothing jumps when the scene takes over.
  * They follow the same stores. `node scripts/duck-pictures/make.mjs` makes them again.
  */
-export default function FlatPicture({ demo, covered }: Props): React.ReactElement {
+export default function FlatPicture({ demo, covered, ask }: Props): React.ReactElement {
   const pip = useStore(demo.pip);
   const duck = useStore(demo.duck);
   const folder = useBaseUrl("/img/duck/");
@@ -45,8 +46,9 @@ export default function FlatPicture({ demo, covered }: Props): React.ReactElemen
         })}
       >
         <image href={stump} {...places.stump} />
-        <image href={squirrel} {...places.pip} />
-        <image href={dewey} {...places.duck} />
+        {/* The same taps as in 3D. The buttons do this too, so a keyboard needs nothing here. */}
+        <image href={squirrel} {...places.pip} data-early onClick={() => ask("feed")} />
+        <image href={dewey} {...places.duck} data-early onClick={() => ask("hoodie")} />
       </svg>
     </div>
   );

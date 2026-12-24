@@ -31,12 +31,12 @@ export default function DuckDesk({ demo, ask, line }: Props): React.ReactElement
             Ask the duck:
           </Translate>
         </strong>
-        <button type="button" onClick={() => ask("feed")}>
+        <button type="button" data-early onClick={() => ask("feed")}>
           <Translate id="homepage.duck.feed" description="Request button: one more acorn for Pip the squirrel">
             Feed Pip
           </Translate>
         </button>
-        <button type="button" onClick={() => ask("nap")}>
+        <button type="button" data-early onClick={() => ask("nap")}>
           {pip.mood === "sleepy" ? (
             <Translate id="homepage.duck.wake" description="Request button: wake Pip the squirrel">
               Wake up
@@ -47,7 +47,7 @@ export default function DuckDesk({ demo, ask, line }: Props): React.ReactElement
             </Translate>
           )}
         </button>
-        <button type="button" onClick={() => ask("hood")}>
+        <button type="button" data-early onClick={() => ask("hood")}>
           {duck.hood ? (
             <Translate id="homepage.duck.hoodOff" description="Request button: the duck takes the hood off">
               Hood off
@@ -58,7 +58,7 @@ export default function DuckDesk({ demo, ask, line }: Props): React.ReactElement
             </Translate>
           )}
         </button>
-        <button type="button" onClick={() => ask("hoodie")}>
+        <button type="button" data-early onClick={() => ask("hoodie")}>
           <Translate id="homepage.duck.hoodie" description="Request button: a hoodie in another color">
             New hoodie
           </Translate>

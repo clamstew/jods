@@ -73,7 +73,7 @@
 
 .command {
   padding: 9px 16px;
-  font-family: var(--jods-mono);
+  font-family: var(--jods-font-mono);
   font-size: 1.05rem;
   font-weight: 600;
 }

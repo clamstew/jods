@@ -277,6 +277,8 @@ this.items.push(x);
 this.items = [...this.items, x];
 ```
 
+This is about the default list. A list that comes from a store is different: change it directly with `this.items.push(x)`.
+
 For mutable collections or per-instance reactive state, prefer `store()`:
 
 ```js
