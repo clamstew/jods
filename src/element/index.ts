@@ -4,7 +4,7 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
 } from "../core/store/subscriber-bag";
-import { checkForms, checkResult, countPaint } from "./hints";
+import { checkClass, checkForms, checkResult, countPaint } from "./hints";
 
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
@@ -477,5 +477,6 @@ export class JodsElement extends HTMLElement {
 }
 
 export function define(name: string, ctor: CustomElementConstructor): void {
+  if (process.env.NODE_ENV !== "production") checkClass(name, ctor);
   if (!customElements.get(name)) customElements.define(name, ctor);
 }

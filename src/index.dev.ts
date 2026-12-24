@@ -230,7 +230,16 @@ export const json = ((source: any) => {
 export const computed = ((fn: any) => {
   if (typeof fn !== "function")
     hint(`computed() needs a function, but got ${fn === null ? "null" : typeof fn}. For example: computed(() => cart.price * 2).`);
-  return computed0(fn);
+  const made = computed0(fn);
+  // Other libraries have `.value`. Here it would be undefined, which shows as nothing.
+  Object.defineProperty(made, "value", {
+    configurable: true,
+    get: () =>
+      hint("A computed has no .value. Call it: total(), not total.value. As a key of a store it is a plain read: store.total."),
+    set: (value) =>
+      void Object.defineProperty(made, "value", { value, configurable: true, writable: true, enumerable: true }),
+  });
+  return made;
 }) as typeof computed0;
 
 export const onUpdate = ((target: any, callback: any) => {

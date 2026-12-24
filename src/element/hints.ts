@@ -14,6 +14,18 @@ function hint(el: Element, text: string): void {
   said.add(text);
 }
 
+/** `define("x-app", () => ...)`: the browser's own error does not say what to write. */
+export function checkClass(name: string, ctor: any): void {
+  if (typeof ctor != "function" || !ctor.prototype)
+    console.warn(
+      '[jods/element] define("' +
+        name +
+        '", ...) needs a class, not a function that renders. Write: class MyApp extends JodsElement { render() { return html`...`; } } MyApp.define("' +
+        name +
+        '");'
+    );
+}
+
 /** A value in a template that shows a function's source code. */
 const seen = new WeakSet<object>(); // seen: templates looked at
 function checkValues(el: Element, v: any, r: Node): void {

@@ -256,6 +256,27 @@ describe("computed() and onUpdate()", () => {
   });
 });
 
+describe("calls from other libraries", () => {
+  it("computed().value", () => {
+    const total: any = dev.computed(() => 2);
+    expect(total()).toBe(2);
+    expect(Object.keys(total)).not.toContain("value");
+    expect(jodsHints()).toEqual([]);
+    expect(total.value).toBeUndefined();
+    expect(jodsHints()).toEqual([expect.stringContaining("total(), not total.value")]);
+    total.value = 5; // an app's own field
+    expect(total.value).toBe(5);
+  });
+
+  it("define() with a function: the browser still throws, and the hint says what to write", () => {
+    expect(() => element.define("dev-hint-fn", (() => html`x`) as any)).toThrow();
+    element.define("dev-hint-class", class extends HTMLElement {});
+    expect(jodsHints()).toEqual([
+      expect.stringMatching(/needs a class.*extends JodsElement.*MyApp\.define\("dev-hint-fn"\)/),
+    ]);
+  });
+});
+
 describe("what render() returns", () => {
   it("a list of templates: once, not once per render", async () => {
     const s = dev.store({ list: ["a"] });
