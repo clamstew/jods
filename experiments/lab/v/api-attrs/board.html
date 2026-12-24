@@ -1,0 +1,10 @@
+<h1 :class="'t ' + filter" x-text="title + ': ' + rows.reduce((sum, row) => sum + row.n, 0)"></h1>
+<ul>
+  <li x-for="row, i of rows.filter((row) => filter === 'all' || (filter === 'done') === row.done)" :key="row.id" :class="row.id === selected ? 'on' : ''" :hidden="row.n > 90">
+    <i @click="row.done = !row.done" x-text="i"></i>
+    <s x-if="row.done" x-text="row.label"></s><template x-text="row.done ? '' : row.label"></template>
+    <em x-text="i && $list[i - 1].n === row.n ? 'same' : ''"></em>
+    <b x-for="tag of row.tags" x-text="tag.name"></b><template x-text="row.note"></template><input .value="row.label">
+  </li>
+</ul>
+<p><template x-text="rows.length + ' ' + (meta.info?.text ?? '')"></template></p>

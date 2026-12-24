@@ -1,0 +1,2 @@
+<table x-state="{ rows: [], selected: 0 }"><tbody><tr x-for="row of rows" :key="row.id" :class="row.id === selected ? 'on' : ''">
+  <td x-text="row.id"></td><td x-text="row.label"></td><td><button @click="rows.splice(rows.findIndex((r) => r.id === row.id), 1)">x</button></td></tr></tbody></table>
