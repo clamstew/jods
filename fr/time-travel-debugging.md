@@ -75,7 +75,7 @@ interface HistoryOptions {
 
 `active` vaut **`true`** par défaut. Importer `jods/history` active l'enregistrement en développement et en production. Passez `{ active: false }` si vous voulez un suivi sans effet.
 
-`throttleMs` regroupe les mutations rapides. Lorsqu'il est omis, `<= 0` ou non fini, chaque changement est enregistré immédiatement. Lorsqu'il est `> 0`, les mutations dans la fenêtre partagent une entrée finale qui fait un diff par rapport au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout timer en attente pour qu'il ne puisse plus écrire plus tard. Appelez `flush()` pour terminer une étape plus tôt, par exemple quand un champ de texte perd le focus.
+`throttleMs` regroupe les mutations rapides. Lorsqu'il est omis, `<= 0` ou non fini, chaque changement est enregistré immédiatement. Lorsqu'il est `> 0`, les mutations dans la fenêtre partagent une entrée finale qui fait un diff par rapport au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout timer en attente pour qu'il ne puisse plus écrire plus tard.
 
 #### 📊 Valeur de retour (`IHistory<T>`)
 
@@ -96,7 +96,6 @@ interface IHistory<T> {
   travelTo(index: number): void;
   back(): void; // no-op au début de l'historique
   forward(): void; // no-op à la fin de l'historique
-  flush(): void; // termine l'étape en cours tout de suite
   clear(): void;
   destroy(): void; // se désabonner et libérer
 }

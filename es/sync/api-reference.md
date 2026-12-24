@@ -635,7 +635,7 @@ function createSseFetchSocket(sseUrl, postUrl) {
 const socket = createSseFetchSocket("/api/sync/events", "/api/sync/push");
 const stopSync = sync(socket, board, {
   allowKeys: ["cards", "revision"],
-  throttleMs: 200,
+  throttle: 200,
 });
 ```
 

@@ -205,7 +205,7 @@ Crea un rastreador de historial con capacidades de viaje en el tiempo para un st
 | `options.throttleMs` | `number`  | Agrupa mutaciones rápidas en una entrada por ventana (`<= 0`, omitido o no finito registra de inmediato) |
 | `options.debug`      | `boolean` | Registros extra de depuración del historial (por defecto: `false`) |
 
-Cuando `throttleMs > 0`, las mutaciones dentro de la ventana comparten una entrada final que se compara con la última instantánea registrada. `back()`, `forward()`, `travelTo()` y `clear()` vacían primero una ventana pendiente. `destroy()` descarta cualquier temporizador pendiente para que no pueda escribir más tarde. Llama a `flush()` para terminar un paso antes, por ejemplo cuando un campo de texto pierde el foco.
+Cuando `throttleMs > 0`, las mutaciones dentro de la ventana comparten una entrada final que se compara con la última instantánea registrada. `back()`, `forward()`, `travelTo()` y `clear()` vacían primero una ventana pendiente. `destroy()` descarta cualquier temporizador pendiente para que no pueda escribir más tarde.
 
 El historial registra escrituras anidadas in situ y mutadores de arrays (`push`, `splice`, `pop` y similares) como entradas propias. Usa `batch()` para agrupar varias de esas mutaciones en un solo paso de historial.
 
@@ -218,7 +218,6 @@ El historial registra escrituras anidadas in situ y mutadores de arrays (`push`,
 - 📍 `getCurrentIndex()` / `currentIndex`: Índice actual en la lista de entradas
 - ↩️ `canBack`: Verdadero cuando `back()` puede moverse
 - ↪️ `canForward`: Verdadero cuando `forward()` puede moverse
-- ✅ `flush()`: Termina el paso actual ya, si `throttleMs` está esperando
 - 🧹 `clear()`: Reiniciar el historial al estado actual
 - 🗑️ `destroy()`: Cancelar la suscripción y liberar recursos
 
@@ -247,7 +246,7 @@ console.log(json(counter)); // { count: 3 }
 
 Para más detalles sobre la depuración con viaje en el tiempo, consulta la página [Depuración con viaje en el tiempo](/time-travel-debugging).
 
-### 🔋 `batch(store, fn)` (`jods/batch`)
+### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
 
 Ejecuta una función que realiza varias actualizaciones del store, tratándolas como una única actualización atómica. Los suscriptores se notifican una sola vez cuando todos los cambios han terminado. Impórtalo desde `jods/batch` para que las apps que no lo usan paguen 0 bytes en la entrada principal.
 
@@ -257,6 +256,7 @@ Ejecuta una función que realiza varias actualizaciones del store, tratándolas 
 | ----------- | ---------- | -------------------------------------------------- |
 | `store`     | `Store`    | Store cuyas escrituras deben coalescerse           |
 | `fn`        | `Function` | Función que contiene varias actualizaciones del store |
+| `batchName` | `string`   | Nombre opcional para depuración (por defecto: sin nombre) |
 
 **Devuelve:** El valor de retorno de la función proporcionada
 

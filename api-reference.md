@@ -205,7 +205,7 @@ Creates a history tracker with time-travel capabilities for a store. Import from
 | `options.throttleMs` | `number`  | Coalesce rapid mutations into one entry per window (`<= 0`, omitted, or non-finite records immediately) |
 | `options.debug`      | `boolean` | Extra history debug logs (default: `false`)              |
 
-When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later. Call `flush()` to end a step early, for example when a text field loses focus.
+When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later.
 
 History records in-place nested property writes and array mutators (`push`, `splice`, `pop`, and similar) as their own entries. Use `batch()` to group several of those mutations into one history step.
 
@@ -218,7 +218,6 @@ History records in-place nested property writes and array mutators (`push`, `spl
 - 📍 `getCurrentIndex()` / `currentIndex`: Current index in the entry list
 - ↩️ `canBack`: True when `back()` can move
 - ↪️ `canForward`: True when `forward()` can move
-- ✅ `flush()`: End the current step now, when `throttleMs` is waiting
 - 🧹 `clear()`: Reset history to the current state
 - 🗑️ `destroy()`: Unsubscribe and release
 
@@ -247,7 +246,7 @@ console.log(json(counter)); // { count: 3 }
 
 For more details on time-travel debugging, see the [Time-Travel Debugging](/time-travel-debugging) page.
 
-### 🔋 `batch(store, fn)` (`jods/batch`)
+### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
 
 Runs a function that makes multiple store updates, treating them as a single atomic update. Subscribers are notified only once after all changes are complete. Import from `jods/batch` so unused apps pay 0 bytes on the main entry.
 
@@ -257,6 +256,7 @@ Runs a function that makes multiple store updates, treating them as a single ato
 | ----------- | ---------- | ---------------------------------------------- |
 | `store`     | `Store`    | Store whose writes should coalesce             |
 | `fn`        | `Function` | Function containing multiple store updates     |
+| `batchName` | `string`   | Optional name for debugging (default: unnamed) |
 
 **Returns:** The return value of the provided function
 
