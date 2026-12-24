@@ -60,6 +60,19 @@ cleanup(); // se désabonner, effacer le minuteur de debounce, vider une sauvega
 
 Options : `key` (par défaut `"jods"`), `debounceMs` (par défaut `100`), `include` / `exclude` de premier niveau, et `version` / `migrate`. Utilisez le `jods/persist` complet pour les adaptateurs personnalisés, les clés multi-store, la validation et les filtres imbriqués.
 
+### Deux onglets avec `jods/persist/local` {#two-tabs-with-jodspersistlocal}
+
+Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` garde les modifications des deux. Il le fait pour chaque clé de premier niveau du store :
+
+- Si seul l'autre onglet a modifié une clé, cet onglet prend la nouvelle valeur après l'enregistrement de l'autre. Une clé supprimée là-bas est aussi supprimée ici.
+- Si cet onglet a modifié une clé, sa valeur reste et est enregistrée. Le texte qui n'est pas encore enregistré n'est pas remplacé.
+- Si les deux onglets ont modifié la même clé avant que l'un voie l'enregistrement de l'autre, le dernier enregistrement l'emporte pour toute cette clé. Deux onglets qui ajoutent à la même liste au même moment ne gardent qu'un des deux éléments.
+- Le navigateur ne verrouille pas `localStorage`. Si deux onglets enregistrent à environ une milliseconde d'intervalle, par exemple depuis le même minuteur, un des deux enregistrements peut être perdu, même pour des clés différentes.
+
+Les clés que `include` ou `exclude` écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre `version`. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.
+
+`jods/persist/session` ne fait pas cela, car chaque onglet a son propre `sessionStorage`. Le `jods/persist` complet et `jods/persist/indexeddb` écrasent toujours toute la valeur.
+
 ## Helper IndexedDB léger
 
 Quand l'application veut IndexedDB sans la fabrique persist complète, importez `persist` depuis `jods/persist/indexeddb`. L'appel est asynchrone et se résout après le chargement initial. Faites `await persist(...)` avant de muter pour que le chargement se termine. Un `indexedDB` absent ou bloqué par `SecurityError` (y compris en SSR) se résout en un désabonnement no-op. Les valeurs par défaut sont `key` `"jods"`, `dbName` `"jods"` et `storeName` `"persist"`. Le helper ouvre la base à sa version actuelle, crée l'object store au premier usage et incrémente la version si une base existante n'a pas ce store. Les connexions ouvertes se ferment sur `versionchange` et se rouvrent à la sauvegarde suivante. Une connexion externe ouverte qui ignore `versionchange` bloque la mise à niveau jusqu'à sa fermeture.
@@ -466,7 +479,7 @@ La fonction renvoyée par `persist` arrête les enregistrements. Elle enregistre
 
 Avec un stockage asynchrone, ce que l'app écrit pendant le chargement est réappliqué par-dessus la valeur stockée. Un objet est fusionné clé par clé, et les éléments ajoutés à la fin d'une liste vont après ceux stockés. Si l'app modifie une liste autrement, ou la remplace, la liste stockée reste et cette modification est perdue. Il en va de même pour une nouvelle liste dans une clé qui était vide. Pour toute autre valeur, celle de l'app l'emporte, dans le stockage aussi. Ne mettez donc pas de valeur provisoire comme « Chargement… » dans un store persisté : attendez d'abord `persist()`, ou gardez-la dans un autre store. Une seule sauvegarde s'exécute à la fois, puis le dernier état est envoyé. Une sauvegarde non terminée après 30 secondes ne bloque plus la suivante, mais si elle se termine plus tard, elle peut écraser des données plus récentes. Passez `timeout` à `createAPIStorage` pour l'arrêter plus tôt.
 
-Quand deux onglets modifient la même clé, le dernier enregistrement l'emporte pour toute la clé, pas pour chaque propriété. Pour garder les onglets ouverts identiques, appelez aussi `syncWithBroadcastChannel(store, "my-channel")` de [`jods/sync`](./sync/framework-integration.md).
+Quand deux onglets utilisent la même clé de stockage, le `jods/persist` complet écrase : le dernier enregistrement remplace toute la valeur stockée. `jods/persist/local` [garde ce que l'autre onglet a modifié](#two-tabs-with-jodspersistlocal). Pour garder les onglets ouverts identiques avec le `jods/persist` complet, appelez aussi `syncWithBroadcastChannel(store, "my-channel")` de [`jods/sync`](./sync/framework-integration.md).
 
 Avec `history`, appelez d'abord `persist()`, avec `await` si le stockage est asynchrone. Sinon, le chargement compte comme un changement : annuler peut revenir aux valeurs initiales vides, et elles sont enregistrées.
 

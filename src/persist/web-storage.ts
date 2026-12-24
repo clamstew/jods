@@ -20,7 +20,7 @@ export function bad(k: string): boolean {
 }
 
 // shape: 1 for an object, 2 for a list, falsy for null and primitives
-const shape = (d: any) => d && typeof d == "object" && (Array.isArray(d) ? 2 : 1);
+export const shape = (d: any) => d && typeof d == "object" && (Array.isArray(d) ? 2 : 1);
 
 // t: live target, d: stored data, exact: drop t's keys that d does not have,
 // but not functions, which are never saved: methods and computed().
