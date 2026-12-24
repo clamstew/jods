@@ -12,7 +12,7 @@
     "jods/react-router": 3626,
     "jods/remix": 3598,
     "jods/element": 1695,
-    "jods/html": 2936,
+    "jods/html": 2959,
     "jods/h": 260,
     "jods/list": 389,
     "jods/persist/local": 858,
@@ -30,7 +30,7 @@
   "apps": {
     "store + jods/element": 6648,
     "store + jods/element + jods/h": 6896,
-    "store + jods/element + jods/html": 9537,
+    "store + jods/element + jods/html": 9562,
     "store + jods/react": 5150,
     "store + jods/react + jods/persist + jods/history": 11563
   },
@@ -50,7 +50,7 @@
     "jods/preact": 9970,
     "jods/react-router": 13016,
     "jods/h": 398,
-    "jods/html": 3162,
+    "jods/html": 3190,
     "jods/list": 554,
     "jods/batch": 1729,
     "jods/i18n": 624,

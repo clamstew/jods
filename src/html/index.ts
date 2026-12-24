@@ -441,27 +441,32 @@ function commitChild(part: PartInst, value: unknown): void {
   });
 
   let cursor: Node | null = start.nextSibling;
+  // moveBefore() keeps focus, iframes and animations. Safari does not have it (#357).
+  const moves = "moveBefore" in parent;
+  const move = (node: Node, before: Node | null) =>
+    (parent as any)[moves && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, before);
+  const holdsFocus = (node: Node) => !moves && node.contains((parent.getRootNode() as Document).activeElement);
   const put = (node: Node) => {
-    let how = "insertBefore";
-    if (node !== cursor && node.parentNode === parent) {
-      // Keeps focus, iframes and animations. Safari does not have it (#357).
-      if ("moveBefore" in parent) how = "moveBefore";
-      else if (node.contains((parent.getRootNode() as Document).activeElement)) {
-        // Someone is typing in here, and a move would take the focus and close a
-        // phone's keyboard. So this node stays, and those in front go behind it.
-        // List them first: a move can run a component's code, which can change the page.
-        const front: Node[] = [];
-        let n = cursor;
-        for (; n && n !== end && n !== node; n = n.nextSibling) front.push(n);
-        if (n === node) {
-          const after = node.nextSibling;
-          front.forEach((other) => parent.insertBefore(other, after));
-          cursor = node;
-        }
+    // The node in front belongs further down: move only that one, not all behind it.
+    if (cursor !== end && cursor?.nextSibling === node && !holdsFocus(cursor)) {
+      move(cursor, end);
+      cursor = node;
+    }
+    if (node !== cursor && holdsFocus(node)) {
+      // Someone is typing in here, and a move would take the focus and close a
+      // phone's keyboard. So this node stays, and those in front go behind it.
+      // List them first: a move can run a component's code, which can change the page.
+      const front: Node[] = [];
+      let n = cursor;
+      for (; n && n !== end && n !== node; n = n.nextSibling) front.push(n);
+      if (n === node) {
+        const after = node.nextSibling;
+        front.forEach((other) => move(other, after));
+        cursor = node;
       }
     }
     if (node === cursor) cursor = node.nextSibling;
-    else (parent as any)[how](node, cursor);
+    else move(node, cursor);
   };
   next.forEach((slot) => eachNode(slot, put));
   while (cursor && cursor !== end) {
