@@ -1,0 +1,13 @@
+diff --git a/src/element/index.ts b/src/element/index.ts
+index ebdeee4..3d4ccd2 100644
+--- a/src/element/index.ts
++++ b/src/element/index.ts
+@@ -456,7 +456,7 @@ export class JodsElement extends HTMLElement {
+       }
+     };
+     // Auto-track jods reads when no explicit trackingCallbacks (empty runWithSubscriberBag would wipe _fx).
+-    let a = !list.length && this._s && (s.a || ((s.a = s.u)._j = 1, s.u)); // a: auto-tracker; _j: jods store tracker
++    const a = !list.length && this._s && s.u; if (a) (s.a = a)._j = 1; // a: auto-tracker; _j: jods store tracker
+     if (a) {
+       for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
+       a._fx = 0;

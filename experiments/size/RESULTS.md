@@ -54,3 +54,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [46](46-tag-signals-with-foreach.patch) | Tag signals with `forEach` | +4 | larger | `c3ac2a575` |
 | [47](47-nested-reads-always-go-through-makereactive.patch) | Nested reads always go through `makeReactive` | -5 | one more call in every nested read | `c3ac2a575` |
 | [48](48-element-hydrate-test-without.patch) | element: hydrate test without `!!` | +2 | larger | `c3ac2a575` |
+| [49](49-element-tracker-without-a-list.patch) | element: tracker without a list | 0 | no gain | `c3ac2a575` |
