@@ -211,7 +211,7 @@ export function advanceToNextStep(stepData) {
 
 ## Regrouper dans les composants
 
-React, Preact et `jods/element` font déjà un seul rendu pour plusieurs écritures dans un même événement. N'y utilisez `batch()` que si `onUpdate`, `history` ou `sync` écoute aussi le store.
+React, Preact et `jods/element` font déjà un seul rendu pour plusieurs écritures dans un même événement. N'y utilisez `batch()` que si `onUpdate` ou `history` écoute aussi le store.
 
 ## Utilisation avancée
 

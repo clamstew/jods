@@ -49,7 +49,8 @@ A write only marks a `computed()` as out of date. It runs again when something r
 
 ## Now or soon
 
-- `onUpdate`, `history` and `sync` hear about each write at once.
+- `onUpdate` and `history` hear about each write at once. An `onUpdate` callback hears about any change below a top-level key that it reads.
+- `sync` groups the writes of about 100 ms into one message.
 - Components render once, after the current code has finished. Ten writes in a click handler are one render.
 
 To have `onUpdate` hear about several writes as one, use [`batch`](../batch.md):
@@ -63,6 +64,6 @@ batch(user, () => {
 
 ## Objects that contain themselves
 
-A store can hold an object that refers back to itself. `json()` and `diff()` stop at the repeat and mark it, instead of looping forever.
+A store can hold an object that refers back to itself. `diff()` marks the repeat. `json()` keeps it, so `JSON.stringify()` cannot turn the result into text.
 
 See also: [Fine-Grained Reactivity](../fine-grained-reactivity.md) for more detail.

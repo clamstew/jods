@@ -81,7 +81,7 @@ batch(user, () => {
 });
 `,
     notes: [
-      "Components already render once for all writes in one event. Use batch() when onUpdate, history, sync or subscribe should see several writes as one.",
+      "Components already render once for all writes in one event. Use batch() when onUpdate, history or subscribe should see several writes as one.",
     ],
   },
   i18n: {
