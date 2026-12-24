@@ -1,5 +1,193 @@
 # jods
 
+## 4.0.0
+
+### Major Changes
+
+- [#277](https://github.com/clamstew/jods/pull/277) [`785c0d4`](https://github.com/clamstew/jods/commit/785c0d499a3ac322fc10dd049e4c264cd43a6ca9) Thanks [@clamstew](https://github.com/clamstew)! - Add a lazy, connect-scoped `this.signal` AbortSignal getter on `JodsElement`. The signal aborts on disconnect, right after `ondisconnect()`, and a reconnect gets a fresh signal. Reading `this.signal` before connect, inside `build()`, or after disconnect returns an already-aborted signal.
+  
+  **Breaking:** if your element already has a `signal` of its own, rename it. `this.signal` is now read-only on `JodsElement`, so assigning to it throws, and TypeScript does not let a subclass declare a member with that name. A `static props` key named `signal` still works at runtime.
+  
+  `jods/element` now uses `Object.hasOwn`, as the store already does: Chrome 93, Firefox 92, Safari 15.4 or later.
+
+- [#335](https://github.com/clamstew/jods/pull/335) [`478dfb7`](https://github.com/clamstew/jods/commit/478dfb7567b1c6e1bb6958156cbb92715f232244) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html`: a component in a template has its props before its first render. `<user-card .user=${user}>` used to render once without `user`, and then again with it.
+  
+  **Breaking:** when a template contains a custom element, its values are set before the template goes into the page. So `connectedCallback()` runs after the values are set, and a property that only works in the page, such as `.scrollTop`, has no effect on the first render of such a template. Templates without custom elements work as before.
+
+- [#314](https://github.com/clamstew/jods/pull/314) [`2628527`](https://github.com/clamstew/jods/commit/26285272f45e30be7fac25b5f7632a83070ba9df) Thanks [@clamstew](https://github.com/clamstew)! - Reads that depend on which keys exist are now tracked, on the store and on nested objects: `Object.keys()`, `Object.values()`, spread, `for...in`, `in`, `Object.hasOwn()`, and reading a key that is not there yet. Before, a `computed()` or another store's subscriber that did this kept its old answer when a key was added.
+  
+  What changes for existing code:
+  
+  - `computed()` that reads `json(store)`, `store.getState()` or a missing key updates when a top-level key is added. One that read a missing key ran up to five times on every read and now caches like any other.
+  - Setting a new nested key to `undefined` notifies, as it already did at the top level.
+  - Deleting a nested key no longer runs readers of its sibling keys. A subscriber on another store that only holds the object (`other.a`) and reads nothing from it is not called for that delete, the same as for nested writes.
+  - A subscriber whose only store read is a missing key is called when that key appears, not on every write. An element that reads a missing key in `render()` repaints when the key is added.
+  - A deleted top-level key that is added again is listed last, as in a plain object.
+  - A subscriber that reads an array both directly and through a `computed()` runs once per array method, not twice.
+  - `history()` lists a deleted top-level key as `{ __removed: 1 }` in `entry.diff`, the form it already used for nested keys.
+  
+  Two things cost more, because they are now tracked: adding and deleting a nested key (about 1.3 to 2.3 µs), and a `computed()` that loops over a large array (10-30%).
+  
+  A subscriber on another store that looks up many different missing top-level keys keeps a small entry for each one until it unsubscribes.
+
+- [#328](https://github.com/clamstew/jods/pull/328) [`bc6e9b9`](https://github.com/clamstew/jods/commit/bc6e9b9362fd66c4590ac0fdfde3283f8e4865e2) Thanks [@clamstew](https://github.com/clamstew)! - - `sync(store, socket)` and `syncWithBroadcastChannel("name", store)` throw and name the right order. `sync` used to sync nothing, without a word.
+  - `sync()` uses `throttleMs`, as its docs said. It was ignored. `jods/stream` takes `throttleMs` too. `throttle` still works in both and is deprecated.
+  - `sync(new WebSocket(url), store)` type-checks.
+  - New: `history.flush()` ends the current undo step when you use `throttleMs`, for example on blur.
+  - `sync()` no longer calls a `patchState()` method if the store has one. It was never documented.
+  - A data channel that is still connecting, or has closed, no longer counts as open.
+  - A step that `history` was still waiting to record is recorded as subscribers saw it, also when that happens inside `batch()`.
+  - A socket with neither `addEventListener` nor `onmessage` throws. It used to receive nothing.
+
+- [#315](https://github.com/clamstew/jods/pull/315) [`b4ee6d0`](https://github.com/clamstew/jods/commit/b4ee6d0aeaced0a3c957cbeb287908378990f837) Thanks [@clamstew](https://github.com/clamstew)! - When a subscriber throws, or writes to the store while it runs, the other subscribers are still told about the change, and the error is thrown once they have been. These cases are fixed:
+  
+  - A subscriber that threw could stop others from hearing about a write, and left `json()` on the old value.
+  - An error from a subscriber that reads a `computed()` was swallowed in some cases. It is now thrown to the code that made the write, like any other subscriber error.
+  - `setState({ key: computed(...) })` returned `null` and notified nobody.
+  - Replacing a `computed()` did not notify other stores' subscribers, or computeds that read it. Inside `batch()` it notified nobody.
+  - Inside `batch()`, what a computed's setter wrote reached nobody.
+  - When a subscriber wrote during a write, `setState()`, undo or batch, others could be left on an older value. A `(state, previous)` subscriber now gets the state after that write. If it had not been told about the first change yet, it gets one call that covers both, with `previous` from before the first. On a store with a `computed()` key, `previous` can still be older than the change, after writes that nothing looked at.
+  - A subscriber that reads a `computed()` over another store could miss a change made while its own store was being written.
+  - A subscriber could be given the same `(state, previous)` pair twice when another store it reads changed during a write. The second call now goes from the state it was last shown to the state now.
+  - A subscriber that reads the whole store (`getState()`, `json()`) and threw once was no longer called for keys it had not read directly.
+  - After `commitBatch()` inside a nested `batch()` that then threw, later writes in the outer batch were never delivered.
+  - `computed(() => json(store).x)` could stay stale when `history` was attached or after a batch.
+  - With `history`, a batch during which a subscriber wrote was saved as two undo steps. It is now one.
+  - `json()` returned `0` for `-0` next to a nested `computed()`.
+  
+  A write that a sealed or frozen store refuses now throws and changes nothing. Before, it could be half applied.
+  
+  If `batch()` ends with a `beginBatch()` still open on the same store, later writes to that store now wait for its `commitBatch()`. Before, some of them were recorded right away and others waited.
+  
+  Not changed: a subscriber is not called again for what *another* subscriber writes while it is itself still running, `markComputedDirty()` inside a batch does not call the computed's subscribers, `history.back()` and `forward()` do not pass on a subscriber's error, and a subscriber that threw on its first run is not told about other stores it read in that run.
+  
+  At the end of a batch, a store's own subscribers and those of other stores that read it can run in a different order than before.
+
+- [#308](https://github.com/clamstew/jods/pull/308) [`94515a6`](https://github.com/clamstew/jods/commit/94515a6b8d4b4b615267fb8874b77bc482082345) Thanks [@clamstew](https://github.com/clamstew)! - Stop `jods/persist` from replacing stored data it could not load. Before, a cut-off value, a throwing `migrate` or one failed API response made it save the store's defaults over the user's data within 100 ms.
+  
+  - A value that fails to load stays in storage. It is copied to `<key>.backup` before the app's first save, also in `jods/persist/local`, `jods/persist/session` and `jods/persist/indexeddb`.
+  - **Breaking:** nothing is written on first load any more, only after the app changes the store or when loading changed the value. This also stops a second tab from undoing the first tab's edit.
+  - **Breaking:** `createAPIStorage`, `createEncryptedStorage` and `createFallbackStorage` throw when a read fails, instead of returning `null`. `persist()` passes the error to `onError`.
+  - `clearPersisted()` also removes the backup.
+  - When `createFallbackStorage` could not read a key from a storage, it saves that key to the next storage until a read works. If it had read the key before, `persist()` reports the failed read, and a store that has already read the key keeps saving.
+
+- [#309](https://github.com/clamstew/jods/pull/309) [`27ada53`](https://github.com/clamstew/jods/commit/27ada53f4ca7b945765797d2fa3c5e7d63a281bd) Thanks [@clamstew](https://github.com/clamstew)! - Fix the `jods/persist` filters for nested data.
+  
+  - `sensitiveKeys`, `denyList` and `NEVER_PERSIST` now apply inside arrays. Before, the `password` in `users: [{ password }]` was saved.
+  - `allowList: ["preferences"]` keeps the whole object. Before, it saved `preferences` as `{}`, so its contents were lost on reload.
+  - `allowList: ["user.name"]` keeps only objects and lists on the way to `name`. A plain value stored in `user` is no longer saved.
+  - `*` in a path stands for one level: any object key or array item. A number picks an object key, or any array item.
+  - **Breaking:** `allowList` paths and `persistenceFilter` also apply inside arrays. A filter that lists the keys to keep must check `path` too, or it empties array items.
+  - Filters run once per save instead of on every write, and a filter that throws is reported through `onError`.
+  - `persist()` with `version` no longer adds `version` to `json(store)`.
+  - A subscriber that throws while stored data is loading no longer stops the rest from loading. The error goes to `onError`.
+
+- [#309](https://github.com/clamstew/jods/pull/309) [`27ada53`](https://github.com/clamstew/jods/commit/27ada53f4ca7b945765797d2fa3c5e7d63a281bd) Thanks [@clamstew](https://github.com/clamstew)! - Fix the order of saves in `jods/persist`.
+  
+  - Stopping persistence saves a waiting write at once. Before, the save ran later, so `clearPersisted()` on logout could be undone.
+  - **Breaking:** with async storage, what the app writes while the stored value is loading is merged into it and saved. Before, the stored value replaced it. Lists are the exception: items added to the end with `push()` are kept, but after any other change, such as `s.todos = [...s.todos, x]`, the stored list stays. If your app shows placeholder values from a persisted store, await `persist()` first.
+  - The `timeout` option of `createAPIStorage` now works. A save that never finishes stops blocking the key after 30 seconds.
+  - With async storage, only one save runs at a time, so an older save can't land last unless it takes over 30 seconds. `clearPersisted()` and a new `persist()` on the same key wait for it.
+
+- [#311](https://github.com/clamstew/jods/pull/311) [`28eb8df`](https://github.com/clamstew/jods/commit/28eb8df1cdff04f561f6e17b1ba9b8696dae5808) Thanks [@clamstew](https://github.com/clamstew)! - Fix: `jods/remix` and `jods/react-router` no longer share one user's state with another on the server.
+  
+  `defineStore()` and `createPersistedStore()` kept one store per module, so requests that overlapped on the same server could read each other's data. On the server (where there is no global `document`), every loader and action call now has its own state, and `useJods()`, `useJodsStore()` and `useOptimisticUpdate()` render the loader data of the current request. In the browser, only one thing changes: `useJodsStore()` no longer adds a `_reactContext` key to the store.
+  
+  **Breaking, on the server only:**
+  
+  - Using the shared store throws an error: `store.store`, `getState()`, `setState()`, `getJodsSnapshot()`, `rehydrateClient()`, and the `store` from `createPersistedStore()`. This includes code that runs when a module loads, such as `onUpdate(user.store, …)`. Use the value that the loader or action returns.
+  - `action` runs the store's `loader` before the handler, so `current` is the state of the user who sent the form.
+  - State set by an action does not stay in memory for later requests. Save it in the handler and read it in `loader`.
+  - A page only renders store data that a loader on that page returned, from the store's `loader` or `withJods()`. Otherwise it renders `defaults`.
+  - The result of a store's `loader` has an extra `"__jods:<name>"` key, which marks the data as that store's state. A route that adds other data must keep the whole result, as in `{ ...(await user.loader(args)), posts }`. `withJods()` data has no extra key.
+  - `createPersistedStore().getState(request)` returns a new store for each call. Pass that store to `persistState()`.
+  - Unit tests that use these stores without a DOM environment get the server behavior.
+
+- [#323](https://github.com/clamstew/jods/pull/323) [`f2956b6`](https://github.com/clamstew/jods/commit/f2956b61a99c4f881e19512f26c964b7f37657f1) Thanks [@clamstew](https://github.com/clamstew)! - - `setState()` inside `batch()` is now part of the batch. Subscribers used to be called at once, and again when the batch ended. It returns `null` there, because nothing has been delivered yet.
+  - `history` `back()`, `forward()` and `travelTo()` remove keys that the entry does not have. They used to stay in the store. All values change in one step, and then subscribers that read a removed key are told once more that it is gone.
+  - `setState(null)` and `setState(undefined)` do nothing instead of throwing.
+
+- [#327](https://github.com/clamstew/jods/pull/327) [`a6c132a`](https://github.com/clamstew/jods/commit/a6c132afd2d510a4158acbea5a915494e4f368a7) Thanks [@clamstew](https://github.com/clamstew)! - Internal helpers are no longer public. If you used one, this is what to do:
+  
+  | Removed | From | Use instead |
+  | --- | --- | --- |
+  | `isBatchActive` | `jods` | the same function from `jods/batch` |
+  | `createSignal`, `getCurrentSubscriber`, `setCurrentSubscriber`, `markComputedDirty`, `markAllComputedDirty`, `COMPUTED_SYMBOL`, `COMPUTED_IS_DIRTY` | `jods` | nothing; they were internal |
+  | `saveStateToStorage`, `loadDataAsync`, `loadDataSync`, `shouldPersistProperty`, `applySecurityFiltering`, `filterNestedObject`, `_INTERNAL_PERSIST_SYMBOL_DO_NOT_USE_DIRECTLY` | `jods/persist`, `jods/react-router`, `jods/remix` | `persist()` and its options |
+  | `JodsCore` | `jods/react-router`, `jods/remix` | the named exports |
+  | the `options` argument and `StoreContextOptions` type | `store()` | leave it out; it did nothing |
+  | the `batchName` argument | `batch()`, `beginBatch()` | leave it out; it did nothing |
+
+- [#334](https://github.com/clamstew/jods/pull/334) [`43f08b1`](https://github.com/clamstew/jods/commit/43f08b13da79ff2a3a976913872b7e066f6593f8) Thanks [@clamstew](https://github.com/clamstew)! - `jods/zod` now checks data in ES modules. `j` and `jod` are Zod's own `z`, with every method and all types (`j.infer<typeof Schema>`). Before, in Node ES modules and in bundled apps they did not find Zod, printed a warning, and accepted everything.
+  
+  **Breaking:**
+  
+  - `j` and `jod` are no longer exported from `jods/remix` and `jods/react-router`. Import them from `jods/zod`. Those two entries are about 1 kB smaller.
+  - Without Zod installed, importing `jods/zod` fails instead of printing a warning.
+
+### Minor Changes
+
+- [#278](https://github.com/clamstew/jods/pull/278) [`46dedc4`](https://github.com/clamstew/jods/commit/46dedc462762442139e13890620ad5db17bc581b) Thanks [@clamstew](https://github.com/clamstew)! - Add optional `jods/i18n` for store-backed localization: load plain JSON message catalogs per locale, interpolate `{name}` tokens, resolve plurals with `Intl.PluralRules`, and format numbers, currency, dates, relative time, and lists through built-in `Intl` APIs. Opt-in subpath only; the main `jods` entry is unchanged.
+
+- [#282](https://github.com/clamstew/jods/pull/282) [`173f9d0`](https://github.com/clamstew/jods/commit/173f9d079d13aa6725744fe4028acc465856314d) Thanks [@clamstew](https://github.com/clamstew)! - `batch()` and `beginBatch()` no longer deep-copy the whole store up front. The previous-state copy now happens only before the first nested write in the batch, so batching root-key writes costs the same on small and large stores.
+  
+  `previous` in a batch is now as cheap as after a plain write, and has the same limits:
+  
+  - If you keep a `previous` object, later nested writes to the store show in it. Copy it first if you need it later (`structuredClone(previous)`).
+  - If something else changes an object that this store also holds, such as another store or your own code writing the raw object, `previous` shows the changed value.
+  - `Object.defineProperty()` on a nested object inside a batch shows in `previous`. Assign instead.
+
+- [#279](https://github.com/clamstew/jods/pull/279) [`3ff1b1c`](https://github.com/clamstew/jods/commit/3ff1b1c0623bff579830f58d38a92a918467bb11) Thanks [@clamstew](https://github.com/clamstew)! - Support `key=${id}` on the first element of a nested `jods/html` template so list rows keep their DOM nodes across reorder, insert, and delete without `jods/list`. The `key` is not written to the DOM. Unkeyed children still reconcile by position.
+
+- [#332](https://github.com/clamstew/jods/pull/332) [`8bcde2a`](https://github.com/clamstew/jods/commit/8bcde2a12c27cbb57e2eb893c3c4e340f87cdbf3) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist`, `jods/persist/local` and `jods/persist/session` save a waiting write when the page closes. It used to be lost if the tab closed within `debounceMs` of the write. Asynchronous storage, such as IndexedDB, may still not finish in time.
+  
+  `usePersist` from `jods/preact` no longer looks for test mocks at run time or hides hook errors.
+  
+  A component that uses `usePersist` or `useClientPersist` with asynchronous storage stops saving when it unmounts before the stored data has loaded.
+
+- [#312](https://github.com/clamstew/jods/pull/312) [`31b7e42`](https://github.com/clamstew/jods/commit/31b7e421fce4a0d4a1366374492784e7bc65304e) Thanks [@clamstew](https://github.com/clamstew)! - Fix writes that `jods/sync` lost.
+  
+  - A local write waiting for the throttle is still sent when a remote patch arrives first.
+  - `batchUpdates` sends every change inside a nested object, not only the last one, and sends the latest values.
+  - Writes made while the socket is closed are sent when it opens. A message that `send` rejects is tried again with the next write.
+  - Removing and adding list items at the same time no longer leaves holes, in `patch()` too: an index past the end adds at the end.
+  - A change that `filter` rejects is skipped. Before, it held back every later change.
+
+- [#312](https://github.com/clamstew/jods/pull/312) [`31b7e42`](https://github.com/clamstew/jods/commit/31b7e421fce4a0d4a1366374492784e7bc65304e) Thanks [@clamstew](https://github.com/clamstew)! - Make the `jods/sync` protection options work. Before this release `sensitiveKeys`, `allowPaths` and `validateSchema` were accepted but ignored, and `onPatchReceive` could not block a patch. If you relied on them, blocked values may have been sent and unvalidated changes may have been applied.
+  
+  - `sensitiveKeys` and `allowPaths` now apply to outgoing and incoming changes, including values inside a parent that is replaced or removed. `*` matches any one key. A number in `sensitiveKeys` blocks every numbered key in that place, because list items move. A number in `allowPaths` allows nothing below the top level: use `*`.
+  - Don't use `__old`, `__new`, `__added`, `__removed` or `__circular` as data keys. They mark changes in messages, so with path rules set, incoming changes to such keys can be dropped or misread.
+  - `validateSchema` accepts a function or a schema with `parse()`. Rejected messages are reported through `onError`.
+  - `onPatchReceive` blocks the patch when it returns `null`, and applies the returned message when it returns one. Returning anything else still applies the patch.
+  - A throw in `mapFromPatch`, `mapToPatch`, `sanitize` or `onPatchReceive` now stops that message and calls `onError`. Before, the unprocessed changes went through.
+  - Incoming changes are checked after `mapFromPatch`, so rules use local key names, and `filter` also runs on incoming changes when `allowKeys` is set.
+
+### Patch Changes
+
+- [#286](https://github.com/clamstew/jods/pull/286) [`92ae94c`](https://github.com/clamstew/jods/commit/92ae94c61b7d9561a24817918513215d582c0c9a) Thanks [@clamstew](https://github.com/clamstew)! - Faster store reads and writes: a write with one subscriber is about 1.5x faster, nested writes about 2x, and one write in a 1,000-row store where every row has a subscriber about 2.4x. Also fixes a subscriber that unsubscribed itself mid-run leaving a tracked key behind, and a stale nested read when two stores share one object.
+
+- [#297](https://github.com/clamstew/jods/pull/297) [`078628f`](https://github.com/clamstew/jods/commit/078628f94bf5d46c4c898c408acb8678b65ca839) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html` creates rows about twice as fast: each template is parsed once and cloned. An event listener now stays attached when its handler changes, so it keeps its order among other listeners, and a handler swapped during dispatch receives the current event.
+
+- [#322](https://github.com/clamstew/jods/pull/322) [`5d625e6`](https://github.com/clamstew/jods/commit/5d625e6c6631695a74520a842bacde877d6552fd) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html` renders on linkedom again. Since faster row creation landed, templates came out empty there, so component tests that run on linkedom failed.
+
+- [#298](https://github.com/clamstew/jods/pull/298) [`cab6317`](https://github.com/clamstew/jods/commit/cab631788b7041a83e91340198b263cf86b1b841) Thanks [@clamstew](https://github.com/clamstew)! - Fix `jods/html` dropping content when a nested template starts or ends with a value, such as `html\`${a} and ${b}\`` inside another template.
+
+- [#326](https://github.com/clamstew/jods/pull/326) [`595647e`](https://github.com/clamstew/jods/commit/595647ef776da7934ff1a2e3d0832c68c65d1024) Thanks [@clamstew](https://github.com/clamstew)! - Components can be tested on `linkedom` with only `document`, `HTMLElement` and `customElements` set as globals. `jods/html` and `jods/h` used to need `Node` and `DocumentFragment` too, and the development build warned about `static props` for no reason. Nodes from another window, such as an iframe, are now treated as nodes instead of text.
+
+- [#296](https://github.com/clamstew/jods/pull/296) [`3ee00d6`](https://github.com/clamstew/jods/commit/3ee00d6baef85b19fa9a5ad1e22eee5e59bd6140) Thanks [@clamstew](https://github.com/clamstew)! - `reconcileList` moves only the rows that changed place. Swapping two rows in a 1,000-row list moves 2 DOM nodes instead of 997.
+
+- [#287](https://github.com/clamstew/jods/pull/287) [`f0e0d10`](https://github.com/clamstew/jods/commit/f0e0d1022eac346205339522c5b45da15cca874a) Thanks [@clamstew](https://github.com/clamstew)! - Writes no longer copy every top-level key when no subscriber takes `(state, previous)`. One write to a 10,000-key store with a subscriber drops from about 5 ms to 2 µs, and stores of ordinary size are 10-30% faster to write. Stores with `computed()` keys are unchanged.
+  
+  A subscriber counts as taking the state when it has parameters, or reads `arguments`. If yours ignores the state, write it as `() => …`. The React, Remix and React Router hooks now do.
+
+- [#324](https://github.com/clamstew/jods/pull/324) [`dac2d1f`](https://github.com/clamstew/jods/commit/dac2d1f5f1511f4bf163f90266030e3eb1935606) Thanks [@clamstew](https://github.com/clamstew)! - `useJods()` from `jods/react` no longer adds `_reactContext: true` to your store. The key was saved, synced and shown in `json()`. Data that `persist` saved with an earlier version still has it: remove it once with `delete store._reactContext`.
+
+- [#280](https://github.com/clamstew/jods/pull/280) [`8afe459`](https://github.com/clamstew/jods/commit/8afe459ddc0017de46fc9cdb7dd6b6e073464652) Thanks [@clamstew](https://github.com/clamstew)! - Fix `useJods` and the Remix and React Router hooks throwing "React is required but could not be loaded" in Vite 5-7 production builds and in Node ESM server rendering. These entries now import React statically instead of calling `require("react")` at runtime.
+
+- [#266](https://github.com/clamstew/jods/pull/266) [`e3965a5`](https://github.com/clamstew/jods/commit/e3965a5f6514c0716cbcc2e0c335e2d90bc43d66) Thanks [@clamstew](https://github.com/clamstew)! - Scope batch frames per store and unwind only the throwing batch so nested or sibling batches stay intact. Completed batches also drop their store from the open-queue list, and a throwing subscriber restores the writing-store context.
+
+- [#285](https://github.com/clamstew/jods/pull/285) [`993bcc6`](https://github.com/clamstew/jods/commit/993bcc69a904c72e25f6298bcda99dc079ce767b) Thanks [@clamstew](https://github.com/clamstew)! - Reuse unchanged parts of the last snapshot in `json()`, `history()` and `sync()`. After one cell changes in a 10,000-row list, `json()` is about 2x faster and a recorded `history()` write about 7x; `sync()` writes gain too. Replacing a whole array with different rows makes the next `json()` 20-70% slower. History entries now share unchanged data, so treat `entry.state` and `entry.diff` as read-only. `entry.diff` now describes exactly the two recorded states: it no longer lists every `computed()` key as added on each entry.
+
 ## 3.4.0
 
 ### Minor Changes
