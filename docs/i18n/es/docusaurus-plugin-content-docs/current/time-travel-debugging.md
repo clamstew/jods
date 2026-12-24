@@ -97,10 +97,10 @@ function Counter() {
 
 ## Stores grandes {#large-stores}
 
-Cada paso guarda el estado tal como era. Por defecto se conservan los últimos 50 pasos.
+Cada paso guarda el estado tal como era. Por defecto se conservan 50 estados. Uno de ellos es el actual, así que puedes volver 49 pasos.
 
 - Pon lo que se puede deshacer en un store pequeño propio. Así, deshacer no toca lo demás, como un menú abierto.
-- Con `maxEntries` eliges más o menos pasos.
+- Con `maxEntries` eliges más o menos estados.
 - Llama a `destroy()` cuando ya no necesites el historial.
 
 ¿También usas [`persist`](./state-persistence)? Llama primero a `persist()` y después a `history()`. Si no, deshacer puede volver a antes de que se cargaran tus datos.

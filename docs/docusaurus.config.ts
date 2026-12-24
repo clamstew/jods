@@ -1,4 +1,3 @@
-import { themes as prismThemes } from "prism-react-renderer";
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 import { buildPublicApiRootContent } from "./scripts/public-api-summary";
@@ -136,6 +135,7 @@ const config: Config = {
   ],
 
   plugins: [
+    "./plugins/before-paint.ts",
     // Gives the phone menu the docs list on every page.
     ["./plugins/docs-list.ts", { sidebarId: "jodsSidebar" }],
     [
@@ -250,8 +250,11 @@ const config: Config = {
       ],
     },
     prism: {
-      theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
+      // One theme for light and dark: src/css/code.css has the colors.
+      theme: {
+        plain: { color: "var(--code-block-text)", backgroundColor: "var(--code-block-bg)" },
+        styles: [],
+      },
       additionalLanguages: ["bash", "typescript", "jsx", "tsx"],
     },
   } satisfies Preset.ThemeConfig,

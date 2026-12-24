@@ -56,7 +56,7 @@ export default function DuckStage({ demo, still, ask }: Props): React.ReactEleme
 
   return (
     <div className={`${styles.stage} ${live ? styles.live : ""}`} data-scene={live ? "3d" : "flat"}>
-      <FlatPicture demo={demo} covered={live} />
+      <FlatPicture demo={demo} covered={live} ask={ask} />
       <div ref={host} className={styles.canvas} aria-hidden="true" />
       {live && !turned && (
         <p className={styles.hint} aria-hidden="true">

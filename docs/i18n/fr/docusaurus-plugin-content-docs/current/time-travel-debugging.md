@@ -97,10 +97,10 @@ function Counter() {
 
 ## Grands stores {#large-stores}
 
-Chaque étape garde l'état tel qu'il était. Par défaut, les 50 dernières étapes sont conservées.
+Chaque étape garde l'état tel qu'il était. Par défaut, 50 états sont conservés. L'un d'eux est l'état actuel : vous pouvez donc revenir de 49 étapes.
 
 - Mettez ce qui peut être annulé dans un petit store à part. Ainsi, annuler ne touche pas au reste, comme un menu ouvert.
-- `maxEntries` fixe un autre nombre d'étapes.
+- `maxEntries` fixe un autre nombre d'états.
 - Appelez `destroy()` quand vous n'avez plus besoin de l'historique.
 
 Vous utilisez aussi [`persist`](./state-persistence) ? Appelez d'abord `persist()`, puis `history()`. Sinon, annuler peut revenir avant le chargement de vos données.
