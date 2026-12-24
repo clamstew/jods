@@ -33,8 +33,8 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](https://jods.ru
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
 | `jods/react` | `jods/react` | 10.20 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.92 kB | `preact` |
-| `jods/remix` | `jods/remix` | 13.99 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 14.01 kB | `react`, `react-router` |
+| `jods/remix` | `jods/remix` | 12.93 kB | `react`, `@remix-run/*` |
+| `jods/react-router` | `jods/react-router` | 12.95 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` et `jods/remix` sont mesurés avec la même méthode size-limit que les entrées CI (ils ne figurent pas dans `.size-limit.json` aujourd'hui). La CI applique les budgets `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, et `jods/persist/indexeddb` ≤ **1.2 kB**.
@@ -88,7 +88,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**13.97 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
+**12.95 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
 
 ## 🛠️ Comment remesurer
 

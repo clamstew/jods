@@ -266,7 +266,8 @@ export default function TodoApp() {
 Voir [Intégration React Router](https://jods.run/fr/react-router.md) pour l'installation, l'hydratation et les détails de l'API. Voir aussi : [#27](https://github.com/clamstew/jods/issues/27).
 
 ```tsx
-import { defineStore, withJods, useJods, j } from "jods/react-router";
+import { defineStore, withJods, useJods } from "jods/react-router";
+import { j } from "jods/zod";
 
 const todoStore = defineStore({
   name: "todos",
