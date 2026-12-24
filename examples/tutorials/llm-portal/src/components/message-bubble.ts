@@ -1,30 +1,20 @@
 // src/components/message-bubble.ts
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
+import { html } from "jods/html";
+import { status, type ChatMessage } from "../stores/chat";
 
 class MessageBubble extends JodsElement {
-  static props = {
-    role: "assistant",
-    content: "",
-  };
+  static props = { message: null as ChatMessage | null };
 
-  declare role: string;
-  declare content: string;
-  declare roleEl: HTMLElement;
-  declare bodyEl: HTMLElement;
-
-  build(root: ParentNode) {
-    this.roleEl = h("span", { class: "bubble-role" });
-    this.bodyEl = h("div", { class: "bubble-body" });
-    root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
-  }
-
-  render() {
-    const article = this.root.querySelector(".bubble") as HTMLElement | null;
-    article?.setAttribute("data-role", this.role);
-    this.roleEl.textContent = this.role;
-    this.bodyEl.textContent =
-      this.content || (this.role === "assistant" ? "..." : "");
+  render({ message }: typeof MessageBubble.props) {
+    if (!message) return null;
+    const text = message.content || (status.generating ? "..." : "No answer");
+    return html`
+      <article class="bubble" data-role=${message.role}>
+        <span class="bubble-role">${message.role}</span>
+        <div class="bubble-body">${text}</div>
+      </article>
+    `;
   }
 }
 

@@ -1,74 +1,38 @@
 // src/components/thread-sidebar.ts
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
-import { reconcileList } from "jods/list";
-import { chat, createThread, filteredThreads } from "../stores/chat";
+import { html } from "jods/html";
+import { chat, createThread, filteredThreads, status } from "../stores/chat";
+import "./thread-row";
 
 class ThreadSidebar extends JodsElement {
-
-  declare filterInput: HTMLInputElement;
-  declare listEl: HTMLElement;
-
-  build(root: ParentNode) {
-    this.filterInput = h("input", {
-      type: "search",
-      class: "sidebar-filter",
-      placeholder: "Search threads",
-      oninput: () => {
-        chat.filter = this.filterInput.value;
-      },
-    });
-
-    this.listEl = h("div", { class: "thread-list" });
-
-    root.append(
-      h(
-        "aside",
-        { class: "sidebar" },
-        h(
-          "div",
-          { class: "sidebar-toolbar" },
-          h(
-            "button",
-            {
-              type: "button",
-              class: "new-thread",
-              onclick: () => createThread(),
-            },
-            "New chat"
-          ),
-          this.filterInput
-        ),
-        this.listEl
-      )
-    );
-  }
-
   render() {
-    if (this.filterInput.value !== chat.filter) {
-      this.filterInput.value = chat.filter;
-    }
-
-    const threads = filteredThreads();
-    reconcileList(
-      this.listEl,
-      threads,
-      (thread) => thread.id,
-      (thread, _index, node: HTMLElement | undefined) => {
-        type RowEl = HTMLElement & {
-          threadId: string;
-          title: string;
-          active: boolean;
-          messageCount: number;
-        };
-        const row = (node ?? h("thread-row")) as RowEl;
-        row.threadId = thread.id;
-        row.title = thread.title;
-        row.active = thread.id === chat.activeThreadId;
-        row.messageCount = thread.messages.length;
-        return row;
-      }
-    );
+    return html`
+      <aside class="sidebar">
+        <div class="sidebar-toolbar">
+          <button
+            class="new-thread"
+            ?disabled=${status.generating}
+            @click=${() => createThread()}
+          >
+            New chat
+          </button>
+          <input
+            type="search"
+            class="sidebar-filter"
+            placeholder="Search threads"
+            .value=${chat.filter}
+            @input=${(event: Event) => {
+              chat.filter = (event.target as HTMLInputElement).value;
+            }}
+          />
+        </div>
+        <div class="thread-list">
+          ${filteredThreads().map(
+            (thread) => html`<thread-row key=${thread.id} .thread=${thread}></thread-row>`
+          )}
+        </div>
+      </aside>
+    `;
   }
 }
 

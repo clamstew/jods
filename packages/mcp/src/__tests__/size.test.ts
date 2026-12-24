@@ -1,6 +1,17 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { estimateBundleSize, gzipBytes, SIZE_LIMIT_REFERENCE } from "../size.js";
+import { SUBPATHS } from "../constants.js";
 import { formatBytes } from "../format.js";
+
+const { version, entries: sizes } = JSON.parse(
+  readFileSync(new URL("../../../../bench/sizes.json", import.meta.url), "utf8")
+) as { version: string; entries: Record<string, number> };
+
+const measured = (subpath: string) => ({
+  bytes: sizes[subpath],
+  formatted: formatBytes(sizes[subpath]),
+});
 
 describe("estimate_bundle_size", () => {
   it("measures gzipped dist files and formats deterministically", () => {
@@ -24,10 +35,10 @@ describe("estimate_bundle_size", () => {
     expect(result.note).toContain(SIZE_LIMIT_REFERENCE.entries.jods.fullMainFormatted);
     expect(result.sizeLimit.entries.jods).toEqual(
       expect.objectContaining({
-        storeBytes: 4953,
-        storeFormatted: "4.95 kB",
-        fullMainBytes: 6704,
-        fullMainFormatted: "6.70 kB",
+        storeBytes: sizes.store,
+        storeFormatted: formatBytes(sizes.store),
+        fullMainBytes: sizes.jods,
+        fullMainFormatted: formatBytes(sizes.jods),
       })
     );
     expect(result.totalBytes).toBeGreaterThan(result.sizeLimit.entries.jods.fullMainBytes);
@@ -42,32 +53,13 @@ describe("estimate_bundle_size", () => {
     expect(() => estimateBundleSize({ subpaths: ["jods/nope"] })).toThrow(/Unknown subpath/);
   });
 
-  it("includes size-limit figures for lean persist subpaths", () => {
-    const result = estimateBundleSize({
-      subpaths: ["jods/persist/local", "jods/persist/session", "jods/persist/indexeddb"],
-    });
-    expect(result.sizeLimit.entries["jods/persist/local"]).toEqual(
-      expect.objectContaining({ bytes: 1065, formatted: "1.06 kB" })
-    );
-    expect(result.sizeLimit.entries["jods/persist/session"]).toEqual(
-      expect.objectContaining({ bytes: 747, formatted: "747 B" })
-    );
-    expect(result.sizeLimit.entries["jods/persist/indexeddb"]).toEqual(
-      expect.objectContaining({ bytes: 1098, formatted: "1.10 kB" })
-    );
-  });
-
-  it("includes the live size-limit figure for jods/element", () => {
-    const result = estimateBundleSize({ subpaths: ["jods/element"] });
-    expect(result.sizeLimit.entries["jods/element"]).toEqual(
-      expect.objectContaining({ bytes: 1994, formatted: "1.99 kB" })
-    );
-  });
-
-  it("includes the live size-limit figure for jods/history", () => {
-    const result = estimateBundleSize({ subpaths: ["jods/history"] });
-    expect(result.sizeLimit.entries["jods/history"]).toEqual(
-      expect.objectContaining({ bytes: 3358, formatted: "3.36 kB" })
-    );
+  it("returns the measured size of every subpath, from bench/sizes.json", () => {
+    const subpaths = SUBPATHS.filter((subpath) => subpath !== "jods");
+    const { sizeLimit } = estimateBundleSize({ subpaths: [...subpaths] });
+    expect(sizeLimit.version).toBe(version);
+    for (const subpath of subpaths) {
+      expect(sizes[subpath], subpath).toBeGreaterThan(0);
+      expect(sizeLimit.entries[subpath]).toEqual(measured(subpath));
+    }
   });
 });

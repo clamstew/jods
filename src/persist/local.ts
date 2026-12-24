@@ -116,10 +116,14 @@ export function persist(
             if (type && type == shape(live) && now[k]) {
               // Subscribers run once, when the value is complete. One that rewrites
               // a half merged list would leave holes in it.
+              const quiet = sc[QUIET]; // on while a batch is open
               sc[QUIET] = 1;
-              merge(live, out[k], type > first); // the first time only lists are exact
-              live[QUIET] = 1; // a key nobody sees: dropping it tells the subscribers
-              sc[QUIET] = sc.bq != queues; // an open batch stays quiet
+              try {
+                merge(live, out[k], type > first); // the first time only lists are exact
+                live[QUIET] = 1; // a key nobody sees: dropping it tells the subscribers
+              } finally {
+                sc[QUIET] = quiet; // also when the value is frozen
+              }
               delete live[QUIET];
             } else if (k in out) store[k] = out[k];
             else delete store[k];

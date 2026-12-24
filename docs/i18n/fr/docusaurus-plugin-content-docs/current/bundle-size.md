@@ -1,107 +1,114 @@
 ---
 title: Taille du bundle
-description: Tailles gzip mesurées pour chaque point d'entrée de jods, et comment combiner les imports par sous-chemin
+description: Ce que votre application paie pour jods, fonction par fonction, et la taille de chaque point d'entrée
 ---
 
 # 🪶 Taille du bundle
 
-jods est modulaire à dessein. N'importez que ce que vous utilisez.
+## Combien paie mon application ? {#adds}
 
-Les chiffres ci-dessous viennent de `pnpm build` + `pnpm size` (size-limit : bundle esbuild, minify, gzip) sur l'arbre actuel. Les entrées framework et Zod **excluent** leurs dépendances peer (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Relancez la mesure en local avant de vous fier aux chiffres d'une autre machine. Les budgets se trouvent dans [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
+Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis ajoutez ce que vous utilisez :
 
-Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](./benchmarks). Pour l'instantané de comparaison de la page d'accueil, voir [Comparaison](./comparison).
+| Fonction | Ajoute (gzip) | Pour | Vous importez |
+| --- | ---: | --- | --- |
+| `store` | **4,95 ko** | Votre état | `store` |
+| `computed` | +386 o | Des valeurs qui suivent d'autres valeurs | `computed` |
+| `json` | +830 o | Une copie simple du store | `json` |
+| `jods/react` | +197 o | React | `useJods` |
+| `jods/preact` | +116 o | Preact | `useJods` |
+| `jods/element` | +1,70 ko | Web Components | `JodsElement` |
+| `jods/html` | +2,89 ko | Des templates HTML pour eux | `html` |
+| `jods/persist/local` | +858 o | Enregistrer dans `localStorage` | `persist` |
+| `jods/persist` | +3,62 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
+| `jods/history` | +2,91 ko | Annuler et voyager dans le temps | `history` |
+| `jods/sync` | +4,59 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
 
-## 📊 Tailles d'entrée mesurées (gzip)
+Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
 
-| Entrée | Import | Gzip | Peers exclus |
-| --- | --- | ---: | --- |
-| Cœur `{ store }` | `import { store } from "jods"` | **4.95 kB** | - |
-| `jods` principal complet | `import * from "jods"` | 6.73 kB | - |
-| `jods/batch` | `jods/batch` | 1.73 kB | - |
-| `jods/element` | `jods/element` | 1.99 kB | - |
-| `jods/h` | `jods/h` | 398 B | - |
-| `jods/html` | `jods/html` | 3.12 kB | - |
-| `jods/list` | `jods/list` | 554 B | - |
-| `jods/i18n` | `jods/i18n` | 624 B | - |
-| `jods/history` | `jods/history` | 3.36 kB | - |
-| `jods/persist` | `jods/persist` | 4.58 kB | - |
-| `jods/persist/local` | `jods/persist/local` | 1.06 kB | - |
-| `jods/persist/session` | `jods/persist/session` | 746 B | - |
-| `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.19 kB | - |
-| `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
-| `jods/sync` | `jods/sync` | 5.30 kB | - |
-| `jods/stream` | `jods/stream` | 3.28 kB | - |
-| `jods/zod` | `jods/zod` | 100 B | `zod` |
-| `jods/react` | `jods/react` | 10.26 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.98 kB | `preact` |
-| `jods/remix` | `jods/remix` | 12.93 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 13.03 kB | `react`, `react-router` |
+Tout le reste :
 
-:::note
-`jods/zod` et `jods/remix` sont mesurés avec la même méthode size-limit que les entrées CI (ils ne figurent pas dans `.size-limit.json` aujourd'hui). La CI applique les budgets `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.2 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` ≤ **950 B**, `jods/persist/session` ≤ **750 B**, et `jods/persist/indexeddb` ≤ **1.2 kB**.
-:::
+| Fonction | Ajoute (gzip) | Pour | Vous importez |
+| --- | ---: | --- | --- |
+| `onUpdate` | +66 o | Exécuter du code après un changement | `onUpdate` |
+| `diff` | +1,32 ko | Ce qui a changé entre deux copies | `diff` |
+| `jods/react-router` | +3,63 ko | React Router | `defineStore`, `useJods` |
+| `jods/remix` | +3,60 ko | Remix | `defineStore`, `useJods` |
+| `jods/h` | +260 o | Une façon plus petite de créer des éléments | `h` |
+| `jods/list` | +389 o | Des listes qui gardent leurs lignes | `reconcileList` |
+| `jods/persist/session` | +539 o | Enregistrer dans `sessionStorage` | `persist` |
+| `jods/persist/indexeddb` | +954 o | Enregistrer dans IndexedDB | `persist` |
+| `jods/persist/adapters` | +289 o | IndexedDB pour `jods/persist` ; il y en a d'autres | `createIndexedDBStorage` |
+| `jods/batch` | +833 o | Plusieurs écritures, une mise à jour | `batch` |
+| `jods/stream` | +2,27 ko | Les événements d'un serveur vers un store | `stream` |
+| `jods/i18n` | +468 o | Traductions | `i18n` |
+| `jods/zod` | +29 o | Un nom court pour Zod | `j` |
 
-## 🧩 Combiner les modules
+`computed`, `json`, `onUpdate` et `diff` viennent de `jods`, comme `store`.
 
-Les imports par sous-chemin sont favorables au tree-shaking et indépendants des API optionnelles de l'entrée principale. N'incluez que les modules dont votre application a besoin.
+## Quelques applications complètes {#apps}
 
-### Store vanilla uniquement
+Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins que la somme.
 
-```js
-import { store, computed, json } from "jods";
-```
+| Votre application utilise | Total (gzip) |
+| --- | ---: |
+| `store` + `jods/element` | 6,65 ko |
+| `store` + `jods/element` + `jods/h` | 6,90 ko |
+| `store` + `jods/element` + `jods/html` | 9,50 ko |
+| `store` + `jods/react` | 5,15 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 11,56 ko |
 
-**4.95 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.73 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.73 kB**) seulement quand vous avez besoin de mises à jour coalescées.
+## Est-ce petit ? {#compared}
 
-### Store + Web Components / modèles HTML
+Tout dépend de la comparaison. Zustand, Valtio et Preact Signals sont plus petits que jods. Redux Toolkit est plus gros dans son usage habituel, avec `configureStore` et `createSlice`. `configureStore` seul fait 2,44 ko, moins que jods. Voir [les tailles côte à côte](./benchmarks#size).
 
-```js
-import { store } from "jods";
-import { define } from "jods/element";
-// choisissez un helper de markup seulement si vous en avez besoin :
-// import { h } from "jods/h";       // +398 B
-// import { html } from "jods/html"; // +3.12 kB
-// import { reconcileList } from "jods/list"; // +554 B
-```
+Si la taille compte avant tout :
 
-Store cœur + **1.99 kB** pour `jods/element`. Ajoutez `jods/h` (**398 B**) pour l'hyperscript ou `jods/html` (**3.12 kB**) pour les tagged templates. Ajoutez `jods/list` (**554 B**) pour les lignes avec clé.
+- Utilisez `jods/persist/local` au lieu de `jods/persist` quand `localStorage` suffit.
+- Utilisez `jods/h` au lieu de `jods/html` pour les Web Components. Vous gérez alors les éléments vous-même. Voir [Quand utiliser quoi](./guides/web-components#when-to-use-which).
+- Pour un seul petit widget, vous n'avez peut-être pas besoin de jods. Voir [à la main](./guides/web-components#by-hand).
 
-`JodsElement.render()` peut renvoyer un résultat `html\`...\``, ou un `Node` / `Node[]` depuis `h(...)`. L'élément monte `html` via `Symbol.for("jods.render")` et monte les nœuds avec `replaceChildren`. Importer `jods/element` n'entraîne ni `jods/html` ni `jods/list`.
+## Entrées complètes et limites {#whole-entries}
 
-### App React + persistance + annuler/rétablir
+Cette partie s'adresse aux personnes qui travaillent sur jods. Elle montre chaque entrée avec tout son contenu, et le `store` qu'elle apporte. **N'additionnez pas ces chiffres :** le code partagé compterait plusieurs fois.
 
-```js
-import { store } from "jods";
-import { useJods } from "jods/react";
-import { persist } from "jods/persist";
-import { history } from "jods/history";
-```
+La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 
-Liaison React (**10.26 kB**, React lui-même non compté) + persist (**4.58 kB**) + history (**3.36 kB**), en plus du store cœur que vous utilisez déjà.
+| Entrée | Tout son contenu (gzip) | Limite |
+| --- | ---: | ---: |
+| `store` | 4,95 ko | 5 ko |
+| `jods` | 6,73 ko | 6,8 ko |
+| `jods/react` | 10,25 ko | 12 ko |
+| `jods/preact` | 9,97 ko | 10 ko |
+| `jods/react-router` | 13,02 ko | 15 ko |
+| `jods/remix` | 12,99 ko | aucune |
+| `jods/element` | 2,00 ko | 2 ko |
+| `jods/html` | 3,12 ko | 3,2 ko |
+| `jods/h` | 398 o | 500 o |
+| `jods/list` | 554 o | 600 o |
+| `jods/persist/local` | 1,08 ko | 1,1 ko |
+| `jods/persist/session` | 746 o | 750 o |
+| `jods/persist/indexeddb` | 1,19 ko | 1,2 ko |
+| `jods/persist` | 4,56 ko | 5 ko |
+| `jods/persist/adapters` | 1,52 ko | 3 ko |
+| `jods/history` | 3,36 ko | 4 ko |
+| `jods/batch` | 1,73 ko | 1,8 ko |
+| `jods/sync` | 5,30 ko | 5,3 ko |
+| `jods/stream` | 3,28 ko | 4 ko |
+| `jods/i18n` | 624 o | 1 ko |
+| `jods/zod` | 100 o | aucune |
 
-### React Router / Remix full-stack
+`store` est l'import `{ store }` de `jods`. `jods` est toute l'entrée principale.
 
-```js
-// React Router 7+
-import { defineStore, useJods } from "jods/react-router";
+## Comment nous mesurons {#how}
 
-// ou Remix
-import { defineStore, useJods } from "jods/remix";
-```
+Toutes les tailles de cette page viennent d'une seule mesure (jods 4.1.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
-**13.03 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
-
-## 🛠️ Comment remesurer
+Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 
 ```bash
-pnpm build
-pnpm size
+pnpm install
+(cd docs && pnpm install) # contient Redux Toolkit, pour la comparaison
+node scripts/sizes/write.mjs
 ```
 
-Optionnel : `pnpm bench:size` pour la méthode inter-bibliothèques de `bench/bundle-size.mjs` utilisée sur la page [Benchmarks](./benchmarks) (même idée, pipeline légèrement différent de size-limit).
-
-## 💡 Conseils
-
-- Préférez les imports nommés (`{ store }`) à `import * as jods` quand vous n'avez besoin que des API du cœur.
-- Gardez les fonctionnalités optionnelles sur leurs sous-chemins (`jods/history`, `jods/persist`, `jods/persist/local`, `jods/persist/session`, `jods/persist/indexeddb`, `jods/batch`, …) pour que les apps qui ne les importent jamais ne paient rien.
-- Les hooks de framework vivent sur `jods/react`, `jods/preact`, `jods/remix` et `jods/react-router`. Un import vanilla de `jods` ne les tire pas.
+`node scripts/sizes/write.mjs --check` indique seulement ce qui n'est plus à jour.

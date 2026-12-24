@@ -341,6 +341,48 @@ describe("jods/persist/local in two tabs", () => {
     expect(calls.length).toBe(4);
   });
 
+  it("a frozen list in the store does not stop later changes", () => {
+    put({ tags: ["c"], n: 0 });
+    const s: any = tab({ tags: Object.freeze(["a", "b"]), n: 0 });
+    const seen: number[] = [];
+    stops.push(s.subscribe(() => void seen.push(s.n), { skipInitialCall: true }));
+    s.n = 5;
+    expect(seen).toEqual([5]);
+    wait();
+    expect(stored().n).toBe(5);
+  });
+
+  it("two persist() calls on one store do not stop later changes", () => {
+    const set = (key: string, value: unknown) =>
+      localStorage.setItem(key, JSON.stringify(value));
+    const get = (key: string) => JSON.parse(localStorage.getItem(key)!);
+    set("ka", { a: [1] });
+    set("kb", { b: [1] });
+    const s: any = store({});
+    stops.push(
+      persist(s, { key: "ka", include: ["a"], debounceMs: 0 }),
+      persist(s, { key: "kb", include: ["b"], debounceMs: 0 })
+    );
+    const seen: unknown[] = [];
+    stops.push(s.subscribe(() => void seen.push([...s.a, ...s.b])));
+    // Both keys change before the first event, so the second persist() takes its
+    // value while the first one still puts values into the store.
+    set("ka", { a: [2] });
+    set("kb", { b: [3] });
+    tell("ka");
+    tell("kb");
+    expect(s).toMatchObject({ a: [2], b: [3] });
+    seen.length = 0;
+    s.a.push(4);
+    s.b.push(5);
+    expect(seen).toEqual([
+      [2, 4, 3],
+      [2, 4, 3, 5],
+    ]);
+    wait();
+    expect([get("ka"), get("kb")]).toEqual([{ a: [2, 4] }, { b: [3, 5] }]);
+  });
+
   describe("readers that are not subscribers of this store", () => {
     const items = (...n: number[]) => n.map((id) => ({ id, price: id }));
     const open = () => {

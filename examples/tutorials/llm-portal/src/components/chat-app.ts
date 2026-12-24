@@ -1,80 +1,40 @@
 // src/components/chat-app.ts
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
-import { reconcileList } from "jods/list";
-import {
-  activeThread,
-  chat,
-  estimatedTokens,
-  messageCount,
-} from "../stores/chat";
+import { html } from "jods/html";
+import { activeThread, estimatedTokens, messageCount } from "../stores/chat";
 import "./thread-sidebar";
-import "./thread-row";
 import "./message-bubble";
 import "./chat-composer";
 
 class ChatApp extends JodsElement {
-
-  declare titleEl: HTMLElement;
-  declare statsEl: HTMLElement;
-  declare feedEl: HTMLElement;
-  declare emptyEl: HTMLElement;
-
-  build(root: ParentNode) {
-    this.titleEl = h("h1", { class: "chat-title" }, "LLM Portal");
-    this.statsEl = h("p", { class: "chat-stats" });
-    this.feedEl = h("div", { class: "message-feed" });
-    this.emptyEl = h(
-      "p",
-      { class: "empty-state" },
-      "Start a chat from the sidebar, then send a prompt. Replies are mocked locally."
-    );
-
-    root.append(
-      h(
-        "div",
-        { class: "app-shell" },
-        h("thread-sidebar"),
-        h(
-          "section",
-          { class: "chat-pane" },
-          h("header", { class: "chat-header" }, this.titleEl, this.statsEl),
-          this.emptyEl,
-          this.feedEl,
-          h("chat-composer")
-        )
-      )
-    );
-  }
-
   render() {
     const thread = activeThread();
-    this.titleEl.textContent = thread?.title || "LLM Portal";
-    this.statsEl.textContent = thread
-      ? `${messageCount()} messages · ~${estimatedTokens()} tokens${
-          chat.generating ? " · streaming" : ""
-        }`
-      : "No active thread";
-
-    this.emptyEl.hidden = Boolean(thread);
-    this.feedEl.hidden = !thread;
-
-    reconcileList(
-      this.feedEl,
-      thread?.messages ?? [],
-      (message) => message.id,
-      (message, _index, node: HTMLElement | undefined) => {
-        type BubbleEl = HTMLElement & { role: string; content: string };
-        const bubble = (node ?? h("message-bubble")) as BubbleEl;
-        bubble.role = message.role;
-        bubble.content = message.content;
-        return bubble;
-      }
-    );
-
-    if (chat.generating) {
-      this.feedEl.lastElementChild?.scrollIntoView({ block: "end" });
-    }
+    return html`
+      <div class="app-shell">
+        <thread-sidebar></thread-sidebar>
+        <section class="chat-pane">
+          <header class="chat-header">
+            <h1 class="chat-title">${thread?.title ?? "LLM Portal"}</h1>
+            <p class="chat-stats">
+              ${thread
+                ? `${messageCount()} messages · ~${estimatedTokens()} tokens`
+                : "No active thread"}
+            </p>
+          </header>
+          <div class="message-feed">
+            <div class="messages">
+              ${thread
+                ? thread.messages.map(
+                    (message) =>
+                      html`<message-bubble key=${message.id} .message=${message}></message-bubble>`
+                  )
+                : html`<p class="empty-state">Send a prompt. Replies are mocked locally.</p>`}
+            </div>
+          </div>
+          <chat-composer></chat-composer>
+        </section>
+      </div>
+    `;
   }
 }
 

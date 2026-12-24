@@ -89,7 +89,7 @@ Server-rendered HTML: `static hydrate = true` keeps it until the first change. U
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (6.95 kB in total with your store, against 9.55 kB for `jods/html`):
+**With `jods/h`** (6.90 kB in total with your store, against 9.50 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -108,9 +108,9 @@ class AcornStash extends JodsElement {
 AcornStash.define("acorn-stash");
 ```
 
-**With only `jods/element`** (6.70 kB), make the elements with `document.createElement` instead of `h`.
+**With only `jods/element`** (6.65 kB), make the elements with `document.createElement` instead of `h`.
 
-For lists in these two, `reconcileList(parent, items, keyOf, render)` from `jods/list` (**554 B**) keeps the row elements when the order changes.
+For lists in these two, `reconcileList(parent, items, keyOf, render)` from `jods/list` keeps the row elements when the order changes.
 
 </details>
 
@@ -172,34 +172,32 @@ function AcornStash() {
 
 ## 📦 Subpaths & bundle size
 
-Import only what you use. Each row is a separate import.
+Import only what you use. The size is what the main import of each row adds to an app that already has `store`, minified and gzipped. React, Preact, React Router, Remix and Zod are not counted.
 
-Sizes are minified and gzipped, and do not include `react`, `preact`, `react-router`, `@remix-run/*` or `zod`. To measure them yourself, clone the repository and run `pnpm install && pnpm build && pnpm size`.
+More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jods.run/api-reference).
 
-Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jods.run/api-reference).
-
-| Subpath | Key exports | Size (gzip) | Docs |
+| Subpath | Key exports | Adds (gzip) | Docs |
 | --- | --- | ---: | --- |
-| `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.95 kB** (`{ store }`); full main **6.73 kB** | [API](https://jods.run/api-reference) |
-| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.73 kB** | [Batch](https://jods.run/batch) |
-| `jods/i18n` | `i18n` | **624 B** | [Localization](https://jods.run/i18n) |
-| `jods/element` | `JodsElement`, `define` | **1.99 kB** | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | **3.12 kB** | [Web Components](https://jods.run/guides/web-components) |
-| `jods/h` | `h` | **398 B** | [Web Components](https://jods.run/guides/web-components) |
-| `jods/list` | `reconcileList` | **554 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
-| `jods/history` | `history` | **3.36 kB** | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/persist` | `persist` | **4.58 kB** | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/local` | `persist` (lean `localStorage`) | **1.06 kB** | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/session` | `persist` (lean `sessionStorage`) | **746 B** | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | **1.19 kB** | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/adapters` | IndexedDB / fallback / API adapters | **1.52 kB** | [Storage adapters](https://jods.run/storage-adapters) |
-| `jods/sync` | `sync` | **5.30 kB** | [Sync](https://jods.run/sync/api-reference) |
-| `jods/stream` | `stream` | **3.28 kB** | [Streaming](https://jods.run/streaming) |
-| `jods/zod` | `j`, `jod` (peer: `zod`) | **100 B** | [Zod](https://jods.run/zod-integration) |
-| `jods/react` | `useJods` (peers excluded) | **10.26 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/preact` | `useJods` (peers excluded) | **9.98 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/react-router` | `defineStore`, `useJods` | **13.03 kB** | [React Router](https://jods.run/react-router) |
-| `jods/remix` | `defineStore`, `useJods` | **12.93 kB** | [Remix](https://jods.run/remix) |
+| `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.95 kB** with only `store` | [API](https://jods.run/api-reference) |
+| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +833 B | [Batch](https://jods.run/batch) |
+| `jods/i18n` | `i18n` | +468 B | [Localization](https://jods.run/i18n) |
+| `jods/element` | `JodsElement`, `define` | +1.70 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html` | `html` | +2.89 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/h` | `h` | +260 B | [Web Components](https://jods.run/guides/web-components) |
+| `jods/list` | `reconcileList` | +389 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
+| `jods/history` | `history` | +2.91 kB | [Time-travel](https://jods.run/time-travel-debugging) |
+| `jods/persist` | `persist` | +3.62 kB | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/local` | `persist` (lean `localStorage`) | +858 B | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/session` | `persist` (lean `sessionStorage`) | +539 B | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +954 B | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/adapters` | `createIndexedDBStorage` and others | +289 B | [Storage adapters](https://jods.run/storage-adapters) |
+| `jods/sync` | `sync` | +4.59 kB | [Sync](https://jods.run/sync/api-reference) |
+| `jods/stream` | `stream` | +2.27 kB | [Streaming](https://jods.run/streaming) |
+| `jods/zod` | `j`, `jod` (peer: `zod`) | +29 B | [Zod](https://jods.run/zod-integration) |
+| `jods/react` | `useJods` | +197 B | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/preact` | `useJods` | +116 B | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/react-router` | `defineStore`, `useJods` | +3.63 kB | [React Router](https://jods.run/react-router) |
+| `jods/remix` | `defineStore`, `useJods` | +3.60 kB | [Remix](https://jods.run/remix) |
 
 ## 💾 Save and check data
 
@@ -217,11 +215,11 @@ persist(settings, "app-settings"); // still there after a reload
 
 | Feature | jods | [Zustand](https://github.com/pmndrs/zustand) | [Preact Signals](https://preactjs.com/guide/v10/signals/) |
 | --- | --- | --- | --- |
-| Framework dependency | None | Vanilla JS + React bindings | Preact-first |
-| State access | Proxied object (`store.foo`) | Hook / `getState()` | Signal `.value` or JSX unwrap |
+| Framework dependency | None | None (`zustand/vanilla`); hook for React | None (`signals-core`); packages for Preact and React |
+| State access | Proxied object (`store.foo`) | Hook or `getState()` | `signal.value` |
 | Updates | Direct mutation (`store.foo = x`) | `set()` | `signal.value = x` |
 | Computed values | ✅ `computed()` | Selectors | ✅ `computed()` |
-| Built-in JSON | ✅ `json()` | Manual | Manual |
+| Plain data | ✅ `json()` | ✅ `getState()` | Per signal: `toJSON()` |
 | Built-in diff | ✅ `diff()` | ❌ | ❌ |
 | Mental model | Plain object + helpers | Store + `set()` | Signals |
 
