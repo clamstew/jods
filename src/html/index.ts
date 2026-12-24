@@ -9,6 +9,18 @@
 /** Runtime key is `Symbol.for("jods.render")`. */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
+/**
+ * Anything can go into a template. A function is an event handler here, so
+ * `(event) => (state.draft = event.target.value)` needs no types.
+ */
+export type HtmlValue =
+  | ((event: Event & { target: any; currentTarget: any }) => unknown)
+  // `{} | null | undefined` is `unknown`, but keeps the type of `event`.
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  | {}
+  | null
+  | undefined;
+
 export type HtmlResult = {
   readonly strings: TemplateStringsArray;
   readonly values: readonly unknown[];
@@ -570,7 +582,7 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
  */
 export function html(
   strings: TemplateStringsArray,
-  ...values: unknown[]
+  ...values: HtmlValue[]
 ): HtmlResult {
   return new Result(strings, values);
 }
