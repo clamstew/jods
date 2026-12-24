@@ -59,6 +59,8 @@ Inside `` html`...` ``:
 | `?disabled=${busy}` | Adds or removes an attribute |
 | `key=${id}` | On a list row: keeps the row's elements when the list changes order |
 
+To show only a list, put it in a template: return `` html`${rows}` ``.
+
 Text is always shown as text, so user input cannot add HTML.
 
 ## Pass data in {#props}

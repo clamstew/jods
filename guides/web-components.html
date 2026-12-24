@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.6dc3f6e6.css">
-<script src="/assets/js/runtime~main.9d189ec1.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.a7dfa0e3.js" defer="defer"></script>
 <script src="/assets/js/main.5af5638f.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -37,6 +37,7 @@
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="write-markup">Write markup<a href="#write-markup" class="hash-link" aria-label="Direct link to Write markup" title="Direct link to Write markup">​</a></h2>
 <p>Inside <code>html`...`</code>:</p>
 <table><thead><tr><th>You write</th><th>It does</th></tr></thead><tbody><tr><td><code>${value}</code></td><td>Shows text, a node, another template or a list. <code>null</code> and <code>false</code> show nothing.</td></tr><tr><td><code>@click=${fn}</code></td><td>Listens for an event</td></tr><tr><td><code>.value=${text}</code></td><td>Sets a property. Use it for inputs, objects and lists.</td></tr><tr><td><code>class=&quot;card ${size}&quot;</code></td><td>Sets an attribute</td></tr><tr><td><code>?disabled=${busy}</code></td><td>Adds or removes an attribute</td></tr><tr><td><code>key=${id}</code></td><td>On a list row: keeps the row&#x27;s elements when the list changes order</td></tr></tbody></table>
+<p>To show only a list, put it in a template: return <code>html`${rows}`</code>.</p>
 <p>Text is always shown as text, so user input cannot add HTML.</p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="props">Pass data in<a href="#props" class="hash-link" aria-label="Direct link to Pass data in" title="Direct link to Pass data in">​</a></h2>
 <p>List the inputs and their defaults in <code>static props</code>:</p>

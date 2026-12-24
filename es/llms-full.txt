@@ -1167,7 +1167,7 @@ Reglas de alto valor. Seguras para citar en `llms.txt` / `llms-full.txt`.
 - Reemplaza arrays y objetos pasados por `static props`. No los mutes in situ.
 - Usa `store()` para colecciones mutables y estado por instancia.
 - Usa `reconcileList` de `jods/list` cuando las filas contienen inputs o deben conservar el foco.
-- Añade `jods/persist` (**4.50 kB**) para autoguardado, `jods/persist/local` cuando solo necesitas `localStorage`, o `jods/persist/indexeddb` para persistencia IndexedDB ligera. Añade `jods/history` (**3.36 kB**) para undo y redo.
+- Añade `jods/persist` (**4.58 kB**) para autoguardado, `jods/persist/local` cuando solo necesitas `localStorage`, o `jods/persist/indexeddb` para persistencia IndexedDB ligera. Añade `jods/history` (**3.36 kB**) para undo y redo.
 
 ### 🔌 Servidor MCP local (`jods-mcp`) {#jods-mcp}
 
@@ -1948,7 +1948,7 @@ function Counter() {
   return (
     <div>
       <p>Count: {state.count}</p>
-      <button onClick={() => state.count++}>Increment</button>
+      <button onClick={() => counter.count++}>Increment</button>
     </div>
   );
 }
@@ -1991,7 +1991,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Light</option>
         <option value="dark">Dark</option>
@@ -2033,7 +2033,7 @@ function Counter() {
   return (
     <div>
       <p>Count: {state.count}</p>
-      <button onClick={() => state.count++}>Increment</button>
+      <button onClick={() => counter.count++}>Increment</button>
     </div>
   );
 }
@@ -2076,7 +2076,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Light</option>
         <option value="dark">Dark</option>
@@ -3367,7 +3367,9 @@ counter.count = 5; // programa un guardado: sin llamada manual a persist
 cleanup(); // cancelar la suscripción y dejar de guardar
 ```
 
-Con `localStorage` y `sessionStorage`, la última escritura también se guarda al cerrar la página. Otros almacenamientos pueden no terminar a tiempo.
+Con `localStorage` y `sessionStorage`, la última escritura también se guarda al cerrar la página. El `jods/persist` completo también guarda cuando la página se oculta, porque un teléfono puede terminar una página oculta sin cerrarla. `jods/persist/indexeddb` empieza su último guardado al cerrar la página. Otros almacenamientos pueden no terminar a tiempo.
+
+Los valores se guardan como JSON. Un `Date` vuelve como cadena ISO, `NaN` como `null`, y un `Map` o `Set` como `{}`. Una clave borrada o `undefined` no se guarda, así que tras recargar vuelve a tener su valor inicial. Usa `null` para «nada».
 
 ### Helpers ligeros local y session
 
@@ -3608,7 +3610,7 @@ persist(localStorage, myStore, {
   },
 
   // Opciones de rendimiento
-  debounceMs: 200, // Retrasar escrituras (ms); o usa throttleMs en su lugar
+  debounceMs: 200, // Espera a que no haya escrituras durante 200 ms; throttleMs guarda cada 200 ms
 
   // Opciones de modo
   loadOnlyMode: false, // Solo cargar, sin guardar cambios
@@ -3792,7 +3794,9 @@ La función que devuelve `persist` deja de guardar. Antes guarda la escritura qu
 
 Con almacenamiento asíncrono, lo que la app escribe mientras se carga el valor guardado se aplica encima de él. Un objeto se combina clave por clave, y los elementos añadidos al final de una lista van después de los guardados. Si la app cambia una lista de otra forma, o la sustituye, se conserva la lista guardada y ese cambio se pierde. Lo mismo vale para una lista nueva en una clave que estaba vacía. Con cualquier otro valor gana el de la app, y es el que se guarda. Por eso, no pongas valores provisionales como "Cargando…" en un store persistido: espera antes a `persist()`, o guárdalos en otro store. Solo se ejecuta un guardado a la vez, y después se envía el estado más reciente. Un guardado que no termina en 30 segundos deja de retener al siguiente, pero si termina más tarde puede sobrescribir datos más nuevos. Pasa `timeout` a `createAPIStorage` para cortarlo antes.
 
-Cuando dos pestañas editan la misma clave, gana el último guardado para toda la clave, no para cada propiedad.
+Cuando dos pestañas editan la misma clave, gana el último guardado para toda la clave, no para cada propiedad. Para mantener iguales las pestañas abiertas, llama también a `syncWithBroadcastChannel(store, "my-channel")` de [`jods/sync`](https://jods.run/es/sync/framework-integration.md).
+
+Con `history`, llama primero a `persist()`, y usa `await` si el almacenamiento es asíncrono. Si no, la carga cuenta como un cambio: deshacer puede volver a los valores iniciales vacíos, y se guardan.
 
 ### Varios stores
 
@@ -3895,7 +3899,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Claro</option>
         <option value="dark">Oscuro</option>
@@ -3904,6 +3908,10 @@ function SettingsComponent() {
   );
 }
 ```
+
+El valor de `useJods` es para leer. Escribe en el propio store: `settings.theme = "dark"`.
+
+Llama a `usePersist` en un componente que siga en la página, como la raíz de la app. Los cambios hechos después de quitarlo no se guardan, y cuando vuelve carga encima el valor guardado, que es más antiguo.
 
 #### Preact
 
@@ -3930,7 +3938,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Claro</option>
         <option value="dark">Oscuro</option>
@@ -6514,7 +6522,7 @@ function UserProfile() {
       <h1>{user.fullName}</h1> {/* Propiedad calculada resuelta automáticamente */}
       <input
         value={user.firstName}
-        onChange={(e) => (user.firstName = e.target.value)}
+        onChange={(e) => (userStore.firstName = e.target.value)}
       />
     </div>
   );
@@ -7739,6 +7747,8 @@ Dentro de `` html`...` ``:
 | `class="card ${size}"` | Asigna un atributo |
 | `?disabled=${busy}` | Añade o quita un atributo |
 | `key=${id}` | En una fila: conserva sus elementos cuando la lista cambia de orden |
+
+Para mostrar solo una lista, ponla en una plantilla: devuelve `` html`${rows}` ``.
 
 El texto siempre se muestra como texto, así que lo que escribe un usuario no puede añadir HTML.
 
@@ -10280,7 +10290,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | Entrada | Importación | Gzip | Peers excluidos |
 | --- | --- | ---: | --- |
 | Núcleo `{ store }` | `import { store } from "jods"` | **4.95 kB** | - |
-| `jods` principal completo | `import * from "jods"` | 6.70 kB | - |
+| `jods` principal completo | `import * from "jods"` | 6.73 kB | - |
 | `jods/batch` | `jods/batch` | 1.73 kB | - |
 | `jods/element` | `jods/element` | 1.99 kB | - |
 | `jods/h` | `jods/h` | 398 B | - |
@@ -10288,18 +10298,18 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/i18n` | `jods/i18n` | 624 B | - |
 | `jods/history` | `jods/history` | 3.36 kB | - |
-| `jods/persist` | `jods/persist` | 4.50 kB | - |
-| `jods/persist/local` | `jods/persist/local` | 747 B | - |
-| `jods/persist/session` | `jods/persist/session` | 747 B | - |
-| `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.10 kB | - |
+| `jods/persist` | `jods/persist` | 4.58 kB | - |
+| `jods/persist/local` | `jods/persist/local` | 745 B | - |
+| `jods/persist/session` | `jods/persist/session` | 746 B | - |
+| `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.19 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
-| `jods/sync` | `jods/sync` | 5.28 kB | - |
+| `jods/sync` | `jods/sync` | 5.30 kB | - |
 | `jods/stream` | `jods/stream` | 3.28 kB | - |
 | `jods/zod` | `jods/zod` | 100 B | `zod` |
-| `jods/react` | `jods/react` | 10.20 kB | `react`, `react-dom` |
-| `jods/preact` | `jods/preact` | 9.92 kB | `preact` |
+| `jods/react` | `jods/react` | 10.26 kB | `react`, `react-dom` |
+| `jods/preact` | `jods/preact` | 9.98 kB | `preact` |
 | `jods/remix` | `jods/remix` | 12.93 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 12.95 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 13.03 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.2 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, y `jods/persist/indexeddb` ≤ **1.2 kB**.
@@ -10315,7 +10325,7 @@ Las importaciones por subruta son amigables con el tree-shaking e independientes
 import { store, computed, json } from "jods";
 ```
 
-**4.95 kB** gzip para `{ store }` (la entrada principal completa es **6.70 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.73 kB**) solo cuando necesites actualizaciones coalescidas.
+**4.95 kB** gzip para `{ store }` (la entrada principal completa es **6.73 kB** si importas todo desde `"jods"`). Añade `jods/batch` (**1.73 kB**) solo cuando necesites actualizaciones coalescidas.
 
 #### Store + Web Components / plantillas HTML
 
@@ -10341,7 +10351,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Enlace con React (**10.20 kB**, sin contar React) + persist (**4.50 kB**) + history (**3.36 kB**), encima del store núcleo que ya usas.
+Enlace con React (**10.26 kB**, sin contar React) + persist (**4.58 kB**) + history (**3.36 kB**), encima del store núcleo que ya usas.
 
 #### React Router / Remix full-stack
 
@@ -10353,7 +10363,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**12.95 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync`, `jods/stream` o `jods/batch` solo cuando esas funciones aparezcan en el grafo de importaciones.
+**13.03 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync`, `jods/stream` o `jods/batch` solo cuando esas funciones aparezcan en el grafo de importaciones.
 
 ### 🛠️ Cómo volver a medir
 

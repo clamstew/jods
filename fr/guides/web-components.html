@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.6dc3f6e6.css">
-<script src="/fr/assets/js/runtime~main.60b54616.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.c792ae58.js" defer="defer"></script>
 <script src="/fr/assets/js/main.8dbfe68b.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -37,6 +37,7 @@
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="écrire-le-html">Écrire le HTML<a href="#écrire-le-html" class="hash-link" aria-label="Lien direct vers Écrire le HTML" title="Lien direct vers Écrire le HTML">​</a></h2>
 <p>Dans <code>html`...`</code> :</p>
 <table><thead><tr><th>Vous écrivez</th><th>Effet</th></tr></thead><tbody><tr><td><code>${value}</code></td><td>Affiche du texte, un nœud, un autre modèle ou une liste. <code>null</code> et <code>false</code> n&#x27;affichent rien.</td></tr><tr><td><code>@click=${fn}</code></td><td>Écoute un événement</td></tr><tr><td><code>.value=${text}</code></td><td>Définit une propriété. À utiliser pour les inputs, objets et listes.</td></tr><tr><td><code>class=&quot;card ${size}&quot;</code></td><td>Définit un attribut</td></tr><tr><td><code>?disabled=${busy}</code></td><td>Ajoute ou retire un attribut</td></tr><tr><td><code>key=${id}</code></td><td>Sur une ligne de liste : garde ses éléments quand l&#x27;ordre change</td></tr></tbody></table>
+<p>Pour n&#x27;afficher qu&#x27;une liste, mettez-la dans un template : renvoyez <code>html`${rows}`</code>.</p>
 <p>Le texte est toujours affiché comme du texte : une saisie ne peut pas ajouter de HTML.</p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="props">Passer des données<a href="#props" class="hash-link" aria-label="Lien direct vers Passer des données" title="Lien direct vers Passer des données">​</a></h2>
 <p>Listez les entrées et leurs valeurs par défaut dans <code>static props</code> :</p>
