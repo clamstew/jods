@@ -31,7 +31,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](./b
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
 | `jods/sync` | `jods/sync` | 5.28 kB | - |
 | `jods/stream` | `jods/stream` | 3.28 kB | - |
-| `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
+| `jods/zod` | `jods/zod` | 100 B | `zod` |
 | `jods/react` | `jods/react` | 10.20 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.92 kB | `preact` |
 | `jods/remix` | `jods/remix` | 12.93 kB | `react`, `@remix-run/*` |

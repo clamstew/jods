@@ -72,7 +72,8 @@ export default function RemixIntegration(): React.ReactElement {
   };
 
   const modelCode = `// todos.jods.ts
-import { j, defineStore } from "jods/remix";
+import { defineStore } from "jods/remix";
+import { j } from "jods/zod";
 
 // Define schema with Zod
 const todoSchema = j.object({
