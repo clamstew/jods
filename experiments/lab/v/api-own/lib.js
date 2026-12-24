@@ -119,7 +119,7 @@ export const fillList = (hole, value) => {
 export const mount = (root, draw) => {
   const hole = { node: document.createComment(""), end: document.createComment(""), views: [] };
   root.append(hole.node, hole.end);
-  const run = () => fillList(hole, draw());
+  const run = () => { if (root.isConnected) fillList(hole, draw()); };
   draws.add(run);
   run();
   return () => draws.delete(run);
