@@ -96,6 +96,56 @@ class UserCard extends JodsElement {
 
 Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. To change a list you received, assign a new one: `this.items = [...this.items, x]`.
 
+### Do props go into state? {#props-or-state}
+
+Usually not. Pass the object from the store itself, and change it right there. Everyone who shows it updates:
+
+```js
+class TodoRow extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <button @click=${() => (todo.done = !todo.done)}>
+        ${todo.done ? "✅" : "⬜"} ${todo.text}
+      </button>
+    `;
+  }
+}
+TodoRow.define("todo-row");
+```
+
+```js
+html`<todo-row .todo=${list.todos[0]}></todo-row>`;
+```
+
+Plain values, like `size` or a label, are props too. The parent changes them, and the element renders again.
+
+**Copy a prop into state only when the user edits a draft**, for example a form with a Save button. Then the original stays as it is until they save:
+
+```js
+class TodoEdit extends JodsElement {
+  static props = { todo: null };
+  draft = store({ text: "" });
+
+  onconnect() {
+    this.draft.text = this.todo.text;
+  }
+
+  render({ todo }) {
+    const { draft } = this;
+    return html`
+      <input
+        .value=${draft.text}
+        @input=${(e) => (draft.text = e.target.value)}
+      />
+      <button @click=${() => (todo.text = draft.text)}>
+        Save
+      </button>
+    `;
+  }
+}
+```
+
 ## Lists and inputs {#lists-and-inputs}
 
 ```js

@@ -96,6 +96,56 @@ class UserCard extends JodsElement {
 
 Les objets, listes et fonctions se passent avec un point : `.user=${...}`. Les textes, nombres et interrupteurs peuvent aussi être de simples attributs. Pour changer une liste reçue, affectez-en une nouvelle : `this.items = [...this.items, x]`.
 
+### Les props vont-elles dans le state ? {#props-or-state}
+
+En général, non. Passez l'objet du store lui-même et modifiez-le directement. Tout ce qui l'affiche se met à jour :
+
+```js
+class TodoRow extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <button @click=${() => (todo.done = !todo.done)}>
+        ${todo.done ? "✅" : "⬜"} ${todo.text}
+      </button>
+    `;
+  }
+}
+TodoRow.define("todo-row");
+```
+
+```js
+html`<todo-row .todo=${list.todos[0]}></todo-row>`;
+```
+
+Les valeurs simples, comme `size` ou un libellé, sont aussi des props. Le parent les modifie, et l'élément se redessine.
+
+**Copiez une prop dans le state seulement quand l'utilisateur modifie un brouillon**, par exemple un formulaire avec un bouton Enregistrer. L'original ne change alors qu'à l'enregistrement :
+
+```js
+class TodoEdit extends JodsElement {
+  static props = { todo: null };
+  draft = store({ text: "" });
+
+  onconnect() {
+    this.draft.text = this.todo.text;
+  }
+
+  render({ todo }) {
+    const { draft } = this;
+    return html`
+      <input
+        .value=${draft.text}
+        @input=${(e) => (draft.text = e.target.value)}
+      />
+      <button @click=${() => (todo.text = draft.text)}>
+        Save
+      </button>
+    `;
+  }
+}
+```
+
 ## Listes et inputs {#lists-and-inputs}
 
 ```js
