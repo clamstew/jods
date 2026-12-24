@@ -96,7 +96,7 @@ class UserCard extends JodsElement<typeof UserCard.props> {
 }
 ```
 
-Les objets, listes et fonctions se passent avec un point : `.user=${...}`. Les textes, nombres et interrupteurs peuvent aussi être de simples attributs. Pour changer une liste reçue, affectez-en une nouvelle : `this.items = [...this.items, x]`.
+Les objets, listes et fonctions se passent avec un point : `.user=${...}`. Les textes, nombres et interrupteurs peuvent aussi être de simples attributs. Une liste qui vient d'un store se modifie directement : `this.items.push(x)`. Si vous en affectez une nouvelle, `this.items = [...]`, le store ne la reçoit pas.
 
 ### Les props vont-elles dans le state ? {#props-or-state}
 
@@ -128,9 +128,13 @@ Les valeurs simples, comme `size` ou un libellé, sont aussi des props. Le paren
 class TodoEdit extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
+    const save = event => {
+      todo.text = event.target.elements.text.value;
+      event.target.reset();
+    };
     return html`
-      <form @submit=${e => todo.text = e.target.elements.text.value}>
-        <input name="text" .value=${todo.text} />
+      <form @submit=${save}>
+        <input name="text" value=${todo.text} />
         <button>Save</button>
       </form>
     `;
@@ -139,9 +143,21 @@ class TodoEdit extends JodsElement {
 TodoEdit.define("todo-edit");
 ```
 
-Cela marche tant que `render()` ne lit que `todo.text`. Chaque rendu remet `.value` : si le composant affiche aussi quelque chose qui change, le texte saisi serait perdu. Gardez alors le brouillon dans un store.
+`value=` n'est que la valeur de départ : un rendu ne remplace donc pas le texte saisi. Le `reset()` après l'enregistrement compte : sans lui, un champ où quelqu'un a écrit n'affiche plus les changements suivants du store.
 
-Dans une liste, donnez une `key` à chaque ligne : le texte saisi reste ainsi avec elle.
+Donnez une `key` à l'élément, pour que le texte saisi reste avec sa tâche :
+
+```js
+html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
+```
+
+Faites de même quand un même endroit affiche d'abord une tâche, puis une autre. Là, une `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}` :
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+Si vous écrivez `<todo-edit>` directement dans `<main>`, la `key` ne fait rien, et le texte saisi pour la première est enregistré dans la seconde.
 
 ### Prévenir la page que quelque chose s'est passé {#events}
 
@@ -209,6 +225,7 @@ function save(event) {
   const { name, size } = event.target.elements;
   settings.name = name.value;
   settings.size = size.value;
+  event.target.reset();
 }
 
 class SettingsForm extends JodsElement {
@@ -228,6 +245,12 @@ class SettingsForm extends JodsElement {
 }
 SettingsForm.define("settings-form");
 ```
+
+Un `<textarea>` n'a pas d'attribut `value`. Donnez sa valeur de départ avec `.defaultValue=`.
+
+Avec `reset()` après l'enregistrement, les champs suivent de nouveau le store. Il réinitialise tous les champs du formulaire : enregistrez-les donc tous avant. Le texte d'un champ que vous n'avez pas enregistré est perdu.
+
+Les navigateurs ignorent `autofocus` quand quelque chose dans la page a déjà le focus. Pour donner le focus à un champ qui vient d'apparaître, voyez [Agir après un rendu](#after-render).
 
 ## Démarrer et arrêter le reste
 
@@ -262,8 +285,8 @@ const state = store({ open: false });
 class HelpDialog extends JodsElement {
   render() {
     return html`
-      <dialog @close=${e => state.open = e.target.open}>
-        <form method="dialog"><button>Fermer</button></form>
+      <dialog @cancel=${() => state.open = false}>
+        <button @click=${() => state.open = false}>Fermer</button>
       </dialog>
     `;
   }

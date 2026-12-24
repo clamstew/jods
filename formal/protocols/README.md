@@ -45,11 +45,14 @@ fresh temp directory per run.
 | `SyncPeers.tla` | `sync()` between 2 or 3 peers: throttle timer, `batchUpdates`, echo suppression, loss on a closed socket, reordering, protected paths |
 | `SyncList.tla` | `sync()` on an array: index-based diffs under concurrent edits |
 | `PersistTabs.tla` | `persist()` for 1 or 2 tabs: sync or async storage, debounce, hydration, `stop()`, `clearPersisted()`, unload. With `PerKeyMerge` it is `jods/persist/local`: tabs that take each other's keys |
+| `PersistVersions.tla` | `jods/persist/local` with `version`: an old tab stays open while tabs with a newer version of the app come and go |
+| `PersistSync.tla` | persist and `sync()` on the same store, in two tabs and on another device |
 | `LazyCore.tla` | A spec, written before the code, of a core with per-path dependencies, version counters and lazy recomputation |
 | `checkers/today.mjs` | The rules of the code as it is today, used by every checker |
 | `checkers/run.mjs` | The table of properties: model, configuration, property, expected result. Runs TLC on each row |
 | `checkers/repro.mjs` | A JS reproduction, against the build, of every counterexample |
 | `checkers/replay-*.mjs` | Model-to-code conformance (see below) |
+| `checkers/every-order.mjs` | Not a model: runs the real `sync()` through every order in which one side deletes an item and the other one edits it, also with a server between them (#373) |
 | `checkers/random-stream.mjs` | Not a model: a seeded random test of `jods/stream`, as the example of what is cheaper to test than to model |
 | `checkers/graph.mjs`, `tlc.mjs` | TLC driver, state-graph reader, edge-cover planner |
 
@@ -83,9 +86,37 @@ only another tab changed. The rows `M1` to `M5x` say, for two tabs:
   subscriber that writes at once. One that writes later, for example from a
   timer, makes a change like any other.
 
+- A page that is hidden or closes saves early, so saves come in any order
+  (`M6`, `M7`).
+
+## An old and a new version of an app
+
+`PersistVersions.tla`: what a tab with another `version` saved is backed up
+before it is replaced (`V1`; until 4.5.0 it was not, `V1x`). Only the first
+backup is kept, so when both tabs keep saving, saved edits can still be gone
+(`V2`, a limit). Data that `validate` rejects takes the same way through
+`save()`, so it has no model of its own.
+
+"The old tab stops saving" was tried instead. In 3,000 random runs it lost more
+edits for good than the backup (8,517 against 5,544 of 25,185), all of them
+typed in the old tab, without a sign.
+
+## persist and sync on one store
+
+`PersistSync.tla`: with `jods/persist/local`, a value reaches the other tab
+through `localStorage` and through the server, and one can overtake the other.
+Then an older value replaces the last write (`B2`), or two values go around
+without end (`B3`), also when only one tab writes.
+
+- Not sending what came from storage ends the loop (`B4`), but the last write
+  can still be lost (`B4x`).
+- `jods/persist`, which never takes values from another tab, has neither
+  problem (`B5`, `B6`): the server already brings every change to each tab.
+
 ## Conformance replay
 
-`replay-sync.mjs`, `replay-list.mjs` and `replay-persist.mjs` use fake
+`replay-sync.mjs`, `replay-list.mjs`, `replay-persist.mjs`,
+`replay-versions.mjs` and `replay-persist-sync.mjs` use fake
 timers, a fake transport or storage, and real stores with the real `sync()`
 and `persist()`, from `jods/persist` and from `jods/persist/local`. For each configuration they take every transition of the
 model's state graph at least once and compare, after every step:
@@ -141,15 +172,18 @@ caching policy differs from Preact's.
 ## What the models leave out
 
 - Values are small integers; states are flat (`x`, `y`, and one nested object
-  `u` with two keys) or one array. Deletes of object keys, nested arrays,
+  `u` with two keys) or one array. Deletes of object keys (see `every-order.mjs`), nested arrays,
   `computed()` keys in synced state, `mapToPatch` and the other callbacks are
   not modelled. Neither are `receiveOnly` and a change of the socket object.
 - For `jods/persist/local`: nested values, deleted keys, `include` and
-  `exclude`, `version`, `debounceMs: 0`, clearing the storage, `pagehide` and
+  `exclude`, `debounceMs: 0`, clearing the storage, `pagehide` and
   `pageshow`, and that a tab skips a value it has already seen. The tests in
   `src/__tests__/persist` cover them. The replay runs
   each save whole, because one process cannot stop a save halfway; for that,
   see `persist-7` in `repro.mjs`.
+- `PersistSync` has one key, and a socket that never closes. `PersistVersions`
+  has one tab of each version, and leaves out `storage` events: a save reads the
+  storage again anyway.
 - Time is order only. `PersistTabs` keeps debounce timers in arming order
   (same `debounceMs` everywhere); `SyncPeers` lets any pending timer fire.
 - Bounds are small (2 or 3 writes, 5 core calls). A bug that needs more steps

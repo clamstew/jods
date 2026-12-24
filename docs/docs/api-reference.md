@@ -136,7 +136,7 @@ noteHistory.forward(); // "Acorns"
 
 | Option | What it does |
 | --- | --- |
-| `maxEntries` | How many steps to keep. 50 by default |
+| `maxEntries` | How many states to keep, with the current one. 50 by default, so 49 steps back |
 | `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step |
 | `active` | `false` records nothing |
 | `debug` | Writes more to the console |
@@ -395,6 +395,23 @@ Only for DOM made by hand. With `html`, use `key=${item.id}`.
 - `ul` must contain only these rows.
 - The last function gets the row that is already there for this key, or nothing. It returns the row: an element or a text node.
 - Rows keep their focus and what was typed when the order changes. An item without a key, or with one that is used twice, is left out.
+
+## 🔎 Hints in development {#development-hints}
+
+From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the console when a call would do nothing and say nothing. Each hint names the right call and appears once.
+
+| Call | Hint |
+| --- | --- |
+| `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Give it an object with keys: `store({ items: [...] })` |
+| `total.value` on a `computed()` | `total()`, or `store.total` |
+| `onUpdate(s.items, ...)` | Pass the store itself |
+| `persist("todos", s)` from `jods/persist/local`, which throws | `persist(s, "todos")` |
+| `render()` that returns a list of templates or HTML as text | Return ``html`...` `` |
+| `define("my-app", () => ...)` | A class: `class MyApp extends JodsElement` |
+| `${total}` in a template, which shows the function's code | `${total()}` |
+| A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
+
+Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
 
 ## 🔌 Framework Integration {#framework-integration}
 

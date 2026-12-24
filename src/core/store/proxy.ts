@@ -195,10 +195,12 @@ export function createProxyHandler<T extends StoreState>(
             const result = own.apply(target, rawArgs);
             const step = node.p; // before subscribers run: a read can move it
             const held = holdReaders(() => {
-              nestedSignals?.forEach((signal, p) => {
-                if (p === KEYS) bumpKeys(signal);
-                else signal[1](target[p as any]);
-              });
+              if (nestedSignals)
+                for (const [p, sig] of nestedSignals) {
+                  if (typeof p !== "symbol")
+                    sig[1](p === "length" ? target.length : target[p as any]);
+                }
+              bumpKeys(nestedSignals?.get(KEYS));
               if (!step?.u) notifyParent?.();
             });
             notifyRootKeySubscribers(step!.r, held);

@@ -79,7 +79,7 @@ type PartInst = {
   c: AttrPart; // c: compiled part (name, holes, strs, whole)
   prev: unknown;
   el?: Element; // el: bound element (attribute, property, event parts)
-  handler: EventListener | null;
+  handler?: EventListener | null;
   handleEvent: (e: Event) => void;
   start?: Comment; // start, end: child part markers
   end?: Comment;
@@ -94,6 +94,7 @@ type Inst = {
   tops?: Map<Node, PartInst>; // tops: start marker to part, for holes at the root
 };
 
+const SVG_NS = "http://www.w3.org/2000/svg";
 const M = "j" + Math.random().toString(36).slice(2, 8); // M: marker prefix
 const MARK = "data-" + M; // MARK: marker attribute
 const START = M + "#"; // START: start comment prefix
@@ -224,10 +225,7 @@ function compile(strings: TemplateStringsArray): Compiled {
 
 function getCompiled(strings: TemplateStringsArray): Compiled {
   let c = compiled.get(strings);
-  if (!c) {
-    c = compile(strings);
-    compiled.set(strings, c);
-  }
+  if (!c) compiled.set(strings, (c = compile(strings)));
   return c;
 }
 
@@ -235,7 +233,7 @@ function isSvgContext(node: Node | null | undefined): boolean {
   const el = node as Element;
   return (
     !!el &&
-    /svg$/.test(el.namespaceURI!) &&
+    el.namespaceURI === SVG_NS &&
     el.localName !== "foreignObject"
   );
 }
@@ -305,8 +303,8 @@ function mountInst(
   insert: (nodes: Node[], inst: Inst) => void
 ): Inst {
   const c = getCompiled(result.strings);
-  const cache = c.tpl || (c.tpl = []);
-  const proto = cache[+svg] || (cache[+svg] = parse(c, svg));
+  const cache = (c.tpl ||= []);
+  const proto = (cache[+svg] ||= parse(c, svg));
   const root = proto.root.cloneNode(true);
   const found: (Node | null)[] = []; // found: clone nodes by position
   const w = walkFrom(root);
@@ -326,7 +324,6 @@ function mountInst(
       start: node as Comment,
       end: found[at[p * 2 + 1]] as Comment,
       slots: [],
-      handler: null,
       handleEvent: onEvent,
     };
     parts.push(inst);
@@ -480,9 +477,9 @@ function commitChild(part: PartInst, value: unknown): void {
     else move(node, cursor);
   });
   while (cursor && cursor !== end) {
-    const rest: Node = cursor;
-    cursor = cursor.nextSibling;
-    (rest as ChildNode).remove();
+    const after: Node | null = cursor.nextSibling;
+    (cursor as ChildNode).remove();
+    cursor = after;
   }
   part.slots = next;
 }

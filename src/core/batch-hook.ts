@@ -6,7 +6,10 @@ type BatchFrame = {
   sc: SubscriptionContext<any>; // sc: subscriptionContext
 };
 
-const BATCH_HOOK = /*#__PURE__*/ Symbol.for("jods.bh"); // bh: batchHook
+// Every jods on the page shares this stack, also other versions of it. When the
+// shape of a frame changes, change this name too: jods up to 4.5 reads `sx` from
+// the frames at "jods.bh" and throws when it is missing.
+const BATCH_HOOK = /*#__PURE__*/ Symbol.for("jods.bh2"); // bh2: batchHook, second shape
 
 /** Shared ESM/CJS batch stack. Initialized once on globalThis. */
 export const batchStack: BatchFrame[] = (

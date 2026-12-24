@@ -116,7 +116,8 @@ export function initializeStateAndSignals<T extends StoreState>(
   ck: Set<string> // ck: definedComputedKeys
 ) {
   for (const key of Object.keys(initialState)) {
-    // A getter is a computed key too. It is not called here.
+    // A getter is a computed key too. Its first call is in
+    // createStore(), which copies the values.
     const getter = Object.getOwnPropertyDescriptor(initialState, key)!.get;
     const value: any = getter ? undefined : initialState[key];
     if (getter || isComputed(value)) ck.add(key);

@@ -36,27 +36,31 @@ Cursor, Claude Desktop, and other MCP clients can launch the built binary.
 
 It is not on npm yet, so run it from this repo as above.
 
-Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/jods`. When it is omitted, the server uses a local `node_modules/jods` install or this repo's built `dist/`.
+Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/jods`. When it is omitted, the server uses a local `node_modules/jods` install or the released jods that this package is tested with.
 
 ## Tools
 
 | Tool | Purpose |
 | --- | --- |
-| `get_jods_api` | Exact TypeScript exports from `dist/*.d.ts` |
-| `get_jods_example` | Short examples |
-| `recommend_jods_pattern` | Role-based helper choice, bundle impact, and what costs least at run time |
-| `plan_jods_setup` | Setup questions, imports, gzip budget, starter snippet |
-| `check_jods_usage` | Structured snippet findings |
-| `estimate_bundle_size` | Unbundled `dist/` gzip estimates plus size-limit production figures |
+| `get_jods_example` | Working code for one job. Without a topic: a small app with a form, a list, saved state and undo |
+| `recommend_jods_pattern` | Which part of jods to use for one kind of component, and the rules for it |
+| `check_jods_usage` | Finds common mistakes in code |
+| `plan_jods_setup` | Setup questions, or starter code for the answers |
+| `get_jods_api` | Exact TypeScript declarations from the installed `dist/*.d.ts` |
+| `estimate_bundle_size` | Gzipped sizes, in a production build and as unbundled files |
 | `compare_migration_size` | Before/after gzip + LOC, jods sizes, optional versioned production baseline |
 
-Agent rendering precedence:
+The server tells agents to start with the example app, and to run `check_jods_usage` before they finish. That first answer also settles what agents without help guessed wrong: the form of a component, import paths, the arguments of `persist`, reading a `computed`, the names for undo, and changing lists directly.
 
-1. `jods/html` by default: normal HTML, and elements keep their focus
-2. `jods/h` when size matters most; it makes new elements on each render
-3. plain `jods/element` for tiny leaves or canvas/SVG work
+It recommends one way for each job:
 
-`JodsElement.render()` auto-tracks store reads. Prefer `ClassName.define("...")` after the class body. If you register inside the class, place `static { this.define("..."); }` after `static props` and `static shadow`. Treat `static props` array/object defaults as read-only. Opt in with `static hydrate = true` to keep existing Light DOM or open Declarative Shadow DOM until the first update; pair open DSD with `static shadow = true` (development warns if an open `shadowRoot` exists without it).
+- **Markup:** `jods/html`. `jods/h` only when size matters most, and plain `jods/element` for canvas or one line of text
+- **Saved state:** `jods/persist/local`. Full `jods/persist` only for a server, encrypted storage or a storage of your own
+- **Lists:** `key=${id}` on each row. One component per row only for busy lists of over 1,000 rows
+- **Forms:** `@submit` on the form, without `preventDefault()`
+- **Undo:** `history()` after `persist()`
+
+jods is for the browser, so there is no setup for a server. `jods/react-router` and `jods/remix` have their own example.
 
 `estimate_bundle_size` gzips each published `dist/` file, including local ESM chunks. Those figures are unbundled estimates. The same response includes size-limit production numbers from [`bench/sizes.json`](../../bench/sizes.json). Those are smaller, because a bundler leaves out unused exports and joins the chunks.
 
@@ -74,3 +78,7 @@ pnpm test
 ```
 
 Root `jods` build must exist first (`pnpm build` at the repo root) so API and size tools can read `dist/`.
+
+`run-examples.test.ts` type-checks and runs all code the server returns, with the released jods and with the one in this repo. Texts are written for the jods in this repo; `src/released.ts` turns them into what npm has. After a release: `node scripts/use-release.mjs`.
+
+That first answer, for the jods in this repo, is also `USAGE.md` in the `jods` package, for agents without this server. After you change it: `pnpm build && node scripts/write-page.mjs`. A test compares the two.

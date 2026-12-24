@@ -136,7 +136,7 @@ noteHistory.forward(); // "Acorns"
 
 | Opción | Qué hace |
 | --- | --- |
-| `maxEntries` | Cuántos pasos se conservan. 50 por defecto |
+| `maxEntries` | Cuántos estados se conservan, contando el actual. 50 por defecto, es decir, 49 pasos atrás |
 | `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, cada escritura es un paso |
 | `active` | Con `false` no registra nada |
 | `debug` | Escribe más en la consola |
@@ -395,6 +395,23 @@ Solo para DOM creado a mano. Con `html`, usa `key=${item.id}`.
 - `ul` debe contener solo estas filas.
 - La última función recibe la fila que ya existe para esta clave, o nada. Devuelve la fila: un elemento o un nodo de texto.
 - Las filas conservan el foco y lo escrito cuando cambia el orden. Un elemento sin clave, o con una clave repetida, se deja fuera.
+
+## 🔎 Avisos en desarrollo {#development-hints}
+
+Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en la consola cuando una llamada no haría nada ni diría nada. Cada aviso nombra la llamada correcta y aparece una sola vez.
+
+| Llamada | Aviso |
+| --- | --- |
+| `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Pasa un objeto con claves: `store({ items: [...] })` |
+| `total.value` en un `computed()` | `total()`, o `store.total` |
+| `onUpdate(s.items, ...)` | Pasa el store completo |
+| `persist("todos", s)` de `jods/persist/local`, que lanza un error | `persist(s, "todos")` |
+| `render()` que devuelve una lista de plantillas o HTML como texto | Devuelve ``html`...` `` |
+| `define("my-app", () => ...)` | Una clase: `class MyApp extends JodsElement` |
+| `${total}` en una plantilla, que muestra el código de la función | `${total()}` |
+| Un botón en un formulario sin `@submit` que recargó la página | `type="button"`, o `@submit` |
+
+Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`.
 
 ## 🔌 Integración con frameworks {#framework-integration}
 

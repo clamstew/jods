@@ -48,7 +48,12 @@ export interface SubscriptionContext<T extends StoreState> {
   bq?: {
     p: Set<() => void>;
     c: Set<() => void>;
-    r?: (key: string, value: any) => void; // r: record a write to a settable computed
+    /**
+     * r: record a write to a settable computed, for the end of the batch.
+     * Set only while a batch of this store is open, so it also says that one is:
+     * jods/persist/local opens `bq` without a batch.
+     */
+    r?: (key: string, value: any) => void;
     u?: () => boolean; // u: undo, ends keepState()
   };
   bd?: () => void; // bd: batchDetach, copies earlier state before a nested write
@@ -373,10 +378,10 @@ export function deliver<T extends StoreState>(
   previous: T,
   concerns: (deps: Set<string>) => boolean,
   held?: Set<() => void>, // held: other readers, from holdReaders()
-  wave: unknown = true, // wave: falsy when there are no subscribers
+  hasSubscribers = true,
 ): void {
   // Without subscribers, a computed of another store can still need its flush.
-  const close = wave ? openWave(context, current, previous) : undefined;
+  const close = hasSubscribers ? openWave(context, current, previous) : undefined;
   let firstError: unknown;
   try {
     firstError = callReaders(held);
@@ -439,10 +444,11 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   // the stored base private from subscribers (#88).
   context.pb.value = current;
   if (unseen) context.po = current;
-  const wave = context.active.size;
-  if (wave && !unseen) current = { ...current };
+  const hasSubscribers = context.active.size > 0;
+  if (hasSubscribers && !unseen) current = { ...current };
 
-  deliver(context, current, previous, (deps) => deps.has(changedKey), held, wave);
+  const concerns = (deps: Set<string>) => deps.has(changedKey);
+  deliver(context, current, previous, concerns, held, hasSubscribers);
 };
 
 /**

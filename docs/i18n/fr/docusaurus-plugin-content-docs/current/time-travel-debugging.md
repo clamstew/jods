@@ -64,6 +64,8 @@ NoteEditor.define("note-editor");
 
 `render()` lit `canBack` et `canForward`, donc les boutons se mettent à jour tout seuls.
 
+À partir de la 4.6, les méthodes marchent aussi seules, comme dans `const { undo, redo } = noteHistory` ou `@click=${noteHistory.undo}`. Mais lisez `canUndo`, `canRedo`, `entries` et `currentIndex` dans `noteHistory` à chaque fois. Une copie devient périmée sans erreur : le bouton d'annulation resterait désactivé.
+
 Dans React ou Preact, lisez le store avec le hook et écrivez dans le store :
 
 ```jsx
@@ -97,10 +99,10 @@ function Counter() {
 
 ## Grands stores {#large-stores}
 
-Chaque étape garde l'état tel qu'il était. Par défaut, les 50 dernières étapes sont conservées.
+Chaque étape garde l'état tel qu'il était. Par défaut, 50 états sont conservés. L'un d'eux est l'état actuel : vous pouvez donc revenir de 49 étapes.
 
 - Mettez ce qui peut être annulé dans un petit store à part. Ainsi, annuler ne touche pas au reste, comme un menu ouvert.
-- `maxEntries` fixe un autre nombre d'étapes.
+- `maxEntries` fixe un autre nombre d'états.
 - Appelez `destroy()` quand vous n'avez plus besoin de l'historique.
 
 Vous utilisez aussi [`persist`](./state-persistence) ? Appelez d'abord `persist()`, puis `history()`. Sinon, annuler peut revenir avant le chargement de vos données.

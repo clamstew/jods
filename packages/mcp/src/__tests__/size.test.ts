@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { estimateBundleSize, gzipBytes, SIZE_LIMIT_REFERENCE } from "../size.js";
+import { estimateBundleSize, gzipBytes, productionSizes, SIZE_LIMIT_REFERENCE } from "../size.js";
 import { SUBPATHS } from "../constants.js";
 import { formatBytes } from "../format.js";
 
@@ -61,5 +61,15 @@ describe("estimate_bundle_size", () => {
       expect(sizes[subpath], subpath).toBeGreaterThan(0);
       expect(sizeLimit.entries[subpath]).toEqual(measured(subpath));
     }
+  });
+
+  it("gives sizes that add up", () => {
+    const text = productionSizes(["jods", "jods/element", "jods/html"]);
+    const [total, ...parts] = [...text.matchAll(/([\d.]+) kB/g)].map(([, size]) => Number(size));
+    expect(parts).toHaveLength(3);
+    expect(total).toBeCloseTo(parts.reduce((sum, size) => sum + size), 1);
+    // As measured for the whole app, within 2%.
+    const app = JSON.parse(readFileSync("../../bench/sizes.json", "utf8")).apps["store + jods/element + jods/html"];
+    expect(Math.abs(total * 1000 - app) / app).toBeLessThan(0.02);
   });
 });

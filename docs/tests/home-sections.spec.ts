@@ -6,8 +6,6 @@ const components = (page: Page) => page.getByTestId("jods-element-section");
 const frameworks = (page: Page) => page.getByTestId("jods-framework-section");
 
 async function openHome(page: Page) {
-  // Fonts come from another site, which the tests do not need.
-  await page.route(/^https:/, (route) => route.abort());
   // No 3D: these tests are about the sections below it.
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
@@ -20,6 +18,8 @@ test("components come right after the header, then frameworks, then cards", asyn
   await openHome(page);
   const order = await page.locator("section").evaluateAll((all) => all.map((one) => one.id));
   expect(order.slice(1, 6)).toEqual(["web-components", "framework-showcase", "features", "try-jods-live", "compare"]);
+  // Screen readers and reader views look for the main part of the page.
+  await expect(page.locator("main > section")).toHaveCount(order.length);
   await expect(page.locator("#remix-integration")).toHaveCount(0);
   await expect(components(page).getByRole("tab")).toHaveCount(0);
   await expect(components(page).locator("pre")).toHaveCount(1);
