@@ -9,3 +9,4 @@
 - Not there at all: elements, props, subscribe, computed, batch, undo, saving, types, a list in a frozen object, stores in stores.
 - Slow by design: any write to any store draws every mounted view (250 forgotten views made the check hang; it now skips roots that are not in the page). a write to one field compares every value on the page. A swap of two rows moves all rows between them.
 - No fix ever arrives: a bug found here stays in every copy.
+- Time (one run, busy machine, ms, edit / draw / select of 1,000 rows): 5.4 / 12.5 / 2.1. jods 3.6 / 23.3 / 1.6, Lit 0.3 / 14.3 / 0.2. It draws a new table faster than jods, and changes one row slower.
