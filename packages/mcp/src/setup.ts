@@ -1,5 +1,4 @@
 import { RULES } from "./constants.js";
-import { textFor, type Target } from "./released.js";
 import { productionSizes } from "./size.js";
 
 export type SetupAnswers = {
@@ -52,7 +51,7 @@ function component(helper: Helper, undo: boolean): string {
       ? `(
     <>
       ${button}
-      <button onClick={() => counterHistory.undo()}>Undo</button>
+      <button onClick={counterHistory.undo}>Undo</button>
     </>
   )`
       : button
@@ -69,7 +68,7 @@ function component(helper: Helper, undo: boolean): string {
       <button @click=\${() => counter.count++}>+</button>${
         undo
           ? `
-      <button ?disabled=\${!counterHistory.canUndo} @click=\${() => counterHistory.undo()}>Undo</button>`
+      <button ?disabled=\${!counterHistory.canUndo} @click=\${counterHistory.undo}>Undo</button>`
           : ""
       }
     \`;
@@ -80,10 +79,10 @@ XCounter.define("x-counter");
   }
   const make = (text: string, onclick: string) =>
     helper === "jods/h"
-      ? `h("button", { onclick: () => ${onclick} }, "${text}")`
-      : `Object.assign(document.createElement("button"), { textContent: "${text}", onclick: () => ${onclick} })`;
-  const rows = [make("-", "counter.count--"), "this.b", make("+", "counter.count++")];
-  if (undo) rows.push(make("Undo", "counterHistory.undo()"));
+      ? `h("button", { onclick: ${onclick} }, "${text}")`
+      : `Object.assign(document.createElement("button"), { textContent: "${text}", onclick: ${onclick} })`;
+  const rows = [make("-", "() => counter.count--"), "this.b", make("+", "() => counter.count++")];
+  if (undo) rows.push(make("Undo", "counterHistory.undo"));
   return `class XCounter extends JodsElement {
   b = ${helper === "jods/h" ? `h("b")` : `document.createElement("b")`};
 
@@ -122,7 +121,7 @@ function starter(answers: SetupAnswers, helper: Helper): string {
   return `${lines.join("\n")}\n${component(helper, Boolean(answers.history))}`;
 }
 
-export function planJodsSetup(input: { answers?: SetupAnswers } = {}, target: Target = "npm") {
+export function planJodsSetup(input: { answers?: SetupAnswers } = {}) {
   const answers = input.answers ?? {};
   if (!Object.values(answers).some((value) => value !== undefined)) {
     return { mode: "questions" as const, questions: SETUP_QUESTIONS };
@@ -145,7 +144,7 @@ export function planJodsSetup(input: { answers?: SetupAnswers } = {}, target: Ta
   return {
     mode: "plan" as const,
     helper,
-    code: textFor(target, starter(answers, helper)),
+    code: starter(answers, helper),
     examples: [
       answers.list && !isFramework && (ownRows ? "jods/list" : "list"),
       answers.history && "history",

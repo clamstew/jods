@@ -82,13 +82,15 @@ save() {
 `batch()` is for listeners that run at once: `onUpdate`, and `history` without `throttleMs`. Without it they run for each write. `sync` already groups writes.
 
 ```js
-onUpdate(form, sendToServer);
+form.subscribe(sendToServer, { skipInitialCall: true });
 
 batch(form, () => {
   form.name = "Pip";
   form.age = 4;
 }); // sendToServer runs once
 ```
+
+`onUpdate(form, sendToServer)` would also run once at the start, and send a request when the page loads.
 
 ## Undo words, not single letters {#undo}
 

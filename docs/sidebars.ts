@@ -48,6 +48,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
+      id: "faq",
+      label: "❓ Questions and Answers",
+    },
+    {
+      type: "doc",
       id: "api-reference",
       label: "📚 API Reference",
     },

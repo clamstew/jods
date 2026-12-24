@@ -33,7 +33,7 @@ export default function LiveList(): React.ReactElement {
               <Translate
                 id="homepage.live.state"
                 description="Beside the code of the live list. {history} and {back} are code"
-                values={{ history: <samp>history()</samp>, back: <samp>listHistory.back()</samp> }}
+                values={{ history: <samp>history()</samp>, back: <samp>listHistory.undo()</samp> }}
               >
                 {"This file is all of its state. {history} records each change, and Undo calls {back}."}
               </Translate>

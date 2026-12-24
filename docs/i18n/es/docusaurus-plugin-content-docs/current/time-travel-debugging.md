@@ -16,9 +16,9 @@ const counterHistory = history(counter);
 counter.count = 1;
 counter.count = 2;
 
-counterHistory.back(); // count es 1
-counterHistory.back(); // count es 0
-counterHistory.forward(); // count es 1
+counterHistory.undo(); // count es 1
+counterHistory.undo(); // count es 0
+counterHistory.redo(); // count es 1
 ```
 
 Ponle el nombre del store: `counter` y `counterHistory`. Con `counterStore`, quita `Store`.
@@ -42,17 +42,17 @@ class NoteEditor extends JodsElement {
       <textarea
         .value=${note.text}
         @input=${event => note.text = event.target.value}
-        @blur=${() => noteHistory.flush()}
+        @blur=${noteHistory.flush}
       ></textarea>
       <button
-        ?disabled=${!noteHistory.canBack}
-        @click=${() => noteHistory.back()}
+        ?disabled=${!noteHistory.canUndo}
+        @click=${noteHistory.undo}
       >
         Undo
       </button>
       <button
-        ?disabled=${!noteHistory.canForward}
-        @click=${() => noteHistory.forward()}
+        ?disabled=${!noteHistory.canRedo}
+        @click=${noteHistory.redo}
       >
         Redo
       </button>
@@ -62,9 +62,11 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lee `canBack` y `canForward`, así que los botones se actualizan solos.
+`render()` lee `canUndo` y `canRedo`, así que los botones se actualizan solos.
 
-Desde la 4.6, los métodos también funcionan por separado, como en `const { undo, redo } = noteHistory` o `@click=${noteHistory.undo}`. Pero lee `canUndo`, `canRedo`, `entries` y `currentIndex` de `noteHistory` cada vez. Una copia se queda anticuada sin dar error: el botón de deshacer seguiría desactivado.
+Desde la 4.6, los métodos también funcionan por separado, como en `@click=${noteHistory.undo}` o `const { undo, redo } = noteHistory`. Con una versión anterior, escribe `@click=${() => noteHistory.back()}`: `undo`, `redo`, `canUndo` y `canRedo` se llamaban `back`, `forward`, `canBack` y `canForward`.
+
+Lee `canUndo`, `canRedo`, `entries` y `currentIndex` de `noteHistory` cada vez. Una copia se queda anticuada sin dar error: el botón de deshacer seguiría desactivado.
 
 En React o Preact, lee el store con el hook y escribe en el store:
 
@@ -82,7 +84,7 @@ function Counter() {
     <>
       <p>{count}</p>
       <button onClick={() => counterStore.count++}>Add</button>
-      <button onClick={() => counterHistory.back()}>Undo</button>
+      <button onClick={counterHistory.undo}>Undo</button>
     </>
   );
 }
@@ -94,6 +96,7 @@ function Counter() {
 - **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para escribir texto. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Llámalo cuando un campo pierda el foco.
 - **[`batch()`](./batch) hace un solo paso de varias escrituras,** como mover una tarjeta de una lista a otra.
+- **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Pon en stores distintos lo que no debe deshacerse junto.
 - **Después de deshacer, un cambio nuevo borra los pasos para rehacer.**
 - **Los valores `computed()` se adaptan.** Se vuelven a calcular con el estado restaurado.
 
@@ -132,7 +135,7 @@ Ahora puedes usarlo en la consola del navegador, y la página lo sigue:
 
 ```js
 cartHistory.entries; // cada cambio, con su hora y su diff
-cartHistory.back(); // un paso atrás
+cartHistory.undo(); // un paso atrás
 cartHistory.travelTo(0); // el principio
 ```
 

@@ -1,9 +1,9 @@
 /** The names in each entry of the released jods. Made by scripts/write-exports.mjs. */
 export const EXPORTS: Record<string, readonly string[]> = {
   "jods": "computed ComputedValue ComputeFunction diff DiffResult isComputed json onUpdate store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedStore UnwrapComputedValue".split(" "),
-  "jods/element": "define JodsElement JodsRenderChild JodsRenderResult JodsStoreLike".split(" "),
+  "jods/element": "define JodsElement JodsElementConstructor JodsRenderChild JodsRenderResult JodsStoreLike".split(" "),
   "jods/h": "h HChild HProps".split(" "),
-  "jods/html": "html HtmlResult render".split(" "),
+  "jods/html": "html HtmlResult HtmlValue render".split(" "),
   "jods/list": "ListKeyFn ListRenderFn reconcileList".split(" "),
   "jods/history": "history History HistoryEntry HistoryOptions IHistory".split(" "),
   "jods/persist": "ALWAYS_PERSIST clearPersisted defaultErrorHandler getPersisted getPersistMeta isPersistAvailable isPersisted isPersistStorage NEVER_PERSIST persist PersistMeta PersistOperation PersistOptions PersistStorage VersionedState".split(" "),

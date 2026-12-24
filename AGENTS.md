@@ -156,6 +156,10 @@ Full detail: [CONTRIBUTING.md](./CONTRIBUTING.md). Keep this summary aligned wit
 - If public behavior/APIs change, update Docusaurus under `docs/` (and README if needed) in the same PR.
 - Docs should describe behavior that will be on `main` after the intended merge order.
 
+### Questions you still had
+
+If you built something with jods, end your report with "Questions I still had" about jods, in everyday words. Whoever may comment on GitHub adds them to [#426](https://github.com/clamstew/jods/issues/426); a question that comes up twice gets an entry in `docs/docs/faq.md`.
+
 ### Agent limits
 
 - Do not merge PRs or change repo settings unless Clay asks.

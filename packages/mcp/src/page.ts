@@ -7,7 +7,7 @@ import { getJodsExample } from "./examples.js";
  * version number, and describes the jods in this repo: that is what it is released with.
  */
 export function agentPage(): string {
-  const { code, notes } = getJodsExample({ topic: "app" }, "repo");
+  const { code, notes } = getJodsExample({ topic: "app" });
   const other = SUBPATHS.filter((subpath) => !code.includes(`"${subpath}"`));
   return `# jods for coding agents
 
@@ -20,7 +20,9 @@ ${notes
   .filter((note) => !note.includes("get_jods_example"))
   .map((note) => `- ${note}`)
   .join("\n")}
+- Selected item: keep its id, s.selectedId = row.id, and find it with computed(). Not s.selected = row: one object in two places gets out of step.
 - Other entries, with their types in \`dist\`: ${other.join(", ")}.
 - Without a bundler: https://jods.run/tutorials/quickstart#no-build-html-note. Guides: https://jods.run
+- A question, or something does not work: https://jods.run/faq.md
 `;
 }

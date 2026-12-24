@@ -1,4 +1,4 @@
-export const JODS_VERSION = "4.5.0";
+export const JODS_VERSION = "4.6.0";
 export const MCP_NAME = "jods-mcp";
 export const MCP_VERSION = "0.1.0";
 
