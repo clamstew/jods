@@ -152,24 +152,10 @@ export function applySecurityFiltering<T>(
     return state;
   }
 
-  // Create a filtered copy of the state
-  const filteredState: Record<string, any> = {};
-
+  const filtered = filterNestedObject(state, [], options, store);
   // Always preserve version information
-  if (state.version !== undefined) {
-    filteredState.version = state.version;
-  }
-
-  // Check each top-level property
-  for (const key in state) {
-    if (key === "version") continue; // Already handled
-
-    if (shouldPersistProperty(key, state[key], [], options, store)) {
-      filteredState[key] = filterValue(state[key], [key], options, store);
-    }
-  }
-
-  return filteredState as VersionedState<T>;
+  if (state.version !== undefined) filtered.version = state.version;
+  return filtered as VersionedState<T>;
 }
 
 /**

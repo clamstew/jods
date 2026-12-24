@@ -12,12 +12,7 @@ import type {
   PersistOperation,
   PersistMeta,
 } from "./types";
-import {
-  applySecurityFiltering,
-  filterValue,
-  shouldPersistProperty,
-} from "./security";
-import { saveStateToStorage } from "./storage"; // Import from local storage.ts
+import { applySecurityFiltering } from "./security";
 
 /**
  * Symbol used to track which stores are being persisted.
@@ -45,9 +40,9 @@ export function defaultErrorHandler(
   debug.error("persist", `Error during ${operation} operation:`, error);
 }
 
-/** Skip prototype-mutating keys when rehydrating untrusted persisted JSON. */
+/** Skip our old metadata key, and keys that would change a prototype. */
 function isUnsafePersistKey(key: string): boolean {
-  return key === "__proto__" || key === "constructor" || key === "prototype";
+  return key === LEGACY_META_KEY || key === "__proto__" || key === "constructor" || key === "prototype";
 }
 
 function isComputedKey(target: any, key: string): boolean {
@@ -114,7 +109,7 @@ function omitComputedFromSnapshot(snapshot: any, raw: any): any {
   const result: Record<string, any> = {};
   const rawObj = getRawValue(raw);
   for (const key of Object.keys(snapshot)) {
-    if (key === LEGACY_META_KEY || isUnsafePersistKey(key)) continue;
+    if (isUnsafePersistKey(key)) continue;
     if (isComputed(rawObj?.[key])) continue;
     result[key] = omitComputedFromSnapshot(snapshot[key], rawObj?.[key]);
   }
@@ -180,7 +175,6 @@ function assignKeys(
 ): void {
   each(Object.keys(data), (key) => {
     if (
-      key !== LEGACY_META_KEY &&
       !isUnsafePersistKey(key) &&
       !skip?.(key) &&
       !(memo && isComputedKey(live, key))
@@ -303,28 +297,9 @@ export function keepWrites(
  * Get combined state from all stores
  */
 export function getCombinedState<T>(stores: Store<any>[]): T {
-  // For a single store, just use its state
-  if (stores.length === 1) {
-    return snapshotStoreState(stores[0]);
-  }
-
-  // For multiple stores, combine their states
-  const combinedState: Record<string, any> = {};
-  for (const storeItem of stores) {
-    const storeState = snapshotStoreState(storeItem);
-    // Check for property name collisions
-    for (const key in storeState) {
-      if (key in combinedState) {
-        debug.warn(
-          "persist",
-          `Property "${key}" exists in multiple stores and may be overwritten`
-        );
-      }
-    }
-    Object.assign(combinedState, storeState);
-  }
-
-  return combinedState as unknown as T;
+  const states = stores.map(snapshotStoreState);
+  // A single store's own snapshot: json() reuses the parts that did not change
+  return states[1] ? Object.assign({}, ...states) : states[0];
 }
 
 /**
@@ -344,29 +319,20 @@ export function createDebouncedSave<T>(
 
   // Runs once per save, not once per write
   const prepare = (state: VersionedState<T>): VersionedState<T> => {
-    // For single store, use it for security filtering
-    if (stores.length === 1) {
-      state = applySecurityFiltering(state, options, stores[0]);
-    } else {
-      // Each key is filtered by the rules of the store that owns it
-      const filteredState: Record<string, any> = {};
-      const lastFirst = [...stores].reverse();
-      for (const key of Object.keys(state)) {
-        const ownerStore = lastFirst.find((store) => key in store);
-        if (key === "version") filteredState[key] = state[key];
-        else if (
-          shouldPersistProperty(key, state[key], [], options, ownerStore)
+    // With several stores, each key is filtered by the rules of the store that owns it
+    const lastFirst = [...stores].reverse();
+    state = stores[1]
+      ? Object.assign(
+          {},
+          ...Object.keys(state).map((key) =>
+            applySecurityFiltering(
+              { [key]: state[key] },
+              options,
+              lastFirst.find((store) => key in store)
+            )
+          )
         )
-          filteredState[key] = filterValue(
-            state[key],
-            [key],
-            options,
-            ownerStore
-          );
-      }
-
-      state = filteredState as VersionedState<T>;
-    }
+      : applySecurityFiltering(state, options, stores[0]);
 
     // Apply partial selector if provided
     if (options.partial) {
@@ -386,13 +352,11 @@ export function createDebouncedSave<T>(
 
     const state = pendingState;
     pendingState = null;
-    saveStateToStorage(
-      storage,
-      key,
-      state,
-      (state) => serialize(prepare(state)),
-      handleError
-    );
+    try {
+      storage.setItem(key, serialize(prepare(state)));
+    } catch (err) {
+      handleError(err as Error, "save");
+    }
   };
 
   const schedule = (state: VersionedState<T>): void => {
