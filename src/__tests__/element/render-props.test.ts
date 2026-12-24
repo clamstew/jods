@@ -1,0 +1,31 @@
+import { expect, it } from "vitest";
+import { JodsElement } from "../../element";
+import { html } from "../../html";
+
+type User = { name: string };
+
+class UserCard extends JodsElement {
+  static props = { user: null as User | null, size: 40 };
+  declare user: User | null;
+  declare size: number;
+  render({ user, size }: UserCard) {
+    return html`<b width=${size.toFixed()}>${user?.name}</b>`;
+  }
+}
+UserCard.define("render-props-card");
+
+it("render() gets the element, so its props can be taken out", async () => {
+  const card = document.createElement("render-props-card") as UserCard;
+  card.setAttribute("size", "64");
+  card.user = { name: "Pip" };
+  document.body.append(card);
+  const b = card.querySelector("b")!;
+  expect([b.textContent, b.getAttribute("width")]).toEqual(["Pip", "64"]);
+
+  card.user = { name: "Dewey" };
+  card.size = 32;
+  await Promise.resolve();
+  expect([b.textContent, b.getAttribute("width")]).toEqual(["Dewey", "32"]);
+  expect(card.querySelector("b")).toBe(b);
+  card.remove();
+});
