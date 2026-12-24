@@ -79,7 +79,7 @@ type PartInst = {
   c: AttrPart; // c: compiled part (name, holes, strs, whole)
   prev: unknown;
   el?: Element; // el: bound element (attribute, property, event parts)
-  handler: EventListener | null;
+  handler?: EventListener | null;
   handleEvent: (e: Event) => void;
   start?: Comment; // start, end: child part markers
   end?: Comment;
@@ -225,10 +225,7 @@ function compile(strings: TemplateStringsArray): Compiled {
 
 function getCompiled(strings: TemplateStringsArray): Compiled {
   let c = compiled.get(strings);
-  if (!c) {
-    c = compile(strings);
-    compiled.set(strings, c);
-  }
+  if (!c) compiled.set(strings, (c = compile(strings)));
   return c;
 }
 
@@ -306,8 +303,8 @@ function mountInst(
   insert: (nodes: Node[], inst: Inst) => void
 ): Inst {
   const c = getCompiled(result.strings);
-  const cache = c.tpl || (c.tpl = []);
-  const proto = cache[+svg] || (cache[+svg] = parse(c, svg));
+  const cache = (c.tpl ||= []);
+  const proto = (cache[+svg] ||= parse(c, svg));
   const root = proto.root.cloneNode(true);
   const found: (Node | null)[] = []; // found: clone nodes by position
   const w = walkFrom(root);
@@ -316,8 +313,7 @@ function mountInst(
   const parts: PartInst[] = [];
   const nodes = Array.from(root.childNodes);
   let tops: Map<Node, PartInst> | undefined;
-  for (let p = 0; p < c.parts.length; p++) {
-    const part = c.parts[p];
+  c.parts.forEach((part, p) => {
     const node = found[at[p * 2]];
     const inst: PartInst = {
       t: part.t,
@@ -328,7 +324,6 @@ function mountInst(
       start: node as Comment,
       end: found[at[p * 2 + 1]] as Comment,
       slots: [],
-      handler: null,
       handleEvent: onEvent,
     };
     parts.push(inst);
@@ -336,7 +331,7 @@ function mountInst(
     if (!part.t && nodes.includes(node as ChildNode)) {
       (tops ||= new Map()).set(node!, inst);
     }
-  }
+  });
   const inst: Inst = { strings: result.strings, nodes, parts, tops };
   const early = (c.e ??= /<\w+-/.test(c.markup));
   if (early) {
@@ -482,9 +477,9 @@ function commitChild(part: PartInst, value: unknown): void {
     else move(node, cursor);
   });
   while (cursor && cursor !== end) {
-    const rest: Node = cursor;
-    cursor = cursor.nextSibling;
-    (rest as ChildNode).remove();
+    const after: Node | null = cursor.nextSibling;
+    (cursor as ChildNode).remove();
+    cursor = after;
   }
   part.slots = next;
 }

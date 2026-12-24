@@ -20,7 +20,7 @@
  * @packageDocumentation
  */
 
-import type { Store, StoreState } from "../core/store";
+import type { Store } from "../core/store";
 import { getState_impl } from "../core/store/state";
 import { markAllComputedDirty } from "../core/computed-value";
 import {
@@ -43,7 +43,6 @@ import { isPlainObject } from "../core/store/traps/helpers";
 import {
   batchStack,
   isBatchActive,
-  type BatchStoreContext,
 } from "../core/batch-hook";
 import {
   queueStoreTrackersForKey,
@@ -52,24 +51,12 @@ import {
 
 export { isBatchActive };
 
-function batchContext<T extends StoreState>(
-  store: unknown
-): BatchStoreContext<T> {
-  const sc = (store as any)?.[STORE_CTX] as SubscriptionContext<T> | undefined; // sc: subscriptionContext
+function contextOf(store: unknown): SubscriptionContext<any> {
+  const sc = (store as any)?.[STORE_CTX] as SubscriptionContext<any> | undefined; // sc: subscriptionContext
   if (!sc?.signals) {
     throw new TypeError("batch expects a jods store root");
   }
-  return {
-    pc: {
-      signals: sc.signals,
-      ck: sc.ck, // ck: definedComputedKeys
-      sd: sc.sd, // sd: subscriberDeps
-      pb: sc.pb, // pb: previousStateContainer
-      inst: sc.proxy, // inst: storeInstance
-      sc,
-    },
-    proxy: sc.proxy ?? (store as T & Store<T>),
-  };
+  return sc;
 }
 
 function detachBatchState(value: any, seen?: WeakMap<object, any>): any {
@@ -121,18 +108,28 @@ function openQueues(sc: SubscriptionContext<any>): void { // sc: subscriptionCon
   beginStoreQueues(sc);
   beginSignalNotificationDeferral();
   sc[STORE_QUIET] = true;
-  (sc as any).bq.u = keepState(sc, sc.pb, "value"); // bq: batchQueues; u: undo
+  const queues = sc.bq!; // bq: batchQueues
+  queues.u = keepState(sc, sc.pb, "value"); // u: undo
+  // r: record
+  queues.r = (key, value) => void frameFor(sc)!.changes.set(key, value);
 }
 
-function openFrame(sx: BatchStoreContext<any>): Frame { // sx: batchStoreContext
-  if (!frameFor(sx.pc.sc)) openQueues(sx.pc.sc); // sc: subscriptionContext
-  const frame = { changes: new Map(), sx };
+function openFrame(sc: SubscriptionContext<any>): Frame { // sc: subscriptionContext
+  if (!frameFor(sc)) openQueues(sc);
+  // The copy is for jods 4.5, which reads `signals`, `ck` and `pb` next to `sc`.
+  const frame: Frame = {
+    changes: new Map(),
+    sx: { pc: { ...sc, sc }, proxy: sc.proxy },
+  };
   batchStack.push(frame);
   return frame;
 }
 
 function finishFrame(frame: Frame, outer?: boolean): void {
-  const { sc, signals, ck, pb } = frame.sx.pc; // sc: subscriptionContext
+  const { sc } = frame.sx.pc; // sc: subscriptionContext
+  const { signals, ck, pb } = sc;
+  const queues = sc.bq!; // bq: batchQueues
+  const release = queues.u!; // u: undo
   // Inside a parent batch of this store, the parent delivers.
   const parent = !outer && frameFor(sc);
   if (parent) {
@@ -162,6 +159,8 @@ function finishFrame(frame: Frame, outer?: boolean): void {
     batchStack.splice(batchStack.lastIndexOf(frame), 1);
   }
 
+  // From here a write is an ordinary one, unless `fn` left a beginBatch() open.
+  if (!frameFor(sc)) queues.r = queues.u = undefined;
   sc[STORE_QUIET] = false;
   bumpStoreGen(sc); // before computeds run again: one may read json(store)
   markAllComputedDirty(sc.proxy, ck);
@@ -169,14 +168,13 @@ function finishFrame(frame: Frame, outer?: boolean): void {
   // Close the queues before anyone runs: a subscriber that writes now starts
   // an ordinary notify. Unless `fn` left a beginBatch() open: then these writes
   // too wait for its commitBatch().
-  const queues = (sc as any).bq; // bq: batchQueues
-  const shared = queues.u(); // u: undo
+  const shared = release();
   endSignalNotificationDeferral();
   endStoreQueues(sc);
   if (frameFor(sc)) openQueues(sc);
 
   const previous = pb.value;
-  const current = getState_impl(signals, ck, sc.proxy);
+  const current = getState_impl(signals);
   pb.value = current;
   const close = sc.ow!(sc, current, previous);
   // Subscribers may write too, and later ones still need `previous`. After a
@@ -208,18 +206,17 @@ export function batch<T extends object, R>(
   store: Store<T>,
   fn: () => R
 ): R {
-  const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
-  const { sc: context } = sx.pc;
+  const context = contextOf(store);
   const isOuterBatch = !frameFor(context);
   const prevQuiet = context[STORE_QUIET];
   const depth = batchStack.length;
-  const frame = openFrame(sx);
+  const frame = openFrame(context);
 
   let result!: R;
   let error: unknown;
   try {
     result = fn();
-    if (!isOuterBatch) markAllComputedDirty(sx.proxy, sx.pc.ck);
+    if (!isOuterBatch) markAllComputedDirty(context.proxy, context.ck);
   } catch (e) {
     error = e;
     // Unwind what `fn` opened on this store and did not commit.
@@ -247,10 +244,9 @@ export function batch<T extends object, R>(
 export function beginBatch<T extends object>(
   store: Store<T>
 ): void {
-  const sx = batchContext<T & StoreState>(store); // sx: batchStoreContext
-  const { sc: context } = sx.pc;
+  const context = contextOf(store);
   if (!frameFor(context)) context[STORE_QUIET0] = context[STORE_QUIET];
-  openFrame(sx);
+  openFrame(context);
 }
 
 /** Commit the innermost open batch and notify once at the outer commit. */
@@ -258,8 +254,7 @@ export function commitBatch(): void {
   if (!batchStack.length) return;
 
   const currentBatch = batchStack.pop()!;
-  const ctx = currentBatch.sx;
-  const { sc: context } = ctx.pc;
+  const context = currentBatch.sx.pc.sc;
   if (frameFor(context)) return finishFrame(currentBatch);
 
   try {

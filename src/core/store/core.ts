@@ -1,8 +1,8 @@
-import { Signal, Subscriber } from "../../types";
+import { Signal } from "../../types";
 // import { isComputed, ComputedValue } from "../computed"; // Removed as no longer used
-import { Store, StoreState, ProxyContext } from "./types";
+import { Store, StoreState } from "./types";
 
-import { initializeStateAndSignals } from "./state";
+import { getState_impl, initializeStateAndSignals } from "./state";
 import { openWave, type SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
 import { checkStoreStateSerializable } from "./serializable";
@@ -32,70 +32,25 @@ export function createStore<T extends StoreState>(
   // Initialize signals and computed properties
   initializeStateAndSignals(initialState, signals, ck);
 
-  // Subscriber tracking
-  const sd = new Map<Subscriber<T>, Set<string>>(); // sd: subscriberDeps
-  const globals = new Set<Subscriber<T>>(); // globals: allSubscribers
-  const busy = new Set<Subscriber<T>>(); // busy: trackingInProgress
-  const cbs = new Map<Subscriber<T>, () => void>(); // cbs: subscriberCallbacks
-  const cbMap = new Map<() => void, Subscriber<T>>(); // cbMap: callbackToSubscriber
-  const active = new Set<Subscriber<T>>(); // active: activeSubscriptions
-  const pb = { value: {} as T }; // pb: previousStateContainer
-
-  // Placeholder for the store proxy, which will be created below
-  let proxy: T & Store<T>;
-
-  // This context will be passed to the proxy handler.
-  // It needs inst, which is the proxy itself. We set it after the proxy is created.
-  const liveProxyHandlerContext: ProxyContext<T> & {
-    sc: SubscriptionContext<T>; // sc: subscriptionContext
-  } = {
+  const sc: SubscriptionContext<T> = { // sc: subscriptionContext
     signals,
     ck,
-    sd,
-    pb,
-    inst: null as any, // inst: storeInstance
-    sc: null as any,
-  };
-
-  const subscriptionCtx: SubscriptionContext<T> = {
-    signals,
-    ck,
-    proxy: null as any,
-    pb,
+    proxy: null as any, // set below: the proxy's handler needs this object
+    // Holds each computed() itself. Reading it through the proxy would run it.
+    pb: { value: getState_impl(signals) }, // pb: previousStateContainer
     ow: openWave,
-    sd,
-    globals,
-    busy,
-    cbs,
-    cbMap,
-    active,
+    sd: new Map(), // sd: subscriberDeps
+    globals: new Set(), // globals: allSubscribers
+    busy: new Set(), // busy: trackingInProgress
+    cbs: new Map(), // cbs: subscriberCallbacks
+    cbMap: new Map(), // cbMap: callbackToSubscriber
+    active: new Set(), // active: activeSubscriptions
   };
+  for (const signal of signals.values()) (signal[0] as any).sc = sc;
 
-  // Assign sc to the liveProxyHandlerContext
-  liveProxyHandlerContext.sc = subscriptionCtx;
-  for (const signal of signals.values()) (signal[0] as any).sc = subscriptionCtx; // sc: subscriptionContext
-
-  const handler = createProxyHandler<T>(liveProxyHandlerContext);
-  const proxyTarget = { ...initialState } as T;
-
-  proxy = new Proxy(proxyTarget, handler) as T & Store<T>;
-
-  // Now that proxy is created, set it in the contexts that need it.
-  liveProxyHandlerContext.inst = proxy;
-  subscriptionCtx.proxy = proxy;
-
-  // Snapshot initial state without going through the proxy. Spreading the
-  // proxy would eagerly evaluate every computed key (via [[Get]]); keeping
-  // creation lazy preserves memoization until the first real read.
-  // Include computed keys as their signal-held definitions so COW notify
-  // snapshots keep the same key set as getState (#91 review).
-  const initialSnapshot = {} as T;
-  for (const [key, signal] of signals)
-    (initialSnapshot as any)[key] = signal[0]();
-  pb.value = initialSnapshot;
-
+  const target = { ...initialState };
   // Hidden context brand for tree-shakeable json() (symbol get passthrough)
-  Object.defineProperty(proxyTarget, STORE_CTX, { value: subscriptionCtx });
+  Object.defineProperty(target, STORE_CTX, { value: sc });
 
-  return proxy;
+  return (sc.proxy = new Proxy(target, createProxyHandler(sc)) as T & Store<T>);
 }

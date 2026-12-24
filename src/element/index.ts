@@ -43,7 +43,6 @@ type PropsCtor = {
 };
 
 const hop = Object.hasOwn; // hop: has own property
-const rs: any[] = []; // rs: render subscriber stack
 
 function kebab(name: string): string {
   // kebab: camelCase to kebab-case
@@ -463,17 +462,17 @@ class JodsElementBase extends HTMLElement {
     };
     // Auto-track jods reads when no explicit trackingCallbacks (empty runWithSubscriberBag would wipe _fx).
     const a = !list.length && s.u; // a: auto-tracker
+    const outer = getCurrentSubscriber(); // outer: who is reading around this paint
     if (a) {
       for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
       a._fx = 0;
-      rs.push(getCurrentSubscriber());
       setCurrentSubscriber(a);
     }
     try {
       if (list.length) runWithSubscriberBag(list, paint);
       else paint();
     } finally {
-      if (a) setCurrentSubscriber(rs.pop());
+      if (a) setCurrentSubscriber(outer);
     }
     if (this._s === s) this._subs = s;
     if (s.o && !hold) {
