@@ -42,7 +42,7 @@ export const SIZE_LIMIT_REFERENCE = {
     "jods/remix": { bytes: 12925, formatted: formatBytes(12925) },
     "jods/zod": { bytes: 100, formatted: formatBytes(100) },
     "jods/h": { bytes: 398, formatted: formatBytes(398) },
-    "jods/html": { bytes: 3046, formatted: formatBytes(3046) },
+    "jods/html": { bytes: 3061, formatted: formatBytes(3061) },
     "jods/list": { bytes: 554, formatted: formatBytes(554) },
     "jods/batch": { bytes: 1729, formatted: formatBytes(1729) },
     "jods/i18n": { bytes: 624, formatted: formatBytes(624) },

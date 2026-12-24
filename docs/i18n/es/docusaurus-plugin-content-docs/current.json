@@ -202,5 +202,9 @@
   "sidebar.jodsSidebar.doc.🌍 Localization": {
     "message": "🌍 Localización",
     "description": "The label for the doc item 🌍 Localization in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.📐 Web Components Reference": {
+    "message": "📐 Referencia de Web Components",
+    "description": "The label for the doc item 📐 Web Components Reference in sidebar jodsSidebar"
   }
 }

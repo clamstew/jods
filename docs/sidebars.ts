@@ -63,6 +63,11 @@ const sidebars: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "guides/web-components-reference",
+          label: "📐 Web Components Reference",
+        },
+        {
+          type: "doc",
           id: "guides/framework-integrations",
           label: "🔌 Framework Integrations",
         },
