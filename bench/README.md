@@ -15,3 +15,7 @@ node bench/run.mjs 1    # one round, to try it
 `pnpm bench:runtime` measures the source you are working on instead of a release. It is quicker, and good for a comparison before and after a change.
 
 Sizes: `node scripts/sizes/write.mjs` measures them, writes [`sizes.json`](./sizes.json) and updates the docs.
+
+## Do agents write better apps with jods?
+
+[`agents/`](./agents) has three app tasks, hidden tests, and the same start for jods, Preact, React and lit-html. The rules that would prove us wrong are written there before any run.
