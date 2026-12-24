@@ -189,7 +189,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/list` | `reconcileList` | +389 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +2.91 kB | [Time-travel](https://jods.run/time-travel-debugging) |
 | `jods/persist` | `persist` | +3.62 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/local` | `persist` (lean `localStorage`) | +896 B | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/local` | `persist` (lean `localStorage`) | +946 B | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/session` | `persist` (lean `sessionStorage`) | +567 B | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +982 B | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/adapters` | `createIndexedDBStorage` and others | +289 B | [Storage adapters](https://jods.run/storage-adapters) |

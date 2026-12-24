@@ -18,7 +18,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `jods/preact` | +116 B | Preact | `useJods` |
 | `jods/element` | +1.80 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.97 kB | HTML templates for them | `html` |
-| `jods/persist/local` | +896 B | Save in `localStorage` | `persist` |
+| `jods/persist/local` | +946 B | Save in `localStorage` | `persist` |
 | `jods/persist` | +3.62 kB | Save in any storage, with versions and more options | `persist` |
 | `jods/history` | +2.91 kB | Undo and time travel | `history` |
 | `jods/sync` | +4.59 kB | Two-way sync between tabs or devices | `sync` |
@@ -85,7 +85,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/html` | 3.20 kB | 3.2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
-| `jods/persist/local` | 1.12 kB | 1.17 kB |
+| `jods/persist/local` | 1.16 kB | 1.17 kB |
 | `jods/persist/session` | 769 B | 770 B |
 | `jods/persist/indexeddb` | 1.21 kB | 1.21 kB |
 | `jods/persist` | 4.56 kB | 5 kB |
@@ -101,7 +101,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ## How we measure {#how}
 
-All sizes on this page come from one run (jods 4.4.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 4.5.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 
