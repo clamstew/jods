@@ -128,7 +128,7 @@ Want the smallest possible markup helper? Swap `jods/html` for `jods/h`. See the
 :::
 
 :::note 🛠️ No-build HTML
-Prefer Vite for the tutorials. For a quick demo without a bundler, use an [import map with jods@3.3.0](#no-build-html-note) at the end of this page.
+Prefer Vite for the tutorials. For a quick demo without a bundler, use an [import map with jods@4.0.0](#no-build-html-note) at the end of this page.
 :::
 
 **Checkpoint:** after the next mount step, Add / Remove change the count.
@@ -192,9 +192,9 @@ Prefer Vite for the tutorials. For a quick demo without a bundler, use an import
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://esm.sh/jods@3.3.0",
-          "jods/element": "https://esm.sh/jods@3.3.0/element",
-          "jods/html": "https://esm.sh/jods@3.3.0/html"
+          "jods": "https://esm.sh/jods@4.0.0",
+          "jods/element": "https://esm.sh/jods@4.0.0/element",
+          "jods/html": "https://esm.sh/jods@4.0.0/html"
         }
       }
     </script>

@@ -798,7 +798,7 @@ Todavía no está en npm. Apunta el cliente a `packages/mcp/dist/index.js`.
 | Herramienta | Propósito |
 | --- | --- |
 | `get_jods_api` | Exportaciones TypeScript exactas desde `dist/*.d.ts` |
-| `get_jods_example` | Ejemplos cortos de jods@3.3.0 |
+| `get_jods_example` | Ejemplos cortos de jods 4 |
 | `recommend_jods_pattern` | Elección de ayudante según el rol e impacto en el bundle |
 | `plan_jods_setup` | Preguntas de configuración, imports, presupuesto gzip, snippet de inicio |
 | `check_jods_usage` | Hallazgos estructurados en snippets |
