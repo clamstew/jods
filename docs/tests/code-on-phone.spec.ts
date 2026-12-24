@@ -32,3 +32,27 @@ for (const path of ["/", "/tutorials/quickstart", "/guides/web-components", "/be
     expect(problems).toEqual([]);
   });
 }
+
+for (const motion of ["no-preference", "reduce"] as const) {
+  test(`a table that goes on at the right fades out there, until its end (motion: ${motion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/benchmarks");
+    await page.locator("html[data-has-hydrated=true]").waitFor();
+    const tables = page.locator(".markdown table");
+    const fades = () =>
+      tables.evaluateAll((all) => all.map((table) => [table.scrollWidth > table.clientWidth, getComputedStyle(table).getPropertyValue("--table-fade")]));
+    const start = await fades();
+    expect(start.filter(([wide]) => wide).length).toBeGreaterThan(0);
+    for (const [wide, fade] of start) expect(fade).toBe(wide ? "48px" : "0px");
+    await tables.evaluateAll((all) => all.forEach((table) => (table.scrollLeft = 1e6)));
+    await expect.poll(async () => (await fades()).every(([, fade]) => fade === "0px")).toBe(true);
+  });
+}
+
+test("code shows every sign the way it is typed, and light blocks have no shadow", async ({ page }) => {
+  await page.goto("/tutorials/quickstart");
+  const styles = await page.locator("article code").evaluateAll((all) => all.map((code) => getComputedStyle(code).fontVariantLigatures));
+  expect(new Set(styles)).toEqual(new Set(["none"]));
+  await expect(page.locator("article .theme-code-block").first()).toHaveCSS("box-shadow", "none");
+});

@@ -75,10 +75,10 @@ html[data-theme="dark"] .token:is(.keyword, .function, .class-name, .string, .nu
 }
 
 /* Blocks */
+/* The theme reads these variables. Its own rules come later and would win over ours. */
 .theme-code-block {
-  border: 0;
-  border-radius: 8px;
-  box-shadow: none;
+  --ifm-global-shadow-lw: none;
+  --ifm-code-border-radius: 8px;
 }
 
 /* A shadow at the right edge while a line goes on there. The first layer moves with the code
@@ -110,4 +110,35 @@ html[data-theme="dark"] .markdown table th code {
   border-color: rgba(255, 255, 255, 0.4);
   background: none;
   color: inherit;
+}
+
+/* A table too wide for the page fades out at the right until it is scrolled to its end. A table
+   that fits has nothing to scroll, so nothing happens there, and neither in a browser without this. */
+@property --table-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes table-fade {
+  from,
+  90% {
+    --table-fade: 48px;
+  }
+  to {
+    --table-fade: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .markdown table {
+    mask-image: linear-gradient(to left, transparent, #000 var(--table-fade));
+    animation: table-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+
+  /* It follows the finger, so Pause leaves it alone. */
+  html[data-animations-paused] .markdown table {
+    animation-play-state: running !important;
+  }
 }

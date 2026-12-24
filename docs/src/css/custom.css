@@ -166,6 +166,8 @@ code,
 pre,
 .prism-code {
   font-family: var(--jods-font-mono);
+  /* No joined signs: === and => should look the way you type them. */
+  font-variant-ligatures: none;
 }
 
 /* Phones: smaller code, so that most lines fit without scrolling sideways */
