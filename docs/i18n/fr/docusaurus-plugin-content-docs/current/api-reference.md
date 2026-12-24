@@ -396,6 +396,22 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 - La dernière fonction reçoit la ligne qui existe déjà pour cette clé, ou rien. Elle retourne la ligne : un élément ou un nœud de texte.
 - Les lignes gardent leur focus et ce qui a été saisi quand l'ordre change. Un élément sans clé, ou avec une clé en double, est ignoré.
 
+## 🔎 Conseils en développement {#development-hints}
+
+À partir de la version 4.6, `jods` et `jods/element` préviennent dans la console quand un appel ne ferait rien et ne dirait rien. Chaque conseil nomme le bon appel et n'apparaît qu'une fois.
+
+| Appel | Conseil |
+| --- | --- |
+| `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Donnez un objet avec des clés : `store({ items: [...] })` |
+| `total.value` sur un `computed()` | `total()`, ou `store.total` |
+| `onUpdate(s.items, ...)` | Passez le store lui-même |
+| `render()` qui renvoie une liste de templates ou du HTML en texte | Renvoyez ``html`...` `` |
+| `define("my-app", () => ...)` | Une classe : `class MyApp extends JodsElement` |
+| `${total}` dans un template, qui affiche le code de la fonction | `${total()}` |
+| Un bouton dans un formulaire sans `@submit` qui a rechargé la page | `type="button"`, ou `@submit` |
+
+Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`.
+
 ## 🔌 Intégration aux frameworks {#framework-integration}
 
 ### ⚛️ React et Preact (`jods/react`, `jods/preact`) {#react}

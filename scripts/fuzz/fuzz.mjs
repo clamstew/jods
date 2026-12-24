@@ -32,6 +32,9 @@
 //   --kind REGEX      with --oracle: only report violations whose kind matches
 //   --dense           generator variant: every key present up front, full object
 //                     shapes, no deletes (takes the "missing key" family out)
+//   --dev             for a published build against a development build: also
+//                     generates what the hints look at (what render() returns,
+//                     wrong arguments, fields of a computed)
 //   --limit N         with --keep-going / --oracle: findings per worker (default 5)
 //
 // Exit code: 0 = no difference, 1 = difference found, 2 = usage / setup error.
@@ -314,6 +317,8 @@ function makeHarness(env) {
           parts.push("?");
         }
       }
+      // The hints themselves are the one allowed difference of a development build
+      if (/^"?\[jods(\/element)?\] /.test(parts[0])) return;
       emit("console." + m + " " + parts.join(" "));
     };
   class HTMLElementStub {
@@ -324,8 +329,15 @@ function makeHarness(env) {
     attachShadow() {
       return this;
     }
+    addEventListener() {}
     get firstElementChild() {
       return null;
+    }
+    get childNodes() {
+      return [];
+    }
+    get textContent() {
+      return "";
     }
     replaceChildren(...n) {
       emit("replaceChildren " + n.length);
@@ -641,8 +653,24 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [0.4, () => `${s}.${ok(s)} === ${s}.${R.pick(["o", "p"])}`],
       [0.3, () => `Object.getOwnPropertyDescriptor(${s}, "${R.pick(["a", "o", "ca"])}")?.value`],
       [0.3, () => `Object.entries(${s}.${ok(s)})`],
+      [gopts.dev ? 6 : 0, () => devExpr(s)],
       [histNames.length ? 1.2 : 0, () => { const h = R.pick(histNames); return R.pick([`${h}?.${R.pick(CAN_UNDO)}`, `${h}?.${R.pick(CAN_REDO)}`, `${h}?.currentIndex`, `${h}?.entries.length`, `${h}?.getCurrentIndex()`]); }],
     ])();
+  // ---- what the hints of a development build look at ----
+  const devExpr = (s) => {
+    const c = compNames.length ? R.pick(compNames) : "computed(() => 1)";
+    return R.pick([
+      `"value" in ${c}`, `${c}.value`, `typeof ${c}.set`, `Object.getOwnPropertyNames(${c}).join()`,
+      `Reflect.set(${s}, "${ck(s)}", ${prim()})`, `typeof store(${s})`, `typeof store(${s}.${ok(s)})`,
+      `typeof store([${s}.${pk(s)}])`, `typeof store(new Map())`, `typeof store(null)`, `typeof computed(${prim()})`,
+      `typeof onUpdate(${s}.${ok(s)}, () => {})`, `typeof onUpdate(() => {}, ${s})`, `json({ v: ${c} })`,
+    ]);
+  };
+  const viewExpr = (s) => {
+    const value = () => R.pick([`${s}.${ak(s)}`, `${s}.${mk(s)}`, `${s}.${ok(s)}`, `${s}.${pk(s)}`, s, "{ then() { log(() => 1); } }", ...compNames]);
+    const tpl = () => `{ [Symbol.for("jods.render")]() {}, strings: ["<p .x=", ">", "</p>"], values: [${value()}, ${value()}] }`;
+    return R.pick([tpl, tpl, () => `[${tpl()}, ${value()}]`, value, () => `"<b>x</b>"`])();
+  };
   const condExpr = (s) =>
     R.w([
       [4, () => `${s}.${pk(s)}`],
@@ -839,7 +867,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
         const s = R.chance(0.8) ? home : otherStore(home);
         stmts.push(R.w([[8, () => `log(() => ${readExpr(s)})`], [2, () => ({ k: "if", cond: condExpr(s), then: [`log(() => ${readExpr(s)})`], else: [`log(() => ${readExpr(otherStore(s))})`] })], [0.5, () => writeStmt(s, true)], [0.3, () => `throw new Error("E${i}")`]])());
       }
-      P.elems.push({ name: "E" + i, inst: "e" + i, stores, stmts });
+      P.elems.push({ name: "E" + i, inst: "e" + i, stores, stmts, view: gopts.dev ? viewExpr(home) : "", after: gopts.dev && R.chance(0.4) ? R.pick([`log(() => ${readExpr(home)})`, writeStmt(home, true), `throw new Error("after")`]) : "" });
       elemNames.push("e" + i);
     }
   }
@@ -999,7 +1027,7 @@ export function emitProgram(P) {
     const sdecl = e.stores ? (e.stores.length === 1 ? `this.store = ${e.stores[0]};` : `this.stores = [${e.stores.join(", ")}];`) : "";
     defs.push({
       name: e.name,
-      text: `${ind}class ${e.name} extends JodsElement {\n${ind}  constructor() { super(); ${sdecl} }\n${ind}  render() {\n${ind}    T("${e.name}.render", [], (n) => {\n${emitStmts(e.stmts, ind + "      ")}${ind}    });\n${ind}  }\n${ind}}\n`,
+      text: `${ind}class ${e.name} extends JodsElement {\n${ind}  constructor() { super(); ${sdecl} }\n${ind}  render() {\n${ind}    T("${e.name}.render", [], (n) => {\n${emitStmts(e.stmts, ind + "      ")}${ind}    });\n${e.view ? `${ind}    return ${e.view};\n` : ""}${ind}  }\n${e.after ? `${ind}  onrender() { T("${e.name}.onrender", [], () => { ${e.after}; }); }\n` : ""}${ind}}\n`,
     });
   }
   let oraclePre = "";
@@ -1474,7 +1502,7 @@ async function workerMain() {
       if (i > o.replay) break;
       continue;
     }
-    const P = genProgram(o.seed, i, o.profile, { oracle: o.oracle, dense: o.dense });
+    const P = genProgram(o.seed, i, o.profile, { oracle: o.oracle, dense: o.dense, dev: o.dev });
     profCount[P.profile] = (profCount[P.profile] || 0) + 1;
     const r = await differ.check(P);
     n++;
@@ -1527,6 +1555,7 @@ function parseArgs(argv) {
     else if (a === "--oracle") (o.oracle = argv[i + 1] === "2" ? +argv[++i] : 1), (o.keepGoing = true);
     else if (a === "--kind") o.oracleKind = argv[++i];
     else if (a === "--dense") o.dense = true;
+    else if (a === "--dev") o.dev = true;
     else if (a === "--limit") o.limit = +argv[++i];
     else if (a === "--quiet") o.quiet = true;
     else if (a === "--shrink-ms") o.shrinkMs = +argv[++i];
@@ -1547,7 +1576,7 @@ function parseArgs(argv) {
 
 // The options that decide which program an index stands for
 const replayOptions = (o) =>
-  (o.profile ? ` --profile ${o.profile}` : "") + (o.oracle ? ` --oracle ${o.oracle === 2 ? 2 : ""}`.trimEnd() : "") + (o.dense ? " --dense" : "") + (o.loose ? " --loose" : "");
+  (o.profile ? ` --profile ${o.profile}` : "") + (o.oracle ? ` --oracle ${o.oracle === 2 ? 2 : ""}`.trimEnd() : "") + (o.dense ? " --dense" : "") + (o.dev ? " --dev" : "") + (o.loose ? " --loose" : "");
 
 function diffContext(a, b, at, ctxLines = 14) {
   const from = Math.max(0, at - ctxLines);
@@ -1572,7 +1601,7 @@ async function main() {
     process.exit(2);
   }
   if (!o.oldDist || !o.newDist) {
-    console.error("usage: node fuzz.mjs <oldDist> <newDist> [seconds=60] [seed] (or one build with --oracle) [--jobs 2] [--replay I --show] [--loader esm] [--loose] [--profile P] [--keep-going] [--no-shrink] [--out DIR]");
+    console.error("usage: node fuzz.mjs <oldDist> <newDist> [seconds=60] [seed] (or one build with --oracle) [--jobs 2] [--replay I --show] [--loader esm] [--loose] [--dev] [--profile P] [--keep-going] [--no-shrink] [--out DIR]");
     process.exit(2);
   }
   let oldB, newB;

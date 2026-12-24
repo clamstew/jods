@@ -4,6 +4,7 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
 } from "../core/store/subscriber-bag";
+import { checkClass, checkForms, checkResult } from "./hints";
 
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
@@ -362,6 +363,7 @@ class JodsElementBase extends HTMLElement {
             "[jods/element] static styles needs static shadow = true. Without a shadow root, use the page's CSS."
           );
       }
+      if (process.env.NODE_ENV !== "production") checkForms(this);
       f = this.root.firstElementChild;
       this.build?.(this.root);
     }
@@ -436,13 +438,6 @@ class JodsElementBase extends HTMLElement {
             fn = v?.[Symbol.for("jods.render")]; // fn: html commit
           if (typeof fn == "function") fn.call(v, r);
           else if (v === null || v === false || v?.nodeType || Array.isArray(v)) {
-            if (
-              process.env.NODE_ENV !== "production" &&
-              [v].flat(9).some((x: any) => x?.[Symbol.for("jods.render")])
-            )
-              console.warn(
-                "[jods/element] render() returned a list of html templates, which shows as [object Object]. Return html`${list}` instead."
-              );
             r.replaceChildren(
               ...[v]
                 .flat(1 / 0)
@@ -456,6 +451,10 @@ class JodsElementBase extends HTMLElement {
           this._subs = s;
           this.onrender?.();
         }
+        // After onrender(), which can still change what shows.
+        // Not an `if`: inside this `try`, the published build would keep its shell.
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        process.env.NODE_ENV !== "production" && checkResult(this, v);
       } catch (e) {
         console.error(e);
       } finally {
@@ -508,5 +507,6 @@ export interface JodsElementConstructor extends Statics {
 export const JodsElement = JodsElementBase as JodsElementConstructor;
 
 export function define(name: string, ctor: CustomElementConstructor): void {
+  if (process.env.NODE_ENV !== "production") checkClass(name, ctor);
   if (!customElements.get(name)) customElements.define(name, ctor);
 }

@@ -77,11 +77,18 @@ function esmExportAliases(): Record<string, string> {
   return aliases;
 }
 
+function isMainEntry(id: string): boolean {
+  return /(^|\/)index$/.test(id);
+}
+
 // Development `jods/element` build. Production `vite build` bakes
 // NODE_ENV to "production" and strips the static-props freeze. This
 // second pass writes dist/element.dev.js and dist/element.dev.cjs with
 // NODE_ENV baked to "development" so npm consumers get the freeze.
 // subscriber-bag stays external so this build shares the production chunk.
+//
+// `jods` gets dist/index.dev.js the same way, but as a thin layer over
+// dist/index.js: the core stays one copy, whichever build an entry comes from.
 export default defineConfig({
   define: {
     "process.env.NODE_ENV": JSON.stringify("development"),
@@ -92,13 +99,14 @@ export default defineConfig({
     target: "es2020",
     emptyOutDir: false,
     lib: {
-      entry: resolve(__dirname, "src/element/index.ts"),
+      entry: {
+        "element.dev": resolve(__dirname, "src/element/index.ts"),
+        "index.dev": resolve(__dirname, "src/index.dev.ts"),
+      },
       formats: ["es", "cjs"],
-      fileName: (format) =>
-        format === "es" ? "element.dev.js" : "element.dev.cjs",
     },
     rollupOptions: {
-      external: (id) => isSubscriberBag(id),
+      external: (id) => isSubscriberBag(id) || (!id.startsWith("/") && isMainEntry(id)),
       output: {
         exports: "named",
       },
@@ -132,6 +140,10 @@ export default defineConfig({
             .replace(
               /require\(\s*["'][^"']*subscriber-bag[^"']*["']\s*\)/g,
               `require("${target}")`
+            )
+            .replace(
+              /(from\s*|require\(\s*)["'][^"']*\/index["']/g,
+              `$1"./index.${options.format === "es" ? "js" : "cjs"}"`
             );
           if (options.format === "es") {
             file.code = file.code.replace(
