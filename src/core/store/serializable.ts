@@ -44,7 +44,8 @@ function walk(
   value: unknown,
   path: string,
   visited: WeakSet<object>,
-  sc?: object // sc: context of the store that `value` goes into
+  sc?: object, // sc: context of the store that `value` goes into
+  seen?: Set<object> // seen: what holds() has already looked at
 ): void {
   if (value === null) return;
 
@@ -85,7 +86,7 @@ function walk(
   // A store in a store is fine, and it has checked its own state. Only a store
   // that ends up inside itself is a circle.
   if ((value as any)[STORE_CTX]) {
-    if (sc && holds(value, sc, new Set()))
+    if (sc && holds(value, sc, seen!))
       warnNonSerializable(path, "circular reference (the store is inside itself)");
     return;
   }
@@ -93,7 +94,7 @@ function walk(
   // Unwrap nested jods proxies so we inspect the raw value
   const raw = getRawValue(value);
   if (raw !== value) {
-    walk(raw, path, visited, sc);
+    walk(raw, path, visited, sc, seen);
     return;
   }
 
@@ -105,7 +106,7 @@ function walk(
 
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
-      walk(value[i], `${path}[${i}]`, visited, sc);
+      walk(value[i], `${path}[${i}]`, visited, sc, seen);
     }
     return;
   }
@@ -155,7 +156,8 @@ function walk(
       (value as Record<string, unknown>)[key],
       path === "state" ? key : `${path}.${key}`,
       visited,
-      sc
+      sc,
+      seen
     );
   }
 }
@@ -174,7 +176,7 @@ export function checkStoreStateSerializable(
   const reader = getCurrentSubscriber();
   setCurrentSubscriber(null);
   try {
-    walk(value, path, new WeakSet(), sc);
+    walk(value, path, new WeakSet(), sc, new Set());
   } finally {
     setCurrentSubscriber(reader);
   }

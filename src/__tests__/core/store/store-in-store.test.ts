@@ -4,6 +4,7 @@ import { batch } from "../../../batch";
 import { JodsElement } from "../../../element";
 import { html } from "../../../html";
 import { persist } from "../../../persist";
+import { persist as persistLocal } from "../../../persist/local";
 
 const tick = () => new Promise<void>((done) => setTimeout(done));
 const text = JSON.stringify;
@@ -207,8 +208,11 @@ describe("a store inside a store", () => {
     box.b++;
     expect(json(s)).toEqual({ box: { a: 1, b: 1 }, x: { y: 2 } });
     expect(first.box).toEqual({ a: 0, b: 0 });
+    const third = json(s);
+    s.x.y++;
+    expect(json(s).box).toBe(third.box); // the inner store did not change
     delete s.box;
-    expect(json(s)).toEqual({ x: { y: 2 } });
+    expect(json(s)).toEqual({ x: { y: 3 } });
   });
 
   it("json() with stores in a list, a computed next to it, and a computed inside", () => {
@@ -237,6 +241,111 @@ describe("a store inside a store", () => {
     expect(json(s.box)).toEqual({ a: 1, b: 0 });
   });
 
+  it("json() by either name, in any order, is never old", () => {
+    const box: any = store({ o: { x: 0 }, p: { y: 0 } });
+    const s: any = store({ box });
+    json(box);
+    json(s.box);
+    box.o.x = 1;
+    expect(json(s.box).o.x).toBe(1);
+    expect(json(box).o.x).toBe(1);
+    expect(json(s.box)).toBe(json(box));
+  });
+
+  it("json() with stores that hold each other is the same object while nothing changes", () => {
+    const a: any = store({ n: 0, rows: [{ x: 1 }] });
+    const b: any = store({ a, m: 0 });
+    a.b = b;
+    for (const change of [() => a.n++, () => b.m++, () => a.rows[0].x++]) {
+      const before = [json(a), json(b)];
+      expect([json(a), json(b)]).toEqual(before);
+      expect(json(a)).toBe(before[0]);
+      expect(json(b)).toBe(before[1]);
+      change();
+      expect(json(a)).not.toBe(before[0]);
+      expect(json(b)).not.toBe(before[1]);
+      expect(json(a).b.m).toBe(b.m);
+      expect(json(b).a).toMatchObject({ n: a.n, rows: [{ x: a.rows[0].x }] });
+    }
+  });
+
+  it("json(parent) in a subscriber hears about the inner store on every run", () => {
+    const { s, box } = two();
+    json(s);
+    const seen: number[] = [];
+    const stop = s.subscribe(() => seen.push(json(s).box.a));
+    box.a = 1;
+    box.a = 2;
+    s.x = 1;
+    box.a = 3;
+    expect(seen).toEqual([0, 1, 2, 2, 3]);
+    stop();
+  });
+
+  it("json() of every store agrees with plain objects, for random programs", () => {
+    let seed = 1;
+    const pick = (n: number) => {
+      seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+      return (seed >>> 8) % n;
+    };
+    const start = () => ({ n: 0, o: { x: 0 }, list: [{ y: 0 }] });
+    for (let program = 0; program < 400; program++) {
+      seed = program * 7919 + 1;
+      const box: any = store(start());
+      const other: any = store(start());
+      const s: any = store({ box, own: start(), list: [other] });
+      box.sum = computed(() => box.n + box.o.x);
+      // Every store with the plain object it must look like.
+      const plain: any[] = [start(), start(), start()];
+      const sum = () => ({ ...plain[0], sum: plain[0].n + plain[0].o.x });
+      const reads: [() => any, () => any][] = [
+        [() => json(box), sum],
+        [() => json(s.box), sum],
+        [() => json(other), () => plain[1]],
+        [() => json(s.list[0]), () => plain[1]],
+        [() => json(s), () => ({ box: sum(), own: plain[2], list: [plain[1]] })],
+      ];
+      const look = () => {
+        const [read, want] = reads[pick(reads.length)];
+        const got = read();
+        expect(got).toEqual(want());
+        return [read, got] as const;
+      };
+      const write = () => {
+        const which = pick(3);
+        const target = [
+          () => (pick(2) ? box : s.box),
+          () => (pick(2) ? other : s.list[0]),
+          () => s.own,
+        ][which]();
+        const v = pick(9);
+        const kind = pick(5);
+        for (const at of [target, plain[which]]) {
+          if (kind === 0) at.n = v;
+          else if (kind === 1) at.o.x = v;
+          else if (kind === 2) at.o = { x: v };
+          else if (kind === 3) at.list.push({ y: v });
+          else if (at.list.length) at.list[0].y = v;
+        }
+      };
+      for (let step = 0; step < 15; step++) {
+        const kind = pick(6);
+        if (kind === 0) {
+          const inBatch = [box, other, s][pick(3)];
+          batch(inBatch, () => {
+            write();
+            look();
+            write();
+            look();
+          });
+        } else if (kind < 4) write();
+        const [read, got] = look();
+        expect(read()).toBe(got); // nothing changed since
+        look();
+      }
+    }
+  });
+
   it("json() of two stores that hold each other ends", () => {
     const a: any = store({ n: 0 });
     const b: any = store({ a });
@@ -262,6 +371,19 @@ describe("a store inside a store", () => {
       expect(saved.get("box")).toContain(`"a":${a}`);
     }
     stop();
+  });
+
+  it("persist/local on the parent loads into the inner store and adds no key", () => {
+    localStorage.setItem("nested", text({ box: { a: 6, b: 0 }, n: 1 }));
+    const box: any = store({ a: 0, b: 0 });
+    const s: any = store({ box, n: 0 });
+    const stop = persistLocal(s, "nested");
+    expect(json(s)).toEqual({ box: { a: 6, b: 0 }, n: 1 });
+    expect(Object.keys(box)).toEqual(["a", "b"]);
+    box.a = 7;
+    expect(s.box.a).toBe(7);
+    stop();
+    localStorage.removeItem("nested");
   });
 
   it("leaves nothing behind when the readers stop", async () => {

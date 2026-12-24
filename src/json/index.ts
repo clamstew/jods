@@ -16,11 +16,15 @@ type Ctx = { // Ctx: store subscription context
 };
 
 type Path = (string | number)[]; // Path: computed slot path
-type Paths = Path[] & { s?: number }; // Paths: slots of computed values and of other stores; s: there is another store
-type Snap = { gen: number; snap: any; cp: Paths }; // Snap: cached json() snapshot; cp: computedPaths
+// Used: a slot to look at again: a computed value, or a store with its STORE_GEN then
+type Used = [path: Path, ctx?: Ctx, gen?: number];
+type Snap = { // Snap: cached json() snapshot
+  snap: any;
+  used: Used[];
+  raws: Map<string, any>; // raws: raw top-level values it was made from
+};
 
 const storeSnapshots = new WeakMap<object, Snap>();
-const lastRaws = new WeakMap<object, Map<string, any>>();
 
 function readComputed(read: () => any): any {
   const prev = getCurrentSubscriber();
@@ -68,7 +72,7 @@ function same(obj: any, prev: any, depth: number): boolean {
 function deepClone(
   obj: any,
   vis = new Map<object, any>(), // vis: visited clone map
-  cp?: Paths,
+  used?: Used[],
   path?: Path,
   prev?: any // prev: last snapshot of the same slot
 ): any {
@@ -76,7 +80,8 @@ function deepClone(
   // As in JSON.stringify(). A date has no keys, so a copy would be `{}`.
   if (obj instanceof Date) return obj.toJSON();
   if (vis.has(obj)) return vis.get(obj);
-  if (cp && obj[STORE_CTX]) cp.s = cp.push(path!);
+  const ctx = used && obj[STORE_CTX];
+  if (ctx) used.push([path!, ctx, ctx[STORE_GEN]]);
   const arr = Array.isArray(obj);
   const out: any = arr ? [] : {}; // out: cloned object
   vis.set(obj, out);
@@ -86,9 +91,9 @@ function deepClone(
       value =
         old && same(value, old, 0)
           ? old
-          : deepClone(value, vis, cp, cp && path!.concat(key), old);
+          : deepClone(value, vis, used, used && path!.concat(key), old);
     } else if (!arr && isComputed(value)) {
-      if (cp) cp.push(path!.concat(key));
+      if (used) used.push([path!.concat(key)]);
       value = readComputed(() => value());
     }
     out[key] = value;
@@ -108,51 +113,49 @@ function cloneAlong(root: any, path: Path, value: any, i = 0): any {
   return next;
 }
 
-function refreshComputed(proxy: any, cached: Snap): any {
-  for (const path of cached.cp) {
-    const value = readComputed(() => at(proxy, path));
-    if (!Object.is(value, at(cached.snap, path)))
-      cached.snap = cloneAlong(cached.snap, path, value);
-  }
-  return cached.snap;
-}
+const isFresh = ([, ctx, gen]: Used): boolean =>
+  !ctx || (!ctx[STORE_QUIET] && ctx[STORE_GEN] === gen);
 
-function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Paths | undefined, cp: Paths): any {
+function buildStoreSnapshot(ctx: Ctx, last: Snap | undefined): Snap {
   const { signals, ck, proxy } = ctx;
   const nested = ctx[STORE_NESTED];
   ctx[STORE_NESTED] = undefined;
-  const seen = lastRaws.get(proxy); // seen: raw top-level values of the last build
+  const used: Used[] = [[[], ctx, ctx[STORE_GEN]]];
   const raws = new Map<string, any>();
-  lastRaws.set(proxy, raws);
   const next: any = {};
+  let inner: Used[]; // inner: what is under this root key
   for (const [key, signal] of signals) {
     if (ck.has(key) || (signal[0] as any).__del) continue; // __del: deleted tombstone
     const raw = signal[0]();
     if (raw !== null && typeof raw === "object") {
       if (
-        prev &&
+        last &&
         nested !== true &&
         nested !== key &&
-        seen!.get(key) === raw &&
-        !prevCp?.some((p) => p[0] === key)
+        last.raws.get(key) === raw &&
+        // A reader must read a store inside, to hear about its changes.
+        (inner = last.used.filter((u) => u[0][0] === key)).every(
+          (u) => u[1] && !getCurrentSubscriber() && isFresh(u)
+        )
       ) {
-        next[key] = prev[key];
+        used.push(...inner);
+        next[key] = last.snap[key];
       } else {
-        const old = prev?.[key]; // old: last snapshot of this root key
+        const old = last?.snap[key]; // old: last snapshot of this root key
         left = 1e6;
         next[key] =
           old && same(raw, old, 0)
             ? old
-            : deepClone(raw, undefined, cp, [key], old);
+            : deepClone(raw, undefined, used, [key], old);
       }
     } else next[key] = raw;
     raws.set(key, raw);
   }
   for (const key of ck) {
-    cp.push([key]);
+    used.push([[key]]);
     next[key] = readComputed(() => proxy[key]);
   }
-  return next;
+  return { snap: next, used, raws };
 }
 
 /**
@@ -183,20 +186,27 @@ export function json<T extends StoreState>(
         (ctx as any).globals.add(c);
       }
     }
-    const storeRef = storeOrState as object;
-    const gen = ctx[STORE_GEN] ?? 0;
-    const cached = storeSnapshots.get(storeRef);
-    if (!ctx[STORE_QUIET] && cached && cached.gen === gen && !cached.cp.s) {
-      if (c) for (const signal of ctx.signals.values()) signal[0]();
-      return refreshComputed(ctx.proxy, cached) as T;
+    // `ctx.proxy`, not the argument: read through another store, the same store
+    // is another object, and both would clear the one STORE_NESTED mark.
+    const { proxy } = ctx;
+    const cached = storeSnapshots.get(proxy);
+    const fresh = cached?.used.every(isFresh);
+    // A reader reads everything again, also the stores inside, to hear about
+    // their changes. It still gets the same object while nothing changed.
+    if (c || !fresh) {
+      const made = buildStoreSnapshot(ctx, cached);
+      if (!fresh) {
+        storeSnapshots.set(proxy, made);
+        return made.snap;
+      }
     }
-    const cp: Paths = []; // cp: computedPaths
-    let snap = buildStoreSnapshot(ctx, cached?.snap, cached?.cp, cp);
-    // A store inside this one does not change `gen` here, so look on every call.
-    // When nothing changed, give the same object again.
-    if (cp.s && same(snap, cached?.snap, 0)) snap = cached!.snap;
-    storeSnapshots.set(storeRef, { gen, snap, cp });
-    return snap as T;
+    for (const [path, inner] of cached!.used) {
+      if (inner) continue; // a store: isFresh() looked at it
+      const value = readComputed(() => at(proxy, path));
+      if (!Object.is(value, at(cached!.snap, path)))
+        cached!.snap = cloneAlong(cached!.snap, path, value);
+    }
+    return cached!.snap;
   }
 
   const source =

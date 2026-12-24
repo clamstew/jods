@@ -153,6 +153,10 @@ export function createProxyHandler<T extends StoreState>(
       if (sub.__m) seen = sub; // __m: markDirty brand
     };
 
+    // Dev-only: `value` is another store, or a part of one. That store checks
+    // what is written, so one mistake gives one warning.
+    const otherStore = () => value !== rawValue || value[STORE_CTX];
+
     const handler: ProxyHandler<any> = {
       get(target, prop, _receiver) {
         // target is rawValue
@@ -170,7 +174,7 @@ export function createProxyHandler<T extends StoreState>(
             // Args to array mutators should also be raw if they are objects/proxies
             const rawArgs = args.map(getRawValue);
             // Dev-only: warn about non-serializable values pushed/spliced into arrays
-            if (process.env.NODE_ENV !== "production") {
+            if (process.env.NODE_ENV !== "production" && !otherStore()) {
               const parentPath = pathOf(node.p) || "state";
               for (let i = 0; i < rawArgs.length; i++) {
                 // Methods like splice pass index/deleteCount before items
@@ -246,7 +250,7 @@ export function createProxyHandler<T extends StoreState>(
         }
         const rawNewValue = getRawValue(newValue);
 
-        if (process.env.NODE_ENV !== "production") {
+        if (process.env.NODE_ENV !== "production" && !otherStore()) {
           checkStoreStateSerializable(
             rawNewValue,
             pathOf(stepTo(key, node.p)),
