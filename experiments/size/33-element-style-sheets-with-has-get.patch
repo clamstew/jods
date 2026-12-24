@@ -1,0 +1,22 @@
+diff --git a/src/element/index.ts b/src/element/index.ts
+index ebdeee4..470529c 100644
+--- a/src/element/index.ts
++++ b/src/element/index.ts
+@@ -156,12 +156,12 @@ const sheets = new Map<string, CSSStyleSheet>(); // sheets: one stylesheet for t
+ 
+ function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
+   if (typeof css != "string") return css;
+-  let sheet = sheets.get(css);
+-  if (!sheet) {
+-    sheets.set(css, (sheet = new CSSStyleSheet()));
+-    sheet.replaceSync?.(css); // jsdom has no replaceSync
++  if (!sheets.has(css)) {
++    const sheet = new CSSStyleSheet();
++    sheet.replaceSync?.(css);
++    sheets.set(css, sheet);
+   }
+-  return sheet;
++  return sheets.get(css)!;
+ }
+ 
+ export class JodsElement extends HTMLElement {

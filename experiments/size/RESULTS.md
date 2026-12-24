@@ -38,3 +38,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [30](30-html-no-guards-for-missing-nodes.patch) | html: no guards for missing nodes | -3 | not worth the change | `07cdac248` |
 | [31](31-element-one-path-for-null-node-and-list.patch) | element: one path for null, node and list | -4 | not worth the change | `07cdac248` |
 | [32](32-element-test-for-simple-values-as-a-regex.patch) | element: test for simple values as a regex | -6 | not worth the change | `07cdac248` |
+| [33](33-element-style-sheets-with-has-get.patch) | element: style sheets with has/get | +11 | larger | `07cdac248` |
