@@ -17,3 +17,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [9](09-names-of-the-array-methods-as-a-regex.patch) | Names of the array methods as a regex | -3 | not worth the change | `07cdac248` |
 | [10](10-string-keys-instead-of-symbol-for-on-the-store-c.patch) | String keys instead of `Symbol.for()` on the store context | -4 | not worth the change | `07cdac248` |
 | [11](11-plain-field-names-for-three-of-those-keys.patch) | Plain field names for three of those keys | -28 | jods/history, formal checks and tests look them up by symbol | `c3ac2a575` |
+| [12](12-plain-field-names-for-all-four.patch) | Plain field names for all four | -30 | `STORE_QUIET` is also looked up on values that come from users | `c3ac2a575` |
