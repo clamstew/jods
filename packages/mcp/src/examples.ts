@@ -146,23 +146,30 @@ import { h } from "jods/h";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  render() {
-    return [
+  declare b: HTMLElement;
+
+  build(root: ParentNode) {
+    this.b = h("b");
+    root.append(
       h("button", { onclick: () => counter.count-- }, "-"),
       " ",
-      h("b", null, String(counter.count)),
+      this.b,
       " ",
-      h("button", { onclick: () => counter.count++ }, "+"),
-    ];
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+
+  render() {
+    this.b.textContent = String(counter.count);
   }
 }
 XCounter.define("x-counter");
 `,
     notes: [
       "jods/h is the smallest markup helper. jods/html is the default.",
-      "JodsElement.render() may return h(...) or a Node[]. The element mounts that value into this.root.",
+      "build(root) runs once. Make inputs, buttons, and links there, so they keep their focus.",
+      "render() may also return h(...) or a Node[]. That makes new elements on each render, so use it only for parts that cannot have focus.",
       AUTO_TRACK_GUIDANCE,
-      "It makes new elements on each render, so inputs, buttons, and links lose focus. Build those once in build(), or use jods/html.",
     ],
   },
   html: {
@@ -196,7 +203,7 @@ class NameField extends JodsElement {
 NameField.define("name-field");
 `,
     notes: [
-      "jods/html is #2: declarative views, inspectors, modals, and forms that must keep DOM focus.",
+      "jods/html is the default: normal HTML, and inputs, buttons, and links keep their focus when it renders again.",
       "Keep the template at one call site so later paints update in place.",
       AUTO_TRACK_GUIDANCE,
     ],
@@ -240,7 +247,8 @@ class TodoList extends JodsElement {
 TodoList.define("todo-list");
 `,
     notes: [
-      "Pair jods/h with jods/list for large keyed lists that must keep row identity.",
+      "Pair jods/h or plain jods/element with jods/list for keyed lists that must keep row identity.",
+      "With jods/html you do not need jods/list: put key=${id} on each row.",
       AUTO_TRACK_GUIDANCE,
     ],
   },
@@ -348,10 +356,11 @@ counter.count++;
 import { persist } from "jods/persist";
 
 const settings = store({ theme: "light" });
-persist(settings, { key: "settings" });
+persist(localStorage, settings, { key: "settings" });
 `,
     notes: [
-      "Default persist storage is localStorage in the browser. Use jods/persist/adapters for IndexedDB, API, memory, or encrypted storage.",
+      "jods/persist takes the storage first. For the short form persist(store, \"settings\"), import persist from jods/persist/local or jods/persist/session.",
+      "Use jods/persist/adapters for IndexedDB, API, memory, or encrypted storage.",
     ],
   },
   sync: {

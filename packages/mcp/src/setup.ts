@@ -133,14 +133,21 @@ import { h } from "jods/h";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  render() {
-    return [
+  declare b: HTMLElement;
+
+  build(root: ParentNode) {
+    this.b = h("b");
+    root.append(
       h("button", { onclick: () => counter.count-- }, "-"),
       " ",
-      h("b", null, String(counter.count)),
+      this.b,
       " ",
-      h("button", { onclick: () => counter.count++ }, "+"),
-    ];
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+
+  render() {
+    this.b.textContent = String(counter.count);
   }
 }
 XCounter.define("x-counter");
@@ -190,7 +197,8 @@ export function planJodsSetup(input: {
     }
   }
 
-  if (answers.list) {
+  // jods/html has keyed rows built in (key=${id}); React and Preact have their own.
+  if (answers.list && (helper === "jods/h" || helper === "jods/element")) {
     imports.push('import { reconcileList } from "jods/list";');
     subpaths.push("jods/list");
   }

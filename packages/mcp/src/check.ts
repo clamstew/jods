@@ -53,6 +53,23 @@ function methodBody(classBody: string, name: string): string {
   return classBody.slice(open);
 }
 
+/** The text of a function, method or arrow function of that name, or "". */
+function functionBody(code: string, fn: string): string {
+  const start = new RegExp(
+    `(?:\\bfunction\\s+${name(fn)}\\s*\\(|\\b(?:const|let|var)\\s+${name(fn)}\\s*=|(?:^|[\\s;}])${name(fn)}\\s*(?:=\\s*(?:async\\s*)?\\(|\\([^)]*\\)\\s*(?::[^{]+)?\\{))[^\\n]*`
+  ).exec(code);
+  if (!start) return "";
+  const open = start[0].lastIndexOf("{");
+  // `const set = (v) => (doc.title = v);` has its body on the line.
+  if (open < 0 || start[0].indexOf("}", open) >= 0) return start[0];
+  let depth = 0;
+  for (let i = start.index + open; i < code.length; i++) {
+    if (code[i] === "{") depth++;
+    else if (code[i] === "}" && --depth === 0) return code.slice(start.index, i);
+  }
+  return code.slice(start.index);
+}
+
 function extractJodsElementBodies(code: string): string[] {
   const bodies: string[] = [];
   const re = /class\s+\w+\s+extends\s+JodsElement\s*\{/g;
@@ -205,15 +222,27 @@ export function checkJodsUsage(input: { snippet: string }): {
   }
 
   const recorded = /\bhistory\s*\(\s*([A-Za-z_$][\w$]*)[\w$.]*\s*\)/.exec(code)?.[1];
-  if (recorded && /@input\b|\boninput\b|\bonChange\b|["']input["']/i.test(code)) {
+  if (
+    recorded &&
+    /@input\b|\boninput\b|\bonChange\b|addEventListener\(\s*["']input["']/i.test(code)
+  ) {
     // The recorded store takes a field's value: `doc.title = e.target.value`.
-    // A <select> gives one step per choice, so it is fine.
-    const takesValue = new RegExp(
-      `(?<![\\w$.])${name(recorded)}(?:\\.[A-Za-z_$][\\w$]*|\\[[^\\]]+\\])+\\s*=(?![=>])[^;]*\\.value\\b`
-    );
+    // A <select>, a radio button or a checkbox gives one step per choice, so it is fine.
+    const writesIt = `(?<![\\w$.])${name(recorded)}(?:\\.[A-Za-z_$][\\w$]*|\\[[^\\]]+\\])+\\s*=(?![=>])`;
+    const takesValue = new RegExp(`${writesIt}[^;]*\\.value\\b`);
     const typed = code
       .split(/\r?\n/)
-      .some((line) => !/<select\b/i.test(line) && takesValue.test(line));
+      .some(
+        (line) =>
+          !/<select\b|type=["']?(?:radio|checkbox)/i.test(line) && takesValue.test(line)
+      );
+    // The handler hands the value to a function of the snippet that writes it:
+    // `(e) => setTitle(e.target.value)`.
+    const viaFunction = [
+      ...code.matchAll(
+        /(?:@input|\boninput|\bonChange)\s*[=:][^\n]*?=>\s*\(?\s*(?:this\.)?([A-Za-z_$][\w$]*)\s*\([^)\n]*\.value\b/gi
+      ),
+    ].some(([, fn]) => new RegExp(writesIt).test(functionBody(code, fn)));
     // A handler that is passed by name and is not in the snippet may do the same.
     const unseen = [
       ...code.matchAll(/(?:@input|\boninput|\bonChange)\s*=\s*\$?\{\s*(?:this\.)?([A-Za-z_$][\w$]*)\s*\}/gi),
@@ -223,7 +252,7 @@ export function checkJodsUsage(input: { snippet: string }): {
           `\\b(?:function|const|let|var)\\s+${name(fn)}\\b|(?<![\\w$.])${name(fn)}\\s*(?:=(?!=)|\\([^)]*\\)\\s*\\{)`
         ).test(code)
     );
-    if (typed || unseen) {
+    if (typed || viaFunction || unseen) {
       findings.push({
         severity: "warning",
         rule: "undo-step-per-key",
@@ -373,9 +402,9 @@ export function checkJodsUsage(input: { snippet: string }): {
     findings.push({
       severity: "info",
       rule: "persist-adapter",
-      message: "jods/persist uses localStorage/sessionStorage by default.",
+      message: "jods/persist takes the storage first: persist(localStorage, store, { key }).",
       suggestion:
-        "Import createIndexedDBStorage, createAPIStorage, createMemoryStorage, or createEncryptedStorage from jods/persist/adapters when you need a custom adapter.",
+        "For persist(store, key), import persist from jods/persist/local or jods/persist/session. Import createIndexedDBStorage, createAPIStorage, createMemoryStorage, or createEncryptedStorage from jods/persist/adapters when you need a custom adapter.",
     });
   }
 

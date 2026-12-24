@@ -52,8 +52,8 @@ Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/
 
 Agent rendering precedence:
 
-1. `jods/h` for chrome, layout, and retained hot paths
-2. `jods/html` for inspectors, modals, and forms that must keep focus
+1. `jods/html` by default: normal HTML, and elements keep their focus
+2. `jods/h` when size matters most; it makes new elements on each render
 3. plain `jods/element` for tiny leaves or canvas/SVG work
 
 `JodsElement.render()` auto-tracks store reads. Prefer `ClassName.define("...")` after the class body. If you register inside the class, place `static { this.define("..."); }` after `static props` and `static shadow`. Treat `static props` array/object defaults as read-only. Opt in with `static hydrate = true` to keep existing Light DOM or open Declarative Shadow DOM until the first update; pair open DSD with `static shadow = true` (development warns if an open `shadowRoot` exists without it).
