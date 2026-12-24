@@ -64,6 +64,8 @@ NoteEditor.define("note-editor");
 
 `render()` reads `canBack` and `canForward`, so the buttons follow by themselves.
 
+From 4.6 on, the methods also work on their own, as in `const { undo, redo } = noteHistory` or `@click=${noteHistory.undo}`. But read `canUndo`, `canRedo`, `entries` and `currentIndex` from `noteHistory` each time. A copy goes stale without an error: the Undo button would stay disabled.
+
 In React or Preact, read the store with the hook and write to the store:
 
 ```jsx

@@ -148,8 +148,9 @@ export class History<T extends StoreState> implements IHistory<T> {
     }
   }
 
-  // Keep ents / idx / navSubs / rec / open / pre / sigs / setSig off
-  // Object.keys() and JSON.stringify().
+  // Keep these off Object.keys() and JSON.stringify(). The methods are bound, so
+  // that `const { undo } = h` and `@click=${h.undo}` work. `this[key]` finds the
+  // method of a subclass first.
   private hideInternals(): void {
     for (const key of [
       "ents",
@@ -160,9 +161,20 @@ export class History<T extends StoreState> implements IHistory<T> {
       "pre",
       "sigs",
       "setSig",
-    ] as const) {
+      "undo",
+      "redo",
+      "back",
+      "forward",
+      "travelTo",
+      "flush",
+      "clear",
+      "destroy",
+      "getEntries",
+      "getCurrentIndex",
+    ]) {
+      const value = (this as any)[key];
       Object.defineProperty(this, key, {
-        value: (this as any)[key],
+        value: typeof value === "function" ? value.bind(this) : value,
         writable: true,
         enumerable: false,
         configurable: true,
