@@ -2804,6 +2804,8 @@ console.log(counterHistory.getCurrentIndex()); // 3
 console.log(counterHistory.getEntries().length); // 4 (initial + 3 changements)
 ```
 
+Prenez le nom du store, suivi de `History` : `counter` et `counterHistory`. On voit ainsi tout de suite à quel store il appartient. Pour `counterStore`, enlevez `Store`.
+
 #### ⏳ Voyager dans le temps
 
 ```js
@@ -2910,10 +2912,10 @@ interface IHistory<T> {
 import { store } from "jods";
 import { history } from "jods/history";
 
-const bigStore = store({
+const drawing = store({
   /* beaucoup de données */
 });
-const limitedHistory = history(bigStore, { maxEntries: 50 });
+const drawingHistory = history(drawing, { maxEntries: 50 });
 ```
 
 #### ⏸️ Désactiver l'enregistrement
@@ -3014,23 +3016,23 @@ Les valeurs calculées sont restaurées lors du voyage dans le temps :
 import { store, computed, json } from "jods";
 import { history } from "jods/history";
 
-const userData = store({
+const user = store({
   firstName: "Ada",
   lastName: "Lovelace",
   visits: 0,
 });
 
-userData.fullName = computed(
-  () => `${userData.firstName} ${userData.lastName}`
+user.fullName = computed(
+  () => `${user.firstName} ${user.lastName}`
 );
 
-const userHistory = history(userData);
+const userHistory = history(user);
 
-userData.visits = 1;
-userData.lastName = "Byron";
+user.visits = 1;
+user.lastName = "Byron";
 
 userHistory.travelTo(0);
-console.log(json(userData));
+console.log(json(user));
 // { firstName: "Ada", lastName: "Lovelace", visits: 0, fullName: "Ada Lovelace" }
 ```
 
@@ -6906,7 +6908,7 @@ Zones d'insertion :
 | `` class="card ${active ? "on" : ""}" `` | Attribut partiel / à plusieurs trous. Segments statiques + valeurs converties en chaîne ; `null` / `undefined` / `false` deviennent `""`. Aussi `style="width:${w}%"` et `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Attribut booléen. Une valeur truthy définit `""` ; une valeur falsy le retire. |
 | `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
-| `` @click=${fn} `` | Écouteur d'événement. Se remplace lorsque l'identité de la fonction change ; se retire avec `null` / `undefined` / `false` ; ne fait rien lorsque la même référence est passée à nouveau. |
+| `` @click=${fn} `` | Écouteur d'événement. Se remplace lorsque l'identité de la fonction change ; se retire avec `null` / `undefined` / `false` ; ne fait rien lorsque la même référence est passée à nouveau. Sur un `<form>` sans `action` ni `method`, `@submit` empêche aussi le rechargement de la page ; écrivez `action=""` pour le garder. |
 
 Les tableaux enfants se réconcilient **par position**, sauf si le template de la ligne a un `key`. Mettez `key=${id}` sur le premier élément de la ligne et elle garde ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression :
 
@@ -7602,14 +7604,13 @@ Dans une liste, donnez une `key` à chaque ligne : le brouillon reste ainsi avec
 const todos = store({ items: [{ id: 1, text: "Try jods", done: false }], draft: "" });
 
 class TodoList extends JodsElement {
-  add(event) {
-    event.preventDefault();
+  add() {
     todos.items.push({ id: Date.now(), text: todos.draft, done: false });
     todos.draft = "";
   }
   render() {
     return html`
-      <form @submit=${(event) => this.add(event)}>
+      <form @submit=${() => this.add()}>
         <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
       </form>
       <ul>
@@ -7627,6 +7628,8 @@ TodoList.define("todo-list");
 ```
 
 `push()` et `item.done = ...` mettent la page à jour. Avec `key`, une ligne garde son focus et son texte quand d'autres sont ajoutées ou déplacées.
+
+La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `method` appelle `preventDefault()` pour vous. Un bouton qui ne doit pas envoyer le formulaire a besoin de `type="button"`.
 
 ### Démarrer et arrêter le reste
 
@@ -7712,7 +7715,7 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **9,50 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/html` | **9,56 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
 | `jods/h` | **6,90 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
 | `jods/element` | **6,65 ko** | Vous modifiez la page vous-même. |
 | `jods/list` | **+389 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
@@ -10068,7 +10071,7 @@ Ce que vous importez pour créer un store de la façon habituelle (2026-12-24), 
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 4.1.1 | `{ store }` | 4,95 ko |
+| jods | 4.2.0 | `{ store }` | 4,95 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |
@@ -10110,7 +10113,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/react` | +197 o | React | `useJods` |
 | `jods/preact` | +116 o | Preact | `useJods` |
 | `jods/element` | +1,70 ko | Web Components | `JodsElement` |
-| `jods/html` | +2,89 ko | Des templates HTML pour eux | `html` |
+| `jods/html` | +2,96 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +858 o | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +3,62 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
 | `jods/history` | +2,91 ko | Annuler et voyager dans le temps | `history` |
@@ -10146,7 +10149,7 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | --- | ---: |
 | `store` + `jods/element` | 6,65 ko |
 | `store` + `jods/element` + `jods/h` | 6,90 ko |
-| `store` + `jods/element` + `jods/html` | 9,50 ko |
+| `store` + `jods/element` + `jods/html` | 9,56 ko |
 | `store` + `jods/react` | 5,15 ko |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11,56 ko |
 
@@ -10175,7 +10178,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/react-router` | 13,02 ko | 15 ko |
 | `jods/remix` | 12,99 ko | aucune |
 | `jods/element` | 2,00 ko | 2 ko |
-| `jods/html` | 3,12 ko | 3,2 ko |
+| `jods/html` | 3,20 ko | 3,2 ko |
 | `jods/h` | 398 o | 500 o |
 | `jods/list` | 554 o | 600 o |
 | `jods/persist/local` | 1,08 ko | 1,1 ko |
@@ -10194,7 +10197,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ### Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 4.1.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 4.2.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 

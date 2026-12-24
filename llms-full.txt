@@ -2881,6 +2881,8 @@ console.log(counterHistory.getCurrentIndex()); // 3
 console.log(counterHistory.getEntries().length); // 4 (initial + 3 changes)
 ```
 
+Name it after the store, plus `History`: `counter` and `counterHistory`. Then everyone sees which store it belongs to. For `counterStore`, leave out `Store`.
+
 #### ⏳ Traveling Through Time
 
 ```js
@@ -2987,10 +2989,10 @@ interface IHistory<T> {
 import { store } from "jods";
 import { history } from "jods/history";
 
-const bigStore = store({
+const drawing = store({
   /* lots of data */
 });
-const limitedHistory = history(bigStore, { maxEntries: 50 });
+const drawingHistory = history(drawing, { maxEntries: 50 });
 ```
 
 #### ⏸️ Opting Out of Recording
@@ -3091,23 +3093,23 @@ Computed values are restored across time travel:
 import { store, computed, json } from "jods";
 import { history } from "jods/history";
 
-const userData = store({
+const user = store({
   firstName: "Ada",
   lastName: "Lovelace",
   visits: 0,
 });
 
-userData.fullName = computed(
-  () => `${userData.firstName} ${userData.lastName}`
+user.fullName = computed(
+  () => `${user.firstName} ${user.lastName}`
 );
 
-const userHistory = history(userData);
+const userHistory = history(user);
 
-userData.visits = 1;
-userData.lastName = "Byron";
+user.visits = 1;
+user.lastName = "Byron";
 
 userHistory.travelTo(0);
-console.log(json(userData));
+console.log(json(user));
 // { firstName: "Ada", lastName: "Lovelace", visits: 0, fullName: "Ada Lovelace" }
 ```
 
@@ -6993,7 +6995,7 @@ Drop zones:
 | `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
 | `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus. Attribute forms (`value=${v}`) leave user edits alone. |
-| `` @click=${fn} `` | Event listener. Swaps when the function identity changes; removes on `null` / `undefined` / `false`; no-ops when the same reference is passed again. |
+| `` @click=${fn} `` | Event listener. Swaps when the function identity changes; removes on `null` / `undefined` / `false`; no-ops when the same reference is passed again. On a `<form>` without `action` or `method`, `@submit` also stops the page reload; write `action=""` to keep it. |
 
 Child arrays reconcile **by position** unless the row template has a `key`. Put `key=${id}` on the row's first element and the row keeps its DOM nodes across reorder, insert, and delete:
 
@@ -7689,14 +7691,13 @@ In a list, give each row a `key`, so a draft stays with its row.
 const todos = store({ items: [{ id: 1, text: "Try jods", done: false }], draft: "" });
 
 class TodoList extends JodsElement {
-  add(event) {
-    event.preventDefault();
+  add() {
     todos.items.push({ id: Date.now(), text: todos.draft, done: false });
     todos.draft = "";
   }
   render() {
     return html`
-      <form @submit=${(event) => this.add(event)}>
+      <form @submit=${() => this.add()}>
         <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
       </form>
       <ul>
@@ -7714,6 +7715,8 @@ TodoList.define("todo-list");
 ```
 
 `push()` and `item.done = ...` update the page. With `key`, a row keeps its focus and typed text when others are added or moved.
+
+The page does not reload: `@submit` on a form without `action` or `method` calls `preventDefault()` for you. A button that should not send the form needs `type="button"`.
 
 ### Start and stop other things
 
@@ -7799,7 +7802,7 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **9.50 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/html` | **9.56 kB** | You want normal HTML. The best choice for most apps. |
 | `jods/h` | **6.90 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
 | `jods/element` | **6.65 kB** | You change the page yourself. |
 | `jods/list` | **+389 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
@@ -10154,7 +10157,7 @@ What you import to make a store the usual way (2026-12-24), minified and gzipped
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 4.1.1 | `{ store }` | 4.95 kB |
+| jods | 4.2.0 | `{ store }` | 4.95 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
@@ -10196,7 +10199,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `jods/react` | +197 B | React | `useJods` |
 | `jods/preact` | +116 B | Preact | `useJods` |
 | `jods/element` | +1.70 kB | Web Components | `JodsElement` |
-| `jods/html` | +2.89 kB | HTML templates for them | `html` |
+| `jods/html` | +2.96 kB | HTML templates for them | `html` |
 | `jods/persist/local` | +858 B | Save in `localStorage` | `persist` |
 | `jods/persist` | +3.62 kB | Save in any storage, with versions and more options | `persist` |
 | `jods/history` | +2.91 kB | Undo and time travel | `history` |
@@ -10232,7 +10235,7 @@ Features share code, so together they can cost a little less than the sum.
 | --- | ---: |
 | `store` + `jods/element` | 6.65 kB |
 | `store` + `jods/element` + `jods/h` | 6.90 kB |
-| `store` + `jods/element` + `jods/html` | 9.50 kB |
+| `store` + `jods/element` + `jods/html` | 9.56 kB |
 | `store` + `jods/react` | 5.15 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11.56 kB |
 
@@ -10261,7 +10264,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/react-router` | 13.02 kB | 15 kB |
 | `jods/remix` | 12.99 kB | none |
 | `jods/element` | 2.00 kB | 2 kB |
-| `jods/html` | 3.12 kB | 3.2 kB |
+| `jods/html` | 3.20 kB | 3.2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
 | `jods/persist/local` | 1.08 kB | 1.1 kB |
@@ -10280,7 +10283,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ### How we measure {#how}
 
-All sizes on this page come from one run (jods 4.1.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 4.2.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 

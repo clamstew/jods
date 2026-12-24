@@ -156,14 +156,13 @@ En una lista, pon un `key` a cada fila para que el borrador se quede con ella.
 const todos = store({ items: [{ id: 1, text: "Try jods", done: false }], draft: "" });
 
 class TodoList extends JodsElement {
-  add(event) {
-    event.preventDefault();
+  add() {
     todos.items.push({ id: Date.now(), text: todos.draft, done: false });
     todos.draft = "";
   }
   render() {
     return html`
-      <form @submit=${(event) => this.add(event)}>
+      <form @submit=${() => this.add()}>
         <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
       </form>
       <ul>
@@ -181,6 +180,8 @@ TodoList.define("todo-list");
 ```
 
 `push()` e `item.done = ...` actualizan la página. Con `key`, una fila conserva su foco y su texto cuando se añaden o mueven otras.
+
+La página no se recarga: `@submit` en un formulario sin `action` ni `method` llama a `preventDefault()` por ti. Un botón que no deba enviar el formulario necesita `type="button"`.
 
 ## Inicia y detén otras cosas
 
@@ -266,7 +267,7 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **9,50 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/html` | **9,56 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
 | `jods/h` | **6,90 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
 | `jods/element` | **6,65 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+389 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
