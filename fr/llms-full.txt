@@ -306,7 +306,7 @@ Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par
 :::
 
 :::note 🛠️ HTML sans build
-Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez une [carte d'importation (import map) avec jods@4.0.0](#no-build-html-note) en bas de cette page.
+Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez une [carte d'importation (import map) avec jods@4.4.1](#no-build-html-note) en bas de cette page.
 :::
 
 **Point de contrôle :** après l'étape de montage suivante, Ajouter / Retirer changent le compteur.
@@ -370,9 +370,9 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@4.0.0/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.0.0/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.0.0/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@4.4.1/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.4.1/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.4.1/dist/html.js"
         }
       }
     </script>
@@ -10088,7 +10088,7 @@ Ce que vous importez pour créer un store de la façon habituelle (2026-12-24), 
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 4.3.1 | `{ store }` | 4,95 ko |
+| jods | 4.4.1 | `{ store }` | 4,95 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |
@@ -10131,7 +10131,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/preact` | +116 o | Preact | `useJods` |
 | `jods/element` | +1,80 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,97 ko | Des templates HTML pour eux | `html` |
-| `jods/persist/local` | +858 o | Enregistrer dans `localStorage` | `persist` |
+| `jods/persist/local` | +896 o | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +3,62 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
 | `jods/history` | +2,91 ko | Annuler et voyager dans le temps | `history` |
 | `jods/sync` | +4,59 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
@@ -10148,8 +10148,8 @@ Tout le reste :
 | `jods/remix` | +3,60 ko | Remix | `defineStore`, `useJods` |
 | `jods/h` | +260 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +389 o | Des listes qui gardent leurs lignes | `reconcileList` |
-| `jods/persist/session` | +539 o | Enregistrer dans `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +954 o | Enregistrer dans IndexedDB | `persist` |
+| `jods/persist/session` | +567 o | Enregistrer dans `sessionStorage` | `persist` |
+| `jods/persist/indexeddb` | +982 o | Enregistrer dans IndexedDB | `persist` |
 | `jods/persist/adapters` | +289 o | IndexedDB pour `jods/persist` ; il y en a d'autres | `createIndexedDBStorage` |
 | `jods/batch` | +833 o | Plusieurs écritures, une mise à jour | `batch` |
 | `jods/stream` | +2,27 ko | Les événements d'un serveur vers un store | `stream` |
@@ -10198,9 +10198,9 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/html` | 3,20 ko | 3,2 ko |
 | `jods/h` | 398 o | 500 o |
 | `jods/list` | 554 o | 600 o |
-| `jods/persist/local` | 1,08 ko | 1,1 ko |
-| `jods/persist/session` | 746 o | 750 o |
-| `jods/persist/indexeddb` | 1,19 ko | 1,2 ko |
+| `jods/persist/local` | 1,12 ko | 1,12 ko |
+| `jods/persist/session` | 769 o | 770 o |
+| `jods/persist/indexeddb` | 1,21 ko | 1,21 ko |
 | `jods/persist` | 4,56 ko | 5 ko |
 | `jods/persist/adapters` | 1,52 ko | 3 ko |
 | `jods/history` | 3,36 ko | 4 ko |
@@ -10214,7 +10214,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ### Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 4.3.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 4.4.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 
