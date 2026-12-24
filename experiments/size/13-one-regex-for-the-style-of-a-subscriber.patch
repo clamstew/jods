@@ -1,0 +1,13 @@
+diff --git a/src/core/store/subscription.ts b/src/core/store/subscription.ts
+index 5332888..f26dd85 100644
+--- a/src/core/store/subscription.ts
++++ b/src/core/store/subscription.ts
+@@ -112,7 +112,7 @@ function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
+ 
+ /** Could `fn` look at the state it is called with? When unsure, yes. */
+ const takesState = (fn: (...args: any[]) => unknown): boolean =>
+-  isSnapshotStyleSubscriber(fn) || /arguments|native code|bytecode/.test("" + fn);
++  !!fn.length || /^[^(]*\([^)]*(\.\.\.|=)|arguments|native code|bytecode/.test("" + fn);
+ 
+ /** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
+ function detachFx(
