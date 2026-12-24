@@ -6,17 +6,33 @@ This file contains all documentation content in a single document following the 
 
 ## 🐿️ 🦆 Introduction à jods
 
-**Votre état est un objet ordinaire. Modifiez-le, et la page suit.**
+**jods garde votre page en accord avec vos données.** Vos données, ou état, sont un objet JavaScript ordinaire. Modifiez-le, et chaque composant qui l'affiche se met à jour.
 
 ```js
 import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 const stash = store({ acorns: [], goal: 3 });
 
-stash.acorns.push("oak"); // everything that shows the acorns updates
+class AcornStash extends JodsElement {
+  render() {
+    return html`
+      <p>${stash.acorns.length} of ${stash.goal}</p>
+      <button @click=${() => stash.acorns.push("oak")}>
+        Add an acorn
+      </button>
+    `;
+  }
+}
+AcornStash.define("acorn-stash");
 ```
 
-Il n'y a ni actions, ni reducers, ni setters à apprendre. Vous lisez et écrivez un store comme n'importe quel objet, à toute profondeur.
+```html
+<acorn-stash></acorn-stash>
+```
+
+C'est un composant complet. Appuyez sur le bouton, et seul le nombre change. Il n'y a ni actions, ni reducers, ni setters à apprendre, et vous n'avez ni abonnement à gérer, ni nettoyage à faire.
 
 ### Installation
 
@@ -24,48 +40,41 @@ Il n'y a ni actions, ni reducers, ni setters à apprendre. Vous lisez et écrive
 npm install jods
 ```
 
+Pour l'essayer dans un vrai projet, suivez le [démarrage rapide](https://jods.run/fr/tutorials/quickstart.md). Il prend 5 à 10 minutes.
+
 ### Des valeurs qui dépendent d'autres valeurs
 
 ```js
 import { computed } from "jods";
 
 stash.missing = computed(() => stash.goal - stash.acorns.length);
+stash.missing; // 3
+stash.acorns.push("oak");
 stash.missing; // 2
 ```
 
-Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé. En TypeScript, mettez-le dans le store dès le départ, avec un type de retour : `missing: computed((): number => ...)`. Un getter ordinaire (`get missing()`) ne se met pas à jour.
+Utilisez-le dans `render()` comme n'importe quelle valeur. Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé.
 
-### L'afficher
+En TypeScript, mettez-le dans le store dès le départ, avec un type de retour : `missing: computed((): number => ...)`. Donnez aussi son type à une liste vide : `acorns: [] as string[]`. Un getter ordinaire (`get missing()`) ne se met pas à jour.
 
-Avec un Web Component :
+### Vous utilisez déjà React ou Preact ?
 
-```js
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-
-class AcornStash extends JodsElement {
-  render() {
-    return html`
-      <p>${stash.missing} to go</p>
-      <button @click=${() => stash.acorns.push("oak")}>Add an acorn</button>
-    `;
-  }
-}
-AcornStash.define("acorn-stash"); // now use <acorn-stash></acorn-stash>
-```
-
-**Vous utilisez déjà React ou Preact ?** Utilisez seulement le store. Vous pourrez ensuite passer les composants un par un, ou pas du tout :
+Utilisez seulement le store. Vous pourrez ensuite passer les composants un par un, ou pas du tout :
 
 ```jsx
 import { useJods } from "jods/react"; // or "jods/preact"
 
 function AcornStash() {
   const { missing } = useJods(stash);
-  return <button onClick={() => stash.acorns.push("oak")}>{missing} to go</button>;
+  return (
+    <button onClick={() => stash.acorns.push("oak")}>
+      {missing} to go
+    </button>
+  );
 }
 ```
 
-Le composant se redessine quand le store change. Vous ne vous abonnez pas, et il n'y a rien à nettoyer.
+Le composant se redessine quand le store change.
 
 ### Faire plus avec le même objet
 
@@ -74,7 +83,7 @@ import { json, onUpdate } from "jods";
 import { history } from "jods/history";
 import { persist } from "jods/persist/local";
 
-onUpdate(stash, () => console.log(stash.missing)); // runs now, and when it changes
+onUpdate(stash, () => console.log(stash.missing)); // now, and on change
 json(stash); // { acorns: ["oak"], goal: 3, missing: 2 }
 
 persist(stash, "stash"); // still there after a reload
@@ -100,6 +109,7 @@ Le cœur n'a aucune dépendance. Voir les [tailles exactes](https://jods.run/fr/
 ### Ensuite
 
 - [⚡ Démarrage rapide : un compteur de glands](https://jods.run/fr/tutorials/quickstart.md) (5-10 minutes)
+- [🌀 L'idée derrière jods](https://jods.run/fr/dynamics-system.md), en un exemple
 - [🧩 Organiser votre état](https://jods.run/fr/guides/complex-state-patterns.md) quand l'application grandit
 - [⚡ Quel outil choisir](https://jods.run/fr/guides/performance-best-practices.md), sur une page
 - [🧠 Créer un portail de chat LLM](https://jods.run/fr/tutorials/llm-portal.md) (30 minutes)
@@ -110,132 +120,57 @@ Le cœur n'a aucune dépendance. Voir les [tailles exactes](https://jods.run/fr/
 
 ## ✨ À propos de jods
 
-**jods (JavaScript Object Dynamics System)** est une bibliothèque d'état réactive, amusante et intuitive qui donne vie aux objets JavaScript. Elle met l'accent sur la simplicité et la composabilité, tout en offrant de puissantes capacités de gestion d'état.
+**jods vous aide à créer des applications web correctes avec moins de code**, qu'il soit écrit par vous, par un agent de code ou par les deux.
 
-🤔 Qu'est-ce qu'un [système de dynamiques](https://jods.run/fr/dynamics-system.md) ?
+Le nom vient de JavaScript Object [Dynamics System](https://jods.run/fr/dynamics-system.md) : modifiez un objet ordinaire, et la page suit.
 
-### 🧭 Philosophie centrale
+### Pourquoi une bibliothèque de plus ?
 
-jods s'est construite autour de quelques convictions fondamentales :
+Les navigateurs ont déjà des composants, des événements et des formulaires. Il leur manque un moyen simple de garder la page en accord avec vos données. jods ajoute cela, et peu d'autres choses.
 
-1. **🔍 La simplicité compte** : la gestion d'état ne devrait pas exiger de modèles mentaux complexes
-2. **🖋️ Manipulation directe** : muter l'état directement est intuitif et simple
-3. **🌐 Indépendant des frameworks** : la réactivité du cœur devrait fonctionner sans dépendances de framework
-4. **🧩 Composition plutôt que configuration** : combiner de petites pièces ciblées plutôt que des motifs monolithiques
-5. **☁️ Zéro dépendance** : garder la bibliothèque petite et ciblée
+- **Peu à apprendre.** L'état est un objet, et un composant est une classe avec une méthode, `render()`.
+- **Moins de code.** Les trois composants de [notre comparaison](https://jods.run/fr/guides/web-components.md#by-hand) ont demandé moins de la moitié du code des trois mêmes écrits à la main. Les versions écrites à la main étaient plus légères à télécharger, et le plus souvent plus rapides.
+- **Adapté aux agents de code.** Avec des objets ordinaires et du HTML ordinaire, il y a moins de façons de se tromper. Il y a aussi un [`llms.txt`](https://jods.run/llms.txt) à leur faire lire. Nous n'avons pas encore prouvé que les agents travaillent mieux avec jods. [Nous comptons le tester](https://github.com/clamstew/jods/issues/304).
 
-### 🐧 Philosophie Unix
+### Ce qui passe en premier
 
-jods s'inspire de la philosophie Unix classique : **« faire une chose et la faire bien. »** Chaque fonction de la bibliothèque a un but unique et bien défini :
+Quand deux objectifs s'opposent, le plus haut l'emporte :
 
-- **`store()`** - Crée un store réactif, rien de plus
-- **`onUpdate()`** - S'abonne aux changements, rien de plus
-- **`computed()`** - Dérive des valeurs de façon réactive, rien de plus
-- **`json()`** - Sérialise un instantané, rien de plus
-- **`diff()`** - Compare deux états, rien de plus
+1. **Correct.** Ne jamais perdre ni divulguer les données de quelqu'un.
+2. **Clair.** L'appel évident fonctionne, et un mauvais appel échoue de façon visible.
+3. **Moins de code** pour vous.
+4. **Petit.** Vous ne téléchargez que ce que vous importez, et le cœur n'a aucune dépendance.
+5. **Rapide.**
 
-Comme les commandes Unix que l'on peut enchaîner pour bâtir des flux de travail puissants, les fonctions minimales de jods se composent avec élégance et permettent des solutions de gestion d'état sophistiquées sans abstractions inutiles.
+La [constitution](https://github.com/clamstew/jods/blob/main/CONSTITUTION.md) contient la liste complète et les questions encore ouvertes.
 
-Cette approche rend jods à la fois légère et puissante : vous construisez exactement ce dont vous avez besoin, sans porter le poids de fonctionnalités que vous ne voulez pas. Elle adoucit aussi nettement la courbe d'apprentissage, car chaque fonction est simple à comprendre seule.
+### Ce que jods n'est pas
 
-C'est aussi ce qui rend toutes nos intégrations de frameworks si puissantes. Chaque intégration (React, Preact, Remix) n'utilise que ce dont elle a besoin dans la bibliothèque cœur, et rien de plus. On obtient ainsi des implémentations légères et ciblées, alignées sur les motifs et paradigmes de chaque framework.
+- **Un framework complet.** Vous choisissez votre routeur, vos styles et vos composants.
+- **Un outil pour écrire un même texte à plusieurs.** Quand beaucoup de personnes modifient le même texte ou la même liste, utilisez [Yjs](https://yjs.dev) ou [Automerge](https://automerge.org).
+- **Une bibliothèque utilisée depuis des années.** jods est jeune, et des agents d'IA en ont écrit la plus grande partie. La version 4 est la première que nous recommandons en production. Nous la testons sérieusement et publions ce que nous trouvons, bon ou mauvais.
 
-### 📜 Histoire
+Pour choisir entre jods et d'autres bibliothèques, voyez la [comparaison](https://jods.run/fr/comparison.md).
 
-jods a été créée par [clamstew](https://github.com/clamstew) au début de 2025. Ce qui a commencé comme l'enregistrement d'un nom sur npm (😅) est vite devenu une bibliothèque d'état réactive complète, qui reprend des idées de plusieurs approches de gestion d'état (🤯) :
+### Les débuts
 
-- 🔄 La réactivité par proxies de Vue
-- 🧠 La simplicité de l'API de Zustand
-- ⚡ Les mises à jour fines des systèmes à signaux
-- 🚀 Les capacités d'intégration serveur de Remix
+[Clay Stewart](https://github.com/clamstew) voulait un nom court sur npm. La première idée était une file de tâches : jods, pour « jobs ». Un soir d'avril 2025, il a écrit un README pour autre chose, un objet qui prévient votre code quand il change, puis la plus grande partie de la bibliothèque.
 
-Le projet est passé du concept à l'implémentation en moins de deux semaines. L'ajout des intégrations React, Preact et Remix a montré la polyvalence du système réactif cœur. Le développement a été accéléré par un usage réfléchi d'outils d'IA comme les LLM et Cursor, tout en maintenant de hauts standards de qualité de code et d'expérience développeur.
+- **Printemps 2025 :** React et Preact en quelques jours. Ensuite, un suivi de qui lit quoi, pour qu'un changement n'atteigne que ses lecteurs. Puis Remix.
+- **Décembre 2026 :** une équipe d'agents de code l'a reconstruite, a ajouté les Web Components et a corrigé les bugs que chacun a trouvés dans le travail des autres.
+- **Version 4, décembre 2026 :** la première version pour la production, avec les Web Components d'abord. [Ce qui a changé](https://jods.run/fr/upgrading.md).
 
-### 🤔 Pourquoi une autre bibliothèque d'état ?
+Sur la page d'accueil, il y a **Pip**, l'écureuil qui garde vos données, et **Dewey**, le canard qui écrit le code.
 
-Avec autant d'options de gestion d'état, on peut se demander pourquoi jods devait exister. La réponse tient à sa combinaison unique de fonctionnalités :
+### Participer
 
-- 📷 **Instantanés JSON** : prise en charge de premier rang pour obtenir des instantanés sérialisables
-- 🧮 **Valeurs calculées** : prise en charge intégrée des propriétés calculées réactives
-- ✏️ **Mutations directes** : pas d'actions, de reducers ni de motifs immuables requis
-- 🔌 **Intégration de frameworks** : intégrations profondes avec React, Preact et Remix
-- ⚡ **Réactivité fine** : suivi basé sur les signaux pour des performances optimales
-- 🌉 **Serveur + client** : comble l'écart entre l'état serveur et l'état client
+Vous avez trouvé un bug, ou quelque chose d'étrange dans ces pages ? [Ouvrez une issue](https://github.com/clamstew/jods/issues). Pour changer quelque chose vous-même, commencez par le [guide de contribution](https://github.com/clamstew/jods/blob/main/CONTRIBUTING.md).
 
-Pour les utilisateurs de Remix en particulier, jods propose une approche orientée modèles qui combine validation de schéma, chargement de données côté serveur, gestion de formulaires et réactivité côté client dans un ensemble cohérent.
+Retrouvez Clay ici :
 
-[Voir comment jods se compare aux autres bibliothèques de gestion d'état →](/comparison)
-
-### 🤝 Contribuer
-
-jods est ouverte aux contributions ! Consultez nos [directives de contribution](https://github.com/clamstew/jods/blob/main/CONTRIBUTING.md) pour commencer.
-
-### 👨‍💻 Créateur
-
-**clamstew** est un développeur logiciel passionné par la création d'expériences développeur intuitives.
-
-      <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 256 250" preserveAspectRatio="xMidYMid" style={{color: 'var(--ifm-color-primary)'}}><path fill="currentColor" d="M128.001 0C57.317 0 0 57.307 0 128.001c0 56.554 36.676 104.535 87.535 121.46 6.397 1.185 8.746-2.777 8.746-6.158 0-3.052-.12-13.135-.174-23.83-35.61 7.742-43.124-15.103-43.124-15.103-5.823-14.795-14.213-18.73-14.213-18.73-11.613-7.944.876-7.78.876-7.78 12.853.902 19.621 13.19 19.621 13.19 11.417 19.568 29.945 13.911 37.249 10.64 1.149-8.272 4.466-13.92 8.127-17.116-28.431-3.236-58.318-14.212-58.318-63.258 0-13.975 5-25.394 13.188-34.358-1.329-3.224-5.71-16.242 1.24-33.874 0 0 10.749-3.44 35.21 13.121 10.21-2.836 21.16-4.258 32.038-4.307 10.878.049 21.837 1.47 32.066 4.307 24.431-16.56 35.165-13.12 35.165-13.12 6.967 17.63 2.584 30.65 1.255 33.873 8.207 8.964 13.173 20.383 13.173 34.358 0 49.163-29.944 59.988-58.447 63.157 4.591 3.972 8.682 11.762 8.682 23.704 0 17.126-.148 30.91-.148 35.126 0 3.407 2.304 7.398 8.792 6.14C219.37 232.5 256 184.537 256 128.002 256 57.307 198.691 0 128.001 0Zm-80.06 182.34c-.282.636-1.283.827-2.194.39-.929-.417-1.45-1.284-1.15-1.922.276-.655 1.279-.838 2.205-.399.93.418 1.46 1.293 1.139 1.931Zm6.296 5.618c-.61.566-1.804.303-2.614-.591-.837-.892-.994-2.086-.375-2.66.63-.566 1.787-.301 2.626.591.838.903 1 2.088.363 2.66Zm4.32 7.188c-.785.545-2.067.034-2.86-1.104-.784-1.138-.784-2.503.017-3.05.795-.547 2.058-.055 2.861 1.075.782 1.157.782 2.522-.019 3.08Zm7.304 8.325c-.701.774-2.196.566-3.29-.49-1.119-1.032-1.43-2.496-.726-3.27.71-.776 2.213-.558 3.315.49 1.11 1.03 1.45 2.505.701 3.27Zm9.442 2.81c-.31 1.003-1.75 1.459-3.199 1.033-1.448-.439-2.395-1.613-2.103-2.626.301-1.01 1.747-1.484 3.207-1.028 1.446.436 2.396 1.602 2.095 2.622Zm10.744 1.193c.036 1.055-1.193 1.93-2.715 1.95-1.53.034-2.769-.82-2.786-1.86 0-1.065 1.202-1.932 2.733-1.958 1.522-.03 2.768.818 2.768 1.868Zm10.555-.405c.182 1.03-.875 2.088-2.387 2.37-1.485.271-2.861-.365-3.05-1.386-.184-1.056.893-2.114 2.376-2.387 1.514-.263 2.868.356 3.061 1.403Z"></path></svg>
-
-    GitHub
-
-    𝕏
-    X / Twitter
-
-    🔗
-    LinkedIn
-
-<style jsx>{`
-  .social-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    margin-top: 20px;
-  }
-
-  .social-link {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    border-radius: 8px;
-    text-decoration: none !important;
-    transition: all 0.3s ease;
-    font-weight: 500;
-    color: var(--ifm-font-color-base);
-    background-color: var(--ifm-color-emphasis-100);
-  }
-
-  .social-link:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  }
-
-  html[data-theme='dark'] .social-link {
-    background-color: var(--ifm-color-emphasis-200);
-  }
-
-  html[data-theme='dark'] .social-link:hover {
-    background-color: var(--ifm-color-emphasis-300);
-  }
-
-  .social-icon {
-    font-size: 1.5rem;
-    display: flex;
-    align-items: center;
-  }
-
-  .github-icon svg {
-    color: var(--ifm-color-primary);
-  }
-
-  .github-link:hover .github-icon svg {
-    color: #333;
-  }
-
-  html[data-theme='dark'] .github-link:hover .github-icon svg {
-    color: #fff;
-  }
-`}</style>
+- [GitHub](https://github.com/clamstew)
+- [X](https://x.com/clay_stewart)
+- [LinkedIn](https://www.linkedin.com/in/claystewart/)
 
 ---
 
@@ -10670,196 +10605,99 @@ Aucune autre bibliothèque ne combine tout cela de la même façon. D'autres fon
 
 ---
 
-## Qu'est-ce qu'un système de dynamiques ?
+## Qu'est-ce qu'un système dynamique ?
 
-## 🧠 Qu'est-ce qu'un système de dynamiques ?
+## 🌀 Qu'est-ce qu'un système dynamique ?
 
-### 🔄 Au-delà de la gestion d'état traditionnelle
+**Vous dites ce qui est vrai. Le reste en découle.** C'est l'idée derrière jods, et derrière son nom : **J**avaScript **O**bject **D**ynamics **S**ystem.
 
-Un **système de dynamiques** représente une évolution importante dans la façon dont nous pensons la gestion d'état dans les applications JavaScript. Contrairement aux solutions traditionnelles, qui se concentrent uniquement sur le stockage et la mise à jour de valeurs, un système de dynamiques crée un _écosystème vivant et réactif_ où les objets réagissent de façon intuitive aux changements, calculent des valeurs dérivées et maintiennent la cohérence dans toute votre application.
+Un tableur fonctionne de la même façon. Vous tapez un nombre dans une cellule, et les totaux et le graphique suivent. Personne ne dit au graphique de se mettre à jour.
 
-### 💡 La philosophie de jods
+### Trois parties
 
-jods (**J**avaScript **O**bject **D**ynamics **S**ystem) adopte une approche fondamentalement différente des autres bibliothèques d'état. Au lieu de vous demander d'apprendre des motifs complexes, des middlewares ou des actions/reducers, jods embrasse la façon naturelle dont les développeurs travaillent déjà avec les objets JavaScript.
-
-Au fond, un système de dynamiques :
-
-1. **📱 Se sent naturel** : utilise des mutations directes (`user.name = "Pip"`) plutôt que des dispatchers d'actions verbeux
-2. **🔄 Réagit avec intelligence** : suit automatiquement les dépendances et déclenche les mises à jour
-3. **🧮 Calcule sans effort** : gère les valeurs dérivées via de simples déclarations de fonctions
-4. **📷 Prend des instantanés sans friction** : crée des instantanés cohérents et sérialisables de l'état de l'application
-5. **🧬 Relie les environnements** : fonctionne de la même façon côté client, côté serveur ou dans tout environnement JavaScript
-
-### 🔍 En quoi un système de dynamiques est-il différent ?
-
-Comparons jods à quelques approches populaires :
-
-| FONCTIONNALITÉ        | OBJET TRADITIONNEL    | REDUX                       | ZUSTAND                    | JODS (SYSTÈME DE DYNAMIQUES)                           |
-| --------------------- | --------------------- | --------------------------- | -------------------------- | ------------------------------------------------------ |
-| Mettre à jour l'état  | `obj.name = "Pip"`   | `dispatch(setName("Pip"))` | `setState({name: "Pip"})` | `user.name = "Pip"`                                   |
-| Réactivité            | Aucune                | Abonnements manuels         | Fonctions sélecteur        | Automatique + granulaire                               |
-| Valeurs calculées     | Fonctions manuelles   | Fonctions sélecteur         | Fonctions sélecteur        | `computed(() => user.firstName + " " + user.lastName)` |
-| Sérialisation         | `JSON.stringify(obj)` | Sérialiseurs personnalisés nécessaires | Sérialiseurs personnalisés nécessaires | `json(user)`                              |
-| Intégration de frameworks | Aucune            | Nécessite des connecteurs   | Hooks                      | Hooks directs et légers                                |
-
-### ⚡ La puissance des dynamiques : exemples de code
-
-Voyons comment un système de dynamiques rend le développement plus intuitif :
-
-```typescript
-import { store, computed, onUpdate, json, diff } from "jods";
-import { batch } from "jods/batch";
-
-// Créer un store réactif
-const user = store({
-  firstName: "Pip",
-  lastName: "Hazel",
-  age: 36,
-  department: "Acorn Cache",
-});
-
-// Ajouter une propriété calculée - elle se recalcule seulement quand les dépendances changent
-user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
-
-// S'abonner aux changements avec le nouvel état et l'ancien
-onUpdate(user, (newState, oldState) => {
-  console.log("État précédent :", json(oldState));
-  console.log("État actuel :", json(newState));
-
-  // Pip l'écureuil audite la réserve de glands avec diff()
-  const changes = diff(oldState, newState);
-  console.log("Rapport de réserve de Pip :", changes);
-  console.log(
-    "Pip : 'J'ai compté chaque gland. Comme je le soupçonnais !'"
-  );
-});
-// Faites des changements directement : on dirait du JavaScript ordinaire !
-user.firstName = "Acorn Scout";
-// Journaux :
-// État précédent : {
-//   firstName: 'Pip',
-//   lastName: 'Hazel',
-//   age: 36,
-//   department: 'Acorn Cache',
-//   fullName: 'Pip Hazel'
-// }
-// État actuel : {
-//   firstName: 'Acorn Scout',
-//   lastName: 'Hazel',
-//   age: 36,
-//   department: 'Acorn Cache',
-//   fullName: 'Acorn Scout Hazel'
-// }
-// Rapport de réserve de Pip : {
-//   firstName: { from: 'Pip', to: 'Acorn Scout' },
-//   fullName: { from: 'Pip Hazel', to: 'Acorn Scout Hazel' }
-// }
-// Pip : 'J'ai compté chaque gland. Comme je le soupçonnais !'
-
-// Plusieurs propriétés dans une seule notification : enveloppez Object.assign dans batch().
-// Object.assign(user, …) seul déclenche une mise à jour par propriété. batch les regroupe.
-// Mutez le proxy sur place ; ne réassignez pas `user = { ...user, ... }` (cela remplace le proxy réactif par un objet simple).
-batch(user, () => {
-  Object.assign(user, {
-    lastName: "Hazel Jr.",
-    age: 37,
-    department: "Raft Builders",
-  });
-});
-// Le diff() montrera tous les changements d'un coup, et les propriétés calculées se mettent à jour automatiquement
-```
-
-### 🦋 Adaptabilité dynamique
-
-Un aspect clé d'un système de dynamiques est sa capacité à s'adapter à la façon dont les développeurs et l'IA travaillent ensemble 🧑‍💻🤖. À mesure que l'IA devient plus importante pour la génération et la maintenance de code, jods fournit un modèle qui :
-
-1. **🤖 Fonctionne avec le code assisté par IA** : des motifs prévisibles aident les outils d'IA à comprendre et modifier le code
-2. **📝 Exige peu de boilerplate** : concentrez-vous sur la logique métier, pas sur la plomberie
-3. **⚡ S'intègre partout** : fonctionne avec React, Preact, Remix ou JS vanilla
-4. **🔍 Facilite le débogage** : débogage par voyage dans le temps avec `history(store)`
-5. **🧩 Se compose naturellement** : construisez un état complexe en combinant des pièces simples
-
-### 🏗️ Les dynamiques dans un contexte full-stack
-
-Dans une application full-stack, en particulier avec des frameworks comme Remix, un système de dynamiques sert de pont parfait entre l'état serveur et l'état client :
+**1. Les faits.** Ce que vous savez, dans un objet ordinaire :
 
 ```js
-// Définir un modèle une seule fois avec jods/remix
-export const todoStore = defineStore({
-  name: "todos",
-  schema: z.object({
-    items: z.array(
-      z.object({
-        id: z.string(),
-        text: z.string(),
-        completed: z.boolean(),
-      })
-    ),
-    filter: z.enum(["all", "active", "completed"]),
-  }),
-  // Gestionnaire côté serveur
-  handlers: {
-    async addTodo({ current, form }) {
-      return {
-        ...current,
-        items: [
-          ...current.items,
-          {
-            id: crypto.randomUUID(),
-            text: form.get("text"),
-            completed: false,
-          },
-        ],
-      };
-    },
-  },
+import { store, computed, onUpdate } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+const stash = store({ acorns: 0, goal: 10 });
+```
+
+**2. Les règles.** Ce qui découle des faits :
+
+```js
+stash.missing = computed(() => Math.max(0, stash.goal - stash.acorns));
+stash.full = computed(() => stash.missing === 0);
+```
+
+**3. Les réactions.** Ce que les gens doivent voir :
+
+```js
+class AcornStash extends JodsElement {
+  render() {
+    return html`<p>${stash.full ? "Full!" : `${stash.missing} to go`}</p>`;
+  }
+}
+AcornStash.define("acorn-stash");
+
+onUpdate(stash, () => {
+  document.title = stash.full ? "Full!" : "Gathering";
 });
+```
 
-// Utiliser dans un composant avec la même API simple
-function TodoApp() {
-  const todos = useJodsStore(todoStore);
-  const { Form } = useJodsForm(todoStore, "addTodo");
+Changez maintenant un fait :
 
-  return (
-    <div>
-      <Form>
-        <input name="text" />
-        <button type="submit">Ajouter</button>
-      </Form>
-      <ul>
-        {todos.items.map((item) => (
-          <li key={item.id}>
-            <input
-              type="checkbox"
-              checked={item.completed}
-              onChange={() => (item.completed = !item.completed)}
-            />
-            {item.text}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+```js
+stash.acorns = 10;
+```
+
+`missing` vaut 0, `full` vaut true, et le titre de l'onglet affiche « Full! ». Un instant plus tard, la page aussi. La ligne qui a fait le changement ne sait rien d'eux.
+
+### Pourquoi ne pas le faire à la main ?
+
+Sans cela, chaque changement doit se souvenir de tout ce qui dépend de lui :
+
+```js
+let acorns = 0;
+let goal = 10;
+
+function addAcorn() {
+  acorns++;
+  showMissing();
+  showFull();
+  setTitle();
+}
+
+function setGoal(next) {
+  goal = next;
+  showMissing();
+  showFull(); // forgot setTitle(): the title is now wrong
 }
 ```
 
-### 🤝 Pourquoi les « dynamiques » comptent pour la collaboration avec l'IA 🤖 🧠
+L'application se complique à chaque nouvel élément de la page. Avec des règles et des réactions, un nouvel élément n'est qu'un lecteur de plus, et le code qui change les faits reste tel quel.
 
-À l'ère du code assisté par IA, l'approche système de dynamiques ouvre de nouvelles possibilités. Quand vous et les outils d'IA collaborez sur le code, jods fournit un modèle mental qui :
+### Ce que vous y gagnez
 
-- 🗣️ Est facile à expliquer à l'IA (« mets à jour cet état directement »)
-- 💻 Est facile pour l'IA à générer correctement
-- 📉 Minimise le boilerplate que l'IA doit générer
-- 🔄 Fournit des motifs cohérents que l'IA peut comprendre et maintenir
-- 🧩 Permet à l'IA de se concentrer sur la logique métier, pas sur la plomberie de l'état
+- **Un seul endroit pour chaque fait.** Vous n'avez pas à accorder `full` avec `acorns`. Il est calculé.
+- **Moins de travail pour le navigateur.** jods note ce que lit chaque règle et chaque composant, et ne réexécute que ceux-là. (Avec `useJods` dans React ou Preact, un composant s'exécute à chaque changement du store.)
+- **Annuler, enregistrer et synchroniser.** Les faits sont un objet ordinaire, donc [`history`](https://jods.run/fr/time-travel-debugging.md), [`persist`](https://jods.run/fr/state-persistence.md) et [`sync`](https://jods.run/fr/sync/framework-integration.md) peuvent noter, enregistrer ou envoyer les changements.
+- **Moins d'endroits où chercher, pour vous et pour un agent de code.** Pour ajouter une fonctionnalité, changez un fait ou ajoutez une règle. Pas besoin de chercher tous les endroits à prévenir.
 
-### 🌟 Un modèle vivant de votre application
+### Trois habitudes
 
-Un **système de dynamiques** est plus qu'un simple conteneur d'état : c'est un modèle vivant de votre application, qui réagit, calcule et se synchronise automatiquement. En embrassant la façon naturelle dont JavaScript fonctionne, tout en ajoutant réactivité et valeurs calculées, jods crée une expérience de développement à la fois plus simple et plus puissante.
+1. **Gardez des faits, pas des résultats.** Si une valeur se calcule, faites-en un `computed()`.
+2. **Changez l'objet lui-même.** `stash.goal = 5`, pas une nouvelle copie du store.
+3. **Des règles sans effets.** Un `computed()` calcule seulement une valeur. Enregistrer, envoyer ou écrire dans la console se fait dans un gestionnaire d'événement ou dans `onUpdate`.
 
-Les jours de la gestion d'état complexe touchent à leur fin. 🎬
+### Ensuite
 
-👋 Bienvenue dans l'ère des systèmes de dynamiques, où vos objets prennent vie. 🐿️ 🦆
+- [🔁 Ce qui se passe quand vous écrivez](https://jods.run/fr/guides/state-update-flow.md) : ce qui s'exécute tout de suite, et ce qui s'exécute juste après
+- [🧩 Organiser votre état](https://jods.run/fr/guides/complex-state-patterns.md) : un store ou plusieurs
+- [🧱 Web Components](https://jods.run/fr/guides/web-components.md) : la page comme réaction
+- [⚖️ Comparaison](https://jods.run/fr/comparison.md) avec Redux, Zustand et d'autres
 
 ---
 

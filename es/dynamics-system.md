@@ -1,192 +1,95 @@
-# ¿Qué es un sistema de dinámicas?
+# ¿Qué es un sistema dinámico?
 
-> Comprender jods como un JavaScript Object Dynamics System
+> La única idea detrás de jods, en un ejemplo
 
-# 🧠 ¿Qué es un sistema de dinámicas?
+# 🌀 ¿Qué es un sistema dinámico?
 
-## 🔄 Más allá de la gestión de estado tradicional
+**Tú dices lo que es cierto. Lo demás se deduce.** Esa es la idea de jods, y de su nombre: **J**avaScript **O**bject **D**ynamics **S**ystem.
 
-Un **sistema de dinámicas** representa una evolución importante en cómo pensamos la gestión de estado en aplicaciones JavaScript. A diferencia de las soluciones tradicionales, que se centran solo en guardar y actualizar valores, un sistema de dinámicas crea un _ecosistema vivo y receptivo_ donde los objetos reaccionan de forma intuitiva a los cambios, calculan valores derivados y mantienen la consistencia en toda tu aplicación.
+Una hoja de cálculo funciona igual. Escribes un número en una celda, y los totales y el gráfico cambian. Nadie le dice al gráfico que se actualice.
 
-## 💡 La filosofía de jods
+## Tres partes
 
-jods (**J**avaScript **O**bject **D**ynamics **S**ystem) adopta un enfoque fundamentalmente distinto al de otras bibliotecas de estado. En lugar de pedirte que aprendas patrones complejos, middlewares o acciones/reductores, jods abraza la forma natural en que quienes desarrollan ya trabajan con objetos JavaScript.
-
-En esencia, un sistema de dinámicas:
-
-1. **📱 Se siente natural**: usa mutaciones directas (`user.name = "Pip"`) en lugar de despachadores de acciones verbosos
-2. **🔄 Reacciona con inteligencia**: sigue las dependencias de forma automática y dispara las actualizaciones
-3. **🧮 Calcula sin esfuerzo**: maneja los valores derivados con declaraciones de funciones simples
-4. **📷 Toma instantáneas sin fricción**: crea instantáneas consistentes y serializables del estado de la aplicación
-5. **🧬 Une entornos**: funciona igual en el cliente, en el servidor o en cualquier entorno JavaScript
-
-## 🔍 ¿En qué se diferencia un sistema de dinámicas?
-
-Comparemos jods con algunos enfoques populares:
-
-| CARACTERÍSTICA        | OBJETO TRADICIONAL    | REDUX                       | ZUSTAND                    | JODS (SISTEMA DE DINÁMICAS)                            |
-| --------------------- | --------------------- | --------------------------- | -------------------------- | ------------------------------------------------------ |
-| Actualizar el estado  | `obj.name = "Pip"`   | `dispatch(setName("Pip"))` | `setState({name: "Pip"})` | `user.name = "Pip"`                                   |
-| Reactividad           | Ninguna               | Suscripciones manuales      | Funciones selector         | Automática + granular                                  |
-| Valores calculados    | Funciones manuales    | Funciones selector          | Funciones selector         | `computed(() => user.firstName + " " + user.lastName)` |
-| Serialización         | `JSON.stringify(obj)` | Hacen falta serializadores a medida | Hacen falta serializadores a medida | `json(user)`                                   |
-| Integración con frameworks | Ninguna          | Requiere conectores         | Hooks                      | Hooks directos y ligeros                               |
-
-## ⚡ El poder de las dinámicas: ejemplos de código
-
-Veamos cómo un sistema de dinámicas hace el desarrollo más intuitivo:
-
-```typescript
-import { store, computed, onUpdate, json, diff } from "jods";
-import { batch } from "jods/batch";
-
-// Crear un store reactivo
-const user = store({
-  firstName: "Pip",
-  lastName: "Hazel",
-  age: 36,
-  department: "Acorn Cache",
-});
-
-// Añadir una propiedad calculada - se recalcula solo cuando cambian las dependencias
-user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
-
-// Suscribirse a los cambios con el estado nuevo y el anterior
-onUpdate(user, (newState, oldState) => {
-  console.log("Estado anterior:", json(oldState));
-  console.log("Estado actual:", json(newState));
-
-  // Pip la ardilla audita el almacén de bellotas con diff()
-  const changes = diff(oldState, newState);
-  console.log("Informe del almacén de Pip:", changes);
-  console.log(
-    "Pip: 'He contado cada bellota. ¡Tal como sospechaba!'"
-  );
-});
-// Haz cambios de forma directa: ¡se siente como JavaScript normal!
-user.firstName = "Acorn Scout";
-// Registros:
-// Estado anterior: {
-//   firstName: 'Pip',
-//   lastName: 'Hazel',
-//   age: 36,
-//   department: 'Acorn Cache',
-//   fullName: 'Pip Hazel'
-// }
-// Estado actual: {
-//   firstName: 'Acorn Scout',
-//   lastName: 'Hazel',
-//   age: 36,
-//   department: 'Acorn Cache',
-//   fullName: 'Acorn Scout Hazel'
-// }
-// Informe del almacén de Pip: {
-//   firstName: { from: 'Pip', to: 'Acorn Scout' },
-//   fullName: { from: 'Pip Hazel', to: 'Acorn Scout Hazel' }
-// }
-// Pip: 'He contado cada bellota. ¡Tal como sospechaba!'
-
-// Varias propiedades en una sola notificación: envuelve Object.assign en batch().
-// Object.assign(user, …) a secas dispara una actualización por propiedad. batch las agrupa.
-// Muta el proxy en su sitio; no reasignes `user = { ...user, ... }` (eso reemplaza el proxy reactivo por un objeto plano).
-batch(user, () => {
-  Object.assign(user, {
-    lastName: "Hazel Jr.",
-    age: 37,
-    department: "Raft Builders",
-  });
-});
-// El diff() mostrará todos los cambios a la vez, y las propiedades calculadas se actualizan solas
-```
-
-## 🦋 Adaptabilidad dinámica
-
-Un aspecto clave de un sistema de dinámicas es su capacidad de adaptarse a cómo trabajan juntas las personas y la IA 🧑‍💻🤖. A medida que la IA cobra más peso en la generación y el mantenimiento de código, jods ofrece un modelo que:
-
-1. **🤖 Funciona con código generado por IA**: los patrones predecibles facilitan que las herramientas de IA entiendan y modifiquen el código
-2. **📝 Exige poco boilerplate**: céntrate en la lógica de negocio, no en la fontanería
-3. **⚡ Se integra en cualquier sitio**: funciona con React, Preact, Remix o JS vanilla
-4. **🔍 Facilita la depuración**: depuración con viaje en el tiempo mediante `history(store)`
-5. **🧩 Se compone de forma natural**: construye estado complejo combinando piezas simples
-
-## 🏗️ Dinámicas en un contexto full-stack
-
-En una aplicación full-stack, sobre todo con frameworks como Remix, un sistema de dinámicas sirve de puente perfecto entre el estado del servidor y el del cliente:
+**1. Hechos.** Lo que sabes, en un objeto normal:
 
 ```js
-// Define un modelo una sola vez con jods/remix
-export const todoStore = defineStore({
-  name: "todos",
-  schema: z.object({
-    items: z.array(
-      z.object({
-        id: z.string(),
-        text: z.string(),
-        completed: z.boolean(),
-      })
-    ),
-    filter: z.enum(["all", "active", "completed"]),
-  }),
-  // Manejador del lado del servidor
-  handlers: {
-    async addTodo({ current, form }) {
-      return {
-        ...current,
-        items: [
-          ...current.items,
-          {
-            id: crypto.randomUUID(),
-            text: form.get("text"),
-            completed: false,
-          },
-        ],
-      };
-    },
-  },
+import { store, computed, onUpdate } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+const stash = store({ acorns: 0, goal: 10 });
+```
+
+**2. Reglas.** Lo que se deduce de los hechos:
+
+```js
+stash.missing = computed(() => Math.max(0, stash.goal - stash.acorns));
+stash.full = computed(() => stash.missing === 0);
+```
+
+**3. Reacciones.** Lo que la gente debe ver:
+
+```js
+class AcornStash extends JodsElement {
+  render() {
+    return html`<p>${stash.full ? "Full!" : `${stash.missing} to go`}</p>`;
+  }
+}
+AcornStash.define("acorn-stash");
+
+onUpdate(stash, () => {
+  document.title = stash.full ? "Full!" : "Gathering";
 });
+```
 
-// Úsalo en el componente con la misma API simple
-function TodoApp() {
-  const todos = useJodsStore(todoStore);
-  const { Form } = useJodsForm(todoStore, "addTodo");
+Ahora cambia un hecho:
 
-  return (
-    <div>
-      <Form>
-        <input name="text" />
-        <button type="submit">Añadir</button>
-      </Form>
-      <ul>
-        {todos.items.map((item) => (
-          <li key={item.id}>
-            <input
-              type="checkbox"
-              checked={item.completed}
-              onChange={() => (item.completed = !item.completed)}
-            />
-            {item.text}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+```js
+stash.acorns = 10;
+```
+
+`missing` es 0, `full` es true, y el título de la pestaña dice "Full!". Un instante después lo dice también la página. La línea que hizo el cambio no sabe nada de ellos.
+
+## ¿Por qué no hacerlo a mano?
+
+Sin esto, cada cambio debe recordar todo lo que depende de él:
+
+```js
+let acorns = 0;
+let goal = 10;
+
+function addAcorn() {
+  acorns++;
+  showMissing();
+  showFull();
+  setTitle();
+}
+
+function setGoal(next) {
+  goal = next;
+  showMissing();
+  showFull(); // forgot setTitle(): the title is now wrong
 }
 ```
 
-## 🤝 Por qué importan las "dinámicas" para colaborar con la IA 🤖 🧠
+La aplicación se complica con cada cosa nueva en la página. Con reglas y reacciones, algo nuevo en la página es solo un lector más, y el código que cambia los hechos se queda como está.
 
-En la era de la programación asistida por IA, el enfoque de sistema de dinámicas abre nuevas posibilidades. Cuando tú y las herramientas de IA colaboráis en el código, jods ofrece un modelo mental que:
+## Lo que ganas
 
-- 🗣️ Es fácil de explicar a la IA ("actualiza este estado de forma directa")
-- 💻 Es fácil para que la IA genere código correcto
-- 📉 Minimiza el boilerplate que la IA tiene que generar
-- 🔄 Ofrece patrones consistentes que la IA puede entender y mantener
-- 🧩 Permite que la IA se centre en la lógica de negocio, no en la fontanería del estado
+- **Un solo lugar para cada hecho.** No mantienes `full` al día con `acorns`. Se calcula.
+- **Menos trabajo para el navegador.** jods anota lo que lee cada regla y cada componente, y solo vuelve a ejecutar esos. (Con `useJods` en React o Preact, un componente se ejecuta con cada cambio del store.)
+- **Deshacer, guardar y sincronizar.** Los hechos son un objeto normal, así que [`history`](https://jods.run/es/time-travel-debugging.md), [`persist`](https://jods.run/es/state-persistence.md) y [`sync`](https://jods.run/es/sync/framework-integration.md) pueden registrar, guardar o enviar los cambios.
+- **Menos lugares donde mirar, para ti y para un agente de código.** Para añadir una funcionalidad, cambia un hecho o añade una regla. No hay que buscar todos los lugares que deben enterarse.
 
-## 🌟 Un modelo vivo de tu aplicación
+## Tres hábitos
 
-Un **sistema de dinámicas** es más que un contenedor de estado: es un modelo vivo de tu aplicación que reacciona, calcula y se sincroniza de forma automática. Al abrazar la forma natural en que funciona JavaScript, y al añadir reactividad y valores calculados, jods crea una experiencia de desarrollo a la vez más simple y más potente.
+1. **Guarda hechos, no resultados.** Si se puede calcular, usa un `computed()`.
+2. **Cambia el objeto mismo.** `stash.goal = 5`, no una copia nueva del store.
+3. **Reglas sin efectos.** Un `computed()` solo calcula un valor. Guardar, enviar o escribir en la consola va en un manejador de eventos o en `onUpdate`.
 
-Los días de la gestión de estado compleja están llegando a su fin. 🎬
+## Siguiente paso
 
-👋 Bienvenido a la era de los sistemas de dinámicas, donde tus objetos cobran vida. 🐿️ 🦆
+- [🔁 Qué ocurre cuando escribes](https://jods.run/es/guides/state-update-flow.md): qué se ejecuta ahora y qué un poco después
+- [🧩 Organiza tu estado](https://jods.run/es/guides/complex-state-patterns.md): un store o varios
+- [🧱 Web Components](https://jods.run/es/guides/web-components.md): la página como reacción
+- [⚖️ Comparación](https://jods.run/es/comparison.md) con Redux, Zustand y otras

@@ -1,16 +1,32 @@
 # 🐿️ 🦆 Introduction à jods
 
-> **Votre état est un objet ordinaire. Modifiez-le, et la page suit.**
+> **jods garde votre page en accord avec vos données.** Vos données, ou état, sont un objet JavaScript ordinaire. Modifiez-le, et chaque composant qui l'affiche se met à jour.
 
 ```js
 import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 const stash = store({ acorns: [], goal: 3 });
 
-stash.acorns.push("oak"); // everything that shows the acorns updates
+class AcornStash extends JodsElement {
+  render() {
+    return html`
+      <p>${stash.acorns.length} of ${stash.goal}</p>
+      <button @click=${() => stash.acorns.push("oak")}>
+        Add an acorn
+      </button>
+    `;
+  }
+}
+AcornStash.define("acorn-stash");
 ```
 
-Il n'y a ni actions, ni reducers, ni setters à apprendre. Vous lisez et écrivez un store comme n'importe quel objet, à toute profondeur.
+```html
+<acorn-stash></acorn-stash>
+```
+
+C'est un composant complet. Appuyez sur le bouton, et seul le nombre change. Il n'y a ni actions, ni reducers, ni setters à apprendre, et vous n'avez ni abonnement à gérer, ni nettoyage à faire.
 
 ## Installation
 
@@ -18,48 +34,41 @@ Il n'y a ni actions, ni reducers, ni setters à apprendre. Vous lisez et écrive
 npm install jods
 ```
 
+Pour l'essayer dans un vrai projet, suivez le [démarrage rapide](https://jods.run/fr/tutorials/quickstart.md). Il prend 5 à 10 minutes.
+
 ## Des valeurs qui dépendent d'autres valeurs
 
 ```js
 import { computed } from "jods";
 
 stash.missing = computed(() => stash.goal - stash.acorns.length);
+stash.missing; // 3
+stash.acorns.push("oak");
 stash.missing; // 2
 ```
 
-Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé. En TypeScript, mettez-le dans le store dès le départ, avec un type de retour : `missing: computed((): number => ...)`. Un getter ordinaire (`get missing()`) ne se met pas à jour.
+Utilisez-le dans `render()` comme n'importe quelle valeur. Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé.
 
-## L'afficher
+En TypeScript, mettez-le dans le store dès le départ, avec un type de retour : `missing: computed((): number => ...)`. Donnez aussi son type à une liste vide : `acorns: [] as string[]`. Un getter ordinaire (`get missing()`) ne se met pas à jour.
 
-Avec un Web Component :
+## Vous utilisez déjà React ou Preact ?
 
-```js
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-
-class AcornStash extends JodsElement {
-  render() {
-    return html`
-      <p>${stash.missing} to go</p>
-      <button @click=${() => stash.acorns.push("oak")}>Add an acorn</button>
-    `;
-  }
-}
-AcornStash.define("acorn-stash"); // now use <acorn-stash></acorn-stash>
-```
-
-**Vous utilisez déjà React ou Preact ?** Utilisez seulement le store. Vous pourrez ensuite passer les composants un par un, ou pas du tout :
+Utilisez seulement le store. Vous pourrez ensuite passer les composants un par un, ou pas du tout :
 
 ```jsx
 import { useJods } from "jods/react"; // or "jods/preact"
 
 function AcornStash() {
   const { missing } = useJods(stash);
-  return <button onClick={() => stash.acorns.push("oak")}>{missing} to go</button>;
+  return (
+    <button onClick={() => stash.acorns.push("oak")}>
+      {missing} to go
+    </button>
+  );
 }
 ```
 
-Le composant se redessine quand le store change. Vous ne vous abonnez pas, et il n'y a rien à nettoyer.
+Le composant se redessine quand le store change.
 
 ## Faire plus avec le même objet
 
@@ -68,7 +77,7 @@ import { json, onUpdate } from "jods";
 import { history } from "jods/history";
 import { persist } from "jods/persist/local";
 
-onUpdate(stash, () => console.log(stash.missing)); // runs now, and when it changes
+onUpdate(stash, () => console.log(stash.missing)); // now, and on change
 json(stash); // { acorns: ["oak"], goal: 3, missing: 2 }
 
 persist(stash, "stash"); // still there after a reload
@@ -94,6 +103,7 @@ Le cœur n'a aucune dépendance. Voir les [tailles exactes](https://jods.run/fr/
 ## Ensuite
 
 - [⚡ Démarrage rapide : un compteur de glands](https://jods.run/fr/tutorials/quickstart.md) (5-10 minutes)
+- [🌀 L'idée derrière jods](https://jods.run/fr/dynamics-system.md), en un exemple
 - [🧩 Organiser votre état](https://jods.run/fr/guides/complex-state-patterns.md) quand l'application grandit
 - [⚡ Quel outil choisir](https://jods.run/fr/guides/performance-best-practices.md), sur une page
 - [🧠 Créer un portail de chat LLM](https://jods.run/fr/tutorials/llm-portal.md) (30 minutes)

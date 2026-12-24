@@ -42,8 +42,8 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 
 ## Table of Contents
 
-- [🐿️ 🦆 Introduction to jods](https://jods.run/intro.md): **Your state is a plain object. Change it, and the page follows.**
-- [About jods](https://jods.run/about.md): History and motivation behind the jods library
+- [🐿️ 🦆 Introduction to jods](https://jods.run/intro.md): **jods keeps your page in step with your data.** Your data, or state, is a plain JavaScript object. Change it, and every component that shows it up...
+- [About jods](https://jods.run/about.md): Why jods exists, what it puts first, and where it came from
 - [Quickstart - Acorn Counter](https://jods.run/tutorials/quickstart.md): Build a reactive acorn counter with store, JodsElement, jods/html, and computed in 5-10 minutes
 - [Build an LLM Chat Portal](https://jods.run/tutorials/llm-portal.md): Build a ChatGPT-style portal with stores, static props, jods/list, mocked streaming, and persist in about 30 minutes
 - [📚 🐿️ 🦆 API Reference](https://jods.run/api-reference.md): jods provides a small but powerful API for state management.
@@ -72,7 +72,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [Benchmarks](https://jods.run/benchmarks.md): Reproducible runtime and bundle-size comparisons of **jods** against **Valtio** (closest peer: mutable deep proxies), with **Zustand** and **Preact...
 - [Bundle Size](https://jods.run/bundle-size.md): Measured gzipped sizes for every jods entry point, and how to mix and match subpath imports
 - [Comparison](https://jods.run/comparison.md): How jods compares to other state management and reactivity libraries
-- [What is a Dynamics System?](https://jods.run/dynamics-system.md): Understanding jods as a JavaScript Object Dynamics System
+- [What is a Dynamics System?](https://jods.run/dynamics-system.md): The one idea behind jods, in one example
 - [🌍 Localization (`jods/i18n`)](https://jods.run/i18n.md): Translate your app with an ordinary store: keep the language and the messages in it, and call `t()` while rendering. Formats use the browser's...
 - [Maintainer's Guide](https://jods.run/maintainers-guide.md): This guide outlines all the places that need to be updated when adding a new feature to jods.
 - [Migrating to 2.0](https://jods.run/migration-2.0.md): Breaking import-path changes and new features in jods 2.0

@@ -42,8 +42,8 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 
 ## Table of Contents
 
-- [🐿️ 🦆 Introducción a jods](https://jods.run/es/intro.md): **Tu estado es un objeto normal. Cámbialo y la página se actualiza.**
-- [Acerca de jods](https://jods.run/es/about.md): Historia y motivación detrás de la biblioteca jods
+- [🐿️ 🦆 Introducción a jods](https://jods.run/es/intro.md): **jods mantiene tu página al día con tus datos.** Tus datos, o estado, son un objeto normal de JavaScript. Cámbialo y se actualiza cada componente ...
+- [Acerca de jods](https://jods.run/es/about.md): Por qué existe jods, qué pone primero y de dónde viene
 - [Inicio rápido - Contador de bellotas](https://jods.run/es/tutorials/quickstart.md): Construye un contador reactivo de bellotas con store, JodsElement, jods/html y computed en 5-10 minutos
 - [Construye un portal de chat LLM](https://jods.run/es/tutorials/llm-portal.md): Construye un portal al estilo ChatGPT con stores, static props, jods/list, streaming simulado y persist en unos 30 minutos
 - [📚 🐿️ 🦆 Referencia de la API](https://jods.run/es/api-reference.md): jods proporciona una API pequeña pero potente para la gestión de estado.
@@ -72,7 +72,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [Benchmarks](https://jods.run/es/benchmarks.md): Comparaciones reproducibles de rendimiento en ejecución y de tamaño de bundle de **jods** frente a **Valtio** (el par más cercano: proxies profundo...
 - [Tamaño del bundle](https://jods.run/es/bundle-size.md): Tamaños gzip medidos para cada punto de entrada de jods, y cómo combinar importaciones por subruta
 - [Comparación](https://jods.run/es/comparison.md): Cómo se compara jods con otras bibliotecas de gestión de estado y reactividad
-- [¿Qué es un sistema de dinámicas?](https://jods.run/es/dynamics-system.md): Comprender jods como un JavaScript Object Dynamics System
+- [¿Qué es un sistema dinámico?](https://jods.run/es/dynamics-system.md): La única idea detrás de jods, en un ejemplo
 - [🌍 Localización (`jods/i18n`)](https://jods.run/es/i18n.md): Traduce tu aplicación con un store normal: guarda el idioma y los mensajes, y llama a `t()` al renderizar. Los formatos usan las APIs `Intl` del na...
 - [Guía del mantenedor](https://jods.run/es/maintainers-guide.md): Esta guía enumera todos los sitios que hay que actualizar al añadir una función nueva a jods.
 - [Migración a 2.0](https://jods.run/es/migration-2.0.md): Cambios incompatibles en las rutas de importación y nuevas funciones de jods 2.0
