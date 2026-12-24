@@ -1,0 +1,13 @@
+diff --git a/src/core/store/core.ts b/src/core/store/core.ts
+index f8c3f23..17b2eab 100644
+--- a/src/core/store/core.ts
++++ b/src/core/store/core.ts
+@@ -46,7 +46,7 @@ export function createStore<T extends StoreState>(
+     cbMap: new Map(), // cbMap: callbackToSubscriber
+     active: new Set(), // active: activeSubscriptions
+   };
+-  for (const signal of signals.values()) (signal[0] as any).sc = sc;
++  signals.forEach(([read]: any) => (read.sc = sc));
+ 
+   const target = { ...initialState };
+   // Hidden context brand for tree-shakeable json() (symbol get passthrough)
