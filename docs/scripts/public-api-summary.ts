@@ -161,16 +161,21 @@ export function buildPublicApiRootContent(): string {
     fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")
   ) as { exports?: Record<string, unknown> };
   const exportKeys = Object.keys(pkg.exports || {});
+  const { store, adds } = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, "bench/sizes.json"), "utf8")
+  ) as { store: number; adds: Record<string, number> };
+  const kB = (bytes: number) =>
+    bytes < 1000 ? `${bytes} B` : `${(bytes / 1000).toFixed(2)} kB`;
 
   const lines = [
-    "Optional modules are separate import paths so unused features add 0 bytes.",
-    "Web Components markup: use jods/html (3.12 kB gzip) by default. Use jods/h (398 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (1.99 kB gzip) for hand-written DOM.",
+    `Optional modules are separate import paths so unused features add 0 bytes. store is ${kB(store)} gzip. What a feature adds to it: https://jods.run/bundle-size`,
+    `Web Components markup: use jods/html (adds ${kB(adds["jods/html"])} gzip) by default. Use jods/h (adds ${kB(adds["jods/h"])} gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (adds ${kB(adds["jods/element"])} gzip) for hand-written DOM.`,
     "JodsElement.signal is a lazy connect-scoped AbortSignal. It aborts on disconnect and a reconnect gets a fresh signal. Read it in onconnect() or an event handler.",
     "JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.",
     "JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.",
     "Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed. Both return the subclass constructor (no-op if already registered).",
     "Optional static hydrate = true keeps existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it.",
-    "Optional keyed lists: import reconcileList from jods/list (554 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.",
+    `Optional keyed lists: import reconcileList from jods/list (adds ${kB(adds["jods/list"])} gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.`,
     "jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canBack, canForward, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).",
     "JodsElement supports plain-object static props for parent-to-child fields and observed attributes.",
     "Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compareMigrationSize } from "../compare.js";
+import { SIZE_LIMIT_REFERENCE } from "../size.js";
 
 describe("compare_migration_size", () => {
   it("returns gzip bytes, loc, deltas, and jods subpath sizes", () => {
@@ -13,11 +14,8 @@ describe("compare_migration_size", () => {
     expect(result.delta.loc).toBe(0);
     expect(result.jods.totalBytes).toBeGreaterThan(0);
     expect(result.jods.entries[0]?.formatted).toMatch(/kB|B/);
-    expect(result.jods.sizeLimit.entries.jods).toEqual(
-      expect.objectContaining({
-        storeBytes: 4953,
-        fullMainBytes: 6704,
-      })
+    expect(result.jods.sizeLimit.entries.jods).toBe(
+      SIZE_LIMIT_REFERENCE.entries.jods
     );
     expect(result.baseline).toBeNull();
   });

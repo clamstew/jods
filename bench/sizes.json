@@ -1,0 +1,78 @@
+{
+  "measured": "2026-12-24",
+  "version": "4.1.1",
+  "store": 4953,
+  "adds": {
+    "computed": 386,
+    "json": 830,
+    "onUpdate": 66,
+    "diff": 1322,
+    "jods/react": 197,
+    "jods/preact": 116,
+    "jods/react-router": 3626,
+    "jods/remix": 3598,
+    "jods/element": 1695,
+    "jods/html": 2892,
+    "jods/h": 260,
+    "jods/list": 389,
+    "jods/persist/local": 538,
+    "jods/persist/session": 539,
+    "jods/persist/indexeddb": 954,
+    "jods/persist": 3619,
+    "jods/persist/adapters": 289,
+    "jods/history": 2910,
+    "jods/batch": 833,
+    "jods/sync": 4587,
+    "jods/stream": 2272,
+    "jods/i18n": 468,
+    "jods/zod": 29
+  },
+  "apps": {
+    "store + jods/element": 6648,
+    "store + jods/element + jods/h": 6896,
+    "store + jods/element + jods/html": 9495,
+    "store + jods/react": 5150,
+    "store + jods/react + jods/persist + jods/history": 11563
+  },
+  "entries": {
+    "store": 4953,
+    "jods": 6726,
+    "jods/history": 3358,
+    "jods/persist": 4564,
+    "jods/persist/adapters": 1520,
+    "jods/persist/local": 745,
+    "jods/persist/session": 746,
+    "jods/persist/indexeddb": 1185,
+    "jods/sync": 5298,
+    "jods/stream": 3282,
+    "jods/element": 1995,
+    "jods/react": 10251,
+    "jods/preact": 9970,
+    "jods/react-router": 13016,
+    "jods/h": 398,
+    "jods/html": 3117,
+    "jods/list": 554,
+    "jods/batch": 1729,
+    "jods/i18n": 624,
+    "jods/remix": 12993,
+    "jods/zod": 100
+  },
+  "others": {
+    "valtio": {
+      "version": "2.3.2",
+      "size": 964
+    },
+    "zustand": {
+      "version": "5.1.0",
+      "size": 209
+    },
+    "@preact/signals-core": {
+      "version": "1.15.0",
+      "size": 1601
+    },
+    "@reduxjs/toolkit": {
+      "version": "2.17.0",
+      "size": 8982
+    }
+  }
+}

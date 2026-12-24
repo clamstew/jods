@@ -72,6 +72,7 @@ Verified against root `package.json` and `.github/workflows/ci.yml` / `bench.yml
 | All tests | `pnpm test` |
 | Coverage | `pnpm test:coverage` |
 | Size limits | `pnpm size` (after build) |
+| Measure all sizes and write them into the docs | `node scripts/sizes/write.mjs` (`--check` only lists what is out of date; needs `pnpm install` in `docs/` too) |
 | Benchmarks | `pnpm bench` (or `pnpm bench:runtime` / `pnpm bench:size`) |
 | Compare behaviour with `main` using random programs | `pnpm fuzz` (see `scripts/fuzz/README.md`) |
 | Docs build | `pnpm docs:build` |
@@ -109,6 +110,8 @@ CI enforces gzip budgets in `.size-limit.json`. Boundaries Clay set:
 | `jods/element` | **2 kB** |
 | `jods/list` | **600 B** |
 | `jods/i18n` | **1 kB** |
+
+Do not type a size into the docs. `node scripts/sizes/write.mjs` measures all of them, writes `bench/sizes.json`, and updates the Markdown pages by the rules in `scripts/sizes/pages.mjs`. Components and scripts read the JSON file. After a merge conflict in a size, take either side and run it again.
 
 **Bundle size should not keep growing.** Report size (and delta vs the PR base) when you touch a measured entry. Do not raise a configured limit only to make a check pass unless the maintainer has agreed. Growth under the limit should still be called out.
 

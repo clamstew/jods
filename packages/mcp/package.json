@@ -20,7 +20,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node ./scripts/chmod-bin.mjs",
+    "build": "tsc -p tsconfig.json && node ./scripts/finish-build.mjs",
     "type-check": "tsc -p tsconfig.json --noEmit --pretty false",
     "test": "vitest run",
     "start": "node dist/index.js"
