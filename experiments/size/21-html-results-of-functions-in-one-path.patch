@@ -1,0 +1,15 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..b337b1d 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -362,8 +362,8 @@ function flatten(v: unknown, out: unknown[]): void {
+   out.push(v);
+ }
+ 
+-function isHtmlResult(v: unknown): v is HtmlResult {
+-  return v instanceof Result;
++function isHtmlResult(v: any): v is HtmlResult {
++  return !!v?.[jodsRender];
+ }
+ 
+ /** Root `key` of an html result, or undefined when it has none. */
