@@ -140,11 +140,11 @@ export function pruneIdleTombstones(
 export function announce(
   sc: SubscriptionContext<any>, // sc: subscriptionContext
   key: string,
-  batching?: boolean,
   held?: Set<() => void> // held: other readers, from holdReaders()
 ): void {
   // A batch also leaves STORE_GEN to its single flush (#90).
-  if (batching) return queueStoreTrackersForKey(sc, key);
+  // bq: batchQueues; r: record, set while this store is batching.
+  if (sc.bq?.r) return queueStoreTrackersForKey(sc, key);
   bumpStoreGen(sc);
   notifySubscribersForProxySet(sc, key, held);
 }

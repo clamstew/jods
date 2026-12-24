@@ -25,7 +25,6 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
-import { isBatchingStore } from "../batch-hook";
 
 /** Slot in an object's nested signals for its list of keys. */
 const KEYS = /*#__PURE__*/ Symbol();
@@ -80,7 +79,7 @@ export function createProxyHandler<T extends StoreState>(
 
     // Own `._j` trackers stay off nested/root signals; in a batch this queues
     // them, so a foreign store's flush still reaches this store's subscribers.
-    announce(sc, rootKey, isBatchingStore(sc), held);
+    announce(sc, rootKey, held);
   }
 
   /**

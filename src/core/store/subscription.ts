@@ -41,6 +41,13 @@ export interface SubscriptionContext<T extends StoreState> {
   ow?: typeof openWave; // ow: for jods/batch, which cannot import it for free
   po?: T; // po: previous state object no subscriber has seen
   vw?: number; // vw: active subscribers that take (state, previous)
+  /** bq: batchQueues, while a batch is open: p, c as in signal.ts. */
+  bq?: {
+    p: Set<() => void>;
+    c: Set<() => void>;
+    r?: (key: string, value: any) => void; // r: record a write to a settable computed
+    u?: () => boolean; // u: undo, ends keepState()
+  };
   bd?: () => void; // bd: batchDetach, copies earlier state before a nested write
   sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
   globals: Set<Subscriber<T>>; // globals: allSubscribers

@@ -1,5 +1,4 @@
 import { StoreState } from "../types";
-import { isBatchingStore } from "../../batch-hook";
 import { holdReaders } from "../signal";
 import {
   ExtendedProxyContext,
@@ -28,7 +27,7 @@ export function deletePropertyTrap<T extends StoreState>(
     read.subscribers.forEach((cb: any) => cb.tk?.add(read)); // tk: tombstones held
     bumpKeys(sc.ks); // ks: keysSignal
   });
-  announce(sc, key, isBatchingStore(sc), held);
+  announce(sc, key, held);
   // A subscriber may have added the key again by now.
   if (read.__del) pruneIdleTombstones(sc, read.__del); // __del: tombstone, [key]
   return true;
