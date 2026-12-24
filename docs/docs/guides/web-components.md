@@ -126,13 +126,15 @@ Plain values, like `size` or a label, are props too. The parent changes them, an
 class TodoEdit extends JodsElement {
   static props = { todo: null };
   draft = store({ text: "" });
-
-  onconnect() {
-    this.draft.text = this.todo.text;
-  }
+  copied = null;
 
   render({ todo }) {
     const { draft } = this;
+    // Another todo: start a new draft.
+    if (this.copied !== todo) {
+      this.copied = todo;
+      draft.text = todo.text;
+    }
     return html`
       <input
         .value=${draft.text}
@@ -144,7 +146,10 @@ class TodoEdit extends JodsElement {
     `;
   }
 }
+TodoEdit.define("todo-edit");
 ```
+
+In a list, give each row a `key`, so a draft stays with its row.
 
 ## Lists and inputs {#lists-and-inputs}
 

@@ -5,7 +5,12 @@ import { store } from "../../index";
 
 // "Do props go into state?" in docs/docs/guides/web-components.md
 it("a prop from the store is shared, and a draft is not", async () => {
-  const list = store({ todos: [{ text: "Nap", done: false }] });
+  const list = store({
+    todos: [
+      { text: "Nap", done: false },
+      { text: "Eat", done: false },
+    ],
+  });
   class TodoRow extends JodsElement {
     static props = { todo: null as any };
     render({ todo }: any) {
@@ -20,21 +25,21 @@ it("a prop from the store is shared, and a draft is not", async () => {
   class TodoEdit extends JodsElement {
     static props = { todo: null as any };
     draft = store({ text: "" });
-
-    onconnect() {
-      this.draft.text = (this as any).todo.text;
-    }
+    copied: unknown = null;
 
     render({ todo }: any) {
       const { draft } = this;
+      // Another todo: start a new draft.
+      if (this.copied !== todo) {
+        this.copied = todo;
+        draft.text = todo.text;
+      }
       return html`
         <input
           .value=${draft.text}
           @input=${(e: any) => (draft.text = e.target.value)}
         />
-        <button @click=${() => (todo.text = draft.text)}>
-          Save
-        </button>
+        <button @click=${() => (todo.text = draft.text)}>Save</button>
       `;
     }
   }
@@ -58,5 +63,15 @@ it("a prop from the store is shared, and a draft is not", async () => {
   edit.querySelector("button").click();
   await Promise.resolve();
   expect(row.textContent).toContain("✅ Sleep");
+
+  // Another todo while a draft is open: the draft must not be saved into it.
+  input.value = "Lost";
+  input.dispatchEvent(new Event("input"));
+  await Promise.resolve();
+  edit.todo = list.todos[1];
+  await Promise.resolve();
+  expect(input.value).toBe("Eat");
+  edit.querySelector("button").click();
+  expect(list.todos.map((todo) => todo.text)).toEqual(["Sleep", "Eat"]);
   root.remove();
 });

@@ -126,13 +126,15 @@ Les valeurs simples, comme `size` ou un libellé, sont aussi des props. Le paren
 class TodoEdit extends JodsElement {
   static props = { todo: null };
   draft = store({ text: "" });
-
-  onconnect() {
-    this.draft.text = this.todo.text;
-  }
+  copied = null;
 
   render({ todo }) {
     const { draft } = this;
+    // Another todo: start a new draft.
+    if (this.copied !== todo) {
+      this.copied = todo;
+      draft.text = todo.text;
+    }
     return html`
       <input
         .value=${draft.text}
@@ -144,7 +146,10 @@ class TodoEdit extends JodsElement {
     `;
   }
 }
+TodoEdit.define("todo-edit");
 ```
+
+Dans une liste, donnez une `key` à chaque ligne : le brouillon reste ainsi avec elle.
 
 ## Listes et inputs {#lists-and-inputs}
 

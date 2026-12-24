@@ -126,13 +126,15 @@ Los valores simples, como `size` o una etiqueta, también son props. El padre lo
 class TodoEdit extends JodsElement {
   static props = { todo: null };
   draft = store({ text: "" });
-
-  onconnect() {
-    this.draft.text = this.todo.text;
-  }
+  copied = null;
 
   render({ todo }) {
     const { draft } = this;
+    // Another todo: start a new draft.
+    if (this.copied !== todo) {
+      this.copied = todo;
+      draft.text = todo.text;
+    }
     return html`
       <input
         .value=${draft.text}
@@ -144,7 +146,10 @@ class TodoEdit extends JodsElement {
     `;
   }
 }
+TodoEdit.define("todo-edit");
 ```
+
+En una lista, pon un `key` a cada fila para que el borrador se quede con ella.
 
 ## Listas e inputs {#lists-and-inputs}
 
