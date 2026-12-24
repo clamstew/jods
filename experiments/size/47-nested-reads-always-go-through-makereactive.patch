@@ -1,0 +1,12 @@
+diff --git a/src/core/store/proxy.ts b/src/core/store/proxy.ts
+index bb70c20..3a5c4e8 100644
+--- a/src/core/store/proxy.ts
++++ b/src/core/store/proxy.ts
+@@ -207,7 +207,6 @@ export function createProxyHandler<T extends StoreState>(
+           return isComputed(value) ? (value as any).call(sc.proxy) : value;
+         const key = String(prop);
+         return (
+-          seenProxy(value, key, node.p) ||
+           makeReactiveImpl(
+             value,
+             () => {
