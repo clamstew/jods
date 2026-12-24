@@ -1,6 +1,6 @@
 # LLM Portal
 
-Tier 2 tutorial example for jods. ChatGPT-style shell with mocked streaming replies, keyed lists, static props, and local persistence.
+Tier 2 tutorial example for jods. ChatGPT-style shell with mocked streaming replies, keyed lists, and saving in the browser.
 
 ## Run locally
 

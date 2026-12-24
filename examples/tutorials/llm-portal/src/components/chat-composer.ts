@@ -1,63 +1,34 @@
 // src/components/chat-composer.ts
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
+import { html } from "jods/html";
 import { chat, sendPrompt } from "../stores/chat";
 
 class ChatComposer extends JodsElement {
-
-  declare textarea: HTMLTextAreaElement;
-  declare sendBtn: HTMLButtonElement;
-
-  build(root: ParentNode) {
-    this.textarea = h("textarea", {
-      class: "composer-input",
-      rows: "3",
-      placeholder: "Ask the mock assistant...",
-      oninput: () => {
-        chat.draft = this.textarea.value;
-      },
-      onkeydown: (event: KeyboardEvent) => {
-        if (event.key === "Enter" && !event.shiftKey) {
-          event.preventDefault();
-          void sendPrompt(chat.draft);
-        }
-      },
-    });
-
-    this.sendBtn = h(
-      "button",
-      {
-        type: "button",
-        class: "composer-send",
-        onclick: () => {
-          void sendPrompt(chat.draft);
-        },
-      },
-      "Send"
-    );
-
-    root.append(
-      h(
-        "form",
-        {
-          class: "composer",
-          onsubmit: (event: Event) => {
-            event.preventDefault();
-            void sendPrompt(chat.draft);
-          },
-        },
-        this.textarea,
-        this.sendBtn
-      )
-    );
+  send(event: Event) {
+    event.preventDefault();
+    sendPrompt(chat.draft);
   }
 
   render() {
-    if (this.textarea.value !== chat.draft) {
-      this.textarea.value = chat.draft;
-    }
-    this.sendBtn.disabled = chat.generating || !chat.draft.trim();
-    this.sendBtn.textContent = chat.generating ? "Thinking..." : "Send";
+    return html`
+      <form class="composer" @submit=${(event: Event) => this.send(event)}>
+        <textarea
+          class="composer-input"
+          rows="3"
+          placeholder="Ask the mock assistant..."
+          .value=${chat.draft}
+          @input=${(event: Event) => {
+            chat.draft = (event.target as HTMLTextAreaElement).value;
+          }}
+          @keydown=${(event: KeyboardEvent) => {
+            if (event.key === "Enter" && !event.shiftKey) this.send(event);
+          }}
+        ></textarea>
+        <button class="composer-send" ?disabled=${chat.generating || !chat.draft.trim()}>
+          ${chat.generating ? "Thinking..." : "Send"}
+        </button>
+      </form>
+    `;
   }
 }
 

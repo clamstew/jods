@@ -1,60 +1,23 @@
 // src/components/thread-row.ts
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
-import { deleteThread, selectThread } from "../stores/chat";
+import { html } from "jods/html";
+import { chat, deleteThread, selectThread, type ChatThread } from "../stores/chat";
 
 class ThreadRow extends JodsElement {
-  static props = {
-    threadId: "",
-    title: "",
-    active: false,
-    messageCount: 0,
-  };
+  static props = { thread: null as ChatThread | null };
 
-  declare threadId: string;
-  declare title: string;
-  declare active: boolean;
-  declare messageCount: number;
-
-  declare titleEl: HTMLElement;
-  declare metaEl: HTMLElement;
-
-  build(root: ParentNode) {
-    this.titleEl = h("strong", { class: "thread-title" });
-    this.metaEl = h("span", { class: "thread-meta" });
-
-    const open = h(
-      "button",
-      {
-        type: "button",
-        class: "thread-open",
-        onclick: () => selectThread(this.threadId),
-      },
-      this.titleEl,
-      this.metaEl
-    );
-
-    const remove = h(
-      "button",
-      {
-        type: "button",
-        class: "thread-delete",
-        onclick: (event: Event) => {
-          event.stopPropagation();
-          deleteThread(this.threadId);
-        },
-      },
-      "Delete"
-    );
-
-    root.append(h("div", { class: "thread-row" }, open, remove));
-  }
-
-  render() {
-    const row = this.root.querySelector(".thread-row") as HTMLElement | null;
-    row?.classList.toggle("is-active", this.active);
-    this.titleEl.textContent = this.title || "Untitled";
-    this.metaEl.textContent = `${this.messageCount} messages`;
+  render({ thread }: typeof ThreadRow.props) {
+    if (!thread) return null;
+    const { id, title, messages } = thread;
+    return html`
+      <div class=${id === chat.activeThreadId ? "thread-row is-active" : "thread-row"}>
+        <button class="thread-open" @click=${() => selectThread(id)}>
+          <strong class="thread-title">${title}</strong>
+          <span class="thread-meta">${messages.length} messages</span>
+        </button>
+        <button class="thread-delete" @click=${() => deleteThread(id)}>Delete</button>
+      </div>
+    `;
   }
 }
 
