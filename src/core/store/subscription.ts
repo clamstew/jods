@@ -11,7 +11,6 @@ import {
   queuePendingCallback,
 } from "./signal";
 import { subscriberBag, installBag } from "./subscriber-bag";
-import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl, snapshotForSubscriber } from "./state";
 import { pruneIdleTombstones } from "./traps/helpers";
 import {
@@ -380,102 +379,85 @@ export const subscribe_impl = <T extends StoreState>(
   return unsubscribe;
 };
 
+/**
+ * Tell everyone about one change: first the other readers, then the subscribers
+ * whose reads `concerns` accepts and those that want every change. Every one
+ * runs. The first error is thrown after that.
+ */
+export function deliver<T extends StoreState>(
+  context: SubscriptionContext<T>,
+  current: T,
+  previous: T,
+  concerns: (deps: Set<string>) => boolean,
+  held?: Set<() => void>, // held: other readers, from holdReaders()
+): void {
+  // Without subscribers, a computed of another store can still need its flush.
+  const close = context.active.size && openWave(context, current, previous);
+  let firstError: unknown;
+  try {
+    firstError = callReaders(held);
+    // The first subscriber needs no Set: most waves only have one.
+    let first: Subscriber<T> | undefined;
+    let notified: Set<Subscriber<T>> | undefined;
+    const notifyOne = (sub: Subscriber<T>) => {
+      if (sub === first || notified?.has(sub) || !context.active.has(sub))
+        return;
+      if (first) (notified ||= new Set()).add(sub);
+      else first = sub;
+      try {
+        // An element that is drawing has no callback: it is called itself.
+        ((context.cbs.get(sub) || sub) as any)(current, previous);
+      } catch (e) {
+        firstError ??= e;
+      }
+    };
+    if (close) {
+      context.sd.forEach((deps, sub) => {
+        if (concerns(deps)) notifyOne(sub);
+      });
+      context.globals.forEach(notifyOne);
+    }
+
+    const error = flushPendingComputedSubscribers();
+    firstError ??= error;
+  } finally {
+    if (close) close();
+  }
+  if (firstError !== undefined) throw firstError;
+}
+
 export const notifySubscribersForProxySet = <T extends StoreState>(
   context: SubscriptionContext<T>,
   changedKey: string,
   held?: Set<() => void>, // held: other readers, from holdReaders()
 ) => {
-  // Every subscriber runs. The first error is thrown after that.
-  let firstError: unknown;
-  if (context[STORE_QUIET]) firstError = callReaders(held);
-  else {
-    const previous = context.pb.value;
-    const read = context.signals.get(changedKey)?.[0] as any;
-    const unseen = isUnseen(context);
-    let current: T;
-    // `po` marks a base that no subscriber has seen, so it can be updated in
-    // place. Otherwise every write would copy every root key.
-    const value = read?.();
-    if (unseen && context.po === previous)
-      (current = previous as any)[changedKey] = value;
-    else current = { ...(previous as object), [changedKey]: value } as T;
-    if (read?.__del) delete (current as any)[changedKey]; // __del: deleted tombstone
-    // Missing only when jods/history threw while the key was being added.
-    for (const k of context.ck)
-      if (!(k in current)) (current as any)[k] = context.signals.get(k)![0]();
-
-    // Advance pb before anyone runs, so a write they make builds on it. Keep
-    // the stored base private from subscribers (#88).
-    context.pb.value = current;
-    if (unseen) context.po = current;
-
-    // No local subscribers — still flush cross-store computed trackers flagged
-    // during this write (shared pending set).
-    if (!context.active.size) {
-      firstError = callReaders(held);
-      const error = flushPendingComputedSubscribers();
-      firstError ??= error;
-    } else {
-      const delivered = unseen ? current : ({ ...(current as object) } as T);
-      const close = openWave(context, delivered, previous);
-
-      try {
-        firstError = callReaders(held);
-        // The first subscriber needs no Set: most waves only have one.
-        let first: Subscriber<T> | undefined;
-        let notified: Set<Subscriber<T>> | undefined;
-        const notifyOne = (sub: Subscriber<T>) => {
-          if (sub === first || notified?.has(sub) || !context.active.has(sub))
-            return;
-
-          if (
-            process.env.NODE_ENV !== "production" &&
-            activeTestHooks?.filterSubscriberNotification
-          ) {
-            const hookDecision = activeTestHooks.filterSubscriberNotification(
-              sub,
-              {
-                key: changedKey,
-                currentState: delivered,
-                previousState: previous,
-                isGlobal: context.globals.has(sub),
-                deps: context.sd.get(sub),
-              },
-              {
-                isTestSubscriber: () => false,
-                getTestDependencies: (s) => {
-                  const sd = context.sd.get(s);
-                  return sd ? Array.from(sd) : undefined;
-                },
-                StoreTestModeEnum: null,
-              },
-            );
-            if (hookDecision.skip) return;
-          }
-
-          if (first) (notified ||= new Set()).add(sub);
-          else first = sub;
-          const callback = context.cbs.get(sub);
-          try {
-            ((callback || sub) as any)(delivered, previous);
-          } catch (e) {
-            firstError ??= e;
-          }
-        };
-
-        context.sd.forEach((deps, sub) => {
-          if (deps.has(changedKey)) notifyOne(sub);
-        });
-        context.globals.forEach(notifyOne);
-
-        const error = flushPendingComputedSubscribers();
-        firstError ??= error;
-      } finally {
-        close();
-      }
-    }
+  if (context[STORE_QUIET]) {
+    const error = callReaders(held);
+    if (error !== undefined) throw error;
+    return;
   }
-  if (firstError !== undefined) throw firstError;
+  const previous = context.pb.value;
+  const read = context.signals.get(changedKey)?.[0] as any;
+  const unseen = isUnseen(context);
+  let current: T;
+  // `po` marks a base that no subscriber has seen, so it can be updated in
+  // place. Otherwise every write would copy every root key.
+  const value = read?.();
+  if (unseen && context.po === previous)
+    (current = previous as any)[changedKey] = value;
+  else current = { ...(previous as object), [changedKey]: value } as T;
+  if (read?.__del) delete (current as any)[changedKey]; // __del: deleted tombstone
+  // Missing only when jods/history threw while the key was being added.
+  for (const k of context.ck)
+    if (!(k in current)) (current as any)[k] = context.signals.get(k)![0]();
+
+  // Advance pb before anyone runs, so a write they make builds on it. Keep
+  // the stored base private from subscribers (#88).
+  context.pb.value = current;
+  if (unseen) context.po = current;
+  else if (context.active.size) current = { ...current };
+
+  deliver(context, current, previous, (deps) => deps.has(changedKey), held);
 };
 
 /**
