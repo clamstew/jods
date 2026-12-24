@@ -39,6 +39,7 @@ interface PathStep {
 interface NestedNode {
   x: any; // x: proxy
   p?: PathStep; // p: path of the last read
+  q?: Set<string>; // q: root keys it was read under, when more than one
 }
 
 const stepTo = (k: string, u?: PathStep): PathStep => ({ k, u, r: u ? u.r : k });
@@ -64,8 +65,10 @@ export function createProxyHandler<T extends StoreState>(
    */
   function notifyRootKeySubscribers(
     rootKey: string,
-    held?: Set<() => void>
+    held?: Set<() => void>,
+    others?: Set<string>
   ): void {
+    if (others) for (const other of others) if (other !== rootKey && sc.signals.has(other)) notifyRootKeySubscribers(other);
     // Whole-store readers (getState/toJSON/json) sit on every root signal.
     const rootSubs = (sc.signals.get(rootKey)?.[0] as any)?.subscribers;
     if (rootSubs) for (const cb of rootSubs) if ((cb as any).__g) cb(); // __g: global dependency flag
@@ -90,8 +93,10 @@ export function createProxyHandler<T extends StoreState>(
     const node = nodes.get(value);
     if (!node) return;
     const step = node.p;
-    if (!step || step.k !== key || step.u !== up)
+    if (!step || step.k !== key || step.u !== up) {
       node.p = stepTo(key, up);
+      if (step && step.r !== node.p.r) (node.q ||= new Set([step.r])).add(node.p.r);
+    }
     return node.x;
   }
 
@@ -205,7 +210,7 @@ export function createProxyHandler<T extends StoreState>(
               bumpKeys(nestedSignals?.get(KEYS));
               if (!step?.u) notifyParent?.();
             });
-            notifyRootKeySubscribers(step!.r, held);
+            notifyRootKeySubscribers(step!.r, held, node.q);
             return result;
           };
         }
@@ -284,7 +289,8 @@ export function createProxyHandler<T extends StoreState>(
           // No nested signals: nothing observes this object directly
           notifyRootKeySubscribers(
             node.p!.r,
-            nestedSignals && holdReaders(writeSignals)
+            nestedSignals && holdReaders(writeSignals),
+            node.q
           );
         }
         return true;
@@ -307,7 +313,7 @@ export function createProxyHandler<T extends StoreState>(
               }
               bumpKeys(nestedSignals!.get(KEYS));
             });
-          notifyRootKeySubscribers(node.p!.r, held);
+          notifyRootKeySubscribers(node.p!.r, held, node.q);
         }
         return true;
       },
