@@ -28,8 +28,7 @@
   </picture>
 </div>
 
-> [!WARNING]
-> **Use version 4, not 3.4 or older.** In older versions, `sync` can send keys you marked as private, and `persist` can lose an edit. [Details](https://github.com/clamstew/jods/issues/340)
+> ⚠️ **Use version 4, not 3.4 or older.** In older versions, `sync` can send keys you marked as private, and opening a second tab can make `persist` lose an edit. [Details](https://github.com/clamstew/jods/issues/340)
 >
 > jods is young and largely written by AI agents.
 
@@ -167,7 +166,7 @@ See [Using jods with Web Components](https://jods.run/guides/web-components).
 
 Import only what you use. Each row is a separate import.
 
-Sizes are minified and gzipped, and do not include `react`, `preact`, `react-router`, `@remix-run/*` or `zod`. Run `pnpm build && pnpm size` to measure them yourself.
+Sizes are minified and gzipped, and do not include `react`, `preact`, `react-router`, `@remix-run/*` or `zod`. To measure them yourself, clone the repository and run `pnpm install && pnpm build && pnpm size`.
 
 Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jods.run/api-reference).
 
@@ -265,7 +264,7 @@ Browse docs source on GitHub: [`docs/docs`](https://github.com/clamstew/jods/tre
 
 Local stdio MCP server for agents that write jods apps. It reads installed declarations and `dist/` files. It is a separate package, so it is never part of your app.
 
-It is not on npm yet. Build it from this repo:
+Build it from the repository:
 
 ```bash
 git clone https://github.com/clamstew/jods && cd jods && pnpm install && pnpm build
