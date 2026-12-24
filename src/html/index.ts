@@ -14,7 +14,9 @@ const jodsRender: unique symbol = Symbol.for("jods.render") as never;
  * `(event) => (state.draft = event.target.value)`, `(event) => event.key`.
  */
 export type HtmlValue =
-  | ((event: Event & { [key: string]: any; target: any; currentTarget: any }) => unknown)
+  | ((
+      event: Event & { [key: string]: any; target: any; currentTarget: any },
+    ) => unknown)
   // The rest is `unknown`, spelled so that it keeps the type of `event`.
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   | {}
@@ -36,15 +38,25 @@ export type HtmlResult = {
 class Result {
   constructor(
     readonly strings: TemplateStringsArray,
-    readonly values: readonly unknown[]
+    readonly values: readonly unknown[],
   ) {}
   [jodsRender](root: ParentNode): void {
     render(root, this);
   }
 }
 
+// Experiment for #447. Without process.env.IDEA this file is main's.
+//  "a1": typed text stays until the bound value changes (`.value=` / `.checked=`)
+//  "a2": typed text stays until the store has it, or the form is reset
+//  "c":  a function in the place of an attribute is called with the element
+//  "d":  `value=` / `?checked=` / `?selected=` also set the field when they change
+//  "k":  a changed `key=` replaces its element, wherever it is written. "dk": "d" and "k"
+//  "e":  as "d", but only while the field still shows the store's last value. "ek": "e" and "k"
+//  "r":  only the part of "k" for the first element of what render() returns
+const IDEA = process.env.IDEA;
+
 type AttrPart = {
-  t: 1 | 2 | 3 | 4; // t: part kind (attribute, boolean, property, event)
+  t: 1 | 2 | 3 | 4 | 5; // t: part kind (attribute, boolean, property, event, function)
   i: number; // i: template value index
   name: string;
   el: number; // el: element index
@@ -78,6 +90,8 @@ type PartInst = {
   i: number; // i: template value index
   c: AttrPart; // c: compiled part (name, holes, strs, whole)
   prev: unknown;
+  own?: boolean; // own: nobody listens to this field, so typed text is the only copy
+  typed?: boolean;
   el?: Element; // el: bound element (attribute, property, event parts)
   handler: EventListener | null;
   handleEvent: (e: Event) => void;
@@ -91,6 +105,7 @@ type Inst = {
   nodes: Node[];
   parts: PartInst[];
   key?: unknown;
+  proto?: Proto; // proto: to make a keyed element again
   tops?: Map<Node, PartInst>; // tops: start marker to part, for holes at the root
 };
 
@@ -107,8 +122,7 @@ const fragNodes = new WeakMap<Node, Node[]>();
 const homes = new WeakMap<Node, Slot>(); // homes: slot that last placed an app's own node
 const busy = new Map<ParentNode, HtmlResult | undefined>(); // busy: containers in a render, and what to draw after it
 
-const isSkip = (v: unknown) =>
-  v == null || v === true || v === false;
+const isSkip = (v: unknown) => v == null || v === true || v === false;
 
 /** Parse static markup + drop zones once per call-site strings. */
 function compile(strings: TemplateStringsArray): Compiled {
@@ -135,10 +149,13 @@ function compile(strings: TemplateStringsArray): Compiled {
       // `key=${id}` on the template's first element is identity, not markup.
       key = holes[0];
     } else {
-      if (!attrName) throw new TypeError("html: a value cannot be an attribute name");
+      if (!attrName && IDEA !== "c")
+        throw new TypeError("html: a value cannot be an attribute name");
       mark = " " + MARK + '="' + tags + '"';
       // 1 attribute, 2 boolean (?), 3 property (.), 4 event (@)
-      const t = ("?.@".indexOf(attrName[0]) + 2) as 1 | 2 | 3 | 4;
+      const t = (
+        IDEA === "c" && !attrName ? 5 : "?.@".indexOf(attrName[0]) + 2
+      ) as 1 | 2 | 3 | 4 | 5;
       parts.push({
         t,
         i: holes[0],
@@ -159,6 +176,8 @@ function compile(strings: TemplateStringsArray): Compiled {
     if (s) {
       // The hole in front of this string. In a comment it is ignored.
       if (st > 1) {
+        const bare = IDEA === "c" && st < 4;
+        if (bare && attrName) finishAttr();
         if (st < 6) st = 5;
         holes.push(s - 1);
         strs.push("");
@@ -176,7 +195,8 @@ function compile(strings: TemplateStringsArray): Compiled {
         if (until) {
           if (markup.slice(-until.length).toLowerCase() === until) until = "";
         } else if (c === "<") {
-          if (/[!?]/.test(next)) until = str.startsWith("!--", i + 1) ? "-->" : ">";
+          if (/[!?]/.test(next))
+            until = str.startsWith("!--", i + 1) ? "-->" : ">";
           else if (/[a-z/]/i.test(next)) {
             st = 1;
             tag = "";
@@ -193,7 +213,8 @@ function compile(strings: TemplateStringsArray): Compiled {
         mark = "";
         st = +(c === "/");
         if (st) tag = "";
-        else if (/^(textarea|title|style|script)$/i.test(tag)) until = "</" + tag.toLowerCase() + ">";
+        else if (/^(textarea|title|style|script)$/i.test(tag))
+          until = "</" + tag.toLowerCase() + ">";
       } else if (st < 2) {
         markup += c;
         if (space && tag[0] !== "/") {
@@ -234,11 +255,7 @@ function getCompiled(strings: TemplateStringsArray): Compiled {
 
 function isSvgContext(node: Node | null | undefined): boolean {
   const el = node as Element;
-  return (
-    !!el &&
-    el.namespaceURI === SVG_NS &&
-    el.localName !== "foreignObject"
-  );
+  return !!el && el.namespaceURI === SVG_NS && el.localName !== "foreignObject";
 }
 
 /** A parsed call site: the node to clone and where each part's nodes sit. */
@@ -303,7 +320,7 @@ function parse(c: Compiled, svg: boolean): Proto {
 function mountInst(
   result: HtmlResult,
   svg: boolean,
-  insert: (nodes: Node[], inst: Inst) => void
+  insert: (nodes: Node[], inst: Inst) => void,
 ): Inst {
   const c = getCompiled(result.strings);
   const cache = c.tpl || (c.tpl = []);
@@ -338,6 +355,7 @@ function mountInst(
     }
   }
   const inst: Inst = { strings: result.strings, nodes, parts, tops };
+  if (IDEA === "k" || IDEA === "dk" || IDEA === "ek") inst.proto = proto;
   const early = (c.e ??= /<\w+-/.test(c.markup));
   if (early) {
     // Upgrade after the nodes are found: an element may add children of its
@@ -351,7 +369,10 @@ function mountInst(
   }
   // An SVG template may be parsed inside an <svg>, which stays behind. Its
   // children are read now: a hole at the root may have added some.
-  insert((early ? (svg ? Array.from(root.childNodes) : [root]) : nodes) as Node[], inst);
+  insert(
+    (early ? (svg ? Array.from(root.childNodes) : [root]) : nodes) as Node[],
+    inst,
+  );
   if (!early) commitInst(inst, result.values);
   return inst;
 }
@@ -426,14 +447,20 @@ function commitChild(part: PartInst, value: unknown): void {
     if (
       unused.has(slot) &&
       (slot.k === 2
-        ? isHtmlResult(item) && slot.inst.strings === item.strings && (key != null || slot.inst.key == null)
-        : slot.k ? slot.n === item : !(isNode(item) || isHtmlResult(item)))
+        ? isHtmlResult(item) &&
+          slot.inst.strings === item.strings &&
+          (key != null || slot.inst.key == null)
+        : slot.k
+          ? slot.n === item
+          : !(isNode(item) || isHtmlResult(item)))
     ) {
       unused.delete(slot);
       return slot;
     }
   });
-  unused.forEach((slot) => eachNode(slot, (node) => (node as ChildNode).remove()));
+  unused.forEach((slot) =>
+    eachNode(slot, (node) => (node as ChildNode).remove()),
+  );
 
   const next = items.map((item, i): Slot => {
     let slot = match[i];
@@ -457,8 +484,11 @@ function commitChild(part: PartInst, value: unknown): void {
   // moveBefore() keeps focus, iframes and animations. Safari does not have it (#357).
   const moves = "moveBefore" in parent;
   const move = (node: Node, before: Node | null) =>
-    (parent as any)[moves && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, before);
-  const holdsFocus = (node: Node) => !moves && node.contains((parent.getRootNode() as Document).activeElement);
+    (parent as any)[
+      moves && node.parentNode === parent ? "moveBefore" : "insertBefore"
+    ](node, before);
+  const holdsFocus = (node: Node) =>
+    !moves && node.contains((parent.getRootNode() as Document).activeElement);
   const nodes: Node[] = [];
   next.forEach((slot) => eachNode(slot, (node) => nodes.push(node)));
   nodes.forEach((node, i) => {
@@ -470,8 +500,16 @@ function commitChild(part: PartInst, value: unknown): void {
       const typing = holdsFocus(node);
       const front: Node[] = [];
       let n = cursor;
-      for (; n && n !== end && n !== node && (typing || !front[0]); n = n.nextSibling) front.push(n);
-      if (n === node && (typing || (nodes[i + 1] !== cursor && !holdsFocus(cursor!)))) {
+      for (
+        ;
+        n && n !== end && n !== node && (typing || !front[0]);
+        n = n.nextSibling
+      )
+        front.push(n);
+      if (
+        n === node &&
+        (typing || (nodes[i + 1] !== cursor && !holdsFocus(cursor!)))
+      ) {
         const to = typing ? node.nextSibling : end;
         front.forEach((other) => move(other, to));
         // A move can run a component's code, which can remove this node.
@@ -496,7 +534,9 @@ function onEvent(this: PartInst, e: Event): void {
   if (
     by !== undefined &&
     e.target == this.el &&
-    !["action", "method"].some((a) => this.el!.hasAttribute(a) || by?.hasAttribute("form" + a))
+    !["action", "method"].some(
+      (a) => this.el!.hasAttribute(a) || by?.hasAttribute("form" + a),
+    )
   )
     e.preventDefault();
   this.handler!.call(this.el, e);
@@ -529,23 +569,127 @@ function setValue(el: any, value: unknown): void {
     // Changed on both sides, as when an app adds spaces to a number: find each
     // letter, but only a few places ahead, so the caret does not run away.
     let to = 0;
-    for (let i = 0; i < at; i++) to += now.slice(to, to + 4).indexOf(old[i]) + 1 || 1;
+    for (let i = 0; i < at; i++)
+      to += now.slice(to, to + 4).indexOf(old[i]) + 1 || 1;
     return to;
   };
-  el.setSelectionRange?.(move(selectionStart), move(selectionEnd), selectionDirection);
+  el.setSelectionRange?.(
+    move(selectionStart),
+    move(selectionEnd),
+    selectionDirection,
+  );
+}
+
+const FIELD = /^(input|textarea|select)$/;
+/** A field with no listener for its changes on it or around it, in this template. */
+const isOwn = (inst: Inst, el: Element, name: string) =>
+  /^(value|checked)$/.test(name) &&
+  FIELD.test(el.localName) &&
+  !inst.parts.some(
+    (p) =>
+      p.t === 4 &&
+      /input|change|key|blur|focusout/.test(p.c.name) &&
+      p.el!.contains(el),
+  );
+
+/**
+ * Make the elements again whose `key` has changed, with their parts unset.
+ * They go into the page after the values, so a component has its props first.
+ */
+function swapKeyed(
+  inst: Inst,
+  values: readonly unknown[],
+): [Element, Element][] {
+  const swaps: [Element, Element][] = [];
+  for (const part of inst.parts) {
+    const old = part.el!;
+    if (
+      part.t !== 1 ||
+      part.c.name !== "key" ||
+      !part.c.whole ||
+      part.prev === NO_VAL ||
+      part.prev === values[part.i] ||
+      !old
+    )
+      continue;
+    const { root, at, n } = inst.proto!;
+    const copy = root.cloneNode(true);
+    const w = walkFrom(copy);
+    const found: Node[] = [];
+    for (let i = 0; i < n; i++) found.push(w.nextNode()!);
+    const el = found[at[inst.parts.indexOf(part) * 2]] as Element;
+    el.remove();
+    document.adoptNode?.(el);
+    customElements.upgrade(el);
+    inst.parts.forEach((p, i) => {
+      if (!old.contains(p.el!)) return;
+      p.el = found[at[i * 2]] as Element;
+      p.start = found[at[i * 2]] as Comment;
+      p.end = found[at[i * 2 + 1]] as Comment;
+      p.prev = NO_VAL;
+      p.slots = [];
+      p.handler = null;
+    });
+    inst.nodes = inst.nodes.map((node) => (node === old ? el : node));
+    swaps.push([old, el]);
+  }
+  return swaps;
 }
 
 function commitInst(inst: Inst, values: readonly unknown[]): void {
+  const swaps =
+    IDEA === "k" || IDEA === "dk" || IDEA === "ek"
+      ? swapKeyed(inst, values)
+      : [];
   // Properties go last: `.value` of a <select> needs its options.
   for (let late = 0; late < 2; late++) {
     for (const part of inst.parts) {
       const { t, c } = part;
       const el = part.el as any;
-      if (+(t === 3) !== late || (t && !el)) continue;
+      if (
+        +(
+          t === 3 ||
+          t === 5 ||
+          ((IDEA === "d" || IDEA === "dk" || IDEA === "e" || IDEA === "ek") &&
+            t === 1 &&
+            c.name === "value")
+        ) !== late ||
+        (t && !el)
+      )
+        continue;
+      if (IDEA === "c" && t === 5) {
+        (values[part.i] as (el: Element) => void)(el);
+        continue;
+      }
       const { name, strs } = c;
       const prev = part.prev as unknown[];
       let v = values[part.i];
-      if (late) {
+      if ((IDEA === "a1" || IDEA === "a2") && late) {
+        const first = part.prev === NO_VAL;
+        const same = part.prev === v;
+        part.prev = v;
+        if (first && (part.own = isOwn(inst, el, name))) {
+          el.addEventListener("input", () => (part.typed = true));
+          if (IDEA === "a2") {
+            const drop = (e: Event) => {
+              if (e.target === el.form) part.typed = false;
+            };
+            el.ownerDocument.addEventListener("reset", drop);
+          }
+        }
+        if (
+          part.typed &&
+          (IDEA === "a2"
+            ? el[name] !== (name === "value" ? String(v ?? "") : v)
+            : same)
+        )
+          continue;
+        part.typed = false;
+        // So that form.reset() goes back to the store's value.
+        if (part.own && name === "checked") el.defaultChecked = v;
+        else if (part.own && "defaultValue" in el) el.defaultValue = v ?? "";
+      }
+      if (late && t === 3) {
         if (el[name] !== v) {
           if (name === "value") setValue(el, v);
           else el[name] = v;
@@ -554,7 +698,10 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
         const all = c.holes.map((h) => values[h]);
         if (prev === NO_VAL || all.some((x, h) => x !== prev[h])) {
           part.prev = all;
-          el.setAttribute(name, strs.reduce((out, str, h) => out + attrText(all[h - 1]) + str));
+          el.setAttribute(
+            name,
+            strs.reduce((out, str, h) => out + attrText(all[h - 1]) + str),
+          );
         }
       } else if (prev !== v) {
         part.prev = v;
@@ -564,17 +711,37 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
           // new inline function each render costs no DOM call.
           const handler = typeof v === "function" ? (v as EventListener) : null;
           if (!handler !== !part.handler) {
-            el[handler ? "addEventListener" : "removeEventListener"](name, part);
+            el[handler ? "addEventListener" : "removeEventListener"](
+              name,
+              part,
+            );
           }
           part.handler = handler;
         } else {
           if (t === 2) v = !!v;
           if (v == null || v === false) el.removeAttribute(name);
           else el.setAttribute(name, v === true ? "" : String(v));
+          if (IDEA === "d" || IDEA === "dk" || IDEA === "e" || IDEA === "ek") {
+            if (
+              (IDEA === "e" || IDEA === "ek") &&
+              (prev as unknown) !== NO_VAL &&
+              (name === "value"
+                ? el.value !== String(prev ?? "")
+                : t === 2 && el[name] !== !!prev)
+            )
+              continue; // someone has typed here, and the store does not have it yet
+            if (name === "value" && FIELD.test(el.localName)) {
+              if (el.localName === "textarea") el.defaultValue = v ?? "";
+              if (el.value !== String(v ?? "")) setValue(el, v ?? "");
+            } else if (t === 2 && (name === "checked" || name === "selected"))
+              el[name] = v;
+          }
         }
       }
     }
   }
+  if (IDEA === "k" || IDEA === "dk" || IDEA === "ek")
+    for (const [old, el] of swaps) old.replaceWith(el);
 }
 
 /**
@@ -609,6 +776,8 @@ export function render(container: ParentNode, result: HtmlResult): void {
     const inst = views.get(container as Node);
     if (
       inst?.strings === result.strings &&
+      (!(IDEA === "k" || IDEA === "dk" || IDEA === "ek" || IDEA === "r") ||
+        inst.key === keyOf(result)) &&
       (inst.nodes.length
         ? inst.nodes.every((n) => n.parentNode === container)
         : !container.childNodes.length)
@@ -621,6 +790,8 @@ export function render(container: ParentNode, result: HtmlResult): void {
         if ((busy.get(container) || result).strings !== result.strings)
           return void views.delete(container);
         views.set(container as Node, made);
+        if (IDEA === "k" || IDEA === "dk" || IDEA === "ek" || IDEA === "r")
+          made.key = keyOf(result);
         container.replaceChildren(...nodes);
       });
   } finally {
