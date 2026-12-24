@@ -61,7 +61,7 @@ Las listas de claves también cuentan. A `Object.keys(app.user)`, a `"age" in ap
 ## Conviene saber
 
 - **Un valor en una variable es una copia.** Después de `const count = app.count`, `count` no cambia nunca. Lee `app.count` donde lo necesites. Un objeto, como `const user = app.user`, sí sigue conectado, hasta que pones otro objeto en su lugar.
-- **No cambies lo que lees.** Un callback de `onUpdate` que cambia una clave que también lee puede volver a ejecutarse sin fin, sobre todo después de `await`. Para un valor que depende de otros, usa `computed()`.
+- **No cambies lo que lees.** Un callback de `onUpdate` que cambia una clave que también lee se inicia otra vez a sí mismo. Después de un `await`, esto puede seguir sin fin. Para un valor que depende de otros, usa `computed()`.
 - **El objeto sigue siendo el mismo.** Después de `app.items.push(1)`, `app.items` es la misma lista. Para notar un cambio así, lee un valor como `app.items.length`.
 - **Lee antes de esperar.** Lo que un callback lee más tarde, por ejemplo después de `await` o en un temporizador, no se anota.
 - **Un error no detiene a los demás.** Si un callback lanza un error, los demás se ejecutan igual, y después el error llega a la línea que hizo el cambio.

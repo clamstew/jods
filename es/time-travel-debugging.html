@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.778e3bb9.css">
-<script src="/es/assets/js/runtime~main.6fc88f9c.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.106d147d.js" defer="defer"></script>
 <script src="/es/assets/js/main.5355e79f.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -45,10 +45,10 @@
 <li><strong>Los valores <code>computed()</code> se adaptan.</strong> Se vuelven a calcular con el estado restaurado.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="large-stores">Stores grandes<a href="#large-stores" class="hash-link" aria-label="Enlace directo al Stores grandes" title="Enlace directo al Stores grandes">​</a></h2>
-<p>Cada paso guarda el estado tal como era. Por defecto se conservan los últimos 50 pasos.</p>
+<p>Cada paso guarda el estado tal como era. Por defecto se conservan 50 estados. Uno de ellos es el actual, así que puedes volver 49 pasos.</p>
 <ul>
 <li>Pon lo que se puede deshacer en un store pequeño propio. Así, deshacer no toca lo demás, como un menú abierto.</li>
-<li>Con <code>maxEntries</code> eliges más o menos pasos.</li>
+<li>Con <code>maxEntries</code> eliges más o menos estados.</li>
 <li>Llama a <code>destroy()</code> cuando ya no necesites el historial.</li>
 </ul>
 <p>¿También usas <a href="/es/state-persistence"><code>persist</code></a>? Llama primero a <code>persist()</code> y después a <code>history()</code>. Si no, deshacer puede volver a antes de que se cargaran tus datos.</p>

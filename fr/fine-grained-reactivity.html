@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.96343670.css">
-<script src="/fr/assets/js/runtime~main.fa8066ca.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.be667040.js" defer="defer"></script>
 <script src="/fr/assets/js/main.5e7ae397.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -46,7 +46,7 @@
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="bon-à-savoir">Bon à savoir<a href="#bon-à-savoir" class="hash-link" aria-label="Lien direct vers Bon à savoir" title="Lien direct vers Bon à savoir">​</a></h2>
 <ul>
 <li><strong>Une valeur dans une variable est une copie.</strong> Après <code>const count = app.count</code>, <code>count</code> ne change jamais. Lisez <code>app.count</code> là où vous en avez besoin. Un objet, comme <code>const user = app.user</code>, reste connecté, jusqu&#x27;à ce que vous mettiez un autre objet à sa place.</li>
-<li><strong>Ne modifiez pas ce que vous lisez.</strong> Un callback de <code>onUpdate</code> qui modifie une clé qu&#x27;il lit aussi peut se relancer sans fin, surtout après <code>await</code>. Pour une valeur qui dépend d&#x27;autres valeurs, utilisez <code>computed()</code>.</li>
+<li><strong>Ne modifiez pas ce que vous lisez.</strong> Un callback de <code>onUpdate</code> qui modifie une clé qu&#x27;il lit aussi se relance lui-même. Après un <code>await</code>, cela peut continuer sans fin. Pour une valeur qui dépend d&#x27;autres valeurs, utilisez <code>computed()</code>.</li>
 <li><strong>L&#x27;objet reste le même.</strong> Après <code>app.items.push(1)</code>, <code>app.items</code> est toujours la même liste. Pour remarquer un tel changement, lisez une valeur comme <code>app.items.length</code>.</li>
 <li><strong>Lisez avant d&#x27;attendre.</strong> Ce qu&#x27;un callback lit plus tard, par exemple après <code>await</code> ou dans un minuteur, n&#x27;est pas noté.</li>
 <li><strong>Une erreur n&#x27;arrête pas les autres.</strong> Si un callback lève une erreur, tous les autres s&#x27;exécutent quand même, puis l&#x27;erreur arrive à la ligne qui a fait le changement.</li>

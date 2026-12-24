@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.778e3bb9.css">
-<script src="/es/assets/js/runtime~main.6fc88f9c.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.106d147d.js" defer="defer"></script>
 <script src="/es/assets/js/main.5355e79f.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -46,7 +46,7 @@
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="conviene-saber">Conviene saber<a href="#conviene-saber" class="hash-link" aria-label="Enlace directo al Conviene saber" title="Enlace directo al Conviene saber">​</a></h2>
 <ul>
 <li><strong>Un valor en una variable es una copia.</strong> Después de <code>const count = app.count</code>, <code>count</code> no cambia nunca. Lee <code>app.count</code> donde lo necesites. Un objeto, como <code>const user = app.user</code>, sí sigue conectado, hasta que pones otro objeto en su lugar.</li>
-<li><strong>No cambies lo que lees.</strong> Un callback de <code>onUpdate</code> que cambia una clave que también lee puede volver a ejecutarse sin fin, sobre todo después de <code>await</code>. Para un valor que depende de otros, usa <code>computed()</code>.</li>
+<li><strong>No cambies lo que lees.</strong> Un callback de <code>onUpdate</code> que cambia una clave que también lee se inicia otra vez a sí mismo. Después de un <code>await</code>, esto puede seguir sin fin. Para un valor que depende de otros, usa <code>computed()</code>.</li>
 <li><strong>El objeto sigue siendo el mismo.</strong> Después de <code>app.items.push(1)</code>, <code>app.items</code> es la misma lista. Para notar un cambio así, lee un valor como <code>app.items.length</code>.</li>
 <li><strong>Lee antes de esperar.</strong> Lo que un callback lee más tarde, por ejemplo después de <code>await</code> o en un temporizador, no se anota.</li>
 <li><strong>Un error no detiene a los demás.</strong> Si un callback lanza un error, los demás se ejecutan igual, y después el error llega a la línea que hizo el cambio.</li>

@@ -132,7 +132,7 @@ noteHistory.forward(); // "Acorns"
 
 | Option | Ce qu'elle fait |
 | --- | --- |
-| `maxEntries` | Combien d'étapes garder. 50 par défaut |
+| `maxEntries` | Combien d'états garder, état actuel compris. 50 par défaut, soit 49 étapes en arrière |
 | `throttleMs` | Une seule étape pour tous les changements dans cette durée, comptée à partir du premier. Sans elle, chaque écriture est une étape |
 | `active` | Avec `false`, rien n'est enregistré |
 | `debug` | Écrit plus dans la console |

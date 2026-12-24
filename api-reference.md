@@ -132,7 +132,7 @@ noteHistory.forward(); // "Acorns"
 
 | Option | What it does |
 | --- | --- |
-| `maxEntries` | How many steps to keep. 50 by default |
+| `maxEntries` | How many states to keep, with the current one. 50 by default, so 49 steps back |
 | `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step |
 | `active` | `false` records nothing |
 | `debug` | Writes more to the console |

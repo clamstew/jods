@@ -61,7 +61,7 @@ Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and readin
 ## Good to know
 
 - **A value in a variable is a copy.** After `const count = app.count`, `count` never changes. Read `app.count` where you need it. An object, such as `const user = app.user`, does stay connected, until you put another object there.
-- **Do not change what you read.** An `onUpdate` callback that changes a key it also reads can start itself again and again, above all after `await`. For a value that follows from others, use `computed()`.
+- **Do not change what you read.** An `onUpdate` callback that changes a key it also reads starts itself again. After an `await` this can go on without end. For a value that follows from others, use `computed()`.
 - **The object stays the same.** After `app.items.push(1)`, `app.items` is still the same array. To notice such a change, read a value such as `app.items.length`.
 - **Read before you wait.** What a callback reads later, for example after `await` or in a timer, is not noted.
 - **One error does not stop the others.** If a callback throws, all the others still run, and then the line that made the change gets the error.

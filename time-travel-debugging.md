@@ -93,10 +93,10 @@ function Counter() {
 
 ## Large stores {#large-stores}
 
-Each step keeps the state as it was. By default the last 50 steps are kept.
+Each step keeps the state as it was. By default 50 states are kept. One of them is the current one, so you can go back 49 steps.
 
 - Put what can be undone in its own small store. Then undo also leaves the rest alone, such as an open menu.
-- Set `maxEntries` for more or fewer steps.
+- Set `maxEntries` for more or fewer states.
 - Call `destroy()` when you no longer need the history.
 
 Using [`persist`](https://jods.run/state-persistence.md) too? Call `persist()` first, and `history()` after it. Otherwise undo can go back to before your data was loaded.

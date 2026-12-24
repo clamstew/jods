@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.96343670.css">
-<script src="/fr/assets/js/runtime~main.fa8066ca.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.be667040.js" defer="defer"></script>
 <script src="/fr/assets/js/main.5e7ae397.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -45,10 +45,10 @@
 <li><strong>Les valeurs <code>computed()</code> suivent.</strong> Elles sont recalculées à partir de l&#x27;état restauré.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="large-stores">Grands stores<a href="#large-stores" class="hash-link" aria-label="Lien direct vers Grands stores" title="Lien direct vers Grands stores">​</a></h2>
-<p>Chaque étape garde l&#x27;état tel qu&#x27;il était. Par défaut, les 50 dernières étapes sont conservées.</p>
+<p>Chaque étape garde l&#x27;état tel qu&#x27;il était. Par défaut, 50 états sont conservés. L&#x27;un d&#x27;eux est l&#x27;état actuel : vous pouvez donc revenir de 49 étapes.</p>
 <ul>
 <li>Mettez ce qui peut être annulé dans un petit store à part. Ainsi, annuler ne touche pas au reste, comme un menu ouvert.</li>
-<li><code>maxEntries</code> fixe un autre nombre d&#x27;étapes.</li>
+<li><code>maxEntries</code> fixe un autre nombre d&#x27;états.</li>
 <li>Appelez <code>destroy()</code> quand vous n&#x27;avez plus besoin de l&#x27;historique.</li>
 </ul>
 <p>Vous utilisez aussi <a href="/fr/state-persistence"><code>persist</code></a> ? Appelez d&#x27;abord <code>persist()</code>, puis <code>history()</code>. Sinon, annuler peut revenir avant le chargement de vos données.</p>

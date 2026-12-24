@@ -132,7 +132,7 @@ noteHistory.forward(); // "Acorns"
 
 | Opción | Qué hace |
 | --- | --- |
-| `maxEntries` | Cuántos pasos se conservan. 50 por defecto |
+| `maxEntries` | Cuántos estados se conservan, contando el actual. 50 por defecto, es decir, 49 pasos atrás |
 | `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, cada escritura es un paso |
 | `active` | Con `false` no registra nada |
 | `debug` | Escribe más en la consola |

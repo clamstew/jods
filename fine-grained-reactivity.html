@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.46b4caf7.css">
-<script src="/assets/js/runtime~main.44470abd.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.e210dddd.js" defer="defer"></script>
 <script src="/assets/js/main.8a8988a3.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -46,7 +46,7 @@
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="good-to-know">Good to know<a href="#good-to-know" class="hash-link" aria-label="Direct link to Good to know" title="Direct link to Good to know">​</a></h2>
 <ul>
 <li><strong>A value in a variable is a copy.</strong> After <code>const count = app.count</code>, <code>count</code> never changes. Read <code>app.count</code> where you need it. An object, such as <code>const user = app.user</code>, does stay connected, until you put another object there.</li>
-<li><strong>Do not change what you read.</strong> An <code>onUpdate</code> callback that changes a key it also reads can start itself again and again, above all after <code>await</code>. For a value that follows from others, use <code>computed()</code>.</li>
+<li><strong>Do not change what you read.</strong> An <code>onUpdate</code> callback that changes a key it also reads starts itself again. After an <code>await</code> this can go on without end. For a value that follows from others, use <code>computed()</code>.</li>
 <li><strong>The object stays the same.</strong> After <code>app.items.push(1)</code>, <code>app.items</code> is still the same array. To notice such a change, read a value such as <code>app.items.length</code>.</li>
 <li><strong>Read before you wait.</strong> What a callback reads later, for example after <code>await</code> or in a timer, is not noted.</li>
 <li><strong>One error does not stop the others.</strong> If a callback throws, all the others still run, and then the line that made the change gets the error.</li>

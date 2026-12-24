@@ -127,9 +127,13 @@ Los valores simples, como `size` o una etiqueta, también son props. El padre lo
 class TodoEdit extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
+    const save = event => {
+      todo.text = event.target.elements.text.value;
+      event.target.reset();
+    };
     return html`
-      <form @submit=${e => todo.text = e.target.elements.text.value}>
-        <input name="text" .value=${todo.text} />
+      <form @submit=${save}>
+        <input name="text" value=${todo.text} />
         <button>Save</button>
       </form>
     `;
@@ -138,9 +142,21 @@ class TodoEdit extends JodsElement {
 TodoEdit.define("todo-edit");
 ```
 
-Esto funciona mientras `render()` lea solo `todo.text`. Cada render vuelve a poner `.value`, así que si el componente muestra además algo que cambia, se perdería el texto escrito. En ese caso, guarda el borrador en un store.
+`value=` es solo el valor inicial, así que un render no reemplaza el texto escrito. El `reset()` después de guardar importa: sin él, un campo en el que alguien ha escrito ya no muestra los cambios posteriores del store.
 
-En una lista, pon un `key` a cada fila para que el texto escrito se quede con ella.
+Pon un `key` al elemento para que el texto escrito se quede con su tarea:
+
+```js
+html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
+```
+
+Haz lo mismo cuando un mismo sitio muestra primero una tarea y luego otra. Ahí, un `key` solo funciona en su propio `` html`…` `` dentro de `${…}`:
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+Si escribes `<todo-edit>` directamente en `<main>`, el `key` no hace nada, y el texto escrito para la primera se guarda en la segunda.
 
 ### Avisa a la página de que pasó algo {#events}
 
@@ -208,6 +224,7 @@ function save(event) {
   const { name, size } = event.target.elements;
   settings.name = name.value;
   settings.size = size.value;
+  event.target.reset();
 }
 
 class SettingsForm extends JodsElement {
@@ -227,6 +244,12 @@ class SettingsForm extends JodsElement {
 }
 SettingsForm.define("settings-form");
 ```
+
+Un `<textarea>` no tiene atributo `value`. Pon su valor inicial con `.defaultValue=`.
+
+Con `reset()` después de guardar, los campos vuelven a seguir al store. Restablece todos los campos del formulario, así que guárdalos todos antes. El texto de un campo que no guardaste se pierde.
+
+Los navegadores ignoran `autofocus` cuando algo en la página ya tiene el foco. Para poner el foco en un campo que acaba de aparecer, consulta [Haz algo después de un render](#after-render).
 
 ## Inicia y detén otras cosas
 

@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.46b4caf7.css">
-<script src="/assets/js/runtime~main.44470abd.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.e210dddd.js" defer="defer"></script>
 <script src="/assets/js/main.8a8988a3.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -45,10 +45,10 @@
 <li><strong><code>computed()</code> values follow.</strong> They are worked out again from the restored state.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="large-stores">Large stores<a href="#large-stores" class="hash-link" aria-label="Direct link to Large stores" title="Direct link to Large stores">​</a></h2>
-<p>Each step keeps the state as it was. By default the last 50 steps are kept.</p>
+<p>Each step keeps the state as it was. By default 50 states are kept. One of them is the current one, so you can go back 49 steps.</p>
 <ul>
 <li>Put what can be undone in its own small store. Then undo also leaves the rest alone, such as an open menu.</li>
-<li>Set <code>maxEntries</code> for more or fewer steps.</li>
+<li>Set <code>maxEntries</code> for more or fewer states.</li>
 <li>Call <code>destroy()</code> when you no longer need the history.</li>
 </ul>
 <p>Using <a href="/state-persistence"><code>persist</code></a> too? Call <code>persist()</code> first, and <code>history()</code> after it. Otherwise undo can go back to before your data was loaded.</p>
