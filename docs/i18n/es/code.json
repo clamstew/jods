@@ -572,57 +572,109 @@
     "message": "¡Configúralo y olvídate!",
     "description": "Meta descripción y descripción Open Graph de la página de inicio"
   },
-  "homepage.hero.subtitle": {
-    "message": "Sistema de Dinámica JSON",
-    "description": "Subtitle of the homepage hero section"
+  "homepage.hero.title.change": {
+    "message": "Cambia el objeto.",
+    "description": "Homepage headline, first sentence"
   },
-  "homepage.hero.description": {
-    "message": "Da vida a tu JSON",
-    "description": "Description text of the homepage hero"
+  "homepage.hero.title.follows": {
+    "message": "La página lo sigue.",
+    "description": "Homepage headline, second sentence"
   },
-  "homepage.hero.feature.minimal": {
-    "message": "🌱 Minimalista",
-    "description": "Minimal feature badge in hero section"
-  },
-  "homepage.hero.feature.typesafe": {
-    "message": "🔍 Seguro",
-    "description": "Typesafe feature badge in hero section"
-  },
-  "homepage.hero.feature.fast": {
-    "message": "⚡ Rápido",
-    "description": "Fast feature badge in hero section"
+  "homepage.hero.lead": {
+    "message": "Una biblioteca de estado para JavaScript, pensada para ser sencilla para ti y tu agente de código.",
+    "description": "Line under the homepage headline"
   },
   "homepage.hero.button.getStarted": {
-    "message": "Comenzar",
-    "description": "Get started button text in hero section"
+    "message": "Empezar",
+    "description": "Get started button in the homepage header"
   },
-  "homepage.hero.button.remix": {
-    "message": "Remix",
-    "description": "Remix button text in hero section"
+  "homepage.hero.button.webComponents": {
+    "message": "Web Components",
+    "description": "Button to the Web Components part of the homepage"
   },
-  "homepage.mascots.squirrel.interacting": {
-    "message": "¡Hacemos un gran equipo! 🤝",
-    "description": "Squirrel mascot message when interacting"
+  "homepage.hero.install.copy": {
+    "message": "Copiar",
+    "description": "Install copy button"
   },
-  "homepage.mascots.squirrel.default": {
-    "message": "¡Me encanta almacenar estado reactivo! 🌰",
-    "description": "Default squirrel mascot message"
+  "homepage.hero.install.copied": {
+    "message": "¡Copiado!",
+    "description": "Install copy success"
   },
-  "homepage.mascots.duck.interacting": {
-    "message": "¡Dúo dinámico! 💪",
-    "description": "Duck mascot message when interacting"
+  "homepage.hero.install.failed": {
+    "message": "Error",
+    "description": "Install copy failure"
   },
-  "homepage.mascots.duck.default": {
-    "message": "¡Cuac! ¡JSON a demanda! 📦",
-    "description": "Default duck mascot message"
+  "homepage.hero.facts": {
+    "message": "El store pesa unos 5 kB con gzip. Sin dependencias. MIT.",
+    "description": "Size, dependencies and license, under the install command"
   },
-  "homepage.mascots.squirrel.title": {
-    "message": "¡Haz clic para hacerte amigo del pato!",
-    "description": "Tooltip title for squirrel mascot"
+  "homepage.duck.ask": {
+    "message": "Pídele al pato:",
+    "description": "Label before the request buttons"
   },
-  "homepage.mascots.duck.title": {
-    "message": "¡Haz clic para hacerte amigo de la ardilla!",
-    "description": "Tooltip title for duck mascot"
+  "homepage.duck.feed": {
+    "message": "Alimenta a Pip",
+    "description": "Request button: one more acorn for Pip the squirrel"
+  },
+  "homepage.duck.nap": {
+    "message": "A dormir",
+    "description": "Request button: Pip the squirrel falls asleep"
+  },
+  "homepage.duck.wake": {
+    "message": "A despertar",
+    "description": "Request button: wake Pip the squirrel"
+  },
+  "homepage.duck.hoodOff": {
+    "message": "Sin capucha",
+    "description": "Request button: the duck takes the hood off"
+  },
+  "homepage.duck.hoodOn": {
+    "message": "Con capucha",
+    "description": "Request button: the duck puts the hood on"
+  },
+  "homepage.duck.hoodie": {
+    "message": "Otra sudadera",
+    "description": "Request button: a hoodie in another color"
+  },
+  "homepage.duck.note": {
+    "message": "El pato sigue un guion. El código y los stores son reales.",
+    "description": "Says honestly that the duck is scripted"
+  },
+  "homepage.duck.picture": {
+    "message": "La ardilla Pip sostiene un bloque con llaves. El pato Dewey escribe en un portátil.",
+    "description": "Description of the homepage mascots for screen readers"
+  },
+  "homepage.duck.says.fed": {
+    "message": "Una línea. Ese fue todo el cambio.",
+    "description": "The duck, after feeding the squirrel"
+  },
+  "homepage.duck.says.full": {
+    "message": "Mmmf.",
+    "description": "The squirrel, with far too many acorns in its cheeks"
+  },
+  "homepage.duck.says.sorry": {
+    "message": "Perdón. El invierno se adelantó.",
+    "description": "The squirrel, after sneezing out all its acorns"
+  },
+  "homepage.duck.says.asleep": {
+    "message": "Chist.",
+    "description": "The duck, when the squirrel falls asleep"
+  },
+  "homepage.duck.says.awake": {
+    "message": "¿Ya es primavera?",
+    "description": "The squirrel, waking up"
+  },
+  "homepage.duck.says.hoodOff": {
+    "message": "Ni una palabra del pelo.",
+    "description": "The duck, after taking the hood off"
+  },
+  "homepage.duck.says.hoodOn": {
+    "message": "Mucho mejor.",
+    "description": "The duck, after putting the hood back on"
+  },
+  "homepage.duck.says.hoodie": {
+    "message": "El mismo pato. Otra sudadera.",
+    "description": "The duck, in a hoodie of another color"
   },
   "theme.ErrorPageContent.title": {
     "message": "Esta página ha fallado.",
@@ -1110,122 +1162,6 @@
   "homepage.frameworks.remix.description": {
     "message": "Integración especializada para aplicaciones Remix",
     "description": "Remix framework description"
-  },
-  "homepage.hero.background.json1": {
-    "message": "{ \"nombre\": \"jods\" }",
-    "description": "JSON snippet in hero background (name)"
-  },
-  "homepage.hero.background.json2": {
-    "message": "{ \"reactivo\": true }",
-    "description": "JSON snippet in hero background (reactive)"
-  },
-  "homepage.hero.background.json3": {
-    "message": "{ \"dinámico\": true }",
-    "description": "JSON snippet in hero background (dynamic)"
-  },
-  "homepage.hero.background.json4": {
-    "message": "{ \"tamaño\": \"pequeño\" }",
-    "description": "JSON snippet in hero background (size)"
-  },
-  "homepage.hero.background.json5": {
-    "message": "{ \"calculado\": () => {} }",
-    "description": "JSON snippet in hero background (computed)"
-  },
-  "homepage.hero.background.json6": {
-    "message": "{ \"frameworks\": [\"web-components\", \"react\", \"preact\", \"remix\"] }",
-    "description": "Fragmento JSON flotante en el fondo del héroe"
-  },
-  "homepage.hero.background.json7": {
-    "message": "{ \"🐿️\": \"🦆\" }",
-    "description": "JSON snippet in hero background (mascots)"
-  },
-  "homepage.hero.background.json8": {
-    "message": "{ \"ardilla\": \"Pip Hazel, exploradora de bellotas\" }",
-    "description": "JSON snippet in hero background (ardilla)"
-  },
-  "homepage.hero.background.json9": {
-    "message": "{ \"nivel_almacen\": \"rebosante\" }",
-    "description": "JSON snippet in hero background (nivel de almacén)"
-  },
-  "homepage.hero.background.json10": {
-    "message": "{ \"pato\": \"Dewey Mallard, depurador de estanques\" }",
-    "description": "JSON snippet in hero background (pato)"
-  },
-  "homepage.hero.background.json11": {
-    "message": "{ \"viaje_tiempo\": true }",
-    "description": "JSON snippet in hero background (time travel)"
-  },
-  "homepage.hero.background.json12": {
-    "message": "{ \"historia\": [\"pasado\", \"presente\", \"futuro\"] }",
-    "description": "JSON snippet in hero background (history)"
-  },
-  "homepage.hero.background.json13": {
-    "message": "{ \"estado\": \"reactivo\", \"humor\": \"feliz\" }",
-    "description": "JSON snippet in hero background (state and mood)"
-  },
-  "homepage.hero.background.json14": {
-    "message": "{ \"depuración\": { \"nivel\": \"más de 9000\" } }",
-    "description": "JSON snippet in hero background (debug)"
-  },
-  "homepage.hero.background.json15": {
-    "message": "{ \"zod\": \"esquema\", \"validación\": \"✅\" }",
-    "description": "JSON snippet in hero background (zod)"
-  },
-  "homepage.hero.background.json16": {
-    "message": "{ \"conexiónSocket\": true, \"sincronización\": \"bidireccional\" }",
-    "description": "JSON snippet in hero background (socket connect)"
-  },
-  "homepage.hero.background.json17": {
-    "message": "{ \"persistir\": { \"almacenamiento\": \"localStorage\", \"clave\": \"carrito\", \"versión\": \"1.0.2\" } }",
-    "description": "JSON snippet in hero background (persist)"
-  },
-  "homepage.hero.background.json18": {
-    "message": "{ \"sincronizar\": { \"modo\": \"par\", \"permitirClaves\": [\"elementos\", \"nota\"] } }",
-    "description": "JSON snippet in hero background (sync)"
-  },
-  "homepage.hero.background.json19": {
-    "message": "{ \"flujo\": { \"validar\": true, \"lote\": true } }",
-    "description": "JSON snippet in hero background (stream)"
-  },
-  "homepage.hero.background.json20": {
-    "message": "{ \"hidratar\": true, \"persistir\": true, \"flujo\": true }",
-    "description": "JSON snippet in hero background (hydrate)"
-  },
-  "homepage.hero.background.json21": {
-    "message": "{ \"marca_tiempo\": \"2025-05-05T12:34:56Z\", \"parches\": [{\"op\": \"reemplazar\", \"ruta\": \"/nombre\", \"valor\": \"jods\"}] }",
-    "description": "JSON snippet in hero background (timestamp)"
-  },
-  "homepage.hero.background.json22": {
-    "message": "{ \"esquema\": { \"elementos\": \"z.array(z.object({}))\", \"filtro\": \"todos\" } }",
-    "description": "JSON snippet in hero background (schema)"
-  },
-  "homepage.hero.tagline": {
-    "message": "Da vida al JSON",
-    "description": "Píldora del eslogan del héroe"
-  },
-  "homepage.hero.button.webComponents": {
-    "message": "🧱 Web Components",
-    "description": "CTA Web Components"
-  },
-  "homepage.hero.install.copy": {
-    "message": "Copiar",
-    "description": "Botón copiar el comando de instalación"
-  },
-  "homepage.hero.install.copied": {
-    "message": "¡Copiado!",
-    "description": "Éxito al copiar la instalación"
-  },
-  "homepage.hero.install.failed": {
-    "message": "Error",
-    "description": "Fallo al copiar la instalación"
-  },
-  "homepage.hero.background.jsonHistory": {
-    "message": "{ \"history\": [\"past\", \"present\", \"future\"] }",
-    "description": "Fragmento JSON flotante en el fondo del héroe"
-  },
-  "homepage.hero.background.jsonState": {
-    "message": "{ \"state\": \"reactive\", \"mood\": \"happy\" }",
-    "description": "Fragmento JSON flotante en el fondo del héroe"
   },
   "homepage.features.remix_booth.title": {
     "message": "Cabina Remix",

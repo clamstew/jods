@@ -1,175 +1,90 @@
-import React, { useCallback, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "@docusaurus/Link";
-import Translate from "@docusaurus/Translate";
+import Translate, { translate } from "@docusaurus/Translate";
 import styles from "./HeroContent.module.css";
 
-function scrollToWebComponents(e: React.MouseEvent<HTMLAnchorElement>) {
-  const target = document.getElementById("web-components");
-  if (target) {
-    e.preventDefault();
-    const header = document.querySelector(".navbar") as HTMLElement | null;
-    const headerHeight = header ? header.offsetHeight : 60;
-    const top =
-      target.getBoundingClientRect().top + window.pageYOffset - headerHeight;
-    window.scrollTo({ top, behavior: "smooth" });
-  }
-}
+const INSTALL = "npm i jods";
 
-function copyWithFallback(text: string): boolean {
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.setAttribute("readonly", "");
-  ta.style.position = "fixed";
-  ta.style.opacity = "0";
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
+async function copy(text: string): Promise<boolean> {
   try {
-    ok = document.execCommand("copy");
+    await navigator.clipboard.writeText(text);
+    return true;
   } catch {
-    ok = false;
+    return false;
   }
-  document.body.removeChild(ta);
-  return ok;
 }
 
-export default function HeroContent(): React.ReactElement {
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
-    "idle"
-  );
+interface Props {
+  announce: (text: string) => void;
+}
 
-  const copyInstall = useCallback(async () => {
-    const text = "npm i jods";
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-        setCopyState("copied");
-      } else {
-        setCopyState(copyWithFallback(text) ? "copied" : "failed");
-      }
-    } catch {
-      setCopyState(copyWithFallback(text) ? "copied" : "failed");
-    }
-    window.setTimeout(() => setCopyState("idle"), 2000);
-  }, []);
+export default function HeroContent({ announce }: Props): React.ReactElement {
+  const labels = {
+    idle: translate({ id: "homepage.hero.install.copy", message: "Copy", description: "Install copy button" }),
+    copied: translate({ id: "homepage.hero.install.copied", message: "Copied!", description: "Install copy success" }),
+    failed: translate({ id: "homepage.hero.install.failed", message: "Failed", description: "Install copy failure" }),
+  };
+  const [state, setState] = useState<keyof typeof labels>("idle");
 
-  const copyLabel =
-    copyState === "copied" ? (
-      <Translate id="homepage.hero.install.copied" description="Install copy success">
-        Copied!
-      </Translate>
-    ) : copyState === "failed" ? (
-      <Translate id="homepage.hero.install.failed" description="Install copy failure">
-        Failed
-      </Translate>
-    ) : (
-      <Translate id="homepage.hero.install.copy" description="Install copy button">
-        Copy
-      </Translate>
-    );
+  useEffect(() => {
+    if (state === "idle") return undefined;
+    const timer = setTimeout(() => setState("idle"), 2000);
+    return () => clearTimeout(timer);
+  }, [state]);
+
+  async function copyInstall() {
+    const result = (await copy(INSTALL)) ? "copied" : "failed";
+    setState(result);
+    announce(labels[result]);
+  }
 
   return (
-    <div className={styles.heroCopy}>
-      <p className={styles.eyebrow}>
-        <span aria-hidden="true">✨</span>
-        <Translate id="homepage.hero.subtitle" description="Eyebrow: JSON Dynamics System">
-          JSON Dynamics System
-        </Translate>
-        <span aria-hidden="true">🔄</span>
-      </p>
-
-      <h1 id="hero-title" className={styles.heroLogo}>
-        <span className={styles.brace}>{"{"}</span> jods{" "}
-        <span className={styles.brace}>{"}"}</span>
+    <div className={styles.copy}>
+      <h1 id="hero-title" className={styles.title}>
+        <Translate id="homepage.hero.title.change" description="Homepage headline, first sentence">
+          Change the object.
+        </Translate>{" "}
+        <span className={styles.follows}>
+          <Translate id="homepage.hero.title.follows" description="Homepage headline, second sentence">
+            The page follows.
+          </Translate>
+        </span>
       </h1>
-
-      <p className={styles.tagline}>
-        <Translate id="homepage.hero.tagline" description="Hero tagline pill">
-          Brings JSON to life
+      <p className={styles.lead}>
+        <Translate id="homepage.hero.lead" description="Line under the homepage headline">
+          A state library for JavaScript, designed to be plain for you and your coding agent.
         </Translate>
       </p>
 
-      <ul className={styles.chips} aria-label="Highlights">
-        <li>
-          <Translate id="homepage.hero.feature.minimal" description="Minimal chip">
-            🌱 Minimal
-          </Translate>
-        </li>
-        <li>
-          <Translate id="homepage.hero.feature.typesafe" description="Typesafe chip">
-            🔍 Typesafe
-          </Translate>
-        </li>
-        <li>
-          <Translate
-            id="homepage.hero.feature.fast"
-            description="Fast chip"
-          >
-            ⚡ Fast
-          </Translate>
-        </li>
-      </ul>
-
-      <div className={styles.cta}>
-        <Link to="/examples" className={`${styles.btn} ${styles.btnPrimary}`}>
-          <Translate id="homepage.hero.button.getStarted" description="Get started CTA">
-            Get Started
+      <div className={styles.links}>
+        <Link to="/intro" className={`${styles.button} ${styles.primary}`}>
+          <Translate id="homepage.hero.button.getStarted" description="Get started button in the homepage header">
+            Get started
           </Translate>
         </Link>
-        <a
-          href="#web-components"
-          className={`${styles.btn} ${styles.btnRemix}`}
-          onClick={scrollToWebComponents}
-        >
-          <Translate
-            id="homepage.hero.button.webComponents"
-            description="Web Components CTA"
-          >
-            🧱 Web Components
+        <a href="#web-components" className={`${styles.button} ${styles.second}`}>
+          <Translate id="homepage.hero.button.webComponents" description="Button to the Web Components part of the homepage">
+            Web Components
           </Translate>
         </a>
       </div>
 
       <div className={styles.install}>
-        <code>
-          <span className={styles.installPrompt} aria-hidden="true">
+        <span className={styles.command}>
+          <span className={styles.prompt} aria-hidden="true">
             $
           </span>{" "}
-          npm i jods
-        </code>
-        <button
-          type="button"
-          className={`${styles.installCopy} ${
-            copyState === "copied"
-              ? styles.isCopied
-              : copyState === "failed"
-                ? styles.isFailed
-                : ""
-          }`}
-          onClick={copyInstall}
-          aria-label="Copy install command: npm i jods"
-        >
-          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-            <rect
-              x="9"
-              y="9"
-              width="11"
-              height="11"
-              rx="2"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M5 15V5a2 2 0 0 1 2-2h10"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-          </svg>
-          <span>{copyLabel}</span>
+          {INSTALL}
+        </span>
+        <button type="button" onClick={copyInstall} aria-label={`${labels[state]} ${INSTALL}`}>
+          {labels[state]}
         </button>
       </div>
+      <p className={styles.facts}>
+        <Translate id="homepage.hero.facts" description="Size, dependencies and license, under the install command">
+          The store is about 5 kB gzipped. No dependencies. MIT.
+        </Translate>
+      </p>
     </div>
   );
 }

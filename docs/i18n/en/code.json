@@ -552,57 +552,109 @@
     "message": "Set it and forget it!",
     "description": "Homepage meta description and Open Graph description"
   },
-  "homepage.hero.subtitle": {
-    "message": "JSON Dynamics System",
-    "description": "Subtitle of the homepage hero section"
+  "homepage.hero.title.change": {
+    "message": "Change the object.",
+    "description": "Homepage headline, first sentence"
   },
-  "homepage.hero.description": {
-    "message": "Brings JSON to life",
-    "description": "Description text of the homepage hero"
+  "homepage.hero.title.follows": {
+    "message": "The page follows.",
+    "description": "Homepage headline, second sentence"
   },
-  "homepage.hero.feature.minimal": {
-    "message": "🌱 Minimal",
-    "description": "Minimal feature badge in hero section"
-  },
-  "homepage.hero.feature.typesafe": {
-    "message": "🔍 Typesafe",
-    "description": "Typesafe feature badge in hero section"
-  },
-  "homepage.hero.feature.fast": {
-    "message": "⚡ Fast",
-    "description": "Fast feature badge in hero section"
+  "homepage.hero.lead": {
+    "message": "A state library for JavaScript, designed to be plain for you and your coding agent.",
+    "description": "Line under the homepage headline"
   },
   "homepage.hero.button.getStarted": {
-    "message": "Get Started",
-    "description": "Get started button text in hero section"
+    "message": "Get started",
+    "description": "Get started button in the homepage header"
   },
-  "homepage.hero.button.remix": {
-    "message": "Remix",
-    "description": "Remix button text in hero section"
+  "homepage.hero.button.webComponents": {
+    "message": "Web Components",
+    "description": "Button to the Web Components part of the homepage"
   },
-  "homepage.mascots.squirrel.interacting": {
-    "message": "We make a great team! 🤝",
-    "description": "Squirrel mascot message when interacting"
+  "homepage.hero.install.copy": {
+    "message": "Copy",
+    "description": "Install copy button"
   },
-  "homepage.mascots.squirrel.default": {
-    "message": "I love storing reactive state! 🌰",
-    "description": "Default squirrel mascot message"
+  "homepage.hero.install.copied": {
+    "message": "Copied!",
+    "description": "Install copy success"
   },
-  "homepage.mascots.duck.interacting": {
-    "message": "Dynamic duo! 💪",
-    "description": "Duck mascot message when interacting"
+  "homepage.hero.install.failed": {
+    "message": "Failed",
+    "description": "Install copy failure"
   },
-  "homepage.mascots.duck.default": {
-    "message": "Quack! JSON on demand! 📦",
-    "description": "Default duck mascot message"
+  "homepage.hero.facts": {
+    "message": "The store is about 5 kB gzipped. No dependencies. MIT.",
+    "description": "Size, dependencies and license, under the install command"
   },
-  "homepage.mascots.squirrel.title": {
-    "message": "Click to make friends with the duck!",
-    "description": "Tooltip title for squirrel mascot"
+  "homepage.duck.ask": {
+    "message": "Ask the duck:",
+    "description": "Label before the request buttons"
   },
-  "homepage.mascots.duck.title": {
-    "message": "Click to make friends with the squirrel!",
-    "description": "Tooltip title for duck mascot"
+  "homepage.duck.feed": {
+    "message": "Feed Pip",
+    "description": "Request button: one more acorn for Pip the squirrel"
+  },
+  "homepage.duck.nap": {
+    "message": "Nap time",
+    "description": "Request button: Pip the squirrel falls asleep"
+  },
+  "homepage.duck.wake": {
+    "message": "Wake up",
+    "description": "Request button: wake Pip the squirrel"
+  },
+  "homepage.duck.hoodOff": {
+    "message": "Hood off",
+    "description": "Request button: the duck takes the hood off"
+  },
+  "homepage.duck.hoodOn": {
+    "message": "Hood on",
+    "description": "Request button: the duck puts the hood on"
+  },
+  "homepage.duck.hoodie": {
+    "message": "New hoodie",
+    "description": "Request button: a hoodie in another color"
+  },
+  "homepage.duck.note": {
+    "message": "The duck is scripted. The code and the stores are real.",
+    "description": "Says honestly that the duck is scripted"
+  },
+  "homepage.duck.picture": {
+    "message": "Pip the squirrel holds a block with curly braces. Dewey the duck types on a laptop.",
+    "description": "Description of the homepage mascots for screen readers"
+  },
+  "homepage.duck.says.fed": {
+    "message": "One line. That was the whole update.",
+    "description": "The duck, after feeding the squirrel"
+  },
+  "homepage.duck.says.full": {
+    "message": "Mmmf.",
+    "description": "The squirrel, with far too many acorns in its cheeks"
+  },
+  "homepage.duck.says.sorry": {
+    "message": "Sorry. Winter came early.",
+    "description": "The squirrel, after sneezing out all its acorns"
+  },
+  "homepage.duck.says.asleep": {
+    "message": "Shh.",
+    "description": "The duck, when the squirrel falls asleep"
+  },
+  "homepage.duck.says.awake": {
+    "message": "Is it spring yet?",
+    "description": "The squirrel, waking up"
+  },
+  "homepage.duck.says.hoodOff": {
+    "message": "Do not mention the hair.",
+    "description": "The duck, after taking the hood off"
+  },
+  "homepage.duck.says.hoodOn": {
+    "message": "Much better.",
+    "description": "The duck, after putting the hood back on"
+  },
+  "homepage.duck.says.hoodie": {
+    "message": "Same duck. New hoodie.",
+    "description": "The duck, in a hoodie of another color"
   },
   "theme.ErrorPageContent.title": {
     "message": "This page crashed.",
@@ -994,38 +1046,6 @@
   "homepage.frameworks.code.property.count": {
     "message": "count",
     "description": "Translation for the count property name in the store object"
-  },
-  "homepage.hero.tagline": {
-    "message": "Brings JSON to life",
-    "description": "Hero tagline pill"
-  },
-  "homepage.hero.button.webComponents": {
-    "message": "🧱 Web Components",
-    "description": "Web Components CTA"
-  },
-  "homepage.hero.install.copy": {
-    "message": "Copy",
-    "description": "Install copy button"
-  },
-  "homepage.hero.install.copied": {
-    "message": "Copied!",
-    "description": "Install copy success"
-  },
-  "homepage.hero.install.failed": {
-    "message": "Failed",
-    "description": "Install copy failure"
-  },
-  "homepage.hero.background.jsonHistory": {
-    "message": "{ \"history\": [\"past\", \"present\", \"future\"] }",
-    "description": "Floating JSON snippet in hero background"
-  },
-  "homepage.hero.background.jsonState": {
-    "message": "{ \"state\": \"reactive\", \"mood\": \"happy\" }",
-    "description": "Floating JSON snippet in hero background"
-  },
-  "homepage.hero.background.json6": {
-    "message": "{ \"frameworks\": [\"web-components\", \"react\", \"preact\", \"remix\"] }",
-    "description": "Floating JSON snippet in hero background"
   },
   "homepage.features.remix_booth.title": {
     "message": "Remix Booth",
