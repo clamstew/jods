@@ -1,0 +1,42 @@
+diff --git a/src/core/store/proxy.ts b/src/core/store/proxy.ts
+index 44f4aa1..f8eec81 100644
+--- a/src/core/store/proxy.ts
++++ b/src/core/store/proxy.ts
+@@ -326,33 +326,8 @@ export function createProxyHandler<T extends StoreState>(
+     inst: context.inst || {},
+   };
+ 
+-  // Return the proxy handler with all traps delegating to specialized functions
+-  return {
+-    get: (target: T, prop: string | symbol, receiver: any) => {
+-      // Always bind the live proxy as inst.
+-      extendedContext.inst = receiver;
+-      return getTrap(extendedContext, target, prop, receiver);
+-    },
+-
+-    set: (target: T, prop: string | symbol, value: any, receiver: any) => {
+-      extendedContext.inst = receiver;
+-      return setTrap(extendedContext, target, prop, value, receiver);
+-    },
+-
+-    deleteProperty: (target: T, prop: string | symbol) => {
+-      return deletePropertyTrap(extendedContext, target, prop);
+-    },
+-
+-    has: (target: T, prop: string | symbol) => {
+-      return hasTrap(extendedContext, target, prop);
+-    },
+-
+-    ownKeys: (target: T) => {
+-      return ownKeysTrap(extendedContext, target);
+-    },
+-
+-    getOwnPropertyDescriptor: (target: T, prop: string | symbol) => {
+-      return getOwnPropertyDescriptorTrap(extendedContext, target, prop);
+-    },
+-  };
++  const handler: any = {};
++  const traps: any = { get: getTrap, set: setTrap, deleteProperty: deletePropertyTrap, has: hasTrap, ownKeys: ownKeysTrap, getOwnPropertyDescriptor: getOwnPropertyDescriptorTrap };
++  for (const k in traps) handler[k] = traps[k].bind(0, extendedContext);
++  return handler;
+ }
