@@ -72,6 +72,11 @@ persist(todos, "todos", {
 
 Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le store garde ses propres valeurs. Le premier enregistrement copie les anciennes données dans `<key>.backup`, sauf s'il existe déjà une copie. Avec zod : `validate: (data) => Schema.safeParse(data).success`.
 
+- **Nouveaux champs :** rendez-les optionnels dans la vérification, ou ajoutez-les dans `migrate`. Sinon, toutes les anciennes données sont rejetées
+- **La vérification reçoit le JSON enregistré.** Une date y est du texte, et `version` en fait partie
+- **Regardez seulement les données.** Ne les modifiez pas dans `validate`, ni le store
+- **La copie a besoin de place.** Si elle ne tient pas dans le stockage, les nouveaux changements ne sont pas enregistrés non plus
+
 ### Deux onglets avec `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
 Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` garde les modifications des deux. Il le fait pour chaque clé de premier niveau du store :

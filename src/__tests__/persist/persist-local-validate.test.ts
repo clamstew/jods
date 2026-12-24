@@ -19,6 +19,7 @@ const hasList = (data: any) => Array.isArray(data.items);
 describe("jods/persist/local: validate", () => {
   it.each<[string, (data: any) => any]>([
     ["returns false", hasList],
+    ["returns { valid: false }", (data) => ({ valid: hasList(data) })],
     ["returns undefined", (data) => (hasList(data) ? true : undefined)],
     ["throws", (data) => data.items.map(String).length >= 0],
   ])("loads nothing when it %s, and keeps a backup", (_, validate) => {
@@ -36,6 +37,13 @@ describe("jods/persist/local: validate", () => {
     expect(s.items).toEqual(["seed"]);
     expect(stored()).toEqual({ items: ["seed"], n: 1 });
     expect(stored("k.backup")).toEqual(bad);
+    stop();
+  });
+
+  it("takes { valid: true } as a yes", () => {
+    put({ items: ["nap"] });
+    const { s, stop } = open({ items: [] }, { validate: () => ({ valid: true }) });
+    expect(s.items).toEqual(["nap"]);
     stop();
   });
 
@@ -72,6 +80,7 @@ describe("jods/persist/local: validate", () => {
 
     s.items.push("eat");
     expect(stored()).toEqual({ items: ["nap", "eat"], n: 0 });
+    expect(stored("k.backup")).toEqual({ items: 5, n: 9 }); // may be a newer version's
     otherTab({ items: ["nap", "eat"], n: 2 });
     expect(s.n).toBe(2);
     stop();

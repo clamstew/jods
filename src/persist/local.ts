@@ -18,9 +18,9 @@ export interface LocalPersistOptions<T = any> extends WebPersistOptions<T> {
    * Can the app use what is stored? Runs after `migrate`, at the start and each time
    * jods looks at the storage again. When it returns false or throws, nothing is
    * loaded: the store keeps its own values, and the next save replaces what was
-   * stored. What was there at the start goes to `<key>.backup` first.
+   * stored. That goes to `<key>.backup` first, unless there is a backup already.
    */
-  validate?: (stored: any) => boolean;
+  validate?: (stored: any) => boolean | { valid: boolean; message?: string };
 }
 
 const text = JSON.stringify;
@@ -64,7 +64,8 @@ export function persist(
   // valid: can the app use the stored value? A throw here must not stop a save.
   const valid = (data: any) => {
     try {
-      return shape(data) == 1 && (!o.validate || o.validate(data));
+      const result: any = shape(data) == 1 && (!o.validate || o.validate(data));
+      return result && result.valid !== false;
     } catch {
       /* no */
     }
@@ -102,8 +103,9 @@ export function persist(
           kept[k] = base[k];
         }
 
+      const raw = out;
       if (first) {
-        lost = out;
+        lost = raw;
         seen = {};
       }
       out = parse(out);
@@ -115,7 +117,10 @@ export function persist(
       }
       // That version, cleared, cut off or not valid. It stays until this tab changes
       // something, and then this tab's values replace it.
-      else out = seen = {};
+      else {
+        if (shape(out) == 1) lost = raw; // not valid, maybe from a newer version of the app
+        out = seen = {};
+      }
 
       busy = 1;
       // wait: other readers, such as subscribers of another store. They run once,

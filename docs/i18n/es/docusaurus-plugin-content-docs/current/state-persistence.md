@@ -72,6 +72,11 @@ persist(todos, "todos", {
 
 Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus propios valores. El primer guardado copia los datos anteriores a `<key>.backup`, salvo que ya haya una copia. Con zod: `validate: (data) => Schema.safeParse(data).success`.
 
+- **Campos nuevos:** hazlos opcionales en la revisión, o añádelos en `migrate`. Si no, se rechazan todos los datos anteriores
+- **La revisión recibe el JSON guardado.** Ahí una fecha es texto, y `version` también está incluida
+- **Solo mira los datos.** No los cambies en `validate`, y tampoco el store
+- **La copia necesita espacio.** Si no cabe en el almacenamiento, tampoco se guardan los cambios nuevos
+
 ### Dos pestañas con `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
 Cuando dos pestañas usan la misma clave de almacenamiento, `jods/persist/local` conserva los cambios de ambas. Lo hace para cada clave de primer nivel del store:

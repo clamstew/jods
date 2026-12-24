@@ -72,6 +72,11 @@ persist(todos, "todos", {
 
 If it returns `false` or throws, nothing is loaded and the store keeps its own values. The first save copies the old data to `<key>.backup`, unless there is a backup already. With zod: `validate: (data) => Schema.safeParse(data).success`.
 
+- **New fields:** make them optional in the check, or add them in `migrate`. Otherwise all older data is rejected
+- **The check gets the saved JSON.** A date is text there, and `version` is in it too
+- **Only look at the data.** Do not change it or the store in `validate`
+- **The backup needs room.** If the storage is too full for it, new changes are not saved either
+
 ### Two tabs with `jods/persist/local`
 
 When two tabs use the same storage key, `jods/persist/local` keeps both tabs' changes. It does this for each top-level key of the store:
