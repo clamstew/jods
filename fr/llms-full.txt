@@ -142,7 +142,7 @@ Les navigateurs ont déjà des composants, des événements et des formulaires. 
 
 - **Peu à apprendre.** L'état est un objet, et un composant est une classe avec une méthode, `render()`.
 - **Moins de code.** Les trois composants de [notre comparaison](https://jods.run/fr/guides/web-components.md#by-hand) ont demandé moins de la moitié du code des trois mêmes écrits à la main. Les versions écrites à la main étaient plus légères à télécharger, et le plus souvent plus rapides.
-- **Adapté aux agents de code.** Avec des objets ordinaires et du HTML ordinaire, il y a moins de façons de se tromper. Il y a aussi un [`llms.txt`](https://jods.run/llms.txt) à leur faire lire. Nous n'avons pas encore prouvé que les agents travaillent mieux avec jods. [Nous comptons le tester](https://github.com/clamstew/jods/issues/304).
+- **Pour les agents de code aussi.** Il y a un [`llms.txt`](https://jods.run/llms.txt) à leur faire lire. Dans [notre premier test](https://github.com/clamstew/jods/blob/main/bench/agents/RESULTS.md), les agents ont fait à peu près aussi peu d'erreurs avec jods qu'avec React, Preact ou lit-html. Leurs applications avaient un quart de lignes en moins, mais il leur a fallu plus de tokens pour les écrire.
 
 ### Ce qui passe en premier
 
