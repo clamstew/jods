@@ -659,6 +659,8 @@ render(document.body, view());
 
 `html` devuelve `{ strings, values }` (`HtmlResult`). `render(container, result)` monta una vez y actualiza las zonas de inserción cuando se reutiliza la misma plantilla del sitio de llamada. Admite huecos de hijos, atributos de valor completo y parciales, `?boolean`, `.property` y `@event`. Los arrays de hijos son posicionales, salvo que el primer elemento de la plantilla de la fila tenga `key=${id}`: entonces cada fila conserva sus nodos DOM al reordenar, insertar y borrar. Solo navegador. Consulta la [guía de Web Components](/guides/web-components) para las advertencias (elementos de texto crudo, contenido de `<template>`, marcadores de comentario, Trusted Types).
 
+En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (desde la 4.6): `@input=${(event) => (form.name = event.target.value)}`. Lo que lees del evento no se comprueba, a menos que le des un tipo: `(event: KeyboardEvent) => …`. Una función para una propiedad, como `.format=${…}`, necesita sus propios tipos.
+
 ### `reconcileList` (`jods/list`)
 
 Auxiliar opcional de listas con clave. Impórtalo desde `jods/list`.
