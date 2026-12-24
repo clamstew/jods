@@ -1024,11 +1024,11 @@
     "description": "Feature card: history, text"
   },
   "homepage.element.code.title": {
-    "message": "Cerca de un tercio del código",
+    "message": "Menos de la mitad del código",
     "description": "Web Components point 4: less code than by hand"
   },
   "homepage.element.code.text": {
-    "message": "93 líneas para tres componentes, 252 a mano. Compara.",
+    "message": "Para los mismos tres componentes. Compara.",
     "description": "Web Components point 4, link to the comparison with code written by hand"
   },
   "homepage.element.size": {

@@ -882,11 +882,11 @@
     "description": "Feature card: history, text"
   },
   "homepage.element.code.title": {
-    "message": "About a third of the code",
+    "message": "Less than half the code",
     "description": "Web Components point 4: less code than by hand"
   },
   "homepage.element.code.text": {
-    "message": "93 lines for three components, 252 by hand. See both.",
+    "message": "For the same three components. See both ways.",
     "description": "Web Components point 4, link to the comparison with code written by hand"
   },
   "homepage.element.size": {

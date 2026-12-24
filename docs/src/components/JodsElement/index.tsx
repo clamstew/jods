@@ -60,12 +60,12 @@ export default function JodsElement(): React.ReactElement {
             <li>
               <strong>
                 <Translate id="homepage.element.code.title" description="Web Components point 4: less code than by hand">
-                  About a third of the code
+                  Less than half the code
                 </Translate>
               </strong>
               <Link to="/guides/web-components#by-hand">
                 <Translate id="homepage.element.code.text" description="Web Components point 4, link to the comparison with code written by hand">
-                  93 lines for three components, 252 by hand. See both.
+                  For the same three components. See both ways.
                 </Translate>
               </Link>
             </li>
