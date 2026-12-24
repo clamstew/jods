@@ -18,7 +18,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/preact` | +116 B | Preact | `useJods` |
 | `jods/element` | +1,80 kB | Web Components | `JodsElement` |
 | `jods/html` | +2,97 kB | Plantillas HTML para ellos | `html` |
-| `jods/persist/local` | +858 B | Guardar en `localStorage` | `persist` |
+| `jods/persist/local` | +896 B | Guardar en `localStorage` | `persist` |
 | `jods/persist` | +3,62 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
 | `jods/history` | +2,91 kB | Deshacer y viajar en el tiempo | `history` |
 | `jods/sync` | +4,59 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
@@ -35,8 +35,8 @@ Todo lo demás:
 | `jods/remix` | +3,60 kB | Remix | `defineStore`, `useJods` |
 | `jods/h` | +260 B | Una forma más pequeña de crear elementos | `h` |
 | `jods/list` | +389 B | Listas que conservan sus filas | `reconcileList` |
-| `jods/persist/session` | +539 B | Guardar en `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +954 B | Guardar en IndexedDB | `persist` |
+| `jods/persist/session` | +567 B | Guardar en `sessionStorage` | `persist` |
+| `jods/persist/indexeddb` | +982 B | Guardar en IndexedDB | `persist` |
 | `jods/persist/adapters` | +289 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
 | `jods/batch` | +833 B | Varias escrituras, una actualización | `batch` |
 | `jods/stream` | +2,27 kB | Eventos de un servidor a un store | `stream` |
@@ -85,9 +85,9 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/html` | 3,20 kB | 3,2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
-| `jods/persist/local` | 1,08 kB | 1,1 kB |
-| `jods/persist/session` | 746 B | 750 B |
-| `jods/persist/indexeddb` | 1,19 kB | 1,2 kB |
+| `jods/persist/local` | 1,12 kB | 1,12 kB |
+| `jods/persist/session` | 769 B | 770 B |
+| `jods/persist/indexeddb` | 1,21 kB | 1,21 kB |
 | `jods/persist` | 4,56 kB | 5 kB |
 | `jods/persist/adapters` | 1,52 kB | 3 kB |
 | `jods/history` | 3,36 kB | 4 kB |
@@ -101,7 +101,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 ## Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 4.3.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 4.4.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 
