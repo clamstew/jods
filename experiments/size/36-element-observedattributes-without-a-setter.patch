@@ -1,0 +1,19 @@
+diff --git a/src/element/index.ts b/src/element/index.ts
+index ebdeee4..fed5520 100644
+--- a/src/element/index.ts
++++ b/src/element/index.ts
+@@ -212,14 +212,6 @@ export class JodsElement extends HTMLElement {
+     ensureProps(ctor);
+     return Object.keys(ctor._a2k || {});
+   }
+-  static set observedAttributes(v: string[]) {
+-    // v: assigned observed attribute names
+-    Object.defineProperty(this, "observedAttributes", {
+-      value: v,
+-      configurable: true,
+-      writable: true,
+-    });
+-  }
+   static define<T extends typeof JodsElement>(this: T, tag: string): T {
+     if (typeof customElements !== "undefined")
+       define(tag, this as unknown as CustomElementConstructor);
