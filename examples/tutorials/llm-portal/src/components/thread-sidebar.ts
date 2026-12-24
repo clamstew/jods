@@ -1,14 +1,11 @@
 // src/components/thread-sidebar.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
-import {
-  chat,
-  createThread,
-  filteredThreads,
-} from "../stores/chat";
+import { chat, createThread, filteredThreads } from "../stores/chat";
 
 class ThreadSidebar extends JodsElement {
+
   declare filterInput: HTMLInputElement;
   declare listEl: HTMLElement;
 
@@ -63,21 +60,16 @@ class ThreadSidebar extends JodsElement {
           title: string;
           active: boolean;
           messageCount: number;
-          tags: string[];
         };
         const row = (node ?? h("thread-row")) as RowEl;
         row.threadId = thread.id;
         row.title = thread.title;
         row.active = thread.id === chat.activeThreadId;
         row.messageCount = thread.messages.length;
-        // Replace tags immutably. Do not push onto the shared default array.
-        row.tags = thread.messages.length
-          ? [`${thread.messages.length} msgs`]
-          : [];
         return row;
       }
     );
   }
 }
 
-define("thread-sidebar", ThreadSidebar);
+ThreadSidebar.define("thread-sidebar");

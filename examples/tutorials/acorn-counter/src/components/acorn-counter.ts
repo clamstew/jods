@@ -1,6 +1,6 @@
 // src/components/acorn-counter.ts
-import { JodsElement, define } from "jods/element";
-import { h } from "jods/h";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import {
   acorns,
   status,
@@ -10,38 +10,23 @@ import {
 } from "../stores/acorns";
 
 class AcornCounter extends JodsElement {
-  declare countEl: HTMLElement;
-  declare statusEl: HTMLElement;
-
-  build(root: ParentNode) {
-    this.countEl = h("p", { class: "count" });
-    this.statusEl = h("p", { class: "status" });
-
-    root.append(
-      this.countEl,
-      this.statusEl,
-      h(
-        "div",
-        { class: "row" },
-        h("button", { type: "button", onclick: () => removeAcorn() }, "Remove"),
-        h("button", { type: "button", onclick: () => addAcorn() }, "Add"),
-        h(
-          "button",
-          {
-            type: "button",
-            class: "secondary",
-            onclick: () => resetAcorns(),
-          },
-          "Reset"
-        )
-      )
-    );
-  }
-
   render() {
-    this.countEl.textContent = `${acorns.count} / ${acorns.goal} acorns`;
-    this.statusEl.textContent = status();
+    return html`
+      <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
+      <p class="status">${status()}</p>
+      <div class="row">
+        <button type="button" @click=${() => removeAcorn()}>Remove</button>
+        <button type="button" @click=${() => addAcorn()}>Add</button>
+        <button
+          type="button"
+          class="secondary"
+          @click=${() => resetAcorns()}
+        >
+          Reset
+        </button>
+      </div>
+    `;
   }
 }
 
-define("acorn-counter", AcornCounter);
+AcornCounter.define("acorn-counter");
