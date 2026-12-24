@@ -352,9 +352,7 @@ class ThreadSidebar extends JodsElement {
             class="sidebar-filter"
             placeholder="Search threads"
             .value=${chat.filter}
-            @input=${(event: Event) => {
-              chat.filter = (event.target as HTMLInputElement).value;
-            }}
+            @input=${(event) => (chat.filter = event.target.value)}
           />
         </div>
         <div class="thread-list">
@@ -382,24 +380,19 @@ import { html } from "jods/html";
 import { chat, sendPrompt, status } from "../stores/chat";
 
 class ChatComposer extends JodsElement {
-  send(event: Event) {
-    event.preventDefault();
-    sendPrompt(chat.draft);
-  }
-
   render() {
     return html`
-      <form class="composer" @submit=${(event: Event) => this.send(event)}>
+      <form class="composer" @submit=${() => sendPrompt(chat.draft)}>
         <textarea
           class="composer-input"
           rows="3"
           placeholder="Ask the mock assistant..."
           .value=${chat.draft}
-          @input=${(event: Event) => {
-            chat.draft = (event.target as HTMLTextAreaElement).value;
-          }}
-          @keydown=${(event: KeyboardEvent) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) this.send(event);
+          @input=${(event) => (chat.draft = event.target.value)}
+          @keydown=${(event) => {
+            if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+            event.preventDefault();
+            sendPrompt(chat.draft);
           }}
         ></textarea>
         <button class="composer-send" ?disabled=${status.generating || !chat.draft.trim()}>
@@ -482,8 +475,8 @@ import { history } from "jods/history";
 export const chatHistory = history(chat, { throttleMs: 300 });
 
 // from a button:
-// chatHistory.back();
-// chatHistory.forward();
+// chatHistory.undo();
+// chatHistory.redo();
 ```
 
 `throttleMs: 300` turns fast typing into a few steps instead of one per key. `status` is not in this history, so going back never brings back "Thinking...". More in [Time-Travel Debugging](../time-travel-debugging).

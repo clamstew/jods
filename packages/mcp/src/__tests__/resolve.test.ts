@@ -13,8 +13,6 @@ describe("resolveJods", () => {
     const resolved = resolveJods();
     expect(resolved.version).toBe(JODS_VERSION);
     expect(resolved.distDir.endsWith("dist")).toBe(true);
-    const undo = getJodsApi({ subpath: "jods/history" }).exports.some(({ signature }) => signature.includes("undo()"));
-    expect(undo).toBe(!JODS_VERSION.startsWith("4.5."));
   });
 
   it("reads projectDir/node_modules/jods when provided", () => {

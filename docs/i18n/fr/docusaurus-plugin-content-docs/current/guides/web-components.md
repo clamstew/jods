@@ -79,7 +79,7 @@ class UserCard extends JodsElement {
 }
 UserCard.define("user-card");
 
-// in another component
+// dans un autre composant
 html`<user-card .user=${team.lead} size="64"></user-card>`;
 ```
 
@@ -174,7 +174,7 @@ class ColorPick extends JodsElement {
 }
 ColorPick.define("color-pick");
 
-// in another component
+// dans un autre composant
 html`<color-pick @pick=${e => theme.color = e.detail}></color-pick>`;
 ```
 
@@ -372,10 +372,10 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **9,67 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
-| `jods/h` | **7,00 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
-| `jods/element` | **6,75 ko** | Vous modifiez la page vous-même. |
-| `jods/list` | **+389 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
+| `jods/html` | **9,14 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/h` | **6,48 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
+| `jods/element` | **6,23 ko** | Vous modifiez la page vous-même. |
+| `jods/list` | **+393 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
 
 **Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.
 

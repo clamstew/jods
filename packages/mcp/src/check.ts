@@ -1,7 +1,6 @@
 import ts from "typescript";
 import { JODS_VERSION, SUBPATHS } from "./constants.js";
 import { EXPORTS } from "./exports.js";
-import { newNames, type Target } from "./released.js";
 import {
   bare,
   calledName,
@@ -288,8 +287,7 @@ function wrongReads(snippet: Snippet): Set<string> {
 }
 
 export function checkJodsUsage(
-  input: { snippet: string },
-  target: Target = "npm"
+  input: { snippet: string }
 ): { findings: Finding[]; ok: boolean; note: string } {
   const snippet = readSnippet(input.snippet ?? "");
   const { code, nodes, imports, reexports, declared, used, isJods } = snippet;
@@ -460,44 +458,21 @@ export function checkJodsUsage(
     });
   }
 
-  const tooNew = newNames(target);
-  const apart = histories.some(
-    ({ call: { parent } }) =>
-      ts.isVariableDeclaration(parent) &&
-      ts.isObjectBindingPattern(parent.name) &&
-      parent.name.elements.some(({ name, propertyName }) =>
-        /^(?:undo|redo|back|forward|travelTo|flush|clear|destroy)$/.test((propertyName ?? name).getText())
-      )
+  // The methods are bound, so they can be taken out. A value taken out stays as it was.
+  const copied = histories.flatMap(({ call: { parent } }) =>
+    ts.isVariableDeclaration(parent) && ts.isObjectBindingPattern(parent.name)
+      ? parent.name.elements
+          .map(({ name, propertyName }) => (propertyName ?? name).getText())
+          .filter((name) => /^(?:canUndo|canRedo|canBack|canForward|entries|currentIndex)$/.test(name))
+      : []
   );
-  if (apart) {
+  if (copied.length) {
     findings.push({
       severity: "error",
       rule: "history-apart",
-      message: "The methods of history() do not work without it: they need their `this`.",
-      suggestion: `const todosHistory = history(todos), then todosHistory.${tooNew ? "back" : "undo"}().`,
+      message: `${copied.join(", ")} of history() taken out like this never changes.`,
+      suggestion: `const todosHistory = history(todos), then read todosHistory.${copied[0]} each time.`,
     });
-  }
-
-  if (tooNew && histories.length) {
-    const made = histories.flatMap(({ call: { parent } }) =>
-      ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name) ? parent.name.text : []
-    );
-    const names = nodes.flatMap((node) =>
-      ts.isPropertyAccessExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      made.includes(node.expression.text) &&
-      Object.hasOwn(tooNew, node.name.text)
-        ? node.name.text
-        : []
-    );
-    for (const id of new Set(names)) {
-      findings.push({
-        severity: "warning",
-        rule: "newer-name",
-        message: `${id} of jods/history is new in jods 4.6. jods ${JODS_VERSION} does not have it.`,
-        suggestion: `With ${JODS_VERSION}: ${tooNew[id]}.`,
-      });
-    }
   }
 
   // `this.items = [...this.items, x]` is right for the element's own list, so skip `this`.

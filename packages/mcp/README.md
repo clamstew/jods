@@ -79,6 +79,6 @@ pnpm test
 
 Root `jods` build must exist first (`pnpm build` at the repo root) so API and size tools can read `dist/`.
 
-`run-examples.test.ts` type-checks and runs all code the server returns, with the released jods and with the one in this repo. Texts are written for the jods in this repo; `src/released.ts` turns them into what npm has. After a release: `node scripts/use-release.mjs`.
+`run-examples.test.ts` type-checks and runs all code the server returns, with the released jods and with the one in this repo. Both run the same code, so a new name can only be shown here after its release. After a release: `node scripts/use-release.mjs`.
 
 That first answer, for the jods in this repo, is also `USAGE.md` in the `jods` package, for agents without this server. After you change it: `pnpm build && node scripts/write-page.mjs`. A test compares the two.
