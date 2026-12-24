@@ -29,3 +29,16 @@ it("render() gets the element, so its props can be taken out", async () => {
   expect(card.querySelector("b")).toBe(b);
   card.remove();
 });
+
+// Only for the type check: code from before render() got an argument.
+export class Base extends JodsElement {
+  refresh() {
+    return this.render?.();
+  }
+}
+export class WithOwnParameter extends JodsElement {
+  render(force = false) {
+    return force ? null : undefined;
+  }
+}
+export const paint = (el: JodsElement) => el.render?.();

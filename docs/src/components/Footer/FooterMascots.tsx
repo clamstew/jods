@@ -1,52 +1,50 @@
 import React, { useState } from "react";
 import { translate } from "@docusaurus/Translate";
+import { useAnimationState } from "../AnimationPauseControl";
 import styles from "./FooterMascots.module.css";
 
+/** Pip and Dewey. A tap, a click or a key makes one of them jump and turn. */
 export function FooterMascots(): React.ReactElement {
-  const [interacting, setInteracting] = useState(false);
-
-  const handleInteraction = () => {
-    setInteracting((prev) => !prev);
-  };
-
-  // Translations from homepage-components/footer.json
-  const duckTitle = translate({
-    id: "footer.mascots.duck.title",
-    message: "Click to make friends with the duck!",
-    description: "Title for duck mascot",
-  });
-
-  const squirrelTitle = translate({
-    id: "footer.mascots.squirrel.title",
-    message: "Click to make friends with the squirrel!",
-    description: "Title for squirrel mascot",
-  });
-
+  const { isPaused } = useAnimationState();
   return (
-    <div
-      className={`${styles.mascots} ${interacting ? styles.interacting : ""}`}
-    >
-      <span
-        className={styles.mascot}
-        onClick={handleInteraction}
-        title={squirrelTitle}
+    <div className={`${styles.mascots} ${isPaused ? styles.paused : ""}`}>
+      <Mascot
+        label={translate({
+          id: "footer.mascots.squirrel.title",
+          message: "Say hi to Pip the squirrel",
+          description: "Label of the squirrel button in the footer",
+        })}
       >
         🐿️
-      </span>
-      <span
-        className={styles.mascot}
-        onClick={handleInteraction}
-        title={duckTitle}
+      </Mascot>
+      <Mascot
+        label={translate({
+          id: "footer.mascots.duck.title",
+          message: "Say hi to Dewey the duck",
+          description: "Label of the duck button in the footer",
+        })}
       >
         🦆
-      </span>
+      </Mascot>
+    </div>
+  );
+}
 
-      {/* Show sparkle emoji when interacting */}
-      {interacting && (
-        <span className={styles.sparkle} aria-hidden="true">
+function Mascot({ label, children }: { label: string; children: string }) {
+  // Each hello has its own number, so a quick second tap starts the jump again.
+  const [hello, setHello] = useState(0);
+  return (
+    <button type="button" className={styles.mascot} aria-label={label} onClick={() => setHello((n) => n + 1)}>
+      <span className={styles.float}>
+        <span key={hello} className={hello ? styles.jump : undefined}>
+          {children}
+        </span>
+      </span>
+      {hello > 0 && (
+        <span key={`sparkle-${hello}`} className={styles.sparkle} aria-hidden="true">
           ✨
         </span>
       )}
-    </div>
+    </button>
   );
 }

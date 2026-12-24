@@ -6,7 +6,7 @@ description: La única idea detrás de jods, en un ejemplo
 
 # 🌀 ¿Qué es un sistema dinámico?
 
-**Tú dices lo que es cierto. Lo demás se deduce.** Esa es la idea de jods, y de su nombre: **J**avaScript **O**bject **D**ynamics **S**ystem.
+**Tú dices lo que es cierto. Lo demás se deduce.** Esa es la idea de jods, y de su nombre: **J**S**O**N **D**ynamics **S**ystem.
 
 Una hoja de cálculo funciona igual. Escribes un número en una celda, y los totales y el gráfico cambian. Nadie le dice al gráfico que se actualice.
 

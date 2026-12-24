@@ -70,6 +70,9 @@ describe("check_jods_usage", () => {
       `class A extends JodsElement { ${other} render() { ${render} } }`;
     expect(rules(el("return html`${json(s).a}`;"))).toContain("json-in-render");
     expect(
+      rules("class A extends JodsElement { render({ user, size }) { return html`${json(s).a}`; } }")
+    ).toContain("json-in-render");
+    expect(
       rules(el("return html`${s.a}`;", "save() { post(json(s)); }"))
     ).not.toContain("json-in-render");
     expect(
