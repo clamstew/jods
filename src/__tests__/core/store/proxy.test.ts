@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { createProxyHandler } from "../../../core/store/proxy";
-import { ProxyContext, StoreState, Store } from "../../../core/store/types";
+import { StoreState, Store } from "../../../core/store/types";
 import { SubscriptionContext } from "../../../core/store/subscription";
 import { Signal, Subscriber } from "../../../types";
 import {
@@ -57,9 +57,6 @@ describe("Proxy Handler (proxy.ts)", () => {
   let pb: { value: any };
   let mockStoreInstance: Store<any> & StoreState;
   let mockSubscriptionContext: SubscriptionContext<any>;
-  let pc: ProxyContext<any> & {
-    sc: SubscriptionContext<any>;
-  };
   let handler: ProxyHandler<any>;
   let target: any;
   let proxy: any;
@@ -94,21 +91,11 @@ describe("Proxy Handler (proxy.ts)", () => {
       active: new Set(),
     };
 
-    pc = {
-      signals,
-      ck,
-      sd,
-      pb,
-      inst: mockStoreInstance, // This will be the proxy itself, set later
-      sc: mockSubscriptionContext,
-    };
-
     target = {}; // Start with an empty target object
-    handler = createProxyHandler(pc);
+    handler = createProxyHandler(mockSubscriptionContext);
     proxy = new Proxy(target, handler);
 
-    // After creating proxy, assign it to contexts where inst/proxy is needed
-    pc.inst = proxy;
+    // After creating proxy, assign it to contexts where it is needed
     mockSubscriptionContext.proxy = proxy;
 
     // Reset mocks
@@ -160,7 +147,7 @@ describe("Proxy Handler (proxy.ts)", () => {
       proxy.subscribe(subFn, subOptions);
       expect(subscribe_impl).toHaveBeenCalledWith(
         subFn,
-        pc.sc,
+        mockSubscriptionContext,
         subOptions
       );
 
@@ -218,9 +205,9 @@ describe("Proxy Handler (proxy.ts)", () => {
         }
       }
       target = new TestTarget();
-      handler = createProxyHandler(pc); // Recreate with new target
+      handler = createProxyHandler(mockSubscriptionContext); // Recreate with new target
       proxy = new Proxy(target, handler);
-      pc.inst = proxy; // Update contexts
+      proxy = proxy; // Update contexts
       mockSubscriptionContext.proxy = proxy;
 
       expect(typeof proxy.protoMethod).toBe("function");

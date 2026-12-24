@@ -1,4 +1,3 @@
-import { StoreState, ProxyContext } from "../types";
 import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
@@ -9,18 +8,6 @@ import { createSignal, getCurrentSubscriber } from "../signal";
 import { isComputed } from "../../computed-value";
 import { registerComputedDefinition } from "../../computed-hooks";
 import type { Signal } from "../../../types";
-
-// Extended context with shared state and functionality
-export interface ExtendedProxyContext<T extends StoreState>
-  extends ProxyContext<T> {
-  sc: SubscriptionContext<T>; // sc: subscriptionContext
-  seenProxy: (value: object, key: string) => any;
-  makeReactive: (
-    value: any,
-    notifyParent?: () => void,
-    currentPath?: string
-  ) => any;
-}
 
 // Helper function to get raw value from a potentially proxied value
 export function getRawValue(value: any): any {

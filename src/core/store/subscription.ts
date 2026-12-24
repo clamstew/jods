@@ -36,6 +36,10 @@ export interface SubscriptionContext<T extends StoreState> {
   ck: Set<string>; // ck: definedComputedKeys
   ks?: Signal<any>; // ks: keysSignal, written when a root key comes or goes
   proxy: T & Store<T>;
+  /** The proxy that a nested object has already. Set by createProxyHandler(). */
+  seenProxy?: (value: object, key: string) => any;
+  /** A nested object's proxy, made when it has none. Set by createProxyHandler(). */
+  makeReactive?: (value: any, notifyParent?: () => void, key?: string) => any;
   pb: { value: T }; // pb: previousStateContainer
   pe?: T; // pe: previous evaluated snapshot
   ow?: typeof openWave; // ow: for jods/batch, which cannot import it for free

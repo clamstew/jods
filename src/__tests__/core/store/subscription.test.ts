@@ -12,7 +12,6 @@ import {
   setCurrentSubscriber,
 } from "../../../core/store/signal";
 import { createProxyHandler } from "../../../core/store/proxy";
-import { ProxyContext } from "../../../core/store/types";
 
 // Mock the signal module
 vi.mock("../../../core/store/signal", () => ({
@@ -78,21 +77,9 @@ describe("Subscription Management (subscription.ts)", () => {
     };
 
     const target = {};
-    const proxyUpstreamContext: ProxyContext<any> & {
-      sc: SubscriptionContext<any>;
-    } = {
-      signals: signalsMap,
-      ck: ckSet,
-      sd: mockContext.sd,
-      pb: prevStateObj,
-      inst: null as any,
-      sc: mockContext,
-    };
-
-    const handler = createProxyHandler(proxyUpstreamContext);
+    const handler = createProxyHandler(mockContext);
     actualStoreProxy = new Proxy(target, handler) as Store<any> & StoreState;
 
-    proxyUpstreamContext.inst = actualStoreProxy;
     mockContext.proxy = actualStoreProxy;
   });
 

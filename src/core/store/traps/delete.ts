@@ -1,18 +1,18 @@
 import { StoreState } from "../types";
 import { holdReaders } from "../signal";
+import type { SubscriptionContext } from "../subscription";
 import {
-  ExtendedProxyContext,
   announce,
   bumpKeys,
   pruneIdleTombstones,
 } from "./helpers";
 
 export function deletePropertyTrap<T extends StoreState>(
-  context: ExtendedProxyContext<T>,
+  sc: SubscriptionContext<T>, // sc: subscriptionContext
   target: T,
   prop: string | symbol
 ): boolean {
-  const { signals, ck, sc } = context;
+  const { signals, ck } = sc;
   const key = String(prop);
   const signal = signals.get(key);
   const read = signal?.[0] as any;
