@@ -238,8 +238,8 @@ const api = {
         fn(is, was);
         // It read nothing: it wants to know about everything.
         if (!w.l.length) old.length ? again(old, w.l) : w.l.push(s, 0, n);
-        // It takes the state, and read no key itself.
-        else if (fn.length && w.l.every((from, i) => i % 3 || from.r)) w.l.push(s, 0, n);
+        // It takes the state, and read no key of this store itself.
+        else if (fn.length && w.l.every((from, i) => i % 3 || from.s !== s)) w.l.push(s, 0, n);
       });
     } };
     if (options?.skipInitialCall) watch(w, () => w.l.push(s, 0, s.n));

@@ -9,13 +9,13 @@ export function json(v, seen = new Map(), root = v) {
   if (seen.has(o)) return seen.get(o);
   const old = last.get(o), list = Array.isArray(v), keys = list ? v : Object.keys(v), out = list ? [] : {}, n = keys.length;
   seen.set(o, out);
-  let same = old && n === (list ? old : Object.keys(old)).length;
+  let was, same = old && n === (list ? old : (was = Object.keys(old))).length;
   for (let i = 0; i < n; i++) {
     const k = list ? i : keys[i];
     let x = v[k];
     if (typeof x === "function" && x[Symbol.for("jods.cv")]) x = x.call(root);
     out[k] = x = json(cur ? x : raw(x), seen, root); // nobody listens: no need to go through the proxies
-    if (same && !(Object.is(old[k], x) && (x !== undefined || k in old))) same = false;
+    if (same && !(Object.is(old[k], x) && (list ? i in old : was[i] === k))) same = false;
   }
   if (same) return seen.set(o, old), old;
   last.set(o, out);

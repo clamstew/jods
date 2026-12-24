@@ -90,7 +90,7 @@ const upgrade = (t, root) => {
 const FIELD = /^(input|textarea|select)$/;
 
 class Inst {
-  constructor(result, svg) {
+  constructor(result, svg, top) {
     const t = (this.t = template(result.strings, !!svg)), root = (this.root = t.root.cloneNode(true));
     this.s = result.strings;
     this.k = result.values[t.key] ?? undefined;
@@ -99,6 +99,8 @@ class Inst {
     this.z = root.lastChild;
     this.at = find(t, root);
     upgrade(t, root);
+    // Before the holes are filled: what they show may leave later, these nodes stay.
+    if (top) this.n = [...root.childNodes];
     this.set(result.values, 1);
   }
   // One listener for all its events, which calls the function of the last drawing.
@@ -279,7 +281,7 @@ export const render = (root, result) => {
     if (at?.s === result.strings && Object.is(at.k, keyOf(result)) && (at.n[0] ? at.n.every((n) => n.parentNode === root) : !root.firstChild)) at.set(result.values);
     else {
       roots.delete(root);
-      const i = new Inst(result, inSvg(root)), n = (i.n = [...i.root.childNodes]);
+      const i = new Inst(result, inSvg(root), 1), n = [...i.root.childNodes];
       // A setter may have asked for another template meanwhile: do not show this one first.
       if ((busy.get(root) || result).strings === result.strings) roots.set(root, i), root.replaceChildren(...n), (i.root = 0);
     }
