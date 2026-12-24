@@ -122,7 +122,7 @@ El núcleo no tiene dependencias. Consulta los [tamaños exactos](https://jods.r
 
 **jods te ayuda a crear aplicaciones web correctas con menos código**, lo escribas tú, un agente de código o los dos.
 
-El nombre viene de JavaScript Object [Dynamics System](https://jods.run/es/dynamics-system.md): cambia un objeto normal y la página se actualiza.
+El nombre viene de JSON [Dynamics System](https://jods.run/es/dynamics-system.md): cambia un objeto normal y la página se actualiza.
 
 ### ¿Por qué otra biblioteca?
 
@@ -1867,7 +1867,7 @@ const sel = h(
 
 #### 📄 `html` / `render` (`jods/html`)
 
-Markup con plantillas etiquetadas y actualizaciones in situ. Medido en **3.07 kB** gzip. Impórtalo desde `jods/html`. `JodsElement.render()` puede devolver un resultado de `html\`...\``. El elemento lo monta en `this.root`.
+Markup con plantillas etiquetadas y actualizaciones in situ. Medido en **3.12 kB** gzip. Impórtalo desde `jods/html`. `JodsElement.render()` puede devolver un resultado de `html\`...\``. El elemento lo monta en `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -10609,7 +10609,7 @@ Ninguna otra biblioteca combina todo esto de la misma manera. Otras hacen bien a
 
 ## 🌀 ¿Qué es un sistema dinámico?
 
-**Tú dices lo que es cierto. Lo demás se deduce.** Esa es la idea de jods, y de su nombre: **J**avaScript **O**bject **D**ynamics **S**ystem.
+**Tú dices lo que es cierto. Lo demás se deduce.** Esa es la idea de jods, y de su nombre: **J**S**O**N **D**ynamics **S**ystem.
 
 Una hoja de cálculo funciona igual. Escribes un número en una celda, y los totales y el gráfico cambian. Nadie le dice al gráfico que se actualice.
 

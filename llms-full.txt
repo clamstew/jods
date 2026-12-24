@@ -122,7 +122,7 @@ The core has no dependencies. See [exact sizes](https://jods.run/bundle-size.md)
 
 **jods helps you build correct web apps with less code**, whether you write it, a coding agent does, or both.
 
-The name is short for JavaScript Object [Dynamics System](https://jods.run/dynamics-system.md): change a plain object, and the page follows.
+The name is short for JSON [Dynamics System](https://jods.run/dynamics-system.md): change a plain object, and the page follows.
 
 ### Why another library?
 
@@ -1920,7 +1920,7 @@ const sel = h(
 
 #### 📄 `html` / `render` (`jods/html`)
 
-Tagged-template markup with in-place updates. Measured **3.07 kB** gzip. Import from `jods/html`. `JodsElement.render()` may return an `html\`...\`` result. The element mounts it into `this.root`.
+Tagged-template markup with in-place updates. Measured **3.12 kB** gzip. Import from `jods/html`. `JodsElement.render()` may return an `html\`...\`` result. The element mounts it into `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -10695,7 +10695,7 @@ No other library combines all of these in quite the same way. Others do parts we
 
 ## 🌀 What is a Dynamics System?
 
-**You say what is true. The rest follows.** That is the idea behind jods, and behind its name: **J**avaScript **O**bject **D**ynamics **S**ystem.
+**You say what is true. The rest follows.** That is the idea behind jods, and behind its name: **J**S**O**N **D**ynamics **S**ystem.
 
 A spreadsheet works the same way. You type a number in one cell, and the totals and the chart follow. Nobody tells the chart to update.
 

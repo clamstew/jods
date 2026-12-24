@@ -122,7 +122,7 @@ Le cœur n'a aucune dépendance. Voir les [tailles exactes](https://jods.run/fr/
 
 **jods vous aide à créer des applications web correctes avec moins de code**, qu'il soit écrit par vous, par un agent de code ou par les deux.
 
-Le nom vient de JavaScript Object [Dynamics System](https://jods.run/fr/dynamics-system.md) : modifiez un objet ordinaire, et la page suit.
+Le nom vient de JSON [Dynamics System](https://jods.run/fr/dynamics-system.md) : modifiez un objet ordinaire, et la page suit.
 
 ### Pourquoi une bibliothèque de plus ?
 
@@ -1867,7 +1867,7 @@ const sel = h(
 
 #### 📄 `html` / `render` (`jods/html`)
 
-Markup par templates étiquetés avec mises à jour sur place. Mesuré à **3.07 kB** gzip. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
+Markup par templates étiquetés avec mises à jour sur place. Mesuré à **3.12 kB** gzip. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -10609,7 +10609,7 @@ Aucune autre bibliothèque ne combine tout cela de la même façon. D'autres fon
 
 ## 🌀 Qu'est-ce qu'un système dynamique ?
 
-**Vous dites ce qui est vrai. Le reste en découle.** C'est l'idée derrière jods, et derrière son nom : **J**avaScript **O**bject **D**ynamics **S**ystem.
+**Vous dites ce qui est vrai. Le reste en découle.** C'est l'idée derrière jods, et derrière son nom : **J**S**O**N **D**ynamics **S**ystem.
 
 Un tableur fonctionne de la même façon. Vous tapez un nombre dans une cellule, et les totaux et le graphique suivent. Personne ne dit au graphique de se mettre à jour.
 

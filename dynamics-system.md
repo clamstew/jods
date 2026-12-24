@@ -4,7 +4,7 @@
 
 # 🌀 What is a Dynamics System?
 
-**You say what is true. The rest follows.** That is the idea behind jods, and behind its name: **J**avaScript **O**bject **D**ynamics **S**ystem.
+**You say what is true. The rest follows.** That is the idea behind jods, and behind its name: **J**S**O**N **D**ynamics **S**ystem.
 
 A spreadsheet works the same way. You type a number in one cell, and the totals and the chart follow. Nobody tells the chart to update.
 

@@ -6,7 +6,7 @@
 
 **jods te ayuda a crear aplicaciones web correctas con menos código**, lo escribas tú, un agente de código o los dos.
 
-El nombre viene de JavaScript Object [Dynamics System](https://jods.run/es/dynamics-system.md): cambia un objeto normal y la página se actualiza.
+El nombre viene de JSON [Dynamics System](https://jods.run/es/dynamics-system.md): cambia un objeto normal y la página se actualiza.
 
 ## ¿Por qué otra biblioteca?
 
