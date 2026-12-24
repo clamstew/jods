@@ -806,7 +806,7 @@ Todavía no está en npm. Apunta el cliente a `packages/mcp/dist/index.js`.
 
 Recurso: `jods://llms.txt` devuelve el `llms.txt` del repositorio cuando está presente (también publicado en https://jods.run/llms.txt).
 
-La precedencia de renderizado de este tutorial se mantiene `#1` `jods/h`, luego `jods/html`, luego `jods/element` plano.
+Este tutorial usa `jods/h` para ocupar poco. En tu aplicación, empieza con `jods/html`: conserva el foco cuando la página se actualiza.
 
 Consulta [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) para notas completas de configuración.
 

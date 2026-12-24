@@ -27,7 +27,7 @@ stash.missing = computed(() => stash.goal - stash.acorns.length);
 stash.missing; // 2
 ```
 
-A `computed()` updates by itself, and runs again only when something it reads has changed.
+A `computed()` updates by itself, and runs again only when something it reads has changed. In TypeScript, put it in the store from the start, with a return type: `missing: computed((): number => ...)`. A plain getter (`get missing()`) does not update.
 
 ## Show it
 

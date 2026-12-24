@@ -33,7 +33,7 @@ stash.missing = computed(() => stash.goal - stash.acorns.length);
 stash.missing; // 2
 ```
 
-Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé.
+Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé. En TypeScript, mettez-le dans le store dès le départ, avec un type de retour : `missing: computed((): number => ...)`. Un getter ordinaire (`get missing()`) ne se met pas à jour.
 
 ### L'afficher
 
@@ -362,7 +362,7 @@ Idiomes dans ce fichier (détail complet dans le [guide Web Components](https://
 - Préférez `AcornCounter.define(tag)` après le corps de la classe ; gardez le template `html` à un seul point d'appel
 
 :::tip 🪶 Remplacement pour un bundle plus petit
-Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h`. Les agents de code choisissent souvent `jods/h` lorsque chaque octet compte. Voir le [guide Web Components](https://jods.run/fr/guides/web-components-reference.md#h) et [Quand utiliser quoi](https://jods.run/fr/guides/web-components.md#when-to-use-which) pour les tailles.
+Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h`. Voir le [guide Web Components](https://jods.run/fr/guides/web-components-reference.md#h) et [Quand utiliser quoi](https://jods.run/fr/guides/web-components.md#when-to-use-which) pour les tailles.
 :::
 
 :::note 🛠️ HTML sans build
@@ -1273,7 +1273,7 @@ Il n'est pas encore sur npm. Pointez le client vers `packages/mcp/dist/index.js`
 
 Ressource : `jods://llms.txt` renvoie le `llms.txt` du dépôt lorsqu'il est présent (aussi publié sur https://jods.run/llms.txt).
 
-La priorité de rendu pour ce tutoriel reste `#1` `jods/h`, puis `jods/html`, puis `jods/element` brut.
+Ce tutoriel utilise `jods/h` pour rester léger. Pour votre application, commencez par `jods/html` : il garde le focus quand la page change.
 
 Voir [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) pour les notes de setup complètes.
 
@@ -3279,7 +3279,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lit `canBack`, `canForward` et `currentIndex`, donc la barre se repeint quand l'historique bouge. Aucun minuteur ni compteur annexe n'est requis.
+`render()` lit `canBack` et `canForward` : les boutons suivent donc l'historique tout seuls.
 
 ### 🔄 Fonctionnement
 
@@ -6084,7 +6084,7 @@ export function advanceToNextStep(stepData) {
 
 ### Regrouper dans les composants
 
-React, Preact et `jods/element` font déjà un seul rendu pour plusieurs écritures dans un même événement. N'y utilisez `batch()` que si `onUpdate`, `history` ou `sync` écoute aussi le store.
+React, Preact et `jods/element` font déjà un seul rendu pour plusieurs écritures dans un même événement. N'y utilisez `batch()` que si `onUpdate` ou `history` écoute aussi le store.
 
 ### Utilisation avancée
 
@@ -7087,7 +7087,8 @@ Une écriture marque seulement le `computed()` comme périmé. Il s'exécute de 
 
 ### Tout de suite ou juste après
 
-- `onUpdate`, `history` et `sync` sont prévenus de chaque écriture immédiatement.
+- `onUpdate` et `history` sont prévenus de chaque écriture immédiatement. Un callback `onUpdate` est prévenu de tout changement sous une clé de premier niveau qu'il lit.
+- `sync` regroupe les écritures d'environ 100 ms dans un seul message.
 - Les composants se redessinent une fois, quand le code en cours est terminé. Dix écritures dans un clic font un seul rendu.
 
 Pour que `onUpdate` reçoive plusieurs écritures en une seule fois, utilisez [`batch`](https://jods.run/fr/batch.md) :
@@ -7101,7 +7102,7 @@ batch(user, () => {
 
 ### Les objets qui se contiennent eux-mêmes
 
-Un store peut contenir un objet qui fait référence à lui-même. `json()` et `diff()` s'arrêtent à la répétition et la signalent, au lieu de tourner sans fin.
+Un store peut contenir un objet qui fait référence à lui-même. `diff()` signale la répétition. `json()` la conserve : `JSON.stringify()` ne peut donc pas transformer le résultat en texte.
 
 Voir aussi : [Réactivité fine](https://jods.run/fr/fine-grained-reactivity.md) pour plus de détails.
 
@@ -7207,14 +7208,22 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  render() {
-    return [
+  declare b: HTMLElement;
+
+  // S'exécute une seule fois : les boutons gardent donc le focus.
+  build(root: ParentNode) {
+    this.b = h("b");
+    root.append(
       h("button", { onclick: () => counter.count-- }, "-"),
       " ",
-      h("b", null, String(counter.count)),
+      this.b,
       " ",
-      h("button", { onclick: () => counter.count++ }, "+"),
-    ];
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+
+  render() {
+    this.b.textContent = String(counter.count);
   }
 }
 XCounter.define("x-counter");
@@ -7888,7 +7897,7 @@ test("the counter counts", async () => {
   document.body.append(el);
   el.querySelector("button").click();
   await Promise.resolve(); // renders are batched into the next microtask
-  assert.equal(el.textContent.trim(), "1");
+  assert.equal(el.querySelector("b").textContent, "1");
 });
 ```
 
@@ -10279,11 +10288,11 @@ import { store } from "jods";
 import { define } from "jods/element";
 // choisissez un helper de markup seulement si vous en avez besoin :
 // import { h } from "jods/h";       // +398 B
-// import { html } from "jods/html"; // +3.07 kB
+// import { html } from "jods/html"; // +3.10 kB
 // import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Store cœur + **1.96 kB** pour `jods/element`. Ajoutez `jods/h` (**398 B**) pour l'hyperscript ou `jods/html` (**3.10 kB**) pour les tagged templates. Ajoutez `jods/list` (**554 B**) pour les lignes avec clé.
+Store cœur + **1.99 kB** pour `jods/element`. Ajoutez `jods/h` (**398 B**) pour l'hyperscript ou `jods/html` (**3.10 kB**) pour les tagged templates. Ajoutez `jods/list` (**554 B**) pour les lignes avec clé.
 
 `JodsElement.render()` peut renvoyer un résultat `html\`...\``, ou un `Node` / `Node[]` depuis `h(...)`. L'élément monte `html` via `Symbol.for("jods.render")` et monte les nœuds avec `replaceChildren`. Importer `jods/element` n'entraîne ni `jods/html` ni `jods/list`.
 

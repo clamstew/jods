@@ -209,7 +209,7 @@ export function advanceToNextStep(stepData) {
 
 ## Batching in components
 
-React, Preact and `jods/element` already render once for several writes in one event handler. Use `batch()` there only if `onUpdate`, `history` or `sync` also listens to the store.
+React, Preact and `jods/element` already render once for several writes in one event handler. Use `batch()` there only if `onUpdate` or `history` also listens to the store.
 
 ## Advanced Usage
 

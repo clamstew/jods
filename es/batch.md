@@ -207,7 +207,7 @@ export function advanceToNextStep(stepData) {
 
 ## Agrupar en componentes
 
-React, Preact y `jods/element` ya renderizan una sola vez cuando hay varias escrituras en un mismo evento. Usa `batch()` ahí solo si `onUpdate`, `history` o `sync` también escucha el store.
+React, Preact y `jods/element` ya renderizan una sola vez cuando hay varias escrituras en un mismo evento. Usa `batch()` ahí solo si `onUpdate` o `history` también escucha el store.
 
 ## Uso avanzado
 

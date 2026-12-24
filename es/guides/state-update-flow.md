@@ -45,7 +45,8 @@ Una escritura solo marca el `computed()` como desactualizado. Se ejecuta de nuev
 
 ## Ahora o enseguida
 
-- `onUpdate`, `history` y `sync` se enteran de cada escritura al instante.
+- `onUpdate` y `history` se enteran de cada escritura al instante. Un callback de `onUpdate` se entera de cualquier cambio dentro de una clave de primer nivel que lee.
+- `sync` agrupa las escrituras de unos 100 ms en un solo mensaje.
 - Los componentes se renderizan una vez, cuando termina el código actual. Diez escrituras en un clic son un solo render.
 
 Para que `onUpdate` reciba varias escrituras como una sola, usa [`batch`](https://jods.run/es/batch.md):
@@ -59,6 +60,6 @@ batch(user, () => {
 
 ## Objetos que se contienen a sí mismos
 
-Un store puede tener un objeto que se refiere a sí mismo. `json()` y `diff()` se detienen en la repetición y la marcan, en lugar de repetir sin fin.
+Un store puede tener un objeto que se refiere a sí mismo. `diff()` marca la repetición. `json()` la conserva, así que `JSON.stringify()` no puede convertir el resultado en texto.
 
 Consulta también: [Reactividad granular](https://jods.run/es/fine-grained-reactivity.md) para más detalle.
