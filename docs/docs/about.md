@@ -8,7 +8,7 @@ description: Why jods exists, what it puts first, and where it came from
 
 **jods helps you build correct web apps with less code**, whether you write it, a coding agent does, or both.
 
-The name is short for JavaScript Object [Dynamics System](./dynamics-system): change a plain object, and the page follows.
+The name is short for JSON [Dynamics System](./dynamics-system): change a plain object, and the page follows.
 
 ## Why another library?
 
