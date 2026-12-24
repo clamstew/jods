@@ -1,6 +1,7 @@
 // @ts-nocheck
 // What undo, saving and sending all need: which objects changed, with a copy from before and one from after.
-import { batch, raw, watch } from "../core/store/engine";
+import { batch } from "../batch";
+import { raw, watch } from "../core/store/engine";
 import { store } from "../core/store";
 
 const copy = (o) => (Array.isArray(o) ? [...o] : { ...o });

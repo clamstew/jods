@@ -7,17 +7,20 @@ import { COMPUTED_SYMBOL } from "../computed-value";
 const NODE = Symbol.for("jods.n"), KEYS = Symbol(), ALL = Symbol(), MOVED = Symbol();
 const isPlain = (v, p = Object.getPrototypeOf(v)) => Array.isArray(v) || !p || p === Object.prototype;
 /** The store itself, when `v` is one. */
+const nodeOf = (v) => (typeof v === "object" && v ? v[NODE] : 0);
 export const storeOf = (v) => {
-  const n = typeof v === "object" && v ? v[NODE] : 0;
+  const n = nodeOf(v);
   return n && n.s.x === n ? n.s : undefined;
 };
+/** What is stored at `k`, without running a getter. */
+const valueAt = (o, k) => Object.getOwnPropertyDescriptor(o, k)?.value;
 /** The object behind a proxy. A store inside a store stays one: it tells its own readers. */
 export const raw = (v) => {
-  const n = typeof v === "object" && v ? v[NODE] : 0;
+  const n = nodeOf(v);
   return n && n.s.x !== n ? n.o : v;
 };
 /** The object behind a proxy, of a store too. */
-export const bare = (v) => (typeof v === "object" && v && v[NODE]?.o) || v;
+export const bare = (v) => nodeOf(v)?.o || v;
 /** What `fn` reads is nobody's dependency. */
 export const untracked = (fn) => watch(0, fn);
 
@@ -129,7 +132,7 @@ const wake = (n, v, key) => {
   if (!batches.includes(s)) return news(from);
   if (!dirty.has(s)) dirty.set(s, new Map());
   const all = dirty.get(s); // object -> the keys that were written
-  for (const f of from) all.has(f) ? all.get(f).add(key) : all.set(f, new Set([key]));
+  for (const f of from) all.has(f) || all.set(f, new Set()), all.get(f).add(f === n ? key : undefined);
 };
 const news = (from, keys) => {
   // now: elements. They look at once, but not before all computed values know. late: subscribers that hear of it through a computed value
@@ -148,12 +151,13 @@ const news = (from, keys) => {
   for (const f of from) f.s && G.running.add(f.s);
   // They run inside of the write. If one writes, others hear of that before it goes on.
   // i: how many writes it still has to hear of. For one of those before, it waits, unless this one is about something it read.
-  for (const w of subs) ((w.i && outer) || dirty.size) && !late.has(w) && !reads(w, from) ? subs.delete(w) : (w.i = -~w.i);
+  const about = keys || (outer || dirty.size ? new Map(from.map((f) => [f, new Set([f === from[0] ? from.k : undefined])])) : 0);
+  for (const w of subs) (w.i || dirty.size) && !late.has(w) && !reads(w, about) ? subs.delete(w) : (w.i = -~w.i);
   for (const w of subs)
     try {
       w.i--;
       // keys: after a batch it also runs for a value that was written and is the same again, as in 4.6
-      if (w.on && !w.b && (changed(w) || (keys && !(w.at > at) && w.l.some((f, i) => i % 3 < 1 && keys.get(f)?.has(w.l[i + 1]))))) run(w);
+      if (w.on && !w.b && (changed(w) || (keys && !(w.at > at) && reads(w, keys)))) run(w);
     } catch (e) {
       failed ||= ((error = e), 1);
     }
@@ -163,7 +167,11 @@ const news = (from, keys) => {
   }
   if (failed) throw error;
 };
-const reads = ({ l }, from) => from.k === undefined || l.some((f, i) => i % 3 < 1 && from.includes(f) && (f !== from[0] || l[i + 1] === from.k || l[i + 1] === ALL));
+/** Did `w` read what was written? about: object -> keys, undefined for all of them */
+const reads = ({ l }, about) => l.some((f, i) => {
+  const keys = i % 3 < 1 && about.get(f), k = l[i + 1];
+  return keys && (keys.has(undefined) || keys.has(k) || k === ALL || k === KEYS);
+});
 const tell = (from, now, subs, late) => {
   for (const w of from.w)
     // z: when a computed value heard of a write
@@ -171,13 +179,8 @@ const tell = (from, now, subs, late) => {
     else w.on ? (w.a ? (late || (w.y = G.gen), now.push(w)) : subs.add(w)) : from.w.delete(w);
 };
 export const isOpen = (x) => (x ? batches.includes(x[NODE].s) && !x[NODE].s.f : batches.length > 0);
-/** copy: of the state, for `previous` */
-export const open = (x, copy) => {
-  const { s } = x[NODE];
-  if (!batches.includes(s)) s.q = copy;
-  batches.push(s);
-};
-const deliver = (s) => {
+export const open = (x) => void batches.push(x[NODE].s);
+export const deliver = (s) => {
   const from = dirty.get(s);
   dirty.delete(s);
   s.f = 1; // f: its readers hear of the batch
@@ -185,19 +188,7 @@ const deliver = (s) => {
     if (from) news([...from.keys()], from);
   } finally {
     s.f = 0;
-    if (!batches.includes(s)) s.q = 0;
-  }
-};
-/** Before a write. During a batch `previous` gets its own copy of what is inside, see jods/batch. */
-const before = (s, o) => {
-  s.r?.(o); // r: someone keeps a record, see jods/record
-  if (s.q && s.looks.size && o !== s.x.o) {
-    const made = new Map();
-    for (const w of s.looks) {
-      if (!made.has(w.p)) made.set(w.p, s.q(w.p));
-      w.p = made.get(w.p);
-    }
-    s.q = 0;
+    if (!batches.includes(s)) s.q = undefined;
   }
 };
 /** Ends the batch that was opened last. */
@@ -205,21 +196,10 @@ export const close = () => {
   const s = batches.pop();
   if (s && !batches.includes(s)) deliver(s);
 };
-/** The subscribers of the store `x` hear once of the writes in `fn`. */
-export const batch = (x, fn, copy) => {
-  const { s } = x[NODE], at = batches.length, inside = batches.includes(s);
-  open(x, copy);
-  try {
-    return fn();
-  } catch (e) {
-    // What `fn` opened on this store and did not end.
-    for (let i = batches.length; --i > at; ) if (batches[i] === s) batches.splice(i, 1);
-    throw e;
-  } finally {
-    const i = batches.lastIndexOf(s);
-    if (i >= 0) batches.splice(i, 1);
-    if (!inside) deliver(s); // also when `fn` left a beginBatch() open
-  }
+/** Before a write. r: someone keeps a record, see jods/record. q: during a batch, see jods/batch */
+const before = (s, o) => {
+  s.r?.(o);
+  if (o !== s.x.o) s.q?.();
 };
 
 /** All objects below one root key, for subscribers: code that is right in 4.6 may take a list now and read it later. */
@@ -239,13 +219,12 @@ class Slot {
     while (todo.length) {
       v = todo.pop();
       if (typeof v !== "object" || !v) continue;
-      const n = v[NODE], inner = n && n.s.x === n;
-      if (inner) (n.s.up ||= new Set()).add(this); // a store inside tells it too
-      v = n ? n.o : v;
+      const s = storeOf(v);
+      if (s) (s.up ||= new Set()).add(this); // a store inside tells it too
+      v = bare(v);
       if (this.in.has(v) || !isPlain(v)) continue;
       this.in.add(v);
-      if (Array.isArray(v)) for (const x of v) typeof x === "object" && todo.push(x);
-      else for (const k of Object.keys(v)) todo.push(Object.getOwnPropertyDescriptor(v, k).value);
+      for (const k of Object.keys(v)) todo.push(valueAt(v, k));
     }
   }
 }
@@ -334,14 +313,14 @@ class Node {
     if (!Reflect.set(o, k, v)) return false;
     const keys = !old || o.length !== size;
     if (keys) this.k++;
-    wake(this, v, keys ? undefined : k);
+    wake(this, v, keys && Array.isArray(o) ? undefined : k); // of a list, `length` can change too
     return true;
   }
   deleteProperty(o, k) {
     const had = Object.hasOwn(o, k);
     if (had) before(this.s, o);
     if (!Reflect.deleteProperty(o, k)) return false;
-    if (had) this.k++, wake(this);
+    if (had) this.k++, wake(this, undefined, k);
     return true;
   }
   keys() {
@@ -375,7 +354,7 @@ const whole = (w, s, n = s.n) => {
   G.cur = w;
   w.l.push(s, 0, n);
   for (const k in o) {
-    const v = Object.getOwnPropertyDescriptor(o, k)?.value;
+    const v = valueAt(o, k);
     if (typeof v === "object" && v) slot(s, k, v);
   }
   G.cur = was;
@@ -387,7 +366,7 @@ const path = (s, o, k) => ({ toString() {
     if (typeof x !== "object" || !x || seen.has(x) || x[NODE]) return;
     seen.add(x);
     for (const k in x) {
-      const found = look(Object.getOwnPropertyDescriptor(x, k)?.value, Array.isArray(x) ? `${at}[${k}]` : at ? at + "." + k : k);
+      const found = look(valueAt(x, k), Array.isArray(x) ? `${at}[${k}]` : at ? at + "." + k : k);
       if (found !== undefined) return found;
     }
   }, at = look(s.x.o, "") ?? "";
@@ -399,14 +378,17 @@ const api = {
   toJSON: (s) => api.getState(s),
   setState(s, partial) {
     const { o, x } = s.x, prevState = { ...o }, changedKeys = new Set();
-    batch(s.x.x, () => {
+    batches.push(s);
+    try {
       for (const [k, v] of Object.entries(partial || {})) {
         const old = o[k];
         if (old?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) {
           if (process.env.NODE_ENV !== "production" && !old.set) console.warn(`[jods] setState ignored read-only computed key "${k}"`);
         } else if (!(k in o) || !Object.is(old, raw(v))) changedKeys.add(k), (x[k] = v);
       }
-    });
+    } finally {
+      close();
+    }
     return changedKeys.size ? { changedKeys, prevState, currentState: { ...o } } : null;
   },
   subscribe(s, fn, options) {

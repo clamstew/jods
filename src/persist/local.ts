@@ -9,7 +9,7 @@
  * is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup
  * and pagehide rules are the same there, so a fix here may be needed there too.
  */
-import { batch } from "../core/store/engine";
+import { open, close } from "../core/store/engine";
 import { bad, merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
@@ -120,7 +120,8 @@ export function persist(
       busy = 1;
       // Subscribers run once, when every value is complete.
       try {
-        batch(store, () => {
+        open(store);
+        try {
           for (const k in { ...now, ...out })
             if (!(k in kept || drop(k)) && text(out[k]) != text(seen[k])) {
               seen[k] = parse("", out[k]); // a copy, because the store may change `out[k]`
@@ -134,7 +135,9 @@ export function persist(
                 /* a frozen value */
               }
             }
-        });
+        } finally {
+          close();
+        }
       } catch {
         /* a subscriber threw */
       }
