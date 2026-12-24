@@ -31,48 +31,50 @@ describe("@submit", () => {
     expect(seen).toEqual([true]);
   });
 
-  it("also when @submit is on a parent of the form", () => {
-    const root = mount(html`<div @submit=${() => {}}><form></form></div>`);
-    expect(goesOn(root.querySelector("form")!)).toBe(false);
-  });
-
-  it("also when a field is named action or method", () => {
+  it("also when fields are named like what jods looks at", () => {
+    const fn = vi.fn();
     const root = mount(
-      html`<form @submit=${() => {}}>
-        <input name="action" /><input name="method" value="dialog" />
-      </form>`,
+      html`<form @submit=${fn}><input name="action" /><input name="method" /><input name="matches" /></form>`
     );
     expect(goesOn(root.querySelector("form")!)).toBe(false);
+    expect(fn).toHaveBeenCalledOnce();
   });
 
-  it("leaves forms alone that go somewhere", () => {
+  it("leaves forms alone that say where or how to send", () => {
     const fn = vi.fn();
-    for (const result of [
+    const results = [
       html`<form action="/else" @submit=${fn}></form>`,
       html`<form action="" @submit=${fn}></form>`,
+      html`<form method="post" @submit=${fn}></form>`,
+      html`<form method="get" @submit=${fn}></form>`,
       html`<form method="dialog" @submit=${fn}></form>`,
-      html`<form method="DIALOG" @submit=${fn}></form>`,
-    ]) {
+    ];
+    for (const result of results) {
       expect(goesOn(mount(result).querySelector("form")!)).toBe(true);
     }
-    expect(fn).toHaveBeenCalledTimes(4);
+    expect(fn).toHaveBeenCalledTimes(results.length);
   });
 
-  it("leaves buttons alone that go somewhere themselves", () => {
+  it("leaves buttons alone that say where or how to send", () => {
     const root = mount(
-      html`<form @submit=${() => {}}>
-        <button formaction="/else">A</button
-        ><button formmethod="dialog">B</button>
-      </form>`,
+      html`<form @submit=${() => {}}><button formaction="/else">A</button><button formmethod="post">B</button></form>`
     );
     for (const button of Array.from(root.querySelectorAll("button"))) {
       expect(goesOn(root.querySelector("form")!, button)).toBe(true);
     }
   });
 
+  it("leaves a form alone when only a parent has @submit", () => {
+    const fn = vi.fn();
+    const root = mount(html`<div @submit=${fn}><form></form></div>`);
+    expect(goesOn(root.querySelector("form")!)).toBe(true);
+    expect(fn).toHaveBeenCalledOnce();
+  });
+
   it("leaves a custom event named submit alone", () => {
     const root = mount(html`<my-editor @submit=${() => {}}></my-editor>`);
-    expect(goesOn(root.querySelector("my-editor")!)).toBe(true);
+    const event = new CustomEvent("submit", { cancelable: true });
+    expect(root.querySelector("my-editor")!.dispatchEvent(event)).toBe(true);
   });
 
   it("does nothing for other events, or without @submit", () => {

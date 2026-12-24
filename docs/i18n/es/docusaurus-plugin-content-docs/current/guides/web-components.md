@@ -127,7 +127,7 @@ TodoList.define("todo-list");
 
 `push()` e `item.done = ...` actualizan la página. Con `key`, una fila conserva su foco y su texto cuando se añaden o mueven otras.
 
-La página no se recarga: `@submit` en un formulario sin `action` llama a `preventDefault()` por ti. Un botón que no deba enviar el formulario necesita `type="button"`.
+La página no se recarga: `@submit` en un formulario sin `action` ni `method` llama a `preventDefault()` por ti. Un botón que no deba enviar el formulario necesita `type="button"`.
 
 ## Inicia y detén otras cosas
 

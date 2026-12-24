@@ -627,11 +627,13 @@ function commitChild(part: PartInst, value: unknown): void {
 }
 
 function onEvent(this: PartInst, e: Event): void {
-  // Without an `action`, sending the form would only reload the page.
+  // A form that does not say where or how to send would only load the page again.
+  // Only a real submit event has a `submitter`, and it can be null.
+  const by = (e as SubmitEvent).submitter;
   if (
-    e.type == "submit" &&
-    (e.target as Element).matches("form:not([action],[method=dialog i])") &&
-    !(e as SubmitEvent).submitter?.matches("[formaction],[formmethod=dialog i]")
+    by !== undefined &&
+    e.target == this.el &&
+    !["action", "method"].some((a) => this.el!.hasAttribute(a) || by?.hasAttribute("form" + a))
   )
     e.preventDefault();
   this.handler!.call(this.el, e);

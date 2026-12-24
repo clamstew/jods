@@ -127,7 +127,7 @@ TodoList.define("todo-list");
 
 `push()` and `item.done = ...` update the page. With `key`, a row keeps its focus and typed text when others are added or moved.
 
-The page does not reload: `@submit` on a form without an `action` calls `preventDefault()` for you. A button that should not send the form needs `type="button"`.
+The page does not reload: `@submit` on a form without `action` or `method` calls `preventDefault()` for you. A button that should not send the form needs `type="button"`.
 
 ## Start and stop other things
 
