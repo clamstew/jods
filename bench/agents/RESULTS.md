@@ -13,7 +13,9 @@
 
 **`summary.mjs --first` says: stop, and drop "best for agents".** jods is 0.0 points ahead of plain objects (90% range -2.0 to 2.0) and needs 20% more output tokens (11 to 31% more).
 
-All apps build, with no type or console errors. The apps with jods have the fewest lines, about a quarter fewer. That was not what this round decides, and the pass line for "smaller code bases" needs the runs with a change.
+Plain objects passed 98% here, although the model is a small one. So nobody could be 10 points ahead, and only fewer tokens could have saved the claim. The round shows that these tasks do not need the help of jods. It does not show that apps with jods have more bugs: the differences in tests are one to six failed tests of 153 for each version.
+
+All apps build, with no type or console errors. The apps with jods have the fewest lines, about a quarter fewer, and 18 to 22% fewer tokens of code. Counted is the same for all: every `.ts` and `.tsx` file in `src/`, with comments, without CSS and packages. Without comments it is 15 to 23% fewer tokens. Most of it comes from "packing" (42 to 46% fewer lines, with undo and two tabs built in). In "orders", which uses nothing built in, it is 8 to 12%. That was not what this round decides, and the pass line for "smaller code bases" needs the runs with a change.
 
 ### What went wrong
 
@@ -21,7 +23,8 @@ All apps build, with no type or console errors. The apps with jods have the fewe
 - **lit-html, "orders", 1 of 3:** a missing `update()` after typing the email, so "Send order" stayed disabled
 - **Preact, "orders", 1 of 3:** six tests around search
 - **React, "packing", 1 of 3:** the same test as jods. It passed before the test was changed and when the app was tested again, so it depends on timing
-- 8 of 9 builders with jods looked into `node_modules/jods`, mostly to read the types. Of the other 27, six looked there, nearly all only at file names or `package.json`. That probably explains many of the tokens
+- 8 of 9 builders with jods looked into `node_modules/jods`, mostly to read the types. Of the other 27, six looked there, nearly all only at file names or `package.json`.
+- **Why "all tokens" of jods is double:** each round sends everything so far again, and jods needed 11 rounds on average, lit-html 7. Counted in the transcripts, reading in `node_modules` is about 60% of the difference to lit-html (the rounds for it, and what was read, sent again in later rounds). The rounds to repair type errors are about 15%. The rest is other extra rounds. Most of these tokens come from the cache, so in money jods costs 39% more than lit-html, not double
 - 4 of 9 builders with jods named a method `remove`. An element already has one, so the type check failed and they renamed it
 
 ### One test was changed after the runs
@@ -71,7 +74,7 @@ The two-tab test counted the rows of the second tab before the saved list was th
 
 ### The twelve runs that were started again
 
-They do not count, see the README. The run with ⚠ took the shell for closed after a denied command and never ran the type check. It is the reason for starting again. Its app passed everything, so starting again did not help jods in the tests. The twelve have the same picture: jods 98.0%, Preact 100%, lit-html 94.1%, React 100%.
+They do not count, see the README. The run with ⚠ took the shell for closed after a denied command and never ran the type check. It is the reason for starting again. Its app passed everything, so starting again did not help jods in the tests. In the twelve, jods has 98.0%, Preact 100%, lit-html 94.1%, React 100%. There jods is 3.9 points ahead of lit-html, but needs 48% more output tokens, so the rule would say the same.
 
 | Version | Task | Tests passed | Output tokens | All tokens | Lines | Seconds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
