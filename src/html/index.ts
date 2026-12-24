@@ -627,9 +627,12 @@ function commitChild(part: PartInst, value: unknown): void {
 }
 
 function onEvent(this: PartInst, e: Event): void {
-  // A form without an `action` would reload the page. method="dialog" closes a dialog.
-  const f = e.target as HTMLFormElement;
-  if (e.type == "submit" && !f.hasAttribute("action") && f.method != "dialog")
+  // Without an `action`, sending the form would only reload the page.
+  if (
+    e.type == "submit" &&
+    (e.target as Element).matches("form:not([action],[method=dialog i])") &&
+    !(e as SubmitEvent).submitter?.matches("[formaction],[formmethod=dialog i]")
+  )
     e.preventDefault();
   this.handler!.call(this.el, e);
 }
