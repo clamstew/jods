@@ -270,16 +270,22 @@ const api = {
     return changedKeys.size ? { changedKeys, prevState, currentState: { ...o } } : null;
   },
   subscribe(s, fn, options) {
+    const takes = fn.length || /^[^(]*\([^)]*(\.\.\.|=)/.test("" + fn); // it is given the state: also `(...args)` and `(state = {})`
     const w = { on: 1, l: [], p: now(s), f() {
       const old = w.l, is = now(s), was = w.p, { n } = s;
       w.p = is;
       running && running.add(s);
       watch(w, () => {
         fn(is, was);
-        // It read nothing: it wants to know about everything.
-        if (!w.l.length) old.length ? again(old, w.l) : whole(w, s, n);
+        // It read nothing, now or before: it wants to know about everything.
+        if (!w.l.length) {
+          again(old, w.l);
+          // It read from an object that was replaced meanwhile, and has not seen the new one: everything counts.
+          if (old.every((v, i) => i % 3 < 2 || typeof v !== "object" || Object.is(v, w.l[i]))) old.length || whole(w, s, n);
+          else for (const at of new Set(old.map((from, i) => i % 3 ? s : from.s || (from.x ? from : s)))) whole(w, at);
+        }
         // It takes the state, and read no key of this store itself.
-        else if (fn.length && w.l.every((from, i) => i % 3 || from.s !== s)) whole(w, s, n);
+        else if (takes && w.l.every((from, i) => i % 3 || from.s !== s)) whole(w, s, n);
       });
     } };
     if (options?.skipInitialCall) watch(w, () => whole(w, s));

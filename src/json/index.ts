@@ -6,8 +6,9 @@ export function json(v) {
   // Nothing was written since: the same copy. Someone who listens has to read it all.
   const o = raw(v), was = !cur && o !== v && all.get(o);
   if (was && was[0] === gen) return was[1];
+  if (o === v && typeof v?.getState === "function") v = v.getState(); // something else that works like a store
   const at = gen, out = copy(v, new Map(), v);
-  if (o !== v) all.set(o, [at, out]);
+  if (!cur && o !== v) all.set(o, [at, out]);
   return out;
 }
 const all = new WeakMap();
