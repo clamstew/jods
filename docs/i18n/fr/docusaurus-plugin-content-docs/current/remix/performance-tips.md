@@ -10,7 +10,7 @@ description: Garder une app Remix avec jods rapide
 
 **Faites plusieurs petits stores.** Un composant avec `useJods(store)` se rend à chaque changement de ce store. Mettez dans un store à part ce qui change souvent, comme un texte de recherche.
 
-**Chargez un store là où il sert.** Placez-le dans le `withJods([...])` de cette route, pas de la racine. Les autres pages ne l'attendent donc pas.
+**Gardez le loader racine rapide.** Il charge les stores pour toutes les pages, et de nouveau après chaque formulaire. Les données qu'une seule page affiche vont dans le loader de cette route, avec `useLoaderData()` et sans store.
 
 **Calculez les valeurs là où vous les affichez.** Un store de `defineStore()` contient des données du serveur : calculez dans le composant ou dans une fonction :
 

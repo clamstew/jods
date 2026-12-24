@@ -10,7 +10,7 @@ description: Mantén rápida una app de Remix con jods
 
 **Haz varios stores pequeños.** Un componente con `useJods(store)` se renderiza con cada cambio de ese store. Pon en un store propio lo que cambia a menudo, como un texto de búsqueda.
 
-**Carga un store donde se usa.** Ponlo en el `withJods([...])` de esa ruta, no en el de la raíz. Así las demás páginas no lo esperan.
+**Haz que el loader raíz sea rápido.** Carga los stores para todas las páginas, y otra vez después de cada formulario. Los datos que muestra una sola página van en el loader de esa ruta, con `useLoaderData()` y sin store.
 
 **Calcula los valores donde los muestras.** Un store de `defineStore()` contiene datos del servidor, así que calcula en el componente o en una función:
 

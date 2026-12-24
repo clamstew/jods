@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { JSDOM, VirtualConsole } from "jsdom";
 import ts from "typescript";
@@ -39,8 +39,15 @@ const snippets: { name: string; code: string }[] = [
 // Inside node_modules, so that vitest leaves the files to Node.
 const dir = join(process.cwd(), "node_modules/.jods-examples");
 
+/** The files in a snippet that has several, each after a line such as `// app/root.tsx` */
+const partsOf = (code: string) => {
+  const parts = code.split(/^\/\/ (app\/[\w./]+).*\n/m);
+  if (parts.length === 1) return [{ path: "", code }];
+  return parts.slice(1).flatMap((path, i, all) => (i % 2 ? [] : [{ path, code: all[i + 1] }]));
+};
+
 /** The snippet as a file of its own, with its own element names: a page can define each name once. */
-function toFile(code: string, id: string, jods: string) {
+function toFile(code: string, id: string, jods: string, path = "") {
   const tags = [...code.matchAll(/\.define\("([\w-]+)"\)/g)].map((match) => match[1]);
   const text = tags
     .reduce((rest, tag) => rest.replace(new RegExp(`(["<]/?)${tag}\\b`, "g"), `$1${tag}-${id}`), code)
@@ -48,7 +55,7 @@ function toFile(code: string, id: string, jods: string) {
   const jsx = /from "jods\/(?:react|preact)/.test(code);
   const preact = code.includes('"jods/preact"');
   return {
-    file: join(dir, `${id}.${jsx ? "tsx" : "ts"}`),
+    file: join(dir, path ? `${id}/${path}` : `${id}.${jsx ? "tsx" : "ts"}`),
     text: preact ? `/** @jsxImportSource preact */\n${text}` : text,
     tags: tags.map((tag) => `${tag}-${id}`),
   };
@@ -103,15 +110,32 @@ it("tests with the version that the examples name", () => {
 });
 
 describe.each(PACKAGES)("with %s", (jods) => {
-  const files = snippets.map(({ name, code }, i) => ({ name, ...toFile(code, `${jods}-${i}`, jods) }));
+  const files = snippets.flatMap(({ name, code }, i) =>
+    partsOf(code).map((part) => ({ name, ...toFile(part.code, `${jods}-${i}`, jods, part.path) }))
+  );
+  beforeAll(() => files.forEach(({ file }) => mkdirSync(dirname(file), { recursive: true })));
 
+  /** Runs every file of a snippet, and gives the exports and elements of the last one */
   async function load(name: string, run = 0) {
-    const { file, text, tags } = files.find((entry) => entry.name === name)!;
-    const own = (value: string) => tags.reduce((rest, tag) => rest.replaceAll(tag, `${tag}-${run}`), value);
-    const js = ts.transpileModule(own(text), { fileName: file, compilerOptions: options }).outputText;
-    const path = file.replace(/\.tsx?$/, `-${run}.mjs`);
-    writeFileSync(path, js);
-    const exports = await import(/* @vite-ignore */ pathToFileURL(path).href);
+    let last!: Awaited<ReturnType<typeof loadFile>>;
+    const own = files.filter((entry) => entry.name === name);
+    own.forEach((entry) => writeFileSync(jsPath(entry.file, run), toJs(entry, run)));
+    for (const entry of own) last = await loadFile(entry, run);
+    return last;
+  }
+
+  const jsPath = (file: string, run: number) => file.replace(/\.tsx?$/, `-${run}.mjs`);
+  const ownTags = ({ tags }: (typeof files)[0], run: number, value: string) =>
+    tags.reduce((rest, tag) => rest.replaceAll(tag, `${tag}-${run}`), value);
+  const toJs = (entry: (typeof files)[0], run: number) =>
+    ts
+      .transpileModule(ownTags(entry, run, entry.text), { fileName: entry.file, compilerOptions: options })
+      .outputText.replace(/(from "\.[^"]+)"/g, `$1-${run}.mjs"`);
+
+  async function loadFile(entry: (typeof files)[0], run: number) {
+    const { file, tags } = entry;
+    const own = (value: string) => ownTags(entry, run, value);
+    const exports = await import(/* @vite-ignore */ pathToFileURL(jsPath(file, run)).href);
     const elements = tags.map((tag) => {
       const element = document.createElement(own(tag));
       // What a parent passes to these two.
