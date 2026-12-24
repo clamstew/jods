@@ -57,30 +57,13 @@ Crea `src/stores/acorns.ts` con este archivo completo:
 // src/stores/acorns.ts
 import { store, computed } from "jods";
 
-export const acorns = store({
-  count: 0,
-  goal: 10,
-});
+export const acorns = store({ count: 0, goal: 10 });
 
 export const status = computed(() =>
   acorns.count === acorns.goal
     ? "Full jar!"
     : "Keep going"
 );
-
-export function addAcorn() {
-  if (acorns.count < acorns.goal) {
-    acorns.count++;
-  }
-}
-
-export function removeAcorn() {
-  if (acorns.count > 0) acorns.count--;
-}
-
-export function resetAcorns() {
-  acorns.count = 0;
-}
 ```
 
 Los valores `computed()` independientes son funciones. Llama a `status()` para leer la cadena actual. Cuando un computed se asigna a una propiedad del store, lo lees como propiedad.
@@ -95,13 +78,7 @@ Crea `src/components/acorn-counter.ts`:
 // src/components/acorn-counter.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import {
-  acorns,
-  status,
-  addAcorn,
-  removeAcorn,
-  resetAcorns,
-} from "../stores/acorns";
+import { acorns, status } from "../stores/acorns";
 
 class AcornCounter extends JodsElement {
   render() {
@@ -113,13 +90,21 @@ class AcornCounter extends JodsElement {
       <p class="count">${count} / ${goal}</p>
       <p class="status">${status()}</p>
       <div class="row">
-        <button @click=${removeAcorn}>
+        <button
+          ?disabled=${count === 0}
+          @click=${() => acorns.count--}
+        >
           Remove
         </button>
-        <button @click=${addAcorn}>
+        <button
+          ?disabled=${count === goal}
+          @click=${() => acorns.count++}
+        >
           Add
         </button>
-        <button @click=${resetAcorns}>
+        <button
+          @click=${() => (acorns.count = 0)}
+        >
           Reset
         </button>
       </div>
@@ -129,6 +114,8 @@ class AcornCounter extends JodsElement {
 
 AcornCounter.define("acorn-counter");
 ```
+
+Los botones cambian el objeto directamente. No hay acciones ni setters que escribir.
 
 Convenciones en este archivo (detalle completo en la [guía de Web Components](../guides/web-components-reference#shared-idioms)):
 

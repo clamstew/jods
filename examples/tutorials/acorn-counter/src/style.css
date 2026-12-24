@@ -91,3 +91,8 @@ acorn-counter button:last-child {
 acorn-counter button:hover {
   filter: brightness(1.05);
 }
+
+acorn-counter button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

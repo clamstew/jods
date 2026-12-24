@@ -9,7 +9,8 @@ for (const path of ["", "/es", "/fr"]) {
     await expect(add).toBeVisible();
     expect((await jar.boundingBox())!.width).toBeLessThanOrEqual(390);
 
-    for (let i = 0; i < 11; i++) await add.click();
+    for (let i = 0; i < 10; i++) await add.click();
+    await expect(add).toBeDisabled();
     await expect(jar.locator(".count")).toHaveText("10 / 10");
     await expect(jar.locator(".status")).toHaveText("Full jar!");
     await expect(jar.locator(".jar")).toHaveText("🌰".repeat(10));
