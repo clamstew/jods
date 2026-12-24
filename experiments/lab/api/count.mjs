@@ -5,4 +5,4 @@ export const count = (src) => {
   const tokens = code.match(/=>|===|!==|&&|\|\||\.\.\.|\+=|\+\+|<!--|-->|\$\{|<\/|[A-Za-z_$][\w$]*|\d+|[^\s\w]/g) || [];
   return { lines: code.split("\n").length, tokens: tokens.length, chars: code.replace(/\s+/g, " ").length };
 };
-if (process.argv[1].endsWith("count.mjs")) for (const f of process.argv.slice(2)) { const c = count(readFileSync(f, "utf8")); console.log(f.padEnd(34), "lines", c.lines, "tokens", c.tokens, "chars", c.chars); }
+if (process.argv[1].endsWith("/count.mjs")) for (const f of process.argv.slice(2)) { const c = count(readFileSync(f, "utf8")); console.log(f.padEnd(34), "lines", c.lines, "tokens", c.tokens, "chars", c.chars); }
