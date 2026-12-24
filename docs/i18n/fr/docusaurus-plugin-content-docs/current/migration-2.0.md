@@ -6,6 +6,12 @@ description: Changements incompatibles des chemins d'import et nouvelles fonctio
 
 # Migration vers jods 2.0
 
+:::note
+
+Cette page concerne une ancienne version. Pour mettre à jour une application aujourd'hui, voir [Passer à la version 4](./upgrading.md).
+
+:::
+
 jods **2.0.0** est une version incompatible par rapport à **1.1.6**. Les API optionnelles sont sorties de l'entrée principale `jods` vers des imports par sous-chemin, afin que les apps typiques ne paient que ce qu'elles utilisent. Le comportement de `history`, `persist` et `sync` reste le même. Seuls les chemins d'import ont changé.
 
 ## Changements des chemins d'import
