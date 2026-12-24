@@ -2,9 +2,8 @@ import { StoreState } from "../types";
 import { getCurrentSubscriber } from "../signal";
 import { getState_impl, setState_impl } from "../state";
 import { isComputed, type ComputedValue } from "../../computed-value";
-import { subscribe_impl } from "../subscription";
+import { subscribe_impl, type SubscriptionContext } from "../subscription";
 import {
-  ExtendedProxyContext,
   getRawValue,
   observe,
   trackKey,
@@ -13,7 +12,7 @@ import {
 } from "./helpers";
 
 export function getTrap<T extends StoreState>(
-  context: ExtendedProxyContext<T>,
+  sc: SubscriptionContext<T>, // sc: subscriptionContext
   target: T,
   prop: string | symbol,
   receiver: any
@@ -23,7 +22,7 @@ export function getTrap<T extends StoreState>(
     return Reflect.get(target, prop, receiver);
   }
 
-  const { signals, ck, inst, sc } = context;
+  const { signals, ck } = sc;
 
   const key = prop;
   const currentSub = getCurrentSubscriber();
@@ -38,7 +37,7 @@ export function getTrap<T extends StoreState>(
         (signal[0] as any).subscribers._c = 1; // _c: computed subscriber-set tag
         observe(signal, currentSub);
       }
-      return (def as ComputedValue<any, any>)(inst);
+      return (def as ComputedValue<any, any>)(receiver);
     }
     return def;
   }
@@ -54,7 +53,7 @@ export function getTrap<T extends StoreState>(
         if (sc.cbMap.get(c) === c) sc.globals.add(c);
         if (!c._j) trackKeys(sc); // _j: jods store tracker
       }
-      return getState_impl(signals, ck, inst);
+      return getState_impl(signals);
     };
 
   if (key === "subscribe")
@@ -65,19 +64,13 @@ export function getTrap<T extends StoreState>(
     return (partialState: any) => setState_impl(partialState, sc, target);
 
   if (key === "toJSON")
-    return () => JSON.parse(JSON.stringify(inst.getState()));
+    return () => JSON.parse(JSON.stringify(receiver.getState()));
 
   const signal = signals.get(key);
   if (!signal)
     return key in target ? getRawValue((target as any)[key]) : trackKey(sc, key);
 
   const valueFromSignal = signal[0]();
-
-  if (isComputed(valueFromSignal)) {
-    // Track computed key dependency; invoke even during recompute (#91 review).
-    if (currentSub) trackOwn(sc, currentSub, key);
-    return (valueFromSignal as ComputedValue<any, any>)(inst);
-  }
 
   // #91: during computed recompute, skip proxy bookkeeping. markDirty still
   // registers via signal read; primitives skip makeReactive.
@@ -87,8 +80,8 @@ export function getTrap<T extends StoreState>(
 
   return valueFromSignal === null || typeof valueFromSignal !== "object"
     ? valueFromSignal
-    : context.seenProxy(valueFromSignal, key) ||
-        context.makeReactive(valueFromSignal, () => {
+    : sc.seenProxy!(valueFromSignal, key) ||
+        sc.makeReactive!(valueFromSignal, () => {
         const sig = signals.get(key);
         if (sig) sig[1](sig[0](), 1);
       }, key);

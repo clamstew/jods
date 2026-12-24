@@ -22,8 +22,10 @@ export default defineConfig(({ command }) => ({
         }
       : undefined,
   build: {
-    // Keep optional chaining / nullish coalescing native so entries (esp.
-    // jods/element) stay small — no esbuild downlevel helpers for `?.`.
+    // ES2020 keeps `?.` and `??` native, so entries stay small. ES2022 would save
+    // about 65 bytes more, but tools and Node versions that read only ES2020
+    // work with jods: only nested, array and computed values and elements call
+    // Object.hasOwn().
     target: "es2020",
     lib: {
       entry: {

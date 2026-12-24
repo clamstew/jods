@@ -1,17 +1,18 @@
-import type { Store, StoreState, ProxyContext } from "./store/types";
 import type { SubscriptionContext } from "./store/subscription";
 import { resetSignalNotificationDeferral } from "./store/signal";
 
-export interface BatchStoreContext<T extends StoreState> {
-  pc: ProxyContext<T> & { sc: SubscriptionContext<T> }; // pc: proxyContext; sc: subscriptionContext
-  proxy: T & Store<T>;
-}
-
 type BatchFrame = {
   changes: Map<string, any>;
-  sx: BatchStoreContext<any>; // sx: batchStoreContext
+  /** sx: batchStoreContext; pc: proxyContext; sc: subscriptionContext. Shaped as in jods 4.5, see below. */
+  sx: {
+    pc: SubscriptionContext<any> & { sc: SubscriptionContext<any> };
+    proxy: any;
+  };
 };
 
+// Every jods on the page shares this stack, also other versions of it. jods up to
+// 4.5 finds the store of a frame at `sx.pc.sc`. Keep that path as long as the
+// name stays "jods.bh": without it, a batch() of one version breaks the other.
 const BATCH_HOOK = /*#__PURE__*/ Symbol.for("jods.bh"); // bh: batchHook
 
 /** Shared ESM/CJS batch stack. Initialized once on globalThis. */
@@ -26,16 +27,4 @@ export function resetBatchState(): void {
 
 export function isBatchActive(): boolean {
   return !!batchStack.length;
-}
-
-export function isBatchingStore(sc: object): boolean { // sc: subscriptionContext
-  for (let i = batchStack.length; i--; )
-    if (batchStack[i].sx.pc.sc === sc) return true;
-  return false;
-}
-
-export function recordBatchChange(sc: object, key: string, value: any): void { // sc: subscriptionContext
-  for (let i = batchStack.length; i--; )
-    if (batchStack[i].sx.pc.sc === sc)
-      return void batchStack[i].changes.set(key, value);
 }

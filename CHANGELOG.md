@@ -1,5 +1,47 @@
 # jods
 
+## 4.6.0
+
+### Minor Changes
+
+- [#435](https://github.com/clamstew/jods/pull/435) [`d9042eb`](https://github.com/clamstew/jods/commit/d9042eb31bf1fb1b5b5af50488db847998f1fb5f) Thanks [@clamstew](https://github.com/clamstew)! - In development, `jods`, `jods/element` and `jods/persist/local` now say in the console when a call would do nothing: an array as the store, `total.value` or `${total}` instead of `total()`, a list of templates from `render()`, a button that reloaded the page, `persist()` arguments in the wrong order, and a few more. Each hint names the right call and appears once.
+  
+  Published builds do not change. Vite and webpack load the hints in development by themselves; in Node, use `node -C development`.
+
+- [#427](https://github.com/clamstew/jods/pull/427) [`0cedf10`](https://github.com/clamstew/jods/commit/0cedf10c6e012b26bc3f3badea012923623c2fb5) Thanks [@clamstew](https://github.com/clamstew)! - New in `jods/element`: `onrender()`. It runs after each render, the first one too, when the new elements are in the page. Use it for what depends on the DOM, for example to open a `<dialog>` with `showModal()` when a store value says so.
+  
+  If a component already has a method named `onrender`, it is now called after each render. The same goes for a callback prop with that name, `static props = { onrender: null }`. Give it another name if you do not want that.
+
+- [#427](https://github.com/clamstew/jods/pull/427) [`0cedf10`](https://github.com/clamstew/jods/commit/0cedf10c6e012b26bc3f3badea012923623c2fb5) Thanks [@clamstew](https://github.com/clamstew)! - TypeScript: `class UserCard extends JodsElement<typeof UserCard.props>` types the props everywhere: `this.size`, `render({ size }: UserCard)` and `card.size = 64` from other code. You need no `declare` fields and no interface below the class. Only types change; `extends JodsElement` works as before.
+
+- [#455](https://github.com/clamstew/jods/pull/455) [`d23ba85`](https://github.com/clamstew/jods/commit/d23ba85fb493bb4ba84efb833e85ebb353fdceb5) Thanks [@clamstew](https://github.com/clamstew)! - The methods of a history work without the history in front: `const { undo, redo } = counterHistory` and `@click=${counterHistory.undo}`. Before, both threw an error. Read `canUndo`, `canRedo`, `entries` and `currentIndex` from the history itself, because a copy goes stale.
+
+- [#424](https://github.com/clamstew/jods/pull/424) [`5b3c3ed`](https://github.com/clamstew/jods/commit/5b3c3ed220c39a924a4de35da7f8a0ef11f5de41) Thanks [@clamstew](https://github.com/clamstew)! - `jods/history` has better names: `undo()`, `redo()`, `canUndo` and `canRedo` replace `back()`, `forward()`, `canBack` and `canForward`. The old names still work the same way. They are marked as deprecated and go away in 5.0.
+  
+  If you write your own `IHistory` in TypeScript, for example a mock in a test, add the four new names.
+
+- [#421](https://github.com/clamstew/jods/pull/421) [`9fd177c`](https://github.com/clamstew/jods/commit/9fd177c461ca84789433e7f47ef4fb97b9f473ec) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html`: an event handler in a template needs no type in TypeScript. `@input=${(event) => (form.name = event.target.value)}` works without a cast. Types only, no change to the code.
+
+- [#434](https://github.com/clamstew/jods/pull/434) [`23c313a`](https://github.com/clamstew/jods/commit/23c313a9cab7c7985c7324222f17cb5317dfe43d) Thanks [@clamstew](https://github.com/clamstew)! - New in the package: `USAGE.md`, one short page for coding agents that find jods in `node_modules`. It has a small app that works as it is, and the points that agents guess wrong without it. It is not part of your app.
+
+### Patch Changes
+
+- [#427](https://github.com/clamstew/jods/pull/427) [`0cedf10`](https://github.com/clamstew/jods/commit/0cedf10c6e012b26bc3f3badea012923623c2fb5) Thanks [@clamstew](https://github.com/clamstew)! - `jods/element` is a little smaller. Nothing works differently.
+
+- [#432](https://github.com/clamstew/jods/pull/432) [`8400fcb`](https://github.com/clamstew/jods/commit/8400fcba2872f2bcd8d1bad37e7c4835946d5857) Thanks [@clamstew](https://github.com/clamstew)! - A `computed()` that reads a history, such as `computed(() => counterHistory.canUndo)`, is right again after each change. Before, it kept its old value when nothing was subscribed to it.
+
+- [#429](https://github.com/clamstew/jods/pull/429) [`bb2aef1`](https://github.com/clamstew/jods/commit/bb2aef135325c1055bbb597ac60c72540a024cf4) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist/local`: when a tab with an older `version` of your app is still open and saves, it no longer deletes what a newer version saved in the meantime. That goes to `<key>.backup` first, unless there is a backup already.
+
+- [#463](https://github.com/clamstew/jods/pull/463) [`5932dfc`](https://github.com/clamstew/jods/commit/5932dfc255028f1ede66c831648a7f188627db81) Thanks [@clamstew](https://github.com/clamstew)! - `npm install jods` now works in apps with React Router 6 or older, and in Remix 2 apps. It stopped with `ERESOLVE`, also if you only used the store. `jods/react-router` itself still needs React Router 7 or later.
+
+- [#459](https://github.com/clamstew/jods/pull/459) [`af8e09c`](https://github.com/clamstew/jods/commit/af8e09ca03fcf8836d1e44258215ae68066fe268) Thanks [@clamstew](https://github.com/clamstew)! - `setState()` in `render()` draws the element again when it changes a value that this `render()` has already read. Before, an element with a `store` or `stores` field could keep the old value on the page. An assignment already worked. As with an assignment, this does not hold for the first `render()` after the element is added to the page.
+
+- [#459](https://github.com/clamstew/jods/pull/459) [`af8e09c`](https://github.com/clamstew/jods/commit/af8e09ca03fcf8836d1e44258215ae68066fe268) Thanks [@clamstew](https://github.com/clamstew)! - Smaller files: an app with `store`, `jods/element` and `jods/html` loads about 0.5 kB less JavaScript (gzip).
+
+- [#448](https://github.com/clamstew/jods/pull/448) [`68c2d58`](https://github.com/clamstew/jods/commit/68c2d58e228dff41a7397ccaddeae5844fd9cb3e) Thanks [@clamstew](https://github.com/clamstew)! - `jods/sync`: one connection or subscriber that throws no longer stops the others, and the rest of the change is still applied. A server that passes changes on with `throttleMs: 0` sends each change whole, in one message. Messages and `patch()` can no longer set the length of a list or give it a named key: to empty a list, write `list: []`. When a subscriber throws, `patch()` applies the whole change first and then throws that error.
+
+- [#448](https://github.com/clamstew/jods/pull/448) [`68c2d58`](https://github.com/clamstew/jods/commit/68c2d58e228dff41a7397ccaddeae5844fd9cb3e) Thanks [@clamstew](https://github.com/clamstew)! - `jods/sync`: a new key set to `undefined` no longer arrives as `{}` on the other side, where `if (state.error)` was then true. It arrives as in JSON: the key is missing, and in a list the item is `null`. This also works when the other side has an older version.
+
 ## 4.5.0
 
 ### Minor Changes

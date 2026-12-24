@@ -103,17 +103,44 @@ it.each([true, false])(
   }
 );
 
-it("stops a loop of writes, and works again afterwards", async () => {
+it.each([true, false])(
+  "setState() in it shows too, and draws once more (declared store: %s)",
+  async (declared) => {
+    const s = store({ width: 0 });
+    let renders = 0;
+    class El extends JodsElement {
+      store = declared ? s : undefined;
+      render() {
+        renders++;
+        return html`<b>${s.width}</b>`;
+      }
+      onrender() {
+        s.setState({ width: 300 });
+      }
+    }
+    const el = make(El);
+    document.body.append(el);
+    await settle();
+    expect(el.querySelector("b")!.textContent).toBe("300");
+    expect(renders).toBe(2);
+  }
+);
+
+it.each([
+  ["an assignment", (s: any) => void s.count++],
+  ["setState()", (s: any) => void s.setState({ count: s.count + 1 })],
+])("stops a loop of writes by %s, and works again afterwards", async (_, write) => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const s = store({ count: 0, loop: true });
   let renders = 0;
   class El extends JodsElement {
+    store = s;
     render() {
       renders++;
       return html`<b>${s.count}</b>`;
     }
     onrender() {
-      if (s.loop) s.count++;
+      if (s.loop) write(s);
     }
   }
   const el = make(El);

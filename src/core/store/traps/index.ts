@@ -1,5 +1,4 @@
 export {
-  ExtendedProxyContext,
   getRawValue,
   isPlainObject,
   arrayMutatorMethods,
