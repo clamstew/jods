@@ -4,7 +4,7 @@
 
 # ⚡ Quickstart - Acorn Counter (5-10 min)
 
-This is what you will build. It is running here, so fill the jar:
+You will build this acorn counter. It is running here, so fill the jar:
 
 **Runnable example:** [`examples/tutorials/acorn-counter`](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter) · [Open in StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/acorn-counter)
 

@@ -4,7 +4,7 @@
 
 # ⚡ Démarrage rapide - Compteur de glands (5-10 min)
 
-Voici ce que vous allez construire. Il fonctionne déjà ici, alors remplissez le bocal :
+Vous allez construire ce compteur de glands. Il fonctionne déjà ici, alors remplissez le bocal :
 
 **Exemple exécutable :** [`examples/tutorials/acorn-counter`](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter) · [Ouvrir dans StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/acorn-counter)
 

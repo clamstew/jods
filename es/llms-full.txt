@@ -188,7 +188,7 @@ Encuentra a Clay aquí:
 
 ## ⚡ Inicio rápido - Contador de bellotas (5-10 min)
 
-Esto es lo que vas a construir. Aquí ya funciona, así que llena el tarro:
+Vas a construir este contador de bellotas. Aquí ya funciona, así que llena el tarro:
 
 **Ejemplo ejecutable:** [`examples/tutorials/acorn-counter`](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter) · [Abrir en StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/acorn-counter)
 
@@ -6907,7 +6907,7 @@ Zonas de inserción:
 | `` attr=${v} `` / `` attr="${v}" `` | Atributo de valor completo. `null` / `undefined` / `false` lo quitan; `true` asigna `""`. |
 | `` class="card ${active ? "on" : ""}" `` | Atributo parcial / con varios huecos. Segmentos estáticos + valores convertidos a string; `null` / `undefined` / `false` se convierten en `""`. También `style="width:${w}%"` y `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Atributo booleano. Un valor truthy asigna `""`; un valor falsy lo quita. |
-| `` .value=${v} `` / `` .checked=${v} `` | Propiedad DOM, aplicada después de los hijos (`<select .value=${v}>`). Revierte ediciones de usuario rechazadas en re-render conservando el foco. Las formas de atributo (`value=${v}`) dejan las ediciones del usuario en paz. |
+| `` .value=${v} `` / `` .checked=${v} `` | Propiedad DOM, aplicada después de los hijos (`<select .value=${v}>`). Revierte ediciones de usuario rechazadas en re-render conservando el foco, y deja el cursor detrás de la misma letra cuando cambia el texto. Un cursor al final se queda al final. Las formas de atributo (`value=${v}`) dejan las ediciones del usuario en paz. |
 | `` @click=${fn} `` | Listener de evento. Se intercambia cuando cambia la identidad de la función; se quita con `null` / `undefined` / `false`; no hace nada cuando se pasa la misma referencia de nuevo. En un `<form>` sin `action` ni `method`, `@submit` también evita que la página se recargue; escribe `action=""` para conservar la recarga. |
 
 Los arrays hijos se reconcilian **por posición**, salvo que la plantilla de la fila tenga un `key`. Pon `key=${id}` en el primer elemento de la fila y esta conserva sus nodos DOM al reordenar, insertar y borrar:
@@ -6925,6 +6925,9 @@ html`<ul>
 - **Identidad del punto de llamada.** El parseo se cachea en el objeto `TemplateStringsArray`. Mantén la plantilla en un solo punto de llamada. Consulta [Convenciones compartidas](#shared-idioms).
 - **Listas sin clave.** Los arrays hijos sin `key` mueven el contenido por índice. Añade `key=${id}` cuando las filas deban conservar su identidad al reordenar.
 - **Filas que se mueven.** La fila que tiene el foco lo conserva, con su cursor. Los navegadores con `moveBefore()` la mueven sin perder el foco. En los demás, como Safari, esa fila se queda y las otras se mueven a su alrededor. Allí, los componentes de las filas que se mueven se desconectan y se conectan de nuevo, y un `<iframe>` se carga otra vez.
+- **Renderizar dentro de un render.** Si el código de un componente llama a `render()` sobre un contenedor que se está renderizando, esa llamada se ejecuta cuando termina la actual. Si hay varias, solo cuenta la última.
+- **Métodos de entrada.** Si `.value` cambia mientras alguien compone una palabra (japonés, chino), el navegador termina esa palabra.
+- **El cursor en `type="email"`.** Cuando cambia `.value`, el cursor va al final, porque los navegadores no dicen dónde está en ese tipo de campo.
 - **Elementos de texto crudo.** Los huecos dentro de `<textarea>`, `<style>`, `<title>` y `<script>` no son fiables. Esos elementos tratan el markup como texto. Usa `.value` / `textContent` en su lugar.
 - **Contenido de `<template>`.** Los huecos dentro de un `<template>` anidado no se recorren.
 - **Marcadores de comentario.** Los huecos hijos dejan marcadores de comentario nonce en el DOM vivo (`innerHTML` los mostrará). Los marcadores internos de comentario y atributo usan un nonce por carga para que comentarios estáticos como `<!--j#0-->` no colisionen.
@@ -7715,7 +7718,7 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **9,56 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/html` | **9,54 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
 | `jods/h` | **6,90 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
 | `jods/element` | **6,65 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+389 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
@@ -10113,7 +10116,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/react` | +197 B | React | `useJods` |
 | `jods/preact` | +116 B | Preact | `useJods` |
 | `jods/element` | +1,70 kB | Web Components | `JodsElement` |
-| `jods/html` | +2,96 kB | Plantillas HTML para ellos | `html` |
+| `jods/html` | +2,94 kB | Plantillas HTML para ellos | `html` |
 | `jods/persist/local` | +858 B | Guardar en `localStorage` | `persist` |
 | `jods/persist` | +3,62 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
 | `jods/history` | +2,91 kB | Deshacer y viajar en el tiempo | `history` |
@@ -10149,7 +10152,7 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | --- | ---: |
 | `store` + `jods/element` | 6,65 kB |
 | `store` + `jods/element` + `jods/h` | 6,90 kB |
-| `store` + `jods/element` + `jods/html` | 9,56 kB |
+| `store` + `jods/element` + `jods/html` | 9,54 kB |
 | `store` + `jods/react` | 5,15 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11,56 kB |
 
@@ -10178,7 +10181,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/react-router` | 13,02 kB | 15 kB |
 | `jods/remix` | 12,99 kB | ninguno |
 | `jods/element` | 2,00 kB | 2 kB |
-| `jods/html` | 3,20 kB | 3,2 kB |
+| `jods/html` | 3,16 kB | 3,2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
 | `jods/persist/local` | 1,08 kB | 1,1 kB |
