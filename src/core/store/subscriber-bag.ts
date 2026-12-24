@@ -64,7 +64,7 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
   }
 }
 
-// A drawing does not subscribe. It writes down what it reads (object, key, value)
+// A row of a list does not subscribe. It writes down what it reads (object, key, value)
 // and is out of date when one of these values is different now.
 export let reads: any[] | null = null; // reads: list of the running drawing
 export const setReads = (list: any[] | null) => {
@@ -83,5 +83,5 @@ export const wrote = () => {
     for (const check of [...painters]) if (painters.has(check)) check();
   });
 };
-// rows: how lists of a store make rows while something draws. Set by `jods/element`.
-export const rows: { map?: any; constructor?: any } = {};
+// rows: how lists of a store make rows while `a`, an element, draws. Set by `jods/element`.
+export const rows: { map?: any; constructor?: any; a?: any } = {} as any;

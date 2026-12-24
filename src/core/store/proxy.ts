@@ -206,10 +206,10 @@ export function createProxyHandler<T extends StoreState>(
         }
 
         const sub = outsider();
+        // In render(), lists make rows that can be drawn alone, also after filter() and the like.
+        if (rows.map && (prop === "map" || prop === "constructor") && Array.isArray(target) && rows.a === getCurrentSubscriber())
+          return rows[prop];
         if (reads && !getCurrentSubscriber()) {
-          // Lists make rows that can be drawn alone, also after filter() and the like.
-          if (rows.map && Array.isArray(target) && (prop === "map" || prop === "constructor"))
-            return rows[prop];
           if (isComputed(own)) {
             const value = (own as any).call(context.inst);
             reads.push(_receiver, prop, value);
