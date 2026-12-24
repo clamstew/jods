@@ -758,7 +758,7 @@ Reglas de alto valor. Seguras para citar en `llms.txt` / `llms-full.txt`.
 - Lee stores de jods en `render()`. `JodsElement` hace auto-seguimiento de esas lecturas y vuelve a pintar al cambiar. Las declaraciones explícitas `store = myStore` / `stores` siguen admitidas.
 - `render()` puede devolver `h(...)` o un `Node[]`. `undefined` conserva un pintado imperativo. Conserva los inputs con foco en `build(root)` o usa `jods/html`.
 - Construye el DOM una vez en `build(root)`. Actualiza en `render()`.
-- Prefiere `MyEl.define(tag)` después del cuerpo de la clase. Notas completas sobre el orden de `define`: [Convenciones compartidas](../guides/web-components#shared-idioms).
+- Prefiere `MyEl.define(tag)` después del cuerpo de la clase. Notas completas sobre el orden de `define`: [Convenciones compartidas](../guides/web-components-reference#shared-idioms).
 - Este tutorial prefiere `jods/h`. Usa `jods/html` cuando quieras HTML etiquetado. `jods/element` plano vale para nodos pequeños. Tamaños: [Cuándo usar cuál](../guides/web-components#when-to-use-which).
 - Las `static props` primitivas son atributos observados. Las props no se reflejan de vuelta a atributos por defecto.
 - Reemplaza arrays y objetos pasados por `static props`. No los mutes in situ.

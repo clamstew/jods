@@ -1,0 +1,76 @@
+import { readFileSync } from "node:fs";
+import { afterEach, expect, it, vi } from "vitest";
+import { store } from "../../index";
+import { JodsElement } from "../../element";
+import { html, render } from "../../html";
+
+// Runs the code blocks of the guide itself, so the page cannot drift from the library.
+const page = readFileSync("docs/docs/guides/web-components.md", "utf8");
+const blocks = [...page.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]);
+const run = (find: string, result = "undefined", nth = 0): any => {
+  const code = blocks.filter((block) => block.includes(find))[nth];
+  const body = code.replace(/^import .*$/gm, "").split("// in another component")[0];
+  return new Function("store", "JodsElement", "html", `${body}\nreturn ${result};`)(store, JodsElement, html);
+};
+const add = (tag: string) => {
+  const el: any = document.createElement(tag);
+  document.body.append(el);
+  return el;
+};
+const paint = () => Promise.resolve();
+afterEach(() => void (document.body.textContent = ""));
+
+it("the first component counts, and all copies share the store", async () => {
+  run("MyCounter.define");
+  const [a, b] = [add("my-counter"), add("my-counter")];
+  a.querySelector("button").click();
+  await paint();
+  expect([a, b].map((el) => el.querySelector("b").textContent)).toEqual(["1", "1"]);
+});
+
+it("a store in a field belongs to one element", async () => {
+  run("state = store({ count", "MyCounter").define("own-counter");
+  const [a, b] = [add("own-counter"), add("own-counter")];
+  a.querySelector("button").click();
+  await paint();
+  expect([a, b].map((el) => el.textContent)).toEqual(["1", "0"]);
+});
+
+it("props reach the component", () => {
+  run("UserCard.define");
+  const team = { lead: { name: "Pip", photo: "pip.png" } };
+  render(document.body, html`<user-card .user=${team.lead} size="64"></user-card>`);
+  const card = document.querySelector("user-card")!;
+  expect(card.textContent!.trim()).toBe("Pip");
+  expect(card.querySelector("img")!.getAttribute("width")).toBe("64");
+});
+
+it("the todo list adds, checks, and keeps its rows", async () => {
+  const todos = run("TodoList.define", "todos");
+  const el = add("todo-list");
+  const row = el.querySelector("li");
+  const input = el.querySelector("form input");
+  input.value = "Write docs";
+  input.dispatchEvent(new Event("input"));
+  el.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
+  await paint();
+  expect(el.querySelectorAll("li").length).toBe(2);
+  expect(input.value).toBe("");
+  row.querySelector("input").dispatchEvent(new Event("change"));
+  expect(todos.items[0].done).toBe(true);
+  todos.items.reverse();
+  await paint();
+  expect(el.querySelectorAll("li")[1]).toBe(row);
+});
+
+it("the clock stops when it is removed", async () => {
+  vi.useFakeTimers({ now: new Date(2026, 0, 1, 12, 0, 0) });
+  run("LiveClock", "LiveClock").define("live-clock");
+  const el = add("live-clock");
+  const first = el.textContent;
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(el.textContent).not.toBe(first);
+  el.remove();
+  expect(vi.getTimerCount()).toBe(0);
+  vi.useRealTimers();
+});
