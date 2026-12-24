@@ -219,11 +219,11 @@ Les composants utilisent le CSS normal de la page : vos feuilles de style, thèm
 Pour un widget destiné aux pages d'autres personnes, utilisez Shadow DOM. Les styles de la page n'entrent pas, et les vôtres ne sortent pas :
 
 ```js
-import styles from "./my-widget.css?inline"; // Vite
+import widgetStyles from "./my-widget.css?inline"; // Vite
 
 class MyWidget extends JodsElement {
   static shadow = true;
-  static styles = styles;
+  static styles = widgetStyles;
 
   render() {
     return html`<p>Page styles do not reach me.</p>`;

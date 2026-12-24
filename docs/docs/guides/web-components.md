@@ -219,11 +219,11 @@ Components use the page's normal CSS, so your stylesheets, themes and Tailwind w
 For a widget that runs on other people's pages, use Shadow DOM. Page styles then stay out, and yours stay in:
 
 ```js
-import styles from "./my-widget.css?inline"; // Vite
+import widgetStyles from "./my-widget.css?inline"; // Vite
 
 class MyWidget extends JodsElement {
   static shadow = true;
-  static styles = styles;
+  static styles = widgetStyles;
 
   render() {
     return html`<p>Page styles do not reach me.</p>`;

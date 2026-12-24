@@ -279,7 +279,7 @@ a.items = [...a.items, "x"]; // reactive replace
 
 Use **Shadow DOM** (`static shadow = true`) when you need zero-clash encapsulation for embeddable or portable widgets. Scoped styles stay inside. Prefer real `.css` files over inline `<style>` strings.
 
-`static styles` takes CSS text, a `CSSStyleSheet` (for example from `import sheet from "./x.css" with { type: "css" }`), or a list: `static styles = [base, styles]`. Elements with the same text share one stylesheet. `@import` inside the text does not work, which is a rule of the browser.
+`static styles` takes CSS text, a `CSSStyleSheet` (for example from `import sheet from "./x.css" with { type: "css" }`), or a list: `static styles = [baseStyles, counterStyles]`. Elements with the same text share one stylesheet. `@import` inside the text does not work, which is a rule of the browser.
 
 `true` means `{ mode: "open" }`. Pass a full `ShadowRootInit` for closed mode. An existing `shadowRoot` (declarative shadow DOM) is reused.
 
@@ -287,11 +287,11 @@ Use **Shadow DOM** (`static shadow = true`) when you need zero-clash encapsulati
 // x-counter.js
 import { JodsElement } from "jods/element";
 import { counter } from "./stores";
-import styles from "./counter.css?inline";
+import counterStyles from "./counter.css?inline";
 
 class XCounter extends JodsElement {
   static shadow = true;
-  static styles = styles;
+  static styles = counterStyles;
   build(root) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");

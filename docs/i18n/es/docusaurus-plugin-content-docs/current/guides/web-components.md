@@ -219,11 +219,11 @@ Los componentes usan el CSS normal de la página, así que tus hojas de estilo, 
 Para un widget que va en páginas de otros, usa Shadow DOM. Los estilos de la página no entran y los tuyos no salen:
 
 ```js
-import styles from "./my-widget.css?inline"; // Vite
+import widgetStyles from "./my-widget.css?inline"; // Vite
 
 class MyWidget extends JodsElement {
   static shadow = true;
-  static styles = styles;
+  static styles = widgetStyles;
 
   render() {
     return html`<p>Page styles do not reach me.</p>`;
