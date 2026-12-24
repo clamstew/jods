@@ -31,6 +31,14 @@ Production builds also generate LLM-friendly indexes at the site root via [`docu
 
 After deploy these are available at https://jods.run/llms.txt and https://jods.run/llms-full.txt.
 
+### Browser tests
+
+```
+$ pnpm test:e2e
+```
+
+Builds the site in all languages and checks the phone menu in Chromium with Playwright (`docs/tests/`). The first time, run `pnpm playwright install chromium`.
+
 ### Deployment
 
 Using SSH:
