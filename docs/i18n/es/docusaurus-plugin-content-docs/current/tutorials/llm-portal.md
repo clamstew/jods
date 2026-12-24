@@ -482,8 +482,8 @@ import { history } from "jods/history";
 export const chatHistory = history(chat, { throttleMs: 300 });
 
 // desde un botón:
-// chatHistory.back();
-// chatHistory.forward();
+// chatHistory.undo();
+// chatHistory.redo();
 ```
 
 `throttleMs: 300` convierte la escritura rápida en unos pocos pasos, en vez de uno por tecla. `status` no está en este historial, así que retroceder nunca hace volver «Thinking...». Más en [Depuración con viaje en el tiempo](../time-travel-debugging).

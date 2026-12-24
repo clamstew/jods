@@ -97,7 +97,7 @@ persist(stash, "stash");
 
 const stashHistory = history(stash);
 stash.goal = 10;
-stashHistory.back(); // goal is 3 again
+stashHistory.undo(); // goal is 3 again
 ```
 
 Each extra is its own import, so you only ship what you use:

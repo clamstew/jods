@@ -209,24 +209,24 @@ Crea un rastreador de historial con capacidades de viaje en el tiempo para un st
 | `options.throttleMs` | `number`  | Agrupa mutaciones rápidas en una entrada por ventana (`<= 0`, omitido o no finito registra de inmediato) |
 | `options.debug`      | `boolean` | Registros extra de depuración del historial (por defecto: `false`) |
 
-Cuando `throttleMs > 0`, las mutaciones dentro de la ventana comparten una entrada final que se compara con la última instantánea registrada. `back()`, `forward()`, `travelTo()` y `clear()` vacían primero una ventana pendiente. `destroy()` descarta cualquier temporizador pendiente para que no pueda escribir más tarde. Llama a `flush()` para terminar un paso antes, por ejemplo cuando un campo de texto pierde el foco.
+Cuando `throttleMs > 0`, las mutaciones dentro de la ventana comparten una entrada final que se compara con la última instantánea registrada. `undo()`, `redo()`, `travelTo()` y `clear()` vacían primero una ventana pendiente. `destroy()` descarta cualquier temporizador pendiente para que no pueda escribir más tarde. Llama a `flush()` para terminar un paso antes, por ejemplo cuando un campo de texto pierde el foco.
 
 El historial registra escrituras anidadas in situ y mutadores de arrays (`push`, `splice`, `pop` y similares) como entradas propias. Usa `batch()` para agrupar varias de esas mutaciones en un solo paso de historial.
 
 **Devuelve:** Un controlador `IHistory<T>`:
 
-- ⏮️ `back()`: Retroceder un paso (sin efecto al inicio)
-- ⏭️ `forward()`: Avanzar un paso (sin efecto al final)
+- ⏮️ `undo()`: Retroceder un paso (sin efecto al inicio)
+- ⏭️ `redo()`: Avanzar un paso (sin efecto al final)
 - 🔢 `travelTo(index)`: Saltar a un índice concreto
 - 📜 `getEntries()` / `entries`: Entradas del historial (`{ state, timestamp, diff? }`). Ambos devuelven el array en vivo, no una instantánea
 - 📍 `getCurrentIndex()` / `currentIndex`: Índice actual en la lista de entradas
-- ↩️ `canBack`: Verdadero cuando `back()` puede moverse
-- ↪️ `canForward`: Verdadero cuando `forward()` puede moverse
+- ↩️ `canUndo`: Verdadero cuando `undo()` puede moverse
+- ↪️ `canRedo`: Verdadero cuando `redo()` puede moverse
 - ✅ `flush()`: Termina el paso actual ya, si `throttleMs` está esperando
 - 🧹 `clear()`: Reiniciar el historial al estado actual
 - 🗑️ `destroy()`: Cancelar la suscripción y liberar recursos
 
-`canBack`, `canForward`, `currentIndex` y `entries` son reactivos. `JodsElement.render()`, `computed()` y `onUpdate()` se vuelven a ejecutar cuando esos valores cambian. Los suscriptores del mismo store ven el nuevo `currentIndex`, `canBack` y `entries` en la escritura que los registra.
+`canUndo`, `canRedo`, `currentIndex` y `entries` son reactivos. `JodsElement.render()`, `computed()` y `onUpdate()` se vuelven a ejecutar cuando esos valores cambian. Los suscriptores del mismo store ven el nuevo `currentIndex`, `canUndo` y `entries` en la escritura que los registra.
 
 **Ejemplo:**
 
@@ -245,7 +245,7 @@ counter.count = 3;
 counterHistory.travelTo(0);
 console.log(json(counter)); // { count: 0 }
 
-counterHistory.forward();
+counterHistory.redo();
 console.log(json(counter)); // { count: 3 }
 ```
 

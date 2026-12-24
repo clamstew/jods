@@ -209,24 +209,24 @@ Creates a history tracker with time-travel capabilities for a store. Import from
 | `options.throttleMs` | `number`  | Coalesce rapid mutations into one entry per window (`<= 0`, omitted, or non-finite records immediately) |
 | `options.debug`      | `boolean` | Extra history debug logs (default: `false`)              |
 
-When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later. Call `flush()` to end a step early, for example when a text field loses focus.
+When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `undo()`, `redo()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later. Call `flush()` to end a step early, for example when a text field loses focus.
 
 History records in-place nested property writes and array mutators (`push`, `splice`, `pop`, and similar) as their own entries. Use `batch()` to group several of those mutations into one history step.
 
 **Returns:** An `IHistory<T>` controller:
 
-- ⏮️ `back()`: Move back one step (no-op at the start)
-- ⏭️ `forward()`: Move forward one step (no-op at the end)
+- ⏮️ `undo()`: Move back one step (no-op at the start)
+- ⏭️ `redo()`: Move forward one step (no-op at the end)
 - 🔢 `travelTo(index)`: Jump to a specific index
 - 📜 `getEntries()` / `entries`: History entries (`{ state, timestamp, diff? }`). Both return the live array, not a snapshot
 - 📍 `getCurrentIndex()` / `currentIndex`: Current index in the entry list
-- ↩️ `canBack`: True when `back()` can move
-- ↪️ `canForward`: True when `forward()` can move
+- ↩️ `canUndo`: True when `undo()` can move
+- ↪️ `canRedo`: True when `redo()` can move
 - ✅ `flush()`: End the current step now, when `throttleMs` is waiting
 - 🧹 `clear()`: Reset history to the current state
 - 🗑️ `destroy()`: Unsubscribe and release
 
-`canBack`, `canForward`, `currentIndex`, and `entries` are reactive. `JodsElement.render()`, `computed()`, and `onUpdate()` re-run when those values change. Same-store subscribers see the new `currentIndex`, `canBack`, and `entries` on the write that records them.
+`canUndo`, `canRedo`, `currentIndex`, and `entries` are reactive. `JodsElement.render()`, `computed()`, and `onUpdate()` re-run when those values change. Same-store subscribers see the new `currentIndex`, `canUndo`, and `entries` on the write that records them.
 
 **Example:**
 
@@ -245,7 +245,7 @@ counter.count = 3;
 counterHistory.travelTo(0);
 console.log(json(counter)); // { count: 0 }
 
-counterHistory.forward();
+counterHistory.redo();
 console.log(json(counter)); // { count: 3 }
 ```
 

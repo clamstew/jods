@@ -482,8 +482,8 @@ import { history } from "jods/history";
 export const chatHistory = history(chat, { throttleMs: 300 });
 
 // depuis un bouton :
-// chatHistory.back();
-// chatHistory.forward();
+// chatHistory.undo();
+// chatHistory.redo();
 ```
 
 `throttleMs: 300` transforme une frappe rapide en quelques étapes, au lieu d'une par touche. `status` n'est pas dans cet historique : revenir en arrière ne fait donc jamais réapparaître « Thinking... ». Plus de détails dans [Débogage time-travel](../time-travel-debugging).

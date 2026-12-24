@@ -49,10 +49,10 @@ Prenez le nom du store, suivi de `History` : `counter` et `counterHistory`. On v
 counterHistory.travelTo(0);
 console.log(counter.count); // 0
 
-counterHistory.forward();
+counterHistory.redo();
 console.log(counter.count); // 1
 
-counterHistory.back();
+counterHistory.undo();
 console.log(counter.count); // 0
 
 // Aller à la dernière entrée enregistrée
@@ -85,7 +85,7 @@ Vous pouvez maintenant l'utiliser dans la console du navigateur, et la page suit
 
 ```js
 cartHistory.entries; // chaque changement, avec son heure et son diff
-cartHistory.back(); // un pas en arrière
+cartHistory.undo(); // un pas en arrière
 cartHistory.travelTo(0); // le début
 ```
 
@@ -112,7 +112,7 @@ interface HistoryOptions {
 
 `active` vaut **`true`** par défaut. Importer `jods/history` active l'enregistrement en développement et en production. Passez `{ active: false }` si vous voulez un suivi sans effet.
 
-`throttleMs` regroupe les mutations rapides. Lorsqu'il est omis, `<= 0` ou non fini, chaque changement est enregistré immédiatement. Lorsqu'il est `> 0`, les mutations dans la fenêtre partagent une entrée finale qui fait un diff par rapport au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout timer en attente pour qu'il ne puisse plus écrire plus tard. Appelez `flush()` pour terminer une étape plus tôt, par exemple quand un champ de texte perd le focus.
+`throttleMs` regroupe les mutations rapides. Lorsqu'il est omis, `<= 0` ou non fini, chaque changement est enregistré immédiatement. Lorsqu'il est `> 0`, les mutations dans la fenêtre partagent une entrée finale qui fait un diff par rapport au dernier instantané enregistré. `undo()`, `redo()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout timer en attente pour qu'il ne puisse plus écrire plus tard. Appelez `flush()` pour terminer une étape plus tôt, par exemple quand un champ de texte perd le focus.
 
 #### 📊 Valeur de retour (`IHistory<T>`)
 
@@ -128,18 +128,18 @@ interface IHistory<T> {
   getCurrentIndex(): number;
   readonly entries: HistoryEntry<T>[];
   readonly currentIndex: number;
-  readonly canBack: boolean;
-  readonly canForward: boolean;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
   travelTo(index: number): void;
-  back(): void; // no-op au début de l'historique
-  forward(): void; // no-op à la fin de l'historique
+  undo(): void; // no-op au début de l'historique
+  redo(): void; // no-op à la fin de l'historique
   flush(): void; // termine l'étape en cours tout de suite
   clear(): void;
   destroy(): void; // se désabonner et libérer
 }
 ```
 
-`canBack`, `canForward`, `currentIndex` et `entries` sont réactifs. Les lire dans `JodsElement.render()`, `computed()` ou `onUpdate()` suit la navigation de l'historique, y compris les mutations du store qui enregistrent une nouvelle entrée, `back()`, `forward()`, `travelTo()` et `clear()`. Les valeurs se mettent à jour dans le même tour que le changement d'historique. Un abonné du même store qui lit `currentIndex`, `canBack` ou `entries` pendant cette écriture voit l'état de navigation validé une seule fois, y compris lorsque l'abonné a été enregistré avant `history()` ou que les écritures ont tourné dans `batch()`. `entries[currentIndex]` est l'entrée live de cette écriture. `entries` et `getEntries()` renvoient le tableau d'entrées live, pas un instantané.
+`canUndo`, `canRedo`, `currentIndex` et `entries` sont réactifs. Les lire dans `JodsElement.render()`, `computed()` ou `onUpdate()` suit la navigation de l'historique, y compris les mutations du store qui enregistrent une nouvelle entrée, `undo()`, `redo()`, `travelTo()` et `clear()`. Les valeurs se mettent à jour dans le même tour que le changement d'historique. Un abonné du même store qui lit `currentIndex`, `canUndo` ou `entries` pendant cette écriture voit l'état de navigation validé une seule fois, y compris lorsque l'abonné a été enregistré avant `history()` ou que les écritures ont tourné dans `batch()`. `entries[currentIndex]` est l'entrée live de cette écriture. `entries` et `getEntries()` renvoient le tableau d'entrées live, pas un instantané.
 
 ## 💡 Exemples avancés
 
@@ -204,14 +204,14 @@ class NoteEditor extends JodsElement {
         @blur=${() => noteHistory.flush()}
       ></textarea>
       <button
-        ?disabled=${!noteHistory.canBack}
-        @click=${() => noteHistory.back()}
+        ?disabled=${!noteHistory.canUndo}
+        @click=${() => noteHistory.undo()}
       >
         Undo
       </button>
       <button
-        ?disabled=${!noteHistory.canForward}
-        @click=${() => noteHistory.forward()}
+        ?disabled=${!noteHistory.canRedo}
+        @click=${() => noteHistory.redo()}
       >
         Redo
       </button>
@@ -221,7 +221,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lit `canBack` et `canForward` : les boutons suivent donc l'historique tout seuls.
+`render()` lit `canUndo` et `canRedo` : les boutons suivent donc l'historique tout seuls.
 
 ## 🔄 Fonctionnement
 
@@ -296,7 +296,7 @@ function Counter() {
       >
         Incrémenter
       </button>
-      <button onClick={() => counterHistory.back()}>Annuler</button>
+      <button onClick={() => counterHistory.undo()}>Annuler</button>
     </div>
   );
 }

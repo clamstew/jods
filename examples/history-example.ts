@@ -51,7 +51,7 @@ console.log("Current state after time travel:", json(counter));
 
 // Time travel forward
 console.log("\nTime travel forward one step:");
-counterHistory.forward();
+counterHistory.redo();
 console.log("Current state after forward:", json(counter));
 
 // Time travel to the latest state
@@ -71,8 +71,8 @@ function demo() {
 
   // Go back 2 steps
   console.log("\nGoing back 2 steps:");
-  counterHistory.back();
-  counterHistory.back();
+  counterHistory.undo();
+  counterHistory.undo();
   console.log("Current state:", json(counter));
 
   // Now make a change, which will erase the future history

@@ -49,10 +49,10 @@ Name it after the store, plus `History`: `counter` and `counterHistory`. Then ev
 counterHistory.travelTo(0);
 console.log(counter.count); // 0
 
-counterHistory.forward();
+counterHistory.redo();
 console.log(counter.count); // 1
 
-counterHistory.back();
+counterHistory.undo();
 console.log(counter.count); // 0
 
 // Jump to the latest recorded entry
@@ -85,7 +85,7 @@ Now you can use it in the browser console, and the page follows:
 
 ```js
 cartHistory.entries; // every change, with its time and diff
-cartHistory.back(); // one step back
+cartHistory.undo(); // one step back
 cartHistory.travelTo(0); // the start
 ```
 
@@ -112,7 +112,7 @@ interface HistoryOptions {
 
 `active` defaults to **`true`**. Importing `jods/history` opts into recording in development and production. Pass `{ active: false }` if you want a no-op tracker.
 
-`throttleMs` coalesces rapid mutations. When it is omitted, `<= 0`, or non-finite, every change is recorded immediately. When it is `> 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later. Call `flush()` to end a step early, for example when a text field loses focus.
+`throttleMs` coalesces rapid mutations. When it is omitted, `<= 0`, or non-finite, every change is recorded immediately. When it is `> 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `undo()`, `redo()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later. Call `flush()` to end a step early, for example when a text field loses focus.
 
 #### 📊 Return Value (`IHistory<T>`)
 
@@ -128,18 +128,18 @@ interface IHistory<T> {
   getCurrentIndex(): number;
   readonly entries: HistoryEntry<T>[];
   readonly currentIndex: number;
-  readonly canBack: boolean;
-  readonly canForward: boolean;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
   travelTo(index: number): void;
-  back(): void; // no-op at the start of history
-  forward(): void; // no-op at the end of history
+  undo(): void; // no-op at the start of history
+  redo(): void; // no-op at the end of history
   flush(): void; // end the current step now
   clear(): void;
   destroy(): void; // unsubscribe and release
 }
 ```
 
-`canBack`, `canForward`, `currentIndex`, and `entries` are reactive. Reading them inside `JodsElement.render()`, `computed()`, or `onUpdate()` tracks history navigation, including store mutations that record a new entry, `back()`, `forward()`, `travelTo()`, and `clear()`. Values update in the same turn as the history change. A same-store subscriber that reads `currentIndex`, `canBack`, or `entries` during that write sees the committed navigation state once, including when the subscriber was registered before `history()` or the writes ran inside `batch()`. `entries[currentIndex]` is the live entry for that write. `entries` and `getEntries()` return the live entry array, not a snapshot.
+`canUndo`, `canRedo`, `currentIndex`, and `entries` are reactive. Reading them inside `JodsElement.render()`, `computed()`, or `onUpdate()` tracks history navigation, including store mutations that record a new entry, `undo()`, `redo()`, `travelTo()`, and `clear()`. Values update in the same turn as the history change. A same-store subscriber that reads `currentIndex`, `canUndo`, or `entries` during that write sees the committed navigation state once, including when the subscriber was registered before `history()` or the writes ran inside `batch()`. `entries[currentIndex]` is the live entry for that write. `entries` and `getEntries()` return the live entry array, not a snapshot.
 
 ## 💡 Advanced Examples
 
@@ -204,14 +204,14 @@ class NoteEditor extends JodsElement {
         @blur=${() => noteHistory.flush()}
       ></textarea>
       <button
-        ?disabled=${!noteHistory.canBack}
-        @click=${() => noteHistory.back()}
+        ?disabled=${!noteHistory.canUndo}
+        @click=${() => noteHistory.undo()}
       >
         Undo
       </button>
       <button
-        ?disabled=${!noteHistory.canForward}
-        @click=${() => noteHistory.forward()}
+        ?disabled=${!noteHistory.canRedo}
+        @click=${() => noteHistory.redo()}
       >
         Redo
       </button>
@@ -221,7 +221,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` reads `canBack` and `canForward`, so the buttons follow the history by themselves.
+`render()` reads `canUndo` and `canRedo`, so the buttons follow the history by themselves.
 
 ## 🔄 How It Works
 
@@ -273,7 +273,7 @@ console.log(json(user));
 // { firstName: "Ada", lastName: "Lovelace", visits: 0, fullName: "Ada Lovelace" }
 ```
 
-After `back()`, `forward()`, or `travelTo()`, later edits keep recording even when the store has `computed()` properties. Computed values stay reactive after time travel and after those later edits.
+After `undo()`, `redo()`, or `travelTo()`, later edits keep recording even when the store has `computed()` properties. Computed values stay reactive after time travel and after those later edits.
 
 
 ### 🧰 Framework Integration
@@ -299,7 +299,7 @@ function Counter() {
       >
         Increment
       </button>
-      <button onClick={() => counterHistory.back()}>Undo</button>
+      <button onClick={() => counterHistory.undo()}>Undo</button>
     </div>
   );
 }

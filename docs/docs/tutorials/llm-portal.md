@@ -482,8 +482,8 @@ import { history } from "jods/history";
 export const chatHistory = history(chat, { throttleMs: 300 });
 
 // from a button:
-// chatHistory.back();
-// chatHistory.forward();
+// chatHistory.undo();
+// chatHistory.redo();
 ```
 
 `throttleMs: 300` turns fast typing into a few steps instead of one per key. `status` is not in this history, so going back never brings back "Thinking...". More in [Time-Travel Debugging](../time-travel-debugging).

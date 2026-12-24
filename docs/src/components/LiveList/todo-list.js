@@ -42,8 +42,8 @@ class TodoList extends JodsElement {
           <input name="text" maxlength="40" autocomplete="off" aria-label=${words.new} placeholder=${words.new} />
           <button>${words.add}</button>
         </form>
-        <button data-undo aria-disabled=${String(!listHistory.canBack)} @click=${() => listHistory.back()}>${words.undo}</button>
-        <button aria-disabled=${String(!listHistory.canForward)} @click=${() => listHistory.forward()}>${words.redo}</button>
+        <button data-undo aria-disabled=${String(!listHistory.canUndo)} @click=${() => listHistory.undo()}>${words.undo}</button>
+        <button aria-disabled=${String(!listHistory.canRedo)} @click=${() => listHistory.redo()}>${words.redo}</button>
       </div>
     `;
   }
