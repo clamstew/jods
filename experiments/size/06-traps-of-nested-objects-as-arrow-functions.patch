@@ -1,0 +1,21 @@
+diff --git a/src/core/store/proxy.ts b/src/core/store/proxy.ts
+index 44f4aa1..cc303d0 100644
+--- a/src/core/store/proxy.ts
++++ b/src/core/store/proxy.ts
+@@ -304,14 +304,8 @@ export function createProxyHandler<T extends StoreState>(
+         trackKeys();
+         return prop in target;
+       },
+-      ownKeys(target) {
+-        trackKeys();
+-        return Reflect.ownKeys(target);
+-      },
+-      getOwnPropertyDescriptor(target, prop) {
+-        trackKeys();
+-        return Reflect.getOwnPropertyDescriptor(target, prop);
+-      },
++      ownKeys: (target) => (trackKeys(), Reflect.ownKeys(target)),
++      getOwnPropertyDescriptor: (target, prop) => (trackKeys(), Reflect.getOwnPropertyDescriptor(target, prop)),
+     };
+ 
+     nodes.set(rawValue, node);
