@@ -166,10 +166,6 @@ jobs:
       - name: Build docs
         run: pnpm docs:build
 
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps --only-shell chromium
-        working-directory: docs
-
       - name: Browser tests of the site
         run: pnpm test:e2e
         working-directory: docs

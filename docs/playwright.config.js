@@ -18,6 +18,8 @@ export default defineConfig({
       name: "chromium",
       use: {
         browserName: "chromium",
+        // GitHub's machines have Chrome, so CI needs no download.
+        channel: process.env.CI ? "chrome" : undefined,
         viewport: { width: 1280, height: 800 },
       },
     },
