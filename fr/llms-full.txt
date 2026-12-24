@@ -467,6 +467,8 @@ Copiez [`style.css`](https://github.com/clamstew/jods/blob/main/examples/tutoria
 
 Créez `src/stores/chat.ts`. Il a quatre parties : les types, les stores, les valeurs qui en découlent et les fonctions qui les modifient.
 
+Dans le [démarrage rapide](https://jods.run/fr/tutorials/quickstart.md), les boutons modifient le store directement. Ici, un changement a plusieurs étapes, comme recevoir une réponse petit à petit : chacun est donc une fonction avec un nom.
+
 ```ts
 // src/stores/chat.ts
 import { store, computed } from "jods";
@@ -2802,6 +2804,8 @@ console.log(counterHistory.getCurrentIndex()); // 3
 console.log(counterHistory.getEntries().length); // 4 (initial + 3 changements)
 ```
 
+Prenez le nom du store, suivi de `History` : `counter` et `counterHistory`. On voit ainsi tout de suite à quel store il appartient. Pour `counterStore`, enlevez `Store`.
+
 #### ⏳ Voyager dans le temps
 
 ```js
@@ -2908,10 +2912,10 @@ interface IHistory<T> {
 import { store } from "jods";
 import { history } from "jods/history";
 
-const bigStore = store({
+const drawing = store({
   /* beaucoup de données */
 });
-const limitedHistory = history(bigStore, { maxEntries: 50 });
+const drawingHistory = history(drawing, { maxEntries: 50 });
 ```
 
 #### ⏸️ Désactiver l'enregistrement
@@ -3012,23 +3016,23 @@ Les valeurs calculées sont restaurées lors du voyage dans le temps :
 import { store, computed, json } from "jods";
 import { history } from "jods/history";
 
-const userData = store({
+const user = store({
   firstName: "Ada",
   lastName: "Lovelace",
   visits: 0,
 });
 
-userData.fullName = computed(
-  () => `${userData.firstName} ${userData.lastName}`
+user.fullName = computed(
+  () => `${user.firstName} ${user.lastName}`
 );
 
-const userHistory = history(userData);
+const userHistory = history(user);
 
-userData.visits = 1;
-userData.lastName = "Byron";
+user.visits = 1;
+user.lastName = "Byron";
 
 userHistory.travelTo(0);
-console.log(json(userData));
+console.log(json(user));
 // { firstName: "Ada", lastName: "Lovelace", visits: 0, fullName: "Ada Lovelace" }
 ```
 
@@ -7538,6 +7542,61 @@ class UserCard extends JodsElement {
 ```
 
 Les objets, listes et fonctions se passent avec un point : `.user=${...}`. Les textes, nombres et interrupteurs peuvent aussi être de simples attributs. Pour changer une liste reçue, affectez-en une nouvelle : `this.items = [...this.items, x]`.
+
+#### Les props vont-elles dans le state ? {#props-or-state}
+
+En général, non. Passez l'objet du store lui-même et modifiez-le directement. Tout ce qui l'affiche se met à jour :
+
+```js
+class TodoRow extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <button @click=${() => (todo.done = !todo.done)}>
+        ${todo.done ? "✅" : "⬜"} ${todo.text}
+      </button>
+    `;
+  }
+}
+TodoRow.define("todo-row");
+```
+
+```js
+html`<todo-row .todo=${list.todos[0]}></todo-row>`;
+```
+
+Les valeurs simples, comme `size` ou un libellé, sont aussi des props. Le parent les modifie, et l'élément se redessine.
+
+**Copiez une prop dans le state seulement quand l'utilisateur modifie un brouillon**, par exemple un formulaire avec un bouton Enregistrer. L'original ne change alors qu'à l'enregistrement :
+
+```js
+class TodoEdit extends JodsElement {
+  static props = { todo: null };
+  draft = store({ text: "" });
+  copied = null;
+
+  render({ todo }) {
+    const { draft } = this;
+    // Another todo: start a new draft.
+    if (this.copied !== todo) {
+      this.copied = todo;
+      draft.text = todo.text;
+    }
+    return html`
+      <input
+        .value=${draft.text}
+        @input=${(e) => (draft.text = e.target.value)}
+      />
+      <button @click=${() => (todo.text = draft.text)}>
+        Save
+      </button>
+    `;
+  }
+}
+TodoEdit.define("todo-edit");
+```
+
+Dans une liste, donnez une `key` à chaque ligne : le brouillon reste ainsi avec elle.
 
 ### Listes et inputs {#lists-and-inputs}
 
