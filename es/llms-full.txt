@@ -535,7 +535,7 @@ llm-portal/
 </html>
 ```
 
-Copia el CSS terminado desde [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) para que el shell se vea bien mientras construyes. Este tutorial se queda en Light DOM con una hoja de estilos estándar (**0 B** de runtime de estilos). Para widgets con Shadow DOM y patrones Vite `?inline` / `?url`, consulta [Estilos](https://jods.run/es/guides/web-components.md#styling).
+Copia el CSS terminado desde [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) para que el shell se vea bien mientras construyes. Este tutorial se queda en Light DOM con una hoja de estilos estándar (sin librería de estilos). Para widgets con Shadow DOM y patrones Vite `?inline` / `?url`, consulta [Estilos](https://jods.run/es/guides/web-components.md#styling).
 
 **Punto de control:** Vite sirve una página en blanco que alojará `<chat-app>`.
 
@@ -1230,11 +1230,11 @@ Reglas de alto valor. Seguras para citar en `llms.txt` / `llms-full.txt`.
 - Reemplaza arrays y objetos pasados por `static props`. No los mutes in situ.
 - Usa `store()` para colecciones mutables y estado por instancia.
 - Usa `reconcileList` de `jods/list` cuando las filas contienen inputs o deben conservar el foco.
-- Añade `jods/persist` (**4.50 kB**) para autoguardado, `jods/persist/local` cuando solo necesitas `localStorage`, o `jods/persist/indexeddb` para persistencia IndexedDB ligera. Añade `jods/history` (**3.36 kB**) para undo y redo. Las subrutas no usadas añaden **0 B**.
+- Añade `jods/persist` (**4.50 kB**) para autoguardado, `jods/persist/local` cuando solo necesitas `localStorage`, o `jods/persist/indexeddb` para persistencia IndexedDB ligera. Añade `jods/history` (**3.36 kB**) para undo y redo.
 
 ### 🔌 Servidor MCP local (`jods-mcp`) {#jods-mcp}
 
-Los agentes de código pueden usar el servidor MCP stdio local en [`packages/mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) (bin `jods-mcp`). Lee las declaraciones instaladas de `jods` y los archivos de `dist/`, devuelve respuestas estructuradas concisas y añade **0 B** a cada entrada de runtime de `jods`.
+Los agentes de código pueden usar el servidor MCP stdio local en [`packages/mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) (bin `jods-mcp`). Lee las declaraciones instaladas de `jods` y los archivos de `dist/` y devuelve respuestas estructuradas concisas. Es un paquete aparte, así que nunca forma parte de tu app.
 
 Compila y ejecuta desde este repositorio:
 
@@ -1259,7 +1259,7 @@ Los clientes de editor (Cursor, Claude Desktop y otros) pueden lanzar el binario
 }
 ```
 
-Atajo CLI tras publicar: `npx jods-mcp`. Hasta entonces, apunta el cliente a `packages/mcp/dist/index.js`.
+Todavía no está en npm. Apunta el cliente a `packages/mcp/dist/index.js`.
 
 | Herramienta | Propósito |
 | --- | --- |
@@ -1480,7 +1480,7 @@ console.log(changes);
 
 #### 🕰️ `history(store, options?)` (`jods/history`)
 
-Crea un rastreador de historial con capacidades de viaje en el tiempo para un store. Impórtalo desde la entrada independiente `jods/history` para que las apps que no lo usan paguen 0 B en el bundle principal. La grabación está **activa por defecto** (`active: true`); pasa `{ active: false }` para desactivarla.
+Crea un rastreador de historial con capacidades de viaje en el tiempo para un store. Impórtalo desde la entrada independiente `jods/history`. La grabación está **activa por defecto** (`active: true`); pasa `{ active: false }` para desactivarla.
 
 **Parámetros:**
 
@@ -1537,7 +1537,7 @@ Para más detalles sobre la depuración con viaje en el tiempo, consulta la pág
 
 #### 🔋 `batch(store, fn)` (`jods/batch`)
 
-Ejecuta una función que realiza varias actualizaciones del store, tratándolas como una única actualización atómica. Los suscriptores se notifican una sola vez cuando todos los cambios han terminado. Impórtalo desde `jods/batch` para que las apps que no lo usan paguen 0 bytes en la entrada principal.
+Ejecuta una función que realiza varias actualizaciones del store, tratándolas como una única actualización atómica. Los suscriptores se notifican una sola vez cuando todos los cambios han terminado. Impórtalo desde `jods/batch`.
 
 **Parámetros:**
 
@@ -1594,7 +1594,7 @@ commitBatch();
 
 #### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persiste instantáneas del store y **guarda automáticamente en las escrituras del proxy** después de la carga inicial. Impórtalo desde la entrada independiente `jods/persist` para que las apps que no lo usan paguen 0 B en el bundle principal. Los adaptadores de almacenamiento viven en `jods/persist/adapters` (`localStorage` / `sessionStorage` de forma directa, más `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Los helpers ligeros viven en `jods/persist/local`, `jods/persist/session` y `jods/persist/indexeddb`. El REST/CRUD general sigue haciéndose con `fetch`.
+Persiste instantáneas del store y **guarda automáticamente en las escrituras del proxy** después de la carga inicial. Impórtalo desde la entrada independiente `jods/persist`. Los adaptadores de almacenamiento viven en `jods/persist/adapters` (`localStorage` / `sessionStorage` de forma directa, más `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Los helpers ligeros viven en `jods/persist/local`, `jods/persist/session` y `jods/persist/indexeddb`. El REST/CRUD general sigue haciéndose con `fetch`.
 
 **Parámetros:**
 
@@ -1641,7 +1641,7 @@ cleanup();
 
 #### 💾 `persist(store, keyOrOptions?)` (`jods/persist/local`, `jods/persist/session`)
 
-Helpers ligeros de Web Storage para apps que solo necesitan `localStorage` o `sessionStorage`. Impórtalos desde `jods/persist/local` o `jods/persist/session` para que las apps que no los usan paguen 0 B. El store va primero. Pasa una clave string o un objeto de opciones. El almacenamiento ausente o bloqueado (incluido SSR) devuelve una baja no-op. Las instantáneas usan `JSON.stringify(store)`, que omite las funciones `computed()`. La carga fusiona objetos anidados e ítems de array para que las propiedades `computed()` en vivo se mantengan, omite `__proto__`, `constructor` y `prototype` en todos los niveles, e ignora JSON corrupto, `null`, primitivos y arrays. `version` se trata como metadatos de persistencia solo cuando se establece `options.version`; de lo contrario, una clave `version` del store se guarda y restaura como cualquier otra propiedad.
+Helpers ligeros de Web Storage para apps que solo necesitan `localStorage` o `sessionStorage`. Impórtalos desde `jods/persist/local` o `jods/persist/session`. El store va primero. Pasa una clave string o un objeto de opciones. El almacenamiento ausente o bloqueado (incluido SSR) devuelve una baja no-op. Las instantáneas usan `JSON.stringify(store)`, que omite las funciones `computed()`. La carga fusiona objetos anidados e ítems de array para que las propiedades `computed()` en vivo se mantengan, omite `__proto__`, `constructor` y `prototype` en todos los niveles, e ignora JSON corrupto, `null`, primitivos y arrays. `version` se trata como metadatos de persistencia solo cuando se establece `options.version`; de lo contrario, una clave `version` del store se guarda y restaura como cualquier otra propiedad.
 
 **Parámetros:**
 
@@ -1820,7 +1820,7 @@ Para más detalles sobre opciones y patrones de persistencia, consulta la págin
 
 #### 📡 `stream(source, store, options?)` (`jods/stream`)
 
-Transmisión unidireccional de eventos hacia un store mutando el proxy directamente. **No es solo WebSocket**: también `EventSource`, `BroadcastChannel`, `ReadableStream` / NDJSON (`fromLineStream`), `AsyncIterable` y fuentes de callback. Impórtalo desde la entrada independiente `jods/stream` para que las apps que no lo usan paguen 0 B en el bundle principal.
+Transmisión unidireccional de eventos hacia un store mutando el proxy directamente. **No es solo WebSocket**: también `EventSource`, `BroadcastChannel`, `ReadableStream` / NDJSON (`fromLineStream`), `AsyncIterable` y fuentes de callback. Impórtalo desde la entrada independiente `jods/stream`.
 
 ```js
 import { store } from "jods";
@@ -1844,7 +1844,7 @@ Usa `into: "messages"` (push/asignación), `into: (event, store) => { ... }`, un
 
 #### 🧱 `JodsElement` (`jods/element`)
 
-Clase base opcional para Web Components. Llama a `build(root)` una vez en la primera conexión, hace auto-seguimiento de las lecturas de stores de jods en `render()`, cancela la suscripción al desconectar y agrupa los rerenders en una sola microtarea. Las declaraciones explícitas `store` / `stores` siguen admitidas. Opcionales: `static shadow`, `static props` e hidratación opt-in `static hydrate`. Impórtalo desde la entrada independiente `jods/element` para que las apps que no lo usan paguen 0 B en el bundle principal.
+Clase base opcional para Web Components. Llama a `build(root)` una vez en la primera conexión, hace auto-seguimiento de las lecturas de stores de jods en `render()`, cancela la suscripción al desconectar y agrupa los rerenders en una sola microtarea. Las declaraciones explícitas `store` / `stores` siguen admitidas. Opcionales: `static shadow`, `static props` e hidratación opt-in `static hydrate`. Impórtalo desde la entrada independiente `jods/element`.
 
 ```js
 // counter-card.ts
@@ -1870,7 +1870,7 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-Prefiere `XCounter.define("x-counter")` después del cuerpo de la clase (cero riesgo de orden). `define("x-counter", XCounter)` también funciona. Dentro del cuerpo de la clase, coloca `static { this.define("x-counter"); }` **debajo** de `static props` y `static shadow`. En desarrollo (`process.env.NODE_ENV !== "production"`) se advierte si ese orden se invierte; en producción permanece en **0 B**. Las formas estáticas devuelven el constructor de la subclase.
+Prefiere `XCounter.define("x-counter")` después del cuerpo de la clase (cero riesgo de orden). `define("x-counter", XCounter)` también funciona. Dentro del cuerpo de la clase, coloca `static { this.define("x-counter"); }` **debajo** de `static props` y `static shadow`. En desarrollo (`process.env.NODE_ENV !== "production"`) se advierte si ese orden se invierte. Las formas estáticas devuelven el constructor de la subclase.
 
 | Miembro | Rol |
 | --- | --- |
@@ -1884,9 +1884,9 @@ Prefiere `XCounter.define("x-counter")` después del cuerpo de la clase (cero ri
 | `render()` | Parchea desde el store **en vivo**, devuelve `html\`...\`` u otro valor `Symbol.for("jods.render")`, o devuelve un `Node` / `Node[]` para montarlo con `replaceChildren`. `undefined` conserva un pintado imperativo. `null` / `false` vacían `this.root` (try/catch + tope de 8 giros) |
 | `update()` | Programa un rerender agrupado; llámalo desde los setters de propiedades |
 | `attributeChangedCallback` | Sincroniza `static props` desde los atributos y luego llama a `update()` |
-| `signal` | `AbortSignal` acotado a la conexión. Se crea de forma perezosa en la primera lectura mientras está conectado, se aborta al desconectar y se reemplaza por una señal nueva al reconectar. Léelo en `onconnect()` o en un manejador de eventos. Una lectura antes de conectar, dentro de `build()` o después de desconectar devuelve una señal ya abortada y avisa en desarrollo (**0 B** en producción). Una clave `signal` en `static props` lo reemplaza, pero TypeScript ya no permite que una subclase declare un miembro con ese nombre. |
+| `signal` | `AbortSignal` acotado a la conexión. Se crea de forma perezosa en la primera lectura mientras está conectado, se aborta al desconectar y se reemplaza por una señal nueva al reconectar. Léelo en `onconnect()` o en un manejador de eventos. Una lectura antes de conectar, dentro de `build()` o después de desconectar devuelve una señal ya abortada y avisa en desarrollo. Una clave `signal` en `static props` lo reemplaza, pero TypeScript ya no permite que una subclase declare un miembro con ese nombre. |
 | `onconnect` / `ondisconnect` | Recursos externos (escuchas de window, temporizadores). Un `onconnect()` solo de listeners mantiene un skip de hidratación; escrituras a store, props o atributos dentro confirman. Prefiere `this.signal` para listeners y `fetch()` para que se aborten al desconectar. |
-| `static define(tag)` | Prefiere después del cuerpo de la clase. Registra la etiqueta de la subclase y devuelve el constructor. No hace nada si la etiqueta ya está registrada o si falta `customElements` (seguro para HMR / SSR). Para `static { this.define(tag); }`, colócalo debajo de `static props` y `static shadow`; en desarrollo se advierte si se invierte (**0 B** en producción). |
+| `static define(tag)` | Prefiere después del cuerpo de la clase. Registra la etiqueta de la subclase y devuelve el constructor. No hace nada si la etiqueta ya está registrada o si falta `customElements` (seguro para HMR / SSR). Para `static { this.define(tag); }`, colócalo debajo de `static props` y `static shadow`; en desarrollo se advierte si se invierte. |
 | `define(name, Class)` | `customElements.define` que no hace nada si ya está registrado |
 
 En desarrollo también se advierte cuando existe un `shadowRoot` abierto sin `static shadow = true` (`render()` en Light DOM mientras el Shadow DOM declarativo lo oculta). Producción elimina esa advertencia. Comportamiento completo de hidratación: [Hidratación static-first](/guides/web-components-reference#static-hydrate).
@@ -1906,13 +1906,13 @@ Los atributos booleanos usan la presencia HTML. Un valor por defecto `true` sigu
 state = store({ items: [] });
 ```
 
-En desarrollo, los valores por defecto de objetos planos y arrays se congelan en profundidad con un aviso. La exportación `development` carga esa build; producción se queda en **0 B**.
+En desarrollo, los valores por defecto de objetos planos y arrays se congelan en profundidad con un aviso. La exportación `development` carga esa build.
 
 Consulta [Usar jods con Web Components](/guides/web-components).
 
 #### 🧷 `h` (`jods/h`)
 
-Pequeño auxiliar de hyperscript. Medido en **401 B** gzip. Impórtalo desde `jods/h` para que las apps que no lo usan paguen 0 B en `jods` y `jods/element`. Solo elementos HTML.
+Pequeño auxiliar de hyperscript. Medido en **398 B** gzip. Impórtalo desde `jods/h`. Solo elementos HTML.
 
 ```js
 import { h } from "jods/h";
@@ -1948,7 +1948,7 @@ render(document.body, view());
 
 #### `reconcileList` (`jods/list`)
 
-Auxiliar opcional de listas con clave. Medido en **554 B** gzip. Impórtalo desde `jods/list` para que las apps que no lo usan paguen 0 B en `jods`, `jods/element`, `jods/h` y `jods/html`.
+Auxiliar opcional de listas con clave. Medido en **554 B** gzip. Impórtalo desde `jods/list`.
 
 ```js
 import { reconcileList } from "jods/list";
@@ -5877,7 +5877,7 @@ Consulta la [Referencia de la API de sync](https://jods.run/es/sync/api-referenc
 
 ## 🔋 Actualizaciones por lotes
 
-El agrupamiento por lotes reúne varias actualizaciones de estado y aplaza las notificaciones a los suscriptores hasta que el lote termina. Importa las funciones auxiliares desde la subruta opcional `jods/batch` para que las apps que nunca usan lotes paguen 0 bytes en la entrada principal `jods`.
+El agrupamiento por lotes reúne varias actualizaciones de estado y aplaza las notificaciones a los suscriptores hasta que el lote termina. Importa las funciones auxiliares desde la subruta opcional `jods/batch`.
 
 ### ¿Por qué usar lotes?
 
@@ -7116,7 +7116,7 @@ Los detalles. ¿Es tu primera vez? Empieza por [Crea Web Components](https://jod
 Decláralas una vez y reutilízalas en todas partes:
 
 - **Archivos propios.** Mantén cada clase `JodsElement` en su propio archivo.
-- **Orden de define.** Prefiere `MyEl.define("x-tag")` después del cuerpo de la clase (sin trampas de orden de registro). `define("x-tag", MyEl)` también funciona. Si registras dentro del cuerpo de la clase, coloca `static { this.define("x-tag"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir shadow en nodos DOM que ya están en el documento). En desarrollo (`process.env.NODE_ENV !== "production"`), `jods/element` registra una advertencia; en producción se queda en **0 B**. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
+- **Orden de define.** Prefiere `MyEl.define("x-tag")` después del cuerpo de la clase (sin trampas de orden de registro). `define("x-tag", MyEl)` también funciona. Si registras dentro del cuerpo de la clase, coloca `static { this.define("x-tag"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir shadow en nodos DOM que ya están en el documento). En desarrollo (`process.env.NODE_ENV !== "production"`), `jods/element` registra una advertencia. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
 - **Punto de llamada de la plantilla.** Mantén una plantilla `jods/html` en un solo punto de llamada (una función o método) para que los pintados posteriores actualicen las zonas de inserción in situ. Dos plantillas que se ven idénticas en sitios distintos son plantillas distintas y remontan.
 
 Stores compartidos para los ejemplos siguientes:
@@ -7347,7 +7347,7 @@ XList.define("x-list");
 - Las propiedades propias previas al upgrade (`el.items = [...]` antes de `customElements.define()`) se rescatan al conectar.
 - Una asignación de propiedad JS antes de connect gana sobre el default.
 - Los atributos HTML iniciales se leen antes del primer pintado. Connect sigue pintando una vez.
-- En desarrollo, los defaults de objeto plano y array en `static props` se congelan en profundidad, y `jods/element` advierte una vez por default mutable. Los objetos y arrays anidados también se congelan. Los proxies de `store()`, callbacks e instancias de clase (`Date`, `Map`, `Set`, nodos DOM, clases personalizadas) no se tocan. Node y los bundlers cargan `dist/element.dev.js` mediante la condición de exportación `development`. El `jods/element` de producción se queda limpio (**0 B**).
+- En desarrollo, los defaults de objeto plano y array en `static props` se congelan en profundidad, y `jods/element` advierte una vez por default mutable. Los objetos y arrays anidados también se congelan. Los proxies de `store()`, callbacks e instancias de clase (`Date`, `Map`, `Set`, nodos DOM, clases personalizadas) no se tocan. Node y los bundlers cargan `dist/element.dev.js` mediante la condición de exportación `development`. El `jods/element` de producción se queda limpio.
 - Una subclase sin su propio `static props` hereda el objeto del padre. Una subclase que declara `static props` lo sustituye. Extiende con spread del padre: `static props = { ...Parent.props, extra: "" }`.
 - Si la subclase ya define un getter o setter para una clave, `JodsElement` deja ese accessor en paz.
 - Evita nombres built-in de `HTMLElement` como `id`, `title` y `hidden`.
@@ -7576,7 +7576,7 @@ Para props que no son atributos, llama tú mismo a `this.update()` desde el sett
 
 Si el host ya tiene un `shadowRoot` (de SSR / `<template shadowrootmode="open">`), `JodsElement` lo reutiliza y no llama a `attachShadow` de nuevo. Pon el markup en esa plantilla. `build(root)` sigue corriendo una vez para cablear listeners y cachear nodos.
 
-Establece `static shadow = true` cuando pretendas renderizar en ese shadow root. En desarrollo (`process.env.NODE_ENV !== "production"`), si `connectedCallback` encuentra un `shadowRoot` abierto y `static shadow` no está definido, `jods/element` advierte que `render()` apunta al Light DOM mientras el Shadow DOM declarativo lo oculta. Las builds de producción eliminan la advertencia (**0 B**).
+Establece `static shadow = true` cuando pretendas renderizar en ese shadow root. En desarrollo (`process.env.NODE_ENV !== "production"`), si `connectedCallback` encuentra un `shadowRoot` abierto y `static shadow` no está definido, `jods/element` advierte que `render()` apunta al Light DOM mientras el Shadow DOM declarativo lo oculta. Las builds de producción eliminan la advertencia.
 
 #### Hidratación static-first {#static-hydrate}
 
@@ -7659,7 +7659,7 @@ Un `render()` que lanza se captura y se registra con `console.error`. Corrige el
 
 ### `HTMLElement` plano {#html-element}
 
-Receta mínima (~15 líneas). Tú controlas el guard de build y el batching. **0 B** de `jods/element`.
+Receta mínima (~15 líneas). Tú controlas el guard de build y el batching. No usa `jods/element`.
 
 ```js
 class XCounter extends HTMLElement {
@@ -7882,7 +7882,7 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño (gzip), con `jods/element` | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **4.84 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/html` | **4.86 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
 | `jods/h` | **2.23 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs en `build()`. |
 | `jods/element` | **1.99 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+554 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
@@ -10206,7 +10206,7 @@ Las victorias medidas más claras de jods frente a Valtio en esta suite son **cr
 
 ## 🪶 Tamaño del bundle
 
-jods es modular a propósito. Importa solo lo que uses. Las subrutas no usadas añaden **0 B** a tu bundle.
+jods es modular a propósito. Importa solo lo que uses.
 
 Las cifras de abajo proceden de `pnpm build` + `pnpm size` (size-limit: bundle con esbuild, minify y gzip) en el árbol actual. Las entradas de frameworks y de Zod **excluyen** sus dependencias peer (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Vuelve a medir en local antes de fiarte de los números de otra máquina. Los presupuestos están en [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 
@@ -10221,7 +10221,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/batch` | `jods/batch` | 1.73 kB | - |
 | `jods/element` | `jods/element` | 1.99 kB | - |
 | `jods/h` | `jods/h` | 398 B | - |
-| `jods/html` | `jods/html` | 3.06 kB | - |
+| `jods/html` | `jods/html` | 3.10 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/i18n` | `jods/i18n` | 624 B | - |
 | `jods/history` | `jods/history` | 3.36 kB | - |
@@ -10232,7 +10232,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
 | `jods/sync` | `jods/sync` | 5.28 kB | - |
 | `jods/stream` | `jods/stream` | 3.28 kB | - |
-| `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
+| `jods/zod` | `jods/zod` | 100 B | `zod` |
 | `jods/react` | `jods/react` | 10.20 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.92 kB | `preact` |
 | `jods/remix` | `jods/remix` | 12.93 kB | `react`, `@remix-run/*` |
@@ -10260,12 +10260,12 @@ import { store, computed, json } from "jods";
 import { store } from "jods";
 import { define } from "jods/element";
 // elige un helper de markup solo si lo necesitas:
-// import { h } from "jods/h";       // +401 B
+// import { h } from "jods/h";       // +398 B
 // import { html } from "jods/html"; // +3.07 kB
 // import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Store núcleo + **1.96 kB** para `jods/element`. Añade `jods/h` (**398 B**) para hyperscript o `jods/html` (**3.06 kB**) para tagged templates. Añade `jods/list` (**554 B**) para filas con clave. Los helpers no usados se quedan en 0 bytes.
+Store núcleo + **1.96 kB** para `jods/element`. Añade `jods/h` (**398 B**) para hyperscript o `jods/html` (**3.10 kB**) para tagged templates. Añade `jods/list` (**554 B**) para filas con clave.
 
 `JodsElement.render()` puede devolver un resultado `html\`...\``, o un `Node` / `Node[]` de `h(...)`. El elemento monta `html` a través de `Symbol.for("jods.render")` y monta nodos con `replaceChildren`. Importar `jods/element` no arrastra `jods/html` ni `jods/list`.
 

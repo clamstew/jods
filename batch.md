@@ -1,6 +1,6 @@
 # 🔋 Batch Updates
 
-> Batching groups multiple state updates and defers subscriber notifications until the batch ends. Import the helpers from optional `jods/batch` so apps that never batch pay 0 bytes on the main `jods` entry.
+> Batching groups multiple state updates and defers subscriber notifications until the batch ends. Import the helpers from optional `jods/batch`.
 
 ## Why Use Batching?
 

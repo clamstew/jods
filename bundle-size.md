@@ -4,7 +4,7 @@
 
 # 🪶 Bundle Size
 
-jods is modular on purpose. Import only what you use. Unused subpaths add **0 B** to your bundle.
+jods is modular on purpose. Import only what you use.
 
 Numbers below are from `pnpm build` + `pnpm size` (size-limit: esbuild bundle, minify, gzip) on the current tree. Framework and Zod entries **exclude** their peer dependencies (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Re-run locally before trusting another machine's digits. Budgets live in [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 
@@ -19,7 +19,7 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | `jods/batch` | `jods/batch` | 1.73 kB | - |
 | `jods/element` | `jods/element` | 1.99 kB | - |
 | `jods/h` | `jods/h` | 398 B | - |
-| `jods/html` | `jods/html` | 3.06 kB | - |
+| `jods/html` | `jods/html` | 3.10 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/i18n` | `jods/i18n` | 624 B | - |
 | `jods/history` | `jods/history` | 3.36 kB | - |
@@ -30,7 +30,7 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
 | `jods/sync` | `jods/sync` | 5.28 kB | - |
 | `jods/stream` | `jods/stream` | 3.28 kB | - |
-| `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
+| `jods/zod` | `jods/zod` | 100 B | `zod` |
 | `jods/react` | `jods/react` | 10.20 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.92 kB | `preact` |
 | `jods/remix` | `jods/remix` | 12.93 kB | `react`, `@remix-run/*` |
@@ -58,12 +58,12 @@ import { store, computed, json } from "jods";
 import { store } from "jods";
 import { define } from "jods/element";
 // pick a markup helper only if you need it:
-// import { h } from "jods/h";       // +401 B
+// import { h } from "jods/h";       // +398 B
 // import { html } from "jods/html"; // +3.07 kB
 // import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Core store + **1.96 kB** for `jods/element`. Add `jods/h` (**398 B**) for hyperscript or `jods/html` (**3.06 kB**) for tagged templates. Add `jods/list` (**554 B**) for keyed rows. Unused helpers stay at 0 bytes.
+Core store + **1.96 kB** for `jods/element`. Add `jods/h` (**398 B**) for hyperscript or `jods/html` (**3.10 kB**) for tagged templates. Add `jods/list` (**554 B**) for keyed rows.
 
 `JodsElement.render()` may return an `html\`...\`` result, or a `Node` / `Node[]` from `h(...)`. The element mounts `html` through `Symbol.for("jods.render")` and mounts nodes with `replaceChildren`. Importing `jods/element` does not pull in `jods/html` or `jods/list`.
 

@@ -1,6 +1,6 @@
 # 🔋 Actualizaciones por lotes
 
-> El agrupamiento por lotes reúne varias actualizaciones de estado y aplaza las notificaciones a los suscriptores hasta que el lote termina. Importa las funciones auxiliares desde la subruta opcional `jods/batch` para que las apps que nunca usan lotes paguen 0 bytes en la entrada principal `jods`.
+> El agrupamiento por lotes reúne varias actualizaciones de estado y aplaza las notificaciones a los suscriptores hasta que el lote termina. Importa las funciones auxiliares desde la subruta opcional `jods/batch`.
 
 ## ¿Por qué usar lotes?
 

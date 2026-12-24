@@ -9,7 +9,7 @@ Los detalles. ¿Es tu primera vez? Empieza por [Crea Web Components](https://jod
 Decláralas una vez y reutilízalas en todas partes:
 
 - **Archivos propios.** Mantén cada clase `JodsElement` en su propio archivo.
-- **Orden de define.** Prefiere `MyEl.define("x-tag")` después del cuerpo de la clase (sin trampas de orden de registro). `define("x-tag", MyEl)` también funciona. Si registras dentro del cuerpo de la clase, coloca `static { this.define("x-tag"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir shadow en nodos DOM que ya están en el documento). En desarrollo (`process.env.NODE_ENV !== "production"`), `jods/element` registra una advertencia; en producción se queda en **0 B**. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
+- **Orden de define.** Prefiere `MyEl.define("x-tag")` después del cuerpo de la clase (sin trampas de orden de registro). `define("x-tag", MyEl)` también funciona. Si registras dentro del cuerpo de la clase, coloca `static { this.define("x-tag"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir shadow en nodos DOM que ya están en el documento). En desarrollo (`process.env.NODE_ENV !== "production"`), `jods/element` registra una advertencia. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
 - **Punto de llamada de la plantilla.** Mantén una plantilla `jods/html` en un solo punto de llamada (una función o método) para que los pintados posteriores actualicen las zonas de inserción in situ. Dos plantillas que se ven idénticas en sitios distintos son plantillas distintas y remontan.
 
 Stores compartidos para los ejemplos siguientes:
@@ -240,7 +240,7 @@ XList.define("x-list");
 - Las propiedades propias previas al upgrade (`el.items = [...]` antes de `customElements.define()`) se rescatan al conectar.
 - Una asignación de propiedad JS antes de connect gana sobre el default.
 - Los atributos HTML iniciales se leen antes del primer pintado. Connect sigue pintando una vez.
-- En desarrollo, los defaults de objeto plano y array en `static props` se congelan en profundidad, y `jods/element` advierte una vez por default mutable. Los objetos y arrays anidados también se congelan. Los proxies de `store()`, callbacks e instancias de clase (`Date`, `Map`, `Set`, nodos DOM, clases personalizadas) no se tocan. Node y los bundlers cargan `dist/element.dev.js` mediante la condición de exportación `development`. El `jods/element` de producción se queda limpio (**0 B**).
+- En desarrollo, los defaults de objeto plano y array en `static props` se congelan en profundidad, y `jods/element` advierte una vez por default mutable. Los objetos y arrays anidados también se congelan. Los proxies de `store()`, callbacks e instancias de clase (`Date`, `Map`, `Set`, nodos DOM, clases personalizadas) no se tocan. Node y los bundlers cargan `dist/element.dev.js` mediante la condición de exportación `development`. El `jods/element` de producción se queda limpio.
 - Una subclase sin su propio `static props` hereda el objeto del padre. Una subclase que declara `static props` lo sustituye. Extiende con spread del padre: `static props = { ...Parent.props, extra: "" }`.
 - Si la subclase ya define un getter o setter para una clave, `JodsElement` deja ese accessor en paz.
 - Evita nombres built-in de `HTMLElement` como `id`, `title` y `hidden`.
@@ -469,7 +469,7 @@ Para props que no son atributos, llama tú mismo a `this.update()` desde el sett
 
 Si el host ya tiene un `shadowRoot` (de SSR / `<template shadowrootmode="open">`), `JodsElement` lo reutiliza y no llama a `attachShadow` de nuevo. Pon el markup en esa plantilla. `build(root)` sigue corriendo una vez para cablear listeners y cachear nodos.
 
-Establece `static shadow = true` cuando pretendas renderizar en ese shadow root. En desarrollo (`process.env.NODE_ENV !== "production"`), si `connectedCallback` encuentra un `shadowRoot` abierto y `static shadow` no está definido, `jods/element` advierte que `render()` apunta al Light DOM mientras el Shadow DOM declarativo lo oculta. Las builds de producción eliminan la advertencia (**0 B**).
+Establece `static shadow = true` cuando pretendas renderizar en ese shadow root. En desarrollo (`process.env.NODE_ENV !== "production"`), si `connectedCallback` encuentra un `shadowRoot` abierto y `static shadow` no está definido, `jods/element` advierte que `render()` apunta al Light DOM mientras el Shadow DOM declarativo lo oculta. Las builds de producción eliminan la advertencia.
 
 ### Hidratación static-first {#static-hydrate}
 
@@ -552,7 +552,7 @@ Un `render()` que lanza se captura y se registra con `console.error`. Corrige el
 
 ## `HTMLElement` plano {#html-element}
 
-Receta mínima (~15 líneas). Tú controlas el guard de build y el batching. **0 B** de `jods/element`.
+Receta mínima (~15 líneas). Tú controlas el guard de build y el batching. No usa `jods/element`.
 
 ```js
 class XCounter extends HTMLElement {

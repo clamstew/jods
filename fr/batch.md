@@ -1,6 +1,6 @@
 # 🔋 Mises à jour par lots
 
-> Le regroupement par lots rassemble plusieurs mises à jour d'état et reporte les notifications aux abonnés jusqu'à la fin du lot. Importez les fonctions utilitaires depuis le sous-chemin optionnel `jods/batch` afin que les apps qui n'utilisent jamais les lots paient 0 octet sur l'entrée principale `jods`.
+> Le regroupement par lots rassemble plusieurs mises à jour d'état et reporte les notifications aux abonnés jusqu'à la fin du lot. Importez les fonctions utilitaires depuis le sous-chemin optionnel `jods/batch`.
 
 ## Pourquoi utiliser les lots ?
 

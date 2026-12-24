@@ -9,7 +9,7 @@ The details. New here? Start with [Build Web Components](https://jods.run/guides
 State them once and reuse everywhere:
 
 - **Own files.** Keep each `JodsElement` class in its own file.
-- **Define order.** Prefer `MyEl.define("x-tag")` after the class body (zero ordering footgun). `define("x-tag", MyEl)` also works. If you register inside the class body, place `static { this.define("x-tag"); }` **below** `static props` and `static shadow`. Reversing that order breaks reactive props (and can skip shadow for DOM nodes already in the document). In development (`process.env.NODE_ENV !== "production"`), `jods/element` logs a warning; production stays **0 B**. `MyEl.define(tag)` and `static { this.define(tag); }` return the subclass constructor and no-op when the tag is already registered.
+- **Define order.** Prefer `MyEl.define("x-tag")` after the class body (zero ordering footgun). `define("x-tag", MyEl)` also works. If you register inside the class body, place `static { this.define("x-tag"); }` **below** `static props` and `static shadow`. Reversing that order breaks reactive props (and can skip shadow for DOM nodes already in the document). In development (`process.env.NODE_ENV !== "production"`), `jods/element` logs a warning. `MyEl.define(tag)` and `static { this.define(tag); }` return the subclass constructor and no-op when the tag is already registered.
 - **Template call site.** Keep a `jods/html` template at one call site (a function or method) so later paints update drop zones in place. Two identical-looking templates in different places are different templates and remount.
 
 Shared stores for the examples below:
@@ -240,7 +240,7 @@ XList.define("x-list");
 - Pre-upgrade own properties (`el.items = [...]` before `customElements.define()`) are rescued on connect.
 - A JS property set before connect wins over the default.
 - Initial HTML attributes are read before the first paint. Connect still paints once.
-- In development, plain-object and array defaults in `static props` are deep-frozen, and `jods/element` warns once per mutable default. Nested objects and arrays are frozen too. `store()` proxies, callbacks, and class instances (`Date`, `Map`, `Set`, DOM nodes, custom classes) stay untouched. Node and bundlers load `dist/element.dev.js` through the `development` export condition. Production `jods/element` stays stripped (**0 B**).
+- In development, plain-object and array defaults in `static props` are deep-frozen, and `jods/element` warns once per mutable default. Nested objects and arrays are frozen too. `store()` proxies, callbacks, and class instances (`Date`, `Map`, `Set`, DOM nodes, custom classes) stay untouched. Node and bundlers load `dist/element.dev.js` through the `development` export condition. Production `jods/element` stays stripped.
 - A subclass without its own `static props` inherits the parent object. A subclass that declares `static props` replaces it. Spread the parent object to extend: `static props = { ...Parent.props, extra: "" }`.
 - If the subclass already defines a getter or setter for a key, `JodsElement` leaves that accessor alone.
 - Avoid `HTMLElement` built-in names such as `id`, `title`, and `hidden`.
@@ -469,7 +469,7 @@ For non-attribute props, call `this.update()` from the setter yourself.
 
 If the host already has a `shadowRoot` (from SSR / `<template shadowrootmode="open">`), `JodsElement` reuses it and does not call `attachShadow` again. Put markup in that template. `build(root)` still runs once to wire listeners and cache nodes.
 
-Set `static shadow = true` when you intend to render into that shadow root. In development (`process.env.NODE_ENV !== "production"`), if `connectedCallback` finds an open `shadowRoot` and `static shadow` is unset, `jods/element` warns that `render()` is targeting Light DOM while the Declarative Shadow DOM root hides it. Production builds strip the warning (**0 B**).
+Set `static shadow = true` when you intend to render into that shadow root. In development (`process.env.NODE_ENV !== "production"`), if `connectedCallback` finds an open `shadowRoot` and `static shadow` is unset, `jods/element` warns that `render()` is targeting Light DOM while the Declarative Shadow DOM root hides it. Production builds strip the warning.
 
 ### Static-first hydrate {#static-hydrate}
 
@@ -552,7 +552,7 @@ A `render()` that throws is caught and logged with `console.error`. Fix the bug.
 
 ## Plain `HTMLElement` {#html-element}
 
-Minimal recipe (~15 lines). You own the build guard and batching. **0 B** from `jods/element`.
+Minimal recipe (~15 lines). You own the build guard and batching. It does not use `jods/element`.
 
 ```js
 class XCounter extends HTMLElement {
