@@ -6,7 +6,7 @@ sidebar_position: 1
 
 `jods/react-router` is for [React Router](https://reactrouter.com) apps with loaders and actions. One definition holds a store's start values, its loader, its form handlers and the check of its data.
 
-**Without loaders and actions,** use [`jods/react`](../guides/framework-integrations#react-integration). It is simpler.
+**Without loaders and actions,** use [`jods/react`](../guides/framework-integrations.md#react-integration). It is simpler.
 
 ```bash
 npm install jods react-router zod
