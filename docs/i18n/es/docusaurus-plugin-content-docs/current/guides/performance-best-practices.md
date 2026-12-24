@@ -39,6 +39,8 @@ Con arrays, usa `push`, `splice` e `items[i].done = true` directamente. No hace 
 Con `.map()`, un cambio ejecuta otra vez el código de todas las filas y escribe solo lo que es distinto. Para la mayoría de las listas está bien. Cuando cambian filas sueltas todo el tiempo, haz de cada fila su propio componente:
 
 ```js
+const app = store({ todos: [{ id: 1, title: "Bury acorns", done: false }] });
+
 class TodoRow extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
@@ -57,12 +59,15 @@ class TodoList extends JodsElement {
     )}`;
   }
 }
+TodoList.define("todo-list");
 ```
 
-Dale a la fila el objeto mismo (`.todo=${todo}`). Un cambio en `todo.done` ahora solo renderiza esa fila.
+Un custom element se coloca al lado del anterior por defecto, así que añade `todo-row { display: block; }` a tu CSS.
+
+Pásale a la fila el objeto mismo (`.todo=${todo}`). Un cambio en `todo.done` ahora solo renderiza esa fila.
 
 - **El precio:** con 1.000 filas, el primer render tarda cerca de un tercio más. Mira los [Benchmarks](../benchmarks.md#page)
-- **En una `<table>`** el navegador saca de la tabla un elemento propio. Usa `<div>` con CSS grid, o `display: table-row`
+- **En una `<table>`** dale a la fila `display: table-row` en tu CSS, o sus celdas no quedan alineadas
 
 ## Varias escrituras en un clic ya son un solo render
 

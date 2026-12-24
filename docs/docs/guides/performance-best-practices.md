@@ -39,6 +39,8 @@ For arrays, use `push`, `splice` and `items[i].done = true` directly. Copying fi
 With `.map()`, one change runs the code of every row again, and writes only what differs. That is fine for most lists. When single rows change all the time, make each row its own component:
 
 ```js
+const app = store({ todos: [{ id: 1, title: "Bury acorns", done: false }] });
+
 class TodoRow extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
@@ -57,12 +59,15 @@ class TodoList extends JodsElement {
     )}`;
   }
 }
+TodoList.define("todo-list");
 ```
+
+Your own elements stand side by side by default, so add `todo-row { display: block; }` to your CSS.
 
 Give the row the object itself (`.todo=${todo}`). A change to `todo.done` now renders that one row.
 
 - **The price:** with 1,000 rows, the first render takes about a third longer. See [Benchmarks](../benchmarks.md#page)
-- **In a `<table>`** the browser moves an element of your own out of the table. Use `<div>` with CSS grid, or `display: table-row`
+- **In a `<table>`** give the row `display: table-row` in your CSS, or its cells do not line up
 
 ## Several writes in a click handler are already one render
 

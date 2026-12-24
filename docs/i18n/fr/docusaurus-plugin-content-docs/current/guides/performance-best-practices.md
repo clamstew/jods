@@ -39,6 +39,8 @@ Pour les tableaux, utilisez `push`, `splice` et `items[i].done = true` directeme
 Avec `.map()`, un changement exécute à nouveau le code de toutes les lignes et n'écrit que ce qui diffère. Pour la plupart des listes, c'est très bien. Quand des lignes isolées changent sans cesse, faites de chaque ligne son propre composant :
 
 ```js
+const app = store({ todos: [{ id: 1, title: "Bury acorns", done: false }] });
+
 class TodoRow extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
@@ -57,12 +59,15 @@ class TodoList extends JodsElement {
     )}`;
   }
 }
+TodoList.define("todo-list");
 ```
 
-Donnez à la ligne l'objet lui-même (`.todo=${todo}`). Un changement de `todo.done` ne rend plus que cette ligne.
+Un custom element se place par défaut à côté du précédent : ajoutez donc `todo-row { display: block; }` à votre CSS.
+
+Donnez à la ligne l'objet lui-même (`.todo=${todo}`). Un changement de `todo.done` ne provoque plus que le rendu de cette ligne.
 
 - **Le prix :** avec 1 000 lignes, le premier rendu prend environ un tiers de plus. Voir les [Benchmarks](../benchmarks.md#page)
-- **Dans une `<table>`**, le navigateur sort du tableau un élément à vous. Utilisez des `<div>` avec CSS grid, ou `display: table-row`
+- **Dans une `<table>`**, donnez à la ligne `display: table-row` dans votre CSS, sinon ses cellules ne sont pas alignées
 
 ## Plusieurs écritures dans un clic font déjà un seul rendu
 
