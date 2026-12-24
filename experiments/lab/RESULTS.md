@@ -89,7 +89,7 @@ Milliseconds are CPU time of the script on the page. Compare only numbers from t
 | Preact | 1,164 | 7,901 | 9,065 |
 | Preact with signals | 3,944 | 7,901 | 11,845 |
 
-`node leak.mjs jods45,jods`: what stays after 1,000 elements, subscribers and computed values are gone. 4.5 keeps 8.4 MB of 8 MB for computed values that were read once, the small core 0.01.
+`node leak.mjs jods45,jods`: what stays after 1,000 elements, subscribers and computed values are gone. Each computed value there holds 8 kB. 4.5 keeps 8.4 MB for the ones that were read once, the small core 0.01.
 
 ## What was wrong here before
 
