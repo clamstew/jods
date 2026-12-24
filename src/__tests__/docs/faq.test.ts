@@ -208,7 +208,7 @@ describe("the answers are true", () => {
   it("an aria attribute needs a text", () => {
     const box = document.createElement("div");
     render(box, html`<i aria-expanded=${false}></i><b aria-expanded=${String(false)}></b>`);
-    expect([...box.children].map((el) => el.getAttribute("aria-expanded"))).toEqual([null, "false"]);
+    expect(Array.from(box.children, (el) => el.getAttribute("aria-expanded"))).toEqual([null, "false"]);
   });
 
   it("an undo makes new objects, and turns a Map into an empty object", () => {
