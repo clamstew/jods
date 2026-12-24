@@ -406,6 +406,7 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | `define("my-app", () => ...)` | A class: `class MyApp extends JodsElement` |
 | `${total}` in a template, which shows the function's code | `${total()}` |
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
+| `json()` with an old value, because one object is under two keys (from 4.6.1 on) | Keep its id: `list.selectedId = row.id` |
 
 Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
 
