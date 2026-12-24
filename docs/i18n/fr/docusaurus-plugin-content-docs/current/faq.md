@@ -27,6 +27,7 @@ Soit vous avez changé autre chose que le store, soit `render()` ne lit pas le s
 - **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement, et ne lisez pas `json(store)` dans `render()` : la page ne le suit pas.
 - **L'objet que vous avez mis dedans :** après `store.items.push(item)`, changez `store.items.at(-1).done`, pas `item.done`.
 - **Une liste dans `static props` :** si elle vient d'un store, changez-la, `card.items.push(x)`. Avec `card.items = next`, seul l'enfant montre la nouvelle liste, et le parent garde l'ancienne. Pour la remplacer chez les deux, passez son propriétaire, `.cart=${cart}`, et écrivez `cart.items = next`. Si la liste ne vient pas d'un store, affectez-en une nouvelle.
+- **Un objet à deux endroits,** comme après `list.selected = list.rows[0]` : ce qui lit l'un peut manquer un changement fait par l'autre. [Gardez l'id](#selected-item).
 - **Un `Date`, `Map`, `Set` ou une instance de classe :** mettez-en un nouveau.
 - **Dans React :** écrivez dans le store, pas dans ce que `useJods()` a renvoyé. [Plus](./guides/framework-integrations#troubleshooting)
 
@@ -151,6 +152,22 @@ cart.total = computed(() =>
 Pour trier, triez une copie : `[...cart.items].sort(...)`. `sort()` seul change le store.
 
 En TypeScript, mettez-la dans l'objet que vous donnez à `store()`, avec le type qu'elle renvoie : `total: computed((): number => ...)`.
+
+### Comment retenir quel élément est sélectionné ou ouvert ? {#selected-item}
+
+Gardez son id, pas l'objet :
+
+```js
+const list = store({
+  rows: [{ id: 1, title: "Milk" }, { id: 2, title: "Bread" }],
+  selectedId: 1,
+});
+const selected = computed(() => list.rows.find(row => row.id === list.selectedId));
+```
+
+Sélectionnez avec `list.selectedId = row.id`. Lisez-le et changez-le avec `selected()`, comme dans `selected().title = "Oat milk"`. C'est `undefined` quand l'élément n'existe plus.
+
+Après `list.selected = list.rows[0]`, un objet est à deux endroits. Au début, un composant suit les deux, mais après un rechargement ou une annulation ce sont deux objets, et un changement de l'un ne se voit plus dans l'autre. `subscribe()`, `json()` et `jods/sync` peuvent manquer un changement même avant cela.
 
 ### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 

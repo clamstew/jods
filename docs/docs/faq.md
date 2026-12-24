@@ -27,6 +27,7 @@ Either you changed something that is not the store, or `render()` does not read 
 - **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself, and do not read `json(store)` in `render()`: the page does not follow it.
 - **The object you put in:** after `store.items.push(item)`, change `store.items.at(-1).done`, not `item.done`.
 - **A list in `static props`:** if it is from a store, change it, `card.items.push(x)`. With `card.items = next`, only the child shows the new list, and the parent keeps the old one. To replace it for both, pass its owner, `.cart=${cart}`, and write `cart.items = next`. If the list is not from a store, assign a new one.
+- **One object in two places,** as after `list.selected = list.rows[0]`: a change through one can be missed by what reads the other. [Keep the id](#selected-item).
 - **A `Date`, `Map`, `Set` or class instance:** put in a new one.
 - **In React:** write to the store, not to what `useJods()` returned. [More](./guides/framework-integrations#troubleshooting)
 
@@ -151,6 +152,22 @@ cart.total = computed(() =>
 To sort, sort a copy: `[...cart.items].sort(...)`. `sort()` alone changes the store.
 
 In TypeScript, put it into the object you give to `store()`, with the type it returns: `total: computed((): number => ...)`.
+
+### How do I remember which item is selected or open? {#selected-item}
+
+Keep its id, not the object:
+
+```js
+const list = store({
+  rows: [{ id: 1, title: "Milk" }, { id: 2, title: "Bread" }],
+  selectedId: 1,
+});
+const selected = computed(() => list.rows.find(row => row.id === list.selectedId));
+```
+
+Select with `list.selectedId = row.id`. Read and change it with `selected()`, as in `selected().title = "Oat milk"`. It is `undefined` when the item is gone.
+
+After `list.selected = list.rows[0]`, one object is in two places. An element follows both at first, but after a reload or an undo they are two objects, and a change to one no longer shows in the other. `subscribe()`, `json()` and `jods/sync` can miss a change even before that.
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 

@@ -390,6 +390,32 @@ describe("the answers are true", () => {
     expect(shown(html`<textarea .defaultValue=${"Hi"}></textarea>`)).toBe("Hi");
   });
 
+  it("a selected item is kept by its id, also after an undo", () => {
+    const { list, selected } = run("selected-item", {}, "{ list, selected }");
+    const past = history(list);
+    const seen: string[] = [];
+    list.subscribe(() => seen.push(list.rows[0].title));
+    jods.json(list);
+    selected().title = "Oat milk";
+    expect(seen.at(-1)).toBe("Oat milk");
+    expect(jods.json(list).rows[0].title).toBe("Oat milk");
+    past.undo();
+    selected().title = "Rice milk";
+    expect(list.rows[0].title).toBe("Rice milk");
+    list.rows.shift();
+    expect(selected()).toBeUndefined();
+  });
+
+  it("an object in two places becomes two objects after an undo", () => {
+    const list: any = jods.store({ rows: [{ title: "a" }], selected: null });
+    list.selected = list.rows[0];
+    const past = history(list);
+    list.rows[0].title = "b";
+    past.undo();
+    list.selected.title = "c";
+    expect(list.rows[0].title).toBe("a");
+  });
+
   it("an aria attribute needs a text", () => {
     const box = document.createElement("div");
     render(

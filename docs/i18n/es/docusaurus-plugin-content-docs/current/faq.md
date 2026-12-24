@@ -27,6 +27,7 @@ O cambiaste algo que no es el store, o `render()` no lee el store:
 - **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente, y no leas `json(store)` en `render()`: la página no lo sigue.
 - **El objeto que metiste:** después de `store.items.push(item)`, cambia `store.items.at(-1).done`, no `item.done`.
 - **Una lista en `static props`:** si viene de un store, cámbiala, `card.items.push(x)`. Con `card.items = next`, solo el hijo muestra la lista nueva, y el padre conserva la antigua. Para sustituirla en los dos, pasa su dueño, `.cart=${cart}`, y escribe `cart.items = next`. Si la lista no viene de un store, asigna una nueva.
+- **Un objeto en dos sitios,** como tras `list.selected = list.rows[0]`: quien lee uno puede no enterarse de un cambio hecho por el otro. [Guarda el id](#selected-item).
 - **Un `Date`, `Map`, `Set` o una instancia de clase:** pon uno nuevo.
 - **En React:** escribe en el store, no en lo que devolvió `useJods()`. [Más](./guides/framework-integrations#troubleshooting)
 
@@ -151,6 +152,22 @@ cart.total = computed(() =>
 Para ordenar, ordena una copia: `[...cart.items].sort(...)`. Sin la copia, `sort()` cambia el store.
 
 En TypeScript, ponlo en el objeto que das a `store()`, con el tipo que devuelve: `total: computed((): number => ...)`.
+
+### ¿Cómo recuerdo qué elemento está seleccionado o abierto? {#selected-item}
+
+Guarda su id, no el objeto:
+
+```js
+const list = store({
+  rows: [{ id: 1, title: "Milk" }, { id: 2, title: "Bread" }],
+  selectedId: 1,
+});
+const selected = computed(() => list.rows.find(row => row.id === list.selectedId));
+```
+
+Selecciona con `list.selectedId = row.id`. Léelo y cámbialo con `selected()`, como en `selected().title = "Oat milk"`. Es `undefined` cuando el elemento ya no existe.
+
+Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Al principio un componente sigue a los dos, pero tras recargar o deshacer son dos objetos, y un cambio en uno ya no se ve en el otro. `subscribe()`, `json()` y `jods/sync` pueden perderse un cambio incluso antes.
 
 ### ¿Cómo ejecuto código cuando algo cambia, y cómo lo paro? {#on-change}
 
