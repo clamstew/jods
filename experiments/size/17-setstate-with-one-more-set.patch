@@ -1,0 +1,33 @@
+diff --git a/src/core/store/state.ts b/src/core/store/state.ts
+index 70a8c76..20b7393 100644
+--- a/src/core/store/state.ts
++++ b/src/core/store/state.ts
+@@ -124,22 +124,15 @@ export const setState_impl = <T extends StoreState>(
+   let firstError: unknown;
+   try {
+     firstError = callReaders(held);
+-    const notified = new Set();
+-    const run = (subscriber: any) => {
+-      if (!sc.active.has(subscriber) || notified.has(subscriber)) return;
+-      notified.add(subscriber);
+-      try {
+-        sc.cbs.get(subscriber)?.();
+-      } catch (e) {
+-        firstError ??= e;
+-      }
+-    };
++    const todo = new Set<any>();
+     sc.sd.forEach((deps, subscriber) => {
+       for (const changedKey of changedKeys)
+-        if (deps.has(changedKey)) return run(subscriber);
++        if (deps.has(changedKey)) todo.add(subscriber);
+     });
+-    sc.globals.forEach(run);
+-
++    for (const s of sc.globals) todo.add(s);
++    for (const subscriber of todo) {
++      if (sc.active.has(subscriber)) try { sc.cbs.get(subscriber)?.(); } catch (e) { firstError ??= e; }
++    }
+     // setState has its own loop, so it also delivers the trackers its writes
+     // flagged through a computed.
+     const error = flushPendingComputedSubscribers();
