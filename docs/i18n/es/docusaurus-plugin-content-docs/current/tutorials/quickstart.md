@@ -7,7 +7,7 @@ import AcornJar from "@site/src/components/AcornJar";
 
 # ⚡ Inicio rápido - Contador de bellotas (5-10 min)
 
-Esto es lo que vas a construir. Aquí ya funciona, así que llena el tarro:
+Vas a construir este contador de bellotas. Aquí ya funciona, así que llena el tarro:
 
 <AcornJar />
 

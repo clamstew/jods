@@ -7,7 +7,7 @@ import AcornJar from "@site/src/components/AcornJar";
 
 # ⚡ Démarrage rapide - Compteur de glands (5-10 min)
 
-Voici ce que vous allez construire. Il fonctionne déjà ici, alors remplissez le bocal :
+Vous allez construire ce compteur de glands. Il fonctionne déjà ici, alors remplissez le bocal :
 
 <AcornJar />
 
