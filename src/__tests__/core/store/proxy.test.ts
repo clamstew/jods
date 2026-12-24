@@ -14,8 +14,6 @@ import {
   notifySubscribersForProxySet,
   subscribe_impl,
 } from "../../../core/store/subscription";
-import { COMPUTED_SYMBOL } from "../../../computed";
-import { ComputedValue } from "../../../computed";
 
 vi.mock("../../../core/store/state", async (importOriginal) => {
   const actual = await importOriginal<

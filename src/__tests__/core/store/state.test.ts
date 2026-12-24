@@ -5,7 +5,6 @@ import {
 } from "../../../core/store/state";
 import { createSignal } from "../../../core/store/signal";
 import { computed, ComputedValue } from "../../../computed";
-import type { StoreState, Store } from "../../../core/store/types";
 import type { Signal } from "../../../types";
 import { isComputed } from "../../../computed";
 import { store } from "../../../core/store";
