@@ -18,6 +18,7 @@ const load = (f) => import(pathToFileURL(path.join(DIST, f)).href);
 const { store, json } = await load("index.js");
 const { sync } = await load("sync.js");
 const { persist, clearPersisted } = await load("persist.js");
+const { persist: persistLocal } = await load("persist-local.js");
 
 // ---- fake timers ----------------------------------------------------------
 let timers = [], timerId = 0, owner = null;
@@ -125,6 +126,26 @@ repro("persist-6", "two tabs writing different keys: the last save wins for ever
   as("T2", () => { two.b = 2; });
   fire("T2", 100);
   return { broken: !timers.length && JSON.parse(st.disk).a !== 1, detail: `storage ${st.disk}; tab 1 saved a: 1` };
+});
+
+repro("persist-7", "persist/local: another tab saves between the read and the write of a save", () => {
+  timers = [];
+  let disk = '{"a":9,"b":9}', between = null;
+  globalThis.addEventListener = globalThis.removeEventListener = () => {};
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    // `between` runs after this tab has read, before it writes
+    getItem: () => { const seen = disk, run = between; between = null; run?.(); return seen; },
+    setItem: (_k, v) => { disk = v; },
+  } });
+  const one = store({ a: 0, b: 0 }), two = store({ a: 0, b: 0 });
+  as("T1", () => persistLocal(one, "k"));
+  as("T2", () => persistLocal(two, "k"));
+  as("T1", () => { one.a = 1; });
+  as("T2", () => { two.b = 2; });
+  between = () => fire("T2", 100);
+  fire("T1", 100);
+  delete globalThis.localStorage;
+  return { broken: !timers.length && disk === '{"a":1,"b":9}', detail: `storage ${disk}; tab 2 saved b: 2` };
 });
 
 // ---- the design LazyCore.tla specifies, shown on @preact/signals-core -----

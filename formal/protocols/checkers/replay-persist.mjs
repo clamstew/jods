@@ -1,8 +1,9 @@
-// Model-to-code conformance for jods/persist (see replay-sync.mjs).
+// Model-to-code conformance for jods/persist and jods/persist/local (see replay-sync.mjs).
 // Drives the REAL persist() with a fake storage and fake timers through
 // every transition of PersistTabs.tla and compares, after each step: the
 // stored snapshot, every tab's store, which debounce timers are armed and
-// in which order, and the async writes still in flight.
+// in which order, and the async writes still in flight. For persist/local
+// also: which tabs have a "storage" event on its way.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { HERE } from "./tlc.mjs";
@@ -12,6 +13,8 @@ import { today, wrong } from "./today.mjs";
 const DIST = process.env.JODS_DIST || path.resolve(HERE, "../../../dist");
 const { store, json } = await import(pathToFileURL(path.join(DIST, "index.js")).href);
 const { persist, clearPersisted } = await import(pathToFileURL(path.join(DIST, "persist.js")).href);
+
+const { persist: persistLocal } = await import(pathToFileURL(path.join(DIST, "persist-local.js")).href);
 
 const realSetImmediate = setImmediate;
 const settle = () => new Promise((r) => realSetImmediate(r)); // let promise chains run
@@ -75,19 +78,74 @@ function world(c) {
     },
   };
 }
-const none = (v) => (Array.isArray(v) && v.length === 0 ? null : v);
-const modelView = (st) => ({ disk: none(st.disk), store: st.store, timer: st.timer, flight: st.flight.map((f) => f.v) });
 
-const base = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: false, MaxWrites: 3, CanUnload: false, CanClear: true, WritersOf: "any", SameDebounce: true, ...today("PersistTabs") };
+// jods/persist/local: every tab uses the same localStorage, and the tests play the
+// browser, which tells the other tabs that listen when the stored text changed.
+function localWorld(c) {
+  timers = [];
+  let disk = c.OldData ? JSON.stringify(Object.fromEntries(c.Keys.map((k) => [k, 9]))) : null;
+  const tabs = {};
+  globalThis.addEventListener = (type, fn) => { if (type === "storage") tabs[current].hear = fn; };
+  globalThis.removeEventListener = (type, fn) => { if (tabs[current].hear === fn && type === "storage") { tabs[current].hear = null; tabs[current].told = false; } };
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: (k) => (k === "k" ? disk : null),
+    setItem: (_k, v) => {
+      if (v !== disk) for (const t of c.Tabs) if (t !== current && tabs[t].hear) tabs[t].told = true;
+      disk = v;
+    },
+  } });
+  c.Tabs.forEach((t, i) => {
+    const s = store(Object.fromEntries(c.Keys.map((k) => [k, 0])));
+    tabs[t] = { s, stop: null, hear: null, told: false };
+    // The subscriber of Stamp: on every change it writes this tab's own value
+    if (c.Stamp.length) s.subscribe(() => { for (const k of c.Stamp) s[k] = 11 + i; }, { skipInitialCall: true });
+  });
+  return {
+    step([kind, t, k, v]) {
+      const tab = tabs[t];
+      as(t, () => {
+        if (kind === "Start") tab.stop = persistLocal(tab.s, "k");
+        else if (kind === "Write") tab.s[k] = v;
+        else if (kind === "Take") { tab.told = false; tab.hear({ key: "k" }); }
+        else if (kind === "TimerFire") {
+          const i = timers.findIndex((x) => x.tab === t);
+          if (i < 0) throw new Error(`no timer armed for ${t}`);
+          timers.splice(i, 1)[0].fn();
+        } else if (kind === "Stop") tab.stop();
+        else throw new Error("unknown action " + kind);
+      });
+    },
+    view: () => ({
+      disk: parsed(disk),
+      store: Object.fromEntries(c.Tabs.map((t) => [t, json(tabs[t].s)])),
+      timer: Object.fromEntries(c.Tabs.map((t) => [t, timers.findIndex((x) => x.tab === t) + 1])),
+      told: Object.fromEntries(c.Tabs.map((t) => [t, tabs[t].told])),
+    }),
+  };
+}
+const none = (v) => (Array.isArray(v) && v.length === 0 ? null : v);
+const modelView = (st, c) => ({
+  disk: none(st.disk), store: st.store, timer: st.timer,
+  ...(c.PerKeyMerge
+    ? { told: Object.fromEntries(Object.entries(st.told).map(([t, told]) => [t, told && st.phase[t] === "on"])) }
+    : { flight: st.flight.map((f) => f.v) }),
+});
+
+const base = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: false, MaxWrites: 3, CanUnload: false, CanClear: true, WritersOf: "any", SameDebounce: true,
+  PerKeyMerge: false, Locked: true, Stamp: [], ...today("PersistTabs") };
+const local = { Tabs: ["T1", "T2"], PerKeyMerge: true };
 const flip = (rule, constants) => wrong("PersistTabs", rule, { ...base, ...constants });
 await conformance("replay-persist", {
-  module: "PersistTabs", makeWorld: world, modelView,
+  module: "PersistTabs", makeWorld: (c) => (c.PerKeyMerge ? localWorld : world)(c), modelView,
   configs: [
     ["sync",            base],
     ["sync, empty key", { ...base, OldData: false }],
     ["async",           { ...base, Async: true }],
     ["2 tabs",          { ...base, Tabs: ["T1", "T2"], MaxWrites: 2 }],
     ["2 tabs, async",   { ...base, Tabs: ["T1", "T2"], Keys: ["a"], Async: true, InOrder: true, MaxWrites: 2, CanClear: false }],
+    ["local",           { ...base, ...local }],
+    ["local, empty key", { ...base, ...local, OldData: false, MaxWrites: 2 }],
+    ["local, subscriber", { ...base, ...local, Stamp: ["b"] }],
   ],
   wrong: [ // CancelOnStop is not here: it says nothing while FlushOnStop is on
     flip("LoadMerges", { Async: true }),
@@ -95,5 +153,7 @@ await conformance("replay-persist", {
     flip("SkipUnchanged", { OldData: false }),
     flip("FlushOnStop"),
     flip("OneAtATime", { Async: true }),
+    flip("KeepUnsaved", local),
+    flip("AbsorbAnswers", { ...local, OldData: false, Stamp: ["b"] }),
   ],
 });
