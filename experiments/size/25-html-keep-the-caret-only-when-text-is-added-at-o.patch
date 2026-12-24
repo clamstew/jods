@@ -1,0 +1,17 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..6298c3a 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -513,11 +513,7 @@ function setValue(el: any, value: unknown): void {
+   const move = (at: number) => {
+     if (now.startsWith(old.slice(0, at))) return at;
+     if (now.endsWith(old.slice(at))) return now.length - old.length + at;
+-    // Changed on both sides, as when an app adds spaces to a number: find each
+-    // letter, but only a few places ahead, so the caret does not run away.
+-    let to = 0;
+-    for (let i = 0; i < at; i++) to += now.slice(to, to + 4).indexOf(old[i]) + 1 || 1;
+-    return to;
++    return old.length;
+   };
+   el.setSelectionRange?.(move(selectionStart), move(selectionEnd), selectionDirection);
+ }
