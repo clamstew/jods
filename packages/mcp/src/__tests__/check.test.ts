@@ -525,6 +525,19 @@ A.define("a-a"); B.define("b-b");`;
     expect(found('import { history } from "./router";\nconst { back } = history(doc);')).toBe(false);
   });
 
+  it("flags a key that is not on the first element of its template", () => {
+    const found = (template: string) => rules(inRender(template)).includes("key-inside-markup");
+    expect(found("<main><todo-edit key=${s.id} .todo=${s}></todo-edit></main>")).toBe(true);
+    expect(found("<p>${s.a}</p><todo-edit .todo=${s} key=${s.id}></todo-edit>")).toBe(true);
+    for (const fine of [
+      "<main>${html`<todo-edit .todo=${s} key=${s.id}></todo-edit>`}</main>",
+      "<ul>${s.items.map((item) => html`\n  <!-- <b> --><li class=${item.a} key=${item.id}><b>${item.a}</b></li>`)}</ul>",
+      "<main><api-form .key=${s.id} data-key=${s.id}></api-form></main>",
+    ]) {
+      expect(found(fine), fine).toBe(false);
+    }
+  });
+
   it("flags html`...`.key()", () => {
     expect(rules(inRender("${s.items.map((item) => html`<li>${item}</li>`.key(item.id))}"))).toContain("key-method");
     expect(rules(inRender("${s.items.map((item) => html`<li key=${item.id}>${item.key()}</li>`)}"))).toEqual([]);

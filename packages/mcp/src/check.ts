@@ -107,13 +107,15 @@ function* templateValues({ nodes, isJods }: Snippet) {
     if (!ts.isIdentifier(node.tag) || !isJods(node.tag.text, "html")) continue;
     const { head, templateSpans } = node.template;
     let tag = "";
+    let tags = 0; // opened so far
     const read = (text: string) => {
+      tags += cutBetween(text, "<!--", "-->").match(/<[a-z]/gi)?.length ?? 0;
       const start = text.lastIndexOf("<");
       tag = (start < 0 ? tag + text : text.slice(start)).slice(-1000);
     };
     read(head.text);
     for (const { expression, literal } of templateSpans) {
-      yield { value: bare(expression), before: tag, after: literal.text.split(">", 1)[0] };
+      yield { value: bare(expression), tags, before: tag, after: literal.text.split(">", 1)[0] };
       read("${}" + literal.text);
     }
   }
@@ -393,6 +395,15 @@ export function checkJodsUsage(
       rule: "key-method",
       message: "html`...` has no key().",
       suggestion: "Write key=${item.id} on the first element of the row.",
+    });
+  }
+
+  if ([...templateValues(snippet)].some(({ before, tags }) => tags > 1 && /\skey=["']?$/.test(before))) {
+    findings.push({
+      severity: "warning",
+      rule: "key-inside-markup",
+      message: "key=${...} only works on the first element of a template. Here it is a plain attribute, so typed text can end up in another item.",
+      suggestion: "Give the element its own template: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>.",
     });
   }
 

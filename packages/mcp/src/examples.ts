@@ -69,7 +69,7 @@ TodoApp.define("todo-app");
       "Undo is .undo(), redo is .redo(). history() comes after persist(), or Undo removes what was loaded. One step per write (from another tab too), 49 back at most, gone after a reload. Several writes as one: batch(todos, () => { ... }) from jods/batch.",
       "html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.",
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
-      'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component, with key=${todo.id}. No copied draft.',
+      'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component in its own html, or key does nothing: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>. No copied draft.',
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
       "More: get_jods_example with a topic.",
     ],
@@ -247,7 +247,7 @@ TodoPage.define("todo-page");
     notes: [
       "A form with a Save button: the page holds the draft, so no copy of it in a store.",
       "value= sets the start value, so typed text stays when the component renders or its row moves. .value= would put the saved text back. In a <textarea>, use .defaultValue=.",
-      "With the key, typed text stays with its item, and is not saved into another one.",
+      "With the key, typed text stays with its item, and is not saved into another one. It works only on the first element of its own html`...`: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>.",
       "After reset(), the field shows the store again, also when an undo or another tab changes it.",
     ],
   },
