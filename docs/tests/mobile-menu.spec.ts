@@ -11,8 +11,6 @@ const menu = (page: Page) => page.locator(".navbar-sidebar");
 const menuButton = (page: Page) => page.locator(".navbar__toggle");
 
 async function openMenu(page: Page, path: string) {
-  // Fonts come from another site, which the tests do not need.
-  await page.route(/^https:/, (route) => route.abort());
   await page.goto(path);
   await menu(page).waitFor({ state: "attached" });
   await menuButton(page).tap();

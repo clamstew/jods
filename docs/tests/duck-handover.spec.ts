@@ -9,7 +9,6 @@ const objects = (page: Page) => page.getByTestId("duck-objects");
 async function openHeld(page: Page, dark = false) {
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));
-  await page.route(/^https:/, (route) => route.abort());
   await page.route(/duck-scene.*\.js/, async (route) => {
     await held;
     await route.continue();
@@ -101,4 +100,44 @@ test("3D starts where the visitor already is, without acting it again", async ({
   const picture = await stage(page).screenshot();
   await start();
   expect(await difference(page, picture, await stage(page).screenshot())).toBeLessThan(EDGES);
+});
+
+test("never two ducks: 3D stands still until the picture is gone", async ({ page }) => {
+  test.slow();
+  await page.addInitScript(() => {
+    const parameter = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (key) {
+      return key === 0x9246 ? "Apple GPU" : parameter.call(this, key);
+    };
+    const context = HTMLCanvasElement.prototype.getContext as (type: string, options?: object) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
+      return context.call(this, type, type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+    const seen = { together: 0, moved: 0, gone: false };
+    Object.assign(window, { seen });
+    const small = Object.assign(document.createElement("canvas"), { width: 148, height: 84 });
+    const pen = small.getContext("2d", { willReadFrequently: true })!;
+    let first: Uint8ClampedArray | undefined;
+    const look = () => {
+      const scene = document.querySelector("[data-scene='3d']");
+      if (scene) {
+        if (getComputedStyle(scene.firstElementChild!).opacity === "0") seen.gone = true;
+        else {
+          pen.clearRect(0, 0, 148, 84);
+          pen.drawImage(scene.querySelector("canvas")!, 0, 0, 148, 84);
+          const now = pen.getImageData(0, 0, 148, 84).data;
+          first ??= now;
+          seen.together++;
+          seen.moved = Math.max(seen.moved, now.filter((value, i) => Math.abs(value - first![i]) > 60).length);
+        }
+      }
+      if (!seen.gone) requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.goto("/");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: { gone: boolean } }).seen.gone), { timeout: 60_000 }).toBe(true);
+  const seen = await page.evaluate(() => (window as unknown as { seen: { together: number; moved: number } }).seen);
+  expect(seen.together).toBeGreaterThan(0);
+  expect(seen.moved).toBe(0);
 });

@@ -85,18 +85,18 @@ html`<user-card .user=${team.lead} size="64"></user-card>`;
 
 L'élément est passé à `render()`, vous pouvez donc en extraire les props voulues. Extrayez des valeurs, pas des méthodes : appelez une méthode avec `this.save()`.
 
-En TypeScript, `static props` donne aussi les types :
+En TypeScript, nommez encore une fois les props après `extends` (à partir de la 4.6). `this.size`, `render()` et `card.size = 64` depuis un autre code sont alors vérifiés :
 
 ```ts
-class UserCard extends JodsElement {
+class UserCard extends JodsElement<typeof UserCard.props> {
   static props = { user: null as User | null, size: 40 };
-  render({ user, size }: typeof UserCard.props) {
+  render({ user, size }: UserCard) {
     return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
   }
 }
 ```
 
-Les objets, listes et fonctions se passent avec un point : `.user=${...}`. Les textes, nombres et interrupteurs peuvent aussi être de simples attributs. Pour changer une liste reçue, affectez-en une nouvelle : `this.items = [...this.items, x]`.
+Les objets, listes et fonctions se passent avec un point : `.user=${...}`. Les textes, nombres et interrupteurs peuvent aussi être de simples attributs. Une liste qui vient d'un store se modifie directement : `this.items.push(x)`. Si vous en affectez une nouvelle, `this.items = [...]`, le store ne la reçoit pas.
 
 ### Les props vont-elles dans le state ? {#props-or-state}
 
@@ -268,6 +268,45 @@ class LiveClock extends JodsElement {
 ```
 
 Ce qui n'accepte pas de signal, nettoyez-le quand celui-ci prend fin, comme le minuteur ici. `ondisconnect()` marche aussi.
+
+## Agir après un rendu {#after-render}
+
+À partir de la 4.6, `onrender()` s'exécute après chaque rendu. Utilisez-la quand il vous faut les vrais éléments, par exemple pour ouvrir un `<dialog>`. N'importe quel code peut ouvrir celui-ci avec `state.open = true` :
+
+```js
+const state = store({ open: false });
+
+class HelpDialog extends JodsElement {
+  render() {
+    return html`
+      <dialog @cancel=${() => state.open = false}>
+        <button @click=${() => state.open = false}>Fermer</button>
+      </dialog>
+    `;
+  }
+  onrender() {
+    const dialog = this.querySelector("dialog");
+    if (state.open && !dialog.open) dialog.showModal();
+    if (!state.open) dialog.close();
+  }
+}
+```
+
+Une valeur du store lue dans cette méthode relance le rendu de l'élément, comme dans `render()`. Elle s'exécute souvent : vérifiez d'abord s'il y a quelque chose à faire.
+
+Ne la rendez pas `async`. Les valeurs du store lues après un `await` ne sont pas suivies, les erreurs ne sont pas affichées, et une écriture dans le store après un `await` à chaque appel peut bloquer la page.
+
+Pour donner le focus à un champ une seule fois, après un clic, vous n'en avez pas besoin. Attendez le rendu dans le gestionnaire :
+
+```js
+html`<button @click=${async () => {
+  state.editing = true;
+  await null;
+  this.querySelector("input").focus();
+}}>Modifier</button>`;
+```
+
+Cela fonctionne quand le champ est dans le même composant. S'il est dans un composant enfant, utilisez-y `onrender()`.
 
 ## Styles {#styling}
 
