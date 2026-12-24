@@ -503,7 +503,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 `,
     notes: [
-      "throttleMs is for typing: at most one step per 300 ms, not one per key. Leave it out when only buttons change the store.",
+      "throttleMs is for typing before jods 4.7: at most one step per 300 ms, not one per key. From 4.7 on leave it out: typed text is one step until a pause of a second or another change.",
       "It records the whole store. Put what should not be undone in another store.",
       "With persist: call history() after persist(), or Undo removes what was loaded.",
       "Name it after its store: note, noteHistory.",

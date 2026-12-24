@@ -137,7 +137,7 @@ noteHistory.redo(); // "Acorns"
 | Opción | Qué hace |
 | --- | --- |
 | `maxEntries` | Cuántos estados se conservan, contando el actual. 50 por defecto, es decir, 49 pasos atrás |
-| `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, cada escritura es un paso |
+| `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, cada escritura es un paso, y desde la 4.7 el [texto que se escribe](./time-travel-debugging#steps) es un solo paso |
 | `active` | Con `false` no registra nada |
 | `debug` | Escribe más en la consola |
 
@@ -410,6 +410,7 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | `define("my-app", () => ...)` | Una clase: `class MyApp extends JodsElement` |
 | `${total}` en una plantilla, que muestra el código de la función | `${total()}` |
 | Un botón en un formulario sin `@submit` que recargó la página | `type="button"`, o `@submit` |
+| `json()` con un valor antiguo, porque un objeto está en dos claves (desde la 4.6.1) | Guarda su id: `list.selectedId = row.id` |
 
 Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`.
 

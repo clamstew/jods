@@ -94,7 +94,9 @@ batch(form, () => {
 
 ## Deshacer palabras, no letras sueltas {#undo}
 
-`history(store)` registra cada escritura, así que escribir "hello" crea cinco pasos. Con `throttleMs: 300`, todo lo que ocurre en los 300 ms que siguen a la primera letra es un solo paso.
+Desde la 4.7 basta con `history(note)`: lo que alguien escribe en un campo es un solo paso, hasta una pausa de un segundo u otro cambio.
+
+Antes de la 4.7, registra cada letra como un paso. Con `throttleMs: 300`, todo lo que ocurre en los 300 ms que siguen a la primera letra es un solo paso.
 
 ```js
 const noteHistory = history(note, {
