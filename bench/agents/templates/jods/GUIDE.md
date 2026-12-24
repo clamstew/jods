@@ -1,4 +1,4 @@
-# Guide: jods 4.5
+# Guide: jods 4.6
 
 State lives in plain objects made with `store()`. Components are classes with a `render()` method. When a component reads a store in `render()`, it draws again when that value changes.
 
@@ -98,10 +98,7 @@ class NewTodo extends JodsElement {
   render() {
     return html`
       <form @submit=${() => this.add()}>
-        <input
-          .value=${form.text}
-          @input=${(event: Event) => (form.text = (event.target as HTMLInputElement).value)}
-        />
+        <input .value=${form.text} @input=${(event) => (form.text = event.target.value)} />
         <button>Add</button>
       </form>
     `;
@@ -112,7 +109,7 @@ NewTodo.define("new-todo");
 
 `@submit` on a form without `action` does not reload the page. A button that should not send the form needs `type="button"`. For a checkbox, use `.checked` and `@change`.
 
-To reach an element, use `this.querySelector()`.
+To reach an element, use `this.querySelector()`. `onrender()` runs after each render, when the new elements are in the page.
 
 ## Timers and other things outside
 
@@ -184,9 +181,9 @@ import { history } from "jods/history";
 
 const todosHistory = history(todos); // after persist()
 
-todosHistory.back();
-todosHistory.forward();
-todosHistory.canBack; // also canForward, both can be read in render()
+todosHistory.undo();
+todosHistory.redo();
+todosHistory.canUndo; // also canRedo, both can be read in render()
 ```
 
 Several changes in `batch(todos, () => { ... })` from `jods/batch` are one step. Both work on the whole store, so keep other state in a store of its own.

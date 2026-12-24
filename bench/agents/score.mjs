@@ -23,6 +23,28 @@ if (!run) {
   process.exit(1);
 }
 
+function usageOfMessages(lines) {
+  const messages = new Map();
+  let current;
+  const take = (id, usage) => {
+    const known = messages.get(id) ?? {};
+    for (const [key, n] of Object.entries(usage ?? {})) {
+      if (typeof n === "number") known[key] = Math.max(known[key] ?? 0, n);
+    }
+    messages.set(id, known);
+  };
+  for (const { type, message, event } of lines) {
+    if (type === "assistant") take(message.id, message.usage);
+    if (event?.type === "message_start") take((current = event.message.id), event.message.usage);
+    if (event?.type === "message_delta") take(current, event.usage); // the final number of output tokens
+  }
+  if (!messages.size) throw new Error("The builder never answered. Run it again");
+  const sum = (key) => [...messages.values()].reduce((all, usage) => all + (usage[key] ?? 0), 0);
+  return Object.fromEntries(
+    ["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"].map((key) => [key, sum(key)])
+  );
+}
+
 /** Tokens, and paths outside of the folder that the builder has named in a tool call. */
 function readTranscript(file) {
   const lines = readFileSync(file, "utf8")
@@ -30,8 +52,8 @@ function readTranscript(file) {
     .filter((line) => line.startsWith("{"))
     .map((line) => JSON.parse(line));
   const end = lines.findLast((line) => line.type === "result");
-  if (!end) throw new Error(`${file} has no result, so the builder did not finish`);
-  const { usage } = end;
+  // A builder that was stopped has no result. Its app counts all the same, with the usage of each message.
+  const usage = end?.usage ?? usageOfMessages(lines);
   const outside = new Set();
   const calls = lines
     .filter((line) => line.type === "assistant")
@@ -39,7 +61,7 @@ function readTranscript(file) {
     .filter((part) => part.type === "tool_use");
   for (const { input } of calls) {
     const { content, new_string, old_string, ...rest } = input; // code is not a path
-    const paths = JSON.stringify(rest).match(/(?<![\w.:/<-])(?:\/(?:home|root|tmp|opt|usr|etc|var)\b|\.\.\/)[^\s"'\\;)]*/g);
+    const paths = JSON.stringify(rest).match(/(?<![\w.:/<-])(?:\/(?:home|root|tmp|opt|usr|etc|var|srv)\b|\.\.\/)[^\s"'\\;)]*/g);
     for (const path of paths ?? []) if (!path.startsWith(run.folder)) outside.add(path);
   }
   const input =
@@ -47,10 +69,10 @@ function readTranscript(file) {
   return {
     tokens: input + usage.output_tokens,
     outputTokens: usage.output_tokens,
-    dollars: end.total_cost_usd,
-    turns: end.num_turns,
-    seconds: Math.round(end.duration_ms / 1000),
-    finished: end.subtype === "success" && !end.is_error,
+    dollars: end?.total_cost_usd ?? null,
+    turns: end?.num_turns ?? null,
+    seconds: end ? Math.round(end.duration_ms / 1000) : null,
+    finished: end?.subtype === "success" && !end.is_error,
     outside: [...outside],
   };
 }

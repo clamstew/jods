@@ -11,6 +11,8 @@ for (const version of allVersions) {
   writeTemplate(version, folder);
   const npm = (...args) => execFileSync("npm", args, { cwd: folder, stdio: "pipe" });
   npm("install", "--no-audit", "--no-fund", "--ignore-scripts");
+  // Not in the round: a finished small app with saving and undo. No other package brings one, see README.md.
+  rmSync(join(folder, "node_modules/jods/USAGE.md"), { force: true });
   npm("run", "check");
   npm("run", "build");
   rmSync(join(folder, "dist"), { recursive: true });
