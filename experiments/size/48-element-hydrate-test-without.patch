@@ -1,0 +1,13 @@
+diff --git a/src/element/index.ts b/src/element/index.ts
+index ebdeee4..c818952 100644
+--- a/src/element/index.ts
++++ b/src/element/index.ts
+@@ -383,7 +383,7 @@ export class JodsElement extends HTMLElement {
+       throw e;
+     }
+     // Track before onconnect so auto-tracked store writes there can dirty the skip.
+-    const hyd = !!(f && (this.constructor as any).hydrate && !this._hd); // hyd: hydrate skip candidate
++    const hyd = f && (this.constructor as any).hydrate && !this._hd; // hyd: hydrate skip candidate
+     if (hyd) {
+       this._paint(f);
+       this.onconnect?.();

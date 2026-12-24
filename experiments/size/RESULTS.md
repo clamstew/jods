@@ -53,3 +53,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [45](45-no-short-path-for-a-read-by-a-known-subscriber.patch) | No short path for a read by a known subscriber | -17 | one more Map lookup in every read inside a subscriber; speed not measured | `c3ac2a575` |
 | [46](46-tag-signals-with-foreach.patch) | Tag signals with `forEach` | +4 | larger | `c3ac2a575` |
 | [47](47-nested-reads-always-go-through-makereactive.patch) | Nested reads always go through `makeReactive` | -5 | one more call in every nested read | `c3ac2a575` |
+| [48](48-element-hydrate-test-without.patch) | element: hydrate test without `!!` | +2 | larger | `c3ac2a575` |
