@@ -155,4 +155,15 @@ This needs no more runs. For each app, `summary.mjs` counts the tokens of code b
 - Keep **"smaller code bases"** if the apps with jods have at least 10% fewer tokens of code after the change than with each of the other three, and pass at most 1 point fewer tests. Otherwise drop it
 - Keep **"grows more slowly"** if the change adds at least 10% fewer tokens of code than with each of the other three. Otherwise drop it
 
+The solutions in this folder already say something, though they are not the test, because one author wrote them all. Tokens of code, all three apps together:
+
+| | Before the change | After | Added |
+| --- | ---: | ---: | ---: |
+| jods | 4,904 | 6,417 | 1,513 |
+| lit-html on plain objects | 4,961 | 6,382 | 1,421 |
+| Preact | 5,126 | 6,660 | 1,534 |
+| React | 5,181 | not written | |
+
+Here jods is not smaller than plain objects. It saves the most in "packing", with undo and two tabs built in, and loses that again when the page has to say that saving failed: `jods/persist/local` cannot report it.
+
 These apps have a few hundred lines. They cannot show what happens in a large code base.

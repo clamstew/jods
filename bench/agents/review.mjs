@@ -1,5 +1,5 @@
 // The review benchmark: agents look for six planted bugs in the same app.
-//   node bench/agents/review.mjs prove                    the bugs are real, each breaks its own test
+//   node bench/agents/review.mjs prove [version]          the bugs are real, each breaks its own test
 //   node bench/agents/review.mjs new <version>            makes a folder for a reviewer, prints the prompt
 //   node bench/agents/review.mjs judge <id> <transcript>  prints the prompt for the judge
 //   node bench/agents/review.mjs score <id> <answer>      takes over the answer of the judge
@@ -21,14 +21,14 @@ function place(folder, version, ids) {
   placeSolution(folder, `${version}/packing`, [...review[version].features, ...edits]);
 }
 
-function prove() {
+function prove(only = versions) {
   let failed = false;
   const report = (good, text) => {
     failed ||= !good;
     console.log(`${good ? "ok  " : "FAIL"} ${text}`);
   };
-  const folder = join(work, "review-proof");
-  for (const version of versions) {
+  const folder = join(work, `review-proof-${process.pid}`);
+  for (const version of only) {
     const run = (ids, specs = ["review"]) => {
       place(folder, version, ids);
       const result = check(folder, version, specs);
@@ -158,7 +158,7 @@ function summary() {
 }
 
 const [command, first, second] = process.argv.slice(2);
-if (command === "prove") prove();
+if (command === "prove") prove(first && [pick(first, versions, "version")]);
 else if (command === "new") newReview(pick(first, versions, "version"));
 else if (command === "judge") judge(first, second);
 else if (command === "score") score(first, second);

@@ -3,7 +3,7 @@
 //   node bench/agents/prove.mjs                        everything
 //   node bench/agents/prove.mjs preact/packing         one solution, and what is broken in it
 //   node bench/agents/prove.mjs preact/packing-followup
-import { existsSync, readdirSync, rmSync } from "node:fs";
+import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { broken } from "./broken.mjs";
 import { check } from "./check.mjs";
@@ -17,7 +17,7 @@ let failed = false;
 
 function run(solution, edits) {
   const [version, name] = solution.split("/");
-  const folder = join(work, "prove", solution.replace("/", "-"));
+  const folder = join(work, `prove-${process.pid}`, solution.replace("/", "-"));
   placeSolution(folder, solution, edits);
   const task = name.replace("-followup", "");
   return check(folder, version, name === task ? [task] : [task, name]);
@@ -47,5 +47,5 @@ for (const solution of solutions) {
     console.log(`${caught ? "ok  " : "FAIL"}   broken: ${name}\n       fails ${tests.length}: ${tests.join("; ") || "nothing"}`);
   }
 }
-if (existsSync(join(work, "prove"))) rmSync(join(work, "prove"), { recursive: true });
+rmSync(join(work, `prove-${process.pid}`), { recursive: true, force: true });
 process.exit(failed ? 1 : 0);
