@@ -113,8 +113,9 @@ function rewriteDeclarations(file, text, ext) {
     }
 
     // CJS declarations that type-import an ESM package need resolution-mode
-    // so node16/nodenext do not raise TS1541 / TS1542.
-    if (cjsMode && !spec.startsWith(".")) {
+    // so node16/nodenext do not raise TS1541 / TS1542. Zod has types for both,
+    // and jods/zod re-exports its values, where the attribute is an error.
+    if (cjsMode && !spec.startsWith(".") && spec !== "zod") {
       if (entry.kind === "decl" && !entry.node.attributes) {
         edits.push({
           start: entry.specifier.getEnd(),

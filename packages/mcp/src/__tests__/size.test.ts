@@ -47,10 +47,10 @@ describe("estimate_bundle_size", () => {
       subpaths: ["jods/persist/local", "jods/persist/session", "jods/persist/indexeddb"],
     });
     expect(result.sizeLimit.entries["jods/persist/local"]).toEqual(
-      expect.objectContaining({ bytes: 741, formatted: "741 B" })
+      expect.objectContaining({ bytes: 747, formatted: "747 B" })
     );
     expect(result.sizeLimit.entries["jods/persist/session"]).toEqual(
-      expect.objectContaining({ bytes: 742, formatted: "742 B" })
+      expect.objectContaining({ bytes: 747, formatted: "747 B" })
     );
     expect(result.sizeLimit.entries["jods/persist/indexeddb"]).toEqual(
       expect.objectContaining({ bytes: 1098, formatted: "1.10 kB" })

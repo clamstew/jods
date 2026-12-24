@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { defineStore } from "../../../frameworks/remix/defineStore";
 import { onUpdate } from "../../../life-cycle/on-update";
-import { j } from "../../../utils/zod";
+import { j } from "../../../zod";
 
 // Mock Zod for our tests
 beforeAll(() => {

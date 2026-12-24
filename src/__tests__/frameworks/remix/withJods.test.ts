@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { withJods } from "../../../frameworks/remix/withJods";
 import { defineStore } from "../../../frameworks/remix/defineStore";
-import { j } from "../../../utils/zod";
+import { j } from "../../../zod";
 
 // Setup a test request
 const createTestRequest = () => {

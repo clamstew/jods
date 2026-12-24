@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
 import { json } from "../../json";
 import { sync } from "../../sync";
-import { getZ } from "../../utils/zodUtils";
+import { z } from "zod";
 import type { SyncOptions } from "../../sync/types";
 
 const setup = (initial: any, options: SyncOptions<any> = {}) => {
@@ -367,7 +367,6 @@ describe("sync allowPaths and allowKeys", () => {
 });
 
 describe("sync validateSchema", () => {
-  const z = getZ();
   const schema = z.object({ count: z.number().min(0), tags: z.array(z.string()) });
 
   it("checks the resulting state with a parse() schema", () => {

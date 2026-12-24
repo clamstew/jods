@@ -1,12 +1,10 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import { j } from "./index"; // Import j from Remix index instead of directly from utils
-/* eslint-enable @typescript-eslint/no-unused-vars */
 import { store, json, type StoreData, type StoreState } from "../../index";
 import { freshStore, isServer, ownKey, serverStore } from "../requestScope";
 
 type StoreConfig<T extends StoreState> = {
   name: string;
-  schema: any; // Use any for schema type to handle j.ZodType
+  /** Any object with parse(), such as a Zod schema */
+  schema: any;
   defaults: T;
   handlers?: {
     [key: string]: (ctx: {

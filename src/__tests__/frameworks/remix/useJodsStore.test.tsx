@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { useJodsStore } from "../../../frameworks/remix/useJodsStore";
 import { defineStore } from "../../../frameworks/remix/defineStore";
-import { j } from "../../../utils/zod";
+import { j } from "../../../zod";
 
 // Define type and schema for the test store
 const userSchema = j.object({

@@ -48,9 +48,6 @@ import * as JsonApi from "../../json";
 import * as DiffApi from "../../diff";
 const JodsCore = { ...StoreCore, ...ComputedApi, ...JsonApi, ...DiffApi };
 
-// Re-export j and jod from utils/zod for convenience in Remix apps
-export { j, jod } from "../../utils/zod";
-
 export * from "./defineStore";
 export * from "./getJodsSnapshot";
 export * from "./rehydrateClient";

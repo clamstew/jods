@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { useJodsStore } from "../../../frameworks/react-router/useJodsStore";
 import { defineStore } from "../../../frameworks/react-router/defineStore";
-import { j } from "../../../utils/zod";
+import { j } from "../../../zod";
 
 // Define type and schema for the test store
 const userSchema = j.object({

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { withJods } from "../../../frameworks/react-router/withJods";
 import { defineStore } from "../../../frameworks/react-router/defineStore";
-import { j } from "../../../utils/zod";
+import { j } from "../../../zod";
 
 // Setup a test request
 const createTestRequest = () => {

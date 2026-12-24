@@ -22,10 +22,6 @@
     "isolatedModules": false,
     "noEmit": false,
     "allowJs": true,
-    "baseUrl": ".",
-    "paths": {
-      "*": ["src/*"]
-    },
     "jsx": "react",
     "jsxFactory": "React.createElement",
     "jsxFragmentFactory": "React.Fragment"

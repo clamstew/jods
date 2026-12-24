@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { useJodsForm } from "../../../frameworks/react-router/useJodsForm";
 import { defineStore } from "../../../frameworks/react-router/defineStore";
-import { j } from "../../../utils/zod";
+import { j } from "../../../zod";
 import * as React from "react";
 
 // Mock the React Router useFetcher hook
