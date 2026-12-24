@@ -264,7 +264,7 @@ export class JodsElement extends HTMLElement {
     return this;
   }
   get signal(): AbortSignal {
-    if (this._s) return (this._s.ac ||= new AbortController()).signal;
+    if (this._subs) return (this._subs.ac ||= new AbortController()).signal;
     if (process.env.NODE_ENV !== "production")
       console.warn(
         "[jods/element] this.signal read while disconnected (or inside build()). Read it in onconnect() or an event handler so listeners survive reconnects."
@@ -288,14 +288,14 @@ export class JodsElement extends HTMLElement {
         pv[key] = next;
       }
     }
-    if (this._s) this.update();
+    if (this._subs) this.update();
   }
   setAttribute(name: string, value: string): void {
     super.setAttribute(name, value);
-    if (!this._s) this._hd = 1;
+    if (!this._subs) this._hd = 1;
   }
   disconnectedCallback(): void {
-    const s = this._s;
+    const s = this._subs;
     if (!s) return;
     this._end();
     try {
@@ -305,8 +305,8 @@ export class JodsElement extends HTMLElement {
     }
   }
   _end() {
-    const s = this._s;
-    this._s = null;
+    const s = this._subs;
+    this._subs = null;
     stop(s);
     s.u.forEach((u) => u());
   }
@@ -314,7 +314,7 @@ export class JodsElement extends HTMLElement {
     return (this._root || this) as ShadowRoot | this;
   }
   connectedCallback(): void {
-    if (this._s) return;
+    if (this._subs) return;
     initProps(this);
     if (
       process.env.NODE_ENV !== "production" &&
@@ -348,30 +348,30 @@ export class JodsElement extends HTMLElement {
       this.build?.(this.root);
     }
     // s: this connection. a: called at once after a write, l: what render() read, u: to unsubscribe, n: painted
-    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write
+    const s = (this._subs = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write
     const paint = (f?) => this._paint(f);
     try {
       // jods' own stores are followed by reading them.
       for (const x of [this.store, this.stores].flat()) if (x && !x[Symbol.for("jods.n")]) {
         const u = x.subscribe(() => (s.n ? this.update() : (s.again = s.c)));
-        this._s === s ? s.u.push(u) : u();
+        this._subs === s ? s.u.push(u) : u();
       }
     } catch (e) {
       paint(f);
-      if (this._s === s) this._end();
+      if (this._subs === s) this._end();
       throw e;
     }
     if (f && this.constructor.hydrate && !this._hd) {
       paint(f);
       this.onconnect?.();
-      if (this._s === s && (this._hd || s.o || changed(s.l))) (s.o = 0), paint();
+      if (this._subs === s && (this._hd || s.o || changed(s))) (s.o = 0), paint();
     } else {
       this.onconnect?.();
-      if (this._s === s) paint(f);
+      if (this._subs === s) paint(f);
     }
   }
   update(): void {
-    const s = this._s;
+    const s = this._subs;
     if (!s) return void (this._hd = 1);
     s.o ||= !s.r; // o: draw, whatever it read
     if (s.t) return; // t: update scheduled
@@ -379,12 +379,12 @@ export class JodsElement extends HTMLElement {
     queueMicrotask(() => {
       if (!s.t) return;
       s.t = 0;
-      if (this._s === s && (s.o || changed(s.l))) this._paint();
+      if (this._subs === s && (s.o || changed(s))) this._paint();
     });
   }
   _paint(f?: any): void | number {
     // f: first-connect static child
-    const s = this._s || { l: [] };
+    const s = this._subs || { l: [] };
     if ((s.c = -~s.c) > 8) {
       if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
       return (s.c = 0);
@@ -393,6 +393,8 @@ export class JodsElement extends HTMLElement {
     try {
       watch(s, () => {
         const v = this.render?.(this);
+        // It reads nothing yet: every change of its stores counts.
+        if (!s.l[0]) [this.store, this.stores].flat().forEach((x) => x?.[Symbol.for("jods.n")] && x.getState());
         if (!(f && this.constructor.hydrate && !this._hd)) {
           const r = this.root, fn = v?.[Symbol.for("jods.render")], ns = [];
           const add = (x) => {
@@ -416,7 +418,7 @@ export class JodsElement extends HTMLElement {
     }
     if (!s.n) s.t = s.o = 0; // the first drawing cannot ask for another one
     s.n = 1;
-    if (s.on && (s.again || changed(s.l))) (s.again = 0), s.f();
+    if (s.on && (s.again || changed(s))) (s.again = 0), this.update();
     if (!s.t) s.c = 0;
   }
 }

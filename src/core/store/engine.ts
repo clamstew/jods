@@ -24,10 +24,15 @@ export const watch = (w, fn) => {
   } finally {
     cur = before;
     if (w) {
-      if (!ok && old) w.l.push(...old);
-      if (w.on) link(old || [], w), link(w.l, w, 1);
+      if (!ok && old) again(old, w.l);
+      if (old) link(old, w);
+      if (w.on) link(w.l, w, 1);
     }
   }
+};
+/** What `old` read, with the values of now. */
+const again = (old, to) => {
+  for (let i = 0; i < old.length; i += 3) to.push(old[i], old[i + 1], old[i].v(old[i + 1]));
 };
 /** Every object in the log wakes `w` from now on, or no longer. */
 const link = (log, w, on) => {
@@ -41,8 +46,12 @@ export const stop = (w) => {
   w.on = 0;
   link(w.l, w);
 };
-export const changed = (log) => {
-  for (let i = 0; i < log.length; i += 3) if (!Object.is(log[i].v(log[i + 1]), log[i + 2])) return true;
+/** Is a value that `w` read different now? */
+export const changed = (w) => {
+  const { l } = w;
+  for (let i = 0; i < l.length; i += 3) if (!Object.is(l[i].v(l[i + 1]), l[i + 2])) return true;
+  // A computed value can be the same and yet come from other objects now.
+  if (w.on) link(l, w, 1);
 };
 export const flush = () => {
   if (hold || running) return;
@@ -50,9 +59,12 @@ export const flush = () => {
   running = new Set();
   for (const w of queue) {
     queue.delete(w);
-    if (w.on && changed(w.l) && count++ < 1e3)
+    if (w.on && changed(w) && count++ < 1e3)
       try {
-        w.f();
+        // One that changes what it read runs again before the others hear of it.
+        do w.f();
+        while (w.on && changed(w) && count++ < 1e3);
+        queue.delete(w);
       } catch (e) {
         failed ||= ((error = e), 1);
       }
@@ -64,7 +76,7 @@ export const flush = () => {
 const wake = (n) => {
   gen++;
   n.s.n++;
-  for (const from of [n, n.s]) for (const w of from.w) w.a ? w.f() : queue.add(w);
+  for (const from of [n, n.s]) for (const w of from.w) w.on ? (w.a ? w.f() : queue.add(w)) : from.w.delete(w);
   flush();
 };
 export const isOpen = () => hold > 0;
@@ -173,16 +185,16 @@ const api = {
   },
   subscribe(s, fn, options) {
     const w = { on: 1, l: [], p: now(s), f() {
-      const old = w.l, is = now(s), was = w.p;
+      const old = w.l, is = now(s), was = w.p, { n } = s;
       w.p = is;
       running && running.add(s);
       watch(w, () => {
         fn(is, was);
         // It read nothing: it wants to know about everything.
-        if (!w.l.length) old.length ? old.forEach((from, i) => i % 3 || w.l.push(from, old[i + 1], from.v(old[i + 1]))) : w.l.push(s, 0, s.n);
+        if (!w.l.length) old.length ? again(old, w.l) : w.l.push(s, 0, n);
+        // It takes the state, and read no key itself.
+        else if (fn.length && w.l.every((from, i) => i % 3 || from.r)) w.l.push(s, 0, n);
       });
-      if (!w.on) stop(w);
-      else if (changed(w.l)) queue.add(w);
     } };
     if (options?.skipInitialCall) watch(w, () => w.l.push(s, 0, s.n));
     else
@@ -219,13 +231,14 @@ export function computed(fn) {
   };
   c.fn = fn;
   c.l = [];
+  c.by = c.r = c;
   c.v = () => {
     if (c.g !== gen || c.by !== c.me) {
-      if (!c.by || c.by !== c.me || changed(c.l)) {
+      if (c.by !== c.me || changed(c)) {
         c.by = c.me;
         c.g = gen;
         const w = { l: [] };
-        try { c.r = watch(w, () => fn.call(c.me)); } catch (e) { c.by = 0; throw e; } finally { c.l = w.l; }
+        try { c.r = watch(w, () => fn.call(c.me)); } catch (e) { c.by = c; throw e; } finally { c.l = w.l; }
       }
       c.g = gen;
     }
