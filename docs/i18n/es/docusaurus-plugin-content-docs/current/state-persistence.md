@@ -464,7 +464,9 @@ La función que devuelve `persist` deja de guardar. Antes guarda la escritura qu
 
 Con almacenamiento asíncrono, lo que la app escribe mientras se carga el valor guardado se aplica encima de él. Un objeto se combina clave por clave, y los elementos añadidos al final de una lista van después de los guardados. Si la app cambia una lista de otra forma, o la sustituye, se conserva la lista guardada y ese cambio se pierde. Lo mismo vale para una lista nueva en una clave que estaba vacía. Con cualquier otro valor gana el de la app, y es el que se guarda. Por eso, no pongas valores provisionales como "Cargando…" en un store persistido: espera antes a `persist()`, o guárdalos en otro store. Solo se ejecuta un guardado a la vez, y después se envía el estado más reciente. Un guardado que no termina en 30 segundos deja de retener al siguiente, pero si termina más tarde puede sobrescribir datos más nuevos. Pasa `timeout` a `createAPIStorage` para cortarlo antes.
 
-Cuando dos pestañas editan la misma clave, gana el último guardado para toda la clave, no para cada propiedad.
+Cuando dos pestañas editan la misma clave, gana el último guardado para toda la clave, no para cada propiedad. Para mantener iguales las pestañas abiertas, llama también a `syncWithBroadcastChannel(store, "my-channel")` de [`jods/sync`](./sync/framework-integration.md).
+
+Con `history`, llama primero a `persist()`, y usa `await` si el almacenamiento es asíncrono. Si no, la carga cuenta como un cambio: deshacer puede volver a los valores iniciales vacíos, y se guardan.
 
 ## Varios stores
 
@@ -567,7 +569,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Claro</option>
         <option value="dark">Oscuro</option>
@@ -576,6 +578,10 @@ function SettingsComponent() {
   );
 }
 ```
+
+El valor de `useJods` es para leer. Escribe en el propio store: `settings.theme = "dark"`.
+
+Llama a `usePersist` en un componente que siga en la página, como la raíz de la app. Los cambios hechos después de quitarlo no se guardan, y cuando vuelve carga encima el valor guardado, que es más antiguo.
 
 ### Preact
 
@@ -602,7 +608,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Claro</option>
         <option value="dark">Oscuro</option>

@@ -780,7 +780,7 @@ function Counter() {
   return (
     <div>
       <p>Count: {state.count}</p>
-      <button onClick={() => state.count++}>Increment</button>
+      <button onClick={() => counter.count++}>Increment</button>
     </div>
   );
 }
@@ -823,7 +823,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Light</option>
         <option value="dark">Dark</option>
@@ -865,7 +865,7 @@ function Counter() {
   return (
     <div>
       <p>Count: {state.count}</p>
-      <button onClick={() => state.count++}>Increment</button>
+      <button onClick={() => counter.count++}>Increment</button>
     </div>
   );
 }
@@ -908,7 +908,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Light</option>
         <option value="dark">Dark</option>

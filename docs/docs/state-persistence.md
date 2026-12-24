@@ -469,7 +469,9 @@ The function that `persist` returns stops saving. It first saves a write that is
 
 With async storage, writes the app makes while the stored value is loading are put back on top of it. An object is merged key by key, and items added to the end of a list go after the stored ones. If the app changes a list in any other way, or replaces it, the stored list stays and that change is lost. The same goes for a new list in a key that was empty. For any other value the app's wins, also in storage. So don't put placeholder values such as "Loading…" into a persisted store: await `persist()` first, or keep them in another store. Only one save runs at a time, and the latest state is sent after it. A save that has not finished after 30 seconds no longer holds up the next one, but if it still finishes later, it can overwrite newer data. Give `createAPIStorage` a `timeout` to end it sooner.
 
-When two tabs edit the same key, the last save wins for the whole key, not for each property.
+When two tabs edit the same key, the last save wins for the whole key, not for each property. To keep open tabs the same, also call `syncWithBroadcastChannel(store, "my-channel")` from [`jods/sync`](./sync/framework-integration.md).
+
+With `history`, call `persist()` first, and `await` it when the storage is async. Otherwise loading counts as a change: undo can go back to the empty defaults, and they are saved.
 
 ## Multiple Stores
 
@@ -572,7 +574,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Light</option>
         <option value="dark">Dark</option>
@@ -581,6 +583,10 @@ function SettingsComponent() {
   );
 }
 ```
+
+The value from `useJods` is for reading. Write to the store itself: `settings.theme = "dark"`.
+
+Call `usePersist` in a component that stays on the page, such as the app root. Changes made after it is removed are not saved, and when it comes back it loads the older stored value over them.
 
 ### Preact
 
@@ -607,7 +613,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Light</option>
         <option value="dark">Dark</option>
