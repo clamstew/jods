@@ -69,7 +69,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [Conseils de performance](https://jods.run/fr/remix/performance-tips.md): Optimisez votre application Remix avec jods
 - [useJods - Le hook unifié](https://jods.run/fr/remix/useJods.md): Combinez l'accès aux données du store et les handlers de formulaires dans un seul hook élégant
 - [🧪 Intégration Zod](https://jods.run/fr/zod-integration.md): Zod vérifie que les données ont la forme attendue. `jods/zod` vous donne Zod sous un nom assorti à jods : **`j` est le `z` de Zod**, avec tout ce q...
-- [Benchmarks](https://jods.run/fr/benchmarks.md): Comparaisons reproductibles de runtime et de taille de bundle de **jods** face à **Valtio** (le pair le plus proche : proxies profonds mutables), a...
+- [Benchmarks](https://jods.run/fr/benchmarks.md): Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 - [Taille du bundle](https://jods.run/fr/bundle-size.md): Ce que votre application paie pour jods, fonction par fonction, et la taille de chaque point d'entrée
 - [Comparaison](https://jods.run/fr/comparison.md): Comment jods se compare aux autres bibliothèques de gestion d'état et de réactivité
 - [Qu'est-ce qu'un système dynamique ?](https://jods.run/fr/dynamics-system.md): L'unique idée derrière jods, en un exemple
