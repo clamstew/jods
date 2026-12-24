@@ -1,0 +1,13 @@
+diff --git a/src/core/store/subscription.ts b/src/core/store/subscription.ts
+index c6ef020..85de48c 100644
+--- a/src/core/store/subscription.ts
++++ b/src/core/store/subscription.ts
+@@ -218,7 +218,7 @@ export const subscribe_impl = <T extends StoreState>(
+         if (!fx?.size) restorePrev(deps, prev, prevFx);
+         else if (prev.size) for (const k of prev) deps.add(k);
+         else if (
+-          isSnapshotStyleSubscriber(subscriber as (...args: any[]) => unknown)
++          looks
+         )
+           context.globals.add(subscriber);
+       }
