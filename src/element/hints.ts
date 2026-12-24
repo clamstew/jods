@@ -88,11 +88,12 @@ const fieldsOf = Object.getOwnPropertyDescriptor(
 
 /** A form that loads the page again and sends nothing. */
 export function checkForms(el: Element): void {
+  if (!fieldsOf) return; // no real DOM
   const root: EventTarget = (el as any)._root;
   root.addEventListener("submit", (e) => {
     const form = e.target as HTMLFormElement;
     const by: any = (e as SubmitEvent).submitter; // by: the button that sent it; missing when a script made the event
-    if (sent.has(e) || by === undefined || !fieldsOf) return;
+    if (sent.has(e) || by === undefined) return;
     sent.add(e); // elements around this one hear it too
     if (
       by?.type == "image" || // sends where it was clicked
@@ -122,7 +123,7 @@ export function checkForms(el: Element): void {
         if (!e.defaultPrevented && !n.defaultPrevented && !nav.transition && data && ![...(data as any)].length)
           hint(
             el,
-            'has a form that loads the page again, which loses all state. Add @submit=${...} to the form, or type="button" to a button that does not send it.'
+            'has a form that loaded the page again, so state that is not saved is lost. If you did not want that, add @submit=${...} to the form, or type="button" to the button.'
           );
       });
     };
@@ -130,7 +131,7 @@ export function checkForms(el: Element): void {
     nav?.addEventListener("navigate", leave, { once: true });
     nav?.addEventListener("navigatesuccess", stop);
     nav?.addEventListener("navigateerror", stop);
-    // An element further out can still prevent it
-    setTimeout(() => e.defaultPrevented && stop());
+    // Sent to a new tab (Ctrl+click), or prevented: a later navigation is not the form's
+    setTimeout(() => timer || stop(), 100);
   });
 }
