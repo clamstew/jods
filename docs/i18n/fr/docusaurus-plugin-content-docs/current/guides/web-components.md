@@ -85,18 +85,7 @@ html`<user-card .user=${team.lead} size="64"></user-card>`;
 
 L'élément est passé à `render()`, vous pouvez donc en extraire les props voulues. Extrayez des valeurs, pas des méthodes : appelez une méthode avec `this.save()`.
 
-En TypeScript, `static props` donne aussi les types :
-
-```ts
-class UserCard extends JodsElement {
-  static props = { user: null as User | null, size: 40 };
-  render({ user, size }: typeof UserCard.props) {
-    return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
-  }
-}
-```
-
-À partir de la 4.6, `extends JodsElement<typeof UserCard.props>` type aussi l'élément lui-même. `this.size` et `card.size = 64` depuis un autre code sont alors vérifiés :
+En TypeScript, nommez encore une fois les props après `extends` (à partir de la 4.6). `this.size`, `render()` et `card.size = 64` depuis un autre code sont alors vérifiés :
 
 ```ts
 class UserCard extends JodsElement<typeof UserCard.props> {
@@ -265,7 +254,7 @@ Ce qui n'accepte pas de signal, nettoyez-le quand celui-ci prend fin, comme le m
 
 ## Agir après un rendu {#after-render}
 
-À partir de la 4.6, `onrender()` s'exécute après chaque rendu, le premier aussi. Les nouveaux éléments sont alors dans la page. Ici, n'importe quel code peut ouvrir la boîte de dialogue avec `state.open = true` :
+À partir de la 4.6, `onrender()` s'exécute après chaque rendu. Utilisez-la quand il vous faut les vrais éléments, par exemple pour ouvrir un `<dialog>`. N'importe quel code peut ouvrir celui-ci avec `state.open = true` :
 
 ```js
 const state = store({ open: false });
@@ -273,7 +262,7 @@ const state = store({ open: false });
 class HelpDialog extends JodsElement {
   render() {
     return html`
-      <dialog @close=${() => state.open = false}>
+      <dialog @close=${e => state.open = e.target.open}>
         <form method="dialog"><button>Fermer</button></form>
       </dialog>
     `;
@@ -287,6 +276,8 @@ class HelpDialog extends JodsElement {
 ```
 
 Une valeur du store lue dans cette méthode relance le rendu de l'élément, comme dans `render()`. Elle s'exécute souvent : vérifiez d'abord s'il y a quelque chose à faire.
+
+Ne la rendez pas `async`. Les valeurs du store lues après un `await` ne sont pas suivies, les erreurs ne sont pas affichées, et une écriture dans le store après un `await` à chaque appel peut bloquer la page.
 
 Pour donner le focus à un champ une seule fois, après un clic, vous n'en avez pas besoin. Attendez le rendu dans le gestionnaire :
 

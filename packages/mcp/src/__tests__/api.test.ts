@@ -60,7 +60,7 @@ describe("get_jods_api", () => {
       "get signal()",
     ])
       expect(signature).toContain(member);
-    expect(signature).toContain("new <P extends object>(): JodsElement & P;");
+    expect(signature).toContain("new <P extends object = JodsElement>(): JodsElement & P;");
     expect(signature).toContain("extends JodsElement<typeof UserCard.props>");
     expect(signature).not.toContain("JodsElementBase"); // not exported
   });

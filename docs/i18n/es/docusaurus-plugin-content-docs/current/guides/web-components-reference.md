@@ -241,6 +241,10 @@ export class XBadge extends JodsElement<typeof XBadge.props> {
 }
 ```
 
+En JavaScript con comprobación de tipos (`// @ts-check`), escríbelo como comentario encima de la clase: `/** @extends {JodsElement<typeof XBadge.props>} */`.
+
+¿TypeScript dice "Base constructor return type 'never'"? Entonces una prop tiene el nombre de una propiedad del navegador pero otro tipo, como `hidden: ""`. Con `title: 5` no hay mensaje, pero `this.title` tiene el tipo `never`. Dale otro nombre a la prop.
+
 Con las dos formas, `document.querySelector("x-badge")` conoce el tipo si añades la etiqueta a `HTMLElementTagNameMap`:
 
 ```ts
@@ -405,7 +409,7 @@ disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
-Desde la 4.6, `onrender()` se ejecuta justo después de cada render, antes de que el navegador pinte. [Ejemplo](./web-components#after-render).
+Desde la 4.6, `onrender()` se ejecuta justo después de cada render, antes de que el navegador pinte. Se omite si `render()` lanza un error, un error en él se registra en la consola, y un bucle de escrituras en el store se detiene tras 8 renders. [Ejemplo](./web-components#after-render).
 
 ## Varios stores {#several-stores}
 
@@ -551,6 +555,8 @@ NavLinks.define("nav-links");
 - **El HTML incorrecto se queda.** Si el servidor escribió "Invitado" y el store dice "Ada", la página dice "Invitado".
 
 El primer cambio reemplaza todos los elementos, así que se pierde el foco.
+
+Con esta opción, `onrender()` (desde la 4.6) se ejecuta la primera vez antes de `onconnect()`, y entonces ve el HTML del servidor.
 
 **Las reglas exactas.** En la primera conexión, cuando el root de renderizado ya tiene un `firstElementChild` antes de que corra `build()`, aún no se ha confirmado ninguna plantilla `html` y la conexión no está sucia, `render()` sigue ejecutándose para que el auto-seguimiento registre lecturas del store, pero el resultado `html` no se confirma. Los shells vacíos solo con espacios en blanco siguen renderizando de inmediato, incluso si `build()` añade un hijo. Los atributos del parser y de `innerHTML` no ensucian la hidratación. Las escrituras de props antes de conectar, `setAttribute()` programático, actualizaciones de atributo, prop o store en `onconnect()`, y cualquier reconexión confirman DOM fresco. Un `onconnect()` solo de listeners mantiene el árbol estático. El siguiente pintado (mutación del `store`, cambio de prop o atributo, o `this.update()`) confirma el `html` una vez; luego las actualizaciones parchean in situ. Sin `static hydrate = true`, la conexión sigue reemplazando el markup estático de inmediato.
 

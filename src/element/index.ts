@@ -198,6 +198,7 @@ class JodsElementBase extends HTMLElement {
    * Runs after each render, the first one too, when the new elements are in
    * the page. Use it for `showModal()`, `focus()`, or to measure something.
    * A store value it reads renders the element again, as in `render()`.
+   * Not for `async`: what comes after an `await` is not tracked or caught.
    */
   onrender?(): void;
   /**
@@ -483,14 +484,14 @@ class JodsElementBase extends HTMLElement {
   }
 }
 
-/** One jods element. See the constant below for the types of its props. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface JodsElement extends JodsElementBase {}
 
 type Statics = Pick<typeof JodsElementBase, keyof typeof JodsElementBase>;
 export interface JodsElementConstructor extends Statics {
   new (): JodsElement;
-  new <P extends object>(): JodsElement & P;
+  // The default is for JavaScript with checked types, which has no `<P>`.
+  new <P extends object = JodsElement>(): JodsElement & P;
 }
 
 /**
