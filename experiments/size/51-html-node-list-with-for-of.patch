@@ -1,0 +1,13 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..3aca828 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -447,7 +447,7 @@ function commitChild(part: PartInst, value: unknown): void {
+     (parent as any)[moves && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, before);
+   const holdsFocus = (node: Node) => !moves && node.contains((parent.getRootNode() as Document).activeElement);
+   const nodes: Node[] = [];
+-  next.forEach((slot) => eachNode(slot, (node) => nodes.push(node)));
++  for (const slot of next) eachNode(slot, (node) => nodes.push(node));
+   nodes.forEach((node, i) => {
+     if (node !== cursor) {
+       // Put aside what is in front of this node, when that is less work than moving

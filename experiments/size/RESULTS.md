@@ -56,3 +56,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [48](48-element-hydrate-test-without.patch) | element: hydrate test without `!!` | +2 | larger | `c3ac2a575` |
 | [49](49-element-tracker-without-a-list.patch) | element: tracker without a list | 0 | no gain | `c3ac2a575` |
 | [50](50-element-hydrate-test-done-once.patch) | element: hydrate test done once | +3 | larger | `c3ac2a575` |
+| [51](51-html-node-list-with-for-of.patch) | html: node list with `for..of` | +4 | larger | `c3ac2a575` |
