@@ -64,7 +64,7 @@ NoteEditor.define("note-editor");
 
 `render()` lee `canBack` y `canForward`, así que los botones se actualizan solos.
 
-Desde la 4.6, los métodos también funcionan por separado, como en `const { undo, redo } = noteHistory` o `@click=${noteHistory.undo}`. Pero lee `canUndo`, `canRedo`, `entries` y `currentIndex` de `noteHistory` cada vez, porque una copia no cambia nunca.
+Desde la 4.6, los métodos también funcionan por separado, como en `const { undo, redo } = noteHistory` o `@click=${noteHistory.undo}`. Pero lee `canUndo`, `canRedo`, `entries` y `currentIndex` de `noteHistory` cada vez. Una copia se queda anticuada sin dar error: el botón de deshacer seguiría desactivado.
 
 En React o Preact, lee el store con el hook y escribe en el store:
 
