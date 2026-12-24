@@ -6,33 +6,34 @@ sidebar_position: 3
 
 ¿Qué tan rápido es jods junto a Preact, Lit, Valtio y Zustand?
 
-- **En la página,** jods dibuja 1.000 filas más o menos tan rápido como Preact. Los cambios pequeños tardan unos milisegundos más.
-- **En el store,** jods es mucho más rápido que Valtio al crear stores y al copiarlos. Valtio es más rápido en los cambios simples.
+- **En la página,** jods dibuja y añade 1.000 filas tan rápido como Preact y Lit. Los cambios pequeños tardan hasta 3 ms más que en la versión más rápida de Preact.
+- **En el store,** jods es de 3 a 5 veces tan rápido como Valtio al copiar, con valores calculados y con muchos suscriptores. Valtio es hasta el doble de rápido en los cambios simples.
 - **Zustand y Preact signals** son aún más rápidos en los cambios simples. Hacen menos: no siguen lo que cambias dentro de un objeto.
-- **En tamaño,** jods es más grande que todos menos Redux Toolkit. [Mira abajo](#size).
+- **En tamaño,** jods es el más grande de todos ellos. La tabla de abajo necesita 10 kB de código con jods, y de 6 a 9 kB con Preact o Lit.
 
-La mayoría de las apps nunca nota estas diferencias. Una pantalla muestra una imagen nueva cada 16,7 ms, y los cambios pequeños de abajo tardan menos de la mitad en todas las librerías.
+No verás la mayoría de estas diferencias. Una pantalla muestra una imagen nueva cada 16,7 ms. Cambiar, seleccionar, intercambiar o quitar una fila tarda menos de la mitad en todas las librerías.
 
 ## En la página {#page}
 
 La misma tabla con 1.000 filas, en Chrome. Milisegundos desde el cambio hasta que el navegador ha colocado todo. **Menos es mejor.**
 
-|  | jods | Preact | Lit | Preact + signals | jods, un elemento por fila | A mano |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dibujar 1.000 filas | 37 | 37 | 40 | 37 | 50 | 33 |
-| Añadir 1.000 más | 69 | 49 | 55 | 70 | 70 | 54 |
-| Cambiar el texto de una fila | 6,3 | 4,7 | 3,2 | 2,5 | 3,5 | 2,6 |
-| Cambiar una de cada diez filas | 23 | 15 | 19 | 17 | 19 | 17 |
-| Seleccionar una fila | 3,1 | 2,4 | 1,9 | 6,2 | 3,2 | 0,3 |
-| Intercambiar las filas 2 y 999 | 7,3 | 5,0 | 5,4 | 4,4 | 6,7 | 3,3 |
-| Invertir el orden | 42 | 35 | 35 | 48 | 47 | 47 |
-| Quitar una fila | 7,2 | 4,8 | 5,3 | 3,7 | 6,2 | 3,4 |
+|  | jods | Preact | Preact, filas con `memo` | Preact con signals | Lit | jods, un elemento por fila | A mano |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dibujar 1.000 filas | 34 | 32 | 35 | 38 | 34 | 45 | 34 |
+| Añadir 1.000 más | 48 | 48 | 50 | 52 | 50 | 63 | 50 |
+| Cambiar el texto de una fila | 4,2 | 4,1 | 3,0 | 2,2 | 2,4 | 2,5 | 2,1 |
+| Cambiar una de cada diez filas | 15 | 17 | 14 | 14 | 14 | 14 | 16 |
+| Seleccionar una fila | 2,5 | 2,1 | 0,7 | 0,8 | 1,5 | 2,2 | 0,2 |
+| Intercambiar las filas 2 y 999 | 6,1 | 4,6 | 3,5 | 3,9 | 4,6 | 4,9 | 2,7 |
+| Invertir el orden | 35 | 35 | 34 | 37 | 39 | 39 | 39 |
+| Quitar una fila | 5,5 | 4,7 | 2,9 | 3,4 | 4,7 | 5,5 | 2,8 |
+| Código que se carga, con gzip | 10 kB | 5,8 kB | 7,3 kB | 8,6 kB | 7,1 kB | 10 kB | 0,6 kB |
 
-"A mano" no usa ninguna librería, solo `document.createElement` y similares. Es el mínimo posible.
+"A mano" no usa ninguna librería, solo lo que tiene el navegador.
 
-**Dónde jods es más lento:** añadir filas a una lista larga tarda cerca de un 40 % más que en Preact, y un cambio pequeño tarda de 1 a 3 ms más.
+**Dónde jods es más lento:** cuando cambia una fila, jods vuelve a ejecutar el código de todas las filas y escribe solo lo que cambió. Preact sin más hace lo mismo. Con `memo` o signals, Preact ejecuta solo la fila que cambió.
 
-**Un elemento por fila** ayuda cuando cambian a menudo filas sueltas: solo esa fila se dibuja otra vez. A cambio, crear las filas tarda más.
+**Un elemento por fila** hace eso en jods. Cambiar una fila es más rápido, pero dibujar todas las filas es más lento.
 
 ## En el store {#store}
 
@@ -40,35 +41,37 @@ Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 
 |  | jods | Valtio | Zustand | Preact signals |
 | --- | ---: | ---: | ---: | ---: |
-| Crear un store | 210.000 | 2.400 | **300.000** | 270.000 |
-| Cambiar un valor | 1,9 M | 2,8 M | 6,0 M | **9,4 M** |
-| Cambiar un valor a cuatro niveles | 1,2 M | 1,5 M | 4,5 M | **6,6 M** |
-| Cambiar un valor 1.000 veces en un batch | 4.500 | 2.700 | 5.900 | **30.000** |
-| Cambiar un valor y copiar el store | **970.000** | 220.000 | 35.000 | 45.000 |
-| Cambiar un valor y leer uno calculado | 1,7 M | 540.000 | – | **18 M** |
-| Cambiar un valor con 100 suscriptores | 1,1 M | 260.000 | **7,4 M** | 280.000 |
+| Crear un store | 300.000 | 3.500 | 440.000 | **470.000** |
+| Crear un store y leer todo lo que contiene | 9.800 | 3.100 | 200.000 | **210.000** |
+| Cambiar un valor | 2,2 M | 4,3 M | 9,9 M | **15 M** |
+| Cambiar un valor a cuatro niveles | 1,4 M | 2,2 M | 7,9 M | **8,0 M** |
+| Cambiar un valor 1.000 veces en un batch | 6.900 | 4.400 | 9.400 | **33.000** |
+| Cambiar un valor y copiar el store | **1,6 M** | 300.000 | – | – |
+| Cambiar un valor y leer uno calculado | 2,4 M | 720.000 | – | **30 M** |
+| Cambiar un valor con 100 suscriptores | 1,7 M | 360.000 | **9,8 M** | 380.000 |
 
 - **Valtio** es el pariente más cercano: en los dos cambias los valores directamente, también en niveles profundos.
 - **Zustand y Preact signals** guardan aquí objetos simples. Reemplazas lo que cambió y copias cada nivel por el camino. Preact signals también puede usar un signal por valor, que sería aún más rápido.
-- **Copiar** es `json()` en jods y `snapshot()` en Valtio. Los otros dos no tienen nada parecido, así que usan `structuredClone()`.
+- **Crear:** jods prepara los valores interiores cuando los lees por primera vez, y Valtio los prepara todos de una vez. Por eso la segunda línea es la más justa.
+- **Copiar** es `json()` en jods y `snapshot()` en Valtio. Los otros dos no lo necesitan: su estado se reemplaza, nunca se cambia, así que ya es una copia.
 - **Los valores calculados** de Valtio vienen de su paquete adicional `valtio-reactive`. Zustand no los tiene.
-- **Los suscriptores** reciben el aviso al momento en todas las librerías. En la prueba del batch, Valtio avisa una vez al final, que es su comportamiento normal. Zustand no tiene batch y avisa 1.000 veces.
+- **Los suscriptores** reciben el aviso al momento en todas las librerías. A Valtio tuvimos que pedírselo: normalmente avisa un instante después, una vez para todos los cambios. La prueba del batch usa esa forma normal. Zustand no tiene batch y avisa 1.000 veces.
 
 ## jods con el tiempo {#versions}
 
 | | 3.4 | 4.0 | 4.4 |
 | --- | ---: | ---: | ---: |
-| Dibujar 1.000 filas (ms) | 57 | 39 | 37 |
-| Cambiar el texto de una fila (ms) | 7,3 | 5,4 | 6,3 |
-| Intercambiar las filas 2 y 999 (ms) | 7,3 | 37 | 7,3 |
-| Quitar una fila (ms) | 21 | 6,5 | 7,2 |
-| Crear un store (por segundo) | 180.000 | 200.000 | 210.000 |
-| Cambiar un valor (por segundo) | 1,1 M | 1,7 M | 1,9 M |
-| Cambiar un valor a cuatro niveles (por segundo) | 570.000 | 880.000 | 1,2 M |
-| Cambiar un valor y copiar el store (por segundo) | 1,2 M | 670.000 | 970.000 |
-| Cambiar un valor y leer uno calculado (por segundo) | 2,0 M | 1,4 M | 1,7 M |
+| Dibujar 1.000 filas (ms) | 54 | 38 | 34 |
+| Cambiar el texto de una fila (ms) | 5,5 | 4,7 | 4,2 |
+| Intercambiar las filas 2 y 999 (ms) | 6,3 | 36 | 6,1 |
+| Quitar una fila (ms) | 21 | 5,9 | 5,5 |
+| Crear un store y leer todo lo que contiene (por segundo) | 16.000 | 9.500 | 9.800 |
+| Cambiar un valor (por segundo) | 1,9 M | 2,6 M | 2,2 M |
+| Cambiar un valor a cuatro niveles (por segundo) | 790.000 | 1,4 M | 1,4 M |
+| Cambiar un valor y copiar el store (por segundo) | 1,7 M | 1,6 M | 1,6 M |
+| Cambiar un valor y leer uno calculado (por segundo) | 2,8 M | 2,4 M | 2,4 M |
 
-La 4.0 dibuja 1.000 filas y quita una fila más rápido, pero intercambiaba filas más despacio. La 4.3.1 lo arregló. Los cambios en el store son más rápidos con cada versión.
+Desde la 3.4, jods dibuja 1.000 filas más rápido, quita una fila en una cuarta parte del tiempo y cambia valores profundos casi el doble de rápido. Intercambiar filas era lento en la 4.0, y la 4.3.1 lo arregló. Leer por primera vez un store nuevo entero es más lento que antes. Las demás diferencias son demasiado pequeñas para contar.
 
 ## Tamaño {#size}
 
@@ -91,7 +94,7 @@ Lo que importas para crear un store de la forma habitual (2026-12-24), minificad
 | | |
 | --- | --- |
 | Fecha | 2026-12-24 |
-| Versiones | jods `4.4.0`, Preact `11.3.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.0`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
+| Versiones | jods `4.4.0`, Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.0`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
 | Máquina | Un servidor en la nube con 4 núcleos a 2,3 GHz |
 | Software | Node 22.24.0, Chrome 159 |
 
@@ -100,7 +103,7 @@ Lo que importas para crear un store de la forma habitual (2026-12-24), minificad
 - Los números varían de una ronda a otra. Considera iguales las diferencias de menos de un tercio. Los valores más bajos y más altos están en [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
 - Escribimos estas pruebas nosotros. Si alguna es injusta con una librería, [dínoslo](https://github.com/clamstew/jods/issues).
 
-Ejecútalas tú, en unos 7 minutos:
+Ejecútalas tú, en unos 10 minutos. Necesitas Google Chrome, o pon en `CHROME` la ruta de un Chromium:
 
 ```bash
 git clone https://github.com/clamstew/jods
