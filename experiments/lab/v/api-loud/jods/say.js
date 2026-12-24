@@ -1,4 +1,3 @@
-export const dev = process.env.NODE_ENV !== "production";
 export const say = (line, why = "") => { throw new TypeError(`jods: ${why ? why + ". " : ""}Write: ${line}`); };
 export const Tag = (name) => String(name).replace(/(^|-)(.)/g, (_, a, c) => c.toUpperCase());
 export const isStore = (s) => typeof s?.subscribe == "function" && !(s.addEventListener);
