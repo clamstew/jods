@@ -28,6 +28,9 @@ it("moves few rows for a small change of the order", () => {
   expect(moves(rows, swapped)).toBeLessThan(5);
   expect(moves(rows, [...rows.slice(1), 0])).toBe(1);
   expect(moves(rows, [999, ...rows.slice(0, -1)])).toBe(1);
+  const oneUp = [...rows];
+  [oneUp[500], oneUp[501]] = [501, 500];
+  expect(moves(rows, oneUp)).toBe(1);
   expect(moves(rows, rows)).toBe(0);
 });
 
@@ -43,4 +46,21 @@ it("gives the right order for any change, with the same elements", () => {
     return all.slice(0, random(9));
   };
   for (let i = 0; i < 500; i++) moves(pick(), pick());
+});
+
+it("keeps the list in its place when a row that moves removes the next one", () => {
+  class Row extends HTMLElement {
+    disconnectedCallback() {
+      if (this.id === "one" && this.parentNode === null) document.getElementById("two")?.remove();
+    }
+  }
+  customElements.define("few-moves-row", Row);
+  const root = document.createElement("div");
+  document.body.append(root);
+  const list = (ids: string[]) =>
+    html`<div>${ids.map((id) => html`<few-moves-row key=${id} id=${id}></few-moves-row>`)}<p>tail</p></div>`;
+  render(root, list(["one", "two"]));
+  render(root, list(["two", "one"]));
+  expect(root.querySelector("p")!.nextElementSibling).toBeNull();
+  root.remove();
 });
