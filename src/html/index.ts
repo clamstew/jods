@@ -48,6 +48,7 @@ type ChildPart = {
 type TplPart = AttrPart | ChildPart;
 
 type Compiled = {
+  e?: boolean; // e: has a component, so values are set before its nodes go into the page
   markup: string;
   parts: TplPart[];
   tpl?: (Proto | undefined)[]; // tpl: parsed call site, [html, svg]
@@ -397,9 +398,9 @@ const walkFrom = (root: Node) => document.createTreeWalker(root, 129);
  */
 function parse(c: Compiled, svg: boolean): Proto {
   const t = document.createElement("template");
-  const wrap = svg && !/^\s*<svg[\s>/]/i.test(c.markup);
-  t.innerHTML = wrap ? "<svg>" + c.markup + "</svg>" : c.markup;
-  const root = wrap ? t.content.firstChild! : t.content;
+  // In an SVG parent the markup is parsed inside an <svg>, so its nodes are SVG nodes.
+  t.innerHTML = svg ? "<svg>" + c.markup + "</svg>" : c.markup;
+  const root = svg ? t.content.firstChild! : t.content;
   const els: number[] = [];
   const starts: number[] = [];
   const ends: number[] = [];
@@ -478,7 +479,7 @@ function mountInst(
   }
   const inst: Inst = { strings: result.strings, nodes, parts, tops, m: true };
   made?.(inst);
-  const early = /<\w+-/.test(c.markup);
+  const early = (c.e ??= /<\w+-/.test(c.markup));
   try {
     if (early) {
       // Upgrade after the nodes are found: an element may add children of its
@@ -490,8 +491,9 @@ function mountInst(
       }
       commitInst(inst, result.values);
     }
-    // An SVG template is parsed inside an <svg>; any other root is a fragment.
-    insert(...(root.nodeType === 1 ? nodes : [root]));
+    // An SVG template may be parsed inside an <svg>, which stays behind. Its
+    // children are read now: a hole at the root may have added some.
+    insert(...((early ? (svg ? root.childNodes : [root]) : nodes) as Node[]));
     if (!early) commitInst(inst, result.values);
   } finally {
     inst.m = false;
@@ -708,11 +710,13 @@ export function render(container: ParentNode, result: HtmlResult): void {
       : container.childNodes.length);
 
   if (!inst || inst.strings !== result.strings || detached) {
+    let mine: Inst;
     mountInst(
       result,
       isSvgContext(container as Node),
-      (...nodes) => container.replaceChildren(...nodes),
-      (made) => views.set(container as Node, made)
+      // A setter may have drawn another template here in the meantime: keep that one.
+      (...nodes) => views.get(container as Node) === mine && container.replaceChildren(...nodes),
+      (made) => views.set(container as Node, (mine = made))
     );
   } else commitInst(inst, result.values);
 }

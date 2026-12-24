@@ -330,5 +330,42 @@ describe("jods/html template clones", () => {
       render(root, view());
       expect(root.querySelector("p")!.textContent).toBe("ok");
     });
+
+    it("keeps the page that a setter switched to", () => {
+      let page = "home";
+      customElements.define("redirects-to-login", class extends HTMLElement {
+        set user(_: unknown) {
+          page = "login";
+          draw();
+        }
+      });
+      const draw = () =>
+        render(
+          root,
+          page === "home"
+            ? html`<redirects-to-login .user=${null}></redirects-to-login>`
+            : html`<p>login</p>`
+        );
+      draw();
+      expect(root.innerHTML).toBe("<p>login</p>");
+    });
+
+    it("shows a hole at the root of an SVG template with a component", () => {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const view = (rs: number[]) =>
+        html`<foreignObject><x-in-svg .v=${1}></x-in-svg></foreignObject>${rs.map(
+          (r) => html`<circle r=${r}></circle>`
+        )}`;
+      render(svg, view([1, 2]));
+      expect(svg.querySelectorAll("circle")).toHaveLength(2);
+      render(svg, view([1, 2, 3]));
+      expect(svg.querySelectorAll("circle")).toHaveLength(3);
+    });
+
+    it("makes SVG nodes after an <svg> at the root", () => {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      render(svg, html`<svg></svg><circle r=${1}></circle>`);
+      expect(svg.querySelector("circle")!.namespaceURI).toBe(svg.namespaceURI);
+    });
   });
 });
