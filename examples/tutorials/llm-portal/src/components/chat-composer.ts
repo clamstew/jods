@@ -1,7 +1,7 @@
 // src/components/chat-composer.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { chat, sendPrompt } from "../stores/chat";
+import { chat, sendPrompt, status } from "../stores/chat";
 
 class ChatComposer extends JodsElement {
   send(event: Event) {
@@ -21,11 +21,11 @@ class ChatComposer extends JodsElement {
             chat.draft = (event.target as HTMLTextAreaElement).value;
           }}
           @keydown=${(event: KeyboardEvent) => {
-            if (event.key === "Enter" && !event.shiftKey) this.send(event);
+            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) this.send(event);
           }}
         ></textarea>
-        <button class="composer-send" ?disabled=${chat.generating || !chat.draft.trim()}>
-          ${chat.generating ? "Thinking..." : "Send"}
+        <button class="composer-send" ?disabled=${status.generating || !chat.draft.trim()}>
+          ${status.generating ? "Thinking..." : "Send"}
         </button>
       </form>
     `;

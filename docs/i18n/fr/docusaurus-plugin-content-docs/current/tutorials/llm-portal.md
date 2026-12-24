@@ -59,7 +59,7 @@ Copiez [`style.css`](https://github.com/clamstew/jods/blob/main/examples/tutoria
 
 ## 2. Toutes les données dans un store
 
-Créez `src/stores/chat.ts`. Il a quatre parties : les types, le store, les valeurs qui en découlent et les fonctions qui le modifient.
+Créez `src/stores/chat.ts`. Il a quatre parties : les types, les stores, les valeurs qui en découlent et les fonctions qui les modifient.
 
 ```ts
 // src/stores/chat.ts
@@ -86,15 +86,14 @@ export const chat = store({
   threads: [] as ChatThread[],
   activeThreadId: "" as string,
   filter: "",
-  generating: false,
   draft: "",
   nextId: 1,
 });
 
-persist(localStorage, chat, {
-  key: "jods-llm-portal",
-  denyList: ["generating"],
-});
+persist(localStorage, chat, { key: "jods-llm-portal" });
+
+// Only true right now, so it is not saved with the chats
+export const status = store({ generating: false });
 
 export const activeThread = computed(
   () => chat.threads.find((thread) => thread.id === chat.activeThreadId) ?? null
@@ -128,7 +127,7 @@ function uid(prefix: string) {
 }
 
 export function createThread(title = "New chat"): ChatThread | undefined {
-  if (chat.generating) return;
+  if (status.generating) return;
   const thread: ChatThread = {
     id: uid("thread"),
     title,
@@ -137,18 +136,19 @@ export function createThread(title = "New chat"): ChatThread | undefined {
   };
   chat.threads = [thread, ...chat.threads];
   chat.activeThreadId = thread.id;
+  chat.filter = "";
   chat.draft = "";
   return thread;
 }
 
 export function selectThread(threadId: string) {
-  if (chat.generating) return;
+  if (status.generating) return;
   chat.activeThreadId = threadId;
   chat.draft = "";
 }
 
 export function deleteThread(threadId: string) {
-  if (chat.generating) return;
+  if (status.generating) return;
   chat.threads = chat.threads.filter((thread) => thread.id !== threadId);
   if (chat.activeThreadId === threadId) {
     chat.activeThreadId = chat.threads[0]?.id ?? "";
@@ -157,7 +157,7 @@ export function deleteThread(threadId: string) {
 
 export async function sendPrompt(prompt: string) {
   const text = prompt.trim();
-  if (!text || chat.generating) return;
+  if (!text || status.generating) return;
 
   let thread = activeThread();
   if (!thread) {
@@ -181,7 +181,7 @@ export async function sendPrompt(prompt: string) {
 
   thread.messages.push(userMessage, assistantMessage);
   chat.draft = "";
-  chat.generating = true;
+  status.generating = true;
 
   try {
     for await (const chunk of streamMockReply(text)) {
@@ -194,12 +194,12 @@ export async function sendPrompt(prompt: string) {
       target.content += chunk;
     }
   } finally {
-    chat.generating = false;
+    status.generating = false;
   }
 }
 ```
 
-- **`persist`** enregistre le store après chaque changement et le charge à l'ouverture de la page. `generating` est laissé de côté : après un rechargement au milieu d'une réponse, l'application attendrait pour toujours.
+- **`persist`** enregistre le store après chaque changement et le charge à l'ouverture de la page. `status` est un store à part, car « une réponse est en route » n'est plus vrai après un rechargement. Plus de détails dans [Persistance d'état](../state-persistence).
 - **Les valeurs `computed`** se mettent à jour toutes seules. Pour en lire une, appelez-la : `activeThread()`.
 - **Pour changer des données, changez-les :** `target.content += chunk` suffit pour afficher le mot suivant.
 
@@ -258,17 +258,18 @@ Un message. Créez `src/components/message-bubble.ts` :
 // src/components/message-bubble.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import type { ChatMessage } from "../stores/chat";
+import { status, type ChatMessage } from "../stores/chat";
 
 class MessageBubble extends JodsElement {
   static props = { message: null as ChatMessage | null };
 
   render({ message }: typeof MessageBubble.props) {
     if (!message) return null;
+    const text = message.content || (status.generating ? "..." : "No answer");
     return html`
       <article class="bubble" data-role=${message.role}>
         <span class="bubble-role">${message.role}</span>
-        <div class="bubble-body">${message.content || "..."}</div>
+        <div class="bubble-body">${text}</div>
       </article>
     `;
   }
@@ -286,7 +287,7 @@ Un chat dans la barre latérale. Créez `src/components/thread-row.ts` :
 // src/components/thread-row.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { chat, deleteThread, selectThread, type ChatThread } from "../stores/chat";
+import { chat, deleteThread, selectThread, status, type ChatThread } from "../stores/chat";
 
 class ThreadRow extends JodsElement {
   static props = { thread: null as ChatThread | null };
@@ -296,11 +297,21 @@ class ThreadRow extends JodsElement {
     const { id, title, messages } = thread;
     return html`
       <div class=${id === chat.activeThreadId ? "thread-row is-active" : "thread-row"}>
-        <button class="thread-open" @click=${() => selectThread(id)}>
+        <button
+          class="thread-open"
+          ?disabled=${status.generating}
+          @click=${() => selectThread(id)}
+        >
           <strong class="thread-title">${title}</strong>
           <span class="thread-meta">${messages.length} messages</span>
         </button>
-        <button class="thread-delete" @click=${() => deleteThread(id)}>Delete</button>
+        <button
+          class="thread-delete"
+          ?disabled=${status.generating}
+          @click=${() => deleteThread(id)}
+        >
+          Delete
+        </button>
       </div>
     `;
   }
@@ -319,7 +330,7 @@ Créez `src/components/thread-sidebar.ts` :
 // src/components/thread-sidebar.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { chat, createThread, filteredThreads } from "../stores/chat";
+import { chat, createThread, filteredThreads, status } from "../stores/chat";
 import "./thread-row";
 
 class ThreadSidebar extends JodsElement {
@@ -327,7 +338,13 @@ class ThreadSidebar extends JodsElement {
     return html`
       <aside class="sidebar">
         <div class="sidebar-toolbar">
-          <button class="new-thread" @click=${() => createThread()}>New chat</button>
+          <button
+            class="new-thread"
+            ?disabled=${status.generating}
+            @click=${() => createThread()}
+          >
+            New chat
+          </button>
           <input
             type="search"
             class="sidebar-filter"
@@ -351,7 +368,7 @@ class ThreadSidebar extends JodsElement {
 ThreadSidebar.define("thread-sidebar");
 ```
 
-- `.thread=${thread}` donne le chat entier à la ligne. Le point veut dire « passe cet objet », et non du texte.
+- `.thread=${thread}` donne le chat entier à la ligne. Le point veut dire « passer cet objet », et non du texte.
 - `key` dit à jods quelle ligne est laquelle : une ligne garde donc son élément quand la liste change.
 
 Créez `src/components/chat-composer.ts` :
@@ -360,7 +377,7 @@ Créez `src/components/chat-composer.ts` :
 // src/components/chat-composer.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { chat, sendPrompt } from "../stores/chat";
+import { chat, sendPrompt, status } from "../stores/chat";
 
 class ChatComposer extends JodsElement {
   send(event: Event) {
@@ -380,11 +397,11 @@ class ChatComposer extends JodsElement {
             chat.draft = (event.target as HTMLTextAreaElement).value;
           }}
           @keydown=${(event: KeyboardEvent) => {
-            if (event.key === "Enter" && !event.shiftKey) this.send(event);
+            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) this.send(event);
           }}
         ></textarea>
-        <button class="composer-send" ?disabled=${chat.generating || !chat.draft.trim()}>
-          ${chat.generating ? "Thinking..." : "Send"}
+        <button class="composer-send" ?disabled=${status.generating || !chat.draft.trim()}>
+          ${status.generating ? "Thinking..." : "Send"}
         </button>
       </form>
     `;
@@ -467,7 +484,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 // chatHistory.forward();
 ```
 
-`throttleMs: 300` transforme une frappe rapide en quelques étapes, au lieu d'une par touche. Plus de détails dans [Débogage time-travel](../time-travel-debugging).
+`throttleMs: 300` transforme une frappe rapide en quelques étapes, au lieu d'une par touche. `status` n'est pas dans cet historique : revenir en arrière ne fait donc jamais réapparaître « Thinking... ». Plus de détails dans [Débogage time-travel](../time-travel-debugging).
 
 ## 🔌 Serveur MCP local (`jods-mcp`) {#jods-mcp}
 

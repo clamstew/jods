@@ -59,7 +59,7 @@ Copia [`style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorial
 
 ## 2. Todos los datos en un store
 
-Crea `src/stores/chat.ts`. Tiene cuatro partes: los tipos, el store, los valores que se deducen de él y las funciones que lo cambian.
+Crea `src/stores/chat.ts`. Tiene cuatro partes: los tipos, los stores, los valores que se deducen de ellos y las funciones que los cambian.
 
 ```ts
 // src/stores/chat.ts
@@ -86,15 +86,14 @@ export const chat = store({
   threads: [] as ChatThread[],
   activeThreadId: "" as string,
   filter: "",
-  generating: false,
   draft: "",
   nextId: 1,
 });
 
-persist(localStorage, chat, {
-  key: "jods-llm-portal",
-  denyList: ["generating"],
-});
+persist(localStorage, chat, { key: "jods-llm-portal" });
+
+// Only true right now, so it is not saved with the chats
+export const status = store({ generating: false });
 
 export const activeThread = computed(
   () => chat.threads.find((thread) => thread.id === chat.activeThreadId) ?? null
@@ -128,7 +127,7 @@ function uid(prefix: string) {
 }
 
 export function createThread(title = "New chat"): ChatThread | undefined {
-  if (chat.generating) return;
+  if (status.generating) return;
   const thread: ChatThread = {
     id: uid("thread"),
     title,
@@ -137,18 +136,19 @@ export function createThread(title = "New chat"): ChatThread | undefined {
   };
   chat.threads = [thread, ...chat.threads];
   chat.activeThreadId = thread.id;
+  chat.filter = "";
   chat.draft = "";
   return thread;
 }
 
 export function selectThread(threadId: string) {
-  if (chat.generating) return;
+  if (status.generating) return;
   chat.activeThreadId = threadId;
   chat.draft = "";
 }
 
 export function deleteThread(threadId: string) {
-  if (chat.generating) return;
+  if (status.generating) return;
   chat.threads = chat.threads.filter((thread) => thread.id !== threadId);
   if (chat.activeThreadId === threadId) {
     chat.activeThreadId = chat.threads[0]?.id ?? "";
@@ -157,7 +157,7 @@ export function deleteThread(threadId: string) {
 
 export async function sendPrompt(prompt: string) {
   const text = prompt.trim();
-  if (!text || chat.generating) return;
+  if (!text || status.generating) return;
 
   let thread = activeThread();
   if (!thread) {
@@ -181,7 +181,7 @@ export async function sendPrompt(prompt: string) {
 
   thread.messages.push(userMessage, assistantMessage);
   chat.draft = "";
-  chat.generating = true;
+  status.generating = true;
 
   try {
     for await (const chunk of streamMockReply(text)) {
@@ -194,12 +194,12 @@ export async function sendPrompt(prompt: string) {
       target.content += chunk;
     }
   } finally {
-    chat.generating = false;
+    status.generating = false;
   }
 }
 ```
 
-- **`persist`** guarda el store después de cada cambio y lo carga al abrir la página. `generating` se queda fuera: tras recargar en mitad de una respuesta, la aplicación esperaría para siempre.
+- **`persist`** guarda el store después de cada cambio y lo carga al abrir la página. `status` es un store aparte, porque «hay una respuesta en camino» deja de ser cierto al recargar. Más en [Persistencia de estado](../state-persistence).
 - **Los valores `computed`** se actualizan solos. Para leer uno, llámalo: `activeThread()`.
 - **Para cambiar datos, cámbialos:** basta con `target.content += chunk` para mostrar la siguiente palabra.
 
@@ -258,17 +258,18 @@ Un mensaje. Crea `src/components/message-bubble.ts`:
 // src/components/message-bubble.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import type { ChatMessage } from "../stores/chat";
+import { status, type ChatMessage } from "../stores/chat";
 
 class MessageBubble extends JodsElement {
   static props = { message: null as ChatMessage | null };
 
   render({ message }: typeof MessageBubble.props) {
     if (!message) return null;
+    const text = message.content || (status.generating ? "..." : "No answer");
     return html`
       <article class="bubble" data-role=${message.role}>
         <span class="bubble-role">${message.role}</span>
-        <div class="bubble-body">${message.content || "..."}</div>
+        <div class="bubble-body">${text}</div>
       </article>
     `;
   }
@@ -286,7 +287,7 @@ Un chat en la barra lateral. Crea `src/components/thread-row.ts`:
 // src/components/thread-row.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { chat, deleteThread, selectThread, type ChatThread } from "../stores/chat";
+import { chat, deleteThread, selectThread, status, type ChatThread } from "../stores/chat";
 
 class ThreadRow extends JodsElement {
   static props = { thread: null as ChatThread | null };
@@ -296,11 +297,21 @@ class ThreadRow extends JodsElement {
     const { id, title, messages } = thread;
     return html`
       <div class=${id === chat.activeThreadId ? "thread-row is-active" : "thread-row"}>
-        <button class="thread-open" @click=${() => selectThread(id)}>
+        <button
+          class="thread-open"
+          ?disabled=${status.generating}
+          @click=${() => selectThread(id)}
+        >
           <strong class="thread-title">${title}</strong>
           <span class="thread-meta">${messages.length} messages</span>
         </button>
-        <button class="thread-delete" @click=${() => deleteThread(id)}>Delete</button>
+        <button
+          class="thread-delete"
+          ?disabled=${status.generating}
+          @click=${() => deleteThread(id)}
+        >
+          Delete
+        </button>
       </div>
     `;
   }
@@ -319,7 +330,7 @@ Crea `src/components/thread-sidebar.ts`:
 // src/components/thread-sidebar.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { chat, createThread, filteredThreads } from "../stores/chat";
+import { chat, createThread, filteredThreads, status } from "../stores/chat";
 import "./thread-row";
 
 class ThreadSidebar extends JodsElement {
@@ -327,7 +338,13 @@ class ThreadSidebar extends JodsElement {
     return html`
       <aside class="sidebar">
         <div class="sidebar-toolbar">
-          <button class="new-thread" @click=${() => createThread()}>New chat</button>
+          <button
+            class="new-thread"
+            ?disabled=${status.generating}
+            @click=${() => createThread()}
+          >
+            New chat
+          </button>
           <input
             type="search"
             class="sidebar-filter"
@@ -360,7 +377,7 @@ Crea `src/components/chat-composer.ts`:
 // src/components/chat-composer.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { chat, sendPrompt } from "../stores/chat";
+import { chat, sendPrompt, status } from "../stores/chat";
 
 class ChatComposer extends JodsElement {
   send(event: Event) {
@@ -380,11 +397,11 @@ class ChatComposer extends JodsElement {
             chat.draft = (event.target as HTMLTextAreaElement).value;
           }}
           @keydown=${(event: KeyboardEvent) => {
-            if (event.key === "Enter" && !event.shiftKey) this.send(event);
+            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) this.send(event);
           }}
         ></textarea>
-        <button class="composer-send" ?disabled=${chat.generating || !chat.draft.trim()}>
-          ${chat.generating ? "Thinking..." : "Send"}
+        <button class="composer-send" ?disabled=${status.generating || !chat.draft.trim()}>
+          ${status.generating ? "Thinking..." : "Send"}
         </button>
       </form>
     `;
@@ -467,7 +484,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 // chatHistory.forward();
 ```
 
-`throttleMs: 300` convierte la escritura rápida en unos pocos pasos, en vez de uno por tecla. Más en [Depuración con viaje en el tiempo](../time-travel-debugging).
+`throttleMs: 300` convierte la escritura rápida en unos pocos pasos, en vez de uno por tecla. `status` no está en este historial, así que retroceder nunca hace volver «Thinking...». Más en [Depuración con viaje en el tiempo](../time-travel-debugging).
 
 ## 🔌 Servidor MCP local (`jods-mcp`) {#jods-mcp}
 

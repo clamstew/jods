@@ -1,7 +1,7 @@
 // src/components/thread-sidebar.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { chat, createThread, filteredThreads } from "../stores/chat";
+import { chat, createThread, filteredThreads, status } from "../stores/chat";
 import "./thread-row";
 
 class ThreadSidebar extends JodsElement {
@@ -9,7 +9,13 @@ class ThreadSidebar extends JodsElement {
     return html`
       <aside class="sidebar">
         <div class="sidebar-toolbar">
-          <button class="new-thread" @click=${() => createThread()}>New chat</button>
+          <button
+            class="new-thread"
+            ?disabled=${status.generating}
+            @click=${() => createThread()}
+          >
+            New chat
+          </button>
           <input
             type="search"
             class="sidebar-filter"

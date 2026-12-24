@@ -22,15 +22,14 @@ export const chat = store({
   threads: [] as ChatThread[],
   activeThreadId: "" as string,
   filter: "",
-  generating: false,
   draft: "",
   nextId: 1,
 });
 
-persist(localStorage, chat, {
-  key: "jods-llm-portal",
-  denyList: ["generating"],
-});
+persist(localStorage, chat, { key: "jods-llm-portal" });
+
+// Only true right now, so it is not saved with the chats
+export const status = store({ generating: false });
 
 export const activeThread = computed(
   () => chat.threads.find((thread) => thread.id === chat.activeThreadId) ?? null
@@ -64,7 +63,7 @@ function uid(prefix: string) {
 }
 
 export function createThread(title = "New chat"): ChatThread | undefined {
-  if (chat.generating) return;
+  if (status.generating) return;
   const thread: ChatThread = {
     id: uid("thread"),
     title,
@@ -73,18 +72,19 @@ export function createThread(title = "New chat"): ChatThread | undefined {
   };
   chat.threads = [thread, ...chat.threads];
   chat.activeThreadId = thread.id;
+  chat.filter = "";
   chat.draft = "";
   return thread;
 }
 
 export function selectThread(threadId: string) {
-  if (chat.generating) return;
+  if (status.generating) return;
   chat.activeThreadId = threadId;
   chat.draft = "";
 }
 
 export function deleteThread(threadId: string) {
-  if (chat.generating) return;
+  if (status.generating) return;
   chat.threads = chat.threads.filter((thread) => thread.id !== threadId);
   if (chat.activeThreadId === threadId) {
     chat.activeThreadId = chat.threads[0]?.id ?? "";
@@ -93,7 +93,7 @@ export function deleteThread(threadId: string) {
 
 export async function sendPrompt(prompt: string) {
   const text = prompt.trim();
-  if (!text || chat.generating) return;
+  if (!text || status.generating) return;
 
   let thread = activeThread();
   if (!thread) {
@@ -117,7 +117,7 @@ export async function sendPrompt(prompt: string) {
 
   thread.messages.push(userMessage, assistantMessage);
   chat.draft = "";
-  chat.generating = true;
+  status.generating = true;
 
   try {
     for await (const chunk of streamMockReply(text)) {
@@ -130,6 +130,6 @@ export async function sendPrompt(prompt: string) {
       target.content += chunk;
     }
   } finally {
-    chat.generating = false;
+    status.generating = false;
   }
 }
