@@ -1,6 +1,7 @@
 // The same table of 1,000 rows in a real Chrome: node bench/page/run.mjs [rounds]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { median, need } from "../packages.mjs";
 import { resolveDir, versions } from "./rows.mjs";
 
@@ -54,12 +55,14 @@ export async function runPages(rounds = 5, only = Object.keys(versions)) {
   const { build } = need("esbuild");
   const { chromium } = need("playwright-core");
   const scripts = {};
+  const bytes = {};
   mkdirSync(join(resolveDir, "page"), { recursive: true });
   for (const name of only) {
     const file = join(resolveDir, "page", `${name.replace(/\W+/g, "-")}.js`);
     writeFileSync(file, versions[name]);
     const { outputFiles } = await build({ entryPoints: [file], bundle: true, minify: true, format: "esm", target: "es2022", write: false, define: { "process.env.NODE_ENV": '"production"' }, conditions: ["production"] });
     scripts[name] = outputFiles[0].text;
+    bytes[name] = gzipSync(outputFiles[0].contents, { level: 9 }).length;
   }
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" });
   const all = Object.fromEntries(only.map((name) => [name, {}]));
@@ -79,7 +82,7 @@ export async function runPages(rounds = 5, only = Object.keys(versions)) {
   }
   const version = browser.version();
   await browser.close();
-  return { chrome: version, results: Object.fromEntries(only.map((name) => [name, Object.fromEntries(Object.entries(all[name]).map(([test, times]) => [test, { ms: median(times), from: Math.min(...times), to: Math.max(...times) }]))])) };
+  return { chrome: version, bytes, results: Object.fromEntries(only.map((name) => [name, Object.fromEntries(Object.entries(all[name]).map(([test, times]) => [test, { ms: median(times), from: Math.min(...times), to: Math.max(...times) }]))])) };
 }
 
 if (process.argv[1] === import.meta.filename) {

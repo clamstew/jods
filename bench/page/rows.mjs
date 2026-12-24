@@ -68,15 +68,24 @@ const app = window.app = {
   reverse: () => setRows((rows) => [...rows].reverse()),
 };`;
 
+/** The same with memo(): a row draws only when it has changed. */
+const preactRows = preact
+  .replace('import { useState } from "preact/hooks";', `import { useState } from "preact/hooks";
+import { memo } from "preact/compat";
+const Row = memo(({ row, on }) => h("tr", { class: on ? "on" : "" },
+  h("td", null, row.id), h("td", null, row.label), h("td", null, h("button", { onClick: () => app.remove(row.id) }, "x"))));`)
+  .replace(/rows\.map\(\(row\) => h\("tr"[\s\S]*?"x"\)\)\)\)\)/, 'rows.map((row) => h(Row, { key: row.id, row, on: row.id === selected })))');
+
 /** Preact with signals: each label is a signal, so a change writes one text. */
 const signals = `
 import { h, render } from "preact";
-import { signal, computed, batch } from "@preact/signals";
+import { signal, useComputed, batch } from "@preact/signals";
 ${plain}
 const rows = signal([]), selected = signal(0);
 const live = (more) => more.map((row) => ({ id: row.id, label: signal(row.label) }));
 const Row = ({ row }) => {
-  return h("tr", { class: selected.value === row.id ? "on" : "" }, h("td", null, row.id), h("td", null, row.label), h("td", null, h("button", { onClick: () => app.remove(row.id) }, "x")));
+  const on = useComputed(() => (selected.value === row.id ? "on" : ""));
+  return h("tr", { class: on }, h("td", null, row.id), h("td", null, row.label), h("td", null, h("button", { onClick: () => app.remove(row.id) }, "x")));
 };
 const App = () => h("table", null, rows.value.map((row) => h(Row, { key: row.id, row })));
 render(h(App), document.body);
@@ -157,6 +166,7 @@ export const versions = {
   "jods 3.4": jods("jods-3.4"),
   Lit: lit,
   Preact: preact,
+  "Preact, memo rows": preactRows,
   "Preact with signals": signals,
 };
 export const resolveDir = folder;

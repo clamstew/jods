@@ -29,12 +29,12 @@ const store = Object.fromEntries(
   libraries.map((name) => [name, Object.fromEntries(Object.entries(all[name]).map(([test, speeds]) => [test, { perSecond: Math.round(median(speeds)), from: Math.round(Math.min(...speeds)), to: Math.round(Math.max(...speeds)) }]))])
 );
 console.log(`Page, ${rounds} rounds`);
-const { chrome, results: page } = await runPages(rounds);
+const { chrome, bytes, results: page } = await runPages(rounds);
 
 const round1 = (key, value) => (typeof value === "number" && !Number.isInteger(value) ? Math.round(value * 100) / 100 : value);
 writeFileSync(
   join(here, "results.json"),
-  JSON.stringify({ date: new Date().toISOString().slice(0, 10), machine: { cpu: `${cpus()[0].model}, ${cpus().length} cores`, system: `${process.platform} ${release()}`, node: process.version, chrome }, rounds, versions, store, page }, round1, 2) + "\n"
+  JSON.stringify({ date: new Date().toISOString().slice(0, 10), machine: { cpu: `${cpus()[0].model}, ${cpus().length} cores`, system: `${process.platform} ${release()}`, node: process.version, chrome }, rounds, versions, store, page, pageBytes: bytes }, round1, 2) + "\n"
 );
 const table = (results, value) => console.table(Object.fromEntries(Object.entries(results).map(([name, tests]) => [name, Object.fromEntries(Object.entries(tests).map(([test, result]) => [test, result[value]]))])));
 table(store, "perSecond");

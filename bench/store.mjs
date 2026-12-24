@@ -32,6 +32,14 @@ const deeper = (state, version) => ({
   },
 });
 
+/** Reads every value inside, as a page that shows all of them does. */
+const readAll = (value) => {
+  if (typeof value !== "object" || value === null) return 1;
+  let n = 0;
+  for (const key of Object.keys(value)) n += readAll(value[key]);
+  return n;
+};
+
 const libraries = {
   async jods(name) {
     const { store, json, computed } = await load(name);
@@ -52,6 +60,7 @@ const libraries = {
     const value = typeof f.double === "function" ? (s) => s.double() : (s) => s.double;
     return {
       create: () => store(start()),
+      open: () => readAll(store(start())),
       write: (n) => (a.count = n),
       deep: (n) => (b.profile.prefs.nested.meta.version = n),
       batch: (n) => batch(c, () => { for (let i = 0; i < 1000; i++) c.count = n * 1000 + i; }),
@@ -70,14 +79,15 @@ const libraries = {
     };
     const [a, b, d, e] = [made(1), made(1), made(0), made(100)];
     const c = proxy(start());
-    subscribe(c, nothing); // tells once, after all writes
+    subscribe(c, nothing); // tells once, after all writes, unless you ask for "at once" as above
     const f = proxy({ count: 1 });
     const g = computed({ double: () => f.count * 2 });
     return {
       create: () => proxy(start()),
+      open: () => readAll(proxy(start())),
       write: (n) => (a.count = n),
       deep: (n) => (b.profile.prefs.nested.meta.version = n),
-      batch: (n) => { for (let i = 0; i < 1000; i++) c.count = n * 1000 + i; },
+      batch: (n) => { for (let i = 0; i < 1000; i++) c.count = n * 1000 + i; return Promise.resolve(); },
       copy: (n) => { d.count = n; return snapshot(d); },
       computed: (n) => { f.count = n; return g.double; },
       many: (n) => (e.count = n),
@@ -90,14 +100,15 @@ const libraries = {
       for (let i = 0; i < subscribers; i++) s.subscribe(nothing);
       return s;
     };
-    const [a, b, c, d, e] = [made(1), made(1), made(1), made(0), made(100)];
+    const [a, b, c, e] = [made(1), made(1), made(1), made(100)];
     return {
       create: () => createStore(start),
+      open: () => readAll(createStore(start).getState()),
       write: (n) => a.setState({ count: n }),
       deep: (n) => b.setState(deeper(b.getState(), n)),
       // It has no batch: it tells its subscriber 1,000 times.
       batch: (n) => { for (let i = 0; i < 1000; i++) c.setState({ count: n * 1000 + i }); },
-      copy: (n) => { d.setState({ count: n }); return structuredClone(d.getState()); },
+      // No copy: its state is replaced, never changed, so it is one already.
       many: (n) => e.setState({ count: n }),
     };
   },
@@ -108,15 +119,15 @@ const libraries = {
       for (let i = 0; i < subscribers; i++) s.subscribe(nothing);
       return s;
     };
-    const [a, b, c, d, e] = [made(1), made(1), made(1), made(0), made(100)];
+    const [a, b, c, e] = [made(1), made(1), made(1), made(100)];
     const f = signal(1);
     const g = computed(() => f.value * 2);
     return {
       create: () => signal(start()),
+      open: () => readAll(signal(start()).value),
       write: (n) => (a.value = { ...a.peek(), count: n }),
       deep: (n) => (b.value = { ...b.peek(), ...deeper(b.peek(), n) }),
       batch: (n) => batch(() => { for (let i = 0; i < 1000; i++) c.value = { ...c.peek(), count: n * 1000 + i }; }),
-      copy: (n) => { d.value = { ...d.peek(), count: n }; return structuredClone(d.peek()); },
       computed: (n) => { f.value = n; return g.value; },
       many: (n) => (e.value = { ...e.peek(), count: n }),
     };
@@ -126,11 +137,14 @@ const libraries = {
 let sink;
 let n = 1;
 /** Runs for about `ms`, and returns the operations per second. */
-function measure(test, ms) {
+async function measure(test, ms) {
   let count = 1;
   for (;;) {
     const from = performance.now();
-    for (let i = 0; i < count; i++) sink = test(++n);
+    for (let i = 0; i < count; i++) {
+      sink = test(++n);
+      if (sink instanceof Promise) await sink; // time to tell the subscribers
+    }
     const took = performance.now() - from;
     if (took >= ms) return (count / took) * 1000;
     count = Math.ceil(count * Math.min(10, Math.max(1.5, (ms * 1.2) / Math.max(took, 0.01))));
@@ -141,9 +155,9 @@ const kind = library.startsWith("jods") ? "jods" : library;
 const tests = await libraries[kind](library);
 const result = {};
 for (const [name, test] of Object.entries(tests)) {
-  measure(test, 60); // warm up
+  await measure(test, 60); // warm up
   await new Promise((done) => setTimeout(done, 5));
-  result[name] = median([measure(test, 60), measure(test, 60), measure(test, 60)]);
+  result[name] = median([await measure(test, 60), await measure(test, 60), await measure(test, 60)]);
 }
 if (sink === "never") console.log(sink);
 console.log(JSON.stringify(result));
