@@ -7,7 +7,7 @@ Empieza con la opción por defecto de cada fila. Pasa a la más precisa solo cua
 | Tarea | Por defecto | Más precisa | Cambia cuando |
 | --- | --- | --- | --- |
 | Mostrar una lista | `.map()` dentro de `html` | `key=${id}` en la fila | las filas se mueven, o contienen campos o componentes |
-| Tabla grande | un componente | un componente por fila | hay más de 1.000 filas y las celdas cambian varias veces por segundo |
+| Tabla grande | un componente | [un componente por fila](#rows) | hay más de 1.000 filas y las celdas cambian varias veces por segundo |
 | Formulario | `.value=${s.x}` con `@input` | campos con `name=`, leídos con `FormData` al enviar | nada más necesita el borrador mientras la persona escribe |
 | Valor derivado | `computed()` | recorrer [`json(store).list`](https://jods.run/es/api-reference.md) dentro | tiene 1.000 filas o más, y el resto del store cambia menos que la lista |
 | Varias escrituras | escrituras normales | [`batch(store, fn)`](https://jods.run/es/batch.md) | `onUpdate` o `history` están escuchando |
@@ -29,6 +29,41 @@ store.votes = { ...store.votes, [id]: store.votes[id] + 1 };
 ```
 
 Con arrays, usa `push`, `splice` e `items[i].done = true` directamente. No hace falta copiar antes, como en React.
+
+## Un componente por fila {#rows}
+
+Con `.map()`, un cambio ejecuta otra vez el código de todas las filas y escribe solo lo que es distinto. Para la mayoría de las listas está bien. Cuando cambian filas sueltas todo el tiempo, haz de cada fila su propio componente:
+
+```js
+const app = store({ todos: [{ id: 1, title: "Bury acorns", done: false }] });
+
+class TodoRow extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <input type="checkbox" .checked=${todo.done} @change=${() => (todo.done = !todo.done)} />
+      ${todo.title}
+    `;
+  }
+}
+TodoRow.define("todo-row");
+
+class TodoList extends JodsElement {
+  render() {
+    return html`${app.todos.map(
+      (todo) => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
+    )}`;
+  }
+}
+TodoList.define("todo-list");
+```
+
+Un custom element se coloca al lado del anterior por defecto, así que añade `todo-row { display: block; }` a tu CSS.
+
+Pásale a la fila el objeto mismo (`.todo=${todo}`). Un cambio en `todo.done` ahora solo renderiza esa fila.
+
+- **El precio:** con 1.000 filas, el primer render tarda cerca de un tercio más. Mira los [Benchmarks](https://jods.run/es/benchmarks.md#page)
+- **En una `<table>`** dale a la fila `display: table-row` en tu CSS, o sus celdas no quedan alineadas
 
 ## Varias escrituras en un clic ya son un solo render
 
