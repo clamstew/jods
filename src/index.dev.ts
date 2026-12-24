@@ -16,7 +16,7 @@ import {
   onUpdate as onUpdate0,
   store as store0,
 } from "./index";
-import { untracked as quietly } from "./core/store/engine";
+import { bare, untracked as quietly } from "./core/store/engine";
 
 export { diff, isComputed, json } from "./index";
 export type * from "./index";
@@ -87,7 +87,7 @@ export const onUpdate = ((target: any, callback: any) => {
   untracked(() => {
     if (typeof target === "function" && typeof callback !== "function" && !target.subscribe)
       hint("onUpdate() takes the store first: onUpdate(store, (state) => ...).");
-    else if (target?.__isProxy === true && !target.subscribe) // __isProxy: part of a store
+    else if (bare(target) !== target && !target.subscribe) // part of a store
       hint("onUpdate() got a part of a store, so it runs once and never again. Pass the store itself: onUpdate(store, ...).");
   });
   return onUpdate0(target, callback);

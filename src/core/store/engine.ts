@@ -284,8 +284,8 @@ const api = {
           if (old.every((v, i) => i % 3 < 2 || typeof v !== "object" || Object.is(v, w.l[i]))) old.length || whole(w, s, n);
           else for (const at of new Set(old.map((from, i) => i % 3 ? s : from.s || (from.x ? from : s)))) whole(w, at);
         }
-        // It takes the state, and read no key of this store itself.
-        else if (takes && w.l.every((from, i) => i % 3 || from.s !== s)) whole(w, s, n);
+        // It read no key of this store itself, and either takes the state or did not even read a computed value.
+        else if (w.l.every((from, i) => i % 3 || (from.s !== s && (takes || !from.fn)))) whole(w, s, n);
       });
     } };
     if (options?.skipInitialCall) watch(w, () => whole(w, s));

@@ -64,6 +64,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     this.commitLive();
     return [this.idx, this.ents.length, this.ents[this.idx], this.count];
   });
+  private bump = () => untracked(() => this.moved.n++);
   private count = 0; // count: entries that were made or replaced
   private index: any = computed(() => (this.seen(), this.idx));
   private before: any = computed(() => (this.seen(), !!this.ents[this.idx - 1]));
@@ -131,6 +132,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       "open",
       "places",
       "moved",
+      "bump",
       "seen",
       "count",
       "index",
@@ -222,7 +224,7 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     // What subscribers last saw: inside batch() the store itself is half way.
     this.captureCurrentState(this.lastProcessedState);
-    this.moved.n++;
+    this.bump();
   }
 
   private cancelPendingCapture(): void {
@@ -398,7 +400,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       // resume as soon as restore finishes. A delayed clear dropped the next
       // edit when it landed in the same turn as undo()/redo()/travelTo().
       this.isTimeTraveling = false;
-      this.moved.n++;
+      this.bump();
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "Time travel complete");
       }
@@ -503,7 +505,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       }
     }
 
-    this.moved.n++;
+    this.bump();
   }
 
   /**
