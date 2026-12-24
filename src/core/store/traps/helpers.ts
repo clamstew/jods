@@ -130,8 +130,8 @@ export function announce(
   held?: Set<() => void> // held: other readers, from holdReaders()
 ): void {
   // A batch also leaves STORE_GEN to its single flush (#90).
-  // bq: batchQueues; r: record, set while this store is batching.
-  if (sc.bq?.r) return queueStoreTrackersForKey(sc, key);
+  // bq: batchQueues; u: undo, set while this store is batching.
+  if (sc.bq?.u) return queueStoreTrackersForKey(sc, key);
   bumpStoreGen(sc);
   notifySubscribersForProxySet(sc, key, held);
 }

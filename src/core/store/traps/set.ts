@@ -30,8 +30,10 @@ export function setTrap<T extends StoreState>(
   if (ck.has(key) && !isComputed(value)) {
     const def: any = Reflect.get(target, prop, receiver);
     if (typeof def?.set !== "function") return false;
-    const record = sc.bq?.r; // bq: batchQueues; r: record, set while this store is batching
+    const record = sc.bq?.r; // bq: batchQueues; r: record
     if (record) record(key, raw);
+    // A batch() of jods 4.5: its frame does not record here. u: undo
+    else if (sc.bq?.u) def.set.call(receiver, raw);
     // The setter's own writes notify like any other.
     else announce(sc, key, new Set([() => def.set.call(receiver, raw)]));
     return true;

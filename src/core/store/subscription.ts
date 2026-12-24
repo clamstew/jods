@@ -49,12 +49,15 @@ export interface SubscriptionContext<T extends StoreState> {
     p: Set<() => void>;
     c: Set<() => void>;
     /**
+     * u: undo, ends keepState(). Set only while a batch of this store is open,
+     * so it also says that one is: jods/persist/local opens `bq` without a batch.
+     */
+    u?: () => boolean;
+    /**
      * r: record a write to a settable computed, for the end of the batch.
-     * Set only while a batch of this store is open, so it also says that one is:
-     * jods/persist/local opens `bq` without a batch.
+     * Missing in a batch() of jods 4.5: then the setter runs at once.
      */
     r?: (key: string, value: any) => void;
-    u?: () => boolean; // u: undo, ends keepState()
   };
   bd?: () => void; // bd: batchDetach, copies earlier state before a nested write
   sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
