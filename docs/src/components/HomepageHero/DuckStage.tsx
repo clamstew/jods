@@ -22,12 +22,17 @@ export default function DuckStage({ demo, still, ask }: Props): React.ReactEleme
     if (still || !canShowScene()) return undefined;
     let left = false;
     let stop: (() => void) | undefined;
-    const showPicture = () => setLive(false);
+    // Without its graphics card, the scene stops and the picture is back.
+    function lost() {
+      stop?.();
+      stop = undefined;
+      setLive(false);
+    }
     async function load() {
       try {
         const { startScene } = await import(/* webpackChunkName: "duck-scene" */ "./scene");
         if (left || !host.current) return;
-        stop = startScene(host.current, demo, { ask, lost: showPicture });
+        stop = startScene(host.current, demo, { ask, lost });
         setLive(true);
       } catch {
         // The picture stays, and it follows the same stores.

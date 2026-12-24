@@ -1,5 +1,4 @@
 import React, { useEffect, useState, createContext, useContext } from "react";
-import useIsBrowser from "@docusaurus/useIsBrowser";
 
 // Create a context for animation state
 export const AnimationContext = createContext({
@@ -10,68 +9,46 @@ export const AnimationContext = createContext({
 // Custom hook to use animation state
 export const useAnimationState = () => useContext(AnimationContext);
 
+const KEY = "jods-animations-paused";
+const REDUCED = "(prefers-reduced-motion: reduce)";
+
+/** What the visitor chose with the button. Older versions also saved "false" when nobody had chosen. */
+function savedChoice(): "paused" | "playing" | undefined {
+  const saved = localStorage.getItem(KEY);
+  if (saved === "true") return "paused";
+  if (saved === "playing") return "playing";
+  return undefined;
+}
+
+/** True when the visitor's system or the pause button says that nothing should move. */
+export function wantsStill(): boolean {
+  return window.matchMedia(REDUCED).matches || savedChoice() === "paused";
+}
+
 export function AnimationProvider({ children }) {
   const [isPaused, setIsPaused] = useState(false);
-  const isBrowser = useIsBrowser();
 
-  // Toggle animation state
   const toggleAnimation = () => {
-    setIsPaused((prev) => !prev);
+    // Saved before the page renders again, so wantsStill() is right from then on.
+    localStorage.setItem(KEY, isPaused ? "playing" : "true");
+    setIsPaused(!isPaused);
   };
 
-  // Apply or remove the class from the html element when paused state changes
   useEffect(() => {
-    if (!isBrowser) return;
+    document.documentElement.classList.toggle("animations-paused", isPaused);
+  }, [isPaused]);
 
-    const htmlElement = document.documentElement;
-
-    if (isPaused) {
-      htmlElement.classList.add("animations-paused");
-      // Store the preference in localStorage
-      localStorage.setItem("jods-animations-paused", "true");
-    } else {
-      htmlElement.classList.remove("animations-paused");
-      // Remove the preference from localStorage
-      localStorage.setItem("jods-animations-paused", "false");
-    }
-  }, [isPaused, isBrowser]);
-
-  // Check localStorage on initial render to restore user preference
+  // The saved choice first, then the setting of the system
   useEffect(() => {
-    if (!isBrowser) return;
-
-    const savedPreference = localStorage.getItem("jods-animations-paused");
-    if (savedPreference === "true") {
-      setIsPaused(true);
-    }
-
-    // Also respect user OS preference for reduced motion
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    );
-    if (prefersReducedMotion.matches && savedPreference !== "false") {
-      setIsPaused(true);
-    }
-
-    // Listen for changes to OS reduce motion setting
-    const handleReducedMotionChange = (e) => {
-      if (
-        e.matches &&
-        localStorage.getItem("jods-animations-paused") !== "false"
-      ) {
-        setIsPaused(true);
-      }
+    const query = window.matchMedia(REDUCED);
+    const update = () => {
+      const choice = savedChoice();
+      if (choice === "paused" || (query.matches && !choice)) setIsPaused(true);
     };
-
-    prefersReducedMotion.addEventListener("change", handleReducedMotionChange);
-
-    return () => {
-      prefersReducedMotion.removeEventListener(
-        "change",
-        handleReducedMotionChange
-      );
-    };
-  }, [isBrowser]);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   return (
     <AnimationContext.Provider value={{ isPaused, toggleAnimation }}>

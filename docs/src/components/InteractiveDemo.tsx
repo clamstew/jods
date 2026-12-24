@@ -52,8 +52,13 @@ function useJodsState(jodsStore) {
   const [updatedField, setUpdatedField] = useState(null);
 
   useEffect(() => {
-    // Subscribe to store changes
+    // onUpdate calls back once right away. That is not a change.
+    let first = true;
     const unsubscribe = onUpdate(jodsStore, () => {
+      if (first) {
+        first = false;
+        return;
+      }
       setState({ ...json(jodsStore) });
       setHasUpdated(true);
       // Reset the update indicator after a short delay

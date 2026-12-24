@@ -136,7 +136,7 @@ function followPointer(host: HTMLElement, camera: PerspectiveCamera, targets: { 
     start = event;
   }
   function up(event: PointerEvent) {
-    const tapped = start && Math.abs(event.clientX - start.clientX) < 6 && event.type === "pointerup";
+    const tapped = start && Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) < 6 && event.type === "pointerup";
     start = undefined;
     state.turn.goal = 0;
     if (!tapped) return;

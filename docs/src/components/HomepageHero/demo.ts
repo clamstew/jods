@@ -78,7 +78,7 @@ export function createDemo() {
     screen.typed = line.code.slice(0, length);
     if (length < line.code.length) {
       // Type faster when more clicks are waiting.
-      const step = queue.length ? 4 : 1;
+      const step = instant ? line.code.length : queue.length ? 4 : 1;
       typing = setTimeout(() => type(line, length + step), 24);
       return;
     }
@@ -105,16 +105,16 @@ export function createDemo() {
       queue.push(request);
       if (!typing) next();
     },
-    /** `idle` hears the last line once the duck has caught up. */
-    start(options: { instant: boolean; idle: (code: string) => void }) {
+    /** `idle` hears the last line once the duck has caught up. A running line goes on. */
+    set(options: { instant: boolean; idle: (code: string) => void }) {
       instant = options.instant;
       onIdle = options.idle;
-      return () => {
-        clearTimeout(typing);
-        clearTimeout(quiet);
-        typing = undefined;
-        queue.length = 0;
-      };
+    },
+    stop() {
+      clearTimeout(typing);
+      clearTimeout(quiet);
+      typing = undefined;
+      queue.length = 0;
     },
   };
 }

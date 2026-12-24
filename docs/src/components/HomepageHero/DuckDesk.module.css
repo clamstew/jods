@@ -158,6 +158,11 @@
   }
 }
 
+/* Paused halfway, the yellow would stay. */
+:global(html.animations-paused) .now span {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .now span {
     animation: none;

@@ -493,7 +493,7 @@
     "description": "Horizontal scroll hint on mobile"
   },
   "footer.animation.play": {
-    "message": "Play animations",
+    "message": "Relancer les animations",
     "description": "Accessible label for the play button"
   },
   "footer.animation.pause": {

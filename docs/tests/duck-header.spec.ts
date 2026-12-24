@@ -3,19 +3,27 @@ import { expect, test, type Page } from "@playwright/test";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const line = (page: Page) => page.getByTestId("duck-line");
 const objects = (page: Page) => page.getByTestId("duck-objects");
+const pause = (page: Page) => page.getByRole("button", { name: /^(Pause|Play) animations$/ });
+const status = (page: Page) => page.getByTestId("jods-hero-section").getByRole("status");
 const stage = (page: Page) => page.locator("[data-scene]");
 
 /** `webgl` false: no 3D at all. True: 3D, also on a machine without a graphics card. */
-async function openHome(page: Page, webgl = false) {
+async function openHome(page: Page, webgl = false, card = "Apple GPU") {
   // Fonts come from another site, which the tests do not need.
   await page.route(/^https:/, (route) => route.abort());
-  await page.addInitScript((on) => {
+  await page.addInitScript(([on, card]) => {
     const original = HTMLCanvasElement.prototype.getContext as (type: string, options?: object) => unknown;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
       if (!on && type.startsWith("webgl")) return null;
-      return original.call(this, type, options && { ...options, failIfMajorPerformanceCaveat: false });
+      return original.call(this, type, options);
     } as typeof HTMLCanvasElement.prototype.getContext;
-  }, webgl);
+    // The machine that runs the tests draws in software, which the page refuses by name.
+    const parameter = WebGL2RenderingContext.prototype.getParameter;
+    const UNMASKED_RENDERER = 0x9246;
+    WebGL2RenderingContext.prototype.getParameter = function (key) {
+      return on && key === UNMASKED_RENDERER ? card : parameter.call(this, key);
+    };
+  }, [webgl, card] as const);
   await page.goto("/");
   // The buttons are in the HTML, but a click counts only from here on.
   await page.locator("html[data-has-hydrated=true]").waitFor();
@@ -75,4 +83,91 @@ test("reduced motion keeps the picture and runs a line at once", async ({ page }
   await button(page, "Hood off").click();
   await expect(line(page)).toContainText("duck.hood = false;", { timeout: 300 });
   await expect(stage(page)).toHaveAttribute("data-scene", "flat");
+});
+
+for (const setting of ["reduced motion", "a saved pause"]) {
+  test(`${setting}: no 3D is loaded, also after navigation in the site`, async ({ page }) => {
+    const scripts: string[] = [];
+    page.on("request", (request) => scripts.push(request.url()));
+    if (setting === "reduced motion") await page.emulateMedia({ reducedMotion: "reduce" });
+    else await page.addInitScript(() => localStorage.setItem("jods-animations-paused", "true"));
+    await openHome(page, true);
+    await page.getByRole("link", { name: "Blog", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/blog$/);
+    await page.goBack();
+    await expect(stage(page)).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(stage(page)).toHaveAttribute("data-scene", "flat");
+    expect(scripts.filter((url) => url.includes("duck-scene"))).toEqual([]);
+  });
+}
+
+test("a browser that draws in software keeps the picture", async ({ page }) => {
+  await openHome(page, true, "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0)), SwiftShader driver)");
+  await page.waitForTimeout(1500);
+  await expect(stage(page)).toHaveAttribute("data-scene", "flat");
+});
+
+test("a screen reader hears only the lines the visitor asked for", async ({ page }) => {
+  await openHome(page);
+  await expect(objects(page)).toContainText("acorns: 3");
+  await expect(status(page)).toHaveText("");
+  await button(page, "Hood off").click();
+  await expect(status(page)).toContainText("duck.hood = false;");
+});
+
+test("pausing halfway loses no request and leaves no bubble", async ({ page }) => {
+  await openHome(page);
+  await expect(objects(page)).toContainText("acorns: 3");
+  for (let i = 0; i < 3; i++) await button(page, "Feed Pip").click();
+  await button(page, "Hood off").click();
+  await pause(page).evaluate((element: HTMLElement) => element.click());
+  await expect(objects(page)).toContainText("acorns: 0");
+  await expect(objects(page)).toContainText("hood: false");
+  await expect(stage(page).locator("p")).toHaveCount(0, { timeout: 6000 });
+});
+
+test("the pause choice survives a reload, and the button says what it does", async ({ page }) => {
+  await openHome(page);
+  await expect(pause(page)).toHaveAccessibleName("Pause animations");
+  await pause(page).click();
+  await expect(pause(page)).toHaveAccessibleName("Play animations");
+  await page.reload();
+  await expect(pause(page)).toHaveAccessibleName("Play animations");
+  await pause(page).click();
+  await page.reload();
+  await page.locator("html[data-has-hydrated=true]").waitFor();
+  await expect(pause(page)).toHaveAccessibleName("Pause animations");
+});
+
+test("on a phone the duck waits until its line can be seen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await openHome(page);
+  await page.waitForTimeout(3500);
+  await expect(objects(page)).toContainText("acorns: 2");
+  await line(page).scrollIntoViewIfNeeded();
+  await expect(objects(page)).toContainText("acorns: 3");
+});
+
+test("3D: a tap feeds Pip, a drag does not, and a lost graphics card brings the picture back", async ({ page }) => {
+  test.slow();
+  await openHome(page, true);
+  await expect(stage(page)).toHaveAttribute("data-scene", "3d", { timeout: 20000 });
+  await expect(objects(page)).toContainText("acorns: 3", { timeout: 20000 });
+  const canvas = page.locator("[data-scene] canvas");
+  const box = (await canvas.boundingBox())!;
+  const pip = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.6 };
+  await page.mouse.move(pip.x, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(pip.x, pip.y, { steps: 3 });
+  await page.mouse.up();
+  await page.waitForTimeout(3000);
+  await expect(objects(page)).toContainText("acorns: 3");
+  await page.mouse.click(pip.x, pip.y);
+  await expect(objects(page)).toContainText("acorns: 4", { timeout: 20000 });
+  await canvas.evaluate((element: HTMLCanvasElement) =>
+    element.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext()
+  );
+  await expect(stage(page)).toHaveAttribute("data-scene", "flat");
+  await expect(canvas).toHaveCount(0);
 });
