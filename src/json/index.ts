@@ -18,9 +18,12 @@ type Ctx = { // Ctx: store subscription context
 type Path = (string | number)[]; // Path: computed slot path
 type Paths = Path[] & { // Paths: computedPaths of one build
   own?: Ctx; // own: the store that json() reads
+  homes?: WeakMap<object, string>; // homes: the root key each object was found under
+  key?: string; // key: root key that is read now
+  shared?: boolean; // shared: something was found under two root keys
   others?: Map<object, any>; // others: copies of other stores inside, and of their parts
 };
-type Snap = { gen: number; snap: any; cp?: Paths }; // Snap: cached json() snapshot; cp: computedPaths
+type Snap = { gen: number; snap: any; cp?: Paths; homes?: Paths["homes"]; shared?: boolean }; // Snap: cached json() snapshot; cp: computedPaths
 
 const storeSnapshots = new WeakMap<object, Snap>();
 const lastRaws = new WeakMap<object, Map<string, any>>();
@@ -45,6 +48,14 @@ const isOther = (obj: any, cp?: Paths): boolean => {
   return own && cp && (own !== cp.own || obj[STORE_CTX]);
 };
 
+/** Note where `obj` is. A write through one place marks only that root key. */
+function note(obj: any, cp: Paths): void {
+  obj = obj.__raw || obj; // __raw: raw nested value
+  const home = cp.homes!.get(obj);
+  if (home === undefined) cp.homes!.set(obj, cp.key!);
+  else if (home !== cp.key) cp.shared = true;
+}
+
 /**
  * True when `prev` is still an exact snapshot of `obj`. Nothing is allocated.
  * Computed values, very deep (maybe cyclic) data and an empty budget answer
@@ -54,6 +65,7 @@ function same(obj: any, prev: any, depth: number, cp?: Paths): boolean {
   // Without `cp`, both are snapshots.
   if (obj === null || typeof obj !== "object" || (!cp && obj === prev)) return Object.is(obj, prev) && !isComputed(obj);
   if (!prev || typeof prev !== "object" || isOther(obj, cp) || --left < 0) return false;
+  if (cp) note(obj, cp);
   if (depth > 199) return !!(left = 0);
   if (Array.isArray(obj)) {
     let i = obj.length;
@@ -90,6 +102,7 @@ function deepClone(
     obj = obj[STORE_CTX]?.proxy || obj; // a store read through two others is two proxies
   }
   if (vis.has(obj)) return vis.get(obj);
+  if (cp && vis !== cp.others) note(obj, cp);
   const arr = Array.isArray(obj);
   const out: any = arr ? [] : {}; // out: cloned object
   vis.set(obj, out);
@@ -158,6 +171,7 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
       } else {
         const old = prev?.[key]; // old: last snapshot of this root key
         left = 1e6;
+        cp.key = key;
         next[key] =
           old && same(raw, old, 0, cp)
             ? old
@@ -208,9 +222,19 @@ export function json<T extends StoreState>(
     const cp: Paths = []; // cp: computedPaths
     cp.own = ctx;
     // Another store inside: no cache can be trusted, so read everything.
-    if (cached?.gen === -1) ctx[STORE_NESTED] = true;
+    if (cached?.gen === -1 || cached?.shared) ctx[STORE_NESTED] = true;
     const old = cached?.snap;
+    const all = !cached || ctx[STORE_NESTED] === true;
+    cp.homes = all ? new WeakMap() : cached!.homes;
     let snap = buildStoreSnapshot(ctx, old, cached?.cp, cp);
+    // A row under two root keys: a write marked only one of them, so read all.
+    if (cp.shared && !all) {
+      ctx[STORE_NESTED] = true;
+      cp.length = 0;
+      cp.others = cp.shared = undefined;
+      cp.homes = new WeakMap();
+      snap = buildStoreSnapshot(ctx, old, cached!.cp, cp);
+    }
     left = 1e6;
     if (
       cp.others &&
@@ -219,7 +243,7 @@ export function json<T extends StoreState>(
     )
       snap = old;
     // A copy of `cp`, so that it keeps no other store alive.
-    storeSnapshots.set(storeRef, { gen: cp.others ? -1 : gen, snap, cp: [...cp] });
+    storeSnapshots.set(storeRef, { gen: cp.others ? -1 : gen, snap, cp: [...cp], homes: cp.homes, shared: cp.shared });
     return snap as T;
   }
 
