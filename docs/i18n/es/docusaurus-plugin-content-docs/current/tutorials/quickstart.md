@@ -3,9 +3,13 @@ title: Inicio rápido - Contador de bellotas
 description: Construye un contador reactivo de bellotas con store, JodsElement, jods/html y computed en 5-10 minutos
 ---
 
+import AcornJar from "@site/src/components/AcornJar";
+
 # ⚡ Inicio rápido - Contador de bellotas (5-10 min)
 
-Construye un pequeño contador de ardilla con jods. Crearás un store, un Web Component y una línea de estado calculada.
+Esto es lo que vas a construir. Aquí ya funciona, así que llena el tarro:
+
+<AcornJar />
 
 **Ejemplo ejecutable:** [`examples/tutorials/acorn-counter`](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter) · [Abrir en StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/acorn-counter)
 
@@ -59,15 +63,19 @@ export const acorns = store({
 });
 
 export const status = computed(() =>
-  acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
+  acorns.count === acorns.goal
+    ? "Full jar!"
+    : "Keep going"
 );
 
 export function addAcorn() {
-  acorns.count += 1;
+  if (acorns.count < acorns.goal) {
+    acorns.count++;
+  }
 }
 
 export function removeAcorn() {
-  if (acorns.count > 0) acorns.count -= 1;
+  if (acorns.count > 0) acorns.count--;
 }
 
 export function resetAcorns() {
@@ -97,17 +105,21 @@ import {
 
 class AcornCounter extends JodsElement {
   render() {
+    const { count, goal } = acorns;
     return html`
-      <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
+      <p class="jar" aria-hidden="true">
+        ${"🌰".repeat(count)}
+      </p>
+      <p class="count">${count} / ${goal}</p>
       <p class="status">${status()}</p>
       <div class="row">
-        <button type="button" @click=${() => removeAcorn()}>Remove</button>
-        <button type="button" @click=${() => addAcorn()}>Add</button>
-        <button
-          type="button"
-          class="secondary"
-          @click=${() => resetAcorns()}
-        >
+        <button @click=${removeAcorn}>
+          Remove
+        </button>
+        <button @click=${addAcorn}>
+          Add
+        </button>
+        <button @click=${resetAcorns}>
           Reset
         </button>
       </div>

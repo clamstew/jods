@@ -1,0 +1,62 @@
+.box {
+  /* The height of the counter, so that the page does not move when it loads. */
+  min-height: 19.1rem;
+  max-width: 24rem;
+  margin: 0 auto 1.5rem;
+  padding: 1.5rem 1rem;
+  border: 2px solid var(--outline);
+  border-radius: 20px;
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.box p {
+  margin: 0;
+}
+
+.box :global(.jar) {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  width: 12rem;
+  height: 6.5rem;
+  margin: 0 auto 1rem;
+  padding: 0.5rem;
+  border: 3px solid var(--outline);
+  border-top-width: 0.6rem;
+  border-radius: 0.5rem 0.5rem 1.75rem 1.75rem;
+  background: var(--surface);
+  font-size: 1.6rem;
+  line-height: 1.25;
+  text-align: left;
+  word-break: break-all;
+}
+
+.box :global(.count) {
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.box :global(.status) {
+  margin-bottom: 1rem;
+}
+
+.box :global(.row) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.box button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--outline);
+  border-radius: var(--btn-radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

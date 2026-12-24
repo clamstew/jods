@@ -3,9 +3,13 @@ title: Quickstart - Acorn Counter
 description: Build a reactive acorn counter with store, JodsElement, jods/html, and computed in 5-10 minutes
 ---
 
+import AcornJar from "@site/src/components/AcornJar";
+
 # ⚡ Quickstart - Acorn Counter (5-10 min)
 
-Build a tiny squirrel counter with jods. You will create a store, a Web Component, and a computed status line.
+This is what you will build. It is running here, so fill the jar:
+
+<AcornJar />
 
 **Runnable example:** [`examples/tutorials/acorn-counter`](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter) · [Open in StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/acorn-counter)
 
@@ -59,15 +63,19 @@ export const acorns = store({
 });
 
 export const status = computed(() =>
-  acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
+  acorns.count === acorns.goal
+    ? "Full jar!"
+    : "Keep going"
 );
 
 export function addAcorn() {
-  acorns.count += 1;
+  if (acorns.count < acorns.goal) {
+    acorns.count++;
+  }
 }
 
 export function removeAcorn() {
-  if (acorns.count > 0) acorns.count -= 1;
+  if (acorns.count > 0) acorns.count--;
 }
 
 export function resetAcorns() {
@@ -97,17 +105,21 @@ import {
 
 class AcornCounter extends JodsElement {
   render() {
+    const { count, goal } = acorns;
     return html`
-      <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
+      <p class="jar" aria-hidden="true">
+        ${"🌰".repeat(count)}
+      </p>
+      <p class="count">${count} / ${goal}</p>
       <p class="status">${status()}</p>
       <div class="row">
-        <button type="button" @click=${() => removeAcorn()}>Remove</button>
-        <button type="button" @click=${() => addAcorn()}>Add</button>
-        <button
-          type="button"
-          class="secondary"
-          @click=${() => resetAcorns()}
-        >
+        <button @click=${removeAcorn}>
+          Remove
+        </button>
+        <button @click=${addAcorn}>
+          Add
+        </button>
+        <button @click=${resetAcorns}>
           Reset
         </button>
       </div>

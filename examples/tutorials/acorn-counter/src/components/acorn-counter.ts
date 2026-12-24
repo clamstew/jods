@@ -11,17 +11,21 @@ import {
 
 class AcornCounter extends JodsElement {
   render() {
+    const { count, goal } = acorns;
     return html`
-      <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
+      <p class="jar" aria-hidden="true">
+        ${"🌰".repeat(count)}
+      </p>
+      <p class="count">${count} / ${goal}</p>
       <p class="status">${status()}</p>
       <div class="row">
-        <button type="button" @click=${() => removeAcorn()}>Remove</button>
-        <button type="button" @click=${() => addAcorn()}>Add</button>
-        <button
-          type="button"
-          class="secondary"
-          @click=${() => resetAcorns()}
-        >
+        <button @click=${removeAcorn}>
+          Remove
+        </button>
+        <button @click=${addAcorn}>
+          Add
+        </button>
+        <button @click=${resetAcorns}>
           Reset
         </button>
       </div>

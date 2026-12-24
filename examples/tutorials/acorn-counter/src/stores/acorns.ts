@@ -7,15 +7,19 @@ export const acorns = store({
 });
 
 export const status = computed(() =>
-  acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
+  acorns.count === acorns.goal
+    ? "Full jar!"
+    : "Keep going"
 );
 
 export function addAcorn() {
-  acorns.count += 1;
+  if (acorns.count < acorns.goal) {
+    acorns.count++;
+  }
 }
 
 export function removeAcorn() {
-  if (acorns.count > 0) acorns.count -= 1;
+  if (acorns.count > 0) acorns.count--;
 }
 
 export function resetAcorns() {
