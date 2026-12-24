@@ -757,7 +757,7 @@ Règles à fort signal. Sûres à citer dans `llms.txt` / `llms-full.txt`.
 - Lisez les stores jods dans `render()`. `JodsElement` suit automatiquement ces lectures et repeint au changement. Les `store = myStore` / `stores` explicites restent pris en charge.
 - `render()` peut renvoyer `h(...)` ou un `Node[]`. `undefined` conserve un rendu impératif. Gardez les inputs focalisés dans `build(root)` ou utilisez `jods/html`.
 - Construisez le DOM une fois dans `build(root)`. Mettez à jour dans `render()`.
-- Préférez `MyEl.define(tag)` après le corps de la classe. Notes complètes sur l'ordre de définition : [Idiomes partagés](https://jods.run/fr/guides/web-components.md#shared-idioms).
+- Préférez `MyEl.define(tag)` après le corps de la classe. Notes complètes sur l'ordre de définition : [Idiomes partagés](https://jods.run/fr/guides/web-components-reference.md#shared-idioms).
 - Ce tutoriel préfère `jods/h`. Utilisez `jods/html` lorsque vous voulez du HTML étiqueté. `jods/element` brut convient pour les petits nœuds. Tailles : [Quand utiliser quoi](https://jods.run/fr/guides/web-components.md#when-to-use-which).
 - Les `static props` primitives sont des attributs observés. Les props ne se reflètent pas vers les attributs par défaut.
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas en place.

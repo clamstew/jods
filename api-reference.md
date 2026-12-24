@@ -654,7 +654,7 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | `static define(tag)` | Prefer after the class body. Registers the subclass tag and returns the constructor. No-ops if the tag is already registered or `customElements` is missing (HMR / SSR safe). For `static { this.define(tag); }`, place it below `static props` and `static shadow`; development warns if reversed (**0 B** in production). |
 | `define(name, Class)` | `customElements.define` that no-ops if already registered |
 
-Development also warns when an open `shadowRoot` exists without `static shadow = true` (Light DOM `render()` while Declarative Shadow DOM hides it). Production strips that warning. Full hydrate behavior: [Static-first hydrate](/guides/web-components#static-hydrate).
+Development also warns when an open `shadowRoot` exists without `static shadow = true` (Light DOM `render()` while Declarative Shadow DOM hides it). Production strips that warning. Full hydrate behavior: [Static-first hydrate](/guides/web-components-reference#static-hydrate).
 
 `static props` example:
 

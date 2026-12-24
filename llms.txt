@@ -60,7 +60,8 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - [Framework Integrations Guide](https://jods.run/guides/framework-integrations.md): This guide documents how jods integrates with popular frontend frameworks and provides best practices for using these integrations.
 - [Which Tool When](https://jods.run/guides/performance-best-practices.md): One readable default for each job, and the point where a sharper tool pays off
 - [What Happens When You Write](https://jods.run/guides/state-update-flow.md): From an assignment to an updated page, in one page
-- [Using jods with Web Components](https://jods.run/guides/web-components.md): Plain custom elements with a jods store. Zero helper, JodsElement, or shadow
+- [Web Components reference](https://jods.run/guides/web-components-reference.md): Rules, details and edge cases of jods/element, jods/html and jods/h
+- [Web Components](https://jods.run/guides/web-components.md): Build components with a jods store and no framework
 - [API Reference](https://jods.run/remix/api-reference.md): Complete API documentation for jods/remix
 - [Common Patterns](https://jods.run/remix/common-patterns.md): Best practices and common patterns for using jods with Remix
 - [Remix Integration Overview](https://jods.run/remix.md): Complete guide to using jods with Remix

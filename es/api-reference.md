@@ -601,7 +601,7 @@ Prefiere `XCounter.define("x-counter")` después del cuerpo de la clase (cero ri
 | `static define(tag)` | Prefiere después del cuerpo de la clase. Registra la etiqueta de la subclase y devuelve el constructor. No hace nada si la etiqueta ya está registrada o si falta `customElements` (seguro para HMR / SSR). Para `static { this.define(tag); }`, colócalo debajo de `static props` y `static shadow`; en desarrollo se advierte si se invierte (**0 B** en producción). |
 | `define(name, Class)` | `customElements.define` que no hace nada si ya está registrado |
 
-En desarrollo también se advierte cuando existe un `shadowRoot` abierto sin `static shadow = true` (`render()` en Light DOM mientras el Shadow DOM declarativo lo oculta). Producción elimina esa advertencia. Comportamiento completo de hidratación: [Hidratación static-first](/guides/web-components#static-hydrate).
+En desarrollo también se advierte cuando existe un `shadowRoot` abierto sin `static shadow = true` (`render()` en Light DOM mientras el Shadow DOM declarativo lo oculta). Producción elimina esa advertencia. Comportamiento completo de hidratación: [Hidratación static-first](/guides/web-components-reference#static-hydrate).
 
 Ejemplo de `static props`:
 

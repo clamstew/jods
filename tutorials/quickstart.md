@@ -117,13 +117,13 @@ class AcornCounter extends JodsElement {
 AcornCounter.define("acorn-counter");
 ```
 
-Idioms in this file (full detail in the [Web Components guide](https://jods.run/guides/web-components.md#shared-idioms)):
+Idioms in this file (full detail in the [Web Components guide](https://jods.run/guides/web-components-reference.md#shared-idioms)):
 
 - One `JodsElement` class per file; reading `acorns` in `render()` auto-tracks that store
 - Prefer `AcornCounter.define(tag)` after the class body; keep the `html` template at one call site
 
 :::tip 🪶 Smaller bundle swap
-Want the smallest possible markup helper? Swap `jods/html` for `jods/h`. Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](https://jods.run/guides/web-components.md#jodsh-hyperscript-401-b-gzip) and [When to use which](https://jods.run/guides/web-components.md#when-to-use-which) for sizes.
+Want the smallest possible markup helper? Swap `jods/html` for `jods/h`. Coding agents often pick `jods/h` when every byte counts. See the [Web Components guide](https://jods.run/guides/web-components-reference.md#h) and [When to use which](https://jods.run/guides/web-components.md#when-to-use-which) for sizes.
 :::
 
 :::note 🛠️ No-build HTML
