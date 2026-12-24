@@ -15,42 +15,51 @@ export type SizeEntry = {
   files: string[];
 };
 
-/** CI size-limit gzip figures for jods@4.0.0 (esbuild minify + gzip of one import). */
+type Sizes = { version: string; entries: Record<string, number> };
+
+/** Measured sizes. The build copies this file next to the compiled code. */
+function readSizes(): Sizes {
+  const places = ["./sizes.json", "../../../bench/sizes.json"].map(
+    (place) => new URL(place, import.meta.url)
+  );
+  const file = places.find((place) => existsSync(place));
+  if (!file) throw new Error("sizes.json is missing. Build packages/mcp again.");
+  return JSON.parse(readFileSync(file, "utf8")) as Sizes;
+}
+
+const { version: SIZES_VERSION, entries: SIZES } = readSizes();
+
+const sizeOf = (bytes: number) => ({ bytes, formatted: formatBytes(bytes) });
+
+/** Gzip size of each whole entry, as size-limit measures it (esbuild minify + gzip). */
 export const SIZE_LIMIT_REFERENCE = {
-  version: "4.0.0",
+  version: SIZES_VERSION,
   method:
     "size-limit: esbuild minify and gzip of a production import from the published entry",
   entries: {
+    ...Object.fromEntries(
+      SUBPATHS.filter((subpath) => subpath !== "jods").map((subpath) => [
+        subpath,
+        sizeOf(SIZES[subpath]),
+      ])
+    ),
     jods: {
-      storeBytes: 4953,
-      storeFormatted: formatBytes(4953),
-      fullMainBytes: 6704,
-      fullMainFormatted: formatBytes(6704),
+      storeBytes: SIZES.store,
+      storeFormatted: formatBytes(SIZES.store),
+      fullMainBytes: SIZES.jods,
+      fullMainFormatted: formatBytes(SIZES.jods),
     },
-    "jods/history": { bytes: 3358, formatted: formatBytes(3358) },
-    "jods/persist": { bytes: 4500, formatted: formatBytes(4500) },
-    "jods/persist/adapters": { bytes: 1520, formatted: formatBytes(1520) },
-    "jods/persist/local": { bytes: 747, formatted: formatBytes(747) },
-    "jods/persist/session": { bytes: 747, formatted: formatBytes(747) },
-    "jods/persist/indexeddb": { bytes: 1098, formatted: formatBytes(1098) },
-    "jods/sync": { bytes: 5283, formatted: formatBytes(5283) },
-    "jods/stream": { bytes: 3282, formatted: formatBytes(3282) },
-    "jods/element": { bytes: 1994, formatted: formatBytes(1994) },
-    "jods/react": { bytes: 10201, formatted: formatBytes(10201) },
-    "jods/preact": { bytes: 9924, formatted: formatBytes(9924) },
-    "jods/react-router": { bytes: 12947, formatted: formatBytes(12947) },
-    "jods/remix": { bytes: 12920, formatted: formatBytes(12920) },
-    "jods/zod": { bytes: 100, formatted: formatBytes(100) },
-    "jods/h": { bytes: 398, formatted: formatBytes(398) },
-    "jods/html": { bytes: 3098, formatted: formatBytes(3098) },
-    "jods/list": { bytes: 554, formatted: formatBytes(554) },
-    "jods/batch": { bytes: 1729, formatted: formatBytes(1729) },
-    "jods/i18n": { bytes: 624, formatted: formatBytes(624) },
+  } as Record<string, ReturnType<typeof sizeOf>> & {
+    jods: {
+      storeBytes: number;
+      storeFormatted: string;
+      fullMainBytes: number;
+      fullMainFormatted: string;
+    };
   },
-} as const;
+};
 
-const UNBUNDLED_NOTE =
-  "totalBytes is zlib.gzipSync of each published dist file, including local ESM chunks. These are unbundled chunk estimates: files are not minified into one production import, and gzip is applied per file. size-limit tree-shakes and minifies, so `{ store }` is 4.95 kB and the full main entry is 6.70 kB. The unbundled jods main entry is larger (about 12.00 kB) because unused exports and separate chunks remain. Use sizeLimit for production bundle comparisons.";
+const UNBUNDLED_NOTE = `totalBytes is zlib.gzipSync of each published dist file, including local ESM chunks. These are unbundled chunk estimates: files are not minified into one production import, and gzip is applied per file. size-limit tree-shakes and minifies, so \`{ store }\` is ${SIZE_LIMIT_REFERENCE.entries.jods.storeFormatted} and the full main entry is ${SIZE_LIMIT_REFERENCE.entries.jods.fullMainFormatted}. The unbundled main entry is larger because unused exports and separate chunks remain. Use sizeLimit for production bundle comparisons.`;
 
 function collectLocalFiles(entry: string, seen = new Set<string>()): string[] {
   const abs = normalize(entry);
@@ -97,10 +106,7 @@ function sizeLimitFor(subpaths: string[]) {
   const entries: Record<string, unknown> = {};
   for (const subpath of subpaths) {
     if (subpath in SIZE_LIMIT_REFERENCE.entries) {
-      entries[subpath] =
-        SIZE_LIMIT_REFERENCE.entries[
-          subpath as keyof typeof SIZE_LIMIT_REFERENCE.entries
-        ];
+      entries[subpath] = SIZE_LIMIT_REFERENCE.entries[subpath];
     }
   }
   return {

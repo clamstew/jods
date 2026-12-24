@@ -60,10 +60,12 @@ batch(form, () => {
 `history(store)` enregistre chaque écriture : taper "hello" crée cinq étapes. Avec `throttleMs`, il en crée une.
 
 ```js
-const undo = history(note, { throttleMs: 300 });
+const noteHistory = history(note, {
+  throttleMs: 300,
+});
 ```
 
-Appelez `undo.flush()` quand un champ perd le focus pour terminer l'étape à ce moment-là.
+Appelez `noteHistory.flush()` quand un champ perd le focus pour terminer l'étape à ce moment-là.
 
 ## N'appelez pas `json(store)` dans `render()`
 
