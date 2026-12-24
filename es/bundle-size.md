@@ -19,7 +19,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/batch` | `jods/batch` | 1.73 kB | - |
 | `jods/element` | `jods/element` | 1.99 kB | - |
 | `jods/h` | `jods/h` | 398 B | - |
-| `jods/html` | `jods/html` | 3.10 kB | - |
+| `jods/html` | `jods/html` | 3.12 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/i18n` | `jods/i18n` | 624 B | - |
 | `jods/history` | `jods/history` | 3.36 kB | - |
@@ -37,7 +37,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/react-router` | `jods/react-router` | 12.95 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, y `jods/persist/indexeddb` ≤ **1.2 kB**.
+`jods/zod` y `jods/remix` se miden con el mismo método size-limit que las entradas de CI (hoy no están en `.size-limit.json`). CI aplica los presupuestos `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.2 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, y `jods/persist/indexeddb` ≤ **1.2 kB**.
 :::
 
 ## 🧩 Combinar módulos
@@ -59,11 +59,11 @@ import { store } from "jods";
 import { define } from "jods/element";
 // elige un helper de markup solo si lo necesitas:
 // import { h } from "jods/h";       // +398 B
-// import { html } from "jods/html"; // +3.10 kB
+// import { html } from "jods/html"; // +3.12 kB
 // import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Store núcleo + **1.99 kB** para `jods/element`. Añade `jods/h` (**398 B**) para hyperscript o `jods/html` (**3.10 kB**) para tagged templates. Añade `jods/list` (**554 B**) para filas con clave.
+Store núcleo + **1.99 kB** para `jods/element`. Añade `jods/h` (**398 B**) para hyperscript o `jods/html` (**3.12 kB**) para tagged templates. Añade `jods/list` (**554 B**) para filas con clave.
 
 `JodsElement.render()` puede devolver un resultado `html\`...\``, o un `Node` / `Node[]` de `h(...)`. El elemento monta `html` a través de `Symbol.for("jods.render")` y monta nodos con `replaceChildren`. Importar `jods/element` no arrastra `jods/html` ni `jods/list`.
 

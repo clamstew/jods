@@ -81,7 +81,7 @@ html`<ul>
 
 - **Identité du point d'appel.** L'analyse est mise en cache sur l'objet `TemplateStringsArray`. Gardez le template à un seul point d'appel. Voir [Idiomes partagés](#shared-idioms).
 - **Listes sans clé.** Les tableaux enfants sans `key` déplacent le contenu par index. Ajoutez `key=${id}` lorsque les lignes doivent garder leur identité lors d'un réordonnancement.
-- **Focus sur les lignes déplacées.** Les réordonnancements utilisent `moveBefore()` si le navigateur le propose, ce qui conserve le focus. Les autres navigateurs utilisent `insertBefore()`, et un input qui a le focus dans une ligne déplacée le perd (sa valeur reste). `reconcileList` restaure le focus lui-même.
+- **Lignes déplacées.** La ligne qui a le focus le garde, avec son curseur. Les navigateurs qui ont `moveBefore()` la déplacent sans perdre le focus. Dans les autres, comme Safari, cette ligne reste en place et les autres se déplacent autour d'elle. Là, les composants des lignes déplacées se déconnectent puis se reconnectent, et un `<iframe>` est rechargé.
 - **Éléments à texte brut.** Les trous à l'intérieur de `<textarea>`, `<style>`, `<title>` et `<script>` ne sont pas fiables. Ces éléments traitent le markup comme du texte. Définissez plutôt `.value` / `textContent`.
 - **Contenu de `<template>`.** Les trous à l'intérieur d'un élément `<template>` imbriqué ne sont pas parcourus.
 - **Marqueurs de commentaire.** Les trous d'enfant laissent des marqueurs de commentaire avec nonce dans le DOM vivant (`innerHTML` les affichera). Les marqueurs internes de commentaire et d'attribut utilisent un nonce par chargement, afin que des commentaires statiques tels que `<!--j#0-->` n'entrent pas en collision.

@@ -7309,7 +7309,7 @@ html`<ul>
 
 - **Call-site identity.** Parsing is cached on the `TemplateStringsArray` object. Keep the template at one call site. See [Shared idioms](#shared-idioms).
 - **Unkeyed lists.** Child arrays without `key` move content by index. Add `key=${id}` when rows must keep identity across reorder.
-- **Focus on moved rows.** Reorders use `moveBefore()` where the browser has it, which keeps focus in the row that moves. Other browsers fall back to `insertBefore()`, and a focused input inside a moved row loses focus (its value stays). `reconcileList` restores focus itself.
+- **Moved rows.** The row that has the focus keeps it, with its caret. Browsers with `moveBefore()` move it without losing the focus. In others, such as Safari, that row stays and the others move around it. There, components in the rows that move disconnect and connect again, and an `<iframe>` loads again.
 - **Raw-text elements.** Holes inside `<textarea>`, `<style>`, `<title>`, and `<script>` are not reliable. Those elements treat markup as text. Set `.value` / `textContent` instead.
 - **`<template>` content.** Holes inside a nested `<template>` element are not walked.
 - **Comment markers.** Child holes leave nonce comment markers in the live DOM (`innerHTML` will show them). Internal comment and attribute markers use a per-load nonce so static comments such as `<!--j#0-->` do not collide.
@@ -7943,7 +7943,7 @@ class TodoList extends JodsElement {
 TodoList.define("todo-list");
 ```
 
-`push()` and `item.done = ...` update the page. With `key`, a row keeps its typed text when others are added or moved. It keeps its focus too, but in Safari it can lose focus when the order changes ([#357](https://github.com/clamstew/jods/issues/357)).
+`push()` and `item.done = ...` update the page. With `key`, a row keeps its focus and typed text when others are added or moved.
 
 ### Start and stop other things
 
@@ -8029,7 +8029,7 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **9.53 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/html` | **9.55 kB** | You want normal HTML. The best choice for most apps. |
 | `jods/h` | **6.95 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
 | `jods/element` | **6.70 kB** | You change the page yourself. |
 | `jods/list` | **+554 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
@@ -10434,7 +10434,7 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | `jods/batch` | `jods/batch` | 1.73 kB | - |
 | `jods/element` | `jods/element` | 1.99 kB | - |
 | `jods/h` | `jods/h` | 398 B | - |
-| `jods/html` | `jods/html` | 3.10 kB | - |
+| `jods/html` | `jods/html` | 3.12 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/i18n` | `jods/i18n` | 624 B | - |
 | `jods/history` | `jods/history` | 3.36 kB | - |
@@ -10452,7 +10452,7 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | `jods/react-router` | `jods/react-router` | 12.95 kB | `react`, `react-router` |
 
 :::note
-`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/i18n` ≤ **1 kB**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
+`jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.2 kB**, `jods/list` ≤ **600 B**, `jods/i18n` ≤ **1 kB**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
 :::
 
 ### 🧩 Mix and match
@@ -10474,11 +10474,11 @@ import { store } from "jods";
 import { define } from "jods/element";
 // pick a markup helper only if you need it:
 // import { h } from "jods/h";       // +398 B
-// import { html } from "jods/html"; // +3.10 kB
+// import { html } from "jods/html"; // +3.12 kB
 // import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Core store + **1.99 kB** for `jods/element`. Add `jods/h` (**398 B**) for hyperscript or `jods/html` (**3.10 kB**) for tagged templates. Add `jods/list` (**554 B**) for keyed rows.
+Core store + **1.99 kB** for `jods/element`. Add `jods/h` (**398 B**) for hyperscript or `jods/html` (**3.12 kB**) for tagged templates. Add `jods/list` (**554 B**) for keyed rows.
 
 `JodsElement.render()` may return an `html\`...\`` result, or a `Node` / `Node[]` from `h(...)`. The element mounts `html` through `Symbol.for("jods.render")` and mounts nodes with `replaceChildren`. Importing `jods/element` does not pull in `jods/html` or `jods/list`.
 
