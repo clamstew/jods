@@ -1,9 +1,5 @@
-import {
-  AUTO_TRACK_GUIDANCE,
-  HYDRATE_GUIDANCE,
-  STATIC_PROPS_GUIDANCE,
-} from "./constants.js";
-import { estimateBundleSize } from "./size.js";
+import { RULES } from "./constants.js";
+import { productionSizes } from "./size.js";
 
 export type SetupAnswers = {
   templateStyle?: "html-first" | "smallest" | "plain";
@@ -12,238 +8,151 @@ export type SetupAnswers = {
   persist?: boolean;
   sync?: boolean;
   stream?: boolean;
-  batch?: boolean;
   react?: boolean;
   preact?: boolean;
-  environment?: "browser" | "node" | "web-components";
 };
 
 export const SETUP_QUESTIONS = [
   {
     id: "templateStyle",
-    prompt:
-      "How do you want to write markup? Take the default unless size matters most.",
-    options: [
-      {
-        id: "html-first",
-        label: "Normal HTML (default)",
-        chooses: "jods/html",
-      },
-      {
-        id: "smallest",
-        label: "Smallest bundle",
-        chooses: "jods/h",
-      },
-      {
-        id: "plain",
-        label: "No markup helper",
-        chooses: "jods/element",
-      },
-    ],
+    prompt: "How do you want to write markup? Take the default unless size matters most.",
+    options: {
+      "html-first": "Normal HTML (default): jods/html",
+      smallest: "Smallest bundle: jods/h",
+      plain: "Change the elements yourself: jods/element",
+    },
   },
-  { id: "list", prompt: "Do you need keyed lists that keep row identity?", subpath: "jods/list" },
-  { id: "history", prompt: "Do you need undo/redo?", subpath: "jods/history" },
-  { id: "persist", prompt: "Do you need persistence?", subpath: "jods/persist" },
-  { id: "sync", prompt: "Do you need cross-tab or socket sync?", subpath: "jods/sync" },
-  { id: "stream", prompt: "Do you need one-way event streaming?", subpath: "jods/stream" },
-  { id: "batch", prompt: "Do you need explicit coalesced updates?", subpath: "jods/batch" },
-  { id: "react", prompt: "Are you using React?", subpath: "jods/react" },
-  { id: "preact", prompt: "Are you using Preact?", subpath: "jods/preact" },
+  { id: "list", prompt: "Does it show a list?" },
+  { id: "history", prompt: "Undo and redo?" },
+  { id: "persist", prompt: "Keep the state after a reload, in localStorage?" },
+  { id: "sync", prompt: "Should open pages follow each other live, over a WebSocket?" },
+  { id: "stream", prompt: "Do events come in from a server, one way?" },
+  { id: "react", prompt: "Is it a React app?" },
+  { id: "preact", prompt: "Is it a Preact app?" },
 ] as const;
 
-function hasAnswers(answers?: SetupAnswers): boolean {
-  if (!answers) return false;
-  return Object.values(answers).some((value) => value !== undefined);
+type Helper = "jods/html" | "jods/h" | "jods/element" | "jods/react" | "jods/preact";
+
+function pickHelper(answers: SetupAnswers): Helper {
+  if (answers.react) return "jods/react";
+  if (answers.preact) return "jods/preact";
+  if (answers.templateStyle === "smallest") return "jods/h";
+  if (answers.templateStyle === "plain") return "jods/element";
+  return "jods/html";
 }
 
-function starterSnippet(answers: SetupAnswers, helper: string): string {
-  if (answers.react) {
-    return `import { store } from "jods";
-import { useJods } from "jods/react";
-
-const counter = store({ count: 0 });
-
-export function Counter() {
-  const state = useJods(counter);
-  return <button onClick={() => counter.count++}>{state.count}</button>;
+function component(helper: Helper, undo: boolean): string {
+  if (helper === "jods/react" || helper === "jods/preact") {
+    const button = `<button onClick={() => counter.count++}>{count}</button>`;
+    return `export function Counter() {
+  const { count } = useJods(counter);
+  return ${
+    undo
+      ? `(
+    <>
+      ${button}
+      <button onClick={counterHistory.undo}>Undo</button>
+    </>
+  )`
+      : button
+  };
 }
-`;
-  }
-  if (answers.preact) {
-    return `import { store } from "jods";
-import { useJods } from "jods/preact";
-
-const counter = store({ count: 0 });
-
-export function Counter() {
-  const state = useJods(counter);
-  return <button onClick={() => counter.count++}>{state.count}</button>;
-}
-`;
-  }
-  if (answers.environment === "node") {
-    return `import { store } from "jods";
-
-const counter = store({ count: 0 });
-counter.count++;
 `;
   }
   if (helper === "jods/html") {
-    return `import { store } from "jods";
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-
-const counter = store({ count: 0 });
-
-class XCounter extends JodsElement {
+    return `class XCounter extends JodsElement {
   render() {
     return html\`
       <button @click=\${() => counter.count--}>-</button>
       <b>\${counter.count}</b>
-      <button @click=\${() => counter.count++}>+</button>
+      <button @click=\${() => counter.count++}>+</button>${
+        undo
+          ? `
+      <button ?disabled=\${!counterHistory.canUndo} @click=\${counterHistory.undo}>Undo</button>`
+          : ""
+      }
     \`;
   }
 }
 XCounter.define("x-counter");
 `;
   }
-  if (helper === "jods/element") {
-    return `import { store } from "jods";
-import { JodsElement } from "jods/element";
+  const make = (text: string, onclick: string) =>
+    helper === "jods/h"
+      ? `h("button", { onclick: ${onclick} }, "${text}")`
+      : `Object.assign(document.createElement("button"), { textContent: "${text}", onclick: ${onclick} })`;
+  const rows = [make("-", "() => counter.count--"), "this.b", make("+", "() => counter.count++")];
+  if (undo) rows.push(make("Undo", "counterHistory.undo"));
+  return `class XCounter extends JodsElement {
+  b = ${helper === "jods/h" ? `h("b")` : `document.createElement("b")`};
 
-const counter = store({ count: 0 });
-
-class XCounter extends JodsElement {
-  declare b: HTMLElement;
+  // Runs once, so the buttons keep their focus.
   build(root: ParentNode) {
-    this.b = document.createElement("b");
-    root.append(this.b);
-  }
-  render() {
-    this.b.textContent = String(counter.count);
-  }
-}
-XCounter.define("x-counter");
-`;
-  }
-  return `import { store } from "jods";
-import { JodsElement } from "jods/element";
-import { h } from "jods/h";
-
-const counter = store({ count: 0 });
-
-class XCounter extends JodsElement {
-  declare b: HTMLElement;
-
-  build(root: ParentNode) {
-    this.b = h("b");
     root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
-      " ",
-      this.b,
-      " ",
-      h("button", { onclick: () => counter.count++ }, "+")
+      ${rows.join(",\n      ")}
     );
   }
 
-  render() {
-    this.b.textContent = String(counter.count);
+  render({ b }: XCounter) {
+    b.textContent = String(counter.count);
   }
 }
 XCounter.define("x-counter");
 `;
 }
 
-export function planJodsSetup(input: {
-  answers?: SetupAnswers;
-  projectDir?: string;
-}) {
-  if (!hasAnswers(input.answers)) {
-    return {
-      mode: "questions",
-      questions: SETUP_QUESTIONS,
-    };
-  }
+function starter(answers: SetupAnswers, helper: Helper): string {
+  const isElement = helper !== "jods/react" && helper !== "jods/preact";
+  const lines = [
+    `import { store } from "jods";`,
+    isElement && `import { JodsElement } from "jods/element";`,
+    helper === "jods/html" && `import { html } from "jods/html";`,
+    helper === "jods/h" && `import { h } from "jods/h";`,
+    !isElement && `import { useJods } from "${helper}";`,
+    answers.history && `import { history } from "jods/history";`,
+    answers.persist && `import { persist } from "jods/persist/local";`,
+    "",
+    "const counter = store({ count: 0 });",
+    answers.persist && `persist(counter, "counter");`,
+    answers.history &&
+      `const counterHistory = history(counter);${answers.persist ? " // after persist()" : ""}`,
+    "",
+  ].filter((line) => typeof line === "string");
+  return `${lines.join("\n")}\n${component(helper, Boolean(answers.history))}`;
+}
 
+export function planJodsSetup(input: { answers?: SetupAnswers } = {}) {
   const answers = input.answers ?? {};
-  const environment = answers.environment ?? (answers.react || answers.preact ? "browser" : "web-components");
-  const helper =
-    answers.react || answers.preact || environment === "node"
-      ? "jods"
-      : answers.templateStyle === "smallest"
-        ? "jods/h"
-        : answers.templateStyle === "plain"
-          ? "jods/element"
-          : "jods/html";
-
-  const imports = ['import { store } from "jods";'];
-  const subpaths = ["jods"];
-
-  if (answers.react) {
-    imports.push('import { useJods } from "jods/react";');
-    subpaths.push("jods/react");
-  } else if (answers.preact) {
-    imports.push('import { useJods } from "jods/preact";');
-    subpaths.push("jods/preact");
-  } else if (environment !== "node") {
-    imports.push('import { JodsElement } from "jods/element";');
-    subpaths.push("jods/element");
-    if (helper === "jods/html") {
-      imports.push('import { html } from "jods/html";');
-      subpaths.push("jods/html");
-    } else if (helper === "jods/h") {
-      imports.push('import { h } from "jods/h";');
-      subpaths.push("jods/h");
-    }
+  if (!Object.values(answers).some((value) => value !== undefined)) {
+    return { mode: "questions" as const, questions: SETUP_QUESTIONS };
   }
 
-  // jods/html has keyed rows built in (key=${id}); React and Preact have their own.
-  if (answers.list && (helper === "jods/h" || helper === "jods/element")) {
-    imports.push('import { reconcileList } from "jods/list";');
-    subpaths.push("jods/list");
-  }
-  if (answers.history) {
-    imports.push('import { history } from "jods/history";');
-    subpaths.push("jods/history");
-  }
-  if (answers.persist) {
-    imports.push('import { persist } from "jods/persist";');
-    subpaths.push("jods/persist");
-  }
-  if (answers.sync) {
-    imports.push('import { sync } from "jods/sync";');
-    subpaths.push("jods/sync");
-  }
-  if (answers.stream) {
-    imports.push('import { stream } from "jods/stream";');
-    subpaths.push("jods/stream");
-  }
-  if (answers.batch) {
-    imports.push('import { batch } from "jods/batch";');
-    subpaths.push("jods/batch");
-  }
-
-  const sizes = estimateBundleSize({ subpaths, projectDir: input.projectDir });
+  const helper = pickHelper(answers);
+  const isFramework = helper === "jods/react" || helper === "jods/preact";
+  // jods/html has keyed rows built in, and React and Preact have their own.
+  const ownRows = helper === "jods/h" || helper === "jods/element";
+  const subpaths = [
+    "jods",
+    !isFramework && "jods/element",
+    helper !== "jods/element" && helper,
+    answers.list && ownRows && "jods/list",
+    answers.history && "jods/history",
+    answers.persist && "jods/persist/local",
+    answers.sync && "jods/sync",
+    answers.stream && "jods/stream",
+  ].filter((subpath) => typeof subpath === "string");
   return {
-    mode: "plan",
+    mode: "plan" as const,
     helper,
-    imports,
-    subpaths,
-    autoTracking: AUTO_TRACK_GUIDANCE,
-    staticProps: STATIC_PROPS_GUIDANCE,
-    hydrate: HYDRATE_GUIDANCE,
-    bundle: {
-      method: sizes.method,
-      note: sizes.note,
-      totalBytes: sizes.totalBytes,
-      totalFormatted: sizes.totalFormatted,
-      entries: sizes.entries.map((entry) => ({
-        subpath: entry.subpath,
-        bytes: entry.bytes,
-        formatted: entry.formatted,
-      })),
-      sizeLimit: sizes.sizeLimit,
-    },
-    starter: starterSnippet(answers, helper),
+    code: starter(answers, helper),
+    examples: [
+      answers.list && !isFramework && (ownRows ? "jods/list" : "list"),
+      answers.history && "history",
+      answers.persist && "persist",
+      answers.sync && "sync",
+      answers.stream && "stream",
+    ].filter((topic) => typeof topic === "string"),
+    rules: isFramework ? RULES.slice(1, 2) : RULES,
+    gzip: productionSizes(subpaths),
   };
 }

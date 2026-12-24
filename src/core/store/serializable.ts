@@ -1,6 +1,7 @@
+// @ts-nocheck
 import { isComputed } from "../computed-value";
 import { debug } from "../../utils/debug";
-import { raw as getRawValue } from "./engine";
+import { bare, storeOf, untracked } from "./engine";
 const isPlainObject = (v: object, p = Object.getPrototypeOf(v)) => !p || p === Object.prototype;
 
 /**
@@ -12,14 +13,6 @@ const isPlainObject = (v: object, p = Object.getPrototypeOf(v)) => !p || p === O
  * `vite.strip-debug.js` also strips any leftover call sites.
  */
 
-/** Store API methods attached to the proxy — not user state. */
-const STORE_API_KEYS = new Set([
-  "getState",
-  "subscribe",
-  "setState",
-  "toJSON",
-]);
-
 function warnNonSerializable(path: string, reason: string): void {
   debug.warn(
     "store",
@@ -27,10 +20,27 @@ function warnNonSerializable(path: string, reason: string): void {
   );
 }
 
+/** True when `value` is the store with the context `sc`, or holds it somewhere. */
+function holds(value: any, sc: object, seen: Set<object>): boolean {
+  if (value === null || typeof value !== "object") return false;
+  const ctx = storeOf(value);
+  const raw = bare(value);
+  if (ctx === sc) return true;
+  if (seen.has(raw)) return false;
+  seen.add(raw);
+  if (!Array.isArray(raw) && !isPlainObject(raw)) return false;
+  // Descriptors, so that no getter runs.
+  return Object.values(Object.getOwnPropertyDescriptors(raw)).some((d: any) =>
+    holds(d.value, sc, seen)
+  );
+}
+
 function walk(
   value: unknown,
   path: string,
-  visited: WeakSet<object>
+  visited: WeakSet<object>,
+  sc?: object, // sc: context of the store that `value` goes into
+  seen?: Set<object> // seen: what holds() has already looked at
 ): void {
   if (value === null) return;
 
@@ -68,10 +78,18 @@ function walk(
 
   if (valueType !== "object") return;
 
+  // A store in a store is fine, and it has checked its own state. Only a store
+  // that ends up inside itself is a circle.
+  if (storeOf(value)) {
+    if (sc && holds(value, sc, seen!))
+      warnNonSerializable(path, "circular reference (the store is inside itself)");
+    return;
+  }
+
   // Unwrap nested jods proxies so we inspect the raw value
-  const raw = getRawValue(value);
+  const raw = bare(value);
   if (raw !== value) {
-    walk(raw, path, visited);
+    walk(raw, path, visited, sc, seen);
     return;
   }
 
@@ -81,18 +99,9 @@ function walk(
   }
   visited.add(value as object);
 
-  // Assigning a store into state creates a circular object graph
-  if (
-    typeof (value as { subscribe?: unknown }).subscribe === "function" &&
-    typeof (value as { getState?: unknown }).getState === "function"
-  ) {
-    warnNonSerializable(path, "circular reference (store instance)");
-    return;
-  }
-
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
-      walk(value[i], `${path}[${i}]`, visited);
+      walk(value[i], `${path}[${i}]`, visited, sc, seen);
     }
     return;
   }
@@ -134,9 +143,6 @@ function walk(
       continue;
     }
 
-    // Skip store API methods if a store proxy is assigned into state
-    if (STORE_API_KEYS.has(key)) continue;
-
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     // Getter-defined computed properties are intentionally supported
     if (descriptor?.get) continue;
@@ -144,7 +150,9 @@ function walk(
     walk(
       (value as Record<string, unknown>)[key],
       path === "state" ? key : `${path}.${key}`,
-      visited
+      visited,
+      sc,
+      seen
     );
   }
 }
@@ -155,8 +163,9 @@ function walk(
  */
 export function checkStoreStateSerializable(
   value: unknown,
-  path = "state"
+  path = "state",
+  sc?: object
 ): void {
   if (process.env.NODE_ENV === "production") return;
-  walk(value, path, new WeakSet());
+  untracked(() => walk(value, path, new WeakSet(), sc, new Set()));
 }

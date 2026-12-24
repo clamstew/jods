@@ -9,7 +9,7 @@ The details. New here? Start with [Build Web Components](./web-components).
 
 ## Shared idioms {#shared-idioms}
 
-State them once and reuse everywhere:
+These hold for every component:
 
 - **Own files.** Keep each `JodsElement` class in its own file.
 - **Define order.** Prefer `MyEl.define("x-tag")` after the class body (zero ordering footgun). `define("x-tag", MyEl)` also works. If you register inside the class body, place `static { this.define("x-tag"); }` **below** `static props` and `static shadow`. Reversing that order breaks reactive props (and can skip shadow for DOM nodes already in the document). In development (`process.env.NODE_ENV !== "production"`), `jods/element` logs a warning. `MyEl.define(tag)` and `static { this.define(tag); }` return the subclass constructor and no-op when the tag is already registered.
@@ -29,13 +29,13 @@ export const todos = store({
   nextId: 2,
 });
 todos.left = computed(
-  () => todos.items.filter((item) => !item.done).length
+  () => todos.items.filter(item => !item.done).length
 );
 ```
 
 ## `jods/html` {#html}
 
-Recommended default for humans. Lit-style tagged templates. See [When to use which](./web-components#when-to-use-which) for sizes.
+The default choice: HTML in a template. See [When to use which](./web-components#when-to-use-which) for sizes.
 
 ```js
 // counter-card.ts
@@ -64,7 +64,7 @@ Drop zones:
 | Syntax | Role |
 | --- | --- |
 | `` html`<p>${v}</p>` `` | Text / child. Strings, numbers, `Node`, nested `html` results, nested arrays. Skips `null` / `undefined` / `false` / `true`. |
-| `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. |
+| `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. An `aria-` attribute needs a text: `` aria-expanded=${String(open)} ``. |
 | `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
 | `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus, and keeps the caret behind the same letter when the text changes. A caret at the end stays at the end. Attribute forms (`value=${v}`) leave user edits alone. |
@@ -74,7 +74,7 @@ Child arrays reconcile **by position** unless the row template has a `key`. Put 
 
 ```js
 html`<ul>
-  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+  ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)}
 </ul>`;
 ```
 
@@ -97,7 +97,7 @@ html`<ul>
 
 ## `jods/h` {#h}
 
-Smaller drop-in swap when you or a coding agent want the smallest possible bundle. See [When to use which](./web-components#when-to-use-which) for sizes. Keep classes in their own files ([Shared idioms](#shared-idioms)).
+Smaller than `jods/html`, and more work to write: you make the elements in `build()` and change them in `render()`. See [When to use which](./web-components#when-to-use-which) for sizes. Keep classes in their own files ([Shared idioms](#shared-idioms)).
 
 ```js
 // counter-card.ts
@@ -173,6 +173,7 @@ Declare per-instance props with a plain object of default values. Types come fro
 ```js
 // badge-card.ts
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XBadge extends JodsElement {
   static shadow = true;
@@ -186,8 +187,8 @@ class XBadge extends JodsElement {
     user: null,
   };
 
-  render() {
-    this.root.textContent = `${this.label} (${this.maxItems})`;
+  render({ label, maxItems }) {
+    return html`${label} (${maxItems})`;
   }
 }
 XBadge.define("x-badge");
@@ -205,7 +206,7 @@ const badge = document.createElement("x-badge") as XBadge;
 badge.label = "Orders";
 badge.maxItems = 20;
 badge.user = { name: "Pip Hazel" };
-badge.onSelect = (id) => console.log(id);
+badge.onSelect = id => console.log(id);
 ```
 
 In TypeScript, `render({ label }: typeof XBadge.props)` is all a component needs for itself. If other code sets its props, as above, add two lines below the class. They give `badge.label` and `this.label` their types, so you need no `declare` fields:
@@ -229,6 +230,31 @@ export interface XBadge extends Props {}
 
 The defaults carry the types, so write them out for lists, objects and functions. If you use typescript-eslint, switch off `no-unsafe-declaration-merging` and `no-empty-object-type` in files that do this.
 
+From 4.6 on, there is a shorter way for a class that extends `JodsElement` directly. It needs no lines below the class and no lint exception:
+
+```ts
+export class XBadge extends JodsElement<typeof XBadge.props> {
+  static props = { label: "", maxItems: 10 };
+  render({ label }: XBadge) {
+    return html`${label}`;
+  }
+}
+```
+
+In JavaScript with type checking (`// @ts-check`), write it as a comment above the class: `/** @extends {JodsElement<typeof XBadge.props>} */`.
+
+TypeScript says "Base constructor return type 'never'"? Then a prop has the name of a built-in property but another type, such as `hidden: ""`. With `title: 5` there is no message, but `this.title` has the type `never`. Give the prop another name.
+
+In both ways, `document.querySelector("x-badge")` knows the type when you add the tag to `HTMLElementTagNameMap`:
+
+```ts
+declare global {
+  interface HTMLElementTagNameMap {
+    "x-badge": XBadge;
+  }
+}
+```
+
 Coercion for observed primitives:
 
 | Default type | Attribute behavior |
@@ -251,17 +277,20 @@ this.items.push(x);
 this.items = [...this.items, x];
 ```
 
+This is about the default list. A list that comes from a store is different: change it directly with `this.items.push(x)`.
+
 For mutable collections or per-instance reactive state, prefer `store()`:
 
 ```js
 // list-card.ts
 import { store } from "jods";
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XList extends JodsElement {
   state = store({ items: [] });
-  render() {
-    this.root.textContent = this.state.items.join(",");
+  render({ state }) {
+    return html`${state.items.join(",")}`;
   }
 }
 XList.define("x-list");
@@ -282,8 +311,8 @@ XList.define("x-list");
 ```js
 class XItems extends JodsElement {
   static props = { items: [] };
-  render() {
-    this.root.textContent = this.items.join(",");
+  render({ items }) {
+    return html`${items.join(",")}`;
   }
 }
 const a = new XItems();
@@ -367,8 +396,8 @@ For intentional theming across a shadow boundary, use CSS custom properties (`--
 ```js
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
-  render() {
-    this.root.textContent = String(this.state.count);
+  render({ state }) {
+    return html`${state.count}`;
   }
 }
 ```
@@ -382,15 +411,18 @@ disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
+From 4.6 on, `onrender()` runs right after each render, before the browser paints. It is skipped when `render()` throws, an error in it is logged, and a loop of store writes in it stops after 8 renders. [Example](./web-components#after-render).
+
 ## Several stores {#several-stores}
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```
@@ -403,12 +435,13 @@ Explicit `store` / `stores` remain supported:
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   stores = [counter, todos];
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```
@@ -524,6 +557,8 @@ NavLinks.define("nav-links");
 - **Wrong HTML stays.** If the server wrote "Guest" and the store says "Ada", the page says "Guest".
 
 The first change then replaces all the elements, so focus is lost.
+
+With this option, `onrender()` (from 4.6 on) first runs before `onconnect()`, and it then sees the server's HTML.
 
 **The exact rules.** On the first connect, when the render root already has a `firstElementChild` before `build()` runs, no `html` template has been committed yet, and connect is not dirty, `render()` still runs so auto-tracking records store reads, but the returned `html` result is not committed. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, `onconnect()` attribute, prop, or store updates, and any reconnect commit fresh DOM. Listener-only `onconnect()` keeps the static tree. The first later paint (`store` mutation, prop or attribute change, or `this.update()`) commits `html` once, then later updates patch in place. Without `static hydrate = true`, connect still replaces static markup immediately.
 

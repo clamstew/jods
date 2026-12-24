@@ -4,68 +4,67 @@ sidebar_position: 2
 
 # React Router API Reference
 
-All exports are available from `jods/react-router`.
+Everything here comes from `jods/react-router`. `jods/remix` has the same functions, with [two differences](../remix/api-reference#differences).
 
 ## `defineStore(config)`
 
-Creates a named store with schema validation, optional handlers, and Remix/RR-style `loader` / `action` methods.
+| Field | What it is |
+| --- | --- |
+| `name` | A name that no other store has |
+| `defaults` | The start values |
+| `schema` | A [Zod](../zod-integration) schema, or any object with `parse()`. Needed when you have handlers |
+| `loader` | `({ request }) => state` |
+| `handlers` | `({ current, form, request }) => state`, one for each form |
 
-```ts
-const user = defineStore({
-  name: "user",
-  schema: j.object({ name: j.string() }),
-  defaults: { name: "" },
-  handlers: {
-    rename({ current, form }) {
-      return { ...current, name: String(form.get("name") || "") };
-    },
-  },
-  async loader({ request }) {
-    return { name: "Ada" };
-  },
-});
+You get the same object back, with `loader` and `action` ready to export from a route, and for the browser `store`, `getState()` and `setState(part)`.
 
-export const loader = user.loader;
-export const action = user.action;
-```
+`action` finds the handler by the hidden field `_jods_handler`, checks what it returns with `schema`, and answers `{ [name]: state }`. To go to another page, throw a `redirect()` in the handler. See also [State on the server](./index.md#state-on-the-server).
 
-`action` reads `_jods_handler` from `FormData`, runs the named handler, validates with `schema.parse`, and returns `{ [name]: json(store) }`. On the server each call has its own state: see [State on the server](./index.md#state-on-the-server).
+Put `loader` and `handlers` into a [`.server` file](./index.md#quick-start). With an import from `db.server` in the file of the store, the app does not build.
 
 ## `withJods(stores, loaderFn?)`
 
-Higher-order loader that runs each store’s `loader`, then merges user loader data with `__jods`:
+A loader for several stores, with your own data next to them:
 
 ```ts
-export const loader = withJods([user, cart], async ({ request }) => {
-  return { locale: "en" };
-});
-// => { locale: "en", __jods: { user: {...}, cart: {...} } }
+export const loader = withJods([user, cart], async ({ request }) => ({
+  locale: getLocale(request),
+}));
+// { locale: "en", __jods: { user: {…}, cart: {…} } }
 ```
+
+Each store's loader gets only `{ request }`, not `params` and not the data of the other stores.
 
 ## `rehydrateClient(snapshot, stores)`
 
-Applies `__jods` snapshot data onto client `defineStore` wrappers via `Object.assign(store.store, snap)`.
+Puts loader data into the stores of the browser. See [where to call it](./index.md#hydration).
 
-## `useJods(storeOrStores, handlers?)`
+## `useJods(store, handlers?)`
 
 Returns `{ stores, actions, loaderData }`.
 
-- Single store: `stores` is the reactive state + store methods; `actions[handler]` is `{ fetcher, Form }` from `useJodsForm`.
-- Multiple stores: pass a handler map `{ [storeName]: string[] }`.
+| | One store | Several stores |
+| --- | --- | --- |
+| Call | `useJods(user, ["rename"])` | `useJods([user, todos], { user: ["rename"], todos: ["add"] })` |
+| Read | `stores.name` | `stores.user.name` |
+| Form | `<actions.rename.Form>` | `<actions.user.rename.Form>` |
 
-## Forms and pending UI
+Each action also has the `fetcher`, so `actions.rename.fetcher.state !== "idle"` means that the form is being sent. `loaderData` is what the loader of this route returned.
 
-- `useJodsForm(store, handler)` - fetcher `Form` with `_jods_handler` and `__jods_action` (`${store.name}.${handler}`).
-- `useJodsFetchers(actionId)` - filters `useFetchers()` by `__jods_action`.
-- `useJodsTransition(actionId?)` - filters `useNavigation()` the same way.
-- `useOptimisticUpdate(store, actionName, optimisticData)` - optimistic state while matching fetchers submit.
+`useJodsStore(store)` gives only the state, and `useJodsForm(store, handler)` only `{ Form, fetcher }`.
 
-## Persistence
+## While a form is sent
 
-- `createCookieStorage({ cookie, request, limits? })` - `PersistStorage` backed by a React Router `Cookie` (`createCookie` from `react-router`).
-- `createPersistedStore(options)` - request/response helpers around a jods store. On the server, `getState(request)` returns a new store for each call.
-- `useClientPersist(storage, store, options?)` - browser-only persist hook (SSR-safe).
+- `useJodsFetchers("user.rename")` returns `{ isSubmitting, isComplete, count, fetchers }` for that handler, from any component.
+- `useOptimisticUpdate(store, handler, (current) => part)` returns the state with `part` in it while the form is being sent.
+- `useJodsTransition(id?)` follows normal page navigation. It does not see the forms from `useJods()`, because those do not navigate.
 
-## Core re-exports
+## Saving
 
-`store`, `computed`, `json`, `diff`, persist helpers, and `j` / `jod` are re-exported for convenience. Prefer importing core APIs from `jods` / `jods/zod` when you want maximum tree-shaking of unused framework code.
+- `createCookieStorage({ cookie, request, limits? })`: see [Save in a cookie](../remix/api-reference#cookie-storage)
+- `createPersistedStore({ initialState, key?, storage? })`: `getState(request)` and `persistState(response, state)`, with your own code for reading and writing
+- `useClientPersist(storage, store, options?)`: like [`usePersist`](../state-persistence#framework-integration)
+
+## The rest
+
+`getJodsSnapshot(stores)` returns the state of several stores, in the browser only. `store`, `computed`, `json`, `diff` and the persist functions are exported here too. Prefer to import them from `jods` and `jods/persist`.

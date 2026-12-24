@@ -4,61 +4,80 @@ sidebar_position: 6
 
 # 💾 State Persistence
 
-jods includes built-in persistence capabilities. You can save and restore state across page reloads, browser sessions, or devices.
-
-## Proxy-driven auto-saving
-
-`persist()` loads any existing snapshot into the store, then **subscribes to the reactive proxy**. Every later mutation schedules a save through the storage adapter. You do not call `save` yourself for ordinary updates.
-
-Local adapters cover the browser:
-
-- `jods/persist/local` / `jods/persist/session` - lean store-first helpers for `localStorage` / `sessionStorage`
-- `jods/persist/indexeddb` - lean store-first helper for IndexedDB
-- `localStorage` / `sessionStorage` - pass them directly to full `jods/persist`
-- `createIndexedDBStorage` - IndexedDB adapter for full `jods/persist` (`jods/persist/adapters`)
-- `createFallbackStorage` - try several backends in order (`jods/persist/adapters`)
-
-Server snapshots use `createAPIStorage` from `jods/persist/adapters`. It PUTs the serialized store under `endpoint/key`.
-
-**General REST/CRUD stays with `fetch`.** Persist is for store snapshots, not a replacement for resource APIs.
-
-```js
-import { store } from "jods";
-import { persist } from "jods/persist";
-
-const counter = store({ count: 0 });
-
-// Load once, then auto-save on every proxy write
-const cleanup = persist(localStorage, counter, {
-  key: "counter-app",
-  debounceMs: 100, // default; coalesces rapid writes
-});
-
-counter.count = 5; // schedules a save - no manual persist call
-
-cleanup(); // unsubscribe and stop saving
-```
-
-With `localStorage` and `sessionStorage`, the last write is also saved when the page closes. Full `jods/persist` also saves when the page is hidden, because a phone can end a hidden page without closing it. `jods/persist/indexeddb` starts its last save when the page closes. Other storage may not finish in time.
-
-Values are saved as JSON. A `Date` comes back as an ISO string, `NaN` as `null`, and a `Map` or `Set` as `{}`. A key that is deleted or `undefined` is not saved, so after a reload it has its default again. Use `null` for "nothing".
-
-## Lean local and session helpers
-
-When the app only needs browser Web Storage, import `persist` from `jods/persist/local` or `jods/persist/session`. These entries read storage inside `try/catch` (safe for SSR and blocked storage), serialize with `JSON.stringify(store)`, merge nested objects and array items on load so live `computed()` properties stay in place, and skip `__proto__`, `constructor`, and `prototype` at every level. A store `version` key is persisted unless `options.version` is set.
+`persist()` keeps a store after a reload. It loads what was saved, and then saves after every change. You never call "save".
 
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist/local";
 
-const counter = store({ count: 0 });
-const cleanup = persist(counter, "counter-app");
+const settings = store({ theme: "light", fontSize: 16 });
+persist(settings, "app-settings");
 
-counter.count = 5;
-cleanup(); // unsubscribe, clear the debounce timer, flush a pending save
+settings.theme = "dark"; // still dark after a reload
 ```
 
-Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, `version` / `migrate`, and [`validate`](#validate-local) in `jods/persist/local`. Use full `jods/persist` for custom adapters, multi-store keys, and nested filters.
+## Which one do I need? {#which-one}
+
+Start with `jods/persist/local`. Use the full `jods/persist` for what only it can do.
+
+| | `jods/persist/local` | `jods/persist/session` | `jods/persist/indexeddb` | `jods/persist` |
+| --- | --- | --- | --- | --- |
+| Saves in | `localStorage` | `sessionStorage`, until the tab closes | IndexedDB, for more data | Any storage, also [your server](./storage-adapters) |
+| Call | `persist(store, "key")` | `persist(store, "key")` | `await persist(store, "key")` | `persist(localStorage, store, { key })` |
+| Saved objects | [merged into your start value](#merge) | merged | merged | replace your start value |
+| Two tabs | [keep each other's changes](#two-tabs-with-jodspersistlocal) | each has its own data | the last save wins | the last save wins |
+| Choose what is saved | `include`, `exclude`: top-level keys | the same | the same | nested keys too, or your own function |
+| `version`, `migrate` | yes | yes | yes | yes |
+| `validate` | yes | no | no | yes |
+| `onError`, several stores in one key | no | no | no | yes |
+
+**Mind the order:** the small ones take the store first. The full one takes the storage first. See [what each one adds to your app](./bundle-size#adds).
+
+## What is saved {#what-is-saved}
+
+- **Values are saved as JSON.** A `Date` comes back as text, `NaN` as `null`, and a `Map` or `Set` as `{}`.
+- **`computed()` values are not saved.** They are worked out again.
+- **A key that is deleted or `undefined` is not saved,** so after a reload it has its start value again. Use `null` for "nothing".
+- **Changes are saved together,** after 100 ms without a change. `debounceMs` sets another time.
+- **When the page is closed or hidden,** a waiting change is saved at once. That is certain only for `localStorage` and `sessionStorage`. Others may not finish in time.
+- **The keys `__proto__`, `constructor` and `prototype`** are skipped when loading.
+- **Do not save passwords or tokens.** Every script on the page can read them.
+
+## Saved objects are merged into your start value {#merge}
+
+This is how the three small versions load data:
+
+```js
+const map = store({ position: { x: 1, y: 1 } });
+
+// Saved earlier: { "position": { "y": -1 } }
+persist(map, "map");
+map.position; // { x: 1, y: -1 }
+```
+
+That is handy for new settings: they get their start value, also for people with older data. But if someone **deletes a key inside an object** and your start value has that key, it is back after a reload. Start such an object empty, or use a list. Lists are never mixed: the saved list replaces yours.
+
+The full `jods/persist` replaces the whole object, so here `position` would be `{ y: -1 }`. In both, a top-level key that was not saved keeps its start value.
+
+## Options of the small versions {#lean-local-and-session-helpers}
+
+```js
+persist(settings, "app-settings", {
+  exclude: ["draft"],
+  version: 2,
+  migrate: old => ({ ...old, fontSize: old.textSize ?? 16 }),
+});
+```
+
+| Option | What it does |
+| --- | --- |
+| `include`, `exclude` | Top-level keys to save, or to leave out |
+| `version`, `migrate` | `migrate(old)` runs when the saved version is another one, and returns the new data. Without it, the store starts fresh |
+| `debounceMs` | How long to wait before saving. 100 by default, 0 saves at once |
+| `validate` | Only in `jods/persist/local`: see below |
+| `dbName`, `storeName` | Only in `jods/persist/indexeddb`. `"jods"` and `"persist"` by default |
+
+`persist()` returns a function that saves a waiting change and then stops. If the browser blocks storage, `persist()` does nothing and your app works as usual.
 
 ### Check what was saved {#validate-local}
 
@@ -66,11 +85,11 @@ Saved data can be older than your app, or damaged. Then a list can suddenly be a
 
 ```js
 persist(todos, "todos", {
-  validate: (data) => Array.isArray(data.items),
+  validate: data => Array.isArray(data.items),
 });
 ```
 
-If it returns `false` or throws, nothing is loaded and the store keeps its own values. The next save copies the old data to `<key>.backup`, unless there is a backup already. With zod: `validate: (data) => Schema.safeParse(data).success`.
+If it returns `false` or throws, nothing is loaded and the store keeps its own values. The next save copies the old data to `<key>.backup`, unless there is a backup already. With zod: `validate: data => Schema.safeParse(data).success`.
 
 - **New fields:** make them optional in the check, or add them in `migrate`. Otherwise all older data is rejected
 - **The check gets the saved JSON.** A date is text there, and `version` is in it too
@@ -86,777 +105,198 @@ When two tabs use the same storage key, `jods/persist/local` keeps both tabs' ch
 - If both tabs changed the same key before one saw the other's save, the last save wins for that whole key. Two tabs that add to the same list at the same moment keep only one of the two items.
 - The browser does not lock `localStorage`. If two tabs save within about a millisecond of each other, for example from the same timer, one of the two saves can be lost, even for different keys. When a tab closes or reloads with an unsaved change, this can happen up to about 15 milliseconds apart.
 
-Keys that `include` or `exclude` leaves out are not shared. A tab does not take data that was saved with another `version`. If another tab clears the storage, this tab keeps its values and saves them all again on its next change.
+Keys that `include` or `exclude` leaves out are not shared. A tab does not take data that was saved with another `version`. From 4.6 on, it copies that data to `<key>.backup` before its own next save, unless there is a backup already. If another tab clears the storage, this tab keeps its values and saves them all again on its next change.
 
 Before you use it in an app that people open in two tabs:
 
 - Use the same `include` and `exclude` in every tab, or another key. A key that one tab leaves out is removed from storage when that tab saves, and then from the other tab.
 - Keep out what belongs to one tab, such as the open item or a busy flag: put it in `exclude` or in another store. Otherwise it follows the other tab.
 - Do not let each tab insist on its own value for one key. The tabs would answer each other forever.
-- A tab that still runs an older jods release overwrites the whole value until it is closed or reloaded. Keys that only your new version has are then removed, also from an open new tab, so code such as `state.settings.font` can throw there.
+- Do not use `jods/persist/local` and `jods/sync` for the same keys. A change then reaches the other tab in two ways, and an older value can replace a newer one. Use the full `jods/persist` with `jods/sync`: `persist(localStorage, store, { key })`.
+- A tab that still runs jods 4.1 or older overwrites the whole value until it is closed or reloaded. Keys that only your new version has are then removed, also from an open new tab, so code such as `state.settings.font` can throw there.
 
-`jods/persist/session` does not do this, because each tab has its own `sessionStorage`. Full `jods/persist` and `jods/persist/indexeddb` still overwrite the whole value.
+## IndexedDB {#lean-indexeddb-helper}
 
-## Lean IndexedDB helper
-
-When the app wants IndexedDB without the full persist factory, import `persist` from `jods/persist/indexeddb`. The call is async and resolves after the initial load. `await persist(...)` before mutating so the load finishes first. Missing or `SecurityError`-blocked `indexedDB` (including SSR) resolves to a no-op unsubscribe. Defaults are `key` `"jods"`, `dbName` `"jods"`, and `storeName` `"persist"`. The helper opens the named database at its current version, creates the object store on first use, and bumps the database version when an existing database is missing that store. Open connections close on `versionchange` and reopen on the next save. An external open connection that ignores `versionchange` blocks the upgrade until that connection closes. Snapshots, nested `computed()` merges, prototype-key skipping, `include` / `exclude`, and `version` / `migrate` match the lean Web Storage helpers.
+Loading takes a moment here, so wait for it before you change the store:
 
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist/indexeddb";
 
-const counter = store({ count: 0 });
-const cleanup = await persist(counter, "counter-app", {
-  dbName: "counter-db",
-  storeName: "state",
-});
-
-counter.count = 5;
-cleanup(); // unsubscribe, flush a pending save, close the database
+const notes = store({ list: [] });
+await persist(notes, "notes", { dbName: "my-app", storeName: "state" });
 ```
 
-## Basic Usage
+jods makes the database and the object store when they are missing. If your own code has the same database open, close that connection on its `versionchange` event, or the upgrade waits.
 
-The `persist` function connects a jods store to a storage backend:
+## The full `jods/persist` {#basic-usage}
 
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist";
 
-// Create a store
-const counter = store({ count: 0 });
+const settings = store({ theme: "light", fontSize: 16, draft: "" });
 
-// Persist to localStorage
-const cleanup = persist(localStorage, counter, {
-  key: "counter-app", // Storage key
-});
-
-// Update the store - changes automatically persist
-counter.count = 5;
-
-// To stop persistence
-cleanup();
-```
-
-This simple example:
-
-1. Creates a store for a counter
-2. Persists it to localStorage under the key "counter-app"
-3. Automatically saves and reloads the state
-
-## Storage Adapters
-
-jods works with any storage mechanism that implements the standard storage interface. Prefer the helpers from `jods/persist/adapters` when you need IndexedDB, API, fallback, memory, or encrypted storage.
-
-### Built-in Browser Storage
-
-```js
-// Local storage (persists until cleared)
-persist(localStorage, myStore);
-
-// Session storage (persists until tab is closed)
-persist(sessionStorage, myStore);
-```
-
-### IndexedDB, fallback, and API (built-in adapters)
-
-```js
-import { store } from "jods";
-import { persist } from "jods/persist";
-import {
-  createIndexedDBStorage,
-  createFallbackStorage,
-  createAPIStorage,
-  createMemoryStorage,
-} from "jods/persist/adapters";
-
-const settings = store({ theme: "light", draft: "" });
-
-// Larger local payloads
-persist(createIndexedDBStorage("myAppDB", "settings"), settings, {
-  key: "settings",
-});
-
-// Try localStorage, then sessionStorage, then memory
-persist(
-  createFallbackStorage([localStorage, sessionStorage, createMemoryStorage()]),
-  settings,
-  { key: "settings" }
-);
-
-// Auto-save snapshots to your server (PUT/GET/DELETE under endpoint/key)
-persist(
-  createAPIStorage("https://api.example.com/state", "user-auth-token"),
-  settings,
-  { key: "settings" }
-);
-```
-
-Use plain `fetch` for ordinary REST resources. Use `createAPIStorage` when the server should hold the same JSON snapshot shape that localStorage would.
-
-### Custom Storage Adapters
-
-You can create custom adapters for any storage system:
-
-```js
-// Synchronous custom storage (like localStorage)
-const customStorage = {
-  getItem: (key) => {
-    return window.customDB.get(key);
-  },
-  setItem: (key, value) => {
-    window.customDB.set(key, value);
-  },
-  removeItem: (key) => {
-    window.customDB.delete(key);
-  },
-};
-
-// Use the custom storage
-persist(customStorage, myStore);
-```
-
-### Async Storage
-
-jods automatically detects async storage methods:
-
-```js
-// IndexedDB adapter example
-const indexedDBStorage = {
-  getItem: async (key) => {
-    return new Promise((resolve) => {
-      const request = indexedDB.open("myDatabase");
-      request.onsuccess = () => {
-        const db = request.result;
-        const transaction = db.transaction(["keyval"]);
-        const store = transaction.objectStore("keyval");
-        const getRequest = store.get(key);
-        getRequest.onsuccess = () => {
-          resolve(getRequest.result);
-        };
-      };
-    });
-  },
-  setItem: async (key, value) => {
-    return new Promise((resolve) => {
-      const request = indexedDB.open("myDatabase");
-      request.onsuccess = () => {
-        const db = request.result;
-        const transaction = db.transaction(["keyval"], "readwrite");
-        const store = transaction.objectStore("keyval");
-        store.put(value, key);
-        transaction.oncomplete = () => resolve();
-      };
-    });
-  },
-  removeItem: async (key) => {
-    // Similar implementation to delete the item
-  },
-};
-
-// Use async storage
-persist(indexedDBStorage, myStore);
-```
-
-### API or Server-side Storage
-
-For remote persistence:
-
-```js
-const apiStorage = {
-  getItem: async (key) => {
-    const response = await fetch(`/api/state/${key}`);
-    if (response.status === 404) return null; // Nothing stored yet
-    if (!response.ok) throw new Error(`API error: ${response.status}`);
-    return response.text();
-  },
-  setItem: async (key, value) => {
-    await fetch(`/api/state/${key}`, {
-      method: "POST",
-      body: value,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-  },
-  removeItem: async (key) => {
-    await fetch(`/api/state/${key}`, {
-      method: "DELETE",
-    });
-  },
-};
-
-// Use the API storage
-persist(apiStorage, myStore);
-```
-
-## Configuration Options
-
-The persist function accepts several options for fine-tuning behavior:
-
-```js
-persist(localStorage, myStore, {
-  // Storage key (default: "jods")
-  key: "my-app-state",
-
-  // Selective persistence
-  allowList: ["theme", "fontSize"], // Only persist these properties
-  denyList: ["tempData"], // Don't persist these properties
-  sensitiveKeys: ["authToken"], // Never persist (supports dot notation)
-
-  // Or pick a subset with a function:
-  // partial: (state) => ({ theme: state.theme, fontSize: state.fontSize }),
-
-  // Advanced options
-  version: 2, // Schema version for migrations
-  migrate: (oldState) => {
-    // Read the previous version from oldState.version
-    if (oldState.version === 1) {
-      return {
-        ...oldState,
-        theme: oldState.theme || "system", // Add default
-        fontSize: oldState.textSize, // Rename property
-      };
-    }
-    return oldState;
-  },
-
-  // Performance options
-  debounceMs: 200, // Wait until writes stop for 200 ms; throttleMs saves every 200 ms instead
-
-  // Mode options
-  loadOnlyMode: false, // Only load, don't save changes
-
-  // Error handling
-  onError: (error, operation) => {
-    console.error(`Persistence error during ${operation}:`, error);
-  },
+persist(localStorage, settings, {
+  key: "app-settings",
+  denyList: ["draft"],
+  onError: (error, operation) => console.error(operation, error),
 });
 ```
 
-### Key Option
+The first argument can be `localStorage`, `sessionStorage` or a [storage adapter](./storage-adapters). When the storage is async, `persist()` returns a promise: `await` it before you change the store.
 
-The `key` option defines where data is stored:
+### Options {#configuration-options}
 
-```js
-// Store different app sections separately
-persist(localStorage, userSettings, { key: "user-settings" });
-persist(localStorage, appState, { key: "app-state" });
-```
+| Option | What it does |
+| --- | --- |
+| `key` | The name in the storage. `"jods"` by default, so set it |
+| `allowList` | Save only these keys |
+| `denyList`, `sensitiveKeys` | Never save or load these keys |
+| `persistenceFilter` | `(key, value, path) => boolean`, called for every key |
+| `partial` | `(state) => part`: save what this returns |
+| `version`, `migrate` | `migrate(old)` runs when the saved version is another one. Read it from `old.version` |
+| `validate` | `(state) => boolean` or `{ valid, message }`. `false` loads nothing |
+| `debounceMs` | Save when there was no change for this long. 100 by default |
+| `throttleMs` | Save at this interval, also while changes keep coming |
+| `loadOnlyMode` | Load, but never save |
+| `onError` | `(error, operation) => void`, with `"load"` or `"save"` |
+| `serialize`, `deserialize` | Your own format instead of JSON |
 
-### Selective Persistence
+### Choose nested keys {#selective-persistence}
 
-`computed()` properties are skipped on save, including nested computed values and computed values inside array elements. On load, persist ignores any `computed()` keys that are still present in storage (for example from older snapshots) and continues restoring the remaining writable keys. When a live array already holds `computed()` properties, persist merges snapshot elements in place so those computed properties stay attached. Persistence metadata is kept off the store, so `json(store)`, `getState()`, and `JSON.stringify(store)` do not gain extra keys after `persist()`.
-
-#### Include Only Specific Properties
+`allowList`, `denyList` and `sensitiveKeys` also take paths:
 
 ```js
 persist(localStorage, userStore, {
-  key: "user-data",
-  allowList: ["name", "preferences", "theme"],
+  key: "user",
+  allowList: ["name", "settings.theme"],
+  sensitiveKeys: ["token"],
 });
 ```
-
-Or shape the persisted payload with `partial`:
-
-```js
-persist(localStorage, userStore, {
-  key: "user-data",
-  partial: (state) => ({
-    name: state.name,
-    preferences: state.preferences,
-    theme: state.theme,
-  }),
-});
-```
-
-#### Exclude Sensitive Data
-
-```js
-persist(localStorage, userStore, {
-  key: "user-data",
-  denyList: ["tempData"],
-  sensitiveKeys: ["authToken", "password", "sessionId"],
-});
-```
-
-#### Dynamic Property Selection
-
-Use `persistenceFilter` to decide per property (supports nested paths):
-
-```js
-persist(localStorage, stateStore, {
-  key: "app-state",
-  persistenceFilter: (key, value, path) => {
-    // Only persist properties that:
-    // - Don't start with underscore (private)
-    // - Aren't functions
-    // - Aren't sensitive data
-    return (
-      !key.startsWith("_") &&
-      typeof value !== "function" &&
-      !["password", "token"].includes(key)
-    );
-  },
-});
-```
-
-Nested keys work the same way in every option, including inside arrays:
 
 - `"token"` in `sensitiveKeys` or `denyList` matches that key at any depth.
 - `"user.token"` matches one path. For an array, `"users.token"` and `"users.*.token"` both mean the token of every item. `*` stands for one level: an array index or any object key. You can't pick out a single item.
 - `allowList: ["user"]` keeps everything in `user`. `allowList: ["user.name"]` keeps only the name.
 - `persistenceFilter` runs for every key, including keys inside array items. `path` leaves out array indexes. If your filter lists what to keep, check `path[0]` first, or it drops the contents of the items.
 
-### Versioning and Migrations
+### Change the shape of your data {#versioning-and-migrations}
 
-When your state schema changes, use versioning to migrate old data:
+Raise `version`, and turn old data into the new shape step by step:
 
 ```js
 persist(localStorage, appStore, {
   key: "app-state",
-  version: 3, // Current schema version
-  migrate: (oldState) => {
-    let next = { ...oldState };
-    let fromVersion = oldState.version;
-
-    // Handle migrations for each version
-    if (fromVersion === 1) {
-      // Version 1 to 2 migration
-      next = {
-        ...next,
-        theme: next.theme || "light", // Add missing field
-        preferences: { fontSize: next.fontSize }, // Restructure
-      };
-      fromVersion = 2;
-    }
-
-    if (fromVersion === 2) {
-      // Version 2 to 3 migration
-      next = {
-        ...next,
-        preferences: {
-          ...next.preferences,
-          colorScheme: next.theme, // Move property
-        },
-      };
-      delete next.theme; // Remove old property
-    }
-
+  version: 3,
+  migrate: old => {
+    const from = old.version ?? 1; // none when you saved without a version
+    const next = { ...old };
+    if (from < 2) next.theme ??= "light";
+    if (from < 3) next.preferences = { fontSize: next.fontSize };
     return next;
   },
 });
 ```
 
-### Performance Tuning
-
-Control how frequently state is persisted:
+### Check with a schema {#data-validation}
 
 ```js
-persist(localStorage, myStore, {
-  // Write at most once every 500ms
-  debounceMs: 500,
+import { j } from "jods/zod";
+
+const Settings = j.object({
+  theme: j.enum(["light", "dark"]),
+  fontSize: j.number().min(8).max(32),
+});
+
+persist(localStorage, settings, {
+  key: "app-settings",
+  validate: state => Settings.safeParse(state).success,
 });
 ```
 
-### Load-Only Mode
-
-Sometimes you only want to load state without persisting changes:
+### Several stores in one key {#multiple-stores}
 
 ```js
-// Load initial state but don't persist changes
-persist(localStorage, initialState, {
-  loadOnlyMode: true,
-});
+persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-This is useful for:
+The stores must not share a top-level key.
 
-- One-time imports of configuration
-- Loading defaults that might be modified without saving
-- Testing with persistent data
-
-### Error Handling
-
-Handle storage errors gracefully:
+### Look, clear and ask {#helper-functions}
 
 ```js
-persist(localStorage, myStore, {
-  onError: (error, operation) => {
-    if (operation === "load") {
-      // Handle load errors (corrupt data, migration failures)
-      console.error("Failed to load persisted state:", error);
-      // Maybe show a notification to the user
-      notifyUser("Could not restore your previous settings");
-    } else if (operation === "save") {
-      // Handle save errors (quota exceeded, permission denied)
-      console.error("Failed to save state:", error);
-      // Maybe show a notification
-      notifyUser("Could not save your settings (storage full?)");
-    }
-  },
-});
+import { clearPersisted, getPersisted, isPersisted } from "jods/persist";
+
+getPersisted(localStorage, "app-state"); // the saved data
+clearPersisted(localStorage, "app-state"); // removes it, and its backup
+isPersisted(settings); // is this store being saved?
 ```
 
-When a stored value can't be loaded (it is cut off, or `migrate` or `validate` fails), `persist` leaves it in storage and calls `onError` with `"load"`. The first write from the app then copies it to `<key>.backup` before saving. An existing backup is never replaced. `clearPersisted()` removes both. `jods/persist/local`, `jods/persist/session` and `jods/persist/indexeddb` keep the same backup, but have no `onError`. In those three, a new `version` with no `migrate` starts fresh and makes no backup.
+To sign someone out, first call the function that `persist()` returned, then `clearPersisted()`. In that order nothing is written again.
 
-If storage can't be read at all, for example because a server is down, nothing is saved until a read works. A store that has already read this key keeps saving. Custom adapters should return `null` only when nothing is stored, and throw on any other failure. They must also accept the `<key>.backup` key. `createFallbackStorage` saves to its next storage while one can't be read. Once the first storage can be read again, the next start loads its value, and what went to the other storage in the meantime is not merged in.
+## When something goes wrong {#error-handling}
 
-Nothing is written until the app changes the store. Loading a value that `migrate`, `sensitiveKeys` or another filter changes also saves the result.
+- **Data that can't be loaded is kept.** If it is cut off, or `migrate` or `validate` fails, it stays in storage. The first change in the app copies it to `<key>.backup` before saving. An existing backup is never replaced. The small versions do the same. There, a new `version` without `migrate` starts fresh and makes no backup.
+- **If storage can't be read at all,** for example because a server is down, `jods/persist` saves nothing until a read works. A store that has already read this key keeps saving.
+- **Nothing is written until the app changes the store,** or until a filter or `migrate` changes what was loaded.
 
-The function that `persist` returns stops saving. It first saves a write that is still waiting, so calling `clearPersisted()` after it leaves the key empty.
+**Changes while async data is loading** are put back on top of it. An object is merged key by key, and items added to the end of a list go after the stored ones. Any other change to a stored list is lost. So do not put a text such as "Loading…" into a saved store: `await persist()` first.
 
-With async storage, writes the app makes while the stored value is loading are put back on top of it. An object is merged key by key, and items added to the end of a list go after the stored ones. If the app changes a list in any other way, or replaces it, the stored list stays and that change is lost. The same goes for a new list in a key that was empty. For any other value the app's wins, also in storage. So don't put placeholder values such as "Loading…" into a persisted store: await `persist()` first, or keep them in another store. Only one save runs at a time, and the latest state is sent after it. A save that has not finished after 30 seconds no longer holds up the next one, but if it still finishes later, it can overwrite newer data. Give `createAPIStorage` a `timeout` to end it sooner.
+Only one save runs at a time. After 30 seconds, the next one no longer waits for it. Give `createAPIStorage` a `timeout`, so that a late save cannot overwrite newer data.
 
-When two tabs use the same storage key, full `jods/persist` overwrites: the last save replaces the whole stored value. `jods/persist/local` [keeps what the other tab changed](#two-tabs-with-jodspersistlocal). To keep open tabs the same with full `jods/persist`, also call `syncWithBroadcastChannel(store, "my-channel")` from [`jods/sync`](./sync/framework-integration.md).
+## With undo
 
-With `history`, call `persist()` first, and `await` it when the storage is async. Otherwise loading counts as a change: undo can go back to the empty defaults, and they are saved.
+Call `persist()` first and `history()` after it, and `await` async storage. Otherwise loading counts as a change, and undo can go back to the empty start values.
 
-## Multiple Stores
+## Keep open tabs the same
 
-You can persist multiple stores under a single storage key:
+`jods/persist/local` does that by itself. With the full `jods/persist`, also call `syncWithBroadcastChannel(store, "my-channel")` from [`jods/sync`](./sync/framework-integration.md).
+
+## React and Preact {#framework-integration}
+
+Call `persist()` next to the store, outside your components. It needs no hook:
 
 ```js
-const userProfile = store({
-  name: "User",
-  avatar: "default.png",
-});
+// settings.js
+import { store } from "jods";
+import { persist } from "jods/persist/local";
 
-const appSettings = store({
-  theme: "dark",
-  fontSize: 16,
-});
-
-// Persist both stores under one key
-persist(localStorage, [userProfile, appSettings], {
-  key: "app-data",
-});
-
-// Changes to either store will be persisted
-userProfile.name = "New User";
-appSettings.theme = "light";
+export const settings = store({ theme: "light" });
+persist(settings, "settings");
 ```
 
-This is useful for:
-
-- Grouping related stores
-- Ensuring atomic updates across stores
-- Simplifying storage key management
-
-## Helper Functions
-
-jods provides additional utility functions for working with persisted state.
-
-### Getting Persisted Data
-
-```js
-import { getPersisted } from "jods/persist";
-
-// Get persisted data without affecting any store
-const savedState = getPersisted(localStorage, "app-state");
-console.log("Saved state:", savedState);
-```
-
-### Clearing Persisted Data
-
-```js
-import { clearPersisted } from "jods/persist";
-
-// Clear persisted data
-clearPersisted(localStorage, "app-state");
-```
-
-### Checking Persistence Status
-
-```js
-import { isPersisted, isPersistAvailable } from "jods/persist";
-
-// Check if a store is being persisted
-if (isPersisted(myStore)) {
-  console.log("Store is persisted");
-}
-
-// Check if persistence is available in this environment
-if (isPersistAvailable()) {
-  // Safe to use persistence
-  setupPersistence();
-} else {
-  // Fall back to non-persistent mode
-  setupNonPersistentMode();
-}
-```
-
-## Framework Integration
-
-### React
+`usePersist` from `jods/react` or `jods/preact` does the same as the full `jods/persist`, after the first render, and tells you when it is done:
 
 ```jsx
-import { store } from "jods";
 import { useJods, usePersist } from "jods/react";
+import { settings } from "./settings";
 
-// Create a store
-const settings = store({
-  theme: "light",
-  fontSize: 16,
-});
-
-function SettingsComponent() {
-  // Use the store
-  const state = useJods(settings);
-
-  // Persist with localStorage - only runs once when component mounts
-  usePersist(localStorage, settings, {
-    key: "user-settings",
+function App() {
+  const { theme } = useJods(settings);
+  const { isLoading, error } = usePersist(localStorage, settings, {
+    key: "settings",
   });
-
+  if (isLoading) return <p>Loading…</p>;
   return (
-    <div>
-      <select
-        value={state.theme}
-        onChange={(e) => (settings.theme = e.target.value)}
-      >
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </div>
+    <button onClick={() => settings.theme = "dark"}>
+      {error ? "Not saved" : theme}
+    </button>
   );
 }
 ```
 
-The value from `useJods` is for reading. Write to the store itself: `settings.theme = "dark"`.
+Use one of the two, not both. Call `usePersist` in a component that stays on the page. Changes made after it is removed are not saved, and when it comes back, it loads the older data over them.
 
-Call `usePersist` in a component that stays on the page, such as the app root. Changes made after it is removed are not saved, and when it comes back it loads the older stored value over them.
+## On a server {#server-side-rendering-ssr}
 
-### Preact
+Saving is for the browser. On a server, the small versions do nothing, and `usePersist` waits until the page runs in the browser. `localStorage` does not exist there, so write:
 
 ```jsx
-import { store } from "jods";
-import { useJods, usePersist } from "jods/preact";
-
-// Create a store
-const settings = store({
-  theme: "light",
-  fontSize: 16,
-});
-
-function SettingsComponent() {
-  // Use the store
-  const state = useJods(settings);
-
-  // Persist with localStorage
-  usePersist(localStorage, settings, {
-    key: "user-settings",
-  });
-
-  return (
-    <div>
-      <select
-        value={state.theme}
-        onChange={(e) => (settings.theme = e.target.value)}
-      >
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </div>
-  );
-}
-```
-
-### Server-Side Rendering (SSR)
-
-When using persistence with SSR frameworks like Next.js or Remix, follow these patterns:
-
-```jsx
-import { useEffect } from "react";
-import { store } from "jods";
-import { useJods, usePersist } from "jods/react";
-
-// Create store outside component
-const appStore = store({ count: 0 });
-
-export default function Page({ initialData }) {
-  // First hydrate from SSR data
-  useEffect(() => {
-    if (initialData) {
-      Object.assign(appStore, initialData);
-    }
-  }, [initialData]);
-
-  // Then set up client-side persistence
-  usePersist(
-    // Only use localStorage in browser
-    typeof window !== "undefined" ? localStorage : null,
-    appStore,
-    { key: "app-data" }
-  );
-
-  return <div>{/* Your component */}</div>;
-}
-```
-
-For Remix-specific persistence patterns, see the [Remix Integration Guide](/remix).
-
-## Security Considerations
-
-### Sensitive Data
-
-Never store sensitive data like authentication tokens in localStorage or sessionStorage:
-
-```js
-// BAD: storing sensitive data in localStorage
-persist(localStorage, userStore);
-
-// GOOD: excluding sensitive data
-persist(localStorage, userStore, {
-  sensitiveKeys: ["authToken", "password", "personalInfo"],
+usePersist(typeof window === "undefined" ? null : localStorage, settings, {
+  key: "settings",
 });
 ```
 
-### Data Validation
+The server draws the page with your start values, and the saved ones appear a moment later. With `usePersist`, the first render in the browser matches the server's HTML, but in React only if you leave out the `if (isLoading)` line above: there, `isLoading` is `false` on the server and `true` in the first render in the browser. With `persist()` next to the store, it may not, and React warns about hydration: use `usePersist` there. A date or a random number in the first render gives the same warning.
 
-Always validate loaded data before using it:
-
-```js
-import { z } from "zod";
-// Or use jods' aliases
-// import { j, jod } from "jods/zod";
-
-// Define a schema for your data
-const SettingsSchema = z.object({
-  theme: z.enum(["light", "dark", "system"]),
-  fontSize: z.number().min(8).max(32),
-  notifications: z.boolean(),
-});
-
-// Use with persistence
-persist(localStorage, settingsStore, {
-  onError: (error, operation) => {
-    console.error(`Persistence error: ${error}`);
-  },
-  // Reject invalid persisted data on load
-  validate: (state) => {
-    const result = SettingsSchema.safeParse(state);
-    if (!result.success) {
-      console.error("Invalid persisted data:", result.error);
-      return { valid: false, message: "Invalid persisted settings" };
-    }
-    return true;
-  },
-});
-```
-
-## Best Practices
-
-1. **Selective Persistence**: Only persist what's needed using `allowList`, `denyList`, `sensitiveKeys`, or `partial`.
-
-2. **Version Your State**: Always include a `version` option for future-proofing your state schema.
-
-3. **Handle Errors**: Provide an `onError` handler to gracefully handle storage failures.
-
-4. **Security First**: Exclude sensitive data from persistence, especially with localStorage.
-
-5. **Use Debouncing**: For frequently changing state, use `debounceMs` to prevent excessive writes.
-
-6. **Clean Up**: Always store and use the cleanup function to prevent memory leaks:
-
-   ```js
-   const cleanup = persist(localStorage, myStore);
-
-   // Later when component unmounts or when no longer needed
-   cleanup();
-   ```
-
-7. **SSR Compatibility**: When using with SSR, always check for browser environment:
-
-   ```js
-   // Only use browser storage on the client
-   const storage = typeof window !== "undefined" ? localStorage : null;
-   persist(storage, myStore);
-   ```
-
-8. **Test Resilience**: Test your application with corrupt or missing persistence data to ensure it recovers gracefully.
-
-## Use Cases
-
-### User Preferences
-
-```js
-const preferences = store({
-  theme: "light",
-  fontSize: 16,
-  notifications: true,
-  lastVisitedPage: "/home",
-});
-
-persist(localStorage, preferences, {
-  key: "user-prefs",
-});
-```
-
-### Form State
-
-```js
-const formState = store({
-  values: {
-    name: "",
-    email: "",
-    message: "",
-  },
-  dirty: false,
-  submitted: false,
-});
-
-// Save draft as user types
-persist(localStorage, formState, {
-  key: "contact-form-draft",
-  // Don't persist submission status
-  denyList: ["submitted", "errors"],
-});
-```
-
-### Shopping Cart
-
-```js
-const cart = store({
-  items: [],
-  total: 0,
-  currency: "USD",
-});
-
-persist(localStorage, cart, {
-  key: "shopping-cart",
-});
-
-// Computed properties are skipped on save and ignored on load
-cart.itemCount = computed(() => cart.items.length);
-```
-
-### Multi-App State
-
-```js
-const userProfile = store({
-  id: null,
-  name: "",
-  preferences: {},
-});
-
-const orderHistory = store({
-  orders: [],
-  lastOrderDate: null,
-});
-
-const uiState = store({
-  sidebarOpen: true,
-  activeTab: "profile",
-});
-
-// Group related stores under one key
-persist(localStorage, [userProfile, orderHistory], {
-  key: "user-data",
-});
-
-// Keep UI state separate
-persist(localStorage, uiState, {
-  key: "ui-state",
-});
-```
+**Never put one visitor's data into a store that is made in a module on the server.** All visitors share that store. In [Remix](./remix/index.md) and [React Router](./react-router/index.md), `defineStore` keeps them apart.

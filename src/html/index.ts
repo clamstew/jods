@@ -2,6 +2,25 @@
 // Tagged templates. Each call site is parsed once, then cloned. A hole in the content becomes one
 // empty text node: it shows a text itself, and anything else stands in front of it.
 export { row } from "./row";
+/**
+ * Anything can go into a template. An event handler needs no types:
+ * `(event) => (state.draft = event.target.value)`, `(event) => event.key`.
+ */
+export type HtmlValue =
+  | ((event: Event & { [key: string]: any; target: any; currentTarget: any }) => unknown)
+  // The rest is `unknown`, spelled so that it keeps the type of `event`.
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  | {}
+  | null
+  | undefined
+  | void;
+
+export type HtmlResult = {
+  readonly strings: TemplateStringsArray;
+  readonly values: readonly unknown[];
+  /** Mount or update this result into `root`. */
+  [jodsRender](root: ParentNode): void;
+};
 const RENDER = Symbol.for("jods.render"), doc = document;
 const M = "j" + Math.random().toString(36).slice(2, 8), MARK = new RegExp(M + "(\\d+)_", "g");
 const templates = new WeakMap(), roots = new WeakMap(), pieces = new WeakMap(), homes = new WeakMap(), busy = new Map();
@@ -20,7 +39,7 @@ class Result {
     render(root, this);
   }
 }
-export const html = (strings, ...values) => new Result(strings, values);
+export const html = (strings: TemplateStringsArray, ...values: HtmlValue[]): HtmlResult => new Result(strings, values) as any;
 
 const parse = (strings, svg) => {
   const t = doc.createElement("template"), parts = [], src = strings.reduce((a, b, i) => a + M + (i - 1) + "_" + b);

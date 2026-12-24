@@ -1,416 +1,169 @@
 ---
 sidebar_position: 3
 title: Common Patterns
-description: Best practices and common patterns for using jods with Remix
+description: Errors, form checks, waiting states and steps with jods and Remix
 ---
 
 # 🧩 Common Patterns with jods and Remix
 
-This guide covers common patterns and best practices for using jods with Remix applications.
+These also work in React Router, with `jods/react-router`.
 
-## 🚨 Error Handling
+To keep them short, the examples show a store in one piece. In your app, `loader` and `handlers` go into a `.server` file, as in [step 1](/remix#define). If the store has no `loader`, write `loader: undefined` after the `...` line. Otherwise the server store takes over the finished loader of the other one, and the types do not fit.
 
-Handling errors gracefully in form submissions and loaders. Errors and success messages belong to one submission, so read them from the fetcher. The store's state on the next page load comes from its `loader`:
+## ✅ Check a form and show errors {#-form-validation}
 
-```tsx
-export const user = defineStore({
-  // ...
-  handlers: {
-    async updateProfile({ current, form }) {
-      try {
-        // Validate input
-        const name = form.get("name");
-        if (!name || typeof name !== "string") {
-          return {
-            ...current,
-            error: "Name is required",
-            formError: true,
-          };
-        }
-
-        // Attempt update
-        await updateUserInDb({ name });
-        return {
-          ...current,
-          name,
-          error: null,
-          formError: false,
-          updated: true,
-        };
-      } catch (error) {
-        // Return error state
-        return {
-          ...current,
-          error: error.message,
-          formError: true,
-          updated: false,
-        };
-      }
-    },
-  },
-});
-
-// In your component
-function ProfileForm() {
-  const userData = useJodsStore(user);
-  const { Form, fetcher } = useJodsForm(user, "updateProfile");
-  // What this submission returned
-  const result = fetcher.data?.user;
-
-  return (
-    <Form>
-      {result?.formError && <div className="error">{result.error}</div>}
-      <input name="name" defaultValue={userData.name} />
-      <button type="submit">Update Profile</button>
-      {result?.updated && <div className="success">Profile updated!</div>}
-    </Form>
-  );
-}
-```
-
-## 🔄 Dependent Data Loading
-
-When one store depends on another:
-
-```typescript
-export const user = defineStore({
-  name: "user",
-  schema: userSchema,
-  loader: async () => getUserFromDb(),
-});
-
-export const posts = defineStore({
-  name: "posts",
-  schema: postsSchema,
-  loader: async ({ getState }) => {
-    // Get data from another store
-    const userData = getState("user");
-    if (!userData?.id) {
-      return [];
-    }
-    return getPostsForUser(userData.id);
-  },
-});
-
-// Use both stores in your route
-export const loader = withJods([user, posts]);
-```
-
-## ✅ Form Validation
-
-Using Zod for form validation. The schema of the store also accepts invalid input, because the handler returns it with the errors:
+Errors belong to one form that was sent, not to the store of the page. So read them from `fetcher.data`. The schema of the store must allow them, because the handler returns them:
 
 ```tsx
-import { z } from "zod";
+import { defineStore, useJodsForm } from "jods/remix";
+import { j } from "jods/zod";
 
-const contactSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Please enter a valid email"),
-  message: z.string().min(10, "Message must be at least 10 characters"),
+const Contact = j.object({
+  email: j.email("Enter an email address"),
+  message: j.string().min(10, "Write at least 10 characters"),
+});
+
+const State = j.object({
+  errors: j.record(j.string(), j.array(j.string())),
+  sent: j.boolean(),
 });
 
 export const contact = defineStore({
   name: "contact",
-  schema: z.object({
-    // Invalid input is accepted too
-    name: z.string(),
-    email: z.string(),
-    message: z.string(),
-    // Add additional fields for form state
-    errors: z.record(z.array(z.string())).optional(),
-    success: z.boolean().optional(),
-  }),
-  defaults: {
-    name: "",
-    email: "",
-    message: "",
-  },
+  schema: State,
+  defaults: { errors: {}, sent: false },
   handlers: {
     async submit({ form }) {
-      const data = {
-        name: form.get("name"),
-        email: form.get("email"),
-        message: form.get("message"),
-      };
-
-      // Validate using Zod
-      const result = contactSchema.safeParse(data);
-
+      const result = Contact.safeParse(Object.fromEntries(form));
       if (!result.success) {
-        // Return validation errors
-        return {
-          ...data,
-          errors: result.error.flatten().fieldErrors,
-          success: false,
-        };
+        return { errors: j.flattenError(result.error).fieldErrors, sent: false };
       }
-
-      // Process valid submission
-      await sendContactForm(result.data);
-
-      return {
-        name: "",
-        email: "",
-        message: "",
-        errors: {},
-        success: true,
-      };
+      await sendMail(result.data);
+      return { errors: {}, sent: true };
     },
   },
 });
 
-// In your component
-function ContactForm() {
+export function ContactForm() {
   const { Form, fetcher } = useJodsForm(contact, "submit");
-  const result = fetcher.data?.contact;
-
+  const data = fetcher.data as { contact: j.infer<typeof State> } | undefined;
+  const result = data?.contact;
   return (
     <Form>
-      <input name="name" />
-      {result?.errors?.name && <p className="error">{result.errors.name[0]}</p>}
       <input name="email" />
-      {result?.errors?.email && (
-        <p className="error">{result.errors.email[0]}</p>
-      )}
+      {result?.errors.email && <p>{result.errors.email[0]}</p>}
       <textarea name="message" />
+      {result?.errors.message && <p>{result.errors.message[0]}</p>}
       <button type="submit">Send</button>
-      {result?.success && <p className="success">Message sent!</p>}
+      {result?.sent && <p>Thank you!</p>}
     </Form>
   );
 }
 ```
 
-## ⚡ Optimistic UI Updates
+If there is an error, the page renders again and the fields are empty. To keep the text, use `<fetcher.Form>` from `useFetcher()`, as in [step 2](/remix#use). Its `fetcher.data` has the same errors.
 
-Implementing optimistic UI for better user experience:
+If a handler returns something that does not fit the schema, or throws, Remix shows the error page of the route.
+
+## 🔄 Show that a form is being sent {#-tracking-loadingsubmission-state}
 
 ```tsx
-import { useOptimisticUpdate, useJodsForm, useJodsStore } from "jods/remix";
-import { todo } from "~/jods/todo.jods";
-
-function TodoList() {
-  const todoData = useJodsStore(todo);
-  const { Form, fetcher } = useJodsForm(todo, "toggleComplete");
-
-  // Create optimistic UI updates when toggling todo items
-  const optimisticTodos = useOptimisticUpdate(
-    todo,
-    "toggleComplete",
-    (currentState) => {
-      const todoId = fetcher.formData?.get("id") as string;
-      if (!todoId) return currentState;
-
-      return {
-        items: currentState.items.map((item) =>
-          item.id === todoId ? { ...item, completed: !item.completed } : item
-        ),
-      };
-    }
-  );
-
+function SaveButton() {
+  const { Form, fetcher } = useJodsForm(user, "updateProfile");
+  const busy = fetcher.state !== "idle";
   return (
-    <div>
-      <h1>Todo List</h1>
-      <ul>
-        {optimisticTodos.items.map((item) => (
-          <li key={item.id} className={item.completed ? "completed" : ""}>
-            <Form>
-              <input type="hidden" name="id" value={item.id} />
-              <button type="submit">
-                {item.completed ? "Mark Incomplete" : "Mark Complete"}
-              </button>
-            </Form>
-            {item.text}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Form>
+      <button disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+    </Form>
   );
 }
 ```
 
-## 📋 Nested Forms
+## ⚡ Show the result before the server answers {#-optimistic-ui-updates}
 
-Handling nested data structures in forms:
+The form already holds the new value, so use it while it is being sent:
+
+```tsx
+function Todo({ item }: { item: { id: string; done: boolean } }) {
+  const { Form, fetcher } = useJodsForm(todos, "setDone");
+  const sent = fetcher.formData?.get("done");
+  const done = sent ? sent === "true" : item.done;
+  return (
+    <Form>
+      <input type="hidden" name="id" value={item.id} />
+      <input type="hidden" name="done" value={String(!done)} />
+      <button type="submit">{done ? "✅" : "⬜"}</button>
+    </Form>
+  );
+}
+```
+
+If the server says no, `fetcher.formData` is gone and the old value is back.
+
+## 🔗 One store needs data of another {#-dependent-data-loading}
+
+A loader gets only `{ request }`. Call the function that loads the other data:
+
+```ts
+export const posts = defineStore({
+  name: "posts",
+  schema: Posts,
+  defaults: { items: [] },
+  loader: async ({ request }) => {
+    const user = await getUser(request);
+    return { items: user ? await getPosts(user.id) : [] };
+  },
+});
+```
+
+## 📋 Nested data {#-nested-forms}
 
 ```tsx
 export const profile = defineStore({
   name: "profile",
-  schema: z.object({
-    name: z.string(),
-    address: z.object({
-      street: z.string(),
-      city: z.string(),
-      zipCode: z.string(),
-    }),
-  }),
+  schema: Profile,
+  defaults: { name: "", address: { street: "", city: "" } },
+  loader: async ({ request }) => getProfile(request),
   handlers: {
-    async updateAddress({ current, form }) {
-      return {
+    async moveHouse({ current, form, request }) {
+      const next = {
         ...current,
         address: {
-          street: form.get("street"),
-          city: form.get("city"),
-          zipCode: form.get("zipCode"),
+          street: String(form.get("street")),
+          city: String(form.get("city")),
         },
       };
+      await saveProfile(request, next);
+      return next;
     },
   },
 });
+```
 
-// In your component
-function AddressForm() {
-  const profileData = useJodsStore(profile);
-  const { Form } = useJodsForm(profile, "updateAddress");
+## 📝 A form in several steps {#-sequential-form-submissions}
 
+Keep all steps in one `<Form>` of Remix itself, not of jods, and hide the ones that are not open. The browser remembers what was typed, and you send it once. `disabled` stops the Enter key in the first step from sending the form too early:
+
+```tsx
+import { Form } from "@remix-run/react";
+
+function SignUp() {
+  const [step, setStep] = useState(1);
   return (
-    <Form>
-      <input name="street" defaultValue={profileData.address.street} />
-      <input name="city" defaultValue={profileData.address.city} />
-      <input name="zipCode" defaultValue={profileData.address.zipCode} />
-      <button type="submit">Update Address</button>
+    <Form method="post">
+      <input type="hidden" name="_jods_handler" value="create" />
+      <fieldset hidden={step !== 1}>
+        <input name="name" />
+        <button type="button" onClick={() => setStep(2)}>Next</button>
+      </fieldset>
+      <fieldset hidden={step !== 2} disabled={step !== 2}>
+        <input name="email" type="email" />
+        <button type="button" onClick={() => setStep(1)}>Back</button>
+        <button type="submit">Create account</button>
+      </fieldset>
     </Form>
   );
 }
 ```
 
-## 🔄 Tracking Loading/Submission State
-
-Using `useJodsFetchers` and `useJodsTransition` to provide feedback:
-
-```tsx
-import { useJodsFetchers, useJodsTransition } from "jods/remix";
-
-function SubmitButton() {
-  const { isSubmitting } = useJodsFetchers("profile.updateProfile");
-  const { isPending } = useJodsTransition("profile.updateProfile");
-
-  const isBusy = isSubmitting || isPending;
-
-  return (
-    <>
-      <button type="submit" disabled={isBusy}>
-        {isBusy ? "Saving..." : "Save Profile"}
-      </button>
-      {isBusy && <div className="spinner" />}
-    </>
-  );
-}
-```
-
-## 📝 Sequential Form Submissions
-
-Handling forms that should be submitted in a specific order. The server does not remember a step after the request, so each handler saves the draft and `loader` reads it back. `getDraft`, `saveDraft` and `deleteDraft` stand for your own storage, such as a database row for the session:
-
-```typescript
-export const formStore = defineStore({
-  name: "formStore",
-  schema: z.object({ name: z.string(), email: z.string() }),
-  defaults: { name: "", email: "" },
-  loader: async ({ request }) => (await getDraft(request)) ?? {},
-  handlers: {
-    async saveStep1({ current, form, request }) {
-      const draft = { ...current, name: String(form.get("name")) };
-      await saveDraft(request, draft);
-      return draft;
-    },
-    async saveStep2({ current, form, request }) {
-      const draft = { ...current, email: String(form.get("email")) };
-      await saveDraft(request, draft);
-      return draft;
-    },
-    async submit({ current, request }) {
-      await sendForm(current);
-      await deleteDraft(request);
-      return { name: "", email: "" };
-    },
-  },
-});
-```
-
-```tsx
-import { useEffect, useRef, useState } from "react";
-import {
-  useJodsFetchers,
-  useJodsForm,
-  useJodsStore,
-} from "jods/remix";
-
-function MultiStepForm() {
-  const [step, setStep] = useState(1);
-  const formData = useJodsStore(formStore);
-
-  // Different form for each step
-  const step1Form = useJodsForm(formStore, "saveStep1");
-  const step2Form = useJodsForm(formStore, "saveStep2");
-  const submitForm = useJodsForm(formStore, "submit");
-
-  // Track submission state
-  const { isSubmitting } = useJodsFetchers("formStore.submit");
-
-  // Remember which fetcher results already advanced the wizard so Back
-  // does not immediately jump forward while fetcher.data is still set.
-  const advancedForStep1Data = useRef<unknown>(undefined);
-  const advancedForStep2Data = useRef<unknown>(undefined);
-
-  useEffect(() => {
-    if (
-      step === 1 &&
-      step1Form.fetcher.state === "idle" &&
-      step1Form.fetcher.data &&
-      step1Form.fetcher.data !== advancedForStep1Data.current
-    ) {
-      advancedForStep1Data.current = step1Form.fetcher.data;
-      setStep(2);
-    }
-    if (
-      step === 2 &&
-      step2Form.fetcher.state === "idle" &&
-      step2Form.fetcher.data &&
-      step2Form.fetcher.data !== advancedForStep2Data.current
-    ) {
-      advancedForStep2Data.current = step2Form.fetcher.data;
-      setStep(3);
-    }
-  }, [
-    step,
-    step1Form.fetcher.state,
-    step1Form.fetcher.data,
-    step2Form.fetcher.state,
-    step2Form.fetcher.data,
-  ]);
-
-  return (
-    <div>
-      {step === 1 && (
-        <step1Form.Form>
-          {/* Step 1 fields */}
-          <button type="submit">Next</button>
-        </step1Form.Form>
-      )}
-
-      {step === 2 && (
-        <step2Form.Form>
-          {/* Step 2 fields */}
-          <button type="button" onClick={() => setStep(1)}>
-            Back
-          </button>
-          <button type="submit">Next</button>
-        </step2Form.Form>
-      )}
-
-      {step === 3 && (
-        <submitForm.Form>
-          <div className="summary">{/* Show summary of entered data */}</div>
-          <button type="button" onClick={() => setStep(2)}>
-            Back
-          </button>
-          <button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Submitting..." : "Submit"}
-          </button>
-        </submitForm.Form>
-      )}
-    </div>
-  );
-}
-```
+If people should be able to continue on another day, save each step in its handler, and read it back in the `loader`.

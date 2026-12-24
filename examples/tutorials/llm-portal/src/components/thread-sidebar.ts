@@ -21,9 +21,7 @@ class ThreadSidebar extends JodsElement {
             class="sidebar-filter"
             placeholder="Search threads"
             .value=${chat.filter}
-            @input=${(event: Event) => {
-              chat.filter = (event.target as HTMLInputElement).value;
-            }}
+            @input=${(event) => (chat.filter = event.target.value)}
           />
         </div>
         <div class="thread-list">

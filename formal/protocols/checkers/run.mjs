@@ -22,11 +22,14 @@ const sync = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "disjoint
 const persist = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: true, MaxWrites: 3, CanUnload: false, CanClear: false,
   WritersOf: "any", SameDebounce: true, PerKeyMerge: false, Locked: true, Stamp: [], ...today("PersistTabs") };
 const local = { ...persist, Tabs: ["T1", "T2"], PerKeyMerge: true };
+const versions = { MaxEdits: 5, MaxOpens: 3, ...today("PersistVersions") };
+const both = { Peers: ["T1", "T2"], Tabs: ["T1", "T2"], Writers: ["T1"], MaxWrites: 2, MaxSends: 99, Takes: true, ...today("PersistSync") };
 const list = { Peers: ["A", "B"], InitLen: 2, MaxEdits: 3, Isolated: false, ...today("SyncList") };
 const core = { Effects: ["e1", "e2", "e3"], MaxVal: 2, MaxOps: 5, MaxDepth: 1, KillAt: 3, Feedback: true, Order: "preact", Mut: "none" };
 const CORE_ALL = ["GlitchFree", "NoMissedUpdate", "NoLostSubscription", "NoLeakedSubscription", "OncePerGeneration", "DeadNeverRuns", "Lazy"];
 
 const row = (id, module, kind, expect, what, constants, invariants, repro) => ({ id, module, kind, expect, what, constants, invariants, repro });
+const TEMPORAL = new Set(["Settles"]); // properties about whole runs, not about one state
 export const ROWS = [
   // ---- jods/sync, two or three peers -----------------------------------
   row("S1", "SyncPeers", "holds", "pass", "throttle + batch, any writer, one socket close", { ...sync, WritersOf: "any", Batching: true, MaxWrites: 2, MaxFaults: 1 }, ["NoEcho"]),
@@ -80,6 +83,20 @@ export const ROWS = [
   row("M4x", "PersistTabs", "can-fail", "fail", "same as M4, a stored value replaces an unsaved one", { ...local, WritersOf: "disjoint", Locked: false, KeepUnsaved: false }, ["Agree"]),
   row("M5", "PersistTabs", "holds", "pass", "persist/local, a subscriber in each tab writes its own value to b", { ...local, OldData: false, Stamp: ["b"] }, ["NoAnswers", "NoLostKey"]),
   row("M5x", "PersistTabs", "can-fail", "fail", "same, that value counts as a change of this tab", { ...local, OldData: false, Stamp: ["b"], AbsorbAnswers: false }, ["NoAnswers"]),
+  row("M6", "PersistTabs", "holds", "pass", "same as M1, a save may come early: the page is hidden or closes", { ...local, WritersOf: "disjoint", SameDebounce: false }, ["NoLostKey", "Agree"]),
+  row("M7", "PersistTabs", "holds", "pass", "same as M2, a save may come early", { ...local, SameDebounce: false }, ["LastSaveWins", "Agree"]),
+  // ---- jods/persist/local, tabs with two versions of an app ---------------
+  row("V1", "PersistVersions", "holds", "pass", "an old tab stays open while new ones come and go", versions, ["BackedUp"]),
+  row("V1x", "PersistVersions", "can-fail", "fail", "same, no backup of what another version saved (4.5.0)", { ...versions, BackUpOther: false }, ["BackedUp"]),
+  row("V2", "PersistVersions", "limit", "fail", "same as V1, both keep saving: only the first backup is kept", versions, ["NothingGone"], "persist-8"),
+  // ---- persist and sync on one store --------------------------------------
+  row("B1", "PersistSync", "holds", "pass", "persist/local and sync, one tab and another device", { ...both, Tabs: ["T1"] }, ["LastWrite", "Settles"]),
+  row("B2", "PersistSync", "bug", "fail", "persist/local and sync, two tabs, one of them writes", both, ["LastWrite"], "both-1"),
+  row("B3", "PersistSync", "bug", "fail", "same, the tabs never come to rest", both, ["Settles"], "both-2"),
+  row("B4", "PersistSync", "repair", "pass", "same as B3, sync does not send what came from storage", { ...both, SendTaken: false }, ["Settles"]),
+  row("B4x", "PersistSync", "can-fail", "fail", "that rule alone does not repair B2", { ...both, SendTaken: false }, ["LastWrite"]),
+  row("B5", "PersistSync", "holds", "pass", "jods/persist (not local) and sync, two tabs, one of them writes", { ...both, MaxWrites: 3, Takes: false }, ["LastWrite", "Settles"]),
+  row("B6", "PersistSync", "holds", "pass", "same, another device writes", { ...both, Peers: ["T1", "T2", "D"], Writers: ["D"], Takes: false }, ["LastWrite", "Settles"]),
   // ---- LazyCore: the future core ----------------------------------------
   row("C1", "LazyCore", "holds", "pass", "5 calls, batches, kill and feedback effects, Preact order", core, CORE_ALL),
   row("C2", "LazyCore", "holds", "pass", "same, subscription order", { ...core, Order: "fifo" }, CORE_ALL),
@@ -110,7 +127,7 @@ if (import.meta.url === new URL(process.argv[1], "file:").href) {
   let bad = 0;
   const t0 = Date.now();
   for (const r of rows) {
-    const res = runTlc({ module: r.module, cfg: cfgText({ constants: r.constants, invariants: r.invariants }) });
+    const res = runTlc({ module: r.module, cfg: cfgText({ constants: r.constants, invariants: r.invariants.filter((p) => !TEMPORAL.has(p)), properties: r.invariants.filter((p) => TEMPORAL.has(p)) }) });
     const got = res.broken ? "ERROR" : res.ok ? "pass" : "fail";
     const ok = got === r.expect;
     if (!ok) bad++;

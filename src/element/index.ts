@@ -1,5 +1,6 @@
 // @ts-nocheck
-import { watch, stop, changed, cur } from "../core/store/engine";
+import { watch, stop, changed } from "../core/store/engine";
+import { checkClass, checkForms, checkResult } from "./hints";
 
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
@@ -159,7 +160,7 @@ function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
   return sheet;
 }
 
-export class JodsElement extends HTMLElement {
+class JodsElementBase extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
   declare _root?: ParentNode; // _root: render root
@@ -185,6 +186,13 @@ export class JodsElement extends HTMLElement {
   build?(root: ShadowRoot | HTMLElement): void;
   onconnect?(): void;
   ondisconnect?(): void;
+  /**
+   * Runs after each render, the first one too, when the new elements are in
+   * the page. Use it for `showModal()`, `focus()`, or to measure something.
+   * A store value it reads renders the element again, as in `render()`.
+   * Not for `async`: what comes after an `await` is not tracked or caught.
+   */
+  onrender?(): void;
   /**
    * Patch the live DOM, or return a value `_paint()` mounts into `this.root`.
    *
@@ -342,6 +350,7 @@ export class JodsElement extends HTMLElement {
             "[jods/element] static styles needs static shadow = true. Without a shadow root, use the page's CSS."
           );
       }
+      if (process.env.NODE_ENV !== "production") checkForms(this);
       f = this.root.firstElementChild;
       this.build?.(this.root);
     }
@@ -408,16 +417,13 @@ export class JodsElement extends HTMLElement {
           };
           if (typeof fn == "function") fn.call(v, r);
           else if (v !== undefined && v !== true && (v === null || v === false || v.nodeType || Array.isArray(v))) {
-            if (process.env.NODE_ENV !== "production" && Array.isArray(v) && v.flat(9).some((x) => x?.[Symbol.for("jods.render")]))
-              console.warn(
-                "[jods/element] render() returned a list of html templates, which shows as [object Object]. Return html`${list}` instead."
-              );
             add(v);
             r.replaceChildren(...ns);
           }
         }
         s.d = 0;
         if (this._s === s) (this._subs = s), this.onrender?.();
+        if (process.env.NODE_ENV !== "production") checkResult(this, v);
       });
     } catch (e) {
       console.error(e);
@@ -430,6 +436,30 @@ export class JodsElement extends HTMLElement {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface JodsElement extends JodsElementBase {}
+
+type Statics = Pick<typeof JodsElementBase, keyof typeof JodsElementBase>;
+export interface JodsElementConstructor extends Statics {
+  new (): JodsElement;
+  // The default is for JavaScript with checked types, which has no `<P>`.
+  new <P extends object = JodsElement>(): JodsElement & P;
+}
+
+/**
+ * Base class for a component. In TypeScript, `static props` can also type
+ * `this.size`, `render()` and `element.size` from outside:
+ *
+ * ```ts
+ * class UserCard extends JodsElement<typeof UserCard.props> {
+ *   static props = { user: null as User | null, size: 40 };
+ *   render({ user, size }: UserCard) { ... }
+ * }
+ * ```
+ */
+export const JodsElement = JodsElementBase as JodsElementConstructor;
+
 export function define(name: string, ctor: CustomElementConstructor): void {
+  if (process.env.NODE_ENV !== "production") checkClass(name, ctor);
   if (!customElements.get(name)) customElements.define(name, ctor);
 }

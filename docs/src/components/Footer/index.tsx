@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { FooterLinks } from "./FooterLinks";
 import { FooterMascots } from "./FooterMascots";
 import { FooterCopyright } from "./FooterCopyright";
@@ -6,8 +6,17 @@ import { FooterBackground } from "./FooterBackground";
 import styles from "./Footer.module.css";
 
 export default function Footer(): React.ReactElement {
+  const footer = useRef<HTMLElement>(null);
+  // Nothing moves until somebody can see it.
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => setSeen(entries[entries.length - 1].isIntersecting));
+    observer.observe(footer.current!);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <footer className={styles.footer} data-testid="jods-footer">
+    <footer ref={footer} className={`${styles.footer} ${seen ? "" : styles.resting}`} data-testid="jods-footer">
       {/* Background effects */}
       <FooterBackground />
 

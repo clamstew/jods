@@ -9,7 +9,7 @@ Les détails. Vous débutez ? Commencez par [Créer des Web Components](./web-co
 
 ## Idiomes partagés {#shared-idioms}
 
-Énoncez-les une fois et réutilisez-les partout :
+Ils valent pour chaque composant :
 
 - **Fichiers dédiés.** Gardez chaque classe `JodsElement` dans son propre fichier.
 - **Ordre de définition.** Préférez `MyEl.define("x-tag")` après le corps de la classe (zéro piège d'ordre). `define("x-tag", MyEl)` fonctionne aussi. Si vous enregistrez dans le corps de la classe, placez `static { this.define("x-tag"); }` **sous** `static props` et `static shadow`. Inverser cet ordre casse les props réactives (et peut ignorer le shadow pour des nœuds DOM déjà dans le document). En développement (`process.env.NODE_ENV !== "production"`), `jods/element` journalise un avertissement. `MyEl.define(tag)` et `static { this.define(tag); }` renvoient le constructeur de la sous-classe et ne font rien lorsque la balise est déjà enregistrée.
@@ -29,13 +29,13 @@ export const todos = store({
   nextId: 2,
 });
 todos.left = computed(
-  () => todos.items.filter((item) => !item.done).length
+  () => todos.items.filter(item => !item.done).length
 );
 ```
 
 ## `jods/html` {#html}
 
-Défaut recommandé pour les humains. Templates étiquetés style Lit. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles.
+Le choix par défaut : du HTML dans un template. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles.
 
 ```js
 // counter-card.ts
@@ -64,7 +64,7 @@ Zones d'insertion :
 | Syntaxe | Rôle |
 | --- | --- |
 | `` html`<p>${v}</p>` `` | Texte / enfant. Chaînes, nombres, `Node`, résultats `html` imbriqués, tableaux imbriqués. Ignore `null` / `undefined` / `false` / `true`. |
-| `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. |
+| `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. Un attribut `aria-` a besoin d'un texte : `` aria-expanded=${String(open)} ``. |
 | `` class="card ${active ? "on" : ""}" `` | Attribut partiel / à plusieurs trous. Segments statiques + valeurs converties en chaîne ; `null` / `undefined` / `false` deviennent `""`. Aussi `style="width:${w}%"` et `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Attribut booléen. Une valeur truthy définit `""` ; une valeur falsy le retire. |
 | `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus, et garde le curseur derrière la même lettre quand le texte change. Un curseur à la fin reste à la fin. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
@@ -74,7 +74,7 @@ Les tableaux enfants se réconcilient **par position**, sauf si le template de l
 
 ```js
 html`<ul>
-  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+  ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)}
 </ul>`;
 ```
 
@@ -97,7 +97,7 @@ html`<ul>
 
 ## `jods/h` {#h}
 
-Remplacement plus petit lorsque vous ou un agent de code voulez le bundle le plus petit possible. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles. Gardez les classes dans leurs propres fichiers ([Idiomes partagés](#shared-idioms)).
+Plus petit que `jods/html`, et plus de travail à écrire : vous créez les éléments dans `build()` et les modifiez dans `render()`. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles. Gardez les classes dans leurs propres fichiers ([Idiomes partagés](#shared-idioms)).
 
 ```js
 // counter-card.ts
@@ -173,6 +173,7 @@ Déclarez les props par instance avec un objet simple de valeurs par défaut. Le
 ```js
 // badge-card.ts
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XBadge extends JodsElement {
   static shadow = true;
@@ -186,8 +187,8 @@ class XBadge extends JodsElement {
     user: null,
   };
 
-  render() {
-    this.root.textContent = `${this.label} (${this.maxItems})`;
+  render({ label, maxItems }) {
+    return html`${label} (${maxItems})`;
   }
 }
 XBadge.define("x-badge");
@@ -205,7 +206,7 @@ const badge = document.createElement("x-badge") as XBadge;
 badge.label = "Orders";
 badge.maxItems = 20;
 badge.user = { name: "Pip Hazel" };
-badge.onSelect = (id) => console.log(id);
+badge.onSelect = id => console.log(id);
 ```
 
 En TypeScript, `render({ label }: typeof XBadge.props)` suffit pour le composant lui-même. Si un autre code définit ses props, comme ci-dessus, ajoutez deux lignes sous la classe. Elles donnent leurs types à `badge.label` et `this.label`, vous n'avez donc pas besoin de champs `declare` :
@@ -229,6 +230,31 @@ export interface XBadge extends Props {}
 
 Les valeurs par défaut portent les types : écrivez-les pour les listes, les objets et les fonctions. Avec typescript-eslint, désactivez `no-unsafe-declaration-merging` et `no-empty-object-type` dans les fichiers qui font cela.
 
+À partir de la 4.6, il existe une forme plus courte pour une classe qui étend directement `JodsElement`. Elle ne demande ni lignes sous la classe, ni exception de lint :
+
+```ts
+export class XBadge extends JodsElement<typeof XBadge.props> {
+  static props = { label: "", maxItems: 10 };
+  render({ label }: XBadge) {
+    return html`${label}`;
+  }
+}
+```
+
+En JavaScript avec vérification des types (`// @ts-check`), écrivez-le en commentaire au-dessus de la classe : `/** @extends {JodsElement<typeof XBadge.props>} */`.
+
+TypeScript affiche « Base constructor return type 'never' » ? Une prop porte alors le nom d'une propriété du navigateur, mais avec un autre type, comme `hidden: ""`. Avec `title: 5`, il n'y a pas de message, mais `this.title` a le type `never`. Donnez un autre nom à la prop.
+
+Avec les deux formes, `document.querySelector("x-badge")` connaît le type si vous ajoutez la balise à `HTMLElementTagNameMap` :
+
+```ts
+declare global {
+  interface HTMLElementTagNameMap {
+    "x-badge": XBadge;
+  }
+}
+```
+
 Coercion pour les primitifs observés :
 
 | Type du défaut | Comportement de l'attribut |
@@ -251,17 +277,20 @@ this.items.push(x);
 this.items = [...this.items, x];
 ```
 
+Cela concerne la liste par défaut. Pour une liste qui vient d'un store, c'est différent : modifiez-la directement avec `this.items.push(x)`.
+
 Pour des collections mutables ou un état réactif par instance, préférez `store()` :
 
 ```js
 // list-card.ts
 import { store } from "jods";
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XList extends JodsElement {
   state = store({ items: [] });
-  render() {
-    this.root.textContent = this.state.items.join(",");
+  render({ state }) {
+    return html`${state.items.join(",")}`;
   }
 }
 XList.define("x-list");
@@ -282,8 +311,8 @@ XList.define("x-list");
 ```js
 class XItems extends JodsElement {
   static props = { items: [] };
-  render() {
-    this.root.textContent = this.items.join(",");
+  render({ items }) {
+    return html`${items.join(",")}`;
   }
 }
 const a = new XItems();
@@ -367,8 +396,8 @@ Pour un thème intentionnel à travers une frontière shadow, utilisez des propr
 ```js
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
-  render() {
-    this.root.textContent = String(this.state.count);
+  render({ state }) {
+    return html`${state.count}`;
   }
 }
 ```
@@ -382,15 +411,18 @@ disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
+À partir de la 4.6, `onrender()` s'exécute juste après chaque rendu, avant que le navigateur n'affiche la page. Elle est ignorée si `render()` lève une erreur, une erreur dans cette méthode est affichée dans la console, et une boucle d'écritures dans le store s'arrête après 8 rendus. [Exemple](./web-components#after-render).
+
 ## Plusieurs stores {#several-stores}
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```
@@ -403,12 +435,13 @@ Les `store` / `stores` explicites restent pris en charge :
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   stores = [counter, todos];
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```
@@ -524,6 +557,8 @@ NavLinks.define("nav-links");
 - **Un HTML faux reste affiché.** Si le serveur a écrit « Invité » et que le store dit « Ada », la page dit « Invité ».
 
 Le premier changement remplace tous les éléments : le focus est perdu.
+
+Avec cette option, `onrender()` (à partir de la 4.6) s'exécute la première fois avant `onconnect()`, et voit alors le HTML du serveur.
 
 **Les règles exactes.** À la première connexion, lorsque la racine de rendu a déjà un `firstElementChild` avant que `build()` ne s'exécute, qu'aucune template `html` n'a encore été validée et que la connexion n'est pas sale, `render()` s'exécute tout de même pour que le suivi automatique enregistre les lectures du store, mais le résultat `html` n'est pas validé. Les coquilles vides ne contenant que des espaces s'affichent toujours immédiatement, même si `build()` ajoute un enfant. Les attributs du parseur et de `innerHTML` ne salissent pas l'hydratation. Les écritures de props avant la connexion, `setAttribute()` programmatique, les mises à jour d'attribut, de prop ou de store dans `onconnect()`, et toute reconnexion valident un DOM frais. Un `onconnect()` limité aux écouteurs conserve l'arbre statique. Le prochain rendu (mutation du `store`, changement de prop ou d'attribut, ou `this.update()`) valide le `html` une fois ; les mises à jour suivantes patchent sur place. Sans `static hydrate = true`, la connexion remplace toujours immédiatement le markup statique.
 

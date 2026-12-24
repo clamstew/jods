@@ -40,6 +40,8 @@ npm install jods
 
 Pour l'essayer dans un vrai projet, suivez le [démarrage rapide](./tutorials/quickstart). Il prend 5 à 10 minutes.
 
+**Navigateurs :** Chrome et Edge 93, Firefox 92, Safari 15.4, ou plus récents. Le CSS dans `static styles` demande Firefox 101 ou Safari 16.4. **Node :** 18 ou plus récent.
+
 ## Des valeurs qui dépendent d'autres valeurs
 
 ```js
@@ -97,7 +99,7 @@ persist(stash, "stash");
 
 const stashHistory = history(stash);
 stash.goal = 10;
-stashHistory.back(); // goal is 3 again
+stashHistory.undo(); // goal is 3 again
 ```
 
 Chaque extra s'importe séparément, vous n'envoyez donc que ce que vous utilisez :

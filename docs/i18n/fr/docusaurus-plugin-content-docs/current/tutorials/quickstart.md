@@ -15,11 +15,10 @@ Vous allez construire ce compteur de glands. Il fonctionne déjà ici, alors rem
 
 ## 📋 Ce que vous apprendrez
 
-- Créer un `store()` réactif et le muter comme un objet simple
-- Garder chaque classe `JodsElement` dans son propre fichier
-- Lire `acorns` dans `render()` pour que l'élément suive automatiquement les changements et se repeigne
-- Renvoyer un markup style Lit depuis `render()` avec `jods/html`
-- Dériver le texte de l'UI avec `computed()` autonome
+- Garder l'état dans un `store()` et le modifier comme n'importe quel objet
+- L'afficher avec votre propre composant, `<acorn-counter>`
+- Laisser la page suivre chaque changement toute seule
+- Calculer un texte à partir de l'état avec `computed()`
 
 ## Arborescence cible
 
@@ -45,7 +44,7 @@ pnpm add jods
 pnpm dev
 ```
 
-Remplacez les fichiers de démarrage au fur et à mesure. Conservez les outils par défaut de Vite.
+Vous remplacerez les fichiers de démarrage au fur et à mesure.
 
 **Point de contrôle :** la page Vite se charge dans le navigateur.
 
@@ -66,9 +65,9 @@ export const status = computed(() =>
 );
 ```
 
-Les valeurs `computed()` autonomes sont des fonctions. Appelez `status()` pour lire la chaîne actuelle. Quand un computed est assigné à une propriété du store, vous le lisez comme une propriété.
+Ici, `status` est une fonction : `status()` donne le texte actuel. Un `computed()` dans un store se lit comme n'importe quelle autre clé, sans `()`.
 
-**Point de contrôle :** importez le store dans la console du navigateur ou utilisez un `console.log(acorns.count)` temporaire et confirmez que c'est `0`.
+Il n'y a encore rien à voir. Le composant vient ensuite.
 
 ## 👉 Étape 3. Construire le composant avec `jods/html`
 
@@ -117,20 +116,15 @@ AcornCounter.define("acorn-counter");
 
 Les boutons changent l'objet directement. Il n'y a ni actions ni setters à écrire.
 
-Idiomes dans ce fichier (détail complet dans le [guide Web Components](../guides/web-components-reference#shared-idioms)) :
-
-- Une classe `JodsElement` par fichier ; lire `acorns` dans `render()` suit automatiquement ce store
-- Préférez `AcornCounter.define(tag)` après le corps de la classe ; gardez le template `html` à un seul point d'appel
+`render()` lit `acorns`, il s'exécute donc de nouveau quand `acorns` change. Placez chaque composant dans son propre fichier, et appelez `define()` après la classe. [Pourquoi](../guides/web-components-reference#shared-idioms)
 
 :::tip 🪶 Remplacement pour un bundle plus petit
-Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h`. Voir le [guide Web Components](../guides/web-components-reference#h) et [Quand utiliser quoi](../guides/web-components#when-to-use-which) pour les tailles. Avec `jods/h`, créez les éléments dans `build(root)` et modifiez-les dans `render()` : un arbre renvoyé par `render()` est remplacé à chaque mise à jour, et le bouton sur lequel vous avez appuyé perd le focus.
+`jods/h` est plus petit que `jods/html`, et demande plus de travail à écrire. Voir le [guide Web Components](../guides/web-components-reference#h) et [Quand utiliser quoi](../guides/web-components#when-to-use-which) pour les tailles. Avec `jods/h`, créez les éléments dans `build(root)` et modifiez-les dans `render()` : un arbre renvoyé par `render()` est remplacé à chaque mise à jour, et le bouton sur lequel vous avez appuyé perd le focus.
 :::
 
 :::note 🛠️ HTML sans build
-Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez une [carte d'importation (import map) avec jods@4.5.0](#no-build-html-note) en bas de cette page.
+Pour l'essayer dans un seul fichier HTML sans Vite, utilisez l'[import map avec jods@4.6.0](#no-build-html-note) en bas de cette page.
 :::
-
-**Point de contrôle :** après l'étape de montage suivante, Ajouter / Retirer changent le compteur.
 
 ## 👉 Étape 4. Monter le composant
 
@@ -162,25 +156,25 @@ import "./components/acorn-counter";
 </html>
 ```
 
-Le CSS de démarrage optionnel se trouve dans l'[app d'exemple](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter/src/style.css). Light DOM plus une importation `.css` standard est l'histoire de styles par défaut pour les apps ; voir [Styles](../guides/web-components#styling).
+Votre CSS normal marche dans le composant. Copiez les [styles de l'exemple](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter/src/style.css) dans `src/style.css`, ou écrivez les vôtres. En savoir plus sur les [styles](../guides/web-components#styling).
 
-**Point de contrôle :** le compteur s'affiche sur la page et les boutons mettent à jour le compte.
+**Point de contrôle :** le compteur est sur la page, et les boutons le changent.
 
-## 👉 Étape 5. Observer le statut calculé
+## 👉 Étape 5. Regarder le texte changer
 
 Cliquez sur **Add** jusqu'à ce que le compte atteigne `10`.
 
-**Point de contrôle :** le statut bascule de `Keep going` à `Full jar!`. Reset le ramène.
+**Point de contrôle :** le texte passe de `Keep going` à `Full jar!`. **Reset** le ramène.
 
 ## Étapes suivantes
 
-- Niveau 2 : [Construire un portail de chat LLM](./llm-portal) (~30 min)
-- Référence : [guide Web Components](../guides/web-components) (y compris [Styles](../guides/web-components#styling))
-- Référence : [Référence de l'API](../api-reference)
+- [Construire un portail de chat LLM](./llm-portal), en 30 minutes environ
+- [Web Components](../guides/web-components) : props, listes, formulaires et styles
+- [Référence de l'API](../api-reference)
 
 ## Note HTML sans build {#no-build-html-note}
 
-Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez une carte d'importation (import map) :
+Enregistrez ceci dans un fichier `.html` et ouvrez-le :
 
 ```html
 <!doctype html>
@@ -191,9 +185,9 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@4.5.0/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.5.0/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.5.0/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@4.6.0/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.6.0/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.6.0/dist/html.js"
         }
       }
     </script>

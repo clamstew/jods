@@ -8,6 +8,8 @@
  * store-context brand. Short keys keep the `{ store }` gzip budget small.
  */
 export const STORE_CTX = /*#__PURE__*/ Symbol.for("jods.sc"); // sc: storeCtx
+/** On a store and on each part of it that is read: the context of that store. */
+export const STORE_OWN = /*#__PURE__*/ Symbol.for("jods.so"); // so: storeOwn
 /** Notify-wave generation (dedupe + json cache epoch). */
 export const STORE_GEN = /*#__PURE__*/ Symbol.for("jods.sg"); // sg: storeGen
 /** Shared (current, previous) snapshot for one notify wave. */

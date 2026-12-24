@@ -38,6 +38,22 @@ describe("MCP protocol wiring", () => {
     });
   });
 
+  it("tells agents where to start, and sends code as code", async () => {
+    await withClient(async (client) => {
+      expect(client.getInstructions()).toMatch(/get_jods_example.*check_jods_usage/s);
+      const text = async (name: string, args: Record<string, unknown>) => {
+        const { content } = await client.callTool({ name, arguments: args });
+        return (content as { text: string }[])[0].text;
+      };
+      expect(await text("get_jods_example", {})).toMatch(/^import \{ computed, store \} from "jods";\n/);
+      // `environment` and `batch` were answers of an older version.
+      expect(
+        await text("plan_jods_setup", { answers: { persist: true, batch: true, environment: "browser" } })
+      ).toMatch(/\npersist\(counter, "counter"\);\n/);
+      expect(await text("recommend_jods_pattern", { role: "form" })).toMatch(/\nrules:\n- /);
+    });
+  });
+
   it("calls get_jods_api and reads the llms resource", async () => {
     await withClient(async (client) => {
       const api = await client.callTool({
@@ -45,7 +61,7 @@ describe("MCP protocol wiring", () => {
         arguments: { subpath: "jods", symbol: "store" },
       });
       const text = api.content.find((item) => item.type === "text");
-      expect(text && "text" in text ? text.text : "").toMatch(/"name": "store"/);
+      expect(text && "text" in text ? text.text : "").toMatch(/^\/\/ jods, jods@.*\nfunction store</);
 
       const resource = await client.readResource({ uri: "jods://llms.txt" });
       expect(resource.contents[0] && "text" in resource.contents[0]).toBe(true);

@@ -1,314 +1,165 @@
 ---
 sidebar_position: 1
 title: Aperçu de l'intégration Remix
-description: Guide complet pour utiliser jods avec Remix
+description: Utiliser un store jods avec les loaders, actions et formulaires de Remix
 ---
 
-# 💿 🐿️ 🦆 Guide d'intégration Remix
+# 💿 🐿️ 🦆 Remix
 
-## 🌟 Vue d'ensemble
-
-L'intégration jods Remix 💿 offre un moyen fluide de gérer l'état de votre application entre serveur et client, en remplaçant les loaders et actions traditionnels par des stores réactifs.
-
-## 🚀 Premiers pas
-
-### 📦 Installation
+`jods/remix` est pour Remix 2. Une seule définition contient les valeurs de départ d'un store, son loader, ses gestionnaires de formulaires et la vérification de ses données. Une nouvelle app ? Remix 2 continue sous le nom de React Router : prenez donc [`jods/react-router`](../react-router/index.md).
 
 ```bash
-pnpm install jods zod
+npm install jods zod
 ```
 
-### 🔌 Configuration de base
+## 1. Définir le store {#define}
 
-1. Créez un répertoire jods à la racine de votre app
-2. Définissez vos stores avec `defineStore`
-3. Utilisez le hook `useJods` dans vos composants
+Faites deux fichiers : ce que les deux côtés connaissent, et ce que seul le serveur fait. En un seul fichier, l'app ne compile pas, car le navigateur ne peut pas importer `db.server`.
 
-## 💭 Concepts clés
-
-### 📦 Définir des stores
-
-```typescript
+```ts
 // app/jods/user.jods.ts
 import { defineStore } from "jods/remix";
 import { j } from "jods/zod";
 
 export const user = defineStore({
   name: "user",
-  schema: j.object({
-    name: j.string(),
-    email: j.string().email(),
-    preferences: j.object({
-      theme: j.enum(["light", "dark", "system"]).default("system"),
-    }),
-  }),
-  defaults: {
-    name: "",
-    email: "",
-    preferences: { theme: "system" },
-  },
+  schema: j.object({ name: j.string(), email: j.string() }),
+  defaults: { name: "", email: "" },
+});
+```
+
+```ts
+// app/jods/user.server.ts
+import { defineStore } from "jods/remix";
+import { getUser, saveUser } from "~/db.server";
+import { user } from "./user.jods";
+
+export const userServer = defineStore({
+  ...user,
+  loader: async ({ request }) => getUser(request),
   handlers: {
-    async updateProfile({ current, form }) {
-      return {
+    async updateProfile({ current, form, request }) {
+      const next = {
         ...current,
-        name: form.get("name"),
-        email: form.get("email"),
+        name: String(form.get("name")),
+        email: String(form.get("email")),
       };
+      await saveUser(request, next);
+      return next;
     },
-  },
-  loader: async ({ request }) => {
-    // Charger les données utilisateur depuis la base de données
-    return {
-      name: "Pip Hazel",
-      email: "pip.hazel@acorn.cache",
-      preferences: { theme: "light" },
-    };
   },
 });
 ```
 
-### 🛣️ Utilisation dans les routes
+**Enregistrez dans le gestionnaire.** Le serveur oublie tout le reste après la requête. `current` est ce que le loader a lu à l'arrivée de ce formulaire. Si vous enregistrez une liste entière faite à partir de lui, deux formulaires envoyés rapidement peuvent s'écraser. Enregistrez seulement l'élément qui change.
+
+## 2. L'utiliser dans une route {#use}
 
 ```tsx
 // app/routes/profile.tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
+import { userServer } from "~/jods/user.server";
+
+export const action = userServer.action;
 
 export default function Profile() {
-  const { stores, actions } = useJods(user, ["updateProfile"]);
-
-  return (
-    <div>
-      <h1>Profile</h1>
-      <actions.updateProfile.Form>
-        <div>
-          <label htmlFor="name">Name</label>
-          <input id="name" name="name" defaultValue={stores.name} />
-        </div>
-        <div>
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" defaultValue={stores.email} />
-        </div>
-        <button type="submit">Update Profile</button>
-      </actions.updateProfile.Form>
-    </div>
-  );
-}
-```
-
-## 🔄 Mutations directes - La façon jods
-
-L'une des fonctionnalités les plus puissantes de jods est la capacité de muter directement les propriétés de votre store :
-
-```tsx
-import { useJods } from "jods/remix";
-import { user } from "~/jods/user.jods";
-
-function ThemeToggle() {
-  const { stores } = useJods(user);
-
-  return (
-    <button
-      onClick={() => {
-        // Mutation directe de propriété ! 🪄
-        stores.preferences.theme =
-          stores.preferences.theme === "dark" ? "light" : "dark";
-      }}
-    >
-      Switch to {stores.preferences.theme === "dark" ? "Light" : "Dark"} mode
-    </button>
-  );
-}
-```
-
-## 🔧 Utilisation avancée
-
-### ⚡ UI optimiste
-
-```tsx
-import { useOptimisticUpdate, useJods } from "jods/remix";
-import { cart } from "~/jods/cart.jods";
-
-export function AddToCartButton({ productId, productName }) {
-  const optimisticCart = useOptimisticUpdate(
-    cart,
-    "addItem",
-    (currentCart) => ({
-      items: [
-        ...currentCart.items,
-        { id: productId, name: productName, quantity: 1 },
-      ],
-    })
-  );
-
-  const { actions } = useJods(cart, ["addItem"]);
-
+  const { stores, actions } = useJods(user, "updateProfile");
   return (
     <>
-      <div className="cart-preview">
-        {optimisticCart.items.length} items in cart
-      </div>
-      <actions.addItem.Form>
-        <input type="hidden" name="productId" value={productId} />
-        <button type="submit">Add to Cart</button>
-      </actions.addItem.Form>
+      <h1>Hello, {stores.name}</h1>
+      <actions.updateProfile.Form>
+        <input name="name" defaultValue={stores.name} />
+        <input name="email" type="email" defaultValue={stores.email} />
+        <button type="submit">Save</button>
+      </actions.updateProfile.Form>
     </>
   );
 }
 ```
 
-### 📊 Suivre l'état de soumission
+Avec la 4.5 et la 4.6, ce formulaire reçoit de nouveaux champs à chaque nouveau rendu de la page : le texte saisi peut donc se perdre. Pour le garder, utilisez le `<Form method="post">` de Remix, ou `<fetcher.Form method="post">` de `useFetcher()`, avec `<input type="hidden" name="_jods_handler" value="updateProfile" />` dedans. Le texte y reste aussi après l'envoi. Si ce formulaire peut afficher un autre élément, donnez-lui `key={item.id}`.
+
+## 3. Amener les données dans le navigateur {#hydration}
+
+Le navigateur a sa propre copie du store. Remplissez-la avec ce que le loader a envoyé, une fois au début, puis après chaque formulaire :
 
 ```tsx
-import { useJodsFetchers } from "jods/remix";
+// app/root.tsx
+import { useEffect } from "react";
+import { Links, Meta, Outlet, Scripts, useLoaderData } from "@remix-run/react";
+import { rehydrateClient, withJods } from "jods/remix";
+import { user } from "./jods/user.jods";
+import { userServer } from "./jods/user.server";
 
-function SubmitButton() {
-  const { isSubmitting } = useJodsFetchers("cart.addItem");
+export const loader = withJods([userServer]);
 
+export default function App() {
+  const data = useLoaderData<any>();
+  // Après un formulaire, Remix recharge. Placer les nouvelles données dans le store
+  useEffect(() => rehydrateClient(data.__jods, [user]), [data]);
+
+  // "<" est échappé pour qu'un texte avec "</script>" ne puisse pas s'échapper
+  const json = JSON.stringify(data.__jods).replace(/</g, "\\u003c");
   return (
-    <button type="submit" disabled={isSubmitting}>
-      {isSubmitting ? "Adding..." : "Add to Cart"}
-    </button>
+    <html lang="en">
+      <head>
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        <Outlet />
+        <script
+          dangerouslySetInnerHTML={{ __html: `window.__JODS_DATA__ = ${json}` }}
+        />
+        <Scripts />
+      </body>
+    </html>
   );
 }
 ```
 
-### 🔄 États de transition des formulaires
-
 ```tsx
-import { useJodsTransition } from "jods/remix";
+// app/entry.client.tsx
+import { RemixBrowser } from "@remix-run/react";
+import { rehydrateClient } from "jods/remix";
+import { hydrateRoot } from "react-dom/client";
+import { user } from "./jods/user.jods";
 
-function FormStatus() {
-  const { isPending } = useJodsTransition("user.updateProfile");
-
-  if (isPending) {
-    return <div className="status">Saving changes...</div>;
-  }
-
-  return null;
-}
+rehydrateClient((window as any).__JODS_DATA__, [user]);
+hydrateRoot(document, <RemixBrowser />);
 ```
 
-### 👴 Hooks individuels (approche historique)
+Sans le dernier fichier, React affiche d'abord les valeurs de départ et signale que la page est différente. Sans le `useEffect`, le résultat d'un formulaire envoyé n'apparaît pas sur la page.
 
-Bien que `useJods` soit le moyen recommandé d'accéder aux données et actions jods, vous pouvez encore utiliser les hooks individuels pour des cas spécialisés :
+Chargez tous les stores ici, dans la route racine. Si seul le loader d'une autre route retourne un store, le navigateur affiche ses valeurs de départ. Pour les données qu'une seule page affiche, utilisez le loader de cette route et `useLoaderData()`, sans store.
 
-```tsx
-// Approche historique avec des hooks séparés
-import { useJodsStore, useJodsForm } from "jods/remix";
-import { user } from "~/jods/user.jods";
+:::danger Tout ce qui est dans le store arrive dans le navigateur
 
-export default function ProfileLegacy() {
-  const userData = useJodsStore(user);
-  const form = useJodsForm(user, "updateProfile");
+Laissez les champs secrets hors du store, ou retirez-les dans le `loader` :
 
-  return (
-    <div>
-      <h1>Profile</h1>
-      <form.Form>
-        <div>
-          <label htmlFor="name">Name</label>
-          <input id="name" name="name" defaultValue={userData.name} />
-        </div>
-        <div>
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" defaultValue={userData.email} />
-        </div>
-        <button type="submit">Update Profile</button>
-      </form.Form>
-    </div>
-  );
-}
+```ts
+loader: async ({ request }) => {
+  const { passwordHash, ...safe } = await getUser(request);
+  return safe;
+},
 ```
 
-## ✨ Fonctionnalités clés
-
-- **🔄 Synchronisation serveur-client** : L'état est automatiquement hydraté du serveur vers le client
-- **📝 Gestion des formulaires** : Utilitaires de formulaire intégrés avec validation
-- **🛡️ Sécurité de types** : Prise en charge complète de TypeScript et des schémas avec les alias `j`/`jod`
-- **⚡ Mises à jour optimistes** : Gérez l'état en attente avec useJodsFetchers
-- **✏️ Mutations directes** : Mettez à jour votre état naturellement avec des affectations directes de propriétés
-
-## 🔐 Considérations de confidentialité
-
-Lorsque vous utilisez jods avec Remix, il est important de comprendre comment les données circulent entre serveur et client :
-
-```typescript
-// app/jods/user.jods.ts
-import { defineStore } from "jods/remix";
-import { j } from "jods/zod";
-
-export const user = defineStore({
-  name: "user",
-  schema: j.object({
-    name: j.string(),
-    email: j.string().email(),
-    // Données sensibles qui ne doivent pas être exposées au client
-    role: j.string(),
-    securityKey: j.string().optional(),
-  }),
-  // ...
-});
-```
-
-:::danger Avertissement de sécurité
-Par défaut, toutes les données du store chargées sur le serveur sont hydratées vers le client. Cela signifie que toute donnée sensible de votre store sera disponible dans le JavaScript côté client.
 :::
 
-### Gestion des données sensibles
+## Le modifier dans le navigateur
 
-Pour protéger les informations sensibles :
+Écrivez dans `.store`. La page suit, mais le serveur n'en sait rien :
 
-1. **Propriétés uniquement serveur** : Envisagez d'utiliser un store séparé pour les données réservées au serveur
-2. **Filtrage des données** : Filtrez les données sensibles avant de les retourner depuis les loaders
-3. **Utiliser jods persist** (à venir dans une version future, voir l'issue #57) : Permettra de préciser quelles propriétés doivent être persistées vers le client
-
-```typescript
-// Exemple : filtrer les données sensibles dans le loader
-loader: async ({ request }) => {
-  const userData = await getUserData();
-
-  // Ne pas envoyer les champs sensibles au client
-  const { securityKey, internalNotes, ...safeUserData } = userData;
-
-  return safeUserData;
-};
+```tsx
+<button onClick={() => user.store.name = "Pip"}>Call me Pip</button>
 ```
 
-## 📚 Référence de l'API
+`stores` de `useJods()` sert à lire.
 
-### 🔌 `useJods`
+## Suite
 
-Le hook unifié recommandé pour accéder à la fois aux données du store et aux actions. [En savoir plus](/remix/useJods)
-
-### 📦 `defineStore`
-
-Crée un store jods avec des handlers et loaders côté serveur. [En savoir plus](/remix/api-reference#definestoreoptions)
-
-### 🔗 `withJods`
-
-Fonction d'ordre supérieur pour intégrer jods aux loaders et actions Remix 💿. [En savoir plus](/remix/api-reference#withjodsstores-loaderfn)
-
-### 💧 `rehydrateClient`
-
-Composant pour réhydrater les stores jods côté client à partir de l'état serveur. [En savoir plus](/remix/api-reference#rehydrateclientjodssnapshot-stores)
-
-### 🏪 `useJodsStore`
-
-Hook React pour accéder à l'état actuel d'un store jods. [En savoir plus](/remix/api-reference#usejodsstorestore)
-
-### 📋 `useJodsForm`
-
-Hook React pour créer des liaisons de formulaire pour une action d'un store jods. [En savoir plus](/remix/api-reference#usejodsformstore-handlername)
-
-### 🔍 `useJodsFetchers`
-
-Hook React pour suivre l'état de tous les fetchers d'une action spécifique d'un store jods. [En savoir plus](/remix/api-reference#usejodsfetchersactionid)
-
-### 🚦 `useJodsTransition`
-
-Hook React pour suivre l'état de transition des soumissions d'actions jods. [En savoir plus](/remix/api-reference#usejodstransitionactionid)
-
-### 🚀 `useOptimisticUpdate`
-
-Hook React pour implémenter des mises à jour d'UI optimistes avec des stores jods. [En savoir plus](/remix/api-reference#useoptimisticupdatestore-actionname-optimisticdatafn)
+- [`useJods`](/remix/useJods) : un hook pour l'état et les formulaires
+- [Motifs courants](/remix/common-patterns) : erreurs, vérifications, étapes
+- [Migrer une app](/remix/migration-guide), route par route
+- [État sur le serveur](/remix/api-reference#state-on-the-server), et [toutes les fonctions](/remix/api-reference)

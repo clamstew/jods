@@ -1,3 +1,21 @@
+import ts from "typescript";
+import { JODS_VERSION, SUBPATHS } from "./constants.js";
+import { EXPORTS } from "./exports.js";
+import {
+  bare,
+  calledName,
+  cutBetween,
+  isFn,
+  isMember,
+  nodesIn,
+  readSnippet,
+  returnsOf,
+  rootOf,
+  writtenBy,
+  type Fn,
+  type Snippet,
+} from "./snippet.js";
+
 export type Finding = {
   severity: "error" | "warning" | "info";
   rule: string;
@@ -5,218 +23,341 @@ export type Finding = {
   suggestion: string;
 };
 
-const MUTATORS = ["push", "splice", "pop", "shift", "unshift", "sort", "reverse"];
+/** The entry to suggest for a name that several entries export. */
+const HOME: Record<string, string> = { persist: "jods/persist/local" };
 
-function stripComments(code: string): string {
-  return code
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:])\/\/.*$/gm, "$1");
-}
+const CLASS_FORM =
+  'import { JodsElement } from "jods/element"; class MyApp extends JodsElement { render() { return html`...`; } } and then MyApp.define("my-app").';
 
-function importedNames(code: string): Map<string, string> {
-  const map = new Map<string, string>();
-  const re =
-    /import\s+(?:type\s+)?(?:(\w+)|\{([^}]+)\}|\*\s+as\s+(\w+))\s+from\s+["']([^"']+)["']/g;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(code))) {
-    const source = match[4];
-    if (match[1]) map.set(match[1], source);
-    if (match[3]) map.set(match[3], source);
-    if (match[2]) {
-      for (const part of match[2].split(",")) {
-        const name = part
-          .trim()
-          .replace(/^type\s+/, "")
-          .split(/\s+as\s+/)
-          .pop()
-          ?.trim();
-        if (name) map.set(name, source);
-      }
-    }
-  }
-  return map;
-}
+const MUTATORS = new Set(["push", "splice", "pop", "shift", "unshift", "sort", "reverse"]);
 
-/** `return list.map((x) => html...)` by render() itself: no template around the list. */
-function returnsBareList(render: string): boolean {
-  for (const match of render.matchAll(/\breturn\s+\(?\s*(?!html`)([\w$][^;`]*?)\.map\s*\(/g)) {
-    const count = (text: string, mark: string) => text.split(mark).length;
-    // In a function inside render(), or in the arguments of a call: that code may wrap the list.
-    const before = render.slice(0, match.index);
-    if (count(before, "{") - count(before, "}") !== 1) continue;
-    if (count(match[1], "(") !== count(match[1], ")")) continue;
-    const start = match.index + match[0].length;
-    let end = start;
-    for (let depth = 1; end < render.length && depth; end++) {
-      if (render[end] === "(") depth++;
-      else if (render[end] === ")") depth--;
-    }
-    // `.map(...).some(...) ? a : b` returns something else than the list.
-    const used = /^\s*[.?[&|<>=+*/,-]/.test(render.slice(end));
-    if (!used && /(?:=>\s*\(?|\breturn)\s*html`/.test(render.slice(start, end))) return true;
-  }
-  return false;
-}
+/** They call their function at once, so what is in it runs in render() too. */
+const AT_ONCE = new Set(["map", "flatMap", "filter", "find", "some", "every", "forEach", "reduce", "sort"]);
 
-function methodBody(classBody: string, name: string): string {
-  const start = new RegExp(
-    `(?:^|[\\s;}])${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`
-  ).exec(classBody);
-  if (!start) return "";
-  // The last brace of the match: a parameter can have braces too.
-  const open = start.index + start[0].length - 1;
-  let depth = 0;
-  for (let i = open; i < classBody.length; i++) {
-    if (classBody[i] === "{") depth++;
-    else if (classBody[i] === "}" && --depth === 0) {
-      return classBody.slice(open, i);
-    }
-  }
-  return classBody.slice(open);
-}
+const DOM_EVENT =
+  /\son(?:click|dblclick|input|change|submit|reset|focus|blur|key\w+|mouse\w+|pointer\w+|touch\w+|drag\w*|drop|scroll|wheel|toggle|close|load|error)=["']?$/i;
 
-/** The text of a function, method or arrow function of that name, or "". */
-function functionBody(code: string, fn: string): string {
-  const start = new RegExp(
-    `(?:\\bfunction\\s+${name(fn)}\\s*\\(|\\b(?:const|let|var)\\s+${name(fn)}\\s*=|(?:^|[\\s;}])${name(fn)}\\s*(?:=\\s*(?:async\\s*)?\\(|\\([^)]*\\)\\s*(?::[^{]+)?\\{))[^\\n]*`
-  ).exec(code);
-  if (!start) return "";
-  const open = start[0].lastIndexOf("{");
-  // `const set = (v) => (doc.title = v);` has its body on the line.
-  if (open < 0 || start[0].indexOf("}", open) >= 0) return start[0];
-  let depth = 0;
-  for (let i = start.index + open; i < code.length; i++) {
-    if (code[i] === "{") depth++;
-    else if (code[i] === "}" && --depth === 0) return code.slice(start.index, i);
-  }
-  return code.slice(start.index);
-}
+const isIn = (node: ts.Node, outer: ts.Node) => node.pos >= outer.pos && node.end <= outer.end;
 
-function extractJodsElementBodies(code: string): string[] {
-  const bodies: string[] = [];
-  const re = /class\s+\w+\s+extends\s+JodsElement\s*\{/g;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(code))) {
-    let depth = 1;
-    let i = match.index + match[0].length;
-    const start = i;
-    while (i < code.length && depth > 0) {
+/** The start tags of that name: their attributes, with each `${...}` as `${}`, and where they end. */
+function startTags(code: string, tag: string): { index: number; attributes: string; end: number }[] {
+  const tags = [];
+  const start = new RegExp(`<${tag}(?=[\\s>])`, "g");
+  for (let match = start.exec(code); match; match = start.exec(code)) {
+    const { index } = match;
+    let attributes = "";
+    let quote = "";
+    let depth = 0;
+    let i = index + tag.length + 1;
+    for (; i < code.length; i++) {
       const ch = code[i];
-      if (ch === "{") depth++;
-      else if (ch === "}") depth--;
-      i++;
+      if (depth) {
+        if (ch === "{") depth++;
+        else if (ch === "}" && --depth === 0) attributes += "}";
+        continue;
+      }
+      if (code.startsWith("${", i)) {
+        attributes += "${";
+        depth = 1;
+        i++;
+        continue;
+      }
+      if (quote) quote = ch === quote ? "" : quote;
+      else if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === ">") break;
+      attributes += ch;
     }
-    bodies.push(code.slice(start, i - 1));
+    // Without its end, what follows is part of this tag. No second look at it.
+    if (i >= code.length) break;
+    tags.push({ index, attributes, end: i + 1 });
+    start.lastIndex = i + 1;
   }
-  return bodies;
+  return tags;
 }
 
-function usedAsValue(code: string, name: string): boolean {
-  const withoutImports = code.replace(/import[\s\S]*?from\s+["'][^"']+["'];?/g, "");
-  const re = new RegExp(`\\b${name}\\b`);
-  return re.test(withoutImports);
+/**
+ * `<button @click=${...}>` in a form that nobody handles: the click also sends the
+ * form, and the page loads again. Only in jods/html templates, because of `@click=${`.
+ */
+function buttonSendsForm({ code, imports }: Snippet): boolean {
+  // Handled somewhere else, or on purpose.
+  if (/preventDefault|requestSubmit|\bonsubmit\b|["'`]submit["'`]\s*,/.test(code)) return false;
+  // A handler from another file can do that too.
+  const handlers = [...code.matchAll(/@click=["']?\$\{\s*([\w$]+)\s*\}/g)].map(([, handler]) => handler);
+  if (imports.some(({ local }) => handlers.includes(local))) return false;
+  const html = cutBetween(code, "<!--", "-->");
+  return startTags(html, "form").some((form, i, forms) => {
+    if (/@submit|\b(?:action|method|target)\b/.test(form.attributes)) return false;
+    const close = html.indexOf("</form", form.end);
+    // A form cannot be in a form.
+    if (close < 0 || close > (forms[i + 1]?.index ?? close)) return false;
+    return startTags(html.slice(form.end, close), "button").some(
+      ({ attributes }) =>
+        /@click=["']?\$\{/.test(attributes) &&
+        !/(?:^|[\s.])(?:type\s*=\s*["']?(?!["']?submit)|form)/i.test(attributes)
+    );
+  });
 }
 
-const name = (id: string) => id.replace(/\$/g, "\\$");
+/** The values in jods' html`...`, with the text of the tag they are in. */
+function* templateValues({ nodes, isJods }: Snippet) {
+  for (const node of nodes) {
+    if (!ts.isTaggedTemplateExpression(node) || !ts.isTemplateExpression(node.template)) continue;
+    if (!ts.isIdentifier(node.tag) || !isJods(node.tag.text, "html")) continue;
+    const { head, templateSpans } = node.template;
+    let tag = "";
+    let tags = 0; // opened so far
+    const read = (text: string) => {
+      tags += cutBetween(text, "<!--", "-->").match(/<[a-z]/gi)?.length ?? 0;
+      const start = text.lastIndexOf("<");
+      tag = (start < 0 ? tag + text : text.slice(start)).slice(-1000);
+    };
+    read(head.text);
+    for (const { expression, literal } of templateSpans) {
+      // Behind the end of the tag it is text: `<p>key=${key}</p>`.
+      const inTag = !/^<(?:[^>"']|"[^"]*"|'[^']*')*>/.test(tag);
+      yield { value: bare(expression), tags, before: inTag ? tag : "", after: literal.text.split(">", 1)[0] };
+      read("${}" + literal.text);
+    }
+  }
+}
+
+/** html`...`, or `a ? html`...` : b`. */
+function isTemplate(value: ts.Expression): boolean {
+  value = bare(value);
+  if (ts.isConditionalExpression(value)) return isTemplate(value.whenTrue) || isTemplate(value.whenFalse);
+  return ts.isTaggedTemplateExpression(value) && ts.isIdentifier(value.tag) && value.tag.text === "html";
+}
+
+/** A list of templates, directly or in a variable of render(). */
+function isBareList(value: ts.Expression, locals: Map<string, ts.Expression>): boolean {
+  value = bare(value);
+  if (ts.isConditionalExpression(value)) {
+    return isBareList(value.whenTrue, locals) || isBareList(value.whenFalse, locals);
+  }
+  if (ts.isArrayLiteralExpression(value)) return value.elements.some(isTemplate);
+  if (ts.isIdentifier(value)) {
+    const local = locals.get(value.text);
+    return !!local && !ts.isIdentifier(local) && isBareList(local, new Map());
+  }
+  if (!ts.isCallExpression(value) || calledName(value) !== "map") return false;
+  const [each] = value.arguments;
+  return isFn(each) && returnsOf(each).some(isTemplate);
+}
+
+function returnsBareList(render: Fn): boolean {
+  const locals = new Map<string, ts.Expression>();
+  for (const node of nodesIn(render, (inner) => !isFn(inner))) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      locals.set(node.name.text, bare(node.initializer));
+    }
+  }
+  return returnsOf(render).some((value) => isBareList(value, locals));
+}
+
+/** Does `node` run while `render` runs, and not later in a handler? */
+function runsInRender(node: ts.Node, render: Fn): boolean {
+  for (let at = node.parent; at && at !== render; at = at.parent) {
+    if (!isFn(at)) continue;
+    const call = at.parent;
+    if (!ts.isCallExpression(call) || call.expression === at || !AT_ONCE.has(calledName(call))) return false;
+  }
+  return true;
+}
+
+/** The statement `node` is in, or nothing when a function or class is between them. */
+function statementOf(node: ts.Node): ts.Node | undefined {
+  for (let at = node; at; at = at.parent) {
+    if (isFn(at) || ts.isClassLike(at)) return;
+    if (ts.isStatement(at) && !ts.isBlock(at)) return at;
+  }
+}
 
 /** False when the snippet creates `id` itself, and not with store(). */
-function mayBeStore(code: string, id: string): boolean {
-  const n = name(id);
-  if (new RegExp(`\\b${n}\\s*(?::[^=;]+)?=\\s*(?:\\w+\\.)?store\\s*[<(]`).test(code)) return true;
-  return !new RegExp(
-    `\\b(?:const|let|var)\\s+${n}\\b|[(,]\\s*${n}\\s*(?::[^,)]*)?[,)=]|\\b${n}\\s*=>`
-  ).test(code);
+function mayBeStore({ declared, isJods }: Snippet, id: string): boolean {
+  if (!id || /^(?:this|window|document|globalThis|self)$/.test(id)) return false;
+  const values = declared.get(id);
+  return (
+    !values ||
+    values.some(
+      (value) =>
+        value &&
+        ts.isCallExpression(value) &&
+        (calledName(value) === "store" || (ts.isIdentifier(value.expression) && isJods(value.expression.text, "store")))
+    )
+  );
 }
 
-export function checkJodsUsage(input: { snippet: string }): {
-  findings: Finding[];
-  ok: boolean;
-} {
-  const raw = input.snippet ?? "";
-  const code = stripComments(raw);
-  const findings: Finding[] = [];
-  const imports = importedNames(code);
+const readsValue = (node: ts.Node) =>
+  [...nodesIn(node)].some((inner) => ts.isPropertyAccessExpression(inner) && inner.name.text === "value");
 
-  const subscribeBlocks = [
-    ...code.matchAll(
-      /\.subscribe\(\s*(?:async\s*)?(?:\(([^)]*)\)|([A-Za-z_$][\w$]*))\s*=>\s*\{([\s\S]*?)\}\s*\)/g
-    ),
-  ];
-  for (const block of subscribeBlocks) {
-    const params = (block[1] ?? block[2] ?? "")
-      .split(",")
-      .map((part) => part.trim().split(":")[0]?.trim())
-      .filter(Boolean);
-    const body = block[3] ?? "";
-    for (const param of params) {
-      const mutate = new RegExp(
-        `\\b${param}(?:\\.[A-Za-z_$][\\w$]*|\\[[^\\]]+\\])+\\s*=|\\b${param}\\.[A-Za-z_$][\\w$]*\\.(?:${MUTATORS.join("|")})\\(`
-      );
-      if (mutate.test(body)) {
-        findings.push({
-          severity: "error",
-          rule: "subscribe-snapshot-mutation",
-          message: `subscribe() callback mutates snapshot argument "${param}".`,
-          suggestion:
-            "Treat (state, prevState) as read-only JSON snapshots. Mutate the live store proxy instead.",
-        });
-      }
-    }
-    if (params.length && /=\s*[^=]/.test(body) === false) {
-      const readsSnapshot = params.some((param) =>
-        new RegExp(`\\b${param}\\.`).test(body)
-      );
-      const readsLive = /\b(?:store|state|counter|todos|user)\.[A-Za-z_$]/.test(
-        body
-      );
-      if (readsSnapshot && !readsLive) {
-        findings.push({
-          severity: "info",
-          rule: "subscribe-snapshot-read",
-          message:
-            "subscribe() callback reads (state, prevState) snapshot fields.",
-          suggestion:
-            "Snapshots are fine for logging or diffing. For live UI updates, read the store proxy or use JodsElement auto-tracking.",
-        });
-      }
+/** Does a text field write to one of the stores `ids` on every key? */
+function typesInto(ids: string[], snippet: Snippet): boolean {
+  const choice = /^<select\b|\stype=["']?(?:radio|checkbox)/i;
+  const handlers: ts.Node[] = [...templateValues(snippet)]
+    .filter(({ before, after }) => /\s@input=["']?$/.test(before) && !choice.test(before + after))
+    .map(({ value }) => value);
+  for (const node of snippet.nodes) {
+    if (!ts.isJsxAttribute(node) || !/^on(?:Input|Change)$/.test(node.name.getText())) continue;
+    if (!choice.test(node.parent.parent.getText())) handlers.push(node);
+  }
+  return handlers.some((handler) =>
+    [...nodesIn(handler)].some(
+      (node) =>
+        ts.isBinaryExpression(node) &&
+        writtenBy(node) &&
+        isMember(node.left) &&
+        ids.includes(rootOf(node.left)) &&
+        readsValue(node.right)
+    )
+  );
+}
+
+function wrongImports({ imports, reexports }: Snippet): Finding[] {
+  const findings = new Map<string, Finding>();
+  for (const { name: id, source } of [...imports, ...reexports]) {
+    if (!/^jods(?:\/|$)/.test(source) || source === "jods/package.json") continue;
+    const entry = Object.hasOwn(EXPORTS, source) ? EXPORTS[source] : undefined;
+    if (!entry) {
+      findings.set(source, {
+        severity: "error",
+        rule: "wrong-import",
+        message: `"${source}" does not exist.`,
+        suggestion: id === "defineComponent" ? CLASS_FORM : `The entries are: ${SUBPATHS.join(", ")}.`,
+      });
+    } else if (id !== "*" && !entry.includes(id)) {
+      const home = HOME[id] ?? SUBPATHS.find((subpath) => EXPORTS[subpath].includes(id));
+      findings.set(`${source} ${id}`, {
+        severity: "error",
+        rule: "wrong-import",
+        message: `"${source}" does not export ${id === "default" ? "a default" : id} (jods ${JODS_VERSION}).`,
+        suggestion: id === "defineComponent" ? CLASS_FORM : home ? `import { ${id} } from "${home}"` : `It exports: ${entry.join(", ")}.`,
+      });
     }
   }
+  return [...findings.values()];
+}
 
-  // Two writes to one store on lines that follow each other, while something
-  // that runs on every write listens to that store. Components render once per
-  // event anyway. Blank lines (comments are gone by now) do not separate writes.
-  const lines = code.split(/\r?\n/).filter((line) => line.trim());
-  const written = lines.map(
-    (line) =>
-      /^\s*([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*|\[[^\]]+\])+\s*(?:[-+*/%]?=(?!=)|\+\+|--)/.exec(
-        line
-      )?.[1]
-  );
-  const listener = (root: string) =>
-    new RegExp(
-      `\\bonUpdate\\s*\\(\\s*${name(root)}\\b|\\bhistory\\s*\\(\\s*${name(root)}\\s*\\)|(?<![\\w$.])${name(root)}\\.subscribe\\s*\\(`
-    );
-  const inARow = written.some((root, i) => {
-    if (!root || root !== written[i + 1]) return false;
-    const at = lines.findIndex((line) => listener(root).test(line));
-    // Writes at the top level that run before the listener exists do not reach it.
-    return at >= 0 && !(/^\S/.test(lines[i]) && at > i);
+const PRIMITIVE_CALLS = /^(?:Number|String|Boolean|join|toFixed|includes|some|every|indexOf|findIndex|trim)$/;
+
+/** Clearly a number, a text or true/false. */
+function isPrimitive(value: ts.Expression): boolean {
+  value = bare(value);
+  if (ts.isConditionalExpression(value)) return isPrimitive(value.whenTrue) && isPrimitive(value.whenFalse);
+  if (ts.isBinaryExpression(value)) return !/^(?:&&|\|\||\?\?|,|=)$/.test(value.operatorToken.getText());
+  if (ts.isPropertyAccessExpression(value)) return value.name.text === "length";
+  if (ts.isCallExpression(value)) {
+    const [each, start] = value.arguments;
+    if (calledName(value) !== "reduce") return PRIMITIVE_CALLS.test(calledName(value));
+    return !!start && isPrimitive(start) && isFn(each) && returnsOf(each).every(isPrimitive);
+  }
+  return ts.isLiteralExpression(value) || ts.isTemplateExpression(value) || ts.isPrefixUnaryExpression(value);
+}
+
+/** Reads of a computed in a store as `store.total()` or `store.total.value`. */
+function wrongReads(snippet: Snippet): Set<string> {
+  const { nodes, declared, isJods } = snippet;
+  const computeds = new Set<string>();
+  for (const [id, [made, ...others]] of declared) {
+    if (others.length || !made || !ts.isCallExpression(made) || !mayBeStore(snippet, id)) continue;
+    const [start] = made.arguments;
+    if (!start || !ts.isObjectLiteralExpression(start)) continue;
+    for (const field of start.properties) {
+      if (!ts.isPropertyAssignment(field)) continue;
+      const value = bare(field.initializer);
+      if (!ts.isCallExpression(value) || !ts.isIdentifier(value.expression)) continue;
+      const [compute] = value.arguments;
+      const results = isFn(compute) ? returnsOf(compute) : [];
+      // An object can have a `value`, and a function can be called.
+      if (!isJods(value.expression.text, "computed") || !results.length || !results.every(isPrimitive)) continue;
+      computeds.add(`${id}.${field.name.getText()}`);
+    }
+  }
+  const wrong = new Set<string>();
+  if (!computeds.size) return wrong;
+  for (const node of nodes) {
+    if (!ts.isCallExpression(node) && !ts.isPropertyAccessExpression(node)) continue;
+    const read = bare(node.expression);
+    if (!ts.isPropertyAccessExpression(read) || !ts.isIdentifier(read.expression)) continue;
+    const id = `${read.expression.text}.${read.name.text}`;
+    if (!computeds.has(id)) continue;
+    if (ts.isCallExpression(node) || node.name.text === "value") wrong.add(id);
+  }
+  return wrong;
+}
+
+export function checkJodsUsage(
+  input: { snippet: string }
+): { findings: Finding[]; ok: boolean; note: string } {
+  const snippet = readSnippet(input.snippet ?? "");
+  const { code, nodes, imports, reexports, declared, used, isJods } = snippet;
+  const sources = [...imports, ...reexports].map(({ source }) => source);
+  if (sources.some((source) => !source.startsWith(".")) && !/["'`](?:[^"'`\s]*\/)?jods(?:[@/][^"'`]*)?["'`]/.test(code)) {
+    return { findings: [], ok: true, note: "Not checked: this file does not import jods." };
+  }
+  const findings = wrongImports(snippet);
+  const calls = nodes.filter(ts.isCallExpression);
+  /** Calls of jods' own function: `history(...)`. */
+  const callsOf = (id: string) =>
+    calls.filter(({ expression }) => ts.isIdentifier(expression) && isJods(expression.text, id));
+
+  const takesFunction = calls.some(({ expression, arguments: args }) => {
+    const component = args[1] && bare(args[1]);
+    if (!component) return false;
+    const isDefine =
+      expression.getText() === "JodsElement.define" ||
+      imports.some(
+        ({ local, name, source }) => local === expression.getText() && name === "define" && source.startsWith("jods")
+      );
+    if (!isDefine) return false;
+    return isFn(component) || ts.isObjectLiteralExpression(component) || (ts.isIdentifier(component) && !!declared.get(component.text)?.some(isFn));
   });
-  if (inARow && !/\bbatch\s*\(/.test(code)) {
+  if (takesFunction) {
     findings.push({
-      severity: "warning",
-      rule: "missing-batch",
-      message: "Several store writes in a row, and a listener here runs on each one.",
-      suggestion:
-        'Import { batch } from "jods/batch" and wrap the consecutive writes: batch(store, () => { ... }).',
+      severity: "error",
+      rule: "function-component",
+      message: "define() takes a class, not a function or an object.",
+      suggestion: CLASS_FORM,
     });
   }
 
-  if (
-    /class\s+\w+\s+extends\s+JodsElement/.test(code) &&
-    /\brender\s*\(/.test(code) &&
-    (/\bstore\s*=/.test(code) || /\bstores\s*=/.test(code))
-  ) {
+  for (const { expression, arguments: args } of calls) {
+    const [listener] = args;
+    if (!ts.isPropertyAccessExpression(expression) || expression.name.text !== "subscribe" || !isFn(listener)) continue;
+    // Other libraries have subscribe() too.
+    const owner = rootOf(expression.expression);
+    if (!mayBeStore(snippet, owner) || (!declared.has(owner) && /["']rxjs/.test(code))) continue;
+    for (const { name: param } of listener.parameters) {
+      if (!ts.isIdentifier(param)) continue;
+      const isPart = (place: ts.Expression) => isMember(place) && rootOf(place) === param.text;
+      const changes = [...nodesIn(listener)].some((node) => {
+        const place = writtenBy(node);
+        if (place) return isPart(place);
+        if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return false;
+        return MUTATORS.has(node.expression.name.text) && isPart(node.expression.expression);
+      });
+      if (!changes) continue;
+      findings.push({
+        severity: "error",
+        rule: "subscribe-snapshot-mutation",
+        message: `subscribe() callback mutates snapshot argument "${param.text}".`,
+        suggestion:
+          "Treat (state, prevState) as read-only JSON snapshots. Mutate the live store proxy instead.",
+      });
+    }
+  }
+
+  const classes = nodes.filter(
+    (node): node is ts.ClassLikeDeclaration =>
+      ts.isClassLike(node) &&
+      !!node.heritageClauses?.some(({ types }) => types.some(({ expression }) => expression.getText() === "JodsElement"))
+  );
+  const fieldsOf = (element: ts.ClassLikeDeclaration, ...names: string[]) =>
+    element.members.filter(ts.isPropertyDeclaration).filter((field) => names.includes(field.name.getText()));
+  const renderOf = (element: ts.ClassLikeDeclaration) =>
+    element.members.filter(ts.isMethodDeclaration).find((method) => method.name.getText() === "render");
+
+  if (classes.some((element) => fieldsOf(element, "store", "stores").some((field) => field.initializer))) {
     findings.push({
       severity: "info",
       rule: "unnecessary-store-declaration",
@@ -227,67 +368,217 @@ export function checkJodsUsage(input: { snippet: string }): {
     });
   }
 
-  // `this.items = [...this.items, x]` is right for static props, so skip `this`.
-  const copied = [
-    ...code.matchAll(
-      /\b((?!this\b)([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)+)\s*=\s*[{[]\s*\.\.\.\1\b/g
-    ),
-  ].find((match) => mayBeStore(code, match[2]));
-  if (copied) {
+  if (buttonSendsForm(snippet)) {
     findings.push({
-      severity: "warning",
-      rule: "copied-to-change",
-      message: `${copied[1]} is copied to change part of it, so everything that reads it renders again.`,
+      severity: "error",
+      rule: "button-sends-form",
+      message: "A <button @click> in a <form> without @submit also sends the form: the page loads again.",
       suggestion:
-        "Change the part you mean: store.votes[id]++, store.items.push(item), store.items[i].done = true.",
+        'Move the action to the form: <form @submit=${save}>. A button that should not send it needs type="button".',
     });
   }
 
-  const recorded = /\bhistory\s*\(\s*([A-Za-z_$][\w$]*)[\w$.]*\s*\)/.exec(code)?.[1];
-  if (
-    recorded &&
-    /@input\b|\boninput\b|\bonChange\b|addEventListener\(\s*["']input["']/i.test(code)
-  ) {
-    // The recorded store takes a field's value: `doc.title = e.target.value`.
-    // A <select>, a radio button or a checkbox gives one step per choice, so it is fine.
-    const writesIt = `(?<![\\w$.])${name(recorded)}(?:\\.[A-Za-z_$][\\w$]*|\\[[^\\]]+\\])+\\s*=(?![=>])`;
-    const takesValue = new RegExp(`${writesIt}[^;]*\\.value\\b`);
-    const typed = code
-      .split(/\r?\n/)
-      .some(
-        (line) =>
-          !/<select\b|type=["']?(?:radio|checkbox)/i.test(line) && takesValue.test(line)
-      );
-    // The handler hands the value to a function of the snippet that writes it:
-    // `(e) => setTitle(e.target.value)`.
-    const viaFunction = [
-      ...code.matchAll(
-        /(?:@input|\boninput|\bonChange)\s*[=:][^\n]*?=>\s*\(?\s*(?:this\.)?([A-Za-z_$][\w$]*)\s*\([^)\n]*\.value\b/gi
-      ),
-    ].some(([, fn]) => new RegExp(writesIt).test(functionBody(code, fn)));
-    // A handler that is passed by name and is not in the snippet may do the same.
-    const unseen = [
-      ...code.matchAll(/(?:@input|\boninput|\bonChange)\s*=\s*\$?\{\s*(?:this\.)?([A-Za-z_$][\w$]*)\s*\}/gi),
-    ].some(
-      ([, fn]) =>
-        !new RegExp(
-          `\\b(?:function|const|let|var)\\s+${name(fn)}\\b|(?<![\\w$.])${name(fn)}\\s*(?:=(?!=)|\\([^)]*\\)\\s*\\{)`
-        ).test(code)
+  for (const { value, before } of templateValues(snippet)) {
+    const event = DOM_EVENT.exec(before)?.[0].trim().replace(/=.*/, "");
+    if (!event || ts.isStringLiteralLike(value)) continue;
+    findings.push({
+      severity: "error",
+      rule: "on-attribute",
+      message: `${event}=\${...} in jods/html is a plain attribute with the text of the function, so nothing happens.`,
+      suggestion: `@${event.slice(2).toLowerCase()}=\${...}`,
+    });
+  }
+
+  if (calls.some(({ expression: call }) => ts.isPropertyAccessExpression(call) && call.name.text === "key" && isTemplate(call.expression))) {
+    findings.push({
+      severity: "error",
+      rule: "key-method",
+      message: "html`...` has no key().",
+      suggestion: "Write key=${item.id} on the first element of the row.",
+    });
+  }
+
+  if ([...templateValues(snippet)].some(({ before, tags }) => tags > 1 && /\skey=["']?$/.test(before))) {
+    findings.push({
+      severity: "warning",
+      rule: "key-inside-markup",
+      message: "key=${...} only works on the first element of a template. Here it is a plain attribute, so typed text can end up in another item.",
+      suggestion: "Give the element its own template: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>.",
+    });
+  }
+
+  const persists = callsOf("persist");
+  const histories = callsOf("history").flatMap((call) => {
+    const id = call.arguments[0] ? rootOf(call.arguments[0]) : "";
+    return id && id !== "this" ? { call, id } : [];
+  });
+  for (const { call, id } of histories) {
+    const place = statementOf(call)?.parent;
+    const loads = persists.filter(({ arguments: args }) =>
+      args.some((arg) => ts.isIdentifier(arg) && arg.text === id)
     );
-    if (typed || viaFunction || unseen) {
+    // With an earlier persist(), it is loaded as far as the snippet shows.
+    if (!place || loads.some((load) => load.pos < call.pos)) continue;
+    if (!loads.some((load) => statementOf(load)?.parent === place)) continue;
+    findings.push({
+      severity: "error",
+      rule: "history-before-persist",
+      message: `history(${id}) starts before persist() loads ${id}, so Undo removes everything that was loaded.`,
+      suggestion: "Call persist() first, then history().",
+    });
+  }
+
+  for (const { expression, arguments: args } of persists) {
+    const source = imports.find(({ local }) => local === expression.getText())?.source ?? "";
+    const isText = (node?: ts.Expression) => !!node && ts.isStringLiteralLike(node);
+    const isStorage = /^(?:(?:window|globalThis)\.)?(?:local|session)Storage$/.test(args[0]?.getText() ?? "");
+    if (/^jods\/persist\/(?:local|session|indexeddb)$/.test(source) && (isText(args[0]) || isStorage)) {
       findings.push({
-        severity: "warning",
-        rule: "undo-step-per-key",
-        message: "history(store) records every write, so typing makes one undo step per key.",
-        suggestion:
-          "Use history(store, { throttleMs: 300 }), and call flush() on blur to end a step.",
+        severity: "error",
+        rule: "persist-arguments",
+        message: `persist() from ${source} takes the store first, and no storage.`,
+        suggestion: 'persist(store, "key")',
+      });
+    } else if (source === "jods/persist" && isText(args[1])) {
+      findings.push({
+        severity: "error",
+        rule: "persist-arguments",
+        message: "persist() from jods/persist takes a storage first: persist(storage, store, { key }).",
+        suggestion: 'For localStorage: import { persist } from "jods/persist/local", then persist(store, "key").',
       });
     }
   }
 
-  const classBodies = extractJodsElementBodies(code);
-  for (const body of classBodies) {
-    if (returnsBareList(methodBody(body, "render"))) {
+  for (const id of wrongReads(snippet)) {
+    findings.push({
+      severity: "error",
+      rule: "computed-read",
+      message: `${id} is a computed in a store: it is read like a value.`,
+      suggestion: `${id}, without () or .value.`,
+    });
+  }
+
+  // The methods are bound, so they can be taken out. A value taken out stays as it was.
+  const copied = histories.flatMap(({ call: { parent } }) =>
+    ts.isVariableDeclaration(parent) && ts.isObjectBindingPattern(parent.name)
+      ? parent.name.elements
+          .map(({ name, propertyName }) => (propertyName ?? name).getText())
+          .filter((name) => /^(?:canUndo|canRedo|canBack|canForward|entries|currentIndex)$/.test(name))
+      : []
+  );
+  if (copied.length) {
+    findings.push({
+      severity: "error",
+      rule: "history-apart",
+      message: `${copied.join(", ")} of history() taken out like this never changes.`,
+      suggestion: `const todosHistory = history(todos), then read todosHistory.${copied[0]} each time.`,
+    });
+  }
+
+  // `this.items = [...this.items, x]` is right for the element's own list, so skip `this`.
+  for (const node of nodes) {
+    if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) continue;
+    const { left, right } = node;
+    if (!ts.isPropertyAccessExpression(left)) continue;
+    const first = ts.isArrayLiteralExpression(right)
+      ? right.elements[0]
+      : ts.isObjectLiteralExpression(right)
+        ? right.properties[0]
+        : undefined;
+    if (!first || !(ts.isSpreadElement(first) || ts.isSpreadAssignment(first))) continue;
+    const place = left.getText();
+    if (first.expression.getText() !== place || !mayBeStore(snippet, rootOf(left))) continue;
+    findings.push({
+      severity: "warning",
+      rule: "copied-to-change",
+      message: `${place} is copied to change part of it, so everything that reads it renders again.`,
+      suggestion:
+        "Change the part you mean: store.votes[id]++, store.items.push(item), store.items[i].done = true.",
+    });
+    break;
+  }
+
+  // `s.open = s.rows.find((row) => row.id === id)`: one row in two places. Right until
+  // it is saved, synced or undone, so only when the snippet does that and changes the row.
+  const keepers = [...persists, ...callsOf("sync"), ...callsOf("history")];
+  /** `{ exclude: ["open"] }` or `{ include: ["rows"] }`: that key is not saved, so nothing comes back as a copy. */
+  const leavesOut = (call: ts.CallExpression, key: string) =>
+    call.arguments.filter(ts.isObjectLiteralExpression).some(({ properties }) =>
+      properties.some((option) => {
+        if (!ts.isPropertyAssignment(option) || !ts.isArrayLiteralExpression(option.initializer)) return false;
+        const named = option.initializer.elements.some((item) => ts.isStringLiteralLike(item) && item.text === key);
+        const name = option.name.getText();
+        return (name === "exclude" && named) || (name === "include" && !named);
+      })
+    );
+  for (const node of nodes) {
+    if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) continue;
+    const { left } = node;
+    const found = bare(node.right);
+    if (!ts.isPropertyAccessExpression(left) || !ts.isIdentifier(left.expression)) continue;
+    const id = left.expression.text;
+    const key = left.name.text;
+    const isKept = keepers.some(
+      (call) => call.arguments.some((arg) => ts.isIdentifier(arg) && arg.text === id) && !leavesOut(call, key)
+    );
+    if (!isKept || !mayBeStore(snippet, id)) continue;
+    const list = ts.isElementAccessExpression(found)
+      ? found.expression
+      : ts.isCallExpression(found) && calledName(found) === "find" && ts.isPropertyAccessExpression(found.expression)
+        ? found.expression.expression
+        : undefined;
+    if (!list || !ts.isPropertyAccessExpression(list) || list.expression.getText() !== id) continue;
+    const place = left.getText();
+    const from = list.getText();
+    // Taken out of the list, or copied: `s.open = { ...s.open }`. So it is in one place.
+    const moved = nodes.some(
+      (other) =>
+        writtenBy(other)?.getText() === from ||
+        (ts.isBinaryExpression(other) &&
+          other.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+          other.left.getText() === place &&
+          ts.isObjectLiteralExpression(bare(other.right))) ||
+        (ts.isCallExpression(other) &&
+          ts.isPropertyAccessExpression(other.expression) &&
+          MUTATORS.has(other.expression.name.text) &&
+          other.expression.name.text !== "push" &&
+          other.expression.expression.getText() === from)
+    );
+    const changes = nodes.some((other) => {
+      const target = writtenBy(other);
+      return !!target && ts.isPropertyAccessExpression(target) && bare(target.expression).getText() === place;
+    });
+    if (moved || !changes) continue;
+    findings.push({
+      severity: "warning",
+      rule: "same-object-twice",
+      message: `${place} is the same object as one in ${from}. After loading, sync or undo they are two, or one keeps an old value.`,
+      suggestion: `Keep the id, ${id}.${key}Id, and find the object when you need it: computed(() => ${from}.find((item) => item.id === ${id}.${key}Id)).`,
+    });
+    break;
+  }
+
+  const recorded = histories.filter(({ call }) => call.arguments.length === 1).map(({ id }) => id);
+  if (recorded.length && typesInto(recorded, snippet)) {
+    findings.push({
+      severity: "warning",
+      rule: "undo-step-per-key",
+      message: "history(store) records every write, so typing makes one undo step per key.",
+      suggestion:
+        "Use history(store, { throttleMs: 300 }), and call flush() on blur to end a step.",
+    });
+  }
+
+  const wholeFile = imports.some(({ name, source }) => name === "JodsElement" && source === "jods/element");
+  const madeWithH = callsOf("h");
+  const templates = nodes.filter(
+    (node) => ts.isTaggedTemplateExpression(node) && ts.isIdentifier(node.tag) && isJods(node.tag.text, "html")
+  );
+
+  for (const element of classes) {
+    const own = [...nodesIn(element)];
+    const render = renderOf(element);
+    if (render && returnsBareList(render)) {
       findings.push({
         severity: "error",
         rule: "bare-list-in-render",
@@ -295,7 +586,7 @@ export function checkJodsUsage(input: { snippet: string }): {
         suggestion: "Return one template around the list: html`${items.map((item) => html`...`)}`.",
       });
     }
-    if (/(?<![.\w$])json\s*\(/.test(methodBody(body, "render"))) {
+    if (render && callsOf("json").some((call) => isIn(call, render) && runsInRender(call, render))) {
       findings.push({
         severity: "warning",
         rule: "json-in-render",
@@ -304,7 +595,7 @@ export function checkJodsUsage(input: { snippet: string }): {
           "Read the store directly, or put json() inside a computed() and read that.",
       });
     }
-    if (/\bthis\.signal\s*=(?!=)/.test(body)) {
+    if (own.some((node) => writtenBy(node)?.getText() === "this.signal")) {
       findings.push({
         severity: "error",
         rule: "assigned-signal",
@@ -313,81 +604,67 @@ export function checkJodsUsage(input: { snippet: string }): {
           "Pass the built-in one: addEventListener(type, fn, { signal: this.signal }) in onconnect(). It aborts when the element is removed.",
       });
     }
-    const defineAt = body.search(/static\s*\{\s*this\.define\s*\(/);
-    const propsAt = body.search(/static\s+props\s*=/);
-    const shadowAt = body.search(/static\s+shadow\s*=/);
-    const hydrateAt = body.search(/static\s+hydrate\s*=/);
-    if (defineAt >= 0) {
-      if (
-        (propsAt >= 0 && defineAt < propsAt) ||
-        (shadowAt >= 0 && defineAt < shadowAt) ||
-        (hydrateAt >= 0 && defineAt < hydrateAt)
-      ) {
-        findings.push({
-          severity: "error",
-          rule: "define-before-static-fields",
-          message:
-            'static { this.define("..."); } is placed before static props, static shadow, or static hydrate.',
-          suggestion:
-            "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, declare static props, static shadow, and static hydrate first, then static { this.define(\"...\"); }.",
-        });
-      }
-    }
 
-    const propKeys: string[] = [];
-    for (const propsMatch of body.matchAll(/static\s+props\s*=\s*\{/g)) {
-      let depth = 1;
-      let top = "";
-      for (let i = propsMatch.index + propsMatch[0].length; i < body.length && depth; i++) {
-        const ch = body[i];
-        if ("{[(".includes(ch)) depth++;
-        else if ("}])".includes(ch)) depth--;
-        else if (depth === 1) top += ch;
-        if (depth === 1 && "}])".includes(ch)) top += " ";
-      }
-      for (const item of top.matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) propKeys.push(item[1]);
-    }
-    for (const key of propKeys) {
-      const mutate = new RegExp(
-        `this\\.${key}\\.(?:${MUTATORS.join("|")})\\(`
-      );
-      if (mutate.test(body)) {
-        findings.push({
-          severity: "error",
-          rule: "static-props-inplace-mutation",
-          message: `static props field "${key}" is mutated in place on this.`,
-          suggestion: `Treat static props array/object defaults as read-only. Reassign a new value, for example this.${key} = [...this.${key}, item], or keep the collection in store().`,
-        });
-      }
-    }
-  }
-
-  for (const [name, source] of imports) {
-    if (!source.startsWith("jods")) continue;
-    if (!usedAsValue(code, name)) {
+    const inside = element.members.find(
+      (member) => ts.isClassStaticBlockDeclaration(member) && /^static\s*\{\s*this\.define\s*\(/.test(member.getText())
+    );
+    if (inside && fieldsOf(element, "props", "shadow", "hydrate").some((field) => field.pos > inside.pos)) {
       findings.push({
-        severity: "warning",
-        rule: "unused-jods-import",
-        message: `Imported "${name}" from "${source}" is unused.`,
-        suggestion: `Remove the unused import or call ${name}().`,
+        severity: "error",
+        rule: "define-before-static-fields",
+        message:
+          'static { this.define("..."); } is placed before static props, static shadow, or static hydrate.',
+        suggestion:
+          "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, declare static props, static shadow, and static hydrate first, then static { this.define(\"...\"); }.",
       });
     }
+
+    // In a whole file, a class that nothing mentions. An exported one can be registered elsewhere.
+    const id = element.name?.text;
+    const mentions = own.filter((node) => ts.isIdentifier(node) && node.text === id).length;
+    if (id && wholeFile && !inside && !element.modifiers?.length && used.get(id) === mentions) {
+      findings.push({
+        severity: "warning",
+        rule: "missing-define",
+        message: `${id} is not registered in this file, so its tag stays empty.`,
+        suggestion: `After the class: ${id}.define("my-tag"), with a dash in the name.`,
+      });
+    }
+
   }
 
-  const usesH = /from\s+["']jods\/h["']/.test(code) || /\bh\s*\(/.test(code);
-  const usesHtml =
-    /from\s+["']jods\/html["']/.test(code) || /\bhtml\s*`/.test(code);
-  if (usesH && /h\(\s*["'](?:input|textarea|select)["']/.test(code) && /\brender\s*\(/.test(code)) {
+  for (const { local, source } of imports) {
+    if (!local || !source.startsWith("jods") || used.has(local)) continue;
+    findings.push({
+      severity: "warning",
+      rule: "unused-jods-import",
+      message: `Imported "${local}" from "${source}" is unused.`,
+      suggestion: `Remove the unused import or call ${local}().`,
+    });
+  }
+
+  const madeInRender = classes.some((element) => {
+    const render = renderOf(element);
+    // reconcileList() keeps the rows, and what is in them.
+    if (!render || /\breconcileList\b/.test(render.getText())) return false;
+    return madeWithH.some(
+      (call) => isIn(call, render) && /^["'](?:input|textarea|select)["']$/.test(call.arguments[0]?.getText() ?? "")
+    );
+  });
+  if (madeInRender) {
     findings.push({
       severity: "warning",
       rule: "h-recreates-form-controls",
       message:
-        "jods/h creates <input>, <textarea>, or <select> and the file also has render().",
+        "render() creates an <input>, <textarea> or <select> with jods/h: a new one each time, so it loses its focus.",
       suggestion:
-        "Use jods/html so focused form controls keep DOM identity, or build the control once in build() and update properties in render().",
+        "Use jods/html, or create it once in build() and change its properties in render().",
     });
   }
-  if (usesH && usesHtml && /class\s+\w+\s+extends\s+JodsElement/.test(code)) {
+  const mixed = classes.some(
+    (element) => madeWithH.some((call) => isIn(call, element)) && templates.some((template) => isIn(template, element))
+  );
+  if (mixed) {
     findings.push({
       severity: "warning",
       rule: "mixed-h-and-html",
@@ -397,61 +674,22 @@ export function checkJodsUsage(input: { snippet: string }): {
     });
   }
 
-  if (/from\s+["']jods\/(sync|stream)["']/.test(code) && /\bthrottle\s*:/.test(code)) {
-    findings.push({
-      severity: "warning",
-      rule: "sync-throttle",
-      message: "throttle is the old name of this option.",
-      suggestion: "Use throttleMs, as in jods/history. Before jods 4, only throttle works.",
-    });
-  }
-
-  if (/from\s+["']jods\/stream["']/.test(code)) {
-    if (!/\b(WebSocket|EventSource|BroadcastChannel|ReadableStream|into|parseJson)\b/.test(code)) {
-      findings.push({
-        severity: "info",
-        rule: "stream-transport",
-        message: "jods/stream is imported. Confirm the event source and destination.",
-        suggestion:
-          "Pass a WebSocket, EventSource, BroadcastChannel, ReadableStream, async iterable, or function source. Use into, parseJson, and throttleMs as needed.",
-      });
-    }
-  }
-  if (/from\s+["']jods\/sync["']/.test(code)) {
-    if (!/\b(syncWithBroadcastChannel|WebSocket|BroadcastChannel|send)\b/.test(code)) {
-      findings.push({
-        severity: "info",
-        rule: "sync-transport",
-        message: "jods/sync needs a socket-like transport.",
-        suggestion:
-          "Pass an object with send/onmessage, or call syncWithBroadcastChannel(store, channelName).",
-      });
-    }
-  }
-  if (/from\s+["']jods\/persist["']/.test(code) && !/jods\/persist\/adapters/.test(code)) {
+  if (
+    /from\s+["']jods\/persist["']/.test(code) &&
+    /\bpersist\s*\(\s*(?:(?:window|globalThis)\.)?(?:(?:local|session)Storage\b|\w+\s*\))/.test(code)
+  ) {
     findings.push({
       severity: "info",
       rule: "persist-adapter",
-      message: "jods/persist takes the storage first: persist(localStorage, store, { key }).",
+      message: "jods/persist is for storage of your own, such as a server.",
       suggestion:
-        "For persist(store, key), import persist from jods/persist/local or jods/persist/session. Import createIndexedDBStorage, createAPIStorage, createMemoryStorage, or createEncryptedStorage from jods/persist/adapters when you need a custom adapter.",
+        'For localStorage, use the smaller jods/persist/local: persist(store, "key"). It also keeps the changes of other tabs. For sessionStorage: jods/persist/session.',
     });
   }
 
-  if (
-    /class\s+\w+\s+extends\s+JodsElement/.test(code) &&
-    /shadowrootmode\s*=\s*["']open["']/.test(code) &&
-    !/static\s+shadow\s*=/.test(code)
-  ) {
-    findings.push({
-      severity: "warning",
-      rule: "open-dsd-without-shadow",
-      message:
-        "Open Declarative Shadow DOM markup is present without static shadow = true.",
-      suggestion:
-        "Add static shadow = true so render() targets the reused shadowRoot. Optionally set static hydrate = true to keep the static DSD until the first update.",
-    });
-  }
-
-  return { findings, ok: findings.every((item) => item.severity !== "error") };
+  return {
+    findings,
+    ok: findings.every((item) => item.severity !== "error"),
+    note: "Finds known mistakes only. No finding is no proof that the code works: run it.",
+  };
 }

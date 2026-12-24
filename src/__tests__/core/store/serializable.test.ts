@@ -105,6 +105,86 @@ describe("store serializability guards (dev)", () => {
     expectWarnAt("circular reference");
   });
 
+  describe("a store inside a store", () => {
+    it("does not warn, also for one store in two places or a store added later", () => {
+      const box = store<any>({ a: 1, list: [{ n: 1 }], sum: computed(() => 1) });
+      const s = store<any>({ box, list: [box, box], deep: { box } });
+      s.other = box;
+      s.deep.again = box;
+      s.list.push(box);
+      s.setState({ last: box });
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    it("warns when a store ends up inside itself", () => {
+      const a = store<any>({ n: 0, deep: {}, list: [] });
+      a.self = a;
+      expectWarnAt('"self": circular reference');
+
+      const b = store<any>({ holder: { a } });
+      delete a.self;
+      warnSpy.mockClear();
+      a.b = b;
+      expectWarnAt('"b": circular reference');
+
+      delete a.b;
+      warnSpy.mockClear();
+      a.deep.b = b;
+      expectWarnAt('"deep.b": circular reference');
+
+      a.deep = {};
+      warnSpy.mockClear();
+      a.list.push(b);
+      expectWarnAt("circular reference");
+    });
+
+    it("gives one warning for one mistake, also when written through the parent", () => {
+      const box = store<any>({ list: [], deep: {} });
+      const s = store<any>({ box });
+      const writes = [
+        () => (s.box.parent = s),
+        () => (s.box.deep.parent = s),
+        () => s.box.list.push(s),
+        () => (s.box.run = () => {}),
+        () => (s.boxes = [box, box, { box }]),
+      ];
+      const counts = writes.map((write) => {
+        warnSpy.mockClear();
+        write();
+        return warnSpy.mock.calls.length;
+      });
+      expect(counts).toEqual([1, 1, 1, 1, 1]);
+    });
+
+    it("looks at a store that many stores share only once", () => {
+      let reads = 0;
+      const row = {};
+      Object.defineProperty(row, "n", { enumerable: true, value: 1 });
+      const shared = store<any>({
+        row: new Proxy(row, {
+          ownKeys: (target) => (reads++, Reflect.ownKeys(target)),
+        }),
+      });
+      const many = Array.from({ length: 50 }, () => store<any>({ shared }));
+      const s = store<any>({});
+      reads = 0;
+      s.many = many;
+      expect(reads).toBe(1);
+    });
+
+    it("looking for a circle does not make the running reader depend on the store", () => {
+      const box = store<any>({ a: 1 });
+      let runs = 0;
+      const reader = computed(() => {
+        store<any>({ n: 0 }).box = box;
+        return ++runs;
+      });
+      reader();
+      box.a++;
+      expect(reader()).toBe(1);
+    });
+  });
+
   it("warns about nested non-serializable values with dotted paths", () => {
     store({
       user: {

@@ -1,416 +1,169 @@
 ---
 sidebar_position: 3
 title: Patrones habituales
-description: Buenas prácticas y patrones habituales para usar jods con Remix
+description: Errores, comprobación de formularios, estados de espera y pasos con jods y Remix
 ---
 
 # 🧩 Patrones habituales con jods y Remix
 
-Esta guía cubre patrones habituales y buenas prácticas para usar jods con aplicaciones Remix.
+También funcionan en React Router, con `jods/react-router`.
 
-## 🚨 Manejo de errores
+Para que sean cortos, los ejemplos muestran el store en una sola pieza. En tu app, `loader` y `handlers` van en un archivo `.server`, como en [el paso 1](/remix#define). Si el store no tiene `loader`, escribe `loader: undefined` después de la línea con `...`. Si no, el store del servidor toma el loader ya terminado del otro, y los tipos no encajan.
 
-Manejar errores de forma elegante en envíos de formularios y loaders. Los errores y mensajes de éxito pertenecen a un solo envío, así que léelos del fetcher. El estado del store en la siguiente carga de página viene de su `loader`:
+## ✅ Comprobar un formulario y mostrar errores {#-form-validation}
 
-```tsx
-export const user = defineStore({
-  // ...
-  handlers: {
-    async updateProfile({ current, form }) {
-      try {
-        // Validar la entrada
-        const name = form.get("name");
-        if (!name || typeof name !== "string") {
-          return {
-            ...current,
-            error: "Name is required",
-            formError: true,
-          };
-        }
-
-        // Intentar la actualización
-        await updateUserInDb({ name });
-        return {
-          ...current,
-          name,
-          error: null,
-          formError: false,
-          updated: true,
-        };
-      } catch (error) {
-        // Devolver estado de error
-        return {
-          ...current,
-          error: error.message,
-          formError: true,
-          updated: false,
-        };
-      }
-    },
-  },
-});
-
-// En tu componente
-function ProfileForm() {
-  const userData = useJodsStore(user);
-  const { Form, fetcher } = useJodsForm(user, "updateProfile");
-  // Lo que devolvió este envío
-  const result = fetcher.data?.user;
-
-  return (
-    <Form>
-      {result?.formError && <div className="error">{result.error}</div>}
-      <input name="name" defaultValue={userData.name} />
-      <button type="submit">Update Profile</button>
-      {result?.updated && <div className="success">Profile updated!</div>}
-    </Form>
-  );
-}
-```
-
-## 🔄 Carga de datos dependientes
-
-Cuando un store depende de otro:
-
-```typescript
-export const user = defineStore({
-  name: "user",
-  schema: userSchema,
-  loader: async () => getUserFromDb(),
-});
-
-export const posts = defineStore({
-  name: "posts",
-  schema: postsSchema,
-  loader: async ({ getState }) => {
-    // Obtener datos de otro store
-    const userData = getState("user");
-    if (!userData?.id) {
-      return [];
-    }
-    return getPostsForUser(userData.id);
-  },
-});
-
-// Usar ambos stores en tu ruta
-export const loader = withJods([user, posts]);
-```
-
-## ✅ Validación de formularios
-
-Usar Zod para la validación de formularios. El schema del store también acepta datos no válidos, porque el handler los devuelve junto con los errores:
+Los errores pertenecen al formulario que se envió, no al store de la página. Por eso se leen de `fetcher.data`. El esquema del store tiene que permitirlos, porque el manejador los devuelve:
 
 ```tsx
-import { z } from "zod";
+import { defineStore, useJodsForm } from "jods/remix";
+import { j } from "jods/zod";
 
-const contactSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Please enter a valid email"),
-  message: z.string().min(10, "Message must be at least 10 characters"),
+const Contact = j.object({
+  email: j.email("Escribe una dirección de correo"),
+  message: j.string().min(10, "Escribe al menos 10 caracteres"),
+});
+
+const State = j.object({
+  errors: j.record(j.string(), j.array(j.string())),
+  sent: j.boolean(),
 });
 
 export const contact = defineStore({
   name: "contact",
-  schema: z.object({
-    // También se aceptan datos no válidos
-    name: z.string(),
-    email: z.string(),
-    message: z.string(),
-    // Añadir campos adicionales para el estado del formulario
-    errors: z.record(z.array(z.string())).optional(),
-    success: z.boolean().optional(),
-  }),
-  defaults: {
-    name: "",
-    email: "",
-    message: "",
-  },
+  schema: State,
+  defaults: { errors: {}, sent: false },
   handlers: {
     async submit({ form }) {
-      const data = {
-        name: form.get("name"),
-        email: form.get("email"),
-        message: form.get("message"),
-      };
-
-      // Validar con Zod
-      const result = contactSchema.safeParse(data);
-
+      const result = Contact.safeParse(Object.fromEntries(form));
       if (!result.success) {
-        // Devolver errores de validación
-        return {
-          ...data,
-          errors: result.error.flatten().fieldErrors,
-          success: false,
-        };
+        return { errors: j.flattenError(result.error).fieldErrors, sent: false };
       }
-
-      // Procesar un envío válido
-      await sendContactForm(result.data);
-
-      return {
-        name: "",
-        email: "",
-        message: "",
-        errors: {},
-        success: true,
-      };
+      await sendMail(result.data);
+      return { errors: {}, sent: true };
     },
   },
 });
 
-// En tu componente
-function ContactForm() {
+export function ContactForm() {
   const { Form, fetcher } = useJodsForm(contact, "submit");
-  const result = fetcher.data?.contact;
-
+  const data = fetcher.data as { contact: j.infer<typeof State> } | undefined;
+  const result = data?.contact;
   return (
     <Form>
-      <input name="name" />
-      {result?.errors?.name && <p className="error">{result.errors.name[0]}</p>}
       <input name="email" />
-      {result?.errors?.email && (
-        <p className="error">{result.errors.email[0]}</p>
-      )}
+      {result?.errors.email && <p>{result.errors.email[0]}</p>}
       <textarea name="message" />
-      <button type="submit">Send</button>
-      {result?.success && <p className="success">Message sent!</p>}
+      {result?.errors.message && <p>{result.errors.message[0]}</p>}
+      <button type="submit">Enviar</button>
+      {result?.sent && <p>¡Gracias!</p>}
     </Form>
   );
 }
 ```
 
-## ⚡ Actualizaciones de UI optimistas
+Si hay un error, la página se renderiza de nuevo y los campos quedan vacíos. Para conservar el texto, usa `<fetcher.Form>` de `useFetcher()`, como en el [paso 2](/remix#use). Su `fetcher.data` tiene los mismos errores.
 
-Implementar UI optimista para una mejor experiencia de usuario:
+Si un manejador devuelve algo que no encaja en el esquema, o lanza un error, Remix muestra la página de error de la ruta.
+
+## 🔄 Mostrar que se está enviando un formulario {#-tracking-loadingsubmission-state}
 
 ```tsx
-import { useOptimisticUpdate, useJodsForm, useJodsStore } from "jods/remix";
-import { todo } from "~/jods/todo.jods";
-
-function TodoList() {
-  const todoData = useJodsStore(todo);
-  const { Form, fetcher } = useJodsForm(todo, "toggleComplete");
-
-  // Crear actualizaciones de UI optimistas al alternar ítems de todo
-  const optimisticTodos = useOptimisticUpdate(
-    todo,
-    "toggleComplete",
-    (currentState) => {
-      const todoId = fetcher.formData?.get("id") as string;
-      if (!todoId) return currentState;
-
-      return {
-        items: currentState.items.map((item) =>
-          item.id === todoId ? { ...item, completed: !item.completed } : item
-        ),
-      };
-    }
-  );
-
+function SaveButton() {
+  const { Form, fetcher } = useJodsForm(user, "updateProfile");
+  const busy = fetcher.state !== "idle";
   return (
-    <div>
-      <h1>Todo List</h1>
-      <ul>
-        {optimisticTodos.items.map((item) => (
-          <li key={item.id} className={item.completed ? "completed" : ""}>
-            <Form>
-              <input type="hidden" name="id" value={item.id} />
-              <button type="submit">
-                {item.completed ? "Mark Incomplete" : "Mark Complete"}
-              </button>
-            </Form>
-            {item.text}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Form>
+      <button disabled={busy}>{busy ? "Guardando…" : "Guardar"}</button>
+    </Form>
   );
 }
 ```
 
-## 📋 Formularios anidados
+## ⚡ Mostrar el resultado antes de que responda el servidor {#-optimistic-ui-updates}
 
-Manejar estructuras de datos anidadas en formularios:
+El formulario ya tiene el valor nuevo, así que úsalo mientras se envía:
+
+```tsx
+function Todo({ item }: { item: { id: string; done: boolean } }) {
+  const { Form, fetcher } = useJodsForm(todos, "setDone");
+  const sent = fetcher.formData?.get("done");
+  const done = sent ? sent === "true" : item.done;
+  return (
+    <Form>
+      <input type="hidden" name="id" value={item.id} />
+      <input type="hidden" name="done" value={String(!done)} />
+      <button type="submit">{done ? "✅" : "⬜"}</button>
+    </Form>
+  );
+}
+```
+
+Si el servidor dice que no, `fetcher.formData` desaparece y vuelve el valor anterior.
+
+## 🔗 Un store necesita datos de otro {#-dependent-data-loading}
+
+Un loader recibe solo `{ request }`. Llama a la función que carga los otros datos:
+
+```ts
+export const posts = defineStore({
+  name: "posts",
+  schema: Posts,
+  defaults: { items: [] },
+  loader: async ({ request }) => {
+    const user = await getUser(request);
+    return { items: user ? await getPosts(user.id) : [] };
+  },
+});
+```
+
+## 📋 Datos anidados {#-nested-forms}
 
 ```tsx
 export const profile = defineStore({
   name: "profile",
-  schema: z.object({
-    name: z.string(),
-    address: z.object({
-      street: z.string(),
-      city: z.string(),
-      zipCode: z.string(),
-    }),
-  }),
+  schema: Profile,
+  defaults: { name: "", address: { street: "", city: "" } },
+  loader: async ({ request }) => getProfile(request),
   handlers: {
-    async updateAddress({ current, form }) {
-      return {
+    async moveHouse({ current, form, request }) {
+      const next = {
         ...current,
         address: {
-          street: form.get("street"),
-          city: form.get("city"),
-          zipCode: form.get("zipCode"),
+          street: String(form.get("street")),
+          city: String(form.get("city")),
         },
       };
+      await saveProfile(request, next);
+      return next;
     },
   },
 });
+```
 
-// En tu componente
-function AddressForm() {
-  const profileData = useJodsStore(profile);
-  const { Form } = useJodsForm(profile, "updateAddress");
+## 📝 Un formulario en varios pasos {#-sequential-form-submissions}
 
+Mantén todos los pasos en un solo `<Form>` del propio Remix, no de jods, y oculta los que no están abiertos. El navegador recuerda lo que se escribió, y lo envías una sola vez. `disabled` evita que la tecla Intro envíe el formulario demasiado pronto en el primer paso:
+
+```tsx
+import { Form } from "@remix-run/react";
+
+function SignUp() {
+  const [step, setStep] = useState(1);
   return (
-    <Form>
-      <input name="street" defaultValue={profileData.address.street} />
-      <input name="city" defaultValue={profileData.address.city} />
-      <input name="zipCode" defaultValue={profileData.address.zipCode} />
-      <button type="submit">Update Address</button>
+    <Form method="post">
+      <input type="hidden" name="_jods_handler" value="create" />
+      <fieldset hidden={step !== 1}>
+        <input name="name" />
+        <button type="button" onClick={() => setStep(2)}>Siguiente</button>
+      </fieldset>
+      <fieldset hidden={step !== 2} disabled={step !== 2}>
+        <input name="email" type="email" />
+        <button type="button" onClick={() => setStep(1)}>Atrás</button>
+        <button type="submit">Crear cuenta</button>
+      </fieldset>
     </Form>
   );
 }
 ```
 
-## 🔄 Seguir el estado de carga/envío
-
-Usar `useJodsFetchers` y `useJodsTransition` para dar retroalimentación:
-
-```tsx
-import { useJodsFetchers, useJodsTransition } from "jods/remix";
-
-function SubmitButton() {
-  const { isSubmitting } = useJodsFetchers("profile.updateProfile");
-  const { isPending } = useJodsTransition("profile.updateProfile");
-
-  const isBusy = isSubmitting || isPending;
-
-  return (
-    <>
-      <button type="submit" disabled={isBusy}>
-        {isBusy ? "Saving..." : "Save Profile"}
-      </button>
-      {isBusy && <div className="spinner" />}
-    </>
-  );
-}
-```
-
-## 📝 Envíos secuenciales de formularios
-
-Manejar formularios que deben enviarse en un orden concreto. El servidor no recuerda un paso después de la petición, así que cada handler guarda el borrador y `loader` vuelve a leerlo. `getDraft`, `saveDraft` y `deleteDraft` representan tu propio almacenamiento, por ejemplo una fila de base de datos para la sesión:
-
-```typescript
-export const formStore = defineStore({
-  name: "formStore",
-  schema: z.object({ name: z.string(), email: z.string() }),
-  defaults: { name: "", email: "" },
-  loader: async ({ request }) => (await getDraft(request)) ?? {},
-  handlers: {
-    async saveStep1({ current, form, request }) {
-      const draft = { ...current, name: String(form.get("name")) };
-      await saveDraft(request, draft);
-      return draft;
-    },
-    async saveStep2({ current, form, request }) {
-      const draft = { ...current, email: String(form.get("email")) };
-      await saveDraft(request, draft);
-      return draft;
-    },
-    async submit({ current, request }) {
-      await sendForm(current);
-      await deleteDraft(request);
-      return { name: "", email: "" };
-    },
-  },
-});
-```
-
-```tsx
-import { useEffect, useRef, useState } from "react";
-import {
-  useJodsFetchers,
-  useJodsForm,
-  useJodsStore,
-} from "jods/remix";
-
-function MultiStepForm() {
-  const [step, setStep] = useState(1);
-  const formData = useJodsStore(formStore);
-
-  // Un formulario distinto para cada paso
-  const step1Form = useJodsForm(formStore, "saveStep1");
-  const step2Form = useJodsForm(formStore, "saveStep2");
-  const submitForm = useJodsForm(formStore, "submit");
-
-  // Seguir el estado de envío
-  const { isSubmitting } = useJodsFetchers("formStore.submit");
-
-  // Recordar qué resultados de fetcher ya avanzaron el asistente para que Back
-  // no salte de inmediato hacia delante mientras fetcher.data sigue definido.
-  const advancedForStep1Data = useRef<unknown>(undefined);
-  const advancedForStep2Data = useRef<unknown>(undefined);
-
-  useEffect(() => {
-    if (
-      step === 1 &&
-      step1Form.fetcher.state === "idle" &&
-      step1Form.fetcher.data &&
-      step1Form.fetcher.data !== advancedForStep1Data.current
-    ) {
-      advancedForStep1Data.current = step1Form.fetcher.data;
-      setStep(2);
-    }
-    if (
-      step === 2 &&
-      step2Form.fetcher.state === "idle" &&
-      step2Form.fetcher.data &&
-      step2Form.fetcher.data !== advancedForStep2Data.current
-    ) {
-      advancedForStep2Data.current = step2Form.fetcher.data;
-      setStep(3);
-    }
-  }, [
-    step,
-    step1Form.fetcher.state,
-    step1Form.fetcher.data,
-    step2Form.fetcher.state,
-    step2Form.fetcher.data,
-  ]);
-
-  return (
-    <div>
-      {step === 1 && (
-        <step1Form.Form>
-          {/* Campos del paso 1 */}
-          <button type="submit">Next</button>
-        </step1Form.Form>
-      )}
-
-      {step === 2 && (
-        <step2Form.Form>
-          {/* Campos del paso 2 */}
-          <button type="button" onClick={() => setStep(1)}>
-            Back
-          </button>
-          <button type="submit">Next</button>
-        </step2Form.Form>
-      )}
-
-      {step === 3 && (
-        <submitForm.Form>
-          <div className="summary">{/* Mostrar resumen de los datos introducidos */}</div>
-          <button type="button" onClick={() => setStep(2)}>
-            Back
-          </button>
-          <button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Submitting..." : "Submit"}
-          </button>
-        </submitForm.Form>
-      )}
-    </div>
-  );
-}
-```
+Si la gente debe poder seguir otro día, guarda cada paso en su manejador y vuelve a leerlo en el `loader`.

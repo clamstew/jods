@@ -16,25 +16,39 @@ export function Counter() {
   );
 }`;
 
-const route = (entry: string) => `import { defineStore, useJods, withJods } from "${entry}";
+const route = (entry: string) => `// counter.js
+import { defineStore } from "${entry}";
 import { j } from "jods/zod";
-import { readCount, saveCount } from "../database";
 
-const counter = defineStore({
+export const counter = defineStore({
   name: "counter",
   schema: j.object({ count: j.number() }),
   defaults: { count: 0 },
-  loader: async ({ request }) => ({ count: await readCount(request) }),
+});
+
+// counter.server.js, loaded in the root route
+import { defineStore } from "${entry}";
+import { counter } from "./counter";
+import { addOne, readCount } from "./db.server";
+
+export const counterServer = defineStore({
+  ...counter,
+  loader: async ({ request }) => ({
+    count: await readCount(request),
+  }),
   handlers: {
-    async add({ current, request }) {
-      const next = { count: current.count + 1 };
-      await saveCount(request, next.count);
-      return next;
-    },
+    add: async ({ request }) => ({
+      count: await addOne(request),
+    }),
   },
 });
-export const loader = withJods([counter]);
-export const action = counter.action;
+
+// routes/counter.jsx
+import { useJods } from "${entry}";
+import { counter } from "../counter";
+import { counterServer } from "../counter.server";
+
+export const action = counterServer.action;
 
 export default function CounterPage() {
   const { stores, actions } = useJods(counter, "add");
@@ -48,8 +62,8 @@ export default function CounterPage() {
 export const samples = {
   react: { file: "counter-store.js, counter.jsx", code: hook("jods/react") },
   preact: { file: "counter-store.js, counter.jsx", code: hook("jods/preact") },
-  remix: { file: "app/routes/counter.jsx", code: route("jods/remix") },
-  reactRouter: { file: "app/routes/counter.jsx", code: route("jods/react-router") },
+  remix: { file: "app/counter.js, app/counter.server.js, app/routes/counter.jsx", code: route("jods/remix") },
+  reactRouter: { file: "app/counter.js, app/counter.server.js, app/routes/counter.jsx", code: route("jods/react-router") },
 };
 
 export const oneByOne = `import "./my-counter.js";

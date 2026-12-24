@@ -59,15 +59,6 @@ export function persist(
     o.exclude?.includes(k) ||
     (ver != undefined && k == "version"); // drop: skip top-level key
 
-  // valid: can the app use the stored value? A throw here must not stop a save.
-  const valid = (data: any) => {
-    try {
-      const result: any = shape(data) == 1 && (!o.validate || o.validate(data));
-      return result && result.valid !== false;
-    } catch {
-      /* no */
-    }
-  };
   // read: a copy of the store's values that are saved, or undefined when JSON cannot write one
   const read = () => {
     const data = parse("", store);
@@ -78,6 +69,7 @@ export function persist(
   let s: Storage | undefined; // s: localStorage
   let base: any = { ...read() }; // base: the store's values that are saved, or came from storage
   let seen: any; // seen: what was stored when this tab last looked
+  let found: string | null | undefined; // found: what was stored at the start
   let lost: string | null | undefined; // lost: stored value that could not be loaded
   let busy: 0 | 1 | undefined; // busy: stored values are going into the store
 
@@ -102,20 +94,26 @@ export function persist(
 
       const raw = out;
       if (first) {
-        lost = raw;
+        found = lost = raw;
         seen = {};
       }
       out = parse(out);
-      // Saved by another version of the app: load it with migrate, or start fresh
+      // Saved by another version of the app: load it with migrate, or start fresh.
+      // Only at the start. Later, a tab with another version saved it, maybe a newer one.
       if (shape(out) == 1 && ver != undefined && out.version !== ver)
         out = first && (o.migrate ? o.migrate(out) : (lost = null));
-      if (valid(out)) {
-        if (first) lost = null;
+      let ok: any; // ok: can the app use the stored value?
+      try {
+        ok = shape(out) == 1 && (o.validate ? o.validate(out) : 1);
+        ok = ok?.valid ?? ok;
+      } catch {
+        /* no */
       }
+      if (ok) lost = null;
       // That version, cleared, cut off or not valid. It stays until this tab changes
-      // something, and then this tab's values replace it.
+      // something, and then this tab's values replace it. New since the start: back it up.
       else {
-        if (shape(out) == 1) lost = raw; // not valid, maybe from a newer version of the app
+        if (raw != found) lost = raw;
         out = seen = {};
       }
 

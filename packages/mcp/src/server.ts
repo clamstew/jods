@@ -1,20 +1,20 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { getJodsApi } from "./api.js";
+import { formatApi, getJodsApi } from "./api.js";
 import { checkJodsUsage } from "./check.js";
 import { compareMigrationSize } from "./compare.js";
-import { MCP_NAME, MCP_VERSION, SUBPATHS } from "./constants.js";
-import { getJodsExample } from "./examples.js";
-import { jsonResult } from "./format.js";
+import { INSTRUCTIONS, MCP_NAME, MCP_VERSION, SUBPATHS } from "./constants.js";
+import { EXAMPLE_TOPICS, getJodsExample } from "./examples.js";
+import { codeResult, jsonResult, textResult } from "./format.js";
 import { LLMS_URI, readLlmsResource } from "./llms.js";
-import { recommendJodsPattern } from "./pattern.js";
+import { recommendJodsPattern, ROLES } from "./pattern.js";
 import { planJodsSetup } from "./setup.js";
 import { estimateBundleSize } from "./size.js";
 
 const projectDirSchema = z
   .string()
   .optional()
-  .describe("Optional project directory whose node_modules/jods should be read");
+  .describe("Read projectDir/node_modules/jods");
 
 const subpathSchema = z.enum(SUBPATHS);
 
@@ -27,16 +27,16 @@ function toolError(error: unknown) {
 }
 
 export function createServer(): McpServer {
-  const server = new McpServer({
-    name: MCP_NAME,
-    version: MCP_VERSION,
-  });
+  const server = new McpServer(
+    { name: MCP_NAME, version: MCP_VERSION },
+    { instructions: INSTRUCTIONS }
+  );
 
   server.registerTool(
     "get_jods_api",
     {
       description:
-        "Read installed jods TypeScript exports and signatures from built dist/*.d.ts files.",
+        "Exact TypeScript declarations of the installed jods, for one subpath or one symbol of it.",
       inputSchema: {
         projectDir: projectDirSchema,
         subpath: subpathSchema.optional(),
@@ -45,7 +45,7 @@ export function createServer(): McpServer {
     },
     async (args) => {
       try {
-        return jsonResult(getJodsApi(args));
+        return textResult(formatApi(getJodsApi(args)));
       } catch (error) {
         return toolError(error);
       }
@@ -56,15 +56,18 @@ export function createServer(): McpServer {
     "get_jods_example",
     {
       description:
-        "Return a concise idiomatic jods example for a topic or subpath.",
+        "Working jods code for one job. Without a topic: a small app with a form, a list, saved state and undo.",
       inputSchema: {
-        topic: z.string().optional(),
+        topic: z
+          .string()
+          .optional()
+          .describe(`One of: ${EXAMPLE_TOPICS.join(", ")}. Or a subpath, such as jods/persist/local.`),
         subpath: z.string().optional(),
       },
     },
     async (args) => {
       try {
-        return jsonResult(getJodsExample(args));
+        return codeResult(getJodsExample(args));
       } catch (error) {
         return toolError(error);
       }
@@ -75,31 +78,15 @@ export function createServer(): McpServer {
     "recommend_jods_pattern",
     {
       description:
-        "Recommend an idiomatic jods pattern, imports, and gzipped bundle impact for a role and environment.",
+        "Which part of jods to use for one kind of component, and the rules for it.",
       inputSchema: {
-        snippet: z.string().optional(),
-        role: z
-          .enum([
-            "chrome",
-            "layout",
-            "hot-path",
-            "list",
-            "form",
-            "modal",
-            "inspector",
-            "leaf",
-            "canvas",
-            "svg",
-            "state-only",
-          ])
-          .optional(),
-        environment: z.enum(["browser", "node", "web-components"]).optional(),
-        projectDir: projectDirSchema,
+        snippet: z.string().optional().describe("Code to guess the role from"),
+        role: z.enum(ROLES).optional(),
       },
     },
     async (args) => {
       try {
-        return jsonResult(recommendJodsPattern(args));
+        return codeResult(recommendJodsPattern(args));
       } catch (error) {
         return toolError(error);
       }
@@ -110,9 +97,8 @@ export function createServer(): McpServer {
     "plan_jods_setup",
     {
       description:
-        "Ask standardized jods setup questions, or return imports, gzip budget, and a starter snippet from answers.",
+        "Without answers: questions to ask the user about their app. With answers: starter code, rules and sizes.",
       inputSchema: {
-        projectDir: projectDirSchema,
         answers: z
           .object({
             templateStyle: z.enum(["html-first", "smallest", "plain"]).optional(),
@@ -121,17 +107,16 @@ export function createServer(): McpServer {
             persist: z.boolean().optional(),
             sync: z.boolean().optional(),
             stream: z.boolean().optional(),
-            batch: z.boolean().optional(),
             react: z.boolean().optional(),
             preact: z.boolean().optional(),
-            environment: z.enum(["browser", "node", "web-components"]).optional(),
           })
           .optional(),
       },
     },
     async (args) => {
       try {
-        return jsonResult(planJodsSetup(args));
+        const { mode, ...plan } = planJodsSetup(args);
+        return mode === "plan" ? codeResult(plan) : jsonResult(plan);
       } catch (error) {
         return toolError(error);
       }
@@ -142,9 +127,9 @@ export function createServer(): McpServer {
     "check_jods_usage",
     {
       description:
-        "Statically check a jods snippet for common gotchas and return structured findings.",
+        "Find common jods mistakes in code. Run it on each file before you finish.",
       inputSchema: {
-        snippet: z.string(),
+        snippet: z.string().describe("A whole file works best"),
       },
     },
     async (args) => {
@@ -160,7 +145,7 @@ export function createServer(): McpServer {
     "estimate_bundle_size",
     {
       description:
-        "Measure gzipped jods dist files. Returns unbundled ESM chunk estimates plus size-limit production figures so agents can compare both.",
+        "Gzipped size of jods subpaths: in a production build, and as unbundled files.",
       inputSchema: {
         subpaths: z.array(z.string()).optional(),
         projectDir: projectDirSchema,
@@ -179,7 +164,7 @@ export function createServer(): McpServer {
     "compare_migration_size",
     {
       description:
-        "Compare gzipped bytes and LOC for before/after snippets, plus jods subpath sizes and an optional versioned production baseline.",
+        "Compare code before and after a move to jods: gzipped bytes, lines, jods sizes, and optionally the size of the old library.",
       inputSchema: {
         beforeCode: z.string(),
         afterCode: z.string(),
@@ -204,7 +189,7 @@ export function createServer(): McpServer {
     LLMS_URI,
     {
       description:
-        "jods llms.txt agent index when the file is present in the repo or docs build.",
+        "Index of the jods docs, if the file is present.",
       mimeType: "text/plain",
     },
     async () => {

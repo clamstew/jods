@@ -28,6 +28,8 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Split a store when its parts have different lives. For example, keep what can be undone in its own store, because `history` and `sync` work on the whole store you give them.
 
+A store can also hold another store: `const app = store({ cart, page: 1 })`. From 4.6.1 on, everything that reads `app.cart.items` sees a change made with `cart.items.push(…)`. But undo, save and sync `cart` itself: `history`, `persist/local` and `sync` on `app` do not notice such a change, and an undo on `app`, or loading it with `jods/persist`, puts a plain copy in place of `cart`. `json(app)` reads all of `cart` again at each call, so keep large lists in one store.
+
 ## Derive, do not copy
 
 If a value follows from other values, use `computed()`. It updates by itself and cannot get out of step. A `computed()` can read several stores:
@@ -50,32 +52,41 @@ Change the store directly, and give each change a name. Any component or test ca
 
 ```js
 export function addToCart(product) {
-  const line = cart.items.find((item) => item.id === product.id);
+  const line = cart.items.find(item => item.id === product.id);
   if (line) line.quantity++;
   else cart.items.push({ ...product, quantity: 1 });
 }
 ```
 
-## Load data
+## Load data {#load-data}
 
-Keep the loading state next to the data:
+Keep the loading state next to the data. When someone switches quickly, an old answer can arrive after a newer one, so stop the old request:
 
 ```js
-export const users = store({ list: [], loading: false, error: "" });
+import { onUpdate, store } from "jods";
 
-export async function loadUsers() {
-  users.loading = true;
-  users.error = "";
+export const page = store({ userId: 1, user: null, loading: false, error: "" });
+let request;
+
+export async function loadUser(id) {
+  request?.abort(); // Only the newest answer counts
+  const { signal } = (request = new AbortController());
+  page.loading = true;
+  page.error = "";
   try {
-    const response = await fetch("/api/users");
-    if (!response.ok) throw new Error("Could not load users");
-    users.list = await response.json();
+    const response = await fetch(`/api/users/${id}`, { signal });
+    if (!response.ok) throw new Error("Could not load the user");
+    const user = await response.json();
+    if (!signal.aborted) page.user = user;
   } catch (error) {
-    users.error = error.message;
+    if (!signal.aborted) page.error = error.message;
   } finally {
-    users.loading = false;
+    if (!signal.aborted) page.loading = false;
   }
 }
+
+// Loads now, and again when userId changes
+onUpdate(page, () => loadUser(page.userId));
 ```
 
 ## Store each thing once
@@ -89,6 +100,13 @@ const board = store({
 });
 
 board.people[101].name = "Alicia"; // correct everywhere at once
+```
+
+The same goes for the selected or open item: keep its id, not the object. After `list.selected = list.rows[0]` one object is in two places. A change through one can leave the old value in the other, also in `json()`, `jods/persist` and `jods/sync`, and after a reload they are two objects.
+
+```js
+list.selectedId = list.rows[0].id;
+const selected = computed(() => list.rows.find(row => row.id === list.selectedId));
 ```
 
 ## Validate a form

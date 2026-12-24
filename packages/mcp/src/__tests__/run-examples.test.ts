@@ -1,0 +1,235 @@
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { JSDOM, VirtualConsole } from "jsdom";
+import ts from "typescript";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { checkJodsUsage } from "../check.js";
+import { JODS_VERSION } from "../constants.js";
+import { EXAMPLE_TOPICS, getJodsExample } from "../examples.js";
+import { planJodsSetup, type SetupAnswers } from "../setup.js";
+
+/**
+ * Every piece of code this server hands out is type-checked and run with the released
+ * jods (`jods-latest`), and with the one in this repo.
+ */
+const PACKAGES = ["jods-latest", "jods-repo"];
+
+const looks: SetupAnswers[] = [
+  { templateStyle: "html-first" },
+  { templateStyle: "smallest" },
+  { templateStyle: "plain" },
+  { react: true },
+  { preact: true },
+];
+const extras: SetupAnswers[] = [{}, { persist: true }, { history: true }, { persist: true, history: true }];
+
+const snippets: { name: string; code: string }[] = [
+  ...EXAMPLE_TOPICS.map((topic) => ({ name: topic, code: getJodsExample({ topic }).code })),
+  ...looks.flatMap((look) =>
+    extras.map((extra) => {
+      const answers = { ...look, ...extra };
+      const plan = planJodsSetup({ answers });
+      if (plan.mode !== "plan") throw new Error("expected a plan");
+      return { name: `setup ${JSON.stringify(answers)}`, code: plan.code };
+    })
+  ),
+];
+
+// Inside node_modules, so that vitest leaves the files to Node.
+const dir = join(process.cwd(), "node_modules/.jods-examples");
+
+/** The files in a snippet that has several, each after a line such as `// app/root.tsx` */
+const partsOf = (code: string) => {
+  const parts = code.split(/^\/\/ (app\/[\w./]+).*\n/m);
+  if (parts.length === 1) return [{ path: "", code }];
+  return parts.slice(1).flatMap((path, i, all) => (i % 2 ? [] : [{ path, code: all[i + 1] }]));
+};
+
+/** The snippet as a file of its own, with its own element names: a page can define each name once. */
+function toFile(code: string, id: string, jods: string, path = "") {
+  const tags = [...code.matchAll(/\.define\("([\w-]+)"\)/g)].map((match) => match[1]);
+  const text = tags
+    .reduce((rest, tag) => rest.replace(new RegExp(`(["<]/?)${tag}\\b`, "g"), `$1${tag}-${id}`), code)
+    .replace(/(from ")jods(?=["/])/g, `$1${jods}`);
+  const jsx = /from "jods\/(?:react|preact)/.test(code);
+  const preact = code.includes('"jods/preact"');
+  return {
+    file: join(dir, path ? `${id}/${path}` : `${id}.${jsx ? "tsx" : "ts"}`),
+    text: preact ? `/** @jsxImportSource preact */\n${text}` : text,
+    tags: tags.map((tag) => `${tag}-${id}`),
+  };
+}
+
+const options: ts.CompilerOptions = {
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  lib: ["lib.es2022.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
+  jsx: ts.JsxEmit.ReactJSX,
+  strict: true,
+  noEmit: true,
+  skipLibCheck: true,
+  types: [],
+};
+
+const stub = class {
+  addEventListener() {}
+  removeEventListener() {}
+  send() {}
+  close() {}
+};
+
+const tick = () => new Promise((resolve) => setTimeout(resolve));
+
+beforeAll(() => {
+  // A console of its own: jsdom says there that it has no canvas.
+  const { window } = new JSDOM("<body></body>", {
+    url: "http://localhost/",
+    virtualConsole: new VirtualConsole(),
+  });
+  for (const key of ["document", "HTMLElement", "customElements", "localStorage", "sessionStorage", "Node", "Event", "CSSStyleSheet"]) {
+    vi.stubGlobal(key, window[key]);
+  }
+  vi.stubGlobal("window", window);
+  vi.stubGlobal("WebSocket", stub);
+  vi.stubGlobal("EventSource", stub);
+  vi.stubGlobal("fetch", async () => ({ ok: false, status: 404, json: async () => null, text: async () => "" }));
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+});
+beforeEach(() => localStorage.clear());
+afterAll(() => {
+  vi.unstubAllGlobals();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+it("tests with the version that the examples name", () => {
+  const { version } = JSON.parse(readFileSync("node_modules/jods-latest/package.json", "utf8"));
+  expect(version, "after a release: change jods-latest in package.json too").toBe(JODS_VERSION);
+});
+
+describe.each(PACKAGES)("with %s", (jods) => {
+  const files = snippets.flatMap(({ name, code }, i) =>
+    partsOf(code).map((part) => ({ name, ...toFile(part.code, `${jods}-${i}`, jods, part.path) }))
+  );
+  beforeAll(() => files.forEach(({ file }) => mkdirSync(dirname(file), { recursive: true })));
+
+  /** Runs every file of a snippet, and gives the exports and elements of the last one */
+  async function load(name: string, run = 0) {
+    let last!: Awaited<ReturnType<typeof loadFile>>;
+    const own = files.filter((entry) => entry.name === name);
+    own.forEach((entry) => writeFileSync(jsPath(entry.file, run), toJs(entry, run)));
+    for (const entry of own) last = await loadFile(entry, run);
+    return last;
+  }
+
+  const jsPath = (file: string, run: number) => file.replace(/\.tsx?$/, `-${run}.mjs`);
+  const ownTags = ({ tags }: (typeof files)[0], run: number, value: string) =>
+    tags.reduce((rest, tag) => rest.replaceAll(tag, `${tag}-${run}`), value);
+  const toJs = (entry: (typeof files)[0], run: number) =>
+    ts
+      .transpileModule(ownTags(entry, run, entry.text), { fileName: entry.file, compilerOptions: options })
+      .outputText.replace(/(from "\.[^"]+)"/g, `$1-${run}.mjs"`);
+
+  async function loadFile(entry: (typeof files)[0], run: number) {
+    const { file, tags } = entry;
+    const own = (value: string) => ownTags(entry, run, value);
+    const exports = await import(/* @vite-ignore */ pathToFileURL(jsPath(file, run)).href);
+    const elements = tags.map((tag) => {
+      const element = document.createElement(own(tag));
+      // What a parent passes to these two.
+      if (tag.startsWith("stock-row")) Object.assign(element, { stock: { id: "A", price: 1 } });
+      if (tag.startsWith("todo-edit")) Object.assign(element, { todo: { text: "A" } });
+      return element;
+    });
+    document.body.replaceChildren(...elements);
+    return { exports, elements };
+  }
+
+  it.each(snippets)("the checker finds nothing in $name", ({ code }) => {
+    expect(checkJodsUsage({ snippet: code }).findings).toEqual([]);
+  });
+
+  it("has no type errors", () => {
+    for (const { file, text } of files) writeFileSync(file, text);
+    const program = ts.createProgram(files.map(({ file }) => file), options);
+    const errors = ts.getPreEmitDiagnostics(program).map(({ file, start, messageText }) => {
+      const name = files.find((entry) => entry.file === file?.fileName)?.name ?? file?.fileName;
+      const line = file && start !== undefined ? file.getLineAndCharacterOfPosition(start).line + 1 : 0;
+      return `${name}:${line} ${ts.flattenDiagnosticMessageText(messageText, " ")}`;
+    });
+    expect(errors).toEqual([]);
+  }, 60_000);
+
+  it.each(snippets)("runs $name", async ({ name }) => {
+    const complaints: unknown[] = [];
+    const spies = (["warn", "error"] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation((...args) => void complaints.push(args.join(" ")))
+    );
+    spies.push(vi.spyOn(console, "log").mockImplementation(() => {}));
+    try {
+      const { elements } = await load(name);
+      for (const element of elements) {
+        const root = element.shadowRoot ?? element;
+        expect(root.childNodes.length).toBeGreaterThan(0);
+        for (const button of root.querySelectorAll("button")) button.click();
+        await tick();
+        expect(root.textContent).not.toMatch(/\[object Object\]|undefined/);
+      }
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+    expect(complaints).toEqual([]);
+  });
+
+  it("the app adds, saves, undoes, and loads again", async () => {
+    const texts = (app: Element) =>
+      [...app.querySelectorAll("li label")].map((label) => label.textContent!.trim());
+    const button = (app: Element, text: string) =>
+      [...app.querySelectorAll("button")].find((item) => item.textContent === text)!;
+
+    const [app] = (await load("app", 1)).elements;
+    const input = app.querySelector("input")!;
+    input.value = "Bury acorns";
+    input.dispatchEvent(new Event("input"));
+    let reloads: boolean | undefined;
+    document.addEventListener("submit", (event) => (reloads = !event.defaultPrevented), { once: true });
+    button(app, "Add").click();
+    await tick();
+    expect(reloads).toBe(false);
+    expect(texts(app)).toEqual(["Bury acorns"]);
+    expect(input.value).toBe("");
+
+    button(app, "Undo").click();
+    await tick();
+    expect(texts(app)).toEqual([]);
+    expect(button(app, "Undo").disabled).toBe(true);
+    button(app, "Redo").click();
+    await tick();
+    expect(texts(app)).toEqual(["Bury acorns"]);
+    await vi.waitFor(() => expect(localStorage.getItem("todos")).toContain("Bury acorns"));
+
+    const [again] = (await load("app", 2)).elements;
+    expect(texts(again)).toEqual(["Bury acorns"]);
+    expect(button(again, "Undo").disabled).toBe(true);
+  });
+
+  it("the edit form keeps the draft until Save, and shows the store after it", async () => {
+    const [, page] = (await load("edit", 1)).elements;
+    const input = page.querySelector("input")!;
+    expect(input.value).toBe("Try jods");
+    input.value = "Ship it";
+    const editor = page.firstElementChild as any;
+    editor.update();
+    await tick();
+    expect(input.value).toBe("Ship it");
+    page.querySelector("button")!.click();
+    await tick();
+    expect(input.value).toBe("Ship it");
+    expect(editor.todo.text).toBe("Ship it");
+    editor.todo.text = "From another tab";
+    await tick();
+    expect(input.value).toBe("From another tab");
+  });
+});

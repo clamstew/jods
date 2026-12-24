@@ -6,10 +6,24 @@ import { COMPUTED_SYMBOL } from "../computed-value";
 
 const NODE = Symbol.for("jods.n"), KEYS = Symbol(), ALL = Symbol();
 const isPlain = (v, p = Object.getPrototypeOf(v)) => Array.isArray(v) || !p || p === Object.prototype;
-export const raw = (v) => (typeof v === "object" && v && v[NODE]?.o) || v;
+/** The store itself, when `v` is one. */
+export const storeOf = (v) => {
+  const n = typeof v === "object" && v ? v[NODE] : 0;
+  return n && n.s.x === n ? n.s : undefined;
+};
+/** The object behind a proxy. A store inside a store stays one: it tells its own readers. */
+export const raw = (v) => {
+  const n = typeof v === "object" && v ? v[NODE] : 0;
+  return n && n.s.x !== n ? n.o : v;
+};
+/** The object behind a proxy, of a store too. */
+export const bare = (v) => (typeof v === "object" && v && v[NODE]?.o) || v;
+/** What `fn` reads is nobody's dependency. */
+export const untracked = (fn) => watch(0, fn);
 
 export let cur;
-let gen = 0, hold = 0, running;
+export let gen = 0;
+let hold = 0, running;
 const queue = new Set();
 
 /** Runs `fn` and writes down on `w` what it reads. Without `w` nothing is written down. */
@@ -159,7 +173,7 @@ class Node {
       if (Array.isArray(o) && mutators.includes(k))
         return (...args) => {
           args = args.map(raw);
-          if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, "state[]"));
+          if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
           this.s.r?.(o);
           const out = v.apply(o, args);
           this.k++;
@@ -174,7 +188,7 @@ class Node {
   }
   set(o, k, v) {
     v = raw(v);
-    if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(v, String(k));
+    if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(v, path(this.s, o, k), this.s);
     const old = Object.getOwnPropertyDescriptor(o, k), size = o.length;
     const c = old?.value; // a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
@@ -216,8 +230,32 @@ const state = (s) => watch(0, () => {
 });
 const now = (s) => (s.g !== gen && ((s.g = gen), (s.now = state(s))), s.now);
 
+/** `w` hears of every change in the store, and in stores that are values of its keys. */
+const whole = (w, s, n = s.n, seen = new Set()) => {
+  if (seen.has(s)) return;
+  seen.add(s);
+  w.l.push(s, 0, n);
+  for (const k in s.x.o) {
+    const v = Object.getOwnPropertyDescriptor(s.x.o, k)?.value, inner = storeOf(v);
+    if (inner) whole(w, inner, inner.n, seen);
+  }
+};
+/** Development: where in the store is this object? Asked only for a warning. */
+const path = (s, o, k) => ({ toString() {
+  const seen = new Set(), look = (x, at) => {
+    if (x === o) return at;
+    if (typeof x !== "object" || !x || seen.has(x) || x[NODE]) return;
+    seen.add(x);
+    for (const k in x) {
+      const found = look(Object.getOwnPropertyDescriptor(x, k)?.value, Array.isArray(x) ? `${at}[${k}]` : at ? at + "." + k : k);
+      if (found !== undefined) return found;
+    }
+  }, at = look(s.x.o, "") ?? "";
+  return Array.isArray(o) ? `${at}[${String(k)}]` : at ? at + "." + String(k) : String(k);
+} });
+
 const api = {
-  getState: (s) => (cur?.l.push(s, 0, s.n), { ...s.x.o }),
+  getState: (s) => (cur && whole(cur, s), { ...s.x.o }),
   toJSON: (s) => api.getState(s),
   setState(s, partial) {
     const { o, x } = s.x, prevState = { ...o }, changedKeys = new Set();
@@ -239,12 +277,12 @@ const api = {
       watch(w, () => {
         fn(is, was);
         // It read nothing: it wants to know about everything.
-        if (!w.l.length) old.length ? again(old, w.l) : w.l.push(s, 0, n);
+        if (!w.l.length) old.length ? again(old, w.l) : whole(w, s, n);
         // It takes the state, and read no key of this store itself.
-        else if (fn.length && w.l.every((from, i) => i % 3 || from.s !== s)) w.l.push(s, 0, n);
+        else if (fn.length && w.l.every((from, i) => i % 3 || from.s !== s)) whole(w, s, n);
       });
     } };
-    if (options?.skipInitialCall) watch(w, () => w.l.push(s, 0, s.n));
+    if (options?.skipInitialCall) watch(w, () => whole(w, s));
     else
       try {
         w.f();
@@ -259,7 +297,7 @@ const api = {
 export function createStore(initial) {
   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
   const nodes = new WeakMap(), s = { w: new Set(), n: 0, t: gen, v: () => s.n, wrap(o) {
-    if (!isPlain(o)) return o;
+    if (o[NODE] || !isPlain(o)) return o;
     let n = nodes.get(o);
     if (!n) nodes.set(o, (n = new Node(o, s)));
     return n.x;

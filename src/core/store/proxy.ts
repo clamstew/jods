@@ -1,13 +1,13 @@
 // This file will contain proxy-related logic from core.ts
 
-import { StoreState, ProxyContext } from "./types";
+import { StoreState } from "./types";
 import {
   createSignal,
   getCurrentSubscriber,
   holdReaders,
 } from "./signal";
 import type { SubscriptionContext } from "./subscription";
-import { STORE_NESTED } from "./store-meta";
+import { STORE_CTX, STORE_NESTED, STORE_OWN } from "./store-meta";
 import {
   getRawValue,
   isPlainObject,
@@ -25,7 +25,6 @@ import {
 import { isComputed } from "../computed-value";
 import { registerComputedDefinition } from "../computed-hooks";
 import { checkStoreStateSerializable } from "./serializable";
-import { isBatchingStore } from "../batch-hook";
 
 /** Slot in an object's nested signals for its list of keys. */
 const KEYS = /*#__PURE__*/ Symbol();
@@ -52,7 +51,7 @@ const pathOf = (step?: PathStep): string =>
  * The handler delegates to specialized trap functions for each proxy trap.
  */
 export function createProxyHandler<T extends StoreState>(
-  context: ProxyContext<T> & { sc: SubscriptionContext<T> }
+  sc: SubscriptionContext<T> // sc: subscriptionContext
 ) {
   // One record per nested raw object: its proxy and where it was last read.
   const nodes = new WeakMap<object, NestedNode>();
@@ -68,9 +67,8 @@ export function createProxyHandler<T extends StoreState>(
     held?: Set<() => void>
   ): void {
     // Whole-store readers (getState/toJSON/json) sit on every root signal.
-    const rootSubs = (context.signals.get(rootKey)?.[0] as any)?.subscribers;
+    const rootSubs = (sc.signals.get(rootKey)?.[0] as any)?.subscribers;
     if (rootSubs) for (const cb of rootSubs) if ((cb as any).__g) cb(); // __g: global dependency flag
-    const sc = context.sc;
 
     // Nested root for json() structural sharing. Accumulate when multiple
     // roots are dirtied so a later json() rebuilds each (not only the last).
@@ -80,7 +78,7 @@ export function createProxyHandler<T extends StoreState>(
 
     // Own `._j` trackers stay off nested/root signals; in a batch this queues
     // them, so a foreign store's flush still reaches this store's subscribers.
-    announce(sc, rootKey, isBatchingStore(sc), held);
+    announce(sc, rootKey, held);
   }
 
   /**
@@ -105,6 +103,8 @@ export function createProxyHandler<T extends StoreState>(
     key?: string,
     up?: PathStep
   ): any {
+    // The raw object is the key, also for a proxy of another store: with stores
+    // that hold each other, a new proxy per level would never end.
     const rawValue = getRawValue(value);
 
     if (typeof rawValue !== "object" || !rawValue) return rawValue;
@@ -128,7 +128,7 @@ export function createProxyHandler<T extends StoreState>(
     const outsider = () => {
       const sub = getCurrentSubscriber() as any;
       // _j: jods store tracker; k: subscriptionContext
-      if (!sub?._j || (sub.k !== context.sc && !context.sc.cbMap.has(sub)))
+      if (!sub?._j || (sub.k !== sc && !sc.cbMap.has(sub)))
         return sub;
     };
 
@@ -136,8 +136,8 @@ export function createProxyHandler<T extends StoreState>(
     const watch = (prop: string | symbol, value: any, sub: any) => {
       let signal = (nestedSignals ||= new Map()).get(prop);
       if (!signal)
-        nestedSignals.set(prop, (signal = createSignal(value, context.sc)));
-      return observe(signal, sub);
+        nestedSignals.set(prop, (signal = createSignal(value, sc)));
+      observe(signal, sub);
     };
 
     // Array methods ask `index in array` once per item, so remember the last
@@ -151,13 +151,20 @@ export function createProxyHandler<T extends StoreState>(
       if (sub.__m) seen = sub; // __m: markDirty brand
     };
 
+    // Dev-only: `value` is another store, or a part of one. That store checks
+    // what is written, so one mistake gives one warning.
+    const otherStore = () => value !== rawValue || value[STORE_CTX];
+
     const handler: ProxyHandler<any> = {
       get(target, prop, _receiver) {
         // target is rawValue
         if (prop === "__raw" || prop === "__isProxy") // __raw: raw nested value; __isProxy: nested proxy marker
-          return prop === "__raw" ? target : true;
+          return prop === "__raw" ? getRawValue(target) : true;
+        // For json(). `target` may belong to another store: then so does this.
+        if (prop === STORE_OWN) return target[STORE_OWN] || sc;
 
         const own = target[prop as any];
+        if (prop === STORE_CTX) return own; // `target` is a store, and json() asks for it
         if (
           typeof own === "function" &&
           Array.isArray(target) &&
@@ -167,7 +174,7 @@ export function createProxyHandler<T extends StoreState>(
             // Args to array mutators should also be raw if they are objects/proxies
             const rawArgs = args.map(getRawValue);
             // Dev-only: warn about non-serializable values pushed/spliced into arrays
-            if (process.env.NODE_ENV !== "production") {
+            if (process.env.NODE_ENV !== "production" && !otherStore()) {
               const parentPath = pathOf(node.p) || "state";
               for (let i = 0; i < rawArgs.length; i++) {
                 // Methods like splice pass index/deleteCount before items
@@ -181,11 +188,12 @@ export function createProxyHandler<T extends StoreState>(
                 }
                 checkStoreStateSerializable(
                   rawArgs[i],
-                  parentPath + "[]"
+                  parentPath + "[]",
+                  sc
                 );
               }
             }
-            context.sc.bd?.(); // bd: batchDetach, before an in-place write
+            sc.bd?.(); // bd: batchDetach, before an in-place write
             const result = own.apply(target, rawArgs);
             const step = node.p; // before subscribers run: a read can move it
             const held = holdReaders(() => {
@@ -203,15 +211,19 @@ export function createProxyHandler<T extends StoreState>(
         }
 
         const sub = outsider();
-        const value = sub ? watch(prop, getRawValue(own), sub) : getRawValue(own);
+        // `target` may be another store, or a part of one: then `own` was read
+        // through that store, which tracks it, and stays its proxy, so writes reach
+        // both. The signal only wakes the reader: its value would be old when the
+        // other store was written by its own name.
+        if (sub) watch(prop, own, sub);
 
-        if (typeof value !== "object" || !value)
-          return isComputed(value) ? (value as any).call(context.inst) : value;
+        if (typeof own !== "object" || !own)
+          return isComputed(own) ? (own as any).call(sc.proxy) : own;
         const key = String(prop);
         return (
-          seenProxy(value, key, node.p) ||
+          seenProxy(own, key, node.p) ||
           makeReactiveImpl(
-            value,
+            own,
             () => {
               const signal = nestedSignals?.get(prop);
               if (signal) signal[1](target[prop as any], 1);
@@ -229,19 +241,19 @@ export function createProxyHandler<T extends StoreState>(
         // Nested computed: register, then write the nested signal so readers
         // and markDirty see the new definition.
         if (isComputed(newValue)) {
-          if (context.inst)
-            registerComputedDefinition(
-              context.inst,
-              pathOf(stepTo(key, node.p)),
-              newValue
-            );
+          registerComputedDefinition(
+            sc.proxy,
+            pathOf(stepTo(key, node.p)),
+            newValue
+          );
         }
         const rawNewValue = getRawValue(newValue);
 
-        if (process.env.NODE_ENV !== "production") {
+        if (process.env.NODE_ENV !== "production" && !otherStore()) {
           checkStoreStateSerializable(
             rawNewValue,
-            pathOf(stepTo(key, node.p))
+            pathOf(stepTo(key, node.p)),
+            sc
           );
         }
 
@@ -254,7 +266,7 @@ export function createProxyHandler<T extends StoreState>(
 
         // Mutate the raw target first so subscribers never see a signal value
         // that disagrees with the underlying object.
-        context.sc.bd?.(); // bd: batchDetach, before an in-place write
+        sc.bd?.(); // bd: batchDetach, before an in-place write
         Reflect.set(target, prop, rawNewValue);
         const lenChanged = isArr && target.length !== prevLen;
         if (added || lenChanged || !Object.is(currentValue, rawNewValue)) {
@@ -280,7 +292,7 @@ export function createProxyHandler<T extends StoreState>(
       deleteProperty(target, prop) {
         // target is rawValue
         const had = Object.hasOwn(target, prop);
-        context.sc.bd?.(); // bd: batchDetach, before an in-place write
+        sc.bd?.(); // bd: batchDetach, before an in-place write
         if (!Reflect.deleteProperty(target, prop)) return false;
         if (had) {
           const held =
@@ -315,44 +327,22 @@ export function createProxyHandler<T extends StoreState>(
     };
 
     nodes.set(rawValue, node);
-    return (node.x = new Proxy(rawValue, handler));
+    return (node.x = new Proxy(value, handler));
   }
 
-  // Create extended context to include makeReactive
-  const extendedContext = {
-    ...context,
-    seenProxy,
-    makeReactive: makeReactiveImpl,
-    inst: context.inst || {},
-  };
+  sc.seenProxy = seenProxy;
+  sc.makeReactive = makeReactiveImpl;
 
-  // Return the proxy handler with all traps delegating to specialized functions
   return {
-    get: (target: T, prop: string | symbol, receiver: any) => {
-      // Always bind the live proxy as inst.
-      extendedContext.inst = receiver;
-      return getTrap(extendedContext, target, prop, receiver);
-    },
-
-    set: (target: T, prop: string | symbol, value: any, receiver: any) => {
-      extendedContext.inst = receiver;
-      return setTrap(extendedContext, target, prop, value, receiver);
-    },
-
-    deleteProperty: (target: T, prop: string | symbol) => {
-      return deletePropertyTrap(extendedContext, target, prop);
-    },
-
-    has: (target: T, prop: string | symbol) => {
-      return hasTrap(extendedContext, target, prop);
-    },
-
-    ownKeys: (target: T) => {
-      return ownKeysTrap(extendedContext, target);
-    },
-
-    getOwnPropertyDescriptor: (target: T, prop: string | symbol) => {
-      return getOwnPropertyDescriptorTrap(extendedContext, target, prop);
-    },
+    get: (target: T, prop: string | symbol, receiver: any) =>
+      getTrap(sc, target, prop, receiver),
+    set: (target: T, prop: string | symbol, value: any, receiver: any) =>
+      setTrap(sc, target, prop, value, receiver),
+    deleteProperty: (target: T, prop: string | symbol) =>
+      deletePropertyTrap(sc, target, prop),
+    has: (target: T, prop: string | symbol) => hasTrap(sc, target, prop),
+    ownKeys: (target: T) => ownKeysTrap(sc, target),
+    getOwnPropertyDescriptor: (target: T, prop: string | symbol) =>
+      getOwnPropertyDescriptorTrap(sc, target, prop),
   };
 }
