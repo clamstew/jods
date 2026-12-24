@@ -11,20 +11,13 @@ import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 
-const stash = store({
-  acorns: [],
-  goal: 3,
-});
-const add = () => stash.acorns.push("oak");
+const stash = store({ acorns: 0, goal: 3 });
 
 class AcornStash extends JodsElement {
   render() {
     return html`
-      <p>
-        ${stash.acorns.length}
-        of ${stash.goal}
-      </p>
-      <button @click=${add}>
+      <p>${stash.acorns} of ${stash.goal}</p>
+      <button @click=${() => stash.acorns++}>
         Add an acorn
       </button>
     `;
@@ -53,16 +46,16 @@ Para probarlo en un proyecto real, sigue el [inicio rápido](./tutorials/quickst
 import { computed } from "jods";
 
 stash.missing = computed(
-  () => stash.goal - stash.acorns.length
+  () => stash.goal - stash.acorns
 );
 stash.missing; // 3
-add();
+stash.acorns++;
 stash.missing; // 2
 ```
 
 Úsalo en `render()` como cualquier otro valor. Un `computed()` se actualiza solo, y se ejecuta de nuevo únicamente cuando cambia algo que lee.
 
-En TypeScript, ponlo en el store desde el principio, con un tipo de retorno: `missing: computed((): number => ...)`. Dale también su tipo a una lista vacía: `acorns: [] as string[]`. Un getter normal (`get missing()`) no se actualiza.
+En TypeScript, ponlo en el store desde el principio, con un tipo de retorno: `missing: computed((): number => ...)`. Dale también su tipo a una lista vacía: `names: [] as string[]`. Un getter normal (`get missing()`) no se actualiza.
 
 ## ¿Ya usas React o Preact?
 
@@ -75,7 +68,7 @@ import { useJods } from "jods/react";
 function AcornStash() {
   const { missing } = useJods(stash);
   return (
-    <button onClick={add}>
+    <button onClick={() => stash.acorns++}>
       {missing} to go
     </button>
   );
@@ -96,7 +89,7 @@ onUpdate(stash, () => {
   console.log(stash.missing);
 });
 
-// { acorns: ["oak"], goal: 3, missing: 2 }
+// { acorns: 1, goal: 3, missing: 2 }
 json(stash);
 
 // Still there after a reload
