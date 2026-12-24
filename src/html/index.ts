@@ -81,7 +81,6 @@ type Inst = {
   tops?: Map<Node, PartInst>; // tops: start marker to part, for holes at the root
 };
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 const M = "j" + Math.random().toString(36).slice(2, 8); // M: marker prefix
 const MARK = "data-" + M; // MARK: marker attribute
 const START = M + "#"; // START: start comment prefix
@@ -223,7 +222,7 @@ function isSvgContext(node: Node | null | undefined): boolean {
   const el = node as Element;
   return (
     !!el &&
-    el.namespaceURI === SVG_NS &&
+    /svg$/.test(el.namespaceURI!) &&
     el.localName !== "foreignObject"
   );
 }
@@ -303,8 +302,7 @@ function mountInst(
   const parts: PartInst[] = [];
   const nodes = Array.from(root.childNodes);
   let tops: Map<Node, PartInst> | undefined;
-  for (let p = 0; p < c.parts.length; p++) {
-    const part = c.parts[p];
+  c.parts.forEach((part, p) => {
     const node = found[at[p * 2]];
     const inst: PartInst = {
       t: part.t,
@@ -323,7 +321,7 @@ function mountInst(
     if (!part.t && nodes.includes(node as ChildNode)) {
       (tops ||= new Map()).set(node!, inst);
     }
-  }
+  });
   const inst: Inst = { strings: result.strings, nodes, parts, tops };
   const early = (c.e ??= /<\w+-/.test(c.markup));
   if (early) {
