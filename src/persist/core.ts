@@ -7,6 +7,7 @@ import {
   createDebouncedSave,
   findLists,
   getCombinedState,
+  isPersistStorage,
   same,
   setupSubscriptions,
   markStoresAsPersisted,
@@ -53,6 +54,17 @@ export function persist<T extends Record<string, any>>(
 
   // Convert single store to array for consistent handling
   const stores = Array.isArray(storeOrStores) ? storeOrStores : [storeOrStores];
+
+  // Each persist entry takes its arguments in its own order. Saving nothing, or
+  // under another key, would go unnoticed. No storage (on a server) is fine.
+  if (
+    (storage && !isPersistStorage(storage)) ||
+    !stores.every((store) => store?.subscribe) ||
+    typeof options === "string"
+  )
+    throw new TypeError(
+      "Use persist(storage, store, { key }). jods/persist/local takes (store, key)"
+    );
 
   // Mark stores as being persisted
   markStoresAsPersisted(stores, key, storage);
