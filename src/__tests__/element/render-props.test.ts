@@ -38,7 +38,7 @@ export class Base extends JodsElement {
 }
 export class WithOwnParameter extends JodsElement {
   render(force = false) {
-    return String(force);
+    return force ? null : undefined;
   }
 }
 export const paint = (el: JodsElement) => el.render?.();
