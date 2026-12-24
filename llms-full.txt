@@ -10745,6 +10745,8 @@ Releases are automated with Changesets - do **not** hand-edit `package.json` ver
 2. After merge to `main`, the **Release** workflow opens or updates a **Version Packages** PR (changelog + version bump).
 3. Merge the Version Packages PR. CI runs lint, tests, production `pnpm build` (with `vite.strip-debug.js`), and `pnpm size`, then `changeset publish` to npm and creates a GitHub Release/tag.
 
+4. Then go through [After a release](https://github.com/clamstew/jods/blob/main/AGENTS.md#after-a-release) in `AGENTS.md`: the sample apps, the formal checks, the benchmarks and the docs.
+
 **One-time setup (npm + GitHub):**
 
 - Prefer [npm trusted publishing](https://docs.npmjs.com/trusted-publishers): on npmjs.com → package `jods` → Access → Trusted Publisher → GitHub Actions, with repository `clamstew/jods` and workflow filename `release.yml`.

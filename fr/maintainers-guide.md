@@ -71,6 +71,7 @@ Les releases sont automatisées avec Changesets. **Ne** modifiez **pas** à la m
 1. Sur chaque PR visible pour les utilisateurs, ajoutez un changeset : `pnpm changeset` (patch / minor / major).
 2. Après le merge vers `main`, le workflow **Release** ouvre ou met à jour une PR **Version Packages** (changelog + montée de version).
 3. Fusionnez la PR Version Packages. La CI lance lint, tests, `pnpm build` de production (avec `vite.strip-debug.js`) et `pnpm size`, puis `changeset publish` vers npm et crée une GitHub Release/tag.
+4. Suivez ensuite la liste [After a release](https://github.com/clamstew/jods/blob/main/AGENTS.md#after-a-release) de `AGENTS.md` : les applications d'exemple, les vérifications formelles, les benchmarks et la documentation.
 
 **Configuration unique (npm + GitHub) :**
 

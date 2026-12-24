@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.6482f1db.css">
-<script src="/assets/js/runtime~main.8a32cd9d.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.6dc4a3e9.js" defer="defer"></script>
 <script src="/assets/js/main.ecf8c2dd.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -95,9 +95,18 @@
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="version-bumping--releases">Version Bumping / Releases<a href="#version-bumping--releases" class="hash-link" aria-label="Direct link to Version Bumping / Releases" title="Direct link to Version Bumping / Releases">​</a></h2>
 <p>Releases are automated with Changesets - do <strong>not</strong> hand-edit <code>package.json</code> version or publish locally for normal releases.</p>
 <ol>
-<li>On each user-facing PR, add a changeset: <code>pnpm changeset</code> (patch / minor / major).</li>
-<li>After merge to <code>main</code>, the <strong>Release</strong> workflow opens or updates a <strong>Version Packages</strong> PR (changelog + version bump).</li>
-<li>Merge the Version Packages PR. CI runs lint, tests, production <code>pnpm build</code> (with <code>vite.strip-debug.js</code>), and <code>pnpm size</code>, then <code>changeset publish</code> to npm and creates a GitHub Release/tag.</li>
+<li>
+<p>On each user-facing PR, add a changeset: <code>pnpm changeset</code> (patch / minor / major).</p>
+</li>
+<li>
+<p>After merge to <code>main</code>, the <strong>Release</strong> workflow opens or updates a <strong>Version Packages</strong> PR (changelog + version bump).</p>
+</li>
+<li>
+<p>Merge the Version Packages PR. CI runs lint, tests, production <code>pnpm build</code> (with <code>vite.strip-debug.js</code>), and <code>pnpm size</code>, then <code>changeset publish</code> to npm and creates a GitHub Release/tag.</p>
+</li>
+<li>
+<p>Then go through <a href="https://github.com/clamstew/jods/blob/main/AGENTS.md#after-a-release" target="_blank" rel="noopener noreferrer">After a release</a> in <code>AGENTS.md</code>: the sample apps, the formal checks, the benchmarks and the docs.</p>
+</li>
 </ol>
 <p><strong>One-time setup (npm + GitHub):</strong></p>
 <ul>
