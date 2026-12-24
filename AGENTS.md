@@ -166,18 +166,18 @@ A new version is not done when it is on npm. Go through this list, with one pull
 
 1. **Install it.** Put the new version from npm in an empty folder and try what changed, in a real browser if it touches the page. Check that the Git tag and the GitHub release exist.
 2. **Find old versions.** `node scripts/after-release.mjs` lists what still names an older one: the docs site, the examples, the quickstart, the benchmarks and the MCP server's sizes.
-3. **Update the sample apps**, the ones in `examples/` and any others you have access to. Run their tests. If the release makes some of their code unnecessary, remove that code.
-4. **Read the docs once more** for what changed, in English, Spanish and French: the guide, the reference, the sizes, and [Upgrading](./docs/docs/upgrading.md) if someone has to change their code.
+3. **Update the sample apps**, the ones in `examples/` and any others you have access to. Update their lock files too, build them, and run their tests if they have any. If the release makes some of their code unnecessary, remove that code.
+4. **Read the docs once more** for what changed, in English, Spanish and French: the guide, the reference, the sizes (README, homepage, [Bundle size](./docs/docs/bundle-size.md), MCP server), and [Upgrading](./docs/docs/upgrading.md) if someone has to change their code.
 5. **Tell the issues.** Comment on each one the release fixes, with the version. Leave closing to the maintainer.
 
 **When `src/` changed**
 
-6. **Run the formal checks** on the released commit. CI runs them on pull requests that touch `src/`, not on `main`. If `sync` or `persist` got a new rule, the model needs it too: change `formal/protocols/checkers/today.mjs`, and add a row for it in `run.mjs`. The older models in `formal/tla` describe 3.4.0, so they say nothing about a new version.
-7. **Compare with the version before.** `pnpm fuzz 60 v4.1.1` runs random programs on both. Each difference should be one you meant.
+6. **Run the formal checks** on the released commit: `node formal/protocols/checkers/all.mjs --self-test`. It needs Java and `tla2tools.jar`; the [README](./formal/protocols/README.md) says where to get it. CI runs them on pull requests that touch `src/`, not on `main`. If `sync` or `persist` got a new rule, the model needs it too: change `formal/protocols/checkers/today.mjs`, and add a row for it in `run.mjs`. The older models in `formal/tla` describe 3.4.0, so they say nothing about a new version.
+7. **Compare with the version before.** `pnpm fuzz 60 v4.1.1`, with the tag of that version, runs random programs on both and stops at the first difference. That should be one you meant. It covers the store, not `persist`, `sync`, `html` or the framework hooks.
 
 **For each minor and major release, and when speed or size changed**
 
-8. **Run the benchmarks** with nothing else running, several times, and compare with the version before. Write the numbers in [Benchmarks](./docs/docs/benchmarks.md), with the version and the date, also where jods got slower or loses.
+8. **Run the benchmarks** with nothing else running, several times, and compare with the version before. Write the numbers in [Benchmarks](./docs/docs/benchmarks.md) in all three languages, with the version and the date, also where jods got slower or loses.
 
 ## Feature work checklist
 

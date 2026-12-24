@@ -11,14 +11,21 @@ const places = [
   ["examples", "an example uses", /"jods": "[\^~]?([\d.]+)"/g],
   ["docs/docs", "a page loads or names", /jods@(\d+\.\d+\.\d+)/g],
   ["docs/i18n", "a page loads or names", /jods@(\d+\.\d+\.\d+)/g],
-  ["docs/docs/benchmarks.md", "the benchmarks are from", /jods `([\d.]+)`/g],
   [
     "packages/mcp/src/size.ts",
     "the MCP server has sizes of",
     /version: "([\d.]+)"/g,
   ],
+  [
+    "packages/mcp/src/constants.ts",
+    "the MCP server names",
+    /JODS_VERSION = "([\d.]+)"/g,
+  ],
+  // Last, because a patch release does not need new benchmarks.
+  ["docs", "the benchmarks are from", /jods `(\d+\.\d+\.\d+)`/g],
 ];
 
+// A page can name an old version for a good reason, so this is a list to read, not a gate.
 let found = 0;
 for (const [where, what, pattern] of places) {
   const files = execFileSync("git", ["ls-files", "-z", where], {
@@ -41,4 +48,3 @@ console.log(
     ? `\n${found} files name an older version than ${version}. See "After a release" in AGENTS.md.`
     : `Everything names ${version}.`,
 );
-process.exitCode = found ? 1 : 0;
