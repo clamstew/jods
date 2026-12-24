@@ -23,6 +23,8 @@ The first two lines are from the issue. We added three things to it: tokens may 
 
 **If every version passes nearly everything, jods has lost.** Above 90%, plain objects cannot be beaten by 10 points any more, and then only tokens can save the claim. That is on purpose: it would mean that agents do not need the help. Do not make the tasks harder afterwards.
 
+The results so far are in [RESULTS.md](./RESULTS.md).
+
 ## What is measured
 
 - **Hidden tests** in Chrome, 17 for each task and 5 or 6 more for each change. The tests are the same file for all versions. After a change, the old tests run again
