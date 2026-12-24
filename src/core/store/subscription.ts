@@ -120,18 +120,13 @@ function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
 const takesState = (fn: (...args: any[]) => unknown): boolean =>
   isSnapshotStyleSubscriber(fn) || /arguments|native code|bytecode/.test("" + fn);
 
-/** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
-function detachFx(
-  callback: () => void,
-  fx: Set<Set<() => void>> | undefined,
-): void {
-  if (!fx) return;
-  const wrap = ((callback as any).__fw as (() => void) | undefined) || callback; // __fw: foreign wrapper
-  for (const subs of fx) {
-    subs.delete(wrap);
+/** Remove this tracker (or its foreign wrapper) from each signal it is on. */
+function detachFx(callback: any): void {
+  callback._fx?.forEach((subs: Set<() => void>) => { // _fx: foreign subscription sets
+    subs.delete(callback.__fw); // __fw: foreign wrapper
     subs.delete(callback);
-  }
-  fx.clear();
+  });
+  callback._fx?.clear();
 }
 
 /**
@@ -164,7 +159,6 @@ export const subscribe_impl = <T extends StoreState>(
   const restorePrev = (
     deps: Set<string>,
     prev: Set<string>,
-    fx: Set<Set<() => void>> | undefined,
     prevFx: Set<() => void>[] | null,
   ) => {
     // Foreign-only subscribers have no prev deps but prevFx set — must restore
@@ -175,7 +169,7 @@ export const subscribe_impl = <T extends StoreState>(
       subs.add(
         (subs as any)._c ? trackingCallback : (trackingCallback as any).__fw,
       ); // _c: computed subscriber-set tag; __fw: foreign wrapper
-      fx!.add(subs);
+      (trackingCallback as any)._fx.add(subs); // _fx: foreign subscription sets
     }
   };
 
@@ -187,7 +181,7 @@ export const subscribe_impl = <T extends StoreState>(
     const prevFx = tc._fx?.size ? ([...tc._fx] as Set<() => void>[]) : null; // _fx: foreign subscription sets
     const wasGlobal = context.globals.delete(subscriber);
     tc.__g = 0; // __g: global dependency flag
-    if (prevFx) detachFx(trackingCallback, tc._fx);
+    if (prevFx) detachFx(tc);
     // Nest-safe: a subscribe() inside `run` must not clobber the outer tracker.
     const prevSub = getCurrentSubscriber();
     setCurrentSubscriber(trackingCallback);
@@ -197,8 +191,8 @@ export const subscribe_impl = <T extends StoreState>(
       // Partial or empty read then throw — drop the incomplete new set and
       // restore the previous own + foreign dependency snapshot.
       deps.clear();
-      detachFx(trackingCallback, tc._fx);
-      restorePrev(deps, prev, tc._fx, prevFx);
+      detachFx(tc);
+      restorePrev(deps, prev, prevFx);
       if (wasGlobal) context.globals.add(subscriber);
       throw err;
     } finally {
@@ -221,7 +215,7 @@ export const subscribe_impl = <T extends StoreState>(
       let hasForeign = 0;
       if (fx) for (const subs of fx) if (!(subs as any)._c) hasForeign = 1; // _c: computed subscriber-set tag
       if (!hasForeign) {
-        if (!fx?.size) restorePrev(deps, prev, fx, prevFx);
+        if (!fx?.size) restorePrev(deps, prev, prevFx);
         else if (prev.size) for (const k of prev) deps.add(k);
         else if (
           isSnapshotStyleSubscriber(subscriber as (...args: any[]) => unknown)
@@ -303,12 +297,7 @@ export const subscribe_impl = <T extends StoreState>(
     const callback = context.cbs.get(subscriber);
     if (callback) {
       context.cbMap.delete(callback);
-
-      // _fx: foreign subscription sets
-      detachFx(
-        callback,
-        (callback as any)._fx as Set<Set<() => void>> | undefined,
-      );
+      detachFx(callback);
     }
 
     context.sd.delete(subscriber);
@@ -329,7 +318,6 @@ export const subscribe_impl = <T extends StoreState>(
     return unsubscribe;
   }
 
-  let initialError: unknown;
   try {
     if (!options?.skipInitialCall) {
       // Snapshot via signals WITHOUT registering trackingCallback on them.
@@ -363,17 +351,12 @@ export const subscribe_impl = <T extends StoreState>(
       context.globals.add(subscriber);
     }
   } catch (err) {
-    initialError = err;
+    unsubscribe();
+    throw err;
   } finally {
     context.busy.delete(subscriber);
-  }
-
-  // A write during the initial subscribe call does not re-enter, matching main.
-  (trackingCallback as any).__rq = 0; // __rq: requeue during busy subscribe
-
-  if (initialError !== undefined) {
-    unsubscribe();
-    throw initialError;
+    // A write during the first call does not call the subscriber again.
+    (trackingCallback as any).__rq = 0; // __rq: requeue during busy subscribe
   }
 
   return unsubscribe;
