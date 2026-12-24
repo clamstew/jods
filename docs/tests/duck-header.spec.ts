@@ -9,8 +9,6 @@ const stage = (page: Page) => page.locator("[data-scene]");
 
 /** `webgl` false: no 3D at all. True: 3D, also on a machine without a graphics card. */
 async function openHome(page: Page, webgl = false, card = "Apple GPU") {
-  // Fonts come from another site, which the tests do not need.
-  await page.route(/^https:/, (route) => route.abort());
   await page.addInitScript(([on, card]) => {
     const original = HTMLCanvasElement.prototype.getContext as (type: string, options?: object) => unknown;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
