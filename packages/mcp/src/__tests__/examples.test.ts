@@ -86,6 +86,7 @@ describe("get_jods_example", () => {
     expect(notes("history")).toContain("at most one step per 300 ms");
     expect(notes("html")).toContain("aria-expanded=${String(");
     expect(notes("subscribe")).toContain("once at the start");
+    expect(notes("edit")).toContain("typed text stays with its item");
     expect(getJodsExample({ topic: "persist" }).code).toMatch(/version: 2,\n {2}migrate: old =>/);
   });
 });
