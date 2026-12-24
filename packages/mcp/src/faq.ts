@@ -24,6 +24,7 @@ const fullLinks = (text: string) =>
     );
 
 const list = () =>
+  'The word before the colon is the id, as in {"id": "typed-text-gone"}.\n' +
   parts
     .map(({ group, title, id }) => (group ? `# ${title}` : `${id}: ${title}`))
     .join("\n");

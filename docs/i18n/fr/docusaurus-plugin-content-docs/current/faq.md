@@ -46,9 +46,9 @@ onUpdate(page, async () => {
 
 Ne chargez pas de données dans `render()` : chaque réponse relance un rendu, qui charge à nouveau. Chargez dans `onconnect()`, dans un gestionnaire d'événement, ou dans `onUpdate()` comme ci-dessus. Une valeur qui dépend d'autres va dans `computed()`.
 
-### « window is not defined », « HTMLElement is not defined » ou « localStorage is not defined » sur mon serveur. Que faire ? {#not-defined-on-server}
+### Est-ce que ça marche sur un serveur (SSR) ? J'ai « HTMLElement is not defined ». {#not-defined-on-server}
 
-Les composants ont besoin d'un navigateur. Sur un serveur, vous pouvez importer les stores, `jods/html` et `jods/persist/local`, mais pas `jods/element`. Chargez le fichier de vos composants seulement dans le navigateur, par exemple dans un effet : `useEffect(() => { import("./user-card.js"); }, [])`. N'écrivez pas non plus `localStorage` sur le serveur : `jods/persist/local` vérifie pour vous, le `jods/persist` complet non. [Plus](./state-persistence#server-side-rendering-ssr)
+Les stores, oui ; les composants ont besoin d'un navigateur. Sur un serveur, vous pouvez importer les stores, `jods/html` et `jods/persist/local`, mais pas `jods/element`. Chargez le fichier de vos composants seulement dans le navigateur, par exemple dans un effet : `useEffect(() => { import("./user-card.js"); }, [])`. `window` et `localStorage` n'y existent pas non plus : `jods/persist/local` vérifie pour vous, le `jods/persist` complet non. [Plus](./state-persistence#server-side-rendering-ssr)
 
 ### React signale un problème d'hydratation : serveur et navigateur ne correspondent pas. Pourquoi ? {#hydration-warning}
 
@@ -70,11 +70,11 @@ En développement, la console [nomme la première et la dernière erreur](./api-
 
 `false` retire un attribut, et `true` lui donne un texte vide. Un attribut `aria-` a besoin du mot : écrivez `` aria-expanded=${String(menu.open)} ``. [Toutes les sortes de valeurs](./guides/web-components-reference#html)
 
-### Le texte que j'ai tapé disparaît. Pourquoi ? {#typed-text-gone}
+### Ce que j'ai tapé disparaît, ou un select revient en arrière. Pourquoi ? {#typed-text-gone}
 
-`.value=${...}` remet la valeur du champ à chaque rendu. Deux solutions : écrivez chaque lettre dans le store, avec `` @input=${e => form.name = e.target.value} ``, ou ne donnez que la valeur de départ et lisez le champ à l'envoi. Pour cela, utilisez `value=` sur un input et `.defaultValue=` sur un textarea. [Plus](./guides/web-components#form-fields)
+`.value=${...}` remet la valeur du champ à chaque rendu. Deux solutions : écrivez chaque lettre dans le store, avec `` @input=${e => form.name = e.target.value} ``, ou ne donnez que la valeur de départ et lisez le champ à l'envoi. Pour cela, utilisez `value=` sur un input, `.defaultValue=` sur un textarea et `?selected=` sur les options d'un select. [Plus](./guides/web-components#form-fields)
 
-### Le texte tapé pour un élément est enregistré dans un autre. Pourquoi ? {#wrong-item}
+### Mon champ d'édition affiche le texte de l'élément précédent, ou l'enregistre dans le mauvais. Pourquoi ? {#wrong-item}
 
 Le même champ affiche maintenant un autre élément, et il a gardé ce qui a été tapé. Donnez une `key`, dans une liste et aussi quand un même endroit affiche d'abord un élément, puis un autre :
 
@@ -88,9 +88,9 @@ Ici, la `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur 
 
 Donnez une clé à chaque ligne : `` html`<li key=${item.id}>...</li>` ``. Utilisez un id, pas la position. Gardez aussi chaque template à un seul endroit : deux templates d'apparence identique sont différents, et passer de l'un à l'autre crée de nouveaux éléments. Avec `jods/h`, créez les champs dans `build()`. [Plus](./guides/web-components#lists-and-inputs)
 
-### La page se recharge quand je clique sur un bouton ou envoie un formulaire. Pourquoi ? {#page-reloads}
+### Un bouton de mon formulaire, comme Supprimer, l'envoie ou recharge la page. Pourquoi ? {#page-reloads}
 
-Un bouton dans un formulaire l'envoie. Mettez `@submit=${save}` sur le formulaire : jods empêche alors le rechargement, sauf si le formulaire a `action` ou `method`. Un bouton qui ne doit pas envoyer a besoin de `type="button"`.
+Tout bouton dans un formulaire l'envoie. Celui qui ne doit pas le faire, comme Supprimer, a besoin de `type="button"`. Pour les autres, mettez `@submit=${save}` sur le formulaire : jods empêche alors le rechargement, sauf si le formulaire a `action` ou `method`.
 
 ### Annuler ramène les valeurs de départ vides. Pourquoi ? {#undo-empty}
 
@@ -160,9 +160,9 @@ cart.total = computed(() =>
 
 En TypeScript, mettez-la dans l'objet que vous donnez à `store()`, avec le type qu'elle renvoie : `total: computed((): number => ...)`.
 
-### Quand la page change-t-elle après une écriture ? Deux écritures font-elles deux rendus ? {#when-does-it-render}
+### Juste après un changement, mon code ou mon test voit encore l'ancienne page. Quand change-t-elle ? {#when-does-it-render}
 
-Un seul rendu. La ligne suivante voit déjà la nouvelle valeur, et les valeurs `computed()` aussi. La page suit une fois, juste après la fin du code en cours. Pour regarder la page depuis votre code, faites d'abord `await Promise.resolve()`. `onUpdate()` est différent : il s'exécute tout de suite, à chaque écriture. [Plus](./guides/state-update-flow)
+Le store change tout de suite, les valeurs `computed()` aussi. La page suit juste après la fin du code en cours, avec un seul rendu pour tous les changements. Pour regarder la page depuis votre code, faites d'abord `await Promise.resolve()`. Si un composant reçoit de nouvelles props d'un autre, attendez un peu plus : `await new Promise(done => setTimeout(done))`. `onUpdate()` est différent : il s'exécute tout de suite, à chaque écriture. [Plus](./guides/state-update-flow)
 
 ### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 
@@ -172,9 +172,22 @@ Un seul rendu. La ligne suivante voit déjà la nouvelle valeur, et les valeurs 
 
 Un composant ne fait de toute façon qu'un rendu. Pour `onUpdate()` et l'annulation, utilisez `batch(board, () => { ... })` de `jods/batch`. Le premier argument est le store. [Plus](./batch)
 
-### Puis-je mettre des dates, des maps, des sets ou des instances de classe dans un store ? {#dates-and-maps}
+### Comment tout remettre aux valeurs de départ avec un bouton ? {#reset}
 
-Oui, mais un changement à l'intérieur ne met pas la page à jour : [mettez-en un nouveau](./api-reference#store). Après un enregistrement, une synchronisation ou une annulation, une date est un texte, et un `Map` ou `Set` est un objet vide. Des dates en texte ou en nombre, des listes et des objets simples sont plus sûrs. [Plus](./state-persistence#what-is-saved)
+Créez les valeurs de départ dans une fonction, pour en avoir de nouvelles à chaque fois :
+
+```js
+const start = () => ({ theme: "light", tags: [] });
+const options = store(start());
+
+const reset = () => Object.assign(options, start());
+```
+
+Sinon, les mêmes listes et objets seraient partagés, et leurs changements resteraient. Une clé qui ne fait pas partie des valeurs de départ reste telle quelle. Pour une seule étape d'annulation, mettez-le dans `batch()`.
+
+### Après un rechargement, ma date est un texte et ma Map est vide. Que peut contenir un store ? {#dates-and-maps}
+
+Le mieux : du texte, des nombres, des listes et des objets simples. Après un enregistrement, une synchronisation ou une annulation, une date est un texte, et un `Map` ou `Set` est un objet vide. Gardez donc une date en texte ou en nombre. De plus, un changement à l'intérieur d'une date, d'un `Map`, d'un `Set` ou d'une instance de classe ne met pas la page à jour, sauf si vous [en mettez un nouveau](./api-reference#store). [Plus](./state-persistence#what-is-saved)
 
 ### Comment obtenir une copie simple, à afficher dans la console ou à envoyer ? {#plain-copy}
 
@@ -184,13 +197,13 @@ Oui, mais un changement à l'intérieur ne met pas la page à jour : [mettez-en 
 
 Un par sujet, chacun dans son fichier. Séparez ce qui vit différemment : ce que l'on peut annuler, ce qui est enregistré, et ce qui n'appartient qu'à cet onglet. [Plus](./guides/complex-state-patterns)
 
-### Comment recharger des données quand un id change, et ignorer une ancienne réponse ? {#load-data}
+### Comment charger des données avec un indicateur, et ignorer une ancienne réponse quand l'id change ? {#load-data}
 
 Appelez la fonction de chargement dans `onUpdate()`, et arrêtez l'ancienne requête avec un `AbortController` avant d'en lancer une nouvelle. Copiez l'[exemple](./guides/complex-state-patterns#load-data), avec les états de chargement et d'erreur.
 
 ### Comment tester mon état et mes composants ? {#testing}
 
-L'état ne demande rien de spécial : créez un nouveau store dans chaque test. Les composants fonctionnent dans Node avec `linkedom` ou `jsdom`, ou dans un vrai navigateur. [Plus](./guides/web-components#testing)
+L'état ne demande rien de spécial : créez un nouveau store dans chaque test. Les composants fonctionnent dans Node avec `linkedom` ou `jsdom`, ou dans un vrai navigateur. Après un clic, attendez avant de regarder la page, sinon vous voyez [l'ancienne](#when-does-it-render). [Plus](./guides/web-components#testing)
 
 ## Composants {#components}
 
@@ -225,9 +238,9 @@ Oui. Passez l'objet du store, `.todo=${todo}`, et changez-le dans l'enfant : `to
 
 Faites du store un champ de la classe : `state = store({ open: false })`, et lisez-le avec `render({ state })`. Un store hors de la classe est partagé par tous les éléments.
 
-### Est-ce la page elle-même ou un shadow root, et puis-je choisir ? {#shadow-root}
+### Mon CSS ou Tailwind ne fait rien dans un composant. Y a-t-il un shadow root ? {#shadow-root}
 
-La page elle-même. Votre CSS normal fonctionne dans le composant, et `document.querySelector()` trouve ce qu'il contient. Pour un shadow root, écrivez `static shadow = true`. Le CSS de la page reste alors dehors, et `static styles` sert au vôtre. Utilisez-le pour des widgets sur les pages d'autres personnes. [Plus](./guides/web-components#styling)
+Seulement si vous avez écrit `static shadow = true`. Le CSS de la page reste alors dehors, et `static styles` sert au vôtre : c'est bien pour des widgets sur les pages d'autres personnes. Sans cette ligne, le composant fait partie de la page : votre CSS et Tailwind y fonctionnent, et `document.querySelector()` trouve ce qu'il contient. Tailwind doit aussi lire les fichiers qui contiennent vos templates. [Plus](./guides/web-components#styling)
 
 ### Comment afficher une liste où l'on peut ajouter, supprimer et réordonner ? {#lists}
 
@@ -275,6 +288,45 @@ class NameField extends JodsElement {
 ```
 
 Avec `static shadow`, utilisez `this.root.querySelector()`. Si le champ est dans un composant enfant, utilisez-y [`onrender()`](./guides/web-components#after-render), et une seule fois : il s'exécute après chaque rendu. L'attribut `autofocus` ne suffit pas : les navigateurs l'ignorent quand quelque chose dans la page a déjà le focus.
+
+### Comment ouvrir une boîte de dialogue ou une modale ? {#dialog}
+
+Utilisez le `<dialog>` du navigateur. Il gère le focus et Échap, et reste ouvert quand le composant refait un rendu :
+
+```js
+class HelpButton extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => this.querySelector("dialog").showModal()}>Help</button>
+      <dialog>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+    `;
+  }
+}
+```
+
+Pour l'ouvrir depuis un autre code, avec un store, utilisez [`onrender()`](./guides/web-components#after-render).
+
+### Comment passer d'une page à l'autre ? Y a-t-il un routeur ? {#pages}
+
+jods n'a pas de routeur. Pour quelques pages, gardez l'adresse dans un store. Les liens et le bouton Retour marchent alors :
+
+```js
+const nav = store({ page: location.hash });
+addEventListener("hashchange", () => nav.page = location.hash);
+
+class MyApp extends JodsElement {
+  render() {
+    return html`
+      <a href="#">Home</a> <a href="#cart">Cart</a>
+      ${nav.page === "#cart" ? html`<cart-page></cart-page>` : html`<home-page></home-page>`}
+    `;
+  }
+}
+```
+
+Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](./react-router/index.md).
 
 ### Est-il sûr d'afficher du texte tapé par des utilisateurs ? {#user-text}
 

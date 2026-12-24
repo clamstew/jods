@@ -46,9 +46,9 @@ onUpdate(page, async () => {
 
 Do not load data in `render()`: each answer renders again, which loads again. Load in `onconnect()`, in an event handler, or in `onUpdate()` as above. A value that follows from others belongs in `computed()`.
 
-### "window is not defined", "HTMLElement is not defined" or "localStorage is not defined" on my server. What now? {#not-defined-on-server}
+### Does it run on a server (SSR)? I get "HTMLElement is not defined". {#not-defined-on-server}
 
-Components need a browser. Stores, `jods/html` and `jods/persist/local` can be imported on a server, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. Do not write `localStorage` on the server either: `jods/persist/local` checks for you, and the full `jods/persist` does not. [More](./state-persistence#server-side-rendering-ssr)
+Stores do, components need a browser. Stores, `jods/html` and `jods/persist/local` can be imported on a server, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. `window` and `localStorage` do not exist there either: `jods/persist/local` checks for you, and the full `jods/persist` does not. [More](./state-persistence#server-side-rendering-ssr)
 
 ### React warns about hydration: server and browser do not match. Why? {#hydration-warning}
 
@@ -70,11 +70,11 @@ In development, the console [names the first and the last mistake](./api-referen
 
 `false` removes an attribute, and `true` sets it to an empty text. An `aria-` attribute needs the word, so write `` aria-expanded=${String(menu.open)} ``. [All kinds of values](./guides/web-components-reference#html)
 
-### The text I typed disappears. Why? {#typed-text-gone}
+### What I typed disappears, or a select jumps back. Why? {#typed-text-gone}
 
-`.value=${...}` sets the field again at each render. Either write each letter to the store, with `` @input=${e => form.name = e.target.value} ``, or set only the start value and read the field on submit. For that, use `value=` on an input and `.defaultValue=` on a textarea. [More](./guides/web-components#form-fields)
+`.value=${...}` sets the field again at each render. Either write each letter to the store, with `` @input=${e => form.name = e.target.value} ``, or set only the start value and read the field on submit. For that, use `value=` on an input, `.defaultValue=` on a textarea and `?selected=` on the options of a select. [More](./guides/web-components#form-fields)
 
-### Text typed for one item is saved into another. Why? {#wrong-item}
+### My edit box shows the text of the previous item, or saves it into the wrong one. Why? {#wrong-item}
 
 The same field now shows another item, and it kept what was typed. Give the element a `key`, in a list and also when one place shows first one item, then another:
 
@@ -88,9 +88,9 @@ Here the `key` only works in its own `` html`…` `` inside `${…}`, as above. 
 
 Give each row a key: `` html`<li key=${item.id}>...</li>` ``. Use an id, not the position. Keep a template in one place too: two templates that look the same are different ones, and changing between them makes new elements. With `jods/h`, make inputs in `build()`. [More](./guides/web-components#lists-and-inputs)
 
-### The page reloads when I click a button or send a form. Why? {#page-reloads}
+### A button in my form, such as Delete, sends the form or reloads the page. Why? {#page-reloads}
 
-A button in a form sends it. Put `@submit=${save}` on the form: then jods stops the reload, unless the form has `action` or `method`. A button that should not send needs `type="button"`.
+Every button in a form sends it. One that should not, such as Delete, needs `type="button"`. For the others, put `@submit=${save}` on the form: then jods stops the reload, unless the form has `action` or `method`.
 
 ### Undo brings back the empty start values. Why? {#undo-empty}
 
@@ -160,9 +160,9 @@ cart.total = computed(() =>
 
 In TypeScript, put it into the object you give to `store()`, with the type it returns: `total: computed((): number => ...)`.
 
-### When does the page change after a write? Do two writes make two renders? {#when-does-it-render}
+### Right after a change, my code or test still sees the old page. When does it update? {#when-does-it-render}
 
-One render. The next line already sees the new value, and `computed()` values too. The page follows once, right after the current code has finished. To look at the page in your code, first `await Promise.resolve()`. `onUpdate()` is different: it runs at once, for each write. [More](./guides/state-update-flow)
+The store changes at once, `computed()` values too. The page follows right after the current code has finished, with one render for all changes. To look at the page in your code, first `await Promise.resolve()`. If a component gets new props from another one, wait a little longer: `await new Promise(done => setTimeout(done))`. `onUpdate()` is different: it runs at once, for each write. [More](./guides/state-update-flow)
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
@@ -172,9 +172,22 @@ One render. The next line already sees the new value, and `computed()` values to
 
 A component renders once anyway. For `onUpdate()` and undo, use `batch(board, () => { ... })` from `jods/batch`. The first argument is the store. [More](./batch)
 
-### Can I put dates, maps, sets or class instances into a store? {#dates-and-maps}
+### How do I set everything back to the start values with one button? {#reset}
 
-Yes, but a change inside them does not update the page, so [put in a new one](./api-reference#store). After saving, syncing or an undo, a date is a text, and a `Map` or `Set` is an empty object. Dates as text or numbers, lists and plain objects are safer. [More](./state-persistence#what-is-saved)
+Make the start values in a function, so each reset gets new ones:
+
+```js
+const start = () => ({ theme: "light", tags: [] });
+const options = store(start());
+
+const reset = () => Object.assign(options, start());
+```
+
+The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. For one undo step, put it into `batch()`.
+
+### After a reload, my date is text and my Map is empty. What can a store hold? {#dates-and-maps}
+
+Best are text, numbers, lists and plain objects. After saving, syncing or an undo, a date is a text, and a `Map` or `Set` is an empty object. So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](./api-reference#store). [More](./state-persistence#what-is-saved)
 
 ### How do I get a plain copy, to log or send? {#plain-copy}
 
@@ -184,13 +197,13 @@ Yes, but a change inside them does not update the page, so [put in a new one](./
 
 One per subject, each in its own file. Keep apart what lives differently: what people can undo, what is saved, and what belongs only to this tab. [More](./guides/complex-state-patterns)
 
-### How do I load data again when an id changes, and ignore an old answer? {#load-data}
+### How do I load data with a spinner, and ignore an old answer when the id changes? {#load-data}
 
 Call the load function in `onUpdate()`, and stop the old request with an `AbortController` before you start a new one. Copy the [example](./guides/complex-state-patterns#load-data), with loading and error states.
 
 ### How do I test my state and my components? {#testing}
 
-State needs nothing special: make a new store in each test. Components run in Node with `linkedom` or `jsdom`, or in a real browser. [More](./guides/web-components#testing)
+State needs nothing special: make a new store in each test. Components run in Node with `linkedom` or `jsdom`, or in a real browser. After a click, wait before you look at the page, or you see [the old one](#when-does-it-render). [More](./guides/web-components#testing)
 
 ## Components {#components}
 
@@ -225,9 +238,9 @@ Yes. Pass the object from the store, `.todo=${todo}`, and change it in the child
 
 Make the store a field of the class: `state = store({ open: false })`, and read it with `render({ state })`. A store outside the class is shared by all elements.
 
-### Is it the page itself or a shadow root, and can I choose? {#shadow-root}
+### My CSS or Tailwind does nothing in a component. Is there a shadow root? {#shadow-root}
 
-The page itself. Your normal CSS works in the component, and `document.querySelector()` finds what is in it. For a shadow root, write `static shadow = true`. Then page CSS stays out, and `static styles` is for your own. Use it for widgets on other people's pages. [More](./guides/web-components#styling)
+Only if you wrote `static shadow = true`. Then the page's CSS stays out, and `static styles` is for your own: good for widgets on other people's pages. Without that line, the component is part of the page: your CSS and Tailwind work in it, and `document.querySelector()` finds what is in it. Tailwind also has to scan the files with your templates. [More](./guides/web-components#styling)
 
 ### How do I show a list with add, remove and reorder? {#lists}
 
@@ -275,6 +288,45 @@ class NameField extends JodsElement {
 ```
 
 With `static shadow`, use `this.root.querySelector()`. For a field in a child component, use [`onrender()`](./guides/web-components#after-render) there, and only once: it runs after each render. The `autofocus` attribute is not enough: browsers ignore it when something on the page already has the focus.
+
+### How do I open a dialog or a modal? {#dialog}
+
+Use the `<dialog>` of the browser. It handles focus and Escape, and stays open when the component renders again:
+
+```js
+class HelpButton extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => this.querySelector("dialog").showModal()}>Help</button>
+      <dialog>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+    `;
+  }
+}
+```
+
+To open it from other code, through a store, use [`onrender()`](./guides/web-components#after-render).
+
+### How do I switch between pages? Is there a router? {#pages}
+
+jods has no router. For a few pages, keep the address in a store. Links and the Back button then work:
+
+```js
+const nav = store({ page: location.hash });
+addEventListener("hashchange", () => nav.page = location.hash);
+
+class MyApp extends JodsElement {
+  render() {
+    return html`
+      <a href="#">Home</a> <a href="#cart">Cart</a>
+      ${nav.page === "#cart" ? html`<cart-page></cart-page>` : html`<home-page></home-page>`}
+    `;
+  }
+}
+```
+
+For addresses without `#`, or to load data for each page, use a router, such as [React Router](./react-router/index.md).
 
 ### Is it safe to show text that users typed? {#user-text}
 

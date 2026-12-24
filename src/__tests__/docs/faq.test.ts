@@ -57,7 +57,7 @@ describe.each(Object.entries(dirs))(
     it("has short entries, each with its own anchor", () => {
       const ids = pages[lang].map((entry) => entry.id);
       expect(ids.length).toBeGreaterThan(50);
-      expect(ids.length).toBeLessThanOrEqual(80);
+      expect(ids.length).toBeLessThanOrEqual(85);
       expect(new Set(ids).size).toBe(ids.length);
       // About 200 tokens. Spanish and French need more letters, code counts too.
       const max = lang === "en" ? 900 : 1100;
@@ -184,6 +184,28 @@ describe("the answers are true", () => {
     await paint();
     expect(document.activeElement).toBe(el.querySelector("input"));
     expect(el.querySelector("input")!.value).toBe("Pip");
+  });
+
+  it("a reset brings back new start values", () => {
+    const { options, reset } = run("reset", {}, "{ options, reset }");
+    for (let i = 0; i < 2; i++) {
+      options.theme = "dark";
+      options.tags.push("new");
+      reset();
+      expect(jods.json(options)).toEqual({ theme: "light", tags: [] });
+    }
+  });
+
+  it("the pages follow the address", async () => {
+    location.hash = "";
+    run("pages", { location, addEventListener }, "MyApp").define("faq-my-app");
+    const el = document.body.appendChild(document.createElement("faq-my-app"));
+    expect(el.querySelector("home-page")).not.toBeNull();
+    location.hash = "#cart";
+    window.dispatchEvent(new Event("hashchange"));
+    await paint();
+    expect(el.querySelector("cart-page")).not.toBeNull();
+    expect(el.querySelector("home-page")).toBeNull();
   });
 
   it("typed text stays until it is saved, and then the field follows the store", () => {
