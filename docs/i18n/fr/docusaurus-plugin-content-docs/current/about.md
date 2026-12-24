@@ -6,7 +6,7 @@ description: Pourquoi jods existe, ce qu'il met en premier et d'où il vient
 
 # ✨ À propos de jods
 
-**jods veut que des applications web correctes demandent moins de code**, qu'il soit écrit par vous, par un agent de code ou par les deux.
+**jods vous aide à créer des applications web correctes avec moins de code**, qu'il soit écrit par vous, par un agent de code ou par les deux.
 
 Le nom vient de JavaScript Object [Dynamics System](./dynamics-system) : modifiez un objet ordinaire, et la page suit.
 
@@ -15,7 +15,7 @@ Le nom vient de JavaScript Object [Dynamics System](./dynamics-system) : modifie
 Les navigateurs ont déjà des composants, des événements et des formulaires. Il leur manque un moyen simple de garder la page en accord avec vos données. jods ajoute cela, et peu d'autres choses.
 
 - **Peu à apprendre.** L'état est un objet, et un composant est une classe avec une méthode, `render()`.
-- **Moins de code.** Les trois composants de [notre comparaison](./guides/web-components#by-hand) ont demandé moins de la moitié du code des trois mêmes écrits à la main. À la main, ils étaient plus légers et plus rapides.
+- **Moins de code.** Les trois composants de [notre comparaison](./guides/web-components#by-hand) ont demandé moins de la moitié du code des trois mêmes écrits à la main. Les versions écrites à la main étaient plus légères à télécharger, et le plus souvent plus rapides.
 - **Adapté aux agents de code.** Avec des objets ordinaires et du HTML ordinaire, il y a moins de façons de se tromper. Il y a aussi un [`llms.txt`](https://jods.run/llms.txt) à leur faire lire. Nous n'avons pas encore prouvé que les agents travaillent mieux avec jods. [Nous comptons le tester](https://github.com/clamstew/jods/issues/304).
 
 ## Ce qui passe en premier
@@ -34,19 +34,19 @@ La [constitution](https://github.com/clamstew/jods/blob/main/CONSTITUTION.md) co
 
 - **Un framework complet.** Vous choisissez votre routeur, vos styles et vos composants.
 - **Un outil pour écrire un même texte à plusieurs.** Quand beaucoup de personnes modifient le même texte ou la même liste, utilisez [Yjs](https://yjs.dev) ou [Automerge](https://automerge.org).
-- **Ancien et éprouvé.** jods est jeune, et en grande partie écrit par des agents d'IA. Nous le testons sérieusement et disons ce que nous trouvons, même quand c'est mauvais.
+- **Une bibliothèque utilisée depuis des années.** jods est jeune, et des agents d'IA en ont écrit la plus grande partie. La version 4 est la première que nous recommandons en production. Nous la testons sérieusement et publions ce que nous trouvons, bon ou mauvais.
 
 Pour choisir entre jods et d'autres bibliothèques, voyez la [comparaison](./comparison).
 
 ## Les débuts
 
-[Clay Stewart](https://github.com/clamstew) voulait le nom sur npm. La première blague était une file de tâches : jods, pour « jobs ». En avril 2025, il a écrit le README, puis la bibliothèque le même soir : un objet que l'on peut modifier, et du code qui en est informé.
+[Clay Stewart](https://github.com/clamstew) voulait un nom court sur npm. La première idée était une file de tâches : jods, pour « jobs ». Un soir d'avril 2025, il a écrit un README pour autre chose, un objet qui prévient votre code quand il change, puis la plus grande partie de la bibliothèque.
 
-- **Printemps 2025 :** les signals, pour qu'un changement n'atteigne que ce qui le lit. Puis React, Preact et Remix.
-- **Décembre 2026 :** une reconstruction par une équipe d'agents de code, avec les Web Components, et les bugs que chacun a trouvés dans le travail des autres.
-- **Version 4, décembre 2026 :** les Web Components d'abord. [Ce qui a changé](./upgrading).
+- **Printemps 2025 :** React et Preact en quelques jours. Ensuite, un suivi de qui lit quoi, pour qu'un changement n'atteigne que ses lecteurs. Puis Remix.
+- **Décembre 2026 :** une équipe d'agents de code l'a reconstruite, a ajouté les Web Components et a corrigé les bugs que chacun a trouvés dans le travail des autres.
+- **Version 4, décembre 2026 :** la première version pour la production, avec les Web Components d'abord. [Ce qui a changé](./upgrading).
 
-**Pip** l'écureuil tient vos données. **Dewey** le canard écrit le code.
+Sur la page d'accueil, il y a **Pip**, l'écureuil qui garde vos données, et **Dewey**, le canard qui écrit le code.
 
 ## Participer
 

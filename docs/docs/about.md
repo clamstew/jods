@@ -6,7 +6,7 @@ description: Why jods exists, what it puts first, and where it came from
 
 # ✨ About jods
 
-**jods wants to make correct web apps with less code**, written by you, by a coding agent, or by both.
+**jods helps you build correct web apps with less code**, whether you write it, a coding agent does, or both.
 
 The name is short for JavaScript Object [Dynamics System](./dynamics-system): change a plain object, and the page follows.
 
@@ -15,7 +15,7 @@ The name is short for JavaScript Object [Dynamics System](./dynamics-system): ch
 Browsers already have components, events and forms. What they lack is a simple way to keep the page in step with your data. jods adds that, and little else.
 
 - **Few things to learn.** State is an object, and a component is a class with one method, `render()`.
-- **Less code.** The three components in [our comparison](./guides/web-components#by-hand) took less than half the code of the same three by hand. By hand was smaller and faster to run.
+- **Less code.** The three components in [our comparison](./guides/web-components#by-hand) took less than half the code of the same three by hand. The versions by hand were a smaller download, and usually faster.
 - **Good for coding agents.** Plain objects and plain HTML leave less to get wrong. There is also an [`llms.txt`](https://jods.run/llms.txt) for them to read. We have not yet proved that agents do better with jods. [We plan to test it](https://github.com/clamstew/jods/issues/304).
 
 ## What comes first
@@ -34,19 +34,19 @@ The [constitution](https://github.com/clamstew/jods/blob/main/CONSTITUTION.md) h
 
 - **A full framework.** You choose your own router, styling and components.
 - **A tool for editing one text together.** When many people type in the same text or list, use [Yjs](https://yjs.dev) or [Automerge](https://automerge.org).
-- **Old and proven.** jods is young and largely written by AI agents. We test it hard and say what we find, also when it is bad.
+- **A library with years of use behind it.** jods is young, and AI agents wrote most of it. Version 4 is the first we recommend for production. We test it hard and publish what we find, good or bad.
 
 To choose between jods and other libraries, see the [comparison](./comparison).
 
 ## How it started
 
-[Clay Stewart](https://github.com/clamstew) wanted the name on npm. The first joke was a job queue: jods, for jobs. In April 2025 he wrote the README, and the library the same evening: an object you can change, and code that hears about it.
+[Clay Stewart](https://github.com/clamstew) wanted a short name on npm. The first idea was a job queue: jods, for jobs. One evening in April 2025 he wrote a README for something else, an object that tells your code when it changes, and then most of the library.
 
-- **Spring 2025:** signals, so that a change reaches only what reads it. Then React, Preact and Remix.
-- **December 2026:** a rebuild by a team of coding agents, with Web Components, and the bugs they found in each other's work.
-- **Version 4, December 2026:** Web Components first. [What changed](./upgrading).
+- **Spring 2025:** React and Preact within days. Then notes on who reads what, so that a change reaches only its readers. Then Remix.
+- **December 2026:** a team of coding agents rebuilt it, added Web Components, and fixed the bugs they found in each other's work.
+- **Version 4, December 2026:** the first version for production, with Web Components first. [What changed](./upgrading).
 
-**Pip** the squirrel holds your data. **Dewey** the duck writes the code.
+The two on the homepage are **Pip** the squirrel, who holds your data, and **Dewey** the duck, who writes the code.
 
 ## Take part
 

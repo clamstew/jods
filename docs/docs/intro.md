@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # 🐿️ 🦆 Introduction to jods
 
-**jods is state and Web Components for JavaScript.** Your state is a plain object. Change it, and every component that shows it updates.
+**jods keeps your page in step with your data.** Your data, or state, is a plain JavaScript object. Change it, and every component that shows it updates.
 
 ```js
 import { store } from "jods";
@@ -53,7 +53,7 @@ stash.missing; // 2
 
 Use it in `render()` like any other value. A `computed()` updates by itself, and runs again only when something it reads has changed.
 
-In TypeScript, put it in the store from the start, with a return type: `missing: computed((): number => ...)`. A plain getter (`get missing()`) does not update.
+In TypeScript, put it in the store from the start, with a return type: `missing: computed((): number => ...)`. Give an empty list its type too: `acorns: [] as string[]`. A plain getter (`get missing()`) does not update.
 
 ## Already using React or Preact?
 

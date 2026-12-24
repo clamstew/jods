@@ -83,9 +83,9 @@
     "message": "🔋 Mises à jour par lots",
     "description": "The label for the doc item 🔋 Batch Updates in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.🌀 The Idea": {
-    "message": "🌀 L'idée",
-    "description": "The label for the doc item 🌀 The Idea in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.🌀 The Idea Behind jods": {
+    "message": "🌀 L'idée derrière jods",
+    "description": "The label for the doc item 🌀 The Idea Behind jods in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.🕰️ Time-Travel Debugging": {
     "message": "🕰️ Débogage temporel",

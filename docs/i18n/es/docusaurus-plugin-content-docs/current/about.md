@@ -6,7 +6,7 @@ description: Por qué existe jods, qué pone primero y de dónde viene
 
 # ✨ Acerca de jods
 
-**jods quiere que las aplicaciones web correctas necesiten menos código**, lo escribas tú, un agente de código o los dos.
+**jods te ayuda a crear aplicaciones web correctas con menos código**, lo escribas tú, un agente de código o los dos.
 
 El nombre viene de JavaScript Object [Dynamics System](./dynamics-system): cambia un objeto normal y la página se actualiza.
 
@@ -15,7 +15,7 @@ El nombre viene de JavaScript Object [Dynamics System](./dynamics-system): cambi
 Los navegadores ya tienen componentes, eventos y formularios. Les falta una forma sencilla de mantener la página al día con tus datos. jods añade eso y poco más.
 
 - **Poco que aprender.** El estado es un objeto, y un componente es una clase con un método, `render()`.
-- **Menos código.** Los tres componentes de [nuestra comparación](./guides/web-components#by-hand) necesitaron menos de la mitad del código que los mismos tres escritos a mano. A mano eran más pequeños y más rápidos.
+- **Menos código.** Los tres componentes de [nuestra comparación](./guides/web-components#by-hand) necesitaron menos de la mitad del código que los mismos tres escritos a mano. Las versiones a mano pesaban menos y casi siempre eran más rápidas.
 - **Bueno para agentes de código.** Con objetos normales y HTML normal hay menos en qué equivocarse. También hay un [`llms.txt`](https://jods.run/llms.txt) para que lo lean. Aún no hemos demostrado que los agentes trabajen mejor con jods. [Pensamos comprobarlo](https://github.com/clamstew/jods/issues/304).
 
 ## Qué va primero
@@ -34,19 +34,19 @@ La [constitución](https://github.com/clamstew/jods/blob/main/CONSTITUTION.md) t
 
 - **Un framework completo.** Tú eliges el router, los estilos y los componentes.
 - **Una herramienta para editar un texto entre varios.** Cuando muchas personas escriben en el mismo texto o lista, usa [Yjs](https://yjs.dev) o [Automerge](https://automerge.org).
-- **Antiguo y probado.** jods es joven y lo han escrito en gran parte agentes de IA. Lo probamos a fondo y contamos lo que encontramos, también lo malo.
+- **Una biblioteca con años de uso.** jods es joven, y la mayor parte la escribieron agentes de IA. La versión 4 es la primera que recomendamos para producción. La probamos a fondo y publicamos lo que encontramos, bueno o malo.
 
 Para elegir entre jods y otras bibliotecas, consulta la [comparación](./comparison).
 
 ## Cómo empezó
 
-[Clay Stewart](https://github.com/clamstew) quería el nombre en npm. La primera broma fue una cola de trabajos: jods, por "jobs". En abril de 2025 escribió el README y, esa misma noche, la biblioteca: un objeto que puedes cambiar, y código que se entera.
+[Clay Stewart](https://github.com/clamstew) quería un nombre corto en npm. La primera idea fue una cola de trabajos: jods, por "jobs". Una noche de abril de 2025 escribió un README para otra cosa, un objeto que avisa a tu código cuando cambia, y después la mayor parte de la biblioteca.
 
-- **Primavera de 2025:** signals, para que un cambio llegue solo a quien lo lee. Después React, Preact y Remix.
-- **Diciembre de 2026:** una reconstrucción hecha por un equipo de agentes de código, con Web Components y con los errores que encontraron en el trabajo de los demás.
-- **Versión 4, diciembre de 2026:** los Web Components primero. [Qué cambió](./upgrading).
+- **Primavera de 2025:** React y Preact en pocos días. Luego, un registro de quién lee qué, para que un cambio llegue solo a quien lo lee. Después, Remix.
+- **Diciembre de 2026:** un equipo de agentes de código la reconstruyó, añadió Web Components y corrigió los errores que cada uno encontró en el trabajo de los demás.
+- **Versión 4, diciembre de 2026:** la primera versión para producción, con los Web Components primero. [Qué cambió](./upgrading).
 
-**Pip**, la ardilla, sostiene tus datos. **Dewey**, el pato, escribe el código.
+En la página de inicio están **Pip**, la ardilla que guarda tus datos, y **Dewey**, el pato que escribe el código.
 
 ## Participa
 

@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # 🐿️ 🦆 Introducción a jods
 
-**jods es estado y Web Components para JavaScript.** Tu estado es un objeto normal. Cámbialo y se actualiza cada componente que lo muestra.
+**jods mantiene tu página al día con tus datos.** Tus datos, o estado, son un objeto normal de JavaScript. Cámbialo y se actualiza cada componente que lo muestra.
 
 ```js
 import { store } from "jods";
@@ -53,7 +53,7 @@ stash.missing; // 2
 
 Úsalo en `render()` como cualquier otro valor. Un `computed()` se actualiza solo, y se ejecuta de nuevo únicamente cuando cambia algo que lee.
 
-En TypeScript, ponlo en el store desde el principio, con un tipo de retorno: `missing: computed((): number => ...)`. Un getter normal (`get missing()`) no se actualiza.
+En TypeScript, ponlo en el store desde el principio, con un tipo de retorno: `missing: computed((): number => ...)`. Dale también su tipo a una lista vacía: `acorns: [] as string[]`. Un getter normal (`get missing()`) no se actualiza.
 
 ## ¿Ya usas React o Preact?
 

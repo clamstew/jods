@@ -22,7 +22,7 @@ const sidebars: SidebarsConfig = {
     {
       type: "doc",
       id: "dynamics-system",
-      label: "🌀 The Idea",
+      label: "🌀 The Idea Behind jods",
     },
     {
       type: "doc",

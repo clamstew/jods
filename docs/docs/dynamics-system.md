@@ -29,7 +29,7 @@ stash.missing = computed(() => Math.max(0, stash.goal - stash.acorns));
 stash.full = computed(() => stash.missing === 0);
 ```
 
-**3. Reactions.** What the world should look like:
+**3. Reactions.** What people should see:
 
 ```js
 class AcornStash extends JodsElement {
@@ -50,7 +50,7 @@ Now change a fact:
 stash.acorns = 10;
 ```
 
-`missing` is 0, `full` is true, the page says "Full!", and so does the title of the tab. The line that made the change knows nothing about any of them.
+`missing` is 0, `full` is true, and the title of the tab says "Full!". A moment later, the page says it too. The line that made the change knows about none of them.
 
 ## Why not do it by hand?
 
@@ -79,9 +79,9 @@ The app gets harder with every new thing on the page. With rules and reactions, 
 ## What you get from it
 
 - **One place for each fact.** You do not keep `full` in step with `acorns`. It is worked out.
-- **Less work for the browser.** jods notes what each rule and reaction reads. A change runs only those that read it.
+- **Less work for the browser.** jods notes what each rule and each component reads, and runs only those again. (With `useJods` in React or Preact, a component runs on every change to the store.)
 - **Undo, saving and sync.** The facts are one plain object, so [`history`](./time-travel-debugging), [`persist`](./state-persistence) and [`sync`](./sync/framework-integration) can record, save or send the changes.
-- **Easier work for a coding agent.** To add a feature, it changes a fact or adds a rule. It does not have to find every place that must be told.
+- **Fewer places to look, for you and for a coding agent.** To add a feature, change a fact or add a rule. You do not have to find every place that must be told.
 
 ## Three habits
 
@@ -94,3 +94,4 @@ The app gets harder with every new thing on the page. With rules and reactions, 
 - [🔁 What happens when you write](./guides/state-update-flow): what runs now, and what runs soon
 - [🧩 Organize your state](./guides/complex-state-patterns): one store or several
 - [🧱 Web Components](./guides/web-components): the page as a reaction
+- [⚖️ Comparison](./comparison) with Redux, Zustand and others

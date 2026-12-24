@@ -1,10 +1,10 @@
 ---
 sidebar_position: 2
-title: ¿Qué es un sistema de dinámicas?
+title: ¿Qué es un sistema dinámico?
 description: La única idea detrás de jods, en un ejemplo
 ---
 
-# 🌀 ¿Qué es un sistema de dinámicas?
+# 🌀 ¿Qué es un sistema dinámico?
 
 **Tú dices lo que es cierto. Lo demás se deduce.** Esa es la idea de jods, y de su nombre: **J**avaScript **O**bject **D**ynamics **S**ystem.
 
@@ -29,7 +29,7 @@ stash.missing = computed(() => Math.max(0, stash.goal - stash.acorns));
 stash.full = computed(() => stash.missing === 0);
 ```
 
-**3. Reacciones.** Cómo debe verse el mundo:
+**3. Reacciones.** Lo que la gente debe ver:
 
 ```js
 class AcornStash extends JodsElement {
@@ -50,7 +50,7 @@ Ahora cambia un hecho:
 stash.acorns = 10;
 ```
 
-`missing` es 0, `full` es true, la página dice "Full!" y el título de la pestaña también. La línea que hizo el cambio no sabe nada de ellos.
+`missing` es 0, `full` es true, y el título de la pestaña dice "Full!". Un instante después lo dice también la página. La línea que hizo el cambio no sabe nada de ellos.
 
 ## ¿Por qué no hacerlo a mano?
 
@@ -79,9 +79,9 @@ La aplicación se complica con cada cosa nueva en la página. Con reglas y reacc
 ## Lo que ganas
 
 - **Un solo lugar para cada hecho.** No mantienes `full` al día con `acorns`. Se calcula.
-- **Menos trabajo para el navegador.** jods anota lo que lee cada regla y cada reacción. Un cambio ejecuta solo las que lo leen.
+- **Menos trabajo para el navegador.** jods anota lo que lee cada regla y cada componente, y solo vuelve a ejecutar esos. (Con `useJods` en React o Preact, un componente se ejecuta con cada cambio del store.)
 - **Deshacer, guardar y sincronizar.** Los hechos son un objeto normal, así que [`history`](./time-travel-debugging), [`persist`](./state-persistence) y [`sync`](./sync/framework-integration) pueden registrar, guardar o enviar los cambios.
-- **Un trabajo más fácil para un agente de código.** Para añadir una función, cambia un hecho o añade una regla. No tiene que buscar todos los lugares que hay que avisar.
+- **Menos lugares donde mirar, para ti y para un agente de código.** Para añadir una funcionalidad, cambia un hecho o añade una regla. No hay que buscar todos los lugares que deben enterarse.
 
 ## Tres hábitos
 
@@ -94,3 +94,4 @@ La aplicación se complica con cada cosa nueva en la página. Con reglas y reacc
 - [🔁 Qué ocurre cuando escribes](./guides/state-update-flow): qué se ejecuta ahora y qué un poco después
 - [🧩 Organiza tu estado](./guides/complex-state-patterns): un store o varios
 - [🧱 Web Components](./guides/web-components): la página como reacción
+- [⚖️ Comparación](./comparison) con Redux, Zustand y otras

@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # 🐿️ 🦆 Introduction à jods
 
-**jods, c'est l'état et les Web Components pour JavaScript.** Votre état est un objet ordinaire. Modifiez-le, et chaque composant qui l'affiche se met à jour.
+**jods garde votre page en accord avec vos données.** Vos données, ou état, sont un objet JavaScript ordinaire. Modifiez-le, et chaque composant qui l'affiche se met à jour.
 
 ```js
 import { store } from "jods";
@@ -30,7 +30,7 @@ AcornStash.define("acorn-stash");
 <acorn-stash></acorn-stash>
 ```
 
-C'est un composant complet. Appuyez sur le bouton, et seul le nombre change. Il n'y a ni actions, ni reducers, ni setters à apprendre, et vous n'avez ni à vous abonner ni à nettoyer.
+C'est un composant complet. Appuyez sur le bouton, et seul le nombre change. Il n'y a ni actions, ni reducers, ni setters à apprendre, et vous n'avez ni abonnement à gérer, ni nettoyage à faire.
 
 ## Installation
 
@@ -53,7 +53,7 @@ stash.missing; // 2
 
 Utilisez-le dans `render()` comme n'importe quelle valeur. Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé.
 
-En TypeScript, mettez-le dans le store dès le départ, avec un type de retour : `missing: computed((): number => ...)`. Un getter ordinaire (`get missing()`) ne se met pas à jour.
+En TypeScript, mettez-le dans le store dès le départ, avec un type de retour : `missing: computed((): number => ...)`. Donnez aussi son type à une liste vide : `acorns: [] as string[]`. Un getter ordinaire (`get missing()`) ne se met pas à jour.
 
 ## Vous utilisez déjà React ou Preact ?
 
