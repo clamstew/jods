@@ -24,6 +24,9 @@ export const untracked = (fn) => watch(0, fn);
 export let cur;
 export let gen = 0;
 let running;
+/** jods/json: the last copy of each object. A write marks it as old. */
+let copies;
+export const copiesOf = () => (copies ||= new WeakMap());
 
 /** Runs `fn` and writes down on `w` what it reads. Without `w` nothing is written down. */
 export const watch = (w, fn) => {
@@ -110,6 +113,8 @@ const wake = (n, v, key) => {
   const { s } = n, from = [n, s];
   from.k = key;
   n.t = s.t = ++gen;
+  const copy = copies?.get(n.o);
+  if (copy) copy.old = 1;
   s.n++;
   s.k?.forEach((slot, k) => {
     if (!holds(slot, n, k)) return;
@@ -120,10 +125,11 @@ const wake = (n, v, key) => {
   for (const f of from) if (f.in) (f.t = gen), f.n++;
   if (cur?.b && cur.a) from.forEach((f) => (cur.own ||= new Set()).add(f)); // own: an element writes while it draws
   if (!batches.includes(s)) return news(from);
-  if (!dirty.has(s)) dirty.set(s, new Set());
-  from.forEach((f) => dirty.get(s).add(f));
+  if (!dirty.has(s)) dirty.set(s, new Map());
+  const all = dirty.get(s); // object -> the keys that were written
+  for (const f of from) all.has(f) ? all.get(f).add(key) : all.set(f, new Set([key]));
 };
-const news = (from) => {
+const news = (from, keys) => {
   // now: elements. They look at once, but not before all computed values know. late: subscribers that hear of it through a computed value
   const now = [], subs = new Set(), late = new Set();
   for (const n of from) tell(n, now, subs, late);
@@ -140,11 +146,12 @@ const news = (from) => {
   for (const f of from) f.s && running.add(f.s);
   // They run inside of the write. If one writes, others hear of that before it goes on.
   // i: how many writes it still has to hear of. For one of those before, it waits, unless this one is about something it read.
-  for (const w of subs) w.i && outer && !late.has(w) && !reads(w, from) ? subs.delete(w) : (w.i = -~w.i);
+  for (const w of subs) ((w.i && outer) || dirty.size) && !late.has(w) && !reads(w, from) ? subs.delete(w) : (w.i = -~w.i);
   for (const w of subs)
     try {
       w.i--;
-      if (w.on && !w.b && changed(w)) run(w);
+      // keys: after a batch it also runs for a value that was written and is the same again, as in 4.6
+      if (w.on && !w.b && (changed(w) || (keys && w.l.some((f, i) => i % 3 < 1 && keys.get(f)?.has(w.l[i + 1]))))) run(w);
     } catch (e) {
       failed ||= ((error = e), 1);
     }
@@ -173,7 +180,7 @@ const deliver = (s) => {
   dirty.delete(s);
   s.f = 1; // f: its readers hear of the batch
   try {
-    if (from) news([...from]);
+    if (from) news([...from.keys()], from);
   } finally {
     s.f = 0;
     if (!batches.includes(s)) s.q = 0;
@@ -361,6 +368,7 @@ const state = (s) => (s.g !== gen && ((s.g = gen), (s.now = copyOf(s))), s.now);
 
 /** `w` hears of every change in the store, and in stores inside. */
 const whole = (w, s, n = s.n) => {
+  w.l.all = 1;
   const { o } = s.x, was = cur;
   cur = w;
   w.l.push(s, 0, n);
@@ -415,7 +423,7 @@ const api = {
           else for (const at of new Set(old.map((from, i) => i % 3 ? s : from.s || (from.x ? from : s)))) whole(w, at);
         }
         // It takes the state, and read no key of this store itself.
-        else if (takes && w.l.every((from, i) => i % 3 || from.s !== s)) whole(w, s, n);
+        else if ((takes || w.l.all) && w.l.every((from, i) => i % 3 || from !== s.x)) whole(w, s, n);
       });
     } };
     if (looks) s.looks.add(w);
