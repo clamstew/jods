@@ -273,6 +273,104 @@ describe("jods/persist/local in two tabs", () => {
     expect(stored()).toEqual({ n: 3, big: 0 });
   });
 
+  // Both tabs have a subscriber that rewrites the list. It used to see the other
+  // tab's list half merged, and the rest of the merge then left null in it.
+  type Rule = (s: any) => void;
+  const dedupe: Rule = (s) => {
+    const byId = new Map(s.l.map((i: any) => [i.id, i]));
+    if (byId.size != s.l.length) s.l = [...byId.values()];
+  };
+  const shift: Rule = (s) => void (s.l.length > 3 && s.l.shift());
+  const slice: Rule = (s) => void (s.l.length > 3 && (s.l = s.l.slice(-3)));
+  const sort: Rule = (s) => {
+    const sorted = [...s.l].sort((a: any, b: any) => a.id - b.id);
+    if (sorted.some((i, n) => i !== s.l[n])) s.l = sorted;
+  };
+  const ids = (...n: number[]) => n.map((id) => ({ id }));
+  it.each<[string, Rule, any[], (l: any[]) => void, any[]]>([
+    ["removes duplicate ids", dedupe, ids(1, 2, 3), (l) => l.shift(), ids(2, 3)],
+    ["caps with shift()", shift, [1, 2, 3], (l) => l.push(4), [2, 3, 4]],
+    ["caps with slice()", slice, [1, 2, 3], (l) => l.push(4), [2, 3, 4]],
+    ["keeps it sorted", sort, ids(1, 5), (l) => l.unshift({ id: 0 }), ids(0, 1, 5)],
+  ])("a subscriber that rewrites the list: %s", (_, rule, before, act, after) => {
+    put({ l: before, deep: { l: before } });
+    const [a, b]: any[] = [tab({}), tab({})];
+    for (const s of [a, b]) {
+      stops.push(s.subscribe(() => rule(s)), s.subscribe(() => rule(s.deep)));
+    }
+    act(a.l);
+    act(a.deep.l);
+    wait();
+    tell();
+    expect(b.l).toEqual(after);
+    expect(b.deep.l).toEqual(after);
+    b.other = 1;
+    wait();
+    tell();
+    expect(stored()).toEqual({ l: after, deep: { l: after }, other: 1 });
+    expect(a.l).toEqual(after);
+  });
+
+  it("subscribers run once per key, with the complete value", () => {
+    put({ l: ids(1, 2, 3) });
+    const b: any = tab({});
+    const doubled = computed(() => b.l.length * 2);
+    const other = store({ n: 0 });
+    const calls: string[] = [];
+    stops.push(
+      b.subscribe(() => calls.push(JSON.stringify(b.l)), { skipInitialCall: true }),
+      b.subscribe((now: any) => calls.push("arg " + JSON.stringify(now.l)), {
+        skipInitialCall: true,
+      }),
+      other.subscribe(() => void (other.n = b.l.length))
+    );
+    expect(doubled()).toBe(6);
+    const item = b.l[0];
+    put({ l: ids(2, 3) });
+    tell();
+    expect(calls).toEqual([`[{"id":2},{"id":3}]`, `arg [{"id":2},{"id":3}]`]);
+    expect(b.l[0]).toBe(item);
+    expect(doubled()).toBe(4);
+    expect(other.n).toBe(2);
+    expect(Reflect.ownKeys(b.l)).toEqual(["0", "1", "length"]);
+    b.l.push({ id: 4 });
+    expect(calls.length).toBe(4);
+  });
+
+  it("keeps methods and nested computed() when only the key order differs", () => {
+    const b: any = store({ l: [{ id: 1, t: "a", go: () => "went" }], m: { x: 1 } } as any);
+    b.m.twice = computed(() => b.m.x * 2);
+    stops.push(persist(b, "k"));
+    put({ l: [{ t: "b", id: 1 }], m: { y: 1, x: 2 } });
+    tell();
+    expect(b.l[0].t).toBe("b");
+    expect(b.l[0].go()).toBe("went");
+    expect(b.m.twice).toBe(4);
+  });
+
+  it("a subscriber that throws does not stop later changes", () => {
+    const b: any = tab({ l: [1], n: 0 });
+    let fail = true;
+    const seen: number[] = [];
+    stops.push(
+      b.subscribe(
+        () => {
+          if (fail) throw new Error("subscriber");
+          seen.push(b.n);
+        },
+        { skipInitialCall: true }
+      )
+    );
+    put({ l: [1, 2], n: 1 });
+    tell();
+    expect(b).toMatchObject({ l: [1, 2], n: 1 });
+    fail = false;
+    b.n = 2;
+    expect(seen).toEqual([2]);
+    wait();
+    expect(stored()).toEqual({ l: [1, 2], n: 2 });
+  });
+
   it("a migrate that throws runs once, and the next change is still saved", () => {
     put({ a: 1, version: 1 });
     const migrate = vi.fn(() => {

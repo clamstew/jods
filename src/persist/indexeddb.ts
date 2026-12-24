@@ -108,7 +108,7 @@ export async function persist<T extends object>(
         if (ver !== undefined && data.version !== ver)
           data = o.migrate ? o.migrate(data) : (lost = false); // no migrate: start fresh
         if (data && typeof data == "object" && !Array.isArray(data)) {
-          merge(store, data, 0, drop);
+          merge(store, data, false, drop);
           lost = false;
         }
       }

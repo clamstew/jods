@@ -4,16 +4,19 @@
  *
  * Open tabs share a key. A save keeps every top-level key that another tab
  * changed and this tab did not, and puts those into the store. When both changed
- * a key, the last save wins. localStorage has no lock, so of two saves in the same
- * millisecond one can still be lost. sessionStorage belongs to one tab, so none of this
+ * a key, the last save wins. localStorage has no lock, so of two saves at the same
+ * moment one can still be lost. sessionStorage belongs to one tab, so none of this
  * is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup
  * and pagehide rules are the same there, so a fix here may be needed there too.
  */
-import { merge, shape, type WebPersistOptions } from "./web-storage";
+import { bad, merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
 
 const text = JSON.stringify;
+// STORE_QUIET of core/store/store-meta.ts: no subscriber of the store runs.
+// By name, because importing that file costs more bytes.
+const QUIET: any = /*#__PURE__*/ Symbol.for("jods.sq");
 // parse: the value in `raw`, or without it a copy of `value` as JSON keeps it
 const parse = (raw?: string | null, value?: unknown): any => {
   try {
@@ -43,6 +46,7 @@ export function persist(
   const g: any = globalThis;
   const { version: ver, debounceMs: ms = 100 } = o; // ver: schema version, ms: save delay
   const drop = (k: string): boolean | undefined =>
+    bad(k) ||
     o.include?.includes(k) === false ||
     o.exclude?.includes(k) ||
     (ver != undefined && k == "version"); // drop: skip top-level key
@@ -54,11 +58,12 @@ export function persist(
     return data;
   };
 
+  const sc = store[Symbol.for("jods.sc")] || {}; // sc: subscriptionContext, STORE_CTX
   let s: Storage | undefined; // s: localStorage
   let base: any = { ...read() }; // base: the store's values that are saved, or came from storage
   let seen: any; // seen: what was stored when this tab last looked
   let lost: string | null | undefined; // lost: stored value that could not be loaded
-  let busy: boolean | undefined; // busy: stored values are going into the store
+  let busy: 0 | 1 | undefined; // busy: stored values are going into the store
 
   // Takes what other tabs changed, then saves what this tab changed. The first call
   // loads. With an event it only takes, and a waiting change keeps its own timer:
@@ -67,7 +72,7 @@ export function persist(
     if ((event?.key ?? key) != key) return;
     try {
       s = localStorage;
-      const first = !seen;
+      const first: any = !seen;
       let now = read(); // now: the store's values
       let out: any = s.getItem(key); // out: what is stored, later what is written
       let dirty: boolean | undefined; // dirty: this tab has something to save
@@ -94,19 +99,30 @@ export function persist(
       // something, and then this tab's values replace it.
       else out = seen = {};
 
-      busy = true;
+      busy = 1;
       for (const k in { ...now, ...out }) {
         try {
           if (!(k in kept || drop(k)) && text(out[k]) != text(seen[k])) {
             seen[k] = parse("", out[k]); // a copy, because the store may change `out[k]`
-            if (k in out) merge(store, { [k]: out[k] }, first ? 0 : 3);
+            const live = store[k];
+            const type = shape(out[k]);
+            if (type && type == shape(live) && now[k]) {
+              // Subscribers run once, when the value is complete. One that rewrites
+              // a half merged list would leave holes in it.
+              sc[QUIET] = 1;
+              merge(live, out[k], type > first); // the first time only lists are exact
+              live[QUIET] = 1; // a key nobody sees: dropping it tells the subscribers
+              sc[QUIET] = 0;
+              delete live[QUIET];
+            } else if (k in out) store[k] = out[k];
             else delete store[k];
           }
         } catch {
           /* a subscriber threw */
+          sc[QUIET] = 0;
         }
       }
-      busy = false;
+      busy = 0;
 
       now = read();
       // Before the write below, which can fail: a change that is not saved stays one

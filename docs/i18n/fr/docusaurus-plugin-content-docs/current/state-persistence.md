@@ -67,7 +67,7 @@ Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` gar
 - Si seul l'autre onglet a modifié une clé, cet onglet prend la nouvelle valeur après l'enregistrement de l'autre. Une clé supprimée là-bas est aussi supprimée ici.
 - Si cet onglet a modifié une clé, sa valeur reste et est enregistrée. Le texte qui n'est pas encore enregistré n'est pas remplacé.
 - Si les deux onglets ont modifié la même clé avant que l'un voie l'enregistrement de l'autre, le dernier enregistrement l'emporte pour toute cette clé. Deux onglets qui ajoutent à la même liste au même moment ne gardent qu'un des deux éléments.
-- Le navigateur ne verrouille pas `localStorage`. Si deux onglets enregistrent à environ une milliseconde d'intervalle, par exemple depuis le même minuteur, un des deux enregistrements peut être perdu, même pour des clés différentes.
+- Le navigateur ne verrouille pas `localStorage`. Si deux onglets enregistrent à environ une milliseconde d'intervalle, par exemple depuis le même minuteur, un des deux enregistrements peut être perdu, même pour des clés différentes. Quand un onglet se ferme ou se recharge avec une modification non enregistrée, cela peut arriver jusqu'à environ 15 millisecondes d'intervalle.
 
 Les clés que `include` ou `exclude` écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre `version`. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.
 
@@ -76,7 +76,7 @@ Avant de l'utiliser dans une application que l'on ouvre dans deux onglets :
 - Utilisez les mêmes `include` et `exclude` dans tous les onglets, ou une autre clé. Une clé qu'un onglet écarte est retirée du stockage quand cet onglet enregistre, puis de l'autre onglet.
 - Écartez ce qui appartient à un seul onglet, comme l'élément ouvert ou un indicateur d'occupation : mettez-le dans `exclude` ou dans un autre store. Sinon, il suit l'autre onglet.
 - Ne laissez pas chaque onglet insister sur sa propre valeur pour une clé. Les onglets se répondraient sans fin.
-- Un onglet qui utilise encore une ancienne version de jods écrase toute la valeur jusqu'à ce qu'il soit fermé ou rechargé.
+- Un onglet qui utilise encore une ancienne version de jods écrase toute la valeur jusqu'à ce qu'il soit fermé ou rechargé. Les clés que seule votre nouvelle version possède sont alors retirées, aussi d'un nouvel onglet ouvert : un code comme `state.settings.font` peut y lever une erreur.
 
 `jods/persist/session` ne fait pas cela, car chaque onglet a son propre `sessionStorage`. Le `jods/persist` complet et `jods/persist/indexeddb` écrasent toujours toute la valeur.
 

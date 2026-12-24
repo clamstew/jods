@@ -67,7 +67,7 @@ Cuando dos pestañas usan la misma clave de almacenamiento, `jods/persist/local`
 - Si solo la otra pestaña cambió una clave, esta pestaña toma el valor nuevo después de que la otra guarde. Una clave borrada allí también se borra aquí.
 - Si esta pestaña cambió una clave, su valor se queda y se guarda. El texto que aún no se ha guardado no se reemplaza.
 - Si ambas pestañas cambiaron la misma clave antes de que una viera el guardado de la otra, gana el último guardado para toda esa clave. Dos pestañas que añaden a la misma lista en el mismo momento conservan solo uno de los dos elementos.
-- El navegador no bloquea `localStorage`. Si dos pestañas guardan con cerca de un milisegundo de diferencia, por ejemplo desde el mismo temporizador, uno de los dos guardados se puede perder, incluso con claves distintas.
+- El navegador no bloquea `localStorage`. Si dos pestañas guardan con cerca de un milisegundo de diferencia, por ejemplo desde el mismo temporizador, uno de los dos guardados se puede perder, incluso con claves distintas. Cuando una pestaña se cierra o se recarga con un cambio sin guardar, puede pasar con hasta unos 15 milisegundos de diferencia.
 
 Las claves que `include` o `exclude` deja fuera no se comparten. Una pestaña no toma datos guardados con otra `version`. Si otra pestaña vacía el almacenamiento, esta conserva sus valores y los guarda todos de nuevo en su próximo cambio.
 
@@ -76,7 +76,7 @@ Antes de usarlo en una app que la gente abre en dos pestañas:
 - Usa los mismos `include` y `exclude` en todas las pestañas, u otra clave. Una clave que una pestaña deja fuera se quita del almacenamiento cuando esa pestaña guarda, y después de la otra pestaña.
 - Deja fuera lo que pertenece a una sola pestaña, como el elemento abierto o un indicador de ocupado: ponlo en `exclude` o en otro store. Si no, sigue a la otra pestaña.
 - No dejes que cada pestaña insista en su propio valor para una clave. Las pestañas se responderían sin fin.
-- Una pestaña que aún usa una versión anterior de jods sobrescribe todo el valor hasta que se cierra o se recarga.
+- Una pestaña que aún usa una versión anterior de jods sobrescribe todo el valor hasta que se cierra o se recarga. Entonces se quitan las claves que solo tiene tu versión nueva, también de una pestaña nueva abierta, así que un código como `state.settings.font` puede lanzar un error allí.
 
 `jods/persist/session` no hace esto, porque cada pestaña tiene su propio `sessionStorage`. El `jods/persist` completo y `jods/persist/indexeddb` siguen sobrescribiendo todo el valor.
 
