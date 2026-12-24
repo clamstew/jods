@@ -57,3 +57,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [49](49-element-tracker-without-a-list.patch) | element: tracker without a list | 0 | no gain | `c3ac2a575` |
 | [50](50-element-hydrate-test-done-once.patch) | element: hydrate test done once | +3 | larger | `c3ac2a575` |
 | [51](51-html-node-list-with-for-of.patch) | html: node list with `for..of` | +4 | larger | `c3ac2a575` |
+| [52](52-html-boolean-and-normal-attributes-in-one-path.patch) | html: boolean and normal attributes in one path | 0 | no gain | `c3ac2a575` |
