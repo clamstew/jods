@@ -1,6 +1,6 @@
 # 8. A signal per property
 
-Own push-pull core with Sets: clean, maybe, stale. Has computed().
+Own push-pull core with Sets: clean, maybe, stale. Has computed(), not counted in the size because the table does not use it.
 
 Result: 1,996 B gzip for the table app, correct on 250 random programs. 0 needless redraws for unread keys, title and rows. 231 B more than per-object. The first read of 2,000 values in a view is the slowest of all but getters: 21 ms against 0.4 to 1.5 ms without tracking.
 
