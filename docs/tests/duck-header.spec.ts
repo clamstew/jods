@@ -17,6 +17,8 @@ async function openHome(page: Page, webgl = false) {
     } as typeof HTMLCanvasElement.prototype.getContext;
   }, webgl);
   await page.goto("/");
+  // The buttons are in the HTML, but a click counts only from here on.
+  await page.locator("html[data-has-hydrated=true]").waitFor();
 }
 
 test("every quick click runs, in order", async ({ page }) => {
