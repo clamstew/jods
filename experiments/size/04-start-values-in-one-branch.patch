@@ -1,0 +1,49 @@
+diff --git a/src/core/store/state.ts b/src/core/store/state.ts
+index 70a8c76..7019dc3 100644
+--- a/src/core/store/state.ts
++++ b/src/core/store/state.ts
+@@ -160,41 +160,8 @@ export function initializeStateAndSignals<T extends StoreState>(
+   for (const key of Object.keys(initialState)) {
+     const descriptor = Object.getOwnPropertyDescriptor(initialState, key);
+ 
+-    // Check if this is a getter/computed property
+-    if (descriptor?.get) {
+-      // Register as a computed property
+-      ck.add(key);
+-
+-      // Create a signal for this computed property to store its value
+-      signals.set(key, createSignal(undefined));
+-
+-      if (
+-        process.env.NODE_ENV !== "production" &&
+-        activeTestHooks?.onComputedPropertyAdded
+-      ) {
+-        activeTestHooks.onComputedPropertyAdded(key, descriptor.get, {
+-          getCurrentSubscriber,
+-          setCurrentSubscriber,
+-        });
+-      }
+-    } else {
+-      const initialValue = initialState[key as keyof T];
+-      if (isComputed(initialValue)) {
+-        // Mark as a computed property
+-        ck.add(key);
+-
+-        if (
+-          process.env.NODE_ENV !== "production" &&
+-          activeTestHooks?.onComputedPropertyAdded
+-        ) {
+-          activeTestHooks.onComputedPropertyAdded(key, initialValue, {
+-            getCurrentSubscriber,
+-            setCurrentSubscriber,
+-          });
+-        }
+-      }
+-      // Cast to any to handle complex type inference with ComputedValue<T> extending T
+-      signals.set(key, createSignal(initialValue as any));
+-    }
++    const value = descriptor?.get ? undefined : initialState[key as keyof T];
++    if (descriptor?.get || isComputed(value)) ck.add(key);
++    signals.set(key, createSignal<any>(value));
+   }
+ }
