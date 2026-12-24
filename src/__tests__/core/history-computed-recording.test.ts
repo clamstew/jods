@@ -37,10 +37,10 @@ function expectComputedAccurate(s: {
 }
 
 describe("history recording after time travel with computed()", () => {
-  describe("after back()", () => {
+  describe("after undo()", () => {
     it("records an unrelated top-level key write", () => {
       const { s, h } = createCart();
-      h.back();
+      h.undo();
       expect(h.getCurrentIndex()).toBe(0);
       expect(s.other).toBe(0);
       expectComputedAccurate(s);
@@ -56,7 +56,7 @@ describe("history recording after time travel with computed()", () => {
 
     it("records nested object writes", () => {
       const { s, h } = createCart();
-      h.back();
+      h.undo();
 
       s.nested.x = 8;
 
@@ -69,7 +69,7 @@ describe("history recording after time travel with computed()", () => {
 
     it("records array push, element writes, and splice", () => {
       const { s, h } = createCart();
-      h.back();
+      h.undo();
 
       s.items.push(3);
       expect(h.getCurrentIndex()).toBe(1);
@@ -88,7 +88,7 @@ describe("history recording after time travel with computed()", () => {
 
     it("records setState updates", () => {
       const { s, h } = createCart();
-      h.back();
+      h.undo();
 
       s.setState({ other: 4, nested: { x: 5 } });
 
@@ -101,7 +101,7 @@ describe("history recording after time travel with computed()", () => {
 
     it("records computed-dependency writes and keeps total reactive", () => {
       const { s, h } = createCart();
-      h.back();
+      h.undo();
       expect(s.price).toBe(10);
       expect(s.total).toBe(20);
 
@@ -118,12 +118,12 @@ describe("history recording after time travel with computed()", () => {
     });
   });
 
-  describe("after forward()", () => {
+  describe("after redo()", () => {
     it("records unrelated, nested, array, and setState edits", () => {
       const { s, h } = createCart();
       s.other = 7;
-      h.back();
-      h.forward();
+      h.undo();
+      h.redo();
       expect(h.getCurrentIndex()).toBe(2);
       expect(s.other).toBe(7);
       expectComputedAccurate(s);
@@ -151,8 +151,8 @@ describe("history recording after time travel with computed()", () => {
     it("records computed-dependency writes and keeps total reactive", () => {
       const { s, h } = createCart();
       s.price = 4;
-      h.back();
-      h.forward();
+      h.undo();
+      h.redo();
       expect(s.price).toBe(4);
       expect(s.total).toBe(8);
 
@@ -222,7 +222,7 @@ describe("history recording after time travel with computed()", () => {
     });
   });
 
-  it("matches the issue reproduction: unrelated edits record immediately after back()", () => {
+  it("matches the issue reproduction: unrelated edits record immediately after undo()", () => {
     const s = store<{
       price: number;
       other: number;
@@ -235,7 +235,7 @@ describe("history recording after time travel with computed()", () => {
     s.other = 1;
     expect(h.getCurrentIndex()).toBe(1);
 
-    h.back();
+    h.undo();
     expect(h.getCurrentIndex()).toBe(0);
 
     s.other = 2;
@@ -263,7 +263,7 @@ describe("history recording after time travel with computed()", () => {
     const h = history(s);
 
     s.other = 1;
-    h.back();
+    h.undo();
     expect(s.stats.total).toBe(20);
 
     s.other = 2;

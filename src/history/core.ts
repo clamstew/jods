@@ -16,6 +16,25 @@ import {
   setNestedValue,
 } from "./computed-registry";
 
+// The old names (`back`, `canBack`, ...) and the new ones both end here, and
+// never call each other. So an app that replaced one of them, or added its own
+// `undo()` that calls `back()`, gets one step and no endless loop.
+const step = (h: any, by: -1 | 1): void => {
+  h.flush();
+  const to = h.idx + by;
+  if (h.ents[to]) {
+    if (process.env.NODE_ENV !== "production" && h.debugEnabled) {
+      debug.log("history", `${by < 0 ? "Undo" : "Redo"}: from ${h.idx} to ${to}`);
+    }
+    h.travelTo(to);
+  }
+};
+
+const canStep = (h: any, by: -1 | 1): boolean => {
+  h.trackNav();
+  return !!h.ents[h.idx + by];
+};
+
 /**
  * History implementation providing time-travel capabilities for stores
  */
@@ -408,7 +427,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       for (const key of added) stateCopy[key] = undefined;
 
       // Publish the destination index before setState so subscribers that
-      // read canBack / currentIndex during the restore already see it.
+      // read canUndo / currentIndex during the restore already see it.
       this.idx = index;
 
       // Every value changes in one step. A subscriber that throws must not stop
@@ -437,7 +456,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     } finally {
       // Store writes during travel notify synchronously, so recording can
       // resume as soon as restore finishes. A delayed clear dropped the next
-      // edit when it landed in the same turn as back()/forward()/travelTo().
+      // edit when it landed in the same turn as undo()/redo()/travelTo().
       this.isTimeTraveling = false;
       this.notifyNav();
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
@@ -488,36 +507,24 @@ export class History<T extends StoreState> implements IHistory<T> {
     }
   }
 
-  /**
-   * Go back one step in history
-   */
-  back(): void {
-    this.flush();
-    if (this.idx > 0) {
-      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-        debug.log(
-          "history",
-          `Going back from ${this.idx} to ${this.idx - 1}`
-        );
-      }
-      this.travelTo(this.idx - 1);
-    }
+  /** Undo the last change: go back one entry. Does nothing at the first entry. */
+  undo(): void {
+    step(this, -1);
   }
 
-  /**
-   * Go forward one step in history
-   */
+  /** Redo what `undo()` took back: go forward one entry. Does nothing at the last entry. */
+  redo(): void {
+    step(this, 1);
+  }
+
+  /** @deprecated Use `undo()`. This name goes away in jods 5. */
+  back(): void {
+    step(this, -1);
+  }
+
+  /** @deprecated Use `redo()`. This name goes away in jods 5. */
   forward(): void {
-    this.flush();
-    if (this.idx < this.ents.length - 1) {
-      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-        debug.log(
-          "history",
-          `Going forward from ${this.idx} to ${this.idx + 1}`
-        );
-      }
-      this.travelTo(this.idx + 1);
-    }
+    step(this, 1);
   }
 
   /**
@@ -544,14 +551,22 @@ export class History<T extends StoreState> implements IHistory<T> {
     return this.getCurrentIndex();
   }
 
-  get canBack(): boolean {
-    this.trackNav();
-    return this.idx > 0;
+  get canUndo(): boolean {
+    return canStep(this, -1);
   }
 
+  get canRedo(): boolean {
+    return canStep(this, 1);
+  }
+
+  /** @deprecated Use `canUndo`. This name goes away in jods 5. */
+  get canBack(): boolean {
+    return canStep(this, -1);
+  }
+
+  /** @deprecated Use `canRedo`. This name goes away in jods 5. */
   get canForward(): boolean {
-    this.trackNav();
-    return this.idx >= 0 && this.idx < this.ents.length - 1;
+    return canStep(this, 1);
   }
 
   // Record the active jods tracker so render/computed/onUpdate re-run when

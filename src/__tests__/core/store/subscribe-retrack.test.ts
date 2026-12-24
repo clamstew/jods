@@ -1180,7 +1180,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(c()).toBe(3);
   });
 
-  it("updates in-check computed after delete and history.back()", () => {
+  it("updates in-check computed after delete and history.undo()", () => {
     const s = store({ a: 1, q: 0 } as { a?: number; q: number });
     const h = history(s);
     const c = computed(() => ("a" in s ? s.a! : -1));
@@ -1190,7 +1190,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     delete s.a;
     expect(c()).toBe(-1);
     expect("a" in s).toBe(false);
-    h.back();
+    h.undo();
     expect(s.a).toBe(2);
     expect("a" in s).toBe(true);
     expect(c()).toBe(2);

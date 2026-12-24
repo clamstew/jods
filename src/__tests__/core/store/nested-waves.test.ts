@@ -60,7 +60,7 @@ it("undo is not reverted by a subscriber that writes", () => {
   s.subscribe((state) => {
     if (state.page === 1 && !state.loading) s.loading = true;
   }, quiet);
-  h.back();
+  h.undo();
   expect(seen).toEqual([
     '{"page":1,"loading":false}',
     '{"page":1,"loading":true}',

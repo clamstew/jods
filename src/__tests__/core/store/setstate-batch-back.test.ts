@@ -67,20 +67,20 @@ it.each([null, undefined])("setState(%s) does nothing", (value) => {
   expect(json(s)).toEqual({ a: 0 });
 });
 
-describe("history.back() (#273)", () => {
-  it("removes keys added since, and forward() brings them back", () => {
+describe("history.undo() (#273)", () => {
+  it("removes keys added since, and redo() brings them back", () => {
     const s: any = store({ a: 0 });
     const h = history(s);
     s.b = 1;
     s.c = { d: 2 };
-    h.back();
+    h.undo();
     expect(json(s)).toEqual({ a: 0, b: 1 });
-    h.back();
+    h.undo();
     expect(json(s)).toEqual({ a: 0 });
     expect("b" in s).toBe(false);
     h.travelTo(2);
     expect(json(s)).toEqual({ a: 0, b: 1, c: { d: 2 } });
-    h.back();
+    h.undo();
     s.a = 5;
     expect(h.entries.map((e) => e.state)).toEqual([
       { a: 0 },
@@ -101,13 +101,13 @@ describe("history.back() (#273)", () => {
     expect(s.twice).toBe(2);
   });
 
-  it("a removed key is restored by back()", () => {
+  it("a removed key is restored by undo()", () => {
     const s: any = store({ a: 0, b: 1 });
     const h = history(s);
     delete s.b;
-    h.back();
+    h.undo();
     expect(json(s)).toEqual({ a: 0, b: 1 });
-    h.forward();
+    h.redo();
     expect(json(s)).toEqual({ a: 0 });
   });
 
@@ -123,11 +123,11 @@ describe("history.back() (#273)", () => {
     s.subscribe(() => {
       if (s.selectedId == null) throw new Error("nothing selected");
     }, quiet);
-    h.back();
+    h.undo();
     expect(json(s)).toEqual({ items: [] });
     expect(Object.keys(s)).toEqual(["items"]);
     expect(new Set(seen)).toEqual(new Set(['{"items":[]}']));
-    h.forward();
+    h.redo();
     expect(json(s)).toEqual({ items: [], selection: { name: "x" }, selectedId: 1 });
   });
 

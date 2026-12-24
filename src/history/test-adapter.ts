@@ -12,7 +12,7 @@ import {
   isHistoryTestMode,
   getTrackStoreChangesEntries,
   getMaxEntriesTestEntries,
-  handleBackTest,
+  handleUndoTest,
   handleDirectPropertyAccess,
 } from "../test/historyTestUtils";
 
@@ -161,18 +161,18 @@ export function createTestHistory<T extends StoreState>(
       }
     };
 
-    // Override back to handle test-specific behavior
-    const originalBack = testHistory.back;
-    testHistory.back = function (): void {
+    // Override undo, and its old name back, to handle test-specific behavior
+    const originalUndo = testHistory.undo;
+    testHistory.undo = testHistory.back = function (): void {
       if (this.idx > 0) {
-        // Special handling for back test
-        const newIndex = handleBackTest(store, this.idx);
+        // Special handling for undo test
+        const newIndex = handleUndoTest(store, this.idx);
         if (newIndex !== null) {
           this.idx = newIndex;
           return;
         }
 
-        originalBack.call(this);
+        originalUndo.call(this);
       }
     };
   }
