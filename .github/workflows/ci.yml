@@ -166,6 +166,23 @@ jobs:
       - name: Build docs
         run: pnpm docs:build
 
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+        working-directory: docs
+
+      - name: Browser tests of the site
+        run: pnpm test:e2e
+        working-directory: docs
+
+      - name: Keep the report when a test fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-browser-tests
+          path: docs/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+
   mcp:
     runs-on: ubuntu-latest
     steps:

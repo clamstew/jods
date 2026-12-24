@@ -7,8 +7,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: "html",
+  workers: process.env.CI ? 2 : undefined,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "html",
   use: {
     baseURL: process.env.BASE_URL || "http://localhost:3000",
     trace: "on-first-retry",
@@ -24,7 +24,8 @@ export default defineConfig({
   ],
   webServer: {
     // The built site, because "pnpm start" serves only one language.
-    command: "pnpm build && pnpm serve --port 3000 --no-open",
+    // CI builds it in the step before.
+    command: `${process.env.CI ? "" : "pnpm build && "}pnpm serve --port 3000 --no-open`,
     port: 3000,
     timeout: 300000,
     reuseExistingServer: !process.env.CI,
