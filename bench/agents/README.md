@@ -95,6 +95,7 @@ A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 b
 **Builders stay blind.** They must not know that libraries are compared, or that tests exist. The command above lets them read files outside of their folder too, so keep `AGENT_BENCH_DIR` and the clone of this repository out of `/tmp`, or on another machine:
 
 - The folder is outside of the repository and called `app-` with random letters. The prompt ([prompt.md](./prompt.md), [prompt-followup.md](./prompt-followup.md)) differs only in folder and library
+- The prompt says that the shell only takes `npm run`. Without that, the first builders tried `ls && cat ...`, were denied, and then took the whole shell for closed, so they never ran the type check or the build. That round was stopped after four builders and started again from zero
 - Use `claude -p` as above. A subagent of a longer session may get messages of that session, and these talk about jods
 - `summary.mjs` lists runs whose tool calls name other folders, and packages that were added. Read these transcripts, and leave out a run that has seen the repository or another app
 
