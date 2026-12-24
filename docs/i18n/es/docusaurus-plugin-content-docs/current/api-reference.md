@@ -306,12 +306,13 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 | `render(element)` | Devuelve `html`, un nodo del DOM o una lista de nodos. Recibe el propio elemento, así que puedes escribir `render({ label })`. Con `null` o `false` no muestra nada. Con `undefined`, la página queda como está: para código que cambia el DOM por sí mismo |
 | `build(root)` | Se ejecuta una vez, antes del primer `render()`, para crear el DOM a mano |
 | `onconnect()`, `ondisconnect()` | Se ejecutan cuando el elemento entra en la página o sale de ella |
+| `onrender()` | Se ejecuta después de cada render, cuando los elementos nuevos están en la página. [Ejemplo](./guides/web-components#after-render). Desde la 4.6 |
 
 **Lo que puedes configurar**
 
 | Miembro | Qué hace |
 | --- | --- |
-| `static props` | Las props con sus valores iniciales. Los textos, números y booleanos también se pueden poner como atributos: `maxItems` es `max-items` |
+| `static props` | Las props con sus valores iniciales. Los textos, números y booleanos también se pueden poner como atributos: `maxItems` es `max-items`. Para los tipos, desde la 4.6: `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | Con `true` usa un shadow root, y los estilos de la página no entran. También acepta las opciones de `attachShadow()` |
 | `static styles` | CSS para el shadow root: texto, un `CSSStyleSheet`, o una lista de ellos. Necesita `static shadow` |
 | `static hydrate` | Con `true` conserva el HTML que ya hay en el elemento hasta el primer cambio. [Cuándo usarlo](./guides/web-components-reference#static-hydrate) |

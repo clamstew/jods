@@ -153,6 +153,26 @@ describe("what render() returns", () => {
     expect(jodsHints()).toEqual([expect.stringContaining("a string of HTML")]);
   });
 
+  it("is quiet when onrender() shows it", () => {
+    const show = {
+      onrender(this: any) {
+        this.innerHTML = this.view;
+      },
+    };
+    mount(function (this: any) {
+      return (this.view = "<b>x</b>");
+    }, show);
+    mount(function (this: any) {
+      this.view = "<b>x</b>";
+      return [html`<b>x</b>`];
+    }, show);
+    mount(function (this: any) {
+      this.view = "<b>x</b>";
+      return html`${dev.computed(() => 1)}`;
+    }, show);
+    expect(jodsHints()).toEqual([]);
+  });
+
   it("does not touch a promise: the app may have caught it", async () => {
     const then = vi.fn();
     mount(() => ({ then }) as any);

@@ -865,7 +865,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
         const s = R.chance(0.8) ? home : otherStore(home);
         stmts.push(R.w([[8, () => `log(() => ${readExpr(s)})`], [2, () => ({ k: "if", cond: condExpr(s), then: [`log(() => ${readExpr(s)})`], else: [`log(() => ${readExpr(otherStore(s))})`] })], [0.5, () => writeStmt(s, true)], [0.3, () => `throw new Error("E${i}")`]])());
       }
-      P.elems.push({ name: "E" + i, inst: "e" + i, stores, stmts, view: gopts.dev ? viewExpr(home) : "" });
+      P.elems.push({ name: "E" + i, inst: "e" + i, stores, stmts, view: gopts.dev ? viewExpr(home) : "", after: gopts.dev && R.chance(0.4) ? R.pick([`log(() => ${readExpr(home)})`, writeStmt(home, true), `throw new Error("after")`]) : "" });
       elemNames.push("e" + i);
     }
   }
@@ -1025,7 +1025,7 @@ export function emitProgram(P) {
     const sdecl = e.stores ? (e.stores.length === 1 ? `this.store = ${e.stores[0]};` : `this.stores = [${e.stores.join(", ")}];`) : "";
     defs.push({
       name: e.name,
-      text: `${ind}class ${e.name} extends JodsElement {\n${ind}  constructor() { super(); ${sdecl} }\n${ind}  render() {\n${ind}    T("${e.name}.render", [], (n) => {\n${emitStmts(e.stmts, ind + "      ")}${ind}    });\n${e.view ? `${ind}    return ${e.view};\n` : ""}${ind}  }\n${ind}}\n`,
+      text: `${ind}class ${e.name} extends JodsElement {\n${ind}  constructor() { super(); ${sdecl} }\n${ind}  render() {\n${ind}    T("${e.name}.render", [], (n) => {\n${emitStmts(e.stmts, ind + "      ")}${ind}    });\n${e.view ? `${ind}    return ${e.view};\n` : ""}${ind}  }\n${e.after ? `${ind}  onrender() { T("${e.name}.onrender", [], () => { ${e.after}; }); }\n` : ""}${ind}}\n`,
     });
   }
   let oraclePre = "";
