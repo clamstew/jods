@@ -85,12 +85,12 @@ html`<user-card .user=${team.lead} size="64"></user-card>`;
 
 The element is passed to `render()`, so you can take out the props you need. Take out values, not methods: call a method as `this.save()`.
 
-In TypeScript, `static props` also gives you the types:
+In TypeScript, name the props once more after `extends` (from 4.6 on). `this.size`, `render()` and `card.size = 64` from other code are then checked:
 
 ```ts
-class UserCard extends JodsElement {
+class UserCard extends JodsElement<typeof UserCard.props> {
   static props = { user: null as User | null, size: 40 };
-  render({ user, size }: typeof UserCard.props) {
+  render({ user, size }: UserCard) {
     return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
   }
 }
@@ -251,6 +251,45 @@ class LiveClock extends JodsElement {
 ```
 
 For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
+
+## Do something after a render {#after-render}
+
+From 4.6 on, `onrender()` runs after each render. Use it when you need the real elements, for example to open a `<dialog>`. Any code can open this one with `state.open = true`:
+
+```js
+const state = store({ open: false });
+
+class HelpDialog extends JodsElement {
+  render() {
+    return html`
+      <dialog @close=${e => state.open = e.target.open}>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+    `;
+  }
+  onrender() {
+    const dialog = this.querySelector("dialog");
+    if (state.open && !dialog.open) dialog.showModal();
+    if (!state.open) dialog.close();
+  }
+}
+```
+
+A store value you read in it renders the element again, as in `render()`. It runs often, so check first if there is something to do.
+
+Do not make it `async`. Store values read after an `await` are not tracked, errors are not logged, and a store write after an `await` on every call can freeze the page.
+
+To focus a field once, after a click, you do not need it. Wait for the render in the handler:
+
+```js
+html`<button @click=${async () => {
+  state.editing = true;
+  await null;
+  this.querySelector("input").focus();
+}}>Edit</button>`;
+```
+
+This works when the field is in the same component. If it is in a child component, use `onrender()` there.
 
 ## Styling {#styling}
 

@@ -43,6 +43,28 @@ describe("get_jods_api", () => {
     ).toBe("persist");
   });
 
+  it("shows JodsElement as one class with its members", () => {
+    const { signature } = getJodsApi({ subpath: "jods/element", symbol: "JodsElement" })
+      .exports[0]!;
+    expect(signature).toMatch(/^export declare class JodsElement extends HTMLElement \{/);
+    for (const member of [
+      "static define<",
+      "static props?:",
+      "static shadow?:",
+      "static styles?:",
+      "render?(",
+      "onconnect?(",
+      "ondisconnect?(",
+      "onrender?(",
+      "update(): void",
+      "get signal()",
+    ])
+      expect(signature).toContain(member);
+    expect(signature).toContain("new <P extends object = JodsElement>(): JodsElement & P;");
+    expect(signature).toContain("extends JodsElement<typeof UserCard.props>");
+    expect(signature).not.toContain("JodsElementBase"); // not exported
+  });
+
   it("rejects unknown subpaths and symbols", () => {
     expect(() => getJodsApi({ subpath: "jods/nope" })).toThrow(/Unknown subpath/);
     expect(() => getJodsApi({ subpath: "jods", symbol: "notARealExport" })).toThrow(
