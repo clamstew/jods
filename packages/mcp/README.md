@@ -2,7 +2,7 @@
 
 Local stdio [MCP](https://modelcontextprotocol.io/) server for coding agents that write [jods](https://github.com/clamstew/jods) apps.
 
-It reads the installed `jods` TypeScript declarations and built `dist/` files, returns concise structured answers, and adds **0 B** to every `jods` runtime entry.
+It reads the installed `jods` TypeScript declarations and built `dist/` files, and returns concise structured answers. It is a separate package, so it is never part of your app.
 
 ## Install and run
 
@@ -34,13 +34,7 @@ Cursor, Claude Desktop, and other MCP clients can launch the built binary.
 }
 ```
 
-CLI example:
-
-```bash
-npx jods-mcp
-```
-
-`npx jods-mcp` works after this package is published. Until then, point the client at `packages/mcp/dist/index.js`.
+It is not on npm yet, so run it from this repo as above.
 
 Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/jods`. When it is omitted, the server uses a local `node_modules/jods` install or this repo's built `dist/`.
 

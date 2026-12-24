@@ -69,7 +69,7 @@ llm-portal/
 </html>
 ```
 
-Copiez le CSS final depuis [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) pour que la coquille ait une belle apparence pendant que vous construisez. Ce tutoriel reste en Light DOM avec une feuille de style standard (**0 B** de runtime de styles). Pour les widgets Shadow DOM et les motifs Vite `?inline` / `?url`, voir [Styles](../guides/web-components#styling).
+Copiez le CSS final depuis [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) pour que la coquille ait une belle apparence pendant que vous construisez. Ce tutoriel reste en Light DOM avec une feuille de style standard (aucune bibliothèque de styles). Pour les widgets Shadow DOM et les motifs Vite `?inline` / `?url`, voir [Styles](../guides/web-components#styling).
 
 **Point de contrôle :** Vite sert une page vide qui accueillera `<chat-app>`.
 
@@ -764,11 +764,11 @@ Règles à fort signal. Sûres à citer dans `llms.txt` / `llms-full.txt`.
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas en place.
 - Utilisez `store()` pour les collections mutables et l'état par instance.
 - Utilisez `reconcileList` depuis `jods/list` lorsque les lignes contiennent des inputs ou doivent conserver le focus.
-- Ajoutez `jods/persist` (**4.50 kB**) pour la sauvegarde automatique, `jods/persist/local` lorsque vous n'avez besoin que de `localStorage`, ou `jods/persist/indexeddb` pour une persistance IndexedDB légère. Ajoutez `jods/history` (**3.36 kB**) pour undo et redo. Les sous-chemins inutilisés ajoutent **0 B**.
+- Ajoutez `jods/persist` (**4.50 kB**) pour la sauvegarde automatique, `jods/persist/local` lorsque vous n'avez besoin que de `localStorage`, ou `jods/persist/indexeddb` pour une persistance IndexedDB légère. Ajoutez `jods/history` (**3.36 kB**) pour undo et redo.
 
 ## 🔌 Serveur MCP local (`jods-mcp`) {#jods-mcp}
 
-Les agents de code peuvent utiliser le serveur MCP stdio local dans [`packages/mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) (bin `jods-mcp`). Il lit les déclarations `jods` installées et les fichiers `dist/`, renvoie des réponses structurées concises, et ajoute **0 B** à chaque entrée runtime `jods`.
+Les agents de code peuvent utiliser le serveur MCP stdio local dans [`packages/mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) (bin `jods-mcp`). Il lit les déclarations `jods` installées et les fichiers `dist/` et renvoie des réponses structurées concises. C'est un paquet séparé, il ne fait donc jamais partie de votre app.
 
 Construisez et lancez depuis ce dépôt :
 
@@ -793,7 +793,7 @@ Les clients d'éditeur (Cursor, Claude Desktop, et autres) peuvent lancer le bin
 }
 ```
 
-Raccourci CLI après publication : `npx jods-mcp`. En attendant, pointez le client vers `packages/mcp/dist/index.js`.
+Il n'est pas encore sur npm. Pointez le client vers `packages/mcp/dist/index.js`.
 
 | Outil | Objectif |
 | --- | --- |

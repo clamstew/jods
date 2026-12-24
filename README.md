@@ -85,9 +85,9 @@ npm install jods
 
 Native custom elements that bridge plain jods stores into the DOM. `JodsElement.render()` auto-tracks store reads, so the element repaints when those stores change. Opt in with `static hydrate = true` to keep existing Light DOM or open Declarative Shadow DOM until the first update (pair open DSD with `static shadow = true`).
 
-Three paths in recommended order. Measured gzip sizes from `main` ([bundle size guide](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
+There are three ways to write one. Start with the first. Sizes are gzipped ([details](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
-#### 1. `jods/html` - recommended default (**3.04 kB** standalone / **4.82 kB** with `jods/element`, **0 B** when unused)
+#### 1. `jods/html` - recommended default (**3.10 kB** alone, **4.86 kB** with `jods/element`)
 
 ```js
 // counter-card.ts
@@ -107,7 +107,7 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-#### 2. `jods/h` - smaller drop-in swap (**401 B** standalone / **2.23 kB** with `jods/element`)
+#### 2. `jods/h` - smaller drop-in swap (**398 B** alone, **2.23 kB** with `jods/element`)
 
 ```js
 // counter-card.ts
@@ -161,9 +161,9 @@ See [Using jods with Web Components](https://jods.run/guides/web-components).
 
 ## 📦 Subpaths & bundle size
 
-Import only what you use. Unused subpaths add **0 B**.
+Import only what you use. Each row is a separate import.
 
-Sizes below are gzipped from `pnpm build` + `pnpm size` on `main` (size-limit: esbuild bundle, minify, gzip). Framework and Zod entries exclude their peers (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Re-run locally before trusting another machine's digits.
+Sizes are minified and gzipped, and do not include `react`, `preact`, `react-router`, `@remix-run/*` or `zod`. Run `pnpm build && pnpm size` to measure them yourself.
 
 Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jods.run/api-reference).
 
@@ -173,7 +173,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.73 kB** | [Batch](https://jods.run/batch) |
 | `jods/i18n` | `i18n` | **624 B** | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define` | **1.99 kB** | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | **3.06 kB** | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html` | `html` | **3.10 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/h` | `h` | **398 B** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | **554 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | **3.36 kB** | [Time-travel](https://jods.run/time-travel-debugging) |
@@ -184,7 +184,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/persist/adapters` | IndexedDB / fallback / API adapters | **1.52 kB** | [Storage adapters](https://jods.run/storage-adapters) |
 | `jods/sync` | `sync` | **5.28 kB** | [Sync](https://jods.run/sync/api-reference) |
 | `jods/stream` | `stream` | **3.28 kB** | [Streaming](https://jods.run/streaming) |
-| `jods/zod` | `j`, `jod` (peer: `zod`) | **1.20 kB** | [Zod](https://jods.run/zod-integration) |
+| `jods/zod` | `j`, `jod` (peer: `zod`) | **100 B** | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` (peers excluded) | **10.20 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` (peers excluded) | **9.92 kB** | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/react-router` | `defineStore`, `useJods` | **12.95 kB** | [React Router](https://jods.run/react-router) |
@@ -259,13 +259,16 @@ Browse docs source on GitHub: [`docs/docs`](https://github.com/clamstew/jods/tre
 
 ## 🤖 MCP server for coding agents
 
-Local stdio MCP server for agents that write jods apps. It reads installed declarations and `dist/` files, and adds **0 B** to every runtime entry.
+Local stdio MCP server for agents that write jods apps. It reads installed declarations and `dist/` files. It is a separate package, so it is never part of your app.
+
+It is not on npm yet. Build it from this repo:
 
 ```bash
-npx -y jods-mcp
+git clone https://github.com/clamstew/jods && cd jods && pnpm install
+cd packages/mcp && pnpm install && pnpm build
 ```
 
-See [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) and the [LLM portal tutorial](https://jods.run/tutorials/llm-portal#jods-mcp).
+Then point your agent at `packages/mcp/dist/index.js`. See [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) and the [LLM portal tutorial](https://jods.run/tutorials/llm-portal#jods-mcp).
 
 ## 🗺️ Roadmap
 

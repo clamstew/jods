@@ -39,7 +39,8 @@ function Counter() {
 export const remixCodeSample = (
   counter: string,
   countProperty: string
-) => `import { defineStore, useJods, j } from 'jods/remix';
+) => `import { defineStore, useJods } from 'jods/remix';
+import { j } from 'jods/zod';
 
 export const ${counter} = defineStore({
   name: 'counter',
