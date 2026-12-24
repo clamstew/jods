@@ -84,14 +84,3 @@ export const AUTO_TRACK_GUIDANCE =
 
 export const HYDRATE_GUIDANCE =
   "Opt in with static hydrate = true to keep existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true. Development warns if an open shadowRoot exists without static shadow (0 B in production). Prefer ClassName.define(\"...\") after the class body.";
-
-/** What costs least at run time. People get the same rules, with reasons, in the "Which Tool When" guide. */
-export const EFFICIENCY_RULES = [
-  "Change the part you mean: store.votes[id]++, store.items.push(x). Copying the parent renders every reader.",
-  "Several writes in one event are already one render. Use batch() only when onUpdate, subscribe, or history without throttleMs listens.",
-  "Do not call json(store) in render(); it does not track nested changes. For 1,000 rows or more, loop over json(store).list (not json(store.list)) inside computed().",
-  "Text undo: history(store, { throttleMs: 300 }), and flush() on blur.",
-  "Over 1,000 rows with several changes a second: one component per row, with the row passed as a property.",
-  "Rows that move or hold inputs need identity: key=${id} in jods/html, or reconcileList from jods/list with jods/h.",
-  "Import only the entry you use: jods/persist/local instead of jods/persist when localStorage is enough.",
-] as const;

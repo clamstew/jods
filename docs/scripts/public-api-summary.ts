@@ -174,7 +174,6 @@ export function buildPublicApiRootContent(): string {
     "jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canBack, canForward, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).",
     "JodsElement supports plain-object static props for parent-to-child fields and observed attributes.",
     "Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/",
-    "What costs least at run time: change the part you mean (store.votes[id]++, store.items.push(x)); copying the parent renders every reader. Several writes in one event are already one render, so use batch() only when onUpdate, history, sync or subscribe listens. Do not call json(store) in render(). For text undo use history(store, { throttleMs: 300 }). Full table: /guides/performance-best-practices",
     "Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jods_example, recommend_jods_pattern, plan_jods_setup, check_jods_usage, estimate_bundle_size, compare_migration_size. Resource: jods://llms.txt. Adds 0 B to every jods runtime entry. Docs: /tutorials/llm-portal#jods-mcp",
     "",
     "### Public API (import paths)",

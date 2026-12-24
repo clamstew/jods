@@ -67,9 +67,9 @@
     "message": "🧩 Motifs d'état complexes",
     "description": "The label for the doc item 🧩 Complex State Patterns in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.⚡ Which Tool When": {
-    "message": "⚡ Quel outil choisir",
-    "description": "The label for the doc item ⚡ Which Tool When in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.⚡ Performance Best Practices": {
+    "message": "⚡ Bonnes pratiques de performance",
+    "description": "The label for the doc item ⚡ Performance Best Practices in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.🔁 State Update Flow": {
     "message": "🔁 Flux de mise à jour d'état",

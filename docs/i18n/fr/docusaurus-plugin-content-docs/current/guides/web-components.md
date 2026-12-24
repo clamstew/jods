@@ -314,6 +314,7 @@ Placez le texte utilisateur dans `textContent` ou dans `.value` de l'input. N'é
 Gardez un nœud `<ul>` stable. Réconciliez les lignes dedans, puis placez ce nœud dans le template. `reconcileList` a besoin d'un `Element` DOM par ligne, tandis que ``render(li, html`...`)`` vous permet d'écrire et de patcher le markup de ligne avec `jods/html` en place. Les écritures directes sur le store (`item.done = !item.done`, `todos.items.push(...)`, `todos.items = next`) planifient un seul rendu `JodsElement`. Pas de hooks.
 
 ```js
+import { batch } from "jods/batch";
 import { JodsElement } from "jods/element";
 import { html, render } from "jods/html";
 import { reconcileList } from "jods/list";
@@ -380,12 +381,14 @@ class TodoList extends JodsElement {
           e.preventDefault();
           const text = todos.draft.trim();
           if (!text) return;
-          todos.items.push({
-            id: todos.nextId++,
-            text,
-            done: false,
+          batch(todos, () => {
+            todos.items.push({
+              id: todos.nextId++,
+              text,
+              done: false,
+            });
+            todos.draft = "";
           });
-          todos.draft = "";
         }}
       >
         <input
@@ -413,6 +416,7 @@ Besoin de la même liste avec `jods/h` ? Ouvrez les détails ci-dessous, ou parc
 <summary>Même liste avec <code>jods/h</code></summary>
 
 ```js
+import { batch } from "jods/batch";
 import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
@@ -434,12 +438,14 @@ class TodoList extends JodsElement {
             e.preventDefault();
             const text = todos.draft.trim();
             if (!text) return;
-            todos.items.push({
-              id: todos.nextId++,
-              text,
-              done: false,
+            batch(todos, () => {
+              todos.items.push({
+                id: todos.nextId++,
+                text,
+                done: false,
+              });
+              todos.draft = "";
             });
-            todos.draft = "";
           },
         },
         this.input,

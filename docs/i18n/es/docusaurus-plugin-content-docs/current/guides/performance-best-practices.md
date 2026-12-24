@@ -1,84 +1,237 @@
 ---
 sidebar_position: 2
-title: Qué herramienta usar
-description: Una opción sencilla para cada tarea, y cuándo conviene una más precisa
+title: Mejores prácticas de rendimiento
+description: Optimiza tu implementación de jods para el máximo rendimiento
 ---
 
-# Qué herramienta usar
+# Mejores prácticas de rendimiento
 
-Empieza con la opción por defecto de cada fila. Pasa a la más precisa solo cuando la última columna describa tu aplicación.
+## Introducción
 
-| Tarea | Por defecto | Más precisa | Cambia cuando |
-| --- | --- | --- | --- |
-| Mostrar una lista | `.map()` dentro de `html` | `key=${id}` en la fila | las filas se mueven, o contienen campos o componentes |
-| Tabla grande | un componente | un componente por fila | hay más de 1.000 filas y las celdas cambian varias veces por segundo |
-| Formulario | `.value=${s.x}` con `@input` | campos con `name=`, leídos con `FormData` al enviar | nada más necesita el borrador mientras la persona escribe |
-| Valor derivado | `computed()` | recorrer [`json(store).list`](../api-reference.md) dentro | tiene 1.000 filas o más, y el resto del store cambia menos que la lista |
-| Varias escrituras | escrituras normales | [`batch(store, fn)`](../batch.md) | `onUpdate` o `history` están escuchando |
-| Deshacer | [`history(store, { throttleMs: 300 })`](../time-travel-debugging.md) | un store pequeño aparte para lo que se puede deshacer | el store tiene más de 1.000 objetos |
-| Guardar | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | necesitas un adaptador asíncrono o validación |
+jods está diseñado para ser ligero y eficiente, pero, como en cualquier sistema de gestión de estado reactivo, un uso inadecuado puede provocar problemas de rendimiento. Esta guía cubre las mejores prácticas para que tu implementación de jods siga siendo eficiente, incluso con estructuras de estado complejas.
 
-A partir de 1.000 es donde medimos una diferencia; no es un límite estricto. Si la aplicación va rápida, quédate con la opción por defecto.
+## Entender la reactividad en jods
 
-## Cambia justo lo que quieres cambiar
+jods usa un sistema de reactividad basado en proxies para rastrear el acceso y las mutaciones de propiedades. Cuando actualizas una propiedad, jods:
 
-Esta es la regla que conviene recordar. Un componente se vuelve a renderizar solo cuando cambia algo que leyó. Si cambias un valor, se renderizan solo quienes lo leen. Si reemplazas el objeto que lo contiene, se renderiza todo lo que lee ese objeto.
+1. Detecta el cambio a través de su manejador de proxy
+2. Compara el valor nuevo con el valor anterior
+3. Actualiza el estado interno
+4. Notifica a los suscriptores del cambio
 
-```js
-// Con 500 filas en pantalla, se renderiza 1
-store.votes[id]++;
+Entender este flujo ayuda a optimizar tus patrones de uso.
 
-// Se renderizan las 500
-store.votes = { ...store.votes, [id]: store.votes[id] + 1 };
-```
+## Principios clave de rendimiento
 
-Con arrays, usa `push`, `splice` e `items[i].done = true` directamente. No hace falta copiar antes, como en React.
+### 1. Minimiza las suscripciones innecesarias
 
-## Varias escrituras en un clic ya son un solo render
+Cada suscripción añade sobrecarga a las actualizaciones de estado. Ten en cuenta estas prácticas:
 
 ```js
-save() {
-  form.name = "Pip";
-  form.age = 4;
-  form.saved = true; // el componente se renderiza una vez
-}
+// ❌ Suscribirse a todo
+store.subscribe(() => {
+  // Se vuelve a ejecutar ante CUALQUIER cambio de estado
+  doSomething();
+});
+
+// ✅ Suscribirse a rutas concretas
+store.subscribe(() => {
+  // Solo se ejecuta cuando cambia user.preferences
+  doSomething();
+}, [["user", "preferences"]]);
 ```
 
-`batch()` es para quienes escuchan al instante: `onUpdate`, y `history` sin `throttleMs`. Sin él, se ejecutan en cada escritura. `sync` ya agrupa las escrituras.
+### 2. Usa las propiedades calculadas de forma eficaz
+
+Las propiedades calculadas solo se recalculan cuando cambian sus dependencias:
 
 ```js
-onUpdate(form, sendToServer);
+// ❌ Recalcular en un suscriptor
+store.subscribe(() => {
+  const total = store.items.reduce((sum, item) => sum + item.price, 0);
+  updateTotal(total);
+});
 
-batch(form, () => {
-  form.name = "Pip";
-  form.age = 4;
-}); // sendToServer se ejecuta una vez
+// ✅ Usar propiedades calculadas
+store.total = computed(() => {
+  return store.items.reduce((sum, item) => sum + item.price, 0);
+});
+store.subscribe(() => {
+  updateTotal(store.total);
+}, [["total"]]);
 ```
 
-## Deshacer por pausas, no por teclas
+### 3. Evita el anidamiento profundo cuando sea posible
 
-`history(store)` registra cada escritura, así que escribir "hello" crea cinco pasos. Con `throttleMs` crea uno.
+Un estado muy anidado puede causar problemas de rendimiento:
 
 ```js
-const undo = history(note, { throttleMs: 300 });
+// ❌ Anidamiento muy profundo
+store.level1.level2.level3.level4.level5.value = newValue;
+
+// ✅ Estructuras más planas
+store.settings = {
+  ui: {
+    /* Ajustes de UI */
+  },
+  data: {
+    /* Ajustes de datos */
+  },
+  permissions: {
+    /* Ajustes de permisos */
+  },
+};
 ```
 
-Llama a `undo.flush()` cuando un campo pierda el foco para terminar ahí el paso.
+### 4. Gestiona correctamente las estructuras de datos complejas
 
-## No llames a `json(store)` en `render()`
-
-`json()` devuelve una instantánea simple. El componente no se entera de los cambios posteriores dentro de ella y puede quedar desactualizado. Lee el store directamente, o pon la llamada a `json()` en un `computed()`:
+jods tiene un manejo optimizado de referencias circulares y objetos complejos:
 
 ```js
-store.total = computed(() =>
-  json(store).items.reduce((sum, item) => sum + item.price, 0)
-);
+// ✅ jods gestiona las referencias circulares con elegancia
+const user = { name: "Alice" };
+user.self = user; // Referencia circular
+store.user = user; // Esto funciona bien en jods
 ```
 
-## ¿Sigue lento?
+Aun así, evita crear referencias circulares sin necesidad, porque añaden complejidad.
 
-1. Cuenta los renders: `render() { console.count("row"); … }`. Si un cambio renderiza muchos componentes, busca un objeto o array copiado.
-2. Si un solo render es lento, separa la parte más activa en su propio componente.
-3. Si la página es larga, muestra menos filas. Ninguna biblioteca hace baratas 10.000 filas visibles.
+### 5. Agrupa las actualizaciones cuando sea posible
 
-Consulta también: [Reactividad granular](../fine-grained-reactivity.md) para ver cómo funciona el seguimiento, y [Benchmarks](../benchmarks.md) para las mediciones.
+Cuando hagas varias actualizaciones relacionadas, agruparlas puede mejorar el rendimiento:
+
+```js
+// ❌ Varias actualizaciones individuales
+store.user.firstName = "John";
+store.user.lastName = "Doe";
+store.user.email = "john@example.com";
+
+// ✅ Una sola actualización agrupada (mejora futura)
+// API de agrupación próximamente:
+// batch(() => {
+//   store.user.firstName = 'John';
+//   store.user.lastName = 'Doe';
+//   store.user.email = 'john@example.com';
+// });
+
+// ✅ Enfoque alternativo con asignación de objeto
+store.user = {
+  ...store.user,
+  firstName: "John",
+  lastName: "Doe",
+  email: "john@example.com",
+};
+```
+
+### 6. Optimiza la estructura del estado según los patrones de acceso
+
+Estructura el estado según cómo se accede a él:
+
+```js
+// ❌ Estructura desalineada con los patrones de acceso
+// Si accedes a menudo a los permisos de usuario pero rara vez a sus preferencias
+store.user = {
+  info: {
+    /* ... */
+  },
+  preferences: {
+    /* ... */
+  },
+  permissions: {
+    /* ... */
+  },
+};
+
+// ✅ Estructura alineada con los patrones de acceso
+store.userInfo = {
+  /* ... */
+};
+store.userPreferences = {
+  /* ... */
+}; // Acceso poco frecuente
+store.userPermissions = {
+  /* ... */
+}; // Acceso frecuente
+```
+
+## Técnicas avanzadas de rendimiento
+
+### Usa funciones selectoras para suscripciones precisas
+
+Crea funciones selectoras para apuntar a partes concretas de tu estado:
+
+```js
+const selectActiveUsers = (store) =>
+  store.users.filter((user) => user.status === "active");
+
+// En un componente React:
+const activeUsers = useSelector(store, selectActiveUsers);
+```
+
+### Memoriza cálculos costosos
+
+Para cálculos que son costosos pero no cambian a menudo:
+
+```js
+let lastInputs = null;
+let lastResult = null;
+
+store.expensiveComputation = computed(() => {
+  const inputs = [store.data1, store.data2];
+
+  // Si las entradas no han cambiado, devolver el resultado en caché
+  if (
+    lastInputs &&
+    lastInputs[0] === inputs[0] &&
+    lastInputs[1] === inputs[1]
+  ) {
+    return lastResult;
+  }
+
+  // Calcular el resultado nuevo
+  lastInputs = [...inputs];
+  lastResult = performExpensiveCalculation(inputs);
+  return lastResult;
+});
+```
+
+### Ten en cuenta el tamaño de las estructuras de datos
+
+Los arrays grandes o los objetos muy anidados pueden afectar al rendimiento:
+
+```js
+// ❌ Guardar demasiado en un solo store
+store.allItems = [...thousandsOfItems];
+
+// ✅ Paginación o virtualización
+store.currentPageItems = items.slice(pageStart, pageEnd);
+store.pagination = {
+  currentPage: 1,
+  totalPages: Math.ceil(items.length / pageSize),
+  pageSize: 20,
+};
+```
+
+## Funciones de rendimiento próximas
+
+El equipo de jods trabaja en varias mejoras centradas en el rendimiento:
+
+1. **API de actualizaciones agrupadas**: agrupa varias actualizaciones para reducir la sobrecarga de notificaciones
+2. **Soporte de middleware**: intercepta operaciones del store para optimizaciones personalizadas
+3. **API de selectores mejorada**: suscripciones más específicas para una reactividad precisa
+
+## Depuración de rendimiento
+
+Si encuentras problemas de rendimiento:
+
+1. Revisa el número y el alcance de tus suscripciones
+2. Revisa la estructura de tu objeto de estado
+3. Busca anidamiento profundo innecesario o referencias circulares
+4. Considera usar propiedades calculadas más granulares
+5. Verifica que no estés ejecutando cálculos costosos en las devoluciones de llamada de las suscripciones
+
+## Lectura adicional
+
+- [Referencia de la API](../api-reference.md) - Información detallada de la API
+- [Reactividad de grano fino](../fine-grained-reactivity.md) - Análisis en profundidad del sistema de reactividad
+- [Ejemplos](../examples.md) - Ejemplos de código que muestran las mejores prácticas
