@@ -1,0 +1,27 @@
+diff --git a/src/core/store/subscription.ts b/src/core/store/subscription.ts
+index 5332888..b3f1368 100644
+--- a/src/core/store/subscription.ts
++++ b/src/core/store/subscription.ts
+@@ -426,10 +426,9 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
+       try {
+         firstError = callReaders(held);
+         // The first subscriber needs no Set: most waves only have one.
+-        let first: Subscriber<T> | undefined;
+-        let notified: Set<Subscriber<T>> | undefined;
++        const notified = new Set<Subscriber<T>>();
+         const notifyOne = (sub: Subscriber<T>) => {
+-          if (sub === first || notified?.has(sub) || !context.active.has(sub))
++          if (notified.has(sub) || !context.active.has(sub))
+             return;
+ 
+           if (
+@@ -457,8 +456,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
+             if (hookDecision.skip) return;
+           }
+ 
+-          if (first) (notified ||= new Set()).add(sub);
+-          else first = sub;
++          notified.add(sub);
+           const callback = context.cbs.get(sub);
+           try {
+             if (callback) callback();
