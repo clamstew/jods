@@ -185,7 +185,7 @@ test("the counter counts", async () => {
   document.body.append(el);
   el.querySelector("button").click();
   await Promise.resolve(); // renders are batched into the next microtask
-  assert.equal(el.textContent.trim(), "1");
+  assert.equal(el.querySelector("b").textContent, "1");
 });
 ```
 
