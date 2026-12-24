@@ -351,7 +351,7 @@ export class JodsElement extends HTMLElement {
     try {
       // jods' own stores are followed by reading them.
       for (const x of [this.store, this.stores].flat()) if (x && !x[Symbol.for("jods.n")]) {
-        const u = x.subscribe(() => (this._subs ? this.update() : (s.again = s.c)));
+        const u = x.subscribe(() => (this._subs ? this.update() : (s.again = s.p)));
         this._s === s ? s.u.push(u) : u();
       }
     } catch (e) {
@@ -383,9 +383,9 @@ export class JodsElement extends HTMLElement {
   _paint(f?: any): void | number {
     // f: first-connect static child
     const s = this._s || { l: [] };
-    if ((s.c = -~s.c) > 8) {
+    if ((s.p = -~s.p) > 8) {
       if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
-      return (s.c = 0);
+      return (s.p = 0);
     }
     s.o = 0;
     try {
@@ -416,7 +416,7 @@ export class JodsElement extends HTMLElement {
     }
     if (this._s === s) this._subs = s;
     if (s.on && (s.again || changed(s))) (s.again = 0), this.update();
-    if (!s.t) s.c = 0;
+    if (!s.t) s.p = 0;
   }
 }
 

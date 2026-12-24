@@ -38,7 +38,7 @@ const again = (old, to) => {
 const link = (log, w, on) => {
   for (let i = 0, last; i < log.length; i += 3) {
     const from = log[i];
-    if (from !== last) from.w ? from.w[on ? "add" : "delete"](w) : link(from.l, w, on);
+    if (from !== last) from.w ? from.w[on ? "add" : "delete"](w) : ((w.c = 1), link(from.l, w, on));
     last = from;
   }
 };
@@ -51,7 +51,7 @@ export const changed = (w) => {
   const { l } = w;
   for (let i = 0; i < l.length; i += 3) if (!Object.is(l[i].v(l[i + 1]), l[i + 2])) return true;
   // A computed value can be the same and yet come from other objects now.
-  if (w.on) link(l, w, 1);
+  if (w.on && w.c) link(l, w, 1);
 };
 export const flush = () => {
   if (hold || running) return;
@@ -76,7 +76,7 @@ export const flush = () => {
 const wake = (n) => {
   gen++;
   n.s.n++;
-  for (const from of [n, n.s]) for (const w of from.w) w.on ? (w.a ? w.f() : queue.add(w)) : from.w.delete(w);
+  for (const from of [n, n.s]) for (const w of from.w) w.on ? (w.a ? w.t || ((w.l.length > 99 || changed(w)) && w.f()) : queue.add(w)) : from.w.delete(w);
   flush();
 };
 export const isOpen = () => hold > 0;
