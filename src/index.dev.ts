@@ -20,6 +20,7 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
 } from "./core/store/subscriber-bag";
+import { watchSharedRows } from "./shared-rows.dev";
 
 export { diff, isComputed, json } from "./index";
 export type * from "./index";
@@ -67,7 +68,9 @@ function checkRoot(value: any): void {
 
 export const store = ((initial: any) => {
   untracked(() => checkRoot(initial));
-  return store0(initial);
+  const made = store0(initial);
+  untracked(() => watchSharedRows(made));
+  return made;
 }) as typeof store0;
 
 /**

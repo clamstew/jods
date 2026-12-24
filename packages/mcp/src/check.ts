@@ -498,6 +498,51 @@ export function checkJodsUsage(
     break;
   }
 
+  // `s.open = s.rows.find((row) => row.id === id)`: one row in two places. Right until
+  // it is saved, synced or undone, so only when the snippet does that and changes the row.
+  const kept = [...persists, ...callsOf("sync"), ...callsOf("history")].flatMap(({ arguments: args }) =>
+    args.filter(ts.isIdentifier).map(({ text }) => text)
+  );
+  for (const node of nodes) {
+    if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) continue;
+    const { left } = node;
+    const found = bare(node.right);
+    if (!ts.isPropertyAccessExpression(left) || !ts.isIdentifier(left.expression)) continue;
+    const id = left.expression.text;
+    if (!kept.includes(id) || !mayBeStore(snippet, id)) continue;
+    const list = ts.isElementAccessExpression(found)
+      ? found.expression
+      : ts.isCallExpression(found) && calledName(found) === "find" && ts.isPropertyAccessExpression(found.expression)
+        ? found.expression.expression
+        : undefined;
+    if (!list || !ts.isPropertyAccessExpression(list) || list.expression.getText() !== id) continue;
+    const place = left.getText();
+    const from = list.getText();
+    // Taken out of the list, so it is in one place.
+    const moved = nodes.some(
+      (other) =>
+        writtenBy(other)?.getText() === from ||
+        (ts.isCallExpression(other) &&
+          ts.isPropertyAccessExpression(other.expression) &&
+          MUTATORS.has(other.expression.name.text) &&
+          other.expression.name.text !== "push" &&
+          other.expression.expression.getText() === from)
+    );
+    const changes = nodes.some((other) => {
+      const target = writtenBy(other);
+      return !!target && ts.isPropertyAccessExpression(target) && bare(target.expression).getText() === place;
+    });
+    if (moved || !changes) continue;
+    const key = left.name.text;
+    findings.push({
+      severity: "warning",
+      rule: "same-object-twice",
+      message: `${place} is the same object as one in ${from}. After loading, sync or undo they are two, or one keeps an old value.`,
+      suggestion: `Keep the id, ${id}.${key}Id, and find the object when you need it: computed(() => ${from}.find((item) => item.id === ${id}.${key}Id)).`,
+    });
+    break;
+  }
+
   const recorded = histories.filter(({ call }) => call.arguments.length === 1).map(({ id }) => id);
   if (recorded.length && typesInto(recorded, snippet)) {
     findings.push({

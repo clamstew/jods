@@ -410,6 +410,7 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | `define("my-app", () => ...)` | Une classe : `class MyApp extends JodsElement` |
 | `${total}` dans un template, qui affiche le code de la fonction | `${total()}` |
 | Un bouton dans un formulaire sans `@submit` qui a rechargé la page | `type="button"`, ou `@submit` |
+| `json()` avec une ancienne valeur, parce qu'un objet est sous deux clés (à partir de la 4.6.1) | Gardez son identifiant : `list.selectedId = row.id` |
 
 Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`.
 
