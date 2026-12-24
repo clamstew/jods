@@ -1,0 +1,13 @@
+diff --git a/src/core/store/traps/get.ts b/src/core/store/traps/get.ts
+index eca81e0..29644b2 100644
+--- a/src/core/store/traps/get.ts
++++ b/src/core/store/traps/get.ts
+@@ -65,7 +65,7 @@ export function getTrap<T extends StoreState>(
+     return (partialState: any) => setState_impl(partialState, sc, target);
+ 
+   if (key === "toJSON")
+-    return () => JSON.parse(JSON.stringify(inst.getState()));
++    return () => JSON.parse(JSON.stringify(getState_impl(signals, ck, inst)));
+ 
+   const signal = signals.get(key);
+   if (!signal)
