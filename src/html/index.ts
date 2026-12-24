@@ -507,8 +507,7 @@ const isNode = (v: any): v is Node => v.nodeType > 0;
 function flatten(v: unknown, out: unknown[]): void {
   if (isSkip(v)) return;
   if (Array.isArray(v)) {
-    for (let i = 0; i < v.length; i++) flatten(v[i], out);
-    return;
+    return v.forEach((item) => flatten(item, out));
   }
   if (isNode(v) && v.nodeType === 11) {
     let tracked = fragNodes.get(v);
@@ -516,28 +515,13 @@ function flatten(v: unknown, out: unknown[]): void {
       tracked = Array.from(v.childNodes);
       fragNodes.set(v, tracked);
     }
-    if (tracked) {
-      for (let i = 0; i < tracked.length; i++) out.push(tracked[i]);
-    }
-    return;
+    return tracked?.forEach((node) => out.push(node));
   }
   out.push(v);
 }
 
 function isHtmlResult(v: unknown): v is HtmlResult {
   return v instanceof Result;
-}
-
-function place(parent: Node, node: Node, cursor: Node | null): Node | null {
-  if (node !== cursor) {
-    // moveBefore keeps focus, iframes, and animations across a reorder.
-    (parent as any)[
-      node.parentNode === parent && "moveBefore" in parent
-        ? "moveBefore"
-        : "insertBefore"
-    ](node, cursor);
-  } else cursor = node.nextSibling;
-  return cursor;
 }
 
 /** Root `key` of an html result, or undefined when it has none. */
@@ -559,23 +543,13 @@ function eachNode(slot: Slot, fn: (node: Node) => void): void {
   }
 }
 
-function removeNode(node: Node): void {
-  node.parentNode?.removeChild(node);
-}
-
-function removeSlot(slot: Slot): void {
-  eachNode(slot, removeNode);
-}
-
 function commitChild(part: PartInst, value: unknown): void {
-  const start = part.start;
-  const end = part.end;
-  if (!start || !end || !start.parentNode) return;
-  const parent = start.parentNode;
+  const { start, end } = part;
+  const parent = start?.parentNode;
+  if (!parent || !end) return;
   const items: unknown[] = [];
   flatten(value, items);
   const prev = part.slots;
-  const next: Slot[] = [];
   const svg = isSvgContext(parent);
 
   // Match first and drop unused slots before committing, so a node that moves
@@ -600,10 +574,9 @@ function commitChild(part: PartInst, value: unknown): void {
       return slot;
     }
   });
-  unused.forEach(removeSlot);
+  unused.forEach((slot) => eachNode(slot, (node) => (node as ChildNode).remove()));
 
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
+  const next = items.map((item, i): Slot => {
     let slot = match[i];
     if (isHtmlResult(item)) {
       if (!slot) {
@@ -618,16 +591,35 @@ function commitChild(part: PartInst, value: unknown): void {
       slot ||= { k: 0, n: document.createTextNode(text) };
       if (slot.n.data !== text) slot.n.data = text;
     }
-    next.push(slot);
-  }
+    return slot!;
+  });
 
   let cursor: Node | null = start.nextSibling;
   const put = (node: Node) => {
-    cursor = place(parent, node, cursor);
+    let how = "insertBefore";
+    if (node !== cursor && node.parentNode === parent) {
+      // Keeps focus, iframes and animations. Safari does not have it (#357).
+      if ("moveBefore" in parent) how = "moveBefore";
+      else if (node.contains((parent.getRootNode() as Document).activeElement)) {
+        // Someone is typing in here, and a move would take the focus and close a
+        // phone's keyboard. So this node stays, and those in front go behind it.
+        // List them first: a move can run a component's code, which can change the page.
+        const front: Node[] = [];
+        let n = cursor;
+        for (; n && n !== end && n !== node; n = n.nextSibling) front.push(n);
+        if (n === node) {
+          const after = node.nextSibling;
+          front.forEach((other) => parent.insertBefore(other, after));
+          cursor = node;
+        }
+      }
+    }
+    if (node === cursor) cursor = node.nextSibling;
+    else (parent as any)[how](node, cursor);
   };
-  for (let i = 0; i < next.length; i++) eachNode(next[i], put);
+  next.forEach((slot) => eachNode(slot, put));
   while (cursor && cursor !== end) {
-    const n = cursor.nextSibling;
+    const n: Node | null = cursor.nextSibling;
     parent.removeChild(cursor);
     cursor = n;
   }
