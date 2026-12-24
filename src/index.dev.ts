@@ -187,7 +187,7 @@ function watchPaint(
     stop(changed);
     const { el, runs } = paint;
     later(() => {
-      if (paint.runs === runs && el._subs?.a === paint) hint(text);
+      if (paint.runs === runs && el._subs?.u === paint) hint(text);
     });
   };
   follow(changed, read);
