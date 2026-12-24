@@ -13,25 +13,26 @@ En los ejemplos, `form`, `todos` y los demás son stores creados con `store({ ..
 
 ### ¿Por qué mi elemento no muestra nada? {#nothing-shows}
 
-Lo habitual: el archivo no se importa, falta `define()` o su nombre no lleva guion, `render()` no devuelve nada, o falla porque los datos aún no están. Revisa las [cuatro causas](./guides/web-components#nothing-shows), y mira la consola: en desarrollo, jods [nombra ahí algunos errores](./api-reference#development-hints).
+- El archivo no se importa, falta `define()`, o el nombre no lleva guion.
+- `render()` no devuelve nada: pasa con un `return` seguido de un salto de línea.
+- Falla porque los datos aún no están, como en "Cannot read properties of null". Muestra [otra cosa hasta entonces](#load-data).
 
-### Añadí un elemento o cambié un valor, y la página no cambió. ¿Por qué? {#no-update}
+Mira la consola: en desarrollo, jods [nombra ahí algunos errores](./api-reference#development-hints). [Más](./guides/web-components#nothing-shows)
 
-Seguramente cambiaste algo que no es el store:
+### Añadí un elemento o cambié un valor, y la página sigue mostrando el antiguo. ¿Por qué? {#no-update}
 
+O cambiaste algo que no es el store, o `render()` no lee el store:
+
+- **Un valor en una variable fuera de `render()`** no cambia nunca. Lee `app.count` dentro de `render()` o `computed()`.
 - **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente.
 - **El objeto que metiste:** después de `store.items.push(item)`, cambia `store.items.at(-1).done`, no `item.done`.
-- **Una lista en `static props` que no viene de un store:** asigna una nueva, `card.items = [...card.items, x]`. Con una lista de un store, usa `card.items.push(x)`.
+- **Una lista en `static props`:** si viene de un store, cámbiala, `card.items.push(x)`. Con `card.items = next`, solo el hijo muestra la lista nueva, y el padre conserva la antigua. Para sustituirla en los dos, pasa su dueño, `.cart=${cart}`, y escribe `cart.items = next`. Si la lista no viene de un store, asigna una nueva.
 - **Un `Date`, `Map`, `Set` o una instancia de clase:** pon uno nuevo.
 - **En React:** escribe en el store, no en lo que devolvió `useJods()`. [Más](./guides/framework-integrations#troubleshooting)
 
-### Saqué un valor a una variable y ahora nunca cambia. ¿Por qué? {#variable-never-changes}
+### Justo después de un cambio, mi código o mi prueba aún ve la página antigua. ¿Cuándo se actualiza? {#when-does-it-render}
 
-Un texto, un número o un booleano en una variable es una copia. Lee `app.count` donde lo necesites, dentro de `render()` o `computed()`. [Más, también sobre objetos](./fine-grained-reactivity)
-
-### Mi componente no sigue al store. ¿Por qué? {#component-does-not-follow}
-
-Un componente sigue lo que `render()` lee de un store. No sigue un valor leído fuera de `render()`, ni `json(store)` dentro de él. Lee el store directamente: `${app.items.length}`. [Más](./guides/performance-best-practices)
+El store cambia enseguida, y los valores `computed()` también. La página se actualiza justo cuando termina el código actual, con un solo render para todos los cambios. Para mirar la página desde tu código, haz antes `await Promise.resolve()`. Si un componente recibe props nuevas de otro, espera un poco más: `await new Promise(done => setTimeout(done))`. `onUpdate()` es distinto: se ejecuta enseguida, con cada escritura. [Más](./guides/state-update-flow)
 
 ### Mi efecto o mi render se ejecuta sin fin. ¿Qué hice mal? {#runs-forever}
 
@@ -46,35 +47,24 @@ onUpdate(page, async () => {
 
 No cargues datos en `render()`: cada respuesta vuelve a renderizar, y eso vuelve a cargar. Carga en `onconnect()`, en un manejador de eventos o en `onUpdate()` como arriba. Un valor que depende de otros va en `computed()`.
 
-### "window is not defined", "HTMLElement is not defined" o "localStorage is not defined" en mi servidor. ¿Qué hago? {#not-defined-on-server}
+### La página muestra "[object Object]", o mi componente recibe texto en vez de mi objeto. ¿Por qué? {#object-object}
 
-Los componentes necesitan un navegador. En un servidor puedes importar stores, `jods/html` y `jods/persist/local`, pero no `jods/element`. Carga el archivo de tus componentes solo en el navegador, por ejemplo en un efecto: `useEffect(() => { import("./user-card.js"); }, [])`. Tampoco escribas `localStorage` en el servidor: `jods/persist/local` lo comprueba por ti, y el `jods/persist` completo no. [Más](./state-persistence#server-side-rendering-ssr)
-
-### React avisa de la hidratación: servidor y navegador no coinciden. ¿Por qué? {#hydration-warning}
-
-El primer render en el navegador debe mostrar lo mismo que el servidor. Los datos guardados, una fecha o un número al azar lo hacen distinto. Para datos guardados en React, cárgalos después del primer render con `usePersist`, sin una línea `if (isLoading)`. En React Router y Remix, llena los stores con `rehydrateClient()` antes de `hydrateRoot()`. [Datos guardados](./state-persistence#server-side-rendering-ssr), [React Router](./react-router/index.md#hydration)
-
-### Mi HTML aparece como texto, con las etiquetas a la vista. ¿Cómo lo muestro como HTML? {#html-as-text}
-
-Una plantilla siempre muestra el texto como texto. Para HTML en el que confías, pon la propiedad: `.innerHTML=${article.html}`. Limpia antes el texto de otras personas. [Ejemplo](./guides/web-components)
-
-### La página muestra "[object Object]" o el código de una función. ¿Por qué? {#object-object}
-
+- Pasaste un objeto como atributo. Pon un punto delante: `` <user-card .user=${user}></user-card> ``, y añade `user` a `static props`.
 - `render()` devolvió una lista. Ponla en una plantilla: `` return html`${rows}` ``.
 - Escribiste `${user}` en vez de `${user.name}`.
-- Con `const total = computed(...)`, escribe `${total()}`. En un store, `${cart.total}` es correcto.
+- La página muestra el código de una función: con `const total = computed(...)`, escribe `${total()}`. En un store, `${cart.total}` es correcto.
 
-En desarrollo, la consola [nombra el primer error y el último](./api-reference#development-hints).
+En desarrollo, la consola [nombra algunos de estos errores](./api-reference#development-hints).
+
+### Mi HTML aparece como texto, con las etiquetas a la vista. ¿Y es seguro el texto de los usuarios? {#html-as-text}
+
+Sí, es seguro: el texto en una plantilla nunca se convierte en HTML. Para HTML en el que confías, pon la propiedad: `.innerHTML=${article.html}`. Limpia antes el HTML de otras personas, por ejemplo con DOMPurify. Revisa también los enlaces, porque `href=${url}` también acepta `javascript:...`: acepta solo direcciones que empiecen por `https://`.
 
 ### `aria-expanded=${false}` no está en la página. ¿Por qué? {#aria-false}
 
 `false` quita un atributo, y `true` lo pone con un texto vacío. Un atributo `aria-` necesita la palabra, así que escribe `` aria-expanded=${String(menu.open)} ``. [Todos los tipos de valores](./guides/web-components-reference#html)
 
-### El texto que escribí desaparece. ¿Por qué? {#typed-text-gone}
-
-`.value=${...}` vuelve a poner el valor del campo en cada render. Hay dos soluciones: guarda cada letra en el store, con `` @input=${e => form.name = e.target.value} ``, o pon solo el valor inicial y lee el campo al enviar. Para eso, usa `value=` en un input y `.defaultValue=` en un textarea. [Más](./guides/web-components#form-fields)
-
-### El texto escrito para un elemento se guarda en otro. ¿Por qué? {#wrong-item}
+### Mi campo de edición muestra el texto del elemento anterior, o lo guarda en el equivocado. ¿Por qué? {#wrong-item}
 
 El mismo campo muestra ahora otro elemento, y ha conservado lo escrito. Pon un `key`, en una lista y también cuando un mismo sitio muestra primero un elemento y luego otro:
 
@@ -86,49 +76,49 @@ Aquí el `key` solo funciona en su propio `` html`…` `` dentro de `${…}`, co
 
 ### Mi campo pierde el foco, o mis filas se mezclan. ¿Por qué? {#focus-lost}
 
-Da a cada fila una clave: `` html`<li key=${item.id}>...</li>` ``. Usa un id, no la posición. Deja también cada plantilla en un solo lugar: dos plantillas que parecen iguales son distintas, y cambiar de una a otra crea elementos nuevos. Con `jods/h`, crea los campos en `build()`. [Más](./guides/web-components#lists-and-inputs)
+Da a cada fila una clave: `` html`<li key=${item.id}>...</li>` ``. Usa un id, no la posición ni el texto. Deja también cada plantilla en un solo lugar: dos plantillas que parecen iguales son distintas, y cambiar de una a otra crea elementos nuevos. Con `jods/h`, crea los campos en `build()`. [Más](./guides/web-components#lists-and-inputs)
 
-### La página se recarga al pulsar un botón o enviar un formulario. ¿Por qué? {#page-reloads}
+### Un botón de mi formulario, como Borrar, lo envía o recarga la página. ¿Por qué? {#page-reloads}
 
-Un botón dentro de un formulario lo envía. Pon `@submit=${save}` en el formulario: así jods evita la recarga, salvo que el formulario tenga `action` o `method`. Un botón que no debe enviar necesita `type="button"`.
+Todo botón dentro de un formulario lo envía. Uno que no debe hacerlo, como Borrar, necesita `type="button"`. Para los demás, pon `@submit=${save}` en el formulario: así jods evita la recarga, salvo que el formulario tenga `action` o `method`.
 
-### Deshacer trae de vuelta los valores iniciales vacíos. ¿Por qué? {#undo-empty}
+### Tras deshacer, o tras un cambio en otra pestaña, mi código cambia el elemento equivocado, o ninguno. ¿Por qué? {#same-objects}
 
-La carga de los datos guardados contó como un cambio. Llama primero a `persist(todos, "todos")` y después a `history(todos)`.
+**Guarda un id, no el objeto.** Después de deshacer, las listas y los objetos son nuevos: lo que escribas en un objeto que sacaste antes se pierde. Cuando otra pestaña cambia datos, los elementos de una lista se emparejan por posición. Si borra el primero, el objeto que tienes muestra ahora el siguiente, y cambiarías el elemento equivocado. Búscalo cada vez: `todos.items.find(item => item.id === selectedId)`.
+
+### ¿Funciona en un servidor, o en pruebas? Me sale "HTMLElement is not defined". {#not-defined-on-server}
+
+Los stores sí, los componentes necesitan un navegador. **En pruebas,** pon las variables globales de `linkedom` o `jsdom` antes de importar el componente, con `await import()`: [ejemplo](./guides/web-components#testing). Con Vitest, basta `environment: "jsdom"`. **En un servidor** puedes importar stores, `jods/html` y `jods/persist/local`, pero no `jods/element`. Carga el archivo de tus componentes solo en el navegador, por ejemplo en un efecto: `useEffect(() => { import("./user-card.js"); }, [])`. Allí tampoco existen `window` ni `localStorage`: `jods/persist/local` lo comprueba por ti, y el `jods/persist` completo no. [Más](./state-persistence#server-side-rendering-ssr)
+
+### Tras renderizar en el servidor, el store está vacío en el navegador, o React avisa de la hidratación. ¿Por qué? {#hydration-warning}
+
+El navegador tiene su propia copia del store, y su primer render debe mostrar lo mismo que el servidor. En React Router y Remix, llénala con `rehydrateClient()`, antes de `hydrateRoot()` y otra vez después de cada formulario. Para datos guardados en el navegador, usa `usePersist`, sin una línea `if (isLoading)`. Una fecha o un número al azar en el primer render también da el aviso. [React Router](./react-router/index.md#hydration), [Remix](./remix/index.md#hydration), [datos guardados](./state-persistence#server-side-rendering-ssr)
 
 ## Empezar {#start}
 
-### ¿Cómo lo instalo y escribo un primer componente? {#first-component}
+### ¿Cómo lo instalo, con un bundler, desde un CDN o con un import map? {#install}
 
-`npm install jods`, y después sigue el [inicio rápido](./tutorials/quickstart). Tarda de 5 a 10 minutos.
+Con un bundler: `npm install jods`, y después sigue el [inicio rápido](./tutorials/quickstart). Tarda de 5 a 10 minutos.
 
-### ¿Funciona sin bundler, desde un CDN o con un import map? {#no-bundler}
-
-Sí. Los archivos publicados son módulos normales del navegador. Añade un import map con `jods`, `jods/element` y las demás partes que uses, y escribe tu código en un `<script type="module">`. Copia la [página HTML que funciona](./tutorials/quickstart#no-build-html-note).
+Sin bundler: los archivos publicados son módulos normales del navegador. Añade un import map con `jods`, `jods/element` y las demás partes que uses, y escribe tu código en un `<script type="module">`. Copia la [página HTML que funciona](./tutorials/quickstart#no-build-html-note).
 
 ### ¿Qué navegadores y qué versión de Node necesita? {#browsers}
 
 Chrome y Edge 93, Firefox 92, Safari 15.4, o posteriores, y Node 18 o posterior. Los import maps y `static styles` necesitan navegadores más nuevos: Safari 16.4, y Firefox 108 o 101. [Más](./intro)
 
-### ¿Qué partes hay, y cuál necesito? {#which-part}
+### ¿Qué partes hay, y cuál necesito, `jods/html` o `jods/h`? {#which-part}
 
-Empieza con `store`, y añade `jods/element` con `jods/html` para los componentes. `jods/persist/local` guarda, `jods/history` deshace. Solo descargas lo que importas. [Una opción para cada tarea](./guides/performance-best-practices)
+Empieza con `store`, y añade `jods/element` con `jods/html` para los componentes. `jods/persist/local` guarda, `jods/history` deshace. `jods/h` es solo para cuando el tamaño importa más que la comodidad: [diferencias](./guides/web-components#when-to-use-which). Solo descargas lo que importas. [Una opción para cada tarea](./guides/performance-best-practices)
 
 ### ¿Puedo usarlo con React, Preact, Vue o Svelte? {#frameworks}
 
 Sí. React y Preact tienen un hook, `useJods(store)`. En Vue, Svelte y otros, usa un componente hecho con jods como una etiqueta HTML normal, o `onUpdate()`. [Más](./guides/framework-integrations)
 
-### ¿Cuándo no debería usar jods? {#when-not}
+### ¿En qué se diferencia de Lit, Redux, Zustand, MobX o signals, y cuándo no debería usarlo? {#compare}
 
-Cuando muchas personas editan el mismo texto o la misma lista, usa Yjs o Automerge. Para un solo widget pequeño, el navegador solo es más ligero y más rápido. Además, jods es joven. [Más](./about)
+Cambias un objeto normal, como en Valtio y MobX, sin acciones ni copias. Los componentes siguen cada store que leen, y vienen incluidos deshacer, guardar y sincronizar. Lit, Zustand y Preact Signals son más pequeños. Puedes [usar Lit y jods juntos](./guides/web-components-reference#lit). [Lado a lado](./comparison)
 
-### ¿En qué se diferencia de Lit? {#lit}
-
-Las plantillas se parecen. Lit es más pequeño, y el store para el estado compartido lo pones tú. En jods, los componentes siguen cada store que leen, y vienen incluidos deshacer, guardar y sincronizar. También puedes [usar los dos juntos](./guides/web-components-reference#lit). [Más](./comparison#closest)
-
-### ¿En qué se diferencia de Redux, Zustand, MobX, Valtio o signals? {#other-stores}
-
-En jods cambias un objeto normal, como en Valtio y MobX, sin acciones ni copias. Zustand y Preact Signals son más pequeños y más rápidos en cambios simples. [Lado a lado](./comparison)
+**No es para:** muchas personas que editan el mismo texto o la misma lista (usa Yjs o Automerge), ni un solo widget pequeño, donde el navegador solo es más ligero y más rápido. Además, jods es joven. [Más](./about)
 
 ### ¿Cuánto pesa y qué tan rápido es? {#size-and-speed}
 
@@ -148,7 +138,7 @@ Conecta el [servidor MCP](./tutorials/llm-portal#jods-mcp), o dale a leer `node_
 
 Sin copias. Cámbialos directamente: `cart.items.push(item)`, `cart.items[0].quantity++`, `delete cart.coupon`. En TypeScript, da su tipo a una lista vacía, o `push()` da un error: `store({ items: [] as Item[] })`. [Más](./guides/state-update-flow)
 
-### ¿Cómo obtengo un total, un número de elementos o una lista filtrada? {#derived}
+### ¿Cómo obtengo un total, un número de elementos, o una lista filtrada u ordenada? {#derived}
 
 Usa `computed()`. Siempre está al día, y solo se vuelve a calcular cuando cambia algo que lee:
 
@@ -158,11 +148,9 @@ cart.total = computed(() =>
 );
 ```
 
+Para ordenar, ordena una copia: `[...cart.items].sort(...)`. `sort()` solo cambia el store.
+
 En TypeScript, ponlo en el objeto que das a `store()`, con el tipo que devuelve: `total: computed((): number => ...)`.
-
-### ¿Cuándo cambia la página después de una escritura? ¿Dos escrituras hacen dos renders? {#when-does-it-render}
-
-Un solo render. La línea siguiente ya ve el valor nuevo, y los valores `computed()` también. La página se actualiza una vez, justo cuando termina el código actual. Para mirar la página desde tu código, haz antes `await Promise.resolve()`. `onUpdate()` es distinto: se ejecuta enseguida, con cada escritura. [Más](./guides/state-update-flow)
 
 ### ¿Cómo ejecuto código cuando algo cambia, y cómo lo paro? {#on-change}
 
@@ -172,9 +160,22 @@ Un solo render. La línea siguiente ya ve el valor nuevo, y los valores `compute
 
 Un componente ya renderiza una sola vez. Para `onUpdate()` y deshacer, usa `batch(board, () => { ... })` de `jods/batch`. El primer argumento es el store. [Más](./batch)
 
-### ¿Puedo poner fechas, maps, sets o instancias de clase en un store? {#dates-and-maps}
+### ¿Cómo vuelvo todo a los valores iniciales con un botón? {#reset}
 
-Sí, pero un cambio dentro de ellos no actualiza la página, así que [pon uno nuevo](./api-reference#store). Tras guardar, sincronizar o deshacer, una fecha es un texto, y un `Map` o `Set` es un objeto vacío. Es más seguro usar fechas como texto o números, listas y objetos normales. [Más](./state-persistence#what-is-saved)
+Crea los valores iniciales en una función, para que cada vez sean nuevos:
+
+```js
+const start = () => ({ theme: "light", tags: [] });
+const options = store(start());
+
+const reset = () => Object.assign(options, start());
+```
+
+Si no, se compartirían las mismas listas y objetos, y sus cambios se quedarían. Una clave que no está entre los valores iniciales se queda como está. Para un solo paso de deshacer, ponlo en `batch()`.
+
+### Tras recargar, mi fecha es texto y mi Map está vacío. ¿Qué puede guardar un store? {#dates-and-maps}
+
+Lo mejor es texto, números, listas y objetos normales. Tras guardar, sincronizar o deshacer, una fecha es un texto, y un `Map` o `Set` es un objeto vacío. Así que guarda una fecha como texto o número. Además, un cambio dentro de una fecha, un `Map`, un `Set` o una instancia de clase no actualiza la página, salvo que [pongas uno nuevo](./api-reference#store). [Más](./state-persistence#what-is-saved)
 
 ### ¿Cómo obtengo una copia normal, para mostrarla en la consola o enviarla? {#plain-copy}
 
@@ -184,13 +185,32 @@ Sí, pero un cambio dentro de ellos no actualiza la página, así que [pon uno n
 
 Uno por tema, cada uno en su archivo. Separa lo que vive de forma distinta: lo que se puede deshacer, lo que se guarda, y lo que pertenece solo a esta pestaña. [Más](./guides/complex-state-patterns)
 
-### ¿Cómo vuelvo a cargar datos cuando cambia un id, e ignoro una respuesta antigua? {#load-data}
+### ¿Cómo cargo datos, muestro que están cargando, y cancelo si el usuario se va o cambia el id? {#load-data}
 
-Llama a la función de carga en `onUpdate()`, y para la petición anterior con un `AbortController` antes de empezar otra. Copia el [ejemplo](./guides/complex-state-patterns#load-data), con estados de carga y de error.
+Empieza en `onconnect()`, y muestra otra cosa hasta que lleguen los datos:
+
+```js
+class UserPage extends JodsElement {
+  async onconnect() {
+    const { signal } = this;
+    try {
+      const response = await fetch("/api/user", { signal });
+      page.user = await response.json();
+    } catch (error) {
+      if (!signal.aborted) page.error = error.message;
+    }
+  }
+  render() {
+    return page.user ? html`<b>${page.user.name}</b>` : html`<p>${page.error || "Loading…"}</p>`;
+  }
+}
+```
+
+`this.signal` para la petición cuando se quita el elemento. Si un id puede cambiar, carga en `onUpdate()` y para tú la petición anterior, para que no gane una respuesta antigua: [ejemplo](./guides/complex-state-patterns#load-data).
 
 ### ¿Cómo pruebo mi estado y mis componentes? {#testing}
 
-El estado no necesita nada especial: crea un store nuevo en cada prueba. Los componentes funcionan en Node con `linkedom` o `jsdom`, o en un navegador real. [Más](./guides/web-components#testing)
+El estado no necesita nada especial: crea un store nuevo en cada prueba, y llama a `localStorage.clear()` si lo guardas. Los componentes funcionan en Node con `linkedom` o `jsdom`, cuyas variables globales deben estar antes del import, o en un navegador real. Después de un clic, espera antes de mirar la página, o verás [la antigua](#when-does-it-render). [Más](./guides/web-components#testing)
 
 ## Componentes {#components}
 
@@ -213,25 +233,34 @@ class CardView extends JodsElement {
 
 Si otro código asigna las props, como `view.card = card`, escribe `extends JodsElement<typeof CardView.props>`. [Más](./guides/web-components-reference#static-props)
 
-### ¿Cómo avisa un componente a su padre de que pasó algo? {#events}
+### ¿Cómo avisa un hijo a su padre, o cambia sus datos? Mi evento nunca llega. {#events}
 
-Si los dos usan el mismo store, cambia el store. Si no, envía un evento con `dispatchEvent()` y escúchalo con `@pick=${...}`. [Ejemplo](./guides/web-components#events)
+Si los datos vienen de un store, cámbialos en el hijo. Pasa el objeto, `.todo=${todo}`, y escribe `todo.done = true`: [todo lo que lo muestra se actualiza](./guides/web-components#props-or-state). Si no, envía un evento:
 
-### ¿Puede un hijo cambiar los datos de su padre? {#child-changes-data}
+```js
+class ColorPick extends JodsElement {
+  pick(color) {
+    this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true, composed: true }));
+  }
+  render() {
+    return html`<button @click=${() => this.pick("red")}>Red</button>`;
+  }
+}
+```
 
-Sí. Pasa el objeto del store, `.todo=${todo}`, y cámbialo en el hijo: `todo.done = !todo.done`. Todo lo que lo muestra se actualiza. [Más](./guides/web-components#props-or-state)
+El padre escucha con `@pick=${e => theme.color = e.detail}`. Sin `bubbles`, solo lo oye quien escucha en el propio hijo. Sin `composed`, no sale de un shadow root. [Más](./guides/web-components#events)
 
 ### ¿Cómo doy a cada elemento su propio estado? {#own-state}
 
 Haz del store un campo de la clase: `state = store({ open: false })`, y léelo con `render({ state })`. Un store fuera de la clase lo comparten todos los elementos.
 
-### ¿Es la propia página o un shadow root, y puedo elegir? {#shadow-root}
+### Mi CSS o Tailwind no hace nada en un componente. ¿Hay un shadow root? {#shadow-root}
 
-La propia página. Tu CSS normal funciona en el componente, y `document.querySelector()` encuentra lo que hay dentro. Para un shadow root, escribe `static shadow = true`. Entonces el CSS de la página queda fuera, y `static styles` es para el tuyo. Úsalo para widgets en páginas de otras personas. [Más](./guides/web-components#styling)
+Solo si escribiste `static shadow = true`. Entonces el CSS de la página queda fuera, y `static styles` es para el tuyo: va bien para widgets en páginas de otras personas. Sin esa línea, el componente es parte de la página: tu CSS y Tailwind funcionan en él, y `document.querySelector()` encuentra lo que hay dentro. Tailwind además tiene que leer los archivos con tus plantillas. [Más](./guides/web-components#styling)
 
-### ¿Cómo muestro una lista donde se puede añadir, quitar y reordenar? {#lists}
+### ¿Cómo muestro una lista donde se puede añadir, quitar y reordenar, o un texto si está vacía? {#lists}
 
-Usa `.map()` con una clave: `` ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)} ``. Después usa `push()` y `splice()`, o asigna una lista nueva. [Ejemplo completo](./guides/web-components#lists-and-inputs)
+Usa `.map()` con una clave: `` ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)} ``. Para una lista vacía, escribe `` ${todos.items.length ? rows : "Nothing yet"} ``. Para cambiarla, usa `push()` y `splice()`, o asigna una lista nueva. [Ejemplo completo](./guides/web-components#lists-and-inputs)
 
 ### ¿Cómo reordeno filas arrastrándolas? {#drag-and-drop}
 
@@ -276,17 +305,48 @@ class NameField extends JodsElement {
 
 Con `static shadow`, usa `this.root.querySelector()`. Si el campo está en un componente hijo, usa allí [`onrender()`](./guides/web-components#after-render), y solo una vez: se ejecuta después de cada render. El atributo `autofocus` no basta: los navegadores lo ignoran cuando algo en la página ya tiene el foco.
 
-### ¿Es seguro mostrar texto escrito por usuarios? {#user-text}
+### ¿Cómo abro un diálogo o un modal? {#dialog}
 
-Sí. El texto en una plantilla nunca se convierte en HTML. Dos lugares los debes revisar tú: `.innerHTML=`, y los enlaces, porque `href=${url}` también acepta `javascript:...`. Acepta solo direcciones que empiecen por `https://`.
+Usa el `<dialog>` del navegador. Se ocupa del foco y de Escape, y sigue abierto cuando el componente vuelve a renderizar:
+
+```js
+class HelpButton extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => this.querySelector("dialog").showModal()}>Help</button>
+      <dialog>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+    `;
+  }
+}
+```
+
+Para abrirlo desde otro código, a través de un store, usa [`onrender()`](./guides/web-components#after-render).
+
+### ¿Cómo cambio entre páginas? ¿Hay un router? {#pages}
+
+jods no tiene router. Para unas pocas páginas, guarda la dirección en un store. Así funcionan los enlaces y el botón Atrás:
+
+```js
+const nav = store({ page: location.hash });
+addEventListener("hashchange", () => nav.page = location.hash);
+
+class MyApp extends JodsElement {
+  render() {
+    return html`
+      <a href="#">Home</a> <a href="#cart">Cart</a>
+      ${nav.page === "#cart" ? html`<cart-page></cart-page>` : html`<home-page></home-page>`}
+    `;
+  }
+}
+```
+
+Para direcciones sin `#`, o para cargar datos en cada página, usa un router, como [React Router](./react-router/index.md).
 
 ### ¿Cómo inicio y paro temporizadores, peticiones y eventos de la página? {#timers}
 
-Inícialos en `onconnect()`, y pasa `{ signal: this.signal }` a `fetch` y `addEventListener`. Paran cuando se quita el elemento. Borra un temporizador en `ondisconnect()`. [Cuándo se ejecuta cada método](./guides/web-components-reference)
-
-### `jods/html`, `jods/h` o elementos normales: ¿cuál uso? {#html-or-h}
-
-`jods/html`, salvo que el tamaño te importe más que la comodidad. [Tamaños y diferencias](./guides/web-components#when-to-use-which)
+Inícialos en `onconnect()`, y pasa `{ signal: this.signal }` a `fetch` y `addEventListener`. Paran cuando se quita el elemento. Para un temporizador, guarda su número, `this.timer = setInterval(...)`, y llama a `clearInterval(this.timer)` en `ondisconnect()`. [Cuándo se ejecuta cada método](./guides/web-components-reference)
 
 ### ¿Cómo uso el HTML que ya hizo el servidor? {#server-html}
 
@@ -298,9 +358,9 @@ Busca primero objetos y listas copiados, porque todo lo que los lee se renderiza
 
 ## Formularios {#forms}
 
-### ¿Cómo hago un formulario con un botón Guardar? {#save-button}
+### ¿Cómo hago un formulario con un botón Guardar? Lo que escribo desaparece, o un select vuelve atrás. {#forms}
 
-Pon los valores iniciales con `value=`, y lee los campos al enviar. Lo que alguien escribe se queda, también cuando el formulario vuelve a renderizar:
+`.value=${...}` vuelve a poner el valor del campo en cada render. En un formulario con un botón Guardar, usa `value=` y lee los campos al enviar. Así el texto escrito se queda, también cuando otra pestaña cambia el elemento:
 
 ```js
 function save(event) {
@@ -314,55 +374,66 @@ html`<form @submit=${save}>
 </form>`;
 ```
 
-Tras `reset()`, el campo vuelve a mostrar los cambios posteriores del store. Restablece todos los campos del formulario, así que guárdalos todos antes. En un `<textarea>`, usa `.defaultValue=`, porque no tiene atributo `value`. [También con un select](./guides/web-components#form-fields)
+Tras `reset()`, los campos vuelven a seguir al store, así que guárdalos todos antes. Un textarea se queda vacío con `value=`, y `${…}` entre sus etiquetas no funciona: usa `.defaultValue=${settings.note}`. En un select, usa `?selected=` en sus opciones. En una lista, pon un `key` a cada fila.
 
-### ¿Cómo reviso un formulario y muestro errores? {#form-errors}
+Sin un botón Guardar, escribe cada letra en el store: `` .value=${form.name} @input=${e => form.name = e.target.value} ``. [Más](./guides/web-components#form-fields)
+
+### ¿Cómo reviso un formulario, muestro errores y evito que se envíe dos veces? {#form-errors}
 
 Pon los errores en un `computed()`, y seguirán cada letra. [A mano](./guides/complex-state-patterns), o [con Zod](./zod-integration).
 
-### ¿Cómo evito que un formulario se envíe dos veces? {#sent-twice}
-
-Pon `form.busy = true` antes de la petición y `false` en `finally`, y escribe `` <button ?disabled=${form.busy}>Send</button> ``. El botón está desactivado antes de que llegue el siguiente clic, y Enter tampoco envía. Aun así, tu servidor debería comprobar los duplicados.
+Para que no se envíe dos veces, pon `form.busy = true` antes de la petición y `false` en `finally`, y escribe `` <button ?disabled=${form.busy}>Send</button> ``. Entonces Enter tampoco envía. Aun así, tu servidor debería comprobar los duplicados.
 
 ## Deshacer {#undo}
 
-### ¿Cómo añado deshacer y rehacer? {#add-undo}
+### ¿Cómo añado deshacer y rehacer? Deshace letra por letra, o vacía mis datos. {#add-undo}
 
-`const boardHistory = history(board)` de `jods/history`. Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones, usa `?disabled=${!boardHistory.canUndo}`. Desde la 4.6, `const { undo, redo } = history(board)` también funciona. Pero lee `canUndo` y `canRedo` del historial cada vez: una copia no cambia nunca. [Ejemplo](./time-travel-debugging#undo)
+```js
+import { history } from "jods/history";
 
-### ¿Cómo hago que escribir rápido sea un solo paso de deshacer? {#undo-typing}
+const boardHistory = history(board, { throttleMs: 300 });
+```
 
-`history(note, { throttleMs: 300 })`. Si no, cada letra es un paso. Los 300 ms cuentan desde la primera letra, no desde una pausa, así que un texto más largo da varios pasos. Llama a `noteHistory.flush()` cuando el campo pierde el foco. [Más](./time-travel-debugging#steps)
+Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones, usa `?disabled=${!boardHistory.canUndo}`, leído del historial cada vez.
 
-### ¿Hay un límite de pasos de deshacer, y sobreviven a una recarga? {#undo-limit}
+- **Letra por letra:** `throttleMs` junta los cambios de 300 ms, contados desde el primero. Llama a `flush()` cuando el campo pierde el foco.
+- **Datos vacíos:** la carga de los datos guardados contó como un cambio. Llama primero a `persist()` y después a `history()`.
+- **Varios cambios en un paso:** [`batch()`](#batch).
 
-Puedes volver 49 pasos: se conservan 50 estados, y uno de ellos es el actual. Para tener más, usa `history(board, { maxEntries: 200 })`. Tras recargar, los datos siguen ahí si los guardas, pero los pasos de deshacer se pierden.
+[Ejemplo](./time-travel-debugging#undo)
 
-### ¿También se guarda un deshacer? ¿Un cambio de otra pestaña es aquí un paso de deshacer? {#undo-and-tabs}
+### ¿Hasta dónde llega deshacer, y quita también los cambios de otras pestañas o personas? {#undo-limit}
 
-Sí a las dos. Deshacer es un cambio como cualquier otro, así que `persist()` lo guarda y las otras pestañas lo reciben. Un cambio de otra pestaña o persona es aquí un paso más. **Por eso `undo()` quita el último cambio del store, también si lo hizo otra persona, y desaparece para todos.** Separa lo que no debe deshacerse junto: ponlo en otro store, con su propia clave.
+49 pasos: se conservan 50 estados, contando el actual. Para tener más, usa `history(board, { maxEntries: 200 })`. Tras recargar, los pasos se pierden.
 
-### ¿Los objetos siguen siendo los mismos después de deshacer, o cuando otra pestaña los cambia? {#same-objects}
+Deshacer se guarda y llega a otras pestañas como cualquier cambio, y sus cambios son pasos aquí. **Por eso `undo()` quita el último cambio del store, también si lo hizo otra persona, y desaparece para todos.** Pon en otro store, con su propia clave, lo que no debe deshacerse junto.
 
-No siempre, así que **guarda un id, no el objeto.** Después de deshacer, las listas y los objetos son nuevos: lo que escribas en un objeto que sacaste antes se pierde. Cuando otra pestaña cambia datos, los elementos de una lista se emparejan por posición. Si borra el primero, el objeto que tienes muestra ahora el siguiente, y cambiarías el elemento equivocado. Búscalo cada vez: `todos.items.find(item => item.id === selectedId)`.
+### ¿Cómo veo estados anteriores, o qué cambió, mientras depuro? {#debug-history}
 
-### ¿Cómo miro estados anteriores mientras depuro? {#debug-history}
-
-Carga `history(cart)` solo en desarrollo, y usa `cartHistory.entries` y `cartHistory.travelTo(0)` en la consola. [Más](./time-travel-debugging#only-in-development)
+Para ver cada cambio, usa `onUpdate(cart, () => console.log(json(cart)))`. Carga `history(cart)` solo en desarrollo, y usa `cartHistory.entries` y `cartHistory.travelTo(0)` en la consola. [Más](./time-travel-debugging#only-in-development)
 
 ## Guardar y pestañas {#saving}
 
-### ¿Cómo conservo los datos tras una recarga? {#keep-data}
+### ¿Cómo conservo los datos tras una recarga, solo hasta cerrar la pestaña, o en mi servidor? {#keep-data}
 
-`persist(settings, "app-settings")` de `jods/persist/local`, una vez, junto al store. Carga ahora y guarda después de cada cambio. [Todas las formas de guardar](./state-persistence#which-one)
+`persist(settings, "app-settings")`, una vez, junto al store. Carga ahora y guarda después de cada cambio. El import dice dónde:
 
-### `validate` dice que no a los datos guardados. ¿Qué pasa con ellos y con mis valores iniciales? {#validate-says-no}
+- `jods/persist/local`: se queda, y las otras pestañas abiertas lo siguen
+- `jods/persist/session`: solo hasta cerrar la pestaña
+- `jods/persist/indexeddb`: para muchos datos. Espera con `await` antes de cambiar el store
+- el `jods/persist` completo: para [tu servidor](./storage-adapters#web-api-storage-adapter) o datos cifrados. Se llama de otra forma
 
-Tus valores iniciales se quedan. Los datos guardados también, hasta que tu app cambia algo. Entonces jods los copia a `<key>.backup`, y tus valores los reemplazan. Una copia que ya existe nunca se sobrescribe. Esto vale para `jods/persist/local`. [Más](./state-persistence#validate-local)
+[Compáralos](./state-persistence#which-one)
 
-### Mis datos cambian de forma. ¿Qué pasa con los que ya están guardados? {#new-shape}
+### Mis datos cambian de forma, o los guardados son incorrectos. ¿Qué pasa con ellos? {#new-shape}
 
-Las claves nuevas de primer nivel, y las claves nuevas en objetos guardados, reciben su valor inicial. Para otros cambios, sube `version` y convierte los datos antiguos en `migrate(old)`. Con una `version` nueva y sin `migrate`, los datos guardados se descartan. [Más](./state-persistence#lean-local-and-session-helpers)
+Las claves nuevas reciben su valor inicial. Para otros cambios, sube `version` y convierte los datos antiguos en `migrate(old)`. Con una `version` nueva y sin `migrate`, los datos guardados se descartan. [Más](./state-persistence#lean-local-and-session-helpers)
+
+Si `validate` dice que no, tus valores iniciales se quedan, y los datos guardados también, hasta que tu app cambia algo. Entonces `jods/persist/local` los copia antes a `<key>.backup`. Una copia que ya existe nunca se sobrescribe. [Más](./state-persistence#validate-local)
+
+### Borré un ajuste, y tras recargar vuelve a estar. ¿Por qué? {#deleted-comes-back}
+
+Tu valor inicial todavía lo tiene. Cuando jods carga, una clave que falta en los datos guardados recibe su valor inicial. Ponla en `null` en vez de borrarla, o empieza con un objeto vacío, como `colors: {}`. El `jods/persist` completo sustituye enteros los objetos anidados, así que allí una clave anidada sigue borrada. Los elementos quitados de una lista no vuelven nunca. [Más](./state-persistence#merge)
 
 ### El almacenamiento está lleno o bloqueado: ¿error o silencio? {#storage-full}
 
@@ -372,47 +443,45 @@ Silencio con `jods/persist/local`. La app sigue funcionando, y el cambio se qued
 
 Con `jods/persist/local`, los dos cambios se quedan si están en claves de primer nivel distintas. En la misma clave, gana el último guardado para toda la clave: si las dos añaden algo a `items` en unos 100 ms, uno de los dos se pierde. Si una pestaña ya guardó antes de que la otra cambie algo, los dos se quedan. El `jods/persist` completo no mezcla: ahí gana el último guardado en todo. [Más](./state-persistence#which-one)
 
-### Otra pestaña cambia algo mientras escribo en un formulario: ¿se pierde mi texto? {#typing-and-tabs}
-
-No, si pones el valor inicial con `value=` y lees el campo al enviar. Entonces tu texto se queda, también cuando la otra pestaña cambia, mueve o borra otros elementos, o cambia el mismo. Pon un `key` a cada fila. Si se borra el propio elemento, su fila desaparece con tu texto. Con `.value=`, el texto puede reemplazarse en cada render. [Más](./guides/web-components#form-fields)
-
 ### ¿Cómo guardo solo algunos campos, o dejo fuera los secretos? {#save-some}
 
 `persist(settings, "app-settings", { exclude: ["token"] })`, o `include`. No guardes nunca contraseñas ni tokens: cualquier script de la página puede leerlos. [Claves anidadas](./state-persistence#selective-persistence)
 
-### ¿Cómo guardo muchos datos, o en mi servidor? {#save-elsewhere}
+### ¿Cómo guardo dos stores en una sola entrada del almacenamiento? {#stores-together}
 
-Para muchos datos, `await persist(notes, "notes")` de [`jods/persist/indexeddb`](./state-persistence#lean-indexeddb-helper). Para un servidor, el `jods/persist` completo con un [adaptador](./storage-adapters#web-api-storage-adapter).
+Con el `jods/persist` completo: `persist(localStorage, [user, cart], { key: "my-app" })`. Los stores no deben tener en común ninguna clave de primer nivel. [Más](./state-persistence#multiple-stores)
+
+Con las versiones pequeñas, como `jods/persist/local`, da a cada store su propio nombre. Con un solo nombre, sus datos se mezclan o se pierden.
+
+### ¿Cómo guardo con menos frecuencia, por ejemplo mientras alguien arrastra? {#save-less-often}
+
+Muchas veces no hace falta nada: jods guarda cuando no ha cambiado nada durante 100 ms, así que un arrastre continuo se guarda una vez, al final. `debounceMs: 3000` espera más.
+
+Para guardar cada tres segundos mientras sigue habiendo cambios, usa el `jods/persist` completo: `persist(localStorage, board, { key: "board", throttleMs: 3000 })`. Cuando la página se cierra o se oculta, un cambio pendiente se guarda enseguida. [Más](./state-persistence#configuration-options)
 
 ### ¿Cómo borro los datos guardados, por ejemplo al cerrar sesión? {#delete-saved}
 
-Llama primero a la función que devolvió `persist()`, y después a `clearPersisted(localStorage, "app-settings")` de `jods/persist`. En el otro orden, un cambio pendiente se vuelve a guardar. [Más](./state-persistence#helper-functions)
+Llama primero a la función que devolvió `persist()`, y después a `clearPersisted(localStorage, "app-settings")` de `jods/persist`. En el otro orden, un cambio pendiente se vuelve a guardar. La página aún muestra los datos: entre las dos llamadas, vuelve el store [a sus valores iniciales](#reset). [Más](./state-persistence#helper-functions)
 
 ## Datos en vivo {#live}
 
-### ¿Cómo comparto un store entre personas, dispositivos o pestañas? {#share}
+### ¿Cómo comparto un store entre personas, dispositivos o pestañas, también sin WebSockets? {#share}
 
-`sync(socket, board)` de `jods/sync` envía los cambios y aplica los que llegan. Si solo deben seguirse las pestañas de un navegador, basta con `jods/persist/local`. **No uses los dos en un mismo store:** con dos pestañas abiertas, el último cambio se puede perder. Junto con `jods/sync`, guarda con el `jods/persist` completo. [Más](./sync/framework-integration)
+`sync(socket, board)` de `jods/sync` envía los cambios y aplica los que llegan. Si solo deben seguirse las pestañas de un navegador, basta con `jods/persist/local`. **No uses los dos en un mismo store:** con dos pestañas abiertas, el último cambio se puede perder. Junto con `jods/sync`, guarda con el `jods/persist` completo.
 
-### ¿Qué pueden ver y cambiar otros, y qué pasa si dos personas cambian lo mismo? {#sync-rules}
+Server-Sent Events con `fetch`, Socket.io, workers e iframes también funcionan: [ejemplos](./sync/api-reference#transports). [Más](./sync/framework-integration)
 
-Escribe lo que se comparte: `allowKeys: ["tasks"]`. Revisa lo que llega con `validateSchema`, y revísalo también en tu servidor. Si dos personas cambian el mismo valor o la misma lista en el mismo momento, **pueden acabar con datos distintos.** Da a cada persona su propia clave, o guarda los elementos por id en un objeto. [Más](./sync/api-reference#guarantees)
+### Con sync, ¿qué pueden cambiar otros, y qué pasa si dos cambian lo mismo o se corta la conexión? {#sync-rules}
 
-### ¿Qué pasa cuando se corta la conexión? {#connection-drops}
+- **Qué pueden cambiar otros:** solo `allowKeys: ["tasks"]`. Revisa lo que llega con `validateSchema`, y también en tu servidor.
+- **Dos personas a la vez:** si cambian el mismo valor o la misma lista, **pueden acabar con datos distintos.** Da a cada persona su propia clave, o guarda los elementos por id en un objeto.
+- **Un corte:** tus cambios esperan hasta que el socket se abre de nuevo. Un `WebSocket` del navegador no se vuelve a abrir solo, así que usa uno que lo haga. Lo que otros enviaron mientras tanto no vuelve a llegar, así que carga el estado actual.
 
-Los cambios esperan, y se envían cuando el socket se abre de nuevo. Un `WebSocket` del navegador no se vuelve a abrir solo, así que usa uno que lo haga. Lo que otros enviaron mientras tanto no vuelve a llegar, así que carga el estado actual después de un corte. [Más](./sync/api-reference#guarantees)
+[Más](./sync/api-reference#guarantees)
 
-### ¿Cómo uso algo distinto de WebSockets? {#other-transports}
+### ¿Cómo muestro una respuesta de IA o datos rápidos en vivo mientras llegan, y dejo que la gente pare? {#streaming}
 
-Server-Sent Events con `fetch`, Socket.io, workers e iframes funcionan. [Ejemplos](./sync/api-reference#transports)
-
-### ¿Cómo muestro una respuesta de IA mientras llega, y dejo que la gente la pare? {#streaming}
-
-`stream()` de `jods/stream` pone cada parte en el store. Un botón Parar debe llamar a la función que devolvió y también abortar el `fetch`. [Ejemplo](./streaming)
-
-### Los datos en vivo llegan demasiado rápido. ¿Qué hago? {#too-fast}
-
-`throttleMs: 200` en `stream()` reúne lo que llega y lo aplica junto. No se pierde nada. [Más](./streaming)
+`stream()` de `jods/stream` pone cada parte en el store. Un botón Parar debe llamar a la función que devolvió y también abortar el `fetch`. Si los datos llegan demasiado rápido, `throttleMs: 200` los reúne y los aplica juntos. No se pierde nada. [Ejemplo](./streaming)
 
 ## Idiomas, Remix y React Router {#more}
 
@@ -420,18 +489,12 @@ Server-Sent Events con `fetch`, Socket.io, workers e iframes funcionan. [Ejemplo
 
 `jods/i18n`: guarda el idioma y los textos en un store, y llama a `t("hello")` al renderizar. También da formato a fechas, dinero y plurales. Un texto que falta viene del idioma `fallback`, o muestra su clave. [Más](./i18n)
 
-### ¿Cómo uso jods con loaders y actions? {#loaders}
+### ¿Cómo uso jods con loaders, actions y formularios en React Router o Remix? {#loaders}
 
-`defineStore()` de `jods/react-router` o `jods/remix` contiene los valores iniciales, el loader y los manejadores de formularios. [React Router](./react-router/index.md), [Remix](./remix/index.md). Sin loaders, basta con `jods/react`.
+`defineStore()` de `jods/react-router` o `jods/remix` contiene los valores iniciales, el loader y los manejadores de formularios. [React Router](./react-router/index.md), [Remix](./remix/index.md).
+
+Para los errores de un formulario, devuélvelos desde el manejador y léelos en la página: [errores](./remix/common-patterns#-form-validation), [pendiente](./remix/common-patterns#-tracking-loadingsubmission-state), [mostrar antes el resultado](./remix/common-patterns#-optimistic-ui-updates). Sin loaders, basta con `jods/react`.
 
 ### ¿Cómo separo los datos de distintos usuarios en el servidor? {#users-apart}
 
 Un store en un módulo del servidor lo comparten todos los visitantes. Usa `defineStore()`, que crea uno nuevo para cada petición, y guarda en una base de datos. Todo lo que hay en ese store va al navegador, así que deja fuera los secretos. [Más](./guides/framework-integrations#on-a-server)
-
-### ¿Por qué el store está vacío en el navegador tras renderizar en el servidor? {#empty-after-ssr}
-
-El navegador tiene su propia copia. Llénala con `rehydrateClient()`, una vez antes de que empiece la página y otra después de cada formulario. [React Router](./react-router/index.md#hydration), [Remix](./remix/index.md#hydration)
-
-### ¿Cómo trato los errores de formulario y los estados pendientes con Remix? {#remix-forms}
-
-Devuelve los errores desde el manejador, y léelos en la página. [Errores](./remix/common-patterns#-form-validation), [pendiente](./remix/common-patterns#-tracking-loadingsubmission-state), [mostrar antes el resultado](./remix/common-patterns#-optimistic-ui-updates)

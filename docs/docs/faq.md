@@ -13,25 +13,26 @@ In the examples, `form`, `todos` and so on are stores made with `store({ ... })`
 
 ### Why does my element show nothing at all? {#nothing-shows}
 
-Usually the file is not imported, `define()` is missing or its name has no hyphen, `render()` returns nothing, or it fails on data that is not there yet. Check the [four causes](./guides/web-components#nothing-shows), and look in the console: in development, jods [names some mistakes](./api-reference#development-hints) there.
+- The file is not imported, `define()` is missing, or the name has no hyphen.
+- `render()` returns nothing: `return` with a line break after it does that.
+- It fails on data that is not there yet, as in "Cannot read properties of null". Show [something else until then](#load-data).
 
-### I pushed an item or changed a value, and the page did not change. Why? {#no-update}
+Look in the console: in development, jods [names some mistakes](./api-reference#development-hints) there. [More](./guides/web-components#nothing-shows)
 
-You probably changed something that is not the store:
+### I pushed an item or changed a value, and the page still shows the old one. Why? {#no-update}
 
+Either you changed something that is not the store, or `render()` does not read the store:
+
+- **A value in a variable outside `render()`** never changes. Read `app.count` inside `render()` or `computed()`.
 - **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself.
 - **The object you put in:** after `store.items.push(item)`, change `store.items.at(-1).done`, not `item.done`.
-- **A list in `static props` that is not from a store:** assign a new one, `card.items = [...card.items, x]`. For a list from a store, use `card.items.push(x)`.
+- **A list in `static props`:** if it is from a store, change it, `card.items.push(x)`. With `card.items = next`, only the child shows the new list, and the parent keeps the old one. To replace it for both, pass its owner, `.cart=${cart}`, and write `cart.items = next`. If the list is not from a store, assign a new one.
 - **A `Date`, `Map`, `Set` or class instance:** put in a new one.
 - **In React:** write to the store, not to what `useJods()` returned. [More](./guides/framework-integrations#troubleshooting)
 
-### I took a value out into a variable, and now it never changes. Why? {#variable-never-changes}
+### Right after a change, my code or test still sees the old page. When does it update? {#when-does-it-render}
 
-A text, number or boolean in a variable is a copy. Read `app.count` where you need it, inside `render()` or `computed()`. [More, also about objects](./fine-grained-reactivity)
-
-### My component does not follow the store. Why? {#component-does-not-follow}
-
-A component follows what `render()` reads from a store. It does not follow a value read outside `render()`, or `json(store)` inside it. Read the store directly: `${app.items.length}`. [More](./guides/performance-best-practices)
+The store changes at once, `computed()` values too. The page follows right after the current code has finished, with one render for all changes. To look at the page in your code, first `await Promise.resolve()`. If a component gets new props from another one, wait a little longer: `await new Promise(done => setTimeout(done))`. `onUpdate()` is different: it runs at once, for each write. [More](./guides/state-update-flow)
 
 ### My effect or render runs forever. What did I do wrong? {#runs-forever}
 
@@ -46,35 +47,24 @@ onUpdate(page, async () => {
 
 Do not load data in `render()`: each answer renders again, which loads again. Load in `onconnect()`, in an event handler, or in `onUpdate()` as above. A value that follows from others belongs in `computed()`.
 
-### "window is not defined", "HTMLElement is not defined" or "localStorage is not defined" on my server. What now? {#not-defined-on-server}
+### The page shows "[object Object]", or my component gets text instead of my object. Why? {#object-object}
 
-Components need a browser. Stores, `jods/html` and `jods/persist/local` can be imported on a server, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. Do not write `localStorage` on the server either: `jods/persist/local` checks for you, and the full `jods/persist` does not. [More](./state-persistence#server-side-rendering-ssr)
-
-### React warns about hydration: server and browser do not match. Why? {#hydration-warning}
-
-The first render in the browser must show the same as the server. Saved data, a date or a random number makes it different. For saved data in React, load it after the first render with `usePersist`, without an `if (isLoading)` line. In React Router and Remix, fill the stores with `rehydrateClient()` before `hydrateRoot()`. [Saved data](./state-persistence#server-side-rendering-ssr), [React Router](./react-router/index.md#hydration)
-
-### My HTML shows up as plain text with the tags visible. How do I show it as HTML? {#html-as-text}
-
-A template always shows text as text. For HTML that you trust, set the property: `.innerHTML=${article.html}`. Clean text from other people first. [Example](./guides/web-components)
-
-### The page shows "[object Object]" or the code of a function. Why? {#object-object}
-
+- You passed an object as an attribute. Put a dot in front: `` <user-card .user=${user}></user-card> ``, and list `user` in `static props`.
 - `render()` returned a list. Put it into a template: `` return html`${rows}` ``.
 - You wrote `${user}` instead of `${user.name}`.
-- For `const total = computed(...)`, write `${total()}`. On a store, `${cart.total}` is right.
+- The page shows the code of a function: for `const total = computed(...)`, write `${total()}`. On a store, `${cart.total}` is right.
 
-In development, the console [names the first and the last mistake](./api-reference#development-hints).
+In development, the console [names some of these](./api-reference#development-hints).
+
+### My HTML shows up as text with the tags visible. And is text from users safe? {#html-as-text}
+
+Yes, it is safe: text in a template never becomes HTML. For HTML that you trust, set the property: `.innerHTML=${article.html}`. Clean HTML from other people first, for example with DOMPurify. Check links too, because `href=${url}` also takes `javascript:...`: accept only addresses that start with `https://`.
 
 ### `aria-expanded=${false}` is not on the page. Why? {#aria-false}
 
 `false` removes an attribute, and `true` sets it to an empty text. An `aria-` attribute needs the word, so write `` aria-expanded=${String(menu.open)} ``. [All kinds of values](./guides/web-components-reference#html)
 
-### The text I typed disappears. Why? {#typed-text-gone}
-
-`.value=${...}` sets the field again at each render. Either write each letter to the store, with `` @input=${e => form.name = e.target.value} ``, or set only the start value and read the field on submit. For that, use `value=` on an input and `.defaultValue=` on a textarea. [More](./guides/web-components#form-fields)
-
-### Text typed for one item is saved into another. Why? {#wrong-item}
+### My edit box shows the text of the previous item, or saves it into the wrong one. Why? {#wrong-item}
 
 The same field now shows another item, and it kept what was typed. Give the element a `key`, in a list and also when one place shows first one item, then another:
 
@@ -86,49 +76,49 @@ Here the `key` only works in its own `` html`…` `` inside `${…}`, as above. 
 
 ### My input loses focus, or my rows get mixed up. Why? {#focus-lost}
 
-Give each row a key: `` html`<li key=${item.id}>...</li>` ``. Use an id, not the position. Keep a template in one place too: two templates that look the same are different ones, and changing between them makes new elements. With `jods/h`, make inputs in `build()`. [More](./guides/web-components#lists-and-inputs)
+Give each row a key: `` html`<li key=${item.id}>...</li>` ``. Use an id, not the position or the text. Keep a template in one place too: two templates that look the same are different ones, and changing between them makes new elements. With `jods/h`, make inputs in `build()`. [More](./guides/web-components#lists-and-inputs)
 
-### The page reloads when I click a button or send a form. Why? {#page-reloads}
+### A button in my form, such as Delete, sends the form or reloads the page. Why? {#page-reloads}
 
-A button in a form sends it. Put `@submit=${save}` on the form: then jods stops the reload, unless the form has `action` or `method`. A button that should not send needs `type="button"`.
+Every button in a form sends it. One that should not, such as Delete, needs `type="button"`. For the others, put `@submit=${save}` on the form: then jods stops the reload, unless the form has `action` or `method`.
 
-### Undo brings back the empty start values. Why? {#undo-empty}
+### After an undo or a change in another tab, my code changes the wrong item, or none. Why? {#same-objects}
 
-Loading saved data counted as a change. Call `persist(todos, "todos")` first and `history(todos)` after it.
+**Keep an id, not the object.** After an undo, lists and objects are new ones: a write to an object you took out before is lost. When another tab changes data, list items are matched by position. If it deletes the first item, the object you hold now shows the next one, and you would change the wrong item. Find it again each time: `todos.items.find(item => item.id === selectedId)`.
+
+### Does it run on a server, or in tests? I get "HTMLElement is not defined". {#not-defined-on-server}
+
+Stores do, components need a browser. **In tests,** set the globals of `linkedom` or `jsdom` before you import the component, with `await import()`: [example](./guides/web-components#testing). With Vitest, `environment: "jsdom"` is enough. **On a server,** stores, `jods/html` and `jods/persist/local` can be imported, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. `window` and `localStorage` do not exist there either: `jods/persist/local` checks for you, and the full `jods/persist` does not. [More](./state-persistence#server-side-rendering-ssr)
+
+### After server rendering, the store is empty in the browser, or React warns about hydration. Why? {#hydration-warning}
+
+The browser has its own copy of the store, and its first render must show the same as the server. In React Router and Remix, fill it with `rehydrateClient()`, before `hydrateRoot()` and again after each form. For data saved in the browser, use `usePersist`, without an `if (isLoading)` line. A date or a random number in the first render also gives the warning. [React Router](./react-router/index.md#hydration), [Remix](./remix/index.md#hydration), [saved data](./state-persistence#server-side-rendering-ssr)
 
 ## Start {#start}
 
-### How do I install it and write a first component? {#first-component}
+### How do I install it, with a bundler, from a CDN or with an import map? {#install}
 
-`npm install jods`, then follow the [quickstart](./tutorials/quickstart). It takes 5 to 10 minutes.
+With a bundler: `npm install jods`, then follow the [quickstart](./tutorials/quickstart). It takes 5 to 10 minutes.
 
-### Does it work without a bundler, from a CDN or with an import map? {#no-bundler}
-
-Yes. The published files are normal browser modules. Add an import map with `jods`, `jods/element` and each other part you use, and write your code in a `<script type="module">`. Copy the [HTML page that works](./tutorials/quickstart#no-build-html-note).
+Without one: the published files are normal browser modules. Add an import map with `jods`, `jods/element` and each other part you use, and write your code in a `<script type="module">`. Copy the [HTML page that works](./tutorials/quickstart#no-build-html-note).
 
 ### Which browsers and which Node version does it need? {#browsers}
 
 Chrome and Edge 93, Firefox 92, Safari 15.4, or later, and Node 18 or later. Import maps and `static styles` need newer browsers: Safari 16.4, and Firefox 108 or 101. [More](./intro)
 
-### Which parts are there, and which one do I need? {#which-part}
+### Which parts are there, and which one do I need, `jods/html` or `jods/h`? {#which-part}
 
-Start with `store`, and add `jods/element` with `jods/html` for components. `jods/persist/local` saves, `jods/history` undoes. You download only what you import. [One default for each job](./guides/performance-best-practices)
+Start with `store`, and add `jods/element` with `jods/html` for components. `jods/persist/local` saves, `jods/history` undoes. `jods/h` is only for when size matters more than comfort: [differences](./guides/web-components#when-to-use-which). You download only what you import. [One default for each job](./guides/performance-best-practices)
 
 ### Can I use it with React, Preact, Vue or Svelte? {#frameworks}
 
 Yes. React and Preact have a hook, `useJods(store)`. In Vue, Svelte and others, use a component made with jods as a normal HTML tag, or `onUpdate()`. [More](./guides/framework-integrations)
 
-### When should I not use jods? {#when-not}
+### How does it compare with Lit, Redux, Zustand, MobX or signals, and when should I not use it? {#compare}
 
-When many people edit the same text or list, use Yjs or Automerge. For one small widget, the browser alone is smaller and faster. jods is also young. [More](./about)
+You change a plain object, as in Valtio and MobX, without actions or copies. Components follow each store they read, and undo, saving and sync come with it. Lit, Zustand and Preact Signals are smaller. You can [use Lit and jods together](./guides/web-components-reference#lit). [Side by side](./comparison)
 
-### How does it compare with Lit? {#lit}
-
-The templates look alike. Lit is smaller, and you bring your own store for shared state. In jods, components follow each store they read, and undo, saving and sync come with it. You can also [use both together](./guides/web-components-reference#lit). [More](./comparison#closest)
-
-### How does it compare with Redux, Zustand, MobX, Valtio or signals? {#other-stores}
-
-In jods, you change a plain object, as in Valtio and MobX, without actions or copies. Zustand and Preact Signals are smaller and faster at plain changes. [Side by side](./comparison)
+**Not for:** many people who edit the same text or list (use Yjs or Automerge), or one small widget, where the browser alone is smaller and faster. jods is also young. [More](./about)
 
 ### How big and how fast is it? {#size-and-speed}
 
@@ -148,7 +138,7 @@ Connect the [MCP server](./tutorials/llm-portal#jods-mcp), or let it read `node_
 
 No copies. Change them directly: `cart.items.push(item)`, `cart.items[0].quantity++`, `delete cart.coupon`. In TypeScript, give an empty list its type, or `push()` is an error: `store({ items: [] as Item[] })`. [More](./guides/state-update-flow)
 
-### How do I get a total, a count or a filtered list? {#derived}
+### How do I get a total, a count, or a filtered or sorted list? {#derived}
 
 Use `computed()`. It is always up to date, and is worked out again only when something it reads has changed:
 
@@ -158,11 +148,9 @@ cart.total = computed(() =>
 );
 ```
 
+To sort, sort a copy: `[...cart.items].sort(...)`. `sort()` alone changes the store.
+
 In TypeScript, put it into the object you give to `store()`, with the type it returns: `total: computed((): number => ...)`.
-
-### When does the page change after a write? Do two writes make two renders? {#when-does-it-render}
-
-One render. The next line already sees the new value, and `computed()` values too. The page follows once, right after the current code has finished. To look at the page in your code, first `await Promise.resolve()`. `onUpdate()` is different: it runs at once, for each write. [More](./guides/state-update-flow)
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
@@ -172,9 +160,22 @@ One render. The next line already sees the new value, and `computed()` values to
 
 A component renders once anyway. For `onUpdate()` and undo, use `batch(board, () => { ... })` from `jods/batch`. The first argument is the store. [More](./batch)
 
-### Can I put dates, maps, sets or class instances into a store? {#dates-and-maps}
+### How do I set everything back to the start values with one button? {#reset}
 
-Yes, but a change inside them does not update the page, so [put in a new one](./api-reference#store). After saving, syncing or an undo, a date is a text, and a `Map` or `Set` is an empty object. Dates as text or numbers, lists and plain objects are safer. [More](./state-persistence#what-is-saved)
+Make the start values in a function, so each reset gets new ones:
+
+```js
+const start = () => ({ theme: "light", tags: [] });
+const options = store(start());
+
+const reset = () => Object.assign(options, start());
+```
+
+The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. For one undo step, put it into `batch()`.
+
+### After a reload, my date is text and my Map is empty. What can a store hold? {#dates-and-maps}
+
+Best are text, numbers, lists and plain objects. After saving, syncing or an undo, a date is a text, and a `Map` or `Set` is an empty object. So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](./api-reference#store). [More](./state-persistence#what-is-saved)
 
 ### How do I get a plain copy, to log or send? {#plain-copy}
 
@@ -184,13 +185,32 @@ Yes, but a change inside them does not update the page, so [put in a new one](./
 
 One per subject, each in its own file. Keep apart what lives differently: what people can undo, what is saved, and what belongs only to this tab. [More](./guides/complex-state-patterns)
 
-### How do I load data again when an id changes, and ignore an old answer? {#load-data}
+### How do I load data, show a spinner, and cancel when the user leaves or the id changes? {#load-data}
 
-Call the load function in `onUpdate()`, and stop the old request with an `AbortController` before you start a new one. Copy the [example](./guides/complex-state-patterns#load-data), with loading and error states.
+Start in `onconnect()`, and show something else until the data is there:
+
+```js
+class UserPage extends JodsElement {
+  async onconnect() {
+    const { signal } = this;
+    try {
+      const response = await fetch("/api/user", { signal });
+      page.user = await response.json();
+    } catch (error) {
+      if (!signal.aborted) page.error = error.message;
+    }
+  }
+  render() {
+    return page.user ? html`<b>${page.user.name}</b>` : html`<p>${page.error || "Loading…"}</p>`;
+  }
+}
+```
+
+`this.signal` stops the request when the element is removed. If an id can change, load in `onUpdate()` and stop the old request yourself, so an old answer cannot win: [example](./guides/complex-state-patterns#load-data).
 
 ### How do I test my state and my components? {#testing}
 
-State needs nothing special: make a new store in each test. Components run in Node with `linkedom` or `jsdom`, or in a real browser. [More](./guides/web-components#testing)
+State needs nothing special: make a new store in each test, and call `localStorage.clear()` if you save it. Components run in Node with `linkedom` or `jsdom`, whose globals must be there before the import, or in a real browser. After a click, wait before you look at the page, or you see [the old one](#when-does-it-render). [More](./guides/web-components#testing)
 
 ## Components {#components}
 
@@ -213,25 +233,34 @@ class CardView extends JodsElement {
 
 If other code sets the props, such as `view.card = card`, write `extends JodsElement<typeof CardView.props>`. [More](./guides/web-components-reference#static-props)
 
-### How does a component tell its parent that something happened? {#events}
+### How does a child tell its parent something, or change its data? My event never arrives. {#events}
 
-If both use the same store, change the store. Otherwise send an event with `dispatchEvent()` and listen with `@pick=${...}`. [Example](./guides/web-components#events)
+With data from a store, change it in the child. Pass the object, `.todo=${todo}`, and write `todo.done = true`: [everyone who shows it follows](./guides/web-components#props-or-state). Otherwise send an event:
 
-### May a child change the data of its parent? {#child-changes-data}
+```js
+class ColorPick extends JodsElement {
+  pick(color) {
+    this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true, composed: true }));
+  }
+  render() {
+    return html`<button @click=${() => this.pick("red")}>Red</button>`;
+  }
+}
+```
 
-Yes. Pass the object from the store, `.todo=${todo}`, and change it in the child: `todo.done = !todo.done`. Everyone who shows it follows. [More](./guides/web-components#props-or-state)
+The parent listens with `@pick=${e => theme.color = e.detail}`. Without `bubbles`, only a listener on the child itself hears it. Without `composed`, it does not leave a shadow root. [More](./guides/web-components#events)
 
 ### How do I give each element its own state? {#own-state}
 
 Make the store a field of the class: `state = store({ open: false })`, and read it with `render({ state })`. A store outside the class is shared by all elements.
 
-### Is it the page itself or a shadow root, and can I choose? {#shadow-root}
+### My CSS or Tailwind does nothing in a component. Is there a shadow root? {#shadow-root}
 
-The page itself. Your normal CSS works in the component, and `document.querySelector()` finds what is in it. For a shadow root, write `static shadow = true`. Then page CSS stays out, and `static styles` is for your own. Use it for widgets on other people's pages. [More](./guides/web-components#styling)
+Only if you wrote `static shadow = true`. Then the page's CSS stays out, and `static styles` is for your own: good for widgets on other people's pages. Without that line, the component is part of the page: your CSS and Tailwind work in it, and `document.querySelector()` finds what is in it. Tailwind also has to scan the files with your templates. [More](./guides/web-components#styling)
 
-### How do I show a list with add, remove and reorder? {#lists}
+### How do I show a list with add, remove and reorder, or a text when it is empty? {#lists}
 
-Use `.map()` with a key: `` ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)} ``. Then use `push()` and `splice()`, or assign a new list. [Full example](./guides/web-components#lists-and-inputs)
+Use `.map()` with a key: `` ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)} ``. For an empty list, write `` ${todos.items.length ? rows : "Nothing yet"} ``. To change it, use `push()` and `splice()`, or assign a new list. [Full example](./guides/web-components#lists-and-inputs)
 
 ### How do I reorder rows with drag and drop? {#drag-and-drop}
 
@@ -276,17 +305,48 @@ class NameField extends JodsElement {
 
 With `static shadow`, use `this.root.querySelector()`. For a field in a child component, use [`onrender()`](./guides/web-components#after-render) there, and only once: it runs after each render. The `autofocus` attribute is not enough: browsers ignore it when something on the page already has the focus.
 
-### Is it safe to show text that users typed? {#user-text}
+### How do I open a dialog or a modal? {#dialog}
 
-Yes. Text in a template never becomes HTML. Two places are yours to check: `.innerHTML=`, and links, because `href=${url}` also takes `javascript:...`. Accept only addresses that start with `https://`.
+Use the `<dialog>` of the browser. It handles focus and Escape, and stays open when the component renders again:
+
+```js
+class HelpButton extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => this.querySelector("dialog").showModal()}>Help</button>
+      <dialog>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+    `;
+  }
+}
+```
+
+To open it from other code, through a store, use [`onrender()`](./guides/web-components#after-render).
+
+### How do I switch between pages? Is there a router? {#pages}
+
+jods has no router. For a few pages, keep the address in a store. Links and the Back button then work:
+
+```js
+const nav = store({ page: location.hash });
+addEventListener("hashchange", () => nav.page = location.hash);
+
+class MyApp extends JodsElement {
+  render() {
+    return html`
+      <a href="#">Home</a> <a href="#cart">Cart</a>
+      ${nav.page === "#cart" ? html`<cart-page></cart-page>` : html`<home-page></home-page>`}
+    `;
+  }
+}
+```
+
+For addresses without `#`, or to load data for each page, use a router, such as [React Router](./react-router/index.md).
 
 ### How do I start and stop timers, requests and page events? {#timers}
 
-Start them in `onconnect()`, and pass `{ signal: this.signal }` to `fetch` and `addEventListener`. They stop when the element is removed. Clear a timer in `ondisconnect()`. [When each method runs](./guides/web-components-reference)
-
-### `jods/html`, `jods/h` or plain elements: which one? {#html-or-h}
-
-`jods/html`, unless the size matters more to you than the comfort. [Sizes and differences](./guides/web-components#when-to-use-which)
+Start them in `onconnect()`, and pass `{ signal: this.signal }` to `fetch` and `addEventListener`. They stop when the element is removed. For a timer, keep its number, `this.timer = setInterval(...)`, and call `clearInterval(this.timer)` in `ondisconnect()`. [When each method runs](./guides/web-components-reference)
 
 ### How do I use HTML that the server already made? {#server-html}
 
@@ -298,9 +358,9 @@ Look for copied objects and lists first, because everything that reads them rend
 
 ## Forms {#forms}
 
-### How do I build a form with a Save button? {#save-button}
+### How do I build a form with a Save button? What I type disappears, or a select jumps back. {#forms}
 
-Set the start values with `value=`, and read the fields on submit. What someone types stays, also when the form renders again:
+`.value=${...}` sets the field again at each render. For a form with a Save button, use `value=`, and read the fields on submit. Then typed text stays, also when another tab changes the item:
 
 ```js
 function save(event) {
@@ -314,55 +374,66 @@ html`<form @submit=${save}>
 </form>`;
 ```
 
-After `reset()`, the field shows later changes from the store again. It resets every field in the form, so save all of them first. On a `<textarea>`, use `.defaultValue=`, because it has no `value` attribute. [Also with a select](./guides/web-components#form-fields)
+`reset()` lets the fields follow the store again, so save all of them first. A textarea stays empty with `value=`, and `${…}` between its tags does not work: use `.defaultValue=${settings.note}`. For a select, use `?selected=` on its options. In a list, give each row a `key`.
 
-### How do I check a form and show errors? {#form-errors}
+Without a Save button, write each letter to the store: `` .value=${form.name} @input=${e => form.name = e.target.value} ``. [More](./guides/web-components#form-fields)
+
+### How do I check a form, show errors, and stop it from being sent twice? {#form-errors}
 
 Put the errors into a `computed()`, so they follow each letter. [By hand](./guides/complex-state-patterns), or [with Zod](./zod-integration).
 
-### How do I stop a form from being sent twice? {#sent-twice}
-
-Set `form.busy = true` before the request and `false` in `finally`, and write `` <button ?disabled=${form.busy}>Send</button> ``. The button is off before the next click arrives, and Enter does not send either. Your server should still check for doubles.
+Against sending twice, set `form.busy = true` before the request and `false` in `finally`, and write `` <button ?disabled=${form.busy}>Send</button> ``. Enter does not send then either. Your server should still check for doubles.
 
 ## Undo {#undo}
 
-### How do I add undo and redo? {#add-undo}
+### How do I add undo and redo? It takes back single letters, or empties my data. {#add-undo}
 
-`const boardHistory = history(board)` from `jods/history`. Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`. From 4.6 on, `const { undo, redo } = history(board)` works too. But read `canUndo` and `canRedo` from the history each time: a copy never changes. [Example](./time-travel-debugging#undo)
+```js
+import { history } from "jods/history";
 
-### How do I make fast typing one undo step? {#undo-typing}
+const boardHistory = history(board, { throttleMs: 300 });
+```
 
-`history(note, { throttleMs: 300 })`. Otherwise each letter is a step. The 300 ms count from the first letter, not from a pause, so longer typing makes a few steps. Call `noteHistory.flush()` when the field loses the focus. [More](./time-travel-debugging#steps)
+Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`, read from the history each time.
 
-### Is there a limit on undo steps, and do they survive a reload? {#undo-limit}
+- **Single letters:** `throttleMs` joins the changes of 300 ms, counted from the first one. Call `flush()` when the field loses the focus.
+- **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
+- **Several changes as one step:** [`batch()`](#batch).
 
-You can go back 49 steps: 50 states are kept, and one of them is the current one. For more, use `history(board, { maxEntries: 200 })`. After a reload the data is there if you save it, but the undo steps are gone.
+[Example](./time-travel-debugging#undo)
 
-### Is an undo saved too? Does a change from another tab become an undo step here? {#undo-and-tabs}
+### How far back does undo go, and does it also take back changes from other tabs or people? {#undo-limit}
 
-Yes to both. An undo is a change like any other, so `persist()` saves it and other tabs get it. A change from another tab or person becomes a step here. **So `undo()` takes back the last change to the store, also when someone else made it, and it is gone for everyone.** Keep apart what should not be undone together: put it into another store, with its own key.
+49 steps: 50 states are kept, with the current one. For more, use `history(board, { maxEntries: 200 })`. After a reload the steps are gone.
 
-### Do objects stay the same after an undo, or when another tab changes them? {#same-objects}
+An undo is saved and reaches other tabs like any change, and their changes are steps here. **So `undo()` takes back the last change to the store, also when someone else made it, and it is gone for everyone.** Put what should not be undone together into another store, with its own key.
 
-Not always, so **keep an id, not the object.** After an undo, lists and objects are new ones: a write to an object you took out before is lost. When another tab changes data, list items are matched by position. If it deletes the first item, the object you hold now shows the next one, and you would change the wrong item. Find it again each time: `todos.items.find(item => item.id === selectedId)`.
+### How do I look at past states, or see what changed, while debugging? {#debug-history}
 
-### How do I look at past states while debugging? {#debug-history}
-
-Load `history(cart)` only in development, and use `cartHistory.entries` and `cartHistory.travelTo(0)` in the console. [More](./time-travel-debugging#only-in-development)
+To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For past states, load `history(cart)` only in development, and use `cartHistory.entries` and `cartHistory.travelTo(0)` in the console. [More](./time-travel-debugging#only-in-development)
 
 ## Saving and tabs {#saving}
 
-### How do I keep data after a reload? {#keep-data}
+### How do I keep data after a reload, only until the tab is closed, or on my server? {#keep-data}
 
-`persist(settings, "app-settings")` from `jods/persist/local`, once, next to the store. It loads now and saves after each change. [All ways to save](./state-persistence#which-one)
+`persist(settings, "app-settings")`, once, next to the store. It loads now and saves after each change. The import says where:
 
-### `validate` says no to saved data. What happens to it, and to my start values? {#validate-says-no}
+- `jods/persist/local`: stays, and other open tabs follow
+- `jods/persist/session`: only until the tab is closed
+- `jods/persist/indexeddb`: for a lot of data. `await` it before you change the store
+- the full `jods/persist`: for [your server](./storage-adapters#web-api-storage-adapter) or encrypted data. It is called differently
 
-Your start values stay. The saved data stays too, until your app changes something. Then jods copies it to `<key>.backup`, and your values replace it. A backup that is already there is never overwritten. This is for `jods/persist/local`. [More](./state-persistence#validate-local)
+[Compare them](./state-persistence#which-one)
 
-### My data gets a new shape. What happens to data that is already saved? {#new-shape}
+### My data gets a new shape, or the saved data is wrong. What happens to it? {#new-shape}
 
-New top-level keys, and new keys in saved objects, get their start value. For other changes, raise `version` and turn the old data into the new shape in `migrate(old)`. With a new `version` and no `migrate`, saved data is dropped. [More](./state-persistence#lean-local-and-session-helpers)
+New keys get their start value. For other changes, raise `version` and turn the old data into the new shape in `migrate(old)`. With a new `version` and no `migrate`, saved data is dropped. [More](./state-persistence#lean-local-and-session-helpers)
+
+If `validate` says no, your start values stay, and so does the saved data, until your app changes something. Then `jods/persist/local` copies it to `<key>.backup` first. A backup that is already there is never overwritten. [More](./state-persistence#validate-local)
+
+### I deleted a setting, and after a reload it is back. Why? {#deleted-comes-back}
+
+Your start value still has it. When jods loads, a key that is missing in the saved data gets its start value. Set it to `null` instead of deleting it, or start with an empty object, such as `colors: {}`. The full `jods/persist` replaces nested objects as a whole, so there a nested key stays deleted. Items removed from a list never come back. [More](./state-persistence#merge)
 
 ### Storage is full or blocked: error or silence? {#storage-full}
 
@@ -372,47 +443,45 @@ Silence with `jods/persist/local`. The app keeps working, and the change stays o
 
 With `jods/persist/local`, both changes stay if they are in different top-level keys. In the same key, the last save wins for the whole key: if both add to `items` within about 100 ms, one of the two is lost. If one tab has saved before the other changes something, both stay. The full `jods/persist` does not merge: there the last save wins for everything. [More](./state-persistence#which-one)
 
-### Another tab changes something while I type in a form: is my text lost? {#typing-and-tabs}
-
-Not if you set the start value with `value=` and read the field on submit. Then your text stays, also when the other tab changes, moves or deletes other items, or the same one. Give each row a `key`. If the item itself is deleted, its row goes away with your text. With `.value=`, the text can be replaced at each render. [More](./guides/web-components#form-fields)
-
 ### How do I save only some fields, or keep secrets out? {#save-some}
 
 `persist(settings, "app-settings", { exclude: ["token"] })`, or `include`. Do not save passwords or tokens at all: every script on the page can read them. [Nested keys](./state-persistence#selective-persistence)
 
-### How do I save a lot of data, or on my server? {#save-elsewhere}
+### How do I save two stores in one storage entry? {#stores-together}
 
-For a lot of data, `await persist(notes, "notes")` from [`jods/persist/indexeddb`](./state-persistence#lean-indexeddb-helper). For a server, the full `jods/persist` with a [storage adapter](./storage-adapters#web-api-storage-adapter).
+With the full `jods/persist`: `persist(localStorage, [user, cart], { key: "my-app" })`. The stores must not have a top-level key in common. [More](./state-persistence#multiple-stores)
+
+With the small versions, such as `jods/persist/local`, give each store its own name. Under one name, their data gets mixed up or lost.
+
+### How do I save less often, for example while someone drags? {#save-less-often}
+
+Often you need nothing: jods saves when nothing has changed for 100 ms, so a steady drag is saved once, at the end. `debounceMs: 3000` waits longer.
+
+To save every three seconds while changes keep coming, use the full `jods/persist`: `persist(localStorage, board, { key: "board", throttleMs: 3000 })`. When the page is closed or hidden, a waiting change is saved at once. [More](./state-persistence#configuration-options)
 
 ### How do I delete saved data, for example at sign-out? {#delete-saved}
 
-First call the function that `persist()` returned, and then `clearPersisted(localStorage, "app-settings")` from `jods/persist`. In the other order, a waiting change is saved again. [More](./state-persistence#helper-functions)
+First call the function that `persist()` returned, and then `clearPersisted(localStorage, "app-settings")` from `jods/persist`. In the other order, a waiting change is saved again. The page still shows the data: set the store [back to its start values](#reset) between the two calls. [More](./state-persistence#helper-functions)
 
 ## Live data {#live}
 
-### How do I share a store between people, devices or tabs? {#share}
+### How do I share a store between people, devices or tabs, also without WebSockets? {#share}
 
-`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, `jods/persist/local` alone is enough. **Do not use both on one store:** with two open tabs, the last change can be lost. Together with `jods/sync`, save with the full `jods/persist`. [More](./sync/framework-integration)
+`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, `jods/persist/local` alone is enough. **Do not use both on one store:** with two open tabs, the last change can be lost. Together with `jods/sync`, save with the full `jods/persist`.
 
-### What may others see and change, and what if two people change the same thing? {#sync-rules}
+Server-Sent Events with `fetch`, Socket.io, workers and iframes work too: [examples](./sync/api-reference#transports). [More](./sync/framework-integration)
 
-List what is shared: `allowKeys: ["tasks"]`. Check what arrives with `validateSchema`, and check it on your server too. If two people change the same value or list at the same moment, **they can end up with different data.** Give each person their own key, or keep items by id in an object. [More](./sync/api-reference#guarantees)
+### With sync, what may others change, what if two people change the same thing, or the connection drops? {#sync-rules}
 
-### What happens when the connection drops? {#connection-drops}
+- **What others may change:** only `allowKeys: ["tasks"]`. Check what arrives with `validateSchema`, and on your server too.
+- **Two people at once:** if they change the same value or list, **they can end up with different data.** Give each person their own key, or keep items by id in an object.
+- **A break:** your changes wait until the socket opens again. A browser `WebSocket` does not reopen by itself, so use one that does. What others sent meanwhile does not come again, so load the current state.
 
-Changes wait, and are sent when the socket opens again. A browser `WebSocket` does not reopen by itself, so use one that does. What others sent in the meantime does not come again, so load the current state after a break. [More](./sync/api-reference#guarantees)
+[More](./sync/api-reference#guarantees)
 
-### How do I use something other than WebSockets? {#other-transports}
+### How do I show an AI answer or fast live data as it comes in, and let people stop it? {#streaming}
 
-Server-Sent Events with `fetch`, Socket.io, workers and iframes all work. [Examples](./sync/api-reference#transports)
-
-### How do I show an AI answer while it is still coming in, and let people stop it? {#streaming}
-
-`stream()` from `jods/stream` puts each part into the store. A Stop button must call the function it returned and also abort the `fetch`. [Example](./streaming)
-
-### Live data comes too fast. What now? {#too-fast}
-
-`throttleMs: 200` in `stream()` collects what arrives and applies it together. Nothing is dropped. [More](./streaming)
+`stream()` from `jods/stream` puts each part into the store. A Stop button must call the function it returned and also abort the `fetch`. If data comes too fast, `throttleMs: 200` collects it and applies it together. Nothing is dropped. [Example](./streaming)
 
 ## Languages, Remix and React Router {#more}
 
@@ -420,18 +489,12 @@ Server-Sent Events with `fetch`, Socket.io, workers and iframes all work. [Examp
 
 `jods/i18n`: keep the language and the texts in a store, and call `t("hello")` while rendering. It also formats dates, money and plurals. A missing text comes from the `fallback` language, or shows its key. [More](./i18n)
 
-### How do I use jods with loaders and actions? {#loaders}
+### How do I use jods with loaders, actions and forms in React Router or Remix? {#loaders}
 
-`defineStore()` from `jods/react-router` or `jods/remix` holds the start values, the loader and the form handlers. [React Router](./react-router/index.md), [Remix](./remix/index.md). Without loaders, `jods/react` is enough.
+`defineStore()` from `jods/react-router` or `jods/remix` holds the start values, the loader and the form handlers. [React Router](./react-router/index.md), [Remix](./remix/index.md).
+
+For form errors, return them from the handler, and read them on the page: [errors](./remix/common-patterns#-form-validation), [pending](./remix/common-patterns#-tracking-loadingsubmission-state), [show the result early](./remix/common-patterns#-optimistic-ui-updates). Without loaders, `jods/react` is enough.
 
 ### How do I keep the data of different users apart on the server? {#users-apart}
 
 A store in a module on a server is shared by all visitors. Use `defineStore()`, which makes a new one for each request, and save in a database. Everything in such a store goes to the browser, so leave secrets out. [More](./guides/framework-integrations#on-a-server)
-
-### Why is the store empty in the browser after server rendering? {#empty-after-ssr}
-
-The browser has its own copy. Fill it with `rehydrateClient()`, once before the page starts and again after each form. [React Router](./react-router/index.md#hydration), [Remix](./remix/index.md#hydration)
-
-### How do I handle form errors and pending states with Remix? {#remix-forms}
-
-Return the errors from the handler, and read them on the page. [Errors](./remix/common-patterns#-form-validation), [pending](./remix/common-patterns#-tracking-loadingsubmission-state), [show the result early](./remix/common-patterns#-optimistic-ui-updates)

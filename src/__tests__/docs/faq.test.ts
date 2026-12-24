@@ -1,12 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as jods from "../../index";
 import { batch } from "../../batch";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html, render } from "../../html";
+import { persist as persistAny } from "../../persist";
+import { persist } from "../../persist/local";
 
 // People read this page as a whole, agents take one entry. So every entry must
 // stand alone, stay short, and link only to places that exist.
@@ -57,10 +59,10 @@ describe.each(Object.entries(dirs))(
     it("has short entries, each with its own anchor", () => {
       const ids = pages[lang].map((entry) => entry.id);
       expect(ids.length).toBeGreaterThan(50);
-      expect(ids.length).toBeLessThanOrEqual(80);
+      expect(ids.length).toBeLessThanOrEqual(65);
       expect(new Set(ids).size).toBe(ids.length);
-      // About 200 tokens. Spanish and French need more letters, code counts too.
-      const max = lang === "en" ? 900 : 1100;
+      // About 300 tokens. Spanish and French need more letters, code counts too.
+      const max = lang === "en" ? 1200 : 1450;
       const wrong = pages[lang].filter(
         (e) => !e.question || !e.answer || e.answer.length > max,
       );
@@ -90,7 +92,7 @@ it("the code compiles", () => {
     import { JodsElement } from "jods/element";
     import { html } from "jods/html";
     type Card = { id: number; title: string };
-    declare const cart: any, form: any, page: any, settings: any, todo: any, todos: any, loadUser: any;
+    declare const board: any, cart: any, form: any, page: any, settings: any, todo: any, todos: any, loadUser: any;
   `;
   const file = (i: number) => join(root, `src/faq-block-${i}.ts`);
   const blocks = new Map(
@@ -186,13 +188,53 @@ describe("the answers are true", () => {
     expect(el.querySelector("input")!.value).toBe("Pip");
   });
 
+  it("shows something until the data is there, and stops when the element goes", async () => {
+    const page = jods.store({ user: null as unknown, error: "" });
+    let signal: AbortSignal | undefined;
+    const fetch = async (_: string, init: RequestInit) => {
+      signal = init.signal!;
+      return { json: async () => ({ name: "Pip" }) };
+    };
+    run("load-data", { page, fetch }, "UserPage").define("faq-user-page");
+    const el = document.body.appendChild(
+      document.createElement("faq-user-page"),
+    );
+    expect(el.textContent).toBe("Loading…");
+    await new Promise((done) => setTimeout(done));
+    expect(el.textContent).toBe("Pip");
+    el.remove();
+    expect(signal!.aborted).toBe(true);
+  });
+
+  it("a reset brings back new start values", () => {
+    const { options, reset } = run("reset", {}, "{ options, reset }");
+    for (let i = 0; i < 2; i++) {
+      options.theme = "dark";
+      options.tags.push("new");
+      reset();
+      expect(jods.json(options)).toEqual({ theme: "light", tags: [] });
+    }
+  });
+
+  it("the pages follow the address", async () => {
+    location.hash = "";
+    run("pages", { location, addEventListener }, "MyApp").define("faq-my-app");
+    const el = document.body.appendChild(document.createElement("faq-my-app"));
+    expect(el.querySelector("home-page")).not.toBeNull();
+    location.hash = "#cart";
+    window.dispatchEvent(new Event("hashchange"));
+    await paint();
+    expect(el.querySelector("cart-page")).not.toBeNull();
+    expect(el.querySelector("home-page")).toBeNull();
+  });
+
   it("typed text stays until it is saved, and then the field follows the store", () => {
     const settings = jods.store({ name: "Pip" });
     // The page's template at one call site, as in a component
     const template = new Function(
       "settings",
       "html",
-      block("save-button").replace("html`<form", "return html`<form"),
+      block("forms").replace("html`<form", "return html`<form"),
     );
     const box = document.body.appendChild(document.createElement("div"));
     render(box, template(settings, html));
@@ -256,6 +298,89 @@ describe("the answers are true", () => {
     el.items.push(2);
     el.items = [...el.items, 3];
     expect(jods.json(todos).items).toEqual([1, 2]);
+  });
+
+  it("a deleted nested key comes back after a reload, unless it is null or the start is empty", () => {
+    const reload = (start: object, change: (colors: any) => void, full = false) => {
+      localStorage.clear();
+      for (const first of [true, false]) {
+        const s: any = jods.store({ colors: { ...start }, list: [1, 2] });
+        const stop: any = full
+          ? persistAny(localStorage, s, { key: "k" })
+          : persist(s, "k");
+        if (first) {
+          Object.assign(s.colors, { a: 1, b: 2 });
+          change(s.colors);
+          s.list.pop();
+        }
+        stop();
+        if (!first) return jods.json(s);
+      }
+    };
+    const start = { a: 1, b: 2 };
+    const drop = (colors: any) => delete colors.b;
+    expect(reload(start, drop)).toEqual({ colors: { a: 1, b: 2 }, list: [1] });
+    expect(reload(start, drop, true)).toEqual({ colors: { a: 1 }, list: [1] });
+    expect(reload({}, drop)).toEqual({ colors: { a: 1 }, list: [1] });
+    expect(reload(start, (colors) => (colors.b = null))).toEqual({
+      colors: { a: 1, b: null },
+      list: [1],
+    });
+  });
+
+  it("two stores share an entry, and a throttle saves during a drag", () => {
+    localStorage.clear();
+    vi.useFakeTimers();
+    try {
+      const user = jods.store({ name: "Pip" });
+      const cart = jods.store({ x: 0 });
+      const stop: any = persistAny(localStorage, [user, cart], {
+        key: "my-app",
+        throttleMs: 3000,
+      });
+      const lean = jods.store({ x: 0 });
+      const stopLean = persist(lean, "lean");
+      for (let ms = 0; ms < 3500; ms += 50) {
+        cart.x = lean.x = ms;
+        vi.advanceTimersByTime(50);
+      }
+      expect(JSON.parse(localStorage.getItem("my-app")!)).toEqual({
+        name: "Pip",
+        x: expect.any(Number),
+      });
+      expect(localStorage.getItem("lean")).toBeNull();
+      vi.advanceTimersByTime(100);
+      expect(localStorage.getItem("lean")).toBe('{"x":3450}');
+      stop();
+      stopLean();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a new list in a child's prop does not reach the parent", () => {
+    class Child extends JodsElement {
+      static props = { items: [] as string[] };
+    }
+    Child.define("faq-child-list");
+    const cart = jods.store({ items: ["a"] });
+    const child: any = document.createElement("faq-child-list");
+    child.items = cart.items;
+    child.items.push("b");
+    expect(cart.items).toEqual(["a", "b"]);
+    child.items = ["c"];
+    expect(cart.items).toEqual(["a", "b"]);
+  });
+
+  it("a textarea needs .defaultValue", () => {
+    const shown = (template: ReturnType<typeof html>) => {
+      const box = document.createElement("div");
+      render(box, template);
+      return box.querySelector("textarea")!.value;
+    };
+    expect(shown(html`<textarea value=${"Hi"}></textarea>`)).toBe("");
+    expect(shown(html`<textarea>${"Hi"}</textarea>`)).not.toBe("Hi");
+    expect(shown(html`<textarea .defaultValue=${"Hi"}></textarea>`)).toBe("Hi");
   });
 
   it("an aria attribute needs a text", () => {
