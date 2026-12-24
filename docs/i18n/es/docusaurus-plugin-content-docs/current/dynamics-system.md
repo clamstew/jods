@@ -15,6 +15,10 @@ Una hoja de cálculo funciona igual. Escribes un número en una celda, y los tot
 **1. Hechos.** Lo que sabes, en un objeto normal:
 
 ```js
+import { store, computed, onUpdate } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 const stash = store({ acorns: 0, goal: 10 });
 ```
 

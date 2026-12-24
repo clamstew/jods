@@ -15,6 +15,10 @@ A spreadsheet works the same way. You type a number in one cell, and the totals 
 **1. Facts.** What you know, in a plain object:
 
 ```js
+import { store, computed, onUpdate } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 const stash = store({ acorns: 0, goal: 10 });
 ```
 

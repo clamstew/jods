@@ -17,7 +17,9 @@ class AcornStash extends JodsElement {
   render() {
     return html`
       <p>${stash.acorns.length} of ${stash.goal}</p>
-      <button @click=${() => stash.acorns.push("oak")}>Add an acorn</button>
+      <button @click=${() => stash.acorns.push("oak")}>
+        Add an acorn
+      </button>
     `;
   }
 }
@@ -62,7 +64,11 @@ import { useJods } from "jods/react"; // or "jods/preact"
 
 function AcornStash() {
   const { missing } = useJods(stash);
-  return <button onClick={() => stash.acorns.push("oak")}>{missing} to go</button>;
+  return (
+    <button onClick={() => stash.acorns.push("oak")}>
+      {missing} to go
+    </button>
+  );
 }
 ```
 
@@ -75,7 +81,7 @@ import { json, onUpdate } from "jods";
 import { history } from "jods/history";
 import { persist } from "jods/persist/local";
 
-onUpdate(stash, () => console.log(stash.missing)); // runs now, and when it changes
+onUpdate(stash, () => console.log(stash.missing)); // now, and on change
 json(stash); // { acorns: ["oak"], goal: 3, missing: 2 }
 
 persist(stash, "stash"); // still there after a reload
@@ -101,7 +107,6 @@ El núcleo no tiene dependencias. Consulta los [tamaños exactos](./bundle-size)
 ## Siguiente paso
 
 - [⚡ Inicio rápido: un contador de bellotas](./tutorials/quickstart) (5-10 minutos)
-- [🌀 La idea de jods](./dynamics-system), en un ejemplo
 - [🌀 La idea de jods](./dynamics-system), en un ejemplo
 - [🧩 Organiza tu estado](./guides/complex-state-patterns) cuando la aplicación crezca
 - [⚡ Qué herramienta usar](./guides/performance-best-practices), en una página

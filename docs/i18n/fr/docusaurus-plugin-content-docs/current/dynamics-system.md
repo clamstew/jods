@@ -15,6 +15,10 @@ Un tableur fonctionne de la même façon. Vous tapez un nombre dans une cellule,
 **1. Les faits.** Ce que vous savez, dans un objet ordinaire :
 
 ```js
+import { store, computed, onUpdate } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 const stash = store({ acorns: 0, goal: 10 });
 ```
 
