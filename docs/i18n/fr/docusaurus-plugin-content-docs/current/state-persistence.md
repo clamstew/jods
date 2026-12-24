@@ -39,7 +39,7 @@ counter.count = 5; // planifie une sauvegarde : pas d'appel persist manuel
 cleanup(); // se désabonner et arrêter la sauvegarde
 ```
 
-Avec `localStorage` et `sessionStorage`, la dernière écriture est aussi enregistrée à la fermeture de la page. Les autres stockages peuvent ne pas finir à temps.
+Avec `localStorage` et `sessionStorage`, la dernière écriture est aussi enregistrée à la fermeture de la page. Le `jods/persist` complet enregistre aussi quand la page est masquée, car un téléphone peut arrêter une page masquée sans la fermer. `jods/persist/indexeddb` commence sa dernière sauvegarde à la fermeture de la page. Les autres stockages peuvent ne pas finir à temps.
 
 Les valeurs sont enregistrées en JSON. Une `Date` revient sous forme de chaîne ISO, `NaN` devient `null`, et une `Map` ou un `Set` devient `{}`. Une clé supprimée ou `undefined` n'est pas enregistrée : après un rechargement, elle retrouve sa valeur initiale. Utilisez `null` pour « rien ».
 

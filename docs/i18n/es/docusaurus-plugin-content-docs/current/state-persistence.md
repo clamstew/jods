@@ -39,7 +39,7 @@ counter.count = 5; // programa un guardado: sin llamada manual a persist
 cleanup(); // cancelar la suscripción y dejar de guardar
 ```
 
-Con `localStorage` y `sessionStorage`, la última escritura también se guarda al cerrar la página. Otros almacenamientos pueden no terminar a tiempo.
+Con `localStorage` y `sessionStorage`, la última escritura también se guarda al cerrar la página. El `jods/persist` completo también guarda cuando la página se oculta, porque un teléfono puede terminar una página oculta sin cerrarla. `jods/persist/indexeddb` empieza su último guardado al cerrar la página. Otros almacenamientos pueden no terminar a tiempo.
 
 Los valores se guardan como JSON. Un `Date` vuelve como cadena ISO, `NaN` como `null`, y un `Map` o `Set` como `{}`. Una clave borrada o `undefined` no se guarda, así que tras recargar vuelve a tener su valor inicial. Usa `null` para «nada».
 

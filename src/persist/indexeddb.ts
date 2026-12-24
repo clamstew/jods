@@ -126,14 +126,17 @@ export async function persist<T extends object>(
           if (bad(k) || drop(k)) delete snap[k];
         }
         if (ver !== undefined) snap.version = ver;
-        const d = await ready(); // d: connection for this save
+        // d: connection for this save. No await when it is open: the page may be closing.
+        const d = db || (await ready());
         const t = d.transaction(sn, "readwrite").objectStore(sn); // t: write transaction
         if (lost) {
           const bak = key + ".backup"; // bak: backup key, never overwritten
           const old = await done(t.get(key)); // old: value about to be replaced
           if (old && !(await done(t.get(bak)))) await done(t.put(old, bak));
         }
-        await done(t.put(JSON.stringify(snap), key));
+        const r = t.put(JSON.stringify(snap), key); // r: write request
+        t.transaction.commit?.(); // a closing page drops writes not committed yet
+        await done(r);
         lost = false;
       } catch {
         /* quota / transaction / serialization errors */
@@ -142,6 +145,16 @@ export async function persist<T extends object>(
 
   let timer: ReturnType<typeof setTimeout> | 0 = 0; // timer: pending debounce handle
   const ms = o.debounceMs ?? 100; // ms: save delay
+  const g: any = globalThis;
+  // flush: save a waiting write now
+  const flush = (): void => {
+    clearTimeout(timer);
+    g.removeEventListener?.("pagehide", flush);
+    if (timer) {
+      timer = 0;
+      save();
+    }
+  };
   // unsub: store unsubscribe
   const unsub = (
     store as T & {
@@ -156,11 +169,10 @@ export async function persist<T extends object>(
         save();
         return;
       }
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = 0;
-        save();
-      }, ms);
+      clearTimeout(timer);
+      timer = setTimeout(flush, ms);
+      // The page may close before the timer fires
+      g.addEventListener?.("pagehide", flush);
     },
     { skipInitialCall: true }
   );
@@ -176,11 +188,8 @@ export async function persist<T extends object>(
 
   return () => {
     unsub();
-    if (timer) {
-      clearTimeout(timer);
-      timer = 0;
-      save().then(close, close);
-    } else if (pending) pending.then(close, close);
+    flush();
+    if (pending) pending.then(close, close);
     else close();
   };
 }

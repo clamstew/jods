@@ -357,9 +357,16 @@ export function createDebouncedSave<T>(
       : { ...state, version: options.version };
   };
 
+  // The page may close before the timer fires. A phone can also end a page it
+  // has hidden without `pagehide`, so save when it is hidden too.
+  const onLeave = (call: "addEventListener" | "removeEventListener"): void => {
+    globalThis[call]?.("pagehide", flush);
+    globalThis[call]?.("visibilitychange", flush);
+  };
+
   const flush = (): void => {
     clearTimeout(saveTimer);
-    globalThis.removeEventListener?.("pagehide", flush);
+    onLeave("removeEventListener");
     if (pendingState === null) return;
 
     const state = pendingState;
@@ -376,8 +383,7 @@ export function createDebouncedSave<T>(
 
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, debounceMs);
-    // The page may close before the timer fires
-    globalThis.addEventListener?.("pagehide", flush);
+    onLeave("addEventListener");
   };
 
   return Object.assign(schedule, { flush });

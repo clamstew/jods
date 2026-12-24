@@ -39,7 +39,7 @@ counter.count = 5; // schedules a save - no manual persist call
 cleanup(); // unsubscribe and stop saving
 ```
 
-With `localStorage` and `sessionStorage`, the last write is also saved when the page closes. Other storage may not finish in time.
+With `localStorage` and `sessionStorage`, the last write is also saved when the page closes. Full `jods/persist` also saves when the page is hidden, because a phone can end a hidden page without closing it. `jods/persist/indexeddb` starts its last save when the page closes. Other storage may not finish in time.
 
 Values are saved as JSON. A `Date` comes back as an ISO string, `NaN` as `null`, and a `Map` or `Set` as `{}`. A key that is deleted or `undefined` is not saved, so after a reload it has its default again. Use `null` for "nothing".
 
