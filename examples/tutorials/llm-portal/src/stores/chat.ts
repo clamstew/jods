@@ -27,7 +27,10 @@ export const chat = store({
   nextId: 1,
 });
 
-persist(localStorage, chat, { key: "jods-llm-portal" });
+persist(localStorage, chat, {
+  key: "jods-llm-portal",
+  denyList: ["generating"],
+});
 
 export const activeThread = computed(
   () => chat.threads.find((thread) => thread.id === chat.activeThreadId) ?? null

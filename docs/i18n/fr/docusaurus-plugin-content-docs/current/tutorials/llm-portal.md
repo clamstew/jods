@@ -114,7 +114,10 @@ export const chat = store({
   nextId: 1,
 });
 
-persist(localStorage, chat, { key: "jods-llm-portal" });
+persist(localStorage, chat, {
+  key: "jods-llm-portal",
+  denyList: ["generating"],
+});
 
 export const activeThread = computed(
   () => chat.threads.find((thread) => thread.id === chat.activeThreadId) ?? null
@@ -221,7 +224,7 @@ export async function sendPrompt(prompt: string) {
 
 Les données de liste vivent dans le store de domaine. Les lignes enfants reçoivent plus tard des props d'affichage plaines.
 
-**Point de contrôle :** ce module passe le type-check. La persistance est déjà câblée via `persist(localStorage, chat)`.
+**Point de contrôle :** ce module passe le type-check. La persistance est déjà câblée via `persist(localStorage, chat)`. `denyList` laisse `generating` hors des données enregistrées : recharger la page au milieu d'une réponse ne laisse donc pas l'application en attente pour toujours.
 
 **Pour aller plus loin :** [Référence de l'API](../api-reference), [Motifs d'état complexes](../guides/complex-state-patterns), [Persistance d'état](../state-persistence)
 
@@ -471,7 +474,6 @@ class ChatComposer extends JodsElement {
     if (this.textarea.value !== chat.draft) {
       this.textarea.value = chat.draft;
     }
-    this.textarea.disabled = chat.generating;
     this.sendBtn.disabled = chat.generating || !chat.draft.trim();
     this.sendBtn.textContent = chat.generating ? "Thinking..." : "Send";
   }
@@ -671,7 +673,7 @@ import "./components/chat-app";
 
 ## 6. Pourquoi `jods/list` compte ici
 
-`reconcileList(parent, items, keyOf, render)` réutilise les nœuds de ligne lors d'une insertion, d'un réordonnancement et d'une suppression. Cela conserve le focus du compositeur et l'identité DOM des messages pendant que les tokens streament dans la bulle d'assistant active.
+`reconcileList(parent, items, keyOf, render)` réutilise les nœuds de ligne lors d'une insertion, d'un réordonnancement et d'une suppression. Cela conserve l'identité DOM des messages (et ce qui a le focus dans une ligne) pendant que les tokens streament dans la bulle d'assistant active.
 
 Sans réconciliation avec clé, une reconstruction complète peut voler le focus et remonter chaque bulle à chaque chunk.
 
@@ -700,7 +702,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 
 Ce portail commence par `jods/h` pour que la coquille reste petite. Les trois chemins fonctionnent ; choisissez selon le compromis :
 
-1. `jods/h` - défaut ici (plus petite aide de markup). `render()` peut renvoyer un nouvel arbre `h(...)`. Gardez le DOM retenu dans `build(root)` lorsque le focus ou l'identité du nœud doit survivre à un rendu.
+1. `jods/h` - utilisé ici (la plus petite aide de markup). Créez les éléments une fois dans `build(root)` et modifiez-les dans `render()`, comme tous les composants de ce tutoriel. `render()` peut aussi renvoyer un nouvel arbre `h(...)`, mais les éléments du composant sont alors remplacés à chaque mise à jour : un input ou un bouton perd le focus, et le texte saisi est perdu. Ne renvoyez un arbre que si le composant n'a rien à conserver.
 2. `jods/html` - templates étiquetés style Lit familiers lorsque vous préférez le HTML dans `render()`
 3. `jods/element` brut - liaisons DOM manuelles, sans aide de markup
 
@@ -711,7 +713,7 @@ Le démarrage rapide, le guide Web Components et le README commencent par `jods/
 Petite comparaison `message-bubble` :
 
 ```ts
-// jods/h (default in this tutorial)
+// jods/h: a returned tree is replaced on every update
 render() {
   return h(
     "article",
@@ -756,7 +758,7 @@ Règles à fort signal. Sûres à citer dans `llms.txt` / `llms-full.txt`.
 
 - Placez l'état partagé dans `src/stores/`. Placez chaque classe `JodsElement` dans son propre fichier sous `src/components/`.
 - Lisez les stores jods dans `render()`. `JodsElement` suit automatiquement ces lectures et repeint au changement. Les `store = myStore` / `stores` explicites restent pris en charge.
-- `render()` peut renvoyer `h(...)` ou un `Node[]`. `undefined` conserve un rendu impératif. Gardez les inputs focalisés dans `build(root)` ou utilisez `jods/html`.
+- Avec `jods/h`, créez les éléments dans `build(root)` et modifiez-les dans `render()`, qui ne renvoie rien. Si `render()` renvoie `h(...)` ou un `Node[]`, le contenu du composant est remplacé à chaque mise à jour, et les inputs et boutons perdent le focus. Pour renvoyer du markup depuis `render()`, utilisez `jods/html` : il ne change que ce qui diffère.
 - Construisez le DOM une fois dans `build(root)`. Mettez à jour dans `render()`.
 - Préférez `MyEl.define(tag)` après le corps de la classe. Notes complètes sur l'ordre de définition : [Idiomes partagés](../guides/web-components-reference#shared-idioms).
 - Ce tutoriel préfère `jods/h`. Utilisez `jods/html` lorsque vous voulez du HTML étiqueté. `jods/element` brut convient pour les petits nœuds. Tailles : [Quand utiliser quoi](../guides/web-components#when-to-use-which).
