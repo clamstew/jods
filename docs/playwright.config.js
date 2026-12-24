@@ -23,8 +23,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm start",
+    // The built site, because "pnpm start" serves only one language.
+    command: "pnpm build && pnpm serve --port 3000 --no-open",
     port: 3000,
+    timeout: 300000,
     reuseExistingServer: !process.env.CI,
   },
 });
