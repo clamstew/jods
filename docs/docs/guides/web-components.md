@@ -96,7 +96,7 @@ class UserCard extends JodsElement<typeof UserCard.props> {
 }
 ```
 
-Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. To change a list you received, assign a new one: `this.items = [...this.items, x]`.
+Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. Change a list from a store directly: `this.items.push(x)`. If you assign a new one, `this.items = [...]`, the store does not get it.
 
 ### Do props go into state? {#props-or-state}
 
@@ -262,8 +262,8 @@ const state = store({ open: false });
 class HelpDialog extends JodsElement {
   render() {
     return html`
-      <dialog @close=${e => state.open = e.target.open}>
-        <form method="dialog"><button>Close</button></form>
+      <dialog @cancel=${() => state.open = false}>
+        <button @click=${() => state.open = false}>Close</button>
       </dialog>
     `;
   }
