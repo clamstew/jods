@@ -28,3 +28,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [20](20-getstate-subscribe-in-one-object-per-store.patch) | `getState`, `subscribe`, … in one object per store | +2 | larger | `07cdac248` |
 | [21](21-html-results-of-functions-in-one-path.patch) | html(): results of functions in one path | 0 | no gain | `07cdac248` |
 | [22](22-html-one-node-field-per-part.patch) | html: one node field per part | -8 | -3 on the later code | `07cdac248` |
+| [23](23-html-one-place-that-adds-attribute-text.patch) | html: one place that adds attribute text | -1 | not worth the change | `07cdac248` |
