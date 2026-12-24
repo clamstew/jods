@@ -31,7 +31,7 @@ stash.missing = computed(() => stash.goal - stash.acorns.length);
 stash.missing; // 2
 ```
 
-Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé.
+Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé. En TypeScript, mettez-le dans le store dès le départ, avec un type de retour : `missing: computed((): number => ...)`. Un getter ordinaire (`get missing()`) ne se met pas à jour.
 
 ## L'afficher
 

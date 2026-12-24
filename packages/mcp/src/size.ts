@@ -39,10 +39,10 @@ export const SIZE_LIMIT_REFERENCE = {
     "jods/react": { bytes: 10201, formatted: formatBytes(10201) },
     "jods/preact": { bytes: 9924, formatted: formatBytes(9924) },
     "jods/react-router": { bytes: 12947, formatted: formatBytes(12947) },
-    "jods/remix": { bytes: 12925, formatted: formatBytes(12925) },
+    "jods/remix": { bytes: 12920, formatted: formatBytes(12920) },
     "jods/zod": { bytes: 100, formatted: formatBytes(100) },
     "jods/h": { bytes: 398, formatted: formatBytes(398) },
-    "jods/html": { bytes: 3100, formatted: formatBytes(3100) },
+    "jods/html": { bytes: 3098, formatted: formatBytes(3098) },
     "jods/list": { bytes: 554, formatted: formatBytes(554) },
     "jods/batch": { bytes: 1729, formatted: formatBytes(1729) },
     "jods/i18n": { bytes: 624, formatted: formatBytes(624) },
@@ -50,7 +50,7 @@ export const SIZE_LIMIT_REFERENCE = {
 } as const;
 
 const UNBUNDLED_NOTE =
-  "totalBytes is zlib.gzipSync of each published dist file, including local ESM chunks. These are unbundled chunk estimates: files are not minified into one production import, and gzip is applied per file. size-limit tree-shakes and minifies, so `{ store }` is 4.95 kB and the full main entry is 6.70 kB. The unbundled jods main entry is larger (about 11.57 kB) because unused exports and separate chunks remain. Use sizeLimit for production bundle comparisons.";
+  "totalBytes is zlib.gzipSync of each published dist file, including local ESM chunks. These are unbundled chunk estimates: files are not minified into one production import, and gzip is applied per file. size-limit tree-shakes and minifies, so `{ store }` is 4.95 kB and the full main entry is 6.70 kB. The unbundled jods main entry is larger (about 12.00 kB) because unused exports and separate chunks remain. Use sizeLimit for production bundle comparisons.";
 
 function collectLocalFiles(entry: string, seen = new Set<string>()): string[] {
   const abs = normalize(entry);

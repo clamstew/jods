@@ -21,8 +21,6 @@ export type PatternRole =
 
 export type PatternEnvironment = "browser" | "node" | "web-components";
 
-const H_ROLES = new Set<PatternRole>(["chrome", "layout", "hot-path", "list"]);
-const HTML_ROLES = new Set<PatternRole>(["form", "modal", "inspector"]);
 const ELEMENT_ROLES = new Set<PatternRole>(["leaf", "canvas", "svg"]);
 
 function inferRole(snippet: string, role?: PatternRole): PatternRole | undefined {
@@ -40,14 +38,9 @@ function inferRole(snippet: string, role?: PatternRole): PatternRole | undefined
 function pickHelper(
   role: PatternRole | undefined,
   environment: PatternEnvironment
-): "jods/h" | "jods/html" | "jods/element" | "jods" {
+): "jods/html" | "jods/element" | "jods" {
   if (environment === "node" || role === "state-only") return "jods";
-  if (role && HTML_ROLES.has(role)) return "jods/html";
-  if (role && ELEMENT_ROLES.has(role)) return "jods/element";
-  if (role && H_ROLES.has(role)) return "jods/h";
-  return environment === "web-components" || environment === "browser"
-    ? "jods/h"
-    : "jods";
+  return role && ELEMENT_ROLES.has(role) ? "jods/element" : "jods/html";
 }
 
 export function recommendJodsPattern(input: {
@@ -65,11 +58,7 @@ export function recommendJodsPattern(input: {
       ? ["jods"]
       : helper === "jods/element"
         ? ["jods", "jods/element"]
-        : helper === "jods/html"
-          ? ["jods", "jods/element", "jods/html"]
-          : role === "list"
-            ? ["jods", "jods/element", "jods/h", "jods/list"]
-            : ["jods", "jods/element", "jods/h"];
+        : ["jods", "jods/element", "jods/html"];
 
   const sizes = estimateBundleSize({
     subpaths,
@@ -84,31 +73,20 @@ export function recommendJodsPattern(input: {
             'import { store } from "jods";',
             'import { JodsElement } from "jods/element";',
           ]
-        : helper === "jods/html"
-          ? [
-              'import { store } from "jods";',
-              'import { JodsElement } from "jods/element";',
-              'import { html } from "jods/html";',
-            ]
-          : [
-              'import { store } from "jods";',
-              'import { JodsElement } from "jods/element";',
-              'import { h } from "jods/h";',
-              ...(role === "list"
-                ? ['import { reconcileList } from "jods/list";']
-                : []),
-            ];
+        : [
+            'import { store } from "jods";',
+            'import { JodsElement } from "jods/element";',
+            'import { html } from "jods/html";',
+          ];
 
   const reason =
     helper === "jods"
       ? "State-only or Node usage needs the core store. Skip Web Component helpers."
-      : helper === "jods/html"
-        ? "This role needs declarative markup and stable DOM focus across re-renders."
-        : helper === "jods/element"
-          ? "Tiny leaf or direct DOM/canvas/SVG work does not need a templating helper."
-          : role === "list"
-            ? "Use jods/h for retained rows and pair it with jods/list for large keyed lists."
-            : "jods/h is the default agent choice for chrome, layout, and retained hot paths.";
+      : helper === "jods/element"
+        ? "Tiny leaf or direct DOM/canvas/SVG work does not need a templating helper."
+        : role === "list"
+          ? "jods/html changes only the rows that differ. Put key=${id} on each row when rows move or hold inputs."
+          : "jods/html is the default: normal HTML, and elements keep their focus when it renders again. Choose jods/h only when size matters more.";
 
   return {
     environment,

@@ -42,17 +42,21 @@ Thin Web Components (`jods/element` plus optional markup helpers) sit on the sam
 ```js
 import { store, computed, json, onUpdate } from "jods";
 
-const user = store({ firstName: "Pip", lastName: "Hazel", mood: "curious" });
-user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
+const user = store({
+  firstName: "Pip",
+  lastName: "Hazel",
+  fullName: computed(() => `${user.firstName} ${user.lastName}`),
+});
 
 onUpdate(user, (next) => {
   console.log(json(next));
 });
 
-user.firstName = "Pip Hazel";
-user.mood = "sneaky";
-// -> { firstName: "Pip Hazel", lastName: "Hazel", mood: "sneaky", fullName: "Pip Hazel Hazel" }
+user.firstName = "Dewey";
+// -> { firstName: "Dewey", lastName: "Hazel", fullName: "Dewey Hazel" }
 ```
+
+In TypeScript, give the function a return type: `computed((): string => ...)`.
 
 ## 📦 Installation
 
@@ -264,7 +268,7 @@ Local stdio MCP server for agents that write jods apps. It reads installed decla
 It is not on npm yet. Build it from this repo:
 
 ```bash
-git clone https://github.com/clamstew/jods && cd jods && pnpm install
+git clone https://github.com/clamstew/jods && cd jods && pnpm install && pnpm build
 cd packages/mcp && pnpm install && pnpm build
 ```
 

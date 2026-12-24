@@ -176,7 +176,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` reads `canBack`, `canForward`, and `currentIndex`, so the bar repaints as history moves. No timer or side counter is required.
+`render()` reads `canBack` and `canForward`, so the buttons follow the history by themselves.
 
 ## 🔄 How It Works
 

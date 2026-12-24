@@ -176,7 +176,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lit `canBack`, `canForward` et `currentIndex`, donc la barre se repeint quand l'historique bouge. Aucun minuteur ni compteur annexe n'est requis.
+`render()` lit `canBack` et `canForward` : les boutons suivent donc l'historique tout seuls.
 
 ## 🔄 Fonctionnement
 

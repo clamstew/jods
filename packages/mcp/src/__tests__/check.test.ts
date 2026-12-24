@@ -169,6 +169,59 @@ describe("check_jods_usage", () => {
     expect(rules(code("throttleMs"))).not.toContain("sync-throttle");
   });
 
+  it("looks at every pair of writes, and only at stores with a listener", () => {
+    const code = (body: string) => `import { store, onUpdate } from "jods";
+const ui = store({ a: 0, b: 0 });
+const cart = store({ count: 0, total: 0, rows: [{}, {}] });
+${body}`;
+    const listen = "onUpdate(cart, save);\n";
+    for (const writes of [
+      "  cart.count += 1;\n  cart.total += 5;",
+      "  cart.rows[0].n = 1;\n  cart.rows[1].n = 2;",
+      "  cart.count = 0;\n  // and the total\n  cart.total = 0;",
+      "  ui.a = 1;\n  ui.b = 1;\n  go();\n  cart.count = 0;\n  cart.total = 0;",
+    ]) {
+      expect(rules(code(`${listen}function f() {\n${writes}\n}`))).toContain("missing-batch");
+    }
+    // Before the listener exists, nobody hears the writes.
+    expect(rules(code(`cart.count = 1;\ncart.total = 5;\n${listen}`))).not.toContain("missing-batch");
+  });
+
+  it("flags typing into a recorded store only when the text goes there", () => {
+    const code = (body: string) => `import { store } from "jods";
+import { history } from "jods/history";
+const doc = store({ title: "", plan: "" });
+const undo = history(doc);
+${body}`;
+    for (const body of [
+      "const change = (e) => {\n  doc.title = e.target.value;\n};\nexport const F = () => <input onChange={change} />;",
+      'input.addEventListener("input", () => {\n  doc.title = input.value;\n});',
+      "export const F = ({ change }) => <input onChange={change} />;",
+    ]) {
+      expect(rules(code(body))).toContain("undo-step-per-key");
+    }
+    for (const body of [
+      "onInput = (e) => {\n  this.draft = e.target.value;\n};\nhtml`<input @input=${this.onInput} />`;",
+      "html`<input type=range @input=${(e) => undo.travelTo(Number(e.target.value))} />`;",
+      "<select onChange={(e) => (doc.plan = e.target.value)}></select>;",
+    ]) {
+      expect(rules(code(body))).not.toContain("undo-step-per-key");
+    }
+  });
+
+  it("sees a store that has a type, and props after a nested default", () => {
+    expect(
+      rules(`const cart: Store<Cart> = store({ lines: [] });
+cart.lines = [...cart.lines, line];`)
+    ).toContain("copied-to-change");
+    expect(
+      rules(`class T extends JodsElement {
+  static props = { options: { max: 5 }, tags: [] };
+  add(tag) { this.tags.push(tag); }
+}`)
+    ).toContain("static-props-inplace-mutation");
+  });
+
   it("flags an own this.signal", () => {
     const code = (line: string) =>
       `import { JodsElement } from "jods/element";

@@ -22,16 +22,16 @@ export const SETUP_QUESTIONS = [
   {
     id: "templateStyle",
     prompt:
-      "Will you read and hand-edit the frontend templates often, or do you want the smallest/fastest output?",
+      "How do you want to write markup? Take the default unless size matters most.",
     options: [
       {
         id: "html-first",
-        label: "Hand-edited / HTML-first",
+        label: "Normal HTML (default)",
         chooses: "jods/html",
       },
       {
         id: "smallest",
-        label: "Smallest bundle / default lean choice",
+        label: "Smallest bundle",
         chooses: "jods/h",
       },
       {
@@ -133,14 +133,21 @@ import { h } from "jods/h";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  render() {
-    return [
+  declare b: HTMLElement;
+
+  build(root: ParentNode) {
+    this.b = h("b");
+    root.append(
       h("button", { onclick: () => counter.count-- }, "-"),
       " ",
-      h("b", null, String(counter.count)),
+      this.b,
       " ",
-      h("button", { onclick: () => counter.count++ }, "+"),
-    ];
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+
+  render() {
+    this.b.textContent = String(counter.count);
   }
 }
 XCounter.define("x-counter");
@@ -163,11 +170,11 @@ export function planJodsSetup(input: {
   const helper =
     answers.react || answers.preact || environment === "node"
       ? "jods"
-      : answers.templateStyle === "html-first"
-        ? "jods/html"
+      : answers.templateStyle === "smallest"
+        ? "jods/h"
         : answers.templateStyle === "plain"
           ? "jods/element"
-          : "jods/h";
+          : "jods/html";
 
   const imports = ['import { store } from "jods";'];
   const subpaths = ["jods"];
@@ -190,7 +197,8 @@ export function planJodsSetup(input: {
     }
   }
 
-  if (answers.list) {
+  // jods/html has keyed rows built in (key=${id}); React and Preact have their own.
+  if (answers.list && (helper === "jods/h" || helper === "jods/element")) {
     imports.push('import { reconcileList } from "jods/list";');
     subpaths.push("jods/list");
   }

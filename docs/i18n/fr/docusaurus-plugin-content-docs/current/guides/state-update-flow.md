@@ -49,7 +49,8 @@ Une écriture marque seulement le `computed()` comme périmé. Il s'exécute de 
 
 ## Tout de suite ou juste après
 
-- `onUpdate`, `history` et `sync` sont prévenus de chaque écriture immédiatement.
+- `onUpdate` et `history` sont prévenus de chaque écriture immédiatement. Un callback `onUpdate` est prévenu de tout changement sous une clé de premier niveau qu'il lit.
+- `sync` regroupe les écritures d'environ 100 ms dans un seul message.
 - Les composants se redessinent une fois, quand le code en cours est terminé. Dix écritures dans un clic font un seul rendu.
 
 Pour que `onUpdate` reçoive plusieurs écritures en une seule fois, utilisez [`batch`](../batch.md) :
@@ -63,6 +64,6 @@ batch(user, () => {
 
 ## Les objets qui se contiennent eux-mêmes
 
-Un store peut contenir un objet qui fait référence à lui-même. `json()` et `diff()` s'arrêtent à la répétition et la signalent, au lieu de tourner sans fin.
+Un store peut contenir un objet qui fait référence à lui-même. `diff()` signale la répétition. `json()` la conserve : `JSON.stringify()` ne peut donc pas transformer le résultat en texte.
 
 Voir aussi : [Réactivité fine](../fine-grained-reactivity.md) pour plus de détails.

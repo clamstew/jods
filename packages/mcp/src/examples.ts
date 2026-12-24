@@ -81,7 +81,7 @@ batch(user, () => {
 });
 `,
     notes: [
-      "Components already render once for all writes in one event. Use batch() when onUpdate, history, sync or subscribe should see several writes as one.",
+      "Components already render once for all writes in one event. Use batch() when onUpdate, history or subscribe should see several writes as one.",
     ],
   },
   i18n: {
@@ -146,23 +146,30 @@ import { h } from "jods/h";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  render() {
-    return [
+  declare b: HTMLElement;
+
+  build(root: ParentNode) {
+    this.b = h("b");
+    root.append(
       h("button", { onclick: () => counter.count-- }, "-"),
       " ",
-      h("b", null, String(counter.count)),
+      this.b,
       " ",
-      h("button", { onclick: () => counter.count++ }, "+"),
-    ];
+      h("button", { onclick: () => counter.count++ }, "+")
+    );
+  }
+
+  render() {
+    this.b.textContent = String(counter.count);
   }
 }
 XCounter.define("x-counter");
 `,
     notes: [
-      "jods/h is the #1 default for agents: chrome, layout, and retained hot paths.",
-      "JodsElement.render() may return h(...) or a Node[]. The element mounts that value into this.root.",
+      "jods/h is the smallest markup helper. jods/html is the default.",
+      "build(root) runs once. Make inputs, buttons, and links there, so they keep their focus.",
+      "render() may also return h(...) or a Node[]. That makes new elements on each render, so use it only for parts that cannot have focus.",
       AUTO_TRACK_GUIDANCE,
-      "For focused inputs, prefer jods/html or build the input once and update properties in render().",
     ],
   },
   html: {
@@ -196,7 +203,7 @@ class NameField extends JodsElement {
 NameField.define("name-field");
 `,
     notes: [
-      "jods/html is #2: declarative views, inspectors, modals, and forms that must keep DOM focus.",
+      "jods/html is the default: normal HTML, and inputs, buttons, and links keep their focus when it renders again.",
       "Keep the template at one call site so later paints update in place.",
       AUTO_TRACK_GUIDANCE,
     ],
@@ -240,7 +247,8 @@ class TodoList extends JodsElement {
 TodoList.define("todo-list");
 `,
     notes: [
-      "Pair jods/h with jods/list for large keyed lists that must keep row identity.",
+      "Pair jods/h or plain jods/element with jods/list for keyed lists that must keep row identity.",
+      "With jods/html you do not need jods/list: put key=${id} on each row.",
       AUTO_TRACK_GUIDANCE,
     ],
   },
@@ -299,7 +307,7 @@ CounterEl.define("counter-el");
 `,
     notes: [
       "Return html\`...\` from render() so static hydrate can skip the first commit. Do not append nodes in build() or write textContent imperatively for the static tree.",
-      "jods/h remains the #1 agent default for chrome and retained paths; add static hydrate = true when static or SSR markup should stay until the first update.",
+      "Add static hydrate = true only when static or SSR markup should stay until the first update.",
       HYDRATE_GUIDANCE,
       AUTO_TRACK_GUIDANCE,
     ],
@@ -310,29 +318,23 @@ CounterEl.define("counter-el");
       'import { store } from "jods";',
       'import { history } from "jods/history";',
       'import { JodsElement } from "jods/element";',
-      'import { h } from "jods/h";',
+      'import { html } from "jods/html";',
     ],
     code: `import { store } from "jods";
 import { history } from "jods/history";
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
+import { html } from "jods/html";
 
 const counter = store({ count: 0 });
 const counterHistory = history(counter);
 
 class HistoryBar extends JodsElement {
   render() {
-    return [
-      h("button", {
-        disabled: !counterHistory.canBack,
-        onclick: () => counterHistory.back(),
-      }, "Undo"),
-      h("span", null, String(counterHistory.currentIndex)),
-      h("button", {
-        disabled: !counterHistory.canForward,
-        onclick: () => counterHistory.forward(),
-      }, "Redo"),
-    ];
+    return html\`
+      <button ?disabled=\${!counterHistory.canBack} @click=\${() => counterHistory.back()}>Undo</button>
+      <span>\${counterHistory.currentIndex}</span>
+      <button ?disabled=\${!counterHistory.canForward} @click=\${() => counterHistory.forward()}>Redo</button>
+    \`;
   }
 }
 HistoryBar.define("history-bar");
@@ -341,9 +343,7 @@ counter.count++;
 `,
     notes: [
       "canBack, canForward, currentIndex, and entries are reactive. Reading them in JodsElement.render(), computed(), or onUpdate() tracks history navigation.",
-      "JodsElement.render() may return h(...) or a Node[]. The element mounts that value into this.root.",
       "Prefer ClassName.define(\"...\") after the class body.",
-      "jods/h remains the #1 agent default for chrome and retained paths.",
     ],
   },
   persist: {
@@ -356,10 +356,11 @@ counter.count++;
 import { persist } from "jods/persist";
 
 const settings = store({ theme: "light" });
-persist(settings, { key: "settings" });
+persist(localStorage, settings, { key: "settings" });
 `,
     notes: [
-      "Default persist storage is localStorage in the browser. Use jods/persist/adapters for IndexedDB, API, memory, or encrypted storage.",
+      "jods/persist takes the storage first. For the short form persist(store, \"settings\"), import persist from jods/persist/local or jods/persist/session.",
+      "Use jods/persist/adapters for IndexedDB, API, memory, or encrypted storage.",
     ],
   },
   sync: {

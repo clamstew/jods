@@ -176,7 +176,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lee `canBack`, `canForward` y `currentIndex`, así que la barra se vuelve a pintar cuando el historial se mueve. No hace falta un temporizador ni un contador auxiliar.
+`render()` lee `canBack` y `canForward`, así que los botones siguen el historial por sí solos.
 
 ## 🔄 Cómo funciona
 
