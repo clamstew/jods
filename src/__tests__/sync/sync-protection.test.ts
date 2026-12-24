@@ -99,7 +99,7 @@ describe("sync rules on lists, entries and empty values", () => {
 
   it("a number blocks items of a list that is not there yet", () => {
     const { s, receive } = setup({ users: null }, { sensitiveKeys: ["users.0.email"] });
-    receive({ users: { 1: { __added: { name: "x", email: "EVIL" } } } });
+    receive({ users: { 1: { name: "x", email: "EVIL" } } });
     expect(JSON.stringify(json(s))).toContain('"x"');
     expect(JSON.stringify(json(s))).not.toContain("EVIL");
   });
@@ -125,6 +125,7 @@ describe("sync rules on lists, entries and empty values", () => {
   it("a number in allowPaths allows nothing, also in a list that is not there yet", () => {
     const { s, receive } = setup({ n: 0 }, { allowPaths: ["slots.1", "slots.3", "n"] });
     receive({ slots: { 1: { __added: "R1" }, 3: { __added: "R3" } }, n: { __new: 1 } });
+    receive({ slots: { 1: "R1", 3: "R3" } });
     expect(json(s)).toEqual({ n: 1 });
   });
 
@@ -189,6 +190,25 @@ describe("sync rules on lists, entries and empty values", () => {
     }
   );
 
+  it.each([null, { __old: 2 }, { __removed: 2 }])(
+    "deleting a list item with %o does the same with and without rules",
+    (del) => {
+      const [free, ruled] = [{}, { sensitiveKeys: ["zz"] }].map((options) => {
+        const { s, receive } = setup({ l: [1, 2, 3] }, options);
+        receive({ l: { 1: del } });
+        return json(s);
+      });
+      expect(ruled).toEqual(free);
+      expect(ruled.l.length).toBe(free.l.length);
+    }
+  );
+
+  it("a delete cannot write null above an allowed path", () => {
+    const { s, receive } = setup({ n: 0 }, { allowPaths: ["user.name", "n"] });
+    receive({ user: null, n: 1 });
+    expect(json(s)).toEqual({ n: 1 });
+  });
+
   it("onPatchReceive may edit the message in place", () => {
     const { s, receive } = setup(
       { n: 0 },
@@ -201,7 +221,11 @@ describe("sync rules on lists, entries and empty values", () => {
   it("ignores changes that are not an object", () => {
     const { s, receive } = setup({ n: 0 }, { sensitiveKeys: ["x"] });
     receive("abc");
+    receive(["x", "y"]);
     expect(json(s)).toEqual({ n: 0 });
+    const free = setup({ n: 0 });
+    free.receive(["x", "y"]);
+    expect(json(free.s)).toEqual({ n: 0 });
   });
 });
 

@@ -32,8 +32,6 @@ const step = (paths: Path[], key: string): Path[] =>
 
 /** Rules for `parent[key]`, or null when that key must not sync. */
 function child(r: Rules, key: string, inList: boolean): Rules | null {
-  // Setting the length of a list removes items, so it needs access to all of them
-  if (inList && key === "length" && !child(r, "0", inList)) return null;
   const id = anyNumber(key);
   // As a data key, a marker name would be read as a marker
   if (isUnsafeKey(key) || MARKERS.includes(key) || r.names.has(id)) return null;
@@ -93,17 +91,15 @@ function replace(value: any, r: Rules, local: any): any {
       next &&
       (Object.hasOwn(value, key)
         ? replace(value[key], next, local[key])
-        : remove(next, local[key]));
+        : remove(next, local[key], { __removed: true }));
     if (change) out[key] = change;
   }
   return out;
 }
 
-/** Incoming delete. A whole list item may go; elsewhere guarded values stay. */
-function remove(r: Rules, local: any): any {
-  return r.item || !guards(local, r)
-    ? { __removed: true }
-    : replace(null, r, local);
+/** Incoming delete, sent on as `del`. A whole list item may go; elsewhere guarded values stay. */
+function remove(r: Rules, local: any, del: any): any {
+  return r.item || !guards(local, r) ? del : replace(null, r, local);
 }
 
 function filterChange(change: any, r: Rules, local: any, incoming: boolean): any {
@@ -116,7 +112,7 @@ function filterChange(change: any, r: Rules, local: any, incoming: boolean): any
   if (incoming) {
     if (marked === "__circular") return;
     return change === null || marked === "__removed" || marked === "__old"
-      ? remove(r, local)
+      ? remove(r, local, { [marked === "__removed" ? marked : "__old"]: true })
       : replace(marked ? change[marked] : change, r, local);
   }
   if (!marked) return strip(change, r);

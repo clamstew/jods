@@ -211,7 +211,7 @@ interface SyncMessage<T extends StoreState> {
 - `{ __old, __new }` sustituye un valor, incluidos `null`, `false`, `0`, `""`, arrays y objetos anidados
 - `{ __added: value }` escribe una clave de objeto o un elemento de array nuevos
 - `{ __removed: value }` elimina una clave de objeto o un elemento de array
-- Los diffs de objetos anidados y de índices de array recorren el valor actual
+- Los diffs de objetos anidados y de índices de array recorren el valor actual. Si no hay objeto ni lista que cambiar, por ejemplo porque se eliminó, el diff anidado se omite. Un valor simple sin marcadores se escribe entero
 - `{ removed: null }` sigue eliminando una clave para llamadores antiguos
 - Se ignoran las claves `__proto__`, `constructor` y `prototype`
 
@@ -279,6 +279,7 @@ La regla se aplica en ambas direcciones. Los valores bloqueados no se envían, n
 - Un nombre sin punto, como `"password"`, se bloquea a cualquier profundidad.
 - Un número en una ruta bloqueada, como el `1` de `users.1.email`, bloquea todas las claves numéricas en ese lugar, en listas y en objetos. Los elementos de una lista se mueven, así que una posición no identifica a uno. En `allowPaths`, un número por debajo del primer nivel no permite nada. Usa `*`.
 - No uses `__old`, `__new`, `__added`, `__removed` ni `__circular` como claves en tus datos. Marcan cambios en los mensajes.
+- Un punto siempre empieza un nivel nuevo, así que una clave que tiene un punto en su propio nombre no se puede bloquear. Cambia el nombre de la clave.
 - Cuando el remoto elimina un elemento completo de una lista, también desaparecen los valores bloqueados que contiene. Los cambios de listas se envían por índice, así que un borrado remoto en medio de una lista puede dejar un valor bloqueado junto a otro elemento. Guarda los valores privados en un objeto indexado por id, no dentro de los elementos de la lista.
 - `mapToPatch` y `onDiffSend` se ejecutan después de esta comprobación. No añadas valores privados ahí.
 
@@ -311,7 +312,7 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-Un esquema con `parse()` comprueba el estado que producirían los cambios, sin las claves `computed()`. Si lanza un error, se rechaza el mensaje completo y se llama a `onError`. El resultado de `parse()` no se usa, así que los valores por defecto y las transformaciones no cambian el store.
+Un esquema con `parse()` comprueba el estado que producirían los cambios, sin las claves `computed()`. Si lanza un error, se rechaza el mensaje completo y se llama a `onError`. El resultado de `parse()` no se usa, así que los valores por defecto y las transformaciones no cambian el store. El estado es JSON, así que un `Date` es texto ahí: usa `z.coerce.date()`, no `z.date()`.
 
 También puedes pasar una función. Recibe los cambios sin procesar, que usan los marcadores de `diff()` descritos arriba (`{ __old, __new }`), así que no les apliques un esquema de estado. Devuelve `true` para aceptar. Cualquier otro valor, o un error, rechaza el mensaje:
 
@@ -376,7 +377,7 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-Los cambios entrantes pasan por estos pasos en orden: `mapFromPatch`, reglas de rutas y `filter`, `validateSchema`, `sanitize`, `onPatchReceive` y, de nuevo, las reglas de rutas. Un error en cualquiera de ellos rechaza el mensaje y llama a `onError`.
+Los cambios entrantes pasan por estos pasos en orden: `mapFromPatch`, reglas de rutas y `filter`, `validateSchema`, `sanitize`, `onPatchReceive` y, de nuevo, las reglas de rutas. Un error en cualquiera de ellos rechaza el mensaje y llama a `onError`. Deben responder al momento. Un `onPatchReceive` `async` no puede bloquear ni sustituir un patch, porque devuelve una promesa y jods no la espera.
 
 #### `onError`
 
@@ -427,8 +428,9 @@ Proporciona una lógica de filtrado personalizada:
 const stopSync = sync(socket, store, {
   filter: (changes) => {
     // Sincronizar solo si se cumplen ciertas condiciones
-    if (changes.hugeArray && changes.hugeArray.length > 1000) {
-      return false; // No sincronizar arrays enormes
+    // Los cambios de una lista van por índice y no tienen length
+    if (Object.keys(changes.hugeArray ?? {}).length > 1000) {
+      return false; // No sincronizar cambios enormes de esta lista
     }
     return true; // Sincronizar todo lo demás
   },
@@ -441,7 +443,9 @@ const stopSync = sync(socket, store, {
 
 Una escritura tuya llega al otro lado si se cumple todo esto:
 
-- **Solo un lado escribe cada clave.** Si dos lados cambian la misma clave casi a la vez, pueden quedar con valores distintos. Esto incluye añadir a la misma lista: ningún elemento se convierte en un hueco, pero el orden puede diferir y puede perderse un elemento. Da a cada lado su propia clave o guarda los elementos por id en un objeto.
+- **Los dos lados empiezan con el mismo estado.** Solo se envían cambios. Un cambio dentro de un objeto que el otro lado no tiene se omite allí.
+- **Solo un lado escribe cada clave.** Si dos lados cambian la misma clave casi a la vez, pueden quedar con valores distintos. Esto incluye añadir a la misma lista: ningún elemento se convierte en un hueco, pero el orden puede diferir, y un elemento puede perderse o aparecer dos veces. Da a cada lado su propia clave o guarda los elementos por id en un objeto.
+- **Nadie elimina el objeto que la contiene.** Si un lado elimina un objeto mientras otro cambia algo dentro, gana la eliminación. El cambio no recupera una parte del objeto.
 - **Los mensajes llegan en orden.** WebSocket, `BroadcastChannel` y `MessagePort` lo cumplen. Las llamadas separadas a `fetch` no.
 - **El socket sigue abierto, o solo se cierra el del emisor.** Lo que escribes con tu socket cerrado se envía cuando se vuelve a abrir. Los mensajes que otros enviaron mientras tanto no se repiten, así que vuelve a cargar el estado actual tras una desconexión. Esto vale para un mismo objeto socket que se vuelve a abrir. Si creas un socket nuevo y llamas otra vez a `sync()`, lo escrito entre medias no se envía.
 - **No se hace mientras se aplica un cambio remoto.** Cuando un suscriptor escribe en el store como respuesta a un cambio remoto, esa escritura no envía un mensaje propio, para que los dos lados no se respondan sin fin. Puede salir con una escritura posterior, o no salir nunca, así que no cuentes con que llegue al otro lado.

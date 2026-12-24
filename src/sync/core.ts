@@ -1,7 +1,7 @@
 import { Store, StoreState } from "../core/store";
 import { json } from "../json";
 import { diffSnapshots } from "../diff/walk";
-import { patch, Changes } from "./patch";
+import { isObject, patch, Changes } from "./patch";
 import { createPathFilter } from "./protect";
 import { copy, syncSnapshot } from "./computed";
 import { debug } from "../utils/debug";
@@ -12,6 +12,9 @@ import {
   SyncConnectionStatus,
   SyncOptions,
 } from "./types";
+
+/** Sends that wait until a remote change is applied completely. */
+let waiting: Set<() => void> | undefined;
 
 /**
  * Bidirectional syncing of store state with a socket-like channel.
@@ -168,7 +171,7 @@ export function sync<T extends StoreState>(
       setConnectionStatus(SyncConnectionStatus.CONNECTED);
 
       // Ignore if no data or not a sync message
-      if (!data?.changes || typeof data.changes !== "object") {
+      if (!isObject(data?.changes)) {
         debug.log("sync", "Received non-sync message, ignoring");
         return;
       }
@@ -200,7 +203,7 @@ export function sync<T extends StoreState>(
         local,
         true
       );
-      if (!finalChanges || Object.keys(finalChanges).length === 0) {
+      if (!finalChanges) {
         debug.log("sync", `No changes left after security filtering, ignoring`);
         return;
       }
@@ -247,12 +250,16 @@ export function sync<T extends StoreState>(
         patch(copy(lastSnapshot), copy(finalChanges, store));
       // Suppress echo sends while the remote patch mutates the store.
       applying = true;
+      const outer = waiting;
+      const sends = (waiting = new Set());
       try {
         patch(store, finalChanges);
-
-        lastSnapshot = base || syncSnapshot(store as T);
       } finally {
         applying = false;
+        waiting = outer;
+        // Also when a subscriber throws: the changes are in the store by then
+        lastSnapshot = base || syncSnapshot(store as T);
+        sends.forEach((send) => send());
       }
     } catch (err) {
       reportError(err);
@@ -260,6 +267,7 @@ export function sync<T extends StoreState>(
   };
 
   // Apply allowKeys / allowPaths / sensitiveKeys, then the custom filter.
+  // Undefined when nothing is left.
   const applySecurityFiltering = (
     changes: Changes<T>,
     local: T,
@@ -268,7 +276,9 @@ export function sync<T extends StoreState>(
     const allowed = filterPaths
       ? filterPaths(changes, local, incoming)
       : changes;
-    return allowed && (!options.filter || options.filter(allowed))
+    return allowed &&
+      (!options.filter || options.filter(allowed)) &&
+      Object.keys(allowed).length
       ? allowed
       : undefined;
   };
@@ -308,7 +318,10 @@ export function sync<T extends StoreState>(
 
     let sending = false;
     try {
-      const payload = JSON.stringify(message);
+      // JSON leaves out undefined, and a marker without its value says nothing
+      const payload = JSON.stringify(message, (key, value) =>
+        key === "__added" || key === "__removed" ? (value ?? null) : value,
+      );
       const size = payload.length * 2; // Rough estimate, chars can be 1-4 bytes
       if (size > maxMessageSize)
         throw new Error(
@@ -370,7 +383,7 @@ export function sync<T extends StoreState>(
     );
 
     // Only proceed if we have changes to send after filtering
-    if (!filteredChanges || Object.keys(filteredChanges).length === 0) {
+    if (!filteredChanges) {
       debug.log(
         "sync",
         `No changes left after security filtering, skipping diff send`,
@@ -381,7 +394,6 @@ export function sync<T extends StoreState>(
     }
 
     let changes = filteredChanges;
-
     // A failed transform must not send the untransformed data
     if (options.mapToPatch) {
       try {
@@ -403,7 +415,10 @@ export function sync<T extends StoreState>(
   const schedule = () => {
     if (queued || applying) return;
 
-    if (throttleMs <= 0) {
+    if (waiting) {
+      // Another sync() is applying a change: pass it on whole, not key by key
+      waiting.add(schedule);
+    } else if (throttleMs <= 0) {
       // Send immediately if throttle is disabled
       sendDiff();
     } else {
@@ -415,9 +430,6 @@ export function sync<T extends StoreState>(
       }, throttleMs);
     }
   };
-
-  // Listen for local changes
-  let unobserve: () => void;
 
   const resume = () => {
     setConnectionStatus(SyncConnectionStatus.CONNECTED);
@@ -444,54 +456,36 @@ export function sync<T extends StoreState>(
   const eachHandler = (fn: (type: keyof typeof handlers) => void) =>
     (Object.keys(handlers) as Array<keyof typeof handlers>).forEach(fn);
 
-  const setupSync = () => {
-    // Set up socket listeners
-    if (socket.addEventListener) {
-      eachHandler((type) => socket.addEventListener!(type, handlers[type]));
-    } else {
-      eachHandler((type) => {
-        if ("on" + type in socket)
-          (socket as any)["on" + type] = handlers[type];
-      });
-    }
+  // Set up socket listeners
+  eachHandler((type) => {
+    if (socket.addEventListener) socket.addEventListener(type, handlers[type]);
+    else if ("on" + type in socket)
+      (socket as any)["on" + type] = handlers[type];
+  });
 
-    // Listen for store changes only if not in receiveOnly mode
-    if (options.receiveOnly) {
-      // No-op function for cleanup if receiveOnly
-      unobserve = () => {};
-      debug.log("sync", "In receiveOnly mode, not observing store changes");
-    } else {
-      // Normal case - observe store changes for sending
-      unobserve = onUpdate(store, schedule);
-    }
+  // Send local changes, unless in receiveOnly mode
+  const unobserve = options.receiveOnly ? () => {} : onUpdate(store, schedule);
 
-    // Initial connection status check
-    if (isSocketOpen()) {
-      setConnectionStatus(SyncConnectionStatus.CONNECTED);
-    } else {
-      attemptReconnect();
-    }
+  // Initial connection status check
+  if (isSocketOpen()) setConnectionStatus(SyncConnectionStatus.CONNECTED);
+  else attemptReconnect();
 
-    // Return cleanup function
-    return () => {
-      isActive = false;
+  // Return cleanup function
+  return () => {
+    isActive = false;
 
-      // Clearing a timer that was never set does nothing
-      clearTimeout(reconnectTimeout);
-      clearTimeout(batchTimeout);
+    // Clearing a timer that was never set does nothing
+    clearTimeout(reconnectTimeout);
+    clearTimeout(batchTimeout);
 
-      unobserve();
+    unobserve();
 
-      eachHandler((type) => {
-        if (socket.removeEventListener)
-          socket.removeEventListener(type, handlers[type]);
-        else if ("on" + type in socket) (socket as any)["on" + type] = null;
-      });
+    eachHandler((type) => {
+      if (socket.removeEventListener)
+        socket.removeEventListener(type, handlers[type]);
+      else if ("on" + type in socket) (socket as any)["on" + type] = null;
+    });
 
-      debug.log("sync", "Sync stopped and cleaned up");
-    };
+    debug.log("sync", "Sync stopped and cleaned up");
   };
-
-  // Start sync and return cleanup function
-  return setupSync();
 }

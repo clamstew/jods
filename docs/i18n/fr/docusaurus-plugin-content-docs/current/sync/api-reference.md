@@ -211,7 +211,7 @@ interface SyncMessage<T extends StoreState> {
 - `{ __old, __new }` remplace une valeur, y compris `null`, `false`, `0`, `""`, les tableaux et les objets imbriqués
 - `{ __added: value }` écrit une nouvelle clé d'objet ou un nouvel élément de tableau
 - `{ __removed: value }` supprime une clé d'objet ou un élément de tableau
-- Les diffs d'objets imbriqués et d'index de tableau parcourent la valeur actuelle
+- Les diffs d'objets imbriqués et d'index de tableau parcourent la valeur actuelle. S'il n'y a ni objet ni liste à modifier, par exemple après une suppression, le diff imbriqué est ignoré. Une valeur simple sans marqueur est écrite en entier
 - `{ removed: null }` supprime encore une clé pour les anciens appelants
 - Les clés `__proto__`, `constructor` et `prototype` sont ignorées
 
@@ -279,6 +279,7 @@ La règle s'applique dans les deux sens. Les valeurs bloquées ne sont pas envoy
 - Un nom sans point, comme `"password"`, est bloqué à toute profondeur.
 - Un nombre dans un chemin bloqué, comme le `1` de `users.1.email`, bloque toutes les clés numériques à cet endroit, dans les listes et les objets. Les éléments d'une liste se déplacent, donc une position n'en désigne pas un seul. Dans `allowPaths`, un nombre sous le premier niveau n'autorise rien. Utilisez `*`.
 - N'utilisez pas `__old`, `__new`, `__added`, `__removed` ou `__circular` comme clés dans vos données. Ils marquent les changements dans les messages.
+- Un point commence toujours un nouveau niveau : une clé dont le nom contient un point ne peut donc pas être bloquée. Renommez la clé.
 - Quand le pair distant supprime un élément entier d'une liste, les valeurs bloquées qu'il contient disparaissent aussi. Les changements de liste sont envoyés par index : une suppression distante au milieu d'une liste peut donc laisser une valeur bloquée à côté d'un autre élément. Gardez les valeurs privées dans un objet indexé par id plutôt que dans les éléments de la liste.
 - `mapToPatch` et `onDiffSend` s'exécutent après cette vérification. N'y ajoutez pas de valeurs privées.
 
@@ -311,7 +312,7 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-Un schéma avec `parse()` vérifie l'état que les changements produiraient, sans les clés `computed()`. S'il lève une erreur, le message entier est rejeté et `onError` est appelé. Le résultat de `parse()` n'est pas utilisé : les valeurs par défaut et les transformations ne modifient pas le store.
+Un schéma avec `parse()` vérifie l'état que les changements produiraient, sans les clés `computed()`. S'il lève une erreur, le message entier est rejeté et `onError` est appelé. Le résultat de `parse()` n'est pas utilisé : les valeurs par défaut et les transformations ne modifient pas le store. L'état est du JSON, donc un `Date` y est du texte : utilisez `z.coerce.date()`, pas `z.date()`.
 
 Vous pouvez aussi passer une fonction. Elle reçoit les changements bruts, qui utilisent les marqueurs de `diff()` décrits plus haut (`{ __old, __new }`) : n'y appliquez donc pas un schéma d'état. Retournez `true` pour accepter. Toute autre valeur, ou une erreur, rejette le message :
 
@@ -376,7 +377,7 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-Les changements entrants passent par ces étapes dans l'ordre : `mapFromPatch`, règles de chemins et `filter`, `validateSchema`, `sanitize`, `onPatchReceive`, puis de nouveau les règles de chemins. Une erreur dans l'une d'elles rejette le message et appelle `onError`.
+Les changements entrants passent par ces étapes dans l'ordre : `mapFromPatch`, règles de chemins et `filter`, `validateSchema`, `sanitize`, `onPatchReceive`, puis de nouveau les règles de chemins. Une erreur dans l'une d'elles rejette le message et appelle `onError`. Elles doivent répondre tout de suite. Un `onPatchReceive` `async` ne peut ni bloquer ni remplacer un patch, car il retourne une promesse que jods n'attend pas.
 
 #### `onError`
 
@@ -427,8 +428,9 @@ Fournit une logique de filtrage personnalisée :
 const stopSync = sync(socket, store, {
   filter: (changes) => {
     // Synchroniser uniquement si certaines conditions sont remplies
-    if (changes.hugeArray && changes.hugeArray.length > 1000) {
-      return false; // Ne pas synchroniser les tableaux énormes
+    // Les changements d'une liste vont par index et n'ont pas de length
+    if (Object.keys(changes.hugeArray ?? {}).length > 1000) {
+      return false; // Ne pas synchroniser les changements énormes de cette liste
     }
     return true; // Synchroniser tout le reste
   },
@@ -441,7 +443,9 @@ const stopSync = sync(socket, store, {
 
 Une écriture de votre part arrive de l'autre côté si toutes ces conditions sont réunies :
 
-- **Un seul côté écrit chaque clé.** Si deux côtés modifient la même clé presque en même temps, ils peuvent finir avec des valeurs différentes. Cela vaut aussi pour les ajouts à une même liste : aucun élément ne devient un trou, mais l'ordre peut différer et un élément peut être perdu. Donnez à chaque côté sa propre clé, ou rangez les éléments par id dans un objet.
+- **Les deux côtés partent du même état.** Seuls les changements sont envoyés. Un changement dans un objet que l'autre côté n'a pas y est ignoré.
+- **Un seul côté écrit chaque clé.** Si deux côtés modifient la même clé presque en même temps, ils peuvent finir avec des valeurs différentes. Cela vaut aussi pour les ajouts à une même liste : aucun élément ne devient un trou, mais l'ordre peut différer, et un élément peut être perdu ou apparaître deux fois. Donnez à chaque côté sa propre clé, ou rangez les éléments par id dans un objet.
+- **Personne ne supprime l'objet qui la contient.** Si un côté supprime un objet pendant qu'un autre y change quelque chose, la suppression l'emporte. Le changement ne ramène pas une partie de l'objet.
 - **Les messages arrivent dans l'ordre.** C'est le cas de WebSocket, `BroadcastChannel` et `MessagePort`, mais pas d'appels `fetch` séparés.
 - **Le socket reste ouvert, ou seul celui de l'émetteur se ferme.** Ce que vous écrivez pendant que votre socket est fermé est envoyé à sa réouverture. Les messages envoyés par les autres entre-temps ne sont pas répétés : rechargez l'état actuel après une déconnexion. Cela vaut pour un même objet socket qui se rouvre. Si vous créez un nouveau socket et rappelez `sync()`, ce qui a été écrit entre-temps n'est pas envoyé.
 - **Elle n'est pas faite pendant l'application d'un changement distant.** Quand un abonné écrit dans le store en réponse à un changement distant, cette écriture n'envoie pas de message à elle seule, pour que les deux côtés ne se répondent pas sans fin. Elle peut partir avec une écriture suivante, ou jamais : ne comptez pas sur son arrivée de l'autre côté.

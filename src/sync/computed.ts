@@ -51,9 +51,7 @@ function treeHasComputed(target: any): boolean {
   if (ctx?.ck?.size) return true; // ck: definedComputedKeys
   if (ctx?.signals) {
     const seen = new WeakSet<object>();
-    for (const signal of ctx.signals.values())
-      if (hasComputed(signal[0](), seen)) return true;
-    return false;
+    return [...ctx.signals.values()].some((s) => hasComputed(s[0](), seen));
   }
   return hasComputed(target);
 }

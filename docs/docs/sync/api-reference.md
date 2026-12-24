@@ -211,7 +211,7 @@ interface SyncMessage<T extends StoreState> {
 - `{ __old, __new }` replaces a value, including `null`, `false`, `0`, `""`, arrays, and nested objects
 - `{ __added: value }` writes a new object key or array item
 - `{ __removed: value }` deletes an object key or array item
-- Nested object and array-index diffs recurse into the current value
+- Nested object and array-index diffs recurse into the current value. When there is no object or list to change, for example because it was deleted, a nested diff is skipped. A plain value without markers is set whole
 - `{ removed: null }` still deletes a key for older callers
 - `__proto__`, `constructor`, and `prototype` keys are ignored
 - Read-only `computed()` keys are skipped in outgoing sync diffs and ignored when applying patches, including nested objects and array elements. Incoming patches from older peers that still contain `computed()` keys do not throw, and remaining writable keys still apply. Array elements that already hold `computed()` properties are merged in place so those properties stay attached and reactive.
@@ -280,6 +280,7 @@ The rule applies in both directions. Blocked values are not sent, even inside a 
 - A name without a dot, such as `"password"`, is blocked at any depth.
 - A number in a blocked path, such as the `1` in `users.1.email`, blocks every numbered key in that place, in lists and in objects. List items move, so a position can't name one item. In `allowPaths` a number below the top level allows nothing. Use `*`.
 - Don't use `__old`, `__new`, `__added`, `__removed` or `__circular` as keys in your data. They mark changes in messages.
+- A dot always starts a new level, so a key that has a dot in its own name can't be blocked. Rename the key.
 - When the remote removes a whole list item, blocked values inside it go too. List changes are sent by index, so a remote delete in the middle of a list can leave a blocked value next to a different item. Keep private values in an object keyed by id instead of inside list items.
 - `mapToPatch` and `onDiffSend` run after this check. Do not add private values there.
 
@@ -312,7 +313,7 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-A schema with `parse()` checks the state the changes would produce, without `computed()` keys. If it throws, the whole message is rejected and `onError` is called. The parsed output is not used, so defaults and transforms do not change the store.
+A schema with `parse()` checks the state the changes would produce, without `computed()` keys. If it throws, the whole message is rejected and `onError` is called. The parsed output is not used, so defaults and transforms do not change the store. The state is JSON, so a `Date` is text there: use `z.coerce.date()`, not `z.date()`.
 
 You can also pass a function. It gets the raw changes, which use the `diff()` markers described above (`{ __old, __new }`), so do not run a state schema on them. Return `true` to accept. Anything else, or a throw, rejects the message:
 
@@ -377,7 +378,7 @@ const stopSync = sync(socket, store, {
 });
 ```
 
-Incoming changes go through these steps in order: `mapFromPatch`, path rules and `filter`, `validateSchema`, `sanitize`, `onPatchReceive`, then the path rules once more. A throw in any of them rejects the message and calls `onError`.
+Incoming changes go through these steps in order: `mapFromPatch`, path rules and `filter`, `validateSchema`, `sanitize`, `onPatchReceive`, then the path rules once more. A throw in any of them rejects the message and calls `onError`. They must answer at once. An `async` `onPatchReceive` cannot block or replace a patch, because it returns a promise and jods does not wait for it.
 
 #### `onError`
 
@@ -428,8 +429,9 @@ Provides custom filtering logic:
 const stopSync = sync(socket, store, {
   filter: (changes) => {
     // Only sync if certain conditions are met
-    if (changes.hugeArray && changes.hugeArray.length > 1000) {
-      return false; // Don't sync huge arrays
+    // List changes are keyed by index and have no length
+    if (Object.keys(changes.hugeArray ?? {}).length > 1000) {
+      return false; // Don't sync huge changes to this list
     }
     return true; // Sync everything else
   },
@@ -442,7 +444,9 @@ const stopSync = sync(socket, store, {
 
 A write you make reaches the other side when all of these hold:
 
-- **One side writes each key.** If two sides change the same key at about the same time, they can end up with different values. This includes adding to the same list: no item becomes a hole, but the order can differ and an item can be lost. Give each side its own key, or key items by id in an object.
+- **Both sides start with the same state.** Only changes are sent. A change inside an object that the other side does not have is skipped there.
+- **One side writes each key.** If two sides change the same key at about the same time, they can end up with different values. This includes adding to the same list: no item becomes a hole, but the order can differ, and an item can be lost or appear twice. Give each side its own key, or key items by id in an object.
+- **Nobody deletes the object it is in.** When one side deletes an object while another changes something in it, the delete wins. The change does not bring back a part of the object.
 - **Messages arrive in order.** WebSocket, `BroadcastChannel` and `MessagePort` do this. Separate `fetch` calls do not.
 - **The socket stays open, or only the sender's closes.** Writes made while your socket is closed are sent when it opens again. Messages that others sent meanwhile are not repeated, so load the current state again after a disconnect. This covers one socket object that opens again. If you create a new socket and call `sync()` again, writes made in between are not sent.
 - **It is not made while a remote change is being applied.** When a subscriber writes to the store in response to a remote change, that write does not send a message of its own, so that two sides cannot answer each other forever. It may go out with a later write, or not at all, so don't rely on it reaching the other side.
