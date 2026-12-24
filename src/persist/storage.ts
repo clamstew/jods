@@ -52,7 +52,11 @@ export function loadStored<T>(
     }
 
     state = clonePersistedValue(state); // deserialize() may return a shared object
-    applyLoadedData(early ? keepWrites(early, state, stores) : state, stores);
+    applyLoadedData(
+      early ? keepWrites(early, state, stores) : state,
+      stores,
+      options.version !== undefined
+    );
     return true;
   } catch (err) {
     handleError(err as Error, "load");

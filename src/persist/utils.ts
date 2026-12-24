@@ -195,11 +195,12 @@ function assignKeys(
 
 /**
  * Apply loaded data to stores. With several, each key goes to the first store
- * that has it.
+ * that has it. `versioned`: `version` in the data is persist's own, not the app's.
  */
 export function applyLoadedData<T>(
   data: VersionedState<T>,
-  stores: Store<any>[]
+  stores: Store<any>[],
+  versioned: boolean
 ): void {
   if (!data || typeof data !== "object") return;
   const memo = stores.some(storeHasComputed)
@@ -212,7 +213,8 @@ export function applyLoadedData<T>(
       data,
       memo,
       (key) =>
-        key === "version" ||
+        (key === "version" &&
+          (versioned || !stores.some((s) => key in s))) ||
         (stores.length > 1 && stores.find((s) => key in s) !== store)
     )
   );
