@@ -1,92 +1,140 @@
-import {
-  AGENT_PRECEDENCE,
-  AUTO_TRACK_GUIDANCE,
-  HYDRATE_GUIDANCE,
-  JODS_VERSION,
-  STATIC_PROPS_GUIDANCE,
-} from "./constants.js";
+import { JODS_VERSION } from "./constants.js";
+import { textFor, type Target } from "./released.js";
 
-export type ExampleTopic =
-  | "store"
-  | "computed"
-  | "subscribe"
-  | "batch"
-  | "i18n"
-  | "element"
-  | "h"
-  | "html"
-  | "list"
-  | "props"
-  | "hydrate"
-  | "history"
-  | "persist"
-  | "sync"
-  | "stream"
-  | "react"
-  | "preact";
+type Example = { subpath: string; code: string; notes: string[] };
 
-const EXAMPLES: Record<
-  ExampleTopic,
-  { subpath: string; imports: string[]; code: string; notes: string[] }
-> = {
+// Every example here is type-checked and run by __tests__/run-examples.test.ts.
+// They are written for the jods in this repo; released.ts turns them into the released one.
+// No optional parentheses: `() => todo.done = !todo.done`, `todo => ...`.
+const EXAMPLES = {
+  app: {
+    subpath: "jods/html",
+    code: `import { computed, store } from "jods";
+import { JodsElement } from "jods/element";
+import { history } from "jods/history";
+import { html } from "jods/html";
+import { persist } from "jods/persist/local";
+
+type Todo = { id: number; text: string; done: boolean };
+
+const todos = store({
+  items: [] as Todo[],
+  left: computed((): number => todos.items.filter(t => !t.done).length),
+});
+persist(todos, "todos", { validate: data => Array.isArray(data.items) });
+const todosHistory = history(todos); // after persist()
+
+// What someone is typing: its own store, so it is not saved and makes no undo steps.
+const form = store({ text: "" });
+
+function add() {
+  const text = form.text.trim();
+  if (!text) return;
+  todos.items.push({ id: Date.now(), text, done: false });
+  form.text = "";
+}
+
+class TodoApp extends JodsElement {
+  render() {
+    return html\`
+      <form @submit=\${add}>
+        <label>New todo <input .value=\${form.text} @input=\${e => form.text = e.target.value} /></label>
+        <button>Add</button>
+      </form>
+      <ul>
+        \${todos.items.map(
+          todo => html\`<li key=\${todo.id}>
+            <label>
+              <input type="checkbox" .checked=\${todo.done} @change=\${() => todo.done = !todo.done} />
+              \${todo.text}
+            </label>
+            <button @click=\${() => todos.items = todos.items.filter(t => t.id !== todo.id)}>Remove</button>
+          </li>\`
+        )}
+      </ul>
+      <p>\${todos.left} left</p>
+      <button ?disabled=\${!todosHistory.canUndo} @click=\${() => todosHistory.undo()}>Undo</button>
+      <button ?disabled=\${!todosHistory.canRedo} @click=\${() => todosHistory.redo()}>Redo</button>
+    \`;
+  }
+}
+TodoApp.define("todo-app");
+`,
+    notes: [
+      "These import paths are exact. A component is a class with render(), registered after it with .define(). In the page: <todo-app></todo-app>.",
+      "render() runs again when a store value it read changes: once per event, right after your handler. Focus and typed text stay. There is no shadow root, so the page's CSS applies.",
+      'Change the store directly: todos.items.push(x), todo.done = true. No copies with map() or {...}. Removing with filter() is fine.',
+      "computed: read todos.left, without () or .value.",
+      "persist(store, key) loads at once and saves by itself, undone changes too. When validate returns false, the start values stay. Open tabs follow each other too, so do not add sync for that. What belongs to one tab goes in another store.",
+      "Undo is .undo(), redo is .redo(). history() comes after persist(), or Undo removes what was loaded. One step per write (from another tab too), 49 back at most, gone after a reload. Several writes as one: batch(todos, () => { ... }) from jods/batch.",
+      "html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.",
+      '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
+      'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component in its own html, or key does nothing: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>. No copied draft.',
+      "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
+      "More: get_jods_example with a topic.",
+    ],
+  },
   store: {
     subpath: "jods",
-    imports: ['import { store } from "jods";'],
     code: `import { store } from "jods";
 
-const counter = store({ count: 0 });
-counter.count++;
+const cart = store({ items: [{ id: 1, qty: 1 }], note: "" });
+
+cart.note = "Gift";
+cart.items[0].qty++;
+cart.items.push({ id: 2, qty: 1 });
 `,
-    notes: ["Mutate the live proxy. Do not replace the store binding."],
+    notes: ["Change the store directly. No setters, no copies."],
   },
   computed: {
     subpath: "jods",
-    imports: ['import { store, computed } from "jods";'],
     code: `import { store, computed } from "jods";
 
-const counter = store({ count: 1 });
-counter.double = computed(() => counter.count * 2);
+const cart = store({
+  items: [{ price: 5, qty: 2 }],
+  total: computed((): number => cart.items.reduce((sum, item) => sum + item.price * item.qty, 0)),
+});
+cart.total; // 10
 `,
-    notes: ["Read computed values from the live store or json(store)."],
+    notes: ["Read it like a value, without (). In TypeScript, write the return type."],
   },
   subscribe: {
     subpath: "jods",
-    imports: ['import { store } from "jods";'],
-    code: `import { store } from "jods";
+    code: `import { store, onUpdate } from "jods";
 
 const counter = store({ count: 0 });
-const stop = counter.subscribe((state, prevState) => {
-  console.log(prevState?.count, "->", state.count);
+const stop = onUpdate(counter, (state, before) => {
+  console.log(before?.count, "->", state.count);
 });
 counter.count++;
 stop();
 `,
     notes: [
-      "subscribe callbacks receive JSON snapshots. Mutate the live store, not state or prevState.",
+      "For logging and requests. Components do not need it.",
+      "state and before are copies. To change something, change the store.",
+      "Runs once at the start too, before any change: state and before are then the same. Skip that call when you send changes to a server.",
+      "Then once per write. Several writes as one: jods/batch.",
     ],
   },
   batch: {
     subpath: "jods/batch",
-    imports: [
-      'import { store } from "jods";',
-      'import { batch } from "jods/batch";',
-    ],
-    code: `import { store } from "jods";
+    code: `import { store, onUpdate } from "jods";
 import { batch } from "jods/batch";
 
 const user = store({ name: "Ada", age: 36 });
+onUpdate(user, state => console.log(state.name, state.age));
+
 batch(user, () => {
   user.name = "Grace";
   user.age = 40;
-});
+}); // logs once
 `,
     notes: [
-      "Components already render once for all writes in one event. Use batch() when onUpdate, history or subscribe should see several writes as one.",
+      "Only for onUpdate, subscribe, and history without throttleMs. Components render once per event anyway.",
     ],
   },
   i18n: {
     subpath: "jods/i18n",
-    imports: ['import { i18n, type I18nState } from "jods/i18n";'],
     code: `import { store } from "jods";
 import { i18n, type I18nState } from "jods/i18n";
 
@@ -100,45 +148,255 @@ export const t = i18n(i18nStore);
 t("cart.items", { count: 2 }); // "2 items"
 `,
     notes: [
-      "Call t() in render(), so a language change (i18nStore.locale = \"es\") updates the component.",
+      'Call t() in render(), so a language change (i18nStore.locale = "es") updates the component.',
       "Keep keys and data in other stores, never translated text.",
+    ],
+  },
+  html: {
+    subpath: "jods/html",
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+const counter = store({ count: 0 });
+
+class XCounter extends JodsElement {
+  render() {
+    return html\`
+      <button ?disabled=\${counter.count === 0} @click=\${() => counter.count--}>-</button>
+      <b class="count \${counter.count > 9 ? "big" : ""}">\${counter.count}</b>
+      <button @click=\${() => counter.count++}>+</button>
+      \${counter.count > 9 && html\`<p>That is a lot.</p>\`}
+    \`;
+  }
+}
+XCounter.define("x-counter");
+`,
+    notes: [
+      "${value}: text (always escaped), a template or a list; null and false show nothing. @event, .property (inputs, objects, lists), ?attribute (on or off), attribute=${value}.",
+      "false removes an attribute. ARIA needs the word: aria-expanded=${String(menu.open)}.",
+      "Only what changed is updated, so inputs keep their focus and text.",
+      "State for one element only: a field, state = store({ ... }), and render({ state }).",
+      "Timers and page events: start them in onconnect(), with { signal: this.signal } or a clean-up in ondisconnect().",
+    ],
+  },
+  form: {
+    subpath: "jods/html",
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+const form = store({ email: "", plan: "free", news: false, sent: "" });
+
+class SignUp extends JodsElement {
+  render() {
+    return html\`
+      <form @submit=\${() => form.sent = form.email}>
+        <input type="email" required aria-label="Email"
+          .value=\${form.email} @input=\${e => form.email = e.target.value} />
+        <select aria-label="Plan" .value=\${form.plan} @change=\${e => form.plan = e.target.value}>
+          <option value="free">Free</option>
+          <option value="pro">Pro</option>
+        </select>
+        <label><input type="checkbox" .checked=\${form.news} @change=\${() => form.news = !form.news} /> News</label>
+        <button>Sign up</button>
+        <button type="button" @click=\${() => form.email = ""}>Clear</button>
+      </form>
+      \${form.sent && html\`<p>Sent to \${form.sent}</p>\`}
+    \`;
+  }
+}
+SignUp.define("sign-up");
+`,
+    notes: [
+      "@submit on a form without action or method does not reload the page: no preventDefault() needed.",
+      'A button that should not send the form needs type="button".',
+    ],
+  },
+  edit: {
+    subpath: "jods/html",
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+const todos = store({ items: [{ id: 1, text: "Try jods" }] });
+
+class TodoEdit extends JodsElement {
+  static props = { todo: null as any };
+  render({ todo }: typeof TodoEdit.props) {
+    return html\`
+      <form @submit=\${e => {
+        todo.text = e.target.elements.text.value;
+        e.target.reset();
+      }}>
+        <input name="text" aria-label="Todo" value=\${todo.text} />
+        <button>Save</button>
+      </form>
+    \`;
+  }
+}
+TodoEdit.define("todo-edit");
+
+class TodoPage extends JodsElement {
+  render() {
+    return html\`\${todos.items.map(todo => html\`<todo-edit key=\${todo.id} .todo=\${todo}></todo-edit>\`)}\`;
+  }
+}
+TodoPage.define("todo-page");
+`,
+    notes: [
+      "A form with a Save button: the page holds the draft, so no copy of it in a store.",
+      "value= sets the start value, so typed text stays when the component renders or its row moves. .value= would put the saved text back. In a <textarea>, use .defaultValue=.",
+      "With the key, typed text stays with its item, and is not saved into another one. It works only on the first element of its own html`...`: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>.",
+      "After reset(), the field shows the store again, also when an undo or another tab changes it.",
+    ],
+  },
+  list: {
+    subpath: "jods/html",
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+const todos = store({ items: [{ id: 1, text: "Try jods", done: false }] });
+
+class TodoList extends JodsElement {
+  render() {
+    return html\`<ul>
+      \${todos.items.map(
+        todo => html\`<li key=\${todo.id}>
+          <input type="checkbox" aria-label=\${todo.text} .checked=\${todo.done} @change=\${() => todo.done = !todo.done} />
+          \${todo.text}
+        </li>\`
+      )}
+    </ul>\`;
+  }
+}
+TodoList.define("todo-list");
+
+todos.items.push({ id: 2, text: "Ship it", done: false });
+`,
+    notes: [
+      "key=${id} on the row's first element keeps its elements when rows move.",
+      "Never return a bare list. Without a <ul>: return html`${rows}`.",
+      "Over 1,000 rows that change several times a second: topic rows.",
+    ],
+  },
+  rows: {
+    subpath: "jods/html",
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+const market = store({ stocks: [{ id: "ACME", price: 10 }] });
+
+class StockRow extends JodsElement {
+  static props = { stock: null as any };
+  render({ stock }: typeof StockRow.props) {
+    return html\`\${stock.id}: \${stock.price}\`;
+  }
+}
+StockRow.define("stock-row");
+
+class StockList extends JodsElement {
+  render() {
+    return html\`\${market.stocks.map(stock => html\`<stock-row key=\${stock.id} .stock=\${stock}></stock-row>\`)}\`;
+  }
+}
+StockList.define("stock-list");
+
+market.stocks[0].price = 11; // renders one row
+`,
+    notes: [
+      "For busy lists of over 1,000 rows. The first render takes about a third longer, so use topic list for the others.",
+      "Pass the object itself, not a copy. The default is null: an object there would be shared by all rows.",
+      "CSS: stock-row { display: block; }, or display: table-row in a table.",
+    ],
+  },
+  props: {
+    subpath: "jods/element",
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+type User = { name: string };
+const team = store({ lead: { name: "Ada" } as User });
+
+class UserCard extends JodsElement {
+  static props = { user: null as User | null, size: 40, compact: false };
+  render({ user, size }: typeof UserCard.props) {
+    return html\`<b style="font-size: \${size}px">\${user?.name}</b>\`;
+  }
+}
+UserCard.define("user-card");
+
+class TeamPage extends JodsElement {
+  render() {
+    return html\`<user-card .user=\${team.lead} size="24"></user-card>\`;
+  }
+}
+TeamPage.define("team-page");
+`,
+    notes: [
+      ".user=${...} for objects, lists and functions. Text, numbers and switches can be plain attributes.",
+      "An object from a store stays live: change it anywhere (team.lead.name = ...), and the card updates.",
+      "A list from a store too: this.items.push(x) changes it in the store. this.items = [...] would not reach the store.",
+      "The element's own list (the default in static props) is shared by all elements: this.items = [...this.items, x].",
+      "Do not name a prop id, title or hidden: HTML has those.",
+    ],
+  },
+  styles: {
+    subpath: "jods/element",
+    code: `import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+class PriceTag extends JodsElement {
+  static shadow = true;
+  static styles = \`
+    :host { display: inline-block; }
+    b { color: var(--price-color, green); }
+  \`;
+  static props = { price: 0 };
+  render({ price }: typeof PriceTag.props) {
+    return html\`<b>\${price}</b>\`;
+  }
+}
+PriceTag.define("price-tag");
+`,
+    notes: [
+      "Only for widgets on other people's pages. Without static shadow, the page's CSS applies, and static styles does nothing.",
+      "static styles takes CSS text, a CSSStyleSheet, or a list of them.",
     ],
   },
   element: {
     subpath: "jods/element",
-    imports: [
-      'import { store } from "jods";',
-      'import { JodsElement } from "jods/element";',
-    ],
     code: `import { store } from "jods";
 import { JodsElement } from "jods/element";
 
-const counter = store({ count: 0 });
+const level = store({ value: 0.5 });
 
-class CounterSummary extends JodsElement {
-  static shadow = true;
-  static props = { label: "Count" };
+class LevelMeter extends JodsElement {
+  canvas = document.createElement("canvas");
 
-  render() {
-    this.root.textContent = this.label + ": " + counter.count;
+  build(root: ParentNode) {
+    root.append(this.canvas);
+  }
+
+  render({ canvas }: LevelMeter) {
+    const { value } = level;
+    const pen = canvas.getContext("2d");
+    pen?.clearRect(0, 0, canvas.width, canvas.height);
+    pen?.fillRect(0, 0, canvas.width * value, canvas.height);
   }
 }
-CounterSummary.define("counter-summary");
+LevelMeter.define("level-meter");
 `,
     notes: [
-      AUTO_TRACK_GUIDANCE,
-      "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, place static { this.define(\"...\"); } after static props and static shadow.",
-      STATIC_PROPS_GUIDANCE,
-      HYDRATE_GUIDANCE,
+      "For canvas, or when you change the elements yourself. Otherwise use jods/html.",
+      "build(root) runs once, render() on each change of what it read.",
     ],
   },
   h: {
     subpath: "jods/h",
-    imports: [
-      'import { store } from "jods";',
-      'import { JodsElement } from "jods/element";',
-      'import { h } from "jods/h";',
-    ],
     code: `import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { h } from "jods/h";
@@ -146,76 +404,30 @@ import { h } from "jods/h";
 const counter = store({ count: 0 });
 
 class XCounter extends JodsElement {
-  declare b: HTMLElement;
+  b = h("b");
 
   build(root: ParentNode) {
-    this.b = h("b");
     root.append(
       h("button", { onclick: () => counter.count-- }, "-"),
-      " ",
       this.b,
-      " ",
       h("button", { onclick: () => counter.count++ }, "+")
     );
   }
 
-  render() {
-    this.b.textContent = String(counter.count);
+  render({ b }: XCounter) {
+    b.textContent = String(counter.count);
   }
 }
 XCounter.define("x-counter");
 `,
     notes: [
-      "jods/h is the smallest markup helper. jods/html is the default.",
-      "build(root) runs once. Make inputs, buttons, and links there, so they keep their focus.",
-      "render() may also return h(...) or a Node[]. That makes new elements on each render, so use it only for parts that cannot have focus.",
-      AUTO_TRACK_GUIDANCE,
+      "Only when size matters most. jods/html is the default.",
+      "Make inputs, buttons and links in build(), which runs once. Made in render(), they lose their focus.",
+      "Lists: topic jods/list. No SVG.",
     ],
   },
-  html: {
-    subpath: "jods/html",
-    imports: [
-      'import { store } from "jods";',
-      'import { JodsElement } from "jods/element";',
-      'import { html } from "jods/html";',
-    ],
-    code: `import { store } from "jods";
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-
-const form = store({ name: "" });
-
-class NameField extends JodsElement {
-  render() {
-    return html\`
-      <label>
-        Name
-        <input
-          .value=\${form.name}
-          @input=\${(e: Event) => {
-            form.name = (e.target as HTMLInputElement).value;
-          }}
-        />
-      </label>
-    \`;
-  }
-}
-NameField.define("name-field");
-`,
-    notes: [
-      "jods/html is the default: normal HTML, and inputs, buttons, and links keep their focus when it renders again.",
-      "Keep the template at one call site so later paints update in place.",
-      AUTO_TRACK_GUIDANCE,
-    ],
-  },
-  list: {
+  "jods/list": {
     subpath: "jods/list",
-    imports: [
-      'import { store } from "jods";',
-      'import { JodsElement } from "jods/element";',
-      'import { h } from "jods/h";',
-      'import { reconcileList } from "jods/list";',
-    ],
     code: `import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { h } from "jods/h";
@@ -224,20 +436,18 @@ import { reconcileList } from "jods/list";
 const todos = store({ items: [{ id: 1, text: "Try jods" }] });
 
 class TodoList extends JodsElement {
-  declare ul: HTMLUListElement;
+  ul = h("ul");
 
   build(root: ParentNode) {
-    this.ul = h("ul");
     root.append(this.ul);
   }
 
-  render() {
+  render({ ul }: TodoList) {
     reconcileList(
-      this.ul,
+      ul,
       todos.items,
-      (item) => item.id,
-      (item, _index, node: HTMLLIElement | undefined) => {
-        const li = node ?? h("li", { "data-id": String(item.id) });
+      item => item.id,
+      (item, _index, li: HTMLLIElement = h("li")) => {
         li.textContent = item.text;
         return li;
       }
@@ -246,250 +456,269 @@ class TodoList extends JodsElement {
 }
 TodoList.define("todo-list");
 `,
-    notes: [
-      "Pair jods/h or plain jods/element with jods/list for keyed lists that must keep row identity.",
-      "With jods/html you do not need jods/list: put key=${id} on each row.",
-      AUTO_TRACK_GUIDANCE,
-    ],
-  },
-  props: {
-    subpath: "jods/element",
-    imports: ['import { JodsElement } from "jods/element";'],
-    code: `import { JodsElement } from "jods/element";
-import { store } from "jods";
-
-class ItemList extends JodsElement {
-  static props = { items: [] as string[] };
-
-  add(item: string) {
-    this.items = [...this.items, item];
-  }
-
-  render() {
-    this.root.textContent = this.items.join(", ");
-  }
-}
-ItemList.define("item-list");
-
-class LiveList extends JodsElement {
-  state = store({ items: [] as string[] });
-
-  render() {
-    this.root.textContent = this.state.items.join(", ");
-  }
-}
-LiveList.define("live-list");
-`,
-    notes: [STATIC_PROPS_GUIDANCE],
+    notes: ["Only with jods/h or plain jods/element. In jods/html, write key=${id} on the row instead."],
   },
   hydrate: {
     subpath: "jods/element",
-    imports: [
-      'import { store } from "jods";',
-      'import { JodsElement } from "jods/element";',
-      'import { html } from "jods/html";',
-    ],
     code: `import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 
-const counter = store({ count: 0 });
+const cart = store({ count: 0 });
 
-class CounterEl extends JodsElement {
-  static shadow = true;
+// The server sent <cart-count><b>0</b></cart-count>
+class CartCount extends JodsElement {
   static hydrate = true;
-
   render() {
-    return html\`<b>\${counter.count}</b>\`;
+    return html\`<b>\${cart.count}</b>\`;
   }
 }
-CounterEl.define("counter-el");
+CartCount.define("cart-count");
 `,
     notes: [
-      "Return html\`...\` from render() so static hydrate can skip the first commit. Do not append nodes in build() or write textContent imperatively for the static tree.",
-      "Add static hydrate = true only when static or SSR markup should stay until the first update.",
-      HYDRATE_GUIDANCE,
-      AUTO_TRACK_GUIDANCE,
+      "Keeps the server's HTML until the first change, then replaces it. Until then, @event handlers in the template do nothing; after it, focus is lost.",
+      "Is the HTML already right? Leave this off, and change the existing elements in render().",
+      'With <template shadowrootmode="open">, add static shadow = true.',
     ],
   },
   history: {
     subpath: "jods/history",
-    imports: [
-      'import { store } from "jods";',
-      'import { history } from "jods/history";',
-      'import { JodsElement } from "jods/element";',
-      'import { html } from "jods/html";',
-    ],
     code: `import { store } from "jods";
-import { history } from "jods/history";
 import { JodsElement } from "jods/element";
+import { history } from "jods/history";
 import { html } from "jods/html";
 
-const counter = store({ count: 0 });
-const counterHistory = history(counter);
+const note = store({ text: "" });
+const noteHistory = history(note, { throttleMs: 300 });
 
-class HistoryBar extends JodsElement {
+class NoteEditor extends JodsElement {
   render() {
     return html\`
-      <button ?disabled=\${!counterHistory.canBack} @click=\${() => counterHistory.back()}>Undo</button>
-      <span>\${counterHistory.currentIndex}</span>
-      <button ?disabled=\${!counterHistory.canForward} @click=\${() => counterHistory.forward()}>Redo</button>
+      <textarea aria-label="Note" .value=\${note.text}
+        @input=\${e => note.text = e.target.value}
+        @blur=\${() => noteHistory.flush()}></textarea>
+      <button ?disabled=\${!noteHistory.canUndo} @click=\${() => noteHistory.undo()}>Undo</button>
+      <button ?disabled=\${!noteHistory.canRedo} @click=\${() => noteHistory.redo()}>Redo</button>
     \`;
   }
 }
-HistoryBar.define("history-bar");
-
-counter.count++;
+NoteEditor.define("note-editor");
 `,
     notes: [
-      "canBack, canForward, currentIndex, and entries are reactive. Reading them in JodsElement.render(), computed(), or onUpdate() tracks history navigation.",
-      "Prefer ClassName.define(\"...\") after the class body.",
+      "throttleMs is for typing: at most one step per 300 ms, not one per key. Leave it out when only buttons change the store.",
+      "It records the whole store. Put what should not be undone in another store.",
+      "With persist: call history() after persist(), or Undo removes what was loaded.",
+      "Name it after its store: note, noteHistory.",
     ],
   },
   persist: {
-    subpath: "jods/persist",
-    imports: [
-      'import { store } from "jods";',
-      'import { persist } from "jods/persist";',
-    ],
+    subpath: "jods/persist/local",
     code: `import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/persist/local";
 
-const settings = store({ theme: "light" });
-persist(localStorage, settings, { key: "settings" });
+type Todo = { text: string; done: boolean };
+
+const todos = store({ items: [] as Todo[] });
+persist(todos, "todos", {
+  // When the shape changes: a new version, and migrate for what is saved in the old one.
+  version: 2,
+  migrate: old => ({ items: old.items.map((text: string) => ({ text, done: false })) }),
+  validate: data => Array.isArray(data.items),
+});
 `,
     notes: [
-      "jods/persist takes the storage first. For the short form persist(store, \"settings\"), import persist from jods/persist/local or jods/persist/session.",
-      "Use jods/persist/adapters for IndexedDB, API, memory, or encrypted storage.",
+      "Loads at once, then saves each change to localStorage.",
+      "Without a second shape, leave version and migrate out. A new version without migrate starts fresh.",
+      "When validate returns false, nothing is loaded, and the old data goes to todos.backup.",
+      'Open tabs share the data. Leave out what belongs to one tab: exclude: ["openId"], or another store.',
+      "Saved as JSON: a Date comes back as text.",
+      "Until the tab closes: jods/persist/session. Much data: jods/persist/indexeddb. Server or encrypted: jods/persist.",
+    ],
+  },
+  session: {
+    subpath: "jods/persist/session",
+    code: `import { store } from "jods";
+import { persist } from "jods/persist/session";
+
+const filters = store({ query: "", page: 1 });
+persist(filters, "filters");
+`,
+    notes: ["Like jods/persist/local, but each tab has its own data until it closes. No validate."],
+  },
+  indexeddb: {
+    subpath: "jods/persist/indexeddb",
+    code: `import { store } from "jods";
+import { persist } from "jods/persist/indexeddb";
+
+const drawings = store({ shapes: [] as { x: number; y: number }[] });
+await persist(drawings, "drawings");
+`,
+    notes: [
+      "For more than about 5 MB. Otherwise use jods/persist/local.",
+      "Wait for it before you change the store: loading takes a moment. No validate.",
+    ],
+  },
+  adapters: {
+    subpath: "jods/persist",
+    code: `import { store } from "jods";
+import { persist } from "jods/persist";
+import { createAPIStorage } from "jods/persist/adapters";
+
+const settings = store({ theme: "light" });
+persist(createAPIStorage("https://example.com/state"), settings, { key: "settings" });
+`,
+    notes: [
+      "Only for a server, encrypted storage or a storage of your own. For localStorage, use jods/persist/local: smaller, and persist(store, key).",
+      "Here the storage comes first.",
+      "Other adapters: createEncryptedStorage, createFallbackStorage, createIndexedDBStorage, createMemoryStorage.",
     ],
   },
   sync: {
     subpath: "jods/sync",
-    imports: [
-      'import { store } from "jods";',
-      'import { sync, syncWithBroadcastChannel } from "jods/sync";',
-    ],
     code: `import { store } from "jods";
-import { sync, syncWithBroadcastChannel } from "jods/sync";
+import { sync } from "jods/sync";
 
-const state = store({ count: 0 });
+const board = store({ cards: [] as string[] });
 const socket = new WebSocket("wss://example.com");
-sync(socket, state, { throttleMs: 100 });
-syncWithBroadcastChannel(state, "jods-demo");
+const stop = sync(socket, board, { throttleMs: 100 });
 `,
     notes: [
-      "Pass a socket with send/onmessage, or use syncWithBroadcastChannel.",
-      "throttleMs is the wait between sends. Before jods 4 it was called throttle.",
+      "Both sides follow each other. For one direction, use jods/stream.",
+      'Between tabs, without a server: syncWithBroadcastChannel(board, "board"). Not needed with jods/persist/local, which shares its data between tabs.',
     ],
   },
   stream: {
     subpath: "jods/stream",
-    imports: [
-      'import { store } from "jods";',
-      'import { stream } from "jods/stream";',
-    ],
     code: `import { store } from "jods";
 import { stream } from "jods/stream";
 
-const chat = store({ messages: [] as string[] });
-const socket = new WebSocket("wss://example.com/chat");
-const stop = stream(socket, chat, {
+const chat = store({ messages: [] as { text: string }[] });
+const stop = stream(new EventSource("/chat"), chat, {
   into: "messages",
   parseJson: true,
-  throttleMs: 50,
 });
 `,
     notes: [
-      "stream() accepts WebSocket, EventSource, BroadcastChannel, ReadableStream, async iterables, or a function source.",
+      "Source: EventSource, WebSocket, BroadcastChannel, ReadableStream, an async iterable, or a function emit => stop.",
+      "into: a list gets each event added, another value is replaced. For anything else: into: (event, chat) => { ... }.",
     ],
   },
   react: {
     subpath: "jods/react",
-    imports: [
-      'import { store } from "jods";',
-      'import { useJods } from "jods/react";',
-    ],
     code: `import { store } from "jods";
 import { useJods } from "jods/react";
 
-const user = store({ name: "Ada" });
+const counter = store({ count: 0 });
 
-export function UserName() {
-  const state = useJods(user);
-  return <div>{state.name}</div>;
+export function Counter() {
+  const { count } = useJods(counter);
+  return <button onClick={() => counter.count++}>{count}</button>;
 }
 `,
-    notes: ["useJods subscribes a React component to a jods store."],
+    notes: ["Read from useJods(), change the store itself."],
   },
   preact: {
     subpath: "jods/preact",
-    imports: [
-      'import { store } from "jods";',
-      'import { useJods } from "jods/preact";',
-    ],
     code: `import { store } from "jods";
 import { useJods } from "jods/preact";
 
-const user = store({ name: "Ada" });
+const counter = store({ count: 0 });
 
-export function UserName() {
-  const state = useJods(user);
-  return <div>{state.name}</div>;
+export function Counter() {
+  const { count } = useJods(counter);
+  return <button onClick={() => counter.count++}>{count}</button>;
 }
 `,
-    notes: ["useJods subscribes a Preact component to a jods store."],
+    notes: ["Read from useJods(), change the store itself."],
   },
-};
+  "react-router": {
+    subpath: "jods/react-router",
+    code: `import { defineStore, useJods, withJods } from "jods/react-router";
+import { j } from "jods/zod";
 
-const TOPIC_ALIASES: Record<string, ExampleTopic> = {
-  store: "store",
-  computed: "computed",
-  subscribe: "subscribe",
-  batch: "batch",
-  i18n: "i18n",
-  "jods/i18n": "i18n",
-  element: "element",
-  "jods/element": "element",
-  h: "h",
-  "jods/h": "h",
-  html: "html",
-  "jods/html": "html",
-  list: "list",
-  "jods/list": "list",
-  props: "props",
+const todos = defineStore({
+  name: "todos",
+  schema: j.object({ items: j.array(j.string()) }),
+  defaults: { items: [] as string[] },
+  loader: async () => ({ items: ["from your database"] }),
+  handlers: {
+    // Save it here too: the server keeps nothing between requests.
+    add: ({ current, form }) => ({ items: [...current.items, String(form.get("text"))] }),
+  },
+});
+
+export const loader = withJods([todos]);
+export const action = todos.action;
+
+export default function Todos() {
+  const { stores, actions } = useJods(todos, "add");
+  return (
+    <>
+      <ul>{stores.items.map((text: string) => <li key={text}>{text}</li>)}</ul>
+      <actions.add.Form>
+        <input name="text" aria-label="Todo" />
+        <button>Add</button>
+      </actions.add.Form>
+    </>
+  );
+}
+`,
+    notes: [
+      "In Remix, import the same names from jods/remix.",
+      "Never use a plain store() on a server: all visitors would share it.",
+    ],
+  },
+  zod: {
+    subpath: "jods/zod",
+    code: `import { json, store } from "jods";
+import { j } from "jods/zod";
+
+const Todo = j.object({ title: j.string().min(3), done: j.boolean() });
+const todo = store<j.infer<typeof Todo>>({ title: "Learn jods", done: false });
+
+const result = Todo.safeParse(json(todo));
+if (!result.success) console.log(result.error.issues);
+`,
+    notes: [
+      "j is Zod's z. Install zod too.",
+      'Check saved data: persist(todo, "todo", { validate: data => Todo.safeParse(data).success }) from jods/persist/local.',
+    ],
+  },
+} satisfies Record<string, Example>;
+
+export type ExampleTopic = keyof typeof EXAMPLES;
+export const EXAMPLE_TOPICS = Object.keys(EXAMPLES) as ExampleTopic[];
+
+/** Other names for a topic. Any other subpath is its last part: jods/html is html. */
+const ALIASES: Record<string, ExampleTopic> = {
+  jods: "store",
+  onUpdate: "subscribe",
+  undo: "history",
+  "jods/persist": "adapters",
+  "jods/persist/local": "persist",
+  "jods/remix": "react-router",
   "static-props": "props",
-  hydrate: "hydrate",
+  "static-styles": "styles",
   "static-hydrate": "hydrate",
-  history: "history",
-  "jods/history": "history",
-  persist: "persist",
-  "jods/persist": "persist",
-  sync: "sync",
-  "jods/sync": "sync",
-  stream: "stream",
-  "jods/stream": "stream",
-  react: "react",
-  "jods/react": "react",
-  preact: "preact",
-  "jods/preact": "preact",
 };
 
-export function getJodsExample(input: { topic?: string; subpath?: string }) {
-  const key = (input.topic || input.subpath || "h").trim();
-  const topic = Object.hasOwn(TOPIC_ALIASES, key) ? TOPIC_ALIASES[key] : undefined;
-  if (!topic || !Object.hasOwn(EXAMPLES, topic)) {
-    throw new Error(
-      `Unknown topic "${key}". Try store, computed, subscribe, batch, i18n, element, h, html, list, props, hydrate, history, persist, sync, stream, react, or preact.`
-    );
+export function getJodsExample(
+  input: { topic?: string; subpath?: string } = {},
+  target: Target = "npm"
+) {
+  const key = (input.topic || input.subpath || "app").trim();
+  const topic = Object.hasOwn(ALIASES, key)
+    ? ALIASES[key]
+    : ((Object.hasOwn(EXAMPLES, key) ? key : key.replace(/^jods\/(persist\/)?/, "")) as ExampleTopic);
+  if (!Object.hasOwn(EXAMPLES, topic)) {
+    throw new Error(`Unknown topic "${key}". Use one of: ${EXAMPLE_TOPICS.join(", ")}.`);
   }
-  const example = EXAMPLES[topic];
+  const { subpath, code, notes }: Example = EXAMPLES[topic];
   return {
     version: JODS_VERSION,
     topic,
-    subpath: example.subpath,
-    precedence: AGENT_PRECEDENCE,
-    imports: example.imports,
-    code: example.code.trim() + "\n",
-    notes: example.notes,
+    subpath,
+    code: textFor(target, code),
+    notes: notes.map((note) => textFor(target, note)),
   };
 }

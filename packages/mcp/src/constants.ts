@@ -73,29 +73,46 @@ export const SUBPATH_JS: Record<JodsSubpath, string> = {
   "jods/zod": "dist/zod.js",
 };
 
-export const AGENT_PRECEDENCE = [
-  "jods/html (#1 default: normal HTML, keeps focus)",
-  "jods/h (#2: smallest markup helper, makes new elements on each render)",
-  "plain jods/element (#3: you change the DOM yourself)",
+/** The first thing an agent reads about this server, in every session. Keep it short. */
+export const INSTRUCTIONS = `jods is a small state library for the browser, with its own Web Components. It is not like React or Lit in the details, so do not write it from memory.
+1. New app: get_jods_example without a topic (a form, a list, saved state, undo). Other jobs: the topics of that tool. The code is TypeScript; in JavaScript, leave out the types: e => form.name = e.target.value.
+2. Rules for one kind of component: recommend_jods_pattern.
+3. Before you finish: run check_jods_usage on each file, and fix what it finds.`;
+
+/** For every component. People get the same rules, with reasons, in the "Which Tool When" guide. */
+export const RULES = [
+  "render() runs again when something it read changes. No subscribe, no store field.",
+  "Change the part you mean: store.votes[id]++, store.items.push(x), item.done = true. A copied parent renders every reader.",
+  "Several writes in one event are already one render.",
+  "In render(), no json(store): it misses nested changes.",
+  "Little `this`: take what you need out of the element, render({ user, state }). Only read and return there, no bookkeeping.",
+  "render() returns one html`...` template. For a bare list: html`${rows}`.",
+  'Props: static props = { user: null }, passed in with .user=${user}. Register after the class: UserCard.define("user-card").',
 ] as const;
 
-export const STATIC_PROPS_GUIDANCE =
-  "Use store() or an id/index into a store for mutable collections. Treat static props array/object defaults as read-only and reassign a new array or object instead of calling .push() or other in-place mutators.";
+const KEYS = "key=${id} on each row.";
+const TYPING = "Undo for typed text: history(store, { throttleMs: 300 }), and flush() on blur.";
 
-export const AUTO_TRACK_GUIDANCE =
-  "JodsElement.render() auto-tracks store reads. Do not declare store or stores unless a store must repaint even when a given render does not read it.";
-
-export const HYDRATE_GUIDANCE =
-  "Opt in with static hydrate = true to keep existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true. Development warns if an open shadowRoot exists without static shadow. Prefer ClassName.define(\"...\") after the class body. Until the first update, @event handlers in the template do nothing, and the update replaces the old elements (focus is lost). If the HTML is already right, leave this off and change the existing elements in render().";
-
-/** What costs least at run time. People get the same rules, with reasons, in the "Which Tool When" guide. */
-export const EFFICIENCY_RULES = [
-  "Change the part you mean: store.votes[id]++, store.items.push(x). Copying the parent renders every reader.",
-  "Several writes in one event are already one render. Use batch() only when onUpdate, subscribe, or history without throttleMs listens.",
-  "Do not call json(store) in render(); it does not track nested changes. For 1,000 rows or more, loop over json(store).list (not json(store.list)) inside computed().",
-  "Text undo: history(store, { throttleMs: 300 }), and flush() on blur.",
-  "Name a history after its store: counterHistory = history(counter).",
-  "Over 1,000 rows with several changes a second: one component per row, with the row passed as a property.",
-  "Rows that move or hold inputs need identity: key=${id} in jods/html, or reconcileList from jods/list with jods/h.",
-  "Import only the entry you use: jods/persist/local instead of jods/persist when localStorage is enough.",
-] as const;
+/** Added to RULES for these roles. */
+export const ROLE_RULES: Record<string, readonly string[]> = {
+  list: [
+    KEYS,
+    "Over 1,000 rows with several changes a second: one component per row, with the row passed as a property (example: rows).",
+    "A computed() over 1,000 rows or more: loop over json(store).list, not store.list or json(store.list).",
+  ],
+  "hot-path": [
+    "Many rows: one component per row, with the row passed as a property (example: rows).",
+    "Move the part that changes often into its own component.",
+  ],
+  form: [
+    "@submit on the form, not @click on its button. It does not reload the page, so no preventDefault().",
+    'type="button" on every button that should not send the form.',
+    ".value=${form.name} with @input, .checked=${...} with @change.",
+    "A form with Save needs no copied draft: name= and value=${todo.text} on the fields, read them in @submit (example: edit). Not .value= there, and .defaultValue= in a <textarea>.",
+    TYPING,
+  ],
+  inspector: [KEYS, TYPING],
+  modal: [
+    "Use <dialog> with <form method=\"dialog\">: the browser then handles focus, Escape and closing. Call showModal() in the click handler.",
+  ],
+};
