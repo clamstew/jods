@@ -385,6 +385,17 @@ describe("jods/html", () => {
     expect(click).toHaveBeenCalledTimes(1);
   });
 
+  it("says what is wrong with a value where an attribute name should be", () => {
+    expect(() => render(root, html`<p ${"hidden"}>x</p>`)).toThrow(
+      "html: a value cannot be an attribute name"
+    );
+  });
+
+  it("does not read a tag name inside an attribute value", () => {
+    render(root, html`<p title="a <title ">${"x"}<b class=${"y"}></b></p>`);
+    expect(root.querySelector("b")!.className).toBe("y");
+  });
+
   it("does not throw when child holes sit in raw-text or <template> elements", () => {
     expect(() =>
       render(root, html`<textarea>${"hi"}</textarea>`)

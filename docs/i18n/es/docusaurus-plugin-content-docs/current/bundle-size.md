@@ -17,7 +17,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/react` | +197 B | React | `useJods` |
 | `jods/preact` | +116 B | Preact | `useJods` |
 | `jods/element` | +1,70 kB | Web Components | `JodsElement` |
-| `jods/html` | +2,96 kB | Plantillas HTML para ellos | `html` |
+| `jods/html` | +2,94 kB | Plantillas HTML para ellos | `html` |
 | `jods/persist/local` | +858 B | Guardar en `localStorage` | `persist` |
 | `jods/persist` | +3,62 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
 | `jods/history` | +2,91 kB | Deshacer y viajar en el tiempo | `history` |
@@ -53,7 +53,7 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | --- | ---: |
 | `store` + `jods/element` | 6,65 kB |
 | `store` + `jods/element` + `jods/h` | 6,90 kB |
-| `store` + `jods/element` + `jods/html` | 9,56 kB |
+| `store` + `jods/element` + `jods/html` | 9,54 kB |
 | `store` + `jods/react` | 5,15 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11,56 kB |
 
@@ -82,7 +82,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/react-router` | 13,02 kB | 15 kB |
 | `jods/remix` | 12,99 kB | ninguno |
 | `jods/element` | 2,00 kB | 2 kB |
-| `jods/html` | 3,20 kB | 3,2 kB |
+| `jods/html` | 3,16 kB | 3,2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
 | `jods/persist/local` | 1,08 kB | 1,1 kB |
