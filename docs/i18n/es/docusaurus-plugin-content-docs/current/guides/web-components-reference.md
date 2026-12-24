@@ -67,7 +67,7 @@ Zonas de inserción:
 | `` attr=${v} `` / `` attr="${v}" `` | Atributo de valor completo. `null` / `undefined` / `false` lo quitan; `true` asigna `""`. |
 | `` class="card ${active ? "on" : ""}" `` | Atributo parcial / con varios huecos. Segmentos estáticos + valores convertidos a string; `null` / `undefined` / `false` se convierten en `""`. También `style="width:${w}%"` y `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Atributo booleano. Un valor truthy asigna `""`; un valor falsy lo quita. |
-| `` .value=${v} `` / `` .checked=${v} `` | Propiedad DOM, aplicada después de los hijos (`<select .value=${v}>`). Revierte ediciones de usuario rechazadas en re-render conservando el foco. Las formas de atributo (`value=${v}`) dejan las ediciones del usuario en paz. |
+| `` .value=${v} `` / `` .checked=${v} `` | Propiedad DOM, aplicada después de los hijos (`<select .value=${v}>`). Revierte ediciones de usuario rechazadas en re-render conservando el foco, y deja el cursor detrás de la misma letra cuando cambia el texto. Las formas de atributo (`value=${v}`) dejan las ediciones del usuario en paz. |
 | `` @click=${fn} `` | Listener de evento. Se intercambia cuando cambia la identidad de la función; se quita con `null` / `undefined` / `false`; no hace nada cuando se pasa la misma referencia de nuevo. En un `<form>` sin `action` ni `method`, `@submit` también evita que la página se recargue; escribe `action=""` para conservar la recarga. |
 
 Los arrays hijos se reconcilian **por posición**, salvo que la plantilla de la fila tenga un `key`. Pon `key=${id}` en el primer elemento de la fila y esta conserva sus nodos DOM al reordenar, insertar y borrar:
@@ -85,6 +85,8 @@ html`<ul>
 - **Identidad del punto de llamada.** El parseo se cachea en el objeto `TemplateStringsArray`. Mantén la plantilla en un solo punto de llamada. Consulta [Convenciones compartidas](#shared-idioms).
 - **Listas sin clave.** Los arrays hijos sin `key` mueven el contenido por índice. Añade `key=${id}` cuando las filas deban conservar su identidad al reordenar.
 - **Filas que se mueven.** La fila que tiene el foco lo conserva, con su cursor. Los navegadores con `moveBefore()` la mueven sin perder el foco. En los demás, como Safari, esa fila se queda y las otras se mueven a su alrededor. Allí, los componentes de las filas que se mueven se desconectan y se conectan de nuevo, y un `<iframe>` se carga otra vez.
+- **Renderizar dentro de un render.** Si el código de un componente llama a `render()` sobre un contenedor que se está renderizando, esa llamada se ejecuta cuando termina la actual. Si hay varias, solo cuenta la última.
+- **Métodos de entrada.** Si `.value` cambia mientras alguien compone una palabra (japonés, chino), el navegador termina esa palabra.
 - **Elementos de texto crudo.** Los huecos dentro de `<textarea>`, `<style>`, `<title>` y `<script>` no son fiables. Esos elementos tratan el markup como texto. Usa `.value` / `textContent` en su lugar.
 - **Contenido de `<template>`.** Los huecos dentro de un `<template>` anidado no se recorren.
 - **Marcadores de comentario.** Los huecos hijos dejan marcadores de comentario nonce en el DOM vivo (`innerHTML` los mostrará). Los marcadores internos de comentario y atributo usan un nonce por carga para que comentarios estáticos como `<!--j#0-->` no colisionen.

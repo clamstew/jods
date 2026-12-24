@@ -67,7 +67,7 @@ Zones d'insertion :
 | `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. |
 | `` class="card ${active ? "on" : ""}" `` | Attribut partiel / à plusieurs trous. Segments statiques + valeurs converties en chaîne ; `null` / `undefined` / `false` deviennent `""`. Aussi `style="width:${w}%"` et `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Attribut booléen. Une valeur truthy définit `""` ; une valeur falsy le retire. |
-| `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
+| `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus, et garde le curseur derrière la même lettre quand le texte change. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
 | `` @click=${fn} `` | Écouteur d'événement. Se remplace lorsque l'identité de la fonction change ; se retire avec `null` / `undefined` / `false` ; ne fait rien lorsque la même référence est passée à nouveau. Sur un `<form>` sans `action` ni `method`, `@submit` empêche aussi le rechargement de la page ; écrivez `action=""` pour le garder. |
 
 Les tableaux enfants se réconcilient **par position**, sauf si le template de la ligne a un `key`. Mettez `key=${id}` sur le premier élément de la ligne et elle garde ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression :
@@ -85,6 +85,8 @@ html`<ul>
 - **Identité du point d'appel.** L'analyse est mise en cache sur l'objet `TemplateStringsArray`. Gardez le template à un seul point d'appel. Voir [Idiomes partagés](#shared-idioms).
 - **Listes sans clé.** Les tableaux enfants sans `key` déplacent le contenu par index. Ajoutez `key=${id}` lorsque les lignes doivent garder leur identité lors d'un réordonnancement.
 - **Lignes déplacées.** La ligne qui a le focus le garde, avec son curseur. Les navigateurs qui ont `moveBefore()` la déplacent sans perdre le focus. Dans les autres, comme Safari, cette ligne reste en place et les autres se déplacent autour d'elle. Là, les composants des lignes déplacées se déconnectent puis se reconnectent, et un `<iframe>` est rechargé.
+- **Un rendu dans un rendu.** Si le code d'un composant appelle `render()` sur un conteneur en cours de rendu, cet appel s'exécute quand le rendu en cours est terminé. S'il y en a plusieurs, seul le dernier compte.
+- **Méthodes de saisie.** Si `.value` change pendant que quelqu'un compose un mot (japonais, chinois), le navigateur termine ce mot.
 - **Éléments à texte brut.** Les trous à l'intérieur de `<textarea>`, `<style>`, `<title>` et `<script>` ne sont pas fiables. Ces éléments traitent le markup comme du texte. Définissez plutôt `.value` / `textContent`.
 - **Contenu de `<template>`.** Les trous à l'intérieur d'un élément `<template>` imbriqué ne sont pas parcourus.
 - **Marqueurs de commentaire.** Les trous d'enfant laissent des marqueurs de commentaire avec nonce dans le DOM vivant (`innerHTML` les affichera). Les marqueurs internes de commentaire et d'attribut utilisent un nonce par chargement, afin que des commentaires statiques tels que `<!--j#0-->` n'entrent pas en collision.

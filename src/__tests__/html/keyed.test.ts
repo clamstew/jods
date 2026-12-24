@@ -106,6 +106,58 @@ describe("jods/html keyed children", () => {
     expect(node.parentElement!.localName).toBe("p");
   });
 
+  // Issue #316
+  it("keeps the row of a NaN key", () => {
+    render(root, list(rows(NaN, 1)));
+    const [a, b] = lis();
+    render(root, list(rows(1, NaN)));
+    expect(lis()).toEqual([b, a]);
+    expect(lis()[1]).toBe(a);
+  });
+
+  it.each<[string, (id: string) => unknown]>([
+    ["an attribute with <", (id) => html`<li title="a<b" key=${id}>${id}</li>`],
+    ["a comment", (id) => html`<!-- row --><li key=${id}>${id}</li>`],
+    ["text", (id) => html`- <li key=${id}>${id}</li>`],
+    ["a hole", (id) => html`${"-"}<li key=${id}>${id}</li>`],
+    ["nothing, in capitals", (id) => html`<li KEY=${id}>${id}</li>`],
+  ])("finds the key of the first element after %s", (_, row) => {
+    const view = (ids: string[]) => html`<ul>${ids.map(row)}</ul>`;
+    render(root, view(["a", "b"]));
+    const [a, b] = lis();
+    render(root, view(["b", "a"]));
+    expect(text()).toEqual(["b", "a"]);
+    expect(lis()[0]).toBe(b);
+    expect(lis()[1]).toBe(a);
+    expect(a.hasAttribute("key")).toBe(false);
+  });
+
+  it("does not lose a node that moves to a hole in front, or back", () => {
+    const node = document.createElement("i");
+    const apart = (a: unknown, b: unknown) => html`<p>${a}</p><div>${b}</div>`;
+    const together = (a: unknown, b: unknown) => html`<p>${a}<b></b>${b}</p>`;
+    const nested = (a: unknown, b: unknown) => html`<p>${html`${a}<b></b>`}${html`<b></b>${b}`}</p>`;
+    for (const view of [apart, together, nested]) {
+      for (const [a, b] of [[null, node], [node, null], [null, node], [node, "x"]]) {
+        render(root, view(a, b));
+        expect(root.querySelectorAll("i")).toHaveLength(1);
+        expect(root.textContent).toBe(b === "x" ? "x" : "");
+      }
+      render(root, view(null, null));
+      expect(node.isConnected).toBe(false);
+    }
+  });
+
+  it("rows without a key keep the app's own nodes when an earlier row goes", () => {
+    const nodes = ["a", "b", "c"].map((t) => Object.assign(document.createElement("i"), { textContent: t }));
+    const view = (items: Node[]) => html`<ul>${items.map((n) => html`<li>${n}</li>`)}</ul>`;
+    render(root, view(nodes));
+    render(root, view(nodes.slice(1)));
+    expect(text()).toEqual(["b", "c"]);
+    render(root, view(nodes));
+    expect(text()).toEqual(["a", "b", "c"]);
+  });
+
   it("matches a full rebuild for random edits", () => {
     let seed = 7;
     const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
