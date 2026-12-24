@@ -20,6 +20,8 @@ export default defineConfig({
         browserName: "chromium",
         // GitHub's machines have Chrome, so CI needs no download.
         channel: process.env.CI ? "chrome" : undefined,
+        // They have no graphics card. Without this, Chrome refuses WebGL.
+        launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
         viewport: { width: 1280, height: 800 },
       },
     },

@@ -210,7 +210,7 @@ html:has(:global(.navbar-sidebar--show)) {
   padding: 0 0.2rem;
   color: var(--text);
   /* Small screens still fit the longest labels (Spanish) on one row. */
-  font-size: clamp(0.78rem, 3.8vw, 0.95rem);
+  font-size: clamp(0.72rem, 3.6vw, 0.95rem);
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
