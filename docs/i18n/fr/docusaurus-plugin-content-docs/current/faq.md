@@ -52,7 +52,7 @@ Les composants ont besoin d'un navigateur. Sur un serveur, vous pouvez importer 
 
 ### React signale un problème d'hydratation : serveur et navigateur ne correspondent pas. Pourquoi ? {#hydration-warning}
 
-Le premier rendu dans le navigateur doit montrer la même chose que le serveur. Des données enregistrées, une date ou un nombre aléatoire le rendent différent. Pour des données enregistrées dans React, chargez-les après le premier rendu avec `usePersist`. Dans React Router et Remix, remplissez les stores avec `rehydrateClient()` avant `hydrateRoot()`. [Données enregistrées](./state-persistence#server-side-rendering-ssr), [React Router](./react-router/index.md#hydration)
+Le premier rendu dans le navigateur doit montrer la même chose que le serveur. Des données enregistrées, une date ou un nombre aléatoire le rendent différent. Pour des données enregistrées dans React, chargez-les après le premier rendu avec `usePersist`, sans ligne `if (isLoading)`. Dans React Router et Remix, remplissez les stores avec `rehydrateClient()` avant `hydrateRoot()`. [Données enregistrées](./state-persistence#server-side-rendering-ssr), [React Router](./react-router/index.md#hydration)
 
 ### Mon HTML s'affiche comme du texte, avec les balises visibles. Comment l'afficher en HTML ? {#html-as-text}
 
@@ -138,13 +138,13 @@ Suivez [la page de mise à jour](./upgrading). Elle dit quoi changer pour chaque
 
 ### Comment aider mon agent de code à écrire du jods ? {#agents}
 
-Connectez le [serveur MCP](./tutorials/llm-portal#jods-mcp), ou faites-lui lire [llms.txt](https://jods.run/llms.txt).
+Connectez le [serveur MCP](./tutorials/llm-portal#jods-mcp), ou faites-lui lire `node_modules/jods/USAGE.md`, une page courte. Toute la documentation est dans [llms.txt](https://jods.run/llms.txt).
 
 ## Les données dans un store {#state}
 
 ### Comment changer des objets et des listes imbriqués ? Faut-il des copies ? {#nested}
 
-Pas de copies. Changez-les directement : `cart.items.push(item)`, `cart.items[0].quantity++`, `delete cart.coupon`. [Plus](./guides/state-update-flow)
+Pas de copies. Changez-les directement : `cart.items.push(item)`, `cart.items[0].quantity++`, `delete cart.coupon`. En TypeScript, donnez son type à une liste vide, sinon `push()` est une erreur : `store({ items: [] as Item[] })`. [Plus](./guides/state-update-flow)
 
 ### Comment obtenir un total, un nombre d'éléments ou une liste filtrée ? {#derived}
 
@@ -155,6 +155,8 @@ cart.total = computed(() =>
   cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
 );
 ```
+
+En TypeScript, mettez-la dans l'objet que vous donnez à `store()`, avec le type qu'elle renvoie : `total: computed((): number => ...)`.
 
 ### Quand la page change-t-elle après une écriture ? Deux écritures font-elles deux rendus ? {#when-does-it-render}
 
@@ -207,7 +209,7 @@ class CardView extends JodsElement {
 }
 ```
 
-Si un autre code affecte les props, comme `view.card = card`, il faut [deux lignes de plus](./guides/web-components-reference#static-props).
+Si un autre code affecte les props, comme `view.card = card`, écrivez `extends JodsElement<typeof CardView.props>`. [Plus](./guides/web-components-reference#static-props)
 
 ### Comment un composant dit-il à son parent qu'il s'est passé quelque chose ? {#events}
 
@@ -270,7 +272,7 @@ class NameField extends JodsElement {
 }
 ```
 
-Avec `static shadow`, utilisez `this.root.querySelector()`. L'attribut `autofocus` ne suffit pas : les navigateurs l'ignorent quand quelque chose dans la page a déjà le focus.
+Avec `static shadow`, utilisez `this.root.querySelector()`. Si le champ est dans un composant enfant, utilisez-y [`onrender()`](./guides/web-components#after-render). L'attribut `autofocus` ne suffit pas : les navigateurs l'ignorent quand quelque chose dans la page a déjà le focus.
 
 ### Est-il sûr d'afficher du texte tapé par des utilisateurs ? {#user-text}
 
@@ -392,11 +394,11 @@ Appelez d'abord la fonction que `persist()` a renvoyée, puis `clearPersisted(lo
 
 ### Que peuvent voir et changer les autres, et si deux personnes changent la même chose ? {#sync-rules}
 
-Écrivez ce qui est partagé : `allowKeys: ["tasks"]`. Vérifiez ce qui arrive avec `validateSchema`, et aussi sur votre serveur. Pour une même valeur, le dernier changement arrivé gagne. [Plus](./sync/framework-integration)
+Écrivez ce qui est partagé : `allowKeys: ["tasks"]`. Vérifiez ce qui arrive avec `validateSchema`, et aussi sur votre serveur. Si deux personnes changent la même valeur ou la même liste au même moment, **elles peuvent finir avec des données différentes.** Donnez à chaque personne sa propre clé, ou rangez les éléments par id dans un objet. [Plus](./sync/api-reference#guarantees)
 
 ### Que se passe-t-il quand la connexion est coupée ? {#connection-drops}
 
-Les changements attendent, et partent quand le socket s'ouvre de nouveau. Un `WebSocket` du navigateur ne se rouvre pas tout seul : utilisez-en un qui le fait. [Plus](./sync/framework-integration)
+Les changements attendent, et partent quand le socket s'ouvre de nouveau. Un `WebSocket` du navigateur ne se rouvre pas tout seul : utilisez-en un qui le fait. Ce que les autres ont envoyé entre-temps n'arrive plus : chargez l'état actuel après une coupure. [Plus](./sync/api-reference#guarantees)
 
 ### Comment utiliser autre chose que les WebSockets ? {#other-transports}
 

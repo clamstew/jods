@@ -52,7 +52,7 @@ Components need a browser. Stores, `jods/html` and `jods/persist/local` can be i
 
 ### React warns about hydration: server and browser do not match. Why? {#hydration-warning}
 
-The first render in the browser must show the same as the server. Saved data, a date or a random number makes it different. For saved data in React, load it after the first render with `usePersist`. In React Router and Remix, fill the stores with `rehydrateClient()` before `hydrateRoot()`. [Saved data](./state-persistence#server-side-rendering-ssr), [React Router](./react-router/index.md#hydration)
+The first render in the browser must show the same as the server. Saved data, a date or a random number makes it different. For saved data in React, load it after the first render with `usePersist`, without an `if (isLoading)` line. In React Router and Remix, fill the stores with `rehydrateClient()` before `hydrateRoot()`. [Saved data](./state-persistence#server-side-rendering-ssr), [React Router](./react-router/index.md#hydration)
 
 ### My HTML shows up as plain text with the tags visible. How do I show it as HTML? {#html-as-text}
 
@@ -138,13 +138,13 @@ Follow [Upgrading](./upgrading). It lists what to change for each version.
 
 ### How do I help my coding agent write jods? {#agents}
 
-Connect the [MCP server](./tutorials/llm-portal#jods-mcp), or let it read [llms.txt](https://jods.run/llms.txt).
+Connect the [MCP server](./tutorials/llm-portal#jods-mcp), or let it read `node_modules/jods/USAGE.md`, one short page. All docs are in [llms.txt](https://jods.run/llms.txt).
 
 ## Data in a store {#state}
 
 ### How do I change nested objects and lists? Do I need copies? {#nested}
 
-No copies. Change them directly: `cart.items.push(item)`, `cart.items[0].quantity++`, `delete cart.coupon`. [More](./guides/state-update-flow)
+No copies. Change them directly: `cart.items.push(item)`, `cart.items[0].quantity++`, `delete cart.coupon`. In TypeScript, give an empty list its type, or `push()` is an error: `store({ items: [] as Item[] })`. [More](./guides/state-update-flow)
 
 ### How do I get a total, a count or a filtered list? {#derived}
 
@@ -155,6 +155,8 @@ cart.total = computed(() =>
   cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
 );
 ```
+
+In TypeScript, put it into the object you give to `store()`, with the type it returns: `total: computed((): number => ...)`.
 
 ### When does the page change after a write? Do two writes make two renders? {#when-does-it-render}
 
@@ -207,7 +209,7 @@ class CardView extends JodsElement {
 }
 ```
 
-If other code sets the props, such as `view.card = card`, it needs [two more lines](./guides/web-components-reference#static-props).
+If other code sets the props, such as `view.card = card`, write `extends JodsElement<typeof CardView.props>`. [More](./guides/web-components-reference#static-props)
 
 ### How does a component tell its parent that something happened? {#events}
 
@@ -270,7 +272,7 @@ class NameField extends JodsElement {
 }
 ```
 
-With `static shadow`, use `this.root.querySelector()`. The `autofocus` attribute is not enough: browsers ignore it when something on the page already has the focus.
+With `static shadow`, use `this.root.querySelector()`. For a field in a child component, use [`onrender()`](./guides/web-components#after-render) there. The `autofocus` attribute is not enough: browsers ignore it when something on the page already has the focus.
 
 ### Is it safe to show text that users typed? {#user-text}
 
@@ -392,11 +394,11 @@ First call the function that `persist()` returned, and then `clearPersisted(loca
 
 ### What may others see and change, and what if two people change the same thing? {#sync-rules}
 
-List what is shared: `allowKeys: ["tasks"]`. Check what arrives with `validateSchema`, and check it on your server too. For the same value, the last change to arrive wins. [More](./sync/framework-integration)
+List what is shared: `allowKeys: ["tasks"]`. Check what arrives with `validateSchema`, and check it on your server too. If two people change the same value or list at the same moment, **they can end up with different data.** Give each person their own key, or keep items by id in an object. [More](./sync/api-reference#guarantees)
 
 ### What happens when the connection drops? {#connection-drops}
 
-Changes wait, and are sent when the socket opens again. A browser `WebSocket` does not reopen by itself, so use one that does. [More](./sync/framework-integration)
+Changes wait, and are sent when the socket opens again. A browser `WebSocket` does not reopen by itself, so use one that does. What others sent in the meantime does not come again, so load the current state after a break. [More](./sync/api-reference#guarantees)
 
 ### How do I use something other than WebSockets? {#other-transports}
 
