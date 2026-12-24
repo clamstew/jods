@@ -113,6 +113,16 @@
       }
     },
     "./persist/local": {
+      "development": {
+        "import": {
+          "types": "./dist/persist/local.d.ts",
+          "default": "./dist/persist-local.dev.js"
+        },
+        "require": {
+          "types": "./dist/persist/local.d.cts",
+          "default": "./dist/persist-local.dev.cjs"
+        }
+      },
       "import": {
         "types": "./dist/persist/local.d.ts",
         "default": "./dist/persist-local.js"
