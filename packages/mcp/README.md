@@ -50,7 +50,7 @@ Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/
 | --- | --- |
 | `get_jods_api` | Exact TypeScript exports from `dist/*.d.ts` |
 | `get_jods_example` | Short jods@3.4.0 examples |
-| `recommend_jods_pattern` | Role-based helper choice and bundle impact |
+| `recommend_jods_pattern` | Role-based helper choice, bundle impact, and what costs least at run time |
 | `plan_jods_setup` | Setup questions, imports, gzip budget, starter snippet |
 | `check_jods_usage` | Structured snippet findings |
 | `estimate_bundle_size` | Unbundled `dist/` gzip estimates plus size-limit production figures |

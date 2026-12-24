@@ -15,12 +15,66 @@ describe("check_jods_usage", () => {
     expect(findings).toContain("subscribe-snapshot-mutation");
   });
 
-  it("flags missing batch around consecutive mutations", () => {
-    const findings = rules(`
-      user.name = "Grace";
-      user.age = 40;
-    `);
-    expect(findings).toContain("missing-batch");
+  it("asks for batch() only when something listens per write", () => {
+    const writes = `user.name = "Grace";\nuser.age = 40;`;
+    expect(rules(writes)).not.toContain("missing-batch");
+    expect(rules(`onUpdate(user, save);\n${writes}`)).toContain("missing-batch");
+    expect(
+      rules(`onUpdate(user, save);\nbatch(user, () => {\n${writes}\n});`)
+    ).not.toContain("missing-batch");
+    for (const code of [
+      `history(user, { throttleMs: 300 });\n${writes}`,
+      `sync(socket, user);\n${writes}`, // sync groups writes itself
+      `onUpdate(user, save);\nuser.name = "Grace";\n}\nfunction b() {\nuser.age = 40;`,
+      `onUpdate(user, save);\nbadge.textContent = "a";\nbadge.className = "b";`,
+    ]) {
+      expect(rules(code)).not.toContain("missing-batch");
+    }
+  });
+
+  it("flags copying an object or array to change part of it", () => {
+    for (const code of [
+      "store.votes = { ...store.votes, [id]: 1 };",
+      "app.todo.items = [...app.todo.items, item];",
+      "const app = store({ items: [] });\napp.items = [...app.items, item];",
+    ]) {
+      expect(rules(code)).toContain("copied-to-change");
+    }
+    for (const code of [
+      "this.items = [...this.items, item];", // static props: the right way
+      "store.votes[id] = 1;",
+      "store.copy = { ...store.votes };",
+      `const list = document.querySelector("tag-list");\nlist.items = [...list.items, tag];`,
+      "function send(options) { options.headers = { ...options.headers, a }; }",
+    ]) {
+      expect(rules(code)).not.toContain("copied-to-change");
+    }
+  });
+
+  it("flags one undo step per key", () => {
+    const code = (call: string) => `${call};\nhtml\`<input @input=\${set} />\``;
+    expect(rules(code("history(note)"))).toContain("undo-step-per-key");
+    expect(rules(code("history(note, { throttleMs: 300 })"))).not.toContain(
+      "undo-step-per-key"
+    );
+    for (const code of [
+      "history(board);\nhtml`<input @input=${(e) => (search.text = e.target.value)} />`",
+      "history(todos);\n<input type=\"checkbox\" onChange={() => (todo.done = !todo.done)} />",
+    ]) {
+      expect(rules(code)).not.toContain("undo-step-per-key");
+    }
+  });
+
+  it("flags json() in render(), not elsewhere", () => {
+    const el = (render: string, other = "") =>
+      `class A extends JodsElement { ${other} render() { ${render} } }`;
+    expect(rules(el("return html`${json(s).a}`;"))).toContain("json-in-render");
+    expect(
+      rules(el("return html`${s.a}`;", "save() { post(json(s)); }"))
+    ).not.toContain("json-in-render");
+    expect(
+      rules(el("return html`<a @click=${async () => (s.a = await res.json())}>x</a>`;"))
+    ).not.toContain("json-in-render");
   });
 
   it("flags unnecessary store declarations on JodsElement", () => {

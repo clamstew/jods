@@ -407,6 +407,6 @@ Si sigues estas pautas, puedes construir aplicaciones robustas y mantenibles de 
 
 ## Véase también
 
-- [Mejores prácticas de rendimiento](./performance-best-practices.md)
+- [Qué herramienta usar](./performance-best-practices.md)
 - [Referencia de la API](../api-reference.md)
 - [Reactividad de grano fino](../fine-grained-reactivity.md)

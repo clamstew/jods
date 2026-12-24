@@ -407,6 +407,6 @@ En suivant ces recommandations, vous pouvez construire des applications robustes
 
 ## Voir aussi
 
-- [Bonnes pratiques de performance](./performance-best-practices.md)
+- [Quel outil choisir](./performance-best-practices.md)
 - [Référence de l'API](../api-reference.md)
 - [Réactivité à grain fin](../fine-grained-reactivity.md)

@@ -1,6 +1,7 @@
 import {
   AGENT_PRECEDENCE,
   AUTO_TRACK_GUIDANCE,
+  EFFICIENCY_RULES,
   STATIC_PROPS_GUIDANCE,
 } from "./constants.js";
 import { estimateBundleSize } from "./size.js";
@@ -118,6 +119,7 @@ export function recommendJodsPattern(input: {
     imports,
     autoTracking: AUTO_TRACK_GUIDANCE,
     staticProps: STATIC_PROPS_GUIDANCE,
+    efficiency: EFFICIENCY_RULES,
     mixHelpers:
       "Avoid mixing jods/h and jods/html in one component unless each branch has a clear reason.",
     bundle: {

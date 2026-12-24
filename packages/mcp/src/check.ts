@@ -37,6 +37,22 @@ function importedNames(code: string): Map<string, string> {
   return map;
 }
 
+function methodBody(classBody: string, name: string): string {
+  const start = classBody.search(
+    new RegExp(`(?:^|[\\s;}])${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`)
+  );
+  if (start < 0) return "";
+  const open = classBody.indexOf("{", start);
+  let depth = 0;
+  for (let i = open; i < classBody.length; i++) {
+    if (classBody[i] === "{") depth++;
+    else if (classBody[i] === "}" && --depth === 0) {
+      return classBody.slice(open, i);
+    }
+  }
+  return classBody.slice(open);
+}
+
 function extractJodsElementBodies(code: string): string[] {
   const bodies: string[] = [];
   const re = /class\s+\w+\s+extends\s+JodsElement\s*\{/g;
@@ -60,6 +76,17 @@ function usedAsValue(code: string, name: string): boolean {
   const withoutImports = code.replace(/import[\s\S]*?from\s+["'][^"']+["'];?/g, "");
   const re = new RegExp(`\\b${name}\\b`);
   return re.test(withoutImports);
+}
+
+const name = (id: string) => id.replace(/\$/g, "\\$");
+
+/** False when the snippet creates `id` itself, and not with store(). */
+function mayBeStore(code: string, id: string): boolean {
+  const n = name(id);
+  if (new RegExp(`\\b${n}\\s*=\\s*(?:\\w+\\.)?store\\s*[<(]`).test(code)) return true;
+  return !new RegExp(
+    `\\b(?:const|let|var)\\s+${n}\\b|[(,]\\s*${n}\\s*(?::[^,)]*)?[,)=]|\\b${n}\\s*=>`
+  ).test(code);
 }
 
 export function checkJodsUsage(input: { snippet: string }): {
@@ -116,24 +143,26 @@ export function checkJodsUsage(input: { snippet: string }): {
     }
   }
 
-  const assignmentLines = code
+  // Two writes to one store on consecutive lines, while something that runs on
+  // every write listens to that store. Components render once per event anyway.
+  const written = code
     .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+\s*=/.test(line));
-  if (assignmentLines.length >= 2 && !/\bbatch\s*\(/.test(code)) {
-    const roots = assignmentLines.map((line) => line.split(".")[0]);
-    const repeated = roots.some(
-      (root, index) => roots.indexOf(root) !== index
-    );
-    if (repeated) {
-      findings.push({
-        severity: "warning",
-        rule: "missing-batch",
-        message: "Multiple consecutive store mutations are not wrapped in batch().",
-        suggestion:
-          'Import { batch } from "jods/batch" and wrap the consecutive writes: batch(store, () => { ... }).',
-      });
-    }
+    .map((line) => /^\s*([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)+\s*=(?!=)/.exec(line)?.[1]);
+  const inARow = written.find((root, i) => root && root === written[i + 1]);
+  if (
+    inARow &&
+    !/\bbatch\s*\(/.test(code) &&
+    new RegExp(
+      `\\bonUpdate\\s*\\(\\s*${name(inARow)}\\b|\\bhistory\\s*\\(\\s*${name(inARow)}\\s*\\)|(?<![\\w$.])${name(inARow)}\\.subscribe\\s*\\(`
+    ).test(code)
+  ) {
+    findings.push({
+      severity: "warning",
+      rule: "missing-batch",
+      message: "Several store writes in a row, and a listener here runs on each one.",
+      suggestion:
+        'Import { batch } from "jods/batch" and wrap the consecutive writes: batch(store, () => { ... }).',
+    });
   }
 
   if (
@@ -151,8 +180,55 @@ export function checkJodsUsage(input: { snippet: string }): {
     });
   }
 
+  // `this.items = [...this.items, x]` is right for static props, so skip `this`.
+  const copied = [
+    ...code.matchAll(
+      /\b((?!this\b)([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)+)\s*=\s*[{[]\s*\.\.\.\1\b/g
+    ),
+  ].find((match) => mayBeStore(code, match[2]));
+  if (copied) {
+    findings.push({
+      severity: "warning",
+      rule: "copied-to-change",
+      message: `${copied[1]} is copied to change part of it, so everything that reads it renders again.`,
+      suggestion:
+        "Change the part you mean: store.votes[id]++, store.items.push(item), store.items[i].done = true.",
+    });
+  }
+
+  const recorded = /\bhistory\s*\(\s*([A-Za-z_$][\w$]*)[\w$.]*\s*\)/.exec(code)?.[1];
+  if (recorded) {
+    // Text inputs. React's onChange also fires for checkboxes, so it must read the text.
+    const handlers = [
+      ...code.matchAll(/(?:@input|\boninput)\b[^\n]*|\bonChange\b[^\n]*\.value\b[^\n]*/gi),
+    ].map((match) => match[0]);
+    // Skip a handler that shows it writes to another store.
+    const typed = handlers.some((handler) => {
+      const root = /([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)+\s*=(?![=>])/.exec(handler)?.[1];
+      return !root || root === recorded;
+    });
+    if (typed) {
+      findings.push({
+        severity: "warning",
+        rule: "undo-step-per-key",
+        message: "history(store) records every write, so typing makes one undo step per key.",
+        suggestion:
+          "Use history(store, { throttleMs: 300 }), and call flush() on blur to end a step.",
+      });
+    }
+  }
+
   const classBodies = extractJodsElementBodies(code);
   for (const body of classBodies) {
+    if (/(?<![.\w$])json\s*\(/.test(methodBody(body, "render"))) {
+      findings.push({
+        severity: "warning",
+        rule: "json-in-render",
+        message: "json() in render() returns a plain copy, so later nested changes are not shown.",
+        suggestion:
+          "Read the store directly, or put json() inside a computed() and read that.",
+      });
+    }
     const defineAt = body.search(/static\s*\{\s*this\.define\s*\(/);
     const propsAt = body.search(/static\s+props\s*=/);
     const shadowAt = body.search(/static\s+shadow\s*=/);
