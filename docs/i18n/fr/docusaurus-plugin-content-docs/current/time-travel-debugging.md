@@ -64,6 +64,8 @@ NoteEditor.define("note-editor");
 
 `render()` lit `canBack` et `canForward`, donc les boutons se mettent à jour tout seuls.
 
+À partir de la version 4.6, les méthodes marchent aussi seules, comme dans `const { undo, redo } = noteHistory` ou `@click=${noteHistory.undo}`. Mais lisez `canUndo`, `canRedo`, `entries` et `currentIndex` dans `noteHistory` à chaque fois, car une copie ne change jamais.
+
 Dans React ou Preact, lisez le store avec le hook et écrivez dans le store :
 
 ```jsx
