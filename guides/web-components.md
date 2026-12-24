@@ -59,6 +59,8 @@ Inside `` html`...` ``:
 | `?disabled=${busy}` | Adds or removes an attribute |
 | `key=${id}` | On a list row: keeps the row's elements when the list changes order |
 
+To show only a list, put it in a template: return `` html`${rows}` ``.
+
 Text is always shown as text, so user input cannot add HTML.
 
 ## Pass data in {#props}
@@ -78,7 +80,18 @@ UserCard.define("user-card");
 html`<user-card .user=${team.lead} size="64"></user-card>`;
 ```
 
-The element is passed to `render()`, so you can take out the props you need. In TypeScript, write `render({ user, size }: UserCard)`. Take out values, not methods: call a method as `this.save()`.
+The element is passed to `render()`, so you can take out the props you need. Take out values, not methods: call a method as `this.save()`.
+
+In TypeScript, `static props` also gives you the types:
+
+```ts
+class UserCard extends JodsElement {
+  static props = { user: null as User | null, size: 40 };
+  render({ user, size }: typeof UserCard.props) {
+    return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
+  }
+}
+```
 
 Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. To change a list you received, assign a new one: `this.items = [...this.items, x]`.
 

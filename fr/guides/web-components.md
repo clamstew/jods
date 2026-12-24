@@ -59,6 +59,8 @@ Dans `` html`...` `` :
 | `?disabled=${busy}` | Ajoute ou retire un attribut |
 | `key=${id}` | Sur une ligne de liste : garde ses éléments quand l'ordre change |
 
+Pour n'afficher qu'une liste, mettez-la dans un template : renvoyez `` html`${rows}` ``.
+
 Le texte est toujours affiché comme du texte : une saisie ne peut pas ajouter de HTML.
 
 ## Passer des données {#props}
@@ -78,7 +80,18 @@ UserCard.define("user-card");
 html`<user-card .user=${team.lead} size="64"></user-card>`;
 ```
 
-L'élément est passé à `render()`, vous pouvez donc en extraire les props voulues. En TypeScript, écrivez `render({ user, size }: UserCard)`. Extrayez des valeurs, pas des méthodes : appelez une méthode avec `this.save()`.
+L'élément est passé à `render()`, vous pouvez donc en extraire les props voulues. Extrayez des valeurs, pas des méthodes : appelez une méthode avec `this.save()`.
+
+En TypeScript, `static props` donne aussi les types :
+
+```ts
+class UserCard extends JodsElement {
+  static props = { user: null as User | null, size: 40 };
+  render({ user, size }: typeof UserCard.props) {
+    return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
+  }
+}
+```
 
 Les objets, listes et fonctions se passent avec un point : `.user=${...}`. Les textes, nombres et interrupteurs peuvent aussi être de simples attributs. Pour changer une liste reçue, affectez-en une nouvelle : `this.items = [...this.items, x]`.
 
