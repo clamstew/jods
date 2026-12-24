@@ -88,7 +88,7 @@ A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 b
 - One model and one effort for all runs of a round. Choose them before the first run and write them down
 - Mix the order of the versions, and run no more than two or three builders at a time
 - Score when the machine does nothing else. A test that fails is tried once more, and `secondTry` counts those that needed it
-- A builder that stops half way counts as it is. Run it again only when the machine or the network failed, and write that down
+- A builder that stops half way, also at a time limit, counts as it is. Its tokens are then added up from its messages. Run it again only when the machine or the network failed, and write that down
 - Do not change tasks, guides, tests or the pass line after the first run. If a test turns out to be wrong, say so, fix it, and score **all** kept apps again
 - Report every run, also the bad ones
 
@@ -112,7 +112,7 @@ node bench/agents/prove.mjs preact/packing   # one, with its mistakes
 - jods has saving, other tabs and undo built in, so its guide has less to explain there. This helps jods in "packing", less in "timers", and not at all in "orders"
 - lit-html gets one hint more: a row that is moved can lose the focus. The other three keep it
 - jods is young. Models know React and Preact by heart, and have hardly seen jods. That is how it is for users too
-- The packages in `node_modules` have their own README and types, and builders may read them
+- The packages in `node_modules` have their own README and types, and builders may read them. Only `USAGE.md` of jods is taken out (`setup.mjs`): it is a text for coding agents with a finished list app that has saving and undo, so nearly the task "packing", and it names traps. Preact, signals, React and lit-html bring nothing like it, and it would be a second guide for one version. Real users do get it, so a round says nothing about how much that file helps
 
 **The versions** are jods 4.6.0, Preact 11.3.0 with signals 2.12.0, React 19.3.1 and lit-html 3.3.3, all with the same Vite and TypeScript. The scripts pin these, but not what Vite itself needs.
 
