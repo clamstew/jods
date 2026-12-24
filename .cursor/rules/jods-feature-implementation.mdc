@@ -7,7 +7,7 @@ alwaysApply: true
 
 Repo-wide agent guidance (layout, commands, size limits, PR/stacking conventions): see root [AGENTS.md](../../AGENTS.md). Human process detail: [CONTRIBUTING.md](../../CONTRIBUTING.md). Prefer those files over duplicating instructions here.
 
-You're helping implement a feature for jods (JSON On Demand Store), a minimal reactive state library for JavaScript.
+You're helping implement a feature for jods (JSON Dynamics System), a minimal reactive state library for JavaScript.
 
 ## Context
 
