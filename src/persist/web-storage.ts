@@ -22,25 +22,26 @@ export function bad(k: string): boolean {
 // shape: 1 for an object, 2 for a list, falsy for null and primitives
 export const shape = (d: any) => d && typeof d == "object" && (Array.isArray(d) ? 2 : 1);
 
-// t: live target, d: stored data, exact: drop t's keys that d does not have,
+// t: live target, d: stored data, exact: 2 drops t's keys that d does not have,
 // but not functions, which are never saved: methods and computed().
+// 3 does that only below the top level. Without it only lists do it.
 // List items match by position only, so an old item must not lend its keys to a new one.
 export function merge(
   t: any,
   d: any,
-  exact?: boolean,
+  exact?: number,
   drop?: (k: string) => boolean | undefined
 ): void {
   const raw = t.__raw || t; // raw: nested proxy target; jods.cv marks a computed
-  for (const k in exact && raw)
+  for (const k in exact == 2 && raw)
     if (!(k in d) && typeof raw[k] != "function") delete t[k];
   for (const k in d) {
     try {
       if (bad(k) || drop?.(k) || raw[k]?.[Symbol.for("jods.cv")]) continue;
       const c = t[k]; // c: current live value
       const v = d[k]; // v: stored value
-      const type = shape(v);
-      if (type && type == shape(c)) merge(c, v, exact || type > 1);
+      const type = shape(v); // 2, a list, is also what `exact` needs
+      if (type && type == shape(c)) merge(c, v, exact! > 1 ? 2 : type);
       else t[k] = v;
     } catch {
       /* skip read-only computed() keys */
@@ -81,7 +82,7 @@ export function persistWebStorage<T extends object>(
       if (ver != undefined && data.version !== ver)
         data = o.migrate ? o.migrate(data) : (lost = null); // no migrate: start fresh
       if (shape(data) == 1) {
-        merge(store, data, false, drop);
+        merge(store, data, 0, drop);
         lost = null;
       }
     }

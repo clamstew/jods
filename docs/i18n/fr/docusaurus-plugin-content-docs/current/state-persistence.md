@@ -71,6 +71,13 @@ Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` gar
 
 Les clés que `include` ou `exclude` écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre `version`. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.
 
+Avant de l'utiliser dans une application que l'on ouvre dans deux onglets :
+
+- Utilisez les mêmes `include` et `exclude` dans tous les onglets, ou une autre clé. Une clé qu'un onglet écarte est retirée du stockage quand cet onglet enregistre, puis de l'autre onglet.
+- Écartez ce qui appartient à un seul onglet, comme l'élément ouvert ou un indicateur d'occupation : mettez-le dans `exclude` ou dans un autre store. Sinon, il suit l'autre onglet.
+- Ne laissez pas chaque onglet insister sur sa propre valeur pour une clé. Les onglets se répondraient sans fin.
+- Un onglet qui utilise encore une ancienne version de jods écrase toute la valeur jusqu'à ce qu'il soit fermé ou rechargé.
+
 `jods/persist/session` ne fait pas cela, car chaque onglet a son propre `sessionStorage`. Le `jods/persist` complet et `jods/persist/indexeddb` écrasent toujours toute la valeur.
 
 ## Helper IndexedDB léger

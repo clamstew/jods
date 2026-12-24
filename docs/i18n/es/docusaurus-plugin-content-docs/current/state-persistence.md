@@ -71,6 +71,13 @@ Cuando dos pestañas usan la misma clave de almacenamiento, `jods/persist/local`
 
 Las claves que `include` o `exclude` deja fuera no se comparten. Una pestaña no toma datos guardados con otra `version`. Si otra pestaña vacía el almacenamiento, esta conserva sus valores y los guarda todos de nuevo en su próximo cambio.
 
+Antes de usarlo en una app que la gente abre en dos pestañas:
+
+- Usa los mismos `include` y `exclude` en todas las pestañas, u otra clave. Una clave que una pestaña deja fuera se quita del almacenamiento cuando esa pestaña guarda, y después de la otra pestaña.
+- Deja fuera lo que pertenece a una sola pestaña, como el elemento abierto o un indicador de ocupado: ponlo en `exclude` o en otro store. Si no, sigue a la otra pestaña.
+- No dejes que cada pestaña insista en su propio valor para una clave. Las pestañas se responderían sin fin.
+- Una pestaña que aún usa una versión anterior de jods sobrescribe todo el valor hasta que se cierra o se recarga.
+
 `jods/persist/session` no hace esto, porque cada pestaña tiene su propio `sessionStorage`. El `jods/persist` completo y `jods/persist/indexeddb` siguen sobrescribiendo todo el valor.
 
 ## Helper ligero de IndexedDB

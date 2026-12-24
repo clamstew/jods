@@ -193,8 +193,136 @@ describe("jods/persist/local in two tabs", () => {
     set.mockRestore();
     put({ a: 0, b: 5 });
     tell();
-    expect(stored()).toEqual({ a: 1, b: 5 });
-    expect(a.b).toBe(5);
+    expect(a).toMatchObject({ a: 1, b: 5 });
+    a.b = 6;
+    wait();
+    expect(stored()).toEqual({ a: 1, b: 6 });
+  });
+
+  it("an event takes values, and a waiting change keeps its own timer", () => {
+    const a = tab({ a: 0, b: 0, c: 0 });
+    const b = tab({ a: 0, b: 0, c: 0 });
+    a.a = 1;
+    vi.advanceTimersByTime(60);
+    b.b = 1;
+    const set = vi.spyOn(Storage.prototype, "setItem");
+    put({ a: 0, b: 0, c: 1 }); // a third tab
+    set.mockClear();
+    tell();
+    // Saving here would make both tabs save at once, and one change would be lost
+    expect(set).not.toHaveBeenCalled();
+    expect(a).toMatchObject({ a: 1, b: 0, c: 1 });
+    expect(b).toMatchObject({ a: 0, b: 1, c: 1 });
+    vi.advanceTimersByTime(45);
+    expect(stored()).toEqual({ a: 1, b: 0, c: 1 });
+    wait();
+    expect(stored()).toEqual({ a: 1, b: 1, c: 1 });
+  });
+
+  it("takes the other tab's value when a waiting change is undone", () => {
+    const a = tab({ a: 0 });
+    a.a = 1;
+    put({ a: 5 });
+    tell();
+    expect(a.a).toBe(1);
+    a.a = 0;
+    wait();
+    expect(a.a).toBe(5);
+    expect(stored()).toEqual({ a: 5 });
+  });
+
+  it("what a subscriber writes on an event does not put off a waiting save", () => {
+    const a = tab({ a: 0, b: 0, at: 0 });
+    let last = 0;
+    stops.push(
+      (a as any).subscribe(() => {
+        if (a.b !== last) a.at = last = a.b;
+      })
+    );
+    a.a = 1;
+    for (let b = 1; b < 4; b++) {
+      vi.advanceTimersByTime(30);
+      put({ a: 0, b, at: 0 });
+      tell();
+    }
+    vi.advanceTimersByTime(15);
+    expect(stored()).toMatchObject({ a: 1, b: 3 });
+  });
+
+  it.each([
+    ["another version", `{"token":"x","version":1}`, { version: 2, migrate: (d: any) => d }],
+    ["cleared storage", null, {}],
+    ["cut-off storage", `{"tok`, {}],
+  ])("saves a delete that is the only change: %s", (_, raw, options) => {
+    if (_ == "another version") localStorage.setItem("k", raw!);
+    const a: any = tab(raw && _ == "another version" ? {} : { token: "x", n: 1 }, options);
+    if (_ == "cut-off storage") localStorage.setItem("k", raw!);
+    delete a.token;
+    wait();
+    expect(localStorage.getItem("k")).not.toBeNull();
+    expect(stored()).not.toHaveProperty("token");
+  });
+
+  it("starts with a value that JSON cannot write, and saves once it can", () => {
+    put({ n: 3 });
+    const s: any = store({ n: 0, big: 1n } as any);
+    stops.push(persist(s, "k"));
+    expect(s.n).toBe(3);
+    s.big = 0;
+    wait();
+    expect(stored()).toEqual({ n: 3, big: 0 });
+  });
+
+  it("a migrate that throws runs once, and the next change is still saved", () => {
+    put({ a: 1, version: 1 });
+    const migrate = vi.fn(() => {
+      throw new Error("no");
+    });
+    const a = tab({ a: 0 }, { version: 2, migrate });
+    a.a = 5;
+    wait();
+    expect(migrate).toHaveBeenCalledTimes(1);
+    expect(stored()).toEqual({ a: 5, version: 2 });
+    expect(localStorage.getItem("k.backup")).toBe(`{"a":1,"version":1}`);
+    localStorage.removeItem("k.backup");
+  });
+
+  it("keeps a Date that migrate made, and nested defaults", () => {
+    put({ at: 9, m: { x: 1 }, version: 1 });
+    const a: any = tab({ at: 0, m: { x: 0, y: 2 } } as any, {
+      version: 2,
+      migrate: (d: any) => ({ ...d, at: new Date(d.at) }),
+    });
+    expect(a.at.getTime()).toBe(9);
+    expect(a.m).toEqual({ x: 1, y: 2 });
+  });
+
+  it("does not read storage for an event of another key", () => {
+    tab({ a: 0 });
+    const get = vi.spyOn(Storage.prototype, "getItem");
+    tell("other");
+    expect(get).not.toHaveBeenCalled();
+    tell();
+    expect(get).toHaveBeenCalled();
+  });
+
+  it("loads and shares keys named like Object methods", () => {
+    put({ toString: 1 });
+    const a: any = tab({ toString: 0 } as any);
+    expect(a.toString).toBe(1);
+  });
+
+  it("works with debounceMs 0", () => {
+    const a = tab({ a: 0, b: 0 }, { debounceMs: 0 });
+    const b = tab({ a: 0, b: 0 }, { debounceMs: 0 });
+    a.a = 1;
+    b.b = 1;
+    tell();
+    expect(stored()).toEqual({ a: 1, b: 1 });
+    expect(a.b).toBe(1);
+    delete (b as any).a;
+    tell();
+    expect(a).not.toHaveProperty("a");
   });
 
   it("recomputes computed() and never saves it", () => {

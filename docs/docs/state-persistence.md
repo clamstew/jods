@@ -71,6 +71,13 @@ When two tabs use the same storage key, `jods/persist/local` keeps both tabs' ch
 
 Keys that `include` or `exclude` leaves out are not shared. A tab does not take data that was saved with another `version`. If another tab clears the storage, this tab keeps its values and saves them all again on its next change.
 
+Before you use it in an app that people open in two tabs:
+
+- Use the same `include` and `exclude` in every tab, or another key. A key that one tab leaves out is removed from storage when that tab saves, and then from the other tab.
+- Keep out what belongs to one tab, such as the open item or a busy flag: put it in `exclude` or in another store. Otherwise it follows the other tab.
+- Do not let each tab insist on its own value for one key. The tabs would answer each other forever.
+- A tab that still runs an older jods release overwrites the whole value until it is closed or reloaded.
+
 `jods/persist/session` does not do this, because each tab has its own `sessionStorage`. Full `jods/persist` and `jods/persist/indexeddb` still overwrite the whole value.
 
 ## Lean IndexedDB helper
