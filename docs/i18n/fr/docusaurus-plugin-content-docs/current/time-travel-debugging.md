@@ -152,82 +152,28 @@ draft.text = "hello";
 ### ↩️ Créer une fonction annuler/rétablir
 
 ```js
-import { store, onUpdate } from "jods";
-import { history } from "jods/history";
-import { useEffect, useState } from "react";
-
-const documentStore = store({ text: "" });
-const docHistory = history(documentStore);
-
-function TextEditor() {
-  const [canUndo, setCanUndo] = useState(false);
-  const [canRedo, setCanRedo] = useState(false);
-
-  const syncButtons = () => {
-    const index = docHistory.getCurrentIndex();
-    const len = docHistory.getEntries().length;
-    setCanUndo(index > 0);
-    setCanRedo(index < len - 1);
-  };
-
-  useEffect(() => {
-    // Les mutations du store (saisie) mettent à jour les boutons ; rafraîchir aussi après un voyage.
-    const unsubscribe = onUpdate(documentStore, syncButtons);
-    syncButtons();
-    return unsubscribe;
-  }, []);
-
-  return (
-    <div>
-      <textarea
-        value={documentStore.text}
-        onChange={(e) => {
-          documentStore.text = e.target.value;
-        }}
-      />
-      <div>
-        <button
-          disabled={!canUndo}
-          onClick={() => {
-            docHistory.back();
-            syncButtons();
-          }}
-        >
-          Annuler
-        </button>
-        <button
-          disabled={!canRedo}
-          onClick={() => {
-            docHistory.forward();
-            syncButtons();
-          }}
-        >
-          Rétablir
-        </button>
-      </div>
-    </div>
-  );
-}
-```
-
-Le même état de navigation est réactif pour les Web Components :
-
-```js
 import { store } from "jods";
-import { history } from "jods/history";
 import { JodsElement } from "jods/element";
+import { history } from "jods/history";
+import { html } from "jods/html";
 
-const documentStore = store({ text: "" });
-const docHistory = history(documentStore);
+const note = store({ text: "" });
+const undo = history(note, { throttleMs: 300 });
 
-class HistoryBar extends JodsElement {
+class NoteEditor extends JodsElement {
   render() {
-    this.textContent = `${docHistory.currentIndex}:${
-      docHistory.canBack ? "undo" : "-"
-    }:${docHistory.canForward ? "redo" : "-"}`;
+    return html`
+      <textarea
+        .value=${note.text}
+        @input=${(event) => (note.text = event.target.value)}
+        @blur=${() => undo.flush()}
+      ></textarea>
+      <button ?disabled=${!undo.canBack} @click=${() => undo.back()}>Undo</button>
+      <button ?disabled=${!undo.canForward} @click=${() => undo.forward()}>Redo</button>
+    `;
   }
 }
-HistoryBar.define("history-bar");
+NoteEditor.define("note-editor");
 ```
 
 `render()` lit `canBack`, `canForward` et `currentIndex`, donc la barre se repeint quand l'historique bouge. Aucun minuteur ni compteur annexe n'est requis.
