@@ -82,7 +82,7 @@ Native custom elements that bridge plain jods stores into the DOM. `JodsElement.
 
 There are three ways to write one. Start with the first. Sizes are gzipped ([details](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 
-#### 1. `jods/html` - recommended default (**3.06 kB** alone, **4.84 kB** with `jods/element`)
+#### 1. `jods/html` - recommended default (**3.10 kB** alone, **4.86 kB** with `jods/element`)
 
 ```js
 // counter-card.ts
@@ -168,7 +168,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.73 kB** | [Batch](https://jods.run/batch) |
 | `jods/i18n` | `i18n` | **624 B** | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define` | **1.99 kB** | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | **3.06 kB** | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html` | `html` | **3.10 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/h` | `h` | **398 B** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | **554 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | **3.36 kB** | [Time-travel](https://jods.run/time-travel-debugging) |

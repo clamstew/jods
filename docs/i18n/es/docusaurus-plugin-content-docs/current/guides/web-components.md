@@ -197,7 +197,7 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño (gzip), con `jods/element` | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **4.84 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/html` | **4.86 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
 | `jods/h` | **2.23 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs en `build()`. |
 | `jods/element` | **1.99 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+554 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |

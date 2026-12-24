@@ -14,11 +14,11 @@ interface FeatureProps {
 
 const highlightRanges = {
   model: {
-    sync: [8, 18],
+    sync: [9, 19],
     reactivity: [0, 0],
-    zod: [3, 11],
+    zod: [4, 12],
     backend: [0, 0],
-    model: [13, 18],
+    model: [14, 19],
   },
   component: {
     sync: [5, 6],

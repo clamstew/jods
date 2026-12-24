@@ -164,7 +164,7 @@ export function buildPublicApiRootContent(): string {
 
   const lines = [
     "Optional modules are separate import paths so unused features add 0 bytes.",
-    "Web Components markup: use jods/html (3.06 kB gzip) by default. Use jods/h (398 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (1.96 kB gzip) for hand-written DOM.",
+    "Web Components markup: use jods/html (3.10 kB gzip) by default. Use jods/h (398 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (1.96 kB gzip) for hand-written DOM.",
     "JodsElement.signal is a lazy connect-scoped AbortSignal. It aborts on disconnect and a reconnect gets a fresh signal. Read it in onconnect() or an event handler.",
     "JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.",
     "JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.",
