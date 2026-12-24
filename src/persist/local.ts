@@ -74,7 +74,8 @@ export function persist(
       s = localStorage;
       const first: any = !seen;
       let now = read(); // now: the store's values
-      let out: any = s.getItem(key); // out: what is stored, later what is written
+      const raw = s.getItem(key);
+      let out: any = parse(raw); // out: what is stored, later what is written
       let dirty: boolean | undefined; // dirty: this tab has something to save
       const kept: any = { __proto__: null }; // kept: `base` of the keys this tab changed
       // When `now` is missing this throws, or `base` is empty too
@@ -85,10 +86,9 @@ export function persist(
         }
 
       if (first) {
-        lost = out;
+        lost = raw;
         seen = {};
       }
-      out = parse(out);
       // Saved by another version of the app: load it with migrate, or start fresh
       if (shape(out) == 1 && ver != undefined && out.version !== ver)
         out = first && (o.migrate ? o.migrate(out) : (lost = null));
@@ -113,7 +113,11 @@ export function persist(
             seen[k] = parse("", out[k]); // a copy, because the store may change `out[k]`
             const live = store[k];
             const type = shape(out[k]);
-            if (type && type == shape(live) && now[k]) {
+            // A list or an object in the store, and something else stored: damaged, or
+            // from an older version of the app. Keep the store's value, which render()
+            // can use, and what was stored goes into the backup. null can mean "none".
+            if (first && shape(live) && out[k] != null && type != shape(live)) lost = raw;
+            else if (type && type == shape(live) && now[k]) {
               // Subscribers run once, when the value is complete. One that rewrites
               // a half merged list would leave holes in it.
               const quiet = sc[QUIET]; // on while a batch is open

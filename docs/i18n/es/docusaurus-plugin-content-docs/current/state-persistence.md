@@ -60,6 +60,8 @@ cleanup(); // cancelar la suscripción, limpiar el temporizador de debounce, vol
 
 Opciones: `key` (por defecto `"jods"`), `debounceMs` (por defecto `100`), `include` / `exclude` de primer nivel, y `version` / `migrate`. Usa el `jods/persist` completo para adaptadores personalizados, claves multi-store, validación y filtros anidados.
 
+`jods/persist/local` también revisa listas y objetos. Si el store tiene una lista y el valor guardado es otra cosa, como un texto de una versión anterior de tu app, el store conserva su propia lista. El primer guardado copia los datos anteriores a `<key>.backup`. Un `null` guardado sí se carga. Esto vale para las claves de primer nivel del store. Para más, usa `validate` del `jods/persist` completo.
+
 ### Dos pestañas con `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
 Cuando dos pestañas usan la misma clave de almacenamiento, `jods/persist/local` conserva los cambios de ambas. Lo hace para cada clave de primer nivel del store:

@@ -60,6 +60,8 @@ cleanup(); // unsubscribe, clear the debounce timer, flush a pending save
 
 Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, and `version` / `migrate`. Use full `jods/persist` for custom adapters, multi-store keys, validation, and nested filters.
 
+`jods/persist/local` also checks lists and objects. If the store has a list and the saved value is something else, such as text from an older version of your app, the store keeps its own list. The first save copies the old data to `<key>.backup`. A saved `null` is loaded. This covers the top-level keys of the store. For more, use `validate` of the full `jods/persist`.
+
 ### Two tabs with `jods/persist/local`
 
 When two tabs use the same storage key, `jods/persist/local` keeps both tabs' changes. It does this for each top-level key of the store:

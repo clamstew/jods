@@ -60,6 +60,8 @@ cleanup(); // se désabonner, effacer le minuteur de debounce, vider une sauvega
 
 Options : `key` (par défaut `"jods"`), `debounceMs` (par défaut `100`), `include` / `exclude` de premier niveau, et `version` / `migrate`. Utilisez le `jods/persist` complet pour les adaptateurs personnalisés, les clés multi-store, la validation et les filtres imbriqués.
 
+`jods/persist/local` vérifie aussi les listes et les objets. Si le store a une liste et que la valeur enregistrée est autre chose, comme un texte d'une ancienne version de votre app, le store garde sa propre liste. Le premier enregistrement copie les anciennes données dans `<key>.backup`. Un `null` enregistré est bien chargé. Cela vaut pour les clés de premier niveau du store. Pour aller plus loin, utilisez `validate` du `jods/persist` complet.
+
 ### Deux onglets avec `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
 Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` garde les modifications des deux. Il le fait pour chaque clé de premier niveau du store :
