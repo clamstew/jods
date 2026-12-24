@@ -40,10 +40,18 @@ const canStep = (h: any, by: -1 | 1): boolean => {
 // checkboxes, sliders and <select> do not, and neither do tests that send a plain
 // `new Event("input")`. (#470)
 let input: InputEvent | undefined;
-let inputs = 0; // how many so far, as a name for each
+// The event that runs now, or ran last. What it writes is one step (#474). One that
+// another event starts, as with `click()` in a handler, belongs to that event.
+let outer: Event | undefined;
+let events = 0; // how many so far, as a name for each
 let old: string | null = null; // old: the text of the field before it
 let cut = false; // cut: it took more than one letter away
-const onInput = (event: any) => {
+const onEvent = (event: any) => {
+  if (outer === event || !outer?.eventPhase) {
+    outer = event;
+    events++;
+  }
+  if (!/input$/.test(event.type)) return;
   const field = event.composedPath()[0];
   const now = "" + (field.value ?? field.textContent);
   if (event.type === "beforeinput") {
@@ -51,7 +59,6 @@ const onInput = (event: any) => {
     return;
   }
   input = event;
-  inputs++;
   // The letters between what is the same at the start and at the end. An IME
   // replaces what it shows all the time: that is still the same word.
   let start = 0;
@@ -102,8 +109,10 @@ export class History<T extends StoreState> implements IHistory<T> {
   private pre: (() => void) | null = null; // pre: pre-notify record hook
   private sigs: Map<string, any> | null = null; // sigs: store signals map
   private setSig: Map<string, any>["set"] | null = null; // setSig: original signals.set
-  private typed: HistoryEntry<T> | null = null; // typed: the step that typing can still change
-  private first = 0; // first: number of the input event that began it
+  // run: the step that an event can still change. `e` is its entry, `n` the number of
+  // the event that changed it last. `w`: it is typed text, so the next letter can
+  // change it too. `b`: the state before that letter.
+  private run: { e: HistoryEntry<T>; n: number; w: boolean; b?: any } | null = null;
 
   constructor(store: T & Store<T>, options: HistoryOptions = {}) {
     this.hideInternals();
@@ -128,8 +137,8 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     if (this.active) {
       // The same function each time, so there is one of each for all histories.
-      for (const name of ["beforeinput", "input"])
-        globalThis.addEventListener?.(name, onInput, true);
+      for (const name of "beforeinput input change click dblclick keydown keyup pointerdown pointermove pointerup mousedown mouseup submit drop paste cut focusout".split(" "))
+        globalThis.addEventListener?.(name, onEvent, true);
 
       // Record initial state immediately
       const initialState = store.getState();
@@ -210,8 +219,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       "pre",
       "sigs",
       "setSig",
-      "typed",
-      "first",
+      "run",
       "undo",
       "redo",
       "back",
@@ -302,7 +310,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     const entry = this.ents[this.idx];
     entry.state = state;
     entry.timestamp = Date.now();
-    const prev = this.idx > 0 ? this.ents[this.idx - 1].state : null;
+    const prev = this.ents[this.idx - 1]?.state;
     const diff = prev && diffSnapshots(prev, state);
     if (diff) entry.diff = diff;
     else delete entry.diff;
@@ -326,11 +334,10 @@ export class History<T extends StoreState> implements IHistory<T> {
     }, this.throttleMs);
   }
 
-  // Someone typed, and then took it back: a step that changes nothing goes.
+  // Someone typed, and then took it back, or a click changed nothing in the end: a step that changes nothing goes.
   private dropEmpty(): boolean {
-    if (!this.typed || this.typed !== this.ents[this.idx] || this.typed.diff || !this.idx)
-      return false;
-    this.typed = null;
+    const entry = this.run?.e;
+    if (!entry || entry !== this.ents[this.idx] || entry.diff || !this.idx) return false;
     this.ents.pop();
     setStoreHistoryIndex(this.store, --this.idx);
     this.notifyNav();
@@ -342,16 +349,12 @@ export class History<T extends StoreState> implements IHistory<T> {
    * a new step, also when someone goes on typing.
    */
   flush(): void {
-    this.typed = null;
+    this.run = null;
     if (!this.throttlePending) {
       return;
     }
 
-    this.throttlePending = false;
-    if (this.throttleTimer !== null) {
-      clearTimeout(this.throttleTimer);
-      this.throttleTimer = null;
-    }
+    this.cancelPendingCapture();
 
     // destroy() unsubscribes; never write history after teardown.
     if (!this.unsubscribe) {
@@ -396,7 +399,7 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     // Normal mode - check if state actually changed
     const next = snap ?? snapshot(currentState, previousState);
-    const diffResult = diffSnapshots(previousState, next);
+    let diffResult = diffSnapshots(previousState, next);
 
     // No diff can still mean reordered keys, which are recorded.
     if (!diffResult && snapshot(next, previousState) === previousState) {
@@ -410,29 +413,40 @@ export class History<T extends StoreState> implements IHistory<T> {
       debug.log("history", "Adding entry with diff:", diffResult);
     }
 
-    // What someone types into a field is one step, until a pause of a second or
-    // until anything else is written. A handler may write several places: those of
-    // the first letter belong to the step. Taking more than one letter away at
-    // once begins a step, so that the text before it is not lost. A click on
-    // "bold" has an `inputType` too (`format...`): only `insert...` and `delete...` count.
-    const typing =
-      !this.throttleMs && !!input?.eventPhase && /^(ins|del)/.test(input.inputType);
-    if (
-      typing &&
-      previousEntry === this.typed &&
-      (inputs === this.first ||
-        (!cut && Date.now() - previousEntry!.timestamp < 1000 &&
-          samePlace(this.ents[this.idx - 1]?.state, previousState, next)))
-    ) {
-      this.replaceOpen(next);
-      if (pre || !this.dropEmpty()) this.notifyNav(pre);
-      return;
+    // Everything that one event writes is one step. What someone types into a field is
+    // one step too, until a pause of a second or until anything else is written: a
+    // letter that also changes another place is a step of its own. Taking more than
+    // one letter away at once begins a step, so that the text before it is not lost.
+    // A click on "bold" has an `inputType` too (`format...`): only `insert...` and
+    // `delete...` count.
+    const live = !this.throttleMs && !!outer?.eventPhase;
+    const w = !!input?.eventPhase && /^(ins|del)/.test(input.inputType);
+    const run = this.run;
+    const more = run?.n === events; // more: this event changed the step already
+    const kept = run?.e === previousEntry; // kept: dropEmpty() did not take it away
+    if (live && run && (more || kept)) {
+      if (!more)
+        run.b = run.w && w && !cut && Date.now() - previousEntry!.timestamp < 1000 && previousState;
+      run.n = events;
+      const same = run.b
+        ? samePlace(kept ? this.ents[this.idx - 1]?.state : previousState, run.b, next)
+        : more;
+      if (same && kept) {
+        this.replaceOpen(next);
+        if (pre || !this.dropEmpty()) this.notifyNav(pre);
+        return;
+      }
+      if (more && !same) {
+        // The letter began in the text, and now changes another place
+        if (kept) this.replaceOpen(run.b);
+        else this.addEntry(run.b, diffSnapshots(previousState, run.b)!, pre, run.b);
+        diffResult = diffSnapshots(run.b, next);
+      }
     }
 
     // Add new entry
     this.addEntry(next, diffResult as DiffResult, pre, next);
-    this.typed = typing ? this.ents[this.idx] : null;
-    this.first = inputs;
+    this.run = live ? { e: this.ents[this.idx], n: events, w } : null;
   }
 
   private addEntry(
