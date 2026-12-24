@@ -267,7 +267,7 @@ Définir `el.maxItems = 20` ou `el.user = next` ignore les no-ops `Object.is` et
 
 Mise en garde pour un défaut booléen `true` : retirer l'attribut donne `false`, même si le défaut était `true`. C'est le comportement standard de présence HTML.
 
-Les défauts tableau et objet sont partagés par référence entre les instances. `static props` est un sac peu profond de primitifs. Remplacez les tableaux et les objets. Une mutation en place telle que `.push()` n'appelle pas `update()`, sauf si la liste vient d'un store.
+Les défauts tableau et objet sont partagés par référence entre les instances. `static props` est un sac peu profond de primitifs. Remplacez les tableaux et les objets. Une mutation en place telle que `.push()` n'appelle pas `update()`.
 
 ```js
 // Avoid: mutates the shared default and skips update()

@@ -267,7 +267,7 @@ Setting `el.maxItems = 20` or `el.user = next` skips `Object.is` no-ops and call
 
 Boolean default `true` caveat: removing the attribute yields `false`, even if the default was `true`. That is standard HTML presence behavior.
 
-Array and object defaults are shared by reference across instances. `static props` is a shallow primitive bag. Replace arrays and objects. In-place mutation such as `.push()` does not call `update()`, unless the list comes from a store.
+Array and object defaults are shared by reference across instances. `static props` is a shallow primitive bag. Replace arrays and objects. In-place mutation such as `.push()` does not call `update()`.
 
 ```js
 // Avoid: mutates the shared default and skips update()

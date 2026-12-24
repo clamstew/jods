@@ -267,7 +267,7 @@ Asignar `el.maxItems = 20` o `el.user = next` omite no-ops de `Object.is` y llam
 
 Caveat del booleano por defecto `true`: quitar el atributo da `false`, aunque el default fuera `true`. Ese es el comportamiento estándar de presencia HTML.
 
-Los defaults de array y objeto se comparten por referencia entre instancias. `static props` es una bolsa superficial de primitivos. Reemplaza arrays y objetos. La mutación in situ como `.push()` no llama a `update()`, salvo que la lista venga de un store.
+Los defaults de array y objeto se comparten por referencia entre instancias. `static props` es una bolsa superficial de primitivos. Reemplaza arrays y objetos. La mutación in situ como `.push()` no llama a `update()`.
 
 ```js
 // Avoid: mutates the shared default and skips update()
