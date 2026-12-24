@@ -209,7 +209,7 @@ describe("persist and sync json() freshness after setState() (#218)", () => {
     });
   });
 
-  it("saves fresh persist state after history back/forward/travelTo", async () => {
+  it("saves fresh persist state after history undo/redo/travelTo", async () => {
     const storage = createMockStorage();
     const s = store({
       count: 0,
@@ -226,7 +226,7 @@ describe("persist and sync json() freshness after setState() (#218)", () => {
     await waitForSave();
     expect(JSON.parse(storage.data["history-persist"]).count).toBe(2);
 
-    h.back();
+    h.undo();
     await waitForSave();
     expect(s.count).toBe(1);
     expect(JSON.parse(storage.data["history-persist"])).toMatchObject({
@@ -235,7 +235,7 @@ describe("persist and sync json() freshness after setState() (#218)", () => {
       items: [1, 2],
     });
 
-    h.forward();
+    h.redo();
     await waitForSave();
     expect(s.count).toBe(2);
     expect(JSON.parse(storage.data["history-persist"]).count).toBe(2);

@@ -72,7 +72,7 @@ describe("history entries", () => {
     ]);
     expect(b.rows[0]).toBe(a.rows[0]);
     expect(c.rows[1]).toBe(b.rows[1]);
-    h.back();
+    h.undo();
     s.rows[0].n = 9;
     expect(a).toEqual({ rows: [{ n: 0 }, { n: 0 }] });
     expect(b).toEqual({ rows: [{ n: 0 }, { n: 1 }] });

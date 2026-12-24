@@ -24,7 +24,7 @@ export interface HistoryOptions {
    * Coalesce rapid store mutations into one history entry per window.
    * `<= 0`, omitted, or non-finite values record immediately and use no timers.
    * When `> 0`, mutations inside the window are held and the latest state is
-   * recorded when the window elapses. Navigation (`back` / `forward` /
+   * recorded when the window elapses. Navigation (`undo` / `redo` /
    * `travelTo`) and `clear()` flush a pending window first; `destroy()` drops it.
    */
   throttleMs?: number;
@@ -36,7 +36,13 @@ export interface HistoryOptions {
  */
 export interface IHistory<T extends StoreState> {
   travelTo(index: number): void;
+  /** Undo the last change. Does nothing when there is nothing to undo. */
+  undo(): void;
+  /** Redo what `undo()` took back. Does nothing when there is nothing to redo. */
+  redo(): void;
+  /** @deprecated Use `undo()`. This name goes away in jods 5. */
   back(): void;
+  /** @deprecated Use `redo()`. This name goes away in jods 5. */
   forward(): void;
   getEntries(): HistoryEntry<T>[];
   getCurrentIndex(): number;
@@ -50,9 +56,13 @@ export interface IHistory<T extends StoreState> {
    * Reading this tracks history navigation.
    */
   readonly entries: HistoryEntry<T>[];
-  /** True when `back()` can move to an earlier entry. Reactive like `currentIndex`. */
+  /** True when `undo()` has something to undo. Reactive like `currentIndex`. */
+  readonly canUndo: boolean;
+  /** True when `redo()` has something to redo. Reactive like `currentIndex`. */
+  readonly canRedo: boolean;
+  /** @deprecated Use `canUndo`. This name goes away in jods 5. */
   readonly canBack: boolean;
-  /** True when `forward()` can move to a later entry. Reactive like `currentIndex`. */
+  /** @deprecated Use `canRedo`. This name goes away in jods 5. */
   readonly canForward: boolean;
   /**
    * With `throttleMs`: record the open step now, so the next write starts a new
