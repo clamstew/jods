@@ -274,7 +274,7 @@ export class JodsElement extends HTMLElement {
   }
   _q(): any {
     // _q: teardown subscriptions; returns the connect AbortController
-    const bag = this._s as any, a = bag?.a; // bag: subscriber bag; a: auto-tracker
+    const bag = this._s as any, a = bag?.u; // bag: subscriber bag; a: auto-tracker
     for (const set of a?._fx || []) set.delete(a); // _fx: foreign subscription sets
     for (const u of bag || []) u();
     this._s = this._subs = null;
@@ -362,13 +362,13 @@ export class JodsElement extends HTMLElement {
     const s = (this._s = []) as any; // s: subscriber bag
     s.n = first; // n: paint pending
     s.u = () => { // u: on store notify
-      if (!s.c) s.n = 0;
-      else if (s.s) s.o = 1; // s: painting; o: paint again
+      if (s.s) s.o = 1; // s: painting; o: paint again
       else {
         s.n = 0;
-        this.update();
+        if (s.c) this.update();
       }
     };
+    s.u._j = 1; // _j: jods store tracker
     try {
       s.c = withSubscriberBag(() => { // c: subscriber callbacks
         for (const x of ss) {
@@ -426,27 +426,22 @@ export class JodsElement extends HTMLElement {
         const v: any = this.render?.(this); // v: render result
         if (!(f && (this.constructor as any).hydrate && !this._hd)) {
           const r: any = this.root, // r: render root
-            fn = v?.[Symbol.for("jods.render")], // fn: html commit
-            ns: any[] = []; // ns: mountable children
-          const add = (x: any) => {
-            // x: child; add: collect a Node or string child
-            if (x == null || typeof x == "boolean") return;
-            if (Array.isArray(x)) x.forEach(add);
-            else ns.push(x.nodeType ? x : x + "");
-          };
+            fn = v?.[Symbol.for("jods.render")]; // fn: html commit
           if (typeof fn == "function") fn.call(v, r);
-          else if (v === null || v === false) r.replaceChildren();
-          else if (v?.nodeType) r.replaceChildren(v); // Node / DocumentFragment / Text
-          else if (Array.isArray(v)) {
+          else if (v === null || v === false || v?.nodeType || Array.isArray(v)) {
             if (
               process.env.NODE_ENV !== "production" &&
-              v.flat(9).some((x: any) => x?.[Symbol.for("jods.render")])
+              [v].flat(9).some((x: any) => x?.[Symbol.for("jods.render")])
             )
               console.warn(
                 "[jods/element] render() returned a list of html templates, which shows as [object Object]. Return html`${list}` instead."
               );
-            add(v);
-            r.replaceChildren(...ns);
+            r.replaceChildren(
+              ...[v]
+                .flat(1 / 0)
+                .filter((x) => x != null && typeof x != "boolean")
+                .map((x) => (x.nodeType ? x : x + "")) // Node / DocumentFragment / Text, or text
+            );
           }
         }
       } catch (e) {
@@ -456,7 +451,7 @@ export class JodsElement extends HTMLElement {
       }
     };
     // Auto-track jods reads when no explicit trackingCallbacks (empty runWithSubscriberBag would wipe _fx).
-    let a = !list.length && this._s && (s.a || ((s.a = s.u)._j = 1, s.u)); // a: auto-tracker; _j: jods store tracker
+    const a = !list.length && s.u; // a: auto-tracker
     if (a) {
       for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
       a._fx = 0;
