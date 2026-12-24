@@ -802,20 +802,14 @@ Estas se quedan en tu componente, no en `jods/element`.
 
 #### Programación con `requestAnimationFrame`
 
-El batching por microtarea es el valor por defecto. Prefiere rAF cuando quieras alinearte con el pintado (p. ej. UI ligada al scroll).
-`update()` es el punto de override admitido; los campos de abajo son detalles de implementación de `JodsElement`
-y pueden cambiar. Prefiere copiar esta receta con cuidado, o abre un issue si necesitas un hook público de scheduler.
-Un `update()` sobrescrito debe llamar a `this._paint()` (no a `this.render()`) para que las lecturas condicionales en `render()` se vuelvan a rastrear:
+Por defecto, los renders se agrupan en una microtarea. Sobrescribe `update()` para esperar al siguiente frame, por ejemplo en una interfaz ligada al scroll. Es un método público, y llamar a `super.update()` mantiene el seguimiento y la limpieza:
 
 ```js
-// in a subclass: replace update's microtask with rAF
+// in a subclass
 update() {
-  if (this._queued || !this._subs) return;
-  this._queued = true;
-  requestAnimationFrame(() => {
-    if (!this._queued) return;
-    this._queued = false;
-    if (this._subs) this._paint();
+  this.frame ||= requestAnimationFrame(() => {
+    this.frame = 0;
+    super.update();
   });
 }
 ```

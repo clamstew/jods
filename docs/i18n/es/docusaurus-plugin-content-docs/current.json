@@ -63,17 +63,17 @@
     "message": "🔌 Integraciones con frameworks",
     "description": "The label for the doc item 🔌 Framework Integrations in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.🧩 Complex State Patterns": {
-    "message": "🧩 Patrones de estado complejos",
-    "description": "The label for the doc item 🧩 Complex State Patterns in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.🧩 Organize Your State": {
+    "message": "🧩 Organiza tu estado",
+    "description": "The label for the doc item 🧩 Organize Your State in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.⚡ Which Tool When": {
     "message": "⚡ Qué herramienta usar",
     "description": "The label for the doc item ⚡ Which Tool When in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.🔁 State Update Flow": {
-    "message": "🔁 Flujo de actualización de estado",
-    "description": "The label for the doc item 🔁 State Update Flow in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.🔁 What Happens When You Write": {
+    "message": "🔁 Qué pasa cuando escribes",
+    "description": "The label for the doc item 🔁 What Happens When You Write in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.🧬 Fine-Grained Reactivity": {
     "message": "🧬 Reactividad de grano fino",
@@ -107,17 +107,9 @@
     "message": "🧪 Integración con Zod",
     "description": "The label for the doc item 🧪 Zod Integration in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.🔌 Framework Integration": {
-    "message": "🔌 Integración con frameworks",
-    "description": "The label for the doc item 🔌 Framework Integration in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.🛠️ Framework Usage": {
-    "message": "🛠️ Uso con frameworks",
-    "description": "The label for the doc item 🛠️ Framework Usage in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.🖼️ Framework Examples": {
-    "message": "🖼️ Ejemplos con frameworks",
-    "description": "The label for the doc item 🖼️ Framework Examples in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.🔌 Sync a Store": {
+    "message": "🔌 Sincronizar un store",
+    "description": "The label for the doc item 🔌 Sync a Store in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.📡 Streaming": {
     "message": "📡 Streaming",
@@ -206,5 +198,9 @@
   "sidebar.jodsSidebar.doc.⚙️ Advanced Usage": {
     "message": "⚙️ Uso avanzado",
     "description": "The label for the doc item ⚙️ Advanced Usage in sidebar jodsSidebar, linking to the doc design-iterations/screenshot-system/advanced"
+  },
+  "sidebar.jodsSidebar.doc.🌍 Localization": {
+    "message": "🌍 Localización",
+    "description": "The label for the doc item 🌍 Localization in sidebar jodsSidebar"
   }
 }

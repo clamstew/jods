@@ -4,76 +4,100 @@ sidebar_position: 1
 
 # 🐿️ 🦆 Introduction à jods
 
+**Votre état est un objet ordinaire. Modifiez-le, et la page suit.**
+
 ```js
-state.framework.is = "awesome";
+import { store } from "jods";
+
+const stash = store({ acorns: [], goal: 3 });
+
+stash.acorns.push("oak"); // everything that shows the acorns updates
 ```
 
-> Réglez-le et oubliez-le !
+Il n'y a ni actions, ni reducers, ni setters à apprendre. Vous lisez et écrivez un store comme n'importe quel objet, à toute profondeur.
 
-**jods (JavaScript Object Dynamics System)** est une bibliothèque d'état réactive, amusante et intuitive qui donne vie aux objets JavaScript. Créez des stores légers qui réagissent aux changements, calculent des valeurs dérivées et maintiennent l'état de votre application synchronisé.
-
-## 🤔 Qu'est-ce que jods ?
-
-jods est une petite bibliothèque de gestion d'état conçue pour être simple, flexible et puissante. Elle est parfaite pour :
-
-- 🔄 Synchroniser l'état de l'application
-- 🚀 Alimenter des APIs
-- 🎨 Construire des interfaces utilisateur réactives sans frameworks lourds
-
-## ✨ Fonctionnalités clés
-
-- ☁️ Zéro dépendance
-- 🧠 Valeurs calculées intégrées
-- ⚡ Fonctionne avec React/Preact via useSyncExternalStore
-- 🧱 `jods/element` optionnel pour des Web Components simples, y compris des `static props` réactives et un suivi automatique des stores sans configuration
-- 🧷 Préférez `jods/html` pour un markup familier style Lit. Remplacez par `jods/h` pour un bundle plus petit. Les listes avec clé utilisent `jods/list` optionnel. Tailles exactes : [Taille du bundle](./bundle-size) et [Quand utiliser quoi](./guides/web-components#when-to-use-which).
-- 📷 Clonage profond intégré avec json()
-- 🧬 API minimale, pas d'actions ou de reducers complexes
-- 🧪 Détection de différences intégrée
-- 🧩 Indépendant des frameworks, mais s'intègre bien avec React/Preact/Remix
-
-Les sous-chemins optionnels gardent hors de votre bundle les fonctionnalités inutilisées : `jods/history`, `jods/persist`, `jods/persist/local`, `jods/persist/session`, `jods/persist/indexeddb`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list`, et plus encore.
-
-## 📦 Installation
+## Installation
 
 ```bash
 npm install jods
 ```
 
-## 🌱 Utilisation de base
+## Des valeurs qui dépendent d'autres valeurs
 
 ```js
-import { store, json, onUpdate, computed } from "jods";
+import { computed } from "jods";
 
-const user = store({
-  firstName: "Pip",
-  lastName: "Hazel",
-  mood: "curious",
-});
-
-// S'abonner aux changements
-onUpdate(user, (newUserState) => {
-  console.log("État utilisateur mis à jour :", json(newUserState));
-});
-
-// Modifier les champs existants
-user.firstName = "Pip Hazel";
-user.mood = "sneaky";
-
-// Ajouter un nouveau champ calculé
-user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
-
-console.log(json(user));
-// { firstName: "Pip Hazel", lastName: "Hazel", mood: "sneaky", fullName: "Pip Hazel Hazel" }
+stash.missing = computed(() => stash.goal - stash.acorns.length);
+stash.missing; // 2
 ```
 
-## 🌟 Pourquoi choisir jods ?
+Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé.
 
-Objets simples, mises à jour réactives, et un chemin Web Components optionnel et léger. Pas d'actions, pas de reducers, pas de hooks requis.
+## L'afficher
 
-## 🎓 Tutoriels
+Avec un Web Component :
 
-- [⚡ Démarrage rapide - Compteur de glands (5-10 min)](./tutorials/quickstart)
-- [🧠 Construire un portail de chat LLM (~30 min)](./tutorials/llm-portal)
+```js
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
-Prêt à en savoir plus ? Explorons jods en profondeur. 🚀 🐿️ 🦆
+class AcornStash extends JodsElement {
+  render() {
+    return html`
+      <p>${stash.missing} to go</p>
+      <button @click=${() => stash.acorns.push("oak")}>Add an acorn</button>
+    `;
+  }
+}
+AcornStash.define("acorn-stash"); // now use <acorn-stash></acorn-stash>
+```
+
+Ou avec React ou Preact :
+
+```jsx
+import { useJods } from "jods/react"; // or "jods/preact"
+
+function AcornStash() {
+  const { missing } = useJods(stash);
+  return <button onClick={() => stash.acorns.push("oak")}>{missing} to go</button>;
+}
+```
+
+Le composant se redessine quand le store change. Vous ne vous abonnez pas, et il n'y a rien à nettoyer.
+
+## Faire plus avec le même objet
+
+```js
+import { json, onUpdate } from "jods";
+import { history } from "jods/history";
+import { persist } from "jods/persist/local";
+
+onUpdate(stash, () => console.log(stash.missing)); // runs now, and when it changes
+json(stash); // { acorns: ["oak"], goal: 3, missing: 2 }
+
+persist(stash, "stash"); // still there after a reload
+const undo = history(stash);
+stash.goal = 10;
+undo.back(); // goal is 3 again
+```
+
+Chaque extra s'importe séparément, vous n'envoyez donc que ce que vous utilisez :
+
+| Vous voulez | Utilisez |
+| --- | --- |
+| Créer des composants sans framework | [`jods/element` et `jods/html`](./guides/web-components) |
+| Utiliser React, Preact, Remix ou React Router | [Intégrations frameworks](./guides/framework-integrations) |
+| Annuler et rétablir | [`jods/history`](./time-travel-debugging) |
+| Garder l'état après un rechargement | [`jods/persist`](./state-persistence) |
+| Partager l'état entre personnes ou onglets | [`jods/sync`](./sync/framework-integration) |
+| Afficher les données dès qu'elles arrivent | [`jods/stream`](./streaming) |
+| Traduire votre application | [`jods/i18n`](./i18n) |
+
+Le cœur n'a aucune dépendance. Voir les [tailles exactes](./bundle-size).
+
+## Ensuite
+
+- [⚡ Démarrage rapide : un compteur de glands](./tutorials/quickstart) (5-10 minutes)
+- [🧩 Organiser votre état](./guides/complex-state-patterns) quand l'application grandit
+- [⚡ Quel outil choisir](./guides/performance-best-practices), sur une page
+- [🧠 Créer un portail de chat LLM](./tutorials/llm-portal) (30 minutes)

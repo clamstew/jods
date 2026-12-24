@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateBundleSize, gzipBytes } from "../size.js";
+import { estimateBundleSize, gzipBytes, SIZE_LIMIT_REFERENCE } from "../size.js";
 import { formatBytes } from "../format.js";
 
 describe("estimate_bundle_size", () => {
@@ -20,14 +20,14 @@ describe("estimate_bundle_size", () => {
   it("returns size-limit production figures beside unbundled dist estimates", () => {
     const result = estimateBundleSize({ subpaths: ["jods"] });
     expect(result.note).toMatch(/unbundled/i);
-    expect(result.note).toMatch(/4\.87 kB/);
-    expect(result.note).toMatch(/6\.67 kB/);
+    expect(result.note).toContain(SIZE_LIMIT_REFERENCE.entries.jods.storeFormatted);
+    expect(result.note).toContain(SIZE_LIMIT_REFERENCE.entries.jods.fullMainFormatted);
     expect(result.sizeLimit.entries.jods).toEqual(
       expect.objectContaining({
-        storeBytes: 4866,
-        storeFormatted: "4.87 kB",
-        fullMainBytes: 6666,
-        fullMainFormatted: "6.67 kB",
+        storeBytes: 4953,
+        storeFormatted: "4.95 kB",
+        fullMainBytes: 6704,
+        fullMainFormatted: "6.70 kB",
       })
     );
     expect(result.totalBytes).toBeGreaterThan(result.sizeLimit.entries.jods.fullMainBytes);
@@ -47,27 +47,27 @@ describe("estimate_bundle_size", () => {
       subpaths: ["jods/persist/local", "jods/persist/session", "jods/persist/indexeddb"],
     });
     expect(result.sizeLimit.entries["jods/persist/local"]).toEqual(
-      expect.objectContaining({ bytes: 709, formatted: "709 B" })
+      expect.objectContaining({ bytes: 741, formatted: "741 B" })
     );
     expect(result.sizeLimit.entries["jods/persist/session"]).toEqual(
-      expect.objectContaining({ bytes: 709, formatted: "709 B" })
+      expect.objectContaining({ bytes: 742, formatted: "742 B" })
     );
     expect(result.sizeLimit.entries["jods/persist/indexeddb"]).toEqual(
-      expect.objectContaining({ bytes: 1049, formatted: "1.05 kB" })
+      expect.objectContaining({ bytes: 1098, formatted: "1.10 kB" })
     );
   });
 
   it("includes the live size-limit figure for jods/element", () => {
     const result = estimateBundleSize({ subpaths: ["jods/element"] });
     expect(result.sizeLimit.entries["jods/element"]).toEqual(
-      expect.objectContaining({ bytes: 1964, formatted: "1.96 kB" })
+      expect.objectContaining({ bytes: 1994, formatted: "1.99 kB" })
     );
   });
 
   it("includes the live size-limit figure for jods/history", () => {
     const result = estimateBundleSize({ subpaths: ["jods/history"] });
     expect(result.sizeLimit.entries["jods/history"]).toEqual(
-      expect.objectContaining({ bytes: 3738, formatted: "3.74 kB" })
+      expect.objectContaining({ bytes: 3358, formatted: "3.36 kB" })
     );
   });
 });

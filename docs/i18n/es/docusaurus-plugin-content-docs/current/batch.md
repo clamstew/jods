@@ -209,42 +209,9 @@ export function advanceToNextStep(stepData) {
 }
 ```
 
-## Lotes e integración con frameworks
+## Agrupar en componentes
 
-React y Preact ya agrupan las actualizaciones de estado dentro de los manejadores de eventos. El agrupamiento de jods lo complementa al fusionar las notificaciones a los suscriptores del store.
-
-### Ejemplo con React
-
-```jsx
-import { store } from "jods";
-import { batch } from "jods/batch";
-import { useStore } from "jods/react";
-
-const todoStore = store({
-  todos: [],
-  filter: "all",
-  loading: false,
-});
-
-export function addTodo(text) {
-  batch(todoStore, () => {
-    todoStore.loading = true;
-    todoStore.todos = [
-      ...todoStore.todos,
-      { id: Date.now(), text, completed: false },
-    ];
-    todoStore.loading = false;
-  });
-}
-
-export function toggleTodo(id) {
-  batch(todoStore, () => {
-    todoStore.todos = todoStore.todos.map((todo) =>
-      todo.id === id ? { ...todo, completed: !todo.completed } : todo
-    );
-  });
-}
-```
+React, Preact y `jods/element` ya renderizan una sola vez cuando hay varias escrituras en un mismo evento. Usa `batch()` ahí solo si `onUpdate`, `history` o `sync` también escucha el store.
 
 ## Uso avanzado
 

@@ -802,20 +802,14 @@ These stay in your component, not in `jods/element`.
 
 #### `requestAnimationFrame` scheduling
 
-Microtask batching is the default. Prefer rAF when you want to align with paint (e.g. scroll-linked UI).
-`update()` is the supported override point; the fields below are implementation details of `JodsElement`
-and may change. Prefer copying this recipe carefully, or open an issue if you need a public scheduler hook.
-An overridden `update()` must call `this._paint()` (not `this.render()`) so conditional reads in `render()` are re-tracked:
+Renders are grouped in a microtask by default. Override `update()` to wait for the next frame instead, for example for scroll-linked UI. It is a public method, and calling `super.update()` keeps tracking and cleanup working:
 
 ```js
-// in a subclass: replace update's microtask with rAF
+// in a subclass
 update() {
-  if (this._queued || !this._subs) return;
-  this._queued = true;
-  requestAnimationFrame(() => {
-    if (!this._queued) return;
-    this._queued = false;
-    if (this._subs) this._paint();
+  this.frame ||= requestAnimationFrame(() => {
+    this.frame = 0;
+    super.update();
   });
 }
 ```

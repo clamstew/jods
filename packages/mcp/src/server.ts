@@ -56,7 +56,7 @@ export function createServer(): McpServer {
     "get_jods_example",
     {
       description:
-        "Return a concise idiomatic jods@3.4.0 example for a topic or subpath.",
+        "Return a concise idiomatic jods example for a topic or subpath.",
       inputSchema: {
         topic: z.string().optional(),
         subpath: z.string().optional(),

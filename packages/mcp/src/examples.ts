@@ -11,6 +11,7 @@ export type ExampleTopic =
   | "computed"
   | "subscribe"
   | "batch"
+  | "i18n"
   | "element"
   | "h"
   | "html"
@@ -79,7 +80,29 @@ batch(user, () => {
   user.age = 40;
 });
 `,
-    notes: ["Wrap consecutive mutations of the same store in batch()."],
+    notes: [
+      "Components already render once for all writes in one event. Use batch() when onUpdate, history, sync or subscribe should see several writes as one.",
+    ],
+  },
+  i18n: {
+    subpath: "jods/i18n",
+    imports: ['import { i18n, type I18nState } from "jods/i18n";'],
+    code: `import { store } from "jods";
+import { i18n, type I18nState } from "jods/i18n";
+
+export const i18nStore = store<I18nState>({
+  locale: "en",
+  fallback: "en",
+  messages: { en: { cart: { items: { one: "{count} item", other: "{count} items" } } } },
+});
+export const t = i18n(i18nStore);
+
+t("cart.items", { count: 2 }); // "2 items"
+`,
+    notes: [
+      "Call t() in render(), so a language change (i18nStore.locale = \"es\") updates the component.",
+      "Keep keys and data in other stores, never translated text.",
+    ],
   },
   element: {
     subpath: "jods/element",
@@ -422,6 +445,8 @@ const TOPIC_ALIASES: Record<string, ExampleTopic> = {
   computed: "computed",
   subscribe: "subscribe",
   batch: "batch",
+  i18n: "i18n",
+  "jods/i18n": "i18n",
   element: "element",
   "jods/element": "element",
   h: "h",
@@ -453,7 +478,7 @@ export function getJodsExample(input: { topic?: string; subpath?: string }) {
   const topic = Object.hasOwn(TOPIC_ALIASES, key) ? TOPIC_ALIASES[key] : undefined;
   if (!topic || !Object.hasOwn(EXAMPLES, topic)) {
     throw new Error(
-      `Unknown topic "${key}". Try store, computed, subscribe, batch, element, h, html, list, props, hydrate, history, persist, sync, stream, react, or preact.`
+      `Unknown topic "${key}". Try store, computed, subscribe, batch, i18n, element, h, html, list, props, hydrate, history, persist, sync, stream, react, or preact.`
     );
   }
   const example = EXAMPLES[topic];

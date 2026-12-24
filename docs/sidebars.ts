@@ -69,7 +69,7 @@ const sidebars: SidebarsConfig = {
         {
           type: "doc",
           id: "guides/complex-state-patterns",
-          label: "🧩 Complex State Patterns",
+          label: "🧩 Organize Your State",
         },
         {
           type: "doc",
@@ -79,7 +79,7 @@ const sidebars: SidebarsConfig = {
         {
           type: "doc",
           id: "guides/state-update-flow",
-          label: "🔁 State Update Flow",
+          label: "🔁 What Happens When You Write",
         },
       ],
     },
@@ -131,17 +131,7 @@ const sidebars: SidebarsConfig = {
         {
           type: "doc",
           id: "sync/framework-integration",
-          label: "🔌 Framework Integration",
-        },
-        {
-          type: "doc",
-          id: "sync/framework-usage",
-          label: "🛠️ Framework Usage",
-        },
-        {
-          type: "doc",
-          id: "sync/framework-examples",
-          label: "🖼️ Framework Examples",
+          label: "🔌 Sync a Store",
         },
         {
           type: "doc",

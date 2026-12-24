@@ -1,4 +1,4 @@
-export const JODS_VERSION = "3.4.0";
+export const JODS_VERSION = "4.0.0";
 export const MCP_NAME = "jods-mcp";
 export const MCP_VERSION = "0.1.0";
 
@@ -17,6 +17,7 @@ export const SUBPATHS = [
   "jods/sync",
   "jods/stream",
   "jods/batch",
+  "jods/i18n",
   "jods/react",
   "jods/preact",
   "jods/react-router",
@@ -41,6 +42,7 @@ export const SUBPATH_DTS: Record<JodsSubpath, string> = {
   "jods/sync": "dist/sync/index.d.ts",
   "jods/stream": "dist/stream/index.d.ts",
   "jods/batch": "dist/batch/index.d.ts",
+  "jods/i18n": "dist/i18n/index.d.ts",
   "jods/react": "dist/react-integration.d.ts",
   "jods/preact": "dist/preact-integration.d.ts",
   "jods/react-router": "dist/react-router-integration.d.ts",
@@ -63,6 +65,7 @@ export const SUBPATH_JS: Record<JodsSubpath, string> = {
   "jods/sync": "dist/sync.js",
   "jods/stream": "dist/stream.js",
   "jods/batch": "dist/batch.js",
+  "jods/i18n": "dist/i18n.js",
   "jods/react": "dist/react.js",
   "jods/preact": "dist/preact.js",
   "jods/react-router": "dist/react-router.js",
@@ -80,7 +83,7 @@ export const STATIC_PROPS_GUIDANCE =
   "Use store() or an id/index into a store for mutable collections. Treat static props array/object defaults as read-only and reassign a new array or object instead of calling .push() or other in-place mutators.";
 
 export const AUTO_TRACK_GUIDANCE =
-  "jods@3.4.0 JodsElement.render() auto-tracks store reads. Do not declare store or stores unless a store must repaint even when a given render does not read it.";
+  "JodsElement.render() auto-tracks store reads. Do not declare store or stores unless a store must repaint even when a given render does not read it.";
 
 export const HYDRATE_GUIDANCE =
   "Opt in with static hydrate = true to keep existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true. Development warns if an open shadowRoot exists without static shadow (0 B in production). Prefer ClassName.define(\"...\") after the class body.";

@@ -176,7 +176,7 @@ export function checkJodsUsage(input: { snippet: string }): {
       message:
         "JodsElement declares store or stores even though render() can auto-track store reads.",
       suggestion:
-        "jods@3.4.0 auto-tracks stores read in render(). Keep store/stores only when a store must repaint even if a given render does not read it.",
+        "render() tracks the stores it reads. Keep store/stores only when a store must repaint even if a given render does not read it.",
     });
   }
 
@@ -227,6 +227,15 @@ export function checkJodsUsage(input: { snippet: string }): {
         message: "json() in render() returns a plain copy, so later nested changes are not shown.",
         suggestion:
           "Read the store directly, or put json() inside a computed() and read that.",
+      });
+    }
+    if (/\bthis\.signal\s*=(?!=)/.test(body)) {
+      findings.push({
+        severity: "error",
+        rule: "assigned-signal",
+        message: "this.signal belongs to JodsElement since jods 4. Assigning it throws.",
+        suggestion:
+          "Pass the built-in one: addEventListener(type, fn, { signal: this.signal }) in onconnect(). It aborts when the element is removed.",
       });
     }
     const defineAt = body.search(/static\s*\{\s*this\.define\s*\(/);

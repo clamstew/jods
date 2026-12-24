@@ -99,7 +99,7 @@ describe("json(store)", () => {
   });
   it("is fine inside computed()", async () => {
     const s = store({ list: [{ n: 1 }], total: 0 as any });
-    s.total = computed(() => json(s.list).reduce((a, row) => a + row.n, 0));
+    s.total = computed(() => json(s).list.reduce((a, row) => a + row.n, 0));
     const { el } = mount(() => html`${s.total}`);
     s.list[0].n = 2;
     s.list.push({ n: 5 });

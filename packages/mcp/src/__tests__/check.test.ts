@@ -169,6 +169,14 @@ describe("check_jods_usage", () => {
     expect(rules(code("throttleMs"))).not.toContain("sync-throttle");
   });
 
+  it("flags an own this.signal", () => {
+    const code = (line: string) =>
+      `import { JodsElement } from "jods/element";
+class Live extends JodsElement { onconnect() { ${line} } render() { return ""; } }`;
+    expect(rules(code("this.signal = new AbortController().signal;"))).toContain("assigned-signal");
+    expect(rules(code("if (this.signal === other) go(this.signal);"))).not.toContain("assigned-signal");
+  });
+
   it("emits transport and adapter reminders", () => {
     expect(rules(`import { stream } from "jods/stream";`)).toContain("stream-transport");
     expect(rules(`import { sync } from "jods/sync";`)).toContain("sync-transport");
