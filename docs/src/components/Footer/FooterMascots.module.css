@@ -49,10 +49,6 @@
   animation-delay: -1.5s;
 }
 
-.paused .float {
-  animation: none;
-}
-
 .jump {
   animation: jump 0.7s ease-in-out;
 }
@@ -105,6 +101,17 @@
   .sparkle {
     animation-name: glow;
   }
+}
+
+/* The same while the visitor has paused the animations. */
+.paused .float,
+.paused .jump {
+  animation: none;
+}
+
+.paused .sparkle {
+  animation-name: glow;
+  animation-play-state: running !important; /* over the pause rule in custom.css */
 }
 
 @keyframes glow {
