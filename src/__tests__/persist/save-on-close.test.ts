@@ -65,10 +65,14 @@ it("jods/persist/local saves a write made while it saves", () => {
   expect(JSON.parse(localStorage.getItem("k")!).a).toBe(3);
 });
 
-it("jods/persist saves when the page is hidden: a phone may end it without `pagehide`", () => {
+it.each([
+  ["jods/persist", localStorage, (s: any) => persist(localStorage, s, { key: "k", debounceMs: 2000 })],
+  ["jods/persist/local", localStorage, (s: any) => persistLocal(s, "k", { debounceMs: 2000 })],
+  ["jods/persist/session", sessionStorage, (s: any) => persistSession(s, "k", { debounceMs: 2000 })],
+] as const)("%s saves when the page is hidden: a phone may end it without `pagehide`", (_, storage, start) => {
   const s = store({ text: "" });
-  persist(localStorage, s, { key: "k", debounceMs: 2000 });
+  start(s);
   s.text = "last";
   document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
-  expect(JSON.parse(localStorage.getItem("k")!).text).toBe("last");
+  expect(JSON.parse(storage.getItem("k")!).text).toBe("last");
 });
