@@ -188,7 +188,7 @@ Find Clay here:
 
 ## ⚡ Quickstart - Acorn Counter (5-10 min)
 
-Build a tiny squirrel counter with jods. You will create a store, a Web Component, and a computed status line.
+This is what you will build. It is running here, so fill the jar:
 
 **Runnable example:** [`examples/tutorials/acorn-counter`](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter) · [Open in StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/acorn-counter)
 
@@ -236,26 +236,13 @@ Create `src/stores/acorns.ts` with this complete file:
 // src/stores/acorns.ts
 import { store, computed } from "jods";
 
-export const acorns = store({
-  count: 0,
-  goal: 10,
-});
+export const acorns = store({ count: 0, goal: 10 });
 
 export const status = computed(() =>
-  acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
+  acorns.count === acorns.goal
+    ? "Full jar!"
+    : "Keep going"
 );
-
-export function addAcorn() {
-  acorns.count += 1;
-}
-
-export function removeAcorn() {
-  if (acorns.count > 0) acorns.count -= 1;
-}
-
-export function resetAcorns() {
-  acorns.count = 0;
-}
 ```
 
 Standalone `computed()` values are functions. Call `status()` to read the current string. When a computed is assigned onto a store property instead, you read it as a property.
@@ -270,26 +257,32 @@ Create `src/components/acorn-counter.ts`:
 // src/components/acorn-counter.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import {
-  acorns,
-  status,
-  addAcorn,
-  removeAcorn,
-  resetAcorns,
-} from "../stores/acorns";
+import { acorns, status } from "../stores/acorns";
 
 class AcornCounter extends JodsElement {
   render() {
+    const { count, goal } = acorns;
     return html`
-      <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
+      <p class="jar" aria-hidden="true">
+        ${"🌰".repeat(count)}
+      </p>
+      <p class="count">${count} / ${goal}</p>
       <p class="status">${status()}</p>
       <div class="row">
-        <button type="button" @click=${() => removeAcorn()}>Remove</button>
-        <button type="button" @click=${() => addAcorn()}>Add</button>
         <button
-          type="button"
-          class="secondary"
-          @click=${() => resetAcorns()}
+          ?disabled=${count === 0}
+          @click=${() => acorns.count--}
+        >
+          Remove
+        </button>
+        <button
+          ?disabled=${count === goal}
+          @click=${() => acorns.count++}
+        >
+          Add
+        </button>
+        <button
+          @click=${() => (acorns.count = 0)}
         >
           Reset
         </button>
@@ -300,6 +293,8 @@ class AcornCounter extends JodsElement {
 
 AcornCounter.define("acorn-counter");
 ```
+
+The buttons change the object directly. There are no actions or setters to write.
 
 Idioms in this file (full detail in the [Web Components guide](https://jods.run/guides/web-components-reference.md#shared-idioms)):
 

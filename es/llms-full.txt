@@ -188,7 +188,7 @@ Encuentra a Clay aquí:
 
 ## ⚡ Inicio rápido - Contador de bellotas (5-10 min)
 
-Construye un pequeño contador de ardilla con jods. Crearás un store, un Web Component y una línea de estado calculada.
+Esto es lo que vas a construir. Aquí ya funciona, así que llena el tarro:
 
 **Ejemplo ejecutable:** [`examples/tutorials/acorn-counter`](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter) · [Abrir en StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/acorn-counter)
 
@@ -236,26 +236,13 @@ Crea `src/stores/acorns.ts` con este archivo completo:
 // src/stores/acorns.ts
 import { store, computed } from "jods";
 
-export const acorns = store({
-  count: 0,
-  goal: 10,
-});
+export const acorns = store({ count: 0, goal: 10 });
 
 export const status = computed(() =>
-  acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
+  acorns.count === acorns.goal
+    ? "Full jar!"
+    : "Keep going"
 );
-
-export function addAcorn() {
-  acorns.count += 1;
-}
-
-export function removeAcorn() {
-  if (acorns.count > 0) acorns.count -= 1;
-}
-
-export function resetAcorns() {
-  acorns.count = 0;
-}
 ```
 
 Los valores `computed()` independientes son funciones. Llama a `status()` para leer la cadena actual. Cuando un computed se asigna a una propiedad del store, lo lees como propiedad.
@@ -270,26 +257,32 @@ Crea `src/components/acorn-counter.ts`:
 // src/components/acorn-counter.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import {
-  acorns,
-  status,
-  addAcorn,
-  removeAcorn,
-  resetAcorns,
-} from "../stores/acorns";
+import { acorns, status } from "../stores/acorns";
 
 class AcornCounter extends JodsElement {
   render() {
+    const { count, goal } = acorns;
     return html`
-      <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
+      <p class="jar" aria-hidden="true">
+        ${"🌰".repeat(count)}
+      </p>
+      <p class="count">${count} / ${goal}</p>
       <p class="status">${status()}</p>
       <div class="row">
-        <button type="button" @click=${() => removeAcorn()}>Remove</button>
-        <button type="button" @click=${() => addAcorn()}>Add</button>
         <button
-          type="button"
-          class="secondary"
-          @click=${() => resetAcorns()}
+          ?disabled=${count === 0}
+          @click=${() => acorns.count--}
+        >
+          Remove
+        </button>
+        <button
+          ?disabled=${count === goal}
+          @click=${() => acorns.count++}
+        >
+          Add
+        </button>
+        <button
+          @click=${() => (acorns.count = 0)}
         >
           Reset
         </button>
@@ -300,6 +293,8 @@ class AcornCounter extends JodsElement {
 
 AcornCounter.define("acorn-counter");
 ```
+
+Los botones cambian el objeto directamente. No hay acciones ni setters que escribir.
 
 Convenciones en este archivo (detalle completo en la [guía de Web Components](https://jods.run/es/guides/web-components-reference.md#shared-idioms)):
 
