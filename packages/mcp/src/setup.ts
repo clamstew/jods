@@ -1,5 +1,5 @@
 import { RULES } from "./constants.js";
-import { codeFor, type Target } from "./released.js";
+import { textFor, type Target } from "./released.js";
 import { productionSizes } from "./size.js";
 
 export type SetupAnswers = {
@@ -145,7 +145,7 @@ export function planJodsSetup(input: { answers?: SetupAnswers } = {}, target: Ta
   return {
     mode: "plan" as const,
     helper,
-    code: codeFor(target, starter(answers, helper)),
+    code: textFor(target, starter(answers, helper)),
     examples: [
       answers.list && !isFramework && (ownRows ? "jods/list" : "list"),
       answers.history && "history",

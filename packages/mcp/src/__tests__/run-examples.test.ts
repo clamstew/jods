@@ -130,7 +130,7 @@ describe.each(PACKAGES)("with $jods", ({ jods, target }) => {
   }
 
   it.each(snippets)("the checker finds nothing in $name", ({ code }) => {
-    expect(checkJodsUsage({ snippet: code }).findings).toEqual([]);
+    expect(checkJodsUsage({ snippet: code }, target).findings).toEqual([]);
   });
 
   it("has no type errors", () => {
@@ -197,15 +197,21 @@ describe.each(PACKAGES)("with $jods", ({ jods, target }) => {
     expect(button(again, "Undo").disabled).toBe(true);
   });
 
-  it("the edit form keeps the draft until Save", async () => {
+  it("the edit form keeps the draft until Save, and shows the store after it", async () => {
     const [, page] = (await load("edit", 1)).elements;
     const input = page.querySelector("input")!;
     expect(input.value).toBe("Try jods");
     input.value = "Ship it";
+    const editor = page.firstElementChild as any;
+    editor.update();
     await tick();
     expect(input.value).toBe("Ship it");
     page.querySelector("button")!.click();
     await tick();
     expect(input.value).toBe("Ship it");
+    expect(editor.todo.text).toBe("Ship it");
+    editor.todo.text = "From another tab";
+    await tick();
+    expect(input.value).toBe("From another tab");
   });
 });

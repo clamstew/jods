@@ -36,7 +36,7 @@ Cursor, Claude Desktop, and other MCP clients can launch the built binary.
 
 It is not on npm yet, so run it from this repo as above.
 
-Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/jods`. When it is omitted, the server uses a local `node_modules/jods` install or this repo's built `dist/`.
+Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/jods`. When it is omitted, the server uses a local `node_modules/jods` install or the released jods that this package is tested with.
 
 ## Tools
 

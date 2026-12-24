@@ -31,7 +31,7 @@ describe("plan_jods_setup", () => {
     expect(result.code).toContain('from "jods/h"');
     expect(result.examples).toEqual(["jods/list", "history", "persist"]);
     for (const topic of result.examples) expect(getJodsExample({ topic }).code).toBeTruthy();
-    expect(result.gzip).toContain("jods/list: ");
+    expect(result.gzip).toContain("jods/list adds ");
     // The lean entry, and before history(): else Undo removes what was loaded.
     expect(result.code).toContain('import { persist } from "jods/persist/local"');
     expect(result.code.indexOf("persist(counter")).toBeLessThan(result.code.indexOf("history(counter)"));

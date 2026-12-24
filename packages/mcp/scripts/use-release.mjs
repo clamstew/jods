@@ -16,4 +16,7 @@ for (const [file, pattern] of [
   writeFileSync(path, text.replace(pattern, `$1${version}`));
 }
 execFileSync("pnpm", ["install", "--no-frozen-lockfile"], { cwd: root, stdio: "inherit" });
+for (const args of [["pnpm", "build"], ["node", "scripts/write-exports.mjs"]]) {
+  execFileSync(args[0], args.slice(1), { cwd: root, stdio: "inherit" });
+}
 console.log(`The server names jods ${version}. Now: pnpm build && pnpm test`);

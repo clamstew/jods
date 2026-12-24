@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { getJodsApi } from "../api.js";
 import { checkJodsUsage } from "../check.js";
+import { JODS_VERSION, SUBPATHS } from "../constants.js";
+import { EXPORTS } from "../exports.js";
 
 function rules(snippet: string) {
   return checkJodsUsage({ snippet }).findings.map((item) => item.rule);
@@ -162,13 +164,12 @@ describe("check_jods_usage", () => {
     }
   });
 
-  it("checks wrong-import against what the entries really export", () => {
-    const names = (subpath: string) => getJodsApi({ subpath }).exports.map(({ name }) => name);
-    const wrong = (id: string, subpath: string) => rules(`import { ${id} } from "${subpath}";`).includes("wrong-import");
-    for (const subpath of ["jods", "jods/element", "jods/html", "jods/h", "jods/history"]) {
-      for (const id of names(subpath)) expect(wrong(id, subpath), `${id} from ${subpath}`).toBe(false);
+  it("knows what the entries of the released jods export", () => {
+    // After a release: scripts/use-release.mjs writes src/exports.ts.
+    for (const subpath of SUBPATHS) {
+      expect(EXPORTS[subpath]).toEqual(getJodsApi({ subpath }).exports.map(({ name }) => name));
     }
-  });
+  }, 60_000);
 
   it("flags a function where define() needs a class", () => {
     const found = (call: string) =>
@@ -419,5 +420,204 @@ class Live extends JodsElement { onconnect() { ${line} } render() { return ""; }
         suggestion: expect.any(String),
       })
     );
+  });
+
+  const I = `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+`;
+  const inRender = (template: string, rest = "") =>
+    `${I}const s = store({ a: 1, items: [] });
+class A extends JodsElement { render() { return html\`${template}\`; } }
+A.define("a-a");
+${rest}`;
+
+  it("knows a comparison from a change in subscribe(), and jods from RxJS", () => {
+    const found = (code: string) => rules(code).includes("subscribe-snapshot-mutation");
+    expect(found('s.subscribe((state) => { if (state.status === "done") go(); });')).toBe(false);
+    expect(found("s.subscribe((state) => { this.hidden = state.user.role !== x; });")).toBe(false);
+    expect(found("const clicks = new Subject();\nclicks.subscribe((e) => { e.target.value = 1; });")).toBe(false);
+    expect(found('import { of$ } from "./a";\nimport "rxjs";\nof$.subscribe((e) => { e.a.b = 1; });')).toBe(false);
+    expect(found("s.subscribe((state) => { state.items[0].done = true; });")).toBe(true);
+    expect(found("s.subscribe((state) => { state.items.push(1); });")).toBe(true);
+  });
+
+  it("does not call push() on a list from a store an error", () => {
+    const card = `${I}class A extends JodsElement {
+  static props = { items: [] };
+  add(x) { this.items.push(x); }
+  render({ items }) { return html\`<b>\${items.length}</b>\`; }
+}
+A.define("a-a");`;
+    const [finding] = checkJodsUsage({ snippet: card.replace("import { store }", "// import { store }") }).findings;
+    expect(finding).toMatchObject({ rule: "static-props-inplace-mutation", severity: "info" });
+    const used = `${card}\nconst s = store({ items: [] });\nhtml\`<a-a .items=\${s.items}></a-a>\`;`;
+    expect(rules(used)).toEqual([]);
+  });
+
+  it("answers quickly, or says why not", () => {
+    const start = performance.now();
+    for (const part of ["html`<form ", "<button ", "a.", "/*", "<!--", "import {", "class A extends JodsElement {"]) {
+      try {
+        checkJodsUsage({ snippet: part.repeat(95_000 / part.length) });
+      } catch (error) {
+        expect(String(error)).toMatch(/Not checked/);
+      }
+    }
+    expect(performance.now() - start).toBeLessThan(10_000);
+    expect(() => checkJodsUsage({ snippet: "a ".repeat(100_000) })).toThrow(/one source file at a time/);
+  });
+
+  it("flags names that an entry does not export, with what it has", () => {
+    const wrong = (code: string) =>
+      checkJodsUsage({ snippet: code }).findings.filter((item) => item.rule === "wrong-import");
+    expect(wrong('import { useStore } from "jods/react";\nuseStore();')[0].suggestion).toContain("useJods");
+    expect(wrong('import { signal, effect } from "jods";\nsignal(effect);')).toHaveLength(2);
+    expect(wrong('import jods from "jods";\njods.store();')).toHaveLength(1);
+    expect(wrong('export { signal } from "jods";')).toHaveLength(1);
+    for (const fine of [
+      'import * as jods from "jods";\njods.store({});',
+      'import type { Store } from "jods";\nexport type { Store };',
+      'import { store as create } from "jods";\ncreate({});',
+      'export * from "jods/html";',
+    ]) {
+      expect(rules(fine), fine).toEqual([]);
+    }
+  });
+
+  it("flags names that the released jods does not have yet", () => {
+    const code = 'import { history } from "jods/history";\nconst past = history(doc);\npast.undo();\nother.redo();';
+    const found = JODS_VERSION.startsWith("4.5.") ? ["newer-name"] : [];
+    expect(rules(code)).toEqual(found);
+    expect(checkJodsUsage({ snippet: code }, "repo").findings).toEqual([]);
+  });
+
+  it("flags a computed that is read like a function or a signal", () => {
+    const code = (read: string, body = "s.a * 2") =>
+      `import { computed, store } from "jods";\nconst s = store({ a: 1, total: computed(() => ${body}) });\n${read}`;
+    expect(rules(code("log(s.total());"))).toEqual(["computed-read"]);
+    expect(rules(code("log(s.total.value);"))).toEqual(["computed-read"]);
+    expect(rules(code("log(s.total, s.total.toFixed(2), s.a.value);"))).toEqual([]);
+    expect(rules(code("log(s.total.value);", "({ value: s.a })"))).toEqual([]);
+    expect(rules(code("log(s.total(1));", "(x) => x * s.a"))).toEqual([]);
+  });
+
+  it("flags wrong arguments of persist()", () => {
+    const code = (entry: string, call: string) => `import { persist } from "${entry}";\n${call}`;
+    for (const [entry, call] of [
+      ["jods/persist/local", 'persist(localStorage, s, { key: "a" });'],
+      ["jods/persist/session", 'persist("a", s);'],
+      ["jods/persist", 'persist(s, "a");'],
+    ]) {
+      expect(rules(code(entry, call)), call).toContain("persist-arguments");
+    }
+    for (const [entry, call] of [
+      ["jods/persist/local", 'persist(s, "a");'],
+      ["jods/persist", 'persist(myStorage, s, { key: "a" });'],
+      ["./persist", 'persist("a", s);'],
+    ]) {
+      expect(rules(code(entry, call)), call).toEqual([]);
+    }
+  });
+
+  it("flags a function given to JodsElement.define(), also by name", () => {
+    const found = (code: string) => rules(`${I}${code}`).includes("function-component");
+    expect(found('JodsElement.define("a-a", () => html`x`);')).toBe(true);
+    expect(rules('import { define } from "jods/element";\nconst App = () => "";\ndefine("a-a", App);')).toEqual([
+      "function-component",
+    ]);
+    expect(rules('import { define } from "./registry";\ndefine("a-a", () => 1);')).toEqual([]);
+  });
+
+  it("flags onclick=${...} in a jods template", () => {
+    expect(rules(inRender("<button onclick=${() => s.a++}>${s.a}</button>"))).toEqual(["on-attribute"]);
+    expect(rules(inRender('<button onClick="${() => s.a++}">${s.a}</button>'))).toEqual(["on-attribute"]);
+    expect(rules(inRender("<x-y once=${s.a} @click=${() => s.a++}>Turn on=${s.a}</x-y>"))).toEqual([]);
+  });
+
+  it("flags a class that a whole file does not register", () => {
+    const file = `${I}const s = store({ a: 1 });\nclass A extends JodsElement { render() { return html\`\${s.a}\`; } }\n`;
+    expect(rules(file)).toEqual(["missing-define"]);
+    expect(rules(file.replace("class A", "export class A"))).toEqual([]);
+    expect(rules(`${file}customElements.define("a-a", A);`)).toEqual([]);
+    expect(rules(`${file}export { A };`)).toEqual([]);
+    expect(rules(file.replace("{ render", '{ static { this.define("a-a"); } render'))).toEqual([]);
+    expect(rules("class A extends JodsElement { render() { return html`x`; } }")).toEqual([]);
+  });
+
+  it("follows a bare list through a variable", () => {
+    const found = (body: string) =>
+      rules(`class A extends JodsElement { render() { ${body} } }`).includes("bare-list-in-render");
+    expect(found("const rows = xs.map((x) => html`<li>${x}</li>`); return rows;")).toBe(true);
+    expect(found("return [html`a`, html`b`];")).toBe(true);
+    expect(found("const rows = xs.map((x) => html`<li>${x}</li>`); return html`<ul>${rows}</ul>`;")).toBe(false);
+    expect(found("const rows = xs.map((x) => x.name); return rows;")).toBe(false);
+  });
+
+  it("sees history() before persist() over several lines and in a function", () => {
+    const found = (code: string) => rules(code).includes("history-before-persist");
+    expect(found('const h = history(doc);\npersist(\n  doc,\n  "doc",\n);')).toBe(true);
+    expect(found('function init() {\n  const h = history(doc);\n  persist(doc, "doc");\n}')).toBe(true);
+    expect(found('persist(\n  doc,\n  "doc"\n);\nconst h = history(doc);\npersist(doc, "b");')).toBe(false);
+    expect(found('const h = history(doc);\nexport function start() {\n  persist(doc, "doc");\n}')).toBe(false);
+  });
+
+  it("allows json() in a handler inside render()", () => {
+    const code = (template: string) => inRender(template).replace("{ store }", "{ json, store }");
+    expect(rules(code("<button @click=${() => copy(json(s))}>${s.a}</button>"))).toEqual([]);
+    expect(rules(code("${s.items.map((item) => json(item).a)}"))).toEqual(["json-in-render"]);
+  });
+
+  it("sees a <select> over several lines", () => {
+    const code = (field: string) =>
+      `import { store } from "jods";\nimport { history } from "jods/history";\nconst doc = store({ size: "m" });\nexport const h = history(doc);\n${field}`;
+    const typing = (field: string) => rules(code(field)).includes("undo-step-per-key");
+    const save = "{(e) => (doc.size = e.target.value)}";
+    expect(typing(`const F = () => <select\n  value="m"\n  onChange=${save}\n><option /></select>;`)).toBe(false);
+    expect(typing(`const F = () => <input\n  type="radio"\n  onChange=${save}\n/>;`)).toBe(false);
+    expect(typing(`const F = () => <input\n  value="m"\n  onChange=${save}\n/>;`)).toBe(true);
+    expect(typing("html`<select\n  class=${x}\n  @input=${e => doc.size = e.target.value}\n></select>`;")).toBe(false);
+    expect(typing("html`<input\n  class=${x}\n  @input=${e => doc.size = e.target.value}\n/>`;")).toBe(true);
+  });
+
+  it("looks for h and html in one component, not in one file", () => {
+    const two = `${I}import { h } from "jods/h";
+const s = store({ a: 1 });
+class A extends JodsElement { render() { return html\`\${s.a}\`; } }
+class B extends JodsElement { b = h("b"); render({ b }) { b.textContent = s.a; } }
+A.define("a-a"); B.define("b-b");`;
+    expect(rules(two)).toEqual([]);
+    expect(rules(inRender("${s.a}", 'import { h, render } from "preact";\nrender(h("p", null), root);'))).toEqual([]);
+  });
+
+  it("allows a new list made from the old one", () => {
+    for (const line of [
+      "s.items = [...new Set([...s.items, x])];",
+      "s.items = [...s.items].sort();",
+      "s.items = [...s.items.filter((item) => item.ok)];",
+      "window.config.list = [...window.config.list, x];",
+    ]) {
+      expect(rules(`const s = store({ items: [] });\n${line}`), line).toEqual([]);
+    }
+  });
+
+  it("does not guess what an imported handler does", () => {
+    const template = "<form><button @click=${save}>Add</button></form>";
+    expect(rules(inRender(template))).toContain("button-sends-form");
+    expect(rules(inRender(template, 'import { save } from "./save";'))).toEqual([]);
+    const typing = (imported: string) =>
+      rules(`${imported}\nconst h = history(doc);\nconst F = () => <input onInput={onType} />;`);
+    expect(typing('import { onType } from "./form";')).not.toContain("undo-step-per-key");
+    expect(typing("")).toContain("undo-step-per-key");
+  });
+
+  it("reads the scripts of a page", () => {
+    const page = (script: string) => `<!doctype html>\n<p>It's</p>\n<script type="module">\n${script}\n</script>`;
+    expect(rules(page('import { signal } from "jods";\nsignal(1);'))).toEqual(["wrong-import"]);
+    expect(rules(page('import { store } from "jods";\nstore({});'))).toEqual([]);
+  });
+
+  it("says that no finding is no proof", () => {
+    expect(checkJodsUsage({ snippet: "" })).toMatchObject({ ok: true, note: expect.stringContaining("no proof") });
   });
 });

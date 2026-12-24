@@ -15,7 +15,7 @@ export type SizeEntry = {
   files: string[];
 };
 
-type Sizes = { version: string; entries: Record<string, number> };
+type Sizes = { version: string; adds: Record<string, number>; entries: Record<string, number> };
 
 /** Measured sizes. The build copies this file next to the compiled code. */
 function readSizes(): Sizes {
@@ -27,7 +27,7 @@ function readSizes(): Sizes {
   return JSON.parse(readFileSync(file, "utf8")) as Sizes;
 }
 
-const { version: SIZES_VERSION, entries: SIZES } = readSizes();
+const { version: SIZES_VERSION, adds: ADDS, entries: SIZES } = readSizes();
 
 const sizeOf = (bytes: number) => ({ bytes, formatted: formatBytes(bytes) });
 
@@ -58,16 +58,14 @@ export const SIZE_LIMIT_REFERENCE = {
   },
 };
 
-/** "store: 4.95 kB, jods/element: 2.10 kB", as part of a real bundle. */
+/** "about 6.75 kB: store 4.95 kB, jods/element adds 1.80 kB". Whole entries share code, so they do not add up. */
 export function productionSizes(subpaths: string[]): string {
-  const { entries } = SIZE_LIMIT_REFERENCE;
-  return subpaths
-    .map((subpath) =>
-      subpath === "jods"
-        ? `store: ${entries.jods.storeFormatted}`
-        : `${subpath}: ${entries[subpath].formatted}`
-    )
-    .join(", ");
+  const added = subpaths.filter((subpath) => subpath !== "jods");
+  const store = `store ${formatBytes(SIZES.store)}`;
+  if (!added.length) return store;
+  const total = added.reduce((sum, subpath) => sum + ADDS[subpath], SIZES.store);
+  const parts = added.map((subpath) => `${subpath} adds ${formatBytes(ADDS[subpath])}`);
+  return `about ${formatBytes(total)}: ${[store, ...parts].join(", ")}`;
 }
 
 const UNBUNDLED_NOTE = `sizeLimit is what an app pays in a production build: ${SIZE_LIMIT_REFERENCE.entries.jods.storeFormatted} for { store }, ${SIZE_LIMIT_REFERENCE.entries.jods.fullMainFormatted} for all of jods. totalBytes is larger: the unbundled dist files, not minified together, with exports you do not use.`;

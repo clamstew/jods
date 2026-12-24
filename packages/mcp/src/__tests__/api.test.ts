@@ -1,18 +1,11 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getJodsApi } from "../api.js";
-
-const jodsVersion = (
-  JSON.parse(readFileSync(resolve(process.cwd(), "../../package.json"), "utf8")) as {
-    version: string;
-  }
-).version;
+import { JODS_VERSION } from "../constants.js";
 
 describe("get_jods_api", () => {
   it("reads main entry exports from dist declarations", () => {
     const result = getJodsApi({ subpath: "jods" });
-    expect(result.version).toBe(jodsVersion);
+    expect(result.version).toBe(JODS_VERSION);
     expect(result.subpath).toBe("jods");
     const names = result.exports.map((item) => item.name);
     expect(names).toEqual(expect.arrayContaining(["store", "computed", "json", "diff"]));

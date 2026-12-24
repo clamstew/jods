@@ -70,4 +70,22 @@ describe("get_jods_example", () => {
       expect(() => getJodsExample({ topic })).toThrow(/Unknown topic .* app, store/);
     }
   });
+
+  it("gives notes the same types as code", () => {
+    const untyped = /@\w+=\$\{e =>/;
+    for (const topic of EXAMPLE_TOPICS) {
+      const { code, notes } = getJodsExample({ topic });
+      if (JODS_VERSION.startsWith("4.5.")) expect(`${code}${notes}`, topic).not.toMatch(untyped);
+    }
+    expect(getJodsExample({}, "repo").notes.join()).toMatch(untyped);
+  });
+
+  it("says what is easy to get wrong in props, history, persist, html and onUpdate", () => {
+    const notes = (topic: string) => getJodsExample({ topic }).notes.join("\n");
+    expect(notes("props")).toContain("this.items.push(x) changes it in the store");
+    expect(notes("history")).toContain("at most one step per 300 ms");
+    expect(notes("html")).toContain("aria-expanded=${String(");
+    expect(notes("subscribe")).toContain("once at the start");
+    expect(getJodsExample({ topic: "persist" }).code).toMatch(/version: 2,\n {2}migrate: old =>/);
+  });
 });

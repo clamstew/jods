@@ -1,5 +1,5 @@
 import { JODS_VERSION } from "./constants.js";
-import { codeFor, textFor, type Target } from "./released.js";
+import { textFor, type Target } from "./released.js";
 
 type Example = { subpath: string; code: string; notes: string[] };
 
@@ -69,7 +69,7 @@ TodoApp.define("todo-app");
       "Undo is .undo(), redo is .redo(). history() comes after persist(), or Undo removes what was loaded. One step per write (from another tab too), 50 at most, gone after a reload. Several writes as one: batch(todos, () => { ... }) from jods/batch.",
       "html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.",
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
-      'Edit form: <form @submit=${e => todo.text = e.target.elements.text.value}> with <input name="text" .value=${todo.text}>. Give it its own component: each time it renders, the fields go back to what is saved. No copied draft.',
+      'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. No copied draft.',
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
       "More: get_jods_example with a topic.",
     ],
@@ -112,7 +112,8 @@ stop();
     notes: [
       "For logging and requests. Components do not need it.",
       "state and before are copies. To change something, change the store.",
-      "Runs once per write. Several writes as one: jods/batch.",
+      "Runs once at the start too, with before undefined: return there if you only want changes, for example to save them on a server.",
+      "Then once per write. Several writes as one: jods/batch.",
     ],
   },
   batch: {
@@ -173,6 +174,7 @@ XCounter.define("x-counter");
 `,
     notes: [
       "${value}: text (always escaped), a template or a list; null and false show nothing. @event, .property (inputs, objects, lists), ?attribute (on or off), attribute=${value}.",
+      "false removes an attribute. ARIA needs the word: aria-expanded=${String(menu.open)}.",
       "Only what changed is updated, so inputs keep their focus and text.",
       "State for one element only: a field, state = store({ ... }), and render({ state }).",
       "Timers and page events: start them in onconnect(), with { signal: this.signal } or a clean-up in ondisconnect().",
@@ -223,8 +225,11 @@ class TodoEdit extends JodsElement {
   static props = { todo: null as any };
   render({ todo }: typeof TodoEdit.props) {
     return html\`
-      <form @submit=\${e => todo.text = e.target.elements.text.value}>
-        <input name="text" aria-label="Todo" .value=\${todo.text} />
+      <form @submit=\${e => {
+        todo.text = e.target.elements.text.value;
+        e.target.reset();
+      }}>
+        <input name="text" aria-label="Todo" value=\${todo.text} />
         <button>Save</button>
       </form>
     \`;
@@ -241,7 +246,8 @@ TodoPage.define("todo-page");
 `,
     notes: [
       "A form with a Save button: the page holds the draft, so no copy of it in a store.",
-      "Read nothing else that changes in this render(): when it runs again, the fields go back to what is saved.",
+      "value= sets the start value, so typed text stays when the component renders or its row moves. .value= would put the saved text back. In a <textarea>, use .defaultValue=.",
+      "After reset(), the field shows the store again, also when an undo or another tab changes it.",
     ],
   },
   list: {
@@ -332,7 +338,8 @@ TeamPage.define("team-page");
     notes: [
       ".user=${...} for objects, lists and functions. Text, numbers and switches can be plain attributes.",
       "An object from a store stays live: change it anywhere (team.lead.name = ...), and the card updates.",
-      "Replace a list the element received, do not change it: this.items = [...this.items, x].",
+      "A list from a store too: this.items.push(x) changes it in the store. this.items = [...] would not reach the store.",
+      "The element's own list (the default in static props) is shared by all elements: this.items = [...this.items, x].",
       "Do not name a prop id, title or hidden: HTML has those.",
     ],
   },
@@ -497,7 +504,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 `,
     notes: [
-      "throttleMs is for typing: one step per pause, not per key. Leave it out when only buttons change the store.",
+      "throttleMs is for typing: at most one step per 300 ms, not one per key. Leave it out when only buttons change the store.",
       "It records the whole store. Put what should not be undone in another store.",
       "With persist: call history() after persist(), or Undo removes what was loaded.",
       "Name it after its store: note, noteHistory.",
@@ -508,13 +515,19 @@ NoteEditor.define("note-editor");
     code: `import { store } from "jods";
 import { persist } from "jods/persist/local";
 
-const todos = store({ items: [] as string[], version: 1 });
+type Todo = { text: string; done: boolean };
+
+const todos = store({ items: [] as Todo[] });
 persist(todos, "todos", {
+  // When the shape changes: a new version, and migrate for what is saved in the old one.
+  version: 2,
+  migrate: old => ({ items: old.items.map((text: string) => ({ text, done: false })) }),
   validate: data => Array.isArray(data.items),
 });
 `,
     notes: [
       "Loads at once, then saves each change to localStorage.",
+      "Without a second shape, leave version and migrate out. A new version without migrate starts fresh.",
       "When validate returns false, nothing is loaded, and the old data goes to todos.backup.",
       'Open tabs share the data. Leave out what belongs to one tab: exclude: ["openId"], or another store.',
       "Saved as JSON: a Date comes back as text.",
@@ -704,7 +717,7 @@ export function getJodsExample(
     version: JODS_VERSION,
     topic,
     subpath,
-    code: codeFor(target, code),
+    code: textFor(target, code),
     notes: notes.map((note) => textFor(target, note)),
   };
 }

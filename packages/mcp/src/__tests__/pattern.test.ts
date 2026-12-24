@@ -7,7 +7,7 @@ describe("recommend_jods_pattern", () => {
   it("defaults to jods/html", () => {
     const result = recommendJodsPattern();
     expect(result.helper).toBe("jods/html");
-    expect(result.gzip).toMatch(/store: .* kB, jods\/element: .* kB, jods\/html: .* kB/);
+    expect(result.gzip).toMatch(/^about 9\.\d+ kB: store .* kB, jods\/element adds .* kB, jods\/html adds .* kB$/);
     expect(result.rules.join(" ")).toMatch(/already one render/);
   });
 
