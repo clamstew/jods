@@ -35,7 +35,7 @@ const stopSync = sync(socket, board);
 | `sensitiveKeys` | Never these keys or paths. Wins over the two above |
 | `filter` | `(changes) => boolean`. `false` drops the whole message for good |
 | `receiveOnly` | `true` never sends |
-| `prefix` | A name for this store, when several share one socket. Both sides need the same one |
+| `prefix` | A name for this store, when several share one socket. Both sides need the same one. `"jods-sync"` by default |
 
 **Checking and changing messages**
 
@@ -97,7 +97,7 @@ sync(socket, board, {
 
 If it throws, the whole message is dropped and `onError` is called. What the schema returns is not used, so defaults and transforms have no effect. `computed()` keys are left out of the check.
 
-A function gets the changes themselves. Return `true` to accept them:
+A function gets the changes themselves. Return `true` to accept them, or `{ valid, message }` to give a reason:
 
 ```js
 sync(socket, board, {

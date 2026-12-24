@@ -50,7 +50,7 @@ const api = createAPIStorage("https://api.example.com/state", token, {
 await persist(api, settings, { key: "settings" });
 ```
 
-Il envoie `GET`, `PUT` et `DELETE` à `https://api.example.com/state/settings`. Répondez `404` quand rien n'est encore enregistré. Cela sert à enregistrer un store entier. Pour des données ordinaires, comme une liste de commandes, appelez `fetch` vous-même.
+Il envoie `GET`, `PUT` et `DELETE` à `https://api.example.com/state/settings`, en JSON (`Content-Type: application/json`) et avec l'en-tête `Authorization: Bearer <token>`. Répondez `404` quand rien n'est encore enregistré. Cela sert à enregistrer un store entier. Pour des données ordinaires, comme une liste de commandes, appelez `fetch` vous-même.
 
 ### Le premier qui fonctionne {#composite-storage}
 

@@ -40,6 +40,7 @@ Commencez par `jods/persist/local`. Prenez le `jods/persist` complet pour ce que
 - **Une clé supprimée ou `undefined` n'est pas enregistrée :** après un rechargement, elle a de nouveau sa valeur de départ. Utilisez `null` pour « rien ».
 - **Les changements sont enregistrés ensemble,** après 100 ms sans changement. `debounceMs` fixe une autre durée.
 - **Quand la page est fermée ou masquée,** un changement en attente est enregistré tout de suite. Ce n'est certain qu'avec `localStorage` et `sessionStorage`. Les autres peuvent ne pas finir à temps.
+- **Les clés `__proto__`, `constructor` et `prototype`** sont ignorées au chargement.
 - **N'enregistrez pas de mots de passe ni de tokens.** Tout script de la page peut les lire.
 
 ## Les objets enregistrés sont fusionnés avec votre valeur de départ {#merge}
@@ -295,6 +296,6 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 });
 ```
 
-Le serveur génère la page avec vos valeurs de départ, et les valeurs enregistrées apparaissent un instant plus tard. Avec `usePersist`, le premier rendu dans le navigateur correspond au HTML du serveur. Avec `persist()` à côté du store, ce n'est pas garanti, et React signale un problème d'hydratation (hydration) : utilisez-y `usePersist`. Une date ou un nombre aléatoire dans le premier rendu donne le même avertissement.
+Le serveur génère la page avec vos valeurs de départ, et les valeurs enregistrées apparaissent un instant plus tard. Avec `usePersist`, le premier rendu dans le navigateur correspond au HTML du serveur, mais dans React seulement si vous retirez la ligne `if (isLoading)` ci-dessus : `isLoading` y vaut `false` sur le serveur et `true` au premier rendu dans le navigateur. Avec `persist()` à côté du store, ce n'est pas garanti, et React signale un problème d'hydratation (hydration) : utilisez-y `usePersist`. Une date ou un nombre aléatoire dans le premier rendu donne le même avertissement.
 
 **Ne mettez jamais les données d'un visiteur dans un store créé dans un module du serveur.** Tous les visiteurs partagent ce store. Dans [Remix](./remix/index.md) et [React Router](./react-router/index.md), `defineStore` les garde séparées.

@@ -39,7 +39,7 @@ El store tiene además tres métodos:
 
 | Método | Qué hace |
 | --- | --- |
-| `setState(part)` | Escribe varias claves. Se salta las claves `computed()` |
+| `setState(part)` | Escribe varias claves. Se salta las claves `computed()`. Devuelve `{ changedKeys, prevState, currentState }`, o `null` si no cambió nada |
 | `subscribe(fn, { skipInitialCall? })` | Lo mismo que [`onUpdate`](#onupdate). Con `skipInitialCall: true`, `fn` no se ejecuta al principio |
 | `getState()` | El propio objeto de estado, con las claves `computed()` como funciones. Casi siempre te conviene [`json(store)`](#-jsonstore) |
 
@@ -209,7 +209,8 @@ import { persist } from "jods/persist/local";
 
 const settings = store({ theme: "light", fontSize: 16 });
 persist(settings, "app-settings");
-persist(settings, "app-settings", { exclude: ["draft"] }); // o con opciones
+// o con opciones:
+// persist(settings, "app-settings", { exclude: ["fontSize"] });
 ```
 
 | Opción | Tipo | Qué hace |

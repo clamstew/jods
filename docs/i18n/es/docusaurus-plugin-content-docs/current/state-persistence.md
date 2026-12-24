@@ -40,6 +40,7 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 - **Una clave borrada o `undefined` no se guarda,** así que tras recargar vuelve a tener su valor inicial. Usa `null` para "nada".
 - **Los cambios se guardan juntos,** tras 100 ms sin cambios. Con `debounceMs` eliges otro tiempo.
 - **Cuando la página se cierra o se oculta,** un cambio pendiente se guarda enseguida. Eso solo es seguro con `localStorage` y `sessionStorage`. Los demás pueden no terminar a tiempo.
+- **Las claves `__proto__`, `constructor` y `prototype`** se saltan al cargar.
 - **No guardes contraseñas ni tokens.** Cualquier script de la página puede leerlos.
 
 ## Los objetos guardados se mezclan con tu valor inicial {#merge}
@@ -295,6 +296,6 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 });
 ```
 
-El servidor genera la página con tus valores iniciales, y los guardados aparecen un momento después. Con `usePersist`, el primer render en el navegador coincide con el HTML del servidor. Con `persist()` junto al store, puede que no, y React avisa de un problema de hidratación (hydration): usa ahí `usePersist`. Una fecha o un número aleatorio en el primer render da el mismo aviso.
+El servidor genera la página con tus valores iniciales, y los guardados aparecen un momento después. Con `usePersist`, el primer render en el navegador coincide con el HTML del servidor, pero en React solo si quitas la línea `if (isLoading)` de arriba: ahí, `isLoading` es `false` en el servidor y `true` en el primer render del navegador. Con `persist()` junto al store, puede que no, y React avisa de un problema de hidratación (hydration): usa ahí `usePersist`. Una fecha o un número aleatorio en el primer render da el mismo aviso.
 
 **Nunca pongas los datos de un visitante en un store creado en un módulo del servidor.** Todos los visitantes comparten ese store. En [Remix](./remix/index.md) y [React Router](./react-router/index.md), `defineStore` los mantiene separados.

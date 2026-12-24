@@ -39,7 +39,7 @@ Three more methods are on the store:
 
 | Method | What it does |
 | --- | --- |
-| `setState(part)` | Writes several keys. Skips `computed()` keys |
+| `setState(part)` | Writes several keys. Skips `computed()` keys. Returns `{ changedKeys, prevState, currentState }`, or `null` if nothing changed |
 | `subscribe(fn, { skipInitialCall? })` | The same as [`onUpdate`](#onupdate). With `skipInitialCall: true`, `fn` does not run at the start |
 | `getState()` | The state object itself, with `computed()` keys as functions. You mostly want [`json(store)`](#-jsonstore) |
 
@@ -209,7 +209,8 @@ import { persist } from "jods/persist/local";
 
 const settings = store({ theme: "light", fontSize: 16 });
 persist(settings, "app-settings");
-persist(settings, "app-settings", { exclude: ["draft"] }); // or with options
+// or with options:
+// persist(settings, "app-settings", { exclude: ["fontSize"] });
 ```
 
 | Option | Type | What it does |

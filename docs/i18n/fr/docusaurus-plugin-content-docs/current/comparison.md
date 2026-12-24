@@ -44,7 +44,7 @@ Chaque [Preact Signal](https://github.com/preactjs/signals) contient une valeur,
 
 ### Lit
 
-[Lit](https://lit.dev) sert à créer des composants, comme `jods/element` avec `jods/html`, et les templates se ressemblent. Lit est plus petit, a un écosystème plus large, et peut faire le rendu sur un serveur et refléter les propriétés dans les attributs. Dans Lit, vous déclarez chaque propriété qui déclenche un rendu, et vous apportez votre propre store pour l'état partagé. Dans jods, les composants suivent tout store qu'ils lisent. Vous pouvez aussi [utiliser un store jods dans Lit](./guides/web-components-reference#lit).
+[Lit](https://lit.dev) sert à créer des composants, comme `jods/element` avec `jods/html`, et les templates se ressemblent. Lit est plus petit, peut refléter les propriétés dans les attributs, et a un paquet expérimental pour le rendu sur un serveur. Dans Lit, vous déclarez chaque propriété qui déclenche un rendu, et vous apportez votre propre store pour l'état partagé. Dans jods, les composants suivent tout store qu'ils lisent. Vous pouvez aussi [utiliser un store jods dans Lit](./guides/web-components-reference#lit).
 
 ## Autres
 

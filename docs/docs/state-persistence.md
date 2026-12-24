@@ -40,6 +40,7 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 - **A key that is deleted or `undefined` is not saved,** so after a reload it has its start value again. Use `null` for "nothing".
 - **Changes are saved together,** after 100 ms without a change. `debounceMs` sets another time.
 - **When the page is closed or hidden,** a waiting change is saved at once. That is certain only for `localStorage` and `sessionStorage`. Others may not finish in time.
+- **The keys `__proto__`, `constructor` and `prototype`** are skipped when loading.
 - **Do not save passwords or tokens.** Every script on the page can read them.
 
 ## Saved objects are merged into your start value {#merge}
@@ -295,6 +296,6 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 });
 ```
 
-The server draws the page with your start values, and the saved ones appear a moment later. With `usePersist`, the first render in the browser matches the server's HTML. With `persist()` next to the store, it may not, and React warns about hydration: use `usePersist` there. A date or a random number in the first render gives the same warning.
+The server draws the page with your start values, and the saved ones appear a moment later. With `usePersist`, the first render in the browser matches the server's HTML, but in React only if you leave out the `if (isLoading)` line above: there, `isLoading` is `false` on the server and `true` in the first render in the browser. With `persist()` next to the store, it may not, and React warns about hydration: use `usePersist` there. A date or a random number in the first render gives the same warning.
 
 **Never put one visitor's data into a store that is made in a module on the server.** All visitors share that store. In [Remix](./remix/index.md) and [React Router](./react-router/index.md), `defineStore` keeps them apart.

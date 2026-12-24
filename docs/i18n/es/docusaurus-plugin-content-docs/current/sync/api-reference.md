@@ -35,7 +35,7 @@ const stopSync = sync(socket, board);
 | `sensitiveKeys` | Nunca estas claves o rutas. Gana a las dos anteriores |
 | `filter` | `(changes) => boolean`. `false` descarta todo el mensaje para siempre |
 | `receiveOnly` | Con `true` nunca envía |
-| `prefix` | Un nombre para este store, cuando varios comparten un socket. Los dos lados necesitan el mismo |
+| `prefix` | Un nombre para este store, cuando varios comparten un socket. Los dos lados necesitan el mismo. `"jods-sync"` por defecto |
 
 **Comprobar y cambiar mensajes**
 
@@ -97,7 +97,7 @@ sync(socket, board, {
 
 Si lanza un error, se descarta todo el mensaje y se llama a `onError`. Lo que devuelve el esquema no se usa, así que los valores por defecto y las transformaciones no tienen efecto. Las claves `computed()` quedan fuera de la comprobación.
 
-Una función recibe los propios cambios. Devuelve `true` para aceptarlos:
+Una función recibe los propios cambios. Devuelve `true` para aceptarlos, o `{ valid, message }` para dar un motivo:
 
 ```js
 sync(socket, board, {

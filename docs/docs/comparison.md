@@ -44,7 +44,7 @@ Valtio is smaller. jods adds components, undo, saving and sync, and [in our test
 
 ### Lit
 
-[Lit](https://lit.dev) is for components, like `jods/element` with `jods/html`, and the templates look alike. Lit is smaller, has a larger ecosystem, and can render on a server and mirror properties to attributes. In Lit you name each property that triggers a render, and bring your own store for shared state. In jods, components follow any store they read. You can also [use a jods store in Lit](./guides/web-components-reference#lit).
+[Lit](https://lit.dev) is for components, like `jods/element` with `jods/html`, and the templates look alike. Lit is smaller, can mirror properties to attributes, and has an experimental package for rendering on a server. In Lit you name each property that triggers a render, and bring your own store for shared state. In jods, components follow any store they read. You can also [use a jods store in Lit](./guides/web-components-reference#lit).
 
 ## Others
 
