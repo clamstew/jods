@@ -126,8 +126,8 @@ const note = store({ text: "" });
 const noteHistory = history(note, { throttleMs: 300 });
 
 note.text = "Acorns";
-noteHistory.back(); // ""
-noteHistory.forward(); // "Acorns"
+noteHistory.undo(); // ""
+noteHistory.redo(); // "Acorns"
 ```
 
 | Opción | Qué hace |
@@ -139,15 +139,15 @@ noteHistory.forward(); // "Acorns"
 
 | Miembro | Qué hace |
 | --- | --- |
-| `back()`, `forward()` | Un paso. Al final de la lista no pasa nada |
-| `canBack`, `canForward` | ¿Hay un paso? `render()` los sigue |
+| `undo()`, `redo()` | Un paso. Al final de la lista no pasa nada. Antes de la 4.6: `back()`, `forward()` |
+| `canUndo`, `canRedo` | ¿Hay un paso? `render()` los sigue. Antes de la 4.6: `canBack`, `canForward` |
 | `flush()` | Termina ahora el paso actual, por ejemplo cuando un campo de texto pierde el foco |
 | `travelTo(index)`, `currentIndex` | Va a un paso, y dice dónde estás |
 | `entries` | Los pasos: `{ state, timestamp, diff }` |
 | `clear()` | Olvida todos los pasos y conserva el estado actual |
 | `destroy()` | Deja de registrar |
 
-Un cambio después de `back()` borra los pasos a los que iría `forward()`. Mira [Deshacer y viajar en el tiempo](/time-travel-debugging).
+Un cambio después de `undo()` borra los pasos a los que iría `redo()`. Mira [Deshacer y viajar en el tiempo](/time-travel-debugging).
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 

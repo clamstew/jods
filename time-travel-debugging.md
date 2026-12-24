@@ -12,9 +12,9 @@ const counterHistory = history(counter);
 counter.count = 1;
 counter.count = 2;
 
-counterHistory.back(); // count is 1
-counterHistory.back(); // count is 0
-counterHistory.forward(); // count is 1
+counterHistory.undo(); // count is 1
+counterHistory.undo(); // count is 0
+counterHistory.redo(); // count is 1
 ```
 
 Name it after the store: `counter` and `counterHistory`. For `counterStore`, leave out `Store`.
@@ -38,17 +38,17 @@ class NoteEditor extends JodsElement {
       <textarea
         .value=${note.text}
         @input=${event => note.text = event.target.value}
-        @blur=${() => noteHistory.flush()}
+        @blur=${noteHistory.flush}
       ></textarea>
       <button
-        ?disabled=${!noteHistory.canBack}
-        @click=${() => noteHistory.back()}
+        ?disabled=${!noteHistory.canUndo}
+        @click=${noteHistory.undo}
       >
         Undo
       </button>
       <button
-        ?disabled=${!noteHistory.canForward}
-        @click=${() => noteHistory.forward()}
+        ?disabled=${!noteHistory.canRedo}
+        @click=${noteHistory.redo}
       >
         Redo
       </button>
@@ -58,9 +58,11 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` reads `canBack` and `canForward`, so the buttons follow by themselves.
+`render()` reads `canUndo` and `canRedo`, so the buttons follow by themselves.
 
-From 4.6 on, the methods also work on their own, as in `const { undo, redo } = noteHistory` or `@click=${noteHistory.undo}`. But read `canUndo`, `canRedo`, `entries` and `currentIndex` from `noteHistory` each time. A copy goes stale without an error: the Undo button would stay disabled.
+From 4.6 on, the methods also work on their own, as in `@click=${noteHistory.undo}` or `const { undo, redo } = noteHistory`. With an older version, write `@click=${() => noteHistory.back()}`: `undo`, `redo`, `canUndo` and `canRedo` were called `back`, `forward`, `canBack` and `canForward`.
+
+Read `canUndo`, `canRedo`, `entries` and `currentIndex` from `noteHistory` each time. A copy goes stale without an error: the Undo button would stay disabled.
 
 In React or Preact, read the store with the hook and write to the store:
 
@@ -78,7 +80,7 @@ function Counter() {
     <>
       <p>{count}</p>
       <button onClick={() => counterStore.count++}>Add</button>
-      <button onClick={() => counterHistory.back()}>Undo</button>
+      <button onClick={counterHistory.undo}>Undo</button>
     </>
   );
 }
@@ -90,6 +92,7 @@ function Counter() {
 - **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits typing. The next change after that starts a new step.
 - **`flush()` ends a step now.** Call it when a field loses the focus.
 - **[`batch()`](https://jods.run/batch.md) makes one step of several writes,** such as moving a card from one list to another.
+- **Undo takes back the last change to the store,** also when it came from another person or tab. Put what should not be undone together into separate stores.
 - **After an undo, a new change removes the redo steps.**
 - **`computed()` values follow.** They are worked out again from the restored state.
 
@@ -128,7 +131,7 @@ Now you can use it in the browser console, and the page follows:
 
 ```js
 cartHistory.entries; // every change, with its time and diff
-cartHistory.back(); // one step back
+cartHistory.undo(); // one step back
 cartHistory.travelTo(0); // the start
 ```
 

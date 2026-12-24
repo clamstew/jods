@@ -12,13 +12,16 @@ Version 4 is the first one we recommend for production. If you use `store()`, `c
 
 ## Within version 4 {#within-4}
 
-Three small changes can matter for components you already have:
+These small changes can matter for code you already have:
 
 | From | What changed |
 | --- | --- |
 | 4.1 | `render()` gets the element as its argument. If yours has an optional parameter of its own, such as `render(force = false)`, read that value from `this` instead. |
 | 4.3 | `@submit` in `jods/html` no longer reloads the page, unless the form has an `action` or a `method`. To get the reload back, write `action=""`. |
 | 4.4 | `static styles` is now the CSS of the shadow root. If yours means something else, rename it. |
+| 4.6 | In `jods/history`, `undo()`, `redo()`, `canUndo` and `canRedo` replace `back()`, `forward()`, `canBack` and `canForward`. The old names work until version 5. |
+| 4.6 | `onrender()` runs after each render. If your component already has a method or a prop with that name, rename it. |
+| 4.6 | In `jods/sync`, messages and `patch()` can no longer set the length of a list. To empty one, write `list: []`. |
 
 ## From version 3
 

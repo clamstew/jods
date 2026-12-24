@@ -38,7 +38,7 @@ function moveCard(card, from, to) {
   });
 }
 
-boardHistory.back(); // la carte est de retour dans sa première liste
+boardHistory.undo(); // la carte est de retour dans sa première liste
 ```
 
 ## Commencer maintenant, finir plus tard

@@ -2,15 +2,15 @@
 
 > Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React/Preact/Remix integrations.
 
-Optional modules are separate import paths so unused features add 0 bytes. store is 4.95 kB gzip. What a feature adds to it: https://jods.run/bundle-size
-Web Components markup: use jods/html (adds 2.97 kB gzip) by default. Use jods/h (adds 260 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (adds 1.80 kB gzip) for hand-written DOM.
+Optional modules are separate import paths so unused features add 0 bytes. store is 4.46 kB gzip. What a feature adds to it: https://jods.run/bundle-size
+Web Components markup: use jods/html (adds 2.97 kB gzip) by default. Use jods/h (adds 261 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (adds 1.77 kB gzip) for hand-written DOM.
 JodsElement.signal is a lazy connect-scoped AbortSignal. It aborts on disconnect and a reconnect gets a fresh signal. Read it in onconnect() or an event handler.
 JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.
 JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.
 Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed. Both return the subclass constructor (no-op if already registered).
 Optional static hydrate = true keeps existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it.
-Optional keyed lists: import reconcileList from jods/list (adds 389 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.
-jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canBack, canForward, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).
+Optional keyed lists: import reconcileList from jods/list (adds 393 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.
+jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canUndo, canRedo, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).
 JodsElement supports plain-object static props for parent-to-child fields and observed attributes.
 Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/
 What costs least at run time: change the part you mean (store.votes[id]++, store.items.push(x)); copying the parent renders every reader. Several writes in one event are already one render, so use batch() only when onUpdate, history, sync or subscribe listens. Do not call json(store) in render(). For text undo use history(store, { throttleMs: 300 }). Full table: /guides/performance-best-practices
@@ -73,6 +73,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [Taille du bundle](https://jods.run/fr/bundle-size.md): Ce que votre application paie pour jods, fonction par fonction, et la taille de chaque point d'entrée
 - [Comparaison](https://jods.run/fr/comparison.md): jods face aux autres bibliothèques d'état, et quand en choisir une autre
 - [Qu'est-ce qu'un système dynamique ?](https://jods.run/fr/dynamics-system.md): L'unique idée derrière jods, en un exemple
+- [Questions et réponses](https://jods.run/fr/faq.md): Réponses courtes aux questions que se posent les personnes et les agents de code qui créent avec jods
 - [🌍 Localisation (`jods/i18n`)](https://jods.run/fr/i18n.md): Traduisez votre application avec un store ordinaire : gardez-y la langue et les messages, et appelez `t()` pendant le rendu. Les formats utilisent ...
 - [Guide du mainteneur](https://jods.run/fr/maintainers-guide.md): Comment travailler sur jods. Trois fichiers du dépôt disent tout, cette page ne fait donc que les indiquer :
 - [Migration vers 2.0](https://jods.run/fr/migration-2.0.md): Changements incompatibles des chemins d'import et nouvelles fonctionnalités de jods 2.0

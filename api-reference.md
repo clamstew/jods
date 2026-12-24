@@ -126,8 +126,8 @@ const note = store({ text: "" });
 const noteHistory = history(note, { throttleMs: 300 });
 
 note.text = "Acorns";
-noteHistory.back(); // ""
-noteHistory.forward(); // "Acorns"
+noteHistory.undo(); // ""
+noteHistory.redo(); // "Acorns"
 ```
 
 | Option | What it does |
@@ -139,15 +139,15 @@ noteHistory.forward(); // "Acorns"
 
 | Member | What it does |
 | --- | --- |
-| `back()`, `forward()` | One step. At the end of the list, nothing happens |
-| `canBack`, `canForward` | Is there a step? `render()` follows these |
+| `undo()`, `redo()` | One step. At the end of the list, nothing happens. Before 4.6: `back()`, `forward()` |
+| `canUndo`, `canRedo` | Is there a step? `render()` follows these. Before 4.6: `canBack`, `canForward` |
 | `flush()` | Ends the current step now, for example when a text field loses the focus |
 | `travelTo(index)`, `currentIndex` | Goes to a step, and says where you are |
 | `entries` | The steps: `{ state, timestamp, diff }` |
 | `clear()` | Forgets all steps and keeps the current state |
 | `destroy()` | Stops recording |
 
-A change after `back()` removes the steps that `forward()` would go to. See [Undo and time travel](/time-travel-debugging).
+A change after `undo()` removes the steps that `redo()` would go to. See [Undo and time travel](/time-travel-debugging).
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
