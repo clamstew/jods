@@ -42,7 +42,8 @@ let left = 0;
  */
 function same(obj: any, prev: any, depth: number): boolean {
   if (obj === null || typeof obj !== "object") return Object.is(obj, prev) && !isComputed(obj);
-  if (!prev || typeof prev !== "object" || --left < 0) return false;
+  // A date has no keys, so it would look like `{}`. Its snapshot is a string.
+  if (!prev || typeof prev !== "object" || obj instanceof Date || --left < 0) return false;
   if (depth > 199) return !!(left = 0);
   if (Array.isArray(obj)) {
     let i = obj.length;

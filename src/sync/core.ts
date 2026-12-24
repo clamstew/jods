@@ -65,7 +65,7 @@ export function sync<T extends StoreState>(
   // Configuration values
   const throttleMs = options.throttleMs ?? options.throttle ?? 100;
   const maxMessageSize = options.maxMessageSize ?? 1048576; // 1MB default
-  const batchUpdates = options.batchUpdates ?? false;
+  const batchUpdates = options.batchUpdates;
   const batchTimeWindow = options.batchTimeWindow ?? 300;
   const autoReconnect = options.autoReconnect ?? true;
   const maxReconnectAttempts = options.maxReconnectAttempts ?? 5;
@@ -174,7 +174,7 @@ export function sync<T extends StoreState>(
       }
 
       // Check prefix
-      if (prefix && data.prefix && data.prefix !== prefix) {
+      if (data.prefix && data.prefix !== prefix) {
         debug.log(
           "sync",
           `Ignoring message with different prefix: ${data.prefix} (expected ${prefix})`,
@@ -347,7 +347,7 @@ export function sync<T extends StoreState>(
     // Copy the change: filters and mapToPatch may edit it, snapshots are shared.
     const rawChanges = json(diffSnapshots(lastSnapshot, next) || {});
 
-    if (!rawChanges || Object.keys(rawChanges).length === 0) {
+    if (Object.keys(rawChanges).length === 0) {
       debug.log("sync", `No changes detected, skipping diff send`);
       lastSnapshot = next;
       return;
