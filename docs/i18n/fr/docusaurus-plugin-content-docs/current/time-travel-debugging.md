@@ -41,7 +41,7 @@ console.log(counterHistory.getCurrentIndex()); // 3
 console.log(counterHistory.getEntries().length); // 4 (initial + 3 changements)
 ```
 
-Prenez le nom du store, suivi de `History` : `counter` et `counterHistory`. On voit ainsi tout de suite à quel store il appartient.
+Prenez le nom du store, suivi de `History` : `counter` et `counterHistory`. On voit ainsi tout de suite à quel store il appartient. Pour `counterStore`, enlevez `Store`.
 
 ### ⏳ Voyager dans le temps
 
