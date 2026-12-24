@@ -2,7 +2,7 @@
 // A record with `l` is about a row in a list: `a` is the id of the row before it, `b` the same before the change.
 // No v and no o: the row moved.
 const isObj = (v) => v && typeof v === "object";
-const byId = (l) => {
+export const byId = (l) => {
   if (!Array.isArray(l)) return;
   const m = new Map();
   for (const r of l) { if (r?.id === undefined || m.has(r.id)) return; m.set(r.id, r); }
