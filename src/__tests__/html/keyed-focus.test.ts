@@ -112,6 +112,45 @@ describe("a keyed row keeps its focus without moveBefore()", () => {
     expect(root.textContent).toBe("123");
   });
 
+  it.each(["connectedCallback", "disconnectedCallback"])(
+    "does not hang when a moved row renders the list again in its %s",
+    (callback) => {
+      let again: (() => void) | undefined;
+      const tag = "x-again-" + callback.toLowerCase();
+      customElements.define(
+        tag,
+        class extends HTMLElement {
+          connectedCallback() {
+            if (callback == "connectedCallback") this.act();
+          }
+          disconnectedCallback() {
+            if (callback == "disconnectedCallback") this.act();
+          }
+          act() {
+            const run = again;
+            again = undefined;
+            run?.();
+          }
+        }
+      );
+      const draw = (ids: string) => {
+        const rows = [...ids].map((id) => {
+          const li = html`<li key=${id}><i></i><input id=${id} /></li>`;
+          return li;
+        });
+        render(root, html`<ul>${rows}</ul>`);
+        root.querySelectorAll("li > i:empty").forEach((i) => i.append(document.createElement(tag)));
+      };
+      draw("abcd");
+      const input = focus("d");
+      again = () => draw("dabc");
+      draw("dabc");
+      expect(again).toBeUndefined();
+      expect(order()).toBe("dabc");
+      expect(document.activeElement).toBe(input);
+    }
+  );
+
   it("uses moveBefore() for every move where the browser has it", () => {
     const moved: string[] = [];
     (Element.prototype as any).moveBefore = function (this: Element, node: Element, at: Node | null) {

@@ -84,7 +84,7 @@ html`<ul>
 
 - **Identidad del punto de llamada.** El parseo se cachea en el objeto `TemplateStringsArray`. Mantén la plantilla en un solo punto de llamada. Consulta [Convenciones compartidas](#shared-idioms).
 - **Listas sin clave.** Los arrays hijos sin `key` mueven el contenido por índice. Añade `key=${id}` cuando las filas deban conservar su identidad al reordenar.
-- **Filas que se mueven.** La fila que tiene el foco lo conserva, con su cursor. Los navegadores con `moveBefore()` la mueven sin perder el foco. En los demás, como Safari, esa fila se queda y las otras se mueven a su alrededor; allí, un `<iframe>` dentro de una fila movida se carga de nuevo.
+- **Filas que se mueven.** La fila que tiene el foco lo conserva, con su cursor. Los navegadores con `moveBefore()` la mueven sin perder el foco. En los demás, como Safari, esa fila se queda y las otras se mueven a su alrededor. Allí, los componentes de las filas que se mueven se desconectan y se conectan de nuevo, y un `<iframe>` se carga otra vez.
 - **Elementos de texto crudo.** Los huecos dentro de `<textarea>`, `<style>`, `<title>` y `<script>` no son fiables. Esos elementos tratan el markup como texto. Usa `.value` / `textContent` en su lugar.
 - **Contenido de `<template>`.** Los huecos dentro de un `<template>` anidado no se recorren.
 - **Marcadores de comentario.** Los huecos hijos dejan marcadores de comentario nonce en el DOM vivo (`innerHTML` los mostrará). Los marcadores internos de comentario y atributo usan un nonce por carga para que comentarios estáticos como `<!--j#0-->` no colisionen.

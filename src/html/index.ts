@@ -595,14 +595,6 @@ function commitChild(part: PartInst, value: unknown): void {
   });
 
   let cursor: Node | null = start.nextSibling;
-  /** Step over the nodes before `stop`, and do `fn` with each. */
-  const clear = (stop: Node, fn: (node: Node) => void) => {
-    while (cursor && cursor !== end && cursor !== stop) {
-      const node: Node = cursor;
-      cursor = node.nextSibling;
-      fn(node);
-    }
-  };
   const put = (node: Node) => {
     let how = "insertBefore";
     if (node !== cursor && node.parentNode === parent) {
@@ -611,15 +603,26 @@ function commitChild(part: PartInst, value: unknown): void {
       else if (node.contains((parent.getRootNode() as Document).activeElement)) {
         // Someone is typing in here, and a move would take the focus and close a
         // phone's keyboard. So this node stays, and those in front go behind it.
-        const after = node.nextSibling;
-        clear(node, (other) => parent.insertBefore(other, after));
+        // List them first: a move can run a component's code, which can change the page.
+        const front: Node[] = [];
+        let n = cursor;
+        for (; n && n !== end && n !== node; n = n.nextSibling) front.push(n);
+        if (n === node) {
+          const after = node.nextSibling;
+          front.forEach((other) => parent.insertBefore(other, after));
+          cursor = node;
+        }
       }
     }
     if (node === cursor) cursor = node.nextSibling;
     else (parent as any)[how](node, cursor);
   };
   next.forEach((slot) => eachNode(slot, put));
-  clear(end, (node) => (node as ChildNode).remove());
+  while (cursor && cursor !== end) {
+    const n: Node | null = cursor.nextSibling;
+    parent.removeChild(cursor);
+    cursor = n;
+  }
   part.slots = next;
 }
 
