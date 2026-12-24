@@ -1,0 +1,15 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..13a0aeb 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -391,8 +391,8 @@ function eachNode(slot: Slot, fn: (node: Node) => void): void {
+ 
+ function commitChild(part: PartInst, value: unknown): void {
+   const { start, end } = part;
+-  const parent = start?.parentNode;
+-  if (!parent || !end) return;
++  const parent = end?.parentNode;
++  if (!parent) return;
+   const items: unknown[] = [];
+   flatten(value, items);
+   const prev = part.slots;

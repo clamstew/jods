@@ -35,3 +35,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [27](27-html-template-cache-inside-the-compiler.patch) | html: template cache inside the compiler | +11 | larger | `07cdac248` |
 | [28](28-html-one-helper-for-two-loops.patch) | html: one helper for two loops | -3 | not worth the change | `07cdac248` |
 | [29](29-html-no-removal-of-left-over-nodes.patch) | html: no removal of left-over nodes | -19 | nodes that other code added stay on the page | `07cdac248` |
+| [30](30-html-no-guards-for-missing-nodes.patch) | html: no guards for missing nodes | -3 | not worth the change | `07cdac248` |
