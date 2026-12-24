@@ -39,7 +39,7 @@ export default function Todos() {
 ```
 
 - **`stores`** es el estado, para leer.
-- **`actions.add.Form`** envía sus campos al manejador `add`. Remix lo hace sin recargar la página. Desde la 4.6, un campo conserva su texto después de enviar el formulario. Para vaciarlo con cada elemento nuevo, escribe `<actions.add.Form key={stores.items.length}>`.
+- **`actions.add.Form`** envía sus campos al manejador `add`. Remix lo hace sin recargar la página.
 - **`actions.add.fetcher`** te dice cómo va: `fetcher.state` es `"idle"` cuando no se envía nada, y `fetcher.data` es lo que devolvió el último formulario.
 - **`loaderData`** es lo que devolvió el loader de esta ruta.
 

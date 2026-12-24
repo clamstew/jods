@@ -71,8 +71,6 @@ export default function Todos() {
 }
 ```
 
-À partir de la 4.6, un champ garde son texte après l'envoi du formulaire. Pour le vider à chaque nouvel élément, écrivez `<actions.addTodo.Form key={stores.items.length}>`.
-
 ## 3. Amener les données dans le navigateur {#hydration}
 
 Le navigateur a sa propre copie du store. Remplissez-la avec ce que le loader a envoyé, une fois au début, puis après chaque formulaire :

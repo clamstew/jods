@@ -71,8 +71,6 @@ export default function Todos() {
 }
 ```
 
-Desde la 4.6, un campo conserva su texto después de enviar el formulario. Para vaciarlo con cada elemento nuevo, escribe `<actions.addTodo.Form key={stores.items.length}>`.
-
 ## 3. Lleva los datos al navegador {#hydration}
 
 El navegador tiene su propia copia del store. Llénala con lo que envió el loader, una vez al principio y otra después de cada formulario:

@@ -39,7 +39,7 @@ export default function Todos() {
 ```
 
 - **`stores`** is the state, for reading.
-- **`actions.add.Form`** sends its fields to the handler `add`. Remix does it without loading the page again. From 4.6 on, a field keeps its text after the form was sent. To empty it after each new item, write `<actions.add.Form key={stores.items.length}>`.
+- **`actions.add.Form`** sends its fields to the handler `add`. Remix does it without loading the page again.
 - **`actions.add.fetcher`** tells you how it goes: `fetcher.state` is `"idle"` when nothing is being sent, and `fetcher.data` is what the last form returned.
 - **`loaderData`** is what the loader of this route returned.
 

@@ -71,8 +71,6 @@ export default function Todos() {
 }
 ```
 
-From 4.6 on, a field keeps its text after the form was sent. To empty it after each new item, write `<actions.addTodo.Form key={stores.items.length}>`.
-
 ## 3. Bring the data into the browser {#hydration}
 
 The browser has its own copy of the store. Fill it with what the loader sent, once at the start and again after each form:
