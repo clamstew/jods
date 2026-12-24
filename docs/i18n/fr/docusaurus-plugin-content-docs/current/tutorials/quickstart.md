@@ -127,7 +127,7 @@ Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par
 :::
 
 :::note 🛠️ HTML sans build
-Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez une [carte d'importation (import map) avec jods@4.4.0](#no-build-html-note) en bas de cette page.
+Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez une [carte d'importation (import map) avec jods@4.4.1](#no-build-html-note) en bas de cette page.
 :::
 
 **Point de contrôle :** après l'étape de montage suivante, Ajouter / Retirer changent le compteur.
@@ -191,9 +191,9 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@4.4.0/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.4.0/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.4.0/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@4.4.1/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.4.1/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.4.1/dist/html.js"
         }
       }
     </script>

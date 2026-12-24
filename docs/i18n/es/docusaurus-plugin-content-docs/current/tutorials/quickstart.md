@@ -127,7 +127,7 @@ Convenciones en este archivo (detalle completo en la [guía de Web Components](.
 :::
 
 :::note 🛠️ HTML sin build
-Prefiere Vite para los tutoriales. Para una demo rápida sin bundler, usa un [import map con jods@4.4.0](#no-build-html-note) al final de esta página.
+Prefiere Vite para los tutoriales. Para una demo rápida sin bundler, usa un [import map con jods@4.4.1](#no-build-html-note) al final de esta página.
 :::
 
 **Punto de control:** tras el siguiente paso de montaje, Add / Remove cambian el contador.
@@ -191,9 +191,9 @@ Prefiere Vite para los tutoriales. Para una demo rápida sin bundler, usa un imp
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@4.4.0/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.4.0/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.4.0/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@4.4.1/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.4.1/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.4.1/dist/html.js"
         }
       }
     </script>
