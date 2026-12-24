@@ -15,7 +15,7 @@ it("flush() ends the current undo step", () => {
   s.text = "abc";
   h.flush();
   expect(h.entries.map((e) => e.state.text)).toEqual(["", "ab", "abc"]);
-  h.back();
+  h.undo();
   expect(s.text).toBe("ab");
   vi.advanceTimersByTime(1000);
   expect(h.entries).toHaveLength(3);
