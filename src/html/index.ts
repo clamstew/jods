@@ -52,6 +52,7 @@ type Compiled = {
   markup: string;
   parts: TplPart[];
   tpl?: (Proto | undefined)[]; // tpl: parsed call site, [html, svg]
+  last?: unknown;
   k?: number; // k: template value index of the root element's `key`
 };
 
@@ -429,7 +430,8 @@ function commitChild(part: PartInst, value: unknown): void {
         const inst = mountInst(item, svg, (nodes) => end.before(...nodes));
         inst.key = keyOf(item);
         slot = { k: 2, inst };
-      } else commitInst(slot.inst, item.values);
+      } else if (slot.inst.last !== item) commitInst(slot.inst, item.values);
+      slot.inst.last = item;
     } else if (isNode(item)) {
       homes.set(item, (slot ||= { k: 1, n: item }));
     } else {

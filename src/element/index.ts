@@ -480,3 +480,39 @@ export class JodsElement extends HTMLElement {
 export function define(name: string, ctor: CustomElementConstructor): void {
   if (!customElements.get(name)) customElements.define(name, ctor);
 }
+
+/** Prototype: a row runs again only when something it read has changed. */
+export function each<T extends object, R>(items: readonly T[], row: (item: T) => R): R[] {
+  const owner: any = getCurrentSubscriber();
+  if (!owner) return items.map((item) => row(item));
+  const before: Map<T, any> | undefined = owner.ea;
+  const now: Map<T, any> = (owner.ea = new Map());
+  const drop = (scope: any) => {
+    for (const set of scope._fx || []) set.delete(scope);
+    scope._fx = 0;
+  };
+  const out = items.map((item) => {
+    let scope: any = before?.get(item);
+    if (!scope) {
+      scope = () => {
+        scope.x = 1; // x: has to run again
+        owner();
+      };
+      scope._j = scope.x = 1;
+    }
+    now.set(item, scope);
+    if (scope.x) {
+      drop(scope);
+      scope.x = 0;
+      setCurrentSubscriber(scope);
+      try {
+        scope.r = row(item);
+      } finally {
+        setCurrentSubscriber(owner);
+      }
+    }
+    return scope.r;
+  });
+  before?.forEach((scope, item) => now.has(item) || drop(scope));
+  return out;
+}
