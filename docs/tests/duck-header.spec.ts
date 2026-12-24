@@ -76,3 +76,25 @@ test("reduced motion keeps the picture and runs a line at once", async ({ page }
   await expect(line(page)).toContainText("duck.hood = false;", { timeout: 300 });
   await expect(stage(page)).toHaveAttribute("data-scene", "flat");
 });
+
+test("the duck of the picture never leaves its place, also not on arrival", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.addInitScript(() => {
+    const places = ((window as unknown as { places: number[] }).places = []) as number[];
+    const look = () => {
+      const duck = [...document.querySelectorAll("[data-scene] svg image")].at(-1);
+      if (duck) places.push(Math.round(duck.getBoundingClientRect().left));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await openHome(page);
+  await expect(objects(page)).toContainText("acorns: 3");
+  await button(page, "New hoodie").click();
+  await expect(objects(page)).toContainText("teal");
+  await page.waitForTimeout(600);
+  const places = await page.evaluate(() => (window as unknown as { places: number[] }).places);
+  expect(places.length).toBeGreaterThan(20);
+  // The hop makes it a little wider, but does not move it.
+  expect(Math.max(...places) - Math.min(...places)).toBeLessThan(6);
+});
