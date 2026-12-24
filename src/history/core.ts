@@ -1,8 +1,8 @@
 import { Store, StoreState } from "../core/store";
-import { bare, computed, createStore, cur, isOpen, untracked } from "../core/store/engine";
+import { bare, computed, createStore, cur, gen, isOpen, untracked } from "../core/store/engine";
 import { isComputed } from "../core/computed-value";
 import { diffSnapshots } from "../diff/walk";
-import { snapshot } from "./snapshot";
+import { met, snapshot } from "./snapshot";
 import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
 import { HistoryEntry, HistoryOptions, IHistory } from "./types";
@@ -23,13 +23,13 @@ const step = (h: any, by: -1 | 1): void => {
 
 /** The computed values below the root, with the way to them: a state that is JSON has none. */
 type Place = [path: string[], value: any];
-const computedIn = (value: any, path: string[] = [], out: Place[] = [], seen = new Set()): Place[] => {
+const computedIn = (value: any, deep: boolean, path: string[] = [], out: Place[] = [], seen = new Set()): Place[] => {
   value = bare(value);
   if (isComputed(value)) out.push([path, value]);
-  else if (value && typeof value === "object" && !seen.has(value)) {
+  else if (value && typeof value === "object" && !seen.has(value) && (deep || !path.length)) {
     seen.add(value);
     for (const key of Object.keys(value))
-      computedIn(Object.getOwnPropertyDescriptor(value, key)!.value, [...path, key], out, seen);
+      computedIn(Object.getOwnPropertyDescriptor(value, key)!.value, deep, [...path, key], out, seen);
   }
   return out;
 };
@@ -65,6 +65,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     return [this.idx, this.ents.length, this.ents[this.idx], this.count];
   });
   private bump = () => untracked(() => this.moved.n++);
+  private at = -1; // at: the last write that was looked at
   private count = 0; // count: entries that were made or replaced
   private index: any = computed(() => (this.seen(), this.idx));
   private before: any = computed(() => (this.seen(), !!this.ents[this.idx - 1]));
@@ -135,6 +136,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       "bump",
       "seen",
       "count",
+      "at",
       "index",
       "before",
       "after",
@@ -161,8 +163,9 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   /** Records what was written since the last entry. Inside `batch()` the store is half way, so that waits. */
   private commitLive(): void {
-    if (!this.active || this.isTimeTraveling || !this.unsubscribe || this.throttleMs > 0 || isOpen())
+    if (!this.active || this.isTimeTraveling || !this.unsubscribe || this.throttleMs > 0 || isOpen() || this.at === gen)
       return;
+    this.at = gen; // nothing was written since: nothing to look for
     untracked(() => {
       const next = snapshot(this.store.getState(), this.lastProcessedState);
       if (next === this.lastProcessedState) return;
@@ -186,7 +189,7 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   private remember(entry: HistoryEntry<T>): void {
     this.count++;
-    this.places.set(entry, computedIn(this.store));
+    this.places.set(entry, computedIn(this.store, met.fn));
   }
 
   // One entry when the window ends.

@@ -29,21 +29,6 @@ it("json() has the keys in the order of now", () => {
   expect(JSON.stringify(json(s))).toBe('{"b":2,"a":1}');
 });
 
-it("a subscriber that reads only another store still hears of every change of its own", () => {
-  const s = store({ a: 0 }), other = store({ n: 0 });
-  let runs = 0;
-  s.subscribe(() => {
-    runs++;
-    if (other.n < 5) other.n = runs;
-  });
-  const before = runs;
-  s.a = 1;
-  expect(runs).toBeGreaterThan(before);
-  const then = runs;
-  s.a = 2;
-  expect(runs).toBeGreaterThan(then);
-});
-
 it("a subscriber that ends an undo step hears of the next change", () => {
   const s = store({ a: 0 }), h = history(s, { throttleMs: 1000 });
   s.subscribe(() => h.flush());

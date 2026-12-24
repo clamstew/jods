@@ -1,3 +1,6 @@
+/** fn: a snapshot met a function below the root, maybe a computed value. */
+export const met = { fn: false };
+
 /** What `JSON.parse(JSON.stringify(v))` gives for a value inside an object. */
 function leaf(v: any): any {
   if (typeof v === "number") return Number.isFinite(v) ? v + 0 : null; // + 0: -0 becomes 0
@@ -32,6 +35,7 @@ function firstKeys(o: any, keys: string[], n: number): any {
  */
 export function snapshot(v: any, old?: any, depth = 0): any {
   if (typeof v === "bigint") JSON.stringify(v); // throws, as it always did
+  if (typeof v === "function" && depth > 1) met.fn = true;
   if (v === null || typeof v !== "object") return leaf(v);
 
   const arr = Array.isArray(v);
