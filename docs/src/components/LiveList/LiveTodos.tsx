@@ -2,6 +2,8 @@ import React, { createElement, useEffect, useState } from "react";
 import StillTodos from "./StillTodos";
 import { getWords } from "./words";
 
+let started = false;
+
 /** <todo-list>, running. Custom elements exist only in browsers, so until then it is a still one. */
 export default function LiveTodos(): React.ReactElement {
   const [ready, setReady] = useState(false);
@@ -13,7 +15,9 @@ export default function LiveTodos(): React.ReactElement {
       import(/* webpackChunkName: "running" */ "./list.js"),
       import(/* webpackChunkName: "running" */ "./todo-list.js"),
     ]).then(([{ list, steps }]) => {
-      if (!steps.canBack) {
+      // Only once per visit: coming back from another page keeps the list and its undo.
+      if (!started) {
+        started = true;
         list.todos = [
           { text: words.first, done: true },
           { text: words.second, done: false },

@@ -56,7 +56,7 @@ class TodoList extends JodsElement {
         <input type="checkbox" .checked=${done} @change=${() => (todo.done = !todo.done)} />
         <span>${text}</span>
       </label>
-      <button aria-label=${this.words.remove.replace("{text}", text)} @click=${() => this.remove(todo)}>×</button>
+      <button aria-label=${this.words.remove.replace("{text}", () => text)} @click=${() => this.remove(todo)}>×</button>
       ${lit(`{ text: ${JSON.stringify(text)}, done: ${done} }`)}
     </li>`;
   }

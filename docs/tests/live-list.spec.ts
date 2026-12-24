@@ -56,6 +56,18 @@ test("tick, add and remove change the store, and undo brings each back", async (
   await expect(lines(page)).toHaveText(ticked);
 });
 
+test("the list and its redo are still there after a visit to another page", async ({ page }) => {
+  await openHome(page);
+  await list(page).getByRole("checkbox", { name: "Remember where" }).check();
+  await press(page, "Undo");
+  await page.getByRole("link", { name: "Try it in your project" }).click();
+  await expect(section(page)).toHaveCount(0);
+  await page.goBack();
+  await expect(lines(page)).toHaveText(START);
+  await press(page, "Redo");
+  await expect(lines(page)).toHaveText([START[0], '{ text: "Remember where", done: true }', "left: 0"]);
+});
+
 test("only the lines that changed light up", async ({ page }) => {
   await openHome(page);
   const lit = () =>
