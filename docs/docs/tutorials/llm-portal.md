@@ -61,6 +61,8 @@ Copy [`style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials
 
 Create `src/stores/chat.ts`. It has four parts: the types, the stores, the values that follow from them, and the functions that change them.
 
+In the [quickstart](./quickstart), the buttons change the store directly. Here a change has several steps, such as streaming an answer, so each one is a function with a name.
+
 ```ts
 // src/stores/chat.ts
 import { store, computed } from "jods";
