@@ -1,0 +1,2 @@
+import {performance} from 'perf_hooks';const m=await import('/tmp/claude-0/s/136392346579/scratchpad/day/docs-search/packages/mcp/dist/search.js');
+let t=performance.now();m.searchJodsDocs({question:'keep data after reload'});console.log('first question',(performance.now()-t).toFixed(0),'ms');t=performance.now();for(let i=0;i<200;i++)m.searchJodsDocs({question:'undo typing '+i});console.log('later',((performance.now()-t)/200).toFixed(2),'ms')
