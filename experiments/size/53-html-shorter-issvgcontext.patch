@@ -1,0 +1,19 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..70ae489 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -220,12 +220,8 @@ function getCompiled(strings: TemplateStringsArray): Compiled {
+ }
+ 
+ function isSvgContext(node: Node | null | undefined): boolean {
+-  const el = node as Element;
+-  return (
+-    !!el &&
+-    el.namespaceURI === SVG_NS &&
+-    el.localName !== "foreignObject"
+-  );
++  const el = node as Element | undefined;
++  return el?.namespaceURI === SVG_NS && el.localName !== "foreignObject";
+ }
+ 
+ /** A parsed call site: the node to clone and where each part's nodes sit. */
