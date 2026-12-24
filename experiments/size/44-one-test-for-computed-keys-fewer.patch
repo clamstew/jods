@@ -1,0 +1,13 @@
+diff --git a/src/core/store/subscription.ts b/src/core/store/subscription.ts
+index c6ef020..7e9f674 100644
+--- a/src/core/store/subscription.ts
++++ b/src/core/store/subscription.ts
+@@ -89,7 +89,7 @@ export function openWave<T extends StoreState>(
+   const o = context[STORE_SNAP];
+   const wave: Wave<T> = (context[STORE_SNAP] = {
+     current,
+-    previous: (ck.size && pe) || snapshotForSubscriber(previous, context),
++    previous: pe || snapshotForSubscriber(previous, context),
+     o,
+     g: context[STORE_GEN] ?? 0,
+   });
