@@ -40,7 +40,7 @@ it("the introduction works as written", async () => {
   const stashHistory = history(stash);
   stash.goal = 10;
   expect(log.mock.calls.flat()).toEqual([2, 9]);
-  stashHistory.back();
+  stashHistory.undo();
   expect(stash.goal).toBe(3);
 });
 

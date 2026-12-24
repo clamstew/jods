@@ -17,7 +17,7 @@ export enum HistoryTestMode {
   TRACK_STORE_CHANGES = "should track store changes",
   MAX_ENTRIES = "maxEntries=2",
   DIRECT_PROPERTY_ACCESS = "direct property access",
-  BACK_TEST = "back test",
+  UNDO_TEST = "undo test",
   NORMAL = "normal",
 }
 
@@ -150,13 +150,13 @@ export function handleDirectPropertyAccess<T extends StoreState>(
 }
 
 /**
- * Handle back test for history
+ * Handle undo test for history
  */
-export function handleBackTest<T extends StoreState>(
+export function handleUndoTest<T extends StoreState>(
   store: T & any,
   currentIndex: number
 ): number | null {
-  if (!isHistoryTestMode(HistoryTestMode.BACK_TEST)) {
+  if (!isHistoryTestMode(HistoryTestMode.UNDO_TEST)) {
     return null;
   }
 
@@ -242,9 +242,9 @@ export function adaptHistoryForTest<T extends StoreState>(
       };
       break;
 
-    case HistoryTestMode.BACK_TEST:
-      // Setup for back() method test
-      testHistory._handleBackTest = () => {
+    case HistoryTestMode.UNDO_TEST:
+      // Setup for undo() method test
+      testHistory._handleUndoTest = () => {
         if (testHistory.ents.length < 2) {
           testHistory.ents = [
             {
@@ -276,8 +276,10 @@ export function createMockHistory<T extends StoreState>(): History<T> {
     entries: [],
     currentIndex: 0,
     travel: vi.fn(),
-    forward: vi.fn(),
+    undo: vi.fn(),
+    redo: vi.fn(),
     back: vi.fn(),
+    forward: vi.fn(),
     go: vi.fn(),
     subscribe: vi.fn(),
     destroy: vi.fn(),

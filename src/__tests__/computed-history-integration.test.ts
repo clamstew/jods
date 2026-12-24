@@ -35,18 +35,18 @@ describe("Computed Properties + History Integration", () => {
       expect(appState.doubled).toBe(30);
 
       // Go back in history
-      appHistory.back();
+      appHistory.undo();
       expect(appState.count).toBe(10);
       // This was the bug: doubled would be undefined after time-travel
       expect(appState.doubled).toBe(20);
 
       // Go back again
-      appHistory.back();
+      appHistory.undo();
       expect(appState.count).toBe(5);
       expect(appState.doubled).toBe(10);
 
       // Go forward
-      appHistory.forward();
+      appHistory.redo();
       expect(appState.count).toBe(10);
       expect(appState.doubled).toBe(20);
 
@@ -117,13 +117,13 @@ describe("Computed Properties + History Integration", () => {
       expect(todoState.pending).toBe(0);
 
       // Go back - should restore computed properties
-      todoHistory.back();
+      todoHistory.undo();
       expect(todoState.total).toBe(1);
       expect(todoState.completed).toBe(0);
       expect(todoState.pending).toBe(1);
 
       // Go back to empty
-      todoHistory.back();
+      todoHistory.undo();
       expect(todoState.total).toBe(0);
       expect(todoState.completed).toBe(0);
       expect(todoState.pending).toBe(0);
@@ -165,7 +165,7 @@ describe("Computed Properties + History Integration", () => {
       expect(statsState.average).toBe(2.5);
 
       // Go back
-      statsHistory.back();
+      statsHistory.undo();
       expect(statsState.sum).toBe(6);
       expect(statsState.average).toBe(2);
 
@@ -199,7 +199,7 @@ describe("Computed Properties + History Integration", () => {
       expect(tagState.allTags!.join(", ")).toBe("x, y, z");
 
       // Go back - array methods should still work
-      tagHistory.back();
+      tagHistory.undo();
       expect(tagState.allTags!.join(", ")).toBe("a, b, c");
       expect(tagState.allTags!.length).toBe(3);
       expect(tagState.allTags!.map((t) => t.toUpperCase())).toEqual([
@@ -266,7 +266,7 @@ describe("Computed Properties + History Integration", () => {
       expect(appState.stats.pending).toBe(1);
 
       // Time-travel back - THIS was the bug!
-      appHistory.back();
+      appHistory.undo();
       expect(appState.stats.total).toBe(2);
       expect(appState.stats.completed).toBe(1);
       expect(appState.stats.pending).toBe(1);
@@ -312,7 +312,7 @@ describe("Computed Properties + History Integration", () => {
       expect(deepState.level1.level2.computed).toBe(100);
 
       // Time-travel back
-      deepHistory.back();
+      deepHistory.undo();
       expect(deepState.level1.level2.computed).toBe(50);
 
       deepHistory.destroy();

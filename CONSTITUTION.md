@@ -10,20 +10,23 @@ Clay Stewart decides. People and agents can argue with anything here, and should
 
 An agent should be able to build a correct app with jods using less code, fewer tokens and fewer mistakes than with anything else. What makes that possible also helps people: plain objects, plain HTML, and few things to learn.
 
+**Writing code gets cheap. Checking it does not.** Every line in an app has to be read by someone later. So a large app with jods should be a smaller code base: fewer tokens for an agent that reviews it, and fewer lines to scan for a person who wants to understand the business logic. Each line should mean what it says.
+
 ```js
 const cart = store({ items: [] });
 cart.items.push(item); // that is the whole update
 ```
 
-We are not there yet. These are the three things we work toward, and how we will know:
+We are not there yet. These are the four things we work toward, and how we will know:
 
 | We want to | We will know because |
 | --- | --- |
 | **Help agents get it right** | Agents building the same app with jods pass more hidden tests, or use fewer tokens, than with Preact, React or plain objects |
+| **Leave less to review** | The same app has fewer lines and tokens, also after a year of changes, and a reviewer finds more of the bugs planted in it |
 | **Beat Preact** | Whole apps in a real browser are as fast or faster, and no bigger, for the same features |
 | **Keep people's data safe** | Random programs and models of undo, saving and sync find no lost or leaked data |
 
-"Beat Preact" is about whole apps. A Proxy read cannot be as fast as a bare signal read, so we do not claim it is.
+"Beat Preact" is about whole apps: the library plus the code of the app. A bigger library is fine if real apps end up smaller. A Proxy read cannot be as fast as a bare signal read, so we do not claim it is.
 
 ## What comes first
 
@@ -31,8 +34,8 @@ When two goals conflict, the higher one wins:
 
 1. **Correct.** Never lose, corrupt or leak someone's data.
 2. **Clear.** The obvious call works. A wrong call fails loudly.
-3. **Less code** for the person or agent using jods.
-4. **Small.** Fewer bytes to download.
+3. **Less code** to write and to review, for people and agents using jods. Shorter only counts if it is still clear.
+4. **Small.** Fewer bytes to download, counted for a whole app.
 5. **Fast.**
 6. **Pleasant code inside jods.**
 
@@ -49,6 +52,10 @@ A small loss in one can be worth a big gain in another below it, except for the 
 7. **Breaking changes are allowed, and never hidden.** jods is young, so a better API beats an old one. Each break gets a major version and a line saying what to change.
 
 Where today's code breaks a promise, that is a bug. File it.
+
+## What is not sacred
+
+Changing your data directly is the heart of jods: `counter.count++`, and the page follows. Everything else can go if something better wins on the numbers, also classes, templates and the names we like.
 
 ## What jods is not
 
@@ -80,6 +87,7 @@ Where today's code breaks a promise, that is a bug. File it.
 
 We do not know these yet, so do not treat them as settled:
 
+- **From which size on is a jods app smaller in total** than the same app with Preact? ([#304](https://github.com/clamstew/jods/issues/304))
 - **Does a store help agents at all**, compared with plain objects and one helper? ([#304](https://github.com/clamstew/jods/issues/304))
 - **Should the core be rebuilt?** ([#305](https://github.com/clamstew/jods/issues/305), [#313](https://github.com/clamstew/jods/issues/313))
 - **Is the record of changes the real product**, with the store as one way to write to it? ([#303](https://github.com/clamstew/jods/issues/303), [#307](https://github.com/clamstew/jods/issues/307))
