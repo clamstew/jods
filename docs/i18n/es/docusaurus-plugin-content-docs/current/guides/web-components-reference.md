@@ -279,6 +279,8 @@ a.items = [...a.items, "x"]; // reactive replace
 
 Usa **Shadow DOM** (`static shadow = true`) cuando necesites encapsulación sin choques para widgets embebibles o portables. Los estilos con alcance se quedan dentro. Prefiere archivos `.css` reales sobre cadenas `<style>` inline.
 
+`static styles` acepta texto CSS, un `CSSStyleSheet` (por ejemplo de `import sheet from "./x.css" with { type: "css" }`) o una lista: `static styles = [base, styles]`. Los elementos con el mismo texto comparten una hoja de estilos. `@import` dentro del texto no funciona: es una regla del navegador.
+
 `true` significa `{ mode: "open" }`. Pasa un `ShadowRootInit` completo para modo closed. Se reutiliza un `shadowRoot` existente (shadow DOM declarativo).
 
 ```js
@@ -287,13 +289,10 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 import styles from "./counter.css?inline";
 
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
-
 class XCounter extends JodsElement {
   static shadow = true;
+  static styles = styles;
   build(root) {
-    root.adoptedStyleSheets = [sheet];
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";

@@ -221,14 +221,10 @@ For a widget that runs on other people's pages, use Shadow DOM. Page styles then
 ```js
 import styles from "./my-widget.css?inline"; // Vite
 
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
-
 class MyWidget extends JodsElement {
   static shadow = true;
-  build(root) {
-    root.adoptedStyleSheets = [sheet];
-  }
+  static styles = styles;
+
   render() {
     return html`<p>Page styles do not reach me.</p>`;
   }
