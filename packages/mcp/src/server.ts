@@ -81,7 +81,7 @@ export function createServer(): McpServer {
       description:
         "Short answers about jods. Call it when something does not work as expected (nothing shows, the page does not update, typed text or saved data is lost, a type error), and before you decide how forms, undo, several tabs, saving, sync or a server work. Without an id: the list of questions. Then call it with the id that fits.",
       inputSchema: {
-        id: z.string().optional().describe("From the list, such as typed-text-gone"),
+        id: z.string().optional().describe("From the list, such as wrong-item"),
       },
     },
     async (args) => {

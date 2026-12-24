@@ -10,8 +10,8 @@ describe("get_jods_faq", () => {
     const page = readFileSync("../../docs/docs/faq.md", "utf8");
     expect(ids).toHaveLength(page.match(/^### /gm)!.length);
     expect(new Set(ids).size).toBe(ids.length);
-    // About 1,450 tokens
-    expect(list.length).toBeLessThan(6500);
+    // About 1,300 tokens
+    expect(list.length).toBeLessThan(6000);
   });
 
   it("answers each id, with links that work outside the docs", () => {

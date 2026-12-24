@@ -13,25 +13,26 @@ Dans les exemples, `form`, `todos` et les autres sont des stores créés avec `s
 
 ### Pourquoi mon élément n'affiche-t-il rien du tout ? {#nothing-shows}
 
-Le plus souvent, le fichier n'est pas importé, `define()` manque ou son nom n'a pas de tiret, `render()` ne renvoie rien, ou il échoue car les données ne sont pas encore là. Vérifiez les [quatre causes](./guides/web-components#nothing-shows), et regardez la console : en développement, jods y [nomme certaines erreurs](./api-reference#development-hints).
+- Le fichier n'est pas importé, `define()` manque, ou le nom n'a pas de tiret.
+- `render()` ne renvoie rien : c'est le cas d'un `return` suivi d'un retour à la ligne.
+- Il échoue car les données ne sont pas encore là, comme dans « Cannot read properties of null ». Affichez [autre chose en attendant](#load-data).
 
-### J'ai ajouté un élément ou changé une valeur, et la page n'a pas changé. Pourquoi ? {#no-update}
+Regardez la console : en développement, jods y [nomme certaines erreurs](./api-reference#development-hints). [Plus](./guides/web-components#nothing-shows)
 
-Vous avez sans doute changé autre chose que le store :
+### J'ai ajouté un élément ou changé une valeur, et la page montre encore l'ancienne. Pourquoi ? {#no-update}
 
+Soit vous avez changé autre chose que le store, soit `render()` ne lit pas le store :
+
+- **Une valeur dans une variable hors de `render()`** ne change jamais. Lisez `app.count` dans `render()` ou `computed()`.
 - **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement.
 - **L'objet que vous avez mis dedans :** après `store.items.push(item)`, changez `store.items.at(-1).done`, pas `item.done`.
 - **Une liste dans `static props` qui ne vient pas d'un store :** affectez-en une nouvelle, `card.items = [...card.items, x]`. Pour une liste d'un store, utilisez `card.items.push(x)`.
 - **Un `Date`, `Map`, `Set` ou une instance de classe :** mettez-en un nouveau.
 - **Dans React :** écrivez dans le store, pas dans ce que `useJods()` a renvoyé. [Plus](./guides/framework-integrations#troubleshooting)
 
-### J'ai mis une valeur dans une variable, et elle ne change plus jamais. Pourquoi ? {#variable-never-changes}
+### Juste après un changement, mon code ou mon test voit encore l'ancienne page. Quand change-t-elle ? {#when-does-it-render}
 
-Un texte, un nombre ou un booléen dans une variable est une copie. Lisez `app.count` là où il vous le faut, dans `render()` ou `computed()`. [Plus, aussi sur les objets](./fine-grained-reactivity)
-
-### Mon composant ne suit pas le store. Pourquoi ? {#component-does-not-follow}
-
-Un composant suit ce que `render()` lit dans un store. Il ne suit pas une valeur lue hors de `render()`, ni `json(store)` à l'intérieur. Lisez le store directement : `${app.items.length}`. [Plus](./guides/performance-best-practices)
+Le store change tout de suite, les valeurs `computed()` aussi. La page suit juste après la fin du code en cours, avec un seul rendu pour tous les changements. Pour regarder la page depuis votre code, faites d'abord `await Promise.resolve()`. Si un composant reçoit de nouvelles props d'un autre, attendez un peu plus : `await new Promise(done => setTimeout(done))`. `onUpdate()` est différent : il s'exécute tout de suite, à chaque écriture. [Plus](./guides/state-update-flow)
 
 ### Mon effet ou mon rendu tourne sans fin. Qu'ai-je fait de travers ? {#runs-forever}
 
@@ -46,33 +47,22 @@ onUpdate(page, async () => {
 
 Ne chargez pas de données dans `render()` : chaque réponse relance un rendu, qui charge à nouveau. Chargez dans `onconnect()`, dans un gestionnaire d'événement, ou dans `onUpdate()` comme ci-dessus. Une valeur qui dépend d'autres va dans `computed()`.
 
-### Est-ce que ça marche sur un serveur (SSR) ? J'ai « HTMLElement is not defined ». {#not-defined-on-server}
+### La page affiche « [object Object] », ou mon composant reçoit du texte au lieu de mon objet. Pourquoi ? {#object-object}
 
-Les stores, oui ; les composants ont besoin d'un navigateur. Sur un serveur, vous pouvez importer les stores, `jods/html` et `jods/persist/local`, mais pas `jods/element`. Chargez le fichier de vos composants seulement dans le navigateur, par exemple dans un effet : `useEffect(() => { import("./user-card.js"); }, [])`. `window` et `localStorage` n'y existent pas non plus : `jods/persist/local` vérifie pour vous, le `jods/persist` complet non. [Plus](./state-persistence#server-side-rendering-ssr)
-
-### React signale un problème d'hydratation : serveur et navigateur ne correspondent pas. Pourquoi ? {#hydration-warning}
-
-Le premier rendu dans le navigateur doit montrer la même chose que le serveur. Des données enregistrées, une date ou un nombre aléatoire le rendent différent. Pour des données enregistrées dans React, chargez-les après le premier rendu avec `usePersist`, sans ligne `if (isLoading)`. Dans React Router et Remix, remplissez les stores avec `rehydrateClient()` avant `hydrateRoot()`. [Données enregistrées](./state-persistence#server-side-rendering-ssr), [React Router](./react-router/index.md#hydration)
-
-### Mon HTML s'affiche comme du texte, avec les balises visibles. Comment l'afficher en HTML ? {#html-as-text}
-
-Un template affiche toujours le texte comme du texte. Pour du HTML de confiance, utilisez la propriété : `.innerHTML=${article.html}`. Nettoyez d'abord le texte d'autres personnes. [Exemple](./guides/web-components)
-
-### La page affiche « [object Object] » ou le code d'une fonction. Pourquoi ? {#object-object}
-
+- Vous avez passé un objet comme attribut. Mettez un point devant : `` <user-card .user=${user}></user-card> ``, et ajoutez `user` à `static props`.
 - `render()` a renvoyé une liste. Mettez-la dans un template : `` return html`${rows}` ``.
 - Vous avez écrit `${user}` au lieu de `${user.name}`.
-- Pour `const total = computed(...)`, écrivez `${total()}`. Sur un store, `${cart.total}` est correct.
+- La page affiche le code d'une fonction : pour `const total = computed(...)`, écrivez `${total()}`. Sur un store, `${cart.total}` est correct.
 
-En développement, la console [nomme la première et la dernière erreur](./api-reference#development-hints).
+En développement, la console [nomme certaines de ces erreurs](./api-reference#development-hints).
+
+### Mon HTML s'affiche comme du texte, avec les balises visibles. Et le texte des utilisateurs est-il sûr ? {#html-as-text}
+
+Oui, il est sûr : le texte dans un template ne devient jamais du HTML. Pour du HTML de confiance, utilisez la propriété : `.innerHTML=${article.html}`. Nettoyez d'abord le HTML d'autres personnes, par exemple avec DOMPurify. Vérifiez aussi les liens, car `href=${url}` accepte aussi `javascript:...` : n'acceptez que des adresses qui commencent par `https://`.
 
 ### `aria-expanded=${false}` n'est pas dans la page. Pourquoi ? {#aria-false}
 
 `false` retire un attribut, et `true` lui donne un texte vide. Un attribut `aria-` a besoin du mot : écrivez `` aria-expanded=${String(menu.open)} ``. [Toutes les sortes de valeurs](./guides/web-components-reference#html)
-
-### Ce que j'ai tapé disparaît, ou un select revient en arrière. Pourquoi ? {#typed-text-gone}
-
-`.value=${...}` remet la valeur du champ à chaque rendu. Deux solutions : écrivez chaque lettre dans le store, avec `` @input=${e => form.name = e.target.value} ``, ou ne donnez que la valeur de départ et lisez le champ à l'envoi. Pour cela, utilisez `value=` sur un input, `.defaultValue=` sur un textarea et `?selected=` sur les options d'un select. [Plus](./guides/web-components#form-fields)
 
 ### Mon champ d'édition affiche le texte de l'élément précédent, ou l'enregistre dans le mauvais. Pourquoi ? {#wrong-item}
 
@@ -86,49 +76,49 @@ Ici, la `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur 
 
 ### Mon champ perd le focus, ou mes lignes se mélangent. Pourquoi ? {#focus-lost}
 
-Donnez une clé à chaque ligne : `` html`<li key=${item.id}>...</li>` ``. Utilisez un id, pas la position. Gardez aussi chaque template à un seul endroit : deux templates d'apparence identique sont différents, et passer de l'un à l'autre crée de nouveaux éléments. Avec `jods/h`, créez les champs dans `build()`. [Plus](./guides/web-components#lists-and-inputs)
+Donnez une clé à chaque ligne : `` html`<li key=${item.id}>...</li>` ``. Utilisez un id, pas la position ni le texte. Gardez aussi chaque template à un seul endroit : deux templates d'apparence identique sont différents, et passer de l'un à l'autre crée de nouveaux éléments. Avec `jods/h`, créez les champs dans `build()`. [Plus](./guides/web-components#lists-and-inputs)
 
 ### Un bouton de mon formulaire, comme Supprimer, l'envoie ou recharge la page. Pourquoi ? {#page-reloads}
 
 Tout bouton dans un formulaire l'envoie. Celui qui ne doit pas le faire, comme Supprimer, a besoin de `type="button"`. Pour les autres, mettez `@submit=${save}` sur le formulaire : jods empêche alors le rechargement, sauf si le formulaire a `action` ou `method`.
 
-### Annuler ramène les valeurs de départ vides. Pourquoi ? {#undo-empty}
+### Après une annulation ou un changement dans un autre onglet, mon code change le mauvais élément, ou aucun. Pourquoi ? {#same-objects}
 
-Le chargement des données enregistrées a compté comme un changement. Appelez d'abord `persist(todos, "todos")`, puis `history(todos)`.
+**Gardez un id, pas l'objet.** Après une annulation, les listes et les objets sont nouveaux : une écriture dans un objet pris avant est perdue. Quand un autre onglet change des données, les éléments d'une liste sont associés par position. S'il supprime le premier, l'objet que vous tenez montre maintenant le suivant, et vous changeriez le mauvais élément. Retrouvez-le à chaque fois : `todos.items.find(item => item.id === selectedId)`.
+
+### Est-ce que ça marche sur un serveur, ou dans des tests ? J'ai « HTMLElement is not defined ». {#not-defined-on-server}
+
+Les stores, oui ; les composants ont besoin d'un navigateur. **Dans des tests,** définissez les variables globales de `linkedom` ou `jsdom` avant d'importer le composant, avec `await import()` : [exemple](./guides/web-components#testing). Avec Vitest, `environment: "jsdom"` suffit. **Sur un serveur,** vous pouvez importer les stores, `jods/html` et `jods/persist/local`, mais pas `jods/element`. Chargez le fichier de vos composants seulement dans le navigateur, par exemple dans un effet : `useEffect(() => { import("./user-card.js"); }, [])`. `window` et `localStorage` n'y existent pas non plus : `jods/persist/local` vérifie pour vous, le `jods/persist` complet non. [Plus](./state-persistence#server-side-rendering-ssr)
+
+### Après un rendu sur le serveur, le store est vide dans le navigateur, ou React signale un problème d'hydratation. Pourquoi ? {#hydration-warning}
+
+Le navigateur a sa propre copie du store, et son premier rendu doit montrer la même chose que le serveur. Dans React Router et Remix, remplissez-la avec `rehydrateClient()`, avant `hydrateRoot()` puis après chaque formulaire. Pour des données enregistrées dans le navigateur, utilisez `usePersist`, sans ligne `if (isLoading)`. Une date ou un nombre aléatoire dans le premier rendu donne aussi l'avertissement. [React Router](./react-router/index.md#hydration), [Remix](./remix/index.md#hydration), [données enregistrées](./state-persistence#server-side-rendering-ssr)
 
 ## Commencer {#start}
 
-### Comment l'installer et écrire un premier composant ? {#first-component}
+### Comment l'installer, avec un bundler, depuis un CDN ou avec une import map ? {#install}
 
-`npm install jods`, puis suivez le [démarrage rapide](./tutorials/quickstart). Il prend 5 à 10 minutes.
+Avec un bundler : `npm install jods`, puis suivez le [démarrage rapide](./tutorials/quickstart). Il prend 5 à 10 minutes.
 
-### Est-ce que ça marche sans bundler, depuis un CDN ou avec une import map ? {#no-bundler}
-
-Oui. Les fichiers publiés sont des modules normaux du navigateur. Ajoutez une import map avec `jods`, `jods/element` et chaque autre partie utilisée, et écrivez votre code dans un `<script type="module">`. Copiez la [page HTML qui marche](./tutorials/quickstart#no-build-html-note).
+Sans bundler : les fichiers publiés sont des modules normaux du navigateur. Ajoutez une import map avec `jods`, `jods/element` et chaque autre partie utilisée, et écrivez votre code dans un `<script type="module">`. Copiez la [page HTML qui marche](./tutorials/quickstart#no-build-html-note).
 
 ### Quels navigateurs et quelle version de Node faut-il ? {#browsers}
 
 Chrome et Edge 93, Firefox 92, Safari 15.4, ou plus récents, et Node 18 ou plus récent. Les import maps et `static styles` demandent des navigateurs plus récents : Safari 16.4, et Firefox 108 ou 101. [Plus](./intro)
 
-### Quelles parties existe-t-il, et laquelle me faut-il ? {#which-part}
+### Quelles parties existe-t-il, et laquelle me faut-il, `jods/html` ou `jods/h` ? {#which-part}
 
-Commencez par `store`, et ajoutez `jods/element` avec `jods/html` pour les composants. `jods/persist/local` enregistre, `jods/history` annule. Vous ne téléchargez que ce que vous importez. [Un choix pour chaque tâche](./guides/performance-best-practices)
+Commencez par `store`, et ajoutez `jods/element` avec `jods/html` pour les composants. `jods/persist/local` enregistre, `jods/history` annule. `jods/h` ne sert que si la taille compte plus que le confort : [différences](./guides/web-components#when-to-use-which). Vous ne téléchargez que ce que vous importez. [Un choix pour chaque tâche](./guides/performance-best-practices)
 
 ### Puis-je l'utiliser avec React, Preact, Vue ou Svelte ? {#frameworks}
 
 Oui. React et Preact ont un hook, `useJods(store)`. Dans Vue, Svelte et d'autres, utilisez un composant fait avec jods comme une balise HTML normale, ou `onUpdate()`. [Plus](./guides/framework-integrations)
 
-### Quand ne pas utiliser jods ? {#when-not}
+### Quelle différence avec Lit, Redux, Zustand, MobX ou les signals, et quand ne pas l'utiliser ? {#compare}
 
-Quand beaucoup de personnes modifient le même texte ou la même liste, utilisez Yjs ou Automerge. Pour un seul petit widget, le navigateur seul est plus léger et plus rapide. De plus, jods est jeune. [Plus](./about)
+Vous changez un objet simple, comme dans Valtio et MobX, sans actions ni copies. Les composants suivent chaque store qu'ils lisent, et l'annulation, l'enregistrement et la synchronisation sont fournis. Lit, Zustand et Preact Signals sont plus petits. Vous pouvez [utiliser Lit et jods ensemble](./guides/web-components-reference#lit). [Côte à côte](./comparison)
 
-### Quelle différence avec Lit ? {#lit}
-
-Les templates se ressemblent. Lit est plus petit, et vous apportez votre propre store pour l'état partagé. Dans jods, les composants suivent chaque store qu'ils lisent, et l'annulation, l'enregistrement et la synchronisation sont fournis. Vous pouvez aussi [utiliser les deux ensemble](./guides/web-components-reference#lit). [Plus](./comparison#closest)
-
-### Quelle différence avec Redux, Zustand, MobX, Valtio ou les signals ? {#other-stores}
-
-Dans jods, vous changez un objet simple, comme dans Valtio et MobX, sans actions ni copies. Zustand et Preact Signals sont plus petits, et plus rapides pour les changements simples. [Côte à côte](./comparison)
+**Pas pour :** beaucoup de personnes qui modifient le même texte ou la même liste (utilisez Yjs ou Automerge), ni un seul petit widget, où le navigateur seul est plus léger et plus rapide. De plus, jods est jeune. [Plus](./about)
 
 ### Quelle est sa taille, et est-il rapide ? {#size-and-speed}
 
@@ -148,7 +138,7 @@ Connectez le [serveur MCP](./tutorials/llm-portal#jods-mcp), ou faites-lui lire 
 
 Pas de copies. Changez-les directement : `cart.items.push(item)`, `cart.items[0].quantity++`, `delete cart.coupon`. En TypeScript, donnez son type à une liste vide, sinon `push()` est une erreur : `store({ items: [] as Item[] })`. [Plus](./guides/state-update-flow)
 
-### Comment obtenir un total, un nombre d'éléments ou une liste filtrée ? {#derived}
+### Comment obtenir un total, un nombre d'éléments, ou une liste filtrée ou triée ? {#derived}
 
 Utilisez `computed()`. La valeur est toujours à jour, et n'est recalculée que si quelque chose qu'elle lit a changé :
 
@@ -158,11 +148,9 @@ cart.total = computed(() =>
 );
 ```
 
+Pour trier, triez une copie : `[...cart.items].sort(...)`. `sort()` seul change le store.
+
 En TypeScript, mettez-la dans l'objet que vous donnez à `store()`, avec le type qu'elle renvoie : `total: computed((): number => ...)`.
-
-### Juste après un changement, mon code ou mon test voit encore l'ancienne page. Quand change-t-elle ? {#when-does-it-render}
-
-Le store change tout de suite, les valeurs `computed()` aussi. La page suit juste après la fin du code en cours, avec un seul rendu pour tous les changements. Pour regarder la page depuis votre code, faites d'abord `await Promise.resolve()`. Si un composant reçoit de nouvelles props d'un autre, attendez un peu plus : `await new Promise(done => setTimeout(done))`. `onUpdate()` est différent : il s'exécute tout de suite, à chaque écriture. [Plus](./guides/state-update-flow)
 
 ### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 
@@ -197,13 +185,32 @@ Le mieux : du texte, des nombres, des listes et des objets simples. Après un en
 
 Un par sujet, chacun dans son fichier. Séparez ce qui vit différemment : ce que l'on peut annuler, ce qui est enregistré, et ce qui n'appartient qu'à cet onglet. [Plus](./guides/complex-state-patterns)
 
-### Comment charger des données avec un indicateur, et ignorer une ancienne réponse quand l'id change ? {#load-data}
+### Comment charger des données, montrer l'attente, et annuler si l'utilisateur part ou si l'id change ? {#load-data}
 
-Appelez la fonction de chargement dans `onUpdate()`, et arrêtez l'ancienne requête avec un `AbortController` avant d'en lancer une nouvelle. Copiez l'[exemple](./guides/complex-state-patterns#load-data), avec les états de chargement et d'erreur.
+Commencez dans `onconnect()`, et affichez autre chose en attendant les données :
+
+```js
+class UserPage extends JodsElement {
+  async onconnect() {
+    const { signal } = this;
+    try {
+      const response = await fetch("/api/user", { signal });
+      page.user = await response.json();
+    } catch (error) {
+      if (!signal.aborted) page.error = error.message;
+    }
+  }
+  render() {
+    return page.user ? html`<b>${page.user.name}</b>` : html`<p>${page.error || "Loading…"}</p>`;
+  }
+}
+```
+
+`this.signal` arrête la requête quand l'élément est retiré. Si un id peut changer, chargez dans `onUpdate()` et arrêtez vous-même l'ancienne requête, pour qu'une ancienne réponse ne gagne pas : [exemple](./guides/complex-state-patterns#load-data).
 
 ### Comment tester mon état et mes composants ? {#testing}
 
-L'état ne demande rien de spécial : créez un nouveau store dans chaque test. Les composants fonctionnent dans Node avec `linkedom` ou `jsdom`, ou dans un vrai navigateur. Après un clic, attendez avant de regarder la page, sinon vous voyez [l'ancienne](#when-does-it-render). [Plus](./guides/web-components#testing)
+L'état ne demande rien de spécial : créez un nouveau store dans chaque test, et appelez `localStorage.clear()` si vous l'enregistrez. Les composants fonctionnent dans Node avec `linkedom` ou `jsdom`, dont les variables globales doivent exister avant l'import, ou dans un vrai navigateur. Après un clic, attendez avant de regarder la page, sinon vous voyez [l'ancienne](#when-does-it-render). [Plus](./guides/web-components#testing)
 
 ## Composants {#components}
 
@@ -226,13 +233,22 @@ class CardView extends JodsElement {
 
 Si un autre code affecte les props, comme `view.card = card`, écrivez `extends JodsElement<typeof CardView.props>`. [Plus](./guides/web-components-reference#static-props)
 
-### Comment un composant dit-il à son parent qu'il s'est passé quelque chose ? {#events}
+### Comment un enfant prévient-il son parent, ou change-t-il ses données ? Mon événement n'arrive jamais. {#events}
 
-Si les deux utilisent le même store, changez le store. Sinon, envoyez un événement avec `dispatchEvent()` et écoutez-le avec `@pick=${...}`. [Exemple](./guides/web-components#events)
+Si les données viennent d'un store, changez-les dans l'enfant. Passez l'objet, `.todo=${todo}`, et écrivez `todo.done = true` : [tout ce qui l'affiche suit](./guides/web-components#props-or-state). Sinon, envoyez un événement :
 
-### Un enfant peut-il changer les données de son parent ? {#child-changes-data}
+```js
+class ColorPick extends JodsElement {
+  pick(color) {
+    this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true, composed: true }));
+  }
+  render() {
+    return html`<button @click=${() => this.pick("red")}>Red</button>`;
+  }
+}
+```
 
-Oui. Passez l'objet du store, `.todo=${todo}`, et changez-le dans l'enfant : `todo.done = !todo.done`. Tout ce qui l'affiche suit. [Plus](./guides/web-components#props-or-state)
+Le parent écoute avec `@pick=${e => theme.color = e.detail}`. Sans `bubbles`, seul un écouteur sur l'enfant lui-même l'entend. Sans `composed`, il ne sort pas d'un shadow root. [Plus](./guides/web-components#events)
 
 ### Comment donner à chaque élément son propre état ? {#own-state}
 
@@ -242,9 +258,9 @@ Faites du store un champ de la classe : `state = store({ open: false })`, et lis
 
 Seulement si vous avez écrit `static shadow = true`. Le CSS de la page reste alors dehors, et `static styles` sert au vôtre : c'est bien pour des widgets sur les pages d'autres personnes. Sans cette ligne, le composant fait partie de la page : votre CSS et Tailwind y fonctionnent, et `document.querySelector()` trouve ce qu'il contient. Tailwind doit aussi lire les fichiers qui contiennent vos templates. [Plus](./guides/web-components#styling)
 
-### Comment afficher une liste où l'on peut ajouter, supprimer et réordonner ? {#lists}
+### Comment afficher une liste où l'on peut ajouter, supprimer et réordonner, ou un texte si elle est vide ? {#lists}
 
-Utilisez `.map()` avec une clé : `` ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)} ``. Ensuite, utilisez `push()` et `splice()`, ou affectez une nouvelle liste. [Exemple complet](./guides/web-components#lists-and-inputs)
+Utilisez `.map()` avec une clé : `` ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)} ``. Pour une liste vide, écrivez `` ${todos.items.length ? rows : "Nothing yet"} ``. Pour la changer, utilisez `push()` et `splice()`, ou affectez une nouvelle liste. [Exemple complet](./guides/web-components#lists-and-inputs)
 
 ### Comment réordonner des lignes par glisser-déposer ? {#drag-and-drop}
 
@@ -328,17 +344,9 @@ class MyApp extends JodsElement {
 
 Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](./react-router/index.md).
 
-### Est-il sûr d'afficher du texte tapé par des utilisateurs ? {#user-text}
-
-Oui. Le texte dans un template ne devient jamais du HTML. Deux endroits sont à vérifier par vous : `.innerHTML=`, et les liens, car `href=${url}` accepte aussi `javascript:...`. N'acceptez que des adresses qui commencent par `https://`.
-
 ### Comment lancer et arrêter des minuteurs, des requêtes et des événements de la page ? {#timers}
 
-Lancez-les dans `onconnect()`, et passez `{ signal: this.signal }` à `fetch` et `addEventListener`. Ils s'arrêtent quand l'élément est retiré. Arrêtez un minuteur dans `ondisconnect()`. [Quand chaque méthode s'exécute](./guides/web-components-reference)
-
-### `jods/html`, `jods/h` ou des éléments simples : lequel choisir ? {#html-or-h}
-
-`jods/html`, sauf si la taille compte plus pour vous que le confort. [Tailles et différences](./guides/web-components#when-to-use-which)
+Lancez-les dans `onconnect()`, et passez `{ signal: this.signal }` à `fetch` et `addEventListener`. Ils s'arrêtent quand l'élément est retiré. Pour un minuteur, gardez son numéro, `this.timer = setInterval(...)`, et appelez `clearInterval(this.timer)` dans `ondisconnect()`. [Quand chaque méthode s'exécute](./guides/web-components-reference)
 
 ### Comment utiliser le HTML déjà créé par le serveur ? {#server-html}
 
@@ -350,9 +358,9 @@ Cherchez d'abord les objets et listes copiés, car tout ce qui les lit refait un
 
 ## Formulaires {#forms}
 
-### Comment faire un formulaire avec un bouton Enregistrer ? {#save-button}
+### Comment faire un formulaire avec un bouton Enregistrer ? Ce que je tape disparaît, ou un select revient en arrière. {#forms}
 
-Donnez les valeurs de départ avec `value=`, et lisez les champs à l'envoi. Le texte tapé reste, même quand le formulaire refait un rendu :
+`.value=${...}` remet la valeur du champ à chaque rendu. Pour un formulaire avec un bouton Enregistrer, utilisez `value=` et lisez les champs à l'envoi. Le texte tapé reste alors, même quand un autre onglet change l'élément :
 
 ```js
 function save(event) {
@@ -366,55 +374,62 @@ html`<form @submit=${save}>
 </form>`;
 ```
 
-Après `reset()`, le champ affiche de nouveau les changements suivants du store. Il réinitialise tous les champs du formulaire : enregistrez-les donc tous avant. Sur un `<textarea>`, utilisez `.defaultValue=`, car il n'a pas d'attribut `value`. [Aussi avec un select](./guides/web-components#form-fields)
+Après `reset()`, les champs suivent de nouveau le store : enregistrez-les donc tous avant. Utilisez `.defaultValue=` sur un textarea et `?selected=` sur les options d'un select. Dans une liste, donnez une `key` à chaque ligne.
 
-### Comment vérifier un formulaire et afficher les erreurs ? {#form-errors}
+Sans bouton Enregistrer, écrivez chaque lettre dans le store : `` .value=${form.name} @input=${e => form.name = e.target.value} ``. [Plus](./guides/web-components#form-fields)
+
+### Comment vérifier un formulaire, afficher les erreurs et empêcher un double envoi ? {#form-errors}
 
 Mettez les erreurs dans un `computed()` : elles suivent alors chaque lettre. [À la main](./guides/complex-state-patterns), ou [avec Zod](./zod-integration).
 
-### Comment empêcher qu'un formulaire soit envoyé deux fois ? {#sent-twice}
-
-Mettez `form.busy = true` avant la requête et `false` dans `finally`, et écrivez `` <button ?disabled=${form.busy}>Send</button> ``. Le bouton est désactivé avant l'arrivée du clic suivant, et Entrée n'envoie rien non plus. Votre serveur doit quand même vérifier les doublons.
+Contre un double envoi, mettez `form.busy = true` avant la requête et `false` dans `finally`, et écrivez `` <button ?disabled=${form.busy}>Send</button> ``. Entrée n'envoie alors rien non plus. Votre serveur doit quand même vérifier les doublons.
 
 ## Annuler {#undo}
 
-### Comment ajouter annuler et rétablir ? {#add-undo}
+### Comment ajouter annuler et rétablir ? Cela annule lettre par lettre, ou vide mes données. {#add-undo}
 
-`const boardHistory = history(board)` de `jods/history`. Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons, utilisez `?disabled=${!boardHistory.canUndo}`. À partir de la 4.6, `const { undo, redo } = history(board)` marche aussi. Mais lisez `canUndo` et `canRedo` dans l'historique à chaque fois : une copie ne change jamais. [Exemple](./time-travel-debugging#undo)
+```js
+import { history } from "jods/history";
 
-### Comment faire d'une frappe rapide une seule étape d'annulation ? {#undo-typing}
+const boardHistory = history(board, { throttleMs: 300 });
+```
 
-`history(note, { throttleMs: 300 })`. Sinon, chaque lettre est une étape. Les 300 ms comptent depuis la première lettre, pas depuis une pause : un texte plus long fait donc quelques étapes. Appelez `noteHistory.flush()` quand le champ perd le focus. [Plus](./time-travel-debugging#steps)
+Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons, utilisez `?disabled=${!boardHistory.canUndo}`, lu dans l'historique à chaque fois.
 
-### Y a-t-il une limite d'étapes d'annulation, et survivent-elles à un rechargement ? {#undo-limit}
+- **Lettre par lettre :** `throttleMs` réunit les changements de 300 ms, comptés depuis le premier. Appelez `flush()` quand le champ perd le focus.
+- **Données vides :** le chargement des données enregistrées a compté comme un changement. Appelez d'abord `persist()`, puis `history()`.
+- **Plusieurs changements en une étape :** [`batch()`](#batch).
 
-Vous pouvez revenir de 49 étapes : 50 états sont gardés, et l'un d'eux est l'état actuel. Pour en avoir plus, utilisez `history(board, { maxEntries: 200 })`. Après un rechargement, les données sont là si vous les enregistrez, mais les étapes d'annulation sont perdues.
+[Exemple](./time-travel-debugging#undo)
 
-### Une annulation est-elle aussi enregistrée ? Un changement d'un autre onglet devient-il ici une étape d'annulation ? {#undo-and-tabs}
+### Jusqu'où va l'annulation, et défait-elle aussi les changements d'autres onglets ou personnes ? {#undo-limit}
 
-Oui aux deux. Une annulation est un changement comme un autre : `persist()` l'enregistre et les autres onglets la reçoivent. Un changement d'un autre onglet ou d'une autre personne devient ici une étape. **Donc `undo()` défait le dernier changement du store, même si quelqu'un d'autre l'a fait, et il disparaît pour tout le monde.** Séparez ce qui ne doit pas être annulé ensemble : mettez-le dans un autre store, avec sa propre clé.
+49 étapes : 50 états sont gardés, état actuel compris. Pour en avoir plus, utilisez `history(board, { maxEntries: 200 })`. Après un rechargement, les étapes sont perdues.
 
-### Les objets restent-ils les mêmes après une annulation, ou quand un autre onglet les change ? {#same-objects}
+Une annulation est enregistrée et arrive dans les autres onglets comme tout changement, et leurs changements sont ici des étapes. **Donc `undo()` défait le dernier changement du store, même si quelqu'un d'autre l'a fait, et il disparaît pour tout le monde.** Mettez dans un autre store, avec sa propre clé, ce qui ne doit pas être annulé ensemble.
 
-Pas toujours, donc **gardez un id, pas l'objet.** Après une annulation, les listes et les objets sont nouveaux : une écriture dans un objet pris avant est perdue. Quand un autre onglet change des données, les éléments d'une liste sont associés par position. S'il supprime le premier, l'objet que vous tenez montre maintenant le suivant, et vous changeriez le mauvais élément. Retrouvez-le à chaque fois : `todos.items.find(item => item.id === selectedId)`.
+### Comment regarder des états passés, ou voir ce qui a changé, pendant le débogage ? {#debug-history}
 
-### Comment regarder les états passés pendant le débogage ? {#debug-history}
-
-Chargez `history(cart)` seulement en développement, et utilisez `cartHistory.entries` et `cartHistory.travelTo(0)` dans la console. [Plus](./time-travel-debugging#only-in-development)
+Pour voir chaque changement, utilisez `onUpdate(cart, () => console.log(json(cart)))`. Chargez `history(cart)` seulement en développement, et utilisez `cartHistory.entries` et `cartHistory.travelTo(0)` dans la console. [Plus](./time-travel-debugging#only-in-development)
 
 ## Enregistrer et onglets {#saving}
 
-### Comment garder les données après un rechargement ? {#keep-data}
+### Comment garder les données après un rechargement, seulement jusqu'à la fermeture de l'onglet, ou sur mon serveur ? {#keep-data}
 
-`persist(settings, "app-settings")` de `jods/persist/local`, une fois, à côté du store. Il charge maintenant et enregistre après chaque changement. [Toutes les façons d'enregistrer](./state-persistence#which-one)
+`persist(settings, "app-settings")`, une fois, à côté du store. Il charge maintenant et enregistre après chaque changement. L'import dit où :
 
-### `validate` refuse les données enregistrées. Que deviennent-elles, et mes valeurs de départ ? {#validate-says-no}
+- `jods/persist/local` : reste, et les autres onglets ouverts suivent
+- `jods/persist/session` : seulement jusqu'à la fermeture de l'onglet
+- `jods/persist/indexeddb` : pour beaucoup de données. Attendez avec `await` avant de changer le store
+- le `jods/persist` complet : pour [votre serveur](./storage-adapters#web-api-storage-adapter) ou des données chiffrées. Il s'appelle autrement
 
-Vos valeurs de départ restent. Les données enregistrées aussi, jusqu'à ce que votre app change quelque chose. jods les copie alors dans `<key>.backup`, et vos valeurs les remplacent. Une copie qui existe déjà n'est jamais écrasée. Cela vaut pour `jods/persist/local`. [Plus](./state-persistence#validate-local)
+[Les comparer](./state-persistence#which-one)
 
-### Mes données changent de forme. Que deviennent celles déjà enregistrées ? {#new-shape}
+### Mes données changent de forme, ou celles enregistrées sont mauvaises. Que deviennent-elles ? {#new-shape}
 
-Les nouvelles clés de premier niveau, et les nouvelles clés dans des objets enregistrés, reçoivent leur valeur de départ. Pour d'autres changements, augmentez `version` et convertissez les anciennes données dans `migrate(old)`. Avec une nouvelle `version` sans `migrate`, les données enregistrées sont abandonnées. [Plus](./state-persistence#lean-local-and-session-helpers)
+Les nouvelles clés reçoivent leur valeur de départ. Pour d'autres changements, augmentez `version` et convertissez les anciennes données dans `migrate(old)`. Avec une nouvelle `version` sans `migrate`, les données enregistrées sont abandonnées. [Plus](./state-persistence#lean-local-and-session-helpers)
+
+Si `validate` dit non, vos valeurs de départ restent, et les données enregistrées aussi, jusqu'à ce que votre app change quelque chose. `jods/persist/local` les copie alors d'abord dans `<key>.backup`. Une copie qui existe déjà n'est jamais écrasée. [Plus](./state-persistence#validate-local)
 
 ### Le stockage est plein ou bloqué : erreur ou silence ? {#storage-full}
 
@@ -424,47 +439,33 @@ Silence avec `jods/persist/local`. L'app continue de fonctionner, et le changeme
 
 Avec `jods/persist/local`, les deux changements restent s'ils sont dans des clés de premier niveau différentes. Dans la même clé, le dernier enregistrement gagne pour toute la clé : si les deux ajoutent à `items` en environ 100 ms, l'un des deux est perdu. Si un onglet a enregistré avant que l'autre change quelque chose, les deux restent. Le `jods/persist` complet ne fusionne pas : le dernier enregistrement y gagne pour tout. [Plus](./state-persistence#which-one)
 
-### Un autre onglet change quelque chose pendant que je tape dans un formulaire : mon texte est-il perdu ? {#typing-and-tabs}
-
-Non, si vous donnez la valeur de départ avec `value=` et lisez le champ à l'envoi. Votre texte reste alors, même quand l'autre onglet change, déplace ou supprime d'autres éléments, ou change le même. Donnez une `key` à chaque ligne. Si l'élément lui-même est supprimé, sa ligne disparaît avec votre texte. Avec `.value=`, le texte peut être remplacé à chaque rendu. [Plus](./guides/web-components#form-fields)
-
 ### Comment n'enregistrer que certains champs, ou laisser les secrets dehors ? {#save-some}
 
 `persist(settings, "app-settings", { exclude: ["token"] })`, ou `include`. N'enregistrez jamais de mots de passe ni de tokens : tout script de la page peut les lire. [Clés imbriquées](./state-persistence#selective-persistence)
 
-### Comment enregistrer beaucoup de données, ou sur mon serveur ? {#save-elsewhere}
-
-Pour beaucoup de données, `await persist(notes, "notes")` de [`jods/persist/indexeddb`](./state-persistence#lean-indexeddb-helper). Pour un serveur, le `jods/persist` complet avec un [adaptateur](./storage-adapters#web-api-storage-adapter).
-
 ### Comment supprimer les données enregistrées, par exemple à la déconnexion ? {#delete-saved}
 
-Appelez d'abord la fonction que `persist()` a renvoyée, puis `clearPersisted(localStorage, "app-settings")` de `jods/persist`. Dans l'autre ordre, un changement en attente est enregistré de nouveau. [Plus](./state-persistence#helper-functions)
+Appelez d'abord la fonction que `persist()` a renvoyée, puis `clearPersisted(localStorage, "app-settings")` de `jods/persist`. Dans l'autre ordre, un changement en attente est enregistré de nouveau. La page affiche encore les données : entre les deux appels, remettez le store [à ses valeurs de départ](#reset). [Plus](./state-persistence#helper-functions)
 
 ## Données en direct {#live}
 
-### Comment partager un store entre personnes, appareils ou onglets ? {#share}
+### Comment partager un store entre personnes, appareils ou onglets, aussi sans WebSockets ? {#share}
 
-`sync(socket, board)` de `jods/sync` envoie les changements et applique ceux qui arrivent. Si seuls les onglets d'un même navigateur doivent se suivre, `jods/persist/local` suffit. **N'utilisez pas les deux sur un même store :** avec deux onglets ouverts, le dernier changement peut être perdu. Avec `jods/sync`, enregistrez avec le `jods/persist` complet. [Plus](./sync/framework-integration)
+`sync(socket, board)` de `jods/sync` envoie les changements et applique ceux qui arrivent. Si seuls les onglets d'un même navigateur doivent se suivre, `jods/persist/local` suffit. **N'utilisez pas les deux sur un même store :** avec deux onglets ouverts, le dernier changement peut être perdu. Avec `jods/sync`, enregistrez avec le `jods/persist` complet.
 
-### Que peuvent voir et changer les autres, et si deux personnes changent la même chose ? {#sync-rules}
+Les Server-Sent Events avec `fetch`, Socket.io, les workers et les iframes marchent aussi : [exemples](./sync/api-reference#transports). [Plus](./sync/framework-integration)
 
-Écrivez ce qui est partagé : `allowKeys: ["tasks"]`. Vérifiez ce qui arrive avec `validateSchema`, et aussi sur votre serveur. Si deux personnes changent la même valeur ou la même liste au même moment, **elles peuvent finir avec des données différentes.** Donnez à chaque personne sa propre clé, ou rangez les éléments par id dans un objet. [Plus](./sync/api-reference#guarantees)
+### Avec sync, que peuvent changer les autres, et si deux personnes changent la même chose ou si la connexion est coupée ? {#sync-rules}
 
-### Que se passe-t-il quand la connexion est coupée ? {#connection-drops}
+- **Ce que les autres peuvent changer :** seulement `allowKeys: ["tasks"]`. Vérifiez ce qui arrive avec `validateSchema`, et aussi sur votre serveur.
+- **Deux personnes à la fois :** si elles changent la même valeur ou la même liste, **elles peuvent finir avec des données différentes.** Donnez à chaque personne sa propre clé, ou rangez les éléments par id dans un objet.
+- **Une coupure :** vos changements attendent que le socket s'ouvre de nouveau. Un `WebSocket` du navigateur ne se rouvre pas tout seul : utilisez-en un qui le fait. Ce que les autres ont envoyé entre-temps n'arrive plus : chargez l'état actuel.
 
-Les changements attendent, et partent quand le socket s'ouvre de nouveau. Un `WebSocket` du navigateur ne se rouvre pas tout seul : utilisez-en un qui le fait. Ce que les autres ont envoyé entre-temps n'arrive plus : chargez l'état actuel après une coupure. [Plus](./sync/api-reference#guarantees)
+[Plus](./sync/api-reference#guarantees)
 
-### Comment utiliser autre chose que les WebSockets ? {#other-transports}
+### Comment afficher une réponse d'IA ou des données rapides en direct, et permettre de les arrêter ? {#streaming}
 
-Les Server-Sent Events avec `fetch`, Socket.io, les workers et les iframes fonctionnent. [Exemples](./sync/api-reference#transports)
-
-### Comment afficher une réponse d'IA pendant qu'elle arrive, et permettre de l'arrêter ? {#streaming}
-
-`stream()` de `jods/stream` met chaque morceau dans le store. Un bouton Arrêter doit appeler la fonction renvoyée et aussi interrompre le `fetch`. [Exemple](./streaming)
-
-### Les données en direct arrivent trop vite. Que faire ? {#too-fast}
-
-`throttleMs: 200` dans `stream()` rassemble ce qui arrive et l'applique ensemble. Rien n'est perdu. [Plus](./streaming)
+`stream()` de `jods/stream` met chaque morceau dans le store. Un bouton Arrêter doit appeler la fonction renvoyée et aussi interrompre le `fetch`. Si les données arrivent trop vite, `throttleMs: 200` les rassemble et les applique ensemble. Rien n'est perdu. [Exemple](./streaming)
 
 ## Langues, Remix et React Router {#more}
 
@@ -472,18 +473,12 @@ Les Server-Sent Events avec `fetch`, Socket.io, les workers et les iframes fonct
 
 `jods/i18n` : gardez la langue et les textes dans un store, et appelez `t("hello")` pendant le rendu. Il met aussi en forme les dates, l'argent et les pluriels. Un texte manquant vient de la langue `fallback`, ou affiche sa clé. [Plus](./i18n)
 
-### Comment utiliser jods avec des loaders et des actions ? {#loaders}
+### Comment utiliser jods avec les loaders, les actions et les formulaires de React Router ou Remix ? {#loaders}
 
-`defineStore()` de `jods/react-router` ou `jods/remix` contient les valeurs de départ, le loader et les gestionnaires de formulaires. [React Router](./react-router/index.md), [Remix](./remix/index.md). Sans loaders, `jods/react` suffit.
+`defineStore()` de `jods/react-router` ou `jods/remix` contient les valeurs de départ, le loader et les gestionnaires de formulaires. [React Router](./react-router/index.md), [Remix](./remix/index.md).
+
+Pour les erreurs de formulaire, renvoyez-les depuis le gestionnaire et lisez-les dans la page : [erreurs](./remix/common-patterns#-form-validation), [attente](./remix/common-patterns#-tracking-loadingsubmission-state), [montrer le résultat plus tôt](./remix/common-patterns#-optimistic-ui-updates). Sans loaders, `jods/react` suffit.
 
 ### Comment séparer les données des différents utilisateurs sur le serveur ? {#users-apart}
 
 Un store dans un module sur un serveur est partagé par tous les visiteurs. Utilisez `defineStore()`, qui en crée un nouveau pour chaque requête, et enregistrez dans une base de données. Tout ce que contient un tel store va au navigateur : laissez les secrets dehors. [Plus](./guides/framework-integrations#on-a-server)
-
-### Pourquoi le store est-il vide dans le navigateur après un rendu sur le serveur ? {#empty-after-ssr}
-
-Le navigateur a sa propre copie. Remplissez-la avec `rehydrateClient()`, une fois avant le démarrage de la page, puis après chaque formulaire. [React Router](./react-router/index.md#hydration), [Remix](./remix/index.md#hydration)
-
-### Comment gérer les erreurs de formulaire et les états d'attente avec Remix ? {#remix-forms}
-
-Renvoyez les erreurs depuis le gestionnaire, et lisez-les dans la page. [Erreurs](./remix/common-patterns#-form-validation), [attente](./remix/common-patterns#-tracking-loadingsubmission-state), [montrer le résultat plus tôt](./remix/common-patterns#-optimistic-ui-updates)

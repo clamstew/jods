@@ -57,10 +57,10 @@ describe.each(Object.entries(dirs))(
     it("has short entries, each with its own anchor", () => {
       const ids = pages[lang].map((entry) => entry.id);
       expect(ids.length).toBeGreaterThan(50);
-      expect(ids.length).toBeLessThanOrEqual(85);
+      expect(ids.length).toBeLessThanOrEqual(65);
       expect(new Set(ids).size).toBe(ids.length);
-      // About 200 tokens. Spanish and French need more letters, code counts too.
-      const max = lang === "en" ? 900 : 1100;
+      // About 300 tokens. Spanish and French need more letters, code counts too.
+      const max = lang === "en" ? 1200 : 1450;
       const wrong = pages[lang].filter(
         (e) => !e.question || !e.answer || e.answer.length > max,
       );
@@ -90,7 +90,7 @@ it("the code compiles", () => {
     import { JodsElement } from "jods/element";
     import { html } from "jods/html";
     type Card = { id: number; title: string };
-    declare const cart: any, form: any, page: any, settings: any, todo: any, todos: any, loadUser: any;
+    declare const board: any, cart: any, form: any, page: any, settings: any, todo: any, todos: any, loadUser: any;
   `;
   const file = (i: number) => join(root, `src/faq-block-${i}.ts`);
   const blocks = new Map(
@@ -186,6 +186,24 @@ describe("the answers are true", () => {
     expect(el.querySelector("input")!.value).toBe("Pip");
   });
 
+  it("shows something until the data is there, and stops when the element goes", async () => {
+    const page = jods.store({ user: null as unknown, error: "" });
+    let signal: AbortSignal | undefined;
+    const fetch = async (_: string, init: RequestInit) => {
+      signal = init.signal!;
+      return { json: async () => ({ name: "Pip" }) };
+    };
+    run("load-data", { page, fetch }, "UserPage").define("faq-user-page");
+    const el = document.body.appendChild(
+      document.createElement("faq-user-page"),
+    );
+    expect(el.textContent).toBe("Loading…");
+    await new Promise((done) => setTimeout(done));
+    expect(el.textContent).toBe("Pip");
+    el.remove();
+    expect(signal!.aborted).toBe(true);
+  });
+
   it("a reset brings back new start values", () => {
     const { options, reset } = run("reset", {}, "{ options, reset }");
     for (let i = 0; i < 2; i++) {
@@ -214,7 +232,7 @@ describe("the answers are true", () => {
     const template = new Function(
       "settings",
       "html",
-      block("save-button").replace("html`<form", "return html`<form"),
+      block("forms").replace("html`<form", "return html`<form"),
     );
     const box = document.body.appendChild(document.createElement("div"));
     render(box, template(settings, html));
