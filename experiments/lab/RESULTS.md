@@ -118,3 +118,15 @@ The variants in 2 to 5 pass the lab's check, but not the tests of jods. `api-own
 - An independent agent broke four things in the small core and most of the first items version. The lab's own random checks did not see them, because they never reloaded, never threw in a computed value and never kept a total outside of a list. **A check only finds what it does.**
 - In 4.5: a computed value that was read once and dropped is kept by its store, 8 kB each
 - In 4.5: a new key set to `undefined` arrives as `{}` through `jods/sync`
+
+## 8. Added in the evening
+
+| idea | result | number | branch |
+| --- | --- | --- | --- |
+| rows drawn alone when `.map()` gets a function from outside `render()` | works; a row that throws reports, the development build names a row function that reads something it should not. It does not see a total summed outside of the list | one label 0.01 ms, was 0.68; 34 of 35 ways to write a list right | `claude/moon-rowfn` |
+| undo, sync and saving from one list of stamped parts | right in normal sessions, not when messages arrive out of order (166 of 1,500 sessions differ) or a clock is far ahead. Stopped, plan for 5.0 in its MOON.md | undo and sync 3,751 B | `claude/moon-items` |
+| the edit form: `value=` follows the store, `key` on an element starts a new form | 21 of 22 cases in Chrome, the same as with today's code and the same three rules; the last case fails in both | +343 B | `claude/moon-edit-core` |
+| how short can a component be? | a plain function is shortest at every step, the short form only helps until the component needs a class | tokens in five steps: class 46/65/107/146/159, function 19/37/84/108/108 | `claude/moon-components` |
+| all that held, together, with `onrender()` | script time for many writes at once is now below 4.5 | 7,652 B, 4.5 has 10,110 | `claude/moon-next` |
+
+`moon-next`: `cd experiments/lab/check && node build.mjs && node burst.mjs` for many writes, `node lab.mjs time jods45,jods` in `experiments/lab` for the table.
