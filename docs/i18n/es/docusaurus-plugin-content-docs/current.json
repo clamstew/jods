@@ -151,9 +151,9 @@
     "message": "📊 Benchmarks",
     "description": "The label for the doc item 📊 Benchmarks in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.📦 Migrating to 2.0": {
-    "message": "📦 Migración a 2.0",
-    "description": "The label for the doc item 📦 Migrating to 2.0 in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.⬆️ Upgrading to Version 4": {
+    "message": "⬆️ Actualizar a la versión 4",
+    "description": "The label for the doc item ⬆️ Upgrading to Version 4 in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.🛠️ Maintainer's Guide": {
     "message": "🛠️ Guía del mantenedor",
