@@ -145,12 +145,14 @@ function each<T>(list: T[], fn: (item: T, i: number) => void): void {
 /**
  * Write `next` to `live[key]`. An object or list that holds `computed()` values
  * is updated in place, so those survive; anything else is replaced.
+ * List items match by position only, so an item keeps none of its old plain keys.
  */
 function assign(
   live: any,
   key: string | number,
   next: any,
-  memo: WeakMap<object, boolean> | undefined
+  memo: WeakMap<object, boolean> | undefined,
+  inList?: boolean
 ): void {
   const current = live[key];
   if (
@@ -161,9 +163,16 @@ function assign(
     liveHasComputed(current, memo)
   ) {
     if (Array.isArray(next)) {
-      each(next, (item, i) => assign(current, i, item, memo));
+      each(next, (item, i) => assign(current, i, item, memo, true));
       if (current.length > next.length) current.length = next.length;
-    } else assignKeys(current, next, memo);
+    } else {
+      if (inList) {
+        const raw = getRawValue(current);
+        for (const k in raw)
+          if (!(k in next) && !hasComputedInRaw(raw[k])) delete current[k];
+      }
+      assignKeys(current, next, memo, undefined, inList);
+    }
   } else live[key] = next;
 }
 
@@ -171,7 +180,8 @@ function assignKeys(
   live: any,
   data: Record<string, any>,
   memo: WeakMap<object, boolean> | undefined, // memo: computed flags, or none when nothing is computed
-  skip?: (key: string) => boolean
+  skip?: (key: string) => boolean,
+  inList?: boolean
 ): void {
   each(Object.keys(data), (key) => {
     if (
@@ -179,7 +189,7 @@ function assignKeys(
       !skip?.(key) &&
       !(memo && isComputedKey(live, key))
     )
-      assign(live, key, data[key], memo);
+      assign(live, key, data[key], memo, inList);
   });
 }
 
