@@ -79,7 +79,7 @@ interface HistoryOptions {
 
 `active` vale **`true`** por defecto. Importar `jods/history` activa el registro en desarrollo y en producción. Pasa `{ active: false }` si quieres un rastreador que no haga nada.
 
-`throttleMs` agrupa las mutaciones rápidas. Cuando se omite, es `<= 0` o no es finito, cada cambio se registra de inmediato. Cuando es `> 0`, las mutaciones dentro de la ventana comparten una entrada final que hace diff respecto a la última instantánea registrada. `back()`, `forward()`, `travelTo()` y `clear()` vacían primero una ventana pendiente. `destroy()` descarta cualquier temporizador pendiente para que no pueda escribir más tarde.
+`throttleMs` agrupa las mutaciones rápidas. Cuando se omite, es `<= 0` o no es finito, cada cambio se registra de inmediato. Cuando es `> 0`, las mutaciones dentro de la ventana comparten una entrada final que hace diff respecto a la última instantánea registrada. `back()`, `forward()`, `travelTo()` y `clear()` vacían primero una ventana pendiente. `destroy()` descarta cualquier temporizador pendiente para que no pueda escribir más tarde. Llama a `flush()` para terminar un paso antes, por ejemplo cuando un campo de texto pierde el foco.
 
 #### 📊 Valor de retorno (`IHistory<T>`)
 
@@ -100,6 +100,7 @@ interface IHistory<T> {
   travelTo(index: number): void;
   back(): void; // no-op al inicio del historial
   forward(): void; // no-op al final del historial
+  flush(): void; // termina el paso actual ya
   clear(): void;
   destroy(): void; // cancelar la suscripción y liberar
 }

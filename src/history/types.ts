@@ -54,6 +54,11 @@ export interface IHistory<T extends StoreState> {
   readonly canBack: boolean;
   /** True when `forward()` can move to a later entry. Reactive like `currentIndex`. */
   readonly canForward: boolean;
+  /**
+   * With `throttleMs`: record the open step now, so the next write starts a new
+   * one. Does nothing when no write is waiting.
+   */
+  flush(): void;
   clear(): void;
   destroy(): void;
 }

@@ -231,12 +231,12 @@ export function checkJodsUsage(input: { snippet: string }): {
     });
   }
 
-  if (/from\s+["']jods\/sync["']/.test(code) && /\bthrottleMs\s*:/.test(code)) {
+  if (/from\s+["']jods\/(sync|stream)["']/.test(code) && /\bthrottle\s*:/.test(code)) {
     findings.push({
-      severity: "error",
-      rule: "sync-throttlems",
-      message: "throttleMs is not a jods/sync option.",
-      suggestion: "Use throttle on jods/sync. throttleMs is ignored by sync().",
+      severity: "warning",
+      rule: "sync-throttle",
+      message: "throttle is the old name of this option.",
+      suggestion: "Use throttleMs, as in jods/history. Before jods 4, only throttle works.",
     });
   }
 
@@ -247,7 +247,7 @@ export function checkJodsUsage(input: { snippet: string }): {
         rule: "stream-transport",
         message: "jods/stream is imported. Confirm the event source and destination.",
         suggestion:
-          "Pass a WebSocket, EventSource, BroadcastChannel, ReadableStream, async iterable, or function source. Use into, parseJson, and throttle as needed.",
+          "Pass a WebSocket, EventSource, BroadcastChannel, ReadableStream, async iterable, or function source. Use into, parseJson, and throttleMs as needed.",
       });
     }
   }

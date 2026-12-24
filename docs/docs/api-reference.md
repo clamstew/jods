@@ -209,7 +209,7 @@ Creates a history tracker with time-travel capabilities for a store. Import from
 | `options.throttleMs` | `number`  | Coalesce rapid mutations into one entry per window (`<= 0`, omitted, or non-finite records immediately) |
 | `options.debug`      | `boolean` | Extra history debug logs (default: `false`)              |
 
-When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later.
+When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later. Call `flush()` to end a step early, for example when a text field loses focus.
 
 History records in-place nested property writes and array mutators (`push`, `splice`, `pop`, and similar) as their own entries. Use `batch()` to group several of those mutations into one history step.
 
@@ -222,6 +222,7 @@ History records in-place nested property writes and array mutators (`push`, `spl
 - 📍 `getCurrentIndex()` / `currentIndex`: Current index in the entry list
 - ↩️ `canBack`: True when `back()` can move
 - ↪️ `canForward`: True when `forward()` can move
+- ✅ `flush()`: End the current step now, when `throttleMs` is waiting
 - 🧹 `clear()`: Reset history to the current state
 - 🗑️ `destroy()`: Unsubscribe and release
 

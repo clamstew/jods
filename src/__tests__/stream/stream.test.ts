@@ -303,12 +303,12 @@ describe("stream", () => {
   });
 
   describe("backpressure", () => {
-    it("throttles application: events queue and flush after the window", async () => {
+    it.each(["throttleMs", "throttle"])("%s: events queue and flush after the window", async (name) => {
       const s = store({ items: [] as any[] });
       const src = createTestSource();
       stream(src, s, {
         into: "items",
-        throttle: 50,
+        [name]: 50,
         transform: (e) => e.data,
       });
 
@@ -328,7 +328,7 @@ describe("stream", () => {
       const src = createTestSource();
       stream(src, s, {
         into: "items",
-        throttle: 30,
+        throttleMs: 30,
         transform: (e) => e.data,
       });
 
@@ -479,7 +479,7 @@ describe("stream", () => {
       const src = createTestSource();
       const stop = stream(src, s, {
         into: "items",
-        throttle: 50,
+        throttleMs: 50,
         transform: (e) => e.data,
       });
 

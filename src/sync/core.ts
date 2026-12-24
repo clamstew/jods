@@ -49,6 +49,9 @@ export function sync<T extends StoreState>(
   store: T & Partial<Store<T>>,
   options: SyncOptions<T> = {},
 ): () => void {
+  // In every build: swapped arguments would sync nothing, silently.
+  if (!socket?.addEventListener && !("onmessage" in Object(socket)))
+    throw new TypeError("Arguments are (socket, store)");
   // Basic setup
   const clientId = Math.random().toString(36).substring(2);
   let lastSnapshot = syncSnapshot(store as T);
@@ -60,7 +63,7 @@ export function sync<T extends StoreState>(
   let reconnectTimeout: ReturnType<typeof setTimeout> | undefined;
 
   // Configuration values
-  const throttleMs = options.throttle ?? 100;
+  const throttleMs = options.throttleMs ?? options.throttle ?? 100;
   const maxMessageSize = options.maxMessageSize ?? 1048576; // 1MB default
   const batchUpdates = options.batchUpdates ?? false;
   const batchTimeWindow = options.batchTimeWindow ?? 300;
@@ -94,11 +97,9 @@ export function sync<T extends StoreState>(
   };
 
   // Check if socket is likely open
-  const isSocketOpen = (): boolean => {
-    // WebSocket.OPEN is 1. Without readyState, assume it's open.
-    const state = (socket as any).readyState;
-    return typeof state !== "number" || state === 1;
-  };
+  // WebSocket's CONNECTING, CLOSING and CLOSED. Others report nothing, or text
+  // like RTCDataChannel's "open".
+  const isSocketOpen = () => [1, "open", undefined].includes(socket.readyState);
 
   // Attempt reconnection with exponential backoff
   const attemptReconnect = () => {
@@ -247,13 +248,7 @@ export function sync<T extends StoreState>(
       // Suppress echo sends while the remote patch mutates the store.
       applying = true;
       try {
-        // Check if the store has a patchState method which knows how to handle our change format
-        if (typeof (store as any).patchState === "function") {
-          (store as any).patchState(finalChanges);
-        } else {
-          // Otherwise use the standard patch function
-          patch(store, finalChanges);
-        }
+        patch(store, finalChanges);
 
         lastSnapshot = base || syncSnapshot(store as T);
       } finally {
@@ -335,13 +330,10 @@ export function sync<T extends StoreState>(
     return true;
   };
 
-  // Helper to consistently check whether we should send changes
-  const shouldSendChanges = () => isActive && !options.receiveOnly;
-
   // Throttled send of patch
   const sendDiff = (flush?: boolean) => {
     if (applying) return;
-    if (!shouldSendChanges()) {
+    if (!isActive || options.receiveOnly) {
       debug.log("sync", "Not sending diff: inactive or receiveOnly mode");
       return;
     }
@@ -456,14 +448,11 @@ export function sync<T extends StoreState>(
     // Set up socket listeners
     if (socket.addEventListener) {
       eachHandler((type) => socket.addEventListener!(type, handlers[type]));
-    } else if ("onmessage" in socket) {
+    } else {
       eachHandler((type) => {
         if ("on" + type in socket)
           (socket as any)["on" + type] = handlers[type];
       });
-    } else {
-      debug.error("sync", "Socket must have addEventListener or onmessage");
-      return () => {};
     }
 
     // Listen for store changes only if not in receiveOnly mode

@@ -127,11 +127,14 @@ export interface StreamOptions<T extends StoreState> {
    * arrive within the window are queued and applied together on the next
    * flush (wrapped in `batch()` from `jods/batch`). `0` (default) applies immediately.
    */
+  throttleMs?: number;
+
+  /** @deprecated Use `throttleMs`, as in `jods/history` and `jods/sync`. */
   throttle?: number;
 
   /**
    * Coalesce queued applies into a single store notification when they
-   * are flushed (wrapped in `batch()` from `jods/batch`). With no `throttle`, events
+   * are flushed (wrapped in `batch()` from `jods/batch`). With no `throttleMs`, events
    * are coalesced within a microtask.
    * @default false
    */

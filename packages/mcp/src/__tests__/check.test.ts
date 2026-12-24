@@ -108,18 +108,11 @@ describe("check_jods_usage", () => {
     expect(findings).toContain("mixed-h-and-html");
   });
 
-  it("flags throttleMs on jods/sync", () => {
-    const findings = rules(`
-      import { sync } from "jods/sync";
-      sync(socket, state, { throttleMs: 100 });
-    `);
-    expect(findings).toContain("sync-throttlems");
-    const result = checkJodsUsage({
-      snippet: `import { sync } from "jods/sync"; sync(socket, state, { throttleMs: 100 });`,
-    });
-    const finding = result.findings.find((item) => item.rule === "sync-throttlems");
-    expect(finding?.message).toMatch(/throttleMs is not a jods\/sync option/);
-    expect(finding?.suggestion).toMatch(/Use throttle/);
+  it("prefers throttleMs on jods/sync", () => {
+    const code = (option: string) =>
+      `import { sync } from "jods/sync"; sync(socket, state, { ${option}: 100 });`;
+    expect(rules(code("throttle"))).toContain("sync-throttle");
+    expect(rules(code("throttleMs"))).not.toContain("sync-throttle");
   });
 
   it("emits transport and adapter reminders", () => {
@@ -132,7 +125,7 @@ describe("check_jods_usage", () => {
 
   it("returns structured findings", () => {
     const result = checkJodsUsage({
-      snippet: `import { sync } from "jods/sync"; sync(socket, s, { throttleMs: 1 });`,
+      snippet: `state.subscribe((snap) => { snap.count = 1; });`,
     });
     expect(result.ok).toBe(false);
     expect(result.findings[0]).toEqual(
