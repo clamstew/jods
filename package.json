@@ -113,6 +113,16 @@
       }
     },
     "./persist/local": {
+      "development": {
+        "import": {
+          "types": "./dist/persist/local.d.ts",
+          "default": "./dist/persist-local.dev.js"
+        },
+        "require": {
+          "types": "./dist/persist/local.d.cts",
+          "default": "./dist/persist-local.dev.cjs"
+        }
+      },
       "import": {
         "types": "./dist/persist/local.d.ts",
         "default": "./dist/persist-local.js"
@@ -143,6 +153,16 @@
       }
     },
     "./sync": {
+      "development": {
+        "import": {
+          "types": "./dist/sync/index.d.ts",
+          "default": "./dist/sync.dev.js"
+        },
+        "require": {
+          "types": "./dist/sync/index.d.cts",
+          "default": "./dist/sync.dev.cjs"
+        }
+      },
       "import": {
         "types": "./dist/sync/index.d.ts",
         "default": "./dist/sync.js"
@@ -194,6 +214,16 @@
       }
     },
     "./html": {
+      "development": {
+        "import": {
+          "types": "./dist/html/index.d.ts",
+          "default": "./dist/html.dev.js"
+        },
+        "require": {
+          "types": "./dist/html/index.d.cts",
+          "default": "./dist/html.dev.cjs"
+        }
+      },
       "import": {
         "types": "./dist/html/index.d.ts",
         "default": "./dist/html.js"

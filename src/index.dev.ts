@@ -22,20 +22,13 @@ import {
   setCurrentSubscriber,
 } from "./core/store/subscriber-bag";
 import { STORE_CTX, STORE_GEN } from "./core/store/store-meta";
+import { hint, wasSaid } from "./dev/hint";
 
 export { diff, isComputed } from "./index";
 export type * from "./index";
 
 /** Long enough for an element that paints in the next animation frame. */
 const WAIT = 100;
-
-const said = new Set<string>();
-/** Say it once, not once per render or per element of the same kind. */
-function hint(text: string): void {
-  if (said.has(text)) return;
-  said.add(text);
-  console.warn("[jods] " + text);
-}
 
 function later(fn: () => void): void {
   const timer: any = setTimeout(fn, WAIT);
@@ -180,7 +173,7 @@ function watchPaint(
   text: string
 ): void {
   const armed: Set<object> = (paint.armed ||= new Set());
-  if (said.has(text) || armed.has(subject)) return;
+  if (wasSaid(text) || armed.has(subject)) return;
   armed.add(subject);
   const changed = () => {
     if (!armed.delete(subject)) return;
