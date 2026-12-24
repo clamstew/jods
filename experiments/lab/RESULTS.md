@@ -96,3 +96,7 @@ Milliseconds are CPU time of the script on the page. Compare only numbers from t
 - Memory counted only JavaScript, so the difference to Preact looked larger than it is
 - Preact with signals was missing. It is several times faster when one row changes, and the slowest at drawing
 - Rows that draw alone (`claude/moon-five-rows`) show old values when `.map()` changes a variable outside: group headers, numbers, totals after the list
+
+## Items instead of places (`claude/moon-items`)
+
+What it does, what it cannot, and what never to claim: `MOON.md`. gzip bytes on top of store, element and html: `history` 3,558, `sync` 3,338, both 3,708, both with `persist` 3,946.

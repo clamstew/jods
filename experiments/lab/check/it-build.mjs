@@ -1,0 +1,3 @@
+import {createRequire} from "node:module";import {dirname,join} from "node:path";import {fileURLToPath} from "node:url";const {build}=createRequire("/tmp/jods-bench/package.json")("esbuild"),here=dirname(fileURLToPath(import.meta.url)),src=join(here,"../../../src");
+const D={"process.env.NODE_ENV":'"production"',"process.env.DEBUG":"undefined","process.env.GITHUB_ACTIONS":"undefined"};
+await build({stdin:{contents:`export {store} from "./core/store/index.ts";export {batch} from "./batch/index.ts";export {json} from "./json/index.ts";export {computed} from "./computed/index.ts";export {history,sync,save,load,persist} from "./items/index.ts"`,resolveDir:src},bundle:true,format:"esm",outfile:join(here,"it-lib.mjs"),define:D});
