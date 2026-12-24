@@ -55,6 +55,19 @@ describe.each([
     });
     expect(json(s).todos).toEqual([{ text: "Hi", size: 2 }]);
   });
+
+  it("and keeps methods of the items", async () => {
+    const make = () =>
+      store({
+        // Full persist updates items in place only when they hold a computed()
+        todos: [{ id: 1, old: true, two: computed(() => 2), go: () => "went" }] as any[],
+      });
+    const s = await reload(make, (s) => {
+      delete s.todos[0].old;
+    });
+    expect(s.todos[0].go()).toBe("went");
+    expect("old" in s.todos[0]).toBe(false);
+  });
 });
 
 it("jods/persist/local still fills new default keys of an object", () => {

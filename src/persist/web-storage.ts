@@ -22,7 +22,8 @@ export function bad(k: string): boolean {
 // shape: 1 for an object, 2 for a list, falsy for null and primitives
 const shape = (d: any) => d && typeof d == "object" && (Array.isArray(d) ? 2 : 1);
 
-// t: live target, d: stored data, exact: drop t's plain keys that d does not have.
+// t: live target, d: stored data, exact: drop t's keys that d does not have,
+// but not functions, which are never saved: methods and computed().
 // List items match by position only, so an old item must not lend its keys to a new one.
 export function merge(
   t: any,
@@ -32,7 +33,7 @@ export function merge(
 ): void {
   const raw = t.__raw || t; // raw: nested proxy target; jods.cv marks a computed
   for (const k in exact && raw)
-    if (!(k in d) && !raw[k]?.[Symbol.for("jods.cv")]) delete t[k];
+    if (!(k in d) && typeof raw[k] != "function") delete t[k];
   for (const k in d) {
     try {
       if (bad(k) || drop?.(k) || raw[k]?.[Symbol.for("jods.cv")]) continue;

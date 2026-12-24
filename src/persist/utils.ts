@@ -169,7 +169,12 @@ function assign(
       if (inList) {
         const raw = getRawValue(current);
         for (const k in raw)
-          if (!(k in next) && !hasComputedInRaw(raw[k])) delete current[k];
+          if (
+            !(k in next) &&
+            typeof raw[k] !== "function" && // a method is never saved
+            !hasComputedInRaw(raw[k])
+          )
+            delete current[k];
       }
       assignKeys(current, next, memo, undefined, inList);
     }
