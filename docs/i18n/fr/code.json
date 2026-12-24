@@ -956,7 +956,7 @@
     "description": "Step 2 of moving an app to jods"
   },
   "homepage.frameworks.element.text": {
-    "message": "Un custom element est une balise normale dans votre framework. Arrêtez-vous quand vous voulez.",
+    "message": "Un custom element est une balise normale dans votre framework. S’il importe le même store, l’ancien et le nouveau restent d’accord.",
     "description": "Step 2, text"
   },
   "homepage.frameworks.element.here": {

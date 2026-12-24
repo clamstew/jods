@@ -13,8 +13,12 @@ export function canShowScene(): boolean {
   const context = document.createElement("canvas").getContext("webgl2");
   if (!context) return false;
   // By name: some browsers allow software with `failIfMajorPerformanceCaveat`, and others refuse a real card.
-  const details = context.getExtension("WEBGL_debug_renderer_info");
-  const card = String(context.getParameter(details ? details.UNMASKED_RENDERER_WEBGL : context.RENDERER));
+  let card = String(context.getParameter(context.RENDERER));
+  // Chrome and Safari say only this. Firefox gives the name, and warns about the extension.
+  if (card === "WebKit WebGL") {
+    const details = context.getExtension("WEBGL_debug_renderer_info");
+    if (details) card = String(context.getParameter(details.UNMASKED_RENDERER_WEBGL));
+  }
   context.getExtension("WEBGL_lose_context")?.loseContext();
   return !SOFTWARE.test(card);
 }

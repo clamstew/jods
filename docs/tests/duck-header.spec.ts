@@ -179,3 +179,46 @@ test("3D: a tap feeds Pip, a drag does not, and a lost graphics card brings the 
   await expect(stage(page)).toHaveAttribute("data-scene", "flat");
   await expect(canvas).toHaveCount(0);
 });
+
+test("Play wins over reduced motion: the 3D comes", async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openHome(page, true);
+  await expect(pause(page)).toHaveAccessibleName("Play animations");
+  await pause(page).evaluate((element: HTMLElement) => element.click());
+  await expect(stage(page)).toHaveAttribute("data-scene", "3d", { timeout: 20000 });
+});
+
+test("the page works when the browser refuses to save anything", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("refused", "SecurityError");
+      },
+    });
+  });
+  await openHome(page);
+  await expect(page.getByText("This page crashed")).toHaveCount(0);
+  await pause(page).evaluate((element: HTMLElement) => element.click());
+  await expect(pause(page)).toHaveAccessibleName("Play animations");
+  await button(page, "Hood off").click();
+  await expect(line(page)).toContainText("duck.hood = false;");
+});
+
+test("values from the last visit are not an update", async ({ page }) => {
+  await page.addInitScript(() => {
+    const now = new Date().toISOString();
+    localStorage.setItem("jodsUserStore", JSON.stringify({ firstName: "Ada", lastName: "Hazel", mood: "sneaky" }));
+    localStorage.setItem("jodsLastUpdateTimestamp", now);
+    localStorage.setItem("jodsLastEditTime", now);
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      if (document.body?.innerText.includes("store updated!")) seen.push("updated!");
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  await openHome(page);
+  await expect(page.locator('input[value="Ada"]').first()).toBeAttached();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+});

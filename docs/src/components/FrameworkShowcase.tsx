@@ -110,7 +110,7 @@ export default function FrameworkShowcase(): React.ReactElement {
             </h3>
             <p>
               <Translate id="homepage.frameworks.element.text" description="Step 2, text">
-                A custom element is a normal tag in your framework. Stop whenever you like.
+                A custom element is a normal tag in your framework. Let it import the same store, and old and new stay in step.
               </Translate>
             </p>
             <CodeCard file="sidebar.jsx" language="jsx" code={oneByOne} />

@@ -956,7 +956,7 @@
     "description": "Step 2 of moving an app to jods"
   },
   "homepage.frameworks.element.text": {
-    "message": "Un custom element es una etiqueta normal en tu framework. Detente cuando quieras.",
+    "message": "Un custom element es una etiqueta normal en tu framework. Si importa el mismo store, lo viejo y lo nuevo van a la par.",
     "description": "Step 2, text"
   },
   "homepage.frameworks.element.here": {

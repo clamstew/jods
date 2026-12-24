@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useAnimationState } from "../AnimationPauseControl";
 import { createDemo, show, type Request } from "./demo";
 import DuckDesk from "./DuckDesk";
 import DuckStage from "./DuckStage";
-import { useStillPicture } from "./useStillPicture";
 import styles from "./DuckDemo.module.css";
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
 
 export default function DuckDemo({ announce }: Props): React.ReactElement {
   const [demo] = useState(createDemo);
-  const still = useStillPicture();
+  const { isPaused: still } = useAnimationState();
   /** The visitor asked for something. Until then, a screen reader hears nothing. */
   const asked = useRef(false);
   const [begun, setBegun] = useState(false);

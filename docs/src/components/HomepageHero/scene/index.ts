@@ -86,7 +86,7 @@ export function startScene(host: HTMLElement, demo: Demo, { ask, lost, shown, tu
     pointer.stop();
     scene.traverse(release);
     renderer.dispose();
-    renderer.forceContextLoss();
+    if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
     renderer.domElement.remove();
   };
 }

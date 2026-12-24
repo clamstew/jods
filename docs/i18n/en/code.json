@@ -814,7 +814,7 @@
     "description": "Step 2 of moving an app to jods"
   },
   "homepage.frameworks.element.text": {
-    "message": "A custom element is a normal tag in your framework. Stop whenever you like.",
+    "message": "A custom element is a normal tag in your framework. Let it import the same store, and old and new stay in step.",
     "description": "Step 2, text"
   },
   "homepage.frameworks.element.here": {

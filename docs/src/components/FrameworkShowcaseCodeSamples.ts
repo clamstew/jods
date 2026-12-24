@@ -1,7 +1,11 @@
-const hook = (entry: string) => `import { store } from "jods";
-import { useJods } from "${entry}";
+const hook = (entry: string) => `// counter-store.js
+import { store } from "jods";
 
-const counter = store({ count: 0 });
+export const counter = store({ count: 0 });
+
+// counter.jsx
+import { useJods } from "${entry}";
+import { counter } from "./counter-store.js";
 
 export function Counter() {
   const { count } = useJods(counter);
@@ -42,19 +46,17 @@ export default function CounterPage() {
 }`;
 
 export const samples = {
-  react: { file: "counter.jsx", code: hook("jods/react") },
-  preact: { file: "counter.jsx", code: hook("jods/preact") },
+  react: { file: "counter-store.js, counter.jsx", code: hook("jods/react") },
+  preact: { file: "counter-store.js, counter.jsx", code: hook("jods/preact") },
   remix: { file: "app/routes/counter.jsx", code: route("jods/remix") },
   reactRouter: { file: "app/routes/counter.jsx", code: route("jods/react-router") },
 };
 
 export const oneByOne = `import "./my-counter.js";
-import { Counter } from "./counter.jsx";
 
 export function Sidebar() {
   return (
     <aside>
-      <Counter />
       <my-counter></my-counter>
     </aside>
   );

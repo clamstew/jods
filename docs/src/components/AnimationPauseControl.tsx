@@ -1,4 +1,5 @@
 import React, { useEffect, useState, createContext, useContext } from "react";
+import { safeStorage } from "./safeStorage";
 
 // Create a context for animation state
 export const AnimationContext = createContext({
@@ -12,17 +13,21 @@ export const useAnimationState = () => useContext(AnimationContext);
 const KEY = "jods-animations-paused";
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
+/** The choice on this page, also when the browser saves nothing. */
+let chosen: string | undefined;
+
 /** What the visitor chose with the button. Older versions also saved "false" when nobody had chosen. */
 function savedChoice(): "paused" | "playing" | undefined {
-  const saved = localStorage.getItem(KEY);
+  const saved = chosen ?? safeStorage.getItem(KEY);
   if (saved === "true") return "paused";
   if (saved === "playing") return "playing";
   return undefined;
 }
 
-/** True when the visitor's system or the pause button says that nothing should move. */
+/** Should nothing move? The pause button decides. Until it is used, the visitor's system does. */
 export function wantsStill(): boolean {
-  return window.matchMedia(REDUCED).matches || savedChoice() === "paused";
+  const choice = savedChoice();
+  return choice ? choice === "paused" : window.matchMedia(REDUCED).matches;
 }
 
 export function AnimationProvider({ children }) {
@@ -30,7 +35,8 @@ export function AnimationProvider({ children }) {
 
   const toggleAnimation = () => {
     // Saved before the page renders again, so wantsStill() is right from then on.
-    localStorage.setItem(KEY, isPaused ? "playing" : "true");
+    chosen = isPaused ? "playing" : "true";
+    safeStorage.setItem(KEY, chosen);
     setIsPaused(!isPaused);
   };
 
@@ -38,13 +44,9 @@ export function AnimationProvider({ children }) {
     document.documentElement.classList.toggle("animations-paused", isPaused);
   }, [isPaused]);
 
-  // The saved choice first, then the setting of the system
   useEffect(() => {
     const query = window.matchMedia(REDUCED);
-    const update = () => {
-      const choice = savedChoice();
-      if (choice === "paused" || (query.matches && !choice)) setIsPaused(true);
-    };
+    const update = () => setIsPaused(wantsStill());
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);

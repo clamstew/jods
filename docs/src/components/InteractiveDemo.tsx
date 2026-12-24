@@ -7,6 +7,7 @@ import { Tooltip } from "./design-system/Tooltip";
 
 // Import only jods core
 import { store, json, computed, onUpdate } from "jods";
+import { safeStorage } from "./safeStorage";
 
 // Initialize a store outside the component to persist between renders
 const userStore = store({
@@ -22,13 +23,13 @@ const storeUtils = {
   // Save store data to localStorage
   saveStore: (storeData) => {
     if (typeof window === "undefined") return;
-    localStorage.setItem("jodsUserStore", JSON.stringify(storeData));
+    safeStorage.setItem("jodsUserStore", JSON.stringify(storeData));
   },
 
   // Load store data from localStorage
   loadStore: () => {
     if (typeof window === "undefined") return null;
-    const savedData = localStorage.getItem("jodsUserStore");
+    const savedData = safeStorage.getItem("jodsUserStore");
     return savedData ? JSON.parse(savedData) : null;
   },
 
@@ -48,26 +49,19 @@ const storeUtils = {
 // Create a custom hook that uses useState and useEffect instead of useSyncExternalStore
 function useJodsState(jodsStore) {
   const [state, setState] = useState(() => ({ ...json(jodsStore) }));
-  const [hasUpdated, setHasUpdated] = useState(false);
   const [updatedField, setUpdatedField] = useState(null);
 
   useEffect(() => {
-    // onUpdate calls back once right away. That is not a change.
-    let first = true;
     const unsubscribe = onUpdate(jodsStore, () => {
-      if (first) {
-        first = false;
-        return;
-      }
       setState({ ...json(jodsStore) });
-      setHasUpdated(true);
-      // Reset the update indicator after a short delay
-      setTimeout(() => setHasUpdated(false), 1000);
     });
 
     // Unsubscribe on unmount
     return unsubscribe;
   }, [jodsStore]);
+
+  // Set by an edit. Values that come back from the last visit are not an update.
+  const hasUpdated = updatedField !== null;
 
   return { state, hasUpdated, updatedField, setUpdatedField };
 }
@@ -242,7 +236,7 @@ export default function InteractiveDemo(): React.ReactElement {
     }
 
     const updateExpiryInfo = () => {
-      const lastUpdateTimestamp = localStorage.getItem(
+      const lastUpdateTimestamp = safeStorage.getItem(
         "jodsLastUpdateTimestamp"
       );
       if (lastUpdateTimestamp) {
@@ -262,7 +256,7 @@ export default function InteractiveDemo(): React.ReactElement {
   // Load persistence settings from localStorage
   useEffect(() => {
     // Check persistence toggle state
-    const storedPersistenceState = localStorage.getItem("jods_persist");
+    const storedPersistenceState = safeStorage.getItem("jods_persist");
     if (storedPersistenceState) {
       setIsPersistenceEnabled(storedPersistenceState === "true");
     }
@@ -270,15 +264,15 @@ export default function InteractiveDemo(): React.ReactElement {
     // Only load saved data if persistence is enabled
     if (isPersistenceEnabled) {
       // Check for expiry timestamp
-      const lastUpdateTimestamp = localStorage.getItem(
+      const lastUpdateTimestamp = safeStorage.getItem(
         "jodsLastUpdateTimestamp"
       );
 
       // If data has expired, clear all saved data
       if (isDataExpired(lastUpdateTimestamp)) {
-        localStorage.removeItem("jodsLastEditTime");
-        localStorage.removeItem("jodsLastUpdateTimestamp");
-        localStorage.removeItem("jodsUserStore");
+        safeStorage.removeItem("jodsLastEditTime");
+        safeStorage.removeItem("jodsLastUpdateTimestamp");
+        safeStorage.removeItem("jodsUserStore");
         // Reset store to defaults
         userStore.firstName = "Pip";
         userStore.lastName = "Hazel";
@@ -291,13 +285,10 @@ export default function InteractiveDemo(): React.ReactElement {
           storeUtils.rehydrateStore(savedStoreData);
 
           // Try to get last edit time from localStorage
-          const storedLastEditTime = localStorage.getItem("jodsLastEditTime");
+          const storedLastEditTime = safeStorage.getItem("jodsLastEditTime");
           if (storedLastEditTime) {
             setLastEditTime(new Date(storedLastEditTime));
           }
-
-          // Record that this session is active
-          sessionStorage.setItem("jods_session_active", "true");
         }
       }
     }
@@ -307,17 +298,17 @@ export default function InteractiveDemo(): React.ReactElement {
   const handlePersistenceToggle = () => {
     const newState = !isPersistenceEnabled;
     setIsPersistenceEnabled(newState);
-    localStorage.setItem("jods_persist", newState.toString());
+    safeStorage.setItem("jods_persist", newState.toString());
 
     // If turning off persistence, clear the stored values
     if (!newState) {
-      localStorage.removeItem("jodsLastEditTime");
-      localStorage.removeItem("jodsLastUpdateTimestamp");
-      localStorage.removeItem("jodsUserStore");
+      safeStorage.removeItem("jodsLastEditTime");
+      safeStorage.removeItem("jodsLastUpdateTimestamp");
+      safeStorage.removeItem("jodsUserStore");
     } else {
       // If turning persistence on, check if there's existing data
       const savedStoreData = storeUtils.loadStore();
-      const lastUpdateTimestamp = localStorage.getItem(
+      const lastUpdateTimestamp = safeStorage.getItem(
         "jodsLastUpdateTimestamp"
       );
 
@@ -330,8 +321,8 @@ export default function InteractiveDemo(): React.ReactElement {
 
         // Save these defaults to localStorage
         const newEditTime = new Date();
-        localStorage.setItem("jodsLastEditTime", newEditTime.toISOString());
-        localStorage.setItem(
+        safeStorage.setItem("jodsLastEditTime", newEditTime.toISOString());
+        safeStorage.setItem(
           "jodsLastUpdateTimestamp",
           newEditTime.toISOString()
         );
@@ -350,10 +341,10 @@ export default function InteractiveDemo(): React.ReactElement {
     // Only store in localStorage if persistence is enabled
     if (isPersistenceEnabled) {
       // Store the edit time
-      localStorage.setItem("jodsLastEditTime", newEditTime.toISOString());
+      safeStorage.setItem("jodsLastEditTime", newEditTime.toISOString());
 
       // Update timestamp for expiry checking
-      localStorage.setItem(
+      safeStorage.setItem(
         "jodsLastUpdateTimestamp",
         newEditTime.toISOString()
       );
