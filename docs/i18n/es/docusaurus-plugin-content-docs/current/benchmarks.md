@@ -7,7 +7,7 @@ sidebar_position: 3
 ¿Qué tan rápido es jods junto a Preact, Lit, Valtio y Zustand?
 
 - **En la página,** jods dibuja y añade 1.000 filas tan rápido como Preact y Lit. Los cambios pequeños tardan hasta 3 ms más que en la versión más rápida de Preact.
-- **En el store,** jods es de 3 a 5 veces tan rápido como Valtio al copiar, con valores calculados y con muchos suscriptores. Valtio es hasta el doble de rápido en los cambios simples.
+- **En el store,** jods es entre 3 y 5 veces más rápido que Valtio al copiar, con valores calculados y con muchos suscriptores. Valtio es hasta el doble de rápido en los cambios simples.
 - **Zustand y Preact signals** son aún más rápidos en los cambios simples. Hacen menos: no siguen lo que cambias dentro de un objeto.
 - **En tamaño,** jods es el más grande de todos ellos. La tabla de abajo necesita 10 kB de código con jods, y de 6 a 9 kB con Preact o Lit.
 
@@ -31,7 +31,7 @@ La misma tabla con 1.000 filas, en Chrome. Milisegundos desde el cambio hasta qu
 
 "A mano" no usa ninguna librería, solo lo que tiene el navegador.
 
-**Dónde jods es más lento:** cuando cambia una fila, jods vuelve a ejecutar el código de todas las filas y escribe solo lo que cambió. Preact sin más hace lo mismo. Con `memo` o signals, Preact ejecuta solo la fila que cambió.
+**Dónde jods es más lento:** cuando cambia una fila, jods vuelve a ejecutar el código de todas las filas y escribe solo lo que cambió. Preact sin más hace lo mismo. Con `memo` o signals, Preact ejecuta solo la fila que cambió, o incluso menos. Lit también recorre todas las filas, pero lo hace más rápido.
 
 **Un elemento por fila** hace eso en jods. Cambiar una fila es más rápido, pero dibujar todas las filas es más lento.
 
@@ -41,10 +41,10 @@ Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 
 |  | jods | Valtio | Zustand | Preact signals |
 | --- | ---: | ---: | ---: | ---: |
-| Crear un store | 300.000 | 3.500 | 440.000 | **470.000** |
-| Crear un store y leer todo lo que contiene | 9.800 | 3.100 | 200.000 | **210.000** |
+| Crear un store | 300.000 | 3.500 | **440.000** | **470.000** |
+| Crear un store y leer todo lo que contiene | 9.800 | 3.100 | **200.000** | **210.000** |
 | Cambiar un valor | 2,2 M | 4,3 M | 9,9 M | **15 M** |
-| Cambiar un valor a cuatro niveles | 1,4 M | 2,2 M | 7,9 M | **8,0 M** |
+| Cambiar un valor a cuatro niveles | 1,4 M | 2,2 M | **7,9 M** | **8,0 M** |
 | Cambiar un valor 1.000 veces en un batch | 6.900 | 4.400 | 9.400 | **33.000** |
 | Cambiar un valor y copiar el store | **1,6 M** | 300.000 | – | – |
 | Cambiar un valor y leer uno calculado | 2,4 M | 720.000 | – | **30 M** |
@@ -62,8 +62,10 @@ Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 | | 3.4 | 4.0 | 4.4 |
 | --- | ---: | ---: | ---: |
 | Dibujar 1.000 filas (ms) | 54 | 38 | 34 |
+| Añadir 1.000 más (ms) | 73 | 59 | 48 |
 | Cambiar el texto de una fila (ms) | 5,5 | 4,7 | 4,2 |
 | Intercambiar las filas 2 y 999 (ms) | 6,3 | 36 | 6,1 |
+| Invertir el orden (ms) | 25 | 34 | 35 |
 | Quitar una fila (ms) | 21 | 5,9 | 5,5 |
 | Crear un store y leer todo lo que contiene (por segundo) | 16.000 | 9.500 | 9.800 |
 | Cambiar un valor (por segundo) | 1,9 M | 2,6 M | 2,2 M |
@@ -71,7 +73,7 @@ Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 | Cambiar un valor y copiar el store (por segundo) | 1,7 M | 1,6 M | 1,6 M |
 | Cambiar un valor y leer uno calculado (por segundo) | 2,8 M | 2,4 M | 2,4 M |
 
-Desde la 3.4, jods dibuja 1.000 filas más rápido, quita una fila en una cuarta parte del tiempo y cambia valores profundos casi el doble de rápido. Intercambiar filas era lento en la 4.0, y la 4.3.1 lo arregló. Leer por primera vez un store nuevo entero es más lento que antes. Las demás diferencias son demasiado pequeñas para contar.
+Desde la 3.4, jods dibuja 1.000 filas más rápido, quita una fila en una cuarta parte del tiempo y cambia valores profundos casi el doble de rápido. Intercambiar filas era lento en la 4.0, y la 4.3.1 lo arregló. Invertir todo el orden es más lento que antes, y también leer por primera vez un store nuevo entero. Las demás diferencias son demasiado pequeñas para contar.
 
 ## Tamaño {#size}
 

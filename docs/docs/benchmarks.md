@@ -31,7 +31,7 @@ The same table with 1,000 rows, in Chrome. Milliseconds from the change until th
 
 "By hand" uses no library, only what the browser has.
 
-**Where jods is slower:** when one row changes, jods runs the code of all rows again, and writes only what changed. Plain Preact does the same. With `memo` or signals, Preact runs only the row that changed.
+**Where jods is slower:** when one row changes, jods runs the code of all rows again, and writes only what changed. Plain Preact does the same. With `memo` or signals, Preact runs only the row that changed, or even less. Lit goes through all rows too, but is quicker at it.
 
 **One element per row** does that in jods. It makes changing a row faster, but drawing all rows slower.
 
@@ -41,10 +41,10 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 
 |  | jods | Valtio | Zustand | Preact signals |
 | --- | ---: | ---: | ---: | ---: |
-| Create a store | 300,000 | 3,500 | 440,000 | **470,000** |
-| Create a store and read everything in it | 9,800 | 3,100 | 200,000 | **210,000** |
+| Create a store | 300,000 | 3,500 | **440,000** | **470,000** |
+| Create a store and read everything in it | 9,800 | 3,100 | **200,000** | **210,000** |
 | Change a value | 2.2 million | 4.3 million | 9.9 million | **15 million** |
-| Change a value four levels deep | 1.4 million | 2.2 million | 7.9 million | **8.0 million** |
+| Change a value four levels deep | 1.4 million | 2.2 million | **7.9 million** | **8.0 million** |
 | Change a value 1,000 times in a batch | 6,900 | 4,400 | 9,400 | **33,000** |
 | Change a value and copy the store | **1.6 million** | 300,000 | – | – |
 | Change a value and read a computed one | 2.4 million | 720,000 | – | **30 million** |
@@ -62,8 +62,10 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 | | 3.4 | 4.0 | 4.4 |
 | --- | ---: | ---: | ---: |
 | Draw 1,000 rows (ms) | 54 | 38 | 34 |
+| Add 1,000 more (ms) | 73 | 59 | 48 |
 | Change the text in one row (ms) | 5.5 | 4.7 | 4.2 |
 | Swap rows 2 and 999 (ms) | 6.3 | 36 | 6.1 |
+| Turn the order around (ms) | 25 | 34 | 35 |
 | Remove a row (ms) | 21 | 5.9 | 5.5 |
 | Create a store and read everything in it (per second) | 16,000 | 9,500 | 9,800 |
 | Change a value (per second) | 1.9 million | 2.6 million | 2.2 million |
@@ -71,7 +73,7 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 | Change a value and copy the store (per second) | 1.7 million | 1.6 million | 1.6 million |
 | Change a value and read a computed one (per second) | 2.8 million | 2.4 million | 2.4 million |
 
-Since 3.4, jods draws 1,000 rows faster, removes a row in a quarter of the time, and changes deep values almost twice as fast. Swapping was slow in 4.0, and 4.3.1 fixed that. Reading a whole new store for the first time became slower. The other differences are too small to count.
+Since 3.4, jods draws 1,000 rows faster, removes a row in a quarter of the time, and changes deep values almost twice as fast. Swapping was slow in 4.0, and 4.3.1 fixed that. Turning the whole order around became slower, and so did reading a whole new store for the first time. The other differences are too small to count.
 
 ## Size {#size}
 

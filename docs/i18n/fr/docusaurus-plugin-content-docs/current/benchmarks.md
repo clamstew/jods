@@ -7,7 +7,7 @@ sidebar_position: 3
 Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 
 - **Sur la page,** jods dessine et ajoute 1 000 lignes aussi vite que Preact et Lit. Les petits changements prennent jusqu'à 3 ms de plus qu'avec la version la plus rapide de Preact.
-- **Dans le store,** jods est 3 à 5 fois aussi rapide que Valtio pour copier, pour les valeurs calculées et avec beaucoup d'abonnés. Valtio est jusqu'à deux fois plus rapide pour les changements simples.
+- **Dans le store,** jods est 3 à 5 fois plus rapide que Valtio pour copier, pour les valeurs calculées et avec beaucoup d'abonnés. Valtio est jusqu'à deux fois plus rapide pour les changements simples.
 - **Zustand et Preact signals** sont encore plus rapides pour les changements simples. Ils en font moins : ils ne suivent pas ce que vous changez dans un objet.
 - **En taille,** jods est le plus gros de tous. Le tableau ci-dessous demande 10 ko de code avec jods, et 6 à 9 ko avec Preact ou Lit.
 
@@ -31,7 +31,7 @@ Le même tableau de 1 000 lignes, dans Chrome. Millisecondes entre le changement
 
 « À la main » n'utilise aucune bibliothèque, seulement ce que le navigateur propose.
 
-**Là où jods est plus lent :** quand une ligne change, jods exécute à nouveau le code de toutes les lignes et n'écrit que ce qui a changé. Preact tout simple fait de même. Avec `memo` ou les signals, Preact n'exécute que la ligne qui a changé.
+**Là où jods est plus lent :** quand une ligne change, jods exécute à nouveau le code de toutes les lignes et n'écrit que ce qui a changé. Preact tout simple fait de même. Avec `memo` ou les signals, Preact n'exécute que la ligne qui a changé, ou même moins. Lit parcourt aussi toutes les lignes, mais plus vite.
 
 **Un élément par ligne** fait cela dans jods. Changer une ligne est plus rapide, mais dessiner toutes les lignes est plus lent.
 
@@ -41,10 +41,10 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 
 |  | jods | Valtio | Zustand | Preact signals |
 | --- | ---: | ---: | ---: | ---: |
-| Créer un store | 300 000 | 3 500 | 440 000 | **470 000** |
-| Créer un store et lire tout son contenu | 9 800 | 3 100 | 200 000 | **210 000** |
+| Créer un store | 300 000 | 3 500 | **440 000** | **470 000** |
+| Créer un store et lire tout son contenu | 9 800 | 3 100 | **200 000** | **210 000** |
 | Changer une valeur | 2,2 M | 4,3 M | 9,9 M | **15 M** |
-| Changer une valeur à quatre niveaux | 1,4 M | 2,2 M | 7,9 M | **8,0 M** |
+| Changer une valeur à quatre niveaux | 1,4 M | 2,2 M | **7,9 M** | **8,0 M** |
 | Changer une valeur 1 000 fois dans un batch | 6 900 | 4 400 | 9 400 | **33 000** |
 | Changer une valeur et copier le store | **1,6 M** | 300 000 | – | – |
 | Changer une valeur et lire une valeur calculée | 2,4 M | 720 000 | – | **30 M** |
@@ -62,8 +62,10 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 | | 3.4 | 4.0 | 4.4 |
 | --- | ---: | ---: | ---: |
 | Dessiner 1 000 lignes (ms) | 54 | 38 | 34 |
+| En ajouter 1 000 (ms) | 73 | 59 | 48 |
 | Changer le texte d’une ligne (ms) | 5,5 | 4,7 | 4,2 |
 | Échanger les lignes 2 et 999 (ms) | 6,3 | 36 | 6,1 |
+| Inverser l’ordre (ms) | 25 | 34 | 35 |
 | Retirer une ligne (ms) | 21 | 5,9 | 5,5 |
 | Créer un store et lire tout son contenu (par seconde) | 16 000 | 9 500 | 9 800 |
 | Changer une valeur (par seconde) | 1,9 M | 2,6 M | 2,2 M |
@@ -71,7 +73,7 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 | Changer une valeur et copier le store (par seconde) | 1,7 M | 1,6 M | 1,6 M |
 | Changer une valeur et lire une valeur calculée (par seconde) | 2,8 M | 2,4 M | 2,4 M |
 
-Depuis la 3.4, jods dessine 1 000 lignes plus vite, retire une ligne en un quart du temps et change les valeurs profondes presque deux fois plus vite. Échanger des lignes était lent en 4.0, et la 4.3.1 l'a corrigé. Lire en entier un nouveau store pour la première fois est plus lent qu'avant. Les autres différences sont trop petites pour compter.
+Depuis la 3.4, jods dessine 1 000 lignes plus vite, retire une ligne en un quart du temps et change les valeurs profondes presque deux fois plus vite. Échanger des lignes était lent en 4.0, et la 4.3.1 l'a corrigé. Inverser tout l'ordre est plus lent qu'avant, tout comme lire en entier un nouveau store pour la première fois. Les autres différences sont trop petites pour compter.
 
 ## Taille {#size}
 
