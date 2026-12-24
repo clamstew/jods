@@ -1,0 +1,40 @@
+go back to how it was before my last edit|time-travel-debugging#️-creating-an-undoredo-feature,time-travel-debugging#-traveling-through-time,api-reference#️-historystore-options-jodshistory
+user refreshes and everything they entered is gone|state-persistence#lean-local-and-session-helpers,state-persistence#form-state,api-reference#-persiststore-keyoroptions-jodspersistlocal-jodspersistsession,state-persistence#basic-usage
+how much javascript will visitors have to load|bundle-size#adds,bundle-size#apps
+clean up window listeners once the widget is taken off the page|guides/web-components-reference#abortsignal-cleanup,guides/web-components#start-and-stop-other-things
+two browser windows show different numbers|sync/framework-integration#between-tabs,sync/api-reference#1-broadcastchannel-tab-to-tab,state-persistence#two-tabs-with-jodspersistlocal
+sum of prices should recalculate on its own|api-reference#-computedfn,intro#values-that-follow-from-other-values,guides/complex-state-patterns#one-store-per-subject
+give a child tag an object from its parent|guides/web-components#props,guides/web-components-reference#static-props
+visitors in germany should read german text|i18n#setup,i18n,api-reference#-i18nstate-jodsi18n
+print 19.99 with a dollar sign|i18n#formatting,i18n#api
+my textarea forgets the cursor when i type|guides/web-components-reference#h,guides/web-components-reference#jodshtml-caveats,guides/web-components-reference#still-your-job
+show tokens from the model as they come in|streaming#1-http-streaming-readablestream--ndjson,tutorials/llm-portal#3-a-stand-in-for-the-ai,streaming
+prevent one customer from seeing another customer's cart on the server|react-router#state-on-the-server,remix/api-reference#state-on-the-server
+the disk quota of the browser is exceeded|storage-adapters#quota-management-storage,state-persistence#error-handling
+we renamed a field and old visitors have the old one saved|state-persistence#versioning-and-migrations
+keep the password out of localstorage|state-persistence#sensitive-data,state-persistence#selective-persistence
+check that an email address is correct before sending|guides/complex-state-patterns#validate-a-form,zod-integration#show-form-errors-while-typing
+styles of the host page break my embedded widget|guides/web-components#styling,guides/web-components-reference#shadow
+run component tests from the command line|guides/web-components#testing
+display a spinner while users are being fetched|guides/complex-state-patterns#load-data
+wifi drops in the middle of editing|sync/framework-integration#when-the-connection-drops,sync/api-reference#what-sync-guarantees
+two people type into the same title|sync/framework-integration#when-two-people-change-the-same-value,sync/api-reference#what-sync-guarantees
+scrolling is janky with a thousand rows|guides/performance-best-practices#still-slow,guides/performance-best-practices#rows,guides/performance-best-practices
+is this better than redux|comparison#-redux,comparison
+send analytics whenever the cart is modified|api-reference#-onupdatestore-callback,examples#-using-onupdate-for-event-handling
+put it on a page with only a script tag|tutorials/quickstart#no-build-html-note
+strip proxies before posting to backend|api-reference#-jsonstore
+sever render says window is not defined|state-persistence#server-side-rendering-ssr,storage-adapters#storage-availability-detection
+hide a section when a flag is false|guides/web-components#write-markup
+only administrators may open this route|remix/migration-guide#-handling-authorization
+error in the middle of a group of changes|batch#error-handling-in-batches
+sensor sends 200 readings a second|streaming#backpressure
+refresh a clock every second|guides/web-components#start-and-stop-other-things
+wipe everything stored when signing out|state-persistence#clearing-persisted-data
+each card should remember on its own whether it is open|guides/web-components#state-for-one-component-or-for-many
+what is different between these two objects|api-reference#-diffoldstate-newstate
+debugging tool must not ship to customers|time-travel-debugging#only-in-development
+can i keep a Date in the state|migration-2.0#development-serializability-warnings
+turn the page into server html and keep it until something changes|guides/web-components-reference#static-hydrate
+new version broke my code, 3 to 4|upgrading#from-version-3,upgrading
+one item, two items wording|i18n#plurals

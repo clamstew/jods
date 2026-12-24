@@ -1,0 +1,86 @@
+# Start
+How do I install jods and write a first component?|intro#install,intro,tutorials/quickstart
+Can I use it without a build step, from a CDN?|tutorials/quickstart#no-build-html-note
+Can I use it in my React or Preact app?|intro#already-using-react-or-preact,api-reference#️-react,api-reference#️-preact
+Which parts are there, and which one do I need?|intro#do-more-with-the-same-object,guides/performance-best-practices
+When should I not use jods? Is it ready for production?|about#what-jods-is-not
+How does it compare with Redux, Zustand, MobX, Valtio, signals?|comparison,comparison#-redux,comparison#-zustand,comparison#️️-valtio
+How big is it, and how do I keep my app small?|bundle-size#adds,bundle-size#apps,bundle-size#compared
+How fast is it?|benchmarks,benchmarks#page,benchmarks#store
+How do I update from an older version?|upgrading,upgrading#from-version-3,upgrading#from-version-2,upgrading#from-version-1
+How do I connect my coding agent (MCP)?|tutorials/llm-portal#jods-mcp
+# State
+How do I make a store and change it?|api-reference#-storeinitialstate,api-reference#store
+How do I get a value that follows from other values (total, filter, count)?|api-reference#-computedfn,intro#values-that-follow-from-other-values
+How do I run code when something changes, and stop it again?|api-reference#-onupdatestore-callback,fine-grained-reactivity#️-unsubscribe-behavior
+When do listeners, computed values and the page update: now or later?|guides/state-update-flow#now-or-soon,guides/state-update-flow
+How do I change nested objects and arrays? Do I need copies?|guides/performance-best-practices#change-the-thing-you-mean,guides/state-update-flow#nested-values-work-the-same-way,fine-grained-reactivity#-deep-nesting-and-arrays
+How do I get a plain copy, to log or send?|api-reference#-jsonstore
+How do I see what changed between two states?|api-reference#-diffoldstate-newstate
+Can I store dates, Maps, class objects or circular data?|migration-2.0#development-serializability-warnings,guides/state-update-flow#objects-that-contain-themselves
+One big store or several? Where do I put actions?|guides/complex-state-patterns#one-store-per-subject,guides/complex-state-patterns#put-changes-in-functions,guides/complex-state-patterns#store-each-thing-once
+How do I load data from an API, with loading and error states?|guides/complex-state-patterns#load-data
+How do I make several changes count as one (batch), and what if it throws?|batch#-batchstore-fn,api-reference#-batchstore-fn-jodsbatch,batch#error-handling-in-batches
+How do I test state?|guides/complex-state-patterns#test-it
+# Components and templates
+How do I write a component, and use it in a page, Vue or Svelte?|guides/web-components
+How do I write conditions, events, classes and attributes in a template?|guides/web-components#write-markup
+How do I pass data into a component?|guides/web-components#props,guides/web-components-reference#static-props
+How does a child change data of its parent, or edit a draft?|guides/web-components#props-or-state
+How do I give each element its own state?|guides/web-components#state-for-one-component-or-for-many
+How do I build a list with add, remove, reorder and inputs?|guides/web-components#lists-and-inputs,guides/web-components-reference#jodshtml-caveats,api-reference#reconcilelist-jodslist
+How do I start and stop timers, requests and page events?|guides/web-components#start-and-stop-other-things,guides/web-components-reference#abortsignal-cleanup
+When do build, onconnect, render and ondisconnect run?|guides/web-components-reference#lifecycle
+How do I style a component, or keep page CSS out (Shadow DOM)?|guides/web-components#styling,guides/web-components-reference#shadow,guides/web-components-reference#what-gets-encapsulated
+How do I test a component without a browser?|guides/web-components#testing
+html, h or plain element: which one?|guides/web-components#when-to-use-which
+Why does my input lose focus or my list mix up rows?|guides/web-components-reference#jodshtml-caveats,guides/web-components-reference#h,guides/web-components-reference#still-your-job
+Why does my component not update?|guides/performance-best-practices#do-not-call-jsonstore-in-render,guides/framework-integrations#troubleshooting,guides/web-components-reference#shared-idioms
+How do I use HTML that the server already rendered?|guides/web-components-reference#static-hydrate,guides/web-components-reference#declarative-shadow-dom-dsd
+How do I make a custom form field?|guides/web-components-reference#elementinternals-form-associated
+How do I wait for the next animation frame?|guides/web-components-reference#requestanimationframe-scheduling
+Can I use a store in Lit or in a plain custom element?|guides/web-components-reference#lit,guides/web-components-reference#html-element
+# Speed
+My page is slow. What do I check?|guides/performance-best-practices#still-slow,guides/performance-best-practices
+How do I show a large list or a table that changes all the time?|guides/performance-best-practices#rows
+How do I render or notify once for several writes?|guides/performance-best-practices#several-writes-in-a-click-handler-are-already-one-render
+# Forms and checks
+How do I check a form and show errors?|guides/complex-state-patterns#validate-a-form,zod-integration#show-form-errors-while-typing
+How do I check data with Zod?|zod-integration,zod-integration#check-a-store,zod-integration#when-to-check
+# Undo
+How do I add undo and redo?|time-travel-debugging#️-creating-an-undoredo-feature,time-travel-debugging#-traveling-through-time
+How do I turn fast typing into one undo step?|guides/performance-best-practices#undo-by-pause-not-by-key,time-travel-debugging#️-throttling-rapid-mutations
+How do I limit or stop undo recording?|time-travel-debugging#-limiting-history-size,time-travel-debugging#-memory-considerations,time-travel-debugging#️-opting-out-of-recording,time-travel-debugging#-historystore-options
+How do I look at past states while debugging, only in development?|time-travel-debugging#only-in-development
+# Saving
+How do I keep state after a reload?|state-persistence#lean-local-and-session-helpers,api-reference#-persiststore-keyoroptions-jodspersistlocal-jodspersistsession,state-persistence#basic-usage
+How do I save only some fields, or keep secrets out?|state-persistence#selective-persistence,state-persistence#sensitive-data
+What if saved data is old, broken or has another shape?|state-persistence#versioning-and-migrations,state-persistence#validate-local,state-persistence#data-validation
+What if saving fails or storage is full or blocked?|state-persistence#error-handling,storage-adapters#quota-management-storage,storage-adapters#composite-storage
+How do I save a lot of data, or offline (IndexedDB)?|state-persistence#lean-indexeddb-helper,storage-adapters#indexeddb-adapter,api-reference#-persiststore-keyoroptions-jodspersistindexeddb
+How do I save to my server or my own storage?|storage-adapters#web-api-storage-adapter,state-persistence#custom-storage-adapters,storage-adapters#storage-interface,state-persistence#api-or-server-side-storage
+What happens when two tabs save the same thing?|state-persistence#two-tabs-with-jodspersistlocal
+How do I delete or read saved data?|state-persistence#clearing-persisted-data,state-persistence#getting-persisted-data
+How do I save less often?|state-persistence#performance-tuning
+# Sharing and live data
+How do I share state between people or devices?|sync/framework-integration,sync/api-reference#basic-usage
+How do I share state between tabs, workers or frames?|sync/framework-integration#between-tabs,sync/api-reference#1-broadcastchannel-tab-to-tab,sync/api-reference#2-messageport--workers,sync/api-reference#iframe-postmessage-adapter
+What may others see and change? How do I check it?|sync/framework-integration#choose-what-may-be-shared,sync/api-reference#security-options,zod-integration#check-data-from-other-people
+What if two people change the same thing?|sync/framework-integration#when-two-people-change-the-same-value,sync/api-reference#what-sync-guarantees
+What if the connection drops, and how do I show it?|sync/framework-integration#when-the-connection-drops,sync/framework-integration#show-the-connection
+How do I sync without WebSockets (SSE, Socket.IO, my own)?|sync/api-reference#3-sse-in--fetch-post-out-serverless-friendly,sync/api-reference#socketio-adapter,sync/api-reference#syncsocket
+How do I show live or streamed data (chat, SSE, AI answers)?|streaming,streaming#1-http-streaming-readablestream--ndjson,streaming#supported-sources,streaming#where-data-goes-into
+What if live data comes too fast or is wrong?|streaming#backpressure,streaming#schema-validated-telemetry,streaming#how-it-works
+How do I close a stream?|streaming#cleanup
+# Languages
+How do I translate my app and switch the language?|i18n#setup,i18n,i18n#read-while-rendering
+How do I format money, dates and plurals?|i18n#formatting,i18n#plurals,i18n#api
+What if a translation is missing?|i18n#api
+# Remix and React Router
+How do I set up jods in Remix or React Router?|react-router#quick-start,remix#-basic-setup,react-router,react-router#remix-vs-react-router
+How do I keep each user's data apart on the server, and secrets out of the page?|react-router#state-on-the-server,remix/api-reference#state-on-the-server,remix#handling-sensitive-data,remix#-privacy-considerations
+Why is the state empty in the browser after server rendering?|react-router#hydration,remix/api-reference#rehydrateclientjodssnapshot-stores
+How do I handle form posts, errors and redirects?|remix/common-patterns#-form-validation,remix/common-patterns#-error-handling,remix/migration-guide#-handling-redirects,zod-integration#check-form-posts-on-the-server
+How do I show a pending or optimistic state?|remix/common-patterns#-tracking-loadingsubmission-state,remix/common-patterns#-optimistic-ui-updates,react-router/api-reference#forms-and-pending-ui
+How do I protect a page or keep a session in a cookie?|remix/migration-guide#-handling-authorization,storage-adapters#remix-cookie-storage,react-router/api-reference#persistence
+How do I move an existing Remix app to jods?|remix/migration-guide,remix/migration-guide#-incremental-adoption-with-connectactiontojods,remix/migration-guide#-migration-checklist
