@@ -80,6 +80,34 @@ describe("check_jods_usage", () => {
     ).not.toContain("json-in-render");
   });
 
+  it("flags a list of templates that render() returns without html", () => {
+    const found = (body: string) =>
+      rules(`class A extends JodsElement { ${body} }`).includes("bare-list-in-render");
+    expect(found("render() { return items.map((i) => html`<li key=${i.id}>${i.text}</li>`); }")).toBe(true);
+    expect(
+      found("render({ q }) { const l = items.filter((i) => { return i.ok; }); if (!l.length) return html`<p>-</p>`; return l.map((i) => html`<li>${i}</li>`); }")
+    ).toBe(true);
+    expect(found("render() { return html`<ul>${items.map((i) => html`<li>${i}</li>`)}</ul>`; }")).toBe(false);
+    expect(found("render() { return html`${items.map((i) => html`<li>${i}</li>`)}`; }")).toBe(false);
+    expect(
+      found("render() { const rows = () => { return items.map((i) => html`<li>${i}</li>`); }; return html`<ul>${rows()}</ul>`; }")
+    ).toBe(false);
+    expect(
+      found("rows() { return items.map((i) => html`<li>${i}</li>`); } render() { return html`${this.rows()}`; }")
+    ).toBe(false);
+    expect(found("render() { return items.map((i) => h('li', null, i)); }")).toBe(false);
+    expect(found("render() { return items.map((i) => { const n = i.n; return html`<li>${n}</li>`; }); }")).toBe(true);
+    for (const fine of [
+      "return this.items.map((i) => i.id).includes(1) ? html`a` : html`b`;",
+      "return Math.max(...xs.map((i) => i.n)) > 3 ? html`a` : html`b`;",
+      "return this.frame(xs.map((i) => html`<li>${i}</li>`));",
+      "return card(...xs.map((i) => html`<li>${i}</li>`));",
+      "if (a) return xs.map((i) => h('li', null, i))\n return html`x`",
+    ]) {
+      expect(found(`render() { ${fine} }`), fine).toBe(false);
+    }
+  });
+
   it("flags unnecessary store declarations on JodsElement", () => {
     const findings = rules(`
       class XCounter extends JodsElement {
