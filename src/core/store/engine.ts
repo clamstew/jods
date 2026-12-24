@@ -116,6 +116,7 @@ class Node {
         return (...args) => {
           args = args.map(raw);
           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, "state[]"));
+          this.s.r?.(o);
           const out = v.apply(o, args);
           this.k++;
           wake(this);
@@ -133,6 +134,7 @@ class Node {
     const old = Object.getOwnPropertyDescriptor(o, k), size = o.length;
     if (old?.value?.set && old.value[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return old.value.set.call(this.x, v), true;
     if (old && !old.get && Object.is(old.value, v)) return true;
+    this.s.r?.(o); // r: someone keeps a record, see jods/record
     if (!Reflect.set(o, k, v)) return false;
     if (!old || o.length !== size) this.k++;
     wake(this);
@@ -140,6 +142,7 @@ class Node {
   }
   deleteProperty(o, k) {
     const had = Object.hasOwn(o, k);
+    if (had) this.s.r?.(o);
     if (!Reflect.deleteProperty(o, k)) return false;
     if (had) this.k++, wake(this);
     return true;

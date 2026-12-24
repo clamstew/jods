@@ -9,6 +9,7 @@
  * is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup
  * and pagehide rules are the same there, so a fix here may be needed there too.
  */
+import { batch } from "../core/store/engine";
 import { bad, merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
@@ -24,9 +25,6 @@ export interface LocalPersistOptions<T = any> extends WebPersistOptions<T> {
 }
 
 const text = JSON.stringify;
-// STORE_QUIET of core/store/store-meta.ts: no subscriber of the store runs.
-// By name, because importing that file costs more bytes.
-const QUIET: any = /*#__PURE__*/ Symbol.for("jods.sq");
 // parse: the value in `raw`, or without it a copy of `value` as JSON keeps it
 const parse = (raw?: string | null, value?: unknown): any => {
   try {
@@ -77,7 +75,6 @@ export function persist(
     return data;
   };
 
-  const sc = store[Symbol.for("jods.sc")] || {}; // sc: subscriptionContext, STORE_CTX
   let s: Storage | undefined; // s: localStorage
   let base: any = { ...read() }; // base: the store's values that are saved, or came from storage
   let seen: any; // seen: what was stored when this tab last looked
@@ -123,45 +120,25 @@ export function persist(
       }
 
       busy = 1;
-      // wait: other readers, such as subscribers of another store. They run once,
-      // when every value is complete: a half merged list has holes for them too.
-      const wait: any = new Set();
-      const queues = { p: wait, c: wait };
-      for (const k in { ...now, ...out }) {
-        // bq: batchQueues, set already while a batch of this store is open. For each
-        // key, because a subscriber that ran for the last one can end or start a batch.
-        sc.bq ||= queues;
-        try {
-          if (!(k in kept || drop(k)) && text(out[k]) != text(seen[k])) {
-            seen[k] = parse("", out[k]); // a copy, because the store may change `out[k]`
-            const live = store[k];
-            const type = shape(out[k]);
-            if (type && type == shape(live) && now[k]) {
-              // Subscribers run once, when the value is complete. One that rewrites
-              // a half merged list would leave holes in it.
-              const quiet = sc[QUIET]; // on while a batch is open
-              sc[QUIET] = 1;
+      // Subscribers run once, when every value is complete.
+      try {
+        batch(() => {
+          for (const k in { ...now, ...out })
+            if (!(k in kept || drop(k)) && text(out[k]) != text(seen[k])) {
+              seen[k] = parse("", out[k]); // a copy, because the store may change `out[k]`
+              const live = store[k];
+              const type = shape(out[k]);
               try {
-                merge(live, out[k], type > first); // the first time only lists are exact
-                live[QUIET] = 1; // a key nobody sees: dropping it tells the subscribers
-              } finally {
-                sc[QUIET] = quiet; // also when the value is frozen
+                if (type && type == shape(live) && now[k]) merge(live, out[k], type > first); // the first time only lists are exact
+                else if (k in out) store[k] = out[k];
+                else delete store[k];
+              } catch {
+                /* a frozen value */
               }
-              delete live[QUIET];
-            } else if (k in out) store[k] = out[k];
-            else delete store[k];
-          }
-        } catch {
-          /* a subscriber threw */
-        }
-      }
-      if (sc.bq == queues) sc.bq = 0;
-      for (const run of wait) {
-        try {
-          (run.__fw || run)(); // __fw: foreign wrapper
-        } catch {
-          /* a subscriber threw */
-        }
+            }
+        });
+      } catch {
+        /* a subscriber threw */
       }
       busy = 0;
 
