@@ -6,8 +6,6 @@ const components = (page: Page) => page.getByTestId("jods-element-section");
 const frameworks = (page: Page) => page.getByTestId("jods-framework-section");
 
 async function openHome(page: Page) {
-  // Fonts come from another site, which the tests do not need.
-  await page.route(/^https:/, (route) => route.abort());
   // No 3D: these tests are about the sections below it.
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
