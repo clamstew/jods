@@ -41,6 +41,8 @@ console.log(counterHistory.getCurrentIndex()); // 3
 console.log(counterHistory.getEntries().length); // 4 (initial + 3 changements)
 ```
 
+Prenez le nom du store, suivi de `History` : `counter` et `counterHistory`. On voit ainsi tout de suite à quel store il appartient. Pour `counterStore`, enlevez `Store`.
+
 ### ⏳ Voyager dans le temps
 
 ```js
@@ -147,10 +149,10 @@ interface IHistory<T> {
 import { store } from "jods";
 import { history } from "jods/history";
 
-const bigStore = store({
+const drawing = store({
   /* beaucoup de données */
 });
-const limitedHistory = history(bigStore, { maxEntries: 50 });
+const drawingHistory = history(drawing, { maxEntries: 50 });
 ```
 
 ### ⏸️ Désactiver l'enregistrement
@@ -251,23 +253,23 @@ Les valeurs calculées sont restaurées lors du voyage dans le temps :
 import { store, computed, json } from "jods";
 import { history } from "jods/history";
 
-const userData = store({
+const user = store({
   firstName: "Ada",
   lastName: "Lovelace",
   visits: 0,
 });
 
-userData.fullName = computed(
-  () => `${userData.firstName} ${userData.lastName}`
+user.fullName = computed(
+  () => `${user.firstName} ${user.lastName}`
 );
 
-const userHistory = history(userData);
+const userHistory = history(user);
 
-userData.visits = 1;
-userData.lastName = "Byron";
+user.visits = 1;
+user.lastName = "Byron";
 
 userHistory.travelTo(0);
-console.log(json(userData));
+console.log(json(user));
 // { firstName: "Ada", lastName: "Lovelace", visits: 0, fullName: "Ada Lovelace" }
 ```
 

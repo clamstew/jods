@@ -14,7 +14,7 @@ export default function LiveTodos(): React.ReactElement {
     Promise.all([
       import(/* webpackChunkName: "running" */ "./list.js"),
       import(/* webpackChunkName: "running" */ "./todo-list.js"),
-    ]).then(([{ list, steps }]) => {
+    ]).then(([{ list, listHistory }]) => {
       // Only once per visit: coming back from another page keeps the list and its undo.
       if (!started) {
         started = true;
@@ -23,7 +23,7 @@ export default function LiveTodos(): React.ReactElement {
           { text: words.second, done: false },
         ];
         // The visitor's own changes are the first ones to undo.
-        steps.clear();
+        listHistory.clear();
       }
       setReady(true);
     });

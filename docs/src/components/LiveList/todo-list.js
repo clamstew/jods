@@ -1,6 +1,6 @@
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { list, steps } from "./list.js";
+import { list, listHistory } from "./list.js";
 
 /** The list and, in each row, the part of the store behind it. */
 class TodoList extends JodsElement {
@@ -42,8 +42,8 @@ class TodoList extends JodsElement {
           <input name="text" maxlength="40" autocomplete="off" aria-label=${words.new} placeholder=${words.new} />
           <button>${words.add}</button>
         </form>
-        <button data-undo aria-disabled=${String(!steps.canBack)} @click=${() => steps.back()}>${words.undo}</button>
-        <button aria-disabled=${String(!steps.canForward)} @click=${() => steps.forward()}>${words.redo}</button>
+        <button data-undo aria-disabled=${String(!listHistory.canBack)} @click=${() => listHistory.back()}>${words.undo}</button>
+        <button aria-disabled=${String(!listHistory.canForward)} @click=${() => listHistory.forward()}>${words.redo}</button>
       </div>
     `;
   }
