@@ -1,5 +1,15 @@
 # jods
 
+## 4.3.0
+
+### Minor Changes
+
+- [#392](https://github.com/clamstew/jods/pull/392) [`26afa7b`](https://github.com/clamstew/jods/commit/26afa7b488fa1e158c75225e7e4f23438241a34b) Thanks [@clamstew](https://github.com/clamstew)! - `@submit` in `jods/html` no longer reloads the page when it is on a form without `action` and `method`: jods calls `preventDefault()` for you, before your handler runs. So `event.defaultPrevented` is already `true` in your handler and in those of parents. Forms and buttons that say where or how to send work as before. To get the reload back, write `action=""`.
+
+### Patch Changes
+
+- [#400](https://github.com/clamstew/jods/pull/400) [`a16925c`](https://github.com/clamstew/jods/commit/a16925c53c16b5b475847e8622a019f570cda7a0) Thanks [@clamstew](https://github.com/clamstew)! - In `jods/html`, the caret stays behind the same letter when `.value` changes in the field someone types in (at the end, it stays at the end), and a render that starts inside another render of the same container waits for it, so lists no longer get duplicate rows. A `key` also works after a comment or text, as `NaN` and in capitals, and a DOM node you move to another hole or row is no longer lost.
+
 ## 4.2.0
 
 ### Minor Changes
