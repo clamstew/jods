@@ -28,6 +28,11 @@
   </picture>
 </div>
 
+> [!WARNING]
+> **Do not use jods 3.4 or older in production.** `sync` can send keys you marked as private, and `persist` can lose an edit. Version 4 fixes both and is coming soon. [Details](https://github.com/clamstew/jods/issues/340)
+>
+> jods is young and largely written by AI agents.
+
 **jods** is plain-object, JSON-serializable reactive state for JavaScript.
 Mutate the object directly, subscribe when you care, and take `json()` snapshots when you need a clean payload.
 Thin Web Components (`jods/element` plus optional markup helpers) sit on the same stores without a framework tax.
