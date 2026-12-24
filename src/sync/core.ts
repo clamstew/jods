@@ -1,9 +1,8 @@
 import { Store, StoreState } from "../core/store";
-import { json } from "../json";
 import { diffSnapshots } from "../diff/walk";
 import { collect, patch, write, Changes } from "./patch";
 import { createPathFilter } from "./protect";
-import { copy, isObject, syncSnapshot } from "./computed";
+import { copy, isObject, syncSnapshot, toWire } from "./computed";
 import { debug } from "../utils/debug";
 import { onUpdate } from "../life-cycle/on-update";
 import {
@@ -306,10 +305,9 @@ export function sync<T extends StoreState>(
     }
 
     const next = syncSnapshot(store as T);
-    // Copy the change: filters and mapToPatch may edit it, snapshots are shared.
-    const rawChanges = json(diffSnapshots(lastSnapshot, next) || {});
+    const rawChanges = toWire(diffSnapshots(lastSnapshot, next) || {}, next);
 
-    if (Object.keys(rawChanges).length === 0) {
+    if (!rawChanges) {
       debug.log("sync", `No changes detected, skipping diff send`);
       lastSnapshot = next;
       return;

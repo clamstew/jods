@@ -114,3 +114,33 @@ export function syncSnapshot<T extends StoreState>(store: T): T {
 }
 
 const snapshots = new WeakMap<object, any>();
+
+/** `of(key)` for every key of `from` where it is not undefined. Undefined when none is left. */
+export function pick(from: any, of: (key: string) => any): any {
+  const out: Record<string, any> = {};
+  for (const key of Object.keys(from)) {
+    const kept = of(key);
+    if (kept !== undefined) out[key] = kept;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * Changes as they are sent. JSON leaves out `undefined`, and a marker without
+ * its value would arrive as `{}`. So this says what JSON says: no such key in an
+ * object, `null` in a list. `next` is the snapshot that `changes` lead to.
+ * Undefined when nothing is left.
+ */
+export const toWire = (changes: any, next: any): any =>
+  pick(changes, (key) => {
+    const change = changes[key];
+    return markerOf(change)
+      ? // On an object `{ __old, __new: undefined }` becomes `{ __old }`, a delete.
+        // A copy: filters and mapToPatch may edit it, and snapshots are shared
+        pick(change, (name) =>
+          Array.isArray(next) && change[name] === undefined
+            ? null
+            : json(change[name])
+        )
+      : toWire(change, next[key]);
+  });

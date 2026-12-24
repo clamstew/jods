@@ -1,5 +1,5 @@
 import type { StoreState } from "../core/store";
-import { isObj, isObject, MARKERS, markerOf } from "./computed";
+import { isObj, isObject, MARKERS, markerOf, pick } from "./computed";
 import { isUnsafeKey, type Changes } from "./patch";
 import type { SyncOptions } from "./types";
 
@@ -15,12 +15,9 @@ interface Rules {
 
 const isFree = (r: Rules) => !r.allow && !r.deny.length && !r.names.size;
 
-const toPath = (path: PropertyKey): Path => {
-  const parts = String(path).split(".");
-  // "a.*" covers the same values as "a"
-  while (parts.length > 1 && parts[parts.length - 1] === "*") parts.pop();
-  return parts;
-};
+// "a.*" covers the same values as "a"
+const toPath = (path: PropertyKey): Path =>
+  String(path).replace(/(\.\*)+$/, "").split(".");
 
 // List items move, so a number in a blocked path says nothing about which item
 // is meant: it blocks all of them. Lists can also turn into objects and back
@@ -116,22 +113,18 @@ function filterChange(change: any, r: Rules, local: any, incoming: boolean): any
       : replace(marked ? change[marked] : change, r, local);
   }
   if (!marked) return strip(change, r);
-  const out: Record<string, any> = {};
-  for (const key of Object.keys(change)) {
-    const kept = MARKERS.includes(key) ? strip(change[key], r) : undefined;
-    if (kept !== undefined) out[key] = kept;
-  }
-  return Object.keys(out).length ? out : undefined;
+  return pick(change, (key) =>
+    MARKERS.includes(key) ? strip(change[key], r) : undefined
+  );
 }
 
 function filterKeys(changes: any, r: Rules, local: any, incoming: boolean): any {
-  const out: Record<string, any> = {};
-  for (const key of Object.keys(changes)) {
+  return pick(changes, (key) => {
     const next = child(r, key, Array.isArray(local));
-    const change = next && filterChange(changes[key], next, local?.[key], incoming);
-    if (next && change !== undefined) out[key] = change;
-  }
-  return Object.keys(out).length ? out : undefined;
+    return next
+      ? filterChange(changes[key], next, local?.[key], incoming)
+      : undefined;
+  });
 }
 
 /**
