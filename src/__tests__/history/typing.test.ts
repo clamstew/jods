@@ -242,18 +242,58 @@ describe("typing and undo", () => {
     expect(form.values).toEqual({});
   });
 
-  it("no step is left when the text is the old one again", () => {
+  it("no step is left when the handler takes the letter back", () => {
     const { list, h } = setup();
     const seen: boolean[] = [];
     const stop = onUpdate(list, () => void seen.push(h.canUndo));
     const canUndo = computed(() => h.canUndo);
-    type(list.items[0], "a");
-    expect(canUndo()).toBe(true);
-    fire(() => (list.items[0].name = "Tent"));
+    fire(() => {
+      list.items[0].name = "Tent!";
+      expect(canUndo()).toBe(true);
+      list.items[0].name = "Tent";
+    });
     expect([h.entries.length, h.canUndo, canUndo(), seen.at(-1)]).toEqual([1, false, false, false]);
     type(list.items[0], "bc");
     expect(h.entries.map((e) => e.state.items[0].name)).toEqual(["Tent", "Tentbc"]);
     stop();
+  });
+
+  // The field was empty, or had a text and then a pause
+  it.each(["", "old "])("a comma that clears the field before it adds the tag keeps the text (%j)", (start) => {
+    const form = store({ text: start, tags: [] as string[] });
+    const h = history(form);
+    for (const letter of "ab,cd")
+      fire(() => {
+        if (letter === ",") {
+          const tag = form.text;
+          form.text = "";
+          form.tags.push(tag);
+        } else form.text += letter;
+      });
+    const seen = [`${form.text}|${form.tags}`];
+    while (h.canUndo) {
+      h.undo();
+      seen.push(`${form.text}|${form.tags}`);
+    }
+    expect(seen).toEqual([`cd|${start}ab`, `|${start}ab`, `${start}ab|`, `${start}|`]);
+  });
+
+  it("holding Backspace until the field is empty leaves the text to undo", () => {
+    const form = store({ text: "" });
+    const h = history(form);
+    const back = () =>
+      fire(
+        () => (form.text = form.text.slice(0, -1)),
+        new InputEvent("input", { inputType: "deleteContentBackward", bubbles: true })
+      );
+    for (const letter of "abc") fire(() => (form.text += letter));
+    for (let i = 0; i < 3; i++) back();
+    expect(h.entries.map((e) => e.state.text)).toEqual(["", "abc", ""]);
+    // A letter that is corrected stays in the word
+    for (const letter of "xy") fire(() => (form.text += letter));
+    back();
+    fire(() => (form.text += "z"));
+    expect(h.entries.map((e) => e.state.text)).toEqual(["", "abc", "xz"]);
   });
 
   it("batch() in the handler, and a write by a subscriber, stay in the step", () => {
