@@ -79,7 +79,7 @@ UserCard.define("user-card");
 html`<user-card .user=${team.lead} size="64"></user-card>`;
 ```
 
-The element is passed to `render()`, so you can take out the props you need. In TypeScript, write `render({ user, size }: UserCard)`.
+The element is passed to `render()`, so you can take out the props you need. In TypeScript, write `render({ user, size }: UserCard)`. Take out values, not methods: call a method as `this.save()`.
 
 Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. To change a list you received, assign a new one: `this.items = [...this.items, x]`.
 

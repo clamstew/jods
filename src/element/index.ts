@@ -189,7 +189,7 @@ export class JodsElement extends HTMLElement {
    *   `replaceChildren(...)`
    * - object with `Symbol.for("jods.render")`: existing `jods/html` protocol
    */
-  render?(el: this): JodsRenderResult;
+  render?(el?: any): JodsRenderResult; // any: `el?: this` would refuse `render({ size }: UserCard)`
   static get observedAttributes(): string[] {
     const ctor = this as unknown as PropsCtor; // ctor: element constructor
     ensureProps(ctor);

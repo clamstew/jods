@@ -79,7 +79,7 @@ UserCard.define("user-card");
 html`<user-card .user=${team.lead} size="64"></user-card>`;
 ```
 
-El elemento se pasa a `render()`, así que puedes tomar las props que necesitas. En TypeScript, escribe `render({ user, size }: UserCard)`.
+El elemento se pasa a `render()`, así que puedes tomar las props que necesitas. En TypeScript, escribe `render({ user, size }: UserCard)`. Extrae valores, no métodos: llama a un método con `this.save()`.
 
 Los objetos, listas y funciones se pasan con un punto: `.user=${...}`. Los textos, números e interruptores también pueden ser atributos normales. Para cambiar una lista recibida, asigna una nueva: `this.items = [...this.items, x]`.
 
