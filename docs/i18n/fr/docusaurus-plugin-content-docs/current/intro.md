@@ -52,7 +52,7 @@ class AcornStash extends JodsElement {
 AcornStash.define("acorn-stash"); // now use <acorn-stash></acorn-stash>
 ```
 
-Ou avec React ou Preact :
+**Vous utilisez déjà React ou Preact ?** Utilisez seulement le store. Vous pourrez ensuite passer les composants un par un, ou pas du tout :
 
 ```jsx
 import { useJods } from "jods/react"; // or "jods/preact"

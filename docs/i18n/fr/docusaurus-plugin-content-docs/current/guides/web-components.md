@@ -202,6 +202,8 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 | `jods/element` | **6.70 kB** | Vous modifiez la page vous-même. |
 | `jods/list` | **+554 B** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
 
+**Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.
+
 Vous utilisez déjà Lit ? Gardez-le : appelez `this.requestUpdate()` depuis `store.subscribe()`. Voir [Lit](./web-components-reference#lit).
 
 ## Pour aller plus loin

@@ -1,7 +1,7 @@
 {
   "name": "jods",
   "version": "4.0.0",
-  "description": "A minimal, reactive JSON state layer for Node.js and the browser",
+  "description": "State as a plain object, and Web Components that follow it. Also works with React, Preact, Remix and React Router.",
   "repository": {
     "type": "git",
     "url": "https://github.com/clamstew/jods"
@@ -326,7 +326,10 @@
     "fuzz": "node scripts/fuzz/run.mjs"
   },
   "keywords": [
+    "web-components",
+    "custom-elements",
     "state",
+    "state-management",
     "reactive",
     "store",
     "json",

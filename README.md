@@ -19,7 +19,7 @@
 [![Docs](https://img.shields.io/badge/docs-jods.run-f5c842?style=flat-square)](https://jods.run)
 [![MIT License](https://img.shields.io/badge/license-MIT-2c241b?style=flat-square)](https://github.com/clamstew/jods/blob/main/LICENSE)
 
-[Docs](https://jods.run) · [Web Components](https://jods.run/guides/web-components) · [API Reference](https://jods.run/api-reference) · [Examples](https://jods.run/intro)
+[Docs](https://jods.run) · [Web Components](https://jods.run/guides/web-components) · [API Reference](https://jods.run/api-reference) · [Examples](https://jods.run/examples)
 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/clamstew/jods/main/assets/readme-hero-dark.png">
@@ -32,30 +32,35 @@
 >
 > jods is young and largely written by AI agents.
 
-**jods** is plain-object, JSON-serializable reactive state for JavaScript.
-Mutate the object directly, subscribe when you care, and take `json()` snapshots when you need a clean payload.
-Thin Web Components (`jods/element` plus optional markup helpers) sit on the same stores without a framework tax.
+**jods is state and Web Components for JavaScript.** Your state is a plain object. Change it, and every component that shows it updates.
+
+Already have an app in React or another framework? [Use only the store](#-already-have-a-framework), and move over one component at a time, or not at all.
 
 ### Quick example
 
 ```js
-import { store, computed, json, onUpdate } from "jods";
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
-const user = store({
-  firstName: "Pip",
-  lastName: "Hazel",
-  fullName: computed(() => `${user.firstName} ${user.lastName}`),
-});
+const stash = store({ acorns: 0 });
 
-onUpdate(user, (next) => {
-  console.log(json(next));
-});
-
-user.firstName = "Dewey";
-// -> { firstName: "Dewey", lastName: "Hazel", fullName: "Dewey Hazel" }
+class AcornStash extends JodsElement {
+  render() {
+    return html`
+      <b>${stash.acorns}</b>
+      <button @click=${() => stash.acorns++}>Add an acorn</button>
+    `;
+  }
+}
+AcornStash.define("acorn-stash");
 ```
 
-In TypeScript, give the function a return type: `computed((): string => ...)`.
+```html
+<acorn-stash></acorn-stash>
+```
+
+That is a complete component. It works in a plain HTML page and inside React, Vue or Svelte. You do not subscribe or clean up, and only the parts that changed are updated, so focus and typed text stay.
 
 ## 📦 Installation
 
@@ -64,10 +69,75 @@ npm install jods
 # or: pnpm add jods / yarn add jods
 ```
 
+## 🧱 Web Components
+
+`render()` reads your stores and returns HTML. When a value it read changes, it runs again. See the [guide](https://jods.run/guides/web-components) for inputs, lists, props, styling and tests.
+
+Keep each component class in its own file, and call `MyElement.define("my-element")` after the class.
+
+Server-rendered HTML: `static hydrate = true` keeps it until the first change. Until then, events in the template do nothing ([details](https://jods.run/guides/web-components-reference#static-hydrate)).
+
+<details>
+<summary><b>Two smaller ways to write a component</b></summary>
+
+<br>
+
+`jods/html` updates the elements in place, so `render()` is all you need. Without it, you keep the elements yourself, in two steps:
+
+- **`build(root)` runs once.** Make the elements here.
+- **`render()` runs on every change.** Update their text and properties here.
+
+**With `jods/h`** (6.95 kB in total with your store, against 9.53 kB for `jods/html`):
+
+```js
+import { JodsElement } from "jods/element";
+import { h } from "jods/h";
+import { stash } from "./stores";
+
+class AcornStash extends JodsElement {
+  build(root) {
+    this.count = h("b");
+    root.append(this.count, h("button", { onclick: () => stash.acorns++ }, "Add an acorn"));
+  }
+  render() {
+    this.count.textContent = stash.acorns;
+  }
+}
+AcornStash.define("acorn-stash");
+```
+
+**With only `jods/element`** (6.70 kB), make the elements with `document.createElement` instead of `h`.
+
+For lists in these two, `reconcileList(parent, items, keyOf, render)` from `jods/list` (**554 B**) keeps the row elements when the order changes.
+
+</details>
+
+## 🔌 Already have a framework?
+
+**Use the store on its own.** `jods/element` and `jods/html` are separate imports, so you do not ship what you do not use.
+
+```jsx
+import { store } from "jods";
+import { useJods } from "jods/react"; // or "jods/preact"
+
+const stash = store({ acorns: 0 });
+
+function AcornStash() {
+  const { acorns } = useJods(stash);
+  return <button onClick={() => stash.acorns++}>{acorns} acorns</button>;
+}
+```
+
+**To move over step by step,** put your state in a store first. Then replace one component at a time with a custom element. `<acorn-stash>` works inside your React app, and both read the same store.
+
+- **React and Preact:** `useJods`. Tested with React 19 and Preact 11; React 16.8 and Preact 10 or later should work. [Guide](https://jods.run/guides/framework-integrations)
+- **Remix and React Router:** loaders, forms, hydration and optimistic updates. [Remix](https://jods.run/remix) · [React Router](https://jods.run/react-router)
+
 ## ✨ Features
 
 | | |
 | --- | --- |
+| 🧱 **Web Components** | `jods/element` + `jods/html`, or `jods/h` / `jods/list` for the smallest bundle |
 | ☁️ **Zero dependencies** | Tiny core; ESM + CJS |
 | 🔄 **Reactive `store()`** | Direct mutation + `onUpdate` / `subscribe` |
 | 🧮 **`computed()`** | Built-in derived values |
@@ -75,7 +145,6 @@ npm install jods
 | 🔍 **`diff()`** | Change detection baked in |
 | 🔋 **Batched updates** | `batch(store, fn)` from `jods/batch` |
 | 🌍 **Localization** | Opt-in `jods/i18n` over a plain locale + messages store |
-| 🧱 **Web Components** | `jods/element` + optional `jods/html` / `jods/h` / `jods/list` |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💿 **Remix / React Router** | Loaders, forms, hydration, optimistic updates |
 | 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `session` / `indexeddb`, adapters |
@@ -83,84 +152,6 @@ npm install jods
 | 🌐 **Sync / Stream** | Bidirectional sync + one-way event streaming |
 | 🧩 **Zod-friendly** | `j` / `jod` aliases (`jods/zod`) |
 | 🛡️ **TypeScript** | Full type definitions |
-
-## 🧱 Web Components
-
-Native custom elements that bridge plain jods stores into the DOM. `JodsElement.render()` auto-tracks store reads, so the element repaints when those stores change. Opt in with `static hydrate = true` to keep existing Light DOM or open Declarative Shadow DOM until the first update (pair open DSD with `static shadow = true`). Until then, events in the template do nothing: [HTML from a server](https://jods.run/guides/web-components-reference#static-hydrate).
-
-There are three ways to write one. Start with the first. Sizes are gzipped ([details](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
-
-#### 1. `jods/html` - recommended default (**3.10 kB** alone, **4.86 kB** with `jods/element`)
-
-```js
-// counter-card.ts
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-import { counter } from "./stores";
-
-class XCounter extends JodsElement {
-  render() {
-    return html`
-      <button @click=${() => counter.count--}>-</button>
-      <b>${counter.count}</b>
-      <button @click=${() => counter.count++}>+</button>
-    `;
-  }
-}
-XCounter.define("x-counter");
-```
-
-#### 2. `jods/h` - smaller drop-in swap (**398 B** alone, **2.23 kB** with `jods/element`)
-
-```js
-// counter-card.ts
-import { JodsElement } from "jods/element";
-import { h } from "jods/h";
-import { counter } from "./stores";
-
-class XCounter extends JodsElement {
-  render() {
-    return [
-      h("button", { onclick: () => counter.count-- }, "-"),
-      " ",
-      h("b", null, String(counter.count)),
-      " ",
-      h("button", { onclick: () => counter.count++ }, "+"),
-    ];
-  }
-}
-XCounter.define("x-counter");
-```
-
-`render()` may return a `Node` or `Node[]`. `JodsElement` mounts that value into `this.root`. Returning `undefined` keeps an imperative paint.
-
-#### 3. Plain `jods/element` - raw DOM (**1.99 kB**)
-
-```js
-// counter-card.ts
-import { JodsElement } from "jods/element";
-import { counter } from "./stores";
-
-class XCounter extends JodsElement {
-  build(root) {
-    const btn = document.createElement("button");
-    btn.textContent = "+";
-    btn.onclick = () => counter.count++;
-    this.b = document.createElement("b");
-    root.append(btn, this.b);
-  }
-  render() {
-    this.b.textContent = counter.count;
-  }
-}
-XCounter.define("x-counter");
-```
-
-Prefer `MyEl.define("tag")` after the class body. Explicit `store` / `stores` remain supported for custom stores and for stores that should repaint even when a given render does not read them.
-
-Keyed lists (TodoList, feeds) use optional `jods/list` (**554 B**). `reconcileList(parent, items, keyOf, render)` reuses row nodes across reorder, insert, and delete.
-
-See [Using jods with Web Components](https://jods.run/guides/web-components).
 
 ## 📦 Subpaths & bundle size
 
@@ -193,36 +184,17 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/react-router` | `defineStore`, `useJods` | **12.95 kB** | [React Router](https://jods.run/react-router) |
 | `jods/remix` | `defineStore`, `useJods` | **12.93 kB** | [Remix](https://jods.run/remix) |
 
-## 🔌 Integrations
-
-**React / Preact** - `useJods` from `jods/react` or `jods/preact`. Tested against React 19 and Preact 11; peers remain `react >=16.8` and `preact >=10`. [Guide](https://jods.run/guides/framework-integrations)
-
-```jsx
-import { store, computed } from "jods";
-import { useJods } from "jods/react"; // or "jods/preact"
-
-const user = store({ firstName: "Pip", lastName: "Hazel" });
-user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
-
-function Profile() {
-  const state = useJods(user);
-  return <p>{state.fullName}</p>;
-}
-```
-
-**Remix / React Router** - loaders, forms, hydration, and optimistic updates via `jods/remix` or `jods/react-router`. [Remix](https://jods.run/remix) · [React Router](https://jods.run/react-router)
-
-**Zod** - `j` / `jod` aliases from `jods/zod` (install `zod` separately). [Zod integration](https://jods.run/zod-integration)
-
-Lean browser persistence without the full adapter stack:
+## 💾 Save and check data
 
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist/local"; // or "jods/persist/session"; "jods/persist/indexeddb" is async
 
 const settings = store({ theme: "dark" });
-persist(settings, "app-settings"); // SSR-safe; no-op when storage is unavailable
+persist(settings, "app-settings"); // still there after a reload
 ```
+
+`j` from `jods/zod` is [Zod](https://jods.run/zod-integration), for checking data from outside (install `zod` separately).
 
 ## 📊 Comparison
 

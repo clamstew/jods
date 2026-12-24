@@ -202,6 +202,8 @@ Start with `jods/html`. The others are for when size matters more.
 | `jods/element` | **6.70 kB** | You change the page yourself. |
 | `jods/list` | **+554 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
+**Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
+
 Do you use Lit already? Keep it: call `this.requestUpdate()` from `store.subscribe()`. See [Lit](./web-components-reference#lit).
 
 ## More
