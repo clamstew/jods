@@ -9,6 +9,19 @@
 /** Runtime key is `Symbol.for("jods.render")`. */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
+/**
+ * Anything can go into a template. An event handler needs no types:
+ * `(event) => (state.draft = event.target.value)`, `(event) => event.key`.
+ */
+export type HtmlValue =
+  | ((event: Event & { [key: string]: any; target: any; currentTarget: any }) => unknown)
+  // The rest is `unknown`, spelled so that it keeps the type of `event`.
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  | {}
+  | null
+  | undefined
+  | void;
+
 export type HtmlResult = {
   readonly strings: TemplateStringsArray;
   readonly values: readonly unknown[];
@@ -79,7 +92,6 @@ type Inst = {
   parts: PartInst[];
   key?: unknown;
   tops?: Map<Node, PartInst>; // tops: start marker to part, for holes at the root
-  m?: boolean; // m: its first values are being set, so it may not be in the page yet
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -92,271 +104,121 @@ const NO_VAL = {}; // NO_VAL: no previous value
 const compiled = new WeakMap<TemplateStringsArray, Compiled>();
 const views = new WeakMap<Node, Inst>();
 const fragNodes = new WeakMap<Node, Node[]>();
+const homes = new WeakMap<Node, Slot>(); // homes: slot that last placed an app's own node
+const busy = new Map<ParentNode, HtmlResult | undefined>(); // busy: containers in a render, and what to draw after it
 
 const isSkip = (v: unknown) =>
   v == null || v === true || v === false;
 
-const isSpace = (c: string) =>
-  c === " " || c === "\n" || c === "\t" || c === "\r";
-
-const isTagStart = (c: string) =>
-  c === "/" || (c >= "A" && c <= "Z") || (c >= "a" && c <= "z");
-
-const isRawTag = (n: string) =>
-  n === "textarea" || n === "title" || n === "style" || n === "script";
-
 /** Parse static markup + drop zones once per call-site strings. */
 function compile(strings: TemplateStringsArray): Compiled {
-  let src = strings[0];
-  for (let s = 1; s < strings.length; s++) {
-    src += "\u0001" + (s - 1) + "\u0001" + strings[s];
-  }
-
   const parts: TplPart[] = [];
   let key: number | undefined; // key: root `key` value index
   let markup = "";
-  let i = 0;
-  let nextMark = 0;
-  let curMark = -1;
-  // 0 text, 1 tag, 2 attr name, 3 after '=', 4 dq, 5 sq, 6 unquoted value,
-  // 7 comment, 8 <!...>/<?...>, 9 space after attr name (maybe '=')
+  // 0 text, 1 tag name, 2 attr name, 3 space after attr name (maybe '='),
+  // 4 after '=', 5 unquoted value, 6 quoted value
   let st = 0; // st: lexer state
+  let until = ""; // until: end of the comment, <!...>, <?...> or raw text we are in
+  let tags = 0; // tags: elements opened so far
+  let tag = "";
+  let mark = ""; // mark: marker attribute, once the tag has a bound attribute
   let attrName = "";
+  let quote = "";
+  let pending = ""; // pending: source of the current attribute
   let holes: number[] = [];
-  let strs: string[] = [""];
-  let pending = "";
-  let closing = false;
-  let raw = "";
-
-  const markEl = () => {
-    if (curMark < 0) curMark = nextMark++;
-    return curMark;
-  };
-
-  const pushStaticAttr = () => {
-    markup += pending;
-    pending = "";
-  };
+  let strs = [""];
 
   const finishAttr = () => {
     if (!holes.length) {
-      pushStaticAttr();
-    } else if (attrName === "key" && holes.length < 2 && !markup.trim().lastIndexOf("<")) {
+      markup += pending;
+    } else if (/^key$/i.test(attrName) && holes.length < 2 && tags < 2) {
       // `key=${id}` on the template's first element is identity, not markup.
       key = holes[0];
-      pending = "";
     } else {
-      pending = "";
-      const prefix = attrName[0];
-      const el = markEl();
+      if (!attrName) throw new TypeError("html: a value cannot be an attribute name");
+      mark = " " + MARK + '="' + tags + '"';
       // 1 attribute, 2 boolean (?), 3 property (.), 4 event (@)
-      const t = ("?.@".indexOf(prefix) + 2) as 1 | 2 | 3 | 4;
+      const t = ("?.@".indexOf(attrName[0]) + 2) as 1 | 2 | 3 | 4;
       parts.push({
         t,
         i: holes[0],
         name: t > 1 ? attrName.slice(1) : attrName,
-        el,
+        el: tags,
         holes,
         strs,
-        whole: holes.length < 2 && !strs[0] && !strs[1],
+        whole: holes.length < 2 && !strs.join(""),
       });
     }
     holes = [];
     strs = [""];
-    attrName = "";
+    attrName = pending = "";
+    st = 2;
   };
 
-  const closeOpen = (self: boolean) => {
-    if (st === 2 || st === 9) {
-      if (attrName) finishAttr();
-      else pushStaticAttr();
-    } else if (st === 3 || st === 6) {
-      finishAttr();
-    }
-    const name = markup
-      .slice(markup.lastIndexOf("<") + 1)
-      .trim()
-      .split(/[\s/>]/)[0]
-      .toLowerCase();
-    if (!closing && curMark >= 0) {
-      markup += " " + MARK + '="' + curMark + '"';
-    }
-    markup += self ? "/>" : ">";
-    if (!closing && !self && isRawTag(name)) raw = name;
-    curMark = -1;
-    st = 0;
-  };
-
-  const maybeSelfClose = (c: string) => {
-    if (c === "/" && src[i] === ">") {
-      i++;
-      closeOpen(true);
-      return true;
-    }
-    return false;
-  };
-
-  while (i < src.length) {
-    if (src.charCodeAt(i) === 1) {
-      const close = src.indexOf("\u0001", i + 1); // close: end of the hole token
-      const idx = +src.slice(i + 1, close);
-      i = close + 1;
-      if (st === 0) {
-        parts.push({ t: 0, i: idx });
-        markup += "<!--" + START + idx + "--><!--" + END + idx + "-->";
-      } else if (st === 7 || st === 8) {
-        // Holes inside comments / doctype are ignored for binding.
-      } else {
-        if (st === 2 || st === 9 || st === 3) st = 6;
-        holes.push(idx);
+  strings.forEach((str, s) => {
+    if (s) {
+      // The hole in front of this string. In a comment it is ignored.
+      if (st > 1) {
+        if (st < 6) st = 5;
+        holes.push(s - 1);
         strs.push("");
+      } else if (!st && (!until || until[1] === "/")) {
+        parts.push({ t: 0, i: s - 1 });
+        markup += "<!--" + START + (s - 1) + "--><!--" + END + (s - 1) + "-->";
       }
-      continue;
     }
-
-    const c = src[i++];
-
-    if (raw) {
-      markup += c;
-      const close = "</" + raw;
-      if (
-        c === ">" &&
-        markup.length >= close.length + 1 &&
-        markup.slice(-(close.length + 1)).toLowerCase() === close + ">"
-      ) {
-        raw = "";
-        st = 0;
-      }
-      continue;
-    }
-
-    if (st === 0) {
-      markup += c;
-      if (c === "<") {
-        if (src[i] === "!" && src[i + 1] === "-" && src[i + 2] === "-") {
-          st = 7;
-        } else if (src[i] === "!" || src[i] === "?") {
-          st = 8;
-        } else if (isTagStart(src[i] || "")) {
-          st = 1;
-          closing = src[i] === "/";
-        }
-      }
-      continue;
-    }
-
-    if (st === 7) {
-      markup += c;
-      if (c === ">" && markup.endsWith("-->")) st = 0;
-      continue;
-    }
-
-    if (st === 8) {
-      markup += c;
-      if (c === ">") st = 0;
-      continue;
-    }
-
-    if (st === 1) {
-      if (c === ">") closeOpen(false);
-      else if (maybeSelfClose(c)) {
-        /* closed */
-      } else {
+    for (let i = 0; i < str.length; i++) {
+      const c = str[i];
+      const next = str.charAt(i + 1);
+      const space = c <= " ";
+      if (!st) {
         markup += c;
-        if (!closing && isSpace(c)) {
+        if (until) {
+          if (markup.slice(-until.length).toLowerCase() === until) until = "";
+        } else if (c === "<") {
+          if (/[!?]/.test(next)) until = str.startsWith("!--", i + 1) ? "-->" : ">";
+          else if (/[a-z/]/i.test(next)) {
+            st = 1;
+            tag = "";
+            if (next !== "/") tags++;
+          }
+        }
+      } else if (st === 6) {
+        pending += c;
+        if (c === quote) finishAttr();
+        else strs[strs.length - 1] += c;
+      } else if (c === ">" || (c === "/" && next === ">")) {
+        if (st > 1) finishAttr();
+        markup += mark + c;
+        mark = "";
+        st = +(c === "/");
+        if (st) tag = "";
+        else if (/^(textarea|title|style|script)$/i.test(tag)) until = "</" + tag.toLowerCase() + ">";
+      } else if (st < 2) {
+        markup += c;
+        if (space && tag[0] !== "/") {
           st = 2;
           pending = c;
-          attrName = "";
+        } else tag += c;
+      } else {
+        if (st === 3 && !space && c !== "=") finishAttr();
+        pending += c;
+        if (space) {
+          if (st > 4) finishAttr();
+          else if (st < 3 && attrName) st = 3;
+        } else if (st < 4) {
+          if (c === "=") st = 4;
+          else attrName += c;
+        } else if (st < 5 && /["']/.test(c)) {
+          quote = c;
+          st = 6;
+        } else {
+          st = 5;
+          strs[strs.length - 1] += c;
         }
       }
-      continue;
     }
-
-    if (st === 2) {
-      if (c === "=") {
-        pending += c;
-        st = 3;
-      } else if (c === ">") {
-        closeOpen(false);
-      } else if (maybeSelfClose(c)) {
-        /* closed */
-      } else if (isSpace(c)) {
-        pending += c;
-        st = attrName ? 9 : 2;
-      } else {
-        attrName += c;
-        pending += c;
-      }
-      continue;
-    }
-
-    if (st === 9) {
-      if (c === "=") {
-        pending += c;
-        st = 3;
-      } else if (isSpace(c)) {
-        pending += c;
-      } else if (c === ">") {
-        closeOpen(false);
-      } else if (maybeSelfClose(c)) {
-        /* closed */
-      } else {
-        finishAttr();
-        attrName = c;
-        pending += c;
-        st = 2;
-      }
-      continue;
-    }
-
-    if (st === 3) {
-      if (c === ">") {
-        closeOpen(false);
-      } else if (maybeSelfClose(c)) {
-        /* closed */
-      } else if (isSpace(c)) {
-        pending += c;
-      } else if (c === '"') {
-        pending += c;
-        st = 4;
-      } else if (c === "'") {
-        pending += c;
-        st = 5;
-      } else {
-        pending += c;
-        st = 6;
-        strs[strs.length - 1] += c;
-      }
-      continue;
-    }
-
-    if (st === 4 || st === 5) {
-      const q = st === 4 ? '"' : "'";
-      if (c === q) {
-        pending += c;
-        finishAttr();
-        st = 2;
-      } else {
-        pending += c;
-        strs[strs.length - 1] += c;
-      }
-      continue;
-    }
-
-    // unquoted value
-    if (isSpace(c)) {
-      pending += c;
-      finishAttr();
-      st = 2;
-    } else if (c === ">") {
-      closeOpen(false);
-    } else if (maybeSelfClose(c)) {
-      /* closed */
-    } else {
-      pending += c;
-      strs[strs.length - 1] += c;
-    }
-  }
+  });
 
   return { markup, parts, k: key };
 }
@@ -433,8 +295,7 @@ function parse(c: Compiled, svg: boolean): Proto {
 
 /**
  * Clone a parsed call site, bind its parts, set its values, and hand the nodes
- * to `insert`. `made` gets the instance before any value is set, because a
- * setter may render again.
+ * to `insert`.
  *
  * With a component in the markup, values come before `insert`, so its first
  * render already has its props. Other templates go into the page first.
@@ -442,8 +303,7 @@ function parse(c: Compiled, svg: boolean): Proto {
 function mountInst(
   result: HtmlResult,
   svg: boolean,
-  insert: (...nodes: Node[]) => void,
-  made?: (inst: Inst) => void
+  insert: (nodes: Node[], inst: Inst) => void
 ): Inst {
   const c = getCompiled(result.strings);
   const cache = c.tpl || (c.tpl = []);
@@ -477,27 +337,22 @@ function mountInst(
       (tops ||= new Map()).set(node!, inst);
     }
   }
-  const inst: Inst = { strings: result.strings, nodes, parts, tops, m: true };
-  made?.(inst);
+  const inst: Inst = { strings: result.strings, nodes, parts, tops };
   const early = (c.e ??= /<\w+-/.test(c.markup));
-  try {
-    if (early) {
-      // Upgrade after the nodes are found: an element may add children of its
-      // own as soon as it is upgraded. linkedom upgrades in cloneNode() instead.
-      if (document.adoptNode) {
-        document.adoptNode(root);
-        (customElements as any).initialize?.(root); // or Chrome skips <foreignObject>
-        customElements.upgrade(root);
-      }
-      commitInst(inst, result.values);
+  if (early) {
+    // Upgrade after the nodes are found: an element may add children of its
+    // own as soon as it is upgraded. linkedom upgrades in cloneNode() instead.
+    if (document.adoptNode) {
+      document.adoptNode(root);
+      (customElements as any).initialize?.(root); // or Chrome skips <foreignObject>
+      customElements.upgrade(root);
     }
-    // An SVG template may be parsed inside an <svg>, which stays behind. Its
-    // children are read now: a hole at the root may have added some.
-    insert(...((early ? (svg ? root.childNodes : [root]) : nodes) as Node[]));
-    if (!early) commitInst(inst, result.values);
-  } finally {
-    inst.m = false;
+    commitInst(inst, result.values);
   }
+  // An SVG template may be parsed inside an <svg>, which stays behind. Its
+  // children are read now: a hole at the root may have added some.
+  insert((early ? (svg ? Array.from(root.childNodes) : [root]) : nodes) as Node[], inst);
+  if (!early) commitInst(inst, result.values);
   return inst;
 }
 
@@ -535,7 +390,11 @@ function keyOf(v: unknown): unknown {
  * so that content counts as the slot's nodes too.
  */
 function eachNode(slot: Slot, fn: (node: Node) => void): void {
-  if (slot.k !== 2) return fn(slot.n);
+  if (slot.k !== 2) {
+    // A node that another hole has taken since is not this slot's any more.
+    if (!slot.k || homes.get(slot.n) === slot) fn(slot.n);
+    return;
+  }
   const inst = slot.inst;
   for (const node of inst.nodes) {
     fn(node);
@@ -567,7 +426,7 @@ function commitChild(part: PartInst, value: unknown): void {
     if (
       unused.has(slot) &&
       (slot.k === 2
-        ? isHtmlResult(item) && slot.inst.strings === item.strings && slot.inst.key == key
+        ? isHtmlResult(item) && slot.inst.strings === item.strings && (key != null || slot.inst.key == null)
         : slot.k ? slot.n === item : !(isNode(item) || isHtmlResult(item)))
     ) {
       unused.delete(slot);
@@ -580,12 +439,12 @@ function commitChild(part: PartInst, value: unknown): void {
     let slot = match[i];
     if (isHtmlResult(item)) {
       if (!slot) {
-        const inst = mountInst(item, svg, (...nodes) => end.before(...nodes));
+        const inst = mountInst(item, svg, (nodes) => end.before(...nodes));
         inst.key = keyOf(item);
         slot = { k: 2, inst };
       } else commitInst(slot.inst, item.values);
     } else if (isNode(item)) {
-      slot ||= { k: 1, n: item };
+      homes.set(item, (slot ||= { k: 1, n: item }));
     } else {
       const text = String(item);
       slot ||= { k: 0, n: document.createTextNode(text) };
@@ -595,43 +454,85 @@ function commitChild(part: PartInst, value: unknown): void {
   });
 
   let cursor: Node | null = start.nextSibling;
-  const put = (node: Node) => {
-    let how = "insertBefore";
-    if (node !== cursor && node.parentNode === parent) {
-      // Keeps focus, iframes and animations. Safari does not have it (#357).
-      if ("moveBefore" in parent) how = "moveBefore";
-      else if (node.contains((parent.getRootNode() as Document).activeElement)) {
-        // Someone is typing in here, and a move would take the focus and close a
-        // phone's keyboard. So this node stays, and those in front go behind it.
-        // List them first: a move can run a component's code, which can change the page.
-        const front: Node[] = [];
-        let n = cursor;
-        for (; n && n !== end && n !== node; n = n.nextSibling) front.push(n);
-        if (n === node) {
-          const after = node.nextSibling;
-          front.forEach((other) => parent.insertBefore(other, after));
-          cursor = node;
-        }
+  // moveBefore() keeps focus, iframes and animations. Safari does not have it (#357).
+  const moves = "moveBefore" in parent;
+  const move = (node: Node, before: Node | null) =>
+    (parent as any)[moves && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, before);
+  const holdsFocus = (node: Node) => !moves && node.contains((parent.getRootNode() as Document).activeElement);
+  const nodes: Node[] = [];
+  next.forEach((slot) => eachNode(slot, (node) => nodes.push(node)));
+  nodes.forEach((node, i) => {
+    if (node !== cursor) {
+      // Put aside what is in front of this node, when that is less work than moving
+      // this node: only one is in front, and it does not belong right behind this one.
+      // Also when someone is typing in here: a move would take the focus and close a
+      // phone's keyboard.
+      const typing = holdsFocus(node);
+      const front: Node[] = [];
+      let n = cursor;
+      for (; n && n !== end && n !== node && (typing || !front[0]); n = n.nextSibling) front.push(n);
+      if (n === node && (typing || (nodes[i + 1] !== cursor && !holdsFocus(cursor!)))) {
+        const to = typing ? node.nextSibling : end;
+        front.forEach((other) => move(other, to));
+        // A move can run a component's code, which can remove this node.
+        cursor = node.parentNode === parent ? node : end;
       }
     }
     if (node === cursor) cursor = node.nextSibling;
-    else (parent as any)[how](node, cursor);
-  };
-  next.forEach((slot) => eachNode(slot, put));
+    else move(node, cursor);
+  });
   while (cursor && cursor !== end) {
-    const n: Node | null = cursor.nextSibling;
-    parent.removeChild(cursor);
-    cursor = n;
+    const rest: Node = cursor;
+    cursor = cursor.nextSibling;
+    (rest as ChildNode).remove();
   }
   part.slots = next;
 }
 
 function onEvent(this: PartInst, e: Event): void {
+  // A form that does not say where or how to send would only load the page again.
+  // Only a real submit event has a `submitter`, and it can be null.
+  const by = (e as SubmitEvent).submitter;
+  if (
+    by !== undefined &&
+    e.target == this.el &&
+    !["action", "method"].some((a) => this.el!.hasAttribute(a) || by?.hasAttribute("form" + a))
+  )
+    e.preventDefault();
   this.handler!.call(this.el, e);
 }
 
 function attrText(v: unknown): string {
   return v == null || v === false ? "" : String(v);
+}
+
+/**
+ * Set `.value`. In the field someone is typing in, the browser would put the
+ * caret at the end, so put it back behind the same letter.
+ */
+function setValue(el: any, value: unknown): void {
+  const old = el.value;
+  const { selectionStart, selectionEnd, selectionDirection } = el;
+  el.value = value;
+  // Not every input type has a selection. A caret at the end stays at the end.
+  if (
+    typeof old !== "string" ||
+    selectionStart == null ||
+    selectionStart === old.length ||
+    el.getRootNode().activeElement !== el
+  )
+    return;
+  const now = el.value;
+  const move = (at: number) => {
+    if (now.startsWith(old.slice(0, at))) return at;
+    if (now.endsWith(old.slice(at))) return now.length - old.length + at;
+    // Changed on both sides, as when an app adds spaces to a number: find each
+    // letter, but only a few places ahead, so the caret does not run away.
+    let to = 0;
+    for (let i = 0; i < at; i++) to += now.slice(to, to + 4).indexOf(old[i]) + 1 || 1;
+    return to;
+  };
+  el.setSelectionRange?.(move(selectionStart), move(selectionEnd), selectionDirection);
 }
 
 function commitInst(inst: Inst, values: readonly unknown[]): void {
@@ -645,7 +546,10 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
       const prev = part.prev as unknown[];
       let v = values[part.i];
       if (late) {
-        if (el[name] !== v) el[name] = v;
+        if (el[name] !== v) {
+          if (name === "value") setValue(el, v);
+          else el[name] = v;
+        }
       } else if (t === 1 && !c.whole) {
         const all = c.holes.map((h) => values[h]);
         if (prev === NO_VAL || all.some((x, h) => x !== prev[h])) {
@@ -679,7 +583,7 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
  */
 export function html(
   strings: TemplateStringsArray,
-  ...values: unknown[]
+  ...values: HtmlValue[]
 ): HtmlResult {
   return new Result(strings, values);
 }
@@ -687,28 +591,41 @@ export function html(
 /**
  * Mount `result` into `container`, or update drop zones in place when the same
  * call-site template is rendered again. Preserves DOM nodes, focus, and input
- * state. Remounts if `container` was cleared externally.
+ * state. Remounts if `container` was cleared externally. A call from inside a
+ * render of the same container runs when that render is done; the last one wins.
  */
 export function render(container: ParentNode, result: HtmlResult): void {
   if (!isHtmlResult(result)) {
     throw new TypeError("html`...` result required");
   }
-  let inst = views.get(container as Node);
-  const detached =
-    inst &&
-    !inst.m &&
-    (inst.nodes.length
-      ? inst.nodes.some((n) => n.parentNode !== container)
-      : container.childNodes.length);
-
-  if (!inst || inst.strings !== result.strings || detached) {
-    let mine: Inst;
-    mountInst(
-      result,
-      isSvgContext(container as Node),
-      // A setter may have drawn another template here in the meantime: keep that one.
-      (...nodes) => views.get(container as Node) === mine && container.replaceChildren(...nodes),
-      (made) => views.set(container as Node, (mine = made))
-    );
-  } else commitInst(inst, result.values);
+  // Rows that move or leave can run code that renders this container again. That
+  // render waits for this one, or both would change the same nodes.
+  if (busy.has(container)) {
+    busy.set(container, result);
+    return;
+  }
+  busy.set(container, undefined);
+  try {
+    const inst = views.get(container as Node);
+    if (
+      inst?.strings === result.strings &&
+      (inst.nodes.length
+        ? inst.nodes.every((n) => n.parentNode === container)
+        : !container.childNodes.length)
+    )
+      commitInst(inst, result.values);
+    else
+      mountInst(result, isSvgContext(container as Node), (nodes, made) => {
+        // A setter may have asked for another template: do not show this one first.
+        // It may have taken nodes from the page, so the next one starts fresh.
+        if ((busy.get(container) || result).strings !== result.strings)
+          return void views.delete(container);
+        views.set(container as Node, made);
+        container.replaceChildren(...nodes);
+      });
+  } finally {
+    const next = busy.get(container);
+    busy.delete(container);
+    if (next) render(container, next);
+  }
 }

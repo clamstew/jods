@@ -31,7 +31,7 @@
     "@docusaurus/theme-common": "^3.7.0",
     "@mdx-js/react": "^3.0.0",
     "clsx": "^2.0.0",
-    "jods": "4.0.0",
+    "jods": "4.5.0",
     "prism-react-renderer": "^2.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

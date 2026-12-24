@@ -36,13 +36,13 @@ No te suscribes ni limpias nada. Varios cambios en un evento dan un solo render,
 
 ## Estado para un componente o para muchos {#state-for-one-component-or-for-many}
 
-Un store fuera de la clase, como arriba, lo comparten todos los `<my-counter>`. Para un estado propio de cada elemento, haz del store un campo:
+Un store fuera de la clase, como arriba, lo comparten todos los `<my-counter>`. Para un estado propio de cada elemento, haz del store un campo. `render()` recibe el elemento, así que tómalo de ahí:
 
 ```js
 class MyCounter extends JodsElement {
   state = store({ count: 0 });
-  render() {
-    return html`<button @click=${() => this.state.count++}>${this.state.count}</button>`;
+  render({ state }) {
+    return html`<button @click=${() => state.count++}>${state.count}</button>`;
   }
 }
 ```
@@ -63,6 +63,8 @@ Dentro de `` html`...` ``:
 Para mostrar solo una lista, ponla en una plantilla: devuelve `` html`${rows}` ``.
 
 El texto siempre se muestra como texto, así que lo que escribe un usuario no puede añadir HTML.
+
+Para mostrar HTML en el que confías, como tu propio Markdown ya convertido, usa la propiedad: `` html`<div .innerHTML=${article.html}></div>` ``. El texto de otras personas tiene que pasar antes por un limpiador como [DOMPurify](https://github.com/cure53/DOMPurify).
 
 ## Pasa datos {#props}
 
@@ -96,26 +98,92 @@ class UserCard extends JodsElement {
 
 Los objetos, listas y funciones se pasan con un punto: `.user=${...}`. Los textos, números e interruptores también pueden ser atributos normales. Para cambiar una lista recibida, asigna una nueva: `this.items = [...this.items, x]`.
 
+### ¿Las props pasan al estado? {#props-or-state}
+
+Normalmente no. Pasa el propio objeto del store y cámbialo ahí mismo. Todo lo que lo muestra se actualiza:
+
+```js
+class TodoRow extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <button @click=${() => todo.done = !todo.done}>
+        ${todo.done ? "✅" : "⬜"} ${todo.text}
+      </button>
+    `;
+  }
+}
+TodoRow.define("todo-row");
+```
+
+```js
+html`<todo-row .todo=${list.todos[0]}></todo-row>`;
+```
+
+Los valores simples, como `size` o una etiqueta, también son props. El padre los cambia y el elemento se renderiza de nuevo.
+
+**Un formulario con un botón Guardar tampoco necesita una copia.** El campo conserva lo que alguien escribe hasta que guarda:
+
+```js
+class TodoEdit extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <form @submit=${e => todo.text = e.target.elements.text.value}>
+        <input name="text" .value=${todo.text} />
+        <button>Save</button>
+      </form>
+    `;
+  }
+}
+TodoEdit.define("todo-edit");
+```
+
+Esto funciona mientras `render()` lea solo `todo.text`. Cada render vuelve a poner `.value`, así que si el componente muestra además algo que cambia, se perdería el texto escrito. En ese caso, guarda el borrador en un store.
+
+En una lista, pon un `key` a cada fila para que el texto escrito se quede con ella.
+
+### Avisa a la página de que pasó algo {#events}
+
+Muchas veces basta con cambiar el store, y todos lo ven. Para un elemento que otros usan sin tu store, envía un evento:
+
+```js
+class ColorPick extends JodsElement {
+  pick(color) {
+    this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true }));
+  }
+  render() {
+    return html`<button @click=${() => this.pick("red")}>Red</button>`;
+  }
+}
+ColorPick.define("color-pick");
+
+// in another component
+html`<color-pick @pick=${e => theme.color = e.detail}></color-pick>`;
+```
+
+Fuera de jods también se oye con `element.addEventListener("pick", …)`. Si el elemento está dentro de un shadow root, añade `composed: true` para que el evento salga de él.
+
 ## Listas e inputs {#lists-and-inputs}
 
 ```js
 const todos = store({ items: [{ id: 1, text: "Try jods", done: false }], draft: "" });
 
+function add() {
+  todos.items.push({ id: Date.now(), text: todos.draft, done: false });
+  todos.draft = "";
+}
+
 class TodoList extends JodsElement {
-  add(event) {
-    event.preventDefault();
-    todos.items.push({ id: Date.now(), text: todos.draft, done: false });
-    todos.draft = "";
-  }
   render() {
     return html`
-      <form @submit=${(event) => this.add(event)}>
-        <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
+      <form @submit=${add}>
+        <input .value=${todos.draft} @input=${event => todos.draft = event.target.value} />
       </form>
       <ul>
         ${todos.items.map(
-          (item) => html`<li key=${item.id}>
-            <input type="checkbox" .checked=${item.done} @change=${() => (item.done = !item.done)} />
+          item => html`<li key=${item.id}>
+            <input type="checkbox" .checked=${item.done} @change=${() => item.done = !item.done} />
             ${item.text}
           </li>`
         )}
@@ -128,27 +196,61 @@ TodoList.define("todo-list");
 
 `push()` e `item.done = ...` actualizan la página. Con `key`, una fila conserva su foco y su texto cuando se añaden o mueven otras.
 
+La página no se recarga: `@submit` en un formulario sin `action` ni `method` llama a `preventDefault()` por ti. Un botón que no deba enviar el formulario necesita `type="button"`.
+
+### Campos que solo lees al enviar {#form-fields}
+
+`.value=` pone el valor del campo en cada render. Si el store no lo sigue con `@input` o `@change`, el siguiente render vuelve a poner el valor anterior, y un `<select>` salta a su opción anterior.
+
+En un formulario con un botón Guardar, pon solo el valor inicial, con `value=` y `?selected=`, y lee los campos al enviar. Así el formulario también puede mostrar otras cosas que cambian:
+
+```js
+function save(event) {
+  const { name, size } = event.target.elements;
+  settings.name = name.value;
+  settings.size = size.value;
+}
+
+class SettingsForm extends JodsElement {
+  render() {
+    return html`
+      <form @submit=${save}>
+        <input name="name" value=${settings.name} />
+        <select name="size">
+          ${["small", "large"].map(
+            size => html`<option ?selected=${size === settings.size}>${size}</option>`
+          )}
+        </select>
+        <button>Save</button>
+      </form>
+    `;
+  }
+}
+SettingsForm.define("settings-form");
+```
+
 ## Inicia y detén otras cosas
 
 Usa `onconnect()` para temporizadores, eventos de la página y peticiones. Pasa `this.signal` y se detienen al quitar el elemento:
 
 ```js
+const clock = store({ now: "" });
+const tick = () => clock.now = new Date().toLocaleTimeString();
+
 class LiveClock extends JodsElement {
-  state = store({ now: new Date().toLocaleTimeString() });
   onconnect() {
-    this.timer = setInterval(() => (this.state.now = new Date().toLocaleTimeString()), 1000);
-    window.addEventListener("focus", () => this.update(), { signal: this.signal });
-  }
-  ondisconnect() {
-    clearInterval(this.timer);
+    tick();
+    const timer = setInterval(tick, 1000);
+    this.signal.addEventListener("abort", () => clearInterval(timer));
+    window.addEventListener("focus", tick, { signal: this.signal });
   }
   render() {
-    return html`<time>${this.state.now}</time>`;
+    return html`<time>${clock.now}</time>`;
   }
 }
 ```
 
-Para lo que no acepta una señal, limpia en `ondisconnect()`.
+Lo que no acepta una señal, límpialo cuando esta termine, como el temporizador de aquí. `ondisconnect()` también sirve.
 
 ## Estilos {#styling}
 
@@ -163,16 +265,12 @@ Los componentes usan el CSS normal de la página, así que tus hojas de estilo, 
 Para un widget que va en páginas de otros, usa Shadow DOM. Los estilos de la página no entran y los tuyos no salen:
 
 ```js
-import styles from "./my-widget.css?inline"; // Vite
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import widgetStyles from "./my-widget.css?inline"; // Vite
 
 class MyWidget extends JodsElement {
   static shadow = true;
-  build(root) {
-    root.adoptedStyleSheets = [sheet];
-  }
+  static styles = widgetStyles;
+
   render() {
     return html`<p>Page styles do not reach me.</p>`;
   }
@@ -212,9 +310,9 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **9,50 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
-| `jods/h` | **6,90 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
-| `jods/element` | **6,65 kB** | Cambias la página tú mismo. |
+| `jods/html` | **9,67 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/h` | **7,00 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
+| `jods/element` | **6,75 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+389 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
 
 **¿Por qué algunos componentes tienen `build()`?** `jods/html` actualiza los elementos en su sitio, así que basta con `render()`. Con los otros dos, conservas tú los elementos: `build(root)` se ejecuta una vez y los crea, y `render()` se ejecuta con cada cambio y los actualiza.
@@ -285,6 +383,13 @@ Las líneas dependen de cómo se cuenten: a mano, con o sin una pequeña clase b
 **Lo que ganas es menos código y menos errores.** jods se encarga de esto: el texto del usuario no puede convertirse en HTML, una propiedad asignada antes de que exista el elemento sigue funcionando, varios cambios dan un solo render y las suscripciones al store terminan cuando se quita el elemento.
 
 **A mano es más pequeño y más rápido.** Para un único widget pequeño en la página de otra persona, es la mejor opción. También permite reflejar propiedades en atributos, algo que jods no hace.
+
+## ¿No se ve nada? {#nothing-shows}
+
+1. ¿Se importa el archivo? `import "./user-card.js"` tiene que ejecutarse en la página.
+2. ¿Está `UserCard.define("user-card")` después de la clase? El nombre necesita un guion, y tiene que ser el mismo que en tu HTML.
+3. ¿Devuelve `render()` la plantilla? Un `return` seguido de un salto de línea no devuelve nada.
+4. ¿Hay un error en la consola, por ejemplo porque un dato todavía es `null`? Escribe `user?.name`, o muestra otra cosa hasta que llegue.
 
 ## Más
 

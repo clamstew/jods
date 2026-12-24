@@ -1,5 +1,41 @@
 # jods
 
+## 4.5.0
+
+### Minor Changes
+
+- [#417](https://github.com/clamstew/jods/pull/417) [`9cc75dc`](https://github.com/clamstew/jods/commit/9cc75dceb6c4cbe490358037c3cecdd575859f8e) Thanks [@clamstew](https://github.com/clamstew)! - New option in `jods/persist/local`: `validate`. It gets the saved data and says if your app can use it, for example `validate: (data) => Array.isArray(data.items)`. When it returns false or throws, nothing is loaded. The store keeps its own values, and the next save copies the old data to `<key>.backup`, unless there is a backup already.
+
+## 4.4.1
+
+### Patch Changes
+
+- [#411](https://github.com/clamstew/jods/pull/411) [`417636e`](https://github.com/clamstew/jods/commit/417636e49447c0055137042843df8925db76c863) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist/local`, `jods/persist/session` and `jods/persist/indexeddb` save a waiting change when the page is hidden, as `jods/persist` already did. A phone can end a hidden page without another event, and the last change was then lost.
+
+## 4.4.0
+
+### Minor Changes
+
+- [#409](https://github.com/clamstew/jods/pull/409) [`78f7286`](https://github.com/clamstew/jods/commit/78f728651bb2a400743ac79fc9364f30437d6f98) Thanks [@clamstew](https://github.com/clamstew)! - New in `jods/element`: `static styles` for elements with `static shadow = true`. Give it CSS text, a stylesheet, or a list of them. All elements share one stylesheet for the same text, and you no longer need a `build()` for it.
+  
+  If a component of yours already has a `static styles` for something else, rename it: jods now reads that name.
+
+## 4.3.1
+
+### Patch Changes
+
+- [#407](https://github.com/clamstew/jods/pull/407) [`39b2f59`](https://github.com/clamstew/jods/commit/39b2f593d9c18dad6f45577cca0cc653db10de41) Thanks [@clamstew](https://github.com/clamstew)! - Changing the order of a keyed list in `jods/html` moves far fewer rows in most cases. Swapping two rows far apart in a list of 1,000 moved every row between them. Now it takes 3 moves.
+
+## 4.3.0
+
+### Minor Changes
+
+- [#392](https://github.com/clamstew/jods/pull/392) [`26afa7b`](https://github.com/clamstew/jods/commit/26afa7b488fa1e158c75225e7e4f23438241a34b) Thanks [@clamstew](https://github.com/clamstew)! - `@submit` in `jods/html` no longer reloads the page when it is on a form without `action` and `method`: jods calls `preventDefault()` for you, before your handler runs. So `event.defaultPrevented` is already `true` in your handler and in those of parents. Forms and buttons that say where or how to send work as before. To get the reload back, write `action=""`.
+
+### Patch Changes
+
+- [#400](https://github.com/clamstew/jods/pull/400) [`a16925c`](https://github.com/clamstew/jods/commit/a16925c53c16b5b475847e8622a019f570cda7a0) Thanks [@clamstew](https://github.com/clamstew)! - In `jods/html`, the caret stays behind the same letter when `.value` changes in the field someone types in (at the end, it stays at the end), and a render that starts inside another render of the same container waits for it, so lists no longer get duplicate rows. A `key` also works after a comment or text, as `NaN` and in capitals, and a DOM node you move to another hole or row is no longer lost.
+
 ## 4.2.0
 
 ### Minor Changes

@@ -13,6 +13,16 @@ import { bad, merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
 
+export interface LocalPersistOptions<T = any> extends WebPersistOptions<T> {
+  /**
+   * Can the app use what is stored? Runs after `migrate`, at the start and each time
+   * jods looks at the storage again. When it returns false or throws, nothing is
+   * loaded: the store keeps its own values, and the next save replaces what was
+   * stored. That goes to `<key>.backup` first, unless there is a backup already.
+   */
+  validate?: (stored: any) => boolean | { valid: boolean; message?: string };
+}
+
 const text = JSON.stringify;
 // STORE_QUIET of core/store/store-meta.ts: no subscriber of the store runs.
 // By name, because importing that file costs more bytes.
@@ -28,19 +38,19 @@ const parse = (raw?: string | null, value?: unknown): any => {
 
 export function persist<T extends object>(
   store: T,
-  options?: WebPersistOptions<T>
+  options?: LocalPersistOptions<T>
 ): () => void;
 export function persist<T extends object>(
   store: T,
   key: string,
-  options?: WebPersistOptions<T>
+  options?: LocalPersistOptions<T>
 ): () => void;
 export function persist(
   store: any,
-  keyOrOptions?: string | WebPersistOptions,
-  maybeOptions?: WebPersistOptions
+  keyOrOptions?: string | LocalPersistOptions,
+  maybeOptions?: LocalPersistOptions
 ): () => void {
-  const o: WebPersistOptions = maybeOptions || Object(keyOrOptions); // o: persist options
+  const o: LocalPersistOptions = maybeOptions || Object(keyOrOptions); // o: persist options
   const key = typeof keyOrOptions == "string" ? keyOrOptions : o.key || "jods";
 
   const g: any = globalThis;
@@ -62,6 +72,7 @@ export function persist(
   let s: Storage | undefined; // s: localStorage
   let base: any = { ...read() }; // base: the store's values that are saved, or came from storage
   let seen: any; // seen: what was stored when this tab last looked
+  let found: string | null | undefined; // found: what was stored at the start
   let lost: string | null | undefined; // lost: stored value that could not be loaded
   let busy: 0 | 1 | undefined; // busy: stored values are going into the store
 
@@ -84,20 +95,30 @@ export function persist(
           kept[k] = base[k];
         }
 
+      const raw = out;
       if (first) {
-        lost = out;
+        found = lost = raw;
         seen = {};
       }
       out = parse(out);
-      // Saved by another version of the app: load it with migrate, or start fresh
+      // Saved by another version of the app: load it with migrate, or start fresh.
+      // Only at the start. Later, a tab with another version saved it, maybe a newer one.
       if (shape(out) == 1 && ver != undefined && out.version !== ver)
         out = first && (o.migrate ? o.migrate(out) : (lost = null));
-      if (shape(out) == 1) {
-        if (first) lost = null;
+      let ok: any; // ok: can the app use the stored value?
+      try {
+        ok = shape(out) == 1 && (o.validate ? o.validate(out) : 1);
+        ok = ok?.valid ?? ok;
+      } catch {
+        /* no */
       }
-      // That version, cleared or cut off. It stays until this tab changes
-      // something, and then this tab's values replace it.
-      else out = seen = {};
+      if (ok) lost = null;
+      // That version, cleared, cut off or not valid. It stays until this tab changes
+      // something, and then this tab's values replace it. New since the start: back it up.
+      else {
+        if (raw != found) lost = raw;
+        out = seen = {};
+      }
 
       busy = 1;
       // wait: other readers, such as subscribers of another store. They run once,
@@ -161,9 +182,15 @@ export function persist(
   };
 
   let timer: ReturnType<typeof setTimeout> | 0 | undefined; // timer: pending debounce handle
+  // leave: save early when the page closes, or when it is hidden: a phone can end
+  // a hidden page without "pagehide"
+  const leave = (call: string): void => {
+    g[call]?.("pagehide", flush);
+    g[call]?.("visibilitychange", flush);
+  };
   // flush: save a waiting write now
   const flush = (): void => {
-    g.removeEventListener?.("pagehide", flush);
+    leave("removeEventListener");
     clearTimeout(timer);
     if (timer) {
       timer = 0;
@@ -179,8 +206,7 @@ export function persist(
       if (!ms) return save();
       clearTimeout(timer);
       timer = setTimeout(flush, ms);
-      // The page may close before the timer fires
-      g.addEventListener?.("pagehide", flush);
+      leave("addEventListener");
     },
     { skipInitialCall: true }
   );

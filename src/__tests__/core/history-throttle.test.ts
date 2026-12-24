@@ -115,12 +115,12 @@ describe("history throttleMs", () => {
     s.count = 3;
     vi.advanceTimersByTime(50);
 
-    h.back();
+    h.undo();
     expect(s.count).toBe(0);
     expect(h.getCurrentIndex()).toBe(0);
 
     vi.advanceTimersByTime(10);
-    h.forward();
+    h.redo();
     expect(s.count).toBe(3);
     expect(h.getCurrentIndex()).toBe(1);
     expect(h.getEntries()[1].diff?.count).toEqual({ __old: 0, __new: 3 });
@@ -135,7 +135,7 @@ describe("history throttleMs", () => {
 
     expect(states(h)).toEqual([0]);
 
-    h.back();
+    h.undo();
     expect(s.count).toBe(0);
     expect(states(h)).toEqual([0, 4]);
     expect(h.getCurrentIndex()).toBe(0);
@@ -146,7 +146,7 @@ describe("history throttleMs", () => {
     expect(states(h)).toEqual([0, 4]);
 
     vi.advanceTimersByTime(10);
-    h.forward();
+    h.redo();
     expect(s.count).toBe(4);
   });
 
@@ -159,14 +159,14 @@ describe("history throttleMs", () => {
     s.count = 2;
     vi.advanceTimersByTime(50);
 
-    h.back();
+    h.undo();
     expect(s.count).toBe(1);
     vi.advanceTimersByTime(10);
 
     s.count = 7;
     expect(states(h)).toEqual([0, 1, 2]);
 
-    h.forward();
+    h.redo();
     expect(s.count).toBe(7);
     expect(states(h)).toEqual([0, 1, 7]);
     expect(h.getCurrentIndex()).toBe(2);

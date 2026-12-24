@@ -9,7 +9,7 @@ Les détails. Vous débutez ? Commencez par [Créer des Web Components](./web-co
 
 ## Idiomes partagés {#shared-idioms}
 
-Énoncez-les une fois et réutilisez-les partout :
+Ils valent pour chaque composant :
 
 - **Fichiers dédiés.** Gardez chaque classe `JodsElement` dans son propre fichier.
 - **Ordre de définition.** Préférez `MyEl.define("x-tag")` après le corps de la classe (zéro piège d'ordre). `define("x-tag", MyEl)` fonctionne aussi. Si vous enregistrez dans le corps de la classe, placez `static { this.define("x-tag"); }` **sous** `static props` et `static shadow`. Inverser cet ordre casse les props réactives (et peut ignorer le shadow pour des nœuds DOM déjà dans le document). En développement (`process.env.NODE_ENV !== "production"`), `jods/element` journalise un avertissement. `MyEl.define(tag)` et `static { this.define(tag); }` renvoient le constructeur de la sous-classe et ne font rien lorsque la balise est déjà enregistrée.
@@ -29,13 +29,13 @@ export const todos = store({
   nextId: 2,
 });
 todos.left = computed(
-  () => todos.items.filter((item) => !item.done).length
+  () => todos.items.filter(item => !item.done).length
 );
 ```
 
 ## `jods/html` {#html}
 
-Défaut recommandé pour les humains. Templates étiquetés style Lit. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles.
+Le choix par défaut : du HTML dans un template. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles.
 
 ```js
 // counter-card.ts
@@ -67,14 +67,14 @@ Zones d'insertion :
 | `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. |
 | `` class="card ${active ? "on" : ""}" `` | Attribut partiel / à plusieurs trous. Segments statiques + valeurs converties en chaîne ; `null` / `undefined` / `false` deviennent `""`. Aussi `style="width:${w}%"` et `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Attribut booléen. Une valeur truthy définit `""` ; une valeur falsy le retire. |
-| `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
-| `` @click=${fn} `` | Écouteur d'événement. Se remplace lorsque l'identité de la fonction change ; se retire avec `null` / `undefined` / `false` ; ne fait rien lorsque la même référence est passée à nouveau. |
+| `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus, et garde le curseur derrière la même lettre quand le texte change. Un curseur à la fin reste à la fin. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
+| `` @click=${fn} `` | Écouteur d'événement. Se remplace lorsque l'identité de la fonction change ; se retire avec `null` / `undefined` / `false` ; ne fait rien lorsque la même référence est passée à nouveau. Sur un `<form>` sans `action` ni `method`, `@submit` empêche aussi le rechargement de la page ; écrivez `action=""` pour le garder. |
 
 Les tableaux enfants se réconcilient **par position**, sauf si le template de la ligne a un `key`. Mettez `key=${id}` sur le premier élément de la ligne et elle garde ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression :
 
 ```js
 html`<ul>
-  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+  ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)}
 </ul>`;
 ```
 
@@ -85,6 +85,9 @@ html`<ul>
 - **Identité du point d'appel.** L'analyse est mise en cache sur l'objet `TemplateStringsArray`. Gardez le template à un seul point d'appel. Voir [Idiomes partagés](#shared-idioms).
 - **Listes sans clé.** Les tableaux enfants sans `key` déplacent le contenu par index. Ajoutez `key=${id}` lorsque les lignes doivent garder leur identité lors d'un réordonnancement.
 - **Lignes déplacées.** La ligne qui a le focus le garde, avec son curseur. Les navigateurs qui ont `moveBefore()` la déplacent sans perdre le focus. Dans les autres, comme Safari, cette ligne reste en place et les autres se déplacent autour d'elle. Là, les composants des lignes déplacées se déconnectent puis se reconnectent, et un `<iframe>` est rechargé.
+- **Un rendu dans un rendu.** Si le code d'un composant appelle `render()` sur un conteneur en cours de rendu, cet appel s'exécute quand le rendu en cours est terminé. S'il y en a plusieurs, seul le dernier compte.
+- **Méthodes de saisie.** Si `.value` change pendant que quelqu'un compose un mot (japonais, chinois), le navigateur termine ce mot.
+- **Le curseur dans `type="email"`.** Quand `.value` change, le curseur va à la fin, car les navigateurs ne disent pas où il se trouve dans ce type de champ.
 - **Éléments à texte brut.** Les trous à l'intérieur de `<textarea>`, `<style>`, `<title>` et `<script>` ne sont pas fiables. Ces éléments traitent le markup comme du texte. Définissez plutôt `.value` / `textContent`.
 - **Contenu de `<template>`.** Les trous à l'intérieur d'un élément `<template>` imbriqué ne sont pas parcourus.
 - **Marqueurs de commentaire.** Les trous d'enfant laissent des marqueurs de commentaire avec nonce dans le DOM vivant (`innerHTML` les affichera). Les marqueurs internes de commentaire et d'attribut utilisent un nonce par chargement, afin que des commentaires statiques tels que `<!--j#0-->` n'entrent pas en collision.
@@ -94,7 +97,7 @@ html`<ul>
 
 ## `jods/h` {#h}
 
-Remplacement plus petit lorsque vous ou un agent de code voulez le bundle le plus petit possible. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles. Gardez les classes dans leurs propres fichiers ([Idiomes partagés](#shared-idioms)).
+Plus petit que `jods/html`, et plus de travail à écrire : vous créez les éléments dans `build()` et les modifiez dans `render()`. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles. Gardez les classes dans leurs propres fichiers ([Idiomes partagés](#shared-idioms)).
 
 ```js
 // counter-card.ts
@@ -170,6 +173,7 @@ Déclarez les props par instance avec un objet simple de valeurs par défaut. Le
 ```js
 // badge-card.ts
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XBadge extends JodsElement {
   static shadow = true;
@@ -183,8 +187,8 @@ class XBadge extends JodsElement {
     user: null,
   };
 
-  render() {
-    this.root.textContent = `${this.label} (${this.maxItems})`;
+  render({ label, maxItems }) {
+    return html`${label} (${maxItems})`;
   }
 }
 XBadge.define("x-badge");
@@ -202,10 +206,29 @@ const badge = document.createElement("x-badge") as XBadge;
 badge.label = "Orders";
 badge.maxItems = 20;
 badge.user = { name: "Pip Hazel" };
-badge.onSelect = (id) => console.log(id);
+badge.onSelect = id => console.log(id);
 ```
 
-En TypeScript, ajoutez des champs `declare` correspondants sur la sous-classe (`declare label: string`). Les propriétés directes correspondent aux éléments natifs, donc les liaisons ci-dessus restent naturelles.
+En TypeScript, `render({ label }: typeof XBadge.props)` suffit pour le composant lui-même. Si un autre code définit ses props, comme ci-dessus, ajoutez deux lignes sous la classe. Elles donnent leurs types à `badge.label` et `this.label`, vous n'avez donc pas besoin de champs `declare` :
+
+```ts
+export class XBadge extends JodsElement {
+  static props = {
+    label: "",
+    maxItems: 10,
+    user: null as { name: string } | null,
+    onSelect: (_id: number): void => {},
+  };
+  render({ label, user }: Props) {
+    return html`${label}: ${user?.name}`;
+  }
+}
+
+type Props = typeof XBadge.props;
+export interface XBadge extends Props {}
+```
+
+Les valeurs par défaut portent les types : écrivez-les pour les listes, les objets et les fonctions. Avec typescript-eslint, désactivez `no-unsafe-declaration-merging` et `no-empty-object-type` dans les fichiers qui font cela.
 
 Coercion pour les primitifs observés :
 
@@ -235,11 +258,12 @@ Pour des collections mutables ou un état réactif par instance, préférez `sto
 // list-card.ts
 import { store } from "jods";
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XList extends JodsElement {
   state = store({ items: [] });
-  render() {
-    this.root.textContent = this.state.items.join(",");
+  render({ state }) {
+    return html`${state.items.join(",")}`;
   }
 }
 XList.define("x-list");
@@ -260,8 +284,8 @@ XList.define("x-list");
 ```js
 class XItems extends JodsElement {
   static props = { items: [] };
-  render() {
-    this.root.textContent = this.items.join(",");
+  render({ items }) {
+    return html`${items.join(",")}`;
   }
 }
 const a = new XItems();
@@ -276,21 +300,20 @@ a.items = [...a.items, "x"]; // reactive replace
 
 Utilisez le **Shadow DOM** (`static shadow = true`) lorsque vous avez besoin d'une encapsulation sans collision pour des widgets embarquables ou portables. Les styles scopés restent à l'intérieur. Préférez de vrais fichiers `.css` aux chaînes `<style>` en ligne.
 
+`static styles` accepte du texte CSS, une `CSSStyleSheet` (par exemple avec `import sheet from "./x.css" with { type: "css" }`) ou une liste : `static styles = [baseStyles, counterStyles]`. Les éléments qui ont le même texte partagent une feuille de styles. `@import` dans le texte ne fonctionne pas : c'est une règle du navigateur. Une sous-classe complète la liste avec `static styles = [...Base.styles, more]` ; en TypeScript, donnez à la première liste le type `(string | CSSStyleSheet)[]`. Le navigateur retire ces styles si vous déplacez un élément dans un autre document, comme une iframe.
+
 `true` signifie `{ mode: "open" }`. Passez un `ShadowRootInit` complet pour le mode fermé. Un `shadowRoot` existant (shadow DOM déclaratif) est réutilisé.
 
 ```js
 // x-counter.js
 import { JodsElement } from "jods/element";
 import { counter } from "./stores";
-import styles from "./counter.css?inline";
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import counterStyles from "./counter.css?inline";
 
 class XCounter extends JodsElement {
   static shadow = true;
+  static styles = counterStyles;
   build(root) {
-    root.adoptedStyleSheets = [sheet];
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -346,8 +369,8 @@ Pour un thème intentionnel à travers une frontière shadow, utilisez des propr
 ```js
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
-  render() {
-    this.root.textContent = String(this.state.count);
+  render({ state }) {
+    return html`${state.count}`;
   }
 }
 ```
@@ -365,11 +388,12 @@ reconnect:      onconnect → subscribe → render (sync)   // build skipped
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```
@@ -382,12 +406,13 @@ Les `store` / `stores` explicites restent pris en charge :
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   stores = [counter, todos];
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```

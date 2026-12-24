@@ -40,6 +40,8 @@ npm install jods
 
 To try it in a real project, follow the [quickstart](./tutorials/quickstart). It takes 5-10 minutes.
 
+**Browsers:** Chrome and Edge 93, Firefox 92, Safari 15.4, or later. CSS in `static styles` needs Firefox 101 or Safari 16.4. **Node:** 18 or later.
+
 ## Values that follow from other values
 
 ```js

@@ -222,7 +222,7 @@ ${body}`;
     const code = (body: string) => `import { store } from "jods";
 import { history } from "jods/history";
 const doc = store({ title: "", plan: "" });
-const undo = history(doc);
+const docHistory = history(doc);
 ${body}`;
     for (const body of [
       "const change = (e) => {\n  doc.title = e.target.value;\n};\nexport const F = () => <input onChange={change} />;",
@@ -233,7 +233,7 @@ ${body}`;
     }
     for (const body of [
       "onInput = (e) => {\n  this.draft = e.target.value;\n};\nhtml`<input @input=${this.onInput} />`;",
-      "html`<input type=range @input=${(e) => undo.travelTo(Number(e.target.value))} />`;",
+      "html`<input type=range @input=${(e) => docHistory.travelTo(Number(e.target.value))} />`;",
       "<select onChange={(e) => (doc.plan = e.target.value)}></select>;",
     ]) {
       expect(rules(code(body))).not.toContain("undo-step-per-key");

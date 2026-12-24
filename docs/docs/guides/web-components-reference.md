@@ -9,7 +9,7 @@ The details. New here? Start with [Build Web Components](./web-components).
 
 ## Shared idioms {#shared-idioms}
 
-State them once and reuse everywhere:
+These hold for every component:
 
 - **Own files.** Keep each `JodsElement` class in its own file.
 - **Define order.** Prefer `MyEl.define("x-tag")` after the class body (zero ordering footgun). `define("x-tag", MyEl)` also works. If you register inside the class body, place `static { this.define("x-tag"); }` **below** `static props` and `static shadow`. Reversing that order breaks reactive props (and can skip shadow for DOM nodes already in the document). In development (`process.env.NODE_ENV !== "production"`), `jods/element` logs a warning. `MyEl.define(tag)` and `static { this.define(tag); }` return the subclass constructor and no-op when the tag is already registered.
@@ -29,13 +29,13 @@ export const todos = store({
   nextId: 2,
 });
 todos.left = computed(
-  () => todos.items.filter((item) => !item.done).length
+  () => todos.items.filter(item => !item.done).length
 );
 ```
 
 ## `jods/html` {#html}
 
-Recommended default for humans. Lit-style tagged templates. See [When to use which](./web-components#when-to-use-which) for sizes.
+The default choice: HTML in a template. See [When to use which](./web-components#when-to-use-which) for sizes.
 
 ```js
 // counter-card.ts
@@ -67,14 +67,14 @@ Drop zones:
 | `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. |
 | `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
-| `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus. Attribute forms (`value=${v}`) leave user edits alone. |
-| `` @click=${fn} `` | Event listener. Swaps when the function identity changes; removes on `null` / `undefined` / `false`; no-ops when the same reference is passed again. |
+| `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus, and keeps the caret behind the same letter when the text changes. A caret at the end stays at the end. Attribute forms (`value=${v}`) leave user edits alone. |
+| `` @click=${fn} `` | Event listener. Swaps when the function identity changes; removes on `null` / `undefined` / `false`; no-ops when the same reference is passed again. On a `<form>` without `action` or `method`, `@submit` also stops the page reload; write `action=""` to keep it. |
 
 Child arrays reconcile **by position** unless the row template has a `key`. Put `key=${id}` on the row's first element and the row keeps its DOM nodes across reorder, insert, and delete:
 
 ```js
 html`<ul>
-  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+  ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)}
 </ul>`;
 ```
 
@@ -85,6 +85,9 @@ html`<ul>
 - **Call-site identity.** Parsing is cached on the `TemplateStringsArray` object. Keep the template at one call site. See [Shared idioms](#shared-idioms).
 - **Unkeyed lists.** Child arrays without `key` move content by index. Add `key=${id}` when rows must keep identity across reorder.
 - **Moved rows.** The row that has the focus keeps it, with its caret. Browsers with `moveBefore()` move it without losing the focus. In others, such as Safari, that row stays and the others move around it. There, components in the rows that move disconnect and connect again, and an `<iframe>` loads again.
+- **Rendering inside a render.** If a component's code calls `render()` on a container that is being rendered, that call runs when the current one is done. With several such calls, only the last one counts.
+- **Input methods.** If `.value` changes while someone is composing a word (Japanese, Chinese), the browser ends that word.
+- **Caret in `type="email"`.** When `.value` changes, the caret goes to the end, because browsers do not tell where it is in such a field.
 - **Raw-text elements.** Holes inside `<textarea>`, `<style>`, `<title>`, and `<script>` are not reliable. Those elements treat markup as text. Set `.value` / `textContent` instead.
 - **`<template>` content.** Holes inside a nested `<template>` element are not walked.
 - **Comment markers.** Child holes leave nonce comment markers in the live DOM (`innerHTML` will show them). Internal comment and attribute markers use a per-load nonce so static comments such as `<!--j#0-->` do not collide.
@@ -94,7 +97,7 @@ html`<ul>
 
 ## `jods/h` {#h}
 
-Smaller drop-in swap when you or a coding agent want the smallest possible bundle. See [When to use which](./web-components#when-to-use-which) for sizes. Keep classes in their own files ([Shared idioms](#shared-idioms)).
+Smaller than `jods/html`, and more work to write: you make the elements in `build()` and change them in `render()`. See [When to use which](./web-components#when-to-use-which) for sizes. Keep classes in their own files ([Shared idioms](#shared-idioms)).
 
 ```js
 // counter-card.ts
@@ -170,6 +173,7 @@ Declare per-instance props with a plain object of default values. Types come fro
 ```js
 // badge-card.ts
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XBadge extends JodsElement {
   static shadow = true;
@@ -183,8 +187,8 @@ class XBadge extends JodsElement {
     user: null,
   };
 
-  render() {
-    this.root.textContent = `${this.label} (${this.maxItems})`;
+  render({ label, maxItems }) {
+    return html`${label} (${maxItems})`;
   }
 }
 XBadge.define("x-badge");
@@ -202,10 +206,29 @@ const badge = document.createElement("x-badge") as XBadge;
 badge.label = "Orders";
 badge.maxItems = 20;
 badge.user = { name: "Pip Hazel" };
-badge.onSelect = (id) => console.log(id);
+badge.onSelect = id => console.log(id);
 ```
 
-In TypeScript, add matching `declare` fields on the subclass (`declare label: string`). Direct properties match native elements, so the bindings above feel natural.
+In TypeScript, `render({ label }: typeof XBadge.props)` is all a component needs for itself. If other code sets its props, as above, add two lines below the class. They give `badge.label` and `this.label` their types, so you need no `declare` fields:
+
+```ts
+export class XBadge extends JodsElement {
+  static props = {
+    label: "",
+    maxItems: 10,
+    user: null as { name: string } | null,
+    onSelect: (_id: number): void => {},
+  };
+  render({ label, user }: Props) {
+    return html`${label}: ${user?.name}`;
+  }
+}
+
+type Props = typeof XBadge.props;
+export interface XBadge extends Props {}
+```
+
+The defaults carry the types, so write them out for lists, objects and functions. If you use typescript-eslint, switch off `no-unsafe-declaration-merging` and `no-empty-object-type` in files that do this.
 
 Coercion for observed primitives:
 
@@ -235,11 +258,12 @@ For mutable collections or per-instance reactive state, prefer `store()`:
 // list-card.ts
 import { store } from "jods";
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XList extends JodsElement {
   state = store({ items: [] });
-  render() {
-    this.root.textContent = this.state.items.join(",");
+  render({ state }) {
+    return html`${state.items.join(",")}`;
   }
 }
 XList.define("x-list");
@@ -260,8 +284,8 @@ XList.define("x-list");
 ```js
 class XItems extends JodsElement {
   static props = { items: [] };
-  render() {
-    this.root.textContent = this.items.join(",");
+  render({ items }) {
+    return html`${items.join(",")}`;
   }
 }
 const a = new XItems();
@@ -276,21 +300,20 @@ a.items = [...a.items, "x"]; // reactive replace
 
 Use **Shadow DOM** (`static shadow = true`) when you need zero-clash encapsulation for embeddable or portable widgets. Scoped styles stay inside. Prefer real `.css` files over inline `<style>` strings.
 
+`static styles` takes CSS text, a `CSSStyleSheet` (for example from `import sheet from "./x.css" with { type: "css" }`), or a list: `static styles = [baseStyles, counterStyles]`. Elements with the same text share one stylesheet. `@import` inside the text does not work, which is a rule of the browser. A subclass adds to the list with `static styles = [...Base.styles, more]`; in TypeScript, give the first list the type `(string | CSSStyleSheet)[]`. The browser drops these styles when you move an element into another document, such as an iframe.
+
 `true` means `{ mode: "open" }`. Pass a full `ShadowRootInit` for closed mode. An existing `shadowRoot` (declarative shadow DOM) is reused.
 
 ```js
 // x-counter.js
 import { JodsElement } from "jods/element";
 import { counter } from "./stores";
-import styles from "./counter.css?inline";
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import counterStyles from "./counter.css?inline";
 
 class XCounter extends JodsElement {
   static shadow = true;
+  static styles = counterStyles;
   build(root) {
-    root.adoptedStyleSheets = [sheet];
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -346,8 +369,8 @@ For intentional theming across a shadow boundary, use CSS custom properties (`--
 ```js
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
-  render() {
-    this.root.textContent = String(this.state.count);
+  render({ state }) {
+    return html`${state.count}`;
   }
 }
 ```
@@ -365,11 +388,12 @@ reconnect:      onconnect → subscribe → render (sync)   // build skipped
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```
@@ -382,12 +406,13 @@ Explicit `store` / `stores` remain supported:
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   stores = [counter, todos];
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```

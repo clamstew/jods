@@ -111,7 +111,7 @@ CI enforces gzip budgets in `.size-limit.json`. Boundaries Clay set:
 | Entry | CI limit |
 | --- | --- |
 | gzipped `{ store }` from the main entry | **5 kB** |
-| `jods/element` | **2 kB** |
+| `jods/element` | **2.1 kB** |
 | `jods/list` | **600 B** |
 | `jods/i18n` | **1 kB** |
 
@@ -150,6 +150,7 @@ Full detail: [CONTRIBUTING.md](./CONTRIBUTING.md). Keep this summary aligned wit
 
 ### Docs and changesets
 
+- In examples, name a history after its store: `const counterHistory = history(counter)`. For `counterStore` or `appState`, leave out `Store` or `State`. A small button changes the store directly (`counter.count++`); give a change a function only when it has several steps or several callers.
 - Changeset **required** when published behavior, API, types, or published package output change (`pnpm changeset`).
 - Changeset **optional** for docs-only, CI-only, test-only, and internal chore changes.
 - If public behavior/APIs change, update Docusaurus under `docs/` (and README if needed) in the same PR.

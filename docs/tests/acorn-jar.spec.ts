@@ -21,3 +21,9 @@ for (const path of ["", "/es", "/fr"]) {
     await expect(jar.locator(".count")).toHaveText("0 / 10");
   });
 }
+
+test("a link takes its place when the counter cannot load", async ({ page }) => {
+  await page.route(/running.*\.js/, (route) => route.abort());
+  await page.goto("/tutorials/quickstart");
+  await expect(page.getByRole("group", { name: "Acorn counter" }).getByRole("link")).toBeVisible();
+});

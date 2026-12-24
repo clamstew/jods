@@ -1,4 +1,4 @@
-export const JODS_VERSION = "4.0.0";
+export const JODS_VERSION = "4.5.0";
 export const MCP_NAME = "jods-mcp";
 export const MCP_VERSION = "0.1.0";
 
@@ -94,6 +94,7 @@ export const EFFICIENCY_RULES = [
   "Several writes in one event are already one render. Use batch() only when onUpdate, subscribe, or history without throttleMs listens.",
   "Do not call json(store) in render(); it does not track nested changes. For 1,000 rows or more, loop over json(store).list (not json(store.list)) inside computed().",
   "Text undo: history(store, { throttleMs: 300 }), and flush() on blur.",
+  "Name a history after its store: counterHistory = history(counter).",
   "Over 1,000 rows with several changes a second: one component per row, with the row passed as a property.",
   "Rows that move or hold inputs need identity: key=${id} in jods/html, or reconcileList from jods/list with jods/h.",
   "Import only the entry you use: jods/persist/local instead of jods/persist when localStorage is enough.",

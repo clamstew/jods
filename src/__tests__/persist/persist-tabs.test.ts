@@ -122,6 +122,7 @@ describe("jods/persist/local in two tabs", () => {
     a.a = 1;
     wait();
     expect(stored()).toEqual({ a: 1 });
+    expect(localStorage.getItem("k.backup")).toBe(`{"a":`);
   });
 
   it("does not take or replace data of another schema version", () => {
@@ -746,7 +747,7 @@ describe("jods/persist/local in two tabs", () => {
     expect(s.a).toBe(1);
     const calls = (spy: { mock: { calls: any[][] } }) =>
       new Set(spy.mock.calls.map(([type]) => type));
-    expect(calls(add)).toEqual(new Set(["storage", "pageshow", "pagehide"]));
+    expect(calls(add)).toEqual(new Set(["storage", "pageshow", "pagehide", "visibilitychange"]));
     for (const [type, fn] of add.mock.calls) expect(remove).toHaveBeenCalledWith(type, fn);
   });
 

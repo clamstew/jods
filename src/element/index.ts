@@ -152,6 +152,18 @@ function initProps(el: JodsElement): void {
   }
 }
 
+const sheets = new Map<string, CSSStyleSheet>(); // sheets: one stylesheet for the same CSS text
+
+function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
+  if (typeof css != "string") return css;
+  let sheet = sheets.get(css);
+  if (!sheet) {
+    sheets.set(css, (sheet = new CSSStyleSheet()));
+    sheet.replaceSync?.(css); // jsdom has no replaceSync
+  }
+  return sheet;
+}
+
 export class JodsElement extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
@@ -166,6 +178,11 @@ export class JodsElement extends HTMLElement {
   declare static hydrate?: boolean;
   /** `true` for an open shadow root, or a `ShadowRootInit`. */
   declare static shadow?: boolean | ShadowRootInit;
+  /**
+   * Styles for the shadow root: CSS text, a stylesheet, or a list of them.
+   * Needs `static shadow`.
+   */
+  declare static styles?: string | CSSStyleSheet | (string | CSSStyleSheet)[];
   /** Plain-object defaults. Primitive keys become observed attributes. */
   declare static props?: PropsBag;
   /**
@@ -325,6 +342,19 @@ export class JodsElement extends HTMLElement {
       this._root = o
         ? this.shadowRoot || this.attachShadow(o == 1 ? { mode: "open" } : o)
         : this;
+      const css = (this.constructor as typeof JodsElement).styles; // css: static styles
+      if (css) {
+        if (o)
+          try {
+            (this._root as ShadowRoot).adoptedStyleSheets = ([css] as any[]).flat(9).map(toSheet);
+          } catch (e) {
+            console.error(e); // not a stylesheet, or one of another document: render without it
+          }
+        else if (process.env.NODE_ENV !== "production")
+          console.warn(
+            "[jods/element] static styles needs static shadow = true. Without a shadow root, use the page's CSS."
+          );
+      }
       f = this.root.firstElementChild;
       this.build?.(this.root);
     }

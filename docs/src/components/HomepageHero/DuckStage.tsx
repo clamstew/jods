@@ -60,8 +60,8 @@ export default function DuckStage({ demo, still, ask }: Props): React.ReactEleme
       <div ref={host} className={styles.canvas} aria-hidden="true" />
       {live && !turned && (
         <p className={styles.hint} aria-hidden="true">
-          <Translate id="homepage.duck.drag" description="Small hint on the 3D mascots: drag to turn them">
-            Drag to turn us
+          <Translate id="homepage.duck.drag" description="Small hint on the 3D mascots: pull or flick to spin them">
+            Give us a spin
           </Translate>
         </p>
       )}

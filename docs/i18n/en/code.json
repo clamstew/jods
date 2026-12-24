@@ -581,8 +581,8 @@
     "description": "The title of the tag list page"
   },
   "homepage.duck.drag": {
-    "message": "Drag to turn us",
-    "description": "Small hint on the 3D mascots: drag to turn them"
+    "message": "Give us a spin",
+    "description": "Small hint on the 3D mascots: pull or flick to spin them"
   },
   "homepage.element.title": {
     "message": "Web Components with one method.",

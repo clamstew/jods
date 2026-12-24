@@ -36,13 +36,13 @@ You do not subscribe or clean up. Several changes in one event give one render, 
 
 ## State for one component or for many
 
-A store outside the class, as above, is shared by every `<my-counter>`. For state that belongs to one element, make the store a field:
+A store outside the class, as above, is shared by every `<my-counter>`. For state that belongs to one element, make the store a field. `render()` gets the element, so take it from there:
 
 ```js
 class MyCounter extends JodsElement {
   state = store({ count: 0 });
-  render() {
-    return html`<button @click=${() => this.state.count++}>${this.state.count}</button>`;
+  render({ state }) {
+    return html`<button @click=${() => state.count++}>${state.count}</button>`;
   }
 }
 ```
@@ -63,6 +63,8 @@ Inside `` html`...` ``:
 To show only a list, put it in a template: return `` html`${rows}` ``.
 
 Text is always shown as text, so user input cannot add HTML.
+
+To show HTML that you trust, such as your own rendered Markdown, set the property: `` html`<div .innerHTML=${article.html}></div>` ``. Text from other people must first go through a cleaner such as [DOMPurify](https://github.com/cure53/DOMPurify).
 
 ## Pass data in {#props}
 
@@ -96,26 +98,92 @@ class UserCard extends JodsElement {
 
 Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. To change a list you received, assign a new one: `this.items = [...this.items, x]`.
 
+### Do props go into state? {#props-or-state}
+
+Usually not. Pass the object from the store itself, and change it right there. Everyone who shows it updates:
+
+```js
+class TodoRow extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <button @click=${() => todo.done = !todo.done}>
+        ${todo.done ? "✅" : "⬜"} ${todo.text}
+      </button>
+    `;
+  }
+}
+TodoRow.define("todo-row");
+```
+
+```js
+html`<todo-row .todo=${list.todos[0]}></todo-row>`;
+```
+
+Plain values, like `size` or a label, are props too. The parent changes them, and the element renders again.
+
+**A form with a Save button needs no copy either.** The input keeps what someone types until they save:
+
+```js
+class TodoEdit extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <form @submit=${e => todo.text = e.target.elements.text.value}>
+        <input name="text" .value=${todo.text} />
+        <button>Save</button>
+      </form>
+    `;
+  }
+}
+TodoEdit.define("todo-edit");
+```
+
+This works while `render()` reads only `todo.text`. Each render sets `.value` again, so if the component also shows something that changes, the typed text would be lost. Then keep the draft in a store.
+
+In a list, give each row a `key`, so typed text stays with its row.
+
+### Tell the page that something happened {#events}
+
+Often you can change the store, and everyone sees it. For an element that others use without your store, send an event:
+
+```js
+class ColorPick extends JodsElement {
+  pick(color) {
+    this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true }));
+  }
+  render() {
+    return html`<button @click=${() => this.pick("red")}>Red</button>`;
+  }
+}
+ColorPick.define("color-pick");
+
+// in another component
+html`<color-pick @pick=${e => theme.color = e.detail}></color-pick>`;
+```
+
+Outside jods, `element.addEventListener("pick", …)` hears it too. If the element is inside a shadow root, add `composed: true`, so that the event gets out of it.
+
 ## Lists and inputs {#lists-and-inputs}
 
 ```js
 const todos = store({ items: [{ id: 1, text: "Try jods", done: false }], draft: "" });
 
+function add() {
+  todos.items.push({ id: Date.now(), text: todos.draft, done: false });
+  todos.draft = "";
+}
+
 class TodoList extends JodsElement {
-  add(event) {
-    event.preventDefault();
-    todos.items.push({ id: Date.now(), text: todos.draft, done: false });
-    todos.draft = "";
-  }
   render() {
     return html`
-      <form @submit=${(event) => this.add(event)}>
-        <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
+      <form @submit=${add}>
+        <input .value=${todos.draft} @input=${event => todos.draft = event.target.value} />
       </form>
       <ul>
         ${todos.items.map(
-          (item) => html`<li key=${item.id}>
-            <input type="checkbox" .checked=${item.done} @change=${() => (item.done = !item.done)} />
+          item => html`<li key=${item.id}>
+            <input type="checkbox" .checked=${item.done} @change=${() => item.done = !item.done} />
             ${item.text}
           </li>`
         )}
@@ -128,27 +196,61 @@ TodoList.define("todo-list");
 
 `push()` and `item.done = ...` update the page. With `key`, a row keeps its focus and typed text when others are added or moved.
 
+The page does not reload: `@submit` on a form without `action` or `method` calls `preventDefault()` for you. A button that should not send the form needs `type="button"`.
+
+### Fields you read only on submit {#form-fields}
+
+`.value=` sets the field at every render. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice.
+
+For a form with a Save button, set only the start value, with `value=` and `?selected=`, and read the fields on submit. Then the form can also show other things that change:
+
+```js
+function save(event) {
+  const { name, size } = event.target.elements;
+  settings.name = name.value;
+  settings.size = size.value;
+}
+
+class SettingsForm extends JodsElement {
+  render() {
+    return html`
+      <form @submit=${save}>
+        <input name="name" value=${settings.name} />
+        <select name="size">
+          ${["small", "large"].map(
+            size => html`<option ?selected=${size === settings.size}>${size}</option>`
+          )}
+        </select>
+        <button>Save</button>
+      </form>
+    `;
+  }
+}
+SettingsForm.define("settings-form");
+```
+
 ## Start and stop other things
 
 Use `onconnect()` for timers, page events and requests. Pass `this.signal`, and they stop when the element is removed:
 
 ```js
+const clock = store({ now: "" });
+const tick = () => clock.now = new Date().toLocaleTimeString();
+
 class LiveClock extends JodsElement {
-  state = store({ now: new Date().toLocaleTimeString() });
   onconnect() {
-    this.timer = setInterval(() => (this.state.now = new Date().toLocaleTimeString()), 1000);
-    window.addEventListener("focus", () => this.update(), { signal: this.signal });
-  }
-  ondisconnect() {
-    clearInterval(this.timer);
+    tick();
+    const timer = setInterval(tick, 1000);
+    this.signal.addEventListener("abort", () => clearInterval(timer));
+    window.addEventListener("focus", tick, { signal: this.signal });
   }
   render() {
-    return html`<time>${this.state.now}</time>`;
+    return html`<time>${clock.now}</time>`;
   }
 }
 ```
 
-For anything that does not take a signal, clean up in `ondisconnect()`.
+For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
 
 ## Styling {#styling}
 
@@ -163,16 +265,12 @@ Components use the page's normal CSS, so your stylesheets, themes and Tailwind w
 For a widget that runs on other people's pages, use Shadow DOM. Page styles then stay out, and yours stay in:
 
 ```js
-import styles from "./my-widget.css?inline"; // Vite
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import widgetStyles from "./my-widget.css?inline"; // Vite
 
 class MyWidget extends JodsElement {
   static shadow = true;
-  build(root) {
-    root.adoptedStyleSheets = [sheet];
-  }
+  static styles = widgetStyles;
+
   render() {
     return html`<p>Page styles do not reach me.</p>`;
   }
@@ -212,9 +310,9 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **9.50 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **6.90 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **6.65 kB** | You change the page yourself. |
+| `jods/html` | **9.67 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **7.00 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **6.75 kB** | You change the page yourself. |
 | `jods/list` | **+389 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
@@ -285,6 +383,13 @@ Lines depend on how you count: by hand with or without a small base class of you
 **What you get is less code and fewer mistakes.** jods handles these for you: user text cannot become HTML, a property set before the element exists still works, several changes give one render, and store subscriptions end when the element is removed.
 
 **By hand is smaller and faster.** For one small widget on someone else's page, it is the better choice. It can also mirror properties to attributes, which jods does not do.
+
+## Nothing shows up? {#nothing-shows}
+
+1. Is the file imported? `import "./user-card.js"` must run on the page.
+2. Is `UserCard.define("user-card")` there, after the class? The name needs a hyphen, and must be the one in your HTML.
+3. Does `render()` return the template? `return` followed by a line break returns nothing.
+4. Does the console show an error, for example because data is still `null`? Write `user?.name`, or show something else until it is there.
 
 ## More
 

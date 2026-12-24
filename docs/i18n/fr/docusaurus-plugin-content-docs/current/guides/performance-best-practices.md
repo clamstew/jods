@@ -11,12 +11,12 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | Tâche | Par défaut | Plus précis | Changez quand |
 | --- | --- | --- | --- |
 | Afficher une liste | `.map()` dans `html` | `key=${id}` sur la ligne | les lignes se déplacent, ou contiennent des champs ou des composants |
-| Grand tableau | un composant | un composant par ligne | il y a plus de 1 000 lignes et les cellules changent plusieurs fois par seconde |
-| Formulaire | `.value=${s.x}` avec `@input` | des champs `name=`, lus avec `FormData` à l'envoi | rien d'autre n'a besoin du brouillon pendant la saisie |
+| Grand tableau | un composant | [un composant par ligne](#rows) | il y a plus de 1 000 lignes et les cellules changent plusieurs fois par seconde |
+| Formulaire | `.value=${s.x}` avec `@input` | [des champs `name=`](./web-components#form-fields), lus à l'envoi | rien d'autre n'a besoin du brouillon pendant la saisie |
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](../api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
 | Plusieurs écritures | des écritures simples | [`batch(store, fn)`](../batch.md) | `onUpdate` ou `history` écoute |
 | Annuler | [`history(store, { throttleMs: 300 })`](../time-travel-debugging.md) | un petit store à part pour ce qui peut être annulé | le store contient plus de 1 000 objets |
-| Enregistrer | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | il vous faut un adaptateur asynchrone ou une validation |
+| Enregistrer | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | vous enregistrez sur un serveur, ou il vous faut des clés imbriquées ou `onError` |
 
 C'est à partir de 1 000 que nous avons mesuré une différence ; ce n'est pas une limite stricte. Si l'application est rapide, gardez le choix par défaut.
 
@@ -33,6 +33,41 @@ store.votes = { ...store.votes, [id]: store.votes[id] + 1 };
 ```
 
 Pour les tableaux, utilisez `push`, `splice` et `items[i].done = true` directement. Inutile de copier d'abord, comme dans React.
+
+## Un composant par ligne {#rows}
+
+Avec `.map()`, un changement exécute à nouveau le code de toutes les lignes et n'écrit que ce qui diffère. Pour la plupart des listes, c'est très bien. Quand des lignes isolées changent sans cesse, faites de chaque ligne son propre composant :
+
+```js
+const app = store({ todos: [{ id: 1, title: "Bury acorns", done: false }] });
+
+class TodoRow extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <input type="checkbox" .checked=${todo.done} @change=${() => todo.done = !todo.done} />
+      ${todo.title}
+    `;
+  }
+}
+TodoRow.define("todo-row");
+
+class TodoList extends JodsElement {
+  render() {
+    return html`${app.todos.map(
+      todo => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
+    )}`;
+  }
+}
+TodoList.define("todo-list");
+```
+
+Un custom element se place par défaut à côté du précédent : ajoutez donc `todo-row { display: block; }` à votre CSS.
+
+Donnez à la ligne l'objet lui-même (`.todo=${todo}`). Un changement de `todo.done` ne provoque plus que le rendu de cette ligne.
+
+- **Le prix :** avec 1 000 lignes, le premier rendu prend environ un tiers de plus. Voir les [Benchmarks](../benchmarks.md#page)
+- **Dans une `<table>`**, donnez à la ligne `display: table-row` dans votre CSS, sinon ses cellules ne sont pas alignées
 
 ## Plusieurs écritures dans un clic font déjà un seul rendu
 
@@ -55,9 +90,9 @@ batch(form, () => {
 }); // sendToServer s'exécute une fois
 ```
 
-## Annuler par pause, pas par touche
+## Annuler des mots, pas des lettres {#undo}
 
-`history(store)` enregistre chaque écriture : taper "hello" crée cinq étapes. Avec `throttleMs`, il en crée une.
+`history(store)` enregistre chaque écriture : taper "hello" crée cinq étapes. Avec `throttleMs: 300`, tout ce qui suit la première lettre dans les 300 ms forme une seule étape.
 
 ```js
 const noteHistory = history(note, {
