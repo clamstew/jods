@@ -1,0 +1,7 @@
+// The page is made in Node and read by the browser's own parser.
+import { bundle, inPage } from "./run.mjs"; import { page } from "../v/api-shadow/server.js"; import { html } from "../v/api-own/lib.js"; import { resolve } from "node:path";
+const view = `(s) => html\`<style>b { color: rgb(1, 2, 3); }</style><b>\${s.text}</b><button @click=\${() => { s.n++; }}>\${s.n}</button><ul>\${s.items.map((i) => html\`<li key=\${i}>\${i}</li>\`)}</ul><slot></slot>\``;
+const draw = new Function("html", "return " + view)(html), body = "<!doctype html><body>" + page("x-note", { text: "</script><script>window.bad = 1</script>", n: 1, items: [1, 2] }, draw) + "</body>";
+const js = await bundle("api-shadow", { stdin: { contents: `import { element, html } from "lib"; const said = []; console.warn = (m) => said.push(m); const el = document.querySelector("x-note"), was = [...el.shadowRoot.querySelectorAll("*")], color = getComputedStyle(was[1]).color;
+element("x-note", ${view}); el.shadowRoot.querySelector("button").click(); window.result = new Promise((r) => setTimeout(() => { const now = [...el.shadowRoot.querySelectorAll("*")]; r({ sameNodes: was.length === now.length && was.every((n, i) => n === now[i]), said, styledBeforeScript: color, button: el.shadowRoot.querySelector("button").textContent, text: now[1].textContent, injected: !!window.bad }); }, 30));`, resolveDir: resolve("api") } });
+console.log((await inPage(js, body)).result, "page bytes", body.length);
