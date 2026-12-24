@@ -47,3 +47,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [39](39-html-templates-read-by-two-regexes-first-form.patch) | html: templates read by two regexes, first form | -67 | wrong templates give another result, and `<h${n}>` throws | `07cdac248` |
 | [40](40-html-two-regexes-second-form.patch) | html: two regexes, second form | -64 | same | `07cdac248` |
 | [41](41-html-two-regexes-third-form.patch) | html: two regexes, third form | -55 | same | `07cdac248` |
+| [42](42-html-two-regexes-fourth-form.patch) | html: two regexes, fourth form | -63 | same | `07cdac248` |
