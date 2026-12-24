@@ -61,7 +61,7 @@ Zones d'insertion :
 | Syntaxe | Rôle |
 | --- | --- |
 | `` html`<p>${v}</p>` `` | Texte / enfant. Chaînes, nombres, `Node`, résultats `html` imbriqués, tableaux imbriqués. Ignore `null` / `undefined` / `false` / `true`. |
-| `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. |
+| `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. Un attribut `aria-` a besoin d'un texte : `` aria-expanded=${String(open)} ``. |
 | `` class="card ${active ? "on" : ""}" `` | Attribut partiel / à plusieurs trous. Segments statiques + valeurs converties en chaîne ; `null` / `undefined` / `false` deviennent `""`. Aussi `style="width:${w}%"` et `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Attribut booléen. Une valeur truthy définit `""` ; une valeur falsy le retire. |
 | `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus, et garde le curseur derrière la même lettre quand le texte change. Un curseur à la fin reste à la fin. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |

@@ -6,6 +6,8 @@
 
 These also work in React Router, with `jods/react-router`.
 
+To keep them short, the examples show a store in one piece. In your app, `loader` and `handlers` go into a `.server` file, as in [step 1](/remix#define). If the store has no `loader`, write `loader: undefined` after the `...` line. Otherwise the server store takes over the finished loader of the other one, and the types do not fit.
+
 ## ✅ Check a form and show errors {#-form-validation}
 
 Errors belong to one form that was sent, not to the store of the page. So read them from `fetcher.data`. The schema of the store must allow them, because the handler returns them:
@@ -56,6 +58,8 @@ export function ContactForm() {
   );
 }
 ```
+
+If there is an error, the page renders again and the fields are empty. To keep the text, use `<fetcher.Form>` from `useFetcher()`, as in [step 2](/remix#use). Its `fetcher.data` has the same errors.
 
 If a handler returns something that does not fit the schema, or throws, Remix shows the error page of the route.
 
@@ -136,19 +140,21 @@ export const profile = defineStore({
 
 ## 📝 A form in several steps {#-sequential-form-submissions}
 
-Keep all steps in one `<form>` and hide the ones that are not open. The browser remembers what was typed, and you send it once:
+Keep all steps in one `<Form>` of Remix itself, not of jods, and hide the ones that are not open. The browser remembers what was typed, and you send it once. `disabled` stops the Enter key in the first step from sending the form too early:
 
 ```tsx
+import { Form } from "@remix-run/react";
+
 function SignUp() {
   const [step, setStep] = useState(1);
-  const { Form } = useJodsForm(account, "create");
   return (
-    <Form>
+    <Form method="post">
+      <input type="hidden" name="_jods_handler" value="create" />
       <fieldset hidden={step !== 1}>
         <input name="name" />
         <button type="button" onClick={() => setStep(2)}>Next</button>
       </fieldset>
-      <fieldset hidden={step !== 2}>
+      <fieldset hidden={step !== 2} disabled={step !== 2}>
         <input name="email" type="email" />
         <button type="button" onClick={() => setStep(1)}>Back</button>
         <button type="submit">Create account</button>

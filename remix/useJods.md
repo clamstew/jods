@@ -37,7 +37,7 @@ export default function Todos() {
 ```
 
 - **`stores`** is the state, for reading.
-- **`actions.add.Form`** sends its fields to the handler `add`. Remix does it without loading the page again.
+- **`actions.add.Form`** sends its fields to the handler `add`. Remix does it without loading the page again. Typed text can get lost: see [step 2](/remix#use).
 - **`actions.add.fetcher`** tells you how it goes: `fetcher.state` is `"idle"` when nothing is being sent, and `fetcher.data` is what the last form returned.
 - **`loaderData`** is what the loader of this route returned.
 

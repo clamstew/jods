@@ -1928,6 +1928,7 @@ function Counter() {
 - **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits typing. The next change after that starts a new step.
 - **`flush()` ends a step now.** Call it when a field loses the focus.
 - **[`batch()`](https://jods.run/batch.md) makes one step of several writes,** such as moving a card from one list to another.
+- **Undo takes back the last change to the store,** also when it came from another person or tab. Put what should not be undone together into separate stores.
 - **After an undo, a new change removes the redo steps.**
 - **`computed()` values follow.** They are worked out again from the restored state.
 
@@ -3268,13 +3269,15 @@ save() {
 `batch()` is for listeners that run at once: `onUpdate`, and `history` without `throttleMs`. Without it they run for each write. `sync` already groups writes.
 
 ```js
-onUpdate(form, sendToServer);
+form.subscribe(sendToServer, { skipInitialCall: true });
 
 batch(form, () => {
   form.name = "Pip";
   form.age = 4;
 }); // sendToServer runs once
 ```
+
+`onUpdate(form, sendToServer)` would also run once at the start, and send a request when the page loads.
 
 ### Undo words, not single letters {#undo}
 
@@ -3435,7 +3438,7 @@ Drop zones:
 | Syntax | Role |
 | --- | --- |
 | `` html`<p>${v}</p>` `` | Text / child. Strings, numbers, `Node`, nested `html` results, nested arrays. Skips `null` / `undefined` / `false` / `true`. |
-| `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. |
+| `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. An `aria-` attribute needs a text: `` aria-expanded=${String(open)} ``. |
 | `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
 | `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus, and keeps the caret behind the same letter when the text changes. A caret at the end stays at the end. Attribute forms (`value=${v}`) leave user edits alone. |
@@ -4518,12 +4521,14 @@ You get back an object with:
 
 `action` finds the handler by the hidden field `_jods_handler`, checks what it returns with `schema`, and answers `{ [name]: state }`.
 
+Put `loader` and `handlers` into a [`.server` file](/remix#define). With an import from `db.server` in the file of the store, the app does not build.
+
 ### State on the server {#state-on-the-server}
 
 A server handles many users in one process, so a store kept in a module would mix up their data. On the server, `defineStore()` therefore never uses its shared store:
 
 - `loader` and `action` work on a new copy of `defaults` for each call. `action` runs the store's `loader` first, so `current` in a handler is the state of the user who sent the form.
-- `useJods()`, `useJodsStore()` and `useOptimisticUpdate()` render the loader data of the current request, or `defaults` if no loader returned that store. Export the store's loader, or `withJods([...])`, from a route on the page.
+- `useJods()`, `useJodsStore()` and `useOptimisticUpdate()` render the loader data of the current request, or `defaults` if no loader returned that store. Export the store's loader, or `withJods([...])`, from the [root route](/remix#hydration).
 - `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` and `rehydrateClient()` throw an error. In loaders and actions, use the value that `loader` or `action` returns.
 - `createPersistedStore().getState(request)` returns a new store for each call. Pass that one to `persistState()`, because the exported `store` throws too.
 
@@ -4654,6 +4659,8 @@ One cookie holds one value: the key you pass is not used. A browser keeps about 
 
 These also work in React Router, with `jods/react-router`.
 
+To keep them short, the examples show a store in one piece. In your app, `loader` and `handlers` go into a `.server` file, as in [step 1](/remix#define). If the store has no `loader`, write `loader: undefined` after the `...` line. Otherwise the server store takes over the finished loader of the other one, and the types do not fit.
+
 ### ✅ Check a form and show errors {#-form-validation}
 
 Errors belong to one form that was sent, not to the store of the page. So read them from `fetcher.data`. The schema of the store must allow them, because the handler returns them:
@@ -4704,6 +4711,8 @@ export function ContactForm() {
   );
 }
 ```
+
+If there is an error, the page renders again and the fields are empty. To keep the text, use `<fetcher.Form>` from `useFetcher()`, as in [step 2](/remix#use). Its `fetcher.data` has the same errors.
 
 If a handler returns something that does not fit the schema, or throws, Remix shows the error page of the route.
 
@@ -4784,19 +4793,21 @@ export const profile = defineStore({
 
 ### 📝 A form in several steps {#-sequential-form-submissions}
 
-Keep all steps in one `<form>` and hide the ones that are not open. The browser remembers what was typed, and you send it once:
+Keep all steps in one `<Form>` of Remix itself, not of jods, and hide the ones that are not open. The browser remembers what was typed, and you send it once. `disabled` stops the Enter key in the first step from sending the form too early:
 
 ```tsx
+import { Form } from "@remix-run/react";
+
 function SignUp() {
   const [step, setStep] = useState(1);
-  const { Form } = useJodsForm(account, "create");
   return (
-    <Form>
+    <Form method="post">
+      <input type="hidden" name="_jods_handler" value="create" />
       <fieldset hidden={step !== 1}>
         <input name="name" />
         <button type="button" onClick={() => setStep(2)}>Next</button>
       </fieldset>
-      <fieldset hidden={step !== 2}>
+      <fieldset hidden={step !== 2} disabled={step !== 2}>
         <input name="email" type="email" />
         <button type="button" onClick={() => setStep(1)}>Back</button>
         <button type="submit">Create account</button>
@@ -4820,18 +4831,30 @@ If people should be able to continue on another day, save each step in its handl
 npm install jods zod
 ```
 
-### 1. Define the store
+### 1. Define the store {#define}
+
+Make two files: what both sides know, and what only the server does. In one file the app does not build, because the browser cannot import `db.server`.
 
 ```ts
 // app/jods/user.jods.ts
 import { defineStore } from "jods/remix";
 import { j } from "jods/zod";
-import { getUser, saveUser } from "~/db.server";
 
 export const user = defineStore({
   name: "user",
   schema: j.object({ name: j.string(), email: j.string() }),
   defaults: { name: "", email: "" },
+});
+```
+
+```ts
+// app/jods/user.server.ts
+import { defineStore } from "jods/remix";
+import { getUser, saveUser } from "~/db.server";
+import { user } from "./user.jods";
+
+export const userServer = defineStore({
+  ...user,
   loader: async ({ request }) => getUser(request),
   handlers: {
     async updateProfile({ current, form, request }) {
@@ -4847,16 +4870,17 @@ export const user = defineStore({
 });
 ```
 
-**Save in the handler.** The server forgets everything else after the request.
+**Save in the handler.** The server forgets everything else after the request. `current` is what the loader read when this form arrived. If you save a whole list made from it, two forms sent quickly can overwrite each other. Save only the item that changes.
 
-### 2. Use it in a route
+### 2. Use it in a route {#use}
 
 ```tsx
 // app/routes/profile.tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
+import { userServer } from "~/jods/user.server";
 
-export const action = user.action;
+export const action = userServer.action;
 
 export default function Profile() {
   const { stores, actions } = useJods(user, "updateProfile");
@@ -4873,6 +4897,8 @@ export default function Profile() {
 }
 ```
 
+In 4.5 and 4.6, this form gets new fields each time the page renders again, so typed text can get lost. To keep it, use Remix's own `<Form method="post">`, or `<fetcher.Form method="post">` from `useFetcher()`, with `<input type="hidden" name="_jods_handler" value="updateProfile" />` in it. There, the text also stays after a send. If that form can show another item, give it `key={item.id}`.
+
 ### 3. Bring the data into the browser {#hydration}
 
 The browser has its own copy of the store. Fill it with what the loader sent, once at the start and again after each form:
@@ -4880,11 +4906,12 @@ The browser has its own copy of the store. Fill it with what the loader sent, on
 ```tsx
 // app/root.tsx
 import { useEffect } from "react";
-import { Outlet, Scripts, useLoaderData } from "@remix-run/react";
+import { Links, Meta, Outlet, Scripts, useLoaderData } from "@remix-run/react";
 import { rehydrateClient, withJods } from "jods/remix";
 import { user } from "./jods/user.jods";
+import { userServer } from "./jods/user.server";
 
-export const loader = withJods([user]);
+export const loader = withJods([userServer]);
 
 export default function App() {
   const data = useLoaderData<any>();
@@ -4895,6 +4922,10 @@ export default function App() {
   const json = JSON.stringify(data.__jods).replace(/</g, "\\u003c");
   return (
     <html lang="en">
+      <head>
+        <Meta />
+        <Links />
+      </head>
       <body>
         <Outlet />
         <script
@@ -4919,6 +4950,8 @@ hydrateRoot(document, <RemixBrowser />);
 ```
 
 Without the last file, React first draws the start values and warns that the page is different. Without the `useEffect`, a sent form does not show on the page.
+
+Load every store here, in the root route. If only the loader of another route returns a store, the browser shows its start values. For data that one page shows, use the loader of that route and `useLoaderData()`, without a store.
 
 :::danger Everything in the store goes to the browser
 
@@ -4988,12 +5021,22 @@ export default function Profile() {
 // app/jods/user.jods.ts
 import { defineStore } from "jods/remix";
 import { j } from "jods/zod";
-import { getUser, saveUser } from "~/db.server";
 
 export const user = defineStore({
   name: "user",
   schema: j.object({ name: j.string() }),
   defaults: { name: "" },
+});
+```
+
+```ts
+// app/jods/user.server.ts
+import { defineStore } from "jods/remix";
+import { getUser, saveUser } from "~/db.server";
+import { user } from "./user.jods";
+
+export const userServer = defineStore({
+  ...user,
   loader: async ({ request }) => getUser(request),
   handlers: {
     async rename({ current, form, request }) {
@@ -5010,8 +5053,9 @@ export const user = defineStore({
 ```tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
+import { userServer } from "~/jods/user.server";
 
-export const action = user.action;
+export const action = userServer.action;
 
 export default function Profile() {
   const { stores, actions } = useJods(user, "rename");
@@ -5028,19 +5072,17 @@ Then do [step 3 of the overview](/remix#hydration) once. It loads the store in `
 
 ### Send people to another page {#-handling-redirects}
 
-Throw the redirect in a handler, or in a loader for pages that need a login:
+Throw the redirect in a handler:
 
 ```ts
+// app/jods/account.server.ts
 import { redirect } from "@remix-run/node";
 
-export const account = defineStore({
-  name: "account",
-  schema: Account,
-  defaults: { id: "", name: "" },
+export const accountServer = defineStore({
+  ...account,
   loader: async ({ request }) => {
     const user = await findUser(request);
-    if (!user) throw redirect("/login");
-    return user;
+    return user ? { name: user.name } : account.defaults;
   },
   handlers: {
     async create({ form }) {
@@ -5049,6 +5091,30 @@ export const account = defineStore({
     },
   },
 });
+```
+
+For a page that needs a login, throw it in the loader of that route:
+
+```tsx
+// app/routes/account.tsx
+export async function loader({ request }) {
+  if (!(await findUser(request))) throw redirect("/login");
+  return null;
+}
+```
+
+Not in the loader of a store. The root route calls that one for every page, so for `/login` too, and the redirect would never end. A store's loader returns the start values if nobody is logged in.
+
+Check the login in each handler too, because a form can be sent without opening the page:
+
+```ts
+async rename({ current, form, request }) {
+  const me = await findUser(request);
+  if (!me) throw redirect("/login");
+  const name = String(form.get("name"));
+  await saveName(me.id, name);
+  return { ...current, name };
+},
 ```
 
 ---
@@ -5061,7 +5127,7 @@ export const account = defineStore({
 
 **Make several small stores.** A component with `useJods(store)` renders on every change to that store. Put what changes often, such as a search text, in its own store.
 
-**Load a store where it is used.** Put it into `withJods([...])` of that route, not of the root. Then other pages do not wait for it.
+**Keep the root loader quick.** It loads the stores for every page, and again after each form. Data that one page shows belongs in the loader of that route, with `useLoaderData()` and without a store.
 
 **Work values out where you show them.** A `defineStore()` store holds data from the server, so calculate in the component or in a function:
 
@@ -5114,7 +5180,7 @@ export default function Todos() {
 ```
 
 - **`stores`** is the state, for reading.
-- **`actions.add.Form`** sends its fields to the handler `add`. Remix does it without loading the page again.
+- **`actions.add.Form`** sends its fields to the handler `add`. Remix does it without loading the page again. Typed text can get lost: see [step 2](/remix#use).
 - **`actions.add.fetcher`** tells you how it goes: `fetcher.state` is `"idle"` when nothing is being sent, and `fetcher.data` is what the last form returned.
 - **`loaderData`** is what the loader of this route returned.
 
@@ -5631,6 +5697,524 @@ The app gets harder with every new thing on the page. With rules and reactions, 
 
 ---
 
+## Questions and Answers
+
+## ❓ Questions and Answers
+
+Each answer stands alone, so you can read only the one you need. Something missing? [Ask here](https://github.com/clamstew/jods/issues/426).
+
+In the examples, `form`, `todos` and so on are stores made with `store({ ... })`. `html` comes from `jods/html`.
+
+### Why does it not work? {#why}
+
+#### Why does my element show nothing at all? {#nothing-shows}
+
+- The file is not imported, `define()` is missing, or the name has no hyphen.
+- `render()` returns nothing: `return` with a line break after it does that.
+- It fails on data that is not there yet, as in "Cannot read properties of null". Show [something else until then](#load-data).
+
+Look in the console: in development, jods [names some mistakes](https://jods.run/api-reference.md#development-hints) there. [More](https://jods.run/guides/web-components.md#nothing-shows)
+
+#### I pushed an item or changed a value, and the page still shows the old one. Why? {#no-update}
+
+Either you changed something that is not the store, or `render()` does not read the store:
+
+- **A value in a variable outside `render()`** never changes. Read `app.count` inside `render()` or `computed()`.
+- **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself, and do not read `json(store)` in `render()`: the page does not follow it.
+- **The object you put in:** after `store.items.push(item)`, change `store.items.at(-1).done`, not `item.done`.
+- **A list in `static props`:** if it is from a store, change it, `card.items.push(x)`. With `card.items = next`, only the child shows the new list, and the parent keeps the old one. To replace it for both, pass its owner, `.cart=${cart}`, and write `cart.items = next`. If the list is not from a store, assign a new one.
+- **One object in two places,** as after `list.selected = list.rows[0]`: a change through one can be missed by what reads the other. [Keep the id](#selected-item).
+- **A `Date`, `Map`, `Set` or class instance:** put in a new one.
+- **In React:** write to the store, not to what `useJods()` returned. [More](https://jods.run/guides/framework-integrations.md#troubleshooting)
+
+#### Right after a change, my code or test still sees the old page. When does it update? {#when-does-it-render}
+
+The store changes at once, `computed()` values too. The page follows right after the current code has finished, with one render for all changes. To look at the page in your code, first `await Promise.resolve()`. If a component gets new props from another one, wait a little longer: `await new Promise(done => setTimeout(done))`. `onUpdate()` is different: it runs at once, for each write. [More](https://jods.run/guides/state-update-flow.md)
+
+#### My effect or render runs forever. What did I do wrong? {#runs-forever}
+
+It writes something that it also reads, after an `await`. That write starts it again:
+
+```js
+onUpdate(page, async () => {
+  const id = page.userId; // the only thing it reads
+  page.user = await loadUser(id); // fine: it does not read page.user
+});
+```
+
+Do not load data in `render()`: each answer renders again, which loads again. Load in `onconnect()`, in an event handler, or in `onUpdate()` as above. A value that follows from others belongs in `computed()`.
+
+#### The page shows "[object Object]", or my component gets text instead of my object. Why? {#object-object}
+
+- You passed an object as an attribute, so it arrives as text or not at all. Put a dot in front: `` <user-card .user=${user}></user-card> ``, and list `user` in `static props`.
+- `render()` returned a list. Put it into a template: `` return html`${rows}` ``.
+- You wrote `${user}` instead of `${user.name}`.
+- The page shows the code of a function: for `const total = computed(...)`, write `${total()}`. On a store, `${cart.total}` is right.
+
+In development, the console [names some of these](https://jods.run/api-reference.md#development-hints).
+
+#### My HTML shows up as text with the tags visible. And is text from users safe? {#html-as-text}
+
+Yes, it is safe: text in a template never becomes HTML. For HTML that you trust, set the property: `.innerHTML=${article.html}`. Clean HTML from other people first, for example with DOMPurify. Check links too, because `href=${url}` also takes `javascript:...`: accept only addresses that start with `https://`.
+
+#### `aria-expanded=${false}` is not on the page. Why? {#aria-false}
+
+`false` removes an attribute, and `true` sets it to an empty text. An `aria-` attribute needs the word, so write `` aria-expanded=${String(menu.open)} ``. [All kinds of values](https://jods.run/guides/web-components-reference.md#html)
+
+#### My edit box shows the text of the previous item, or saves it into the wrong one. Why? {#wrong-item}
+
+The same field now shows another item, and it kept what was typed. Give the element a `key`, in a list and also when one place shows first one item, then another:
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+Here the `key` only works in its own `` html`…` `` inside `${…}`, as above. [More](https://jods.run/guides/web-components.md#props-or-state)
+
+#### My input loses focus, or my rows get mixed up. Why? {#focus-lost}
+
+Give each row a key: `` html`<li key=${item.id}>...</li>` ``. Use an id, not the position or the text. Keep a template in one place too: two templates that look the same are different ones, and changing between them makes new elements. With `jods/h`, make inputs in `build()`. [More](https://jods.run/guides/web-components.md#lists-and-inputs)
+
+#### A button in my form, such as Delete, sends the form or reloads the page. Why? {#page-reloads}
+
+Every button in a form sends it. One that should not, such as Delete, needs `type="button"`. For the others, put `@submit=${save}` on the form: then jods stops the reload, unless the form has `action` or `method`.
+
+#### After an undo or a change in another tab, my code changes the wrong item, or none. Why? {#same-objects}
+
+**Keep an id, not the object.** After an undo, lists and objects are new ones: a write to an object you took out before is lost. When another tab changes data, list items are matched by position. If it deletes the first item, the object you hold now shows the next one, and you would change the wrong item. Find it again each time: `todos.items.find(item => item.id === selectedId)`.
+
+#### Does it run on a server, or in tests? I get "HTMLElement is not defined". {#not-defined-on-server}
+
+Stores do, components need a browser. **In tests,** set the globals of `linkedom` or `jsdom` before you import the component, with `await import()`: [example](https://jods.run/guides/web-components.md#testing). With Vitest, `environment: "jsdom"` is enough. **On a server,** stores, `jods/html` and `jods/persist/local` can be imported, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. `window` and `localStorage` do not exist there either: `jods/persist/local` checks for you, and the full `jods/persist` does not. [More](https://jods.run/state-persistence.md#server-side-rendering-ssr)
+
+#### After server rendering, the store is empty in the browser, or React warns about hydration. Why? {#hydration-warning}
+
+The browser has its own copy of the store, and its first render must show the same as the server. In React Router and Remix, fill it with `rehydrateClient()`, before `hydrateRoot()` and again after each form. For data saved in the browser, use `usePersist`, without an `if (isLoading)` line. A date or a random number in the first render also gives the warning. [React Router](https://jods.run/react-router.md#hydration), [Remix](https://jods.run/remix.md#hydration), [saved data](https://jods.run/state-persistence.md#server-side-rendering-ssr)
+
+### Start {#start}
+
+#### How do I install it, with a bundler, from a CDN or with an import map? {#install}
+
+With a bundler: `npm install jods`, then follow the [quickstart](https://jods.run/tutorials/quickstart.md). It takes 5 to 10 minutes.
+
+Without one: the published files are normal browser modules. Add an import map with `jods`, `jods/element` and each other part you use, and write your code in a `<script type="module">`. Copy the [HTML page that works](https://jods.run/tutorials/quickstart.md#no-build-html-note).
+
+#### Which browsers and which Node version does it need? {#browsers}
+
+Chrome and Edge 93, Firefox 92, Safari 15.4, or later, and Node 18 or later. Import maps and `static styles` need newer browsers: Safari 16.4, and Firefox 108 or 101. [More](https://jods.run/intro.md)
+
+#### Which parts are there, and which one do I need, `jods/html` or `jods/h`? {#which-part}
+
+Start with `store`, and add `jods/element` with `jods/html` for components. `jods/persist/local` saves, `jods/history` undoes. `jods/h` is only for when size matters more than comfort: [differences](https://jods.run/guides/web-components.md#when-to-use-which). You download only what you import. [One default for each job](https://jods.run/guides/performance-best-practices.md)
+
+#### Can I use it with React, Preact, Vue or Svelte? {#frameworks}
+
+Yes. React and Preact have a hook, `useJods(store)`. In Vue, Svelte and others, use a component made with jods as a normal HTML tag, or `onUpdate()`. [More](https://jods.run/guides/framework-integrations.md)
+
+#### How does it compare with Lit, Redux, Zustand, MobX or signals, and when should I not use it? {#compare}
+
+You change a plain object, as in Valtio and MobX, without actions or copies. Components follow each store they read, and undo, saving and sync come with it. Lit, Zustand and Preact Signals are smaller. You can [use Lit and jods together](https://jods.run/guides/web-components-reference.md#lit). [Side by side](https://jods.run/comparison.md)
+
+**Not for:** many people who edit the same text or list (use Yjs or Automerge), or one small widget, where the browser alone is smaller and faster. jods is also young. [More](https://jods.run/about.md)
+
+#### How big and how fast is it? {#size-and-speed}
+
+See [what each part adds to your app](https://jods.run/bundle-size.md#adds) and the [benchmarks](https://jods.run/benchmarks.md), also where jods loses.
+
+#### How do I update from an older version? {#upgrade}
+
+Follow [Upgrading](https://jods.run/upgrading.md). It lists what to change for each version.
+
+#### How do I help my coding agent write jods? {#agents}
+
+Connect the [MCP server](https://jods.run/tutorials/llm-portal.md#jods-mcp), or let it read `node_modules/jods/USAGE.md`, one short page. All docs are in [llms.txt](https://jods.run/llms.txt).
+
+### Data in a store {#state}
+
+#### How do I change nested objects and lists? Do I need copies? {#nested}
+
+No copies. Change them directly: `cart.items.push(item)`, `cart.items[0].quantity++`, `delete cart.coupon`. In TypeScript, give an empty list its type, or `push()` is an error: `store({ items: [] as Item[] })`. [More](https://jods.run/guides/state-update-flow.md)
+
+#### How do I get a total, a count, or a filtered or sorted list? {#derived}
+
+Use `computed()`. It is always up to date, and is worked out again only when something it reads has changed:
+
+```js
+cart.total = computed(() =>
+  cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+);
+```
+
+To sort, sort a copy: `[...cart.items].sort(...)`. `sort()` alone changes the store.
+
+In TypeScript, put it into the object you give to `store()`, with the type it returns: `total: computed((): number => ...)`.
+
+#### How do I remember which item is selected or open? {#selected-item}
+
+Keep its id, not the object:
+
+```js
+const list = store({
+  rows: [{ id: 1, title: "Milk" }, { id: 2, title: "Bread" }],
+  selectedId: 1,
+});
+const selected = computed(() => list.rows.find(row => row.id === list.selectedId));
+```
+
+Select with `list.selectedId = row.id`. Read and change it with `selected()`, as in `selected().title = "Oat milk"`. It is `undefined` when the item is gone.
+
+After `list.selected = list.rows[0]`, one object is in two places. An element follows both at first, but after a reload or an undo they are two objects, and a change to one no longer shows in the other. `subscribe()`, `json()` and `jods/sync` can miss a change even before that.
+
+#### How do I run code when something changes, and stop it again? {#on-change}
+
+`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. It does not follow other stores that it reads. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](https://jods.run/api-reference.md#onupdate)
+
+#### How do I make several changes count as one? {#batch}
+
+A component renders once anyway. For `onUpdate()` and undo, use `batch(board, () => { ... })` from `jods/batch`. The first argument is the store. [More](https://jods.run/batch.md)
+
+#### How do I set everything back to the start values with one button? {#reset}
+
+Make the start values in a function, so each reset gets new ones:
+
+```js
+const start = () => ({ theme: "light", tags: [] });
+const options = store(start());
+
+const reset = () => Object.assign(options, start());
+```
+
+The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. For one undo step, put it into `batch()`.
+
+#### After a reload, my date is text and my Map is empty. What can a store hold? {#dates-and-maps}
+
+Best are text, numbers, lists and plain objects. After saving, syncing or an undo, a date is a text, and a `Map` or `Set` is an empty object. So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](https://jods.run/api-reference.md#store). [More](https://jods.run/state-persistence.md#what-is-saved)
+
+#### How do I get a plain copy, to log or send? {#plain-copy}
+
+`json(cart)` returns a normal object, with the `computed()` values in it. To see what changed between two copies, use [`diff(before, after)`](https://jods.run/api-reference.md#diff).
+
+#### One big store or several? {#how-many-stores}
+
+One per subject, each in its own file. Keep apart what lives differently: what people can undo, what is saved, and what belongs only to this tab. [More](https://jods.run/guides/complex-state-patterns.md)
+
+#### How do I load data, show a spinner, and cancel when the user leaves or the id changes? {#load-data}
+
+Start in `onconnect()`, and show something else until the data is there:
+
+```js
+class UserPage extends JodsElement {
+  async onconnect() {
+    const { signal } = this;
+    try {
+      const response = await fetch("/api/user", { signal });
+      if (!response.ok) throw new Error("Could not load the user");
+      page.user = await response.json();
+    } catch (error) {
+      if (!signal.aborted) page.error = error.message;
+    }
+  }
+  render() {
+    return page.user ? html`<b>${page.user.name}</b>` : html`<p>${page.error || "Loading…"}</p>`;
+  }
+}
+```
+
+`this.signal` stops the request when the element is removed. If an id can change, load in `onUpdate()` and stop the old request yourself, so an old answer cannot win: [example](https://jods.run/guides/complex-state-patterns.md#load-data).
+
+#### How do I test my state and my components? {#testing}
+
+State needs nothing special: make a new store in each test, and call `localStorage.clear()` if you save it. Components run in Node with `linkedom` or `jsdom`, whose globals must be there before the import, or in a real browser. After a click, wait before you look at the page, or you see [the old one](#when-does-it-render). [More](https://jods.run/guides/web-components.md#testing)
+
+### Components {#components}
+
+#### How do I pass data into a component? {#props}
+
+List the inputs with their defaults: `static props = { user: null, size: 40 }`. Pass objects, lists and functions with a dot, `.user=${user}`, and take them in `render({ user, size })`. Text and numbers can also be attributes: `size="64"`. A boolean attribute counts as true when it is there, so `disabled="false"` is true. [More](https://jods.run/guides/web-components.md#props)
+
+#### What are the right TypeScript types for `static props` and `render({ card })`? {#props-types}
+
+Give the type in the defaults, and use it in `render()`. Event handlers need no types:
+
+```ts
+class CardView extends JodsElement {
+  static props = { card: null as Card | null, onPick: (_id: number): void => {} };
+  render({ card, onPick }: typeof CardView.props) {
+    return html`<button @click=${() => card && onPick(card.id)}>${card?.title}</button>`;
+  }
+}
+```
+
+If other code sets the props, such as `view.card = card`, write `extends JodsElement<typeof CardView.props>`. [More](https://jods.run/guides/web-components-reference.md#static-props)
+
+#### How does a child tell its parent something, or change its data? My event never arrives. {#events}
+
+With data from a store, change it in the child. Pass the object, `.todo=${todo}`, and write `todo.done = true`: [everyone who shows it follows](https://jods.run/guides/web-components.md#props-or-state). Otherwise send an event:
+
+```js
+class ColorPick extends JodsElement {
+  pick(color) {
+    this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true, composed: true }));
+  }
+  render() {
+    return html`<button @click=${() => this.pick("red")}>Red</button>`;
+  }
+}
+```
+
+The parent listens with `@pick=${e => theme.color = e.detail}`. Without `bubbles`, only a listener on the child itself hears it. Without `composed`, it does not leave a shadow root. [More](https://jods.run/guides/web-components.md#events)
+
+#### How do I give each element its own state? {#own-state}
+
+Make the store a field of the class: `state = store({ open: false })`, and read it with `render({ state })`. A store outside the class is shared by all elements.
+
+#### My CSS or Tailwind does nothing in a component. Is there a shadow root? {#shadow-root}
+
+Only if you wrote `static shadow = true`. Then the page's CSS stays out, and `static styles` is for your own: good for widgets on other people's pages. Without that line, the component is part of the page: your CSS and Tailwind work in it, and `document.querySelector()` finds what is in it. Tailwind also has to scan the files with your templates. [More](https://jods.run/guides/web-components.md#styling)
+
+#### How do I show a list with add, remove and reorder, or a text when it is empty? {#lists}
+
+Use `.map()` with a key: `` ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)} ``. For an empty list, write `` ${todos.items.length ? rows : "Nothing yet"} ``. To change it, use `push()` and `splice()`, or assign a new list. [Full example](https://jods.run/guides/web-components.md#lists-and-inputs)
+
+#### How do I reorder rows with drag and drop? {#drag-and-drop}
+
+Remember the id when the drag starts, and move the item when it is dropped. With `batch()`, it is one undo step:
+
+```js
+import { batch } from "jods/batch";
+
+let dragged;
+function drop(index) {
+  batch(todos, () => {
+    const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
+    todos.items.splice(index, 0, item);
+  });
+}
+
+html`${todos.items.map((item, index) => html`
+  <li key=${item.id} draggable="true" @dragstart=${() => dragged = item.id}
+    @dragover=${e => e.preventDefault()} @drop=${() => drop(index)}>${item.text}</li>
+`)}`;
+```
+
+Dragging like this does not work with the keyboard, so add buttons for up and down too.
+
+#### How do I focus a field that has just appeared? {#focus-new-field}
+
+Change the store, and focus when the render is done:
+
+```js
+class NameField extends JodsElement {
+  edit() {
+    form.editing = true;
+    queueMicrotask(() => this.querySelector("input").focus());
+  }
+  render() {
+    return form.editing
+      ? html`<input value=${form.name} />`
+      : html`<button @click=${() => this.edit()}>${form.name}</button>`;
+  }
+}
+```
+
+With `static shadow`, use `this.root.querySelector()`. For a field in a child component, use [`onrender()`](https://jods.run/guides/web-components.md#after-render) there, and only once: it runs after each render. The `autofocus` attribute is not enough: browsers ignore it when something on the page already has the focus.
+
+#### How do I open a dialog or a modal? {#dialog}
+
+Use the `<dialog>` of the browser. It handles focus and Escape, and stays open when the component renders again:
+
+```js
+class HelpButton extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => this.querySelector("dialog").showModal()}>Help</button>
+      <dialog>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+    `;
+  }
+}
+```
+
+To open it from other code, through a store, use [`onrender()`](https://jods.run/guides/web-components.md#after-render).
+
+#### How do I switch between pages? Is there a router? {#pages}
+
+jods has no router. For a few pages, keep the address in a store. Links and the Back button then work:
+
+```js
+const nav = store({ page: location.hash });
+addEventListener("hashchange", () => nav.page = location.hash);
+
+class MyApp extends JodsElement {
+  render() {
+    return html`
+      <a href="#">Home</a> <a href="#cart">Cart</a>
+      ${nav.page === "#cart" ? html`<cart-page></cart-page>` : html`<home-page></home-page>`}
+    `;
+  }
+}
+```
+
+For addresses without `#`, or to load data for each page, use a router, such as [React Router](https://jods.run/react-router.md).
+
+#### How do I start and stop timers, requests and page events? {#timers}
+
+Start them in `onconnect()`, and pass `{ signal: this.signal }` to `fetch` and `addEventListener`. They stop when the element is removed. For a timer, keep its number, `this.timer = setInterval(...)`, and call `clearInterval(this.timer)` in `ondisconnect()`. [When each method runs](https://jods.run/guides/web-components-reference.md)
+
+#### How do I use HTML that the server already made? {#server-html}
+
+If only parts of it change, find those elements in `render()` and change them. You need no template then. [Both ways](https://jods.run/guides/web-components-reference.md#static-hydrate)
+
+#### My list or page is slow. What do I check? {#slow}
+
+Look for copied objects and lists first, because everything that reads them renders. Then make each row its own component. [More](https://jods.run/guides/performance-best-practices.md#rows)
+
+### Forms {#forms}
+
+#### How do I build a form with a Save button? What I type disappears, or a select jumps back. {#forms}
+
+`.value=${...}` sets the field again at each render. For a form with a Save button, use `value=`, and read the fields on submit. Then typed text stays, also when another tab changes the item:
+
+```js
+function save(event) {
+  settings.name = event.target.elements.name.value;
+  event.target.reset();
+}
+
+html`<form @submit=${save}>
+  <input name="name" value=${settings.name} />
+  <button>Save</button>
+</form>`;
+```
+
+`reset()` lets the fields follow the store again, so save all of them first. A textarea stays empty with `value=`, and `${…}` between its tags does not work: use `.defaultValue=${settings.note}`. For a select, use `?selected=` on its options. In a list, give each row a `key`.
+
+Without a Save button, write each letter to the store: `` .value=${form.name} @input=${e => form.name = e.target.value} ``. [More](https://jods.run/guides/web-components.md#form-fields)
+
+#### How do I check a form, show errors, and stop it from being sent twice? {#form-errors}
+
+Put the errors into a `computed()`, so they follow each letter. [By hand](https://jods.run/guides/complex-state-patterns.md), or [with Zod](https://jods.run/zod-integration.md).
+
+Against sending twice, set `form.busy = true` before the request and `false` in `finally`, and write `` <button ?disabled=${form.busy}>Send</button> ``. Enter does not send then either. Your server should still check for doubles.
+
+### Undo {#undo}
+
+#### How do I add undo and redo? It takes back single letters, or empties my data. {#add-undo}
+
+```js
+import { history } from "jods/history";
+
+const boardHistory = history(board, { throttleMs: 300 });
+```
+
+Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`, read from the history each time.
+
+- **Single letters:** `throttleMs` joins the changes of 300 ms, counted from the first one, and only then `canUndo` is true. Call `flush()` when the field loses the focus.
+- **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
+- **Several changes as one step:** [`batch()`](#batch).
+
+[Example](https://jods.run/time-travel-debugging.md#undo)
+
+#### How far back does undo go, and does it also take back changes from other tabs or people? {#undo-limit}
+
+49 steps: 50 states are kept, with the current one. For more, use `history(board, { maxEntries: 200 })`. After a reload the steps are gone.
+
+An undo is saved and reaches other tabs like any change, and their changes are steps here. **So `undo()` takes back the last change to the store, also when someone else made it, and it is gone for everyone.** Put what should not be undone together into another store, with its own key.
+
+#### How do I look at past states, or see what changed, while debugging? {#debug-history}
+
+To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For past states, load `history(cart)` only in development, and use `cartHistory.entries` and `cartHistory.travelTo(0)` in the console. [More](https://jods.run/time-travel-debugging.md#only-in-development)
+
+### Saving and tabs {#saving}
+
+#### How do I keep data after a reload, only until the tab is closed, or on my server? {#keep-data}
+
+`persist(settings, "app-settings")`, once, next to the store. It loads now and saves after each change. The import says where:
+
+- `jods/persist/local`: stays, and other open tabs follow
+- `jods/persist/session`: only until the tab is closed
+- `jods/persist/indexeddb`: for a lot of data. `await` it before you change the store
+- the full `jods/persist`: for [your server](https://jods.run/storage-adapters.md#web-api-storage-adapter) or encrypted data. It is called differently
+
+[Compare them](https://jods.run/state-persistence.md#which-one)
+
+#### My data gets a new shape, or the saved data is wrong. What happens to it? {#new-shape}
+
+New keys get their start value. For other changes, raise `version` and turn the old data into the new shape in `migrate(old)`. With a new `version` and no `migrate`, saved data is dropped. [More](https://jods.run/state-persistence.md#lean-local-and-session-helpers)
+
+If `validate` says no, your start values stay, and so does the saved data, until your app changes something. Then `jods/persist/local` copies it to `<key>.backup` first. A backup that is already there is never overwritten. [More](https://jods.run/state-persistence.md#validate-local)
+
+#### I deleted a setting, and after a reload it is back. Why? {#deleted-comes-back}
+
+Your start value still has it. When jods loads, a key that is missing in the saved data gets its start value. Set it to `null` instead of deleting it, or start with an empty object, such as `colors: {}`. The full `jods/persist` replaces nested objects as a whole, so there a nested key stays deleted. Items removed from a list never come back. [More](https://jods.run/state-persistence.md#merge)
+
+#### Storage is full or blocked: error or silence? {#storage-full}
+
+Silence with `jods/persist/local`. The app keeps working, and the change stays on the page. jods tries again at the next change, but after a reload, what was not saved is gone. To tell people, use the full `jods/persist`: it calls `onError(error, "save")`. Without `onError`, it is silent too. [More](https://jods.run/state-persistence.md#error-handling)
+
+#### Two tabs write at the same time: who wins? {#two-tabs}
+
+With `jods/persist/local`, both changes stay if they are in different top-level keys. In the same key, the last save wins for the whole key: if both add to `items` within about 100 ms, one of the two is lost. If one tab has saved before the other changes something, both stay. The full `jods/persist` does not merge: there the last save wins for everything. [More](https://jods.run/state-persistence.md#which-one)
+
+#### How do I save only some fields, or keep secrets out? {#save-some}
+
+`persist(settings, "app-settings", { exclude: ["token"] })`, or `include`. Do not save passwords or tokens at all: every script on the page can read them. [Nested keys](https://jods.run/state-persistence.md#selective-persistence)
+
+#### How do I save two stores in one storage entry? {#stores-together}
+
+With the full `jods/persist`: `persist(localStorage, [user, cart], { key: "my-app" })`. The stores must not have a top-level key in common. [More](https://jods.run/state-persistence.md#multiple-stores)
+
+With the small versions, such as `jods/persist/local`, give each store its own name. Under one name, their data gets mixed up or lost.
+
+#### How do I save less often, for example while someone drags? {#save-less-often}
+
+Often you need nothing: jods saves when nothing has changed for 100 ms, so a steady drag is saved once, at the end. `debounceMs: 3000` waits longer.
+
+To save every three seconds while changes keep coming, use the full `jods/persist`: `persist(localStorage, board, { key: "board", throttleMs: 3000 })`. When the page is closed or hidden, a waiting change is saved at once. [More](https://jods.run/state-persistence.md#configuration-options)
+
+#### How do I delete saved data, for example at sign-out? {#delete-saved}
+
+First call the function that `persist()` returned, and then `clearPersisted(localStorage, "app-settings")` from `jods/persist`. In the other order, a waiting change is saved again. The page still shows the data: set the store [back to its start values](#reset) between the two calls. [More](https://jods.run/state-persistence.md#helper-functions)
+
+### Live data {#live}
+
+#### How do I share a store between people, devices or tabs, also without WebSockets? {#share}
+
+`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, `jods/persist/local` alone is enough. **Do not use both on one store:** with two open tabs, the last change can be lost. Together with `jods/sync`, save with the full `jods/persist`.
+
+Server-Sent Events with `fetch`, Socket.io, workers and iframes work too: [examples](https://jods.run/sync/api-reference.md#transports). [More](https://jods.run/sync/framework-integration.md)
+
+#### With sync, what may others change, what if two people change the same thing, or the connection drops? {#sync-rules}
+
+- **What others may change:** only `allowKeys: ["tasks"]`. Check what arrives with `validateSchema`, and on your server too.
+- **Two people at once:** if they change the same value or list, **they can end up with different data.** Give each person their own key, or keep items by id in an object.
+- **A break:** your changes wait until the socket opens again. A browser `WebSocket` does not reopen by itself, so use one that does. What others sent meanwhile does not come again, so load the current state.
+
+[More](https://jods.run/sync/api-reference.md#guarantees)
+
+#### How do I show an AI answer or fast live data as it comes in, and let people stop it? {#streaming}
+
+`stream()` from `jods/stream` puts each part into the store. A Stop button must call the function it returned and also abort the `fetch`. If data comes too fast, `throttleMs: 200` collects it and applies it together. Nothing is dropped. [Example](https://jods.run/streaming.md)
+
+### Languages, Remix and React Router {#more}
+
+#### How do I translate my app? {#translate}
+
+`jods/i18n`: keep the language and the texts in a store, and call `t("hello")` while rendering. It also formats dates, money and plurals. A missing text comes from the `fallback` language, or shows its key. [More](https://jods.run/i18n.md)
+
+#### How do I use jods with loaders, actions and forms in React Router or Remix? {#loaders}
+
+`defineStore()` from `jods/react-router` or `jods/remix` holds the start values, the loader and the form handlers. [React Router](https://jods.run/react-router.md), [Remix](https://jods.run/remix.md).
+
+For form errors, return them from the handler, and read them on the page: [errors](https://jods.run/remix/common-patterns.md#-form-validation), [pending](https://jods.run/remix/common-patterns.md#-tracking-loadingsubmission-state), [show the result early](https://jods.run/remix/common-patterns.md#-optimistic-ui-updates). Without loaders, `jods/react` is enough.
+
+#### How do I keep the data of different users apart on the server? {#users-apart}
+
+A store in a module on a server is shared by all visitors. Use `defineStore()`, which makes a new one for each request, and save in a database. Everything in such a store goes to the browser, so leave secrets out. [More](https://jods.run/guides/framework-integrations.md#on-a-server)
+
+---
+
 ## 🌍 Localization (`jods/i18n`)
 
 ## 🌍 Localization (`jods/i18n`)
@@ -5880,7 +6464,7 @@ If you only use `store` / `computed` / `json`, you get the smaller main entry au
 
 Remix brought back what worked on the early web: the server sends a page, and a form changes data. Rails showed how much code you can leave out when the usual case has a fixed place.
 
-`jods/remix` puts the two together. Everything about one kind of data is in one file:
+`jods/remix` puts the two together. Everything about one kind of data has its place in `defineStore()`:
 
 | Question | In `defineStore()` |
 | --- | --- |
@@ -5920,6 +6504,8 @@ Everything here comes from `jods/react-router`. `jods/remix` has the same functi
 You get the same object back, with `loader` and `action` ready to export from a route, and for the browser `store`, `getState()` and `setState(part)`.
 
 `action` finds the handler by the hidden field `_jods_handler`, checks what it returns with `schema`, and answers `{ [name]: state }`. To go to another page, throw a `redirect()` in the handler. See also [State on the server](https://jods.run/react-router.md#state-on-the-server).
+
+Put `loader` and `handlers` into a [`.server` file](https://jods.run/react-router.md#quick-start). With an import from `db.server` in the file of the store, the app does not build.
 
 ### `withJods(stores, loaderFn?)`
 
@@ -5984,42 +6570,52 @@ React Router 7 and 8 work. We test with 8. With version 6, the build stops and s
 
 ### 1. Define the store {#quick-start}
 
+Make two files: what both sides know, and what only the server does. In one file the app does not build, because the browser cannot import `db.server`.
+
 ```ts
 // app/stores/todos.ts
 import { defineStore } from "jods/react-router";
 import { j } from "jods/zod";
-import { getTodos, saveTodos } from "../db.server";
+
+const Todo = j.object({ id: j.string(), text: j.string() });
 
 export const todoStore = defineStore({
   name: "todos",
-  schema: j.object({
-    items: j.array(j.object({ id: j.string(), text: j.string() })),
-  }),
-  defaults: { items: [] as { id: string; text: string }[] },
+  schema: j.object({ items: j.array(Todo) }),
+  defaults: { items: [] as j.infer<typeof Todo>[] },
+});
+```
+
+```ts
+// app/stores/todos.server.ts
+import { defineStore } from "jods/react-router";
+import { getTodos, insertTodo } from "../db.server";
+import { todoStore } from "./todos";
+
+export const todoServer = defineStore({
+  ...todoStore,
   loader: async ({ request }) => ({ items: await getTodos(request) }),
   handlers: {
     async addTodo({ current, form, request }) {
-      const items = [
-        ...current.items,
-        { id: crypto.randomUUID(), text: String(form.get("text")) },
-      ];
-      await saveTodos(request, items);
-      return { items };
+      const item = { id: crypto.randomUUID(), text: String(form.get("text")) };
+      await insertTodo(request, item);
+      return { items: [...current.items, item] };
     },
   },
 });
 ```
 
-**Save in the handler.** The server forgets everything else after the request.
+**Save in the handler.** The server forgets everything else after the request. Save only what the form changes, here one new item. `current` is what the loader read when this form arrived. If you save a whole list made from it, two forms sent quickly can overwrite each other.
 
-### 2. Use it in a route
+### 2. Use it in a route {#use}
 
 ```tsx
 // app/routes/todos.tsx
 import { useJods } from "jods/react-router";
 import { todoStore } from "../stores/todos";
+import { todoServer } from "../stores/todos.server";
 
-export const action = todoStore.action;
+export const action = todoServer.action;
 
 export default function Todos() {
   const { stores, actions } = useJods(todoStore, "addTodo");
@@ -6039,6 +6635,8 @@ export default function Todos() {
 }
 ```
 
+In 4.5 and 4.6, this form gets new fields each time the page renders again, so typed text can get lost. To keep it, use React Router's own `<Form method="post">`, or `<fetcher.Form method="post">` from `useFetcher()`, with `<input type="hidden" name="_jods_handler" value="addTodo" />` in it. There, the text also stays after a send. If that form can show another item, give it `key={item.id}`.
+
 ### 3. Bring the data into the browser {#hydration}
 
 The browser has its own copy of the store. Fill it with what the loader sent, once at the start and again after each form:
@@ -6046,11 +6644,12 @@ The browser has its own copy of the store. Fill it with what the loader sent, on
 ```tsx
 // app/root.tsx
 import { useEffect } from "react";
-import { Outlet, Scripts, useLoaderData } from "react-router";
+import { Links, Meta, Outlet, Scripts, useLoaderData } from "react-router";
 import { rehydrateClient, withJods } from "jods/react-router";
 import { todoStore } from "./stores/todos";
+import { todoServer } from "./stores/todos.server";
 
-export const loader = withJods([todoStore]);
+export const loader = withJods([todoServer]);
 
 export default function Root() {
   const data = useLoaderData();
@@ -6061,6 +6660,10 @@ export default function Root() {
   const json = JSON.stringify(data.__jods).replace(/</g, "\\u003c");
   return (
     <html lang="en">
+      <head>
+        <Meta />
+        <Links />
+      </head>
       <body>
         <Outlet />
         <script
@@ -6083,6 +6686,8 @@ rehydrateClient((window as any).__JODS_DATA__, [todoStore]);
 
 Without the last file, React first draws the start values and warns that the page is different. Without the `useEffect`, a sent form does not show on the page.
 
+Load every store here, in the root route. If only the loader of another route returns a store, the browser shows its start values. For data that one page shows, use the loader of that route and `useLoaderData()`, without a store.
+
 :::danger Everything in the store goes to the browser
 
 Leave secret fields out of the store, or take them out in the `loader`.
@@ -6104,7 +6709,7 @@ Write to `.store`. The page follows, but the server does not know about it:
 A server handles many users in one process, so a store kept in a module would mix up their data. On the server, `defineStore()` therefore never uses its shared store:
 
 - `loader` and `action` work on a new copy of `defaults` for each call. `action` runs the store's `loader` first, so `current` in a handler is the state of the user who sent the form.
-- `useJods()`, `useJodsStore()` and `useOptimisticUpdate()` render the loader data of the current request, or `defaults` if no loader returned that store. Export the store's loader, or `withJods([...])`, from a route on the page.
+- `useJods()`, `useJodsStore()` and `useOptimisticUpdate()` render the loader data of the current request, or `defaults` if no loader returned that store. Export the store's loader, or `withJods([...])`, from the [root route](#hydration).
 - `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` and `rehydrateClient()` throw an error. In loaders and actions, use the value that `loader` or `action` returns.
 - `createPersistedStore().getState(request)` returns a new store for each call. Pass that one to `persistState()`, because the exported `store` throws too.
 

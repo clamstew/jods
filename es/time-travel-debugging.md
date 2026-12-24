@@ -92,6 +92,7 @@ function Counter() {
 - **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para escribir texto. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Llámalo cuando un campo pierda el foco.
 - **[`batch()`](https://jods.run/es/batch.md) hace un solo paso de varias escrituras,** como mover una tarjeta de una lista a otra.
+- **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Pon en stores distintos lo que no debe deshacerse junto.
 - **Después de deshacer, un cambio nuevo borra los pasos para rehacer.**
 - **Los valores `computed()` se adaptan.** Se vuelven a calcular con el estado restaurado.
 

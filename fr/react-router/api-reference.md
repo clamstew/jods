@@ -16,6 +16,8 @@ Vous recevez le même objet, avec `loader` et `action` prêts à être exportés
 
 `action` trouve le gestionnaire grâce au champ caché `_jods_handler`, vérifie ce qu'il retourne avec `schema`, et répond `{ [name]: state }`. Pour aller à une autre page, lancez un `redirect()` dans le gestionnaire. Voir aussi [État sur le serveur](https://jods.run/fr/react-router.md#state-on-the-server).
 
+Placez `loader` et `handlers` dans un [fichier `.server`](https://jods.run/fr/react-router.md#quick-start). Avec un import de `db.server` dans le fichier du store, l'app ne compile pas.
+
 ## `withJods(stores, loaderFn?)`
 
 Un loader pour plusieurs stores, avec vos propres données à côté :

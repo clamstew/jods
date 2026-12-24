@@ -37,7 +37,7 @@ export default function Todos() {
 ```
 
 - **`stores`** es el estado, para leer.
-- **`actions.add.Form`** envía sus campos al manejador `add`. Remix lo hace sin recargar la página.
+- **`actions.add.Form`** envía sus campos al manejador `add`. Remix lo hace sin recargar la página. El texto escrito puede perderse: consulta el [paso 2](/remix#use).
 - **`actions.add.fetcher`** te dice cómo va: `fetcher.state` es `"idle"` cuando no se envía nada, y `fetcher.data` es lo que devolvió el último formulario.
 - **`loaderData`** es lo que devolvió el loader de esta ruta.
 

@@ -36,12 +36,22 @@ export default function Profile() {
 // app/jods/user.jods.ts
 import { defineStore } from "jods/remix";
 import { j } from "jods/zod";
-import { getUser, saveUser } from "~/db.server";
 
 export const user = defineStore({
   name: "user",
   schema: j.object({ name: j.string() }),
   defaults: { name: "" },
+});
+```
+
+```ts
+// app/jods/user.server.ts
+import { defineStore } from "jods/remix";
+import { getUser, saveUser } from "~/db.server";
+import { user } from "./user.jods";
+
+export const userServer = defineStore({
+  ...user,
   loader: async ({ request }) => getUser(request),
   handlers: {
     async rename({ current, form, request }) {
@@ -58,8 +68,9 @@ export const user = defineStore({
 ```tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
+import { userServer } from "~/jods/user.server";
 
-export const action = user.action;
+export const action = userServer.action;
 
 export default function Profile() {
   const { stores, actions } = useJods(user, "rename");
@@ -76,19 +87,17 @@ Then do [step 3 of the overview](/remix#hydration) once. It loads the store in `
 
 ## Send people to another page {#-handling-redirects}
 
-Throw the redirect in a handler, or in a loader for pages that need a login:
+Throw the redirect in a handler:
 
 ```ts
+// app/jods/account.server.ts
 import { redirect } from "@remix-run/node";
 
-export const account = defineStore({
-  name: "account",
-  schema: Account,
-  defaults: { id: "", name: "" },
+export const accountServer = defineStore({
+  ...account,
   loader: async ({ request }) => {
     const user = await findUser(request);
-    if (!user) throw redirect("/login");
-    return user;
+    return user ? { name: user.name } : account.defaults;
   },
   handlers: {
     async create({ form }) {
@@ -97,4 +106,28 @@ export const account = defineStore({
     },
   },
 });
+```
+
+For a page that needs a login, throw it in the loader of that route:
+
+```tsx
+// app/routes/account.tsx
+export async function loader({ request }) {
+  if (!(await findUser(request))) throw redirect("/login");
+  return null;
+}
+```
+
+Not in the loader of a store. The root route calls that one for every page, so for `/login` too, and the redirect would never end. A store's loader returns the start values if nobody is logged in.
+
+Check the login in each handler too, because a form can be sent without opening the page:
+
+```ts
+async rename({ current, form, request }) {
+  const me = await findUser(request);
+  if (!me) throw redirect("/login");
+  const name = String(form.get("name"));
+  await saveName(me.id, name);
+  return { ...current, name };
+},
 ```

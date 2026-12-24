@@ -23,12 +23,14 @@ Recibes un objeto con:
 
 `action` encuentra el manejador por el campo oculto `_jods_handler`, comprueba con `schema` lo que devuelve, y responde `{ [name]: state }`.
 
+Pon `loader` y `handlers` en un [archivo `.server`](/remix#define). Con un import de `db.server` en el archivo del store, la app no compila.
+
 ## Estado en el servidor {#state-on-the-server}
 
 Un servidor atiende a muchos usuarios en un solo proceso, así que un store guardado en un módulo mezclaría sus datos. Por eso, en el servidor `defineStore()` nunca usa su store compartido:
 
 - `loader` y `action` trabajan sobre una copia nueva de `defaults` en cada llamada. `action` ejecuta primero el `loader` del store, así que `current` en un handler es el estado del usuario que envió el formulario.
-- `useJods()`, `useJodsStore()` y `useOptimisticUpdate()` renderizan los datos del loader de la petición actual, o `defaults` si ningún loader devolvió ese store. Exporta el loader del store, o `withJods([...])`, desde una ruta de la página.
+- `useJods()`, `useJodsStore()` y `useOptimisticUpdate()` renderizan los datos del loader de la petición actual, o `defaults` si ningún loader devolvió ese store. Exporta el loader del store, o `withJods([...])`, desde la [ruta raíz](/remix#hydration).
 - `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` y `rehydrateClient()` lanzan un error. En loaders y actions, usa el valor que devuelve `loader` o `action`.
 - `createPersistedStore().getState(request)` devuelve un store nuevo en cada llamada. Pasa ese a `persistState()`, porque el `store` exportado también lanza un error.
 
