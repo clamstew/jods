@@ -1,9 +1,33 @@
 import React from "react";
 import Link from "@docusaurus/Link";
-import Translate from "@docusaurus/Translate";
+import Translate, { translate } from "@docusaurus/Translate";
+import { sizes, useFormatSize } from "../sizes";
 import styles from "./ComparisonTable.module.css";
 
+/** Something the library has. */
+const Yes = ({ children }: React.PropsWithChildren) => (
+  <span className={styles.greenCheck}>{children}</span>
+);
+
+/** Something you add or write yourself. */
+const Other = ({ children }: React.PropsWithChildren) => (
+  <span className={styles.featureMissing}>{children}</span>
+);
+
+const NotIncluded = () => (
+  <Other>
+    <Translate
+      id="homepage.comparison.not_included"
+      description="Value in the comparison table when a library does not have a feature"
+    >
+      Not included
+    </Translate>
+  </Other>
+);
+
 export default function ComparisonTable(): React.ReactElement {
+  const formatSize = useFormatSize();
+  const { others } = sizes;
   return (
     <section
       id="compare"
@@ -27,10 +51,8 @@ export default function ComparisonTable(): React.ReactElement {
             id="homepage.comparison.tagline"
             description="Tagline for the comparison table section"
           >
-            Byte-sized brilliance - compact code wielding cosmic-scale
-            capabilities
-          </Translate>{" "}
-          <span aria-hidden="true">💠</span>
+            The same job in four libraries: how you write it, and what it weighs.
+          </Translate>
         </p>
         <p className={styles.scrollHint} aria-hidden="true">
           <Translate
@@ -45,7 +67,11 @@ export default function ComparisonTable(): React.ReactElement {
           className={styles.wrap}
           tabIndex={0}
           role="region"
-          aria-label="Comparison table, scroll horizontally to see all libraries"
+          aria-label={translate({
+            id: "homepage.comparison.aria_label",
+            message: "Comparison table, scroll sideways to see all libraries",
+            description: "Name of the comparison table for screen readers",
+          })}
         >
           <table className={styles.table}>
             <thead>
@@ -78,11 +104,11 @@ export default function ComparisonTable(): React.ReactElement {
                 </th>
                 <th scope="col">
                   <a
-                    href="https://github.com/reduxjs/redux"
+                    href="https://github.com/reduxjs/redux-toolkit"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Redux
+                    Redux Toolkit
                   </a>
                 </th>
                 <th scope="col">
@@ -102,215 +128,196 @@ export default function ComparisonTable(): React.ReactElement {
                   feature: (
                     <Translate
                       id="homepage.comparison.feature.bundle_size"
-                      description="Bundle size feature in comparison table"
+                      description="Size row in the comparison table"
                     >
-                      📦 Bundle Size
+                      📦 Size (gzip)
                     </Translate>
                   ),
-                  jods: "4.87 kB gzipped core ({ store })",
-                  zustand: "3.4 KB",
-                  redux: "16.4 KB + Redux Toolkit",
-                  signals: "4.2 KB",
+                  jods: formatSize(sizes.store),
+                  zustand: formatSize(others.zustand.size),
+                  redux: formatSize(others["@reduxjs/toolkit"].size),
+                  signals: formatSize(others["@preact/signals-core"].size),
                 },
                 {
                   feature: (
                     <Translate
                       id="homepage.comparison.feature.framework_dependency"
-                      description="Framework dependency feature in comparison table"
+                      description="Framework row in the comparison table"
                     >
-                      🔗 Framework Dependency
+                      🔗 Framework
                     </Translate>
                   ),
-                  jods: <span className={styles.greenCheck}>🌱 None</span>,
+                  jods: (
+                    <Translate
+                      id="homepage.comparison.jods.framework"
+                      description="Framework value for jods"
+                    >
+                      None needed. Hooks for React and Preact.
+                    </Translate>
+                  ),
                   zustand: (
-                    <span className={styles.featureMissing}>⚛️ React-only</span>
+                    <Translate
+                      id="homepage.comparison.zustand.framework"
+                      description="Framework value for Zustand"
+                    >
+                      None needed. Hook for React.
+                    </Translate>
                   ),
                   redux: (
-                    <span className={styles.featureMissing}>
-                      🔌 Framework-agnostic
-                    </span>
+                    <Translate
+                      id="homepage.comparison.redux.framework"
+                      description="Framework value for Redux Toolkit"
+                    >
+                      None needed. Hooks for React in react-redux.
+                    </Translate>
                   ),
                   signals: (
-                    <span className={styles.featureMissing}>
-                      ⚡ Preact-only
-                    </span>
+                    <Translate
+                      id="homepage.comparison.signals.framework"
+                      description="Framework value for Preact Signals"
+                    >
+                      None needed. Packages for Preact and React.
+                    </Translate>
                   ),
                 },
                 {
                   feature: (
                     <Translate
                       id="homepage.comparison.feature.state_access"
-                      description="State access feature in comparison table"
+                      description="Reading state row in the comparison table"
                     >
-                      🔑 State Access
+                      🔑 Read state
                     </Translate>
                   ),
-                  jods: (
-                    <Translate
-                      id="homepage.comparison.jods.state_access"
-                      description="State access value for jods"
-                    >
-                      Proxied object (store.foo)
-                    </Translate>
-                  ),
+                  jods: <code>store.count</code>,
                   zustand: (
                     <Translate
                       id="homepage.comparison.zustand.state_access"
-                      description="State access value for Zustand"
+                      description="How to read state in Zustand"
                     >
-                      Hook (useStore)
+                      getState(), or a hook with a selector
                     </Translate>
                   ),
                   redux: (
                     <Translate
                       id="homepage.comparison.redux.state_access"
-                      description="State access value for Redux"
+                      description="How to read state in Redux Toolkit"
                     >
-                      Via selectors
+                      getState(), or a hook with a selector
                     </Translate>
                   ),
-                  signals: (
-                    <Translate
-                      id="homepage.comparison.signals.state_access"
-                      description="State access value for Preact Signals"
-                    >
-                      Signal.value or JSX unwrap
-                    </Translate>
-                  ),
+                  signals: <code>count.value</code>,
                 },
                 {
                   feature: (
                     <Translate
                       id="homepage.comparison.feature.direct_mutations"
-                      description="Direct mutations feature in comparison table"
+                      description="Changing state row in the comparison table"
                     >
-                      ✏️ Direct Mutations
+                      ✏️ Change state
                     </Translate>
                   ),
-                  jods: <span className={styles.greenCheck}>✅</span>,
-                  zustand: <span className={styles.greenCheck}>✅</span>,
+                  jods: <code>store.count++</code>,
+                  zustand: <code>{"set({ count: 1 })"}</code>,
                   redux: (
-                    <span className={styles.featureMissing}>
-                      <Translate
-                        id="homepage.comparison.redux.direct_mutations"
-                        description="Direct mutations value for Redux"
-                      >
-                        👨‍💻 (requires action creators)
-                      </Translate>
-                    </span>
-                  ),
-                  signals: (
                     <Translate
-                      id="homepage.comparison.signals.direct_mutations"
-                      description="Direct mutations value for Preact Signals"
+                      id="homepage.comparison.redux.direct_mutations"
+                      description="How to change state in Redux Toolkit"
                     >
-                      signal.value = x
+                      state.count++ in a reducer, run by dispatch()
                     </Translate>
                   ),
+                  signals: <code>count.value++</code>,
                 },
                 {
                   feature: (
                     <Translate
                       id="homepage.comparison.feature.computed_values"
-                      description="Computed values feature in comparison table"
+                      description="Computed values row in the comparison table"
                     >
-                      🧮 Computed Values
+                      🧮 Computed values
                     </Translate>
                   ),
-                  jods: (
-                    <span className={styles.greenCheck}>🧠 via computed()</span>
-                  ),
+                  jods: <Yes>✅ computed()</Yes>,
                   zustand: (
-                    <span className={styles.featureMissing}>
-                      🔧 with selector functions
-                    </span>
+                    <Other>
+                      <Translate
+                        id="homepage.comparison.zustand.computed"
+                        description="Computed values in Zustand"
+                      >
+                        With a selector you write
+                      </Translate>
+                    </Other>
                   ),
-                  redux: (
-                    <span className={styles.featureMissing}>
-                      🔧 (requires selectors)
-                    </span>
-                  ),
-                  signals: (
-                    <span className={styles.greenCheck}>✨ via computed()</span>
-                  ),
+                  redux: <Yes>✅ createSelector()</Yes>,
+                  signals: <Yes>✅ computed()</Yes>,
                 },
                 {
                   feature: (
                     <Translate
                       id="homepage.comparison.feature.json_snapshots"
-                      description="JSON snapshots feature in comparison table"
+                      description="Snapshot row in the comparison table"
                     >
-                      📸 JSON Snapshots
+                      📸 Plain data
                     </Translate>
                   ),
-                  jods: (
-                    <span className={styles.greenCheck}>✅ (built-in)</span>
-                  ),
-                  zustand: (
-                    <span className={styles.featureMissing}>📝 (manual)</span>
-                  ),
-                  redux: <span className={styles.greenCheck}>✅ (manual)</span>,
+                  jods: <Yes>✅ json(store)</Yes>,
+                  zustand: <Yes>✅ getState()</Yes>,
+                  redux: <Yes>✅ getState()</Yes>,
                   signals: (
-                    <span className={styles.featureMissing}>📝 (manual)</span>
+                    <Translate
+                      id="homepage.comparison.signals.snapshot"
+                      description="Plain state in Preact Signals"
+                    >
+                      Per signal: toJSON()
+                    </Translate>
                   ),
                 },
                 {
                   feature: (
                     <Translate
                       id="homepage.comparison.feature.built_in_diff"
-                      description="Built-in diff feature in comparison table"
+                      description="Diff row in the comparison table"
                     >
-                      🔄 Built-in diff
+                      🔄 Diff of two copies
                     </Translate>
                   ),
-                  jods: <span className={styles.greenCheck}>✅</span>,
-                  zustand: <span className={styles.featureMissing}>🤷</span>,
-                  redux: <span className={styles.featureMissing}>🤷</span>,
-                  signals: <span className={styles.featureMissing}>🤷</span>,
+                  jods: <Yes>✅ diff()</Yes>,
+                  zustand: <NotIncluded />,
+                  redux: <NotIncluded />,
+                  signals: <NotIncluded />,
                 },
                 {
                   feature: (
                     <Translate
                       id="homepage.comparison.feature.time_travel_debugging"
-                      description="Time-travel debugging feature in comparison table"
+                      description="Time travel row in the comparison table"
                     >
-                      ⏮️ Time-travel Debugging
+                      ⏮️ Time travel
                     </Translate>
                   ),
-                  jods: <span className={styles.greenCheck}>✅</span>,
-                  zustand: <span className={styles.greenCheck}>✅</span>,
-                  redux: <span className={styles.greenCheck}>✅</span>,
-                  signals: <span className={styles.featureMissing}>⏱️</span>,
-                },
-                {
-                  feature: (
-                    <Translate
-                      id="homepage.comparison.feature.conceptual_simplicity"
-                      description="Conceptual simplicity feature in comparison table"
-                    >
-                      🧠 Conceptual Simplicity
-                    </Translate>
-                  ),
-                  jods: (
-                    <span className={styles.greenCheck}>
-                      ✅ small mental model
-                    </span>
-                  ),
+                  jods: <Yes>✅ jods/history</Yes>,
                   zustand: (
-                    <span className={styles.greenCheck}>
-                      ✅ (no actions/selectors)
-                    </span>
+                    <Yes>
+                      <Translate
+                        id="homepage.comparison.zustand.time_travel"
+                        description="Time travel in Zustand"
+                      >
+                        ✅ With devtools and the Redux DevTools extension
+                      </Translate>
+                    </Yes>
                   ),
                   redux: (
-                    <span className={styles.featureMissing}>
-                      🧠 (complex patterns)
-                    </span>
+                    <Yes>
+                      <Translate
+                        id="homepage.comparison.redux.time_travel"
+                        description="Time travel in Redux Toolkit"
+                      >
+                        ✅ With the Redux DevTools extension
+                      </Translate>
+                    </Yes>
                   ),
-                  signals: (
-                    <span className={styles.featureMissing}>
-                      🎓 (steep learning curve)
-                    </span>
-                  ),
+                  signals: <NotIncluded />,
                 },
               ].map((row, i) => (
                 <tr key={i}>
@@ -324,6 +331,24 @@ export default function ComparisonTable(): React.ReactElement {
             </tbody>
           </table>
         </div>
+
+        <p className={styles.note}>
+          <Translate
+            id="homepage.comparison.note"
+            description="Under the comparison table: why jods is bigger or smaller, and the versions measured"
+            values={{
+              configureStore: formatSize(others["@reduxjs/toolkit"].alone),
+              jods: sizes.version,
+              zustand: others.zustand.version,
+              redux: others["@reduxjs/toolkit"].version,
+              signals: others["@preact/signals-core"].version,
+            }}
+          >
+            {
+              "jods is bigger than Zustand and Preact Signals, and smaller than Redux Toolkit as it is usually used. Its store follows every change inside nested objects and arrays, and that takes code. Sizes are for what you import to make a store the usual way, without React or Preact. For Redux Toolkit that is configureStore + createSlice; configureStore alone is {configureStore}, smaller than jods. Measured: jods {jods}, Zustand {zustand}, Redux Toolkit {redux}, Preact Signals {signals}."
+            }
+          </Translate>
+        </p>
 
         <div className={styles.ctaBlock}>
           <p className={styles.ctaLead}>

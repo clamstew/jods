@@ -6,7 +6,7 @@ sidebar_position: 3
 
 Reproducible runtime and bundle-size comparisons of **jods** against **Valtio** (closest peer: mutable deep proxies), with **Zustand** and **Preact signals** as lighter reference points.
 
-These numbers are **medians of 5 runs** of `pnpm bench:runtime` on the machine described below (plus one `pnpm bench:size` / `pnpm size` pass), measured at the top of the #88→#90→#91→#89→#92 performance stack. Review fixes on #97/#99/#100 (including the batch computed-only notify fix) trade the global-only notify fast path for correctness, so expect lower shallow/fan-out/deep than older pre-fix tips; batch/`json()` gains remain. Tables below are refreshed when this tip is re-benched after rebasing onto current main. Re-run before trusting them on another host. Microbenchmarks vary.
+These numbers are **medians of 5 runs** of `pnpm bench:runtime` on the machine described below, measured at the top of the #88→#90→#91→#89→#92 performance stack. Review fixes on #97/#99/#100 (including the batch computed-only notify fix) trade the global-only notify fast path for correctness, so expect lower shallow/fan-out/deep than older pre-fix tips; batch/`json()` gains remain. Tables below are refreshed when this tip is re-benched after rebasing onto current main. Re-run before trusting them on another host. Microbenchmarks vary.
 
 For a narrative competitors overview, see the [Comparison](./comparison) page.
 
@@ -153,26 +153,21 @@ Write + memoized computed read. Compare only engines that cache and track depend
 
 **Takeaway:** Among proxy peers, **jods beats Valtio** on fan-out. Zustand still leads the row among the reference libs.
 
-## Bundle size
+## Bundle size {#size}
 
-Measured with the **same** method for every library (`bench/bundle-size.mjs`):
+What you import to make a store the usual way (2026-12-24), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
 
-1. Tiny ESM entry importing only the store/create symbol.
-2. `esbuild --bundle --minify --format=esm --platform=browser`.
-3. `zlib.gzipSync(buffer, { level: 9 })`.
+| Library | Version | Import | Gzipped |
+| --- | --- | --- | ---: |
+| jods | 4.1.1 | `{ store }` | 4.95 kB |
+| valtio | 2.3.2 | `{ proxy }` | 964 B |
+| zustand | 5.1.0 | `{ createStore }` | 209 B |
+| @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
+| @reduxjs/toolkit | 2.17.0 | `{ configureStore, createSlice }` | 8.98 kB |
 
-jods is bundled from `dist/index.js`. Competitors use their vanilla / core package entries (`valtio/vanilla`, `zustand/vanilla`, `@preact/signals-core`).
+**Takeaway:** jods is bigger than Zustand, Valtio and Preact Signals, and smaller than Redux Toolkit as it is usually used. `configureStore` alone is 2.44 kB, which is smaller than jods. Most of `store` is the code that follows nested objects and arrays, and tells only the readers of what changed. Valtio follows nested objects too, in much less code.
 
-| Library | Import | Minified | Gzipped |
-| --- | --- | ---: | ---: |
-| jods | `{ store }` | 11.22 kB | 4.63 kB |
-| valtio | `{ proxy }` | 2.05 kB | **1.01 kB** |
-| zustand | `{ createStore }` | 0.34 kB | **0.26 kB** |
-| @preact/signals-core | `{ signal }` | 4.55 kB | 1.64 kB |
-
-`pnpm size` (size-limit) measures the same jods `{ store }` import against the **5 kB** CI limit (raised on main via #126). The table above is the cross-library `bench:size` method. Re-run `pnpm size` / `pnpm bench:size` on this tip for the exact byte count after rebase and review fixes.
-
-**Takeaway:** On minimal core import size, **Valtio, Zustand, and Preact signals are still smaller** than jods. jods’s `{ store }` tree pulls a larger reactive runtime (signals, subscription, batch helpers, structural-sharing `json`, etc.), and stays under the ≤ 5 kB gzip CI boundary.
+[Bundle Size](./bundle-size) shows what each jods feature adds.
 
 ## Headline summary
 
