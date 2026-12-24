@@ -94,7 +94,9 @@ batch(form, () => {
 
 ## Annuler des mots, pas des lettres {#undo}
 
-`history(store)` enregistre chaque écriture : taper "hello" crée cinq étapes. Avec `throttleMs: 300`, tout ce qui suit la première lettre dans les 300 ms forme une seule étape.
+À partir de la 4.7, `history(note)` suffit : ce que quelqu'un tape dans un champ est une seule étape, jusqu'à une pause d'une seconde ou un autre changement.
+
+Avant la 4.7, chaque lettre est une étape. Avec `throttleMs: 300`, tout ce qui suit la première lettre dans les 300 ms forme une seule étape.
 
 ```js
 const noteHistory = history(note, {

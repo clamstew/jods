@@ -414,7 +414,7 @@ const boardHistory = history(board, { throttleMs: 300 });
 
 Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`, read from the history each time.
 
-- **Single letters:** `throttleMs` joins the changes of 300 ms, counted from the first one, and only then `canUndo` is true. Call `flush()` when the field loses the focus.
+- **Single letters:** from 4.7 on, what someone types into a field is one step, until a pause of a second or another change. Leave `throttleMs` out then. Before 4.7, `throttleMs` joins the changes of 300 ms, counted from the first one, and only then `canUndo` is true. Call `flush()` when the field loses the focus.
 - **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
 - **Several changes as one step:** [`batch()`](#batch).
 

@@ -1,7 +1,7 @@
 import { Store, StoreState } from "../core/store";
 import { bare, computed, createStore, G, isOpen, untracked } from "../core/store/engine";
 import { isComputed } from "../core/computed-value";
-import { diffSnapshots } from "../diff/walk";
+import { diffSnapshots, isObj } from "../diff/walk";
 import { met, snapshot } from "./snapshot";
 import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
@@ -33,6 +33,49 @@ const computedIn = (value: any, deep: boolean, path: string[] = [], out: Place[]
   }
   return out;
 };
+
+// The last `input` event, seen before any handler and across shadow roots. While
+// it runs it has an `eventPhase`. Only typing in a text field has an `inputType`:
+// checkboxes, sliders and <select> do not, and neither do tests that send a plain
+// `new Event("input")`. (#470)
+let input: InputEvent | undefined;
+let inputs = 0; // how many so far, as a name for each
+let old: string | null = null; // old: the text of the field before it
+let cut = false; // cut: it took more than one letter away
+const onInput = (event: any) => {
+  const field = event.composedPath()[0];
+  const now = "" + (field.value ?? field.textContent);
+  if (event.type === "beforeinput") {
+    old = now;
+    return;
+  }
+  input = event;
+  inputs++;
+  // The letters between what is the same at the start and at the end. An IME
+  // replaces what it shows all the time: that is still the same word.
+  let start = 0;
+  let end = 0;
+  const size = old === null || event.isComposing ? 0 : old.length;
+  const both = Math.min(size, now.length);
+  while (start < both && old![start] === now[start]) start++;
+  while (end < both - start && old![size - 1 - end] === now[now.length - 1 - end]) end++;
+  cut = size - start - end > 1;
+  old = null;
+};
+
+/**
+ * Is every place where `now` differs from `last` one that differs from `before` too?
+ * No when the step made a list longer or shorter: the comma that made a tag ends
+ * the text before it, and the next text is a step of its own.
+ */
+const samePlace = (before: any, last: any, now: any): boolean =>
+  before === last
+    ? last === now
+    : !isObj(before) || !isObj(last) || !isObj(now) ||
+      ((!Array.isArray(last) || before.length === last.length) &&
+        Object.keys({ ...last, ...now }).every((key) =>
+          samePlace((before as any)[key], (last as any)[key], (now as any)[key])
+        ));
 
 /**
  * History implementation providing time-travel capabilities for stores
@@ -67,6 +110,8 @@ export class History<T extends StoreState> implements IHistory<T> {
   private bump = () => untracked(() => this.moved.n++);
   private at = -1; // at: the last write that was looked at
   private count = 0; // count: entries that were made or replaced
+  private typed: HistoryEntry<T> | null = null; // typed: the step that typing can still change
+  private first = 0; // first: number of the input event that began it
   private index: any = computed(() => (this.seen(), this.idx));
   private before: any = computed(() => (this.seen(), !!this.ents[this.idx - 1]));
   private after: any = computed(() => (this.seen(), !!this.ents[this.idx + 1]));
@@ -93,6 +138,10 @@ export class History<T extends StoreState> implements IHistory<T> {
       process.env.NODE_ENV !== "production" && (options.debug ?? false);
 
     if (this.active) {
+      // The same function each time, so there is one of each for all histories.
+      for (const name of ["beforeinput", "input"])
+        globalThis.addEventListener?.(name, onInput, true);
+
       // Record initial state immediately
       const initialState = store.getState();
       this.lastProcessedState = snapshot(initialState);
@@ -112,6 +161,7 @@ export class History<T extends StoreState> implements IHistory<T> {
           if (this.isTimeTraveling) return;
           this.commitLive();
           this.open = false;
+          this.dropEmpty();
           if (this.throttleMs <= 0) return;
           const next = snapshot(currentState, this.lastProcessedState);
           if (next === this.lastProcessedState) return;
@@ -137,6 +187,8 @@ export class History<T extends StoreState> implements IHistory<T> {
       "seen",
       "count",
       "at",
+      "typed",
+      "first",
       "index",
       "before",
       "after",
@@ -182,7 +234,8 @@ export class History<T extends StoreState> implements IHistory<T> {
     entry.state = state;
     entry.timestamp = Date.now();
     const prev = this.idx > 0 ? this.ents[this.idx - 1].state : null;
-    if (prev) entry.diff = diffSnapshots(prev, state);
+    const diff = prev && diffSnapshots(prev, state);
+    if (diff) entry.diff = diff;
     else delete entry.diff;
     this.remember(entry);
   }
@@ -205,11 +258,23 @@ export class History<T extends StoreState> implements IHistory<T> {
     }, this.throttleMs);
   }
 
+  // Someone typed, and then took it back: a step that changes nothing goes.
+  private dropEmpty(): void {
+    if (!this.typed || this.typed !== this.ents[this.idx] || this.typed.diff || !this.idx)
+      return;
+    this.typed = null;
+    this.ents.pop();
+    this.idx--;
+    this.count++;
+    this.bump();
+  }
+
   /**
-   * End the current undo step now, for example on blur. Only needed with
-   * `throttleMs`; without it every write is already recorded.
+   * End the current undo step now, for example on blur. The next write is then
+   * a new step, also when someone goes on typing.
    */
   flush(): void {
+    this.typed = null;
     if (!this.throttlePending) {
       return;
     }
@@ -278,8 +343,27 @@ export class History<T extends StoreState> implements IHistory<T> {
       debug.log("history", "Adding entry with diff:", diffResult);
     }
 
+    // What someone types into a field is one step, until a pause of a second or
+    // until anything else is written. A handler may write several places: those of
+    // the first letter belong to the step. Taking more than one letter away at
+    // once begins a step, so that the text before it is not lost. A click on
+    // "bold" has an `inputType` too (`format...`): only `insert...` and `delete...` count.
+    const typing =
+      !this.throttleMs && !!input?.eventPhase && /^(ins|del)/.test(input.inputType);
+    if (
+      typing &&
+      previousEntry === this.typed &&
+      (inputs === this.first ||
+        (!cut && Date.now() - previousEntry!.timestamp < 1000 &&
+          samePlace(this.ents[this.idx - 1]?.state, previousState, next)))
+    ) {
+      return this.replaceOpen(next);
+    }
+
     // Add new entry
     this.addEntry(next, diffResult as DiffResult, next);
+    this.typed = typing ? this.ents[this.idx] : null;
+    this.first = inputs;
   }
 
   private addEntry(

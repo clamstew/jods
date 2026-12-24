@@ -203,6 +203,7 @@ test("typing goes on while another tab changes the list", async ({ page, context
   await add(page, "Tent");
   const other = await context.newPage();
   await other.goto(site);
+  await expectValues(other, "name", ["Tent"]); // an app may save a moment later
   const name = button(page, 0, "name");
   await setCaret(name, 2);
   await page.keyboard.type("XY");
