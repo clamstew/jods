@@ -15,7 +15,7 @@
  * const counter = store({ count: 0 });
  * const counterHistory = history(counter);
  * counter.count++;
- * counterHistory.back();
+ * counterHistory.undo();
  * ```
  *
  * @packageDocumentation

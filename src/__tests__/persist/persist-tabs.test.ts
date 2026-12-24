@@ -122,6 +122,7 @@ describe("jods/persist/local in two tabs", () => {
     a.a = 1;
     wait();
     expect(stored()).toEqual({ a: 1 });
+    expect(localStorage.getItem("k.backup")).toBe(`{"a":`);
   });
 
   it("does not take or replace data of another schema version", () => {

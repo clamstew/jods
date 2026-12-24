@@ -1,36 +1,27 @@
-/** `jods/sync` in development. See `src/index.dev.ts`: hints only, the module itself is the published one. */
+/** `jods/sync` in development. The rules are in `src/index.dev.ts`. */
 import { sync as sync0 } from "./sync";
-import { hint } from "./dev/hint";
-import { uses } from "./dev/two-ways";
+import { watchArrivals } from "./dev/two-ways";
 
 export * from "./sync";
 
-const first = (path: unknown): string => String(path).split(".")[0];
-
-export const sync = ((socket: any, store: any, options: any = {}) => {
-  const stop = sync0(socket, store, options);
-  if (!socket.send && typeof socket.postMessage === "function" && !options.receiveOnly)
-    hint(
-      socket.constructor?.name === "BroadcastChannel"
-        ? `sync() sends nothing through a BroadcastChannel, because it has no send(). Write: import { syncWithBroadcastChannel } from "jods/sync"; syncWithBroadcastChannel(store, ${JSON.stringify(socket.name)}).`
-        : "sync() sends nothing, because the first argument has no send(). Give it { send: (text) => port.postMessage(text), onmessage: null } and pass each message to its onmessage."
-    );
-  // Only for what looks like a WebSocket. A channel between tabs is as fast as the
-  // storage and settles, and a worker belongs to one tab. With a custom filter, or
-  // one direction only, we cannot tell.
+export const sync = ((socket: any, store: any, options: any) => {
+  const start = () => sync0(socket, store, options);
+  // Only a real WebSocket: a channel between tabs is as fast as the storage, so
+  // nothing gets lost there. And only when a message says itself which keys change.
   if (
-    typeof socket.readyState !== "number" ||
-    options.receiveOnly || options.filter || options.mapToPatch || options.mapFromPatch
+    typeof WebSocket !== "function" ||
+    !(socket instanceof WebSocket) ||
+    ["allowKeys", "allowPaths", "sensitiveKeys", "filter", "sanitize", "mapFromPatch", "onPatchReceive"].some(
+      (name) => options?.[name]
+    )
   )
-    return stop;
-  const allowed = [...(options.allowKeys || []), ...(options.allowPaths || [])].map(first);
-  const done = uses(store, "sync", {
-    covers: (key) =>
-      (!allowed.length || allowed.includes(key) || allowed.includes("*")) &&
-      !options.sensitiveKeys?.includes(key),
-  });
-  return () => {
-    done();
-    stop();
-  };
+    return start();
+  return watchArrivals(
+    socket,
+    "message",
+    store,
+    "server",
+    (e: MessageEvent) => Object.keys(Object(JSON.parse(e.data).changes)),
+    start
+  );
 }) as typeof sync0;

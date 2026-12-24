@@ -81,7 +81,6 @@ function esmExportAliases(): Record<string, string> {
 // what `src/<name>.dev.ts` imports, and the published file for it.
 const LAYERS: Record<string, string> = {
   "./index": "index",
-  "./html": "html",
   "./sync": "sync",
   "./persist/local": "persist-local",
 };

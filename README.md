@@ -167,7 +167,7 @@ function AcornStash() {
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💿 **Remix / React Router** | Loaders, forms, hydration, optimistic updates |
 | 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `session` / `indexeddb`, adapters |
-| 🕰️ **History** | Time-travel debugging with reactive `canBack` / `canForward` (`jods/history`) |
+| 🕰️ **History** | Undo and redo, with reactive `canBack` / `canForward` (`jods/history`) |
 | 🌐 **Sync / Stream** | Bidirectional sync + one-way event streaming |
 | 🧩 **Zod-friendly** | `j` / `jod` aliases (`jods/zod`) |
 | 🛡️ **TypeScript** | Full type definitions |
@@ -242,7 +242,7 @@ Primary docs live at [jods.run](https://jods.run):
 - **Guides**
   - [Web Components](https://jods.run/guides/web-components)
   - [Framework integrations](https://jods.run/guides/framework-integrations)
-  - [Time-travel debugging](https://jods.run/time-travel-debugging)
+  - [Undo and time travel](https://jods.run/time-travel-debugging)
   - [State persistence](https://jods.run/state-persistence)
   - [Streaming](https://jods.run/streaming)
   - [Zod integration](https://jods.run/zod-integration)

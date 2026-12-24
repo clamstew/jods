@@ -16,7 +16,7 @@ const entries = [
   join(root, "dist", "element.js"),
   join(root, "dist", "element.dev.js"),
   join(root, "dist", "index.dev.js"),
-  join(root, "dist", "html.dev.js"),
+  join(root, "dist", "sync.dev.js"),
   join(root, "dist", "subscriber-bag.js"),
 ];
 

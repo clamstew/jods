@@ -2,8 +2,17 @@
 // Compare this checkout with another commit, using random programs.
 //
 //   pnpm fuzz [seconds=60] [base=origin/main] [seed] [fuzz.mjs options]
+//   pnpm fuzz [seconds=60] --dev    the published build against the development build
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +26,7 @@ const first = args.findIndex((a) => a.startsWith("--"));
 const [seconds = "60", base = "origin/main", seed = String(Date.now() % 1e9)] =
   first < 0 ? args : args.slice(0, first);
 const options = first < 0 ? [] : args.slice(first);
+const dev = options.includes("--dev");
 
 if (!(+seconds > 0)) {
   console.error(`seconds must be a number above 0, not "${seconds}"`);
@@ -48,12 +58,40 @@ const build = (cwd, name) =>
     cwd,
   );
 
+/** old-dist is this checkout as published, new-dist loads its development files. */
+function buildDev() {
+  const [published, devDist] = ["old-dist", "new-dist"].map((name) =>
+    path.join(work, name),
+  );
+  run("pnpm", ["build"]);
+  cpSync(path.join(root, "dist"), published, { recursive: true });
+  cpSync(published, devDist, { recursive: true });
+  renameSync(path.join(devDist, "index.js"), path.join(devDist, "core.js"));
+  for (const [from, to] of [
+    ["index.dev.js", "index.js"],
+    ["element.dev.js", "element.js"],
+  ])
+    writeFileSync(
+      path.join(devDist, to),
+      readFileSync(path.join(devDist, from), "utf8").replaceAll(
+        '"./index.js"',
+        '"./core.js"',
+      ),
+    );
+}
+
 let status = 2;
 try {
-  run("git", ["worktree", "add", "--detach", old, base]);
-  symlinkSync(path.join(root, "node_modules"), path.join(old, "node_modules"));
-  build(old, "old-dist");
-  build(root, "new-dist");
+  if (dev) buildDev();
+  else {
+    run("git", ["worktree", "add", "--detach", old, base]);
+    symlinkSync(
+      path.join(root, "node_modules"),
+      path.join(old, "node_modules"),
+    );
+    build(old, "old-dist");
+    build(root, "new-dist");
+  }
   const out = path.join(work, "repros");
   const fuzz = path.join(root, "scripts/fuzz/fuzz.mjs");
   const fuzzArgs = [
@@ -69,7 +107,8 @@ try {
 } catch (err) {
   console.error(err.message);
 } finally {
-  spawnSync("git", ["worktree", "remove", "--force", old], { cwd: root });
+  if (!dev)
+    spawnSync("git", ["worktree", "remove", "--force", old], { cwd: root });
   // Keep the builds after a difference: the repro command needs them.
   if (status === 1) console.log(`Builds kept in ${work}`);
   else rmSync(work, { recursive: true, force: true });

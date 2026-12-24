@@ -37,7 +37,7 @@ describe("history", () => {
     testStore.count = 2;
 
     expect(historyTracker.getEntries().length).toBe(3);
-    historyTracker.back();
+    historyTracker.undo();
     expect(testStore.count).toBe(1);
   });
 
@@ -48,7 +48,7 @@ describe("history", () => {
     testStore.count = 1;
 
     expect(historyTracker.getEntries().length).toBe(0);
-    historyTracker.back();
+    historyTracker.undo();
     expect(testStore.count).toBe(1);
   });
 
@@ -75,7 +75,7 @@ describe("history", () => {
     expect(testStore.count).toBe(0);
 
     // Travel forward
-    historyTracker.forward();
+    historyTracker.redo();
     expect(testStore.count).toBe(1);
   });
 
@@ -93,11 +93,11 @@ describe("history", () => {
       { cards: [{ id: "1", title: "t1" }] },
     ]);
 
-    h.back();
+    h.undo();
     expect(board.cards[0].title).toBe("t0");
     expect(h.getCurrentIndex()).toBe(0);
 
-    h.forward();
+    h.redo();
     expect(board.cards[0].title).toBe("t1");
     expect(h.getCurrentIndex()).toBe(1);
   });
@@ -120,18 +120,18 @@ describe("history", () => {
       "t3",
     ]);
 
-    h.back();
+    h.undo();
     expect(board.cards[0].title).toBe("t2");
-    h.back();
+    h.undo();
     expect(board.cards[0].title).toBe("t1");
-    h.back();
+    h.undo();
     expect(board.cards[0].title).toBe("t0");
 
-    h.forward();
+    h.redo();
     expect(board.cards[0].title).toBe("t1");
-    h.forward();
+    h.redo();
     expect(board.cards[0].title).toBe("t2");
-    h.forward();
+    h.redo();
     expect(board.cards[0].title).toBe("t3");
   });
 
@@ -147,9 +147,9 @@ describe("history", () => {
       { user: { name: "Grace", visits: 0 } },
       { user: { name: "Grace", visits: 1 } },
     ]);
-    h.back();
+    h.undo();
     expect(s.getState()).toEqual({ user: { name: "Grace", visits: 0 } });
-    h.back();
+    h.undo();
     expect(s.getState()).toEqual({ user: { name: "Ada", visits: 0 } });
   });
 
@@ -163,9 +163,9 @@ describe("history", () => {
       { items: [1, 2] },
       { items: [1, 2, 3] },
     ]);
-    h.back();
+    h.undo();
     expect(s.getState()).toEqual({ items: [1, 2] });
-    h.forward();
+    h.redo();
     expect(s.getState()).toEqual({ items: [1, 2, 3] });
   });
 
@@ -180,13 +180,13 @@ describe("history", () => {
       { items: [1, 2, 3] },
       { items: [2, 3] },
     ]);
-    h.back();
+    h.undo();
     expect(s.getState()).toEqual({ items: [1, 2, 3] });
-    h.back();
+    h.undo();
     expect(s.getState()).toEqual({ items: [1, 2] });
-    h.forward();
+    h.redo();
     expect(s.getState()).toEqual({ items: [1, 2, 3] });
-    h.forward();
+    h.redo();
     expect(s.getState()).toEqual({ items: [2, 3] });
 
     const popped = store({ items: [1, 2, 3] as number[] });
@@ -198,9 +198,9 @@ describe("history", () => {
       { items: [1, 2] },
       { items: [1] },
     ]);
-    poppedHistory.back();
+    poppedHistory.undo();
     expect(popped.getState()).toEqual({ items: [1, 2] });
-    poppedHistory.back();
+    poppedHistory.undo();
     expect(popped.getState()).toEqual({ items: [1, 2, 3] });
 
     const spliced = store({ items: [1, 2, 3] as number[] });
@@ -212,7 +212,7 @@ describe("history", () => {
       { items: [1, 3] },
       { items: [1] },
     ]);
-    splicedHistory.back();
+    splicedHistory.undo();
     expect(spliced.getState()).toEqual({ items: [1, 3] });
 
     const shifted = store({ items: [1, 2] as number[] });
@@ -234,7 +234,7 @@ describe("history", () => {
       { items: [1, 2, 3] },
       { items: [1, 2] },
     ]);
-    roundTripHistory.back();
+    roundTripHistory.undo();
     expect(roundTrip.getState()).toEqual({ items: [1, 2, 3] });
   });
 
@@ -250,7 +250,7 @@ describe("history", () => {
       { items: [1, 2, 3] },
       { items: [1, 2, 3, 4] },
     ]);
-    pushedHistory.back();
+    pushedHistory.undo();
     expect(pushed.getState()).toEqual({ items: [1, 2, 3] });
 
     const pushedFive = store({ items: [1] as number[] });
@@ -268,7 +268,7 @@ describe("history", () => {
       { items: [1, 2, 3, 4, 5] },
       { items: [1, 2, 3, 4, 5, 6] },
     ]);
-    pushedFiveHistory.back();
+    pushedFiveHistory.undo();
     expect(pushedFive.getState()).toEqual({ items: [1, 2, 3, 4, 5] });
 
     const popped = store({ items: [1, 2, 3, 4, 5, 6] as number[] });
@@ -284,7 +284,7 @@ describe("history", () => {
       { items: [1, 2, 3] },
       { items: [1, 2] },
     ]);
-    poppedHistory.back();
+    poppedHistory.undo();
     expect(popped.getState()).toEqual({ items: [1, 2, 3] });
 
     const spliced = store({ items: [1, 2, 3, 4, 5, 6] as number[] });
@@ -298,7 +298,7 @@ describe("history", () => {
       { items: [3, 4, 5, 6] },
       { items: [4, 5, 6] },
     ]);
-    splicedHistory.back();
+    splicedHistory.undo();
     expect(spliced.getState()).toEqual({ items: [3, 4, 5, 6] });
   });
 
@@ -323,11 +323,11 @@ describe("history", () => {
         ],
       },
     ]);
-    h.back();
+    h.undo();
     expect(board.getState()).toEqual({
       cards: [{ id: "1", title: "t0" }],
     });
-    h.forward();
+    h.redo();
     expect(board.getState()).toEqual({
       cards: [
         { id: "1", title: "t1" },
@@ -345,7 +345,7 @@ describe("history", () => {
       { items: [1, 2] },
       { items: [1, 2, 3, 3] },
     ]);
-    batchedHistory.back();
+    batchedHistory.undo();
     expect(batched.getState()).toEqual({ items: [1, 2] });
   });
 
@@ -356,9 +356,9 @@ describe("history", () => {
     testStore.count = 1;
     testStore.count = 2;
 
-    historyTracker.back();
+    historyTracker.undo();
     expect(testStore.count).toBe(1);
-    historyTracker.back();
+    historyTracker.undo();
     expect(testStore.count).toBe(0);
   });
 
@@ -423,7 +423,7 @@ describe("history", () => {
     expect(h.getEntries().length).toBe(1);
     s.count = 1;
     expect(h.getEntries().length).toBe(2);
-    h.back();
+    h.undo();
     expect(s.count).toBe(0);
     expect(h.getCurrentIndex()).toBe(0);
 

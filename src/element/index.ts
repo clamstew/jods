@@ -4,7 +4,7 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
 } from "../core/store/subscriber-bag";
-import { checkClass, checkForms, checkResult, countPaint } from "./hints";
+import { checkClass, checkForms, checkResult } from "./hints";
 
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
@@ -460,7 +460,6 @@ export class JodsElement extends HTMLElement {
       a._fx = 0;
       rs.push(getCurrentSubscriber());
       setCurrentSubscriber(a);
-      if (process.env.NODE_ENV !== "production") countPaint(a, this);
     }
     try {
       if (list.length) runWithSubscriberBag(list, paint);

@@ -6,22 +6,7 @@ description: Streaming d'événements unidirectionnel depuis des sources asynchr
 
 # 📡 Streaming avec `stream()`
 
-`stream()` est un transport unidirectionnel et en ajout seulement. Il n'est **pas limité à WebSocket**. Toute source prise en charge peut pousser des événements dans un store jods en **mutant directement le proxy du store**.
-
-Les sources prises en charge comprennent `WebSocket`, `EventSource` (SSE), `BroadcastChannel`, `EventTarget` du DOM, `EventEmitter` de Node, `ReadableStream`, `AsyncIterable` et une simple fonction de callback.
-
-Il est livré comme **entrée séparée** pour que les apps qui ne font jamais de streaming ne paient rien :
-
-```javascript
-import { store } from "jods";
-import { stream } from "jods/stream";
-```
-
-Il complète les autres primitives de transport :
-
-- **`stream()`** - reçoit uniquement. En ajout seulement et transformable. Idéal pour les fils de discussion, la télémétrie, les fragments de fichiers et la diffusion multi-onglets.
-- **`sync()`** - bidirectionnel. Détecte les changements locaux et les envoie tout en appliquant ceux qui arrivent à distance.
-- **`persist()`** - capture et restaure l'état complet vers le stockage.
+`stream()` place dans un store des messages venus de l'extérieur, par exemple des messages de chat ou des mesures. Il ne fait que recevoir. Pour envoyer aussi vos propres changements, utilisez [`sync()`](./sync/framework-integration.md).
 
 ```javascript
 import { store } from "jods";
@@ -32,7 +17,7 @@ const socket = new WebSocket("wss://chat.example.com");
 
 const stop = stream(socket, chat, {
   into: "messages",
-  transform: (m) => JSON.parse(m.data),
+  transform: m => JSON.parse(m.data),
 });
 
 // plus tard, lorsque vous avez terminé :
@@ -143,14 +128,14 @@ const shared = store({ tabState: null });
 // Helper de commodité (ouvre et ferme le canal pour vous)
 const stop = streamFromBroadcastChannel(shared, "tabs", {
   into: "tabState",
-  transform: (event) => event.data,
+  transform: event => event.data,
 });
 
 // Ou branchez le canal vous-même
 const channel = new BroadcastChannel("tabs");
 stream(channel, shared, {
   into: "tabState",
-  transform: (event) => event.data,
+  transform: event => event.data,
 });
 ```
 
@@ -223,7 +208,7 @@ stream(socket, telemetry, {
   into: (msg, store) => {
     store.readings[msg.id] = msg;
   },
-  onError: (err) => console.warn("lecture incorrecte ignorée", err),
+  onError: err => console.warn("lecture incorrecte ignorée", err),
 });
 ```
 
@@ -235,7 +220,7 @@ Les streams à fort volume peuvent saturer l'UI. Utilisez `throttleMs` pour mett
 stream(socket, store, {
   into: "messages",
   throttleMs: 200,
-  transform: (m) => JSON.parse(m.data),
+  transform: m => JSON.parse(m.data),
 });
 ```
 
@@ -253,4 +238,23 @@ Les événements en file **ne sont pas** écartés : ils sont appliqués ensembl
 const stop = stream(source, store, options);
 // ...
 stop();
+```
+
+**Un bouton Arrêter** pour une réponse encore en cours doit aussi terminer la requête. `stop()` ne termine que la lecture :
+
+```javascript
+import { store } from "jods";
+import { stream, fromLineStream } from "jods/stream";
+
+const chat = store({ answer: "" });
+const request = new AbortController();
+const response = await fetch("/api/chat", { signal: request.signal });
+const stop = stream(fromLineStream(response.body), chat, {
+  into: (event, state) => state.answer += event.text,
+});
+
+function cancel() {
+  stop();
+  request.abort();
+}
 ```

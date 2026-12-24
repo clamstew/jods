@@ -1,80 +1,30 @@
 ---
 title: The Philosophy Behind Remixing Remix
-description: How jods brings Rails-like conventions to Remix for a more seamless full-stack experience
+description: What a jods store adds to loaders, actions and forms
 sidebar_position: 3
 ---
 
 # The Philosophy Behind Remixing Remix
 
-## A Brief History of Web Development Patterns
+Remix brought back what worked on the early web: the server sends a page, and a form changes data. Rails showed how much code you can leave out when the usual case has a fixed place.
 
-The evolution of web development has taken us through several paradigms:
+`jods/remix` puts the two together. Everything about one kind of data is in one file:
 
-1. **Traditional Server Rendering** - PHP, Rails, Django (2000s)
+| Question | In `defineStore()` |
+| --- | --- |
+| What does it look like? | `schema` and `defaults` |
+| Where does it come from? | `loader` |
+| How can it change? | `handlers` |
 
-   - Server generated all HTML
-   - Forms submitted to endpoints that returned new pages
-   - Simple mental model with clear data flow
+A route then exports the loader and the action, and the component shows the state.
 
-2. **Client-Side SPA Revolution** (2010s)
+## What it is not
 
-   - JavaScript frameworks took over rendering
-   - API-based data fetching
-   - Powerful UX, but complex state management
-   - Often disconnected from server-side logic
+**It is not one state in two places.** The server sends a copy, and the browser has its own store from then on. The server hears about a change only when a form is sent. Your database stays the one place that is right.
 
-3. **Remix's Return to Server Principles** (2020s)
-   - Brought back forms, progressive enhancement
-   - Server-side rendering with client hydration
-   - Nested routing with data loading
-   - Simplified mental model with clear boundaries
+For state that only the page needs, a plain [`store()`](../api-reference) is simpler.
 
-## Where jods Fits In: Remixing the Remix
+## Next
 
-Remix reintroduced many of the benefits of traditional server-side rendering while maintaining modern frontend capabilities. But we saw an opportunity to take it further by adding Rails-like "convention over configuration" principles:
-
-### The Rails Philosophy Applied to Remix
-
-[Ruby on Rails](https://rubyonrails.org/) revolutionized web development with its opinionated approach and emphasis on developer happiness. Key principles included:
-
-- **Convention over Configuration** - Sensible defaults that "just work"
-- **Don't Repeat Yourself (DRY)** - Minimize redundancy in your codebase
-- **Active Record Pattern** - Models that know how to persist themselves
-
-jods brings these principles to Remix through:
-
-1. **Durable, Reusable Objects**
-
-   - Server and client state unified in one model
-   - Objects that know how to hydrate, persist, and validate themselves
-   - Automatically synchronized across the full stack
-
-2. **Declarative Data Layer**
-
-   - Define your data model once, use it everywhere
-   - Type-safe across the entire application
-   - Implicit actions that don't require manual handlers
-
-3. **Convention-Based Form Handling**
-   - Forms that automatically dispatch to the right actions
-   - Built-in validation using Zod schemas
-   - Progressive enhancement that works with or without JavaScript
-
-## The Best of All Worlds
-
-jods aims to combine:
-
-- Remix's server-first approach and nested routing
-- Rails' convention over configuration philosophy
-- Modern TypeScript's strong typing and developer experience
-- React's component model and client-side capabilities
-
-The result is a development experience that feels both familiar to those who remember the simplicity of Rails/PHP development, yet fully equipped for modern application requirements.
-
-## Getting Started with Remix on jods
-
-If you're ready to experience this unified approach:
-
-- [Remix Integration Guide](/remix)
-- [Remix Integration Overview](/remix)
-- [Remix Common Patterns](/remix/common-patterns)
+- [Remix](/remix) and [React Router](/react-router)
+- [Common patterns](/remix/common-patterns)
