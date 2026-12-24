@@ -15,16 +15,16 @@ describe("html: types of event handlers", () => {
   });
 
   it("knows the event itself", () => {
-    html`<form @submit=${(e) => e.preventDefault()}></form>`;
+    void html`<form @submit=${(e) => e.preventDefault()}></form>`;
     // @ts-expect-error a typo
-    html`<form @submit=${(e) => e.preventDefalt()}></form>`;
-    html`<p @x=${(e) => expectTypeOf(e).toExtend<Event>()}></p>`;
+    void html`<form @submit=${(e) => e.preventDefalt()}></form>`;
+    void html`<p @x=${(e) => expectTypeOf(e).toMatchTypeOf<Event>()}></p>`;
   });
 
   it("still takes handlers with a type, and handlers without an event", () => {
     const onInput = (e: Event) =>
       (s.draft = (e.target as HTMLInputElement).value);
-    html`<input
+    void html`<input
       @input=${onInput}
       @keydown=${(e: KeyboardEvent) => e.key}
       @resize=${(e: CustomEvent<number>) => (s.size = e.detail)}
@@ -36,7 +36,7 @@ describe("html: types of event handlers", () => {
   it("still takes every other value", () => {
     const some: unknown = 1;
     const inner = <T>(value: T) => html`<b>${value}</b>`;
-    html`<x-chart
+    void html`<x-chart
       .format=${(n: number, unit: string) => n + unit}
       .data=${{ a: [1] }}
       ?hidden=${false}
