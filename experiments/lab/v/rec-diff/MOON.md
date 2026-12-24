@@ -4,7 +4,8 @@
 
 Idea: `diff(before, after)` on two plain snapshots matches rows by `id`; `apply` and `invert` are the other half. The other `rec-*` folders use it as their core.
 Result: 633 B for diff, 900 B with apply, invert and `assign(s, key, next)`. 3,000 random pairs: apply and invert are right. 1 changed row of 1,000: 1 record.
-Learned: today's jods gains almost nothing from the small write. `onUpdate` readers of one row all run when any row changes, because dependencies end at the root key. What it does save is row identity: `map` over a snapshot (`json(s).items.map`) replaces all 1,000 rows, `assign` none.
+Learned: with one `computed` per row, replacing the list runs 1,000 of 1,000 again and `assign` runs 1. With `subscribe` or `onUpdate` readers nothing is saved: all 1,000 run either way, because those depend on the root key only. It also saves row identity: `map` over a snapshot (`json(s).items.map`) replaces all 1,000 rows, `assign` none.
+A docs mistake found on the way: `fine-grained-reactivity.md` says `store.subscribe((state) => state.nested.deeply.value)` "only tracks nested.deeply.value". It runs for every write to the store, and without the parameter for every write below `nested`. Only `computed` is that exact.
 
 When is it wrong?
 - No `id`, or two rows with one `id`: falls back to replacing the whole list. Correct, not minimal.

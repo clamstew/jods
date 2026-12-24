@@ -8,15 +8,16 @@ for (let seed = 1; seed <= 3000; seed++) {
 console.log(`3000 random pairs: apply and invert are right. ${changes} writes, ${recs} records`);
 console.log("size: diff", await size(`export { diff } from "./v/rec-diff/diff.js"`), "diff+apply+invert+assign", await size(`export * from "./v/rec-diff/diff.js"`));
 // What an agent's habit costs in jods, and what the diff saves
-const { store, json, onUpdate, batch } = await loadJods();
+const { store, json, onUpdate, batch, computed } = await loadJods();
 const big = () => Array.from({ length: 1000 }, (_, i) => row(i + 1));
 for (const how of ["map over the store, replace", "map over a snapshot, replace", "map over the store, assign", "map over a snapshot, assign"]) {
   const s = store({ items: big() }), same = s.items.map((q) => q); let runs = 0, rows = 0;
   onUpdate(s, () => { runs++; }); const fx = same.slice(0, 1000).map((_, i) => onUpdate(s, () => { rows++; void same[i].done; }));
-  const flip = (l) => l.map((q) => (q.id === 500 ? { ...q, done: !q.done } : q)), now = json(s).items; runs = rows = 0; const t = performance.now(), next = flip(how.includes("snapshot") ? now : s.items);
+  let cells = 0; const cs = same.map((_, i) => computed(() => { cells++; return s.items[i]?.done; })); cs.forEach((c) => c());
+  const flip = (l) => l.map((q) => (q.id === 500 ? { ...q, done: !q.done } : q)), now = json(s).items; runs = rows = cells = 0; const t = performance.now(), next = flip(how.includes("snapshot") ? now : s.items);
   if (how.endsWith("replace")) s.items = next; else batch(s, () => assign(s, "items", next, now));
   const took = performance.now() - t; await new Promise((d) => setTimeout(d, 5));
-  console.log(how.padEnd(30), "rows that kept their identity:", same.filter((q, i) => s.items[i] === q).length, "of 1000, row readers run:", rows, "ms", took.toFixed(2)); fx.forEach((f) => f?.());
+  console.log(how.padEnd(30), "rows that kept their identity:", same.filter((q, i) => s.items[i] === q).length, "of 1000, onUpdate readers run:", rows, "computeds run:", (cs.forEach((c) => c()), cells), "ms", took.toFixed(2)); fx.forEach((f) => f?.());
 }
 const a = big(), shared = a.map((q) => (q.id === 500 ? { ...q, n: 1 } : q)), deep = copy(shared), rev = [...a].reverse(), swap = [...a]; [swap[1], swap[998]] = [swap[998], swap[1]];
 for (const [n, b] of Object.entries({ "one row, rest shared": shared, "one row, all copies": deep, reverse: rev, swap, "sort by n": [...a].sort((x, y) => (x.id * 7919) % 1000 - (y.id * 7919) % 1000), empty: [], "new ids": copy(a).map((q) => ({ ...q, id: q.id + 5000 })) })) console.log(n.padEnd(22), "records", String(diff(a, b).length).padStart(5), "ms", ms(() => diff(a, b)));
