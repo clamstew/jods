@@ -151,7 +151,13 @@ Give the element a `key`, so typed text stays with its item:
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
 ```
 
-Do the same when one place shows first one item, then another: `` ${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`} ``. Without the `key`, text typed for the first item would be saved into the second.
+Do the same when one place shows first one item, then another. There, a `key` only works in its own `` html`…` `` inside `${…}`:
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+With `<todo-edit>` written straight into `<main>`, the `key` does nothing, and text typed for the first item is saved into the second.
 
 ### Tell the page that something happened {#events}
 
@@ -242,9 +248,9 @@ SettingsForm.define("settings-form");
 
 A `<textarea>` has no `value` attribute. Set its start value with `.defaultValue=`.
 
-`reset()` after saving lets the fields follow the store again.
+`reset()` after saving lets the fields follow the store again. It resets every field in the form, so save all of them first. Text in a field you did not save is lost.
 
-To focus a field that has just appeared, write `queueMicrotask(() => this.querySelector("input").focus())` after the store change. Browsers ignore `autofocus` when something on the page already has the focus.
+Browsers ignore `autofocus` when something on the page already has the focus. To focus a field that has just appeared, see [Do something after a render](#after-render).
 
 ## Start and stop other things
 

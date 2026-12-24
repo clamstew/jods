@@ -151,7 +151,13 @@ Pon un `key` al elemento para que el texto escrito se quede con su tarea:
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
 ```
 
-Haz lo mismo cuando un mismo sitio muestra primero una tarea y luego otra: `` ${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`} ``. Sin el `key`, el texto escrito para la primera se guardaría en la segunda.
+Haz lo mismo cuando un mismo sitio muestra primero una tarea y luego otra. Ahí, un `key` solo funciona en su propio `` html`…` `` dentro de `${…}`:
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+Si escribes `<todo-edit>` directamente en `<main>`, el `key` no hace nada, y el texto escrito para la primera se guarda en la segunda.
 
 ### Avisa a la página de que pasó algo {#events}
 
@@ -242,9 +248,9 @@ SettingsForm.define("settings-form");
 
 Un `<textarea>` no tiene atributo `value`. Pon su valor inicial con `.defaultValue=`.
 
-Con `reset()` después de guardar, los campos vuelven a seguir al store.
+Con `reset()` después de guardar, los campos vuelven a seguir al store. Restablece todos los campos del formulario, así que guárdalos todos antes. El texto de un campo que no guardaste se pierde.
 
-Para poner el foco en un campo que acaba de aparecer, escribe `queueMicrotask(() => this.querySelector("input").focus())` después del cambio en el store. Los navegadores ignoran `autofocus` cuando algo en la página ya tiene el foco.
+Los navegadores ignoran `autofocus` cuando algo en la página ya tiene el foco. Para poner el foco en un campo que acaba de aparecer, consulta [Haz algo después de un render](#after-render).
 
 ## Inicia y detén otras cosas
 

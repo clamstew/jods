@@ -151,7 +151,13 @@ Donnez une `key` à l'élément, pour que le texte saisi reste avec sa tâche :
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
 ```
 
-Faites de même quand un même endroit affiche d'abord une tâche, puis une autre : `` ${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`} ``. Sans la `key`, le texte saisi pour la première serait enregistré dans la seconde.
+Faites de même quand un même endroit affiche d'abord une tâche, puis une autre. Là, une `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}` :
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+Si vous écrivez `<todo-edit>` directement dans `<main>`, la `key` ne fait rien, et le texte saisi pour la première est enregistré dans la seconde.
 
 ### Prévenir la page que quelque chose s'est passé {#events}
 
@@ -242,9 +248,9 @@ SettingsForm.define("settings-form");
 
 Un `<textarea>` n'a pas d'attribut `value`. Donnez sa valeur de départ avec `.defaultValue=`.
 
-Avec `reset()` après l'enregistrement, les champs suivent de nouveau le store.
+Avec `reset()` après l'enregistrement, les champs suivent de nouveau le store. Il réinitialise tous les champs du formulaire : enregistrez-les donc tous avant. Le texte d'un champ que vous n'avez pas enregistré est perdu.
 
-Pour donner le focus à un champ qui vient d'apparaître, écrivez `queueMicrotask(() => this.querySelector("input").focus())` après le changement du store. Les navigateurs ignorent `autofocus` quand quelque chose dans la page a déjà le focus.
+Les navigateurs ignorent `autofocus` quand quelque chose dans la page a déjà le focus. Pour donner le focus à un champ qui vient d'apparaître, voyez [Agir après un rendu](#after-render).
 
 ## Démarrer et arrêter le reste
 
