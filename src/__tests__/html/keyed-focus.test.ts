@@ -160,7 +160,8 @@ describe("a keyed row keeps its focus without moveBefore()", () => {
     render(root, list([..."abc"]));
     focus("b");
     render(root, list([..."bca"]));
-    expect(moved).toEqual(["b", "c"]);
+    // Only "a" goes: moving "b" and "c" would do the same with more work.
+    expect(moved).toEqual(["a"]);
     expect(order()).toBe("bca");
   });
 });

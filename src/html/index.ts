@@ -441,33 +441,37 @@ function commitChild(part: PartInst, value: unknown): void {
   });
 
   let cursor: Node | null = start.nextSibling;
-  const put = (node: Node) => {
-    let how = "insertBefore";
-    if (node !== cursor && node.parentNode === parent) {
-      // Keeps focus, iframes and animations. Safari does not have it (#357).
-      if ("moveBefore" in parent) how = "moveBefore";
-      else if (node.contains((parent.getRootNode() as Document).activeElement)) {
-        // Someone is typing in here, and a move would take the focus and close a
-        // phone's keyboard. So this node stays, and those in front go behind it.
-        // List them first: a move can run a component's code, which can change the page.
-        const front: Node[] = [];
-        let n = cursor;
-        for (; n && n !== end && n !== node; n = n.nextSibling) front.push(n);
-        if (n === node) {
-          const after = node.nextSibling;
-          front.forEach((other) => parent.insertBefore(other, after));
-          cursor = node;
-        }
+  // moveBefore() keeps focus, iframes and animations. Safari does not have it (#357).
+  const moves = "moveBefore" in parent;
+  const move = (node: Node, before: Node | null) =>
+    (parent as any)[moves && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, before);
+  const holdsFocus = (node: Node) => !moves && node.contains((parent.getRootNode() as Document).activeElement);
+  const nodes: Node[] = [];
+  next.forEach((slot) => eachNode(slot, (node) => nodes.push(node)));
+  nodes.forEach((node, i) => {
+    if (node !== cursor) {
+      // Put aside what is in front of this node, when that is less work than moving
+      // this node: only one is in front, and it does not belong right behind this one.
+      // Also when someone is typing in here: a move would take the focus and close a
+      // phone's keyboard.
+      const typing = holdsFocus(node);
+      const front: Node[] = [];
+      let n = cursor;
+      for (; n && n !== end && n !== node && (typing || !front[0]); n = n.nextSibling) front.push(n);
+      if (n === node && (typing || (nodes[i + 1] !== cursor && !holdsFocus(cursor!)))) {
+        const to = typing ? node.nextSibling : end;
+        front.forEach((other) => move(other, to));
+        // A move can run a component's code, which can remove this node.
+        cursor = node.parentNode === parent ? node : end;
       }
     }
     if (node === cursor) cursor = node.nextSibling;
-    else (parent as any)[how](node, cursor);
-  };
-  next.forEach((slot) => eachNode(slot, put));
+    else move(node, cursor);
+  });
   while (cursor && cursor !== end) {
-    const n: Node | null = cursor.nextSibling;
-    parent.removeChild(cursor);
-    cursor = n;
+    const rest: Node = cursor;
+    cursor = cursor.nextSibling;
+    (rest as ChildNode).remove();
   }
   part.slots = next;
 }
