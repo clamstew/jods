@@ -46,6 +46,17 @@ describe("hint: the same object under two root keys", () => {
     }
   });
 
+  it("not hundreds for a store with a root key for each row", () => {
+    const rows = Object.fromEntries(Array.from({ length: 50 }, (_, i) => ["r" + i, { n: 1 }]));
+    const s: any = store({ ...rows, all: Object.values(rows) } as any);
+    for (const key in rows) {
+      json(s);
+      s[key].n = 2;
+    }
+    json(s);
+    expect(hints()).toHaveLength(3);
+  });
+
   it("a row that was never read through the store", () => {
     const rows = [{ n: 1 }];
     const s: any = store({ rows, first: rows[0] });
@@ -65,6 +76,7 @@ describe("hint: the same object under two root keys", () => {
     ["json() was not called before", (s) => ((s.sel = s.l[0]), (s.l[0].n = 2))],
     ["the other key was replaced too", (s) => ((s.sel = s.l[0]), json(s), (s.sel.n = 2), (s.l = [...s.l]))],
     ["both keys were written", (s) => ((s.sel = s.l[0]), json(s), (s.l[0].n = 2), (s.sel.id = 9))],
+    ["a part of it is replaced by an equal one", (s) => ((s.l[0].o = { m: 1 }), (s.sel = s.l[0]), json(s), (s.l[0].o = { m: 1 }))],
     ["it is in another store", (s) => ((s.sel = store({ a: { n: 1 } })), json(s), (s.sel.a.n = 2))],
   ])("nothing when %s", (_, change) => {
     const s = make();

@@ -56,11 +56,24 @@ persist(s, "rows");
       "s.open = { ...s.rows[i] };\ns.open.title = text;",
       "s.open = s.rows[0];\ns.rows.shift();\ns.open.title = text;", // moved
       "s.open = s.rows[0];\ns.rows = s.rows.slice(1);\ns.open.title = text;",
+      "s.open = s.rows[i];\ns.open = { ...s.open };\ns.open.title = text;", // copied
       "other.open = other.rows[0];\nother.open.title = text;", // not saved
       "s.open = other.rows[0];\ns.open.title = text;",
     ]) {
       expect(rules(saved + code)).not.toContain("same-object-twice");
     }
+  });
+
+  it("same-object-twice: not for a key that is left out of what is saved", () => {
+    const saved = (options: string) => `import { store } from "jods";
+import { persist } from "jods/persist/local";
+const s = store({ rows: [], open: null });
+persist(s, "rows", ${options});
+s.open = s.rows[i];
+s.open.title = text;`;
+    expect(rules(saved('{ exclude: ["open"] }'))).not.toContain("same-object-twice");
+    expect(rules(saved('{ include: ["rows"] }'))).not.toContain("same-object-twice");
+    expect(rules(saved('{ exclude: ["draft"] }'))).toContain("same-object-twice");
   });
 
   it("flags json() in render(), not elsewhere", () => {

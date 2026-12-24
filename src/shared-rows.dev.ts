@@ -25,6 +25,9 @@ type Seen = {
 /** It looks at every object, about 2 ms for this many. A larger store gets no hint. */
 const MOST = 5_000;
 
+/** Hints for one store. One with a root key for each row could give hundreds. */
+const HINTS = 3;
+
 /** A part of this store without its proxy. Undefined for what json() reads anew each time. */
 function rawOf(value: any, ctx: any): any {
   if (value === null || typeof value !== "object") return;
@@ -35,6 +38,10 @@ function rawOf(value: any, ctx: any): any {
 /** Own values. A getter is not run. */
 const valuesOf = (obj: any): [string, unknown][] =>
   Object.keys(obj).map((key) => [key, Object.getOwnPropertyDescriptor(obj, key)!.value]);
+
+/** One value for another: json() is the same for an object with the same content. */
+const alike = (a: any, b: any): boolean =>
+  Object.is(a, b) || (!!a && !!b && typeof a === "object" && JSON.stringify(a) === JSON.stringify(b));
 
 /** Keys and values in one list, to compare with later ones. */
 const flat = (obj: any, ctx: any): unknown[] =>
@@ -93,10 +100,10 @@ export function watchSharedRows(store: any): void {
         const path = paths.get(written);
         if (!path) continue;
         const is = flat(obj, ctx);
-        if (is.length === values.length && is.every((v, i) => Object.is(v, values[i]))) continue;
+        if (is.length === values.length && is.every((v, i) => alike(v, values[i]))) continue;
         for (const [other, old] of paths) {
           const pair = [written, other].sort().join("\n");
-          if (other === written || said.has(pair)) continue;
+          if (other === written || said.size >= HINTS || said.has(pair)) continue;
           // Replaced since then, so json() reads it anew
           if (!now.roots.has(other) || now.roots.get(other) !== last.roots.get(other)) continue;
           said.add(pair);

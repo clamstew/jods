@@ -500,16 +500,28 @@ export function checkJodsUsage(
 
   // `s.open = s.rows.find((row) => row.id === id)`: one row in two places. Right until
   // it is saved, synced or undone, so only when the snippet does that and changes the row.
-  const kept = [...persists, ...callsOf("sync"), ...callsOf("history")].flatMap(({ arguments: args }) =>
-    args.filter(ts.isIdentifier).map(({ text }) => text)
-  );
+  const keepers = [...persists, ...callsOf("sync"), ...callsOf("history")];
+  /** `{ exclude: ["open"] }` or `{ include: ["rows"] }`: that key is not saved, so nothing comes back as a copy. */
+  const leavesOut = (call: ts.CallExpression, key: string) =>
+    call.arguments.filter(ts.isObjectLiteralExpression).some(({ properties }) =>
+      properties.some((option) => {
+        if (!ts.isPropertyAssignment(option) || !ts.isArrayLiteralExpression(option.initializer)) return false;
+        const named = option.initializer.elements.some((item) => ts.isStringLiteralLike(item) && item.text === key);
+        const name = option.name.getText();
+        return (name === "exclude" && named) || (name === "include" && !named);
+      })
+    );
   for (const node of nodes) {
     if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) continue;
     const { left } = node;
     const found = bare(node.right);
     if (!ts.isPropertyAccessExpression(left) || !ts.isIdentifier(left.expression)) continue;
     const id = left.expression.text;
-    if (!kept.includes(id) || !mayBeStore(snippet, id)) continue;
+    const key = left.name.text;
+    const isKept = keepers.some(
+      (call) => call.arguments.some((arg) => ts.isIdentifier(arg) && arg.text === id) && !leavesOut(call, key)
+    );
+    if (!isKept || !mayBeStore(snippet, id)) continue;
     const list = ts.isElementAccessExpression(found)
       ? found.expression
       : ts.isCallExpression(found) && calledName(found) === "find" && ts.isPropertyAccessExpression(found.expression)
@@ -518,10 +530,14 @@ export function checkJodsUsage(
     if (!list || !ts.isPropertyAccessExpression(list) || list.expression.getText() !== id) continue;
     const place = left.getText();
     const from = list.getText();
-    // Taken out of the list, so it is in one place.
+    // Taken out of the list, or copied: `s.open = { ...s.open }`. So it is in one place.
     const moved = nodes.some(
       (other) =>
         writtenBy(other)?.getText() === from ||
+        (ts.isBinaryExpression(other) &&
+          other.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+          other.left.getText() === place &&
+          ts.isObjectLiteralExpression(bare(other.right))) ||
         (ts.isCallExpression(other) &&
           ts.isPropertyAccessExpression(other.expression) &&
           MUTATORS.has(other.expression.name.text) &&
@@ -533,7 +549,6 @@ export function checkJodsUsage(
       return !!target && ts.isPropertyAccessExpression(target) && bare(target.expression).getText() === place;
     });
     if (moved || !changes) continue;
-    const key = left.name.text;
     findings.push({
       severity: "warning",
       rule: "same-object-twice",
