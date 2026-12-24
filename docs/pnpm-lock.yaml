@@ -24,8 +24,8 @@ importers:
         specifier: ^2.0.0
         version: 2.1.1
       jods:
-        specifier: 3.4.0
-        version: 3.4.0(react-router@5.3.4(react@19.1.0))(react@19.1.0)
+        specifier: 4.0.0
+        version: 4.0.0(react-router@5.3.4(react@19.1.0))(react@19.1.0)
       prism-react-renderer:
         specifier: ^2.3.0
         version: 2.4.1(react@19.1.0)
@@ -3504,8 +3504,8 @@ packages:
     resolution: {integrity: sha512-/imKNG4EbWNrVjoNC/1H5/9GFy+tqjGBHCaSsN+P2RnPqjsLmv6UD3Ej+Kj8nBWaRAwyk7kK5ZUc+OEatnTR3A==}
     hasBin: true
 
-  jods@3.4.0:
-    resolution: {integrity: sha512-4NEAQMZpdn8HZhFBA/CWwxtbUKQwVpXkTsMeDDxihyHIj1VpKgSjyyfkw+l29k5bC8tU4YrHJ0Xzo/Ilbgk0bw==}
+  jods@4.0.0:
+    resolution: {integrity: sha512-lIXqlkOagSKqy3+gfqpha0uzX7g0Dc7e26CMyvUOtI0H4tAgmr2paswG8EXlvPkrBJhwYl9uei22OU/eBFM6hQ==}
     peerDependencies:
       '@remix-run/node': '>=1.0.0'
       '@remix-run/react': '>=1.0.0'
@@ -10414,7 +10414,7 @@ snapshots:
 
   jiti@1.21.7: {}
 
-  jods@3.4.0(react-router@5.3.4(react@19.1.0))(react@19.1.0):
+  jods@4.0.0(react-router@5.3.4(react@19.1.0))(react@19.1.0):
     optionalDependencies:
       react: 19.1.0
       react-router: 5.3.4(react@19.1.0)
