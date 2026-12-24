@@ -92,7 +92,7 @@ export const RULES = [
 ] as const;
 
 const KEYS = "key=${id} on each row.";
-const TYPING = "Undo for typed text: history(store) is enough. A word is one step.";
+const TYPING = "Undo for typed text: history(store) is enough. It is one step until a pause of a second or another change.";
 
 /** Added to RULES for these roles. */
 export const ROLE_RULES: Record<string, readonly string[]> = {

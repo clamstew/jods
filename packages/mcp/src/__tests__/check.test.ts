@@ -508,7 +508,10 @@ A.define("a-a"); B.define("b-b");`;
   it("names a method that every element has already", () => {
     const code = (member: string) => `class TodoList extends JodsElement { ${member} render() { return html\`<p></p>\`; } }`;
     expect(rules(code("remove(id) { this.gone = id; }"))).toContain("element-method");
-    expect(rules(code("removeItem(id) { this.gone = id; }"))).not.toContain("element-method");
+    expect(rules(code("remove = id => { this.gone = id; };"))).toContain("element-method");
+    for (const fine of ["removeItem(id) { this.gone = id; }", "static remove(id) {}", "remove() { stop(); super.remove(); }"]) {
+      expect(rules(code(fine)), fine).not.toContain("element-method");
+    }
     expect(rules("class Cart { remove(id) { this.gone = id; } }\nstore({});")).not.toContain("element-method");
   });
 

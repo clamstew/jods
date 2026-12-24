@@ -502,7 +502,8 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 `,
     notes: [
-      "Typed text is one step, until a pause of a second or another change. For values that change by themselves, such as an answer that arrives in parts: { throttleMs: 300 }.",
+      "Typed text is one step, until a pause of a second or another change. For values that change by themselves, such as an answer that arrives in parts: { throttleMs: 300 }. Before jods 4.7, each letter is a step.",
+      "Each other write is a step, also two writes in one click. To make them one: batch(note, () => { ... }) from jods/batch.",
       "It records the whole store. Put what should not be undone in another store.",
       "With persist: call history() after persist(), or Undo removes what was loaded.",
       "Name it after its store: note, noteHistory.",

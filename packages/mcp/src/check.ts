@@ -545,7 +545,13 @@ export function checkJodsUsage(
   for (const element of classes) {
     for (const member of element.members) {
       const name = member.name?.getText() ?? "";
-      if (!ts.isMethodDeclaration(member) || !ELEMENT_METHODS.has(name)) continue;
+      const isMethod =
+        ts.isMethodDeclaration(member) ||
+        (ts.isPropertyDeclaration(member) && !!member.initializer && ts.isArrowFunction(member.initializer));
+      if (!isMethod || !ELEMENT_METHODS.has(name)) continue;
+      // Static methods are not on the element, and one that calls super.remove() means it.
+      if (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Static) continue;
+      if (member.getText().includes(`super.${name}(`)) continue;
       findings.push({
         severity: "warning",
         rule: "element-method",
