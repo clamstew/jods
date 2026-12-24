@@ -60,9 +60,17 @@ export function trackOwn(
 export function observe(signal: Signal<any>, sub: any): any {
   if (sub._j) { // _j: jods store tracker
     const subs = (signal[0] as any).subscribers;
-    // sc, k: subscriptionContext; __fw: foreign wrapper
-    subs.add(((signal[0] as any).sc !== sub.k && sub.__fw) || sub);
-    (sub._fx || (sub._fx = new Set())).add(subs); // _fx: foreign subscription sets
+    // An element that renders: `d` starts as what its last run read, in order, and
+    // `i` counts the reads of this run. The same read at the same place is known
+    // already. `g` collects what was replaced; the element sorts it out at the end.
+    const { d } = sub;
+    const old = d?.[sub.i];
+    if (d) d[sub.i++] = subs;
+    if (!d || old !== subs) {
+      // sc, k: subscriptionContext; __fw: foreign wrapper
+      subs.add(((signal[0] as any).sc !== sub.k && sub.__fw) || sub);
+      (d ? sub.g : (sub._fx ||= new Set())).add(d ? old : subs); // _fx: foreign subscription sets
+    }
   }
   return signal[0]();
 }

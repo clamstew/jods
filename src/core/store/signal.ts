@@ -180,6 +180,12 @@ export function createSignal<T>(initialValue: T, sc?: object): Signal<T> { // sc
 
     if (!subscribers.size) return true;
 
+    // An element that renders right now is still subscribed to everything its last
+    // run read (observe()). It hears only of what this run has read so far.
+    const readers: any[] = [...subscribers].filter(
+      (cb: any) => cb.d?.slice(0, cb.i).includes(subscribers) !== false
+    );
+
     // During jods/batch, queue into a Set (dedupes) for one flush (#90).
     // Store-tagged signals defer only while that store is batching. Untagged
     // signals keep global deferral.
@@ -195,14 +201,14 @@ export function createSignal<T>(initialValue: T, sc?: object): Signal<T> { // sc
           : signalDeferral.h && (signalDeferral.h.s ||= new Set())); // h: hold in progress; s: held readers
       if (pending) {
         // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
-        for (const callback of subscribers) {
-          if ((callback as any).__m) callback(); // __m: markDirty brand
+        for (const callback of readers) {
+          if (callback.__m) callback(); // __m: markDirty brand
           else pending.add(callback);
         }
         return true;
       }
 
-      for (const callback of [...subscribers]) callback();
+      for (const callback of readers) callback();
       return true;
     } finally {
       signalDeferral.w = prevW;

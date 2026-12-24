@@ -275,7 +275,7 @@ export class JodsElement extends HTMLElement {
   _q(): any {
     // _q: teardown subscriptions; returns the connect AbortController
     const bag = this._s as any, a = bag?.a; // bag: subscriber bag; a: auto-tracker
-    for (const set of a?._fx || []) set.delete(a); // _fx: foreign subscription sets
+    for (const set of [...(a?._fx || []), ...(a?.r || [])]) set.delete(a); // _fx: foreign subscription sets; r: sets read, in order
     for (const u of bag || []) u();
     this._s = this._subs = null;
     this._n = 0;
@@ -459,7 +459,9 @@ export class JodsElement extends HTMLElement {
     let a = !list.length && this._s && (s.a || ((s.a = s.u)._j = 1, s.u)); // a: auto-tracker; _j: jods store tracker
     if (a) {
       for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
-      a._fx = 0;
+      a._fx = a.i = 0;
+      a.d = a.r ||= []; // d: r while this runs; see observe() in core
+      a.g = new Set();
       rs.push(getCurrentSubscriber());
       setCurrentSubscriber(a);
     }
@@ -467,7 +469,13 @@ export class JodsElement extends HTMLElement {
       if (list.length) runWithSubscriberBag(list, paint);
       else paint();
     } finally {
-      if (a) setCurrentSubscriber(rs.pop());
+      if (a) {
+        setCurrentSubscriber(rs.pop());
+        a.d = null;
+        const gone = [...a.g, ...a.r.splice(a.i)]; // what the last run read and this one did not
+        const kept = new Set(gone.length ? a.r : []);
+        for (const set of gone) if (!kept.has(set)) set?.delete(a);
+      }
     }
     if (this._s === s) this._subs = s;
     if (s.o && !hold) {
