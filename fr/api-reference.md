@@ -205,7 +205,7 @@ Crée un suivi d'historique avec des capacités de voyage dans le temps pour un 
 | `options.throttleMs` | `number`  | Regroupe les mutations rapides en une entrée par fenêtre (`<= 0`, omis ou non fini enregistre immédiatement) |
 | `options.debug`      | `boolean` | Journaux de débogage supplémentaires de l'historique (par défaut : `false`) |
 
-Lorsque `throttleMs > 0`, les mutations à l'intérieur de la fenêtre partagent une entrée finale qui se compare au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout minuteur en attente afin qu'il ne puisse pas écrire plus tard.
+Lorsque `throttleMs > 0`, les mutations à l'intérieur de la fenêtre partagent une entrée finale qui se compare au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout minuteur en attente afin qu'il ne puisse pas écrire plus tard. Appelez `flush()` pour terminer une étape plus tôt, par exemple quand un champ de texte perd le focus.
 
 L'historique enregistre les écritures imbriquées sur place et les mutateurs de tableaux (`push`, `splice`, `pop` et similaires) comme des entrées distinctes. Utilisez `batch()` pour regrouper plusieurs de ces mutations en une seule étape d'historique.
 
@@ -218,6 +218,7 @@ L'historique enregistre les écritures imbriquées sur place et les mutateurs de
 - 📍 `getCurrentIndex()` / `currentIndex` : Index actuel dans la liste d'entrées
 - ↩️ `canBack` : Vrai lorsque `back()` peut se déplacer
 - ↪️ `canForward` : Vrai lorsque `forward()` peut se déplacer
+- ✅ `flush()` : Termine l'étape en cours tout de suite, si `throttleMs` attend
 - 🧹 `clear()` : Réinitialiser l'historique à l'état actuel
 - 🗑️ `destroy()` : Se désabonner et libérer les ressources
 
@@ -246,7 +247,7 @@ console.log(json(counter)); // { count: 3 }
 
 Pour plus de détails sur le débogage par voyage dans le temps, voir la page [Débogage par voyage dans le temps](/time-travel-debugging).
 
-### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
+### 🔋 `batch(store, fn)` (`jods/batch`)
 
 Exécute une fonction qui effectue plusieurs mises à jour du store, en les traitant comme une seule mise à jour atomique. Les abonnés ne sont notifiés qu'une seule fois après la fin de tous les changements. Importez depuis `jods/batch` pour que les apps qui ne l'utilisent pas paient 0 octet sur l'entrée principale.
 
@@ -256,7 +257,6 @@ Exécute une fonction qui effectue plusieurs mises à jour du store, en les trai
 | ----------- | ---------- | -------------------------------------------------- |
 | `store`     | `Store`    | Store dont les écritures doivent être coalescées   |
 | `fn`        | `Function` | Fonction contenant plusieurs mises à jour du store |
-| `batchName` | `string`   | Nom optionnel pour le débogage (par défaut : sans nom) |
 
 **Renvoie :** La valeur de retour de la fonction fournie
 

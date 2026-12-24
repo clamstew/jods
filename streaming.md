@@ -84,7 +84,7 @@ stream(socket, chat, (msg, store) => {
 | `filter` | `(event) => boolean` | Drop events that return `false` |
 | `transform` | `(event) => any` | Reshape or coerce before validation |
 | `schema` | Zod-like or predicate | Validate each event; invalid events are skipped |
-| `throttle` | `number` (ms) | Queue events and flush together at most once per window |
+| `throttleMs` | `number` (ms) | Queue events and flush together at most once per window |
 | `batch` | `boolean` | Coalesce each flush into one `batch(store, fn)` from `jods/batch` |
 | `parseJson` | `boolean` | `JSON.parse` string `event.data` payloads automatically |
 | `eventName` | `string` | Event name for `EventTarget` / `EventEmitter` sources |
@@ -227,12 +227,12 @@ stream(socket, telemetry, {
 
 ## Backpressure
 
-High-volume streams can overwhelm the UI. Use `throttle` to queue events and apply them in periodic flushes. Every coalesced flush (throttle or `batch: true`) runs inside `batch(store, fn)` from `jods/batch`, so subscribers fire **once per flush**:
+High-volume streams can overwhelm the UI. Use `throttleMs` to queue events and apply them in periodic flushes. Every coalesced flush (throttle or `batch: true`) runs inside `batch(store, fn)` from `jods/batch`, so subscribers fire **once per flush**:
 
 ```javascript
 stream(socket, store, {
   into: "messages",
-  throttle: 200,
+  throttleMs: 200,
   transform: (m) => JSON.parse(m.data),
 });
 ```

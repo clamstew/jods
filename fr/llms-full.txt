@@ -1206,7 +1206,7 @@ Règles à fort signal. Sûres à citer dans `llms.txt` / `llms-full.txt`.
 - Remplacez les tableaux et objets passés via `static props`. Ne les mutez pas en place.
 - Utilisez `store()` pour les collections mutables et l'état par instance.
 - Utilisez `reconcileList` depuis `jods/list` lorsque les lignes contiennent des inputs ou doivent conserver le focus.
-- Ajoutez `jods/persist` (**4.62 kB**) pour la sauvegarde automatique, `jods/persist/local` lorsque vous n'avez besoin que de `localStorage`, ou `jods/persist/indexeddb` pour une persistance IndexedDB légère. Ajoutez `jods/history` (**3.36 kB**) pour undo et redo. Les sous-chemins inutilisés ajoutent **0 B**.
+- Ajoutez `jods/persist` (**4.47 kB**) pour la sauvegarde automatique, `jods/persist/local` lorsque vous n'avez besoin que de `localStorage`, ou `jods/persist/indexeddb` pour une persistance IndexedDB légère. Ajoutez `jods/history` (**3.36 kB**) pour undo et redo. Les sous-chemins inutilisés ajoutent **0 B**.
 
 ### 🔌 Serveur MCP local (`jods-mcp`) {#jods-mcp}
 
@@ -1469,7 +1469,7 @@ Crée un suivi d'historique avec des capacités de voyage dans le temps pour un 
 | `options.throttleMs` | `number`  | Regroupe les mutations rapides en une entrée par fenêtre (`<= 0`, omis ou non fini enregistre immédiatement) |
 | `options.debug`      | `boolean` | Journaux de débogage supplémentaires de l'historique (par défaut : `false`) |
 
-Lorsque `throttleMs > 0`, les mutations à l'intérieur de la fenêtre partagent une entrée finale qui se compare au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout minuteur en attente afin qu'il ne puisse pas écrire plus tard.
+Lorsque `throttleMs > 0`, les mutations à l'intérieur de la fenêtre partagent une entrée finale qui se compare au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout minuteur en attente afin qu'il ne puisse pas écrire plus tard. Appelez `flush()` pour terminer une étape plus tôt, par exemple quand un champ de texte perd le focus.
 
 L'historique enregistre les écritures imbriquées sur place et les mutateurs de tableaux (`push`, `splice`, `pop` et similaires) comme des entrées distinctes. Utilisez `batch()` pour regrouper plusieurs de ces mutations en une seule étape d'historique.
 
@@ -1482,6 +1482,7 @@ L'historique enregistre les écritures imbriquées sur place et les mutateurs de
 - 📍 `getCurrentIndex()` / `currentIndex` : Index actuel dans la liste d'entrées
 - ↩️ `canBack` : Vrai lorsque `back()` peut se déplacer
 - ↪️ `canForward` : Vrai lorsque `forward()` peut se déplacer
+- ✅ `flush()` : Termine l'étape en cours tout de suite, si `throttleMs` attend
 - 🧹 `clear()` : Réinitialiser l'historique à l'état actuel
 - 🗑️ `destroy()` : Se désabonner et libérer les ressources
 
@@ -1510,7 +1511,7 @@ console.log(json(counter)); // { count: 3 }
 
 Pour plus de détails sur le débogage par voyage dans le temps, voir la page [Débogage par voyage dans le temps](/time-travel-debugging).
 
-#### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
+#### 🔋 `batch(store, fn)` (`jods/batch`)
 
 Exécute une fonction qui effectue plusieurs mises à jour du store, en les traitant comme une seule mise à jour atomique. Les abonnés ne sont notifiés qu'une seule fois après la fin de tous les changements. Importez depuis `jods/batch` pour que les apps qui ne l'utilisent pas paient 0 octet sur l'entrée principale.
 
@@ -1520,7 +1521,6 @@ Exécute une fonction qui effectue plusieurs mises à jour du store, en les trai
 | ----------- | ---------- | -------------------------------------------------- |
 | `store`     | `Store`    | Store dont les écritures doivent être coalescées   |
 | `fn`        | `Function` | Fonction contenant plusieurs mises à jour du store |
-| `batchName` | `string`   | Nom optionnel pour le débogage (par défaut : sans nom) |
 
 **Renvoie :** La valeur de retour de la fonction fournie
 
@@ -2910,7 +2910,7 @@ stream(socket, chat, (msg, store) => {
 | `filter` | `(event) => boolean` | Écarte les événements qui renvoient `false` |
 | `transform` | `(event) => any` | Remodèle ou convertit avant la validation |
 | `schema` | Type Zod ou prédicat | Valide chaque événement ; les événements invalides sont ignorés |
-| `throttle` | `number` (ms) | Met les événements en file et les vide ensemble au plus une fois par fenêtre |
+| `throttleMs` | `number` (ms) | Met les événements en file et les vide ensemble au plus une fois par fenêtre |
 | `batch` | `boolean` | Regroupe chaque vidage dans un seul `batch(store, fn)` depuis `jods/batch` |
 | `parseJson` | `boolean` | Applique automatiquement `JSON.parse` aux payloads `event.data` de type chaîne |
 | `eventName` | `string` | Nom d'événement pour les sources `EventTarget` / `EventEmitter` |
@@ -3053,12 +3053,12 @@ stream(socket, telemetry, {
 
 ### Contre-pression
 
-Les streams à fort volume peuvent saturer l'UI. Utilisez `throttle` pour mettre les événements en file et les appliquer lors de vidages périodiques. Chaque vidage regroupé (throttle ou `batch: true`) s'exécute dans `batch(store, fn)` depuis `jods/batch`, de sorte que les abonnés se déclenchent **une fois par vidage** :
+Les streams à fort volume peuvent saturer l'UI. Utilisez `throttleMs` pour mettre les événements en file et les appliquer lors de vidages périodiques. Chaque vidage regroupé (throttle ou `batch: true`) s'exécute dans `batch(store, fn)` depuis `jods/batch`, de sorte que les abonnés se déclenchent **une fois par vidage** :
 
 ```javascript
 stream(socket, store, {
   into: "messages",
-  throttle: 200,
+  throttleMs: 200,
   transform: (m) => JSON.parse(m.data),
 });
 ```
@@ -3158,7 +3158,7 @@ interface HistoryOptions {
 
 `active` vaut **`true`** par défaut. Importer `jods/history` active l'enregistrement en développement et en production. Passez `{ active: false }` si vous voulez un suivi sans effet.
 
-`throttleMs` regroupe les mutations rapides. Lorsqu'il est omis, `<= 0` ou non fini, chaque changement est enregistré immédiatement. Lorsqu'il est `> 0`, les mutations dans la fenêtre partagent une entrée finale qui fait un diff par rapport au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout timer en attente pour qu'il ne puisse plus écrire plus tard.
+`throttleMs` regroupe les mutations rapides. Lorsqu'il est omis, `<= 0` ou non fini, chaque changement est enregistré immédiatement. Lorsqu'il est `> 0`, les mutations dans la fenêtre partagent une entrée finale qui fait un diff par rapport au dernier instantané enregistré. `back()`, `forward()`, `travelTo()` et `clear()` vident d'abord une fenêtre en attente. `destroy()` abandonne tout timer en attente pour qu'il ne puisse plus écrire plus tard. Appelez `flush()` pour terminer une étape plus tôt, par exemple quand un champ de texte perd le focus.
 
 ##### 📊 Valeur de retour (`IHistory<T>`)
 
@@ -3179,6 +3179,7 @@ interface IHistory<T> {
   travelTo(index: number): void;
   back(): void; // no-op au début de l'historique
   forward(): void; // no-op à la fin de l'historique
+  flush(): void; // termine l'étape en cours tout de suite
   clear(): void;
   destroy(): void; // se désabonner et libérer
 }
@@ -5661,7 +5662,7 @@ function createSseFetchSocket(sseUrl, postUrl) {
 const socket = createSseFetchSocket("/api/sync/events", "/api/sync/push");
 const stopSync = sync(socket, board, {
   allowKeys: ["cards", "revision"],
-  throttle: 200,
+  throttleMs: 200,
 });
 ```
 
@@ -8638,7 +8639,7 @@ Le regroupement par lots rassemble plusieurs mises à jour d'état et reporte le
 
 ### 🧰 Référence de l'API
 
-#### 📦 `batch(store, fn, batchName?)`
+#### 📦 `batch(store, fn)`
 
 Exécute une fonction qui peut faire plusieurs mises à jour du store, et les regroupe en une seule notification.
 
@@ -8648,7 +8649,6 @@ Exécute une fonction qui peut faire plusieurs mises à jour du store, et les re
 | ----------- | ---------- | ------------------------------------------------------------------------------ |
 | `store`     | `Store`    | Le store jods dont les écritures doivent fusionner                             |
 | `fn`        | `Function` | Une fonction contenant plusieurs mises à jour du store à regrouper en un lot   |
-| `batchName` | `string?`  | Nom optionnel à des fins de débogage (sans nom par défaut)                     |
 
 **Retourne :** la valeur de retour de la fonction fournie
 
@@ -14512,24 +14512,24 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](https://jods.ru
 | --- | --- | ---: | --- |
 | Cœur `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | `jods` principal complet | `import * from "jods"` | 6.69 kB | - |
-| `jods/batch` | `jods/batch` | 1.74 kB | - |
+| `jods/batch` | `jods/batch` | 1.73 kB | - |
 | `jods/element` | `jods/element` | 1.99 kB | - |
 | `jods/h` | `jods/h` | 398 B | - |
 | `jods/html` | `jods/html` | 3.05 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/history` | `jods/history` | 3.36 kB | - |
-| `jods/persist` | `jods/persist` | 4.62 kB | - |
+| `jods/persist` | `jods/persist` | 4.47 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 741 B | - |
 | `jods/persist/session` | `jods/persist/session` | 742 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.10 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
-| `jods/sync` | `jods/sync` | 5.25 kB | - |
+| `jods/sync` | `jods/sync` | 5.28 kB | - |
 | `jods/stream` | `jods/stream` | 3.28 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
 | `jods/react` | `jods/react` | 10.17 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.99 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 14.16 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 13.97 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` et `jods/remix` sont mesurés avec la même méthode size-limit que les entrées CI (ils ne figurent pas dans `.size-limit.json` aujourd'hui). La CI applique les budgets `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, et `jods/persist/indexeddb` ≤ **1.2 kB**.
@@ -14545,7 +14545,7 @@ Les imports par sous-chemin sont favorables au tree-shaking et indépendants des
 import { store, computed, json } from "jods";
 ```
 
-**4.95 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.78 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.74 kB**) seulement quand vous avez besoin de mises à jour coalescées.
+**4.95 kB** gzip pour `{ store }` (l'entrée principale complète fait **6.70 kB** si vous importez tout depuis `"jods"`). Ajoutez `jods/batch` (**1.73 kB**) seulement quand vous avez besoin de mises à jour coalescées.
 
 #### Store + Web Components / modèles HTML
 
@@ -14571,7 +14571,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-Liaison React (**10.17 kB**, React lui-même non compté) + persist (**4.62 kB**) + history (**3.36 kB**), en plus du store cœur que vous utilisez déjà.
+Liaison React (**10.17 kB**, React lui-même non compté) + persist (**4.47 kB**) + history (**3.36 kB**), en plus du store cœur que vous utilisez déjà.
 
 #### React Router / Remix full-stack
 
@@ -14583,7 +14583,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**14.16 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
+**13.97 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
 
 ### 🛠️ Comment remesurer
 

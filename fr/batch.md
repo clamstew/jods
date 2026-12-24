@@ -10,7 +10,7 @@
 
 ## 🧰 Référence de l'API
 
-### 📦 `batch(store, fn, batchName?)`
+### 📦 `batch(store, fn)`
 
 Exécute une fonction qui peut faire plusieurs mises à jour du store, et les regroupe en une seule notification.
 
@@ -20,7 +20,6 @@ Exécute une fonction qui peut faire plusieurs mises à jour du store, et les re
 | ----------- | ---------- | ------------------------------------------------------------------------------ |
 | `store`     | `Store`    | Le store jods dont les écritures doivent fusionner                             |
 | `fn`        | `Function` | Une fonction contenant plusieurs mises à jour du store à regrouper en un lot   |
-| `batchName` | `string?`  | Nom optionnel à des fins de débogage (sans nom par défaut)                     |
 
 **Retourne :** la valeur de retour de la fonction fournie
 

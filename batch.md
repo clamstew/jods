@@ -12,7 +12,7 @@ A batch that writes only top-level keys costs the same on small and large stores
 
 ## 🧰 API Reference
 
-### 📦 `batch(store, fn, batchName?)`
+### 📦 `batch(store, fn)`
 
 Runs a function that can make multiple store updates, batching them into a single notification.
 
@@ -22,7 +22,6 @@ Runs a function that can make multiple store updates, batching them into a singl
 | ----------- | ---------- | ---------------------------------------------------------- |
 | `store`     | `Store`    | The jods store whose writes should coalesce                |
 | `fn`        | `Function` | A function containing multiple store updates to be batched |
-| `batchName` | `string?`  | Optional name for debugging purposes (defaults to unnamed) |
 
 **Returns:** The return value of the provided function
 

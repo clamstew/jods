@@ -1206,7 +1206,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
 - Use `reconcileList` from `jods/list` when rows contain inputs or must keep focus.
-- Add `jods/persist` (**4.62 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.36 kB**) for undo and redo. Unused subpaths add **0 B**.
+- Add `jods/persist` (**4.47 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.36 kB**) for undo and redo. Unused subpaths add **0 B**.
 
 ### 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
@@ -1469,7 +1469,7 @@ Creates a history tracker with time-travel capabilities for a store. Import from
 | `options.throttleMs` | `number`  | Coalesce rapid mutations into one entry per window (`<= 0`, omitted, or non-finite records immediately) |
 | `options.debug`      | `boolean` | Extra history debug logs (default: `false`)              |
 
-When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later.
+When `throttleMs > 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later. Call `flush()` to end a step early, for example when a text field loses focus.
 
 History records in-place nested property writes and array mutators (`push`, `splice`, `pop`, and similar) as their own entries. Use `batch()` to group several of those mutations into one history step.
 
@@ -1482,6 +1482,7 @@ History records in-place nested property writes and array mutators (`push`, `spl
 - 📍 `getCurrentIndex()` / `currentIndex`: Current index in the entry list
 - ↩️ `canBack`: True when `back()` can move
 - ↪️ `canForward`: True when `forward()` can move
+- ✅ `flush()`: End the current step now, when `throttleMs` is waiting
 - 🧹 `clear()`: Reset history to the current state
 - 🗑️ `destroy()`: Unsubscribe and release
 
@@ -1510,7 +1511,7 @@ console.log(json(counter)); // { count: 3 }
 
 For more details on time-travel debugging, see the [Time-Travel Debugging](/time-travel-debugging) page.
 
-#### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
+#### 🔋 `batch(store, fn)` (`jods/batch`)
 
 Runs a function that makes multiple store updates, treating them as a single atomic update. Subscribers are notified only once after all changes are complete. Import from `jods/batch` so unused apps pay 0 bytes on the main entry.
 
@@ -1520,7 +1521,6 @@ Runs a function that makes multiple store updates, treating them as a single ato
 | ----------- | ---------- | ---------------------------------------------- |
 | `store`     | `Store`    | Store whose writes should coalesce             |
 | `fn`        | `Function` | Function containing multiple store updates     |
-| `batchName` | `string`   | Optional name for debugging (default: unnamed) |
 
 **Returns:** The return value of the provided function
 
@@ -2987,7 +2987,7 @@ stream(socket, chat, (msg, store) => {
 | `filter` | `(event) => boolean` | Drop events that return `false` |
 | `transform` | `(event) => any` | Reshape or coerce before validation |
 | `schema` | Zod-like or predicate | Validate each event; invalid events are skipped |
-| `throttle` | `number` (ms) | Queue events and flush together at most once per window |
+| `throttleMs` | `number` (ms) | Queue events and flush together at most once per window |
 | `batch` | `boolean` | Coalesce each flush into one `batch(store, fn)` from `jods/batch` |
 | `parseJson` | `boolean` | `JSON.parse` string `event.data` payloads automatically |
 | `eventName` | `string` | Event name for `EventTarget` / `EventEmitter` sources |
@@ -3130,12 +3130,12 @@ stream(socket, telemetry, {
 
 ### Backpressure
 
-High-volume streams can overwhelm the UI. Use `throttle` to queue events and apply them in periodic flushes. Every coalesced flush (throttle or `batch: true`) runs inside `batch(store, fn)` from `jods/batch`, so subscribers fire **once per flush**:
+High-volume streams can overwhelm the UI. Use `throttleMs` to queue events and apply them in periodic flushes. Every coalesced flush (throttle or `batch: true`) runs inside `batch(store, fn)` from `jods/batch`, so subscribers fire **once per flush**:
 
 ```javascript
 stream(socket, store, {
   into: "messages",
-  throttle: 200,
+  throttleMs: 200,
   transform: (m) => JSON.parse(m.data),
 });
 ```
@@ -3235,7 +3235,7 @@ interface HistoryOptions {
 
 `active` defaults to **`true`**. Importing `jods/history` opts into recording in development and production. Pass `{ active: false }` if you want a no-op tracker.
 
-`throttleMs` coalesces rapid mutations. When it is omitted, `<= 0`, or non-finite, every change is recorded immediately. When it is `> 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later.
+`throttleMs` coalesces rapid mutations. When it is omitted, `<= 0`, or non-finite, every change is recorded immediately. When it is `> 0`, mutations inside the window share one trailing entry that diffs against the last recorded snapshot. `back()`, `forward()`, `travelTo()`, and `clear()` flush a pending window first. `destroy()` drops any pending timer so it cannot write later. Call `flush()` to end a step early, for example when a text field loses focus.
 
 ##### 📊 Return Value (`IHistory<T>`)
 
@@ -3256,6 +3256,7 @@ interface IHistory<T> {
   travelTo(index: number): void;
   back(): void; // no-op at the start of history
   forward(): void; // no-op at the end of history
+  flush(): void; // end the current step now
   clear(): void;
   destroy(): void; // unsubscribe and release
 }
@@ -5746,7 +5747,7 @@ function createSseFetchSocket(sseUrl, postUrl) {
 const socket = createSseFetchSocket("/api/sync/events", "/api/sync/push");
 const stopSync = sync(socket, board, {
   allowKeys: ["cards", "revision"],
-  throttle: 200,
+  throttleMs: 200,
 });
 ```
 
@@ -8725,7 +8726,7 @@ A batch that writes only top-level keys costs the same on small and large stores
 
 ### 🧰 API Reference
 
-#### 📦 `batch(store, fn, batchName?)`
+#### 📦 `batch(store, fn)`
 
 Runs a function that can make multiple store updates, batching them into a single notification.
 
@@ -8735,7 +8736,6 @@ Runs a function that can make multiple store updates, batching them into a singl
 | ----------- | ---------- | ---------------------------------------------------------- |
 | `store`     | `Store`    | The jods store whose writes should coalesce                |
 | `fn`        | `Function` | A function containing multiple store updates to be batched |
-| `batchName` | `string?`  | Optional name for debugging purposes (defaults to unnamed) |
 
 **Returns:** The return value of the provided function
 
@@ -14597,25 +14597,25 @@ For competitive runtime/size context, see [Benchmarks](https://jods.run/benchmar
 | --- | --- | ---: | --- |
 | Core `{ store }` | `import { store } from "jods"` | **4.90 kB** | - |
 | Full main `jods` | `import * from "jods"` | 6.69 kB | - |
-| `jods/batch` | `jods/batch` | 1.74 kB | - |
+| `jods/batch` | `jods/batch` | 1.73 kB | - |
 | `jods/element` | `jods/element` | 1.99 kB | - |
 | `jods/h` | `jods/h` | 398 B | - |
 | `jods/html` | `jods/html` | 3.05 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
 | `jods/i18n` | `jods/i18n` | 624 B | - |
 | `jods/history` | `jods/history` | 3.36 kB | - |
-| `jods/persist` | `jods/persist` | 4.62 kB | - |
+| `jods/persist` | `jods/persist` | 4.47 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 741 B | - |
 | `jods/persist/session` | `jods/persist/session` | 742 B | - |
 | `jods/persist/indexeddb` | `jods/persist/indexeddb` | 1.10 kB | - |
 | `jods/persist/adapters` | `jods/persist/adapters` | 1.52 kB | - |
-| `jods/sync` | `jods/sync` | 5.25 kB | - |
+| `jods/sync` | `jods/sync` | 5.28 kB | - |
 | `jods/stream` | `jods/stream` | 3.28 kB | - |
 | `jods/zod` | `jods/zod` | 1.20 kB | `zod` |
 | `jods/react` | `jods/react` | 10.17 kB | `react`, `react-dom` |
 | `jods/preact` | `jods/preact` | 9.99 kB | `preact` |
 | `jods/remix` | `jods/remix` | 13.34 kB | `react`, `@remix-run/*` |
-| `jods/react-router` | `jods/react-router` | 14.16 kB | `react`, `react-router` |
+| `jods/react-router` | `jods/react-router` | 13.97 kB | `react`, `react-router` |
 
 :::note
 `jods/zod` and `jods/remix` are measured with the same size-limit method as the CI entries (they are not in `.size-limit.json` today). CI enforces the `{ store }` ≤ **5 kB**, `jods/batch` ≤ **1.8 kB**, `jods/element` ≤ **2 kB**, `jods/h` ≤ **500 B**, `jods/html` ≤ **3.1 kB**, `jods/list` ≤ **600 B**, `jods/i18n` ≤ **1 kB**, `jods/persist/local` / `jods/persist/session` ≤ **750 B**, and `jods/persist/indexeddb` ≤ **1.2 kB** budgets.
@@ -14631,7 +14631,7 @@ Subpath imports are tree-shake-friendly and independent of the main entry's opti
 import { store, computed, json } from "jods";
 ```
 
-**4.95 kB** gzipped for `{ store }` (full main is **6.78 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.74 kB**) only when you need coalesced updates.
+**4.95 kB** gzipped for `{ store }` (full main is **6.70 kB** if you import everything from `"jods"`). Add `jods/batch` (**1.73 kB**) only when you need coalesced updates.
 
 #### Store + Web Components / HTML templates
 
@@ -14657,7 +14657,7 @@ import { persist } from "jods/persist";
 import { history } from "jods/history";
 ```
 
-React binding (**10.17 kB**, React itself not counted) + persist (**4.62 kB**) + history (**3.36 kB**), on top of the core store you already use.
+React binding (**10.17 kB**, React itself not counted) + persist (**4.47 kB**) + history (**3.36 kB**), on top of the core store you already use.
 
 #### Full-stack React Router / Remix
 
@@ -14669,7 +14669,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**14.16 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
+**13.97 kB** gzipped for the React Router entry (framework peers excluded). Add `jods/persist`, `jods/sync`, `jods/stream`, or `jods/batch` only when those features appear in the import graph.
 
 ### 🛠️ How to re-measure
 
