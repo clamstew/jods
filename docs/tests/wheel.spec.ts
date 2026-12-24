@@ -67,3 +67,10 @@ test("a flick between two frames counts, and a hand stops a wheel that spins", (
   run(wheel, 1);
   expect(Math.abs(wheel.speed)).toBeLessThan(0.01);
 });
+
+test("a slow device sees the same spin", () => {
+  const [fast, slow] = [flick(12), flick(12)];
+  for (let i = 0; i < 180; i++) fast.step(1 / 60);
+  for (let i = 0; i < 30; i++) slow.step(1 / 10);
+  expect(slow.angle).toBeCloseTo(fast.angle, 1);
+});
