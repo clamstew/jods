@@ -93,7 +93,7 @@ function Counter() {
 ## What is one step? {#steps}
 
 - **Each write is a step,** also inside lists and objects, such as `push()` or `cards[0].title = "New"`.
-- **Typed text is one step, from 4.7 on.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Pasting into the field belongs to it. A click, a checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later.
+- **Typed text is one step, from 4.7 on.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Pasting into the field belongs to it, but deleting or replacing more than one letter at once begins a new step, so that undo can bring the text back. A click, a checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later.
 - **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits typing before 4.7, and values that change by themselves. The next change after that starts a new step.
 - **`flush()` ends a step now.** Call it when a field loses the focus.
 - **[`batch()`](./batch) makes one step of several writes,** such as moving a card from one list to another.

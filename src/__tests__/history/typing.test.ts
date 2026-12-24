@@ -187,6 +187,50 @@ describe("typing and undo", () => {
     expect(back).toEqual(["cd [ab]", " [ab]", "ab []", " []"]);
   });
 
+  /** What Chrome sends for one key: the field has the old text in `beforeinput`, the new one in `input`. */
+  function key(field: HTMLInputElement, value: string, inputType: string, isComposing = false) {
+    const init = { inputType, isComposing, bubbles: true, composed: true };
+    field.dispatchEvent(new InputEvent("beforeinput", init));
+    field.value = value;
+    field.dispatchEvent(new InputEvent("input", init));
+  }
+
+  it.each([
+    ["one key over a selected text", ["x", "xy"], "insertText"],
+    ["cut", [""], "deleteByCut"],
+    ["paste over it", ["a longer text than before"], "insertFromPaste"],
+    ["delete all and type again", ["", "n", "ne"], "deleteContentBackward"],
+    ["delete a word and type again", ["one ", "one s", "one si"], "deleteWordBackward"],
+  ])("%s: undo brings back the text before it", (_, values, inputType) => {
+    const { list, h } = setup();
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.value = list.items[0].name = "";
+    h.clear();
+    field.addEventListener("input", () => (list.items[0].name = field.value));
+    for (let n = 1; n <= 7; n++) key(field, "one two".slice(0, n), "insertText");
+    key(field, "one tw", "deleteContentBackward"); // one letter belongs to the step
+    key(field, "one two", "insertText");
+    for (const value of values) key(field, value, value === values[0] ? inputType : "insertText");
+    expect(h.entries.map((e) => e.state.items[0].name)).toEqual(["", "one two", values.at(-1)]);
+    h.undo();
+    expect(list.items[0].name).toBe("one two");
+    field.remove();
+  });
+
+  it("an IME that replaces its letters stays in the step, a click on bold is one of its own", () => {
+    const { list, h } = setup();
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.addEventListener("input", () => (list.items[0].name = field.value));
+    for (const value of ["n", "ni", "nih", "\u4f60"]) key(field, value, "insertCompositionText", true);
+    expect(h.entries.length).toBe(2);
+    key(field, "<b>\u4f60</b>", "formatBold");
+    key(field, "\u4f60", "formatBold");
+    expect(h.entries.length).toBe(4);
+    field.remove();
+  });
+
   it("the first letter can add the key", () => {
     const form = store({ values: {} as Record<string, string> });
     const h = history(form);

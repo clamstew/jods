@@ -41,9 +41,27 @@ const canStep = (h: any, by: -1 | 1): boolean => {
 // `new Event("input")`. (#470)
 let input: InputEvent | undefined;
 let inputs = 0; // how many so far, as a name for each
+let old: string | null = null; // old: the text of the field before it
+let cut = false; // cut: it took more than one letter away
 const onInput = (event: any) => {
+  const field = event.composedPath()[0];
+  const now = "" + (field.value ?? field.textContent);
+  if (event.type === "beforeinput") {
+    old = now;
+    return;
+  }
   input = event;
   inputs++;
+  // The letters between what is the same at the start and at the end. An IME
+  // replaces what it shows all the time: that is still the same word.
+  let start = 0;
+  let end = 0;
+  const size = old === null || event.isComposing ? 0 : old.length;
+  const both = Math.min(size, now.length);
+  while (start < both && old![start] === now[start]) start++;
+  while (end < both - start && old![size - 1 - end] === now[now.length - 1 - end]) end++;
+  cut = size - start - end > 1;
+  old = null;
 };
 
 /**
@@ -109,8 +127,9 @@ export class History<T extends StoreState> implements IHistory<T> {
       process.env.NODE_ENV !== "production" && (options.debug ?? false);
 
     if (this.active) {
-      // The same function each time, so there is one listener for all histories.
-      globalThis.addEventListener?.("input", onInput, true);
+      // The same function each time, so there is one of each for all histories.
+      for (const name of ["beforeinput", "input"])
+        globalThis.addEventListener?.(name, onInput, true);
 
       // Record initial state immediately
       const initialState = store.getState();
@@ -393,13 +412,16 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     // What someone types into a field is one step, until a pause of a second or
     // until anything else is written. A handler may write several places: those of
-    // the first letter belong to the step.
-    const typing = !this.throttleMs && !!input?.eventPhase && !!input.inputType;
+    // the first letter belong to the step. Taking more than one letter away at
+    // once begins a step, so that the text before it is not lost. A click on
+    // "bold" has an `inputType` too (`format...`): only `insert...` and `delete...` count.
+    const typing =
+      !this.throttleMs && !!input?.eventPhase && /^(ins|del)/.test(input.inputType);
     if (
       typing &&
       previousEntry === this.typed &&
       (inputs === this.first ||
-        (Date.now() - previousEntry!.timestamp < 1000 &&
+        (!cut && Date.now() - previousEntry!.timestamp < 1000 &&
           samePlace(this.ents[this.idx - 1]?.state, previousState, next)))
     ) {
       this.replaceOpen(next);
