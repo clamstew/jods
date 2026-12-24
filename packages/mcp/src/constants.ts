@@ -1,4 +1,4 @@
-export const JODS_VERSION = "4.6.0";
+export const JODS_VERSION = "4.7.0";
 export const MCP_NAME = "jods-mcp";
 export const MCP_VERSION = "0.1.0";
 
@@ -88,10 +88,11 @@ export const RULES = [
   "Little `this`: take what you need out of the element, render({ user, state }). Only read and return there, no bookkeeping.",
   "render() returns one html`...` template. For a bare list: html`${rows}`.",
   'Props: static props = { user: null }, passed in with .user=${user}. Register after the class: UserCard.define("user-card").',
+  "A component is an HTML element, and that has remove(), append() and closest() already: call yours removeItem().",
 ] as const;
 
 const KEYS = "key=${id} on each row.";
-const TYPING = "Undo for typed text: history(store) is enough from 4.7 on. Before: { throttleMs: 300 }, and flush() on blur.";
+const TYPING = "Undo for typed text: history(store) is enough. A word is one step.";
 
 /** Added to RULES for these roles. */
 export const ROLE_RULES: Record<string, readonly string[]> = {

@@ -409,12 +409,12 @@ Against sending twice, set `form.busy = true` before the request and `false` in 
 ```js
 import { history } from "jods/history";
 
-const boardHistory = history(board, { throttleMs: 300 });
+const boardHistory = history(board);
 ```
 
 Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`, read from the history each time.
 
-- **Single letters:** from 4.7 on, what someone types into a field is one step, until a pause of a second or another change. Leave `throttleMs` out then. Before 4.7, `throttleMs` joins the changes of 300 ms, counted from the first one, and only then `canUndo` is true. Call `flush()` when the field loses the focus.
+- **Single letters:** what someone types into a field is one step, until a pause of a second or another change. This needs jods 4.7 or newer.
 - **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
 - **Several changes as one step:** [`batch()`](#batch).
 

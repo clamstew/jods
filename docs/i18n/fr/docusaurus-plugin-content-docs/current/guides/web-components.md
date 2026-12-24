@@ -214,6 +214,8 @@ TodoList.define("todo-list");
 
 La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `method` appelle `preventDefault()` pour vous. Un bouton qui ne doit pas envoyer le formulaire a besoin de `type="button"`.
 
+**Un composant est aussi un élément HTML,** et chaque élément a déjà des méthodes comme `remove()`, `append()` et `closest()`. Nommez donc la vôtre `removeItem()`, et non `remove()`.
+
 ### Les champs lus seulement à l'envoi {#form-fields}
 
 `.value=` remet la valeur du champ à chaque rendu. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix.
@@ -372,9 +374,9 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **9,14 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
-| `jods/h` | **6,48 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
-| `jods/element` | **6,23 ko** | Vous modifiez la page vous-même. |
+| `jods/html` | **9,16 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/h` | **6,50 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
+| `jods/element` | **6,26 ko** | Vous modifiez la page vous-même. |
 | `jods/list` | **+393 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
 
 **Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.

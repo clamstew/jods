@@ -74,7 +74,7 @@ describe("get_jods_example", () => {
   it("says what is easy to get wrong in props, history, persist, html and onUpdate", () => {
     const notes = (topic: string) => getJodsExample({ topic }).notes.join("\n");
     expect(notes("props")).toContain("this.items.push(x) changes it in the store");
-    expect(notes("history")).toContain("at most one step per 300 ms");
+    expect(notes("history")).toContain("Typed text is one step");
     expect(notes("html")).toContain("aria-expanded=${String(");
     expect(notes("subscribe")).toContain("once at the start");
     expect(notes("edit")).toContain("typed text stays with its item");

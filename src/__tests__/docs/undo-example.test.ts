@@ -19,7 +19,7 @@ it("the undo example in the docs works as written", async () => {
   expect([undo.disabled, redo.disabled]).toEqual([true, true]);
   for (const value of ["h", "he", "hello"]) {
     text.value = value;
-    text.dispatchEvent(new Event("input"));
+    text.dispatchEvent(new InputEvent("input", { inputType: "insertText" }));
   }
   text.dispatchEvent(new Event("blur"));
   await vi.advanceTimersByTimeAsync(0);

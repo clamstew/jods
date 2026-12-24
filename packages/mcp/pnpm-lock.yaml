@@ -28,8 +28,8 @@ importers:
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.4)
       jods-latest:
-        specifier: npm:jods@4.6.0
-        version: jods@4.6.0(preact@10.29.8)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(zod@3.25.76)
+        specifier: npm:jods@4.7.0
+        version: jods@4.7.0(preact@10.29.8)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(zod@3.25.76)
       jods-repo:
         specifier: link:../..
         version: link:../..
@@ -713,8 +713,8 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
-  jods@4.6.0:
-    resolution: {integrity: sha512-rdnJ06UHfIHu6508SBaeSq0ukiGowDWjmjnO2/f5b8H3hAjS2X/bB/TljxHxIfzWJOqW9Ot292DsUd69h9jdYw==}
+  jods@4.7.0:
+    resolution: {integrity: sha512-H/OCM9REScDLw4wwJgRf9cA0mmqvKZJZTx4voVfP3r45VfDuk4BNKNrAnclaICOQL1TfQEa/TCJDJFwZWUp9VA==}
     peerDependencies:
       '@remix-run/node': '>=1.0.0'
       '@remix-run/react': '>=1.0.0'
@@ -1812,7 +1812,7 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  jods@4.6.0(preact@10.29.8)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(zod@3.25.76):
+  jods@4.7.0(preact@10.29.8)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(zod@3.25.76):
     optionalDependencies:
       preact: 10.29.8
       react: 19.3.1

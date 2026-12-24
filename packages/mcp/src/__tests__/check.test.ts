@@ -203,11 +203,6 @@ s.open.title = text;`;
       `const note = store({ text: "", rows: [] });\nconst noteHistory = history(note);\nclass A extends JodsElement {\n  ${field}\n  render() { ${render} } }`;
     for (const [rule, ...forms] of [
       [
-        "undo-step-per-key",
-        el("return html`<input @input=${(e) => (note.text = e.target.value)} />`;"),
-        el("return html`<input @input=${e => note.text = e.target.value} />`;"),
-      ],
-      [
         "bare-list-in-render",
         el("return note.rows.map((row) => html`<li>${row}</li>`);"),
         el("return note.rows.map(row => html`<li>${row}</li>`);"),
@@ -483,18 +478,6 @@ ${rest}`;
     expect(rules(code("${s.items.map((item) => json(item).a)}"))).toEqual(["json-in-render"]);
   });
 
-  it("sees a <select> over several lines", () => {
-    const code = (field: string) =>
-      `import { store } from "jods";\nimport { history } from "jods/history";\nconst doc = store({ size: "m" });\nexport const h = history(doc);\n${field}`;
-    const typing = (field: string) => rules(code(field)).includes("undo-step-per-key");
-    const save = "{(e) => (doc.size = e.target.value)}";
-    expect(typing(`const F = () => <select\n  value="m"\n  onChange=${save}\n><option /></select>;`)).toBe(false);
-    expect(typing(`const F = () => <input\n  type="radio"\n  onChange=${save}\n/>;`)).toBe(false);
-    expect(typing(`const F = () => <input\n  value="m"\n  onChange=${save}\n/>;`)).toBe(true);
-    expect(typing("html`<select\n  class=${x}\n  @input=${e => doc.size = e.target.value}\n></select>`;")).toBe(false);
-    expect(typing("html`<input\n  class=${x}\n  @input=${e => doc.size = e.target.value}\n/>`;")).toBe(true);
-  });
-
   it("looks for h and html in one component, not in one file", () => {
     const two = `${I}import { h } from "jods/h";
 const s = store({ a: 1 });
@@ -522,19 +505,11 @@ A.define("a-a"); B.define("b-b");`;
     expect(rules(inRender(template, 'import { save } from "./save";'))).toEqual([]);
   });
 
-  it("flags text that is typed into a recorded store, one undo step per key", () => {
-    const code = (field: string, call = "history(doc)") => rules(`const past = ${call};\nhtml\`${field}\`;`);
-    const typed = "<input @input=${e => doc.title = e.target.value} />";
-    expect(code(typed)).toContain("undo-step-per-key");
-    expect(code(typed, "history(doc, { throttleMs: 300 })")).not.toContain("undo-step-per-key");
-    for (const fine of [
-      "<input @input=${e => search.text = e.target.value} />",
-      "<input @change=${e => doc.title = e.target.value} />",
-      "<input type=range @input=${e => past.travelTo(Number(e.target.value))} />",
-      "<input @input=${save} />",
-    ]) {
-      expect(code(fine), fine).not.toContain("undo-step-per-key");
-    }
+  it("names a method that every element has already", () => {
+    const code = (member: string) => `class TodoList extends JodsElement { ${member} render() { return html\`<p></p>\`; } }`;
+    expect(rules(code("remove(id) { this.gone = id; }"))).toContain("element-method");
+    expect(rules(code("removeItem(id) { this.gone = id; }"))).not.toContain("element-method");
+    expect(rules("class Cart { remove(id) { this.gone = id; } }\nstore({});")).not.toContain("element-method");
   });
 
   it("skips a file of other packages, and checks a part of a file", () => {
