@@ -1,0 +1,3 @@
+import { bundle } from "./run.mjs"; import { gzipSync } from "node:zlib"; import { resolve } from "node:path";
+const code = `import { store, computed } from "jods"; import { persist } from "jods/persist/local"; import { history } from "jods/history"; import { html } from "jods/html"; import { JodsElement } from "jods/element"; const s = store({ n: 0 }); persist(s, "a"); const h = history(s); s.x = computed(() => 1); class A extends JodsElement { render() { return html\`<b>\${s.n}</b>\`; } } A.define("x-a");`;
+for (const m of ["production", "development"]) for (const v of ["jods", "api-loud"]) { process.env.MODE = m; console.log(m, v, gzipSync(await bundle(v, { stdin: { contents: code, resolveDir: resolve(".") } }, { minify: true }), { level: 9 }).length); }
