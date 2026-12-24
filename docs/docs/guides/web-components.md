@@ -217,6 +217,43 @@ class LiveClock extends JodsElement {
 
 For anything that does not take a signal, clean up in `ondisconnect()`.
 
+## Do something after a render {#after-render}
+
+From 4.6 on, `onrender()` runs after each render, the first one too. The new elements are then in the page. Here, any code can open the dialog with `state.open = true`:
+
+```js
+const state = store({ open: false });
+
+class HelpDialog extends JodsElement {
+  render() {
+    return html`
+      <dialog @close=${() => (state.open = false)}>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+    `;
+  }
+  onrender() {
+    const dialog = this.querySelector("dialog");
+    if (state.open && !dialog.open) dialog.showModal();
+    if (!state.open) dialog.close();
+  }
+}
+```
+
+A store value you read in it renders the element again, as in `render()`. It runs often, so check first if there is something to do.
+
+To focus a field once, after a click, you do not need it. Wait for the render in the handler:
+
+```js
+html`<button @click=${async () => {
+  state.editing = true;
+  await null;
+  this.querySelector("input").focus();
+}}>Edit</button>`;
+```
+
+This works when the field is in the same component. If it is in a child component, use `onrender()` there.
+
 ## Styling {#styling}
 
 Components use the page's normal CSS, so your stylesheets, themes and Tailwind work. To keep a rule inside one component, use `@scope`:

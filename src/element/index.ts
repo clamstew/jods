@@ -195,6 +195,12 @@ class JodsElementBase extends HTMLElement {
   onconnect?(): void;
   ondisconnect?(): void;
   /**
+   * Runs after each render, the first one too, when the new elements are in
+   * the page. Use it for `showModal()`, `focus()`, or to measure something.
+   * A store value it reads renders the element again, as in `render()`.
+   */
+  onrender?(): void;
+  /**
    * Patch the live DOM, or return a value `_paint()` mounts into `this.root`.
    *
    * It gets the element itself, so you can take props out of it:
@@ -443,6 +449,11 @@ class JodsElementBase extends HTMLElement {
                 .map((x) => (x.nodeType ? x : x + "")) // Node / DocumentFragment / Text, or text
             );
           }
+        }
+        if (this._s === s) {
+          s.s = 0; // a write from here on is a normal one: it plans the next render
+          this._subs = s;
+          this.onrender?.();
         }
       } catch (e) {
         console.error(e);

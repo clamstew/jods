@@ -217,6 +217,43 @@ class LiveClock extends JodsElement {
 
 Pour ce qui n'accepte pas de signal, nettoyez dans `ondisconnect()`.
 
+## Agir après un rendu {#after-render}
+
+À partir de la 4.6, `onrender()` s'exécute après chaque rendu, le premier aussi. Les nouveaux éléments sont alors dans la page. Ici, n'importe quel code peut ouvrir la boîte de dialogue avec `state.open = true` :
+
+```js
+const state = store({ open: false });
+
+class HelpDialog extends JodsElement {
+  render() {
+    return html`
+      <dialog @close=${() => (state.open = false)}>
+        <form method="dialog"><button>Fermer</button></form>
+      </dialog>
+    `;
+  }
+  onrender() {
+    const dialog = this.querySelector("dialog");
+    if (state.open && !dialog.open) dialog.showModal();
+    if (!state.open) dialog.close();
+  }
+}
+```
+
+Une valeur du store lue dans cette méthode relance le rendu de l'élément, comme dans `render()`. Elle s'exécute souvent : vérifiez d'abord s'il y a quelque chose à faire.
+
+Pour donner le focus à un champ une seule fois, après un clic, vous n'en avez pas besoin. Attendez le rendu dans le gestionnaire :
+
+```js
+html`<button @click=${async () => {
+  state.editing = true;
+  await null;
+  this.querySelector("input").focus();
+}}>Modifier</button>`;
+```
+
+Cela fonctionne quand le champ est dans le même composant. S'il est dans un composant enfant, utilisez-y `onrender()`.
+
 ## Styles {#styling}
 
 Les composants utilisent le CSS normal de la page : vos feuilles de style, thèmes et Tailwind fonctionnent. Pour garder une règle dans un composant, utilisez `@scope` :

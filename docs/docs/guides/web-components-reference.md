@@ -403,6 +403,8 @@ disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
+From 4.6 on, `onrender()` runs right after each render, before the browser paints. [Example](./web-components#after-render).
+
 ## Several stores {#several-stores}
 
 ```js
