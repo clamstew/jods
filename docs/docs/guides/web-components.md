@@ -111,7 +111,7 @@ class TodoList extends JodsElement {
 TodoList.define("todo-list");
 ```
 
-`push()` and `item.done = ...` update the page. With `key`, a row keeps its typed text when others are added or moved. It keeps its focus too, but in Safari it can lose focus when the order changes ([#357](https://github.com/clamstew/jods/issues/357)).
+`push()` and `item.done = ...` update the page. With `key`, a row keeps its focus and typed text when others are added or moved.
 
 ## Start and stop other things
 

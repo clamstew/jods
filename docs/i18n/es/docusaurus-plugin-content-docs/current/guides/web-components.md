@@ -111,7 +111,7 @@ class TodoList extends JodsElement {
 TodoList.define("todo-list");
 ```
 
-`push()` e `item.done = ...` actualizan la página. Con `key`, una fila conserva su texto cuando se añaden o mueven otras. También conserva el foco, pero en Safari puede perderlo cuando cambia el orden ([#357](https://github.com/clamstew/jods/issues/357)).
+`push()` e `item.done = ...` actualizan la página. Con `key`, una fila conserva su foco y su texto cuando se añaden o mueven otras.
 
 ## Inicia y detén otras cosas
 

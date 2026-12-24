@@ -84,7 +84,7 @@ html`<ul>
 
 - **Call-site identity.** Parsing is cached on the `TemplateStringsArray` object. Keep the template at one call site. See [Shared idioms](#shared-idioms).
 - **Unkeyed lists.** Child arrays without `key` move content by index. Add `key=${id}` when rows must keep identity across reorder.
-- **Focus on moved rows.** Reorders use `moveBefore()` where the browser has it, which keeps focus in the row that moves. Other browsers fall back to `insertBefore()`, and a focused input inside a moved row loses focus (its value stays). `reconcileList` restores focus itself.
+- **Moved rows.** The row that has the focus keeps it, with its caret. Browsers with `moveBefore()` move it without losing the focus. In others, such as Safari, that row stays and the others move around it; an `<iframe>` in a moved row loads again there.
 - **Raw-text elements.** Holes inside `<textarea>`, `<style>`, `<title>`, and `<script>` are not reliable. Those elements treat markup as text. Set `.value` / `textContent` instead.
 - **`<template>` content.** Holes inside a nested `<template>` element are not walked.
 - **Comment markers.** Child holes leave nonce comment markers in the live DOM (`innerHTML` will show them). Internal comment and attribute markers use a per-load nonce so static comments such as `<!--j#0-->` do not collide.

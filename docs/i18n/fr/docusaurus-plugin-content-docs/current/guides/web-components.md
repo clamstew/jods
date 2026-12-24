@@ -111,7 +111,7 @@ class TodoList extends JodsElement {
 TodoList.define("todo-list");
 ```
 
-`push()` et `item.done = ...` mettent la page à jour. Avec `key`, une ligne garde son texte quand d'autres sont ajoutées ou déplacées. Elle garde aussi son focus, mais dans Safari elle peut le perdre quand l'ordre change ([#357](https://github.com/clamstew/jods/issues/357)).
+`push()` et `item.done = ...` mettent la page à jour. Avec `key`, une ligne garde son focus et son texte quand d'autres sont ajoutées ou déplacées.
 
 ## Démarrer et arrêter le reste
 
