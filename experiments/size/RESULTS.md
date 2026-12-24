@@ -39,3 +39,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [31](31-element-one-path-for-null-node-and-list.patch) | element: one path for null, node and list | -4 | not worth the change | `07cdac248` |
 | [32](32-element-test-for-simple-values-as-a-regex.patch) | element: test for simple values as a regex | -6 | not worth the change | `07cdac248` |
 | [33](33-element-style-sheets-with-has-get.patch) | element: style sheets with has/get | +11 | larger | `07cdac248` |
+| [34](34-element-define-asks-customelements-first.patch) | element: `define()` asks customElements first | -1 | not worth the change | `07cdac248` |

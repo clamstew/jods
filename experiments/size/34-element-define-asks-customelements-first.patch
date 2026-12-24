@@ -1,0 +1,13 @@
+diff --git a/src/element/index.ts b/src/element/index.ts
+index ebdeee4..8f75780 100644
+--- a/src/element/index.ts
++++ b/src/element/index.ts
+@@ -221,7 +221,7 @@ export class JodsElement extends HTMLElement {
+     });
+   }
+   static define<T extends typeof JodsElement>(this: T, tag: string): T {
+-    if (typeof customElements !== "undefined")
++    if (globalThis.customElements)
+       define(tag, this as unknown as CustomElementConstructor);
+     if (
+       process.env.NODE_ENV !== "production" &&
