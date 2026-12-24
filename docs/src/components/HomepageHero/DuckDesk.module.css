@@ -51,7 +51,7 @@
 .code,
 .typed,
 .now {
-  font-family: var(--jods-mono);
+  font-family: var(--jods-font-mono);
   font-variant-ligatures: none;
 }
 

@@ -4,7 +4,7 @@
  * work well for content-centric websites.
  */
 
-@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Nunito:wght@400;500;600;700;800&display=swap");
+@import url("./fonts.css");
 
 /* tokens.css is loaded before this file via docusaurus.config.ts customCss */
 
@@ -28,7 +28,7 @@
   --ifm-background-color: var(--bg);
   --ifm-font-color-base: var(--text);
   --ifm-font-family-base: var(--jods-font);
-  --ifm-font-family-monospace: var(--jods-mono);
+  --ifm-font-family-monospace: var(--jods-font-mono);
   --ifm-link-color: var(--link);
   --ifm-navbar-background-color: var(--nav-bg);
   --ifm-footer-background-color: var(--footer-bg);
@@ -166,7 +166,7 @@ h3,
 code,
 pre,
 .prism-code {
-  font-family: var(--jods-mono);
+  font-family: var(--jods-font-mono);
 }
 
 /* Phones: smaller code, so that most lines fit without scrolling sideways */

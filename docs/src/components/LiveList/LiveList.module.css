@@ -88,7 +88,7 @@
   border-left: 2px solid var(--outline);
   background: var(--code-bg);
   color: var(--code-text);
-  font: 400 0.92rem/1.55 var(--jods-mono);
+  font: 400 0.92rem/1.55 var(--jods-font-mono);
   font-variant-ligatures: none;
 }
 
@@ -204,7 +204,7 @@
 }
 
 .state p samp {
-  font: 700 0.95em var(--jods-mono);
+  font: 700 0.95em var(--jods-font-mono);
 }
 
 .button {
