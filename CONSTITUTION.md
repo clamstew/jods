@@ -10,7 +10,7 @@ Clay Stewart decides. People and agents can argue with anything here, and should
 
 An agent should be able to build a correct app with jods using less code, fewer tokens and fewer mistakes than with anything else. What makes that possible also helps people: plain objects, plain HTML, and few things to learn.
 
-**Writing code gets cheap. Checking it does not.** Every line in an app has to be read by someone later, a person or an agent. So a large app with jods should be a smaller code base, and each line should mean what it says.
+**Writing code gets cheap. Checking it does not.** Every line in an app has to be read by someone later. So a large app with jods should be a smaller code base: fewer tokens for an agent that reviews it, and fewer lines to scan for a person who wants to understand the business logic. Each line should mean what it says.
 
 ```js
 const cart = store({ items: [] });
