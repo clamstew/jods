@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SUBPATHS } from "../constants.js";
+import { JODS_VERSION, SUBPATHS } from "../constants.js";
 import { agentPage } from "../page.js";
 import { EXAMPLE_TOPICS, getJodsExample } from "../examples.js";
 
@@ -19,7 +19,7 @@ describe("get_jods_example", () => {
       'from "jods/html"',
       'persist(todos, "todos"',
       "without () or .value",
-      "todosHistory.back()",
+      JODS_VERSION.startsWith("4.5.") ? "todosHistory.back()" : "todosHistory.undo()",
       "todos.items.push(",
       "key=${",
       "no preventDefault()",
@@ -30,7 +30,9 @@ describe("get_jods_example", () => {
 
   it("makes the page for agents from the first answer", () => {
     const page = agentPage();
-    expect(page).toContain(getJodsExample().code);
+    expect(page).toContain(getJodsExample({}, "repo").code);
+    // The package it ships in has the new names, and types for `e`. No number to keep up to date.
+    expect(page).not.toMatch(/\.back\(|\.forward\(|canBack|canForward|e: any|jods@?\s?\d/);
     for (const subpath of SUBPATHS) expect(page).toContain(subpath);
     // Every session pays for it: about 1,000 tokens.
     expect(page.length).toBeLessThan(4400);

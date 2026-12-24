@@ -1,9 +1,10 @@
 import { JODS_VERSION } from "./constants.js";
+import { codeFor, textFor, type Target } from "./released.js";
 
 type Example = { subpath: string; code: string; notes: string[] };
 
 // Every example here is type-checked and run by __tests__/run-examples.test.ts.
-// Event handlers have `(e: any)`: in jods 4.5 a template does not give them a type.
+// They are written for the jods in this repo; released.ts turns them into the released one.
 // No optional parentheses: `() => todo.done = !todo.done`, `todo => ...`.
 const EXAMPLES = {
   app: {
@@ -37,7 +38,7 @@ class TodoApp extends JodsElement {
   render() {
     return html\`
       <form @submit=\${add}>
-        <label>New todo <input .value=\${form.text} @input=\${(e: any) => form.text = e.target.value} /></label>
+        <label>New todo <input .value=\${form.text} @input=\${e => form.text = e.target.value} /></label>
         <button>Add</button>
       </form>
       <ul>
@@ -52,8 +53,8 @@ class TodoApp extends JodsElement {
         )}
       </ul>
       <p>\${todos.left} left</p>
-      <button ?disabled=\${!todosHistory.canBack} @click=\${() => todosHistory.back()}>Undo</button>
-      <button ?disabled=\${!todosHistory.canForward} @click=\${() => todosHistory.forward()}>Redo</button>
+      <button ?disabled=\${!todosHistory.canUndo} @click=\${() => todosHistory.undo()}>Undo</button>
+      <button ?disabled=\${!todosHistory.canRedo} @click=\${() => todosHistory.redo()}>Redo</button>
     \`;
   }
 }
@@ -65,7 +66,7 @@ TodoApp.define("todo-app");
       'Change the store directly: todos.items.push(x), todo.done = true. No copies with map() or {...}. Removing with filter() is fine.',
       "computed: read todos.left, without () or .value.",
       "persist(store, key) loads at once and saves by itself, undone changes too. When validate returns false, the start values stay. Open tabs follow each other too, so do not add sync for that. What belongs to one tab goes in another store.",
-      "Undo is .back(), redo is .forward(). history() comes after persist(), or Undo removes what was loaded. One step per write (from another tab too), 50 at most, gone after a reload. Several writes as one: batch(todos, () => { ... }) from jods/batch.",
+      "Undo is .undo(), redo is .redo(). history() comes after persist(), or Undo removes what was loaded. One step per write (from another tab too), 50 at most, gone after a reload. Several writes as one: batch(todos, () => { ... }) from jods/batch.",
       "html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.",
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
       'Edit form: <form @submit=${e => todo.text = e.target.elements.text.value}> with <input name="text" .value=${todo.text}>. Give it its own component: each time it renders, the fields go back to what is saved. No copied draft.',
@@ -190,8 +191,8 @@ class SignUp extends JodsElement {
     return html\`
       <form @submit=\${() => form.sent = form.email}>
         <input type="email" required aria-label="Email"
-          .value=\${form.email} @input=\${(e: any) => form.email = e.target.value} />
-        <select aria-label="Plan" .value=\${form.plan} @change=\${(e: any) => form.plan = e.target.value}>
+          .value=\${form.email} @input=\${e => form.email = e.target.value} />
+        <select aria-label="Plan" .value=\${form.plan} @change=\${e => form.plan = e.target.value}>
           <option value="free">Free</option>
           <option value="pro">Pro</option>
         </select>
@@ -222,7 +223,7 @@ class TodoEdit extends JodsElement {
   static props = { todo: null as any };
   render({ todo }: typeof TodoEdit.props) {
     return html\`
-      <form @submit=\${(e: any) => todo.text = e.target.elements.text.value}>
+      <form @submit=\${e => todo.text = e.target.elements.text.value}>
         <input name="text" aria-label="Todo" .value=\${todo.text} />
         <button>Save</button>
       </form>
@@ -486,10 +487,10 @@ class NoteEditor extends JodsElement {
   render() {
     return html\`
       <textarea aria-label="Note" .value=\${note.text}
-        @input=\${(e: any) => note.text = e.target.value}
+        @input=\${e => note.text = e.target.value}
         @blur=\${() => noteHistory.flush()}></textarea>
-      <button ?disabled=\${!noteHistory.canBack} @click=\${() => noteHistory.back()}>Undo</button>
-      <button ?disabled=\${!noteHistory.canForward} @click=\${() => noteHistory.forward()}>Redo</button>
+      <button ?disabled=\${!noteHistory.canUndo} @click=\${() => noteHistory.undo()}>Undo</button>
+      <button ?disabled=\${!noteHistory.canRedo} @click=\${() => noteHistory.redo()}>Redo</button>
     \`;
   }
 }
@@ -687,7 +688,10 @@ const ALIASES: Record<string, ExampleTopic> = {
   "static-hydrate": "hydrate",
 };
 
-export function getJodsExample(input: { topic?: string; subpath?: string } = {}) {
+export function getJodsExample(
+  input: { topic?: string; subpath?: string } = {},
+  target: Target = "npm"
+) {
   const key = (input.topic || input.subpath || "app").trim();
   const topic = Object.hasOwn(ALIASES, key)
     ? ALIASES[key]
@@ -696,5 +700,11 @@ export function getJodsExample(input: { topic?: string; subpath?: string } = {})
     throw new Error(`Unknown topic "${key}". Use one of: ${EXAMPLE_TOPICS.join(", ")}.`);
   }
   const { subpath, code, notes }: Example = EXAMPLES[topic];
-  return { version: JODS_VERSION, topic, subpath, code, notes };
+  return {
+    version: JODS_VERSION,
+    topic,
+    subpath,
+    code: codeFor(target, code),
+    notes: notes.map((note) => textFor(target, note)),
+  };
 }

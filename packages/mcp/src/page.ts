@@ -3,12 +3,13 @@ import { getJodsExample } from "./examples.js";
 
 /**
  * One short page for agents without this server, made from its first answer.
- * scripts/write-page.mjs writes it to USAGE.md, which is in the jods package.
+ * scripts/write-page.mjs writes it to USAGE.md, which is in the jods package. It has no
+ * version number, and describes the jods in this repo: that is what it is released with.
  */
 export function agentPage(): string {
-  const { version, code, notes } = getJodsExample({ topic: "app" });
+  const { code, notes } = getJodsExample({ topic: "app" }, "repo");
   const other = SUBPATHS.filter((subpath) => !code.includes(`"${subpath}"`));
-  return `# jods ${version} for coding agents
+  return `# jods for coding agents
 
 A small app with a form, a list, saved state and undo. In JavaScript, leave out the types.
 

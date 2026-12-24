@@ -1,4 +1,4 @@
-# jods 4.5.0 for coding agents
+# jods for coding agents
 
 A small app with a form, a list, saved state and undo. In JavaScript, leave out the types.
 
@@ -32,7 +32,7 @@ class TodoApp extends JodsElement {
   render() {
     return html`
       <form @submit=${add}>
-        <label>New todo <input .value=${form.text} @input=${(e: any) => form.text = e.target.value} /></label>
+        <label>New todo <input .value=${form.text} @input=${e => form.text = e.target.value} /></label>
         <button>Add</button>
       </form>
       <ul>
@@ -47,8 +47,8 @@ class TodoApp extends JodsElement {
         )}
       </ul>
       <p>${todos.left} left</p>
-      <button ?disabled=${!todosHistory.canBack} @click=${() => todosHistory.back()}>Undo</button>
-      <button ?disabled=${!todosHistory.canForward} @click=${() => todosHistory.forward()}>Redo</button>
+      <button ?disabled=${!todosHistory.canUndo} @click=${() => todosHistory.undo()}>Undo</button>
+      <button ?disabled=${!todosHistory.canRedo} @click=${() => todosHistory.redo()}>Redo</button>
     `;
   }
 }
@@ -60,7 +60,7 @@ TodoApp.define("todo-app");
 - Change the store directly: todos.items.push(x), todo.done = true. No copies with map() or {...}. Removing with filter() is fine.
 - computed: read todos.left, without () or .value.
 - persist(store, key) loads at once and saves by itself, undone changes too. When validate returns false, the start values stay. Open tabs follow each other too, so do not add sync for that. What belongs to one tab goes in another store.
-- Undo is .back(), redo is .forward(). history() comes after persist(), or Undo removes what was loaded. One step per write (from another tab too), 50 at most, gone after a reload. Several writes as one: batch(todos, () => { ... }) from jods/batch.
+- Undo is .undo(), redo is .redo(). history() comes after persist(), or Undo removes what was loaded. One step per write (from another tab too), 50 at most, gone after a reload. Several writes as one: batch(todos, () => { ... }) from jods/batch.
 - html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.
 - @submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".
 - Edit form: <form @submit=${e => todo.text = e.target.elements.text.value}> with <input name="text" .value=${todo.text}>. Give it its own component: each time it renders, the fields go back to what is saved. No copied draft.

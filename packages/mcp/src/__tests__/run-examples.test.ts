@@ -7,13 +7,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { checkJodsUsage } from "../check.js";
 import { JODS_VERSION } from "../constants.js";
 import { EXAMPLE_TOPICS, getJodsExample } from "../examples.js";
+import type { Target } from "../released.js";
 import { planJodsSetup, type SetupAnswers } from "../setup.js";
 
 /**
- * Every piece of code this server hands out is type-checked and run, against the
- * released jods (`jods-latest`) and the one in this repo (`jods-repo`).
+ * Every piece of code this server hands out is type-checked and run with the released
+ * jods (`jods-latest`), and in its form for the next release with the one in this repo.
  */
-const PACKAGES = ["jods-latest", "jods-repo"] as const;
+const PACKAGES = [
+  { jods: "jods-latest", target: "npm" },
+  { jods: "jods-repo", target: "repo" },
+] as const;
 
 const looks: SetupAnswers[] = [
   { templateStyle: "html-first" },
@@ -24,12 +28,12 @@ const looks: SetupAnswers[] = [
 ];
 const extras: SetupAnswers[] = [{}, { persist: true }, { history: true }, { persist: true, history: true }];
 
-const snippets: { name: string; code: string }[] = [
-  ...EXAMPLE_TOPICS.map((topic) => ({ name: topic, code: getJodsExample({ topic }).code })),
+const snippetsFor = (target: Target): { name: string; code: string }[] => [
+  ...EXAMPLE_TOPICS.map((topic) => ({ name: topic, code: getJodsExample({ topic }, target).code })),
   ...looks.flatMap((look) =>
     extras.map((extra) => {
       const answers = { ...look, ...extra };
-      const plan = planJodsSetup({ answers });
+      const plan = planJodsSetup({ answers }, target);
       if (plan.mode !== "plan") throw new Error("expected a plan");
       return { name: `setup ${JSON.stringify(answers)}`, code: plan.code };
     })
@@ -102,11 +106,9 @@ it("tests with the version that the examples name", () => {
   expect(version, "after a release: change jods-latest in package.json too").toBe(JODS_VERSION);
 });
 
-it.each(snippets)("the checker finds nothing in $name", ({ code }) => {
-  expect(checkJodsUsage({ snippet: code }).findings).toEqual([]);
-});
+describe.each(PACKAGES)("with $jods", ({ jods, target }) => {
+  const snippets = snippetsFor(target);
 
-describe.each(PACKAGES)("with %s", (jods) => {
   const files = snippets.map(({ name, code }, i) => ({ name, ...toFile(code, `${jods}-${i}`, jods) }));
 
   async function load(name: string, run = 0) {
@@ -126,6 +128,10 @@ describe.each(PACKAGES)("with %s", (jods) => {
     document.body.replaceChildren(...elements);
     return { exports, elements };
   }
+
+  it.each(snippets)("the checker finds nothing in $name", ({ code }) => {
+    expect(checkJodsUsage({ snippet: code }).findings).toEqual([]);
+  });
 
   it("has no type errors", () => {
     for (const { file, text } of files) writeFileSync(file, text);

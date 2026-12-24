@@ -1,4 +1,5 @@
 import { RULES } from "./constants.js";
+import { codeFor, type Target } from "./released.js";
 import { productionSizes } from "./size.js";
 
 export type SetupAnswers = {
@@ -51,7 +52,7 @@ function component(helper: Helper, undo: boolean): string {
       ? `(
     <>
       ${button}
-      <button onClick={() => counterHistory.back()}>Undo</button>
+      <button onClick={() => counterHistory.undo()}>Undo</button>
     </>
   )`
       : button
@@ -68,7 +69,7 @@ function component(helper: Helper, undo: boolean): string {
       <button @click=\${() => counter.count++}>+</button>${
         undo
           ? `
-      <button ?disabled=\${!counterHistory.canBack} @click=\${() => counterHistory.back()}>Undo</button>`
+      <button ?disabled=\${!counterHistory.canUndo} @click=\${() => counterHistory.undo()}>Undo</button>`
           : ""
       }
     \`;
@@ -82,7 +83,7 @@ XCounter.define("x-counter");
       ? `h("button", { onclick: () => ${onclick} }, "${text}")`
       : `Object.assign(document.createElement("button"), { textContent: "${text}", onclick: () => ${onclick} })`;
   const rows = [make("-", "counter.count--"), "this.b", make("+", "counter.count++")];
-  if (undo) rows.push(make("Undo", "counterHistory.back()"));
+  if (undo) rows.push(make("Undo", "counterHistory.undo()"));
   return `class XCounter extends JodsElement {
   b = ${helper === "jods/h" ? `h("b")` : `document.createElement("b")`};
 
@@ -121,7 +122,7 @@ function starter(answers: SetupAnswers, helper: Helper): string {
   return `${lines.join("\n")}\n${component(helper, Boolean(answers.history))}`;
 }
 
-export function planJodsSetup(input: { answers?: SetupAnswers } = {}) {
+export function planJodsSetup(input: { answers?: SetupAnswers } = {}, target: Target = "npm") {
   const answers = input.answers ?? {};
   if (!Object.values(answers).some((value) => value !== undefined)) {
     return { mode: "questions" as const, questions: SETUP_QUESTIONS };
@@ -144,7 +145,7 @@ export function planJodsSetup(input: { answers?: SetupAnswers } = {}) {
   return {
     mode: "plan" as const,
     helper,
-    code: starter(answers, helper),
+    code: codeFor(target, starter(answers, helper)),
     examples: [
       answers.list && !isFramework && (ownRows ? "jods/list" : "list"),
       answers.history && "history",
