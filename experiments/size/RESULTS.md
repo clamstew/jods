@@ -45,3 +45,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [37](37-rollup-smallest-tree-shaking-preset.patch) | Rollup: smallest tree-shaking preset | +3 | larger | `07cdac248` |
 | [38](38-rollup-compact-output.patch) | Rollup: compact output | 0 | no gain | `07cdac248` |
 | [39](39-html-templates-read-by-two-regexes-first-form.patch) | html: templates read by two regexes, first form | -67 | wrong templates give another result, and `<h${n}>` throws | `07cdac248` |
+| [40](40-html-two-regexes-second-form.patch) | html: two regexes, second form | -64 | same | `07cdac248` |
