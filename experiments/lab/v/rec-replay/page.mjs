@@ -1,0 +1,5 @@
+// What a generated test file imports: a page in jsdom.
+import { createRequire } from "node:module"; import { play } from "./replay.js";
+const need = createRequire(process.env.JSDOM || "/home/user/jods/package.json");
+export const open = () => { const { JSDOM } = need("jsdom"), { window } = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true }); for (const k of ["window", "document", "HTMLElement", "customElements", "Node", "Element", "DocumentFragment", "MutationObserver", "Event", "Comment", "Text", "NodeFilter", "CSSStyleSheet", "ShadowRoot", "HTMLTemplateElement"]) if (window[k]) globalThis[k] = k === "window" ? window : window[k]; return window.document; };
+export const page = async (app, first) => { const doc = open(), { start } = await import(app), steps = []; let error; const add = async (s) => { steps.push(s); error = await play(doc, start, { first, steps }); }; return { click: (at) => add({ do: "click", at }), type: (at, value, type = "input") => add({ do: type, at, value }), change: (c) => add({ change: c }), done: () => error }; };
