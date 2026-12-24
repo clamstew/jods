@@ -443,7 +443,7 @@ const stopSync = sync(socket, store, {
 
 Una escritura tuya llega al otro lado si se cumple todo esto:
 
-- **Los dos lados empiezan con el mismo estado.** Solo se envían cambios. Un cambio dentro de un objeto que el otro lado no tiene se omite allí.
+- **Los dos lados empiezan con el mismo estado.** Solo se envían cambios. Un cambio dentro de un objeto que el otro lado no tiene se omite allí. Para llenar un lado que empieza vacío, envíale el estado completo como `changes` sin marcadores, o llama allí a `patch(store, state)`.
 - **Solo un lado escribe cada clave.** Si dos lados cambian la misma clave casi a la vez, pueden quedar con valores distintos. Esto incluye añadir a la misma lista: ningún elemento se convierte en un hueco, pero el orden puede diferir, y un elemento puede perderse o aparecer dos veces. Da a cada lado su propia clave o guarda los elementos por id en un objeto.
 - **Nadie elimina el objeto que la contiene.** Si un lado elimina un objeto mientras otro cambia algo dentro, gana la eliminación. El cambio no recupera una parte del objeto.
 - **Los mensajes llegan en orden.** WebSocket, `BroadcastChannel` y `MessagePort` lo cumplen. Las llamadas separadas a `fetch` no.

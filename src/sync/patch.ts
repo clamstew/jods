@@ -3,6 +3,7 @@ import {
   hasComputed,
   isComputedKey,
   isObj,
+  isObject,
   isPlain,
   markerOf,
   patchTouchesComputed,
@@ -28,10 +29,6 @@ export function isUnsafeKey(key: string): boolean {
   return key === "__proto__" || key === "constructor" || key === "prototype";
 }
 
-export function isObject(value: unknown): value is Record<string, any> {
-  return isObj(value) && !Array.isArray(value);
-}
-
 function isIndexKey(key: string): boolean {
   return /^(0|[1-9]\d*)$/.test(key);
 }
@@ -44,19 +41,44 @@ function hasMarker(change: unknown): boolean {
   );
 }
 
+let errors: unknown[]; // where write() puts them, set by collect()
+
+/** Runs `fn` and returns the errors of every write() in it. */
+export function collect(fn: () => void): unknown[] {
+  const outer = errors; // a subscriber can call patch() too
+  const own: unknown[] = (errors = []);
+  try {
+    fn();
+  } finally {
+    errors = outer;
+  }
+  return own;
+}
+
+/** One step. A subscriber may throw, and what comes after still has to run. */
+export function write(fn: () => void): void {
+  try {
+    fn();
+  } catch (err) {
+    errors.push(err);
+  }
+}
+
 function shrinkArray(target: any[], removed: number[]): void {
   let len = target.length;
   while (len > 0 && !((len - 1) in target)) len--;
-  if (len !== target.length) target.length = len;
+  if (len !== target.length) write(() => (target.length = len));
   // diff() removes items at the end only. When this list got longer meanwhile,
   // close the gap. A slot that was emptied on purpose stays.
-  for (const i of removed.reverse()) if (i < len && !(i in target)) target.splice(i, 1);
+  for (const i of removed.reverse())
+    if (i < len && !(i in target)) write(() => target.splice(i, 1));
 }
 
 function mergeArray(incoming: any[], live: any[], memo: Memo): void {
   for (let i = 0; i < incoming.length; i++)
     writeMerged(live, String(i), incoming[i], memo);
-  if (live.length > incoming.length) live.length = incoming.length;
+  if (live.length > incoming.length)
+    write(() => (live.length = incoming.length));
 }
 
 function mergeObject(
@@ -69,7 +91,7 @@ function mergeObject(
       writeMerged(live, key, incoming[key], memo);
   for (const key of Object.keys(live))
     if (!isComputedKey(live, key) && !Object.hasOwn(incoming, key))
-      delete live[key];
+      write(() => delete live[key]);
 }
 
 /** Sets `live[key]`. With `memo`, computed keys inside the old value stay. */
@@ -85,7 +107,7 @@ function writeMerged(live: any, key: string, next: any, memo: Memo | null): void
   ) {
     if (list) mergeArray(next, current as any[], memo);
     else mergeObject(current, next, memo);
-  } else live[key] = next;
+  } else write(() => (live[key] = next));
 }
 
 function applyPatch(
@@ -96,58 +118,56 @@ function applyPatch(
 ): any {
   const list = Array.isArray(target);
   let removed: number[] | undefined; // indexes to close up, for a list
-  let failed: [unknown] | undefined; // the first error, such as a subscriber's
 
   for (let key of Object.keys(changes)) {
-    try {
-      if (isUnsafeKey(key)) continue;
-      const value = changes[key];
+    if (isUnsafeKey(key)) continue;
+    const value = changes[key];
+    if (list) {
+      // diff() names items only. Setting `length` could empty or blow up a list
+      if (!isIndexKey(key)) continue;
+      // This list got shorter meanwhile: add at the end, not past it
+      if (+key > target.length) key = String(target.length);
+    }
+    if (memo && isComputedKey(target, key)) continue;
+
+    const marker = markerOf(value);
+    // Circular placeholders from diff() leave the current value in place
+    if (marker === "__circular") continue;
+
+    // Deletions: null, { __removed }, and `{ __old, __new: undefined }`, which
+    // JSON turns into `{ __old }`
+    if (
+      marker === "__removed" ||
+      (marker === "__old" && Object.keys(value).length === 1) ||
+      (value === null && key in target)
+    ) {
       if (list) {
-        // diff() names items only. Setting `length` could empty or blow up a list
-        if (!isIndexKey(key)) continue;
-        // This list got shorter meanwhile: add at the end, not past it
-        if (+key > target.length) key = String(target.length);
+        removed ??= [];
+        if (marker === "__removed") removed.push(+key);
       }
-      if (memo && isComputedKey(target, key)) continue;
-
-      const marker = markerOf(value);
-      // Circular placeholders from diff() leave the current value in place
-      if (marker === "__circular") continue;
-
-      // Deletions: null, { __removed }, and `{ __old, __new: undefined }`, which
-      // JSON turns into `{ __old }`
-      if (
-        marker === "__removed" ||
-        (marker === "__old" && Object.keys(value).length === 1) ||
-        (value === null && key in target)
-      ) {
-        if (list) {
-          removed ??= [];
-          if (marker === "__removed") removed.push(+key);
-        }
-        if (key in target) delete target[key];
-      } else if (marker === "__added" || marker === "__new") {
-        // The new value, including null/false/0/""
-        writeMerged(target, key, value[marker], memo);
-      } else if (isObject(value)) {
-        const current = target[key];
-        if (isObj(current)) applyPatch(current, value, memo);
-        // A change inside something that is not here (it was deleted meanwhile)
-        // is dropped: it would bring back only the part that changed. A plain
-        // value is whole, so it is set.
-        else if (whole || !hasMarker(value))
-          target[key] = isPlain(value) ? applyPatch({}, value, memo, true) : value;
-      } else if (value !== undefined) {
-        writeMerged(target, key, value, memo);
-      }
-    } catch (err) {
-      failed ??= [err];
+      if (key in target) write(() => delete target[key]);
+    } else if (marker === "__added" || marker === "__new") {
+      // The new value, including null/false/0/""
+      writeMerged(target, key, value[marker], memo);
+    } else if (isObject(value)) {
+      const current = target[key];
+      if (isObj(current)) applyPatch(current, value, memo);
+      // A change inside something that is not here (it was deleted meanwhile)
+      // is dropped: it would bring back only the part that changed. A plain
+      // value is whole, so it is set.
+      else if (whole || !hasMarker(value))
+        writeMerged(
+          target,
+          key,
+          isPlain(value) ? applyPatch({}, value, memo, true) : value,
+          memo,
+        );
+    } else if (value !== undefined) {
+      writeMerged(target, key, value, memo);
     }
   }
 
   if (removed) shrinkArray(target, removed);
-  // As in the store: every change is applied, then the first error is thrown
-  if (failed) throw failed[0];
 
   return target;
 }
@@ -164,5 +184,8 @@ export function patch<T extends StoreState>(target: T, changes: Changes<T>): T {
   if (!isObj(changes)) return target;
 
   const memo = patchTouchesComputed(target, changes) ? new WeakMap() : null; // memo: computed flags, or null on the plain fast path
-  return applyPatch(target, changes, memo);
+  const failed = collect(() => applyPatch(target, changes, memo));
+  // As in the store: every change is applied, then the first error is thrown
+  if (failed.length) throw failed[0];
+  return target;
 }

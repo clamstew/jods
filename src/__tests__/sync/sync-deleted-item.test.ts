@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
+import { computed } from "../../computed";
 import { json } from "../../json";
+import { onUpdate } from "../../life-cycle/on-update";
 import { patch, sync } from "../../sync";
 import type { SyncOptions } from "../../sync";
 
@@ -176,6 +178,43 @@ describe("what a remote can send (#318)", () => {
     expect(out.sent).toHaveLength(2);
   });
 
+  it.each(["filter", "send"])("a relay whose second %s throws still tells the third", (what) => {
+    const hub: any = store({ x: 0, y: 0 });
+    const errors: string[] = [];
+    const socket = (send: (m: string) => void) => ({ onmessage: null as any, send });
+    const first = socket(() => {});
+    const second = socket(() => {
+      if (what === "send") throw new Error("second");
+    });
+    const sent: any[] = [];
+    const third = socket((m) => sent.push(JSON.parse(m).changes));
+    const o = { throttleMs: 0, onError: (e: Error) => void errors.push(e.message) };
+    const fail = () => {
+      throw new Error("second");
+    };
+    sync(first, hub, o);
+    sync(second, hub, { ...o, ...(what === "filter" ? { filter: fail } : { onError: fail }) });
+    sync(third, hub, o);
+    let broken = true;
+    onUpdate(hub, () => {
+      if (broken && hub.x) throw new Error("subscriber");
+    });
+    const changes = { x: { __new: 1 }, y: { __new: 1 } };
+    first.onmessage({ data: JSON.stringify({ clientId: "remote", changes }) });
+    expect(sent).toEqual([{ x: { __old: 0, __new: 1 }, y: { __old: 0, __new: 1 } }]);
+    expect(errors).toEqual(["subscriber", "second"]);
+    broken = false;
+  });
+
+  it("an onError that throws is called once for each error", () => {
+    const onError = vi.fn(() => {
+      throw new Error("mine");
+    });
+    const { receive } = receiver({ x: 0 }, { onError, sanitize: () => { throw new Error("bad"); } });
+    expect(() => receive({ x: 1 })).toThrow("mine");
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
   it("receiveOnly never copies the baseline", () => {
     const { s, receive } = receiver({ big: { a: 1 }, x: 0 }, { receiveOnly: true });
     const before = json(s).big;
@@ -186,6 +225,64 @@ describe("what a remote can send (#318)", () => {
     keys.mockRestore();
     expect(copied).toBe(false);
     expect(json(s).x).toBe(2);
+  });
+});
+
+describe("a subscriber that throws does not stop a patch", () => {
+  const run = (init: any, changes: any) => {
+    const s: any = store(init);
+    let on = false;
+    onUpdate(s, () => {
+      if (on) throw new Error("first");
+    });
+    on = true;
+    expect(() => patch(s, changes)).toThrow("first");
+    return s;
+  };
+
+  it("closes every gap in a list", () => {
+    const l = { 1: { __removed: 1 }, 2: { __removed: 4 } };
+    const s = run({ l: ["a", "b", "c", "d", "e"] }, { l });
+    expect(s.l.length).toBe(3);
+    expect(json(s)).toEqual({ l: ["a", "d", "e"] });
+  });
+
+  it("sets and removes every key next to a computed one", () => {
+    const item = () => ({ q: 1, n: 0, gone: 1, sum: computed(() => 7) });
+    const next = { q: 5, n: 5, z: 5 };
+    const s = run({ u: item(), l: [item(), 2, 3] }, { u: { __new: next }, l: { __new: [next, 4] } });
+    expect(json(s)).toEqual({ u: { ...next, sum: 7 }, l: [{ ...next, sum: 7 }, 4] });
+  });
+
+  it("a subscriber can patch too, and keeps its own errors", () => {
+    const s: any = store({ x: 0, y: 0 });
+    const inner: any = store({ z: 0 });
+    onUpdate(inner, () => {
+      if (inner.z) throw new Error("inner");
+    });
+    const seen: string[] = [];
+    onUpdate(s, () => {
+      if (!s.x || seen.length) return;
+      try {
+        patch(inner, { z: 1 });
+      } catch (e) {
+        seen.push((e as Error).message);
+      }
+    });
+    patch(s, { x: 1, y: 1 });
+    expect([seen, json(s)]).toEqual([["inner"], { x: 1, y: 1 }]);
+  });
+
+  it("circular data on both sides fails at once", () => {
+    const mk = () => {
+      const o: any = { n: 1 };
+      o.a = o;
+      o.b = o;
+      return o;
+    };
+    const target = { c: computed(() => 1), x: mk() };
+    expect(() => patch(target as any, { c: 1, x: mk() })).toThrow(RangeError);
+    expect(() => patch({ x: mk() } as any, { x: mk() })).toThrow(RangeError);
   });
 });
 

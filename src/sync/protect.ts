@@ -1,5 +1,5 @@
 import type { StoreState } from "../core/store";
-import { isObj, MARKERS, markerOf } from "./computed";
+import { isObj, isObject, MARKERS, markerOf } from "./computed";
 import { isUnsafeKey, type Changes } from "./patch";
 import type { SyncOptions } from "./types";
 
@@ -105,7 +105,7 @@ function remove(r: Rules, local: any, del: any): any {
 function filterChange(change: any, r: Rules, local: any, incoming: boolean): any {
   if (isFree(r)) return change;
   const marked = markerOf(change);
-  if (isObj(change) && !Array.isArray(change) && !marked)
+  if (isObject(change) && !marked)
     return incoming && !isObj(local) && guards(local, r)
       ? undefined
       : filterKeys(change, r, local, incoming);

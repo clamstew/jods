@@ -444,7 +444,7 @@ const stopSync = sync(socket, store, {
 
 A write you make reaches the other side when all of these hold:
 
-- **Both sides start with the same state.** Only changes are sent. A change inside an object that the other side does not have is skipped there.
+- **Both sides start with the same state.** Only changes are sent. A change inside an object that the other side does not have is skipped there. To fill a side that starts empty, send it the full state as plain `changes`, or call `patch(store, state)` there.
 - **One side writes each key.** If two sides change the same key at about the same time, they can end up with different values. This includes adding to the same list: no item becomes a hole, but the order can differ, and an item can be lost or appear twice. Give each side its own key, or key items by id in an object.
 - **Nobody deletes the object it is in.** When one side deletes an object while another changes something in it, the delete wins. The change does not bring back a part of the object.
 - **Messages arrive in order.** WebSocket, `BroadcastChannel` and `MessagePort` do this. Separate `fetch` calls do not.

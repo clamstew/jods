@@ -1,9 +1,9 @@
 import { Store, StoreState } from "../core/store";
 import { json } from "../json";
 import { diffSnapshots } from "../diff/walk";
-import { isObject, patch, Changes } from "./patch";
+import { collect, patch, write, Changes } from "./patch";
 import { createPathFilter } from "./protect";
-import { copy, syncSnapshot } from "./computed";
+import { copy, isObject, syncSnapshot } from "./computed";
 import { debug } from "../utils/debug";
 import { onUpdate } from "../life-cycle/on-update";
 import {
@@ -126,8 +126,6 @@ export function sync<T extends StoreState>(
 
     clearTimeout(reconnectTimeout);
     reconnectTimeout = setTimeout(() => {
-      if (!isActive) return;
-
       // For WebSocket-like objects, try reconnecting
       if (typeof (socket as any).reconnect === "function") {
         try {
@@ -150,7 +148,7 @@ export function sync<T extends StoreState>(
   const handleMessage = (event: any) => {
     if (!isActive) return;
 
-    try {
+    const receive = () => {
       const rawData = event.data;
       if (!rawData) {
         debug.warn("sync", "Received empty message, ignoring");
@@ -195,7 +193,7 @@ export function sync<T extends StoreState>(
       const changes = data.changes as Changes<T>;
 
       // Every step below fails closed: a throw rejects the whole message and
-      // is reported through onError by the outer catch.
+      // is reported through onError at the end.
       // Paths name local keys, so they are checked after mapFromPatch.
       const local = syncSnapshot(store as T);
       let finalChanges = applySecurityFiltering(
@@ -214,18 +212,13 @@ export function sync<T extends StoreState>(
       // Returning null blocks the patch, a message replaces it, and nothing
       // keeps it as received.
       if (options.onPatchReceive) {
-        const message = {
-          clientId: data.clientId,
-          changes: finalChanges,
-          prefix: data.prefix,
-          timestamp: data.timestamp,
-        };
-        const result = options.onPatchReceive(message);
+        data.changes = finalChanges;
+        const result = options.onPatchReceive(data);
         if (result === null) {
           debug.log("sync", "onPatchReceive rejected the patch");
           return;
         }
-        finalChanges = (result as any)?.changes ?? message.changes;
+        finalChanges = (result as any)?.changes ?? data.changes;
       }
 
       // Callbacks may have added blocked paths back
@@ -251,19 +244,16 @@ export function sync<T extends StoreState>(
       // Suppress echo sends while the remote patch mutates the store.
       applying = true;
       const outer = waiting;
-      const sends = (waiting = new Set());
-      try {
-        patch(store, finalChanges);
-      } finally {
-        applying = false;
-        waiting = outer;
-        // Also when a subscriber throws: the changes are in the store by then
-        lastSnapshot = base || syncSnapshot(store as T);
-        sends.forEach((send) => send());
-      }
-    } catch (err) {
-      reportError(err);
-    }
+      const sends = (waiting = new Set<() => void>());
+      write(() => patch(store, finalChanges!));
+      applying = false;
+      waiting = outer;
+      // Also when a subscriber throws: the changes are in the store by then
+      write(() => (lastSnapshot = base || syncSnapshot(store as T)));
+      // One connection that throws must not keep the change from the others
+      sends.forEach(write);
+    };
+    collect(() => write(receive)).forEach(reportError);
   };
 
   // Apply allowKeys / allowPaths / sensitiveKeys, then the custom filter.
@@ -297,50 +287,6 @@ export function sync<T extends StoreState>(
       throw new Error(
         result?.message || "Incoming changes failed validateSchema",
       );
-  };
-
-  // Build and send one message. False when it should be tried again later.
-  const sendChanges = (changes: Changes<T>): boolean => {
-    const message: SyncMessage<T> = {
-      clientId,
-      changes,
-      prefix,
-      timestamp: Date.now(),
-    };
-
-    if (options.onDiffSend) {
-      try {
-        options.onDiffSend(message);
-      } catch (e) {
-        debug.error("sync", `Error in onDiffSend callback: ${e}`);
-      }
-    }
-
-    let sending = false;
-    try {
-      // JSON leaves out undefined, and a marker without its value says nothing
-      const payload = JSON.stringify(message, (key, value) =>
-        key === "__added" || key === "__removed" ? (value ?? null) : value,
-      );
-      const size = payload.length * 2; // Rough estimate, chars can be 1-4 bytes
-      if (size > maxMessageSize)
-        throw new Error(
-          `Message size (${size} bytes) exceeds maximum allowed size (${maxMessageSize} bytes)`,
-        );
-      sending = true;
-      socket.send(payload);
-      reconnectAttempts = 0;
-      debug.log("sync", `Sent changes: ${payload.substring(0, 100)}`);
-    } catch (err) {
-      if (/closed/i.test(String(err))) {
-        setConnectionStatus(SyncConnectionStatus.DISCONNECTED);
-        attemptReconnect();
-      }
-      reportError(err);
-      // A message that is too large would only grow
-      return !sending;
-    }
-    return true;
   };
 
   // Throttled send of patch
@@ -408,7 +354,43 @@ export function sync<T extends StoreState>(
     // baseline on, so set it first
     const before = lastSnapshot;
     lastSnapshot = next;
-    if (!sendChanges(changes)) lastSnapshot = before;
+
+    const message: SyncMessage<T> = {
+      clientId,
+      changes,
+      prefix,
+      timestamp: Date.now(),
+    };
+
+    if (options.onDiffSend) {
+      try {
+        options.onDiffSend(message);
+      } catch (e) {
+        debug.error("sync", `Error in onDiffSend callback: ${e}`);
+      }
+    }
+
+    let sending = false;
+    try {
+      // JSON leaves out undefined, and a marker without its value says nothing
+      const payload = JSON.stringify(message, (key, value) =>
+        key === "__added" || key === "__removed" ? (value ?? null) : value,
+      );
+      const size = payload.length * 2; // Rough estimate, chars can be 1-4 bytes
+      if (size > maxMessageSize)
+        throw new Error(
+          `Message size (${size} bytes) exceeds maximum allowed size (${maxMessageSize} bytes)`,
+        );
+      sending = true;
+      socket.send(payload);
+      reconnectAttempts = 0;
+      debug.log("sync", `Sent changes: ${payload.substring(0, 100)}`);
+    } catch (err) {
+      // Try again later. A message that is too large would only grow
+      if (sending) lastSnapshot = before;
+      if (/closed/i.test(String(err))) handlers.close();
+      reportError(err);
+    }
   };
 
   // Throttle function to limit the rate of updates
