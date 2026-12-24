@@ -373,9 +373,10 @@ export function deliver<T extends StoreState>(
   previous: T,
   concerns: (deps: Set<string>) => boolean,
   held?: Set<() => void>, // held: other readers, from holdReaders()
+  wave: unknown = true, // wave: falsy when there are no subscribers
 ): void {
   // Without subscribers, a computed of another store can still need its flush.
-  const close = context.active.size && openWave(context, current, previous);
+  const close = wave ? openWave(context, current, previous) : undefined;
   let firstError: unknown;
   try {
     firstError = callReaders(held);
@@ -438,9 +439,10 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
   // the stored base private from subscribers (#88).
   context.pb.value = current;
   if (unseen) context.po = current;
-  else if (context.active.size) current = { ...current };
+  const wave = context.active.size;
+  if (wave && !unseen) current = { ...current };
 
-  deliver(context, current, previous, (deps) => deps.has(changedKey), held);
+  deliver(context, current, previous, (deps) => deps.has(changedKey), held, wave);
 };
 
 /**
