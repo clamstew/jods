@@ -62,10 +62,10 @@ class PackingList extends JodsElement {
         <button data-testid="add">Add</button>
       </form>
       <p data-testid="left">${left()} left</p>
-      <button data-testid="undo" ?disabled=${!listHistory.canBack} @click=${() => listHistory.back()}>
+      <button data-testid="undo" ?disabled=${!listHistory.canUndo} @click=${() => listHistory.undo()}>
         Undo
       </button>
-      <button data-testid="redo" ?disabled=${!listHistory.canForward} @click=${() => listHistory.forward()}>
+      <button data-testid="redo" ?disabled=${!listHistory.canRedo} @click=${() => listHistory.redo()}>
         Redo
       </button>
       <ul>

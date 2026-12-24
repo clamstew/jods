@@ -107,14 +107,14 @@ node bench/agents/prove.mjs                  # all of it, about ten minutes
 node bench/agents/prove.mjs preact/packing   # one, with its mistakes
 ```
 
-**The guides** have the same parts in the same order, and 915 to 949 words. All four show how to load and save with damaged data and a full storage, how to follow other tabs, and how to ignore a late answer. Differences that remain:
+**The guides** have the same parts in the same order, and 916 to 949 words. All four show how to load and save with damaged data and a full storage, how to follow other tabs, and how to ignore a late answer. Differences that remain:
 
 - jods has saving, other tabs and undo built in, so its guide has less to explain there. This helps jods in "packing", less in "timers", and not at all in "orders"
 - lit-html gets one hint more: a row that is moved can lose the focus. The other three keep it
 - jods is young. Models know React and Preact by heart, and have hardly seen jods. That is how it is for users too
 - The packages in `node_modules` have their own README and types, and builders may read them
 
-**The versions** are jods 4.5.0, Preact 11.3.0 with signals 2.12.0, React 19.3.1 and lit-html 3.3.3, all with the same Vite and TypeScript. The scripts pin these, but not what Vite itself needs.
+**The versions** are jods 4.6.0, Preact 11.3.0 with signals 2.12.0, React 19.3.1 and lit-html 3.3.3, all with the same Vite and TypeScript. The scripts pin these, but not what Vite itself needs.
 
 **What the review changed before the first run.** The tests for a full and for a damaged storage asked for something that no task said, and that `persist()` does by itself. They were 3 of 18 tests in two of the three tasks, about 10 points in the average, as much as the pass line. Now the tasks say it, all guides show it, and damage is one test instead of two. "Sends an order only once" clicked twice without letting the page draw in between, which no user can do and which only failed apps that draw later, such as React.
 
