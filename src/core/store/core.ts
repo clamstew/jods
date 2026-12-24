@@ -6,7 +6,7 @@ import { getState_impl, initializeStateAndSignals } from "./state";
 import { openWave, type SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
 import { checkStoreStateSerializable } from "./serializable";
-import { STORE_CTX } from "./store-meta";
+import { STORE_CTX, STORE_OWN } from "./store-meta";
 
 // Store type definitions
 
@@ -51,6 +51,7 @@ export function createStore<T extends StoreState>(
   const target = { ...initialState };
   // Hidden context brand for tree-shakeable json() (symbol get passthrough)
   Object.defineProperty(target, STORE_CTX, { value: sc });
+  Object.defineProperty(target, STORE_OWN, { value: sc });
 
   return (sc.proxy = new Proxy(target, createProxyHandler(sc)) as T & Store<T>);
 }

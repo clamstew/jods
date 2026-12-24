@@ -9,6 +9,9 @@ export function diffSnapshots(a: any, b: any): DiffResult | undefined {
   return eq(a, b) ? undefined : walk(a, b);
 }
 
+export const isObj = (value: any): value is Record<string, any> =>
+  value !== null && typeof value === "object";
+
 /**
  * Deep equality with ancestor-pair cycle detection.
  * Shared (non-cyclic) references are compared on each visit.
@@ -20,14 +23,7 @@ function eq(
   s?: WeakSet<object> // s: ancestor objects from b
 ): boolean {
   if (a === b) return true;
-  if (
-    a === null ||
-    b === null ||
-    typeof a !== "object" ||
-    typeof b !== "object"
-  ) {
-    return false;
-  }
+  if (!isObj(a) || !isObj(b)) return false;
 
   p ??= new WeakMap();
   s ??= new WeakSet();
@@ -37,27 +33,15 @@ function eq(
   p.set(a, b);
   s.add(b);
 
-  let same = true;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
-      same = false;
-    } else {
-      for (let i = 0; same && i < a.length; i++) same = eq(a[i], b[i], p, s);
-    }
-  } else {
-    const keysA = Object.keys(a);
-    if (keysA.length !== Object.keys(b).length) same = false;
-    else {
-      for (const key of keysA) {
-        if (
-          !Object.prototype.hasOwnProperty.call(b, key) ||
-          !eq(a[key], b[key], p, s)
-        ) {
-          same = false;
-          break;
-        }
-      }
-    }
+  let same = Array.isArray(a) === Array.isArray(b);
+  if (same && Array.isArray(a)) {
+    same = a.length === b.length;
+    for (let i = 0; same && i < a.length; i++) same = eq(a[i], b[i], p, s);
+  } else if (same) {
+    const keys = Object.keys(a);
+    same =
+      keys.length === Object.keys(b).length &&
+      keys.every((key) => Object.hasOwn(b, key) && eq(a[key], b[key], p, s));
   }
 
   p.delete(a);
@@ -76,81 +60,31 @@ function walk(
   s?: WeakSet<object> // s: ancestor objects from b
 ): DiffResult {
   if (a === b) return {};
-  if (b === undefined) return { __old: a, __new: undefined };
-  if (a === undefined) return { __old: undefined, __new: b };
-  if (typeof a !== typeof b) return { __old: a, __new: b };
+  if (!isObj(a) || !isObj(b)) return { __old: a, __new: b };
 
-  if (
-    typeof a === "object" &&
-    a !== null &&
-    typeof b === "object" &&
-    b !== null
-  ) {
-    p ??= new WeakMap();
-    s ??= new WeakSet();
-    // Cycle or mismatched re-entry: stop rather than recurse forever.
-    if (p.has(a) || s.has(b)) return { __circular: true };
+  p ??= new WeakMap();
+  s ??= new WeakSet();
+  // Cycle or mismatched re-entry: stop rather than recurse forever.
+  if (p.has(a) || s.has(b)) return { __circular: true };
+  p.set(a, b);
+  s.add(b);
 
-    p.set(a, b);
-    s.add(b);
-    const result =
-      Array.isArray(a) && Array.isArray(b) ? arr(a, b, p, s) : obj(a, b, p, s);
-    p.delete(a);
-    s.delete(b);
-    return result;
-  }
-
-  return { __old: a, __new: b };
-}
-
-function arr(
-  a: any[],
-  b: any[],
-  p: WeakMap<object, any>, // p: ancestor pairs (a -> b)
-  s: WeakSet<object> // s: ancestor objects from b
-): DiffResult {
   const diff: DiffResult = {};
-  const maxLength = Math.max(a.length, b.length);
-  let hasDiff = false;
-
-  for (let i = 0; i < maxLength; i++) {
-    if (i >= a.length) {
-      diff[i] = { __added: b[i] };
-      hasDiff = true;
-    } else if (i >= b.length) {
-      diff[i] = { __removed: a[i] };
-      hasDiff = true;
-    } else if (!eq(a[i], b[i])) {
-      const elementDiff = walk(a[i], b[i], p, s);
-      if (Object.keys(elementDiff).length > 0) {
-        diff[i] = elementDiff;
-        hasDiff = true;
-      }
+  const at = (key: any, inA: boolean, inB: boolean) => {
+    if (!inA) diff[key] = { __added: b[key] };
+    else if (!inB) diff[key] = { __removed: a[key] };
+    else if (!eq(a[key], b[key])) {
+      const inner = walk(a[key], b[key], p, s);
+      if (Object.keys(inner).length) diff[key] = inner;
     }
-  }
-  return hasDiff ? diff : {};
-}
+  };
+  if (Array.isArray(a) && Array.isArray(b))
+    for (let i = 0; i < a.length || i < b.length; i++) at(i, i < a.length, i < b.length);
+  else
+    for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
+      at(key, key in a, key in b);
 
-function obj(
-  a: Record<string, any>,
-  b: Record<string, any>,
-  p: WeakMap<object, any>, // p: ancestor pairs (a -> b)
-  s: WeakSet<object> // s: ancestor objects from b
-): DiffResult {
-  const diff: DiffResult = {};
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-
-  for (const key of keys) {
-    if (!(key in a)) {
-      diff[key] = { __added: b[key] };
-    } else if (!(key in b)) {
-      diff[key] = { __removed: a[key] };
-    } else if (!eq(a[key], b[key])) {
-      const propertyDiff = walk(a[key], b[key], p, s);
-      if (Object.keys(propertyDiff).length > 0) {
-        diff[key] = propertyDiff;
-      }
-    }
-  }
+  p.delete(a);
+  s.delete(b);
   return diff;
 }

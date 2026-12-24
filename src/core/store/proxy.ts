@@ -7,7 +7,7 @@ import {
   holdReaders,
 } from "./signal";
 import type { SubscriptionContext } from "./subscription";
-import { STORE_NESTED } from "./store-meta";
+import { STORE_CTX, STORE_NESTED, STORE_OWN } from "./store-meta";
 import {
   getRawValue,
   isPlainObject,
@@ -103,6 +103,8 @@ export function createProxyHandler<T extends StoreState>(
     key?: string,
     up?: PathStep
   ): any {
+    // The raw object is the key, also for a proxy of another store: with stores
+    // that hold each other, a new proxy per level would never end.
     const rawValue = getRawValue(value);
 
     if (typeof rawValue !== "object" || !rawValue) return rawValue;
@@ -135,7 +137,7 @@ export function createProxyHandler<T extends StoreState>(
       let signal = (nestedSignals ||= new Map()).get(prop);
       if (!signal)
         nestedSignals.set(prop, (signal = createSignal(value, sc)));
-      return observe(signal, sub);
+      observe(signal, sub);
     };
 
     // Array methods ask `index in array` once per item, so remember the last
@@ -149,13 +151,20 @@ export function createProxyHandler<T extends StoreState>(
       if (sub.__m) seen = sub; // __m: markDirty brand
     };
 
+    // Dev-only: `value` is another store, or a part of one. That store checks
+    // what is written, so one mistake gives one warning.
+    const otherStore = () => value !== rawValue || value[STORE_CTX];
+
     const handler: ProxyHandler<any> = {
       get(target, prop, _receiver) {
         // target is rawValue
         if (prop === "__raw" || prop === "__isProxy") // __raw: raw nested value; __isProxy: nested proxy marker
-          return prop === "__raw" ? target : true;
+          return prop === "__raw" ? getRawValue(target) : true;
+        // For json(). `target` may belong to another store: then so does this.
+        if (prop === STORE_OWN) return target[STORE_OWN] || sc;
 
         const own = target[prop as any];
+        if (prop === STORE_CTX) return own; // `target` is a store, and json() asks for it
         if (
           typeof own === "function" &&
           Array.isArray(target) &&
@@ -165,7 +174,7 @@ export function createProxyHandler<T extends StoreState>(
             // Args to array mutators should also be raw if they are objects/proxies
             const rawArgs = args.map(getRawValue);
             // Dev-only: warn about non-serializable values pushed/spliced into arrays
-            if (process.env.NODE_ENV !== "production") {
+            if (process.env.NODE_ENV !== "production" && !otherStore()) {
               const parentPath = pathOf(node.p) || "state";
               for (let i = 0; i < rawArgs.length; i++) {
                 // Methods like splice pass index/deleteCount before items
@@ -179,7 +188,8 @@ export function createProxyHandler<T extends StoreState>(
                 }
                 checkStoreStateSerializable(
                   rawArgs[i],
-                  parentPath + "[]"
+                  parentPath + "[]",
+                  sc
                 );
               }
             }
@@ -201,15 +211,19 @@ export function createProxyHandler<T extends StoreState>(
         }
 
         const sub = outsider();
-        const value = sub ? watch(prop, getRawValue(own), sub) : getRawValue(own);
+        // `target` may be another store, or a part of one: then `own` was read
+        // through that store, which tracks it, and stays its proxy, so writes reach
+        // both. The signal only wakes the reader: its value would be old when the
+        // other store was written by its own name.
+        if (sub) watch(prop, own, sub);
 
-        if (typeof value !== "object" || !value)
-          return isComputed(value) ? (value as any).call(sc.proxy) : value;
+        if (typeof own !== "object" || !own)
+          return isComputed(own) ? (own as any).call(sc.proxy) : own;
         const key = String(prop);
         return (
-          seenProxy(value, key, node.p) ||
+          seenProxy(own, key, node.p) ||
           makeReactiveImpl(
-            value,
+            own,
             () => {
               const signal = nestedSignals?.get(prop);
               if (signal) signal[1](target[prop as any], 1);
@@ -235,10 +249,11 @@ export function createProxyHandler<T extends StoreState>(
         }
         const rawNewValue = getRawValue(newValue);
 
-        if (process.env.NODE_ENV !== "production") {
+        if (process.env.NODE_ENV !== "production" && !otherStore()) {
           checkStoreStateSerializable(
             rawNewValue,
-            pathOf(stepTo(key, node.p))
+            pathOf(stepTo(key, node.p)),
+            sc
           );
         }
 
@@ -312,7 +327,7 @@ export function createProxyHandler<T extends StoreState>(
     };
 
     nodes.set(rawValue, node);
-    return (node.x = new Proxy(rawValue, handler));
+    return (node.x = new Proxy(value, handler));
   }
 
   sc.seenProxy = seenProxy;

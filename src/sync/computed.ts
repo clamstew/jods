@@ -1,6 +1,7 @@
 import { json } from "../json";
 import { isComputed } from "../core/computed-value";
 import { STORE_CTX } from "../core/store/store-meta";
+import { isObj } from "../diff/walk";
 import type { StoreState } from "../core/store";
 
 export type Memo = WeakMap<object, boolean>; // Memo: cached subtree computed flags
@@ -50,8 +51,7 @@ function treeHasComputed(target: any): boolean {
   return hasComputed(target);
 }
 
-export const isObj = (v: any): v is Record<string, any> =>
-  !!v && typeof v === "object";
+export { isObj };
 
 export const isObject = (v: unknown): v is Record<string, any> =>
   isObj(v) && !Array.isArray(v);
