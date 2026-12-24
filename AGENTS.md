@@ -8,7 +8,7 @@ Human contributors: see [CONTRIBUTING.md](./CONTRIBUTING.md) for the full proces
 
 ## What this is
 
-jods is a **zero-dependency**, experimental reactive state library for Node.js and the browser. Core ideas: tiny `store`, subscriptions, `computed`, `json()` snapshots, `diff`, plus optional entries for batch, history, persist, sync, stream, Zod, React/Preact/Remix, and Web Components (`jods/element`).
+jods is a **zero-dependency**, experimental reactive state library for the browser. Core ideas: tiny `store`, subscriptions, `computed`, `json()` snapshots, `diff`, plus optional entries for batch, history, persist, sync, stream, Zod, React/Preact/Remix, and Web Components (`jods/element`).
 
 Maintainer: **Clay Stewart**. He merges pull requests. **Do not merge PRs or change repository settings** (visibility, branch protection, required checks, approvals) unless he explicitly asks.
 

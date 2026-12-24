@@ -81,7 +81,7 @@ export function recommendJodsPattern(input: {
 
   const reason =
     helper === "jods"
-      ? "State-only or Node usage needs the core store. Skip Web Component helpers."
+      ? "State without a page needs only the core store. Skip Web Component helpers."
       : helper === "jods/element"
         ? "Tiny leaf or direct DOM/canvas/SVG work does not need a templating helper."
         : role === "list"
