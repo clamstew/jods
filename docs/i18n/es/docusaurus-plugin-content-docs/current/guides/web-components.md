@@ -195,11 +195,11 @@ Usa un navegador real para el foco, el diseño y las animaciones. `linkedom` no 
 
 Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
-| Opción | Tamaño (gzip), con `jods/element` | Úsalo cuando |
+| Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **4.86 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
-| `jods/h` | **2.23 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs en `build()`. |
-| `jods/element` | **1.99 kB** | Cambias la página tú mismo. |
+| `jods/html` | **9.53 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/h` | **6.95 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
+| `jods/element` | **6.70 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+554 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
 
 ¿Ya usas Lit? Sigue con él: llama a `this.requestUpdate()` desde `store.subscribe()`. Mira [Lit](./web-components-reference#lit).

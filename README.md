@@ -78,7 +78,7 @@ npm install jods
 
 ## 🧱 Web Components
 
-Native custom elements that bridge plain jods stores into the DOM. `JodsElement.render()` auto-tracks store reads, so the element repaints when those stores change. Opt in with `static hydrate = true` to keep existing Light DOM or open Declarative Shadow DOM until the first update (pair open DSD with `static shadow = true`).
+Native custom elements that bridge plain jods stores into the DOM. `JodsElement.render()` auto-tracks store reads, so the element repaints when those stores change. Opt in with `static hydrate = true` to keep existing Light DOM or open Declarative Shadow DOM until the first update (pair open DSD with `static shadow = true`). Until then, events in the template do nothing: [HTML from a server](https://jods.run/guides/web-components-reference#static-hydrate).
 
 There are three ways to write one. Start with the first. Sizes are gzipped ([details](https://jods.run/bundle-size)). Keep `JodsElement` classes in their own files.
 

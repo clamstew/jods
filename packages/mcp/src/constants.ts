@@ -86,7 +86,7 @@ export const AUTO_TRACK_GUIDANCE =
   "JodsElement.render() auto-tracks store reads. Do not declare store or stores unless a store must repaint even when a given render does not read it.";
 
 export const HYDRATE_GUIDANCE =
-  "Opt in with static hydrate = true to keep existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true. Development warns if an open shadowRoot exists without static shadow. Prefer ClassName.define(\"...\") after the class body.";
+  "Opt in with static hydrate = true to keep existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true. Development warns if an open shadowRoot exists without static shadow. Prefer ClassName.define(\"...\") after the class body. Until the first update, @event handlers in the template do nothing, and the update replaces the old elements (focus is lost). If the HTML is already right, leave this off and change the existing elements in render().";
 
 /** What costs least at run time. People get the same rules, with reasons, in the "Which Tool When" guide. */
 export const EFFICIENCY_RULES = [

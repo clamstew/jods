@@ -474,11 +474,29 @@ Si l'hôte a déjà un `shadowRoot` (depuis SSR / `<template shadowrootmode="ope
 
 Définissez `static shadow = true` lorsque vous comptez rendre dans ce shadow root. En développement (`process.env.NODE_ENV !== "production"`), si `connectedCallback` trouve un `shadowRoot` ouvert et que `static shadow` n'est pas défini, `jods/element` avertit que `render()` cible le Light DOM tandis que le Shadow DOM déclaratif le masque. Les builds de production retirent l'avertissement.
 
-### Hydratation static-first {#static-hydrate}
+### HTML venant d'un serveur {#static-hydrate}
 
-Activez-la avec `static hydrate = true` (par défaut `false`) pour que le navigateur affiche le Light DOM ou le Shadow DOM déclaratif ouvert existant avant que `jods/element` ne valide le `html`. Indépendant de l'environnement et du moteur de rendu : le même indicateur fonctionne avec du HTML statique ou tout serveur, SSG ou edge.
+**Le HTML est déjà correct et vous n'en changez que des parties ? Alors cette option est inutile.** Modifiez les éléments déjà présents. Ils gardent le focus et leurs écouteurs :
 
-À la première connexion, lorsque la racine de rendu a déjà un `firstElementChild` avant que `build()` ne s'exécute, qu'aucune template `html` n'a encore été validée et que la connexion n'est pas sale, `render()` s'exécute tout de même pour que le suivi automatique enregistre les lectures du store, mais le résultat `html` n'est pas validé. Les coquilles vides ne contenant que des espaces s'affichent toujours immédiatement, même si `build()` ajoute un enfant. Les attributs du parseur et de `innerHTML` ne salissent pas l'hydratation. Les écritures de props avant la connexion, `setAttribute()` programmatique, les mises à jour d'attribut, de prop ou de store dans `onconnect()`, et toute reconnexion valident un DOM frais. Un `onconnect()` limité aux écouteurs conserve l'arbre statique. Le prochain rendu (mutation du `store`, changement de prop ou d'attribut, ou `this.update()`) valide le `html` une fois ; les mises à jour suivantes patchent sur place. Sans `static hydrate = true`, la connexion remplace toujours immédiatement le markup statique.
+```js
+class NavLinks extends JodsElement {
+  render() {
+    for (const link of this.querySelectorAll("a")) {
+      link.ariaCurrent = link.getAttribute("href") === site.page ? "page" : null;
+    }
+  }
+}
+NavLinks.define("nav-links");
+```
+
+`static hydrate = true` sert à l'autre cas : `render()` renvoie une template et vous voulez que le HTML du serveur reste visible jusqu'au premier changement. **L'option garde l'ancien HTML, puis le remplace. Elle ne relie pas la template à ce HTML.** Donc, jusqu'au premier changement :
+
+- **Un `@click` dans la template ne fait rien.** Si ce clic est la seule chose qui modifie le store, le bouton ne marche jamais.
+- **Un HTML faux reste affiché.** Si le serveur a écrit « Invité » et que le store dit « Ada », la page dit « Invité ».
+
+Le premier changement remplace tous les éléments : le focus est perdu.
+
+**Les règles exactes.** À la première connexion, lorsque la racine de rendu a déjà un `firstElementChild` avant que `build()` ne s'exécute, qu'aucune template `html` n'a encore été validée et que la connexion n'est pas sale, `render()` s'exécute tout de même pour que le suivi automatique enregistre les lectures du store, mais le résultat `html` n'est pas validé. Les coquilles vides ne contenant que des espaces s'affichent toujours immédiatement, même si `build()` ajoute un enfant. Les attributs du parseur et de `innerHTML` ne salissent pas l'hydratation. Les écritures de props avant la connexion, `setAttribute()` programmatique, les mises à jour d'attribut, de prop ou de store dans `onconnect()`, et toute reconnexion valident un DOM frais. Un `onconnect()` limité aux écouteurs conserve l'arbre statique. Le prochain rendu (mutation du `store`, changement de prop ou d'attribut, ou `this.update()`) valide le `html` une fois ; les mises à jour suivantes patchent sur place. Sans `static hydrate = true`, la connexion remplace toujours immédiatement le markup statique.
 
 Light DOM :
 
