@@ -1,0 +1,24 @@
+diff --git a/src/core/store/subscription.ts b/src/core/store/subscription.ts
+index 5332888..527ea86 100644
+--- a/src/core/store/subscription.ts
++++ b/src/core/store/subscription.ts
+@@ -417,8 +417,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
+     // during this write (shared pending set).
+     if (!context.active.size) {
+       firstError = callReaders(held);
+-      const error = flushPendingComputedSubscribers();
+-      firstError ??= error;
++      firstError = [firstError, flushPendingComputedSubscribers()].find((e) => e !== undefined);
+     } else {
+       const delivered = unseen ? current : ({ ...(current as object) } as T);
+       const close = openWave(context, delivered, previous);
+@@ -473,8 +472,7 @@ export const notifySubscribersForProxySet = <T extends StoreState>(
+         });
+         context.globals.forEach(notifyOne);
+ 
+-        const error = flushPendingComputedSubscribers();
+-        firstError ??= error;
++        firstError = [firstError, flushPendingComputedSubscribers()].find((e) => e !== undefined);
+       } finally {
+         close();
+       }
