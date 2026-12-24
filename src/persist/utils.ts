@@ -366,6 +366,7 @@ export function createDebouncedSave<T>(
 
   const flush = (): void => {
     clearTimeout(saveTimer);
+    saveTimer = undefined;
     onLeave("removeEventListener");
     if (pendingState === null) return;
 
@@ -381,6 +382,8 @@ export function createDebouncedSave<T>(
   const schedule = (state: VersionedState<T>): void => {
     pendingState = state;
 
+    // A throttle keeps the first timer, so steady writes can't put off the save
+    if (saveTimer && options.throttleMs === debounceMs) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, debounceMs);
     onLeave("addEventListener");

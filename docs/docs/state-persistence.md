@@ -285,7 +285,7 @@ persist(localStorage, myStore, {
   },
 
   // Performance options
-  debounceMs: 200, // Debounce writes (ms); or use throttleMs instead
+  debounceMs: 200, // Wait until writes stop for 200 ms; throttleMs saves every 200 ms instead
 
   // Mode options
   loadOnlyMode: false, // Only load, don't save changes

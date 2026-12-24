@@ -282,7 +282,7 @@ persist(localStorage, myStore, {
   },
 
   // Opciones de rendimiento
-  debounceMs: 200, // Retrasar escrituras (ms); o usa throttleMs en su lugar
+  debounceMs: 200, // Espera a que no haya escrituras durante 200 ms; throttleMs guarda cada 200 ms
 
   // Opciones de modo
   loadOnlyMode: false, // Solo cargar, sin guardar cambios
