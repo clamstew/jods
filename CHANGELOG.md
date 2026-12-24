@@ -1,5 +1,11 @@
 # jods
 
+## 4.4.1
+
+### Patch Changes
+
+- [#411](https://github.com/clamstew/jods/pull/411) [`417636e`](https://github.com/clamstew/jods/commit/417636e49447c0055137042843df8925db76c863) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist/local`, `jods/persist/session` and `jods/persist/indexeddb` save a waiting change when the page is hidden, as `jods/persist` already did. A phone can end a hidden page without another event, and the last change was then lost.
+
 ## 4.4.0
 
 ### Minor Changes
