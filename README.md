@@ -89,7 +89,7 @@ Server-rendered HTML: `static hydrate = true` keeps it until the first change. U
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (6.95 kB in total with your store, against 9.53 kB for `jods/html`):
+**With `jods/h`** (6.95 kB in total with your store, against 9.55 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -184,7 +184,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | **1.73 kB** | [Batch](https://jods.run/batch) |
 | `jods/i18n` | `i18n` | **624 B** | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define` | **1.99 kB** | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | **3.10 kB** | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html` | `html` | **3.12 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/h` | `h` | **398 B** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | **554 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | **3.36 kB** | [Time-travel](https://jods.run/time-travel-debugging) |

@@ -14,7 +14,9 @@ function pickReply(prompt: string) {
 
 function hash(value: string) {
   let total = 0;
-  for (let i = 0; i < value.length; i++) total = (total + value.charCodeAt(i) * (i + 1)) | 0;
+  for (let i = 0; i < value.length; i++) {
+    total = (total + value.charCodeAt(i) * (i + 1)) | 0;
+  }
   return total;
 }
 

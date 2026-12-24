@@ -1,5 +1,5 @@
 // src/components/thread-row.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { deleteThread, selectThread } from "../stores/chat";
 
@@ -9,23 +9,19 @@ class ThreadRow extends JodsElement {
     title: "",
     active: false,
     messageCount: 0,
-    tags: [],
   };
 
   declare threadId: string;
   declare title: string;
   declare active: boolean;
   declare messageCount: number;
-  declare tags: string[];
 
   declare titleEl: HTMLElement;
   declare metaEl: HTMLElement;
-  declare tagsEl: HTMLElement;
 
   build(root: ParentNode) {
     this.titleEl = h("strong", { class: "thread-title" });
     this.metaEl = h("span", { class: "thread-meta" });
-    this.tagsEl = h("div", { class: "thread-tags" });
 
     const open = h(
       "button",
@@ -35,8 +31,7 @@ class ThreadRow extends JodsElement {
         onclick: () => selectThread(this.threadId),
       },
       this.titleEl,
-      this.metaEl,
-      this.tagsEl
+      this.metaEl
     );
 
     const remove = h(
@@ -60,8 +55,7 @@ class ThreadRow extends JodsElement {
     row?.classList.toggle("is-active", this.active);
     this.titleEl.textContent = this.title || "Untitled";
     this.metaEl.textContent = `${this.messageCount} messages`;
-    this.tagsEl.textContent = this.tags.length ? this.tags.join(" · ") : "";
   }
 }
 
-define("thread-row", ThreadRow);
+ThreadRow.define("thread-row");

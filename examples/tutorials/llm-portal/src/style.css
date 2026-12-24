@@ -114,7 +114,6 @@ chat-composer {
 }
 
 .thread-meta,
-.thread-tags,
 .chat-stats,
 .empty-state {
   color: var(--muted);

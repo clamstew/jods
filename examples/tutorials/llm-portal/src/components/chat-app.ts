@@ -1,5 +1,5 @@
 // src/components/chat-app.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { reconcileList } from "jods/list";
 import {
@@ -14,6 +14,7 @@ import "./message-bubble";
 import "./chat-composer";
 
 class ChatApp extends JodsElement {
+
   declare titleEl: HTMLElement;
   declare statsEl: HTMLElement;
   declare feedEl: HTMLElement;
@@ -77,4 +78,4 @@ class ChatApp extends JodsElement {
   }
 }
 
-define("chat-app", ChatApp);
+ChatApp.define("chat-app");

@@ -165,12 +165,12 @@
     "description": "Footer link to npm package"
   },
   "footer.mascots.duck.title": {
-    "message": "¡Haz clic para hacerte amigo del pato!",
-    "description": "Title for duck mascot"
+    "message": "Saluda a Dewey, el pato",
+    "description": "Label of the duck button in the footer"
   },
   "footer.mascots.squirrel.title": {
-    "message": "¡Haz clic para hacerte amigo de la ardilla!",
-    "description": "Title for squirrel mascot"
+    "message": "Saluda a Pip, la ardilla",
+    "description": "Label of the squirrel button in the footer"
   },
   "homepage.layout.title": {
     "message": "JSON Dynamics System",
@@ -888,7 +888,7 @@
     "description": "Web Components point 4, link to the comparison with code written by hand"
   },
   "homepage.element.size": {
-    "message": "9,53 kB con gzip, store incluido.",
+    "message": "9,55 kB con gzip, store incluido.",
     "description": "Gzipped size, under the Web Components buttons"
   },
   "homepage.live.title": {

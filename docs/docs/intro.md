@@ -4,17 +4,33 @@ sidebar_position: 1
 
 # 🐿️ 🦆 Introduction to jods
 
-**Your state is a plain object. Change it, and the page follows.**
+**jods keeps your page in step with your data.** Your data, or state, is a plain JavaScript object. Change it, and every component that shows it updates.
 
 ```js
 import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 const stash = store({ acorns: [], goal: 3 });
 
-stash.acorns.push("oak"); // everything that shows the acorns updates
+class AcornStash extends JodsElement {
+  render() {
+    return html`
+      <p>${stash.acorns.length} of ${stash.goal}</p>
+      <button @click=${() => stash.acorns.push("oak")}>
+        Add an acorn
+      </button>
+    `;
+  }
+}
+AcornStash.define("acorn-stash");
 ```
 
-There are no actions, reducers or setters to learn. You read and write a store like any other object, at any depth.
+```html
+<acorn-stash></acorn-stash>
+```
+
+That is a complete component. Press the button, and only the number changes. There are no actions, reducers or setters to learn, and you do not subscribe or clean up.
 
 ## Install
 
@@ -22,48 +38,41 @@ There are no actions, reducers or setters to learn. You read and write a store l
 npm install jods
 ```
 
+To try it in a real project, follow the [quickstart](./tutorials/quickstart). It takes 5-10 minutes.
+
 ## Values that follow from other values
 
 ```js
 import { computed } from "jods";
 
 stash.missing = computed(() => stash.goal - stash.acorns.length);
+stash.missing; // 3
+stash.acorns.push("oak");
 stash.missing; // 2
 ```
 
-A `computed()` updates by itself, and runs again only when something it reads has changed. In TypeScript, put it in the store from the start, with a return type: `missing: computed((): number => ...)`. A plain getter (`get missing()`) does not update.
+Use it in `render()` like any other value. A `computed()` updates by itself, and runs again only when something it reads has changed.
 
-## Show it
+In TypeScript, put it in the store from the start, with a return type: `missing: computed((): number => ...)`. Give an empty list its type too: `acorns: [] as string[]`. A plain getter (`get missing()`) does not update.
 
-With a Web Component:
+## Already using React or Preact?
 
-```js
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-
-class AcornStash extends JodsElement {
-  render() {
-    return html`
-      <p>${stash.missing} to go</p>
-      <button @click=${() => stash.acorns.push("oak")}>Add an acorn</button>
-    `;
-  }
-}
-AcornStash.define("acorn-stash"); // now use <acorn-stash></acorn-stash>
-```
-
-**Already using React or Preact?** Use only the store. You can move over one component at a time later, or not at all:
+Use only the store. You can move over one component at a time later, or not at all:
 
 ```jsx
 import { useJods } from "jods/react"; // or "jods/preact"
 
 function AcornStash() {
   const { missing } = useJods(stash);
-  return <button onClick={() => stash.acorns.push("oak")}>{missing} to go</button>;
+  return (
+    <button onClick={() => stash.acorns.push("oak")}>
+      {missing} to go
+    </button>
+  );
 }
 ```
 
-The component renders again when the store changes. You do not subscribe, and there is nothing to clean up.
+The component renders again when the store changes.
 
 ## Do more with the same object
 
@@ -72,7 +81,7 @@ import { json, onUpdate } from "jods";
 import { history } from "jods/history";
 import { persist } from "jods/persist/local";
 
-onUpdate(stash, () => console.log(stash.missing)); // runs now, and when it changes
+onUpdate(stash, () => console.log(stash.missing)); // now, and on change
 json(stash); // { acorns: ["oak"], goal: 3, missing: 2 }
 
 persist(stash, "stash"); // still there after a reload
@@ -98,6 +107,7 @@ The core has no dependencies. See [exact sizes](./bundle-size).
 ## Next
 
 - [⚡ Quickstart: an acorn counter](./tutorials/quickstart) (5-10 minutes)
+- [🌀 The idea behind jods](./dynamics-system), in one example
 - [🧩 Organize your state](./guides/complex-state-patterns) when the app grows
 - [⚡ Which tool when](./guides/performance-best-practices), on one page
 - [🧠 Build an LLM chat portal](./tutorials/llm-portal) (30 minutes)
