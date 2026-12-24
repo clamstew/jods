@@ -53,7 +53,7 @@ function same(obj: any, prev: any, depth: number, pairs?: Map<any, Set<any>>): b
   // A date has no keys, so it would look like `{}`. Its snapshot is a string.
   if (!prev || typeof prev !== "object" || obj instanceof Date || isStore(obj) || --left < 0) return false;
   if (pairs) {
-    const met = pairs.get(obj) ?? new Set();
+    const met = pairs.get(obj) || new Set();
     if (met.has(prev)) return true;
     pairs.set(obj, met.add(prev));
   } else if (depth > 199) return !!(left = 0);
@@ -72,36 +72,33 @@ function same(obj: any, prev: any, depth: number, pairs?: Map<any, Set<any>>): b
 }
 
 /**
- * Clone `obj`, reusing the direct children of `prev` (its last snapshot) that
- * still hold the same values. Values are compared, not tracked, so a reused
- * part cannot be stale.
+ * Clone `obj`, reusing the parts of `prev` (its last snapshot) that still hold
+ * the same values. They are compared, not tracked, so a reused part is not stale.
  */
 function deepClone(
   obj: any,
   vis = new Map<object, any>(), // vis: visited clone map
   cp?: Paths,
-  path?: Path,
+  up: Path = [], // up: path of the object that holds this one
+  slot?: string | number,
   prev?: any // prev: last snapshot of the same slot
 ): any {
   if (obj === null || typeof obj !== "object") return obj;
   // As in JSON.stringify(). A date has no keys, so a copy would be `{}`.
   if (obj instanceof Date) return obj.toJSON();
+  if (prev && same(obj, prev, 0)) return prev;
+  if (cp && isStore(obj)) cp.held = true;
+  obj = obj[STORE_CTX]?.proxy || obj; // a store read through two others is two proxies
   if (vis.has(obj)) return vis.get(obj);
-  if (cp) cp.held ||= isStore(obj);
+  const path = up.concat(slot!);
   const arr = Array.isArray(obj);
   const out: any = arr ? [] : {}; // out: cloned object
   vis.set(obj, out);
   const put = (key: any, value: any): void => {
     const computed = !arr && isComputed(value);
     if (computed) value = readComputed(value);
-    if (computed && cp) cp.push(path!.concat(key));
-    else if (value && typeof value === "object") {
-      const old = prev?.[key]; // old: last snapshot of this slot
-      value =
-        old && same(value, old, 0)
-          ? old
-          : deepClone(value, vis, cp, cp && path!.concat(key), old);
-    }
+    if (computed && cp) cp.push(path.concat(key));
+    else value = deepClone(value, vis, cp, path, key, prev?.[key]);
     out[key] = value;
   };
   if (arr) for (let i = 0; i < obj.length; i++) put(i, obj[i]);
@@ -109,54 +106,58 @@ function deepClone(
   return out;
 }
 
-const at = (root: any, path: Path): any => // at: value at computed path
-  path.reduce((value, key) => value[key], root);
+/** True when no computed value under these paths changed since `snap`. */
+const unchanged = (proxy: any, snap: any, paths: Path[]): boolean =>
+  paths.every((path) => {
+    const at = (root: any) => path.reduce((value, key) => value[key], root);
+    return Object.is(at(snap), readComputed(() => at(proxy)));
+  });
 
 /** Without `last` and `cp`, for a store with another inside: every object in `snap` is new. */
 function build(ctx: Ctx, last?: Snap, cp?: Paths): Snap {
-  const { signals, ck, proxy } = ctx;
+  const { proxy, signals, ck } = ctx;
   const nested = ctx[STORE_NESTED];
   ctx[STORE_NESTED] = undefined;
   const snap: any = {};
   const raws = new Map<string, any>();
+  const inner = last?.cp!.filter((path) => path.length > 1); // inner: computed values below the root
   for (const [key, signal] of signals) {
-    if (ck.has(key) || (signal[0] as any).__del) continue; // __del: deleted tombstone
-    const raw = signal[0]();
-    if (raw !== null && typeof raw === "object") {
-      const old = last?.snap[key]; // old: last snapshot of this root key
-      left = 1e6;
-      snap[key] =
-        old &&
-        ((nested !== true &&
-          nested !== key &&
-          last!.raws.get(key) === raw &&
-          !last!.cp!.some((p) => p[0] === key)) ||
-          same(raw, old, 0))
-          ? old
-          : deepClone(raw, undefined, cp, [key], old);
-    } else snap[key] = raw;
+    if ((signal[0] as any).__del) continue; // __del: deleted tombstone
+    const raw = signal[0](); // also of a computed: a reader must hear about a new one
+    if (ck.has(key)) continue;
     raws.set(key, raw);
+    const paths = inner?.filter((path) => path[0] === key);
+    if (
+      last &&
+      nested !== true &&
+      nested !== key &&
+      last.raws.get(key) === raw &&
+      unchanged(proxy, last.snap, paths!)
+    ) {
+      cp!.push(...paths!);
+      snap[key] = last.snap[key];
+    } else {
+      left = 1e6;
+      snap[key] = deepClone(raw, undefined, cp, undefined, key, last?.snap[key]);
+    }
   }
   for (const key of ck) {
     snap[key] = readComputed(() => proxy[key]);
     if (cp) cp.push([key]);
     else snap[key] = deepClone(snap[key]);
   }
-  return { gen: ctx[STORE_GEN], snap, raws, cp };
+  return { snap, raws, cp, gen: ctx[STORE_GEN] };
 }
 
-/**
- * Puts the old object in place of each part of `next` that did not change. It
- * writes into `next`, so every object there must be new.
- */
-function share(next: any, prev: any, done = new Map<any, any>()): any {
-  if (!next || typeof next !== "object") return next;
+/** Puts the old object in place of each part of `next` that is the same. Changes `next`. */
+function share(next: any, prev: any, done = new Set()): any {
+  if (next === null || typeof next !== "object") return next;
   if (!done.has(next)) {
-    const equal = same(next, prev, 0, new Map());
-    done.set(next, equal ? prev : next);
-    if (!equal) for (const key in next) next[key] = share(next[key], prev?.[key], done);
+    if (same(next, prev, 0, new Map())) return prev;
+    done.add(next);
+    for (const key in next) next[key] = share(next[key], prev?.[key], done);
   }
-  return done.get(next);
+  return next;
 }
 
 /**
@@ -167,19 +168,15 @@ function share(next: any, prev: any, done = new Map<any, any>()): any {
  * nested keys. json() rebuilds each top-level key that had a nested change
  * and reuses unchanged snapshots. Stores with computed() keep the cached
  * root on a STORE_GEN hit and re-read only tracked computed paths.
- * With another store inside, nothing is reused by such marks: every call reads
- * everything and then gives back the old object for each part that is the same.
+ * With another store inside, every call reads everything, and then gives back the
+ * old object for each part that is the same.
  * Treat snapshots as read-only.
  */
 export function json<T extends StoreState>(
   storeOrState: T | (T & Store<T>)
 ): T {
-  const ctx =
-    storeOrState && typeof storeOrState === "object"
-      ? ((storeOrState as any)[STORE_CTX] as Ctx | undefined)
-      : undefined;
-
-  if (ctx && ctx.signals) {
+  const ctx: Ctx | undefined = (storeOrState as any)?.[STORE_CTX];
+  if (ctx) {
     const c: any = getCurrentSubscriber(); // c: currentSubscriber
     if (c) {
       c.__g = 1; // __g: global dependency flag
@@ -196,7 +193,7 @@ export function json<T extends StoreState>(
       !ctx[STORE_QUIET] &&
       cached?.cp &&
       cached.gen === ctx[STORE_GEN] &&
-      cached.cp.every((path) => Object.is(readComputed(() => at(ctx.proxy, path)), at(cached.snap, path)))
+      unchanged(ctx.proxy, cached.snap, cached.cp)
     ) {
       if (c) for (const signal of ctx.signals.values()) signal[0]();
       return cached.snap;
@@ -209,10 +206,8 @@ export function json<T extends StoreState>(
   }
 
   const source =
-    storeOrState &&
-    typeof storeOrState === "object" &&
-    typeof (storeOrState as Store<T>).getState === "function"
+    typeof (storeOrState as Store<T>)?.getState === "function"
       ? (storeOrState as Store<T>).getState()
       : storeOrState;
-  return deepClone(source, undefined, [], []) as T;
+  return deepClone(source, undefined, []) as T;
 }

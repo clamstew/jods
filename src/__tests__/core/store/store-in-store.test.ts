@@ -230,6 +230,65 @@ describe("a store inside a store", () => {
     expect(json(s).list[0].double).toBe(6);
   });
 
+  it("json() sees an inner computed that reads a third store", () => {
+    const other: any = store({ n: 1 });
+    const box: any = store({ d: computed(() => other.n), o: { e: computed(() => other.n) } });
+    const s: any = store({ list: [box] });
+    expect(json(s)).toEqual({ list: [{ d: 1, o: { e: 1 } }] });
+    other.n = 2;
+    expect(json(s)).toEqual({ list: [{ d: 2, o: { e: 2 } }] });
+  });
+
+  it("json() shows a new computed value at every level of stores that hold each other", () => {
+    const other: any = store({ n: 1 });
+    const root: any = store({ d: computed(() => other.n) });
+    root.kids = [store<any>({ parent: root })];
+    json(root);
+    other.n = 2;
+    const snap: any = json(root);
+    expect([snap.d, snap.kids[0].parent.d, snap.kids[0].parent.kids[0].parent.d]).toEqual([2, 2, 2]);
+    expect(json(root)).toBe(snap);
+  });
+
+  it("json() keeps the parts that did not change when a computed value does", () => {
+    const other: any = store({ n: 1 });
+    const s: any = store({ c: computed(() => other.n), o: { d: computed(() => 1) } });
+    const { o } = json(s) as any;
+    other.n = 2;
+    expect(json(s)).toEqual({ c: 2, o: { d: 1 } });
+    expect((json(s) as any).o).toBe(o);
+  });
+
+  it("a computed that reads json() hears about a new definition", () => {
+    const s: any = store({ c: computed(() => 1) });
+    const read = computed(() => (json(s) as any).c);
+    expect(read()).toBe(1);
+    s.c = computed(() => 2);
+    expect(read()).toBe(2);
+  });
+
+  it("json() sees a part of another store, and its computed value", () => {
+    const other: any = store({ n: 1 });
+    const box: any = store({ o: { x: 0, e: computed(() => other.n) } });
+    const s: any = store({ part: { o: box.o }, n: 0 });
+    json(s);
+    box.o.x = 1;
+    other.n = 2;
+    expect(json(s)).toEqual({ part: { o: { x: 1, e: 2 } }, n: 0 });
+  });
+
+  it("json() with a store inside leaves the objects of a computed value alone", () => {
+    const { s } = two();
+    s.rows = [{ n: 1 }, { n: 2 }];
+    s.big = computed(() => s.rows.filter((row: any) => row.n > 1));
+    const first: any = json(s);
+    s.rows[1].n = 3;
+    expect(json(s)).toMatchObject({ rows: [{ n: 1 }, { n: 3 }], big: [{ n: 3 }] });
+    expect(first.big).toEqual([{ n: 2 }]);
+    expect(s.rows[1].n).toBe(3);
+    expect(json(s)).toBe(json(s));
+  });
+
   it("json() and batch() of the inner store work through the parent", () => {
     const { s, box } = two();
     batch(s.box, () => {
@@ -295,15 +354,19 @@ describe("a store inside a store", () => {
       const other: any = store(start());
       const s: any = store({ box, own: start(), list: [other] });
       box.sum = computed(() => box.n + box.o.x);
+      other.own = computed(() => s.own.n); // reads another store
+      other.o.box = computed(() => box.o.x);
       // Every store with the plain object it must look like.
       const plain: any[] = [start(), start(), start()];
       const sum = () => ({ ...plain[0], sum: plain[0].n + plain[0].o.x });
+      const far = () => ({ ...plain[1], own: plain[2].n, o: { ...plain[1].o, ...(replaced ? {} : { box: plain[0].o.x }) } });
+      let replaced = false; // the object with the computed value is gone
       const reads: [() => any, () => any][] = [
         [() => json(box), sum],
         [() => json(s.box), sum],
-        [() => json(other), () => plain[1]],
-        [() => json(s.list[0]), () => plain[1]],
-        [() => json(s), () => ({ box: sum(), own: plain[2], list: [plain[1]] })],
+        [() => json(other), far],
+        [() => json(s.list[0]), far],
+        [() => json(s), () => ({ box: sum(), own: plain[2], list: [far()] })],
       ];
       const look = () => {
         const [read, want] = reads[pick(reads.length)];
@@ -323,7 +386,10 @@ describe("a store inside a store", () => {
         for (const at of [target, plain[which]]) {
           if (kind === 0) at.n = v;
           else if (kind === 1) at.o.x = v;
-          else if (kind === 2) at.o = { x: v };
+          else if (kind === 2) {
+            at.o = { x: v };
+            if (which === 1) replaced = true;
+          }
           else if (kind === 3) at.list.push({ y: v });
           else if (at.list.length) at.list[0].y = v;
         }
