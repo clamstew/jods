@@ -47,8 +47,8 @@ class TodoApp extends JodsElement {
         )}
       </ul>
       <p>${todos.left} left</p>
-      <button ?disabled=${!todosHistory.canUndo} @click=${() => todosHistory.undo()}>Undo</button>
-      <button ?disabled=${!todosHistory.canRedo} @click=${() => todosHistory.redo()}>Redo</button>
+      <button ?disabled=${!todosHistory.canUndo} @click=${todosHistory.undo}>Undo</button>
+      <button ?disabled=${!todosHistory.canRedo} @click=${todosHistory.redo}>Redo</button>
     `;
   }
 }

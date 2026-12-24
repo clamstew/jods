@@ -130,8 +130,8 @@ const note = store({ text: "" });
 const noteHistory = history(note, { throttleMs: 300 });
 
 note.text = "Acorns";
-noteHistory.back(); // ""
-noteHistory.forward(); // "Acorns"
+noteHistory.undo(); // ""
+noteHistory.redo(); // "Acorns"
 ```
 
 | Option | Ce qu'elle fait |
@@ -143,15 +143,15 @@ noteHistory.forward(); // "Acorns"
 
 | Membre | Ce qu'il fait |
 | --- | --- |
-| `back()`, `forward()` | Une étape. Au bout de la liste, rien ne se passe |
-| `canBack`, `canForward` | Y a-t-il une étape ? `render()` les suit |
+| `undo()`, `redo()` | Une étape. Au bout de la liste, rien ne se passe. Avant la 4.6 : `back()`, `forward()` |
+| `canUndo`, `canRedo` | Y a-t-il une étape ? `render()` les suit. Avant la 4.6 : `canBack`, `canForward` |
 | `flush()` | Termine l'étape en cours, par exemple quand un champ de texte perd le focus |
 | `travelTo(index)`, `currentIndex` | Va à une étape, et dit où vous êtes |
 | `entries` | Les étapes : `{ state, timestamp, diff }` |
 | `clear()` | Oublie toutes les étapes et garde l'état actuel |
 | `destroy()` | Arrête l'enregistrement |
 
-Un changement après `back()` supprime les étapes où `forward()` irait. Voir [Annuler et voyager dans le temps](/time-travel-debugging).
+Un changement après `undo()` supprime les étapes où `redo()` irait. Voir [Annuler et voyager dans le temps](/time-travel-debugging).
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 

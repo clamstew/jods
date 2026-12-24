@@ -42,7 +42,7 @@ function moveCard(card, from, to) {
   });
 }
 
-boardHistory.back(); // the card is back in its first list
+boardHistory.undo(); // the card is back in its first list
 ```
 
 ## Start now, finish later

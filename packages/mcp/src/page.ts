@@ -7,7 +7,7 @@ import { getJodsExample } from "./examples.js";
  * version number, and describes the jods in this repo: that is what it is released with.
  */
 export function agentPage(): string {
-  const { code, notes } = getJodsExample({ topic: "app" }, "repo");
+  const { code, notes } = getJodsExample({ topic: "app" });
   const other = SUBPATHS.filter((subpath) => !code.includes(`"${subpath}"`));
   return `# jods for coding agents
 

@@ -1,10 +1,8 @@
 import { JODS_VERSION } from "./constants.js";
-import { textFor, type Target } from "./released.js";
 
 type Example = { subpath: string; code: string; notes: string[] };
 
 // Every example here is type-checked and run by __tests__/run-examples.test.ts.
-// They are written for the jods in this repo; released.ts turns them into the released one.
 // No optional parentheses: `() => todo.done = !todo.done`, `todo => ...`.
 const EXAMPLES = {
   app: {
@@ -53,8 +51,8 @@ class TodoApp extends JodsElement {
         )}
       </ul>
       <p>\${todos.left} left</p>
-      <button ?disabled=\${!todosHistory.canUndo} @click=\${() => todosHistory.undo()}>Undo</button>
-      <button ?disabled=\${!todosHistory.canRedo} @click=\${() => todosHistory.redo()}>Redo</button>
+      <button ?disabled=\${!todosHistory.canUndo} @click=\${todosHistory.undo}>Undo</button>
+      <button ?disabled=\${!todosHistory.canRedo} @click=\${todosHistory.redo}>Redo</button>
     \`;
   }
 }
@@ -496,9 +494,9 @@ class NoteEditor extends JodsElement {
     return html\`
       <textarea aria-label="Note" .value=\${note.text}
         @input=\${e => note.text = e.target.value}
-        @blur=\${() => noteHistory.flush()}></textarea>
-      <button ?disabled=\${!noteHistory.canUndo} @click=\${() => noteHistory.undo()}>Undo</button>
-      <button ?disabled=\${!noteHistory.canRedo} @click=\${() => noteHistory.redo()}>Redo</button>
+        @blur=\${noteHistory.flush}></textarea>
+      <button ?disabled=\${!noteHistory.canUndo} @click=\${noteHistory.undo}>Undo</button>
+      <button ?disabled=\${!noteHistory.canRedo} @click=\${noteHistory.redo}>Redo</button>
     \`;
   }
 }
@@ -509,6 +507,7 @@ NoteEditor.define("note-editor");
       "It records the whole store. Put what should not be undone in another store.",
       "With persist: call history() after persist(), or Undo removes what was loaded.",
       "Name it after its store: note, noteHistory.",
+      "Before jods 4.6: back(), forward(), canBack and canForward, called in a function: @click=${() => noteHistory.back()}.",
     ],
   },
   persist: {
@@ -703,8 +702,7 @@ const ALIASES: Record<string, ExampleTopic> = {
 };
 
 export function getJodsExample(
-  input: { topic?: string; subpath?: string } = {},
-  target: Target = "npm"
+  input: { topic?: string; subpath?: string } = {}
 ) {
   const key = (input.topic || input.subpath || "app").trim();
   const topic = Object.hasOwn(ALIASES, key)
@@ -714,11 +712,5 @@ export function getJodsExample(
     throw new Error(`Unknown topic "${key}". Use one of: ${EXAMPLE_TOPICS.join(", ")}.`);
   }
   const { subpath, code, notes }: Example = EXAMPLES[topic];
-  return {
-    version: JODS_VERSION,
-    topic,
-    subpath,
-    code: textFor(target, code),
-    notes: notes.map((note) => textFor(target, note)),
-  };
+  return { version: JODS_VERSION, topic, subpath, code, notes };
 }

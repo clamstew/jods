@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getJodsApi } from "../api.js";
 import { checkJodsUsage } from "../check.js";
-import { JODS_VERSION, SUBPATHS } from "../constants.js";
+import { SUBPATHS } from "../constants.js";
 import { EXPORTS } from "../exports.js";
 
 function rules(snippet: string) {
@@ -361,13 +361,6 @@ ${rest}`;
     }
   });
 
-  it("flags names that the released jods does not have yet", () => {
-    const code = 'import { history } from "jods/history";\nconst past = history(doc);\npast.undo();\nother.redo();';
-    const found = JODS_VERSION.startsWith("4.5.") ? ["newer-name"] : [];
-    expect(rules(code)).toEqual(found);
-    expect(checkJodsUsage({ snippet: code }, "repo").findings).toEqual([]);
-  });
-
   it("flags a computed that is read like a function or a signal", () => {
     const code = (read: string, body = "s.a * 2") =>
       `import { computed, store } from "jods";\nconst s = store({ a: 1, total: computed(() => ${body}) });\n${read}`;
@@ -522,12 +515,19 @@ A.define("a-a"); B.define("b-b");`;
     expect(note).not.toContain("does not import jods");
   });
 
-  it("flags methods of history() without it", () => {
+  it("flags values taken out of history(), but not its methods", () => {
     const found = (code: string) => rules(code).includes("history-apart");
-    expect(found("const { undo, redo } = history(doc);")).toBe(true);
-    expect(found("const { back: undo } = history(doc);")).toBe(true);
-    expect(found("const past = history(doc);\nconst { entries } = history(other);")).toBe(false);
-    expect(found('import { history } from "./router";\nconst { back } = history(doc);')).toBe(false);
+    for (const value of ["canUndo", "canRedo", "canBack: can", "undo, currentIndex", "entries: steps"]) {
+      expect(found(`const { ${value} } = history(doc);`), value).toBe(true);
+    }
+    for (const fine of [
+      "const { undo, redo, travelTo, flush, clear, destroy } = history(doc);",
+      "const { back: undo } = history(doc);",
+      "const past = history(doc);\nconst { undo } = past;\nlog(past.canUndo);",
+      'import { history } from "./router";\nconst { entries } = history(doc);',
+    ]) {
+      expect(found(fine), fine).toBe(false);
+    }
   });
 
   it("flags a key that is not on the first element of its template", () => {

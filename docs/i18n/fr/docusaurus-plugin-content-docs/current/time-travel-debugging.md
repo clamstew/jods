@@ -16,9 +16,9 @@ const counterHistory = history(counter);
 counter.count = 1;
 counter.count = 2;
 
-counterHistory.back(); // count vaut 1
-counterHistory.back(); // count vaut 0
-counterHistory.forward(); // count vaut 1
+counterHistory.undo(); // count vaut 1
+counterHistory.undo(); // count vaut 0
+counterHistory.redo(); // count vaut 1
 ```
 
 Donnez-lui le nom du store : `counter` et `counterHistory`. Pour `counterStore`, laissez tomber `Store`.
@@ -42,17 +42,17 @@ class NoteEditor extends JodsElement {
       <textarea
         .value=${note.text}
         @input=${event => note.text = event.target.value}
-        @blur=${() => noteHistory.flush()}
+        @blur=${noteHistory.flush}
       ></textarea>
       <button
-        ?disabled=${!noteHistory.canBack}
-        @click=${() => noteHistory.back()}
+        ?disabled=${!noteHistory.canUndo}
+        @click=${noteHistory.undo}
       >
         Undo
       </button>
       <button
-        ?disabled=${!noteHistory.canForward}
-        @click=${() => noteHistory.forward()}
+        ?disabled=${!noteHistory.canRedo}
+        @click=${noteHistory.redo}
       >
         Redo
       </button>
@@ -62,9 +62,11 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lit `canBack` et `canForward`, donc les boutons se mettent à jour tout seuls.
+`render()` lit `canUndo` et `canRedo`, donc les boutons se mettent à jour tout seuls.
 
-À partir de la 4.6, les méthodes marchent aussi seules, comme dans `const { undo, redo } = noteHistory` ou `@click=${noteHistory.undo}`. Mais lisez `canUndo`, `canRedo`, `entries` et `currentIndex` dans `noteHistory` à chaque fois. Une copie devient périmée sans erreur : le bouton d'annulation resterait désactivé.
+À partir de la 4.6, les méthodes marchent aussi seules, comme dans `@click=${noteHistory.undo}` ou `const { undo, redo } = noteHistory`. Avec une version plus ancienne, écrivez `@click=${() => noteHistory.back()}` : `undo`, `redo`, `canUndo` et `canRedo` s'appelaient `back`, `forward`, `canBack` et `canForward`.
+
+Lisez `canUndo`, `canRedo`, `entries` et `currentIndex` dans `noteHistory` à chaque fois. Une copie devient périmée sans erreur : le bouton d'annulation resterait désactivé.
 
 Dans React ou Preact, lisez le store avec le hook et écrivez dans le store :
 
@@ -82,7 +84,7 @@ function Counter() {
     <>
       <p>{count}</p>
       <button onClick={() => counterStore.count++}>Add</button>
-      <button onClick={() => counterHistory.back()}>Undo</button>
+      <button onClick={counterHistory.undo}>Undo</button>
     </>
   );
 }
@@ -132,7 +134,7 @@ Vous pouvez maintenant l'utiliser dans la console du navigateur, et la page suit
 
 ```js
 cartHistory.entries; // chaque changement, avec son heure et son diff
-cartHistory.back(); // un pas en arrière
+cartHistory.undo(); // un pas en arrière
 cartHistory.travelTo(0); // le début
 ```
 
