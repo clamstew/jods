@@ -113,7 +113,10 @@ export const chat = store({
   nextId: 1,
 });
 
-persist(localStorage, chat, { key: "jods-llm-portal" });
+persist(localStorage, chat, {
+  key: "jods-llm-portal",
+  denyList: ["generating"],
+});
 
 export const activeThread = computed(
   () => chat.threads.find((thread) => thread.id === chat.activeThreadId) ?? null
@@ -220,7 +223,7 @@ export async function sendPrompt(prompt: string) {
 
 List data lives in the domain store. Child rows get plain display props later.
 
-**Checkpoint:** this module type-checks. Persistence is already wired through `persist(localStorage, chat)`.
+**Checkpoint:** this module type-checks. Persistence is already wired through `persist(localStorage, chat)`. `denyList` keeps `generating` out of the saved data, so a reload in the middle of an answer does not leave the app waiting forever.
 
 **Learn more:** [API Reference](https://jods.run/api-reference.md), [Complex State Patterns](https://jods.run/guides/complex-state-patterns.md), [State Persistence](https://jods.run/state-persistence.md)
 
@@ -470,7 +473,6 @@ class ChatComposer extends JodsElement {
     if (this.textarea.value !== chat.draft) {
       this.textarea.value = chat.draft;
     }
-    this.textarea.disabled = chat.generating;
     this.sendBtn.disabled = chat.generating || !chat.draft.trim();
     this.sendBtn.textContent = chat.generating ? "Thinking..." : "Send";
   }
@@ -670,7 +672,7 @@ import "./components/chat-app";
 
 ## 6. Why `jods/list` matters here
 
-`reconcileList(parent, items, keyOf, render)` reuses row nodes across insert, reorder, and delete. That keeps composer focus and message DOM identity intact while tokens stream into the active assistant bubble.
+`reconcileList(parent, items, keyOf, render)` reuses row nodes across insert, reorder, and delete. That keeps message DOM identity (and anything focused inside a row) intact while tokens stream into the active assistant bubble.
 
 Without keyed reconcile, a full rebuild can steal focus and remount every bubble on each chunk.
 
@@ -699,7 +701,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 
 This portal leads with `jods/h` so the shell stays small. All three paths work; pick by tradeoff:
 
-1. `jods/h` - default here (smallest markup helper). `render()` may return a fresh `h(...)` tree. Keep retained DOM in `build(root)` when focus or node identity must survive a paint.
+1. `jods/h` - used here (the smallest markup helper). Create the elements once in `build(root)` and change them in `render()`, as every component in this tutorial does. `render()` can also return a new `h(...)` tree, but then the component's elements are replaced on every update: an input or a button in it loses the focus, and typed text is lost. Return a tree only when the component has nothing to keep.
 2. `jods/html` - familiar Lit-style tagged templates when you prefer HTML in `render()`
 3. Plain `jods/element` - manual DOM bindings, no markup helper
 
@@ -710,7 +712,7 @@ Quickstart, the Web Components guide, and the README lead with `jods/html` for h
 Tiny `message-bubble` comparison:
 
 ```ts
-// jods/h (default in this tutorial)
+// jods/h: a returned tree is replaced on every update
 render() {
   return h(
     "article",
@@ -755,7 +757,7 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 
 - Put shared state in `src/stores/`. Put each `JodsElement` class in its own file under `src/components/`.
 - Read jods stores in `render()`. `JodsElement` auto-tracks those reads and repaints on change. Explicit `store = myStore` / `stores` remain supported.
-- `render()` may return `h(...)` or a `Node[]`. `undefined` keeps an imperative paint. Keep focused inputs in `build(root)` or use `jods/html`.
+- With `jods/h`, create the elements in `build(root)` and change them in `render()`, which returns nothing. If `render()` returns `h(...)` or a `Node[]`, the component's content is replaced on every update, so inputs and buttons lose the focus. To return markup from `render()`, use `jods/html`: it changes only what is different.
 - Build DOM once in `build(root)`. Update in `render()`.
 - Prefer `MyEl.define(tag)` after the class body. Full `define` order notes: [Shared idioms](https://jods.run/guides/web-components-reference.md#shared-idioms).
 - This tutorial prefers `jods/h`. Use `jods/html` when you want tagged HTML. Plain `jods/element` is fine for tiny nodes. Sizes: [When to use which](https://jods.run/guides/web-components.md#when-to-use-which).
@@ -797,7 +799,7 @@ It is not on npm yet. Point the client at `packages/mcp/dist/index.js`.
 | Tool | Purpose |
 | --- | --- |
 | `get_jods_api` | Exact TypeScript exports from `dist/*.d.ts` |
-| `get_jods_example` | Short jods@3.3.0 examples |
+| `get_jods_example` | Short jods 4 examples |
 | `recommend_jods_pattern` | Role-based helper choice and bundle impact |
 | `plan_jods_setup` | Setup questions, imports, gzip budget, starter snippet |
 | `check_jods_usage` | Structured snippet findings |

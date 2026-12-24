@@ -46,7 +46,7 @@ Remplacez les fichiers de démarrage au fur et à mesure. Conservez les outils p
 
 ## 👉 Étape 2. Créer le store
 
-Remplacez `src/stores/acorns.ts` par ce fichier complet :
+Créez `src/stores/acorns.ts` avec ce fichier complet :
 
 ```ts
 // src/stores/acorns.ts
@@ -123,11 +123,11 @@ Idiomes dans ce fichier (détail complet dans le [guide Web Components](https://
 - Préférez `AcornCounter.define(tag)` après le corps de la classe ; gardez le template `html` à un seul point d'appel
 
 :::tip 🪶 Remplacement pour un bundle plus petit
-Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h`. Voir le [guide Web Components](https://jods.run/fr/guides/web-components-reference.md#h) et [Quand utiliser quoi](https://jods.run/fr/guides/web-components.md#when-to-use-which) pour les tailles.
+Vous voulez l'aide de markup la plus petite possible ? Remplacez `jods/html` par `jods/h`. Voir le [guide Web Components](https://jods.run/fr/guides/web-components-reference.md#h) et [Quand utiliser quoi](https://jods.run/fr/guides/web-components.md#when-to-use-which) pour les tailles. Avec `jods/h`, créez les éléments dans `build(root)` et modifiez-les dans `render()` : un arbre renvoyé par `render()` est remplacé à chaque mise à jour, et le bouton sur lequel vous avez appuyé perd le focus.
 :::
 
 :::note 🛠️ HTML sans build
-Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez une [carte d'importation (import map) avec jods@3.3.0](#no-build-html-note) en bas de cette page.
+Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez une [carte d'importation (import map) avec jods@4.0.0](#no-build-html-note) en bas de cette page.
 :::
 
 **Point de contrôle :** après l'étape de montage suivante, Ajouter / Retirer changent le compteur.
@@ -191,9 +191,9 @@ Préférez Vite pour les tutoriels. Pour une démo rapide sans bundler, utilisez
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://esm.sh/jods@3.3.0",
-          "jods/element": "https://esm.sh/jods@3.3.0/element",
-          "jods/html": "https://esm.sh/jods@3.3.0/html"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@4.0.0/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.0.0/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.0.0/dist/html.js"
         }
       }
     </script>

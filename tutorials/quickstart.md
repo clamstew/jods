@@ -46,7 +46,7 @@ Replace the starter files as you go. Keep Vite's default tooling.
 
 ## 👉 Step 2. Create the store
 
-Replace `src/stores/acorns.ts` with this complete file:
+Create `src/stores/acorns.ts` with this complete file:
 
 ```ts
 // src/stores/acorns.ts
@@ -123,11 +123,11 @@ Idioms in this file (full detail in the [Web Components guide](https://jods.run/
 - Prefer `AcornCounter.define(tag)` after the class body; keep the `html` template at one call site
 
 :::tip 🪶 Smaller bundle swap
-Want the smallest possible markup helper? Swap `jods/html` for `jods/h`. See the [Web Components guide](https://jods.run/guides/web-components-reference.md#h) and [When to use which](https://jods.run/guides/web-components.md#when-to-use-which) for sizes.
+Want the smallest possible markup helper? Swap `jods/html` for `jods/h`. See the [Web Components guide](https://jods.run/guides/web-components-reference.md#h) and [When to use which](https://jods.run/guides/web-components.md#when-to-use-which) for sizes. With `jods/h`, create the elements in `build(root)` and change them in `render()`: a tree returned from `render()` is replaced on every update, and the button you pressed loses the focus.
 :::
 
 :::note 🛠️ No-build HTML
-Prefer Vite for the tutorials. For a quick demo without a bundler, use an [import map with jods@3.3.0](#no-build-html-note) at the end of this page.
+Prefer Vite for the tutorials. For a quick demo without a bundler, use an [import map with jods@4.0.0](#no-build-html-note) at the end of this page.
 :::
 
 **Checkpoint:** after the next mount step, Add / Remove change the count.
@@ -191,9 +191,9 @@ Prefer Vite for the tutorials. For a quick demo without a bundler, use an import
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://esm.sh/jods@3.3.0",
-          "jods/element": "https://esm.sh/jods@3.3.0/element",
-          "jods/html": "https://esm.sh/jods@3.3.0/html"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@4.0.0/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.0.0/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.0.0/dist/html.js"
         }
       }
     </script>
