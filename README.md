@@ -124,7 +124,7 @@ const stash = store({ acorns: 0 });
 
 function AcornStash() {
   const { acorns } = useJods(stash);
-  return <button onClick={() => stash.acorns++}>{acorns} acorns</button>;
+  return <button onClick={() => stash.acorns++}>Acorns: {acorns}</button>;
 }
 ```
 
