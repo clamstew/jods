@@ -38,11 +38,12 @@ function importedNames(code: string): Map<string, string> {
 }
 
 function methodBody(classBody: string, name: string): string {
-  const start = classBody.search(
-    new RegExp(`(?:^|[\\s;}])${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`)
-  );
-  if (start < 0) return "";
-  const open = classBody.indexOf("{", start);
+  const start = new RegExp(
+    `(?:^|[\\s;}])${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`
+  ).exec(classBody);
+  if (!start) return "";
+  // The last brace of the match: a parameter can have braces too.
+  const open = start.index + start[0].length - 1;
   let depth = 0;
   for (let i = open; i < classBody.length; i++) {
     if (classBody[i] === "{") depth++;

@@ -180,13 +180,16 @@ export class JodsElement extends HTMLElement {
   /**
    * Patch the live DOM, or return a value `_paint()` mounts into `this.root`.
    *
+   * It gets the element itself, so you can take props out of it:
+   * `render({ user, size }) { ... }`.
+   *
    * - `undefined` / omitted: leave the DOM as this method left it
    * - `null` / `false`: clear `this.root` children
    * - `Node` / `Node[]` (mixed arrays may include string / number / skip values):
    *   `replaceChildren(...)`
    * - object with `Symbol.for("jods.render")`: existing `jods/html` protocol
    */
-  render?(): JodsRenderResult;
+  render?(el?: any): JodsRenderResult; // any: `el?: this` would refuse `render({ size }: UserCard)`
   static get observedAttributes(): string[] {
     const ctor = this as unknown as PropsCtor; // ctor: element constructor
     ensureProps(ctor);
@@ -390,7 +393,7 @@ export class JodsElement extends HTMLElement {
     const paint = () => {
       s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
       try {
-        const v: any = this.render?.(); // v: render result
+        const v: any = this.render?.(this); // v: render result
         if (!(f && (this.constructor as any).hydrate && !this._hd)) {
           const r: any = this.root, // r: render root
             fn = v?.[Symbol.for("jods.render")], // fn: html commit
