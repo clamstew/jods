@@ -12,7 +12,7 @@ sidebar_position: 1
 npm install jods react-router zod
 ```
 
-React Router 7 et 8 fonctionnent. Nous testons avec la 8.
+React Router 7 et 8 fonctionnent. Nous testons avec la 8. Avec la version 6, la compilation s'arrête et dit que `useFetcher` n'est pas exporté.
 
 ## 1. Définir le store {#quick-start}
 
@@ -70,6 +70,8 @@ export default function Todos() {
   );
 }
 ```
+
+À partir de la 4.6, un champ garde son texte après l'envoi du formulaire. Pour le vider à chaque nouvel élément, écrivez `<actions.addTodo.Form key={stores.items.length}>`.
 
 ## 3. Amener les données dans le navigateur {#hydration}
 

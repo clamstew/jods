@@ -12,7 +12,7 @@ sidebar_position: 1
 npm install jods react-router zod
 ```
 
-React Router 7 and 8 work. We test with 8.
+React Router 7 and 8 work. We test with 8. With version 6, the build stops and says that `useFetcher` is not exported.
 
 ## 1. Define the store {#quick-start}
 
@@ -70,6 +70,8 @@ export default function Todos() {
   );
 }
 ```
+
+From 4.6 on, a field keeps its text after the form was sent. To empty it after each new item, write `<actions.addTodo.Form key={stores.items.length}>`.
 
 ## 3. Bring the data into the browser {#hydration}
 

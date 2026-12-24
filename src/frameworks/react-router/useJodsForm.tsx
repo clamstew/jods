@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
 import { useFetcher } from "react-router";
-import { getCreateElement } from "../../utils/reactUtils";
+import { getCreateElement, getUseMemo } from "../../utils/reactUtils";
 
 /**
  * Builds a React Router fetcher Form wired to a defineStore handler.
@@ -14,32 +14,33 @@ export function useJodsForm(store: any, handler: string) {
   const createElement = getCreateElement();
   const actionId = store?.name ? `${store.name}.${handler}` : handler;
 
-  const HandlerInput = createElement("input", {
-    key: "_jods_handler_input",
-    type: "hidden",
-    name: "_jods_handler",
-    value: handler,
-  });
+  // The same component in every render. React would replace the inputs of a new
+  // one, and typed text and focus would be gone.
+  const Form = getUseMemo()(() => {
+    const HandlerInput = createElement("input", {
+      key: "_jods_handler_input",
+      type: "hidden",
+      name: "_jods_handler",
+      value: handler,
+    });
 
-  const ActionIdInput = createElement("input", {
-    key: "__jods_action_input",
-    type: "hidden",
-    name: "__jods_action",
-    value: actionId,
-  });
+    const ActionIdInput = createElement("input", {
+      key: "__jods_action_input",
+      type: "hidden",
+      name: "__jods_action",
+      value: actionId,
+    });
 
-  const FormWrapper = (props: any) => {
-    const { children, ...formProps } = props;
+    return (props: any) => {
+      const { children, ...formProps } = props;
 
-    return createElement(fetcher.Form, { method: "post", ...formProps }, [
-      HandlerInput,
-      ActionIdInput,
-      children,
-    ]);
-  };
+      return createElement(fetcher.Form, { method: "post", ...formProps }, [
+        HandlerInput,
+        ActionIdInput,
+        children,
+      ]);
+    };
+  }, [fetcher.Form, handler, actionId]);
 
-  return {
-    fetcher,
-    Form: FormWrapper,
-  };
+  return { fetcher, Form };
 }
