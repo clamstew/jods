@@ -21,13 +21,16 @@ Look for what you use:
 | --- | --- |
 | `persist` | Nothing is saved until the app changes the store. The first load no longer writes the defaults. |
 | `persist` with async storage | What the app writes while loading is merged into the stored value. If you show placeholder values, `await persist()` first. |
-| `persist` with `allowList` or `persistenceFilter` | They also apply inside arrays. A filter that lists the keys to keep must check `path` too. |
+| `persist` with `allowList`, `denyList`, `sensitiveKeys` or `persistenceFilter` | They also apply inside arrays. A filter that lists the keys to keep must check `path` too. |
 | `createAPIStorage`, `createEncryptedStorage`, `createFallbackStorage` | A read that fails throws, and no longer returns `null`. `persist()` passes the error to `onError`. |
-| `jods/remix` or `jods/react-router` | On the server, each request has its own state. `getState()`, `setState()` and `store.store` throw there. Use what the loader or action returns. |
+| `jods/remix` or `jods/react-router` | On the server, each request has its own state. `getState()`, `setState()` and `store.store` throw there, and in tests without a DOM. Use what the loader or action returns. |
+| An `action` in `jods/remix` or `jods/react-router` | What it sets is gone at the next request. Save it in the handler, and return it from the `loader`. |
+| A route that adds data to a loader's result | Keep the whole result: `{ ...(await user.loader(args)), posts }`. If you pick single stores out of it, the page shows the defaults. |
 | `j` or `jod` from `jods/remix` or `jods/react-router` | Import them from `jods/zod`. |
 | `jods/zod` | It now really checks data in ES modules, so it can reject data that passed before. Zod must be installed. |
 | `JodsElement` with your own `signal` | Rename it. `this.signal` is now an `AbortSignal` that ends when the element leaves the page. |
 | Your own elements in a `jods/html` template | They get their props before `connectedCallback()` runs, not after. |
+| `sync` with `throttleMs` | It now works. Before, it was ignored. |
 | `isBatchActive` from `jods` | Import it from `jods/batch`. |
 | A name as the last argument of `batch()` or `beginBatch()` | Leave it out. It did nothing. |
 
