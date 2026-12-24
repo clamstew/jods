@@ -111,7 +111,7 @@ class TodoList extends JodsElement {
 TodoList.define("todo-list");
 ```
 
-`push()` et `item.done = ...` mettent la page à jour. Avec `key`, une ligne garde son focus et son texte quand d'autres sont ajoutées ou déplacées.
+`push()` et `item.done = ...` mettent la page à jour. Avec `key`, une ligne garde son texte quand d'autres sont ajoutées ou déplacées. Elle garde aussi son focus, mais dans Safari elle peut le perdre quand l'ordre change ([#357](https://github.com/clamstew/jods/issues/357)).
 
 ## Démarrer et arrêter le reste
 
@@ -202,7 +202,74 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 | `jods/element` | **6.70 kB** | Vous modifiez la page vous-même. |
 | `jods/list` | **+554 B** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
 
+**Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.
+
 Vous utilisez déjà Lit ? Gardez-le : appelez `this.requestUpdate()` depuis `store.subscribe()`. Voir [Lit](./web-components-reference#lit).
+
+## Comparé à l'écriture à la main {#by-hand}
+
+Vous pouvez créer des custom elements avec le seul navigateur. Voici le même `<user-card>`, des deux façons :
+
+```js
+// À la main
+class UserCard extends HTMLElement {
+  static observedAttributes = ["size"];
+  #user = null;
+  get user() { return this.#user; }
+  set user(user) { this.#user = user; this.render(); }
+  get size() { return Number(this.getAttribute("size")) || 40; }
+  set size(size) { this.setAttribute("size", size); }
+  attributeChangedCallback() { this.render(); }
+  connectedCallback() {
+    this.innerHTML = `<img alt=""> <b></b>`;
+    for (const name of ["user", "size"]) {
+      if (!Object.hasOwn(this, name)) continue;
+      const value = this[name]; // définie avant define()
+      delete this[name];
+      this[name] = value;
+    }
+    this.render();
+  }
+  render() {
+    if (!this.firstChild) return;
+    this.querySelector("img").width = this.size;
+    this.querySelector("img").src = this.user?.photo ?? "";
+    this.querySelector("b").textContent = this.user?.name;
+  }
+}
+customElements.define("user-card", UserCard);
+```
+
+```js
+// Avec jods
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+class UserCard extends JodsElement {
+  static props = { user: null, size: 40 };
+  render() {
+    const { user, size } = this;
+    return html`
+      <img alt="" width=${size} src=${user?.photo}> <b>${user?.name}</b>
+    `;
+  }
+}
+UserCard.define("user-card");
+```
+
+Nous avons écrit trois composants des deux façons (un compteur, une liste de tâches et une carte d'utilisateur) et lancé les mêmes tests sur chacun :
+
+| | À la main | jods |
+| --- | ---: | ---: |
+| Lignes de code | 227 à 252 | **93 à 109** |
+| Taille (gzip), les trois | **1,8 kB** | 10,7 kB |
+| Changer une ligne sur 1 000 | **0,7 ms** | 3 à 6 ms, ou **0,6 ms** si chaque ligne est un élément à part |
+
+Le nombre de lignes dépend de la façon de compter : à la main, avec ou sans petite classe de base ; avec jods, selon que Prettier découpe ou non les templates.
+
+**Vous y gagnez moins de code et moins d'erreurs.** jods s'occupe de ceci : le texte de l'utilisateur ne peut pas devenir du HTML, une propriété définie avant l'existence de l'élément fonctionne quand même, plusieurs changements donnent un seul rendu et les abonnements au store s'arrêtent quand l'élément est retiré.
+
+**À la main, c'est plus petit et plus rapide.** Pour un seul petit widget sur la page de quelqu'un d'autre, c'est le meilleur choix. Cela permet aussi de refléter les propriétés dans les attributs, ce que jods ne fait pas.
 
 ## Pour aller plus loin
 
