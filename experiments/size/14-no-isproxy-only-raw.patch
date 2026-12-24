@@ -1,0 +1,35 @@
+diff --git a/src/core/store/proxy.ts b/src/core/store/proxy.ts
+index 44f4aa1..be4f29f 100644
+--- a/src/core/store/proxy.ts
++++ b/src/core/store/proxy.ts
+@@ -154,8 +154,7 @@ export function createProxyHandler<T extends StoreState>(
+     const handler: ProxyHandler<any> = {
+       get(target, prop, _receiver) {
+         // target is rawValue
+-        if (prop === "__raw" || prop === "__isProxy") // __raw: raw nested value; __isProxy: nested proxy marker
+-          return prop === "__raw" ? target : true;
++        if (prop === "__raw") return target;
+ 
+         const own = target[prop as any];
+         if (
+@@ -300,7 +299,6 @@ export function createProxyHandler<T extends StoreState>(
+         return true;
+       },
+       has(target, prop) {
+-        if (prop === "__raw" || prop === "__isProxy") return true;
+         trackKeys();
+         return prop in target;
+       },
+diff --git a/src/core/store/traps/helpers.ts b/src/core/store/traps/helpers.ts
+index 88facd4..f98da73 100644
+--- a/src/core/store/traps/helpers.ts
++++ b/src/core/store/traps/helpers.ts
+@@ -24,7 +24,7 @@ export interface ExtendedProxyContext<T extends StoreState>
+ 
+ // Helper function to get raw value from a potentially proxied value
+ export function getRawValue(value: any): any {
+-  return value?.__isProxy ? value.__raw : value; // __isProxy: nested proxy marker; __raw: raw nested value
++  return value?.__raw ?? value; // __isProxy: nested proxy marker; __raw: raw nested value
+ }
+ 
+ export const isPlainObject = (value: unknown): value is Record<string, any> => {
