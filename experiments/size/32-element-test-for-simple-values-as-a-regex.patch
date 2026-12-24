@@ -1,0 +1,14 @@
+diff --git a/src/element/index.ts b/src/element/index.ts
+index ebdeee4..f2d3232 100644
+--- a/src/element/index.ts
++++ b/src/element/index.ts
+@@ -51,8 +51,7 @@ function kebab(name: string): string {
+ 
+ function prim(def: unknown): boolean {
+   // prim: is primitive default
+-  const t = typeof def; // t: typeof default
+-  return t == "string" || t == "number" || t == "boolean";
++  return /^[bns]/.test(typeof def);
+ }
+ 
+ function coerce(def: unknown, attr: string | null): unknown {
