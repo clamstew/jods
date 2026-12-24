@@ -21,6 +21,7 @@ Measured 2025-01-02 with jods 4.0.0: 5 kB.
 describe("sizes in the Markdown pages", () => {
   it("writes sizes for each language", () => {
     expect(formatSize(4953)).toBe("4.95 kB");
+    expect(formatSize(9495)).toBe("9.50 kB");
     expect(formatSize(554)).toBe("554 B");
     expect(formatSize(4953, "es")).toBe("4,95 kB");
     expect(formatSize(4953, "fr")).toBe("4,95 ko");

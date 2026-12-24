@@ -155,7 +155,7 @@ Write + memoized computed read. Compare only engines that cache and track depend
 
 ## Bundle size {#size}
 
-The smallest import that makes a store in each library (2026-12-24), minified and gzipped with [size-limit](https://github.com/ai/size-limit). `node scripts/sizes/write.mjs` measures again and updates this table.
+What you import to make a store the usual way (2026-12-24), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
@@ -165,7 +165,7 @@ The smallest import that makes a store in each library (2026-12-24), minified an
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
 | @reduxjs/toolkit | 2.17.0 | `{ configureStore, createSlice }` | 8.98 kB |
 
-**Takeaway:** jods is bigger than Zustand, Valtio and Preact Signals, and smaller than Redux Toolkit. Most of `store` is the code that follows nested objects and arrays, and tells only the readers of what changed. Valtio follows nested objects too, in much less code.
+**Takeaway:** jods is bigger than Zustand, Valtio and Preact Signals, and smaller than Redux Toolkit as it is usually used. `configureStore` alone is 2.44 kB, which is smaller than jods. Most of `store` is the code that follows nested objects and arrays, and tells only the readers of what changed. Valtio follows nested objects too, in much less code.
 
 [Bundle Size](./bundle-size) shows what each jods feature adds.
 

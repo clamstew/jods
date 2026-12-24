@@ -63,7 +63,11 @@ const SETS = [
   ["jods/react", "jods/persist", "jods/history"],
 ];
 
-/** The smallest import that makes a store in each library. */
+/**
+ * What you import to make a store the usual way. For Redux Toolkit that is
+ * `configureStore` with `createSlice`. `configureStore` alone makes a store too,
+ * so it is measured as well.
+ */
 const OTHERS = {
   valtio: { from: "valtio/vanilla", import: "{ proxy }" },
   zustand: { from: "zustand/vanilla", import: "{ createStore }" },
@@ -72,6 +76,7 @@ const OTHERS = {
   "@reduxjs/toolkit": {
     from: "@reduxjs/toolkit",
     import: "{ configureStore, createSlice }",
+    alone: "{ configureStore }",
     folder: "docs",
   },
 };
@@ -154,13 +159,17 @@ export async function measureOthers({ skipMissing = false } = {}) {
     if (skipMissing) return false;
     throw new Error(`${name} is not installed. Run \`pnpm install\` in ${folder === "." ? "the repository" : folder}.`);
   });
-  const sizes = await measure(found.map(([, other]) => ({ import: { [other.from]: other.import } })));
+  const checks = found.flatMap(([, other]) => [other.import, other.alone].filter(Boolean).map(
+    (names) => ({ import: { [other.from]: names } })
+  ));
+  const sizes = await measure(checks);
   return Object.fromEntries(
-    found.map(([name, other], i) => [
+    found.map(([name, other]) => [
       name,
       {
         version: readJson(join(other.folder ?? ".", "node_modules", name, "package.json")).version,
-        size: sizes[i],
+        size: sizes.shift(),
+        ...(other.alone && { alone: sizes.shift() }),
       },
     ])
   );

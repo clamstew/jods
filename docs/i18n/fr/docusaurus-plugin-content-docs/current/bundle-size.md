@@ -53,13 +53,13 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | --- | ---: |
 | `store` + `jods/element` | 6,65 ko |
 | `store` + `jods/element` + `jods/h` | 6,90 ko |
-| `store` + `jods/element` + `jods/html` | 9,49 ko |
+| `store` + `jods/element` + `jods/html` | 9,50 ko |
 | `store` + `jods/react` | 5,15 ko |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11,56 ko |
 
 ## Est-ce petit ? {#compared}
 
-Tout dépend de la comparaison. Zustand, Valtio et Preact Signals sont plus petits que jods. Redux Toolkit est plus gros. Voir [les tailles côte à côte](./benchmarks#size).
+Tout dépend de la comparaison. Zustand, Valtio et Preact Signals sont plus petits que jods. Redux Toolkit est plus gros dans son usage habituel, avec `configureStore` et `createSlice`. `configureStore` seul fait 2,44 ko, moins que jods. Voir [les tailles côte à côte](./benchmarks#size).
 
 Si la taille compte avant tout :
 
@@ -101,7 +101,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ## Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 4.1.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 4.1.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 

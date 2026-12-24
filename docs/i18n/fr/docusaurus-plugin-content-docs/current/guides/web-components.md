@@ -212,7 +212,7 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **9,49 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/html` | **9,50 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
 | `jods/h` | **6,90 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
 | `jods/element` | **6,65 ko** | Vous modifiez la page vous-même. |
 | `jods/list` | **+389 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
@@ -276,8 +276,9 @@ Nous avons écrit trois composants des deux façons (un compteur, une liste de t
 | | À la main | jods |
 | --- | ---: | ---: |
 | Lignes de code | 227 à 252 | **93 à 109** |
-| Taille (gzip), les trois | **1,8 kB** | 10,7 kB |
-| Changer une ligne sur 1 000 | **0,7 ms** | 3 à 6 ms, ou **0,6 ms** si chaque ligne est un élément à part |
+| Taille (gzip), les trois | **1,8 ko** | 10,7 ko |
+| Changer une ligne sur 1 000 | **0,7 ms** | 3 à 6 ms |
+| Pareil, si chaque ligne est un élément à part | - | **0,6 ms** |
 
 Le nombre de lignes dépend de la façon de compter : à la main, avec ou sans petite classe de base ; avec jods, selon que Prettier découpe ou non les templates.
 

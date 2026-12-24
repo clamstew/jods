@@ -9,10 +9,13 @@ const SLOTS = {
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** 4953 -> "4.95 kB", in French "4,95 ko". A limit such as "1.8 kB" keeps its digits. */
+/**
+ * 4953 -> "4.95 kB", in French "4,95 ko". A limit such as "1.8 kB" keeps its digits.
+ * @param {number | string} size
+ */
 export function formatSize(size, language = "en") {
   const text =
-    typeof size === "string" ? size : size < 1000 ? `${size} B` : `${(size / 1000).toFixed(2)} kB`;
+    typeof size === "string" ? size : size < 1000 ? `${size} B` : `${(Math.round(size / 10) / 100).toFixed(2)} kB`;
   if (language === "en") return text;
   const local = text.replace(".", ",");
   return language === "fr" ? local.replace("kB", "ko").replace(/ B$/, " o") : local;

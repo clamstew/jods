@@ -89,7 +89,7 @@ Server-rendered HTML: `static hydrate = true` keeps it until the first change. U
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (6.90 kB in total with your store, against 9.49 kB for `jods/html`):
+**With `jods/h`** (6.90 kB in total with your store, against 9.50 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";

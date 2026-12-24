@@ -168,9 +168,9 @@ A new version is not done when it is on npm. Go through this list, with one pull
 **Every release**
 
 1. **Install it.** Put the new version from npm in an empty folder and try what changed, in a real browser if it touches the page. Check that the Git tag and the GitHub release exist.
-2. **Find old versions.** `node scripts/after-release.mjs` lists what still names an older one: the docs site, the examples, the quickstart, the benchmarks and the MCP server's sizes.
+2. **Find old versions.** `node scripts/after-release.mjs` lists what still names an older one: the docs site, the examples, the quickstart, the benchmarks and the sizes.
 3. **Update the sample apps**, the ones in `examples/` and any others you have access to. Update their lock files too, build them, and run their tests if they have any. If the release makes some of their code unnecessary, remove that code.
-4. **Read the docs once more** for what changed, in English, Spanish and French: the guide, the reference, the sizes (README, homepage, [Bundle size](./docs/docs/bundle-size.md), MCP server), and [Upgrading](./docs/docs/upgrading.md) if someone has to change their code.
+4. **Write the new sizes:** run `node scripts/sizes/write.mjs`. It updates the README, the homepage, [Bundle size](./docs/docs/bundle-size.md), the other pages with sizes and the MCP server. Then **read the docs once more** for what changed, in English, Spanish and French: the guide, the reference, and [Upgrading](./docs/docs/upgrading.md) if someone has to change their code.
 5. **Tell the issues.** Comment on each one the release fixes, with the version. Leave closing to the maintainer.
 
 **When `src/` changed**

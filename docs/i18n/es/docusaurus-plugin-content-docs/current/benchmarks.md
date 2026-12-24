@@ -155,7 +155,7 @@ Escritura + lectura computed memoizada. Compara solo motores que cachean y sigue
 
 ## Tamaño de bundle {#size}
 
-La importación más pequeña que crea un store en cada biblioteca (2026-12-24), minificada y comprimida con [size-limit](https://github.com/ai/size-limit). `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
+Lo que importas para crear un store de la forma habitual (2026-12-24), minificado y comprimido con [size-limit](https://github.com/ai/size-limit). En Redux Toolkit es `configureStore` con `createSlice`. `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
 
 | Biblioteca | Versión | Importación | Gzip |
 | --- | --- | --- | ---: |
@@ -165,7 +165,7 @@ La importación más pequeña que crea un store en cada biblioteca (2026-12-24),
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 kB |
 | @reduxjs/toolkit | 2.17.0 | `{ configureStore, createSlice }` | 8,98 kB |
 
-**Conclusión:** jods es más grande que Zustand, Valtio y Preact Signals, y más pequeño que Redux Toolkit. La mayor parte de `store` es el código que sigue objetos y arrays anidados, y avisa solo a quienes leen lo que cambió. Valtio también sigue objetos anidados, con mucho menos código.
+**Conclusión:** jods es más grande que Zustand, Valtio y Preact Signals, y más pequeño que Redux Toolkit en su uso habitual. Solo `configureStore` son 2,44 kB, menos que jods. La mayor parte de `store` es el código que sigue objetos y arrays anidados, y avisa solo a quienes leen lo que cambió. Valtio también sigue objetos anidados, con mucho menos código.
 
 [Tamaño del bundle](./bundle-size) muestra lo que añade cada función de jods.
 

@@ -53,13 +53,13 @@ Features share code, so together they can cost a little less than the sum.
 | --- | ---: |
 | `store` + `jods/element` | 6.65 kB |
 | `store` + `jods/element` + `jods/h` | 6.90 kB |
-| `store` + `jods/element` + `jods/html` | 9.49 kB |
+| `store` + `jods/element` + `jods/html` | 9.50 kB |
 | `store` + `jods/react` | 5.15 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11.56 kB |
 
 ## Is that small? {#compared}
 
-It depends on what you compare. Zustand, Valtio and Preact Signals are smaller than jods. Redux Toolkit is bigger. See [the sizes side by side](./benchmarks#size).
+It depends on what you compare. Zustand, Valtio and Preact Signals are smaller than jods. Redux Toolkit is bigger when you use it the usual way, with `configureStore` and `createSlice`. `configureStore` alone is 2.44 kB, which is smaller than jods. See [the sizes side by side](./benchmarks#size).
 
 If size matters most:
 
@@ -101,7 +101,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ## How we measure {#how}
 
-All sizes on this page come from one run (jods 4.1.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 4.1.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 

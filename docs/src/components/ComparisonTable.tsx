@@ -337,6 +337,7 @@ export default function ComparisonTable(): React.ReactElement {
             id="homepage.comparison.note"
             description="Under the comparison table: why jods is bigger or smaller, and the versions measured"
             values={{
+              configureStore: formatSize(others["@reduxjs/toolkit"].alone),
               jods: sizes.version,
               zustand: others.zustand.version,
               redux: others["@reduxjs/toolkit"].version,
@@ -344,7 +345,7 @@ export default function ComparisonTable(): React.ReactElement {
             }}
           >
             {
-              "jods is bigger than Zustand and Preact Signals, and smaller than Redux Toolkit. Its store follows every change inside nested objects and arrays, and that takes code. Sizes are for the import that makes a store, without React or Preact: jods {jods}, Zustand {zustand}, Redux Toolkit {redux}, Preact Signals {signals}."
+              "jods is bigger than Zustand and Preact Signals, and smaller than Redux Toolkit as it is usually used. Its store follows every change inside nested objects and arrays, and that takes code. Sizes are for what you import to make a store the usual way, without React or Preact. For Redux Toolkit that is configureStore + createSlice; configureStore alone is {configureStore}, smaller than jods. Measured: jods {jods}, Zustand {zustand}, Redux Toolkit {redux}, Preact Signals {signals}."
             }
           </Translate>
         </p>

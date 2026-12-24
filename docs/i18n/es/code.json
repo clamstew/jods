@@ -956,7 +956,7 @@
     "description": "Time travel in Redux Toolkit"
   },
   "homepage.comparison.note": {
-    "message": "jods es más grande que Zustand y Preact Signals, y más pequeño que Redux Toolkit. Su store sigue cada cambio dentro de objetos y arrays anidados, y eso necesita código. Los tamaños son de la importación que crea un store, sin React ni Preact: jods {jods}, Zustand {zustand}, Redux Toolkit {redux}, Preact Signals {signals}.",
+    "message": "jods es más grande que Zustand y Preact Signals, y más pequeño que Redux Toolkit en su uso habitual. Su store sigue cada cambio dentro de objetos y arrays anidados, y eso necesita código. Los tamaños son de lo que importas para crear un store de la forma habitual, sin React ni Preact. En Redux Toolkit es configureStore + createSlice; solo configureStore son {configureStore}, menos que jods. Medidos: jods {jods}, Zustand {zustand}, Redux Toolkit {redux}, Preact Signals {signals}.",
     "description": "Under the comparison table: why jods is bigger or smaller, and the versions measured"
   },
   "homepage.comparison.aria_label": {
