@@ -37,16 +37,21 @@ Thin Web Components (`jods/element` plus optional markup helpers) sit on the sam
 ```js
 import { store, computed, json, onUpdate } from "jods";
 
-const user = store({ firstName: "Pip", lastName: "Hazel", mood: "curious" });
-user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
+const user = store({
+  firstName: "Pip",
+  lastName: "Hazel",
+  fullName: computed(() => `${user.firstName} ${user.lastName}`),
+});
 
 onUpdate(user, (next) => {
   console.log(json(next));
 });
 
 user.firstName = "Dewey";
-// -> { firstName: "Dewey", lastName: "Hazel", mood: "curious", fullName: "Dewey Hazel" }
+// -> { firstName: "Dewey", lastName: "Hazel", fullName: "Dewey Hazel" }
 ```
+
+In TypeScript, give the function a return type: `computed((): string => ...)`.
 
 ## 📦 Installation
 
