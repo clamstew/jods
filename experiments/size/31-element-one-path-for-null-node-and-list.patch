@@ -1,0 +1,19 @@
+diff --git a/src/element/index.ts b/src/element/index.ts
+index ebdeee4..c2f37c8 100644
+--- a/src/element/index.ts
++++ b/src/element/index.ts
+@@ -435,12 +435,10 @@ export class JodsElement extends HTMLElement {
+             else ns.push(x.nodeType ? x : x + "");
+           };
+           if (typeof fn == "function") fn.call(v, r);
+-          else if (v === null || v === false) r.replaceChildren();
+-          else if (v?.nodeType) r.replaceChildren(v); // Node / DocumentFragment / Text
+-          else if (Array.isArray(v)) {
++          else if (v === null || v === false || v?.nodeType || Array.isArray(v)) {
+             if (
+               process.env.NODE_ENV !== "production" &&
+-              v.flat(9).some((x: any) => x?.[Symbol.for("jods.render")])
++              [v].flat(9).some((x: any) => x?.[Symbol.for("jods.render")])
+             )
+               console.warn(
+                 "[jods/element] render() returned a list of html templates, which shows as [object Object]. Return html`${list}` instead."
