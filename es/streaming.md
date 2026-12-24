@@ -84,7 +84,7 @@ stream(socket, chat, (msg, store) => {
 | `filter` | `(event) => boolean` | Descarta eventos que devuelvan `false` |
 | `transform` | `(event) => any` | Remodela o convierte antes de la validación |
 | `schema` | Tipo Zod o predicado | Valida cada evento; los eventos no válidos se omiten |
-| `throttle` | `number` (ms) | Encola eventos y los vacía juntos como máximo una vez por ventana |
+| `throttleMs` | `number` (ms) | Encola eventos y los vacía juntos como máximo una vez por ventana |
 | `batch` | `boolean` | Agrupa cada vaciado en un único `batch(store, fn)` de `jods/batch` |
 | `parseJson` | `boolean` | Aplica `JSON.parse` automáticamente a payloads `event.data` de tipo cadena |
 | `eventName` | `string` | Nombre del evento para fuentes `EventTarget` / `EventEmitter` |
@@ -227,12 +227,12 @@ stream(socket, telemetry, {
 
 ## Contrapresión
 
-Los streams de alto volumen pueden saturar la UI. Usa `throttle` para encolar eventos y aplicarlos en vaciados periódicos. Cada vaciado agrupado (throttle o `batch: true`) se ejecuta dentro de `batch(store, fn)` de `jods/batch`, de modo que los suscriptores se disparan **una vez por vaciado**:
+Los streams de alto volumen pueden saturar la UI. Usa `throttleMs` para encolar eventos y aplicarlos en vaciados periódicos. Cada vaciado agrupado (throttle o `batch: true`) se ejecuta dentro de `batch(store, fn)` de `jods/batch`, de modo que los suscriptores se disparan **una vez por vaciado**:
 
 ```javascript
 stream(socket, store, {
   into: "messages",
-  throttle: 200,
+  throttleMs: 200,
   transform: (m) => JSON.parse(m.data),
 });
 ```

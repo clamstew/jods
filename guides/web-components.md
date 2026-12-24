@@ -1011,6 +1011,33 @@ customElements.define("x-counter", XCounter);
 
 `subscribe()` calls back immediately, so the first render is sync. Batching (coalescing several mutations into one render) is something you'd add yourself with `queueMicrotask`.
 
+## Test a component {#testing}
+
+Tests can run in Node, without a browser. `linkedom` and `jsdom` both work. Set three globals before you import the component:
+
+```js
+// counter.test.js, run with: node --test
+import { parseHTML } from "linkedom";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const { document, HTMLElement, customElements } = parseHTML(
+  "<html><body></body></html>"
+);
+Object.assign(globalThis, { document, HTMLElement, customElements });
+await import("./my-counter.js"); // after the globals exist
+
+test("the counter counts", async () => {
+  const el = document.createElement("my-counter");
+  document.body.append(el);
+  el.querySelector("button").click();
+  await Promise.resolve(); // renders are batched into the next microtask
+  assert.equal(el.textContent.trim(), "1");
+});
+```
+
+Use a real browser for focus, layout and animation. `linkedom` does not have them.
+
 ## See also
 
 - [Styling](#styling): Light DOM apps, Shadow DOM widgets, Vite `?inline` / `?url`

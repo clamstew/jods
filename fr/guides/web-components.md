@@ -1011,6 +1011,33 @@ customElements.define("x-counter", XCounter);
 
 `subscribe()` rappelle immédiatement, donc le premier rendu est synchrone. Le regroupement (fusionner plusieurs mutations en un rendu) est quelque chose que vous ajouteriez vous-même avec `queueMicrotask`.
 
+## Tester un composant {#testing}
+
+Les tests peuvent tourner dans Node, sans navigateur. `linkedom` et `jsdom` conviennent tous les deux. Définissez trois variables globales avant d'importer le composant :
+
+```js
+// counter.test.js, run with: node --test
+import { parseHTML } from "linkedom";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const { document, HTMLElement, customElements } = parseHTML(
+  "<html><body></body></html>"
+);
+Object.assign(globalThis, { document, HTMLElement, customElements });
+await import("./my-counter.js"); // after the globals exist
+
+test("the counter counts", async () => {
+  const el = document.createElement("my-counter");
+  document.body.append(el);
+  el.querySelector("button").click();
+  await Promise.resolve(); // renders are batched into the next microtask
+  assert.equal(el.textContent.trim(), "1");
+});
+```
+
+Utilisez un vrai navigateur pour le focus, la mise en page et les animations. `linkedom` ne les a pas.
+
 ## Voir aussi
 
 - [Styles](#styling) : apps Light DOM, widgets Shadow DOM, Vite `?inline` / `?url`
