@@ -219,16 +219,12 @@ Components use the page's normal CSS, so your stylesheets, themes and Tailwind w
 For a widget that runs on other people's pages, use Shadow DOM. Page styles then stay out, and yours stay in:
 
 ```js
-import styles from "./my-widget.css?inline"; // Vite
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import widgetStyles from "./my-widget.css?inline"; // Vite
 
 class MyWidget extends JodsElement {
   static shadow = true;
-  build(root) {
-    root.adoptedStyleSheets = [sheet];
-  }
+  static styles = widgetStyles;
+
   render() {
     return html`<p>Page styles do not reach me.</p>`;
   }
@@ -268,9 +264,9 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **9.57 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **6.90 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **6.65 kB** | You change the page yourself. |
+| `jods/html` | **9.67 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **7.00 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **6.75 kB** | You change the page yourself. |
 | `jods/list` | **+389 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.

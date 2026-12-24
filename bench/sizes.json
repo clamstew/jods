@@ -1,6 +1,6 @@
 {
   "measured": "2026-12-24",
-  "version": "4.3.0",
+  "version": "4.3.1",
   "store": 4953,
   "adds": {
     "computed": 386,
@@ -11,7 +11,7 @@
     "jods/preact": 116,
     "jods/react-router": 3626,
     "jods/remix": 3598,
-    "jods/element": 1695,
+    "jods/element": 1800,
     "jods/html": 2974,
     "jods/h": 260,
     "jods/list": 389,
@@ -28,9 +28,9 @@
     "jods/zod": 29
   },
   "apps": {
-    "store + jods/element": 6648,
-    "store + jods/element + jods/h": 6896,
-    "store + jods/element + jods/html": 9573,
+    "store + jods/element": 6753,
+    "store + jods/element + jods/h": 6996,
+    "store + jods/element + jods/html": 9670,
     "store + jods/react": 5150,
     "store + jods/react + jods/persist + jods/history": 11563
   },
@@ -45,7 +45,7 @@
     "jods/persist/indexeddb": 1185,
     "jods/sync": 5298,
     "jods/stream": 3282,
-    "jods/element": 1995,
+    "jods/element": 2099,
     "jods/react": 10251,
     "jods/preact": 9970,
     "jods/react-router": 13016,
