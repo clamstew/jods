@@ -101,7 +101,7 @@ type Frame = (typeof batchStack)[number];
 
 function frameFor(sc: object) { // sc: subscriptionContext
   for (let i = batchStack.length; i--; )
-    if (batchStack[i].sc === sc) return batchStack[i];
+    if (batchStack[i].sx.pc.sc === sc) return batchStack[i];
 }
 
 function openQueues(sc: SubscriptionContext<any>): void { // sc: subscriptionContext
@@ -110,21 +110,26 @@ function openQueues(sc: SubscriptionContext<any>): void { // sc: subscriptionCon
   sc[STORE_QUIET] = true;
   const queues = sc.bq!; // bq: batchQueues
   queues.u = keepState(sc, sc.pb, "value"); // u: undo
-  // r: record. The setter of a computed runs at the end of the batch.
+  // r: record
   queues.r = (key, value) => void frameFor(sc)!.changes.set(key, value);
 }
 
 function openFrame(sc: SubscriptionContext<any>): Frame { // sc: subscriptionContext
   if (!frameFor(sc)) openQueues(sc);
-  const frame = { changes: new Map(), sc };
+  // The copy is for jods 4.5, which reads `signals`, `ck` and `pb` next to `sc`.
+  const frame: Frame = {
+    changes: new Map(),
+    sx: { pc: { ...sc, sc }, proxy: sc.proxy },
+  };
   batchStack.push(frame);
   return frame;
 }
 
 function finishFrame(frame: Frame, outer?: boolean): void {
-  const { sc } = frame; // sc: subscriptionContext
+  const { sc } = frame.sx.pc; // sc: subscriptionContext
   const { signals, ck, pb } = sc;
   const queues = sc.bq!; // bq: batchQueues
+  const release = queues.u!; // u: undo
   // Inside a parent batch of this store, the parent delivers.
   const parent = !outer && frameFor(sc);
   if (parent) {
@@ -155,7 +160,7 @@ function finishFrame(frame: Frame, outer?: boolean): void {
   }
 
   // From here a write is an ordinary one, unless `fn` left a beginBatch() open.
-  if (!frameFor(sc)) queues.r = undefined;
+  if (!frameFor(sc)) queues.r = queues.u = undefined;
   sc[STORE_QUIET] = false;
   bumpStoreGen(sc); // before computeds run again: one may read json(store)
   markAllComputedDirty(sc.proxy, ck);
@@ -163,7 +168,7 @@ function finishFrame(frame: Frame, outer?: boolean): void {
   // Close the queues before anyone runs: a subscriber that writes now starts
   // an ordinary notify. Unless `fn` left a beginBatch() open: then these writes
   // too wait for its commitBatch().
-  const shared = queues.u!(); // u: undo
+  const shared = release();
   endSignalNotificationDeferral();
   endStoreQueues(sc);
   if (frameFor(sc)) openQueues(sc);
@@ -216,7 +221,7 @@ export function batch<T extends object, R>(
     error = e;
     // Unwind what `fn` opened on this store and did not commit.
     for (let i = batchStack.length; --i > depth; )
-      if (batchStack[i].sc === context) batchStack.splice(i, 1);
+      if (batchStack[i].sx.pc.sc === context) batchStack.splice(i, 1);
   }
 
   const i = batchStack.lastIndexOf(frame);
@@ -249,7 +254,7 @@ export function commitBatch(): void {
   if (!batchStack.length) return;
 
   const currentBatch = batchStack.pop()!;
-  const context = currentBatch.sc;
+  const context = currentBatch.sx.pc.sc;
   if (frameFor(context)) return finishFrame(currentBatch);
 
   try {

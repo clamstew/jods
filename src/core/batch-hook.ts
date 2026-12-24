@@ -3,13 +3,17 @@ import { resetSignalNotificationDeferral } from "./store/signal";
 
 type BatchFrame = {
   changes: Map<string, any>;
-  sc: SubscriptionContext<any>; // sc: subscriptionContext
+  /** sx: batchStoreContext; pc: proxyContext; sc: subscriptionContext. Shaped as in jods 4.5, see below. */
+  sx: {
+    pc: SubscriptionContext<any> & { sc: SubscriptionContext<any> };
+    proxy: any;
+  };
 };
 
-// Every jods on the page shares this stack, also other versions of it. When the
-// shape of a frame changes, change this name too: jods up to 4.5 reads `sx` from
-// the frames at "jods.bh" and throws when it is missing.
-const BATCH_HOOK = /*#__PURE__*/ Symbol.for("jods.bh2"); // bh2: batchHook, second shape
+// Every jods on the page shares this stack, also other versions of it. jods up to
+// 4.5 finds the store of a frame at `sx.pc.sc`. Keep that path as long as the
+// name stays "jods.bh": without it, a batch() of one version breaks the other.
+const BATCH_HOOK = /*#__PURE__*/ Symbol.for("jods.bh"); // bh: batchHook
 
 /** Shared ESM/CJS batch stack. Initialized once on globalThis. */
 export const batchStack: BatchFrame[] = (

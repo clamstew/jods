@@ -1,15 +1,110 @@
-import { expect, it } from "vitest";
-import { store } from "../..";
-import { batch } from "../../batch";
+import { describe, expect, it } from "vitest";
+import { computed, store } from "../..";
+import { batch, beginBatch, commitBatch } from "../../batch";
+// A bundle of the published package
+import * as published from "./fixtures/jods-4.5.0.mjs";
 
-it("jods up to 4.5 on the same page does not see the frames of this version", () => {
-  // It reads `frame.sx.pc.sc` of each frame here, on every write to its stores.
-  const hook = ((globalThis as any)[Symbol.for("jods.bh")] ??= { batchStack: [] });
-  const s = store({ n: 0 });
-  let frames;
-  batch(s, () => {
-    s.n = 1;
-    frames = hook.batchStack.length;
+const now: any = { store, computed, batch, beginBatch, commitBatch };
+const old: any = published;
+
+/** A store, and what a subscriber of it has seen. */
+function watched(v: any, state: any) {
+  const s = v.store(state);
+  const seen: any[] = [];
+  s.subscribe(() => seen.push(s.n));
+  return { s, seen };
+}
+
+// Two versions of jods on one page: `B` has the batch(), `S` makes the store.
+describe.each([
+  ["this version", "a store of 4.5.0", now, old],
+  ["4.5.0", "a store of this version", old, now],
+  ["this version", "a store of this version", now, now],
+])("batch() of %s with %s", (_b, _s, B, S) => {
+  it("tells subscribers once, also after an earlier batch", () => {
+    const { s, seen } = watched(S, { n: 0, list: [1] });
+    for (const n of [2, 4]) {
+      B.batch(s, () => {
+        s.n = n - 1;
+        s.n = n;
+        s.list.push(n);
+      });
+    }
+    s.n = 5;
+    expect(seen).toEqual([0, 2, 4, 5]);
+    expect(s.list).toEqual([1, 2, 4]);
   });
-  expect(frames).toBe(0);
+
+  it("can write to a store of the other version", () => {
+    const { s, seen } = watched(S, { n: 0 });
+    const other = watched(B, { n: 0 });
+    B.batch(other.s, () => {
+      s.n = 1;
+      other.s.n = 1;
+    });
+    expect(seen.at(-1)).toBe(1);
+    expect(other.seen).toEqual([0, 1]);
+  });
+
+  it("nests in a batch() of the other version", () => {
+    const { s, seen } = watched(S, { n: 0 });
+    S.batch(s, () => {
+      s.n = 1;
+      B.batch(s, () => void (s.n = 2));
+      s.n = 3;
+    });
+    B.batch(s, () => {
+      s.n = 4;
+      S.batch(s, () => void (s.n = 5));
+      s.n = 6;
+    });
+    s.n = 7;
+    expect(seen).toEqual([0, 3, 6, 7]);
+  });
+
+  it("beginBatch() and commitBatch(), also when the other version commits", () => {
+    const { s, seen } = watched(S, { n: 0 });
+    B.beginBatch(s);
+    s.n = 1;
+    s.n = 2;
+    B.commitBatch();
+    B.beginBatch(s);
+    s.n = 3;
+    s.n = 4;
+    S.commitBatch();
+    s.n = 5;
+    expect(seen).toEqual([0, 2, 4, 5]);
+  });
+
+  it("runs the setter of a computed", () => {
+    const double = S.computed(function (this: any) {
+      return this.n * 2;
+    });
+    double.set = function (this: any, v: number) {
+      this.n = v / 2;
+    };
+    const s = S.store({ n: 1, double });
+    const seen: any[] = [];
+    s.subscribe(() => seen.push(s.double));
+    B.batch(s, () => {
+      s.double = 6;
+      s.double = 8;
+    });
+    s.n = 5;
+    expect(seen).toEqual([2, 8, 10]);
+  });
+
+  it("an error in it leaves the store working", () => {
+    const { s, seen } = watched(S, { n: 0 });
+    const fail = () =>
+      B.batch(s, () => {
+        s.n = 1;
+        B.beginBatch(s);
+        s.n = 2;
+        throw new Error("mine");
+      });
+    expect(fail).toThrow("mine");
+    s.n = 3;
+    expect(seen).toEqual([0, 2, 3]);
+  });
 });
