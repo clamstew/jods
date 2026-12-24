@@ -34,16 +34,15 @@ class XCounter extends JodsElement {
 
 class ShadowCounter extends JodsElement {
   static shadow = true;
+  static styles = `b { font: 600 1.2rem system-ui; }`;
   declare b: HTMLElement;
 
   build(root: ParentNode) {
-    const style = document.createElement("style");
-    style.textContent = `b { font: 600 1.2rem system-ui; }`;
     const inc = document.createElement("button");
     inc.textContent = "+";
     inc.onclick = () => counter.count++;
     this.b = document.createElement("b");
-    root.append(style, inc, this.b);
+    root.append(inc, this.b);
   }
 
   render() {

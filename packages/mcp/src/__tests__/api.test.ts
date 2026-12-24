@@ -1,18 +1,12 @@
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { getJodsApi } from "../api.js";
-
-const jodsVersion = (
-  JSON.parse(readFileSync(resolve(process.cwd(), "../../package.json"), "utf8")) as {
-    version: string;
-  }
-).version;
+import { getJodsApi, readDtsExports } from "../api.js";
+import { JODS_VERSION, SUBPATH_DTS } from "../constants.js";
 
 describe("get_jods_api", () => {
   it("reads main entry exports from dist declarations", () => {
     const result = getJodsApi({ subpath: "jods" });
-    expect(result.version).toBe(jodsVersion);
+    expect(result.version).toBe(JODS_VERSION);
     expect(result.subpath).toBe("jods");
     const names = result.exports.map((item) => item.name);
     expect(names).toEqual(expect.arrayContaining(["store", "computed", "json", "diff"]));
@@ -43,9 +37,17 @@ describe("get_jods_api", () => {
     ).toBe("persist");
   });
 
+  it("leaves out the private members of JodsElement", () => {
+    const [{ signature }] = getJodsApi({ subpath: "jods/element", symbol: "JodsElement" }).exports;
+    expect(signature).toMatch(/get signal\(\): AbortSignal;.*update\(\): void;/);
+    expect(signature).not.toMatch(/[;{] _\w/);
+  });
+
   it("shows JodsElement as one class with its members", () => {
-    const { signature } = getJodsApi({ subpath: "jods/element", symbol: "JodsElement" })
-      .exports[0]!;
+    // Of this repo: its types are not in the released version yet.
+    const { signature } = readDtsExports(resolve("node_modules/jods-repo", SUBPATH_DTS["jods/element"])).find(
+      ({ name }) => name === "JodsElement"
+    )!;
     expect(signature).toMatch(/^export declare class JodsElement extends HTMLElement \{/);
     for (const member of [
       "static define<",
@@ -63,6 +65,7 @@ describe("get_jods_api", () => {
     expect(signature).toContain("new <P extends object = JodsElement>(): JodsElement & P;");
     expect(signature).toContain("extends JodsElement<typeof UserCard.props>");
     expect(signature).not.toContain("JodsElementBase"); // not exported
+    expect(signature).not.toMatch(/[;{] _\w/); // not for users
   });
 
   it("rejects unknown subpaths and symbols", () => {
