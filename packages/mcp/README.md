@@ -2,7 +2,7 @@
 
 Local stdio [MCP](https://modelcontextprotocol.io/) server for coding agents that write [jods](https://github.com/clamstew/jods) apps.
 
-It reads the installed `jods` TypeScript declarations and built `dist/` files, returns concise structured answers, and adds **0 B** to every `jods` runtime entry.
+It reads the installed `jods` TypeScript declarations and built `dist/` files, and returns concise structured answers. It is a separate package, so it is never part of your app.
 
 ## Install and run
 

@@ -5,7 +5,7 @@ description: Tailles gzip mesurées pour chaque point d'entrée de jods, et comm
 
 # 🪶 Taille du bundle
 
-jods est modulaire à dessein. N'importez que ce que vous utilisez. Les sous-chemins inutilisés ajoutent **0 B** à votre bundle.
+jods est modulaire à dessein. N'importez que ce que vous utilisez.
 
 Les chiffres ci-dessous viennent de `pnpm build` + `pnpm size` (size-limit : bundle esbuild, minify, gzip) sur l'arbre actuel. Les entrées framework et Zod **excluent** leurs dépendances peer (`react`, `preact`, `react-router`, `@remix-run/*`, `zod`). Relancez la mesure en local avant de vous fier aux chiffres d'une autre machine. Les budgets se trouvent dans [`.size-limit.json`](https://github.com/clamstew/jods/blob/main/.size-limit.json).
 
@@ -59,12 +59,12 @@ import { store, computed, json } from "jods";
 import { store } from "jods";
 import { define } from "jods/element";
 // choisissez un helper de markup seulement si vous en avez besoin :
-// import { h } from "jods/h";       // +401 B
+// import { h } from "jods/h";       // +398 B
 // import { html } from "jods/html"; // +3.07 kB
 // import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Store cœur + **1.96 kB** pour `jods/element`. Ajoutez `jods/h` (**398 B**) pour l'hyperscript ou `jods/html` (**3.06 kB**) pour les tagged templates. Ajoutez `jods/list` (**554 B**) pour les lignes avec clé. Les helpers inutilisés restent à 0 octet.
+Store cœur + **1.96 kB** pour `jods/element`. Ajoutez `jods/h` (**398 B**) pour l'hyperscript ou `jods/html` (**3.06 kB**) pour les tagged templates. Ajoutez `jods/list` (**554 B**) pour les lignes avec clé.
 
 `JodsElement.render()` peut renvoyer un résultat `html\`...\``, ou un `Node` / `Node[]` depuis `h(...)`. L'élément monte `html` via `Symbol.for("jods.render")` et monte les nœuds avec `replaceChildren`. Importer `jods/element` n'entraîne ni `jods/html` ni `jods/list`.
 

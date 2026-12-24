@@ -196,7 +196,7 @@ console.log(changes);
 
 ### 🕰️ `history(store, options?)` (`jods/history`)
 
-Crée un suivi d'historique avec des capacités de voyage dans le temps pour un store. Importez-le depuis l'entrée séparée `jods/history` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal. L'enregistrement est **actif par défaut** (`active: true`) ; passez `{ active: false }` pour le désactiver.
+Crée un suivi d'historique avec des capacités de voyage dans le temps pour un store. Importez-le depuis l'entrée séparée `jods/history`. L'enregistrement est **actif par défaut** (`active: true`) ; passez `{ active: false }` pour le désactiver.
 
 **Paramètres :**
 
@@ -253,7 +253,7 @@ Pour plus de détails sur le débogage par voyage dans le temps, voir la page [D
 
 ### 🔋 `batch(store, fn)` (`jods/batch`)
 
-Exécute une fonction qui effectue plusieurs mises à jour du store, en les traitant comme une seule mise à jour atomique. Les abonnés ne sont notifiés qu'une seule fois après la fin de tous les changements. Importez depuis `jods/batch` pour que les apps qui ne l'utilisent pas paient 0 octet sur l'entrée principale.
+Exécute une fonction qui effectue plusieurs mises à jour du store, en les traitant comme une seule mise à jour atomique. Les abonnés ne sont notifiés qu'une seule fois après la fin de tous les changements. Importez depuis `jods/batch`.
 
 **Paramètres :**
 
@@ -310,7 +310,7 @@ commitBatch();
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persiste les instantanés du store et **enregistre automatiquement lors des écritures du proxy** après le chargement initial. Importez-le depuis l'entrée séparée `jods/persist` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal. Les adaptateurs de stockage se trouvent dans `jods/persist/adapters` (`localStorage` / `sessionStorage` directement, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Les helpers légers se trouvent dans `jods/persist/local`, `jods/persist/session` et `jods/persist/indexeddb`. Le REST/CRUD général reste avec `fetch`.
+Persiste les instantanés du store et **enregistre automatiquement lors des écritures du proxy** après le chargement initial. Importez-le depuis l'entrée séparée `jods/persist`. Les adaptateurs de stockage se trouvent dans `jods/persist/adapters` (`localStorage` / `sessionStorage` directement, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Les helpers légers se trouvent dans `jods/persist/local`, `jods/persist/session` et `jods/persist/indexeddb`. Le REST/CRUD général reste avec `fetch`.
 
 **Paramètres :**
 
@@ -357,7 +357,7 @@ cleanup();
 
 ### 💾 `persist(store, keyOrOptions?)` (`jods/persist/local`, `jods/persist/session`)
 
-Helpers Web Storage légers pour les apps qui n'ont besoin que de `localStorage` ou `sessionStorage`. Importez-les depuis `jods/persist/local` ou `jods/persist/session` pour que les apps qui ne les utilisent pas paient 0 B. Le store vient en premier. Passez une clé string ou un objet d'options. Un stockage absent ou bloqué (y compris en SSR) renvoie un désabonnement no-op. Les instantanés utilisent `JSON.stringify(store)`, qui omet les fonctions `computed()`. Le chargement fusionne les objets imbriqués et les éléments de tableaux pour que les propriétés `computed()` vivantes restent en place, ignore `__proto__`, `constructor` et `prototype` à tous les niveaux, et ignore le JSON corrompu, `null`, les primitives et les tableaux. `version` est traité comme métadonnée de persistance seulement lorsque `options.version` est défini ; sinon une clé `version` du store est sauvegardée et restaurée comme toute autre propriété.
+Helpers Web Storage légers pour les apps qui n'ont besoin que de `localStorage` ou `sessionStorage`. Importez-les depuis `jods/persist/local` ou `jods/persist/session`. Le store vient en premier. Passez une clé string ou un objet d'options. Un stockage absent ou bloqué (y compris en SSR) renvoie un désabonnement no-op. Les instantanés utilisent `JSON.stringify(store)`, qui omet les fonctions `computed()`. Le chargement fusionne les objets imbriqués et les éléments de tableaux pour que les propriétés `computed()` vivantes restent en place, ignore `__proto__`, `constructor` et `prototype` à tous les niveaux, et ignore le JSON corrompu, `null`, les primitives et les tableaux. `version` est traité comme métadonnée de persistance seulement lorsque `options.version` est défini ; sinon une clé `version` du store est sauvegardée et restaurée comme toute autre propriété.
 
 **Paramètres :**
 
@@ -536,7 +536,7 @@ Pour plus de détails sur les options et les motifs de persistance, voir la page
 
 ### 📡 `stream(source, store, options?)` (`jods/stream`)
 
-Diffusion unidirectionnelle d'événements vers un store en mutant le proxy directement. **Pas uniquement WebSocket** : aussi `EventSource`, `BroadcastChannel`, `ReadableStream` / NDJSON (`fromLineStream`), `AsyncIterable` et sources de rappel. Importez-le depuis l'entrée séparée `jods/stream` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal.
+Diffusion unidirectionnelle d'événements vers un store en mutant le proxy directement. **Pas uniquement WebSocket** : aussi `EventSource`, `BroadcastChannel`, `ReadableStream` / NDJSON (`fromLineStream`), `AsyncIterable` et sources de rappel. Importez-le depuis l'entrée séparée `jods/stream`.
 
 ```js
 import { store } from "jods";
@@ -560,7 +560,7 @@ Utilisez `into: "messages"` (push/affectation), `into: (event, store) => { ... }
 
 ### 🧱 `JodsElement` (`jods/element`)
 
-Classe de base facultative pour les Web Components. Appelle `build(root)` une fois à la première connexion, suit automatiquement les lectures de stores jods dans `render()`, se désabonne à la déconnexion, et regroupe les rerenders dans une seule microtâche. Les `store` / `stores` explicites restent pris en charge. Facultatifs : `static shadow`, `static props`, et hydratation opt-in `static hydrate`. Importez-le depuis l'entrée séparée `jods/element` afin que les apps qui ne l'utilisent pas paient 0 B sur le bundle principal.
+Classe de base facultative pour les Web Components. Appelle `build(root)` une fois à la première connexion, suit automatiquement les lectures de stores jods dans `render()`, se désabonne à la déconnexion, et regroupe les rerenders dans une seule microtâche. Les `store` / `stores` explicites restent pris en charge. Facultatifs : `static shadow`, `static props`, et hydratation opt-in `static hydrate`. Importez-le depuis l'entrée séparée `jods/element`.
 
 ```js
 // counter-card.ts
@@ -586,7 +586,7 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun piège d'ordre). `define("x-counter", XCounter)` fonctionne aussi. Dans le corps de la classe, placez `static { this.define("x-counter"); }` **sous** `static props` et `static shadow`. En développement (`process.env.NODE_ENV !== "production"`), un avertissement apparaît si cet ordre est inversé ; en production cela reste **0 B**. Les formes statiques renvoient le constructeur de la sous-classe.
+Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun piège d'ordre). `define("x-counter", XCounter)` fonctionne aussi. Dans le corps de la classe, placez `static { this.define("x-counter"); }` **sous** `static props` et `static shadow`. En développement (`process.env.NODE_ENV !== "production"`), un avertissement apparaît si cet ordre est inversé. Les formes statiques renvoient le constructeur de la sous-classe.
 
 | Membre | Rôle |
 | --- | --- |
@@ -600,9 +600,9 @@ Préférez `XCounter.define("x-counter")` après le corps de la classe (aucun pi
 | `render()` | Applique un correctif depuis le store **en direct**, retourne `html\`...\`` ou une autre valeur `Symbol.for("jods.render")`, ou retourne un `Node` / `Node[]` à monter avec `replaceChildren`. `undefined` conserve un rendu impératif. `null` / `false` vident `this.root` (try/catch + plafond de 8 tours) |
 | `update()` | Planifie un rerender regroupé ; appelez-le depuis les setters de propriétés |
 | `attributeChangedCallback` | Synchronise `static props` depuis les attributs, puis appelle `update()` |
-| `signal` | `AbortSignal` limité à la connexion. Créé paresseusement à la première lecture tant que l'élément est connecté, interrompu à la déconnexion, et remplacé par un signal neuf à la reconnexion. Lisez-le dans `onconnect()` ou un gestionnaire d'événement. Une lecture avant la connexion, dans `build()`, ou après la déconnexion renvoie un signal déjà interrompu et avertit en développement (**0 B** en production). Une clé `signal` dans `static props` le remplace, mais TypeScript ne permet plus à une sous-classe de déclarer un membre de ce nom. |
+| `signal` | `AbortSignal` limité à la connexion. Créé paresseusement à la première lecture tant que l'élément est connecté, interrompu à la déconnexion, et remplacé par un signal neuf à la reconnexion. Lisez-le dans `onconnect()` ou un gestionnaire d'événement. Une lecture avant la connexion, dans `build()`, ou après la déconnexion renvoie un signal déjà interrompu et avertit en développement. Une clé `signal` dans `static props` le remplace, mais TypeScript ne permet plus à une sous-classe de déclarer un membre de ce nom. |
 | `onconnect` / `ondisconnect` | Ressources externes (écouteurs window, minuteurs). Un `onconnect()` limité aux écouteurs conserve un skip d'hydratation ; les écritures store, prop ou attribut à l'intérieur valident. Préférez `this.signal` pour les écouteurs et `fetch()` afin qu'ils s'interrompent à la déconnexion. |
-| `static define(tag)` | Préférez après le corps de la classe. Enregistre la balise de la sous-classe et renvoie le constructeur. Ne fait rien si la balise est déjà enregistrée ou si `customElements` est absent (sûr pour HMR / SSR). Pour `static { this.define(tag); }`, placez-le sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé (**0 B** en production). |
+| `static define(tag)` | Préférez après le corps de la classe. Enregistre la balise de la sous-classe et renvoie le constructeur. Ne fait rien si la balise est déjà enregistrée ou si `customElements` est absent (sûr pour HMR / SSR). Pour `static { this.define(tag); }`, placez-le sous `static props` et `static shadow` ; en développement un avertissement apparaît si l'ordre est inversé. |
 | `define(name, Class)` | `customElements.define` qui ne fait rien si déjà enregistré |
 
 En développement, un avertissement apparaît aussi lorsqu'un `shadowRoot` ouvert existe sans `static shadow = true` (`render()` en Light DOM alors que le Shadow DOM déclaratif le masque). La production retire cet avertissement. Comportement complet de l'hydratation : [Hydratation static-first](/guides/web-components-reference#static-hydrate).
@@ -622,13 +622,13 @@ Les attributs booléens utilisent la présence HTML. Une valeur par défaut `tru
 state = store({ items: [] });
 ```
 
-En développement, les valeurs par défaut d'objets simples et de tableaux sont gelées en profondeur avec un avertissement. L'export `development` charge ce build ; la production reste à **0 B**.
+En développement, les valeurs par défaut d'objets simples et de tableaux sont gelées en profondeur avec un avertissement. L'export `development` charge ce build.
 
 Voir [Utiliser jods avec les Web Components](/guides/web-components).
 
 ### 🧷 `h` (`jods/h`)
 
-Petit utilitaire hyperscript. Mesuré à **401 B** gzip. Importez-le depuis `jods/h` afin que les apps qui ne l'utilisent pas paient 0 B sur `jods` et `jods/element`. Éléments HTML uniquement.
+Petit utilitaire hyperscript. Mesuré à **398 B** gzip. Importez-le depuis `jods/h`. Éléments HTML uniquement.
 
 ```js
 import { h } from "jods/h";
@@ -664,7 +664,7 @@ render(document.body, view());
 
 ### `reconcileList` (`jods/list`)
 
-Utilitaire facultatif de listes avec clé. Mesuré à **554 B** gzip. Importez-le depuis `jods/list` afin que les apps qui ne l'utilisent pas paient 0 B sur `jods`, `jods/element`, `jods/h` et `jods/html`.
+Utilitaire facultatif de listes avec clé. Mesuré à **554 B** gzip. Importez-le depuis `jods/list`.
 
 ```js
 import { reconcileList } from "jods/list";

@@ -196,7 +196,7 @@ console.log(changes);
 
 ### 🕰️ `history(store, options?)` (`jods/history`)
 
-Creates a history tracker with time-travel capabilities for a store. Import from the separate `jods/history` entry so unused apps pay 0 bytes on the main bundle. Recording is **active by default** (`active: true`); pass `{ active: false }` to opt out.
+Creates a history tracker with time-travel capabilities for a store. Import from the separate `jods/history` entry. Recording is **active by default** (`active: true`); pass `{ active: false }` to opt out.
 
 **Parameters:**
 
@@ -253,7 +253,7 @@ For more details on time-travel debugging, see the [Time-Travel Debugging](/time
 
 ### 🔋 `batch(store, fn)` (`jods/batch`)
 
-Runs a function that makes multiple store updates, treating them as a single atomic update. Subscribers are notified only once after all changes are complete. Import from `jods/batch` so unused apps pay 0 bytes on the main entry.
+Runs a function that makes multiple store updates, treating them as a single atomic update. Subscribers are notified only once after all changes are complete. Import from `jods/batch`.
 
 **Parameters:**
 
@@ -310,7 +310,7 @@ commitBatch();
 
 ### 🌍 `i18n(state)` (`jods/i18n`)
 
-Opt-in localization helper. Bind a translator to an ordinary store (or plain object) that holds `locale`, optional `fallback`, and `messages` loaded from JSON per locale. Import from `jods/i18n` so unused apps pay 0 bytes on the main entry.
+Opt-in localization helper. Bind a translator to an ordinary store (or plain object) that holds `locale`, optional `fallback`, and `messages` loaded from JSON per locale. Import from `jods/i18n`.
 
 **Parameters:**
 
@@ -346,7 +346,7 @@ For message JSON shape, plurals, and framework usage, see [Localization](/i18n).
 
 ### 💾 `persist(storage, store, options?)` (`jods/persist`)
 
-Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry so unused apps pay 0 bytes on the main bundle. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Lean browser-only helpers live at `jods/persist/local`, `jods/persist/session`, and `jods/persist/indexeddb`. `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. Rehydration skips `__proto__`, `constructor`, and `prototype` keys. General REST/CRUD stays with `fetch`.
+Persists store snapshots and **auto-saves on proxy writes** after the initial load. Import from the separate `jods/persist` entry. Storage adapters live at `jods/persist/adapters` (`localStorage` / `sessionStorage` directly, plus `createIndexedDBStorage`, `createFallbackStorage`, `createAPIStorage`, …). Lean browser-only helpers live at `jods/persist/local`, `jods/persist/session`, and `jods/persist/indexeddb`. `computed()` properties are skipped on save and ignored on load, including computed values inside arrays. Rehydration skips `__proto__`, `constructor`, and `prototype` keys. General REST/CRUD stays with `fetch`.
 
 **Parameters:**
 
@@ -393,7 +393,7 @@ cleanup();
 
 ### 💾 `persist(store, keyOrOptions?)` (`jods/persist/local`, `jods/persist/session`)
 
-Lean Web Storage helpers for apps that only need `localStorage` or `sessionStorage`. Import from `jods/persist/local` or `jods/persist/session` so unused apps pay 0 bytes. The store comes first. Pass a string key or an options object. Missing or blocked storage (including SSR) returns a no-op unsubscribe. Snapshots use `JSON.stringify(store)`, which drops `computed()` functions. Load merges nested objects and array items so live `computed()` properties stay in place, skips `__proto__`, `constructor`, and `prototype` at every level, and ignores corrupt JSON, `null`, primitives, and arrays. `version` is treated as persistence metadata only when `options.version` is set; otherwise a store `version` key is saved and restored like any other property.
+Lean Web Storage helpers for apps that only need `localStorage` or `sessionStorage`. Import from `jods/persist/local` or `jods/persist/session`. The store comes first. Pass a string key or an options object. Missing or blocked storage (including SSR) returns a no-op unsubscribe. Snapshots use `JSON.stringify(store)`, which drops `computed()` functions. Load merges nested objects and array items so live `computed()` properties stay in place, skips `__proto__`, `constructor`, and `prototype` at every level, and ignores corrupt JSON, `null`, primitives, and arrays. `version` is treated as persistence metadata only when `options.version` is set; otherwise a store `version` key is saved and restored like any other property.
 
 **Parameters:**
 
@@ -423,7 +423,7 @@ Use full `jods/persist` for custom adapters, multi-store keys, validation, and n
 
 ### 💾 `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`)
 
-Lean IndexedDB helper with the same store-first options as `jods/persist/local`. Import from `jods/persist/indexeddb` so unused apps pay 0 bytes. `persist()` returns a `Promise` that resolves after the initial load. `await persist(...)` before mutating so the load finishes first. Missing or `SecurityError`-blocked `indexedDB` (including SSR) resolves to a no-op unsubscribe. Defaults: `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. The helper opens the named database at its current version, creates the object store on first use, and bumps the database version when an existing database is missing that store. Open connections close on `versionchange` and reopen on the next save. An external open connection that ignores `versionchange` blocks the upgrade until that connection closes. Snapshots use `JSON.stringify(store)`. Load merges nested objects and array items so live `computed()` properties stay in place, skips `__proto__`, `constructor`, and `prototype` at every level, and ignores corrupt JSON, `null`, primitives, and arrays.
+Lean IndexedDB helper with the same store-first options as `jods/persist/local`. Import from `jods/persist/indexeddb`. `persist()` returns a `Promise` that resolves after the initial load. `await persist(...)` before mutating so the load finishes first. Missing or `SecurityError`-blocked `indexedDB` (including SSR) resolves to a no-op unsubscribe. Defaults: `key` `"jods"`, `dbName` `"jods"`, `storeName` `"persist"`. The helper opens the named database at its current version, creates the object store on first use, and bumps the database version when an existing database is missing that store. Open connections close on `versionchange` and reopen on the next save. An external open connection that ignores `versionchange` blocks the upgrade until that connection closes. Snapshots use `JSON.stringify(store)`. Load merges nested objects and array items so live `computed()` properties stay in place, skips `__proto__`, `constructor`, and `prototype` at every level, and ignores corrupt JSON, `null`, primitives, and arrays.
 
 **Parameters:**
 
@@ -589,7 +589,7 @@ For more details on persistence options and patterns, see the [State Persistence
 
 ### 📡 `stream(source, store, options?)` (`jods/stream`)
 
-One-way event streaming into a store by mutating the proxy directly. **Not WebSocket-only** - also `EventSource`, `BroadcastChannel`, `ReadableStream` / NDJSON (`fromLineStream`), `AsyncIterable`, and callback sources. Import from the separate `jods/stream` entry so unused apps pay 0 bytes on the main bundle.
+One-way event streaming into a store by mutating the proxy directly. **Not WebSocket-only** - also `EventSource`, `BroadcastChannel`, `ReadableStream` / NDJSON (`fromLineStream`), `AsyncIterable`, and callback sources. Import from the separate `jods/stream` entry.
 
 ```js
 import { store } from "jods";
@@ -613,7 +613,7 @@ Use `into: "messages"` (push/assign), `into: (event, store) => { ... }`, a 3rd-a
 
 ### 🧱 `JodsElement` (`jods/element`)
 
-Optional Web Components base class. Calls `build(root)` once on first connect, auto-tracks jods store reads in `render()`, unsubscribes on disconnect, and coalesces re-renders into one microtask. Explicit `store` / `stores` remain supported. Optional `static shadow`, `static props`, and opt-in `static hydrate`. Import from the separate `jods/element` entry so unused apps pay 0 bytes on the main bundle.
+Optional Web Components base class. Calls `build(root)` once on first connect, auto-tracks jods store reads in `render()`, unsubscribes on disconnect, and coalesces re-renders into one microtask. Explicit `store` / `stores` remain supported. Optional `static shadow`, `static props`, and opt-in `static hydrate`. Import from the separate `jods/element` entry.
 
 ```js
 // counter-card.ts
@@ -639,7 +639,7 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgun). `define("x-counter", XCounter)` also works. Inside the class body, place `static { this.define("x-counter"); }` **below** `static props` and `static shadow`. Development (`process.env.NODE_ENV !== "production"`) warns if that order is reversed; production stays **0 B**. The static forms return the subclass constructor.
+Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgun). `define("x-counter", XCounter)` also works. Inside the class body, place `static { this.define("x-counter"); }` **below** `static props` and `static shadow`. Development (`process.env.NODE_ENV !== "production"`) warns if that order is reversed. The static forms return the subclass constructor.
 
 | Member | Role |
 | --- | --- |
@@ -653,9 +653,9 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | `render()` | Patch from the **live** store, return `html\`...\`` / another `Symbol.for("jods.render")` value, or return a `Node` / `Node[]` to mount with `replaceChildren`. `undefined` keeps an imperative paint. `null` / `false` clear `this.root` (try/catch + spin cap of 8) |
 | `update()` | Schedule a coalesced re-render; call from property setters |
 | `attributeChangedCallback` | Syncs `static props` from attributes, then calls `update()` |
-| `signal` | Connect-scoped `AbortSignal`. Created lazily on the first read while connected, aborted on disconnect, and replaced with a fresh signal on reconnect. Read it in `onconnect()` or an event handler. A read before connect, inside `build()`, or after disconnect returns an already-aborted signal and warns in development (**0 B** in production). A `static props` key named `signal` replaces it, but TypeScript no longer lets a subclass declare a member with that name. |
+| `signal` | Connect-scoped `AbortSignal`. Created lazily on the first read while connected, aborted on disconnect, and replaced with a fresh signal on reconnect. Read it in `onconnect()` or an event handler. A read before connect, inside `build()`, or after disconnect returns an already-aborted signal and warns in development. A `static props` key named `signal` replaces it, but TypeScript no longer lets a subclass declare a member with that name. |
 | `onconnect` / `ondisconnect` | Outside resources (window listeners, timers). Listener-only `onconnect()` keeps a hydrate skip; store, prop, or attribute writes inside it commit. Prefer `this.signal` for listeners and `fetch()` so they abort on disconnect. |
-| `static define(tag)` | Prefer after the class body. Registers the subclass tag and returns the constructor. No-ops if the tag is already registered or `customElements` is missing (HMR / SSR safe). For `static { this.define(tag); }`, place it below `static props` and `static shadow`; development warns if reversed (**0 B** in production). |
+| `static define(tag)` | Prefer after the class body. Registers the subclass tag and returns the constructor. No-ops if the tag is already registered or `customElements` is missing (HMR / SSR safe). For `static { this.define(tag); }`, place it below `static props` and `static shadow`; development warns if reversed. |
 | `define(name, Class)` | `customElements.define` that no-ops if already registered |
 
 Development also warns when an open `shadowRoot` exists without `static shadow = true` (Light DOM `render()` while Declarative Shadow DOM hides it). Production strips that warning. Full hydrate behavior: [Static-first hydrate](/guides/web-components-reference#static-hydrate).
@@ -675,13 +675,13 @@ Boolean attributes use HTML presence. A default of `true` still becomes `false` 
 state = store({ items: [] });
 ```
 
-In development, plain-object and array defaults are deep-frozen with a warning. The `development` export loads that build; production stays **0 B**.
+In development, plain-object and array defaults are deep-frozen with a warning. The `development` export loads that build.
 
 See [Using jods with Web Components](/guides/web-components).
 
 ### 🧷 `h` (`jods/h`)
 
-Tiny hyperscript helper. Measured **401 B** gzip. Import from `jods/h` so unused apps pay 0 bytes on `jods` and `jods/element`. HTML elements only.
+Tiny hyperscript helper. Measured **398 B** gzip. Import from `jods/h`. HTML elements only.
 
 ```js
 import { h } from "jods/h";
@@ -717,7 +717,7 @@ render(document.body, view());
 
 ### `reconcileList` (`jods/list`)
 
-Optional keyed-list helper. Measured **554 B** gzip. Import from `jods/list` so unused apps pay 0 bytes on `jods`, `jods/element`, `jods/h`, and `jods/html`.
+Optional keyed-list helper. Measured **554 B** gzip. Import from `jods/list`.
 
 ```js
 import { reconcileList } from "jods/list";

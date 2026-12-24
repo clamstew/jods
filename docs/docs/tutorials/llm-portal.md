@@ -69,7 +69,7 @@ llm-portal/
 </html>
 ```
 
-Copy the finished CSS from [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) so the shell looks good while you build. This tutorial stays on Light DOM with a standard stylesheet (**0 B** styling runtime). For Shadow DOM widgets and Vite `?inline` / `?url` patterns, see [Styling](../guides/web-components#styling).
+Copy the finished CSS from [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) so the shell looks good while you build. This tutorial stays on Light DOM with a standard stylesheet (no styling library). For Shadow DOM widgets and Vite `?inline` / `?url` patterns, see [Styling](../guides/web-components#styling).
 
 **Checkpoint:** Vite serves a blank page that will host `<chat-app>`.
 
@@ -764,11 +764,11 @@ High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
 - Replace arrays and objects passed through `static props`. Do not mutate them in place.
 - Use `store()` for mutable collections and per-instance state.
 - Use `reconcileList` from `jods/list` when rows contain inputs or must keep focus.
-- Add `jods/persist` (**4.50 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.36 kB**) for undo and redo. Unused subpaths add **0 B**.
+- Add `jods/persist` (**4.50 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.36 kB**) for undo and redo.
 
 ## 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
-Coding agents can use the local stdio MCP server in [`packages/mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) (bin `jods-mcp`). It reads installed `jods` declarations and `dist/` files, returns concise structured answers, and adds **0 B** to every `jods` runtime entry.
+Coding agents can use the local stdio MCP server in [`packages/mcp`](https://github.com/clamstew/jods/tree/main/packages/mcp) (bin `jods-mcp`). It reads installed `jods` declarations and `dist/` files, and returns concise structured answers. It is a separate package, so it is never part of your app.
 
 Build and run from this repository:
 
