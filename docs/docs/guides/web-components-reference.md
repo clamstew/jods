@@ -64,7 +64,7 @@ Drop zones:
 | Syntax | Role |
 | --- | --- |
 | `` html`<p>${v}</p>` `` | Text / child. Strings, numbers, `Node`, nested `html` results, nested arrays. Skips `null` / `undefined` / `false` / `true`. |
-| `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. |
+| `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. An `aria-` attribute needs a text: `` aria-expanded=${String(open)} ``. |
 | `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
 | `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus, and keeps the caret behind the same letter when the text changes. A caret at the end stays at the end. Attribute forms (`value=${v}`) leave user edits alone. |

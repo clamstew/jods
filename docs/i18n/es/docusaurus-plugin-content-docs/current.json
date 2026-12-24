@@ -206,5 +206,9 @@
   "sidebar.jodsSidebar.doc.📐 Web Components Reference": {
     "message": "📐 Referencia de Web Components",
     "description": "The label for the doc item 📐 Web Components Reference in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.❓ Questions and Answers": {
+    "message": "❓ Preguntas y respuestas",
+    "description": "The label for the doc item ❓ Questions and Answers in sidebar jodsSidebar"
   }
 }

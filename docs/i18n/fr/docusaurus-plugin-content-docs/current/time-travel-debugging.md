@@ -96,6 +96,7 @@ function Counter() {
 - **Avec `throttleMs: 300`,** tous les changements dans les 300 ms qui suivent le premier forment une seule étape. C'est adapté à la saisie de texte. Le changement suivant commence une nouvelle étape.
 - **`flush()` termine une étape tout de suite.** Appelez-le quand un champ perd le focus.
 - **[`batch()`](./batch) réunit plusieurs écritures en une étape,** comme déplacer une carte d'une liste à une autre.
+- **Annuler défait le dernier changement du store,** même s'il vient d'une autre personne ou d'un autre onglet. Mettez dans des stores séparés ce qui ne doit pas être annulé ensemble.
 - **Après une annulation, un nouveau changement supprime les étapes à rétablir.**
 - **Les valeurs `computed()` suivent.** Elles sont recalculées à partir de l'état restauré.
 

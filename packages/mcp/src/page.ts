@@ -20,7 +20,9 @@ ${notes
   .filter((note) => !note.includes("get_jods_example"))
   .map((note) => `- ${note}`)
   .join("\n")}
+- Selected item: keep its id, s.selectedId = row.id, and find it with computed(). Not s.selected = row: one object in two places gets out of step.
 - Other entries, with their types in \`dist\`: ${other.join(", ")}.
 - Without a bundler: https://jods.run/tutorials/quickstart#no-build-html-note. Guides: https://jods.run
+- A question, or something does not work: https://jods.run/faq.md
 `;
 }
