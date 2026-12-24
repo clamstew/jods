@@ -31,3 +31,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [23](23-html-one-place-that-adds-attribute-text.patch) | html: one place that adds attribute text | -1 | not worth the change | `07cdac248` |
 | [24](24-html-string-v-as-template-text.patch) | html: `String(v)` as template text | -5 | -3 on the later code | `07cdac248` |
 | [25](25-html-keep-the-caret-only-when-text-is-added-at-o.patch) | html: keep the caret only when text is added at one end | -39 | the caret jumps in other edits | `07cdac248` |
+| [26](26-html-skip-test-as-typeof-v-boolean.patch) | html: skip test as `typeof v == "boolean"` | -2 | not worth the change | `07cdac248` |

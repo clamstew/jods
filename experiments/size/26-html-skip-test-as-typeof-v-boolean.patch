@@ -1,0 +1,13 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..091fe2b 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -95,7 +95,7 @@ const homes = new WeakMap<Node, Slot>(); // homes: slot that last placed an app'
+ const busy = new Map<ParentNode, HtmlResult | undefined>(); // busy: containers in a render, and what to draw after it
+ 
+ const isSkip = (v: unknown) =>
+-  v == null || v === true || v === false;
++  v == null || typeof v == "boolean";
+ 
+ /** Parse static markup + drop zones once per call-site strings. */
+ function compile(strings: TemplateStringsArray): Compiled {
