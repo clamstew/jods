@@ -124,15 +124,30 @@ node bench/agents/prove.mjs preact/packing   # one, with its mistakes
 
 **What it cannot show:** kinds of apps that are missing here: lists that are loaded from and changed on a server, forms with many checks, several pages with addresses, dialogs, large tables, sign-in. All three tasks are one page with one list, and two of them save in the browser. Also large apps, other models than the one used, work with a person who answers questions, and how an app looks. All tasks and tests were written by one agent that knew the goal of jods, and that also wrote the solutions.
 
-## Side question: classes only, or a short form too?
+## jods against jods: does a short form help?
 
-`jods-both` is jods with one more part in the guide: ``define("my-tag", () => html`...`)``, for components that only show something ([#371](https://github.com/clamstew/jods/issues/371)). It is a small file in the template, not part of jods. It has no part in the verdict above. Its own pass line is from #371, written before any run:
+A separate question for [#371](https://github.com/clamstew/jods/issues/371), with no part in the verdict above: do agents do better when a component can also be one function, ``define("todo-app", () => html`...`)``? Classes stay either way.
 
-- **Merge it** if it passes at least as many tests as `jods`, with at least 10% fewer lines or tokens
-- **Do not merge it** if it passes fewer, or if builders often use it for components with state or clean-up of their own. That needs a look at the code
-- **In between,** it stays a proposal
+**Written before the first run:**
 
-Run it like the others: `node bench/agents/new-run.mjs jods-both packing`. Its guide is about 130 words longer.
+- Two versions, both jods 4.6.0: `jods` (classes only) and `jods-both` (the same, and `define()`)
+- `define()` is a small file in the template, [lib/define.ts](./templates/jods-both/lib/define.ts), that makes a class. Nothing else is added. It is not counted as code of the app, because it would be part of jods
+- Its guide has the same parts and about the same length (952 words, `jods` has 925). It shows the short form first, and classes for state of its own and for things to start and stop
+- 3 tasks, 5 runs each, no changes: **30 builders**. All are new, the runs of the small round do not count. Same model and effort as there, same tests, mixed order, two at a time. No restarts: a builder that stumbles counts as it is
+
+**The pass line.** Merge the short form as an option only if both are true. Otherwise it is not merged for now:
+
+- It passes at most 1 point fewer hidden tests than `jods`
+- It needs at least 10% fewer output tokens, **or** at least 10% fewer tokens of code, and the 90% range of that saving does not include 0
+
+Reported too, but without a vote: how many builders used the short form at all, and for what.
+
+What was known at that time: the test "typing goes on while another tab changes the list" can be faster than a person, and then fails apps that save a moment later. It is the same for both versions and was left as it is.
+
+```bash
+node bench/agents/new-run.mjs jods-both packing      # and score.mjs, as above
+node bench/agents/summary.mjs --short                # tables, and the verdict
+```
 
 ## Second part: is there less to review?
 
