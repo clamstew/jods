@@ -77,7 +77,7 @@ What you import to make a store the usual way (2026-12-24), minified and gzipped
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 4.4.1 | `{ store }` | 4.95 kB |
+| jods | 4.5.0 | `{ store }` | 4.95 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
