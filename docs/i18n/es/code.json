@@ -787,6 +787,10 @@
     "message": "Son dos, con un solo store. Pulsa cualquiera.",
     "description": "Beside two running counters that read the same store"
   },
+  "homepage.element.own": {
+    "message": "Para que cada uno cuente por su lado, mueve el store dentro de la clase.",
+    "description": "After the two counters: how to give each its own count"
+  },
   "homepage.frameworks.lead": {
     "message": "Usa solo el store y cambia paso a paso.",
     "description": "Line under the frameworks title"
