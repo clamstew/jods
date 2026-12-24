@@ -2,8 +2,7 @@ import { json } from "../json";
 import { onUpdate } from "../life-cycle/on-update";
 import { debug } from "../utils/debug";
 import { isComputed } from "../core/computed-value";
-import { STORE_CTX } from "../core/store/store-meta";
-import { getRawValue, isPlainObject } from "../core/store/traps/helpers";
+import { bare as getRawValue } from "../core/store/engine";
 import type { Store } from "../core/store";
 import type {
   PersistStorage,
@@ -13,6 +12,12 @@ import type {
   PersistMeta,
 } from "./types";
 import { applySecurityFiltering } from "./security";
+
+const isPlainObject = (value: unknown): value is Record<string, any> => {
+  if (!value || typeof value !== "object") return false;
+  const p = Object.getPrototypeOf(value); // p: prototype
+  return p === Object.prototype || p === null;
+};
 
 /**
  * Symbol used to track which stores are being persisted.
@@ -46,8 +51,6 @@ function isUnsafePersistKey(key: string): boolean {
 }
 
 function isComputedKey(target: any, key: string): boolean {
-  const ctx = target?.[STORE_CTX]; // ctx: store subscription context
-  if (ctx) return !!ctx.ck?.has?.(key); // ck: definedComputedKeys
   return isComputed(getRawValue(target)?.[key]);
 }
 
@@ -68,26 +71,12 @@ function hasComputedInRaw(
   return found;
 }
 
-function storeHasComputed(store: Store<any>): boolean {
-  const ctx = (store as any)[STORE_CTX]; // ctx: store subscription context
-  if (ctx?.ck?.size) return true; // ck: definedComputedKeys
-  if (ctx?.signals) {
-    for (const signal of ctx.signals.values()) {
-      if (hasComputedInRaw(signal[0]())) return true;
-    }
-    return false;
-  }
-  return hasComputedInRaw(store.getState());
-}
+const storeHasComputed = (store: Store<any>): boolean => hasComputedInRaw(store);
 
-function liveHasComputed(
+const liveHasComputed = (
   live: any,
   memo: WeakMap<object, boolean> // memo: cached subtree computed flags
-): boolean {
-  return live?.[STORE_CTX] // STORE_CTX: store subscription context
-    ? storeHasComputed(live)
-    : hasComputedInRaw(live, undefined, memo);
-}
+): boolean => hasComputedInRaw(live, undefined, memo);
 
 export function clonePersistedValue(value: any): any {
   if (typeof structuredClone !== "function") return value;
@@ -119,14 +108,7 @@ function omitComputedFromSnapshot(snapshot: any, raw: any): any {
 function snapshotStoreState(store: Store<any>): any {
   const snap = json(store);
   if (!storeHasComputed(store)) return snap;
-  const ctx = (store as any)[STORE_CTX]; // ctx: store subscription context
-  if (!ctx?.signals) return omitComputedFromSnapshot(snap, store.getState());
-
-  const raw: Record<string, any> = {};
-  for (const [key, signal] of ctx.signals) {
-    if (!(signal[0] as any).__del) raw[key] = signal[0](); // __del: deleted tombstone
-  }
-  return omitComputedFromSnapshot(snap, raw);
+  return omitComputedFromSnapshot(snap, store);
 }
 
 /** Run `fn` for every item, then throw the first error, if any. */
