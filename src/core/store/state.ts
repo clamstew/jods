@@ -1,18 +1,15 @@
 // This file will contain state-related logic from core.ts
 
 import { isComputed } from "../computed-value";
-import { Store, StoreState } from "./types";
+import { StoreState } from "./types";
 import { Signal } from "../../types";
 import {
-  callReaders,
   createSignal,
-  flushPendingComputedSubscribers,
   getCurrentSubscriber,
   holdReaders,
   setCurrentSubscriber,
 } from "./signal";
-import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
-import { openWave, type SubscriptionContext } from "./subscription";
+import { deliver, type SubscriptionContext } from "./subscription";
 import { getRawValue, writeKey } from "./traps/helpers";
 import { bumpStoreGen, STORE_QUIET } from "./store-meta";
 import { debug } from "../../utils/debug";
@@ -21,17 +18,12 @@ import { debug } from "../../utils/debug";
  * Get the current state by reading all signals (may include raw computed functions from signals)
  */
 export const getState_impl = <T extends StoreState>(
-  signals: Map<string, Signal<any>>,
-  ck: Set<string>, // ck: definedComputedKeys
-  proxy: T & Store<T> // Pass proxy as an argument
+  signals: Map<string, Signal<any>>
 ): T => {
   const state: Record<string, any> = {};
   // Skip tombstoned keys kept for computed rebind after delete.
   for (const [key, signal] of signals) {
     if (!(signal[0] as any).__del) state[key] = signal[0](); // __del: deleted tombstone
-  }
-  for (const key of ck) {
-    if (!Object.hasOwn(state, key)) state[key] = proxy[key as keyof T];
   }
 
   return state as T;
@@ -44,29 +36,22 @@ export const getState_impl = <T extends StoreState>(
  */
 export const snapshotForSubscriber = <T extends StoreState>(
   state: T,
-  proxy: T & Store<T>,
-  ck: Set<string> // ck: definedComputedKeys
+  { ck, proxy }: SubscriptionContext<T> // ck: definedComputedKeys
 ): T => {
-  if (!ck.size || !state || typeof state !== "object") return state;
+  if (!ck.size) return state;
   const prev = getCurrentSubscriber();
-  if (prev) setCurrentSubscriber(null);
-  try {
-    const out = { ...(state as object) } as T;
-    for (const key of ck) {
-      const value = (state as any)[key];
-      if (!isComputed(value)) continue;
-      try {
-        (out as any)[key] = value(proxy);
-      } catch {
-        (out as any)[key] = value;
-      }
+  setCurrentSubscriber(null);
+  const out: any = { ...state };
+  for (const key of ck) {
+    const value = out[key];
+    try {
+      if (isComputed(value)) out[key] = value(proxy);
+    } catch {
+      // It threw: leave the computed() itself there.
     }
-    return out;
-  } catch {
-    return state;
-  } finally {
-    if (prev) setCurrentSubscriber(prev);
   }
+  setCurrentSubscriber(prev);
+  return out;
 };
 
 /**
@@ -78,7 +63,7 @@ export const setState_impl = <T extends StoreState>(
   target: T // proxy target kept in sync with signals (same as setTrap)
 ): { changedKeys: Set<string>; prevState: T; currentState: T } | null => {
   const { signals, ck, proxy, pb } = sc;
-  const prevState = getState_impl(signals, ck, proxy);
+  const prevState = getState_impl<T>(signals);
 
   const changedKeys = new Set<string>();
 
@@ -118,37 +103,10 @@ export const setState_impl = <T extends StoreState>(
 
   // As in notifySubscribersForProxySet: a write made while these run builds on
   // the new state.
-  const currentState = getState_impl(signals, ck, proxy);
+  const currentState = getState_impl<T>(signals);
   pb.value = { ...currentState };
-  const close = openWave(sc, currentState, prevState);
-  let firstError: unknown;
-  try {
-    firstError = callReaders(held);
-    const notified = new Set();
-    const run = (subscriber: any) => {
-      if (!sc.active.has(subscriber) || notified.has(subscriber)) return;
-      notified.add(subscriber);
-      try {
-        sc.cbs.get(subscriber)?.();
-      } catch (e) {
-        firstError ??= e;
-      }
-    };
-    sc.sd.forEach((deps, subscriber) => {
-      for (const changedKey of changedKeys)
-        if (deps.has(changedKey)) return run(subscriber);
-    });
-    sc.globals.forEach(run);
-
-    // setState has its own loop, so it also delivers the trackers its writes
-    // flagged through a computed.
-    const error = flushPendingComputedSubscribers();
-    firstError ??= error;
-  } finally {
-    close();
-  }
-
-  if (firstError !== undefined) throw firstError;
+  const keys = [...changedKeys];
+  deliver(sc, currentState, prevState, (deps) => keys.some((key) => deps.has(key)), held);
   return { changedKeys, prevState, currentState };
 };
 
@@ -158,43 +116,11 @@ export function initializeStateAndSignals<T extends StoreState>(
   ck: Set<string> // ck: definedComputedKeys
 ) {
   for (const key of Object.keys(initialState)) {
-    const descriptor = Object.getOwnPropertyDescriptor(initialState, key);
-
-    // Check if this is a getter/computed property
-    if (descriptor?.get) {
-      // Register as a computed property
-      ck.add(key);
-
-      // Create a signal for this computed property to store its value
-      signals.set(key, createSignal(undefined));
-
-      if (
-        process.env.NODE_ENV !== "production" &&
-        activeTestHooks?.onComputedPropertyAdded
-      ) {
-        activeTestHooks.onComputedPropertyAdded(key, descriptor.get, {
-          getCurrentSubscriber,
-          setCurrentSubscriber,
-        });
-      }
-    } else {
-      const initialValue = initialState[key as keyof T];
-      if (isComputed(initialValue)) {
-        // Mark as a computed property
-        ck.add(key);
-
-        if (
-          process.env.NODE_ENV !== "production" &&
-          activeTestHooks?.onComputedPropertyAdded
-        ) {
-          activeTestHooks.onComputedPropertyAdded(key, initialValue, {
-            getCurrentSubscriber,
-            setCurrentSubscriber,
-          });
-        }
-      }
-      // Cast to any to handle complex type inference with ComputedValue<T> extending T
-      signals.set(key, createSignal(initialValue as any));
-    }
+    // A getter is a computed key too. Its first call is in
+    // createStore(), which copies the values.
+    const getter = Object.getOwnPropertyDescriptor(initialState, key)!.get;
+    const value: any = getter ? undefined : initialState[key];
+    if (getter || isComputed(value)) ck.add(key);
+    signals.set(key, createSignal(value));
   }
 }
