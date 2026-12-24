@@ -408,6 +408,13 @@ export class JodsElement extends HTMLElement {
           else if (v === null || v === false) r.replaceChildren();
           else if (v?.nodeType) r.replaceChildren(v); // Node / DocumentFragment / Text
           else if (Array.isArray(v)) {
+            if (
+              process.env.NODE_ENV !== "production" &&
+              v.flat(9).some((x: any) => x?.[Symbol.for("jods.render")])
+            )
+              console.warn(
+                "[jods/element] render() returned a list of html templates, which shows as [object Object]. Return html`${list}` instead."
+              );
             add(v);
             r.replaceChildren(...ns);
           }

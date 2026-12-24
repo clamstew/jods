@@ -266,6 +266,22 @@ export function checkJodsUsage(input: { snippet: string }): {
 
   const classBodies = extractJodsElementBodies(code);
   for (const body of classBodies) {
+    // `return list.map(... html ...)` by render() itself, not by a function in it.
+    const render = methodBody(body, "render");
+    const bare = [
+      ...render.matchAll(/\breturn\s+\(?\s*(?!html`)[\w$][^;`]*?\.map\s*\((?=[^;]*?\bhtml`)/g),
+    ].some(({ index }) => {
+      const before = render.slice(0, index);
+      return before.split("{").length - before.split("}").length === 1;
+    });
+    if (bare) {
+      findings.push({
+        severity: "error",
+        rule: "bare-list-in-render",
+        message: "render() returns a list of html templates, which shows as [object Object].",
+        suggestion: "Return one template around the list: html`${items.map((item) => html`...`)}`.",
+      });
+    }
     if (/(?<![.\w$])json\s*\(/.test(methodBody(body, "render"))) {
       findings.push({
         severity: "warning",

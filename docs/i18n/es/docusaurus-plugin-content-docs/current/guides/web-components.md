@@ -60,6 +60,8 @@ Dentro de `` html`...` ``:
 | `?disabled=${busy}` | Añade o quita un atributo |
 | `key=${id}` | En una fila: conserva sus elementos cuando la lista cambia de orden |
 
+Para mostrar solo una lista, ponla en una plantilla: devuelve `` html`${rows}` ``.
+
 El texto siempre se muestra como texto, así que lo que escribe un usuario no puede añadir HTML.
 
 ## Pasa datos {#props}

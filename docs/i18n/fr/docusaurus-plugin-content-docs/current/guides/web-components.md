@@ -60,6 +60,8 @@ Dans `` html`...` `` :
 | `?disabled=${busy}` | Ajoute ou retire un attribut |
 | `key=${id}` | Sur une ligne de liste : garde ses éléments quand l'ordre change |
 
+Pour n'afficher qu'une liste, mettez-la dans un template : renvoyez `` html`${rows}` ``.
+
 Le texte est toujours affiché comme du texte : une saisie ne peut pas ajouter de HTML.
 
 ## Passer des données {#props}
