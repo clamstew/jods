@@ -12,7 +12,7 @@ sidebar_position: 1
 npm install jods react-router zod
 ```
 
-React Router 7 et 8 fonctionnent. Nous testons avec la 8.
+React Router 7 et 8 fonctionnent. Nous testons avec la 8. Avec la version 6, la compilation s'arrête et dit que `useFetcher` n'est pas exporté.
 
 ## 1. Définir le store {#quick-start}
 
