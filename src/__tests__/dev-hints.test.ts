@@ -4,7 +4,6 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as main from "../index";
 import { html } from "../html";
-import { batch } from "../batch";
 
 type Dev = typeof import("../index.dev");
 type Element = typeof import("../element");
@@ -27,7 +26,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const wait = () => new Promise((done) => setTimeout(done, 130));
+const wait = () => new Promise((done) => setTimeout(done, 20));
 const said = () => warn.mock.calls.map((call: any[]) => call.join(" "));
 const jodsHints = () => said().filter((text: string) => /^\[jods(\/element)?\]/.test(text)); // not the "[jods:store]" log of the source
 
@@ -75,164 +74,10 @@ describe("store()", () => {
     dev.store({ a: [1], m: new Map(), d: new Date(), n: null, get g() { return getter(); } });
     dev.store(new Point() as any);
     dev.store({});
+    dev.store(Object.assign(new Map(), { a: 1 }) as any);
+    dev.store(Object.assign(() => {}, { a: 1 }) as any);
     expect(getter).toHaveBeenCalledTimes(1);
     expect(jodsHints()).toEqual([]);
-  });
-});
-
-describe("assigning a computed", () => {
-  it("names the key and the fix", () => {
-    const s: any = dev.store({ a: 1, total: dev.computed(() => 2) });
-    expect(() => (s.total = 3)).toThrow(/"total" is computed.*Change the values it reads/);
-    expect(() => batch(s, () => (s.total = 3))).toThrow(/"total" is computed/);
-    expect(s.total).toBe(2);
-  });
-
-  it("does not get in the way of a new computed, a setter, or copies", () => {
-    const total: any = dev.computed(() => 2);
-    const s: any = dev.store({ a: 1, total });
-    expect({ ...s }).toEqual({ a: 1, total: expect.anything() });
-    expect(dev.json(s)).toEqual({ a: 1, total: 2 });
-    s.total = dev.computed(() => 5);
-    expect(s.total).toBe(5);
-    delete s.total;
-    expect({ ...s }).toEqual({ a: 1 });
-
-    const set = vi.fn();
-    const writable: any = dev.computed(() => 2);
-    const s2: any = dev.store({ writable });
-    writable.set = set;
-    s2.writable = 9;
-    expect(set).toHaveBeenCalledWith(9);
-  });
-});
-
-describe("a Map, Set or Date changed in place", () => {
-  it.each([
-    ["Map", () => new Map(), (v: any) => v.set("a", 1), "plain object"],
-    ["Set", () => new Set(), (v: any) => v.add("a"), "plain array"],
-    ["Date", () => new Date(0), (v: any) => v.setFullYear(2001), "new Date(...)"],
-  ])("%s: an element that shows it is out of date", async (_name, make, change, text) => {
-    const s: any = dev.store({ value: make() });
-    mount(() => html`${String(s.value.size ?? s.value)}`);
-    change(s.value);
-    change(s.value);
-    await wait();
-    expect(jodsHints()).toEqual([expect.stringContaining(text)]);
-    expect(jodsHints()[0]).toContain("store.value");
-  });
-
-  it("also for a computed and a subscriber that read it", async () => {
-    const s: any = dev.store({ a: new Set(), b: new Set() });
-    const size = dev.computed(() => s.a.size);
-    (size as any)();
-    s.a.add(1);
-    dev.onUpdate(s, () => void s.b.size);
-    s.b.add(1);
-    await wait();
-    expect(jodsHints()).toEqual([
-      expect.stringContaining("store.a"),
-      expect.stringContaining("store.b"),
-    ]);
-  });
-
-  it("is quiet when that is fine", async () => {
-    const s: any = dev.store({
-      cache: new Map(), copied: new Set(), counted: new Set(), painted: new Set(), same: new Set([1]), gone: new Set(), n: 0,
-    });
-    s.cache.set("a", 1); // nothing reads it
-    mount(() => html`${s.n} ${s.copied.size}`);
-    s.copied.add(1);
-    s.copied = new Set(s.copied); // a copy tells the store
-    await wait();
-
-    mount(() => html`${s.n} ${s.counted.size}`);
-    s.counted.add(1);
-    s.n++; // so does another key, as a version number
-    await wait();
-
-    const el = mount(() => html`${s.painted.size}`);
-    s.painted.add(1);
-    el.update(); // painted by hand
-    await wait();
-
-    mount(() => html`${s.same.size}`);
-    s.same.add(1); // nothing changed
-    mount(() => html`${s.gone.size}`).remove();
-    s.gone.add(1); // nobody shows it any more
-    await wait();
-    expect(jodsHints()).toEqual([]);
-  });
-
-  it("leaves the value itself as it was", () => {
-    const map = new Map([["a", 1]]);
-    const s: any = dev.store({ map });
-    expect(s.map).toBe(map);
-    expect(map.set("b", 2)).toBe(map);
-    expect(map.delete("b")).toBe(true);
-    expect(Object.keys(map)).toEqual([]);
-    expect(structuredClone(map)).toEqual(new Map([["a", 1]]));
-    expect(() => dev.store({ m: Object.freeze(new Map()) })).not.toThrow();
-  });
-});
-
-describe("json() in render()", () => {
-  it("json(store) in an element that does not follow it", async () => {
-    const s = dev.store({ a: 1 });
-    const el = mount(() => html`${JSON.stringify(dev.json(s))}`);
-    await wait();
-    expect(jodsHints()).toEqual([]); // nothing has gone wrong yet
-    s.a = 2;
-    await wait();
-    expect(el.textContent).toContain('"a":1');
-    expect(jodsHints()).toEqual([expect.stringMatching(/json\(store\) in render\(\).*Read the keys you show/)]);
-  });
-
-  it("json({ total }) with a computed", async () => {
-    const s = dev.store({ a: 1 });
-    const total = dev.computed(() => s.a * 2);
-    mount(() => html`${JSON.stringify(dev.json({ total }))}`);
-    s.a = 2;
-    await wait();
-    expect(jodsHints()).toEqual([expect.stringContaining("total()")]);
-  });
-
-  it("is quiet when the element does paint again, or is gone", async () => {
-    const s = dev.store({ a: 1, list: [{ n: 1 }] });
-    const total = dev.computed(() => s.a * 2);
-    const read = mount(() => html`${s.a} ${s.list[0].n} ${JSON.stringify(dev.json(s))} ${JSON.stringify(dev.json({ total }))}`);
-    const declared = mount(() => html`${JSON.stringify(dev.json(s))}`, { store: s });
-    const byHand = mount(() => html`${JSON.stringify(dev.json(s))}`, {
-      onconnect(this: any) {
-        s.subscribe(() => this.update());
-      },
-    });
-    const slow = mount(() => html`${JSON.stringify(dev.json(s))}`, {
-      onconnect(this: any) {
-        s.subscribe(() => setTimeout(() => this.update(), 20));
-      },
-    });
-    mount(() => html`${JSON.stringify(dev.json(s))}`).remove();
-    mount(() => html`${JSON.stringify(dev.json(s.list))}`);
-    s.a = 2;
-    await wait();
-    s.list[0].n = 2;
-    await wait();
-    expect(jodsHints()).toEqual([]);
-    for (const el of [declared, byHand, slow]) expect(el.textContent).toContain('"n":2');
-    expect(read.textContent).toContain('"total":4');
-  });
-
-  it("does not keep adding listeners when an element paints often", async () => {
-    const s = dev.store({ a: 1, n: 0 });
-    mount(() => html`${s.n} ${JSON.stringify(dev.json(s))}`);
-    for (let i = 0; i < 20; i++) {
-      s.n++;
-      await Promise.resolve();
-    }
-    await wait();
-    const { signals } = (s as any)[Symbol.for("jods.sc")];
-    expect(signals.get("a")[0].subscribers.size).toBeLessThan(3);
   });
 });
 
@@ -268,9 +113,20 @@ describe("calls from other libraries", () => {
     expect(total.value).toBe(5);
   });
 
+  it("leaves a computed as it is", () => {
+    const [mine, published]: any[] = [dev.computed(() => 2), main.computed(() => 2)];
+    expect("value" in mine).toBe(false);
+    expect(Reflect.ownKeys(mine).map(String)).toEqual(Reflect.ownKeys(published).map(String));
+    expect(mine.set).toBeUndefined();
+    expect(mine instanceof Function).toBe(published instanceof Function);
+    expect([mine.call(), mine.bind()(), String(mine)]).toEqual([2, 2, String(published)]);
+    expect(jodsHints()).toEqual([]);
+  });
+
   it("define() with a function: the browser still throws, and the hint says what to write", () => {
     expect(() => element.define("dev-hint-fn", (() => html`x`) as any)).toThrow();
     element.define("dev-hint-class", class extends HTMLElement {});
+    element.define("dev-hint-class", (() => {}) as any); // does nothing: the name is taken
     expect(jodsHints()).toEqual([
       expect.stringMatching(/needs a class.*extends JodsElement.*MyApp\.define\("dev-hint-fn"\)/),
     ]);
@@ -297,19 +153,24 @@ describe("what render() returns", () => {
     expect(jodsHints()).toEqual([expect.stringContaining("a string of HTML")]);
   });
 
-  it("an async render() with a result, but not one that changes the DOM itself", async () => {
-    mount((async () => html`<b>x</b>`) as any);
-    mount(async function (this: any) {
-      this.textContent = "x";
-    });
+  it("does not touch a promise: the app may have caught it", async () => {
+    const then = vi.fn();
+    mount(() => ({ then }) as any);
+    const own: any = Promise.reject(new Error("caught by the app"));
+    own.catch(() => {});
+    own.then = then;
+    mount(() => own);
     await wait();
-    expect(jodsHints()).toEqual([expect.stringContaining("async render()")]);
+    expect(then).not.toHaveBeenCalled();
+    expect(jodsHints()).toEqual([]);
   });
 
-  it("a function shown as its source code, but not a handler or a property", () => {
+  it("a computed shown as its source code, but not a handler or a property", () => {
     const total = dev.computed(() => 1);
     mount(() => html`<p>${[html`<b>${total}</b>`]}</p>`);
     mount(() => html`<button @click=${() => 1} .foo=${() => 2} @focus="${() => 3}">${1}</button><!-- ${() => 4} -->`);
+    mount(() => html`<pre>${() => 5}</pre>`); // a page that shows code
+    mount(() => html`<p>${Object.assign(dev.computed(() => 1), { toString: () => "1" })}</p>`);
     expect(jodsHints()).toEqual([expect.stringContaining("${total()}, not ${total}")]);
   });
 
@@ -323,36 +184,177 @@ describe("what render() returns", () => {
   });
 });
 
+describe("a development build does what the published one does", () => {
+  it("does not follow what only a hint reads", async () => {
+    const s: any = dev.store({ items: [{ n: 1 }], a: 1 });
+    let runs = 0;
+    mount(() => (runs++, html`<p .items=${s.items}></p>`));
+    s.items[0] = { n: 2 };
+    await wait();
+    expect(runs).toBe(1);
+
+    let rows = 0;
+    mount(() => (rows++, [s.items] as any));
+    const before = rows;
+    s.items[0] = { n: 3 };
+    await wait();
+    expect(rows - before).toBeLessThanOrEqual(1);
+  });
+
+  it("store() and onUpdate() in a computed read what they read when published", () => {
+    const counts = [dev, main].map(({ store, computed, onUpdate, json }) => {
+      const s: any = store({ items: [{ n: 1 }], a: 1 });
+      const other: any = store({ items: [{ n: 1 }], a: 1 });
+      const runs = [0, 0, 0];
+      const all: any[] = [
+        computed(() => (++runs[0], store([s.a] as any), 0)),
+        computed(() => (++runs[1], onUpdate(other.items, () => {}), 0)),
+        computed(() => (++runs[2], store(other), json(s), 0)),
+      ];
+      const go = () => all.forEach((run) => run());
+      go();
+      for (const change of [() => (s.b = 1), () => (other.items[0] = 2), () => (other.b = 1), () => (other.a = 2)]) {
+        change();
+        go();
+      }
+      return runs;
+    });
+    expect(counts[0]).toEqual(counts[1]);
+  });
+
+  it("has nothing to say about code that works", async () => {
+    const s: any = dev.store({ q: 1, cache: new Map(), timers: new Map(), name: "a", day: new Date(0) });
+    const value = dev.computed(() => {
+      if (!s.cache.has(s.q)) s.cache.set(s.q, s.q * 2);
+      return s.cache.get(s.q);
+    }) as any;
+    mount(() => html`${value()} ${s.day.getTime()}`);
+    dev.onUpdate(s, () => void s.timers.set("a", s.q));
+    mount(function (this: any) {
+      this.draft ??= dev.json(s); // a copy to edit
+      return html`<input .value=${this.draft.name}>`;
+    });
+    class Child extends element.JodsElement {
+      before = dev.json(s);
+      render() {
+        return html`x`;
+      }
+    }
+    Child.define("dev-hint-child");
+    mount(() => html`<dev-hint-child></dev-hint-child>`);
+    s.q = 2;
+    s.name = "b";
+    s.day.setFullYear(2001);
+    await wait();
+    expect(value()).toBe(4);
+    expect(s.cache.set).toBe(Map.prototype.set);
+    expect(jodsHints()).toEqual([]);
+  });
+
+  it("json() in render() runs a computed once and keeps no element alive", () => {
+    const s: any = dev.store({ a: 1 });
+    const run = vi.fn(() => s.a);
+    const total = dev.computed(run);
+    mount(() => html`${JSON.stringify(dev.json({ total }))} ${JSON.stringify(dev.json(s))}`).remove();
+    expect(run).toHaveBeenCalledTimes(1);
+    const { signals } = s[Symbol.for("jods.sc")];
+    expect([...signals.get("a")[0].subscribers]).toEqual([(total as any).markDirty]);
+  });
+
+  it("assigning a computed fails in the same way", () => {
+    for (const { store, computed } of [dev, main]) {
+      const s: any = store({ total: computed(() => 2) });
+      expect(() => (s.total = 3)).toThrow(/falsish/);
+      expect(Reflect.set(s, "total", 3)).toBe(false);
+      new Function("s", "s.total = 3")(s);
+      expect(s.total).toBe(2);
+    }
+  });
+});
+
 describe("a form that loads the page again", () => {
-  const send = async (view: any, more = {}) => {
-    const el = mount(() => view, more);
+  let navigation: EventTarget & { transition?: object };
+  beforeEach(() => {
+    vi.stubGlobal("navigation", (navigation = new EventTarget()));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** What the browser does: submit, ask for the data, leave the page. */
+  const send = async (
+    el: any,
+    { data = [] as string[], asks = true, after = (_leave: Event) => {} } = {}
+  ) => {
     const form = el.querySelector("form");
-    form.addEventListener("submit", () => {});
-    form.dispatchEvent(
+    const go = form.dispatchEvent(
       Object.assign(new Event("submit", { bubbles: true, cancelable: true }), {
         submitter: el.querySelector("button"),
       })
     );
+    const formData = new FormData();
+    data.forEach((name) => formData.append(name, "1"));
+    if (go && asks) form.dispatchEvent(Object.assign(new Event("formdata", { bubbles: true }), { formData }));
+    const leave = new Event("navigate", { cancelable: true });
+    navigation.dispatchEvent(leave);
+    after(leave);
     await wait();
   };
+  const plain = () => mount(() => html`<form><button>Go</button></form>`);
 
-  it("warns for a button without type in a form without @submit", async () => {
-    await send(html`<form><button @click=${() => {}}>Add</button></form>`);
+  it("warns once for a button without type in a form without @submit", async () => {
+    const el = mount(() => html`<form><input><button @click=${() => {}}>Add</button></form>`);
+    await send(el);
+    await send(el);
     expect(jodsHints()).toEqual([expect.stringContaining('type="button"')]);
   });
 
-  it("is quiet when the form is handled, or sends something", async () => {
-    await send(html`<form @submit=${() => {}}><button>Add</button></form>`);
-    await send(html`<form action="/x"><button>Add</button></form>`);
-    await send(html`<form method="dialog"><button>Close</button></form>`);
-    await send(html`<form><input name="q" value="a"><button>Search</button></form>`);
-    await send(html`<form><button formaction="/x">Go</button></form>`);
-    await send(html`<form><button>Go</button></form>`, {
-      onconnect(this: any) {
-        this.addEventListener("submit", (e: Event) => e.preventDefault());
-      },
-    });
+  it("names the element with the form, not the ones around it", async () => {
+    const outer = mount(() => null);
+    const inner = plain();
+    outer.append(inner);
+    await send(inner);
+    expect(jodsHints()).toEqual([expect.stringContaining(`<${inner.localName}>`)]);
+  });
+
+  it.each([
+    ["is handled", html`<form @submit=${(e: Event) => e.preventDefault()}><button>Add</button></form>`],
+    ["has an action", html`<form action="/x"><button>Add</button></form>`],
+    ["closes a dialog", html`<form method="dialog"><button>Close</button></form>`],
+    ["has a field with a name", html`<form><input type="checkbox" name="hasAttribute"><button>Search</button></form>`],
+    ["has a field called elements", html`<form><input name="elements"><button>Search</button></form>`],
+    ["has a button with its own action", html`<form><button formaction="/x">Go</button></form>`],
+    ["has a button with a name", html`<form><button name="again">Go</button></form>`],
+  ])("is quiet when the form %s", async (_name, view) => {
+    await send(mount(() => view));
     expect(jodsHints()).toEqual([]);
+  });
+
+  it("is quiet when an element around it handles it", async () => {
+    const el = plain();
+    el.addEventListener("submit", (e: Event) => e.preventDefault());
+    await send(el);
+    expect(jodsHints()).toEqual([]);
+  });
+
+  it("is quiet when a formdata handler adds something, or the page does not go because of the form", async () => {
+    await send(plain(), { data: ["added"] });
+    await send(plain(), { asks: false });
+    await send(plain(), { after: (leave) => leave.preventDefault() });
+    await send(plain(), { after: () => navigation.dispatchEvent(new Event("navigatesuccess")) }); // a router
+    await send(plain(), { after: () => (navigation.transition = {}) }); // a slow router
+    vi.unstubAllGlobals(); // a browser that cannot tell
+    await send(plain());
+    expect(jodsHints()).toEqual([]);
+  });
+
+  it("does not fire the app's own formdata handler", () => {
+    const own = vi.fn();
+    const el = mount(() => html`<form @formdata=${own}><button>x</button></form>`);
+    el.querySelector("form").dispatchEvent(
+      Object.assign(new Event("submit", { bubbles: true }), { submitter: null })
+    );
+    expect(own).not.toHaveBeenCalled();
   });
 });
 
