@@ -588,13 +588,16 @@ export class History<T extends StoreState> implements IHistory<T> {
     const gen = sc?.[Symbol.for("jods.sg")]; // gen: store notify generation
     for (const sub of [...this.navSubs]) {
       const cs = (sub as any).cs; // cs: computed subscribers
-      if (cs && !cs.size) {
-        this.navSubs.delete(sub);
-        continue;
-      }
       const tracked = sub as any;
       // Sealing changes nothing, and computeds were told when it was recorded.
       if (sealed && tracked.__m) continue; // __m: markDirty brand
+      if (cs && !cs.size) {
+        // Nobody listens to this computed. Let go of it, but tell it that its
+        // value is old: the next read runs it again, and that adds it here.
+        this.navSubs.delete(sub);
+        sub();
+        continue;
+      }
       if (sc?.cbMap?.has(sub) && (pre || (wave && tracked.__gen === gen)))
         continue; // __gen: notify generation
       try {
