@@ -718,6 +718,8 @@ render(document.body, view());
 
 In a handler written in the template, `event` needs no type in TypeScript (from 4.6 on): `@input=${(event) => (form.name = event.target.value)}`. What you read from the event is not checked, unless you give it a type: `(event: KeyboardEvent) => …`. A function for a property, such as `.format=${…}`, needs its own types.
 
+In a number field, read `event.target.valueAsNumber` (from 4.6 on): `<input type="number" .value=${form.age} @input=${event => form.age = event.target.valueAsNumber}>`. What is typed stays as typed, also `-0.5` and `1.50`. An empty field gives `NaN`. With `+event.target.value` it gives `0`, and the field shows that `0`.
+
 ### `reconcileList` (`jods/list`)
 
 Optional keyed-list helper. Import from `jods/list`.

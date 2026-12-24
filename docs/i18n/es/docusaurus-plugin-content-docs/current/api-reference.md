@@ -665,6 +665,8 @@ render(document.body, view());
 
 En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (desde la 4.6): `@input=${(event) => (form.name = event.target.value)}`. Lo que lees del evento no se comprueba, a menos que le des un tipo: `(event: KeyboardEvent) => …`. Una función para una propiedad, como `.format=${…}`, necesita sus propios tipos.
 
+En un campo de números, lee `event.target.valueAsNumber` (desde la 4.6): `<input type="number" .value=${form.age} @input=${event => form.age = event.target.valueAsNumber}>`. Lo escrito se queda como está, también `-0.5` y `1.50`. Un campo vacío da `NaN`. Con `+event.target.value` da `0`, y el campo muestra ese `0`.
+
 ### `reconcileList` (`jods/list`)
 
 Auxiliar opcional de listas con clave. Impórtalo desde `jods/list`.

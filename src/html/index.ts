@@ -509,10 +509,25 @@ function attrText(v: unknown): string {
 /**
  * Set `.value`. In the field someone is typing in, the browser would put the
  * caret at the end, so put it back behind the same letter.
+ *
+ * Text that already means this number stays: `1.50` is 1.5. Not `05`, which comes
+ * from typing behind a 0 that the app put into an empty field, and not a space.
+ *
+ * A number field says its value is "" for a text that is no number yet, such as
+ * `-` or `1e`. What the app reads from that (NaN, null, 0) must not clear it.
+ * `last` is what was drawn before: a 0 that follows NaN or null is a change from
+ * outside, so it shows.
  */
-function setValue(el: any, value: unknown): void {
-  const old = el.value;
-  const { selectionStart, selectionEnd, selectionDirection } = el;
+function setValue(el: any, value: any, last: unknown): void {
+  // validity: only the browser's own fields have it
+  const { value: old, validity, selectionStart, selectionEnd, selectionDirection } = el;
+  if (
+    validity &&
+    (old
+      ? +old === value && !/^(0\d|\s)/.test(old)
+      : validity.badInput && !value && (value !== 0 || +(last as any) === last))
+  )
+    return;
   el.value = value;
   // Not every input type has a selection. A caret at the end stays at the end.
   if (
@@ -546,10 +561,11 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
       const prev = part.prev as unknown[];
       let v = values[part.i];
       if (late) {
-        if (el[name] !== v) {
-          if (name === "value") setValue(el, v);
+        if (!Object.is(el[name], v)) {
+          if (name === "value") setValue(el, v, prev);
           else el[name] = v;
         }
+        part.prev = v;
       } else if (t === 1 && !c.whole) {
         const all = c.holes.map((h) => values[h]);
         if (prev === NO_VAL || all.some((x, h) => x !== prev[h])) {
