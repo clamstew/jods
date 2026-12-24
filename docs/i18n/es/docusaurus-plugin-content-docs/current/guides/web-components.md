@@ -96,7 +96,7 @@ class UserCard extends JodsElement {
 }
 ```
 
-Los objetos, listas y funciones se pasan con un punto: `.user=${...}`. Los textos, números e interruptores también pueden ser atributos normales. Para cambiar una lista recibida, asigna una nueva: `this.items = [...this.items, x]`.
+Los objetos, listas y funciones se pasan con un punto: `.user=${...}`. Los textos, números e interruptores también pueden ser atributos normales. Una lista que viene de un store se cambia directamente: `this.items.push(x)`. Si asignas una nueva, `this.items = [...]`, el store no la recibe.
 
 ### ¿Las props pasan al estado? {#props-or-state}
 

@@ -96,7 +96,7 @@ class UserCard extends JodsElement {
 }
 ```
 
-Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. To change a list you received, assign a new one: `this.items = [...this.items, x]`.
+Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. A list from a store you change directly: `this.items.push(x)`. If you assign a new one, `this.items = [...]`, the store does not get it.
 
 ### Do props go into state? {#props-or-state}
 
