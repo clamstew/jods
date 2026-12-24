@@ -109,10 +109,16 @@ export function persistWebStorage<T extends object>(
 
   let timer: ReturnType<typeof setTimeout> | 0 = 0; // timer: pending debounce handle
   const ms = o.debounceMs ?? 100; // ms: save delay
+  // leave: save early when the page closes, or when it is hidden: a phone can end
+  // a hidden page without "pagehide"
+  const leave = (call: string): void => {
+    g[call]?.("pagehide", flush);
+    g[call]?.("visibilitychange", flush);
+  };
   // flush: save a waiting write now
   const flush = (): void => {
     clearTimeout(timer);
-    g.removeEventListener?.("pagehide", flush);
+    leave("removeEventListener");
     if (timer) {
       timer = 0;
       save();
@@ -131,8 +137,7 @@ export function persistWebStorage<T extends object>(
       if (!ms) return save();
       clearTimeout(timer);
       timer = setTimeout(flush, ms);
-      // The page may close before the timer fires
-      g.addEventListener?.("pagehide", flush);
+      leave("addEventListener");
     },
     { skipInitialCall: true }
   );
