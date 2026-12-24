@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.46b4caf7.css">
-<script src="/assets/js/runtime~main.6d3b8da9.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.64a556bb.js" defer="defer"></script>
 <script src="/assets/js/main.4e55b89c.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -40,7 +40,8 @@
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="steps">What is one step?<a href="#steps" class="hash-link" aria-label="Direct link to What is one step?" title="Direct link to What is one step?">​</a></h2>
 <ul>
 <li><strong>Each write is a step,</strong> also inside lists and objects, such as <code>push()</code> or <code>cards[0].title = &quot;New&quot;</code>.</li>
-<li><strong>With <code>throttleMs: 300</code>,</strong> all changes within 300 ms of the first one are one step. That suits typing. The next change after that starts a new step.</li>
+<li><strong>Typed text is one step, from 4.7 on.</strong> The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, <code>jods/sync</code>. Pasting into the field belongs to it, but deleting or replacing more than one letter at once begins a new step, so that undo can bring the text back. A click, a checkbox, a slider and a list to choose from are a step each time. It works when the <code>input</code> handler writes to the store, not when a timer or a request does so later.</li>
+<li><strong>With <code>throttleMs: 300</code>,</strong> all changes within 300 ms of the first one are one step. That suits typing before 4.7, and values that change by themselves. The next change after that starts a new step.</li>
 <li><strong><code>flush()</code> ends a step now.</strong> Call it when a field loses the focus.</li>
 <li><strong><a href="/batch"><code>batch()</code></a> makes one step of several writes,</strong> such as moving a card from one list to another.</li>
 <li><strong>Undo takes back the last change to the store,</strong> also when it came from another person or tab. Put what should not be undone together into separate stores.</li>

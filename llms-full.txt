@@ -1070,7 +1070,7 @@ noteHistory.redo(); // "Acorns"
 | Option | What it does |
 | --- | --- |
 | `maxEntries` | How many states to keep, with the current one. 50 by default, so 49 steps back |
-| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step |
+| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step, and from 4.7 on [typed text](https://jods.run/time-travel-debugging.md#steps) is one step |
 | `active` | `false` records nothing |
 | `debug` | Writes more to the console |
 
@@ -1926,7 +1926,8 @@ function Counter() {
 ### What is one step? {#steps}
 
 - **Each write is a step,** also inside lists and objects, such as `push()` or `cards[0].title = "New"`.
-- **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits typing. The next change after that starts a new step.
+- **Typed text is one step, from 4.7 on.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Pasting into the field belongs to it, but deleting or replacing more than one letter at once begins a new step, so that undo can bring the text back. A click, a checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later.
+- **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits typing before 4.7, and values that change by themselves. The next change after that starts a new step.
 - **`flush()` ends a step now.** Call it when a field loses the focus.
 - **[`batch()`](https://jods.run/batch.md) makes one step of several writes,** such as moving a card from one list to another.
 - **Undo takes back the last change to the store,** also when it came from another person or tab. Put what should not be undone together into separate stores.
@@ -3291,7 +3292,9 @@ batch(form, () => {
 
 ### Undo words, not single letters {#undo}
 
-`history(store)` records every write, so typing "hello" makes five undo steps. With `throttleMs: 300`, everything within 300 ms of the first letter is one step.
+From 4.7 on, `history(note)` is enough: what someone types into a field is one undo step, until a pause of a second or another change.
+
+Before 4.7, it records every letter as a step. With `throttleMs: 300`, everything within 300 ms of the first letter is one step.
 
 ```js
 const noteHistory = history(note, {
@@ -6120,7 +6123,7 @@ const boardHistory = history(board, { throttleMs: 300 });
 
 Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`, read from the history each time.
 
-- **Single letters:** `throttleMs` joins the changes of 300 ms, counted from the first one, and only then `canUndo` is true. Call `flush()` when the field loses the focus.
+- **Single letters:** from 4.7 on, what someone types into a field is one step, until a pause of a second or another change. Leave `throttleMs` out then. Before 4.7, `throttleMs` joins the changes of 300 ms, counted from the first one, and only then `canUndo` is true. Call `flush()` when the field loses the focus.
 - **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
 - **Several changes as one step:** [`batch()`](#batch).
 

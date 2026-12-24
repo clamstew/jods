@@ -133,7 +133,7 @@ noteHistory.redo(); // "Acorns"
 | Option | What it does |
 | --- | --- |
 | `maxEntries` | How many states to keep, with the current one. 50 by default, so 49 steps back |
-| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step |
+| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step, and from 4.7 on [typed text](https://jods.run/time-travel-debugging.md#steps) is one step |
 | `active` | `false` records nothing |
 | `debug` | Writes more to the console |
 

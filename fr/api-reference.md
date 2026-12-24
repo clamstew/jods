@@ -133,7 +133,7 @@ noteHistory.redo(); // "Acorns"
 | Option | Ce qu'elle fait |
 | --- | --- |
 | `maxEntries` | Combien d'états garder, état actuel compris. 50 par défaut, soit 49 étapes en arrière |
-| `throttleMs` | Une seule étape pour tous les changements dans cette durée, comptée à partir du premier. Sans elle, chaque écriture est une étape |
+| `throttleMs` | Une seule étape pour tous les changements dans cette durée, comptée à partir du premier. Sans elle, chaque écriture est une étape, et à partir de la 4.7 le [texte saisi](https://jods.run/fr/time-travel-debugging.md#steps) est une seule étape |
 | `active` | Avec `false`, rien n'est enregistré |
 | `debug` | Écrit plus dans la console |
 

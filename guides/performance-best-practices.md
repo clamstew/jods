@@ -90,7 +90,9 @@ batch(form, () => {
 
 ## Undo words, not single letters {#undo}
 
-`history(store)` records every write, so typing "hello" makes five undo steps. With `throttleMs: 300`, everything within 300 ms of the first letter is one step.
+From 4.7 on, `history(note)` is enough: what someone types into a field is one undo step, until a pause of a second or another change.
+
+Before 4.7, it records every letter as a step. With `throttleMs: 300`, everything within 300 ms of the first letter is one step.
 
 ```js
 const noteHistory = history(note, {

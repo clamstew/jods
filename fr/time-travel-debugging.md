@@ -89,7 +89,8 @@ function Counter() {
 ## Qu'est-ce qu'une étape ? {#steps}
 
 - **Chaque écriture est une étape,** y compris dans les listes et les objets, comme `push()` ou `cards[0].title = "New"`.
-- **Avec `throttleMs: 300`,** tous les changements dans les 300 ms qui suivent le premier forment une seule étape. C'est adapté à la saisie de texte. Le changement suivant commence une nouvelle étape.
+- **Le texte saisi est une seule étape, à partir de la 4.7.** L'étape se termine après une pause d'une seconde, ou quand autre chose est écrit : un autre champ, un bouton, un autre onglet, `jods/sync`. Coller dans le champ en fait partie, mais effacer ou remplacer plus d'une lettre d'un coup commence une nouvelle étape, pour que l'annulation puisse rendre le texte. Un clic, une case à cocher, un curseur et une liste de choix sont une étape à chaque fois. Cela fonctionne quand le gestionnaire de `input` écrit dans le store, pas quand une minuterie ou une requête le fait plus tard.
+- **Avec `throttleMs: 300`,** tous les changements dans les 300 ms qui suivent le premier forment une seule étape. C'est adapté à la saisie de texte avant la 4.7, et aux valeurs qui changent d'elles-mêmes. Le changement suivant commence une nouvelle étape.
 - **`flush()` termine une étape tout de suite.** Appelez-le quand un champ perd le focus.
 - **[`batch()`](https://jods.run/fr/batch.md) réunit plusieurs écritures en une étape,** comme déplacer une carte d'une liste à une autre.
 - **Annuler défait le dernier changement du store,** même s'il vient d'une autre personne ou d'un autre onglet. Mettez dans des stores séparés ce qui ne doit pas être annulé ensemble.

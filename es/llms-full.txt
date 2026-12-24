@@ -1070,7 +1070,7 @@ noteHistory.redo(); // "Acorns"
 | Opción | Qué hace |
 | --- | --- |
 | `maxEntries` | Cuántos estados se conservan, contando el actual. 50 por defecto, es decir, 49 pasos atrás |
-| `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, cada escritura es un paso |
+| `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, cada escritura es un paso, y desde la 4.7 el [texto que se escribe](https://jods.run/es/time-travel-debugging.md#steps) es un solo paso |
 | `active` | Con `false` no registra nada |
 | `debug` | Escribe más en la consola |
 
@@ -1926,7 +1926,8 @@ function Counter() {
 ### ¿Qué es un paso? {#steps}
 
 - **Cada escritura es un paso,** también dentro de listas y objetos, como `push()` o `cards[0].title = "New"`.
-- **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para escribir texto. El siguiente cambio empieza un paso nuevo.
+- **El texto que se escribe es un solo paso, desde la 4.7.** El paso termina tras una pausa de un segundo, o cuando se escribe cualquier otra cosa en el store: otro campo, un botón, otra pestaña, `jods/sync`. Pegar en el campo forma parte de él, pero borrar o reemplazar más de una letra de una vez empieza un paso nuevo, para que deshacer pueda recuperar el texto. Un clic, una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición.
+- **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para escribir texto antes de la 4.7, y para valores que cambian solos. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Llámalo cuando un campo pierda el foco.
 - **[`batch()`](https://jods.run/es/batch.md) hace un solo paso de varias escrituras,** como mover una tarjeta de una lista a otra.
 - **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Pon en stores distintos lo que no debe deshacerse junto.
@@ -3291,7 +3292,9 @@ batch(form, () => {
 
 ### Deshacer palabras, no letras sueltas {#undo}
 
-`history(store)` registra cada escritura, así que escribir "hello" crea cinco pasos. Con `throttleMs: 300`, todo lo que ocurre en los 300 ms que siguen a la primera letra es un solo paso.
+Desde la 4.7 basta con `history(note)`: lo que alguien escribe en un campo es un solo paso, hasta una pausa de un segundo u otro cambio.
+
+Antes de la 4.7, registra cada letra como un paso. Con `throttleMs: 300`, todo lo que ocurre en los 300 ms que siguen a la primera letra es un solo paso.
 
 ```js
 const noteHistory = history(note, {
@@ -6120,7 +6123,7 @@ const boardHistory = history(board, { throttleMs: 300 });
 
 Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones, usa `?disabled=${!boardHistory.canUndo}`, leído del historial cada vez.
 
-- **Letra por letra:** `throttleMs` junta los cambios de 300 ms, contados desde el primero, y solo entonces `canUndo` es true. Llama a `flush()` cuando el campo pierde el foco.
+- **Letra por letra:** desde la 4.7, lo que alguien escribe en un campo es un solo paso, hasta una pausa de un segundo u otro cambio. Entonces no pongas `throttleMs`. Antes de la 4.7, `throttleMs` junta los cambios de 300 ms, contados desde el primero, y solo entonces `canUndo` es true. Llama a `flush()` cuando el campo pierde el foco.
 - **Datos vacíos:** la carga de los datos guardados contó como un cambio. Llama primero a `persist()` y después a `history()`.
 - **Varios cambios en un paso:** [`batch()`](#batch).
 

@@ -413,7 +413,7 @@ const boardHistory = history(board, { throttleMs: 300 });
 
 Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones, usa `?disabled=${!boardHistory.canUndo}`, leído del historial cada vez.
 
-- **Letra por letra:** `throttleMs` junta los cambios de 300 ms, contados desde el primero, y solo entonces `canUndo` es true. Llama a `flush()` cuando el campo pierde el foco.
+- **Letra por letra:** desde la 4.7, lo que alguien escribe en un campo es un solo paso, hasta una pausa de un segundo u otro cambio. Entonces no pongas `throttleMs`. Antes de la 4.7, `throttleMs` junta los cambios de 300 ms, contados desde el primero, y solo entonces `canUndo` es true. Llama a `flush()` cuando el campo pierde el foco.
 - **Datos vacíos:** la carga de los datos guardados contó como un cambio. Llama primero a `persist()` y después a `history()`.
 - **Varios cambios en un paso:** [`batch()`](#batch).
 
