@@ -3,6 +3,8 @@
 import { store, computed } from "jods"; import { JodsElement, define } from "jods/element"; import { html } from "jods/html"; import { batch } from "jods/batch"; import { history } from "jods/history";
 define("x-cell", class extends JodsElement { static props = { row: null, on: false, n: 0 }; render({ row, on, n }) { return html`<q class=${on ? "on" : ""}>${row?.label}${n}</q>`; } });
 const li = (r, i) => html`<li key=${r.id}>${i} ${r.label} ${r.n}</li>`;
+const one = (r) => html`<li key=${r.id}>${r.label}${r.done ? html`<s>${r.n}</s>` : r.n}</li>`, two = ({ id, label }, i) => html`<li key=${id}>${i}${label}${data?.selected === id ? "*" : ""}<input .value=${label}></li>`, three = (r, i, all) => (r.done ? null : html`<i>${all.length}${all[i + 1]?.label}${r.tags.length}</i>`);
+let data; // the store of this program
 let editing = 0; // a module variable: only seen after update()
 export const shapes = {
   plain: (s) => html`<ul>${s.rows.map((r) => html`<li key=${r.id} class=${r.id === s.selected ? "on" : ""}>${r.label}</li>`)}</ul>`,
@@ -33,6 +35,12 @@ export const shapes = {
   helper: (s) => { const cell = (v) => html`<td>${v}</td>`, line = (r) => html`<tr key=${r.id}>${cell(r.label)}${["n", "id"].map((k) => cell(r[k]))}</tr>`; return html`<table><tbody>${s.rows.map(line)}</tbody></table>`; },
   child: (s) => html`<section>${s.title}${s.meta.on ? s.rows.map((r) => html`${r.label}<br>`) : html`<em>${s.rows.map((r) => r.n)}</em>`}</section>`,
   rest: (s) => html`${s.rows.map((r, i) => html`${i ? ", " : ""}${r.label}`)}`,
+  // A row function outside of render(): its rows are drawn alone or kept.
+  mine: (s) => html`<ul>${s.rows.map(one)}</ul>${s.selected}`,
+  mineSelected: (s) => html`<ul>${s.rows.filter((r) => r.n > 20).map(two)}</ul><ol>${s.rows.map(one)}</ol>`,
+  mineMixed: (s) => html`${s.meta.on ? s.rows.map(one) : s.title}${s.rows.map(three)}<p>${s.rows.map(one).slice(1, 3)}</p>`,
+  mineField: (s, el) => (el.line ||= (r) => html`<p>${r.id === el.pick ? "P" : ""}${el.size}${r.label}${r.tags.map((t) => html`<b>${t.name}</b>`)}</p>`, html`${s.rows.toReversed().length}${s.rows.map(el.line)}`),
+  mineCopies: (s) => { const l = s.rows.map(two); return html`${l}<hr>${l.toReversed()}${l.length ? l[0] : ""}`; },
   // Written so that a row uses or changes something no list sees. Known to be wrong when a row draws alone.
   sum: (s) => { let sum = 0; return html`${s.rows.map((r) => { sum += r.n; return html`<p>${sum}</p>`; })}`; },
   untold: (s, el) => html`${s.rows.map((r) => html`<p key=${r.id}>${el.quiet}${r.label}</p>`)}`,
@@ -48,7 +56,7 @@ window.fuzz = async (name, programs, steps, from = 1) => {
   const App = class extends JodsElement { static props = { size: 1 }; pick = 0; render() { return shapes[name](this.s, this); } }; const tag = "x-f" + made++; define(tag, App);
   for (let p = from; p < from + programs; p++) {
     seed = p * 7919 + 13; ids = 0; editing = 0; const rows = Array.from({ length: p % 5 ? rnd(8) : 30 }, row);
-    const s = store({ rows, selected: 0, title: "T", meta: { on: true }, byId: { a1: row(), a2: row() } });
+    const s = data = store({ rows, selected: 0, title: "T", meta: { on: true }, byId: { a1: row(), a2: row() } });
     s.open = computed(() => s.rows.filter((r) => !r.done)); s.total = computed(() => s.rows.reduce((a, r) => a + r.n, 0));
     const past = history(s); const make = () => Object.assign(document.createElement(tag), { s });
     const el = make(); document.body.append(el); await tick(); const log = [];

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { watch, stop, changed } from "../core/store/engine";
+import { watch, stop, changed, cur } from "../core/store/engine";
 
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
@@ -159,6 +159,40 @@ function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
   return sheet;
 }
 
+const { map } = Array.prototype;
+/** One parameter that is only the item: `row => ...`. Then the place in the list does not matter. */
+const only = (fn) => /^\(?[^,=.()]*\)?\s*=>/.test(fn);
+/**
+ * `map()` of a store's list during render(). A function that is the same object as in the last drawing cannot
+ * see variables of this drawing. Its rows remember what they read and are drawn alone, or kept.
+ * An arrow function inside render() is a new one each time: map() as always.
+ */
+function mapRows(fn, self) {
+  const s = cur, list = this, last = s?.last?.get(fn);
+  if (!s?.m || self) return map.call([...list], fn, self);
+  if (!s.rows.has(fn)) s.rows.set(fn, []);
+  if (!last) return map.call([...list], (item, i) => fn(item, i, list));
+  const now = s.rows.get(fn), any = only(fn);
+  if (!last.by) {
+    last.by = new Map();
+    for (const row of last) last.by.has(row.k) ? last.by.get(row.k).push(row) : last.by.set(row.k, [row]);
+  }
+  return map.call([...list], (item, i) => {
+    let row = last.by.get(item)?.find((row) => !row.n && (any || (row.i === i && row.list === list)));
+    if (row) row.n = 1; // n: taken
+    if (!row || s.all || changed(row)) {
+      if (row) stop(row);
+      row = { on: 1, a: 1, l: [], k: item, i, list, f: () => (s.late.add(row), s.f()), d: () => (row.v = watch(row, () => fn(item, i, list))) };
+      now.push(row);
+      return row.d();
+    }
+    now.push(row);
+    return row.v;
+  });
+}
+mapRows.list = class extends Array {};
+mapRows.list.prototype.map = mapRows;
+
 export class JodsElement extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
@@ -306,7 +340,7 @@ export class JodsElement extends HTMLElement {
   _end() {
     const s = this._s;
     this._s = this._subs = null;
-    if (s) stop(s), s.u.forEach((u) => u());
+    if (s) stop(s), s.rows.forEach((rows) => rows.forEach(stop)), s.u.forEach((u) => u());
   }
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
@@ -346,7 +380,7 @@ export class JodsElement extends HTMLElement {
       this.build?.(this.root);
     }
     // s: this connection. a: called at once after a write, l: what render() read, u: to unsubscribe, n: painted
-    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write
+    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; }, m: mapRows, late: new Set(), rows: new Map() }); // m, late, rows: see mapRows() // r: only because of a write
     const paint = (f?) => this._paint(f);
     try {
       // jods' own stores are followed by reading them.
@@ -377,7 +411,17 @@ export class JodsElement extends HTMLElement {
     queueMicrotask(() => {
       if (!s.t) return;
       s.t = 0;
-      if (this._s === s && (s.o || changed(s))) this._paint();
+      if (this._s !== s) return;
+      let all = s.o || changed(s);
+      for (const row of s.late)
+        try {
+          const old = row.v;
+          all ||= row.on && changed(row) && !row.d()?._d?.(old);
+        } catch {
+          all = 1; // the full drawing reports the error, if it is still there
+        }
+      s.late.clear();
+      if (all) this._paint();
     });
   }
   _paint(f?: any): void | number {
@@ -387,7 +431,10 @@ export class JodsElement extends HTMLElement {
       if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
       return (s.p = 0);
     }
+    s.all = s.o; // update() was called: something changed that no row can know
     s.o = 0;
+    const last = (s.last = s.rows || new Map());
+    s.rows = new Map();
     try {
       watch(s, () => {
         const v = this.render?.(this);
@@ -414,6 +461,7 @@ export class JodsElement extends HTMLElement {
     } catch (e) {
       console.error(e);
     }
+    last.forEach((rows) => rows.forEach((row) => row.n ? (row.n = 0) : stop(row)));
     if (this._s === s) this._subs = s;
     if (s.on && (s.again || changed(s))) (s.again = 0), this.update();
     if (!s.t) s.p = 0;

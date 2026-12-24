@@ -146,6 +146,8 @@ class Node {
     if (this.s.x === this && k in api && !(k in o)) return (...args) => api[k](this.s, ...args);
     const v = raw(Reflect.get(o, k, me));
     if (typeof v === "function") {
+      // While an element draws, map() can make rows that are drawn alone later, also after filter().
+      if (cur?.m && Array.isArray(o) && (k === "map" || k === "constructor")) return k === "map" ? cur.m : cur.m.list;
       if (v[COMPUTED_SYMBOL]) return cur?.l.push(this, k, v), v.call(this.s.x.x);
       if (Array.isArray(o) && mutators.includes(k))
         return (...args) => {

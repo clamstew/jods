@@ -10,6 +10,11 @@ class Result {
     this.strings = strings;
     this.values = values;
   }
+  // Draws this where `old` is. False: `old` is not on the page, or there twice, or this has another template or key.
+  _d(old) {
+    const c = old?._c;
+    return c && c._v === old && !old._x && same(c, this, keyOf(this)) && update(c, this);
+  }
   [RENDER](root) {
     render(root, this);
   }
@@ -148,10 +153,15 @@ const flat = (v, out) => {
   } else out.push(v);
   return out;
 };
+/** _v: what `c` shows. _c: where a result is shown, _x: in two places. */
+const shows = (c, v) => {
+  if (v._c && v._c !== c) v._x = 1;
+  return (c._v = v), (v._c = c);
+};
 const same = (c, v, k) =>
   v instanceof Result ? c.s === v.strings && Object.is(c.k, k) : v.nodeType > 0 ? c.n === v && homes.get(v) === c && v.parentNode : c.data != null;
 const update = (c, v) => {
-  if (c.s) c.set(v.values);
+  if (c.s) c._v !== v && (c.set(v.values), shows(c, v));
   else if (!c.n && c.data !== String(v)) c.data = v;
   return c;
 };
@@ -168,7 +178,7 @@ const place = (c, before) => {
   else nodes(c, (n) => p[p.moveBefore && n.parentNode === p ? "moveBefore" : "insertBefore"](n, before));
 };
 const make = (v, end) => {
-  if (v instanceof Result) return new Inst(v, inSvg(end.parentNode));
+  if (v instanceof Result) return shows(new Inst(v, inSvg(end.parentNode)), v);
   if (!(v.nodeType > 0)) return txt(v);
   const c = { n: v };
   homes.set(v, c);
