@@ -1,0 +1,22 @@
+diff --git a/src/core/store/traps/other.ts b/src/core/store/traps/other.ts
+index 0ca7ec6..4a008ff 100644
+--- a/src/core/store/traps/other.ts
++++ b/src/core/store/traps/other.ts
+@@ -23,15 +23,11 @@ export function ownKeysTrap<T extends StoreState>(
+   context: ExtendedProxyContext<T>,
+   target: T
+ ): Array<string | symbol> {
+-  const { signals, ck } = context;
++  const { ck } = context;
+   trackKeys(context.sc);
+   // Batch API methods are non-enumerable on the target — Object.keys skips them.
+   // Skip tombstoned signals left behind by delete for computed rebind.
+-  const keys = new Set<string | symbol>(ck);
+-  for (const [k, signal] of signals)
+-    if (!(signal[0] as any).__del) keys.add(k); // __del: deleted tombstone
+-  for (const k of Reflect.ownKeys(target)) keys.add(k);
+-  return [...keys];
++  return [...new Set([...ck, ...Reflect.ownKeys(target)])];
+ }
+ 
+ // The getOwnPropertyDescriptor trap implementation
