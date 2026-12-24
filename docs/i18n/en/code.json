@@ -96,380 +96,17 @@
     "message": "🖥️ Server Integration",
     "description": "Server integration feature in comparison table"
   },
-  "homepage.features.category.core": {
-    "message": "Core Features",
-    "description": "Core features category title"
-  },
-  "homepage.features.category.frameworks": {
-    "message": "Framework Integration",
-    "description": "Framework integration category title"
-  },
-  "homepage.features.category.dev_experience": {
-    "message": "Developer Experience",
-    "description": "Developer experience category title"
-  },
-  "homepage.features.badge.new": {
-    "message": "NEW",
-    "description": "New badge on feature cards"
-  },
   "homepage.features.title": {
-    "message": "⚡️Powerful features, {gradientText}minimal API 🪶{/gradientText}",
-    "description": "Title of the features section"
-  },
-  "homepage.features.title.prefix": {
-    "message": "Powerful features, "
-  },
-  "homepage.features.title.gradient": {
-    "message": "minimal API 🪶"
-  },
-  "homepage.features.zero_dependencies.title": {
-    "message": "Zero Dependencies",
-    "description": "Zero dependencies feature title"
-  },
-  "homepage.features.zero_dependencies.description": {
-    "message": "No bloat, no overhead, just pure performance with a tiny footprint that won't slow down your application.",
-    "description": "Zero dependencies feature description"
-  },
-  "homepage.features.computed_values.title": {
-    "message": "Computed Values",
-    "description": "Computed values feature title"
-  },
-  "homepage.features.computed_values.description": {
-    "message": "Create reactive derived state that updates automatically when dependencies change, with full TypeScript support.",
-    "description": "Computed values feature description"
-  },
-  "homepage.features.reactivity.title": {
-    "message": "Fine-grained Reactivity",
-    "description": "Reactivity feature title"
-  },
-  "homepage.features.reactivity.description": {
-    "message": "Signal-based tracking for optimal performance, updating only what changed, with automatic dependency tracking.",
-    "description": "Reactivity feature description"
-  },
-  "homepage.features.framework_integration.title": {
-    "message": "Frameworks!",
-    "description": "Framework integration feature title"
-  },
-  "homepage.features.framework_integration.description": {
-    "message": "First-class support for React and Preact with dedicated hooks that make state management simple and intuitive.",
-    "description": "Framework integration feature description"
-  },
-  "homepage.features.remix_integration.title": {
-    "message": "Remixing Remix",
-    "description": "Remix integration feature title"
-  },
-  "homepage.features.remix_integration.description": {
-    "message": "Full-stack state management for Remix applications with server-side features, automatic hydration, and form handling.",
-    "description": "Remix integration feature description"
-  },
-  "homepage.features.remix_integration.bullet1": {
-    "message": "<code>defineStore()</code> for declarative server-aware stores",
-    "description": "First bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet2": {
-    "message": "<code>useJodsForm()</code> for implicit action dispatching",
-    "description": "Second bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet3": {
-    "message": "<code>withJods()</code> for automatic SSR hydration",
-    "description": "Third bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet4": {
-    "message": "<code>rehydrateClient()</code> for seamless client-side restoration",
-    "description": "Fourth bullet point for Remix integration"
-  },
-  "homepage.features.mental_model.title": {
-    "message": "Simple Mental Model",
-    "description": "Mental model feature title"
-  },
-  "homepage.features.mental_model.description": {
-    "message": "Just use objects directly - no actions, reducers, or boilerplate to manage your state. Mutate and subscribe with ease.",
-    "description": "Mental model feature description"
-  },
-  "homepage.features.json_snapshots.title": {
-    "message": "JSON Snapshots",
-    "description": "JSON snapshots feature title"
-  },
-  "homepage.features.json_snapshots.description": {
-    "message": "Get serializable state snapshots on demand with json() - perfect for APIs, persistence, and time-travel debugging.",
-    "description": "JSON snapshots feature description"
-  },
-  "homepage.features.debugging.title": {
-    "message": "Transparent Debugging",
-    "description": "Debugging feature title"
-  },
-  "homepage.features.debugging.description": {
-    "message": "Inspect your state at any time, with built-in history tracking and time-travel debugging capabilities.",
-    "description": "Debugging feature description"
-  },
-  "homepage.frameworks.react.title": {
-    "message": "React",
-    "description": "React framework title"
-  },
-  "homepage.frameworks.react.description": {
-    "message": "Seamless integration with React's component lifecycle",
-    "description": "React framework description"
-  },
-  "homepage.frameworks.preact.title": {
-    "message": "Preact",
-    "description": "Preact framework title"
-  },
-  "homepage.frameworks.preact.description": {
-    "message": "Lightweight integration for Preact applications",
-    "description": "Preact framework description"
-  },
-  "homepage.frameworks.remix.title": {
-    "message": "Remix",
-    "description": "Remix framework title"
-  },
-  "homepage.frameworks.remix.description": {
-    "message": "Specialized integration for Remix applications",
-    "description": "Remix framework description"
+    "message": "When you need more",
+    "description": "Title above the feature cards"
   },
   "homepage.frameworks.title": {
-    "message": "🔌 Works with your {gradientText}favorite frameworks 🧩{/gradientText}",
-    "description": "Framework showcase section title"
-  },
-  "homepage.frameworks.title.prefix": {
-    "message": "Works with your ",
-    "description": "Prefix part of the frameworks section title"
-  },
-  "homepage.frameworks.title.gradient": {
-    "message": "favorite frameworks 🧩",
-    "description": "Gradient part of the frameworks section title"
-  },
-  "homepage.frameworks.description": {
-    "message": "Seamlessly integrate jods with React, Preact, and Remix using dedicated adapters",
-    "description": "Framework showcase section description"
-  },
-  "homepage.demo.title": {
-    "message": "🚀 Try jods {gradientText}live{/gradientText} 🧑‍💻",
-    "description": "Interactive demo section title"
-  },
-  "homepage.demo.title.prefix": {
-    "message": "Try jods "
-  },
-  "homepage.demo.title.gradient": {
-    "message": "live"
-  },
-  "homepage.demo.title.suffix": {
-    "message": " 🧑‍💻"
-  },
-  "homepage.demo.tagline": {
-    "message": "Simple. Reactive. Powerful.",
-    "description": "Interactive demo tagline"
-  },
-  "homepage.demo.screenreader_text": {
-    "message": "Edit the values below and see how jods reactively updates with the built-in reactive state system",
-    "description": "Hidden text for screen readers explaining the demo"
-  },
-  "homepage.remix.title.remix": {
-    "message": "Remix",
-    "description": "Remix part of the Remix integration title"
-  },
-  "homepage.remix.title.state": {
-    "message": "State",
-    "description": "State part of the Remix integration title"
-  },
-  "homepage.remix.title.reimagined": {
-    "message": "Reimagined",
-    "description": "Reimagined part of the Remix integration title"
-  },
-  "homepage.remix.subtitle.modern": {
-    "message": "Modern Data Layer",
-    "description": "Modern data layer subtitle for Remix integration"
-  },
-  "homepage.remix.subtitle.for_remix": {
-    "message": "for Remix",
-    "description": "For Remix subtitle"
-  },
-  "homepage.remix.subtitle.description": {
-    "message": "reactive, type-safe, and persistence-ready",
-    "description": "Description in subtitle for Remix integration"
-  },
-  "homepage.remix.features.sync.title": {
-    "message": "Shares one store",
-    "description": "Sync feature title in Remix integration"
-  },
-  "homepage.remix.features.sync.description": {
-    "message": "Every component reads the same reactive state",
-    "description": "Sync feature description in Remix integration"
-  },
-  "homepage.remix.title.full": {
-    "message": "Remix State, Reimagined",
-    "description": "Remix integration section title"
-  },
-  "homepage.remix.features.reactivity.title": {
-    "message": "Provides true reactivity",
-    "description": "Reactivity feature title in Remix integration"
-  },
-  "homepage.remix.features.reactivity.description": {
-    "message": "For optimistic UI updates",
-    "description": "Reactivity feature description in Remix integration"
-  },
-  "homepage.remix.features.zod.title": {
-    "message": "Uses Zod schemas",
-    "description": "Zod feature title in Remix integration"
-  },
-  "homepage.remix.features.zod.description": {
-    "message": "For runtime type validation and great DX",
-    "description": "Zod feature description in Remix integration"
-  },
-  "homepage.remix.features.backend.title": {
-    "message": "Works with any backend",
-    "description": "Backend feature title in Remix integration"
-  },
-  "homepage.remix.features.backend.description": {
-    "message": "(Prisma, MongoDB, SQLite, etc.)",
-    "description": "Backend feature description in Remix integration"
-  },
-  "homepage.remix.features.model.title": {
-    "message": "Offers a consistent model",
-    "description": "Model feature title in Remix integration"
-  },
-  "homepage.remix.features.model.description": {
-    "message": "Based pattern across your entire application",
-    "description": "Model feature description in Remix integration"
-  },
-  "homepage.remix.tabs.traditional": {
-    "message": "Traditional Remix",
-    "description": "Traditional Remix tab label"
-  },
-  "homepage.remix.tabs.traditional_short": {
-    "message": "Traditional",
-    "description": "Short label for Traditional Remix tab on mobile"
-  },
-  "homepage.remix.tabs.model": {
-    "message": "1. jods: Define Model",
-    "description": "Model tab label in Remix integration"
-  },
-  "homepage.remix.tabs.model_short": {
-    "message": "1. Model",
-    "description": "Short label for Model tab on mobile"
-  },
-  "homepage.remix.tabs.component": {
-    "message": "2. jods: Use Component",
-    "description": "Component tab label in Remix integration"
-  },
-  "homepage.remix.tabs.component_short": {
-    "message": "2. Component",
-    "description": "Short label for Component tab on mobile"
-  },
-  "homepage.remix.footer.button.explore": {
-    "message": "Explore Remix Integration",
-    "description": "Text for the Explore Remix Integration button"
-  },
-  "homepage.remix.footer.button.explore_short": {
-    "message": "Remix Guide",
-    "description": "Short text for the Explore Remix Integration button on mobile"
-  },
-  "homepage.remix.footer.button.active_record": {
-    "message": "Learn About Active Record",
-    "description": "Text for the Learn About Active Record button"
-  },
-  "homepage.remix.footer.button.active_record_short": {
-    "message": "Active Record",
-    "description": "Short text for the Learn About Active Record button on mobile"
-  },
-  "homepage.element.kicker": {
-    "message": "Web Components",
-    "description": "Web Components kicker label"
-  },
-  "homepage.element.title.prefix": {
-    "message": "Jods Element: jods with",
-    "description": "Jods Element title prefix"
-  },
-  "homepage.element.title.accent": {
-    "message": "Web Components",
-    "description": "Web Components accent in title"
-  },
-  "homepage.element.lead.sentence1": {
-    "message": "A jods store is a plain object you mutate.",
-    "description": "Element section lead sentence 1"
-  },
-  "homepage.element.lead.sentence2": {
-    "message": "A custom element is a plain class.",
-    "description": "Element section lead sentence 2"
-  },
-  "homepage.element.lead.sentence3.prefix": {
-    "message": "Connect them with",
-    "description": "Element section lead sentence 3 prefix"
-  },
-  "homepage.element.lead.sentence3.suffix": {
-    "message": ". No hooks, no compiler.",
-    "description": "Element section lead sentence 3 suffix"
-  },
-  "homepage.element.lead.sentence4.prefix": {
-    "message": "Keyed lists use optional",
-    "description": "Element section lead sentence 4 about keyed lists"
-  },
-  "homepage.element.lead.sentence4.suffix": {
-    "message": "(554 B gzip).",
-    "description": "Element section lead sentence 4 size note"
-  },
-  "homepage.element.point.build.title": {
-    "message": "Build once",
-    "description": "Element feature: Build once"
-  },
-  "homepage.element.point.build.description": {
-    "message": "runs once per instance; moves and reconnects skip it",
-    "description": "Build once feature description"
-  },
-  "homepage.element.point.autotrack.title": {
-    "message": "Auto-track store reads",
-    "description": "Element feature: Auto-track store reads"
-  },
-  "homepage.element.point.autotrack.description": {
-    "message": "render() records jods store reads and repaints on change. No store / stores declaration is required",
-    "description": "Auto-track store reads feature description"
-  },
-  "homepage.element.point.subscribe.title": {
-    "message": "Subscribe and unsubscribe",
-    "description": "Element feature: Subscribe and unsubscribe"
-  },
-  "homepage.element.point.subscribe.description": {
-    "message": "Explicit store / stores remain supported. Unsubscribes when the element disconnects",
-    "description": "Subscribe feature description"
-  },
-  "homepage.element.point.batched.title": {
-    "message": "Batched renders",
-    "description": "Element feature: Batched renders"
-  },
-  "homepage.element.point.batched.description": {
-    "message": "Several sync mutations coalesce into one microtask render",
-    "description": "Batched renders feature description"
-  },
-  "homepage.element.point.shadow.title": {
-    "message": "Optional Shadow DOM",
-    "description": "Element feature: Optional Shadow DOM"
-  },
-  "homepage.element.point.shadow.description": {
-    "message": "keeps styles and DOM encapsulated",
-    "description": "Shadow DOM feature description"
-  },
-  "homepage.element.point.props.title": {
-    "message": "Reactive static props",
-    "description": "Element feature: Reactive static props"
-  },
-  "homepage.element.point.props.description": {
-    "message": "passes parent fields and observes primitive attributes",
-    "description": "Static props feature description"
-  },
-  "homepage.element.usage.label": {
-    "message": "Then use it in your HTML:",
-    "description": "Label above HTML usage snippet"
+    "message": "Already have an app?",
+    "description": "Title of the frameworks section"
   },
   "homepage.element.cta": {
-    "message": "Explore Web Components",
-    "description": "CTA to web components guide"
-  },
-  "homepage.element.tabs.label": {
-    "message": "Counter example syntax",
-    "description": "Accessible label for counter example syntax tabs"
-  },
-  "homepage.element.tabs.html.hint": {
-    "message": "recommended",
-    "description": "Hint that jods/html is the recommended syntax for humans"
+    "message": "Build a component",
+    "description": "Button to the Web Components guide"
   },
   "homepage.comparison.scroll_hint": {
     "message": "Swipe to compare all four libraries →",
@@ -561,7 +198,7 @@
     "description": "Homepage headline, second sentence"
   },
   "homepage.hero.lead": {
-    "message": "A state library for JavaScript, designed to be plain for you and your coding agent.",
+    "message": "State and Web Components for JavaScript, plain for you and your coding agent.",
     "description": "Line under the homepage headline"
   },
   "homepage.hero.button.getStarted": {
@@ -967,108 +604,204 @@
     "message": "Tags",
     "description": "The title of the tag list page"
   },
-  "homepage.demo.counter.example.counter": {
-    "message": "counter",
-    "description": "Translation for 'counter' in Counter example"
+  "homepage.duck.drag": {
+    "message": "Drag to turn us",
+    "description": "Small hint on the 3D mascots: drag to turn them"
   },
-  "homepage.demo.counter.example.count": {
-    "message": "Count",
-    "description": "Translation for 'Count' in Counter example"
+  "homepage.element.title": {
+    "message": "Web Components with one method.",
+    "description": "Title of the Web Components section"
   },
-  "homepage.demo.counter.example.property.count": {
-    "message": "count",
-    "description": "Translation for the count property name in Counter example"
+  "homepage.element.lead": {
+    "message": "Write render() and read your store in it. That is the whole component.",
+    "description": "Line under the Web Components title"
   },
-  "homepage.features.remix_integration.bullet1.prefix": {
-    "message": "",
-    "description": "Text before code in first bullet point for Remix integration"
+  "homepage.element.updates.title": {
+    "message": "Updates by itself",
+    "description": "Web Components point 1"
   },
-  "homepage.features.remix_integration.bullet1.code": {
-    "message": "useJods()",
-    "description": "Code part in first bullet point for Remix integration"
+  "homepage.element.updates.text": {
+    "message": "Change the store, and every element that reads it follows.",
+    "description": "Web Components point 1, text"
   },
-  "homepage.features.remix_integration.bullet1.suffix": {
-    "message": " for unified store access and form handling",
-    "description": "Text after code in first bullet point for Remix integration"
+  "homepage.element.focus.title": {
+    "message": "Keeps focus and typed text",
+    "description": "Web Components point 2"
   },
-  "homepage.features.remix_integration.bullet2.prefix": {
-    "message": "",
-    "description": "Text before code in second bullet point for Remix integration"
+  "homepage.element.focus.text": {
+    "message": "While it updates, only what changed on the page is touched.",
+    "description": "Web Components point 2, text"
   },
-  "homepage.features.remix_integration.bullet2.code": {
-    "message": "defineStore()",
-    "description": "Code part in second bullet point for Remix integration"
+  "homepage.element.anywhere.title": {
+    "message": "Works where HTML works",
+    "description": "Web Components point 3"
   },
-  "homepage.features.remix_integration.bullet2.suffix": {
-    "message": " for declarative server-aware stores",
-    "description": "Text after code in second bullet point for Remix integration"
+  "homepage.element.anywhere.text": {
+    "message": "In a plain page, and inside React, Vue or Svelte.",
+    "description": "Web Components point 3, text"
   },
-  "homepage.features.remix_integration.bullet3.prefix": {
-    "message": "",
-    "description": "Text before code in third bullet point for Remix integration"
+  "homepage.element.smaller": {
+    "message": "Need it smaller? Two other ways",
+    "description": "Link to the comparison of jods/html, jods/h and plain JodsElement"
   },
-  "homepage.features.remix_integration.bullet3.code": {
-    "message": "useJodsStore()",
-    "description": "Code part in third bullet point for Remix integration"
+  "homepage.element.live": {
+    "message": "Two of them, one store. Press either one.",
+    "description": "Beside two running counters that read the same store"
   },
-  "homepage.features.remix_integration.bullet3.suffix": {
-    "message": " for reactive state subscription",
-    "description": "Text after code in third bullet point for Remix integration"
+  "homepage.frameworks.lead": {
+    "message": "Use only the store, and move over step by step.",
+    "description": "Line under the frameworks title"
   },
-  "homepage.features.remix_integration.bullet4.prefix": {
-    "message": "",
-    "description": "Text before code in fourth bullet point for Remix integration"
+  "homepage.frameworks.store.title": {
+    "message": "Put your state in a store",
+    "description": "Step 1 of moving an app to jods"
   },
-  "homepage.features.remix_integration.bullet4.code": {
-    "message": "useJodsForm()",
-    "description": "Code part in fourth bullet point for Remix integration"
+  "homepage.frameworks.store.text": {
+    "message": "Your components stay as they are, and read it with one hook.",
+    "description": "Step 1, text"
   },
-  "homepage.features.remix_integration.bullet4.suffix": {
-    "message": " for implicit action dispatching",
-    "description": "Text after code in fourth bullet point for Remix integration"
+  "homepage.frameworks.tabs": {
+    "message": "Framework",
+    "description": "Name of the framework tabs, for screen readers"
   },
-  "homepage.frameworks.react.code.counter": {
-    "message": "counter",
-    "description": "French translation for counter in React example"
+  "homepage.frameworks.guide": {
+    "message": "{name} guide",
+    "description": "Link to the guide of the chosen framework"
   },
-  "homepage.frameworks.react.code.count": {
-    "message": "Count",
-    "description": "French translation for Count in React example"
+  "homepage.frameworks.element.title": {
+    "message": "Replace one component at a time",
+    "description": "Step 2 of moving an app to jods"
   },
-  "homepage.frameworks.preact.code.counter": {
-    "message": "counter",
-    "description": "French translation for counter in Preact example"
+  "homepage.frameworks.element.text": {
+    "message": "A custom element is a normal tag in your framework. Let it import the same store, and old and new stay in step.",
+    "description": "Step 2, text"
   },
-  "homepage.frameworks.preact.code.count": {
-    "message": "Count",
-    "description": "French translation for Count in Preact example"
+  "homepage.frameworks.element.here": {
+    "message": "This page is a React app, and the two counters above run in it.",
+    "description": "Under the step 2 example. This page is a React app with two counters"
   },
-  "homepage.frameworks.code.property.count": {
-    "message": "count",
-    "description": "Translation for the count property name in the store object"
+  "homepage.frameworks.element.server": {
+    "message": "Does a server render your pages? Then load the element in the browser: {code}",
+    "description": "Note for apps with server rendering"
   },
-  "homepage.features.remix_booth.title": {
-    "message": "Remix Booth",
-    "description": "Remix Booth card title"
+  "homepage.features.components": {
+    "message": "In your components",
+    "description": "Title above the cards about components"
   },
-  "homepage.features.remix_booth.subtitle": {
-    "message": "convention-driven reactive state studio",
-    "description": "Remix Booth subtitle"
+  "homepage.features.props.title": {
+    "message": "Props",
+    "description": "Feature card: props"
   },
-  "homepage.features.remix_booth.line1": {
-    "message": "Pro-grade state management. Zero compromises.",
-    "description": "Remix Booth feature line 1"
+  "homepage.features.props.text": {
+    "message": "List the inputs and their defaults. Pass text, objects, lists and functions.",
+    "description": "Feature card: props, text"
   },
-  "homepage.features.remix_booth.line2": {
-    "message": "Rails conventions meet DJ mixing. Unmatched flexibility.",
-    "description": "Remix Booth feature line 2"
+  "homepage.features.lists.title": {
+    "message": "Lists",
+    "description": "Feature card: lists"
   },
-  "homepage.features.remix_booth.line3": {
-    "message": "Master-level precision for your reactive state.",
-    "description": "Remix Booth feature line 3"
+  "homepage.features.lists.text": {
+    "message": "Write a list with map(). With a key, each row keeps its elements when the order changes.",
+    "description": "Feature card: lists, text"
   },
-  "homepage.features.remix_booth.footer": {
-    "message": "Mix reactive state with precision",
-    "description": "Remix Booth footer line"
+  "homepage.features.styling.title": {
+    "message": "Styling",
+    "description": "Feature card: styling"
+  },
+  "homepage.features.styling.text": {
+    "message": "Use the CSS of your page, or keep styles inside with Shadow DOM.",
+    "description": "Feature card: styling, text"
+  },
+  "homepage.features.store": {
+    "message": "In your store",
+    "description": "Title above the cards about the store"
+  },
+  "homepage.features.computed.title": {
+    "message": "Computed values",
+    "description": "Feature card: computed values"
+  },
+  "homepage.features.computed.text": {
+    "message": "Work out one value from others. It updates when they change.",
+    "description": "Feature card: computed values, text"
+  },
+  "homepage.features.snapshots.title": {
+    "message": "JSON snapshots",
+    "description": "Feature card: JSON snapshots"
+  },
+  "homepage.features.snapshots.text": {
+    "message": "json(store) gives a plain copy to save, send or log.",
+    "description": "Feature card: JSON snapshots, text"
+  },
+  "homepage.features.history.title": {
+    "message": "Undo and time travel",
+    "description": "Feature card: history"
+  },
+  "homepage.features.history.text": {
+    "message": "Record the changes of a store, and go back and forward through them.",
+    "description": "Feature card: history, text"
+  },
+  "homepage.element.code.title": {
+    "message": "Less than half the code",
+    "description": "Web Components point 4: less code than by hand"
+  },
+  "homepage.element.code.text": {
+    "message": "For the same three components. See both ways.",
+    "description": "Web Components point 4, link to the comparison with code written by hand"
+  },
+  "homepage.element.size": {
+    "message": "9.55 kB gzipped, with the store.",
+    "description": "Gzipped size, under the Web Components buttons"
+  },
+  "homepage.live.title": {
+    "message": "A list you can undo",
+    "description": "Title of the live list section"
+  },
+  "homepage.live.lead": {
+    "message": "Each row shows its part of the store. What you change lights up.",
+    "description": "Line under the title of the live list section"
+  },
+  "homepage.live.state": {
+    "message": "This file is all of its state. {history} records each change, and Undo calls {back}.",
+    "description": "Beside the code of the live list. {history} and {back} are code"
+  },
+  "homepage.live.cta": {
+    "message": "Try it in your project",
+    "description": "Button from the live list to the quickstart"
+  },
+  "homepage.live.source": {
+    "message": "See the list's code",
+    "description": "Link to the source file of the live list on GitHub"
+  },
+  "homepage.live.first": {
+    "message": "Hide acorns",
+    "description": "First to-do of the squirrel in the live list"
+  },
+  "homepage.live.second": {
+    "message": "Remember where",
+    "description": "Second to-do of the squirrel in the live list"
+  },
+  "homepage.live.left": {
+    "message": "{n} left",
+    "description": "How many to-dos are not done. {n} is a number, 0 or more"
+  },
+  "homepage.live.new": {
+    "message": "New to-do",
+    "description": "Label of the text field in the live list"
+  },
+  "homepage.live.add": {
+    "message": "Add",
+    "description": "Button that adds a to-do"
+  },
+  "homepage.live.remove": {
+    "message": "Remove: {text}",
+    "description": "Button that removes a to-do, for screen readers. {text} is the to-do"
+  },
+  "homepage.live.undo": {
+    "message": "Undo",
+    "description": "Button that takes back the last change"
+  },
+  "homepage.live.redo": {
+    "message": "Redo",
+    "description": "Button that repeats the change that was taken back"
   }
 }

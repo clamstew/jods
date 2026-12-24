@@ -22,7 +22,6 @@
   --text: #2b2118;
   --muted: #5b4a3c;
   --border: #efdcc4;
-  --input-border: #b8a48c;
   --input-bg: #ffffff;
   --link: #0f5f73;
   --accent-text: #0f5f73;
@@ -35,7 +34,6 @@
   --primary-hover: #0b4a5a;
   --on-primary: #ffffff;
   --remix-btn: #ffd166;
-  --remix-btn-hover: #ffc233;
   --on-remix-btn: #3b2a05;
   --secondary: #ffffff;
   --on-secondary: #9a3412;
@@ -50,8 +48,6 @@
 
   /* UI accents */
   --ico-bg: #fff1dc;
-  --fw-card-bg: #ffffff;
-  --booth-bg: #ffffff;
   --code-chip-bg: #e3f2f5;
   --code-chip-text: #0b4a5a;
   --badge-bg: #ffd166;
@@ -60,29 +56,7 @@
   /* Code */
   --code-bg: #fffdf9;
   --code-text: #2b2118;
-  --code-comment: #6b5b4b;
-  --code-kw: #0f5f73;
-  --code-str: #3f6212;
   --code-fn: #9a3412;
-  --code-num: #7c3aed;
-
-  /* Status & remix section */
-  --live-bg: #dcfce7;
-  --live-text: #166534;
-  --fw-active-bg: #0f5f73;
-  --fw-active-text: #ffffff;
-  --remix-bg: #fff1dc;
-  --remix-text: #2b2118;
-  --remix-border: #f0d3ae;
-  --remix-title: #9a3412;
-  --remix-pill-bg: #ffffff;
-  --remix-pill-text: #9a3412;
-  --remix-point-bg: #ffffff;
-  --remix-point-border: #f0d3ae;
-  --remix-point-accent: #f59e0b;
-  --remix-point-text: #2b2118;
-  --remix-point-title: #9a3412;
-  --remix-point-muted: #5b4a3c;
 
   /* Tables & footer */
   --table-head-bg: #0f5f73;
@@ -132,7 +106,6 @@ html[data-theme="dark"] {
   --text: #f8efe4;
   --muted: #d3c3b1;
   --border: #43382e;
-  --input-border: #6b5b4b;
   --input-bg: #1b1714;
   --link: #7dd3e8;
   --accent-text: #7dd3e8;
@@ -144,7 +117,6 @@ html[data-theme="dark"] {
   --primary-hover: #a5e3f1;
   --on-primary: #0b2f38;
   --remix-btn: #fbbf24;
-  --remix-btn-hover: #fcd34d;
   --on-remix-btn: #2b1d02;
   --secondary: #2e2721;
   --on-secondary: #fdba74;
@@ -157,8 +129,6 @@ html[data-theme="dark"] {
   --bubble-border: #5a4a3b;
 
   --ico-bg: #332a23;
-  --fw-card-bg: #26201b;
-  --booth-bg: #26201b;
   --code-chip-bg: #1d343b;
   --code-chip-text: #a5e3f1;
   --badge-bg: #fbbf24;
@@ -166,28 +136,7 @@ html[data-theme="dark"] {
 
   --code-bg: #1f1a16;
   --code-text: #f1e7db;
-  --code-comment: #b6a593;
-  --code-kw: #7dd3e8;
-  --code-str: #bef264;
   --code-fn: #fdba74;
-  --code-num: #c4b5fd;
-
-  --live-bg: #14532d;
-  --live-text: #bbf7d0;
-  --fw-active-bg: #155e70;
-  --fw-active-text: #ffffff;
-  --remix-bg: #26201b;
-  --remix-text: #f8efe4;
-  --remix-border: #43382e;
-  --remix-title: #fdba74;
-  --remix-pill-bg: #332a23;
-  --remix-pill-text: #fdba74;
-  --remix-point-bg: #2e2721;
-  --remix-point-border: #43382e;
-  --remix-point-accent: #fbbf24;
-  --remix-point-text: #f8efe4;
-  --remix-point-title: #fdba74;
-  --remix-point-muted: #d3c3b1;
 
   --table-head-bg: #155e70;
   --table-head-text: #ffffff;

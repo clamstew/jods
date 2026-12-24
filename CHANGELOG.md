@@ -1,5 +1,13 @@
 # jods
 
+## 4.1.0
+
+### Minor Changes
+
+- [#370](https://github.com/clamstew/jods/pull/370) [`983a892`](https://github.com/clamstew/jods/commit/983a892cd3ddb054f0efb185fafff0a38e82a1a1) Thanks [@clamstew](https://github.com/clamstew)! - `JodsElement` passes itself to `render()`, so you can write `render({ user, size })` instead of reading each prop from `this`.
+  
+  If your `render()` already has an optional parameter of its own, such as `render(force = false)`, it now gets the element. Read that value from `this` instead, or move the code to a method with another name and call it from `render()`.
+
 ## 4.0.1
 
 ### Patch Changes
