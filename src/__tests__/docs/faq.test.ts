@@ -191,9 +191,10 @@ describe("the answers are true", () => {
   it("shows something until the data is there, and stops when the element goes", async () => {
     const page = jods.store({ user: null as unknown, error: "" });
     let signal: AbortSignal | undefined;
+    let ok = true;
     const fetch = async (_: string, init: RequestInit) => {
       signal = init.signal!;
-      return { json: async () => ({ name: "Pip" }) };
+      return { ok, json: async () => ({ name: "Pip" }) };
     };
     run("load-data", { page, fetch }, "UserPage").define("faq-user-page");
     const el = document.body.appendChild(
@@ -204,6 +205,12 @@ describe("the answers are true", () => {
     expect(el.textContent).toBe("Pip");
     el.remove();
     expect(signal!.aborted).toBe(true);
+    // An error page is not a user
+    page.user = null;
+    ok = false;
+    document.body.append(el);
+    await new Promise((done) => setTimeout(done));
+    expect(el.textContent).toBe("Could not load the user");
   });
 
   it("a reset brings back new start values", () => {

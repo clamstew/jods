@@ -24,7 +24,7 @@ Mira la consola: en desarrollo, jods [nombra ahí algunos errores](./api-referen
 O cambiaste algo que no es el store, o `render()` no lee el store:
 
 - **Un valor en una variable fuera de `render()`** no cambia nunca. Lee `app.count` dentro de `render()` o `computed()`.
-- **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente.
+- **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente, y no leas `json(store)` en `render()`: la página no lo sigue.
 - **El objeto que metiste:** después de `store.items.push(item)`, cambia `store.items.at(-1).done`, no `item.done`.
 - **Una lista en `static props`:** si viene de un store, cámbiala, `card.items.push(x)`. Con `card.items = next`, solo el hijo muestra la lista nueva, y el padre conserva la antigua. Para sustituirla en los dos, pasa su dueño, `.cart=${cart}`, y escribe `cart.items = next`. Si la lista no viene de un store, asigna una nueva.
 - **Un `Date`, `Map`, `Set` o una instancia de clase:** pon uno nuevo.
@@ -49,7 +49,7 @@ No cargues datos en `render()`: cada respuesta vuelve a renderizar, y eso vuelve
 
 ### La página muestra "[object Object]", o mi componente recibe texto en vez de mi objeto. ¿Por qué? {#object-object}
 
-- Pasaste un objeto como atributo. Pon un punto delante: `` <user-card .user=${user}></user-card> ``, y añade `user` a `static props`.
+- Pasaste un objeto como atributo, y así llega como texto o no llega. Pon un punto delante: `` <user-card .user=${user}></user-card> ``, y añade `user` a `static props`.
 - `render()` devolvió una lista. Ponla en una plantilla: `` return html`${rows}` ``.
 - Escribiste `${user}` en vez de `${user.name}`.
 - La página muestra el código de una función: con `const total = computed(...)`, escribe `${total()}`. En un store, `${cart.total}` es correcto.
@@ -148,7 +148,7 @@ cart.total = computed(() =>
 );
 ```
 
-Para ordenar, ordena una copia: `[...cart.items].sort(...)`. `sort()` solo cambia el store.
+Para ordenar, ordena una copia: `[...cart.items].sort(...)`. Sin la copia, `sort()` cambia el store.
 
 En TypeScript, ponlo en el objeto que das a `store()`, con el tipo que devuelve: `total: computed((): number => ...)`.
 
@@ -195,6 +195,7 @@ class UserPage extends JodsElement {
     const { signal } = this;
     try {
       const response = await fetch("/api/user", { signal });
+      if (!response.ok) throw new Error("Could not load the user");
       page.user = await response.json();
     } catch (error) {
       if (!signal.aborted) page.error = error.message;
@@ -206,7 +207,7 @@ class UserPage extends JodsElement {
 }
 ```
 
-`this.signal` para la petición cuando se quita el elemento. Si un id puede cambiar, carga en `onUpdate()` y para tú la petición anterior, para que no gane una respuesta antigua: [ejemplo](./guides/complex-state-patterns#load-data).
+`this.signal` detiene la petición cuando se quita el elemento. Si un id puede cambiar, carga en `onUpdate()` y detén tú la petición anterior, para que no gane una respuesta antigua: [ejemplo](./guides/complex-state-patterns#load-data).
 
 ### ¿Cómo pruebo mi estado y mis componentes? {#testing}
 
@@ -396,7 +397,7 @@ const boardHistory = history(board, { throttleMs: 300 });
 
 Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones, usa `?disabled=${!boardHistory.canUndo}`, leído del historial cada vez.
 
-- **Letra por letra:** `throttleMs` junta los cambios de 300 ms, contados desde el primero. Llama a `flush()` cuando el campo pierde el foco.
+- **Letra por letra:** `throttleMs` junta los cambios de 300 ms, contados desde el primero, y solo entonces `canUndo` es true. Llama a `flush()` cuando el campo pierde el foco.
 - **Datos vacíos:** la carga de los datos guardados contó como un cambio. Llama primero a `persist()` y después a `history()`.
 - **Varios cambios en un paso:** [`batch()`](#batch).
 

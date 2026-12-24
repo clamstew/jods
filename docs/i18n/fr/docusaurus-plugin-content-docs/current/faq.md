@@ -24,7 +24,7 @@ Regardez la console : en développement, jods y [nomme certaines erreurs](./api-
 Soit vous avez changé autre chose que le store, soit `render()` ne lit pas le store :
 
 - **Une valeur dans une variable hors de `render()`** ne change jamais. Lisez `app.count` dans `render()` ou `computed()`.
-- **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement.
+- **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement, et ne lisez pas `json(store)` dans `render()` : la page ne le suit pas.
 - **L'objet que vous avez mis dedans :** après `store.items.push(item)`, changez `store.items.at(-1).done`, pas `item.done`.
 - **Une liste dans `static props` :** si elle vient d'un store, changez-la, `card.items.push(x)`. Avec `card.items = next`, seul l'enfant montre la nouvelle liste, et le parent garde l'ancienne. Pour la remplacer chez les deux, passez son propriétaire, `.cart=${cart}`, et écrivez `cart.items = next`. Si la liste ne vient pas d'un store, affectez-en une nouvelle.
 - **Un `Date`, `Map`, `Set` ou une instance de classe :** mettez-en un nouveau.
@@ -49,7 +49,7 @@ Ne chargez pas de données dans `render()` : chaque réponse relance un rendu, q
 
 ### La page affiche « [object Object] », ou mon composant reçoit du texte au lieu de mon objet. Pourquoi ? {#object-object}
 
-- Vous avez passé un objet comme attribut. Mettez un point devant : `` <user-card .user=${user}></user-card> ``, et ajoutez `user` à `static props`.
+- Vous avez passé un objet comme attribut : il arrive en texte, ou pas du tout. Mettez un point devant : `` <user-card .user=${user}></user-card> ``, et ajoutez `user` à `static props`.
 - `render()` a renvoyé une liste. Mettez-la dans un template : `` return html`${rows}` ``.
 - Vous avez écrit `${user}` au lieu de `${user.name}`.
 - La page affiche le code d'une fonction : pour `const total = computed(...)`, écrivez `${total()}`. Sur un store, `${cart.total}` est correct.
@@ -195,6 +195,7 @@ class UserPage extends JodsElement {
     const { signal } = this;
     try {
       const response = await fetch("/api/user", { signal });
+      if (!response.ok) throw new Error("Could not load the user");
       page.user = await response.json();
     } catch (error) {
       if (!signal.aborted) page.error = error.message;
@@ -396,7 +397,7 @@ const boardHistory = history(board, { throttleMs: 300 });
 
 Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons, utilisez `?disabled=${!boardHistory.canUndo}`, lu dans l'historique à chaque fois.
 
-- **Lettre par lettre :** `throttleMs` réunit les changements de 300 ms, comptés depuis le premier. Appelez `flush()` quand le champ perd le focus.
+- **Lettre par lettre :** `throttleMs` réunit les changements de 300 ms, comptés depuis le premier, et `canUndo` n'est vrai qu'ensuite. Appelez `flush()` quand le champ perd le focus.
 - **Données vides :** le chargement des données enregistrées a compté comme un changement. Appelez d'abord `persist()`, puis `history()`.
 - **Plusieurs changements en une étape :** [`batch()`](#batch).
 

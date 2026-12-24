@@ -24,7 +24,7 @@ Look in the console: in development, jods [names some mistakes](./api-reference#
 Either you changed something that is not the store, or `render()` does not read the store:
 
 - **A value in a variable outside `render()`** never changes. Read `app.count` inside `render()` or `computed()`.
-- **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself.
+- **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself, and do not read `json(store)` in `render()`: the page does not follow it.
 - **The object you put in:** after `store.items.push(item)`, change `store.items.at(-1).done`, not `item.done`.
 - **A list in `static props`:** if it is from a store, change it, `card.items.push(x)`. With `card.items = next`, only the child shows the new list, and the parent keeps the old one. To replace it for both, pass its owner, `.cart=${cart}`, and write `cart.items = next`. If the list is not from a store, assign a new one.
 - **A `Date`, `Map`, `Set` or class instance:** put in a new one.
@@ -49,7 +49,7 @@ Do not load data in `render()`: each answer renders again, which loads again. Lo
 
 ### The page shows "[object Object]", or my component gets text instead of my object. Why? {#object-object}
 
-- You passed an object as an attribute. Put a dot in front: `` <user-card .user=${user}></user-card> ``, and list `user` in `static props`.
+- You passed an object as an attribute, so it arrives as text or not at all. Put a dot in front: `` <user-card .user=${user}></user-card> ``, and list `user` in `static props`.
 - `render()` returned a list. Put it into a template: `` return html`${rows}` ``.
 - You wrote `${user}` instead of `${user.name}`.
 - The page shows the code of a function: for `const total = computed(...)`, write `${total()}`. On a store, `${cart.total}` is right.
@@ -195,6 +195,7 @@ class UserPage extends JodsElement {
     const { signal } = this;
     try {
       const response = await fetch("/api/user", { signal });
+      if (!response.ok) throw new Error("Could not load the user");
       page.user = await response.json();
     } catch (error) {
       if (!signal.aborted) page.error = error.message;
@@ -396,7 +397,7 @@ const boardHistory = history(board, { throttleMs: 300 });
 
 Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`, read from the history each time.
 
-- **Single letters:** `throttleMs` joins the changes of 300 ms, counted from the first one. Call `flush()` when the field loses the focus.
+- **Single letters:** `throttleMs` joins the changes of 300 ms, counted from the first one, and only then `canUndo` is true. Call `flush()` when the field loses the focus.
 - **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
 - **Several changes as one step:** [`batch()`](#batch).
 
