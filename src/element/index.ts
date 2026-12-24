@@ -164,7 +164,7 @@ function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
   return sheet;
 }
 
-export class JodsElement extends HTMLElement {
+class JodsElementBase extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
   declare _subs?: any; // _subs: committed subscriber bag
@@ -471,6 +471,29 @@ export class JodsElement extends HTMLElement {
     } else if (!(s.t || (!q0 && this._queued))) this._n = 0;
   }
 }
+
+/** One jods element. See the constant below for the types of its props. */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface JodsElement extends JodsElementBase {}
+
+type Statics = Pick<typeof JodsElementBase, keyof typeof JodsElementBase>;
+export interface JodsElementConstructor extends Statics {
+  new (): JodsElement;
+  new <P extends object>(): JodsElement & P;
+}
+
+/**
+ * Base class for a component. In TypeScript, `static props` can also type
+ * `this.size`, `render()` and `element.size` from outside:
+ *
+ * ```ts
+ * class UserCard extends JodsElement<typeof UserCard.props> {
+ *   static props = { user: null as User | null, size: 40 };
+ *   render({ user, size }: UserCard) { ... }
+ * }
+ * ```
+ */
+export const JodsElement = JodsElementBase as JodsElementConstructor;
 
 export function define(name: string, ctor: CustomElementConstructor): void {
   if (!customElements.get(name)) customElements.define(name, ctor);

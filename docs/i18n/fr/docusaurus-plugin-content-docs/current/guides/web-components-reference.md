@@ -229,6 +229,27 @@ export interface XBadge extends Props {}
 
 Les valeurs par défaut portent les types : écrivez-les pour les listes, les objets et les fonctions. Avec typescript-eslint, désactivez `no-unsafe-declaration-merging` et `no-empty-object-type` dans les fichiers qui font cela.
 
+À partir de la 4.6, il existe une forme plus courte pour une classe qui étend directement `JodsElement`. Elle ne demande ni lignes sous la classe, ni exception de lint :
+
+```ts
+export class XBadge extends JodsElement<typeof XBadge.props> {
+  static props = { label: "", maxItems: 10 };
+  render({ label }: XBadge) {
+    return html`${label}`;
+  }
+}
+```
+
+Avec les deux formes, `document.querySelector("x-badge")` connaît le type si vous ajoutez la balise à `HTMLElementTagNameMap` :
+
+```ts
+declare global {
+  interface HTMLElementTagNameMap {
+    "x-badge": XBadge;
+  }
+}
+```
+
 Coercion pour les primitifs observés :
 
 | Type du défaut | Comportement de l'attribut |

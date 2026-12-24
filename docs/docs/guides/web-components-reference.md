@@ -229,6 +229,27 @@ export interface XBadge extends Props {}
 
 The defaults carry the types, so write them out for lists, objects and functions. If you use typescript-eslint, switch off `no-unsafe-declaration-merging` and `no-empty-object-type` in files that do this.
 
+From 4.6 on, there is a shorter way for a class that extends `JodsElement` directly. It needs no lines below the class and no lint exception:
+
+```ts
+export class XBadge extends JodsElement<typeof XBadge.props> {
+  static props = { label: "", maxItems: 10 };
+  render({ label }: XBadge) {
+    return html`${label}`;
+  }
+}
+```
+
+In both ways, `document.querySelector("x-badge")` knows the type when you add the tag to `HTMLElementTagNameMap`:
+
+```ts
+declare global {
+  interface HTMLElementTagNameMap {
+    "x-badge": XBadge;
+  }
+}
+```
+
 Coercion for observed primitives:
 
 | Default type | Attribute behavior |

@@ -94,6 +94,17 @@ class UserCard extends JodsElement {
 }
 ```
 
+From 4.6 on, `extends JodsElement<typeof UserCard.props>` also types the element itself, so `this.size` and `card.size = 64` from other code are checked:
+
+```ts
+class UserCard extends JodsElement<typeof UserCard.props> {
+  static props = { user: null as User | null, size: 40 };
+  render({ user, size }: UserCard) {
+    return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
+  }
+}
+```
+
 Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. To change a list you received, assign a new one: `this.items = [...this.items, x]`.
 
 ### Do props go into state? {#props-or-state}

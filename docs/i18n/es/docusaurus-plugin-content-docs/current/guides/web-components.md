@@ -94,6 +94,17 @@ class UserCard extends JodsElement {
 }
 ```
 
+Desde la 4.6, `extends JodsElement<typeof UserCard.props>` también da tipos al elemento mismo. Así se comprueban `this.size` y `card.size = 64` desde otro código:
+
+```ts
+class UserCard extends JodsElement<typeof UserCard.props> {
+  static props = { user: null as User | null, size: 40 };
+  render({ user, size }: UserCard) {
+    return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
+  }
+}
+```
+
 Los objetos, listas y funciones se pasan con un punto: `.user=${...}`. Los textos, números e interruptores también pueden ser atributos normales. Para cambiar una lista recibida, asigna una nueva: `this.items = [...this.items, x]`.
 
 ### ¿Las props pasan al estado? {#props-or-state}
