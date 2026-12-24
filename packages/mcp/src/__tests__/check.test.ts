@@ -37,6 +37,45 @@ describe("check_jods_usage", () => {
     }
   });
 
+  it("flags one object kept in two places of a saved store, when it is changed", () => {
+    const saved = `import { store } from "jods";
+import { persist } from "jods/persist/local";
+const s = store({ rows: [], open: null });
+persist(s, "rows");
+`;
+    for (const code of [
+      "s.open = s.rows.find((row) => row.id === id);\ns.open.title = text;",
+      "s.open = s.rows[i]!;\ns.open.count++;",
+    ]) {
+      expect(rules(saved + code)).toContain("same-object-twice");
+    }
+    for (const code of [
+      "s.open = s.rows.find((row) => row.id === id);", // only read
+      "s.open = s.names[i];", // may be a text
+      "s.openId = s.rows[i].id;",
+      "s.open = { ...s.rows[i] };\ns.open.title = text;",
+      "s.open = s.rows[0];\ns.rows.shift();\ns.open.title = text;", // moved
+      "s.open = s.rows[0];\ns.rows = s.rows.slice(1);\ns.open.title = text;",
+      "s.open = s.rows[i];\ns.open = { ...s.open };\ns.open.title = text;", // copied
+      "other.open = other.rows[0];\nother.open.title = text;", // not saved
+      "s.open = other.rows[0];\ns.open.title = text;",
+    ]) {
+      expect(rules(saved + code)).not.toContain("same-object-twice");
+    }
+  });
+
+  it("same-object-twice: not for a key that is left out of what is saved", () => {
+    const saved = (options: string) => `import { store } from "jods";
+import { persist } from "jods/persist/local";
+const s = store({ rows: [], open: null });
+persist(s, "rows", ${options});
+s.open = s.rows[i];
+s.open.title = text;`;
+    expect(rules(saved('{ exclude: ["open"] }'))).not.toContain("same-object-twice");
+    expect(rules(saved('{ include: ["rows"] }'))).not.toContain("same-object-twice");
+    expect(rules(saved('{ exclude: ["draft"] }'))).toContain("same-object-twice");
+  });
+
   it("flags json() in render(), not elsewhere", () => {
     const el = (render: string, other = "") =>
       `class A extends JodsElement { ${other} render() { ${render} } }`;

@@ -102,6 +102,13 @@ const board = store({
 board.people[101].name = "Alicia"; // correct everywhere at once
 ```
 
+Il en va de même pour l'élément sélectionné ou ouvert : gardez son identifiant, pas l'objet. Après `list.selected = list.rows[0]`, un même objet est à deux endroits. Un changement fait par l'un peut laisser l'ancienne valeur dans l'autre, aussi dans `json()`, `jods/persist` et `jods/sync`, et après un rechargement ce sont deux objets.
+
+```js
+list.selectedId = list.rows[0].id;
+const selected = computed(() => list.rows.find(row => row.id === list.selectedId));
+```
+
 ## Valider un formulaire
 
 ```js
