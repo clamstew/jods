@@ -1,0 +1,24 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..2af898d 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -489,10 +489,6 @@ function onEvent(this: PartInst, e: Event): void {
+   this.handler!.call(this.el, e);
+ }
+ 
+-function attrText(v: unknown): string {
+-  return v == null || v === false ? "" : String(v);
+-}
+-
+ /**
+  * Set `.value`. In the field someone is typing in, the browser would put the
+  * caret at the end, so put it back behind the same letter.
+@@ -541,7 +537,7 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
+         const all = c.holes.map((h) => values[h]);
+         if (prev === NO_VAL || all.some((x, h) => x !== prev[h])) {
+           part.prev = all;
+-          el.setAttribute(name, strs.reduce((out, str, h) => out + attrText(all[h - 1]) + str));
++          el.setAttribute(name, strs.reduce((out, str, h) => out + (all[h - 1] === false ? "" : all[h - 1] ?? "") + str));
+         }
+       } else if (prev !== v) {
+         part.prev = v;
