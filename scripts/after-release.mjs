@@ -11,11 +11,8 @@ const places = [
   ["examples", "an example uses", /"jods": "[\^~]?([\d.]+)"/g],
   ["docs/docs", "a page loads or names", /jods@(\d+\.\d+\.\d+)/g],
   ["docs/i18n", "a page loads or names", /jods@(\d+\.\d+\.\d+)/g],
-  [
-    "packages/mcp/src/size.ts",
-    "the MCP server has sizes of",
-    /version: "([\d.]+)"/g,
-  ],
+  // Two spaces: the version of jods, not of another library.
+  ["bench/sizes.json", "the sizes are of", /^  "version": "([\d.]+)"/gm],
   [
     "packages/mcp/src/constants.ts",
     "the MCP server names",

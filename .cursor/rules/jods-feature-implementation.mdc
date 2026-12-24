@@ -55,7 +55,7 @@ When adding a new feature to jods, ensure you update the following:
 - Use existing patterns for reactivity
 - Provide comprehensive TypeScript types
 - Follow existing code style
-- Minimize bundle size impact — gzipped `{ store }` stays within **5 kB**; `jods/element` within **1 kB** (prefer below). Bundle size should not keep growing.
+- Minimize bundle size impact — gzipped `{ store }` stays within **5 kB**; `jods/element` within **2 kB** (prefer below). Bundle size should not keep growing.
 
 ## Common Issues
 

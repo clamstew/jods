@@ -74,6 +74,7 @@ Verified against root `package.json` and `.github/workflows/ci.yml` / `bench.yml
 | All tests | `pnpm test` |
 | Coverage | `pnpm test:coverage` |
 | Size limits | `pnpm size` (after build) |
+| Measure all sizes and write them into the docs | `node scripts/sizes/write.mjs` (`--check` only lists what is out of date; needs `pnpm install` in `docs/` too) |
 | Benchmarks | `pnpm bench` (or `pnpm bench:runtime` / `pnpm bench:size`) |
 | Compare behaviour with `main` using random programs | `pnpm fuzz` (see `scripts/fuzz/README.md`) |
 | Formal checks | `node formal/protocols/checkers/all.mjs --self-test` (after build, needs Java, see [formal/protocols](./formal/protocols/README.md)) |
@@ -113,6 +114,8 @@ CI enforces gzip budgets in `.size-limit.json`. Boundaries Clay set:
 | `jods/element` | **2 kB** |
 | `jods/list` | **600 B** |
 | `jods/i18n` | **1 kB** |
+
+Do not type a size into the docs. `node scripts/sizes/write.mjs` measures all of them, writes `bench/sizes.json`, and updates the Markdown pages by the rules in `scripts/sizes/pages.mjs`. Components and scripts read the JSON file. After a merge conflict in a size, take either side and run it again.
 
 **Bundle size should not keep growing.** Report size (and delta vs the PR base) when you touch a measured entry. Do not raise a configured limit only to make a check pass unless the maintainer has agreed. Growth under the limit should still be called out.
 
@@ -165,9 +168,9 @@ A new version is not done when it is on npm. Go through this list, with one pull
 **Every release**
 
 1. **Install it.** Put the new version from npm in an empty folder and try what changed, in a real browser if it touches the page. Check that the Git tag and the GitHub release exist.
-2. **Find old versions.** `node scripts/after-release.mjs` lists what still names an older one: the docs site, the examples, the quickstart, the benchmarks and the MCP server's sizes.
+2. **Find old versions.** `node scripts/after-release.mjs` lists what still names an older one: the docs site, the examples, the quickstart, the benchmarks and the sizes.
 3. **Update the sample apps**, the ones in `examples/` and any others you have access to. Update their lock files too, build them, and run their tests if they have any. If the release makes some of their code unnecessary, remove that code.
-4. **Read the docs once more** for what changed, in English, Spanish and French: the guide, the reference, the sizes (README, homepage, [Bundle size](./docs/docs/bundle-size.md), MCP server), and [Upgrading](./docs/docs/upgrading.md) if someone has to change their code.
+4. **Write the new sizes:** run `node scripts/sizes/write.mjs`. It updates the README, the homepage, [Bundle size](./docs/docs/bundle-size.md), the other pages with sizes and the MCP server. Then **read the docs once more** for what changed, in English, Spanish and French: the guide, the reference, and [Upgrading](./docs/docs/upgrading.md) if someone has to change their code.
 5. **Tell the issues.** Comment on each one the release fixes, with the version. Leave closing to the maintainer.
 
 **When `src/` changed**

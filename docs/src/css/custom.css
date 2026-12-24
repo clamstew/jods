@@ -565,3 +565,9 @@ html.animations-paused * {
   border: 1px solid rgba(97, 218, 251, 0.3);
   transition: all 0.2s ease;
 }
+
+/* A number stays on one line with its unit. */
+.markdown td[style*="text-align:right"],
+.markdown td[style*="text-align: right"] {
+  white-space: nowrap;
+}
