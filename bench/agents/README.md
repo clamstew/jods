@@ -14,7 +14,7 @@ Compared are the averages over the three tasks, each with its change. Every task
 | jods needs **at least 25% fewer output tokens** than lit-html on plain objects, not more tokens in all, and its tests are at most 1 point lower | Keep "best for agents" |
 | Preact or React passes at least 5 points more than jods, or is at most 1 point lower and needs 25% fewer output tokens | **Drop "best for agents"**, even if jods beats plain objects |
 | jods is more than 5 but less than 10 points ahead of plain objects, or the 90% range of a difference that decides, for or against jods, includes 0 | Run five more of everything, **once**. If it is still so, drop it |
-| jods wins, but without "packing" it is less than 5 points ahead (or, if tokens decided, saves less than 10%) | Keep it only as "best for agents **in apps with saving and undo**" |
+| jods wins, but the lead that decided is gone without "packing": less than 5 points, or for tokens less than 10%. If both decided, both must be gone | Keep it only as "best for agents **in apps with saving and undo**" |
 | Anything else, so also "all of them are good" | **Drop "best for agents"**, and skip the new core |
 
 "Drop" means: change the goal in the constitution and the texts that say it, as the constitution asks for. `summary.mjs` applies this table, so nobody has to interpret it.
@@ -64,7 +64,7 @@ node bench/agents/summary.mjs                # tables, and the verdict when all 
 
 36 builders: 4 versions × 3 tasks × 3 runs, **without changes**, with a smaller and cheaper model that makes more mistakes. Then `node bench/agents/summary.mjs --first`. Do one run of each first (12), to see that everything works.
 
-- **Stop and drop the claim** if jods is less than 5 points ahead of lit-html and saves less than 15% of the output tokens, or if Preact or React is 5 points ahead and the 90% range is above 0
+- **Stop and drop the claim** if jods is less than 5 points ahead of lit-html and does not save 15% of the output tokens with tests at most 1 point lower, or if Preact or React is 5 points ahead and the 90% range is above 0
 - **Otherwise go on** with the full round and the model that people use for such work. Start it from zero (another `AGENT_BENCH_DIR`): runs of two models are never mixed
 
 The small round can end the matter, but it cannot keep the claim. A strong model may pass nearly everything, and then nobody can be 10 points ahead. A weaker one leaves room to see a difference, but a lead there says nothing yet about stronger ones.
@@ -77,7 +77,7 @@ What can be seen depends on how much single runs differ, which nobody knows yet.
 | Full: 5 runs with changes | 120 | ±3, ±4, ±7 points | 4, 7, 10 points |
 | Extended: 10 runs with changes | 240 | ±2, ±3, ±5 points | 3, 5, 7 points |
 
-If jods is really 10 points ahead, the small round stops by mistake in about 1 of 70, 1 of 11 or 1 of 5 cases, unless tokens save it. For output tokens that vary by 25 to 40% between runs, the range is about ±19 to ±31% in the small round and ±12 to ±20% in the full one. So a saving of 25% is only just visible.
+If jods is really 10 points ahead, the small round stops by mistake in about 1 of 60, 1 of 11 or 1 of 5 cases, unless tokens save it. For output tokens that vary by 25 to 40% between runs, the range is about ±19 to ±31% in the small round and ±12 to ±20% in the full one. So a saving of 25% is only just visible.
 
 ### The full round
 

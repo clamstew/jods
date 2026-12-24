@@ -146,20 +146,24 @@ if (first && versions.every(complete)) {
     return [{ other, sure: (tests && sureTests(other, "jods")) || (tokens && sureTokens(other, "jods")) }];
   });
   const better = rivals.filter(({ sure }) => sure).map(({ other }) => other);
-  const proven = (byTests && sureTests("jods", "lit-html")) || (byTokens && sureTokens("jods", "lit-html"));
+  const provenTests = byTests && sureTests("jods", "lit-html");
+  const provenTokens = byTokens && sureTokens("jods", "lit-html");
+  const proven = provenTests || provenTokens;
   const unsure = proven ? rivals.length > 0 : byTests || byTokens || plain > 5;
   // "packing" is saving, undo and two tabs, which only jods has built in.
   const elsewhere = cells.filter(({ task }) => task !== "packing");
-  const onlyPacking = byTests
-    ? ahead("jods", "lit-html", elsewhere) < 5
-    : 1 - average("jods", of("outputTokens"), elsewhere) / average("lit-html", of("outputTokens"), elsewhere) < 0.1;
+  const fewerElsewhere =
+    1 - average("jods", of("outputTokens"), elsewhere) / average("lit-html", of("outputTokens"), elsewhere);
+  // One lead that decided and is also there without "packing" is enough.
+  const onlyPacking =
+    !(provenTests && ahead("jods", "lit-html", elsewhere) >= 5) && !(provenTokens && fewerElsewhere >= 0.1);
   const extended = versions.every((version) => Math.min(...counts(version)) >= 2 * RUNS);
 
   let verdict;
   if (better.length) verdict = `DROP "best for agents": ${better.join(" and ")} did better`;
   else if (unsure && !extended) verdict = "NOT SURE: run five more of everything, once, and look again";
   else if (!proven || unsure) verdict = 'DROP "best for agents", and skip the new core';
-  else verdict = `KEEP "best for agents": ${byTests ? "more tests passed" : "fewer tokens"} than with plain objects`;
+  else verdict = `KEEP "best for agents": ${provenTests ? "more tests passed" : "fewer tokens"} than with plain objects`;
   if (verdict.startsWith("KEEP") && onlyPacking) {
     verdict = 'KEEP it only as "best for agents in apps with saving and undo": without "packing" the lead is gone';
   }
