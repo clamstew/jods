@@ -1,4 +1,4 @@
-import { createStore } from "./core";
+import { createStore } from "./engine";
 import { Store, StoreState, StoreData } from "./types";
 
 /**

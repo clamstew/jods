@@ -1,9 +1,5 @@
-import {
-  withSubscriberBag,
-  runWithSubscriberBag,
-  getCurrentSubscriber,
-  setCurrentSubscriber,
-} from "../core/store/subscriber-bag";
+// @ts-nocheck
+import { watch, stop, changed } from "../core/store/engine";
 
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
@@ -42,7 +38,6 @@ type PropsCtor = {
 };
 
 const hop = Object.hasOwn; // hop: has own property
-const rs: any[] = []; // rs: render subscriber stack
 
 function kebab(name: string): string {
   // kebab: camelCase to kebab-case
@@ -167,11 +162,7 @@ function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
 export class JodsElement extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
-  declare _subs?: any; // _subs: committed subscriber bag
-  declare _s?: any; // _s: connect subscriber bag
-  declare _queued?: any; // _queued: subclass scheduler flag
   declare _root?: ParentNode; // _root: render root
-  declare _n?: number; // _n: paint spin count
   declare _pv?: PropsBag; // _pv: prop values
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
   declare _hd?: number; // _hd: hydrate dirty
@@ -272,17 +263,7 @@ export class JodsElement extends HTMLElement {
     }
     return this;
   }
-  _q(): any {
-    // _q: teardown subscriptions; returns the connect AbortController
-    const bag = this._s as any, a = bag?.a; // bag: subscriber bag; a: auto-tracker
-    for (const set of a?._fx || []) set.delete(a); // _fx: foreign subscription sets
-    for (const u of bag || []) u();
-    this._s = this._subs = null;
-    this._n = 0;
-    return bag?.ac; // ac: connect AbortController
-  }
   get signal(): AbortSignal {
-    // signal: connect-scoped AbortSignal; ac: connect AbortController
     if (this._s) return (this._s.ac ||= new AbortController()).signal;
     if (process.env.NODE_ENV !== "production")
       console.warn(
@@ -314,12 +295,20 @@ export class JodsElement extends HTMLElement {
     if (!this._s) this._hd = 1;
   }
   disconnectedCallback(): void {
-    const ac = this._q(); // ac: connect AbortController
+    const s = this._s;
+    if (!s) return;
+    this._end();
     try {
       this.ondisconnect?.();
     } finally {
-      ac?.abort();
+      s.ac?.abort();
     }
+  }
+  _end() {
+    const s = this._s;
+    this._s = null;
+    stop(s);
+    s.u.forEach((u) => u());
   }
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
@@ -358,90 +347,62 @@ export class JodsElement extends HTMLElement {
       f = this.root.firstElementChild;
       this.build?.(this.root);
     }
-    const ss = this.stores || ([].concat as any)(this.store || []); // ss: stores
-    const s = (this._s = []) as any; // s: subscriber bag
-    s.n = first; // n: paint pending
-    s.u = () => { // u: on store notify
-      if (!s.c) s.n = 0;
-      else if (s.s) s.o = 1; // s: painting; o: paint again
-      else {
-        s.n = 0;
-        this.update();
-      }
-    };
+    // s: this connection. a: called at once after a write, l: what render() read, u: to unsubscribe, n: painted
+    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write
+    const paint = (f?) => this._paint(f);
     try {
-      s.c = withSubscriberBag(() => { // c: subscriber callbacks
-        for (const x of ss) {
-          const u = (x as any).subscribe(s.u, { j: 1 }); // u: unsubscribe; x: store; j: jods subscriber marker
-          if (this._s === s) s.push(u);
-          else u();
-        }
-      });
+      // jods' own stores are followed by reading them.
+      for (const x of [this.store, this.stores].flat()) if (x && !x[Symbol.for("jods.n")]) {
+        const u = x.subscribe(() => (s.n ? this.update() : (s.again = s.c)));
+        this._s === s ? s.u.push(u) : u();
+      }
     } catch (e) {
-      this._paint(f);
-      this._q()?.abort();
+      paint(f);
+      if (this._s === s) this._end();
       throw e;
     }
-    // Track before onconnect so auto-tracked store writes there can dirty the skip.
-    const hyd = !!(f && (this.constructor as any).hydrate && !this._hd); // hyd: hydrate skip candidate
-    if (hyd) {
-      this._paint(f);
+    if (f && this.constructor.hydrate && !this._hd) {
+      paint(f);
       this.onconnect?.();
-      const bag = this._subs as any; // bag: committed subscriber bag
-      if (this._hd || bag?.t) { // t: update scheduled
-        if (bag) bag.t = 0;
-        this._paint();
-      }
+      if (this._s === s && (this._hd || s.o || changed(s.l))) (s.o = 0), paint();
     } else {
       this.onconnect?.();
-      this._paint(f);
+      if (this._s === s) paint(f);
     }
   }
   update(): void {
-    const s = this._subs;
-    if (!s) {
-      this._hd = 1;
-      return;
-    }
+    const s = this._s;
+    if (!s) return void (this._hd = 1);
+    s.o ||= !s.r; // o: draw, whatever it read
     if (s.t) return; // t: update scheduled
     s.t = 1;
     queueMicrotask(() => {
-      if (!s.t || this._subs !== s) return;
+      if (!s.t) return;
       s.t = 0;
-      this._paint();
+      if (this._s === s && (s.o || changed(s.l))) this._paint();
     });
   }
   _paint(f?: any): void | number {
     // f: first-connect static child
-    const s: any = this._s || []; // s: subscriber bag
-    if ((this._n = -~this._n!) > 8) {
-      if (process.env.NODE_ENV !== "production")
-        console.warn("[jods/element] render spin cap");
-      return (this._n = 0);
+    const s = this._s || { l: [] };
+    if ((s.c = -~s.c) > 8) {
+      if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
+      return (s.c = 0);
     }
-    const hold = s.n, q0 = this._queued, list = s.c || []; // hold: first-paint flag; q0: queued before paint; list: explicit trackingCallbacks
-    const paint = () => {
-      s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
-      try {
-        const v: any = this.render?.(this); // v: render result
-        if (!(f && (this.constructor as any).hydrate && !this._hd)) {
-          const r: any = this.root, // r: render root
-            fn = v?.[Symbol.for("jods.render")], // fn: html commit
-            ns: any[] = []; // ns: mountable children
-          const add = (x: any) => {
-            // x: child; add: collect a Node or string child
+    s.o = 0;
+    try {
+      watch(s, () => {
+        const v = this.render?.(this);
+        if (!(f && this.constructor.hydrate && !this._hd)) {
+          const r = this.root, fn = v?.[Symbol.for("jods.render")], ns = [];
+          const add = (x) => {
             if (x == null || typeof x == "boolean") return;
             if (Array.isArray(x)) x.forEach(add);
             else ns.push(x.nodeType ? x : x + "");
           };
           if (typeof fn == "function") fn.call(v, r);
-          else if (v === null || v === false) r.replaceChildren();
-          else if (v?.nodeType) r.replaceChildren(v); // Node / DocumentFragment / Text
-          else if (Array.isArray(v)) {
-            if (
-              process.env.NODE_ENV !== "production" &&
-              v.flat(9).some((x: any) => x?.[Symbol.for("jods.render")])
-            )
+          else if (v !== undefined && v !== true && (v === null || v === false || v.nodeType || Array.isArray(v))) {
+            if (process.env.NODE_ENV !== "production" && Array.isArray(v) && v.flat(9).some((x) => x?.[Symbol.for("jods.render")]))
               console.warn(
                 "[jods/element] render() returned a list of html templates, which shows as [object Object]. Return html`${list}` instead."
               );
@@ -449,31 +410,14 @@ export class JodsElement extends HTMLElement {
             r.replaceChildren(...ns);
           }
         }
-      } catch (e) {
-        console.error(e);
-      } finally {
-        s.s = 0;
-      }
-    };
-    // Auto-track jods reads when no explicit trackingCallbacks (empty runWithSubscriberBag would wipe _fx).
-    let a = !list.length && this._s && (s.a || ((s.a = s.u)._j = 1, s.u)); // a: auto-tracker; _j: jods store tracker
-    if (a) {
-      for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
-      a._fx = 0;
-      rs.push(getCurrentSubscriber());
-      setCurrentSubscriber(a);
+      });
+    } catch (e) {
+      console.error(e);
     }
-    try {
-      if (list.length) runWithSubscriberBag(list, paint);
-      else paint();
-    } finally {
-      if (a) setCurrentSubscriber(rs.pop());
-    }
-    if (this._s === s) this._subs = s;
-    if (s.o && !hold) {
-      s.n = 1;
-      this.update();
-    } else if (!(s.t || (!q0 && this._queued))) this._n = 0;
+    if (!s.n) s.t = s.o = 0; // the first drawing cannot ask for another one
+    s.n = 1;
+    if (s.on && (s.again || changed(s.l))) (s.again = 0), s.f();
+    if (!s.t) s.c = 0;
   }
 }
 

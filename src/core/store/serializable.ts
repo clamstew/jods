@@ -1,6 +1,7 @@
 import { isComputed } from "../computed-value";
 import { debug } from "../../utils/debug";
-import { getRawValue, isPlainObject } from "./traps/helpers";
+import { raw as getRawValue } from "./engine";
+const isPlainObject = (v: object, p = Object.getPrototypeOf(v)) => !p || p === Object.prototype;
 
 /**
  * Development-only guards for non-JSON-serializable store values.
