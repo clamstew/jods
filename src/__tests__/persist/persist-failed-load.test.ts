@@ -386,7 +386,7 @@ describe("jods/persist after a failed load", () => {
   });
 
   describe.each([
-    ["local", "localStorage", persistLocal],
+    ["local", "localStorage", persistLocal as typeof persistSession],
     ["session", "sessionStorage", persistSession],
   ] as const)("jods/persist/%s", (_name, kind, lean) => {
     beforeEach(() => globalThis[kind].clear());

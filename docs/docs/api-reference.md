@@ -407,6 +407,7 @@ Lean Web Storage helpers for apps that only need `localStorage` or `sessionStora
 | `options.exclude` | `string[]` | Top-level keys to skip |
 | `options.version` | `string` or `number` | Schema version stored with the snapshot |
 | `options.migrate` | `Function` | `(stored) => next` when the stored version differs |
+| `options.validate` | `Function` | `jods/persist/local` only: `(stored) => boolean` or `{ valid }`. `false` or an error loads nothing |
 
 **Returns:** Cleanup function that unsubscribes, clears any pending timer, and flushes a pending save once.
 

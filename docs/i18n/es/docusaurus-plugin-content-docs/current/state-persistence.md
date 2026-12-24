@@ -58,7 +58,24 @@ counter.count = 5;
 cleanup(); // cancelar la suscripción, limpiar el temporizador de debounce, volcar un guardado pendiente
 ```
 
-Opciones: `key` (por defecto `"jods"`), `debounceMs` (por defecto `100`), `include` / `exclude` de primer nivel, y `version` / `migrate`. Usa el `jods/persist` completo para adaptadores personalizados, claves multi-store, validación y filtros anidados.
+Opciones: `key` (por defecto `"jods"`), `debounceMs` (por defecto `100`), `include` / `exclude` de primer nivel, `version` / `migrate`, y [`validate`](#validate-local) en `jods/persist/local`. Usa el `jods/persist` completo para adaptadores personalizados, claves multi-store y filtros anidados.
+
+### Revisa lo que se guardó {#validate-local}
+
+Los datos guardados pueden ser más antiguos que tu app, o estar dañados. Entonces una lista puede ser de pronto un texto, y `render()` falla. Con `validate`, `jods/persist/local` carga solo lo que tu app puede usar:
+
+```js
+persist(todos, "todos", {
+  validate: (data) => Array.isArray(data.items),
+});
+```
+
+Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus propios valores. El siguiente guardado copia los datos anteriores a `<key>.backup`, salvo que ya haya una copia. Con zod: `validate: (data) => Schema.safeParse(data).success`.
+
+- **Campos nuevos:** hazlos opcionales en la revisión, o añádelos en `migrate`. Si no, se rechazan todos los datos anteriores
+- **La revisión recibe el JSON guardado.** Ahí una fecha es texto, y `version` también está incluida
+- **Solo mira los datos.** No los cambies en `validate`, y tampoco el store
+- **La copia necesita espacio.** Si no cabe en el almacenamiento, tampoco se guardan los cambios nuevos
 
 ### Dos pestañas con `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 

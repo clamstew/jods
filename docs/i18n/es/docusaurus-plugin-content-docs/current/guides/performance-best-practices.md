@@ -16,7 +16,7 @@ Empieza con la opción por defecto de cada fila. Pasa a la más precisa solo cua
 | Valor derivado | `computed()` | recorrer [`json(store).list`](../api-reference.md) dentro | tiene 1.000 filas o más, y el resto del store cambia menos que la lista |
 | Varias escrituras | escrituras normales | [`batch(store, fn)`](../batch.md) | `onUpdate` o `history` están escuchando |
 | Deshacer | [`history(store, { throttleMs: 300 })`](../time-travel-debugging.md) | un store pequeño aparte para lo que se puede deshacer | el store tiene más de 1.000 objetos |
-| Guardar | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | necesitas un adaptador asíncrono o validación |
+| Guardar | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | necesitas un adaptador asíncrono |
 
 A partir de 1.000 es donde medimos una diferencia; no es un límite estricto. Si la aplicación va rápida, quédate con la opción por defecto.
 

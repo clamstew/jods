@@ -58,7 +58,24 @@ counter.count = 5;
 cleanup(); // unsubscribe, clear the debounce timer, flush a pending save
 ```
 
-Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, and `version` / `migrate`. Use full `jods/persist` for custom adapters, multi-store keys, validation, and nested filters.
+Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, `version` / `migrate`, and [`validate`](#validate-local) in `jods/persist/local`. Use full `jods/persist` for custom adapters, multi-store keys, and nested filters.
+
+### Check what was saved {#validate-local}
+
+Saved data can be older than your app, or damaged. Then a list can suddenly be a text, and `render()` breaks. With `validate`, `jods/persist/local` loads only what your app can use:
+
+```js
+persist(todos, "todos", {
+  validate: (data) => Array.isArray(data.items),
+});
+```
+
+If it returns `false` or throws, nothing is loaded and the store keeps its own values. The next save copies the old data to `<key>.backup`, unless there is a backup already. With zod: `validate: (data) => Schema.safeParse(data).success`.
+
+- **New fields:** make them optional in the check, or add them in `migrate`. Otherwise all older data is rejected
+- **The check gets the saved JSON.** A date is text there, and `version` is in it too
+- **Only look at the data.** Do not change it or the store in `validate`
+- **The backup needs room.** If the storage is too full for it, new changes are not saved either
 
 ### Two tabs with `jods/persist/local`
 

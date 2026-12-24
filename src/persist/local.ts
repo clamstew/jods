@@ -13,6 +13,16 @@ import { bad, merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
 
+export interface LocalPersistOptions<T = any> extends WebPersistOptions<T> {
+  /**
+   * Can the app use what is stored? Runs after `migrate`, at the start and each time
+   * jods looks at the storage again. When it returns false or throws, nothing is
+   * loaded: the store keeps its own values, and the next save replaces what was
+   * stored. That goes to `<key>.backup` first, unless there is a backup already.
+   */
+  validate?: (stored: any) => boolean | { valid: boolean; message?: string };
+}
+
 const text = JSON.stringify;
 // STORE_QUIET of core/store/store-meta.ts: no subscriber of the store runs.
 // By name, because importing that file costs more bytes.
@@ -28,19 +38,19 @@ const parse = (raw?: string | null, value?: unknown): any => {
 
 export function persist<T extends object>(
   store: T,
-  options?: WebPersistOptions<T>
+  options?: LocalPersistOptions<T>
 ): () => void;
 export function persist<T extends object>(
   store: T,
   key: string,
-  options?: WebPersistOptions<T>
+  options?: LocalPersistOptions<T>
 ): () => void;
 export function persist(
   store: any,
-  keyOrOptions?: string | WebPersistOptions,
-  maybeOptions?: WebPersistOptions
+  keyOrOptions?: string | LocalPersistOptions,
+  maybeOptions?: LocalPersistOptions
 ): () => void {
-  const o: WebPersistOptions = maybeOptions || Object(keyOrOptions); // o: persist options
+  const o: LocalPersistOptions = maybeOptions || Object(keyOrOptions); // o: persist options
   const key = typeof keyOrOptions == "string" ? keyOrOptions : o.key || "jods";
 
   const g: any = globalThis;
@@ -51,6 +61,15 @@ export function persist(
     o.exclude?.includes(k) ||
     (ver != undefined && k == "version"); // drop: skip top-level key
 
+  // valid: can the app use the stored value? A throw here must not stop a save.
+  const valid = (data: any) => {
+    try {
+      const result: any = shape(data) == 1 && (!o.validate || o.validate(data));
+      return result && result.valid !== false;
+    } catch {
+      /* no */
+    }
+  };
   // read: a copy of the store's values that are saved, or undefined when JSON cannot write one
   const read = () => {
     const data = parse("", store);
@@ -84,20 +103,24 @@ export function persist(
           kept[k] = base[k];
         }
 
+      const raw = out;
       if (first) {
-        lost = out;
+        lost = raw;
         seen = {};
       }
       out = parse(out);
       // Saved by another version of the app: load it with migrate, or start fresh
       if (shape(out) == 1 && ver != undefined && out.version !== ver)
         out = first && (o.migrate ? o.migrate(out) : (lost = null));
-      if (shape(out) == 1) {
+      if (valid(out)) {
         if (first) lost = null;
       }
-      // That version, cleared or cut off. It stays until this tab changes
+      // That version, cleared, cut off or not valid. It stays until this tab changes
       // something, and then this tab's values replace it.
-      else out = seen = {};
+      else {
+        if (shape(out) == 1) lost = raw; // not valid, maybe from a newer version of the app
+        out = seen = {};
+      }
 
       busy = 1;
       // wait: other readers, such as subscribers of another store. They run once,
