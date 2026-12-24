@@ -244,25 +244,7 @@ Un `<textarea>` no tiene atributo `value`. Pon su valor inicial con `.defaultVal
 
 Con `reset()` después de guardar, los campos vuelven a seguir al store.
 
-### Pon el foco en un campo que acaba de aparecer {#focus-new-field}
-
-Cambia el store, y pon el foco cuando termine el render:
-
-```js
-class NameField extends JodsElement {
-  edit() {
-    settings.editing = true;
-    queueMicrotask(() => this.querySelector("input").focus());
-  }
-  render() {
-    return settings.editing
-      ? html`<input value=${settings.name} />`
-      : html`<button @click=${() => this.edit()}>${settings.name}</button>`;
-  }
-}
-```
-
-Con `static shadow`, usa `this.root.querySelector()`. El atributo `autofocus` no basta: los navegadores lo ignoran cuando algo en la página ya tiene el foco.
+Para poner el foco en un campo que acaba de aparecer, escribe `queueMicrotask(() => this.querySelector("input").focus())` después del cambio en el store. Los navegadores ignoran `autofocus` cuando algo en la página ya tiene el foco.
 
 ## Inicia y detén otras cosas
 

@@ -244,25 +244,7 @@ Un `<textarea>` n'a pas d'attribut `value`. Donnez sa valeur de départ avec `.d
 
 Avec `reset()` après l'enregistrement, les champs suivent de nouveau le store.
 
-### Donner le focus à un champ qui vient d'apparaître {#focus-new-field}
-
-Changez le store, puis donnez le focus une fois le rendu terminé :
-
-```js
-class NameField extends JodsElement {
-  edit() {
-    settings.editing = true;
-    queueMicrotask(() => this.querySelector("input").focus());
-  }
-  render() {
-    return settings.editing
-      ? html`<input value=${settings.name} />`
-      : html`<button @click=${() => this.edit()}>${settings.name}</button>`;
-  }
-}
-```
-
-Avec `static shadow`, utilisez `this.root.querySelector()`. L'attribut `autofocus` ne suffit pas : les navigateurs l'ignorent quand quelque chose dans la page a déjà le focus.
+Pour donner le focus à un champ qui vient d'apparaître, écrivez `queueMicrotask(() => this.querySelector("input").focus())` après le changement du store. Les navigateurs ignorent `autofocus` quand quelque chose dans la page a déjà le focus.
 
 ## Démarrer et arrêter le reste
 

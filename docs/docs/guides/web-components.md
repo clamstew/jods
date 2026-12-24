@@ -244,25 +244,7 @@ A `<textarea>` has no `value` attribute. Set its start value with `.defaultValue
 
 `reset()` after saving lets the fields follow the store again.
 
-### Focus a field that has just appeared {#focus-new-field}
-
-Change the store, and focus when the render is done:
-
-```js
-class NameField extends JodsElement {
-  edit() {
-    settings.editing = true;
-    queueMicrotask(() => this.querySelector("input").focus());
-  }
-  render() {
-    return settings.editing
-      ? html`<input value=${settings.name} />`
-      : html`<button @click=${() => this.edit()}>${settings.name}</button>`;
-  }
-}
-```
-
-With `static shadow`, use `this.root.querySelector()`. The `autofocus` attribute is not enough: browsers ignore it when something on the page already has the focus.
+To focus a field that has just appeared, write `queueMicrotask(() => this.querySelector("input").focus())` after the store change. Browsers ignore `autofocus` when something on the page already has the focus.
 
 ## Start and stop other things
 
