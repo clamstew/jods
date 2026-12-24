@@ -152,10 +152,8 @@ export function applySecurityFiltering<T>(
     return state;
   }
 
-  const filtered = filterNestedObject(state, [], options, store);
-  // Always preserve version information
-  if (state.version !== undefined) filtered.version = state.version;
-  return filtered as VersionedState<T>;
+  // The schema version is added after this
+  return filterNestedObject(state, [], options, store) as VersionedState<T>;
 }
 
 /**

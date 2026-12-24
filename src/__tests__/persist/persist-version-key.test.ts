@@ -29,3 +29,20 @@ it("keeps the schema version out of the store", () => {
   persist(localStorage, none, { key: "k" });
   expect(json(none)).toEqual({ title: "x" });
 });
+
+it.each([
+  { denyList: ["version"] },
+  { sensitiveKeys: ["version"] },
+  { allowList: ["title"] },
+] as any[])("does not save a `version` key that %j leaves out", (options) => {
+  const save = (extra: object) => {
+    localStorage.clear();
+    const doc = store({ version: "2.0", title: "" });
+    const stop = persist(localStorage, doc, { key: "k", ...options, ...extra }) as () => void;
+    doc.title = "x";
+    stop();
+    return JSON.parse(localStorage.getItem("k")!);
+  };
+  expect(save({})).toEqual({ title: "x" });
+  expect(save({ version: 3 })).toEqual({ title: "x", version: 3 });
+});
