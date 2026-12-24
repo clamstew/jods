@@ -21,12 +21,11 @@ function beforePaint() {
   document.addEventListener("load", show(""), true);
 
   // Taps on the header before React is there. DuckDemo.tsx takes them over, and removes the list.
-  const taps: Element[] = [];
-  const page = window as { earlyTaps?: Element[] };
+  const taps: Event[] = [];
+  const page = window as { earlyTaps?: Event[] };
   page.earlyTaps = taps;
-  document.addEventListener("click", ({ target }) => {
-    const tapped = page.earlyTaps && (target as Element).closest?.("[data-early]");
-    if (tapped) taps.push(tapped);
+  document.addEventListener("click", (tap) => {
+    if (page.earlyTaps && (tap.target as Element).closest?.("[data-early]")) taps.push(tap);
   }, true);
 }
 

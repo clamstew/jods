@@ -99,6 +99,29 @@ test("taps before the script is there count", async ({ page }) => {
   await expect(objects(page)).toContainText('hood: false, hoodie: "teal"');
 });
 
+test("a tap that wakes React up counts once", async ({ page }) => {
+  await page.addInitScript(() => {
+    // React starts to listen, and renders a moment later. The tap comes in between.
+    const listen = EventTarget.prototype.addEventListener;
+    let tapped = false;
+    EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, ...rest: [never, never]) {
+      listen.call(this, type, ...rest);
+      if (tapped || type !== "click" || (this as Element).id !== "__docusaurus") return;
+      tapped = true;
+      queueMicrotask(() => {
+        Object.assign(window, { tapped: document.documentElement.dataset.hasHydrated });
+        Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "New hoodie")!.click();
+      });
+    };
+  });
+  await page.goto("/");
+  await expect(objects(page)).toContainText('hoodie: "teal"');
+  // A second one would follow at once.
+  await page.waitForTimeout(1500);
+  await expect(objects(page)).toContainText('hoodie: "teal"');
+  expect(await page.evaluate(() => (window as unknown as { tapped: string }).tapped)).toBe("false");
+});
+
 test("a tap on the picture does what it does in 3D", async ({ page }) => {
   // This computer draws in software, so the picture stays.
   await page.goto("/");
