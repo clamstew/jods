@@ -1,0 +1,13 @@
+diff --git a/src/core/store/proxy.ts b/src/core/store/proxy.ts
+index 44f4aa1..965835b 100644
+--- a/src/core/store/proxy.ts
++++ b/src/core/store/proxy.ts
+@@ -161,7 +161,7 @@ export function createProxyHandler<T extends StoreState>(
+         if (
+           typeof own === "function" &&
+           Array.isArray(target) &&
+-          arrayMutatorMethods.includes(prop as string)
++          /^(push|pop|(un)?shift|splice|sort|reverse)$/.test(prop as string)
+         ) {
+           return function (...args: any[]) {
+             // Args to array mutators should also be raw if they are objects/proxies
