@@ -1,89 +1,61 @@
-export const reactCodeSample = (
-  counterReact: string,
-  countProperty: string,
-  countReact: string
-) => `import { store } from 'jods';
-import { useJods } from 'jods/react';
+const hook = (entry: string) => `import { store } from "jods";
+import { useJods } from "${entry}";
 
-const ${counterReact} = store({ ${countProperty}: 0 });
+const counter = store({ count: 0 });
 
-function Counter() {
-  const state = useJods(${counterReact});
-  
+export function Counter() {
+  const { count } = useJods(counter);
   return (
-    <button onClick={() => ${counterReact}.${countProperty}++}>
-      ${countReact}: {state.${countProperty}}
+    <button onClick={() => counter.count++}>
+      {count}
     </button>
   );
 }`;
 
-export const preactCodeSample = (
-  counterPreact: string,
-  countProperty: string,
-  countPreact: string
-) => `import { store } from 'jods';
-import { useJods } from 'jods/preact';
+const route = (entry: string) => `import { defineStore, useJods, withJods } from "${entry}";
+import { j } from "jods/zod";
+import { readCount, saveCount } from "../database";
 
-const ${counterPreact} = store({ ${countProperty}: 0 });
-
-function Counter() {
-  const state = useJods(${counterPreact});
-  
-  return (
-    <button onClick={() => ${counterPreact}.${countProperty}++}>
-      ${countPreact}: {state.${countProperty}}
-    </button>
-  );
-}`;
-
-export const remixCodeSample = (
-  counter: string,
-  countProperty: string
-) => `import { defineStore, useJods } from 'jods/remix';
-import { j } from 'jods/zod';
-
-export const ${counter} = defineStore({
-  name: 'counter',
-  schema: j.object({
-    ${countProperty}: j.number(),
-    lastUpdated: j.string().optional(),
-  }),
-  defaults: { 
-    ${countProperty}: 0,
-    lastUpdated: null,
-  },
-  // The server keeps nothing in memory: read each user's counter...
-  loader: ({ request }) => getCounter(request),
+const counter = defineStore({
+  name: "counter",
+  schema: j.object({ count: j.number() }),
+  defaults: { count: 0 },
+  loader: async ({ request }) => ({ count: await readCount(request) }),
   handlers: {
-    async increment({ current, request }) {
-      const next = {
-        ...current,
-        ${countProperty}: current.${countProperty} + 1,
-        lastUpdated: new Date().toISOString(),
-      };
-      await saveCounter(request, next); // ...and save it
+    async add({ current, request }) {
+      const next = { count: current.count + 1 };
+      await saveCount(request, next.count);
       return next;
-    }
-  }
+    },
+  },
 });
+export const loader = withJods([counter]);
+export const action = counter.action;
 
-// In your component
-function Counter() {
-  const { stores, actions } = useJods(${counter}, 'increment');
-  
+export default function CounterPage() {
+  const { stores, actions } = useJods(counter, "add");
   return (
-    <div>
-      <h1>Count: {stores.${countProperty}}</h1>
-      
-      {stores.lastUpdated && (
-        <p className="update-time">
-          Last updated: {stores.lastUpdated}
-        </p>
-      )}
-      
-      <actions.increment.Form>
-        <button type="submit">Increment</button>
-      </actions.increment.Form>
-    </div>
+    <actions.add.Form>
+      <button>{stores.count}</button>
+    </actions.add.Form>
+  );
+}`;
+
+export const samples = {
+  react: { file: "counter.jsx", code: hook("jods/react") },
+  preact: { file: "counter.jsx", code: hook("jods/preact") },
+  remix: { file: "app/routes/counter.jsx", code: route("jods/remix") },
+  reactRouter: { file: "app/routes/counter.jsx", code: route("jods/react-router") },
+};
+
+export const oneByOne = `import "./my-counter.js";
+import { Counter } from "./counter.jsx";
+
+export function Sidebar() {
+  return (
+    <aside>
+      <Counter />
+      <my-counter></my-counter>
+    </aside>
   );
 }`;

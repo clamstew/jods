@@ -37,7 +37,7 @@ html[data-theme="dark"] .stage::before {
 /* The canvas is wider than the box and goes behind the desk. */
 .canvas {
   position: absolute;
-  inset: 0 -5% -26px;
+  inset: 0 -10% -26px;
   touch-action: pan-y;
   opacity: 0;
   transition: opacity 0.25s;
@@ -51,6 +51,42 @@ html[data-theme="dark"] .stage::before {
 
 .live .canvas {
   opacity: 1;
+  cursor: grab;
+  user-select: none;
+}
+
+.live .canvas:active {
+  cursor: grabbing;
+}
+
+/* On the front of the stump, after the first turn. */
+.hint {
+  position: absolute;
+  z-index: 1;
+  bottom: 4px;
+  left: 50%;
+  margin: 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(31, 25, 22, 0.82);
+  color: #fff6ea;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: appear 0.4s 2.4s backwards;
+}
+
+.hint::before {
+  content: "↔ ";
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .live .picture {
@@ -118,6 +154,14 @@ html[data-theme="dark"] .stage::before {
   .stage {
     flex: none;
     height: clamp(236px, 46vw, 400px);
+  }
+
+  /* Beside the laptop, not on it. */
+  .hint {
+    right: 0;
+    left: auto;
+    font-size: 0.78rem;
+    transform: none;
   }
 
   .bubble {

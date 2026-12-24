@@ -1,581 +1,184 @@
 .section {
-  padding: 4rem 0;
-}
-
-.panel {
-  background: var(--element-bg);
-  color: var(--text);
-  border: 2px solid var(--outline);
-  border-radius: calc(var(--radius) + 10px);
-  padding: 48px;
-  box-shadow: 6px 6px 0 var(--offset), 0 24px 48px -16px var(--soft);
-}
-
-.head {
-  text-align: center;
-  margin-bottom: 32px;
-}
-
-.kicker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
-  align-items: center;
-  margin: 0 0 14px;
-}
-
-.groupLabel {
-  margin: 0;
-  padding: 4px 14px;
-  display: inline-block;
-  background: var(--remix-btn);
-  color: var(--on-remix-btn);
-  border: 2px solid var(--outline);
-  border-radius: var(--btn-radius);
-  box-shadow: 3px 3px 0 var(--outline);
-  font-family: var(--font-display);
-  font-weight: 800;
-}
-
-.chip {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: var(--btn-radius);
-  border: 1.5px solid var(--inner-line);
-  background: var(--element-row-bg);
-  font-family: var(--mono);
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.chip code {
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-  color: inherit !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-}
-
-.title {
-  margin: 0 0 12px;
-  font-family: var(--font-display);
-  font-size: clamp(1.9rem, 4vw, 3rem);
-  line-height: 1.15;
-  font-weight: 800;
-}
-
-.titleAccent {
-  color: var(--element-title);
-}
-
-.lead {
-  margin: 0 auto;
-  max-width: none;
-  font-size: 1.12rem;
-  color: var(--muted);
-  text-wrap: balance;
-}
-
-.leadSentence {
-  display: inline-block;
-  max-width: 100%;
-}
-
-.inlineCode,
-.point code {
-  font-family: var(--mono);
-  font-size: 0.9em;
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--code-chip-bg);
-  color: var(--code-chip-text);
+  padding: 4.5rem 0;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 48px;
+  align-items: center;
 }
 
-@media (min-width: 861px) {
-  .grid {
-    align-items: stretch;
-  }
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 3.6vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  text-wrap: balance;
 }
 
-.side {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
+.lead {
+  margin: 14px 0 22px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .points {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 26px;
+  padding: 0;
   list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
 }
 
-.point {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 14px;
-  border-radius: 14px;
-  background: var(--element-row-bg);
-  border: 1.5px solid var(--inner-line);
-  border-left: 5px solid var(--primary);
+.points li {
+  padding-left: 16px;
+  border-left: 4px solid var(--primary);
+  line-height: 1.45;
 }
 
-.pointIcon {
-  font-size: 24px;
-  line-height: 1.2;
-}
-
-.point strong {
+.points strong {
   display: block;
-  color: var(--text);
-}
-
-.point span span {
-  display: block;
-  font-size: 0.92rem;
-  color: var(--muted);
-}
-
-.usageLabel {
-  margin: 0 0 6px;
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-
-.markup {
-  border: 1.5px solid var(--inner-line);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--code-bg);
-  color: var(--code-text);
-}
-
-.markup :global(.theme-code-block),
-.markup :global(div.language-html),
-.markup :global(div.language-xml) {
-  margin: 0 !important;
-  background: var(--code-bg) !important;
-  color: var(--code-text) !important;
-  box-shadow: none !important;
-  border: 0 !important;
-}
-
-.markup :global(pre),
-.markup :global(code) {
-  margin: 0 !important;
-  border-radius: 12px;
-  background: var(--code-bg) !important;
-  color: var(--code-text) !important;
-  text-shadow: none !important;
-  box-shadow: none !important;
-}
-
-/* Prism themes set inline token colors (e.g. navy tags) — force readable dark-mode text */
-.markup :global(.token) {
-  text-shadow: none !important;
-}
-
-.markup :global(.token.tag) {
-  color: var(--code-kw) !important;
-}
-
-.markup :global(.token.punctuation) {
-  color: var(--code-comment) !important;
-}
-
-.codePanel {
-  min-width: 0;
-  max-width: 100%;
-  background: var(--code-bg);
-  border: 2px solid var(--outline);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 4px 4px 0 var(--offset), 0 16px 32px -14px var(--soft);
-}
-
-@media (min-width: 861px) {
-  .codePanel {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .codeBody:not([hidden]) {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .codeBody :global(.theme-code-block) {
-    flex: 1;
-    margin-bottom: 0;
-  }
-
-  .codeBody :global(pre) {
-    flex: 1;
-    margin-bottom: 0;
-    border-radius: 0;
-    min-height: 100%;
-  }
-}
-
-.codeBar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--element-bar-bg);
-  border-bottom: 1.5px solid var(--inner-line);
-  font-family: var(--mono);
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-/* Beat global dark-mode `[data-theme="dark"] :not(pre) > code` chip styles */
-.codeBar code {
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-  color: inherit !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-}
-
-.codeBarTag {
-  margin-left: auto;
-  font-family: var(--font);
-  font-size: 0.75rem;
-  padding: 2px 10px;
-  border-radius: var(--btn-radius);
-  background: var(--badge-bg);
-  color: var(--badge-text);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.tabList {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  padding: 8px;
-  background: var(--element-bar-bg);
-  border-bottom: 1.5px solid var(--inner-line);
-}
-
-.tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding: 8px 6px;
-  border: 1.5px solid var(--inner-line);
-  border-radius: 10px;
-  background: var(--element-row-bg);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  box-shadow: 2px 2px 0 var(--outline);
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease,
-    color 0.12s ease, border-color 0.12s ease;
-}
-
-.tab:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--outline);
-}
-
-.tab:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.tabActive {
-  background: var(--primary);
-  color: var(--on-primary);
-  border-color: var(--outline);
-  box-shadow: 3px 3px 0 var(--outline);
-}
-
-/* Beat global dark-mode `[data-theme="dark"] :not(pre) > code` chip styles */
-.tab code {
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-  color: inherit !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  font-family: var(--mono);
-  font-size: clamp(0.68rem, 1.7vw, 0.82rem);
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.tabLabelDesktop {
-  display: inline;
-}
-
-.tabLabelMobile {
-  display: none;
-}
-
-.tabHint {
-  font-family: var(--font);
-  font-size: 0.62rem;
   font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--badge-text);
-  background: var(--badge-bg);
-  border: 1px solid var(--outline);
-  border-radius: var(--btn-radius);
-  padding: 1px 6px;
-  line-height: 1.3;
-  white-space: nowrap;
 }
 
-.tabActive .tabHint {
-  color: var(--badge-text);
-  background: var(--badge-bg);
-}
-
-/*
-  Horizontal scroll lives on .codeBody. Padding lives on .codeScrollInner so
-  long lines get left/right breathing room (including when scrolled to the end).
-  Global syntax-highlight CSS sets .theme-code-block { overflow: hidden },
-  which clipped lines — override so content can widen the scrollport.
-*/
-.codeBody {
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
-  background: var(--code-bg);
-}
-
-.codeBody[hidden] {
-  display: none !important;
-}
-
-.codeScrollInner {
-  /* content-box so horizontal padding adds to scrollWidth (visible at scroll end) */
-  display: block;
-  width: max-content;
-  min-width: calc(100% - 2.3rem);
-  box-sizing: content-box;
-  padding: 0.85rem 1.15rem;
-}
-
-.codeBody :global(.theme-code-block),
-.codeBody :global(div.language-javascript),
-.codeBody :global(div.language-js) {
-  margin: 0 !important;
-  min-width: max-content !important;
-  width: max-content !important;
-  max-width: none !important;
-  overflow: visible !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-}
-
-.codeBody :global(.theme-code-block > div) {
-  margin: 0 !important;
-  overflow: visible !important;
-  max-width: none !important;
-  background: transparent !important;
-}
-
-.codeBody :global(pre) {
-  margin: 0 !important;
-  border-radius: 0 !important;
-  max-width: none !important;
-  width: max-content !important;
-  min-width: 100%;
-  overflow: visible !important;
-  padding: 0 !important;
-  background: transparent !important;
-}
-
-.codeBody :global(code) {
-  display: inline-block;
-  min-width: max-content;
-  width: max-content;
-  white-space: pre !important;
-}
-
-.cta {
+.links {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  justify-content: center;
-  margin-top: 32px;
+  gap: 8px 20px;
+  align-items: center;
 }
 
-.ctaButton {
+.button {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
   min-height: 48px;
-  padding: 0 1.5rem;
-  border-radius: var(--btn-radius);
+  padding: 0 22px;
   border: 2px solid var(--outline);
+  border-radius: var(--btn-radius);
   background: var(--primary);
-  color: var(--on-primary);
+  box-shadow: 4px 4px 0 var(--offset);
   font-weight: 800;
-  text-decoration: none;
-  white-space: nowrap;
-  box-shadow: 4px 4px 0 var(--offset), 0 12px 24px -10px var(--soft);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-.ctaButton:hover {
+.button,
+.button:hover {
   color: var(--on-primary);
   text-decoration: none;
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--offset);
 }
 
-@media (max-width: 860px) {
+.button:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--offset);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.points a {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.facts {
+  margin: 10px 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.points a:focus-visible,
+.button:focus-visible,
+.more:focus-visible,
+.counters button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The tag, and below it the running elements. */
+.usage {
+  margin: 0;
+  padding: 8px 18px;
+  overflow-x: auto;
+  background: var(--install-bg);
+  color: var(--install-text);
+  font: 700 1.05rem/1.6 var(--jods-mono);
+}
+
+.counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  /* The elements arrive a moment later. Keep their place. */
+  min-height: 72px;
+  padding: 12px 18px;
+}
+
+.counters :global(my-counter) {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 100px;
+  min-height: 48px;
+}
+
+.counters button {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--outline);
+  border-radius: 14px;
+  background: var(--remix-btn);
+  color: var(--on-remix-btn);
+  font: 800 1.4rem/1 var(--jods-font);
+  cursor: pointer;
+}
+
+.counters button:active {
+  transform: translateY(2px);
+}
+
+.counters b {
+  min-width: 2ch;
+  font: 800 1.5rem/1 var(--jods-font-display);
+}
+
+.counters p {
+  flex: 1 1 12em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .section {
+    padding: 3rem 0;
+  }
+
   .grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 720px) {
-  .panel {
-    padding: 26px 16px;
-    box-shadow: 5px 5px 0 var(--offset), 0 14px 28px -12px var(--soft);
-  }
-
-  .codePanel {
-    box-shadow: 3px 3px 0 var(--offset), 0 12px 24px -12px var(--soft);
-    /* Keep horizontal scroll inside the card, not the page */
-    max-width: 100%;
-  }
-
-  .codeBody {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .codeScrollInner {
-    padding: 0.75rem 1rem;
-  }
-
-  .codeBody :global(pre) {
-    font-size: 0.82rem;
-  }
-
-  .ctaButton {
-    width: 100%;
-    justify-content: center;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
   }
 }
 
 @media (max-width: 520px) {
-  .tabLabelDesktop {
-    display: none;
-  }
-
-  .tabLabelMobile {
-    display: inline;
-  }
-
-  .tabHint {
-    display: none;
-  }
-
-  .tab {
-    min-height: 40px;
-    padding: 7px 4px;
-  }
-
-  .tab code {
-    font-size: 0.72rem;
-  }
-}
-
-@media (max-width: 390px) {
-  .panel {
-    padding: 22px 12px;
-  }
-
-  .codeBar {
-    padding: 8px 12px;
-    gap: 6px;
-  }
-
-  .tabList {
-    gap: 4px;
-    padding: 6px;
-  }
-
-  .tab {
-    min-height: 38px;
-    padding: 6px 3px;
-    border-radius: 8px;
-    box-shadow: 1px 1px 0 var(--outline);
-  }
-
-  .tab:hover {
-    box-shadow: 2px 2px 0 var(--outline);
-  }
-
-  .tab code {
-    font-size: 0.68rem;
-  }
-
-  .codeScrollInner {
-    padding: 0.65rem 0.9rem;
-  }
-
-  .codeBody :global(pre) {
-    font-size: 0.78rem;
-    line-height: 1.45;
+  .usage,
+  .counters {
+    padding-inline: 14px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab,
-  .tab:hover,
-  .ctaButton,
-  .ctaButton:hover {
-    transition: none;
+  .button:hover,
+  .counters button:active {
     transform: none;
   }
 }

@@ -17,10 +17,12 @@ interface Options {
   ask: (request: Request) => void;
   /** The browser took the graphics card away. */
   lost: () => void;
+  /** The visitor turned the stump for the first time. */
+  turned: () => void;
 }
 
 /** Draws the mascots in `host` and lets them follow the stores. Returns a function that removes it all. */
-export function startScene(host: HTMLElement, demo: Demo, { ask, lost }: Options): () => void {
+export function startScene(host: HTMLElement, demo: Demo, { ask, lost, turned }: Options): () => void {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
   renderer.shadowMap.enabled = true;
@@ -42,10 +44,17 @@ export function startScene(host: HTMLElement, demo: Demo, { ask, lost }: Options
   const acorns = new Acorns(table, pip);
 
   const stopFollowing = follow(demo, pip, duck, acorns);
-  const pointer = followPointer(host, camera, { pip: pip.root, duck: duck.root }, ask);
+  const pointer = followPointer(host, camera, { pip: pip.root, duck: duck.root }, { ask, turned });
+  // One full turn on arrival: it starts and ends like the flat picture.
+  const arrival = new Spring(0, 9, 5.4);
+  arrival.goal = Math.PI * 2;
+  let time = 0;
 
   const draw = (seconds: number) => {
-    table.rotation.y = pointer.turn.step(seconds);
+    time += seconds;
+    // Never quite still, and a little towards the pointer: that is what shows the depth.
+    const sway = Math.sin(time * 0.7) * 0.13 + pointer.lean.step(seconds);
+    table.rotation.y = arrival.step(seconds) + sway + pointer.turn.step(seconds);
     table.updateMatrixWorld();
     pip.look(pointer.x * 0.9 - 0.1, pointer.y * 0.35);
     duck.look(pointer.x * 0.9 + 0.1, pointer.y * 0.35);
@@ -62,7 +71,7 @@ export function startScene(host: HTMLElement, demo: Demo, { ask, lost }: Options
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // Both mascots fit, whatever the shape of the box.
-    const distance = Math.max(8.4, 13.6 / camera.aspect);
+    const distance = Math.max(8.4, 14.8 / camera.aspect);
     // The tail needs more room than the duck.
     camera.position.set(-0.22, 1.35 + distance * 0.17, distance);
     camera.lookAt(-0.22, 1.32, 0);
@@ -118,8 +127,8 @@ function follow({ pip: data, duck: outfit, screen }: Demo, pip: Squirrel, duck: 
 }
 
 /** Heads follow the pointer. Drag to turn the stump, tap a mascot to ask for something. */
-function followPointer(host: HTMLElement, camera: PerspectiveCamera, targets: { pip: Object3D; duck: Object3D }, ask: Options["ask"]) {
-  const state = { x: 0, y: 0, turn: new Spring(0, 60, 7), stop };
+function followPointer(host: HTMLElement, camera: PerspectiveCamera, targets: { pip: Object3D; duck: Object3D }, { ask, turned }: Pick<Options, "ask" | "turned">) {
+  const state = { x: 0, y: 0, turn: new Spring(0, 60, 7), lean: new Spring(0, 20, 9), stop };
   let start: PointerEvent | undefined;
 
   function place(event: PointerEvent) {
@@ -130,7 +139,12 @@ function followPointer(host: HTMLElement, camera: PerspectiveCamera, targets: { 
     const { x, y } = place(event);
     state.x = clamp(x, -1, 1);
     state.y = clamp(-y, -1, 1);
-    if (start) state.turn.goal = clamp((event.clientX - start.clientX) / 160, -1.1, 1.1);
+    state.lean.goal = state.x * 0.22;
+    if (!start) return;
+    const pulled = event.clientX - start.clientX;
+    // Far enough to see their backs.
+    state.turn.goal = clamp(pulled / 110, -Math.PI, Math.PI);
+    if (Math.abs(pulled) > 30) turned();
   }
   function down(event: PointerEvent) {
     start = event;

@@ -52,7 +52,7 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
       </h1>
       <p className={styles.lead}>
         <Translate id="homepage.hero.lead" description="Line under the homepage headline">
-          A state library for JavaScript, designed to be plain for you and your coding agent.
+          State and Web Components for JavaScript, plain for you and your coding agent.
         </Translate>
       </p>
 
