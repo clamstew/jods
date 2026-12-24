@@ -15,3 +15,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [7](07-look-up-the-wrapper-of-a-tracker-once.patch) | Look up the wrapper of a tracker once | +1 | larger; another form is in the winners | `07cdac248` |
 | [8](08-tojson-through-getstate-impl.patch) | `toJSON` through `getState_impl` | 0 | no gain | `07cdac248` |
 | [9](09-names-of-the-array-methods-as-a-regex.patch) | Names of the array methods as a regex | -3 | not worth the change | `07cdac248` |
+| [10](10-string-keys-instead-of-symbol-for-on-the-store-c.patch) | String keys instead of `Symbol.for()` on the store context | -4 | not worth the change | `07cdac248` |

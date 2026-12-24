@@ -1,0 +1,26 @@
+diff --git a/src/core/store/store-meta.ts b/src/core/store/store-meta.ts
+index c4c640d..3a84a75 100644
+--- a/src/core/store/store-meta.ts
++++ b/src/core/store/store-meta.ts
+@@ -9,16 +9,16 @@
+  */
+ export const STORE_CTX = /*#__PURE__*/ Symbol.for("jods.sc"); // sc: storeCtx
+ /** Notify-wave generation (dedupe + json cache epoch). */
+-export const STORE_GEN = /*#__PURE__*/ Symbol.for("jods.sg"); // sg: storeGen
++export const STORE_GEN = "sg"; // sg: storeGen
+ /** Shared (current, previous) snapshot for one notify wave. */
+-export const STORE_SNAP = /*#__PURE__*/ Symbol.for("jods.ss"); // ss: storeSnap
++export const STORE_SNAP = "ss"; // ss: storeSnap
+ /** Root key of last nested in-place write since json(), or `true` when more
+  * than one distinct root was dirtied (rebuild all object roots). */
+-export const STORE_NESTED = /*#__PURE__*/ Symbol.for("jods.sn"); // sn: storeNested
++export const STORE_NESTED = "sn"; // sn: storeNested
+ /** suppressNotifications */
+-export const STORE_QUIET = /*#__PURE__*/ Symbol.for("jods.sq"); // sq: storeQuiet
++export const STORE_QUIET = "sq"; // sq: storeQuiet
+ /** originalSuppressNotifications (nested batch restore) */
+-export const STORE_QUIET0 = /*#__PURE__*/ Symbol.for("jods.sq0"); // sq0: storeQuiet0
++export const STORE_QUIET0 = "sq0"; // sq0: storeQuiet0
+ 
+ /** Bump notify generation (json cache epoch + subscriber self-dedupe). */
+ export function bumpStoreGen(ctx: { [STORE_GEN]?: number }): void {
