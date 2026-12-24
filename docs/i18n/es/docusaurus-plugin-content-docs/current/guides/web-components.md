@@ -261,9 +261,11 @@ Escribimos tres componentes de las dos maneras (un contador, una lista de tareas
 
 | | A mano | jods |
 | --- | ---: | ---: |
-| Líneas de código | 252 | **93** |
-| Tamaño (gzip), los tres | **1.8 kB** | 10.7 kB |
-| Cambiar una de 1000 filas | **0,7 ms** | de 3 a 5 ms, o **0,6 ms** si cada fila es un elemento propio |
+| Líneas de código | 227 a 252 | **93 a 109** |
+| Tamaño (gzip), los tres | **1,8 kB** | 10,7 kB |
+| Cambiar una de 1000 filas | **0,7 ms** | de 3 a 6 ms, o **0,6 ms** si cada fila es un elemento propio |
+
+Las líneas dependen de cómo se cuenten: a mano, con o sin una pequeña clase base propia; con jods, con o sin que Prettier divida las plantillas.
 
 **Lo que ganas es menos código y menos errores.** jods se encarga de esto: el texto del usuario no puede convertirse en HTML, una propiedad asignada antes de que exista el elemento sigue funcionando, varios cambios dan un solo render y las suscripciones al store terminan cuando se quita el elemento.
 

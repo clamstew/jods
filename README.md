@@ -60,9 +60,9 @@ AcornStash.define("acorn-stash");
 <acorn-stash></acorn-stash>
 ```
 
-That is a complete component. It works in a plain HTML page and inside React, Vue or Svelte. You do not subscribe or clean up, and only the parts that changed are updated, so focus and typed text stay.
+That is a complete component. It works in a plain HTML page ([without a build step](https://jods.run/tutorials/quickstart#no-build-html-note) too) and inside React, Vue or Svelte. You do not subscribe or clean up, and only the parts that changed are updated, so focus and typed text stay.
 
-In our [comparison with hand-written components](https://jods.run/guides/web-components#by-hand), jods needed about a third of the code. By hand is smaller and faster, so for one tiny widget you may not need jods.
+In our [comparison with hand-written components](https://jods.run/guides/web-components#by-hand), jods needed less than half the code. By hand is smaller and faster, so for one tiny widget you may not need jods.
 
 ## 📦 Installation
 
@@ -117,6 +117,21 @@ For lists in these two, `reconcileList(parent, items, keyOf, render)` from `jods
 ## 🔌 Already have a framework?
 
 **Use the store on its own.** `jods/element` and `jods/html` are separate imports, so you do not ship what you do not use.
+
+```js
+import { store, computed, json, onUpdate } from "jods";
+
+const user = store({
+  firstName: "Pip",
+  lastName: "Hazel",
+  fullName: computed(() => `${user.firstName} ${user.lastName}`),
+});
+
+onUpdate(user, () => console.log(json(user))); // runs now, and after every change
+user.firstName = "Dewey"; // fullName is now "Dewey Hazel"
+```
+
+In React or Preact, read the store with one hook:
 
 ```jsx
 import { store } from "jods";

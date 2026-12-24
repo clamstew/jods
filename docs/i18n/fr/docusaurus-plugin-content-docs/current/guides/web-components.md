@@ -261,9 +261,11 @@ Nous avons écrit trois composants des deux façons (un compteur, une liste de t
 
 | | À la main | jods |
 | --- | ---: | ---: |
-| Lignes de code | 252 | **93** |
-| Taille (gzip), les trois | **1.8 kB** | 10.7 kB |
-| Changer une ligne sur 1 000 | **0,7 ms** | 3 à 5 ms, ou **0,6 ms** si chaque ligne est un élément à part |
+| Lignes de code | 227 à 252 | **93 à 109** |
+| Taille (gzip), les trois | **1,8 kB** | 10,7 kB |
+| Changer une ligne sur 1 000 | **0,7 ms** | 3 à 6 ms, ou **0,6 ms** si chaque ligne est un élément à part |
+
+Le nombre de lignes dépend de la façon de compter : à la main, avec ou sans petite classe de base ; avec jods, selon que Prettier découpe ou non les templates.
 
 **Vous y gagnez moins de code et moins d'erreurs.** jods s'occupe de ceci : le texte de l'utilisateur ne peut pas devenir du HTML, une propriété définie avant l'existence de l'élément fonctionne quand même, plusieurs changements donnent un seul rendu et les abonnements au store s'arrêtent quand l'élément est retiré.
 

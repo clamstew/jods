@@ -261,9 +261,11 @@ We wrote three components both ways (a counter, a todo list and a user card) and
 
 | | By hand | jods |
 | --- | ---: | ---: |
-| Lines of code | 252 | **93** |
+| Lines of code | 227 to 252 | **93 to 109** |
 | Size (gzip), all three | **1.8 kB** | 10.7 kB |
-| Change one of 1,000 rows | **0.7 ms** | 3 to 5 ms, or **0.6 ms** if each row is its own element |
+| Change one of 1,000 rows | **0.7 ms** | 3 to 6 ms, or **0.6 ms** if each row is its own element |
+
+Lines depend on how you count: by hand with or without a small base class of your own, jods with or without Prettier splitting the templates.
 
 **What you get is less code and fewer mistakes.** jods handles these for you: user text cannot become HTML, a property set before the element exists still works, several changes give one render, and store subscriptions end when the element is removed.
 
