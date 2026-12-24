@@ -102,11 +102,12 @@
   outline-offset: 3px;
 }
 
-/* The tag, and below it the running elements. */
+/* The tags, and below them the running elements. */
 .usage {
   margin: 0;
   padding: 8px 18px;
   overflow-x: auto;
+  white-space: pre;
   background: var(--install-bg);
   color: var(--install-text);
   font: 700 1.05rem/1.6 var(--jods-mono);
