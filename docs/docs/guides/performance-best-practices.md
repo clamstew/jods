@@ -11,7 +11,7 @@ Start with the default in each row. Move to the sharper tool only when the last 
 | Job | Default | Sharper tool | Switch when |
 | --- | --- | --- | --- |
 | Show a list | `.map()` inside `html` | `key=${id}` on the row | rows move, or contain inputs or components |
-| Large table | one component | one component per row | over 1,000 rows, and cells change several times a second |
+| Large table | one component | [one component per row](#rows) | over 1,000 rows, and cells change several times a second |
 | Form | `.value=${s.x}` with `@input` | `name=` fields, read with `FormData` on submit | nothing else needs the draft while the person types |
 | Derived value | `computed()` | loop over [`json(store).list`](../api-reference.md) inside it | it has 1,000 rows or more, and the rest of the store changes less often than the list |
 | Several writes | plain writes | [`batch(store, fn)`](../batch.md) | `onUpdate` or `history` is listening |
@@ -33,6 +33,36 @@ store.votes = { ...store.votes, [id]: store.votes[id] + 1 };
 ```
 
 For arrays, use `push`, `splice` and `items[i].done = true` directly. Copying first, as you would in React, is not needed.
+
+## One component per row {#rows}
+
+With `.map()`, one change runs the code of every row again, and writes only what differs. That is fine for most lists. When single rows change all the time, make each row its own component:
+
+```js
+class TodoRow extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <input type="checkbox" .checked=${todo.done} @change=${() => (todo.done = !todo.done)} />
+      ${todo.title}
+    `;
+  }
+}
+TodoRow.define("todo-row");
+
+class TodoList extends JodsElement {
+  render() {
+    return html`${app.todos.map(
+      (todo) => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
+    )}`;
+  }
+}
+```
+
+Give the row the object itself (`.todo=${todo}`). A change to `todo.done` now renders that one row.
+
+- **The price:** with 1,000 rows, the first render takes about a third longer. See [Benchmarks](../benchmarks.md#page)
+- **In a `<table>`** the browser moves an element of your own out of the table. Use `<div>` with CSS grid, or `display: table-row`
 
 ## Several writes in a click handler are already one render
 

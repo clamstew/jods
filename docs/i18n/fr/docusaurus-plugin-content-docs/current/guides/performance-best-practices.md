@@ -11,7 +11,7 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | Tâche | Par défaut | Plus précis | Changez quand |
 | --- | --- | --- | --- |
 | Afficher une liste | `.map()` dans `html` | `key=${id}` sur la ligne | les lignes se déplacent, ou contiennent des champs ou des composants |
-| Grand tableau | un composant | un composant par ligne | il y a plus de 1 000 lignes et les cellules changent plusieurs fois par seconde |
+| Grand tableau | un composant | [un composant par ligne](#rows) | il y a plus de 1 000 lignes et les cellules changent plusieurs fois par seconde |
 | Formulaire | `.value=${s.x}` avec `@input` | des champs `name=`, lus avec `FormData` à l'envoi | rien d'autre n'a besoin du brouillon pendant la saisie |
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](../api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
 | Plusieurs écritures | des écritures simples | [`batch(store, fn)`](../batch.md) | `onUpdate` ou `history` écoute |
@@ -33,6 +33,36 @@ store.votes = { ...store.votes, [id]: store.votes[id] + 1 };
 ```
 
 Pour les tableaux, utilisez `push`, `splice` et `items[i].done = true` directement. Inutile de copier d'abord, comme dans React.
+
+## Un composant par ligne {#rows}
+
+Avec `.map()`, un changement exécute à nouveau le code de toutes les lignes et n'écrit que ce qui diffère. Pour la plupart des listes, c'est très bien. Quand des lignes isolées changent sans cesse, faites de chaque ligne son propre composant :
+
+```js
+class TodoRow extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <input type="checkbox" .checked=${todo.done} @change=${() => (todo.done = !todo.done)} />
+      ${todo.title}
+    `;
+  }
+}
+TodoRow.define("todo-row");
+
+class TodoList extends JodsElement {
+  render() {
+    return html`${app.todos.map(
+      (todo) => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
+    )}`;
+  }
+}
+```
+
+Donnez à la ligne l'objet lui-même (`.todo=${todo}`). Un changement de `todo.done` ne rend plus que cette ligne.
+
+- **Le prix :** avec 1 000 lignes, le premier rendu prend environ un tiers de plus. Voir les [Benchmarks](../benchmarks.md#page)
+- **Dans une `<table>`**, le navigateur sort du tableau un élément à vous. Utilisez des `<div>` avec CSS grid, ou `display: table-row`
 
 ## Plusieurs écritures dans un clic font déjà un seul rendu
 
