@@ -1,5 +1,23 @@
 # jods
 
+## 4.1.1
+
+### Patch Changes
+
+- [#378](https://github.com/clamstew/jods/pull/378) [`0f5ac87`](https://github.com/clamstew/jods/commit/0f5ac87002a462eafda57c6e3bae407b6e5d017d) Thanks [@clamstew](https://github.com/clamstew)! - In development, `JodsElement` warns when `render()` returns a list of `html` templates. Such a list showed as `[object Object]`, without a word. Return `` html`${list}` `` instead.
+
+- [#376](https://github.com/clamstew/jods/pull/376) [`2420ce1`](https://github.com/clamstew/jods/commit/2420ce18e2aed86876057a822d1f90b9282eccfe) Thanks [@clamstew](https://github.com/clamstew)! - fix(json): `json()` gives a `Date` as an ISO string, as `JSON.stringify()` does. It gave `{}`, so `jods/persist` saved every date as `{}` and `jods/sync` sent it that way. `jods/sync` did not notice when a date changed; now it sends the change, and the date arrives as a string.
+
+- [#376](https://github.com/clamstew/jods/pull/376) [`2420ce1`](https://github.com/clamstew/jods/commit/2420ce18e2aed86876057a822d1f90b9282eccfe) Thanks [@clamstew](https://github.com/clamstew)! - fix(persist): `persist()` from `jods/persist` throws an error that shows the right call when the arguments are in another order. `persist(store, { key })` used to save nothing, and `persist(storage, store, "key")` saved under the key `"jods"`. No storage, or one without `getItem` such as `localStorage` on a Node 25 server, does not throw.
+
+- [#376](https://github.com/clamstew/jods/pull/376) [`2420ce1`](https://github.com/clamstew/jods/commit/2420ce18e2aed86876057a822d1f90b9282eccfe) Thanks [@clamstew](https://github.com/clamstew)! - fix(persist): a loaded list no longer gets keys from the default items. If the app starts with `[{ id: 1, pinned: true }]` and the user saved `[{ id: 2 }]`, the reload gave `[{ id: 2, pinned: true }]`. This was in `jods/persist/local`, `/session` and `/indexeddb`, and in `jods/persist` for lists with `computed()` items. Methods on the items stay.
+
+- [#376](https://github.com/clamstew/jods/pull/376) [`2420ce1`](https://github.com/clamstew/jods/commit/2420ce18e2aed86876057a822d1f90b9282eccfe) Thanks [@clamstew](https://github.com/clamstew)! - fix(persist): `jods/persist` also saves a waiting write when the page is hidden, because a phone can end a hidden page without closing it. `jods/persist/indexeddb` now tries to save a waiting write when the page closes. The browser may still cut it off.
+
+- [#376](https://github.com/clamstew/jods/pull/376) [`2420ce1`](https://github.com/clamstew/jods/commit/2420ce18e2aed86876057a822d1f90b9282eccfe) Thanks [@clamstew](https://github.com/clamstew)! - fix(persist): `throttleMs` in `jods/persist` saves at that interval during steady writes. It worked as `debounceMs`, so nothing was saved until the writes stopped.
+
+- [#376](https://github.com/clamstew/jods/pull/376) [`2420ce1`](https://github.com/clamstew/jods/commit/2420ce18e2aed86876057a822d1f90b9282eccfe) Thanks [@clamstew](https://github.com/clamstew)! - fix(persist): `jods/persist` loads a `version` key of your own. It was saved but never loaded, so the next save put the default over it. With the `version` option set, `version` is still the schema version. If your store holds the app's own version as a constant, the saved, older value now replaces it on load: keep it out of the store, or put `"version"` in `denyList`, which now works for this key too.
+
 ## 4.1.0
 
 ### Minor Changes
