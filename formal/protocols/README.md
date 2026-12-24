@@ -22,8 +22,8 @@ Nothing is pinned to a commit and there are no line references to maintain.
 
 ## Run
 
-Needs Java 11+, `tla2tools.jar` (v1.8.0, SHA-256
-`b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7`) at
+Needs Java 11+, `tla2tools.jar` (v1.7.4, SHA-256
+`936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`) at
 `formal/tools/tla2tools.jar` or in `TLA2TOOLS_JAR`, and a build in `dist/`
 (or `JODS_DIST=/path/to/dist`).
 
