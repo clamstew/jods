@@ -79,7 +79,7 @@ const myStore = store({ count: 0 });
 myStore.doubled = computed(() => myStore.count * 2);
 
 // 🔄 Gestion de la réactivité
-onUpdate(myStore, (newState) => {
+onUpdate(myStore, newState => {
   console.log("État mis à jour !");
 });
 
@@ -93,7 +93,7 @@ const changes = diff(oldState, newState);
 const myHistory = history(myStore);
 
 // 👂 Abonnement
-onUpdate(myStore, (state) => console.log("Store mis à jour"));
+onUpdate(myStore, state => console.log("Store mis à jour"));
 ```
 
 ## 🔄 Revue et mises à jour
