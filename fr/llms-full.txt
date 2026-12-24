@@ -7119,21 +7119,20 @@ a.items = [...a.items, "x"]; // reactive replace
 
 Utilisez le **Shadow DOM** (`static shadow = true`) lorsque vous avez besoin d'une encapsulation sans collision pour des widgets embarquables ou portables. Les styles scopés restent à l'intérieur. Préférez de vrais fichiers `.css` aux chaînes `<style>` en ligne.
 
+`static styles` accepte du texte CSS, une `CSSStyleSheet` (par exemple avec `import sheet from "./x.css" with { type: "css" }`) ou une liste : `static styles = [baseStyles, counterStyles]`. Les éléments qui ont le même texte partagent une feuille de styles. `@import` dans le texte ne fonctionne pas : c'est une règle du navigateur. Une sous-classe complète la liste avec `static styles = [...Base.styles, more]` ; en TypeScript, donnez à la première liste le type `(string | CSSStyleSheet)[]`. Le navigateur retire ces styles si vous déplacez un élément dans un autre document, comme une iframe.
+
 `true` signifie `{ mode: "open" }`. Passez un `ShadowRootInit` complet pour le mode fermé. Un `shadowRoot` existant (shadow DOM déclaratif) est réutilisé.
 
 ```js
 // x-counter.js
 import { JodsElement } from "jods/element";
 import { counter } from "./stores";
-import styles from "./counter.css?inline";
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import counterStyles from "./counter.css?inline";
 
 class XCounter extends JodsElement {
   static shadow = true;
+  static styles = counterStyles;
   build(root) {
-    root.adoptedStyleSheets = [sheet];
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -7669,16 +7668,12 @@ Les composants utilisent le CSS normal de la page : vos feuilles de style, thèm
 Pour un widget destiné aux pages d'autres personnes, utilisez Shadow DOM. Les styles de la page n'entrent pas, et les vôtres ne sortent pas :
 
 ```js
-import styles from "./my-widget.css?inline"; // Vite
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import widgetStyles from "./my-widget.css?inline"; // Vite
 
 class MyWidget extends JodsElement {
   static shadow = true;
-  build(root) {
-    root.adoptedStyleSheets = [sheet];
-  }
+  static styles = widgetStyles;
+
   render() {
     return html`<p>Page styles do not reach me.</p>`;
   }
@@ -7718,9 +7713,9 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **9,57 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
-| `jods/h` | **6,90 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
-| `jods/element` | **6,65 ko** | Vous modifiez la page vous-même. |
+| `jods/html` | **9,67 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/h` | **7,00 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
+| `jods/element` | **6,75 ko** | Vous modifiez la page vous-même. |
 | `jods/list` | **+389 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
 
 **Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.
@@ -10074,7 +10069,7 @@ Ce que vous importez pour créer un store de la façon habituelle (2026-12-24), 
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 4.3.0 | `{ store }` | 4,95 ko |
+| jods | 4.3.1 | `{ store }` | 4,95 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |
@@ -10115,7 +10110,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `json` | +830 o | Une copie simple du store | `json` |
 | `jods/react` | +197 o | React | `useJods` |
 | `jods/preact` | +116 o | Preact | `useJods` |
-| `jods/element` | +1,70 ko | Web Components | `JodsElement` |
+| `jods/element` | +1,80 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,97 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +858 o | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +3,62 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
@@ -10150,9 +10145,9 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 
 | Votre application utilise | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 6,65 ko |
-| `store` + `jods/element` + `jods/h` | 6,90 ko |
-| `store` + `jods/element` + `jods/html` | 9,57 ko |
+| `store` + `jods/element` | 6,75 ko |
+| `store` + `jods/element` + `jods/h` | 7,00 ko |
+| `store` + `jods/element` + `jods/html` | 9,67 ko |
 | `store` + `jods/react` | 5,15 ko |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11,56 ko |
 
@@ -10180,7 +10175,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/preact` | 9,97 ko | 10 ko |
 | `jods/react-router` | 13,02 ko | 15 ko |
 | `jods/remix` | 12,99 ko | aucune |
-| `jods/element` | 2,00 ko | 2 ko |
+| `jods/element` | 2,10 ko | 2,1 ko |
 | `jods/html` | 3,20 ko | 3,2 ko |
 | `jods/h` | 398 o | 500 o |
 | `jods/list` | 554 o | 600 o |
@@ -10200,7 +10195,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ### Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 4.3.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 4.3.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 

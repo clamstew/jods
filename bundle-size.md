@@ -15,7 +15,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `json` | +830 B | A plain copy of the store | `json` |
 | `jods/react` | +197 B | React | `useJods` |
 | `jods/preact` | +116 B | Preact | `useJods` |
-| `jods/element` | +1.70 kB | Web Components | `JodsElement` |
+| `jods/element` | +1.80 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.97 kB | HTML templates for them | `html` |
 | `jods/persist/local` | +858 B | Save in `localStorage` | `persist` |
 | `jods/persist` | +3.62 kB | Save in any storage, with versions and more options | `persist` |
@@ -50,9 +50,9 @@ Features share code, so together they can cost a little less than the sum.
 
 | Your app uses | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 6.65 kB |
-| `store` + `jods/element` + `jods/h` | 6.90 kB |
-| `store` + `jods/element` + `jods/html` | 9.57 kB |
+| `store` + `jods/element` | 6.75 kB |
+| `store` + `jods/element` + `jods/h` | 7.00 kB |
+| `store` + `jods/element` + `jods/html` | 9.67 kB |
 | `store` + `jods/react` | 5.15 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11.56 kB |
 
@@ -80,7 +80,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/preact` | 9.97 kB | 10 kB |
 | `jods/react-router` | 13.02 kB | 15 kB |
 | `jods/remix` | 12.99 kB | none |
-| `jods/element` | 2.00 kB | 2 kB |
+| `jods/element` | 2.10 kB | 2.1 kB |
 | `jods/html` | 3.20 kB | 3.2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
@@ -100,7 +100,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ## How we measure {#how}
 
-All sizes on this page come from one run (jods 4.3.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 4.3.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 

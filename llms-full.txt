@@ -7206,21 +7206,20 @@ a.items = [...a.items, "x"]; // reactive replace
 
 Use **Shadow DOM** (`static shadow = true`) when you need zero-clash encapsulation for embeddable or portable widgets. Scoped styles stay inside. Prefer real `.css` files over inline `<style>` strings.
 
+`static styles` takes CSS text, a `CSSStyleSheet` (for example from `import sheet from "./x.css" with { type: "css" }`), or a list: `static styles = [baseStyles, counterStyles]`. Elements with the same text share one stylesheet. `@import` inside the text does not work, which is a rule of the browser. A subclass adds to the list with `static styles = [...Base.styles, more]`; in TypeScript, give the first list the type `(string | CSSStyleSheet)[]`. The browser drops these styles when you move an element into another document, such as an iframe.
+
 `true` means `{ mode: "open" }`. Pass a full `ShadowRootInit` for closed mode. An existing `shadowRoot` (declarative shadow DOM) is reused.
 
 ```js
 // x-counter.js
 import { JodsElement } from "jods/element";
 import { counter } from "./stores";
-import styles from "./counter.css?inline";
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import counterStyles from "./counter.css?inline";
 
 class XCounter extends JodsElement {
   static shadow = true;
+  static styles = counterStyles;
   build(root) {
-    root.adoptedStyleSheets = [sheet];
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -7756,16 +7755,12 @@ Components use the page's normal CSS, so your stylesheets, themes and Tailwind w
 For a widget that runs on other people's pages, use Shadow DOM. Page styles then stay out, and yours stay in:
 
 ```js
-import styles from "./my-widget.css?inline"; // Vite
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import widgetStyles from "./my-widget.css?inline"; // Vite
 
 class MyWidget extends JodsElement {
   static shadow = true;
-  build(root) {
-    root.adoptedStyleSheets = [sheet];
-  }
+  static styles = widgetStyles;
+
   render() {
     return html`<p>Page styles do not reach me.</p>`;
   }
@@ -7805,9 +7800,9 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **9.57 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **6.90 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **6.65 kB** | You change the page yourself. |
+| `jods/html` | **9.67 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **7.00 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **6.75 kB** | You change the page yourself. |
 | `jods/list` | **+389 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
@@ -10160,7 +10155,7 @@ What you import to make a store the usual way (2026-12-24), minified and gzipped
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 4.3.0 | `{ store }` | 4.95 kB |
+| jods | 4.3.1 | `{ store }` | 4.95 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
@@ -10201,7 +10196,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `json` | +830 B | A plain copy of the store | `json` |
 | `jods/react` | +197 B | React | `useJods` |
 | `jods/preact` | +116 B | Preact | `useJods` |
-| `jods/element` | +1.70 kB | Web Components | `JodsElement` |
+| `jods/element` | +1.80 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.97 kB | HTML templates for them | `html` |
 | `jods/persist/local` | +858 B | Save in `localStorage` | `persist` |
 | `jods/persist` | +3.62 kB | Save in any storage, with versions and more options | `persist` |
@@ -10236,9 +10231,9 @@ Features share code, so together they can cost a little less than the sum.
 
 | Your app uses | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 6.65 kB |
-| `store` + `jods/element` + `jods/h` | 6.90 kB |
-| `store` + `jods/element` + `jods/html` | 9.57 kB |
+| `store` + `jods/element` | 6.75 kB |
+| `store` + `jods/element` + `jods/h` | 7.00 kB |
+| `store` + `jods/element` + `jods/html` | 9.67 kB |
 | `store` + `jods/react` | 5.15 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11.56 kB |
 
@@ -10266,7 +10261,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/preact` | 9.97 kB | 10 kB |
 | `jods/react-router` | 13.02 kB | 15 kB |
 | `jods/remix` | 12.99 kB | none |
-| `jods/element` | 2.00 kB | 2 kB |
+| `jods/element` | 2.10 kB | 2.1 kB |
 | `jods/html` | 3.20 kB | 3.2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
@@ -10286,7 +10281,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ### How we measure {#how}
 
-All sizes on this page come from one run (jods 4.3.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 4.3.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 
