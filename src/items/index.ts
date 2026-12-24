@@ -10,6 +10,7 @@ const copy = (o) => (isArray(o) ? [...o] : { ...o });
 const less = (a, b) => a.p < b.p || (a.p === b.p && a.e < b.e);
 const logs = new WeakMap();
 const DAY = 864e5, FORGET = 30 * DAY; // notes about deleted items are kept for so long
+const FORMAT = 5;
 const HERE = {}; // undo and redo
 const time = () => Date.now() - 17e11; // shorter numbers
 
@@ -226,7 +227,7 @@ const log = (s) => {
     });
   };
 
-  // From here: messages, which are also what is saved. { s: [stamp, ...], c: [part, ...] }, and a part is an object:
+  // From here: messages, which are also what is saved. { v: format, s: [stamp, ...], c: [part, ...] }, and a part is an object:
   // { n: name, o: { key: value }, t: { key: number of its stamp } }, or a list: { n: name, l: [[item, place, number, value, alias], ...] }.
   // What was there from the start has no stamp, and a name that follows from the place is left out.
   let stamps, seen;
@@ -258,7 +259,7 @@ const log = (s) => {
     stamps = new Map();
     seen = new Set();
     const c = fn();
-    return JSON.stringify({ s: [...stamps.keys()], c });
+    return JSON.stringify({ v: FORMAT, s: [...stamps.keys()], c });
   };
   const parts = (step) => message(() => {
     const all = new Map();
@@ -292,7 +293,8 @@ const log = (s) => {
     return all;
   });
   const merge = (text, own) => {
-    const { s, c } = JSON.parse(text), limit = time() + DAY;
+    const { v, s, c } = JSON.parse(text), limit = time() + DAY;
+    if (v !== FORMAT) throw new Error("[jods] made by another version of jods");
     // A clock that is more than a day ahead would win for ever.
     if (s.some((t) => typeof t !== "number" || !(own || t < limit))) throw new Error("[jods] a change from the future is refused");
     const at = (n) => (n ? s[n - 1] : 0);
@@ -379,22 +381,27 @@ export const save = (s) => {
   L.settle();
   return L.whole();
 };
-/** Puts what `save()` gave into `s`, which starts as it always starts. */
+/** Puts what `save()` gave into `s`, which starts as it always starts. Plain JSON, as 4.x saves it, counts as written now. Returns true for that. */
 export const load = (s, text) => {
-  const L = log(s);
-  L.write(text, () => L.merge(text, 1));
+  const L = log(s), data = JSON.parse(text);
+  if (isArray(data?.s) && isArray(data.c) && data.v) return L.write(text, () => L.merge(text, 1));
+  if (!isObj(data) || isArray(data)) throw new Error("[jods] this is not a saved store");
+  for (const k in data) if (k !== "__proto__") s[k] = data[k];
+  L.settle();
+  return true;
 };
 /** Loads `s` from localStorage, and saves it there after each change. Open tabs take over each other's changes. */
 export const persist = (s, key = "jods", { storage = localStorage, debounceMs = 100 } = {}) => {
   const L = log(s);
-  let last, timer;
+  let last, timer, dirty, old; // old: stored text that this version did not write, or cannot read
   const read = () => {
     const text = storage.getItem(key);
     if (!text || text === last) return;
     last = text;
     try {
-      load(s, text);
+      old = load(s, text) && text;
     } catch (e) {
+      old = text;
       console.error(e);
     }
   };
@@ -403,15 +410,21 @@ export const persist = (s, key = "jods", { storage = localStorage, debounceMs = 
     timer = 0;
     read(); // another tab may have saved since
     try {
-      storage.setItem(key, (last = save(s)));
+      // Never overwritten without a copy. When there is no room for the copy, nothing is saved.
+      if (old && storage.getItem(key + ".backup") == null) storage.setItem(key + ".backup", old);
+      const text = save(s);
+      storage.setItem(key, text);
+      last = text;
+      dirty = old = 0;
     } catch (e) {
       console.error(e);
     }
   };
-  const fn = (step, from) => (!from || from !== last) && (timer ||= setTimeout(write, debounceMs));
-  const other = (e) => e.key === key && read(), leave = () => (L.settle(), timer && write());
+  const fn = (step, from) => (!from || from !== last) && ((dirty = 1), timer ||= setTimeout(write, debounceMs));
+  const other = (e) => e.key === key && read(), leave = () => (L.settle(), dirty && write());
   read();
   L.on.add(fn);
+  if (old) fn(); // in the new form, with a copy of the old one
   globalThis.addEventListener?.("storage", other);
   globalThis.addEventListener?.("pagehide", leave);
   return () => {
