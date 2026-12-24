@@ -7438,7 +7438,7 @@ Utilisez-le comme une balise HTML, dans une page ordinaire ou dans React, Vue ou
 
 Pas d'abonnement ni de nettoyage. Plusieurs changements dans un événement donnent un seul rendu, et seules les parties modifiées de la page sont touchées : le focus et le texte saisi restent.
 
-### L'état d'un composant ou de plusieurs
+### L'état d'un composant ou de plusieurs {#state-for-one-component-or-for-many}
 
 Un store hors de la classe, comme ci-dessus, est partagé par tous les `<my-counter>`. Pour un état propre à chaque élément, faites du store un champ :
 
