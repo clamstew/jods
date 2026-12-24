@@ -111,7 +111,7 @@ The tests differ by three: 4 failed with classes only, 7 with the short form, of
 ### What happened
 
 - **13 of 15 builders with the short form used it,** for the whole page. The other two wrote one class for the whole page. Nobody used both in one app, and only one app has more than one component. So this round says little about small components that only show something, which the short form was meant for
-- **All failures are in "packing".** Two apps with the short form move a row with two `splice()` calls and no `batch()`, so one undo takes back only half of the move. That fails two tests each. The code for it has nothing to do with the form of the component
+- **All failures are in "packing".** Two apps with the short form move a row with two `splice()` calls and no `batch()`, so one undo takes back only half of the move. That fails two tests each. That code would look the same in a class, so this may be chance, but five runs of a task cannot show it. The 90% range of the difference in tests includes 0
 - "Typing goes on while another tab changes the list" fails in 4 of 5 apps with classes only and in 3 of 5 with the short form, as in the small round
 - With classes only, 2 of 15 builders named a method `remove`, which clashes with the element's own. With the short form this happened to none
 - All apps build, with no type or console errors. Nobody read outside of the own folder or put code next to `src/`
