@@ -25,6 +25,11 @@ const sidebars: SidebarsConfig = {
       label: "🚀 Introduction",
     },
     {
+      type: "doc",
+      id: "guides/web-components",
+      label: "🧱 Web Components",
+    },
+    {
       type: "category",
       label: "🎓 Tutorials",
       collapsed: false,
@@ -48,6 +53,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
+      id: "guides/web-components-reference",
+      label: "📐 Web Components Reference",
+    },
+    {
+      type: "doc",
       id: "examples",
       label: "💡 Examples",
     },
@@ -56,21 +66,6 @@ const sidebars: SidebarsConfig = {
       label: "📖 Guides",
       collapsed: false,
       items: [
-        {
-          type: "doc",
-          id: "guides/web-components",
-          label: "🧱 Web Components",
-        },
-        {
-          type: "doc",
-          id: "guides/web-components-reference",
-          label: "📐 Web Components Reference",
-        },
-        {
-          type: "doc",
-          id: "guides/framework-integrations",
-          label: "🔌 Framework Integrations",
-        },
         {
           type: "doc",
           id: "guides/complex-state-patterns",
@@ -151,6 +146,11 @@ const sidebars: SidebarsConfig = {
       label: "📡 Streaming",
     },
     {
+      type: "doc",
+      id: "guides/framework-integrations",
+      label: "🔌 Framework Integrations",
+    },
+    {
       type: "category",
       label: "💿 Remix Integration",
       collapsed: true,
@@ -226,8 +226,8 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
-      id: "migration-2.0",
-      label: "📦 Migrating to 2.0",
+      id: "upgrading",
+      label: "⬆️ Upgrading to Version 4",
     },
   ],
 };
