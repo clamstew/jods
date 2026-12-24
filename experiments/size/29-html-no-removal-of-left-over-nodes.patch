@@ -1,0 +1,16 @@
+diff --git a/src/html/index.ts b/src/html/index.ts
+index 874291c..308f110 100644
+--- a/src/html/index.ts
++++ b/src/html/index.ts
+@@ -468,11 +468,6 @@ function commitChild(part: PartInst, value: unknown): void {
+     if (node === cursor) cursor = node.nextSibling;
+     else move(node, cursor);
+   });
+-  while (cursor && cursor !== end) {
+-    const rest: Node = cursor;
+-    cursor = cursor.nextSibling;
+-    (rest as ChildNode).remove();
+-  }
+   part.slots = next;
+ }
+ 
