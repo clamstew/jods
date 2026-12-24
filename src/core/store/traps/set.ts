@@ -26,7 +26,7 @@ export function setTrap<T extends StoreState>(
     process.env.NODE_ENV !== "production" &&
     !isComputed(value)
   ) {
-    checkStoreStateSerializable(raw, key);
+    checkStoreStateSerializable(raw, key, sc);
   }
 
   if (ck.has(key) && !isComputed(value)) {

@@ -28,6 +28,8 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Découpez un store quand ses parties ont des vies différentes. Par exemple, gardez dans son propre store ce qui peut être annulé, car `history` et `sync` travaillent sur le store entier que vous leur donnez.
 
+Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. À partir de la 4.6, tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. Le `history` du store extérieur n'enregistre pas ce changement : pour cela, appelez `history(cart)`.
+
 ## Dériver plutôt que copier
 
 Si une valeur dépend d'autres valeurs, utilisez `computed()`. Elle se met à jour seule et ne peut pas se décaler. Un `computed()` peut lire plusieurs stores :

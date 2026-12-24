@@ -1,6 +1,8 @@
 import { isComputed } from "../computed-value";
 import { debug } from "../../utils/debug";
 import { getRawValue, isPlainObject } from "./traps/helpers";
+import { getCurrentSubscriber, setCurrentSubscriber } from "./signal";
+import { STORE_CTX } from "./store-meta";
 
 /**
  * Development-only guards for non-JSON-serializable store values.
@@ -11,14 +13,6 @@ import { getRawValue, isPlainObject } from "./traps/helpers";
  * `vite.strip-debug.js` also strips any leftover call sites.
  */
 
-/** Store API methods attached to the proxy — not user state. */
-const STORE_API_KEYS = new Set([
-  "getState",
-  "subscribe",
-  "setState",
-  "toJSON",
-]);
-
 function warnNonSerializable(path: string, reason: string): void {
   debug.warn(
     "store",
@@ -26,10 +20,31 @@ function warnNonSerializable(path: string, reason: string): void {
   );
 }
 
+/** True when `value` is the store with the context `sc`, or holds it somewhere. */
+function holds(value: any, sc: object, seen: Set<object>): boolean {
+  if (value === null || typeof value !== "object") return false;
+  // First: on a store, getRawValue() would read a key.
+  const ctx = value[STORE_CTX];
+  const raw = ctx ?? getRawValue(value);
+  if (raw === sc) return true;
+  if (seen.has(raw)) return false;
+  seen.add(raw);
+  if (ctx)
+    return [...ctx.signals.values()].some((signal) =>
+      holds(signal[0](), sc, seen)
+    );
+  if (!Array.isArray(raw) && !isPlainObject(raw)) return false;
+  // Descriptors, so that no getter runs.
+  return Object.values(Object.getOwnPropertyDescriptors(raw)).some((d: any) =>
+    holds(d.value, sc, seen)
+  );
+}
+
 function walk(
   value: unknown,
   path: string,
-  visited: WeakSet<object>
+  visited: WeakSet<object>,
+  sc?: object // sc: context of the store that `value` goes into
 ): void {
   if (value === null) return;
 
@@ -67,10 +82,18 @@ function walk(
 
   if (valueType !== "object") return;
 
+  // A store in a store is fine, and it has checked its own state. Only a store
+  // that ends up inside itself is a circle.
+  if ((value as any)[STORE_CTX]) {
+    if (sc && holds(value, sc, new Set()))
+      warnNonSerializable(path, "circular reference (the store is inside itself)");
+    return;
+  }
+
   // Unwrap nested jods proxies so we inspect the raw value
   const raw = getRawValue(value);
   if (raw !== value) {
-    walk(raw, path, visited);
+    walk(raw, path, visited, sc);
     return;
   }
 
@@ -80,18 +103,9 @@ function walk(
   }
   visited.add(value as object);
 
-  // Assigning a store into state creates a circular object graph
-  if (
-    typeof (value as { subscribe?: unknown }).subscribe === "function" &&
-    typeof (value as { getState?: unknown }).getState === "function"
-  ) {
-    warnNonSerializable(path, "circular reference (store instance)");
-    return;
-  }
-
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
-      walk(value[i], `${path}[${i}]`, visited);
+      walk(value[i], `${path}[${i}]`, visited, sc);
     }
     return;
   }
@@ -133,9 +147,6 @@ function walk(
       continue;
     }
 
-    // Skip store API methods if a store proxy is assigned into state
-    if (STORE_API_KEYS.has(key)) continue;
-
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     // Getter-defined computed properties are intentionally supported
     if (descriptor?.get) continue;
@@ -143,7 +154,8 @@ function walk(
     walk(
       (value as Record<string, unknown>)[key],
       path === "state" ? key : `${path}.${key}`,
-      visited
+      visited,
+      sc
     );
   }
 }
@@ -154,8 +166,16 @@ function walk(
  */
 export function checkStoreStateSerializable(
   value: unknown,
-  path = "state"
+  path = "state",
+  sc?: object
 ): void {
   if (process.env.NODE_ENV === "production") return;
-  walk(value, path, new WeakSet());
+  // Looking must not make the running reader depend on what is seen.
+  const reader = getCurrentSubscriber();
+  setCurrentSubscriber(null);
+  try {
+    walk(value, path, new WeakSet(), sc);
+  } finally {
+    setCurrentSubscriber(reader);
+  }
 }

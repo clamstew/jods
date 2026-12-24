@@ -28,6 +28,8 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Divide un store cuando sus partes tienen vidas distintas. Por ejemplo, guarda en su propio store lo que se puede deshacer, porque `history` y `sync` trabajan con el store completo que les das.
 
+Un store también puede contener otro store: `const app = store({ cart, page: 1 })`. Desde la 4.6, todo lo que lee `app.cart.items` ve un cambio hecho con `cart.items.push(…)`. El `history` del store exterior no registra ese cambio: para eso, llama a `history(cart)`.
+
 ## Deriva, no copies
 
 Si un valor depende de otros, usa `computed()`. Se actualiza solo y no puede quedar desfasado. Un `computed()` puede leer varios stores:

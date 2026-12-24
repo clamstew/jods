@@ -184,7 +184,8 @@ export function createProxyHandler<T extends StoreState>(
                 }
                 checkStoreStateSerializable(
                   rawArgs[i],
-                  parentPath + "[]"
+                  parentPath + "[]",
+                  context.sc
                 );
               }
             }
@@ -248,7 +249,8 @@ export function createProxyHandler<T extends StoreState>(
         if (process.env.NODE_ENV !== "production") {
           checkStoreStateSerializable(
             rawNewValue,
-            pathOf(stepTo(key, node.p))
+            pathOf(stepTo(key, node.p)),
+            context.sc
           );
         }
 
