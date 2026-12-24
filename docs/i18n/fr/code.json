@@ -720,8 +720,8 @@
     "description": "Title of the frameworks section"
   },
   "homepage.duck.drag": {
-    "message": "Glissez pour nous tourner",
-    "description": "Small hint on the 3D mascots: drag to turn them"
+    "message": "Faites-nous tourner",
+    "description": "Small hint on the 3D mascots: pull or flick to spin them"
   },
   "homepage.element.title": {
     "message": "Des Web Components avec une seule méthode.",

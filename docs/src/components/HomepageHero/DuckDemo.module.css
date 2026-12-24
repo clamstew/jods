@@ -54,6 +54,10 @@ html[data-theme="dark"] .stage::before {
   user-select: none;
 }
 
+.live .canvas:active {
+  cursor: grabbing;
+}
+
 .live .picture {
   opacity: 0;
   transition: opacity 0s 0.2s;

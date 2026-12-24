@@ -6,7 +6,11 @@ import { Acorns } from "./acorns";
 import { Spring, clamp } from "./actor";
 import type { Duck } from "./duck";
 import type { Squirrel } from "./squirrel";
+import { Wheel } from "./wheel";
 import { createRenderer, createStage, dressDuck, dressPip } from "./stage";
+
+/** Pixels to pull for one radian: about the width of a phone for a full turn. */
+const PIXELS = 60;
 
 /** Seconds that the first frame stands still, and seconds for the turn after it. */
 const WAIT = 0.6;
@@ -37,7 +41,7 @@ export function startScene(host: HTMLElement, demo: Demo, { ask, lost, shown, tu
   const pointer = followPointer(host, camera, { pip: pip.root, duck: duck.root }, { ask, turned });
   let time = 0;
 
-  const draw = (seconds: number) => {
+  const draw = (seconds: number, real = seconds) => {
     time += seconds;
     const playing = Math.max(0, time - WAIT);
     let lean = 0;
@@ -51,7 +55,7 @@ export function startScene(host: HTMLElement, demo: Demo, { ask, lost, shown, tu
     const arrival = Math.PI * 2 * part * part * part * (part * (part * 6 - 15) + 10);
     // Never quite still, and a little towards the pointer: that is what shows the depth.
     const sway = Math.sin(playing * 0.7) * 0.13 * Math.min(1, playing) + lean;
-    table.rotation.y = arrival + sway + pointer.turn.step(seconds);
+    table.rotation.y = arrival + sway + pointer.wheel.step(real);
     table.updateMatrixWorld();
     // Until then, not even a breath: the picture is still behind it.
     const step = playing ? seconds : 0;
@@ -121,10 +125,13 @@ function follow({ pip: data, duck: outfit, screen }: Demo, pip: Squirrel, duck: 
   return () => stops.forEach((stop) => stop());
 }
 
-/** Heads follow the mouse, but not a finger that scrolls. Drag to turn the stump, tap a mascot to ask for something. */
+/** Heads follow the mouse, but not a finger that scrolls. Pull or flick to spin the stump, tap a mascot to ask for something. */
 function followPointer(host: HTMLElement, camera: Camera, targets: { pip: Object3D; duck: Object3D }, { ask, turned }: Pick<Options, "ask" | "turned">) {
-  const state = { x: 0, y: 0, turn: new Spring(0, 60, 7), lean: new Spring(0, 20, 9), stop };
+  const state = { x: 0, y: 0, wheel: new Wheel(), lean: new Spring(0, 20, 9), stop };
   let start: PointerEvent | undefined;
+  let last = 0;
+  let spinning = false;
+  let stopped = false;
 
   function place(event: PointerEvent) {
     const box = host.getBoundingClientRect();
@@ -137,21 +144,41 @@ function followPointer(host: HTMLElement, camera: Camera, targets: { pip: Object
       state.y = clamp(-y, -1, 1);
       state.lean.goal = state.x * 0.22;
     }
-    if (!start) return;
-    const pulled = event.clientX - start.clientX;
-    if (event.pointerType === "touch" && Math.abs(pulled) < Math.abs(event.clientY - start.clientY)) return;
-    // Far enough to see their backs.
-    state.turn.goal = clamp(pulled / 110, -Math.PI, Math.PI);
-    if (Math.abs(pulled) > 30) turned();
+    if (!start || event.pointerId !== start.pointerId) return;
+    // The button went up where the page could not see it, for example over a menu.
+    if (event.pointerType === "mouse" && !event.buttons) {
+      start = undefined;
+      state.wheel.release();
+      return;
+    }
+    const pulled = Math.abs(event.clientX - start.clientX);
+    // A finger that starts up or down scrolls the page. Once it spins, it may go anywhere.
+    if (!spinning) {
+      spinning = pulled > 4 && pulled > Math.abs(event.clientY - start.clientY);
+      if (!spinning) {
+        last = event.clientX;
+        return;
+      }
+    }
+    state.wheel.pull((event.clientX - last) / PIXELS);
+    last = event.clientX;
+    if (pulled > 30) turned();
   }
   function down(event: PointerEvent) {
+    if (!event.isPrimary || event.button || event.ctrlKey) return;
     start = event;
+    last = event.clientX;
+    // A tap that stops the wheel is not a tap on a mascot.
+    stopped = Math.abs(state.wheel.speed) > 1;
+    spinning = false;
+    state.wheel.hold();
   }
   function up(event: PointerEvent) {
-    const tapped = start && Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) < 6 && event.type === "pointerup";
+    if (!start || event.pointerId !== start.pointerId) return;
+    const moved = Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY);
     start = undefined;
-    state.turn.goal = 0;
-    if (!tapped) return;
+    state.wheel.release();
+    if (spinning || stopped || moved >= 6 || event.type !== "pointerup") return;
     const ray = new Raycaster();
     ray.setFromCamera(place(event), camera);
     if (ray.intersectObject(targets.pip).length) ask("feed");
@@ -170,13 +197,14 @@ function followPointer(host: HTMLElement, camera: Camera, targets: { pip: Object
   return state;
 }
 
-/** Calls `draw` for each frame, but not off screen or in a hidden tab. */
-function drawWhileVisible(host: HTMLElement, draw: (seconds: number) => void) {
+/** Calls `draw` for each frame, but not off screen or in a hidden tab. `real` is for what must take equally long on a slow device. */
+function drawWhileVisible(host: HTMLElement, draw: (seconds: number, real: number) => void) {
   let frame = 0;
   let last = 0;
   let onScreen = false;
   const tick = (now: number) => {
-    draw(Math.min(0.033, (now - last) / 1000));
+    const seconds = (now - last) / 1000;
+    draw(Math.min(0.033, seconds), Math.min(0.25, seconds));
     last = now;
     frame = requestAnimationFrame(tick);
   };
