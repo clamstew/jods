@@ -63,3 +63,25 @@ export function runWithSubscriberBag(list: any[], fn: () => any) {
     cur = s;
   }
 }
+
+// A drawing does not subscribe. It writes down what it reads (object, key, value)
+// and is out of date when one of these values is different now.
+export let reads: any[] | null = null; // reads: list of the running drawing
+export const setReads = (list: any[] | null) => {
+  reads = list;
+};
+export const KEYS = /*#__PURE__*/ Symbol(); // KEYS: "which keys are there" in a list of reads
+export const painters = new Set<() => void>(); // painters: elements to check after a write
+export let writes = 0; // writes: number of writes to any store
+let due = 0; // due: a check is on its way
+export const wrote = () => {
+  writes++;
+  if (!painters.size || due) return;
+  due = 1;
+  queueMicrotask(() => {
+    due = 0;
+    for (const check of [...painters]) if (painters.has(check)) check();
+  });
+};
+// rows: how lists of a store make rows while something draws. Set by `jods/element`.
+export const rows: { map?: any; constructor?: any } = {};

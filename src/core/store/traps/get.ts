@@ -1,5 +1,6 @@
 import { StoreState } from "../types";
 import { getCurrentSubscriber } from "../signal";
+import { reads } from "../subscriber-bag";
 import { getState_impl, setState_impl } from "../state";
 import { isComputed, type ComputedValue } from "../../computed-value";
 import { subscribe_impl } from "../subscription";
@@ -38,7 +39,9 @@ export function getTrap<T extends StoreState>(
         (signal[0] as any).subscribers._c = 1; // _c: computed subscriber-set tag
         observe(signal, currentSub);
       }
-      return (def as ComputedValue<any, any>)(inst);
+      const value = (def as ComputedValue<any, any>)(inst);
+      if (reads && !currentSub) reads.push(inst, key, value);
+      return value;
     }
     return def;
   }
@@ -67,6 +70,7 @@ export function getTrap<T extends StoreState>(
   if (key === "toJSON")
     return () => JSON.parse(JSON.stringify(inst.getState()));
 
+  if (reads && !currentSub) reads.push(target, key, (target as any)[key]);
   const signal = signals.get(key);
   if (!signal)
     return key in target ? getRawValue((target as any)[key]) : trackKey(sc, key);

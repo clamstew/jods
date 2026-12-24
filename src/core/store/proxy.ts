@@ -6,6 +6,7 @@ import {
   getCurrentSubscriber,
   holdReaders,
 } from "./signal";
+import { reads, rows } from "./subscriber-bag";
 import type { SubscriptionContext } from "./subscription";
 import { STORE_NESTED } from "./store-meta";
 import {
@@ -15,6 +16,7 @@ import {
   announce,
   observe,
   bumpKeys,
+  readKeys,
   getTrap,
   setTrap,
   deletePropertyTrap,
@@ -146,6 +148,7 @@ export function createProxyHandler<T extends StoreState>(
     let seen: any;
     const trackKeys = () => {
       const sub = outsider();
+      if (!sub && !Array.isArray(rawValue)) readKeys(rawValue);
       if (!sub || sub === seen) return;
       watch(KEYS, 0, sub);
       if (sub.__m) seen = sub; // __m: markDirty brand
@@ -203,6 +206,17 @@ export function createProxyHandler<T extends StoreState>(
         }
 
         const sub = outsider();
+        if (reads && !getCurrentSubscriber()) {
+          // Lists make rows that can be drawn alone, also after filter() and the like.
+          if (rows.map && Array.isArray(target) && (prop === "map" || prop === "constructor"))
+            return rows[prop];
+          if (isComputed(own)) {
+            const value = (own as any).call(context.inst);
+            reads.push(_receiver, prop, value);
+            return value;
+          }
+          if (typeof own !== "function") reads.push(target, prop, own);
+        }
         const value = sub ? watch(prop, getRawValue(own), sub) : getRawValue(own);
 
         if (typeof value !== "object" || !value)

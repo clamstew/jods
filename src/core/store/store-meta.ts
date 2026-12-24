@@ -1,3 +1,4 @@
+import { wrote } from "./subscriber-bag";
 /**
  * Hidden brands / slots on the store subscription context.
  * Symbols keep long property names out of the `{ store }` gzip budget and let
@@ -23,4 +24,5 @@ export const STORE_QUIET0 = /*#__PURE__*/ Symbol.for("jods.sq0"); // sq0: storeQ
 /** Bump notify generation (json cache epoch + subscriber self-dedupe). */
 export function bumpStoreGen(ctx: { [STORE_GEN]?: number }): void {
   ctx[STORE_GEN] = (ctx[STORE_GEN] ?? 0) + 1;
+  wrote();
 }

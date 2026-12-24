@@ -71,6 +71,7 @@ type PartInst = {
   start?: Comment; // start, end: child part markers
   end?: Comment;
   slots: Slot[];
+  g?: object; // g: rows shown here
 };
 
 type Inst = {
@@ -425,6 +426,9 @@ function commitChild(part: PartInst, value: unknown): void {
   const next = items.map((item, i): Slot => {
     let slot = match[i];
     if (isHtmlResult(item)) {
+      // A row that is also shown elsewhere is never drawn alone.
+      const rows = (item as any)._g;
+      if (rows && rows !== (value as any)._g) rows.x = 1;
       if (!slot) {
         const inst = mountInst(item, svg, (nodes) => end.before(...nodes));
         inst.key = keyOf(item);
@@ -474,6 +478,19 @@ function commitChild(part: PartInst, value: unknown): void {
     (rest as ChildNode).remove();
   }
   part.slots = next;
+  // Rows of a store's list can be drawn again one by one (see jods/element).
+  const list = value as any[];
+  const group = (value as any)?._g; // _g: what each row read
+  if (group && part.g !== group && items.length === list.length && list.every((v, i) => isHtmlResult(v) && v === group.d[i]?.v))
+    (group.p ||= new Set()).add(
+      (part.g = group) && ((i: number) => {
+        const v = list[i];
+        const inst = part.slots.length === list.length && (part.slots[i] as any).inst;
+        if (inst && isHtmlResult(v) && inst.strings === v.strings && inst.key === keyOf(v))
+          commitInst(inst, v.values);
+        else commitChild(part, list);
+      })
+    );
 }
 
 function onEvent(this: PartInst, e: Event): void {

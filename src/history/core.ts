@@ -4,6 +4,7 @@ import {
   setCurrentSubscriber,
 } from "../core/store/subscriber-bag";
 import { flushPendingComputedSubscribers } from "../core/store/signal";
+import { reads, wrote } from "../core/store/subscriber-bag";
 import { diffSnapshots } from "../diff/walk";
 import { snapshot } from "./snapshot";
 import { DiffResult } from "../types";
@@ -34,6 +35,7 @@ export class History<T extends StoreState> implements IHistory<T> {
   // Detached snapshot of the last state history observed. Subscriber `prev` and
   // `getState()` share nested object identity, so in-place writes rewrite both.
   private lastProcessedState: any;
+  nv = 0; // nv: goes up with each change, for drawings
   private navSubs = new Set<() => void>(); // navSubs: navigation subscribers
   private rec: (() => void) | null = null; // rec: record subscriber
   private open = false; // open: unsealed entry for the in-flight store write
@@ -136,6 +138,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       "ents",
       "idx",
       "navSubs",
+      "nv",
       "rec",
       "open",
       "pre",
@@ -559,13 +562,15 @@ export class History<T extends StoreState> implements IHistory<T> {
   // `_fx` so retrack and element teardown can detach without leaking.
   private trackNav(): void {
     const sub = getCurrentSubscriber();
-    if (!sub) return;
+    if (!sub) return void reads?.push(this, "nv", this.nv);
     this.navSubs.add(sub);
     const tracked = sub as any;
     if (tracked._j) (tracked._fx || (tracked._fx = new Set())).add(this.navSubs); // _j: jods store tracker; _fx: foreign subscription sets
   }
 
   private notifyNav(pre = false, sealed = false): void {
+    this.nv++;
+    wrote();
     const sc = (this.store as any)[Symbol.for("jods.sc")]; // sc: storeCtx
     // During a store notify wave, same-store subscribers run in that wave and
     // already see the committed entry. Re-entering them would double-fire.

@@ -1,3 +1,4 @@
+import { KEYS, reads } from "../subscriber-bag";
 import { StoreState, ProxyContext } from "../types";
 import {
   notifySubscribersForProxySet,
@@ -84,8 +85,9 @@ export function trackKey(sc: SubscriptionContext<any>, key: string): void { // s
 }
 
 /** Depend on which keys the store has, not on their values. */
-export function trackKeys(sc: SubscriptionContext<any>): void { // sc: subscriptionContext
+export function trackKeys(sc: SubscriptionContext<any>, target?: any): void { // sc: subscriptionContext
   const sub = getCurrentSubscriber();
+  if (target && !sub) readKeys(target);
   if (sub) observe((sc.ks ||= createSignal<any>(0, sc)), sub); // ks: keysSignal
 }
 
@@ -118,6 +120,11 @@ export function writeKey(
   signal[1](raw, 1);
   bumpKeys(sc.ks); // ks: keysSignal
   return true;
+}
+
+/** Write down that the running drawing asked which keys `target` has. */
+export function readKeys(target: any): void {
+  if (reads) reads.push(target, KEYS, String(Object.keys(target)));
 }
 
 /** Drop deleted-key tombstones that no signal subscriber or `sd` entry holds. */

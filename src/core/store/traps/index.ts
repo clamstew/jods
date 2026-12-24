@@ -6,6 +6,7 @@ export {
   announce,
   observe,
   bumpKeys,
+  readKeys,
 } from "./helpers";
 
 export { getTrap } from "./get";

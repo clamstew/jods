@@ -3,6 +3,12 @@ import {
   runWithSubscriberBag,
   getCurrentSubscriber,
   setCurrentSubscriber,
+  reads,
+  setReads,
+  KEYS,
+  painters,
+  writes,
+  rows,
 } from "../core/store/subscriber-bag";
 
 export type JodsStoreLike = {
@@ -42,7 +48,92 @@ type PropsCtor = {
 };
 
 const hop = Object.hasOwn; // hop: has own property
-const rs: any[] = []; // rs: render subscriber stack
+
+// A drawing: what it read, and the lists of rows it made. Each row is a drawing too.
+type Drawing = { l: any[]; g: Rows[]; r?: (test?: number) => unknown; v?: unknown }; // v: what render() returned; l: reads; g: groups of rows; r: draw this row again
+type Rows = { d: Drawing[]; p?: Set<(i: number) => void>; x?: number }; // d: rows; p: places in the page that show them; x: also used in another way
+let now: Drawing | undefined; // now: running drawing
+
+/** Runs `fn` and writes down on `to` what it reads. */
+function track<T>(to: Drawing, fn: () => T): T {
+  const before = [reads, getCurrentSubscriber(), now] as const;
+  setReads((to.l = []));
+  setCurrentSubscriber(null);
+  to.g = [];
+  now = to;
+  try {
+    return fn();
+  } finally {
+    setReads(before[0]);
+    setCurrentSubscriber(before[1]);
+    now = before[2];
+  }
+}
+
+/** `map` of a store's list during render(): each row remembers what it read. */
+function mapRows(this: any[], fn: (item: any, i: number, list: any) => any, self?: any): any[] {
+  const out: any[] = [];
+  if (!now) return Array.prototype.map.call(Array.from(this), fn, self);
+  const group: Rows = ((out as any)._g = { d: [] }); // _g: rows, read by jods/html
+  now.g.push(group);
+  for (let i = 0; i < this.length; i++) {
+    const item = this[i];
+    const run = (to: Drawing) => track(to, () => fn.call(self, item, i, this));
+    const row: Drawing = {
+      l: [],
+      g: [],
+      r(test) { // r: draw this row again, or with `test` only see if it makes the same
+        if (test) return alike(row.v, run({} as Drawing));
+        draw();
+        group.p!.forEach((show) => show(i));
+      },
+    };
+    const draw = () => {
+      out[i] = row.v = run(row);
+      if (row.v instanceof Object) (row.v as any)._g = group;
+    };
+    group.d.push(row); // first, so that an error does not lose what it read
+    draw();
+  }
+  return out;
+}
+class List extends Array {}
+List.prototype.map = mapRows as any;
+rows.map = mapRows;
+rows.constructor = List;
+
+function changed(l: any[]): boolean {
+  try {
+    for (let i = 0; i < l.length; i += 3) {
+      const o = l[i], k = l[i + 1];
+      if ((k === KEYS ? String(Object.keys(o)) : o[k]) !== l[i + 2]) return true;
+    }
+  } catch {
+    return true;
+  }
+  return false;
+}
+// The element's own fields. Nothing says when an object in one of them changes from
+// inside, so then there are none, and rows never draw alone.
+function fields(el: any): unknown[] | undefined {
+  const out: unknown[] = [];
+  for (const k in el) {
+    if (!hop(el, k)) break;
+    const v = el[k];
+    if (k[0] === "_") continue;
+    if (v && typeof v == "object" && !v.nodeType && typeof v.subscribe != "function" && !v.__isProxy) return;
+    out.push(v);
+  }
+  return out;
+}
+// Do two results of render() show the same? Handlers are new each time.
+function alike(a: any, b: any): boolean {
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((v, i) => alike(v, b[i]));
+  if (a?.strings) return a.strings === b?.strings && alike(a.values, b.values);
+  return typeof a == "function" || a?.nodeType || Object.is(a, b);
+}
+// Rows that did not go into the page as they are count as read by what is around them.
+const stale = (d: Drawing): boolean => changed(d.l) || d.g.some((g) => (!g.p || g.x) && g.d.some(stale));
 
 function kebab(name: string): string {
   // kebab: camelCase to kebab-case
@@ -274,8 +365,8 @@ export class JodsElement extends HTMLElement {
   }
   _q(): any {
     // _q: teardown subscriptions; returns the connect AbortController
-    const bag = this._s as any, a = bag?.a; // bag: subscriber bag; a: auto-tracker
-    for (const set of a?._fx || []) set.delete(a); // _fx: foreign subscription sets
+    const bag = this._s as any; // bag: subscriber bag
+    painters.delete(bag?.k); // k: check after a write
     for (const u of bag || []) u();
     this._s = this._subs = null;
     this._n = 0;
@@ -388,7 +479,7 @@ export class JodsElement extends HTMLElement {
       this._paint(f);
       this.onconnect?.();
       const bag = this._subs as any; // bag: committed subscriber bag
-      if (this._hd || bag?.t) { // t: update scheduled
+      if (this._hd || bag?.t || (bag?.d && stale(bag.d))) { // t: update scheduled; d: what the paint read
         if (bag) bag.t = 0;
         this._paint();
       }
@@ -411,6 +502,48 @@ export class JodsElement extends HTMLElement {
       this._paint();
     });
   }
+  /** After a write: draw what is out of date, all of it or only some rows. */
+  _check(s: any, d: Drawing): void {
+    if (s.t || this._subs !== s) return;
+    if (stale(d)) return void this._paint();
+    const late: Drawing[] = []; // late: rows that are out of date
+    const visit = (at: Drawing) =>
+      at.g.forEach((g) => g.d.forEach((row, i) => (stale(row) ? late.push(row, g.d[i - 1]) : visit(row))));
+    visit(d);
+    if (!late[0]) return;
+    // A plain field of the element has changed too, or could have: draw everything.
+    const now = fields(this);
+    if (!now || !s.v || now.some((v, i) => v !== s.v[i])) return void this._paint();
+    const before = writes;
+    try {
+      for (let i = 0; i < late.length; i += 2) {
+        const row = late[i], above = late[i + 1];
+        // A row that changes something outside itself does not make the same twice.
+        if (above && !stale(above) && !above.r!(1)) return void this._paint();
+        row.r!();
+        if (!row.r!(1)) return void this._paint();
+      }
+    } catch {
+      return void this._paint(); // which reports the error, if it is still there
+    }
+    if (process.env.NODE_ENV !== "production" && !stale(d)) {
+      // Draw it all once more, only to compare: a row may use what jods cannot see.
+      const was = d.v, all = track({} as Drawing, () => this.render?.(this));
+      if (!alike(was, all)) {
+        console.warn(
+          "[jods/element] <" + this.localName + "> a row in map() uses a variable that changes outside the store, or changes one itself (like `sum += row.n`). " +
+            "Rows are drawn one at a time, so it shows an old value. Keep it in the store or in static props, or work it out before map()."
+        );
+        return void this._paint();
+      }
+    }
+    if (writes === before) this._n = 0;
+    else if ((this._n = -~this._n!) > 8) {
+      if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
+      this._n = 0;
+      painters.delete(s.k);
+    }
+  }
   _paint(f?: any): void | number {
     // f: first-connect static child
     const s: any = this._s || []; // s: subscriber bag
@@ -424,6 +557,7 @@ export class JodsElement extends HTMLElement {
       s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
       try {
         const v: any = this.render?.(this); // v: render result
+        if (process.env.NODE_ENV !== "production" && s.d) s.d.v = v;
         if (!(f && (this.constructor as any).hydrate && !this._hd)) {
           const r: any = this.root, // r: render root
             fn = v?.[Symbol.for("jods.render")], // fn: html commit
@@ -455,19 +589,16 @@ export class JodsElement extends HTMLElement {
         s.s = 0;
       }
     };
-    // Auto-track jods reads when no explicit trackingCallbacks (empty runWithSubscriberBag would wipe _fx).
-    let a = !list.length && this._s && (s.a || ((s.a = s.u)._j = 1, s.u)); // a: auto-tracker; _j: jods store tracker
-    if (a) {
-      for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
-      a._fx = 0;
-      rs.push(getCurrentSubscriber());
-      setCurrentSubscriber(a);
-    }
-    try {
+    if (list.length || !this._s) {
       if (list.length) runWithSubscriberBag(list, paint);
       else paint();
-    } finally {
-      if (a) setCurrentSubscriber(rs.pop());
+    } else {
+      // No declared store: write down what render() reads.
+      const before = writes, d: Drawing = (s.d ||= {}); // d: this drawing
+      track(d, paint);
+      s.v = fields(this); // v: plain fields
+      if (writes !== before && stale(d)) s.o = 1;
+      if (!s.k) painters.add((s.k = () => this._check(s, d)));
     }
     if (this._s === s) this._subs = s;
     if (s.o && !hold) {

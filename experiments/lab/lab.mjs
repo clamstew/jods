@@ -76,3 +76,7 @@ else if (cmd === "time") {
   console.log("ms of CPU, script only".padEnd(26), ops.map((o) => o.padStart(8)).join(""));
   list.forEach((v, i) => console.log(v.padEnd(26), ops.map((o) => med(all[o][i]).toFixed(2).padStart(8)).join("")));
 }
+// node lab.mjs rows <variant,...> [shape,...]: apps/rows-fuzz.js, PROGRAMS each
+if (cmd === "rows") { const b = await launch(); for (const v of list) { const p = await page(b, await bundle(v, "rows-fuzz", { minify: false })); await ready(p, () => window.fuzz); const bad = []; const all = extra ? extra.split(",") : await p.evaluate(() => shapes);
+  for (const shape of all) { const r = await p.evaluate(([n, c]) => fuzz(n, c, 25), [shape, +(process.env.PROGRAMS || 40)]); if (!r.ok) bad.push(shape), console.log(v, shape, JSON.stringify(r, null, 1)); }
+  console.log(v.padEnd(26), all.length - bad.length + " of " + all.length + " ways to write a list are right" + (bad.length ? "; wrong: " + bad : "")); } await b.close(); }
