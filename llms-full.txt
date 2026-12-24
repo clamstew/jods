@@ -7836,8 +7836,8 @@ List the inputs and their defaults in `static props`:
 ```js
 class UserCard extends JodsElement {
   static props = { user: null, size: 40, compact: false };
-  render() {
-    return html`<img width=${this.size} src=${this.user.photo} /> ${this.user.name}`;
+  render({ user, size }) {
+    return html`<img width=${size} src=${user.photo} /> ${user.name}`;
   }
 }
 UserCard.define("user-card");
@@ -7845,6 +7845,8 @@ UserCard.define("user-card");
 // in another component
 html`<user-card .user=${team.lead} size="64"></user-card>`;
 ```
+
+The element is passed to `render()`, so you can take out the props you need. In TypeScript, write `render({ user, size }: UserCard)`. Take out values, not methods: call a method as `this.save()`.
 
 Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. To change a list you received, assign a new one: `this.items = [...this.items, x]`.
 
@@ -8014,8 +8016,7 @@ import { html } from "jods/html";
 
 class UserCard extends JodsElement {
   static props = { user: null, size: 40 };
-  render() {
-    const { user, size } = this;
+  render({ user, size }) {
     return html`
       <img alt="" width=${size} src=${user?.photo}> <b>${user?.name}</b>
     `;
