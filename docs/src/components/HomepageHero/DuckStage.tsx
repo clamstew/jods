@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { translate } from "@docusaurus/Translate";
+import Translate, { translate } from "@docusaurus/Translate";
 import type { Bubble, Demo, Request } from "./demo";
 import FlatPicture from "./FlatPicture";
 import { canShowScene } from "./canShowScene";
@@ -16,19 +16,29 @@ interface Props {
 export default function DuckStage({ demo, still, ask }: Props): React.ReactElement {
   const host = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
+  const [turned, setTurned] = useState(false);
   const { bubble } = useStore(demo.screen);
 
   useEffect(() => {
     if (still || !canShowScene()) return undefined;
     let left = false;
     let stop: (() => void) | undefined;
-    const showPicture = () => setLive(false);
+    // Without its graphics card, the scene stops and the picture is back.
+    function lost() {
+      stop?.();
+      stop = undefined;
+      setLive(false);
+    }
     async function load() {
       try {
         const { startScene } = await import(/* webpackChunkName: "duck-scene" */ "./scene");
         if (left || !host.current) return;
-        stop = startScene(host.current, demo, { ask, lost: showPicture });
-        setLive(true);
+        stop = startScene(host.current, demo, {
+          ask,
+          lost,
+          shown: () => setLive(true),
+          turned: () => setTurned(true),
+        });
       } catch {
         // The picture stays, and it follows the same stores.
       }
@@ -46,8 +56,15 @@ export default function DuckStage({ demo, still, ask }: Props): React.ReactEleme
 
   return (
     <div className={`${styles.stage} ${live ? styles.live : ""}`} data-scene={live ? "3d" : "flat"}>
-      <FlatPicture demo={demo} />
+      <FlatPicture demo={demo} covered={live} />
       <div ref={host} className={styles.canvas} aria-hidden="true" />
+      {live && !turned && (
+        <p className={styles.hint} aria-hidden="true">
+          <Translate id="homepage.duck.drag" description="Small hint on the 3D mascots: drag to turn them">
+            Drag to turn us
+          </Translate>
+        </p>
+      )}
       {bubble && <SpeechBubble says={bubble} />}
     </div>
   );

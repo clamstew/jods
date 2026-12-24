@@ -1,5 +1,6 @@
 import { BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SphereGeometry } from "three";
 import { Actor, Eye, Spring, clamp, lip } from "./actor";
+import { BRACES } from "./letters";
 import { INK, egg, flat, group, painting, solid, toon, tube } from "./shapes";
 
 const SIDES = [-1, 1];
@@ -45,6 +46,10 @@ export class Squirrel extends Actor {
     this.body.add(block());
   }
 
+  override settle() {
+    super.settle();
+    this.cheeks.settle();
+  }
   override step(seconds: number) {
     super.step(seconds);
     const { mouth, ear } = this.face;
@@ -92,9 +97,7 @@ function block(): Group {
     pen.fillStyle = "#ee8a2c";
     pen.fillRect(0, 0, 256, 256);
     pen.fillStyle = "#fff6e6";
-    pen.font = '800 170px "Baloo 2", sans-serif';
-    pen.textAlign = "center";
-    pen.fillText("{}", 128, 182);
+    pen.fill(new Path2D(BRACES));
   });
   // An ink block with a colored card on each side you can see, so every edge is a drawn line.
   const half = 0.28;

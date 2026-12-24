@@ -74,7 +74,7 @@ export function FooterBackground(): React.ReactElement {
 
   // Translate animation controls
   const playLabel = translate({
-    id: "footer.animation.pause",
+    id: "footer.animation.play",
     message: "Play animations",
     description: "Accessible label for the play button",
   });

@@ -6,7 +6,7 @@ description: L'unique idée derrière jods, en un exemple
 
 # 🌀 Qu'est-ce qu'un système dynamique ?
 
-**Vous dites ce qui est vrai. Le reste en découle.** C'est l'idée derrière jods, et derrière son nom : **J**avaScript **O**bject **D**ynamics **S**ystem.
+**Vous dites ce qui est vrai. Le reste en découle.** C'est l'idée derrière jods, et derrière son nom : **J**S**O**N **D**ynamics **S**ystem.
 
 Un tableur fonctionne de la même façon. Vous tapez un nombre dans une cellule, et les totaux et le graphique suivent. Personne ne dit au graphique de se mettre à jour.
 

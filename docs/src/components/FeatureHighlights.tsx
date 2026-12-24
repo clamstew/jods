@@ -1,412 +1,130 @@
-import React, { useState } from "react";
+import React from "react";
 import Link from "@docusaurus/Link";
 import Translate from "@docusaurus/Translate";
 import styles from "./FeatureHighlights.module.css";
-import FluxSvg from "./flux2.svg";
-import RemixBooth from "./RemixBooth";
-import { ReactLogo, PreactLogo, RemixLogo } from "./FrameworkLogos";
 
 interface FeatureProps {
-  icon: string | React.ReactNode;
-  title: string | React.ReactNode;
-  description: string | React.ReactNode;
+  icon: string;
+  title: React.ReactNode;
   link: string;
-  isNew?: boolean;
-  isWide?: boolean;
-  bullets?: Array<string | React.ReactNode>;
-  smoothScroll?: boolean;
-  customClass?: string;
-  iconHover?: string | React.ReactNode;
+  children: React.ReactNode;
 }
 
-// Feature category definitions
-const CATEGORIES = {
-  CORE: (
-    <Translate
-      id="homepage.features.category.core"
-      description="Core features category title"
-    >
-      Core Features
-    </Translate>
-  ),
-  FRAMEWORKS: (
-    <Translate
-      id="homepage.features.category.frameworks"
-      description="Framework integration category title"
-    >
-      Framework Integration
-    </Translate>
-  ),
-  DEV_EXPERIENCE: (
-    <Translate
-      id="homepage.features.category.dev_experience"
-      description="Developer experience category title"
-    >
-      Developer Experience
-    </Translate>
-  ),
-};
-
-function Feature({
-  icon,
-  title,
-  description,
-  link,
-  isNew = false,
-  isWide = false,
-  bullets = [],
-  smoothScroll = false,
-  customClass,
-  iconHover,
-}: FeatureProps): React.ReactElement {
-  const [isHovered, setIsHovered] = useState(false);
-
-  // Add smooth scroll handler for specific features
-  const handleSmoothScroll = (e: React.MouseEvent) => {
-    // Only apply smooth scroll if the prop is set
-    if (smoothScroll && link.startsWith("#")) {
-      e.preventDefault();
-      const targetElement = document.getElementById(link.substring(1));
-      if (targetElement) {
-        // Get the header element or use a fixed offset if you can't find it
-        const headerElement = document.querySelector(".navbar") as HTMLElement;
-        const headerHeight = headerElement ? headerElement.offsetHeight : 60;
-
-        // Calculate position accounting for header height
-        const targetPosition =
-          targetElement.getBoundingClientRect().top +
-          window.pageYOffset -
-          headerHeight;
-
-        // Scroll with offset
-        window.scrollTo({
-          top: targetPosition,
-          behavior: "smooth",
-        });
-      }
-    }
-  };
-
+function Feature({ icon, title, link, children }: FeatureProps): React.ReactElement {
   return (
-    <Link
-      to={link}
-      className={`${styles.featureCard} ${
-        isWide ? styles.featureCardWide : ""
-      } ${customClass || ""}`}
-      onClick={handleSmoothScroll}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <div className={styles.featureHeader}>
-        <div
-          className={`${styles.featureIcon} ${
-            isNew ? styles.featureIconAnimated : ""
-          }`}
-        >
-          {isHovered && iconHover ? iconHover : icon}
-        </div>
-        <div className={styles.titleWrapper}>
-          <h3>{title}</h3>
-          {isNew && (
-            <span className={styles.newBadge}>
-              <Translate
-                id="homepage.features.badge.new"
-                description="New badge on feature cards"
-              >
-                NEW
-              </Translate>
-            </span>
-          )}
-        </div>
-      </div>
-      <div className={styles.featureDescription}>{description}</div>
-
-      {bullets.length > 0 && (
-        <ul className={styles.featureBullets}>
-          {bullets.map((bullet, index) => {
-            if (typeof bullet === "string") {
-              // Check for <pre> or <code> tags
-              const preMatch = bullet.match(/<pre>(.*?)<\/pre>/);
-              const codeMatch = bullet.match(/<code>(.*?)<\/code>/);
-
-              if (preMatch || codeMatch) {
-                const match = preMatch || codeMatch;
-                const codePart = match[1];
-                const parts = bullet.split(match[0]);
-
-                return (
-                  <li key={index}>
-                    {parts[0]}
-                    <code className="inline-code">{codePart}</code>
-                    {parts[1]}
-                  </li>
-                );
-              }
-            }
-
-            return <li key={index}>{bullet}</li>;
-          })}
-        </ul>
-      )}
+    <Link to={link} className={styles.card}>
+      <span className={styles.icon} aria-hidden="true">
+        {icon}
+      </span>
+      <h4>{title}</h4>
+      <p>{children}</p>
     </Link>
   );
 }
 
-function CategoryHeader({
-  title,
-}: {
-  title: React.ReactNode;
-}): React.ReactElement {
-  return (
-    <div className={styles.categoryHeader}>
-      <h3 className={styles.categoryTitle}>{title}</h3>
-    </div>
-  );
-}
-
+/** What the two sections above do not show: components first, then the store. */
 export default function FeatureHighlights(): React.ReactElement {
   return (
-    <section
-      className={styles.featuresContainer}
-      id="features"
-      data-testid="jods-features-section"
-    >
+    <section id="features" className={styles.section} aria-labelledby="features-title" data-testid="jods-features-section">
       <div className="container">
-        <h2 className="section-title">
-          <span aria-hidden="true">⚡️</span>{" "}
-          <Translate id="homepage.features.title.prefix">
-            {"Powerful features, "}
+        <h2 id="features-title" className="section-title">
+          <Translate id="homepage.features.title" description="Title above the feature cards">
+            When you need more
           </Translate>
-          <span className={styles.accentText}>
-            <Translate id="homepage.features.title.gradient">
-              {"minimal API 🪶"}
-            </Translate>
-          </span>
         </h2>
 
-        {/* Core Features Section */}
-        <CategoryHeader title={CATEGORIES.CORE} />
-        <div className={styles.featuresGrid}>
+        <h3 className={styles.category}>
+          <Translate id="homepage.features.components" description="Title above the cards about components">
+            In your components
+          </Translate>
+        </h3>
+        <div className={styles.grid}>
           <Feature
-            icon="☁️"
+            icon="📥"
+            link="/guides/web-components#props"
             title={
-              <Translate
-                id="homepage.features.zero_dependencies.title"
-                description="Zero dependencies feature title"
-              >
-                Zero Dependencies
+              <Translate id="homepage.features.props.title" description="Feature card: props">
+                Props
               </Translate>
             }
-            description={
-              <Translate
-                id="homepage.features.zero_dependencies.description"
-                description="Zero dependencies feature description"
-              >
-                No bloat, no overhead, just pure performance with a tiny
-                footprint that won't slow down your application.
+          >
+            <Translate id="homepage.features.props.text" description="Feature card: props, text">
+              List the inputs and their defaults. Pass text, objects, lists and functions.
+            </Translate>
+          </Feature>
+          <Feature
+            icon="📋"
+            link="/guides/web-components#lists-and-inputs"
+            title={
+              <Translate id="homepage.features.lists.title" description="Feature card: lists">
+                Lists
               </Translate>
             }
-            link="/intro"
-          />
+          >
+            <Translate id="homepage.features.lists.text" description="Feature card: lists, text">
+              Write a list with map(). With a key, each row keeps its elements when the order changes.
+            </Translate>
+          </Feature>
+          <Feature
+            icon="🎨"
+            link="/guides/web-components#styling"
+            title={
+              <Translate id="homepage.features.styling.title" description="Feature card: styling">
+                Styling
+              </Translate>
+            }
+          >
+            <Translate id="homepage.features.styling.text" description="Feature card: styling, text">
+              Use the CSS of your page, or keep styles inside with Shadow DOM.
+            </Translate>
+          </Feature>
+        </div>
+
+        <h3 className={styles.category}>
+          <Translate id="homepage.features.store" description="Title above the cards about the store">
+            In your store
+          </Translate>
+        </h3>
+        <div className={styles.grid}>
           <Feature
             icon="🧠"
-            title={
-              <Translate
-                id="homepage.features.computed_values.title"
-                description="Computed values feature title"
-              >
-                Computed Values
-              </Translate>
-            }
-            description={
-              <Translate
-                id="homepage.features.computed_values.description"
-                description="Computed values feature description"
-              >
-                Create reactive derived state that updates automatically when
-                dependencies change, with full TypeScript support.
-              </Translate>
-            }
             link="/api-reference#-computedfn"
-          />
-          <Feature
-            icon={<FluxSvg className={styles.fluxIcon} />}
             title={
-              <Translate
-                id="homepage.features.reactivity.title"
-                description="Reactivity feature title"
-              >
-                Fine-grained Reactivity
+              <Translate id="homepage.features.computed.title" description="Feature card: computed values">
+                Computed values
               </Translate>
             }
-            description={
-              <Translate
-                id="homepage.features.reactivity.description"
-                description="Reactivity feature description"
-              >
-                Signal-based tracking for optimal performance, updating only
-                what changed, with automatic dependency tracking.
-              </Translate>
-            }
-            link="/dynamics-system"
-          />
-        </div>
-
-        {/* Framework Integration Section */}
-        <CategoryHeader title={CATEGORIES.FRAMEWORKS} />
-        <div className={`${styles.frameworkGrid}`}>
-          <Feature
-            icon={
-              <div className={styles.frameworkIconContainer}>
-                <span className={styles.mainFrameworkIcon} aria-hidden="true">
-                  <ReactLogo />
-                </span>
-                <span className={styles.mainFrameworkIcon} aria-hidden="true">
-                  <PreactLogo />
-                </span>
-                <span className={styles.mainFrameworkIcon} aria-hidden="true">
-                  <RemixLogo />
-                </span>
-              </div>
-            }
-            title={
-              <Translate
-                id="homepage.features.framework_integration.title"
-                description="Framework integration feature title"
-              >
-                Frameworks!
-              </Translate>
-            }
-            description={
-              <>
-                <Translate
-                  id="homepage.features.framework_integration.description"
-                  description="Framework integration feature description"
-                >
-                  First-class support for React and Preact with dedicated hooks
-                  that make state management simple and intuitive.
-                </Translate>
-                <div className={styles.frameworkCodeExample}>
-                  <code>useJods()</code>
-                </div>
-                <p className={styles.frameworkTagline}>
-                  One hook to rule them all - works seamlessly with
-                  <br />
-                  React, Preact, and Remix in client or full-stack apps.
-                </p>
-                <div className={styles.frameworkIntegrations}>
-                  <span className={styles.integrationIcon} aria-hidden="true">
-                    <ReactLogo />
-                  </span>
-                  <span className={styles.integrationIcon} aria-hidden="true">
-                    <PreactLogo />
-                  </span>
-                  <span className={styles.integrationIcon} aria-hidden="true">
-                    <RemixLogo />
-                  </span>
-                </div>
-              </>
-            }
-            link="/guides/framework-integrations"
-            isWide={false}
-            customClass={styles.frameworkCard}
-          />
-          <div
-            className={`${styles.featureCard} ${styles.remixFeatureCard}`}
-            onClick={(e) => {
-              e.preventDefault();
-              const targetElement =
-                document.getElementById("remix-integration");
-              if (targetElement) {
-                const headerElement = document.querySelector(
-                  ".navbar"
-                ) as HTMLElement;
-                const headerHeight = headerElement
-                  ? headerElement.offsetHeight
-                  : 60;
-                const targetPosition =
-                  targetElement.getBoundingClientRect().top +
-                  window.pageYOffset -
-                  headerHeight;
-                window.scrollTo({
-                  top: targetPosition,
-                  behavior: "smooth",
-                });
-              }
-            }}
-            style={{ cursor: "pointer" }}
           >
-            <RemixBooth />
-          </div>
-        </div>
-
-        {/* Developer Experience Section */}
-        <CategoryHeader title={CATEGORIES.DEV_EXPERIENCE} />
-        <div className={styles.featuresGrid}>
+            <Translate id="homepage.features.computed.text" description="Feature card: computed values, text">
+              Work out one value from others. It updates when they change.
+            </Translate>
+          </Feature>
           <Feature
-            icon="🧬"
-            title={
-              <Translate
-                id="homepage.features.mental_model.title"
-                description="Mental model feature title"
-              >
-                Simple Mental Model
-              </Translate>
-            }
-            description={
-              <Translate
-                id="homepage.features.mental_model.description"
-                description="Mental model feature description"
-              >
-                Just use objects directly - no actions, reducers, or boilerplate
-                to manage your state. Mutate and subscribe with ease.
-              </Translate>
-            }
-            link="/intro"
-          />
-          <Feature
-            icon="📷"
-            iconHover="📸"
-            title={
-              <Translate
-                id="homepage.features.json_snapshots.title"
-                description="JSON snapshots feature title"
-              >
-                JSON Snapshots
-              </Translate>
-            }
-            description={
-              <Translate
-                id="homepage.features.json_snapshots.description"
-                description="JSON snapshots feature description"
-              >
-                Get serializable state snapshots on demand with json() - perfect
-                for APIs, persistence, and time-travel debugging.
-              </Translate>
-            }
+            icon="📸"
             link="/api-reference#-jsonstore"
-          />
-          <Feature
-            icon="🔍"
             title={
-              <Translate
-                id="homepage.features.debugging.title"
-                description="Debugging feature title"
-              >
-                Transparent Debugging
+              <Translate id="homepage.features.snapshots.title" description="Feature card: JSON snapshots">
+                JSON snapshots
               </Translate>
             }
-            description={
-              <Translate
-                id="homepage.features.debugging.description"
-                description="Debugging feature description"
-              >
-                Inspect your state at any time, with built-in history tracking
-                and time-travel debugging capabilities.
-              </Translate>
-            }
+          >
+            <Translate id="homepage.features.snapshots.text" description="Feature card: JSON snapshots, text">
+              json(store) gives a plain copy to save, send or log.
+            </Translate>
+          </Feature>
+          <Feature
+            icon="🕰️"
             link="/time-travel-debugging"
-          />
+            title={
+              <Translate id="homepage.features.history.title" description="Feature card: history">
+                Undo and time travel
+              </Translate>
+            }
+          >
+            <Translate id="homepage.features.history.text" description="Feature card: history, text">
+              Record the changes of a store, and go back and forward through them.
+            </Translate>
+          </Feature>
         </div>
       </div>
     </section>
