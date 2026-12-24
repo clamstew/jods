@@ -3,6 +3,7 @@ import { computed, json, store } from "../../../index";
 import { batch } from "../../../batch";
 import { JodsElement } from "../../../element";
 import { html } from "../../../html";
+import { persist } from "../../../persist";
 
 const tick = () => new Promise<void>((done) => setTimeout(done));
 const text = JSON.stringify;
@@ -244,6 +245,23 @@ describe("a store inside a store", () => {
     a.n++;
     expect(json(a).n).toBe(1);
     expect(json(b).a.n).toBe(1);
+  });
+
+  it("persist() on the parent saves the new value, not the old one", async () => {
+    const { s, box } = two();
+    const saved = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => void saved.set(key, value),
+      removeItem: (key: string) => void saved.delete(key),
+    };
+    const stop = await persist(storage, s, { key: "box", throttleMs: 0 });
+    for (const a of [1, 2]) {
+      box.a = a;
+      await new Promise((done) => setTimeout(done, 20));
+      expect(saved.get("box")).toContain(`"a":${a}`);
+    }
+    stop();
   });
 
   it("leaves nothing behind when the readers stop", async () => {
