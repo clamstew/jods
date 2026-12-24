@@ -793,7 +793,7 @@ Los clientes de editor (Cursor, Claude Desktop y otros) pueden lanzar el binario
 }
 ```
 
-Atajo CLI tras publicar: `npx jods-mcp`. Hasta entonces, apunta el cliente a `packages/mcp/dist/index.js`.
+Todavía no está en npm. Apunta el cliente a `packages/mcp/dist/index.js`.
 
 | Herramienta | Propósito |
 | --- | --- |

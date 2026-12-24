@@ -793,7 +793,7 @@ Editor clients (Cursor, Claude Desktop, and others) can launch the built binary:
 }
 ```
 
-CLI shorthand after publish: `npx jods-mcp`. Until then, point the client at `packages/mcp/dist/index.js`.
+It is not on npm yet. Point the client at `packages/mcp/dist/index.js`.
 
 | Tool | Purpose |
 | --- | --- |

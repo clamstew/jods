@@ -256,11 +256,14 @@ Browse docs source on GitHub: [`docs/docs`](https://github.com/clamstew/jods/tre
 
 Local stdio MCP server for agents that write jods apps. It reads installed declarations and `dist/` files. It is a separate package, so it is never part of your app.
 
+It is not on npm yet. Build it from this repo:
+
 ```bash
-npx -y jods-mcp
+git clone https://github.com/clamstew/jods && cd jods && pnpm install
+cd packages/mcp && pnpm install && pnpm build
 ```
 
-See [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) and the [LLM portal tutorial](https://jods.run/tutorials/llm-portal#jods-mcp).
+Then point your agent at `packages/mcp/dist/index.js`. See [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) and the [LLM portal tutorial](https://jods.run/tutorials/llm-portal#jods-mcp).
 
 ## 🗺️ Roadmap
 

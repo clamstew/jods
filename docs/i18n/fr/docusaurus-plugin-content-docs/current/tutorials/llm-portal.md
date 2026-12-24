@@ -793,7 +793,7 @@ Les clients d'éditeur (Cursor, Claude Desktop, et autres) peuvent lancer le bin
 }
 ```
 
-Raccourci CLI après publication : `npx jods-mcp`. En attendant, pointez le client vers `packages/mcp/dist/index.js`.
+Il n'est pas encore sur npm. Pointez le client vers `packages/mcp/dist/index.js`.
 
 | Outil | Objectif |
 | --- | --- |
