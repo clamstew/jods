@@ -207,42 +207,9 @@ export function advanceToNextStep(stepData) {
 }
 ```
 
-## Batching and Framework Integration
+## Batching in components
 
-React and Preact already batch state updates within event handlers. jods batching complements that by coalescing store subscriber notifications.
-
-### React Example
-
-```jsx
-import { store } from "jods";
-import { batch } from "jods/batch";
-import { useStore } from "jods/react";
-
-const todoStore = store({
-  todos: [],
-  filter: "all",
-  loading: false,
-});
-
-export function addTodo(text) {
-  batch(todoStore, () => {
-    todoStore.loading = true;
-    todoStore.todos = [
-      ...todoStore.todos,
-      { id: Date.now(), text, completed: false },
-    ];
-    todoStore.loading = false;
-  });
-}
-
-export function toggleTodo(id) {
-  batch(todoStore, () => {
-    todoStore.todos = todoStore.todos.map((todo) =>
-      todo.id === id ? { ...todo, completed: !todo.completed } : todo
-    );
-  });
-}
-```
+React, Preact and `jods/element` already render once for several writes in one event handler. Use `batch()` there only if `onUpdate`, `history` or `sync` also listens to the store.
 
 ## Advanced Usage
 

@@ -21,6 +21,7 @@ Pour le contexte concurrentiel runtime/taille, voir [Benchmarks](https://jods.ru
 | `jods/h` | `jods/h` | 398 B | - |
 | `jods/html` | `jods/html` | 3.05 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
+| `jods/i18n` | `jods/i18n` | 624 B | - |
 | `jods/history` | `jods/history` | 3.36 kB | - |
 | `jods/persist` | `jods/persist` | 4.50 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 747 B | - |
@@ -87,7 +88,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**14.01 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
+**13.97 kB** gzip pour l'entrée React Router (peers du framework exclus). Ajoutez `jods/persist`, `jods/sync`, `jods/stream` ou `jods/batch` seulement quand ces fonctionnalités apparaissent dans le graphe d'imports.
 
 ## 🛠️ Comment remesurer
 

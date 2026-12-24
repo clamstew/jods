@@ -36,7 +36,7 @@ There are two ways to use Zod with jods:
 The most direct and **recommended way for full functionality** is to import Zod's `z` directly:
 
 ```typescript
-import { store } from "jods";
+import { json, store } from "jods";
 import { z } from "zod";
 
 // Define your schema with Zod
@@ -55,7 +55,7 @@ const todoStore = store({
 
 // Validate data when needed
 function validateTodo() {
-  const todoData = todoStore.json();
+  const todoData = json(todoStore);
   return TodoSchema.parse(todoData);
 }
 ```

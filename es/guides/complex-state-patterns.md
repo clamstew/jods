@@ -1,408 +1,116 @@
-# Patrones de estado complejo
+# Organiza tu estado
 
-> Mejores prácticas para gestionar estructuras de estado complejas en jods
+> Cómo dividir, derivar, cambiar y probar el estado en una aplicación grande
 
-## Introducción
+Un store es un objeto normal. Estos hábitos lo mantienen fácil de seguir cuando la aplicación crece.
 
-A medida que las aplicaciones crecen en complejidad, gestionar el estado se vuelve cada vez más difícil. Esta guía recorre patrones óptimos para estructurar y gestionar estado complejo en jods, ayudándote a evitar errores habituales y a aprovechar los puntos fuertes de la biblioteca.
+## Un store por tema
 
-## Estructurar el estado complejo
-
-### Organización por dominio
-
-Organiza el estado según conceptos del dominio en lugar de componentes de UI:
+Pon cada tema en su propio archivo: `cart.js`, `user.js`, `users.js`. Importa el que necesites. No hace falta un único store grande para toda la aplicación.
 
 ```js
-import { store } from "jods";
+import { computed, store } from "jods";
 
-// ✅ Organización por dominio
-const appStore = store({
-  users: {
-    current: null,
-    list: [],
-    online: [],
-  },
-  products: {
-    items: [],
-    categories: [],
-    featured: [],
-  },
-  cart: {
-    items: [],
-    discounts: [],
-    summary: {},
-  },
-  ui: {
-    theme: "light",
-    sidebar: "expanded",
-    modals: {},
-  },
+export const cart = store({
+  items: [{ id: 1, name: "Acorn", price: 2, quantity: 3 }],
+  taxRate: 0.08,
 });
+
+cart.subtotal = computed(() =>
+  cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+);
+cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 ```
 
-Este enfoque hace que el estado sea más navegable y conceptualmente claro.
+Divide un store cuando sus partes tienen vidas distintas. Por ejemplo, guarda en su propio store lo que se puede deshacer, porque `history` y `sync` trabajan con el store completo que les das.
 
-### Estado normalizado
+## Deriva, no copies
 
-Para datos relacionales complejos, considera un enfoque normalizado:
+Si un valor depende de otros, usa `computed()`. Se actualiza solo y no puede quedar desfasado. Un `computed()` puede leer varios stores:
 
 ```js
-// ❌ Anidado y redundante
-const messyStore = store({
-  posts: [
-    {
-      id: 1,
-      title: "First Post",
-      author: { id: 101, name: "Alice", bio: "..." },
-      comments: [
-        { id: 201, text: "Great post!", author: { id: 102, name: "Bob" } },
-      ],
-    },
-  ],
-});
+import { computed } from "jods";
+import { cart } from "./cart";
+import { user } from "./user";
 
-// ✅ Normalizado
-const normalizedStore = store({
-  entities: {
-    users: {
-      101: { id: 101, name: "Alice", bio: "..." },
-      102: { id: 102, name: "Bob", bio: "..." },
-    },
-    posts: {
-      1: { id: 1, title: "First Post", authorId: 101, commentIds: [201] },
-    },
-    comments: {
-      201: { id: 201, text: "Great post!", authorId: 102, postId: 1 },
-    },
-  },
-  ui: {
-    currentPostId: 1,
-  },
-});
+export const canCheckOut = computed(
+  () => user.signedIn && cart.items.length > 0
+);
+
+canCheckOut(); // true or false
 ```
 
-Ventajas de la normalización:
+## Pon los cambios en funciones
 
-- Elimina la duplicación de datos
-- Hace que las actualizaciones sean más predecibles
-- Mejora el rendimiento con conjuntos de datos grandes
-
-### Porciones de estado para aplicaciones grandes
-
-Para aplicaciones muy grandes, considera dividir el estado en porciones lógicas:
+Cambia el store directamente y dale un nombre a cada cambio. Así cualquier componente o prueba puede llamarlo.
 
 ```js
-import { store } from "jods";
-
-const userStore = store({
-  current: null,
-  preferences: {},
-  permissions: {},
-  history: [],
-});
-
-const productStore = store({
-  catalog: [],
-  featured: [],
-  filters: {},
-});
-
-const cartStore = store({
-  items: [],
-  shipping: {},
-  payment: {},
-});
-
-// Conectar stores cuando haga falta
-userStore.subscribe(() => {
-  if (userStore.current && userStore.current.cart) {
-    cartStore.hydrate(userStore.current.cart);
-  }
-});
-```
-
-## Gestionar actualizaciones de estado complejas
-
-### Propiedades calculadas para estado derivado
-
-Usa propiedades calculadas para cualquier estado que pueda derivarse de otro estado:
-
-```js
-import { store, computed } from "jods";
-
-const appStore = store({
-  cart: {
-    items: [],
-    taxRate: 0.08,
-  },
-});
-
-// Añadir propiedades calculadas para valores derivados
-appStore.cart.subtotal = computed(() => {
-  return appStore.cart.items.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
-});
-
-appStore.cart.tax = computed(() => {
-  return appStore.cart.subtotal * appStore.cart.taxRate;
-});
-
-appStore.cart.total = computed(() => {
-  return appStore.cart.subtotal + appStore.cart.tax;
-});
-```
-
-### Mutaciones de estado con funciones auxiliares
-
-Para mutaciones complejas, crea funciones auxiliares:
-
-```js
-function addToCart(productId, quantity = 1) {
-  const product = appStore.products.items.find((p) => p.id === productId);
-  if (!product) return false;
-
-  const existingItem = appStore.cart.items.find(
-    (item) => item.id === productId
-  );
-
-  if (existingItem) {
-    // Actualizar el artículo existente
-    const index = appStore.cart.items.indexOf(existingItem);
-    appStore.cart.items[index] = {
-      ...existingItem,
-      quantity: existingItem.quantity + quantity,
-    };
-  } else {
-    // Añadir un artículo nuevo
-    appStore.cart.items.push({
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      quantity: quantity,
-    });
-  }
-
-  return true;
+export function addToCart(product) {
+  const line = cart.items.find((item) => item.id === product.id);
+  if (line) line.quantity++;
+  else cart.items.push({ ...product, quantity: 1 });
 }
 ```
 
-### Gestionar actualizaciones asíncronas
+## Carga datos
 
-Patrón para gestionar operaciones asíncronas:
+Guarda el estado de carga junto a los datos:
 
 ```js
-import { store } from "jods";
+export const users = store({ list: [], loading: false, error: "" });
 
-const appStore = store({
-  users: {
-    list: [],
-    loading: false,
-    error: null,
-  },
-});
-
-async function fetchUsers() {
-  // Activar el estado de carga
-  appStore.users.loading = true;
-  appStore.users.error = null;
-
+export async function loadUsers() {
+  users.loading = true;
+  users.error = "";
   try {
     const response = await fetch("/api/users");
-    if (!response.ok) throw new Error("Failed to fetch users");
-
-    const data = await response.json();
-    // Actualizar el store con los datos obtenidos
-    appStore.users.list = data;
-    appStore.users.loading = false;
-  } catch (err) {
-    // Gestionar el estado de error
-    appStore.users.error = err.message;
-    appStore.users.loading = false;
-  }
-}
-```
-
-## Gestionar casos límite
-
-### Objetos profundos con referencias circulares
-
-jods gestiona correctamente las referencias circulares:
-
-```js
-const teamStore = store({
-  members: [],
-});
-
-// Crear una referencia circular
-const alice = { id: 1, name: "Alice" };
-const bob = { id: 2, name: "Bob", manager: alice };
-alice.reports = [bob];
-
-// jods lo gestiona correctamente
-teamStore.members = [alice, bob];
-
-// Incluso las instantáneas funcionan bien
-const snapshot = teamStore.json();
-// Las referencias circulares se conservan con un marcado especial
-```
-
-### Colecciones grandes
-
-Para colecciones grandes, considera estrategias de paginación o virtualización:
-
-```js
-const dataStore = store({
-  allItems: [], // Conjunto de datos completo (pueden ser miles de elementos)
-  pagination: {
-    pageSize: 20,
-    currentPage: 1,
-  },
-  // Propiedad calculada para los elementos de la página actual
-  currentPageItems: computed(() => {
-    const { pageSize, currentPage } = dataStore.pagination;
-    const startIndex = (currentPage - 1) * pageSize;
-    return dataStore.allItems.slice(startIndex, startIndex + pageSize);
-  }),
-});
-```
-
-## Patrones del mundo real
-
-### Gestión del estado de formularios
-
-```js
-const formStore = store({
-  values: {
-    username: "",
-    email: "",
-    password: "",
-  },
-  touched: {
-    username: false,
-    email: false,
-    password: false,
-  },
-  errors: {},
-});
-
-// Validación calculada
-formStore.errors = computed(() => {
-  const errors = {};
-  const { username, email, password } = formStore.values;
-
-  if (!username) errors.username = "Username is required";
-  if (!email) errors.email = "Email is required";
-  else if (!/\S+@\S+\.\S+/.test(email)) errors.email = "Email is invalid";
-  if (!password) errors.password = "Password is required";
-  else if (password.length < 8)
-    errors.password = "Password must be at least 8 characters";
-
-  return errors;
-});
-
-formStore.isValid = computed(() => {
-  return Object.keys(formStore.errors).length === 0;
-});
-
-// Función de actualización de campos
-function updateField(field, value) {
-  formStore.values[field] = value;
-  formStore.touched[field] = true;
-}
-```
-
-### Estado de autenticación
-
-```js
-const authStore = store({
-  user: null,
-  token: null,
-  loading: false,
-  error: null,
-});
-
-authStore.isAuthenticated = computed(() => {
-  return !!authStore.token && !!authStore.user;
-});
-
-// Operaciones de autenticación
-async function login(credentials) {
-  authStore.loading = true;
-  authStore.error = null;
-
-  try {
-    const response = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(credentials),
-    });
-
-    if (!response.ok) throw new Error("Login failed");
-
-    const data = await response.json();
-    authStore.user = data.user;
-    authStore.token = data.token;
-    localStorage.setItem("auth_token", data.token);
-  } catch (err) {
-    authStore.error = err.message;
+    if (!response.ok) throw new Error("Could not load users");
+    users.list = await response.json();
+  } catch (error) {
+    users.error = error.message;
   } finally {
-    authStore.loading = false;
+    users.loading = false;
   }
 }
 ```
 
-## Probar estado complejo
+## Guarda cada cosa una sola vez
 
-Crear estructuras de estado que se puedan probar:
+Cuando varios sitios se refieren a la misma persona, guárdala en un solo lugar y usa su id:
 
 ```js
-import { store } from "jods";
+const board = store({
+  people: { 101: { name: "Alice" }, 102: { name: "Bob" } },
+  tasks: [{ id: 1, text: "Collect acorns", owner: 101 }],
+});
 
-// Crear una función fábrica para inicializar el store de forma consistente
-function createAppStore(initialState = {}) {
-  return store({
-    users: { list: [], current: null },
-    products: { items: [] },
-    ...initialState,
-  });
-}
+board.people[101].name = "Alicia"; // correct everywhere at once
+```
 
-// En las pruebas
-describe("App Store", () => {
-  let testStore;
+## Valida un formulario
 
-  beforeEach(() => {
-    testStore = createAppStore({
-      users: {
-        list: [{ id: 1, name: "Test User" }],
-      },
-    });
-  });
+```js
+const form = store({ email: "", password: "", sent: false });
 
-  test("should add a product to store", () => {
-    const newProduct = { id: 1, name: "Test Product" };
-    testStore.products.items.push(newProduct);
-    expect(testStore.products.items).toContainEqual(newProduct);
-  });
+form.errors = computed(() => ({
+  email: form.email.includes("@") ? "" : "Enter an email address",
+  password: form.password.length < 8 ? "Use at least 8 characters" : "",
+}));
+form.valid = computed(() => !form.errors.email && !form.errors.password);
+```
+
+## Pruébalo
+
+Exporta una función que cree el store, para que cada prueba empiece de cero:
+
+```js
+export const createCart = () => store({ items: [], taxRate: 0.08 });
+
+test("adds a line", () => {
+  const cart = createCart();
+  cart.items.push({ id: 1, price: 2, quantity: 1 });
+  expect(cart.items.length).toBe(1);
 });
 ```
 
-## Conclusión
-
-Construir aplicaciones complejas con jods es sencillo si se siguen estos patrones. Recuerda que:
-
-1. La organización del estado debe reflejar tu dominio
-2. Las propiedades calculadas deben encargarse del estado derivado
-3. El estado normalizado mejora el mantenimiento de datos relacionales
-4. Las funciones auxiliares pueden encapsular transiciones de estado complejas
-5. Patrones claros para operaciones asíncronas mantienen el código predecible
-
-Si sigues estas pautas, puedes construir aplicaciones robustas y mantenibles de cualquier complejidad, aprovechando las capacidades reactivas de jods.
-
-## Véase también
-
-- [Qué herramienta usar](https://jods.run/es/guides/performance-best-practices.md)
-- [Referencia de la API](https://jods.run/es/api-reference.md)
-- [Reactividad de grano fino](https://jods.run/es/fine-grained-reactivity.md)
+Consulta también: [Qué herramienta usar](https://jods.run/es/guides/performance-best-practices.md) y la [Referencia de la API](https://jods.run/es/api-reference.md).

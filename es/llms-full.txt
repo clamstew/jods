@@ -6,79 +6,103 @@ This file contains all documentation content in a single document following the 
 
 ## 🐿️ 🦆 Introducción a jods
 
+**Tu estado es un objeto normal. Cámbialo y la página se actualiza.**
+
 ```js
-state.framework.is = "awesome";
+import { store } from "jods";
+
+const stash = store({ acorns: [], goal: 3 });
+
+stash.acorns.push("oak"); // everything that shows the acorns updates
 ```
 
-> ¡Configúralo y olvídate!
+No hay acciones, reducers ni setters que aprender. Lees y escribes un store como cualquier otro objeto, a cualquier profundidad.
 
-**jods (JavaScript Object Dynamics System)** es una biblioteca de estado reactiva, divertida e intuitiva que da vida a los objetos JavaScript. Crea almacenes ligeros que reaccionan a los cambios, calculan valores derivados y mantienen sincronizado el estado de tu aplicación.
-
-### 🤔 ¿Qué es jods?
-
-jods es una pequeña biblioteca de gestión de estado diseñada para ser simple, flexible y potente. Es perfecta para:
-
-- 🔄 Sincronizar el estado de la aplicación
-- 🚀 Alimentar APIs
-- 🎨 Construir interfaces de usuario reactivas sin frameworks pesados
-
-### ✨ Características clave
-
-- ☁️ Cero dependencias
-- 🧠 Valores calculados integrados
-- ⚡ Funciona con React/Preact a través de useSyncExternalStore
-- 🧱 `jods/element` opcional para Web Components simples, incluyendo `static props` reactivas y auto-seguimiento de stores sin configuración
-- 🧷 Prefiere `jods/html` para markup familiar al estilo Lit. Sustituye por `jods/h` para un bundle más pequeño. Las listas con clave usan `jods/list` opcional. Tamaños exactos: [Tamaño del bundle](https://jods.run/es/bundle-size.md) y [Cuándo usar cuál](https://jods.run/es/guides/web-components.md#when-to-use-which).
-- 📷 Clonación profunda integrada con json()
-- 🧬 API mínima, sin acciones o reductores complejos
-- 🧪 Detección de diferencias integrada
-- 🧩 Independiente de frameworks, pero se integra bien con React/Preact/Remix
-
-Las subrutas opcionales mantienen fuera del bundle las funciones que no usas: `jods/history`, `jods/persist`, `jods/persist/local`, `jods/persist/session`, `jods/persist/indexeddb`, `jods/batch`, `jods/element`, `jods/h`, `jods/html`, `jods/list` y más.
-
-### 📦 Instalación
+### Instalación
 
 ```bash
 npm install jods
 ```
 
-### 🌱 Uso básico
+### Valores que dependen de otros
 
 ```js
-import { store, json, onUpdate, computed } from "jods";
+import { computed } from "jods";
 
-const user = store({
-  firstName: "Pip",
-  lastName: "Hazel",
-  mood: "curious",
-});
-
-// Suscribirse a los cambios
-onUpdate(user, (newUserState) => {
-  console.log("Estado de usuario actualizado:", json(newUserState));
-});
-
-// Modificar campos existentes
-user.firstName = "Pip Hazel";
-user.mood = "sneaky";
-
-// Añadir un nuevo campo calculado
-user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
-
-console.log(json(user));
-// { firstName: "Pip Hazel", lastName: "Hazel", mood: "sneaky", fullName: "Pip Hazel Hazel" }
+stash.missing = computed(() => stash.goal - stash.acorns.length);
+stash.missing; // 2
 ```
 
-### 🌟 ¿Por qué elegir jods?
+Un `computed()` se actualiza solo, y se ejecuta de nuevo únicamente cuando cambia algo que lee.
 
-Objetos planos, actualizaciones reactivas y una ruta opcional y pequeña para Web Components. Sin acciones, sin reductores, sin hooks obligatorios.
+### Muéstralo
 
-### 🎓 Tutoriales
+Con un Web Component:
 
-- [⚡ Inicio rápido - Contador de bellotas (5-10 min)](https://jods.run/es/tutorials/quickstart.md)
-- [🧠 Construye un portal de chat LLM (~30 min)](https://jods.run/es/tutorials/llm-portal.md)
+```js
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
-¿Listo para saber más? Exploremos jods en profundidad. 🚀 🐿️ 🦆
+class AcornStash extends JodsElement {
+  render() {
+    return html`
+      <p>${stash.missing} to go</p>
+      <button @click=${() => stash.acorns.push("oak")}>Add an acorn</button>
+    `;
+  }
+}
+AcornStash.define("acorn-stash"); // now use <acorn-stash></acorn-stash>
+```
+
+O con React o Preact:
+
+```jsx
+import { useJods } from "jods/react"; // or "jods/preact"
+
+function AcornStash() {
+  const { missing } = useJods(stash);
+  return <button onClick={() => stash.acorns.push("oak")}>{missing} to go</button>;
+}
+```
+
+El componente se renderiza de nuevo cuando cambia el store. No te suscribes y no hay nada que limpiar.
+
+### Haz más con el mismo objeto
+
+```js
+import { json, onUpdate } from "jods";
+import { history } from "jods/history";
+import { persist } from "jods/persist/local";
+
+onUpdate(stash, () => console.log(stash.missing)); // runs now, and when it changes
+json(stash); // { acorns: ["oak"], goal: 3, missing: 2 }
+
+persist(stash, "stash"); // still there after a reload
+const undo = history(stash);
+stash.goal = 10;
+undo.back(); // goal is 3 again
+```
+
+Cada extra se importa por separado, así que solo envías lo que usas:
+
+| Quieres | Usa |
+| --- | --- |
+| Crear componentes sin framework | [`jods/element` y `jods/html`](https://jods.run/es/guides/web-components.md) |
+| Usar React, Preact, Remix o React Router | [Integraciones con frameworks](https://jods.run/es/guides/framework-integrations.md) |
+| Deshacer y rehacer | [`jods/history`](https://jods.run/es/time-travel-debugging.md) |
+| Conservar el estado al recargar | [`jods/persist`](https://jods.run/es/state-persistence.md) |
+| Compartir estado entre personas o pestañas | [`jods/sync`](https://jods.run/es/sync/framework-integration.md) |
+| Mostrar datos según llegan | [`jods/stream`](https://jods.run/es/streaming.md) |
+| Traducir tu aplicación | [`jods/i18n`](https://jods.run/es/i18n.md) |
+
+El núcleo no tiene dependencias. Consulta los [tamaños exactos](https://jods.run/es/bundle-size.md).
+
+### Siguiente paso
+
+- [⚡ Inicio rápido: un contador de bellotas](https://jods.run/es/tutorials/quickstart.md) (5-10 minutos)
+- [🧩 Organiza tu estado](https://jods.run/es/guides/complex-state-patterns.md) cuando la aplicación crezca
+- [⚡ Qué herramienta usar](https://jods.run/es/guides/performance-best-practices.md), en una página
+- [🧠 Crea un portal de chat con LLM](https://jods.run/es/tutorials/llm-portal.md) (30 minutos)
 
 ---
 
@@ -641,7 +665,7 @@ export async function sendPrompt(prompt: string) {
     content: "",
   };
 
-  thread.messages = [...thread.messages, userMessage, assistantMessage];
+  thread.messages.push(userMessage, assistantMessage);
   chat.draft = "";
   chat.generating = true;
 
@@ -3231,82 +3255,28 @@ draft.text = "hello";
 #### ↩️ Crear una función de deshacer/rehacer
 
 ```js
-import { store, onUpdate } from "jods";
-import { history } from "jods/history";
-import { useEffect, useState } from "react";
-
-const documentStore = store({ text: "" });
-const docHistory = history(documentStore);
-
-function TextEditor() {
-  const [canUndo, setCanUndo] = useState(false);
-  const [canRedo, setCanRedo] = useState(false);
-
-  const syncButtons = () => {
-    const index = docHistory.getCurrentIndex();
-    const len = docHistory.getEntries().length;
-    setCanUndo(index > 0);
-    setCanRedo(index < len - 1);
-  };
-
-  useEffect(() => {
-    // Las mutaciones del store (al escribir) actualizan los botones; también se refrescan tras viajar.
-    const unsubscribe = onUpdate(documentStore, syncButtons);
-    syncButtons();
-    return unsubscribe;
-  }, []);
-
-  return (
-    <div>
-      <textarea
-        value={documentStore.text}
-        onChange={(e) => {
-          documentStore.text = e.target.value;
-        }}
-      />
-      <div>
-        <button
-          disabled={!canUndo}
-          onClick={() => {
-            docHistory.back();
-            syncButtons();
-          }}
-        >
-          Deshacer
-        </button>
-        <button
-          disabled={!canRedo}
-          onClick={() => {
-            docHistory.forward();
-            syncButtons();
-          }}
-        >
-          Rehacer
-        </button>
-      </div>
-    </div>
-  );
-}
-```
-
-El mismo estado de navegación es reactivo para Web Components:
-
-```js
 import { store } from "jods";
-import { history } from "jods/history";
 import { JodsElement } from "jods/element";
+import { history } from "jods/history";
+import { html } from "jods/html";
 
-const documentStore = store({ text: "" });
-const docHistory = history(documentStore);
+const note = store({ text: "" });
+const undo = history(note, { throttleMs: 300 });
 
-class HistoryBar extends JodsElement {
+class NoteEditor extends JodsElement {
   render() {
-    this.textContent = `${docHistory.currentIndex}:${
-      docHistory.canBack ? "undo" : "-"
-    }:${docHistory.canForward ? "redo" : "-"}`;
+    return html`
+      <textarea
+        .value=${note.text}
+        @input=${(event) => (note.text = event.target.value)}
+        @blur=${() => undo.flush()}
+      ></textarea>
+      <button ?disabled=${!undo.canBack} @click=${() => undo.back()}>Undo</button>
+      <button ?disabled=${!undo.canForward} @click=${() => undo.forward()}>Redo</button>
+    `;
   }
 }
-HistoryBar.define("history-bar");
+NoteEditor.define("note-editor");
 ```
 
 `render()` lee `canBack`, `canForward` y `currentIndex`, así que la barra se vuelve a pintar cuando el historial se mueve. No hace falta un temporizador ni un contador auxiliar.
@@ -5099,7 +5069,7 @@ interface SyncSocket {
   send: (msg: string) => void;
 
   // Manejador onmessage opcional
-  onmessage?: ((event: { data: string }) => void) | null;
+  onmessage?: ((event: any) => void) | null;
 
   // Métodos opcionales addEventListener/removeEventListener
   addEventListener?: (
@@ -5113,7 +5083,7 @@ interface SyncSocket {
   ) => void;
 
   // Propiedad readyState opcional (como WebSocket)
-  readyState?: number;
+  readyState?: number | string;
 }
 ```
 
@@ -5773,2859 +5743,135 @@ const stopSync = sync(adapter, store);
 
 ---
 
-## Ejemplos de integración con frameworks
+## Sincronizar un store
 
-Esta página ofrece ejemplos prácticos y listos para usar de la API `sync` con distintos frameworks. Cada ejemplo muestra un caso de uso habitual que puedes adaptar a tus propias aplicaciones.
+`jods/sync` envía los cambios de un store por un socket y aplica los cambios que llegan. Solo envía lo que cambió.
 
-### Ejemplos de React
-
-#### Aplicación de chat en tiempo real
-
-Este ejemplo muestra cómo construir una aplicación de chat sencilla en tiempo real con React y la API `sync`:
-
-```tsx
-import React, { useState, useEffect, useRef } from "react";
+```js
 import { store } from "jods";
 import { sync } from "jods/sync";
-import { useJods } from "jods/react";
 
-// Definir la estructura del store del chat
-interface Message {
-  id: string;
-  user: string;
-  text: string;
-  timestamp: number;
-}
+const board = store({ tasks: [], title: "Acorns" });
+const socket = new WebSocket("wss://example.com/board");
 
-interface User {
-  id: string;
-  name: string;
-  status: "online" | "offline" | "typing";
-}
+const stop = sync(socket, board);
+```
 
-interface ChatStore {
-  messages: Message[];
-  users: User[];
-  currentUser: User;
-}
+El otro lado puede ser otro navegador con el mismo código, con un servidor que reenvía cada mensaje a los demás.
 
-// Crear el store
-const chatStore = store<ChatStore>({
-  messages: [],
-  users: [],
-  currentUser: {
-    id: `user-${Math.random().toString(36).substr(2, 9)}`,
-    name: "Guest",
-    status: "online",
-  },
-});
+### Entre pestañas
 
-// Componente de chat
-function ChatApp() {
-  const state = useJods(chatStore);
-  const [connected, setConnected] = useState(false);
-  const [inputText, setInputText] = useState("");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+No necesita servidor:
 
-  // Desplazarse automáticamente al final de los mensajes
+```js
+import { syncWithBroadcastChannel } from "jods/sync";
+
+const stop = syncWithBroadcastChannel(board, "board");
+```
+
+### En React o Preact
+
+Conecta en un efecto y detén la sincronización cuando el componente desaparezca:
+
+```jsx
+import { useEffect } from "react"; // or "preact/hooks"
+import { useJods } from "jods/react"; // or "jods/preact"
+import { sync } from "jods/sync";
+import { board } from "./board";
+
+export function Board() {
+  const { tasks } = useJods(board);
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [state.messages.length]);
-
-  // Configurar WebSocket y sync
-  useEffect(() => {
-    // Una app real usaría aquí la URL del servidor
-    const socket = new WebSocket("wss://chat-server.example.com/ws");
-
-    // Manejadores del estado de conexión
-    socket.addEventListener("open", () => {
-      setConnected(true);
-
-      // Anunciar que nuestro usuario se ha unido
-      socket.send(
-        JSON.stringify({
-          type: "user-joined",
-          payload: chatStore.currentUser,
-        })
-      );
-    });
-
-    socket.addEventListener("close", () => {
-      setConnected(false);
-    });
-
-    // Configurar sync cuando el socket esté listo
-    let stopSync: (() => void) | null = null;
-
-    socket.addEventListener("open", () => {
-      stopSync = sync(socket, chatStore, {
-        // Sincronizar solo estas propiedades por seguridad
-        allowKeys: ["messages", "users"],
-        // No sincronizar con demasiada frecuencia
-        throttleMs: 300,
-      });
-    });
-
-    // Limpiar
+    const socket = new WebSocket("wss://example.com/board");
+    const stop = sync(socket, board);
     return () => {
-      if (stopSync) stopSync();
-
-      // Avisar al servidor de que nos vamos
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.send(
-          JSON.stringify({
-            type: "user-left",
-            payload: { id: chatStore.currentUser.id },
-          })
-        );
-      }
-
+      stop();
       socket.close();
     };
   }, []);
 
-  // Enviar un mensaje nuevo
-  const sendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!inputText.trim()) return;
-
-    // Añadir al store local
-    chatStore.messages.push({
-      id: `msg-${Date.now()}`,
-      user: chatStore.currentUser.name,
-      text: inputText,
-      timestamp: Date.now(),
-    });
-
-    setInputText("");
-  };
-
-  // Establecer el estado de escritura
-  const handleTyping = () => {
-    chatStore.currentUser.status = "typing";
-
-    // Restablecer el estado tras un retraso
-    setTimeout(() => {
-      if (chatStore.currentUser.status === "typing") {
-        chatStore.currentUser.status = "online";
-      }
-    }, 2000);
-  };
-
-  return (
-    <div className="chat-container">
-      <div className="chat-header">
-        <h2>Sala de chat</h2>
-        <div className={`status ${connected ? "connected" : "disconnected"}`}>
-          {connected ? "Conectado" : "Desconectado"}
-        </div>
-      </div>
-
-      <div className="chat-main">
-        <div className="message-list">
-          {state.messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`message ${
-                msg.user === state.currentUser.name ? "own" : ""
-              }`}
-            >
-              <div className="message-header">
-                <strong>{msg.user}</strong>
-                <span className="time">
-                  {new Date(msg.timestamp).toLocaleTimeString()}
-                </span>
-              </div>
-              <div className="message-body">{msg.text}</div>
-            </div>
-          ))}
-          <div ref={messagesEndRef} />
-        </div>
-
-        <div className="users-list">
-          <h3>Usuarios en línea ({state.users.length})</h3>
-          <ul>
-            {state.users.map((user) => (
-              <li key={user.id}>
-                {user.name}
-                {user.status === "typing" && <span> (escribiendo...)</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      <form className="message-form" onSubmit={sendMessage}>
-        <input
-          type="text"
-          value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          onKeyDown={handleTyping}
-          placeholder="Escribe un mensaje..."
-          disabled={!connected}
-        />
-        <button type="submit" disabled={!connected}>
-          Enviar
-        </button>
-      </form>
-    </div>
-  );
+  return <ul>{tasks.map((task) => <li key={task.id}>{task.text}</li>)}</ul>;
 }
 ```
 
-#### Aplicación colaborativa de tareas con actualizaciones en tiempo real
-
-Este ejemplo muestra una aplicación colaborativa de tareas en la que varios usuarios pueden trabajar en la misma lista:
-
-```tsx
-import React, { useEffect, useState } from "react";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/react";
-
-// Definir los tipos de tarea
-interface Todo {
-  id: string;
-  text: string;
-  completed: boolean;
-  assignee: string | null;
-  createdBy: string;
-  createdAt: number;
-}
-
-interface TodoStore {
-  todos: Todo[];
-  filter: "all" | "active" | "completed";
-  users: string[];
-}
-
-// Crear el store
-const todoStore = store<TodoStore>({
-  todos: [],
-  filter: "all",
-  users: [],
-});
-
-// Generar un ID de usuario (en una app real vendría de la autenticación)
-const userId = `user-${Math.random().toString(36).substr(2, 9)}`;
-
-function TodoApp() {
-  const state = useJods(todoStore);
-  const [isConnected, setIsConnected] = useState(false);
-  const [newTodoText, setNewTodoText] = useState("");
-
-  // Configurar WebSocket y sync
-  useEffect(() => {
-    // Añadir al usuario actual
-    if (!todoStore.users.includes(userId)) {
-      todoStore.users.push(userId);
-    }
-
-    // Conectar al WebSocket
-    const socket = new WebSocket("wss://todos-api.example.com/collab");
-
-    socket.addEventListener("open", () => {
-      setIsConnected(true);
-    });
-
-    socket.addEventListener("close", () => {
-      setIsConnected(false);
-    });
-
-    // Empezar a sincronizar
-    let stopSync: (() => void) | null = null;
-
-    socket.addEventListener("open", () => {
-      stopSync = sync(socket, todoStore);
-    });
-
-    // Limpiar
-    return () => {
-      // Quitar a este usuario
-      todoStore.users = todoStore.users.filter((id) => id !== userId);
-
-      if (stopSync) stopSync();
-      socket.close();
-    };
-  }, []);
-
-  // Obtener las tareas filtradas
-  const filteredTodos = state.todos.filter((todo) => {
-    if (state.filter === "active") return !todo.completed;
-    if (state.filter === "completed") return todo.completed;
-    return true;
-  });
-
-  // Añadir una tarea nueva
-  const addTodo = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!newTodoText.trim()) return;
-
-    todoStore.todos.push({
-      id: `todo-${Date.now()}`,
-      text: newTodoText,
-      completed: false,
-      assignee: null,
-      createdBy: userId,
-      createdAt: Date.now(),
-    });
-
-    setNewTodoText("");
-  };
-
-  // Alternar si la tarea está completada
-  const toggleTodo = (id: string) => {
-    const todo = todoStore.todos.find((t) => t.id === id);
-    if (todo) {
-      todo.completed = !todo.completed;
-    }
-  };
-
-  // Asignarte la tarea
-  const assignToMe = (id: string) => {
-    const todo = todoStore.todos.find((t) => t.id === id);
-    if (todo) {
-      todo.assignee = todo.assignee === userId ? null : userId;
-    }
-  };
-
-  return (
-    <div className="todo-app">
-      <header>
-        <h1>Lista colaborativa de tareas</h1>
-        <div className={`status ${isConnected ? "online" : "offline"}`}>
-          {isConnected ? "En línea" : "Sin conexión"}
-        </div>
-        <div className="active-users">
-          {state.users.length} usuario{state.users.length !== 1 ? "s" : ""} en línea
-        </div>
-      </header>
-
-      <div className="filters">
-        <button
-          className={state.filter === "all" ? "active" : ""}
-          onClick={() => {
-            todoStore.filter = "all";
-          }}
-        >
-          Todas
-        </button>
-        <button
-          className={state.filter === "active" ? "active" : ""}
-          onClick={() => {
-            todoStore.filter = "active";
-          }}
-        >
-          Activas
-        </button>
-        <button
-          className={state.filter === "completed" ? "active" : ""}
-          onClick={() => {
-            todoStore.filter = "completed";
-          }}
-        >
-          Completadas
-        </button>
-      </div>
-
-      <form onSubmit={addTodo}>
-        <input
-          type="text"
-          value={newTodoText}
-          onChange={(e) => setNewTodoText(e.target.value)}
-          placeholder="¿Qué hay que hacer?"
-        />
-        <button type="submit">Añadir</button>
-      </form>
-
-      <ul className="todo-list">
-        {filteredTodos.map((todo) => (
-          <li key={todo.id} className={todo.completed ? "completed" : ""}>
-            <input
-              type="checkbox"
-              checked={todo.completed}
-              onChange={() => toggleTodo(todo.id)}
-            />
-            <span className="todo-text">{todo.text}</span>
-            <button
-              className={`assign ${todo.assignee === userId ? "assigned" : ""}`}
-              onClick={() => assignToMe(todo.id)}
-            >
-              {todo.assignee === userId ? "Asignada a mí" : "Asignármela"}
-            </button>
-            <span className="created-by">
-              Creada por: {todo.createdBy === userId ? "tú" : todo.createdBy}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-```
-
-### Ejemplos de Preact
-
-#### Sincronización entre pestañas con BroadcastChannel
-
-Este ejemplo muestra cómo sincronizar datos entre distintas pestañas del navegador con Preact y BroadcastChannel:
-
-```tsx
-import { h } from "preact";
-import { useState, useEffect } from "preact/hooks";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/preact";
-
-// Definir la estructura del store
-interface PreferencesStore {
-  theme: "light" | "dark" | "system";
-  fontSize: number;
-  notifications: boolean;
-  lastUpdated: number;
-  updatedBy: string;
-}
-
-// Crear un store con valores iniciales
-const preferencesStore = store<PreferencesStore>({
-  theme: "system",
-  fontSize: 16,
-  notifications: true,
-  lastUpdated: Date.now(),
-  updatedBy: "default",
-});
-
-// Generar un ID único para esta pestaña
-const tabId = `tab-${Math.random().toString(36).substr(2, 9)}`;
-
-function PreferencesApp() {
-  const state = useJods(preferencesStore);
-  const [syncActive, setSyncActive] = useState(false);
-
-  // Configurar sync entre pestañas con BroadcastChannel
-  useEffect(() => {
-    // Crear un canal de difusión
-    const channel = new BroadcastChannel("app-preferences");
-
-    // Empezar a sincronizar
-    const stopSync = sync(channel, preferencesStore);
-    setSyncActive(true);
-
-    // Limpiar al desmontar
-    return () => {
-      stopSync();
-      channel.close();
-      setSyncActive(false);
-    };
-  }, []);
-
-  // Actualizar una preferencia y marcar quién la actualizó
-  const updatePreference = (key: keyof PreferencesStore, value: any) => {
-    preferencesStore[key] = value;
-    preferencesStore.lastUpdated = Date.now();
-    preferencesStore.updatedBy = tabId;
-  };
-
-  return (
-    <div class={`preferences-panel theme-${state.theme}`}>
-      <header>
-        <h1>Preferencias de usuario</h1>
-        <div class="sync-status">
-          {syncActive ? "Sincronizado entre pestañas" : "Sin sincronizar"}
-        </div>
-        {state.updatedBy !== tabId && (
-          <div class="updated-notice">
-            Actualizado por otra pestaña a las{" "}
-            {new Date(state.lastUpdated).toLocaleTimeString()}
-          </div>
-        )}
-      </header>
-
-      <div class="preference-group">
-        <h2>Apariencia</h2>
-
-        <div class="preference-item">
-          <label for="theme">Tema:</label>
-          <select
-            id="theme"
-            value={state.theme}
-            onChange={(e) => updatePreference("theme", e.target.value)}
-          >
-            <option value="light">Claro</option>
-            <option value="dark">Oscuro</option>
-            <option value="system">Sistema</option>
-          </select>
-        </div>
-
-        <div class="preference-item">
-          <label for="font-size">Tamaño de fuente: {state.fontSize}px</label>
-          <input
-            id="font-size"
-            type="range"
-            min="12"
-            max="24"
-            value={state.fontSize}
-            onChange={(e) =>
-              updatePreference("fontSize", parseInt(e.target.value))
-            }
-          />
-        </div>
-      </div>
-
-      <div class="preference-group">
-        <h2>Notificaciones</h2>
-
-        <div class="preference-item">
-          <label for="notifications">Activar notificaciones:</label>
-          <input
-            id="notifications"
-            type="checkbox"
-            checked={state.notifications}
-            onChange={(e) =>
-              updatePreference("notifications", e.target.checked)
-            }
-          />
-        </div>
-      </div>
-
-      <div class="preview-panel">
-        <h3>Vista previa</h3>
-        <p style={{ fontSize: `${state.fontSize}px` }}>
-          Este texto se mostrará a {state.fontSize}px con el tema{" "}
-          {state.theme}. Las notificaciones están{" "}
-          {state.notifications ? "activadas" : "desactivadas"}.
-        </p>
-      </div>
-    </div>
-  );
-}
-```
-
-#### Tablero Kanban en tiempo real
-
-Este ejemplo muestra un tablero Kanban en tiempo real con Preact y la API de sync:
-
-```tsx
-import { h } from "preact";
-import { useState, useEffect } from "preact/hooks";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/preact";
-
-// Definir tipos
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  status: "todo" | "doing" | "done";
-  assignee?: string;
-  createdAt: number;
-}
-
-interface KanbanStore {
-  tasks: Task[];
-  users: string[];
-}
-
-// Crear el store
-const kanbanStore = store<KanbanStore>({
-  tasks: [],
-  users: [],
-});
-
-// ID del usuario actual (en una app real, de la autenticación)
-const userId = `user-${Math.random().toString(36).substr(2, 9)}`;
-const userName = `User ${userId.slice(-4)}`;
-
-function KanbanBoard() {
-  const state = useJods(kanbanStore);
-  const [isConnected, setIsConnected] = useState(false);
-  const [newTaskTitle, setNewTaskTitle] = useState("");
-
-  // Conectar al WebSocket y configurar sync
-  useEffect(() => {
-    // Añadir al usuario actual a la lista de usuarios
-    if (!kanbanStore.users.includes(userName)) {
-      kanbanStore.users.push(userName);
-    }
-
-    // Conectar al WebSocket
-    const socket = new WebSocket("wss://kanban-api.example.com/board");
-
-    socket.addEventListener("open", () => {
-      setIsConnected(true);
-    });
-
-    socket.addEventListener("close", () => {
-      setIsConnected(false);
-    });
-
-    // Configurar sync
-    let stopSync: (() => void) | null = null;
-
-    socket.addEventListener("open", () => {
-      stopSync = sync(socket, kanbanStore);
-    });
-
-    // Limpiar
-    return () => {
-      // Quitar al usuario de la lista
-      kanbanStore.users = kanbanStore.users.filter((u) => u !== userName);
-
-      // Detener la sincronización y cerrar el socket
-      if (stopSync) stopSync();
-      socket.close();
-    };
-  }, []);
-
-  // Agrupar tareas por estado
-  const todoTasks = state.tasks.filter((task) => task.status === "todo");
-  const doingTasks = state.tasks.filter((task) => task.status === "doing");
-  const doneTasks = state.tasks.filter((task) => task.status === "done");
-
-  // Añadir una tarea nueva
-  const addTask = (e: Event) => {
-    e.preventDefault();
-
-    if (!newTaskTitle.trim()) return;
-
-    kanbanStore.tasks.push({
-      id: `task-${Date.now()}`,
-      title: newTaskTitle,
-      description: "",
-      status: "todo",
-      assignee: userName,
-      createdAt: Date.now(),
-    });
-
-    setNewTaskTitle("");
-  };
-
-  // Mover una tarea a otro estado
-  const moveTask = (taskId: string, newStatus: Task["status"]) => {
-    const task = kanbanStore.tasks.find((t) => t.id === taskId);
-    if (task) {
-      task.status = newStatus;
-    }
-  };
-
-  // Renderizar una tarjeta de tarea
-  const TaskCard = ({ task }: { task: Task }) => (
-    <div class="task-card">
-      <h3>{task.title}</h3>
-      {task.description && <p>{task.description}</p>}
-      <div class="task-footer">
-        <span class="assignee">{task.assignee || "Sin asignar"}</span>
-        <div class="actions">
-          {task.status !== "todo" && (
-            <button onClick={() => moveTask(task.id, "todo")}>← Por hacer</button>
-          )}
-          {task.status !== "doing" && (
-            <button onClick={() => moveTask(task.id, "doing")}>
-              En curso
-            </button>
-          )}
-          {task.status !== "done" && (
-            <button onClick={() => moveTask(task.id, "done")}>Hecho →</button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-
-  return (
-    <div class="kanban-board">
-      <header class="board-header">
-        <h1>Tablero Kanban</h1>
-        <div class={`connection-status ${isConnected ? "online" : "offline"}`}>
-          {isConnected ? "En línea" : "Sin conexión"}
-        </div>
-        <div class="users-online">
-          {state.users.length} usuario{state.users.length !== 1 ? "s" : ""} en línea:
-          {state.users.map((user) => (
-            <span class="user-badge" key={user}>
-              {user}
-            </span>
-          ))}
-        </div>
-      </header>
-
-      <form class="new-task-form" onSubmit={addTask}>
-        <input
-          type="text"
-          value={newTaskTitle}
-          onChange={(e) => setNewTaskTitle(e.target.value)}
-          placeholder="Título de la nueva tarea..."
-        />
-        <button type="submit">Añadir tarea</button>
-      </form>
-
-      <div class="board-columns">
-        <div class="column todo-column">
-          <h2>Por hacer ({todoTasks.length})</h2>
-          {todoTasks.map((task) => (
-            <TaskCard task={task} key={task.id} />
-          ))}
-        </div>
-
-        <div class="column doing-column">
-          <h2>En curso ({doingTasks.length})</h2>
-          {doingTasks.map((task) => (
-            <TaskCard task={task} key={task.id} />
-          ))}
-        </div>
-
-        <div class="column done-column">
-          <h2>Hecho ({doneTasks.length})</h2>
-          {doneTasks.map((task) => (
-            <TaskCard task={task} key={task.id} />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-```
-
-### Ejemplos de Remix
-
-#### Editor colaborativo de documentos con persistencia en el servidor
-
-Este ejemplo muestra un editor colaborativo de documentos en Remix que sincroniza los cambios en tiempo real entre clientes y los persiste en el servidor:
-
-```tsx
-import { json } from "@remix-run/node";
-import { useLoaderData, Form } from "@remix-run/react";
-import { useEffect, useState } from "react";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/remix";
-
-// Definir la estructura de nuestro documento
-interface Document {
-  id: string;
-  title: string;
-  content: string;
-  lastEditedBy: string;
-  lastEditedAt: number;
-  collaborators: string[];
-}
-
-// Función loader del servidor
-export async function loader({ params }) {
-  const docId = params.docId;
-
-  // En una app real, obtener de la base de datos
-  const document = await fetchDocumentFromDatabase(docId);
-
-  return json({ document });
-}
-
-// Función action del servidor
-export async function action({ request, params }) {
-  const formData = await request.formData();
-  const intent = formData.get("intent");
-  const docId = params.docId;
-
-  if (intent === "save") {
-    const title = formData.get("title");
-    const content = formData.get("content");
-
-    // En una app real, guardar en la base de datos
-    await saveDocumentToDatabase(docId, { title, content });
-
-    return json({ success: true });
+En Remix y React Router el código es el mismo. Los efectos solo se ejecutan en el navegador, así que el servidor nunca abre un socket.
+
+### En un Web Component
+
+```js
+class TaskBoard extends JodsElement {
+  onconnect() {
+    this.socket = new WebSocket("wss://example.com/board");
+    this.stop = sync(this.socket, board);
   }
-
-  return json({ success: false });
-}
-
-// Crear el store del documento (fuera del componente para persistir entre renders)
-const documentStore = store<Document>({
-  id: "",
-  title: "",
-  content: "",
-  lastEditedBy: "",
-  lastEditedAt: 0,
-  collaborators: [],
-});
-
-// Usuario actual (en una app real, de la autenticación)
-const currentUser = `user-${Math.random().toString(36).substr(2, 9)}`;
-
-export default function DocumentEditor() {
-  const { document } = useLoaderData<{ document: Document }>();
-  const [isHydrated, setIsHydrated] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState("");
-
-  // Usar el store
-  const state = useJods(documentStore);
-
-  // Inicializar el store con datos del servidor
-  useEffect(() => {
-    if (!isHydrated) {
-      // Inicializar con datos del servidor
-      documentStore.id = document.id;
-      documentStore.title = document.title;
-      documentStore.content = document.content;
-      documentStore.lastEditedBy = document.lastEditedBy;
-      documentStore.lastEditedAt = document.lastEditedAt;
-      documentStore.collaborators = [...document.collaborators];
-
-      // Añadir al usuario actual a los colaboradores si aún no está
-      if (!documentStore.collaborators.includes(currentUser)) {
-        documentStore.collaborators.push(currentUser);
-      }
-
-      setIsHydrated(true);
-    }
-  }, [document]);
-
-  // Configurar la conexión WebSocket y sync DESPUÉS de la hidratación
-  useEffect(() => {
-    if (!isHydrated) return;
-
-    // Conexión WebSocket
-    const socket = new WebSocket(
-      `wss://docs-api.example.com/documents/${documentStore.id}`
-    );
-
-    socket.addEventListener("open", () => {
-      setIsConnected(true);
-    });
-
-    socket.addEventListener("close", () => {
-      setIsConnected(false);
-    });
-
-    // Configurar sync
-    let stopSync: (() => void) | null = null;
-
-    socket.addEventListener("open", () => {
-      stopSync = sync(socket, documentStore, {
-        // No sincronizar con demasiada frecuencia (escribir puede generar muchos cambios)
-        throttleMs: 500,
-      });
-    });
-
-    // Autoguardado después de los cambios
-    let autoSaveTimeout: number | null = null;
-
-    const setupAutoSave = () => {
-      if (autoSaveTimeout) {
-        clearTimeout(autoSaveTimeout);
-      }
-
-      autoSaveTimeout = window.setTimeout(() => {
-        saveDocument();
-      }, 3000); // Guardar 3 segundos después de la última edición
-    };
-
-    // Suscribirse a los cambios del store
-    const unsubscribe = documentStore.subscribe((newState) => {
-      // Actualizar la última edición
-      documentStore.lastEditedBy = currentUser;
-      documentStore.lastEditedAt = Date.now();
-
-      // Programar el autoguardado
-      setupAutoSave();
-    });
-
-    // Limpiar
-    return () => {
-      if (stopSync) stopSync();
-      if (unsubscribe) unsubscribe();
-      if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
-
-      // Quitar de los colaboradores al salir
-      documentStore.collaborators = documentStore.collaborators.filter(
-        (user) => user !== currentUser
-      );
-
-      socket.close();
-    };
-  }, [isHydrated]);
-
-  // Guardar el documento en el servidor
-  const saveDocument = async () => {
-    setIsSaving(true);
-    setSaveStatus("Guardando...");
-
-    try {
-      const formData = new FormData();
-      formData.append("intent", "save");
-      formData.append("title", documentStore.title);
-      formData.append("content", documentStore.content);
-
-      const response = await fetch(`/documents/${documentStore.id}`, {
-        method: "POST",
-        body: formData,
-      });
-
-      const result = await response.json();
-
-      if (result.success) {
-        setSaveStatus("Guardado");
-      } else {
-        setSaveStatus("Error al guardar");
-      }
-    } catch (error) {
-      setSaveStatus("Error al guardar");
-      console.error("Error saving document:", error);
-    } finally {
-      setIsSaving(false);
-
-      // Borrar el estado después de un rato
-      setTimeout(() => {
-        setSaveStatus("");
-      }, 3000);
-    }
-  };
-
-  return (
-    <div className="document-editor">
-      <header className="editor-header">
-        <input
-          type="text"
-          className="title-input"
-          value={state.title}
-          onChange={(e) => {
-            documentStore.title = e.target.value;
-          }}
-          placeholder="Título del documento"
-        />
-
-        <div className="status-indicators">
-          <div className={`connection ${isConnected ? "online" : "offline"}`}>
-            {isConnected ? "Conectado" : "Sin conexión"}
-          </div>
-
-          <div className="save-status">{saveStatus}</div>
-
-          <div className="collaborators">
-            {state.collaborators.length} editando ahora
-          </div>
-        </div>
-
-        <button
-          onClick={saveDocument}
-          disabled={isSaving}
-          className="save-button"
-        >
-          {isSaving ? "Guardando..." : "Guardar"}
-        </button>
-      </header>
-
-      <div className="editor-main">
-        <textarea
-          className="content-editor"
-          value={state.content}
-          onChange={(e) => {
-            documentStore.content = e.target.value;
-          }}
-          placeholder="Empieza a escribir aquí..."
-        />
-      </div>
-
-      <footer className="editor-footer">
-        <div className="last-edited">
-          {state.lastEditedBy && (
-            <>
-              Última edición por{" "}
-              {state.lastEditedBy === currentUser ? "ti" : state.lastEditedBy}
-              {" a las "}
-              {new Date(state.lastEditedAt).toLocaleString()}
-            </>
-          )}
-        </div>
-
-        <div className="word-count">
-          {state.content.split(/\s+/).filter(Boolean).length} palabras
-        </div>
-      </footer>
-    </div>
-  );
-}
-```
-
-#### Panel en tiempo real con Server-Sent Events y WebSockets
-
-Este ejemplo muestra cómo construir un panel en Remix que recibe actualizaciones en tiempo real tanto por SSE como por WebSockets:
-
-```tsx
-import { json } from "@remix-run/node";
-import { useLoaderData, useFetcher } from "@remix-run/react";
-import { useEffect, useState } from "react";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/remix";
-
-// Definir los tipos de datos del panel
-interface DashboardStats {
-  activeUsers: number;
-  totalSales: number;
-  conversionRate: number;
-  pageViews: number;
-  lastUpdated: string;
-}
-
-interface AlertMessage {
-  id: string;
-  type: "info" | "warning" | "error";
-  message: string;
-  timestamp: number;
-}
-
-interface DashboardStore {
-  stats: DashboardStats;
-  alerts: AlertMessage[];
-  isDataStale: boolean;
-}
-
-// Función loader del servidor
-export async function loader() {
-  // Obtener datos iniciales de la base de datos o de la API
-  const dashboardStats = await fetchDashboardStats();
-  const recentAlerts = await fetchRecentAlerts();
-
-  return json({
-    stats: dashboardStats,
-    alerts: recentAlerts,
-  });
-}
-
-// Store del panel (fuera del componente para persistir entre renders)
-const dashboardStore = store<DashboardStore>({
-  stats: {
-    activeUsers: 0,
-    totalSales: 0,
-    conversionRate: 0,
-    pageViews: 0,
-    lastUpdated: "",
-  },
-  alerts: [],
-  isDataStale: false,
-});
-
-export default function Dashboard() {
-  const initialData = useLoaderData();
-  const fetcher = useFetcher();
-  const [isHydrated, setIsHydrated] = useState(false);
-  const [wsConnected, setWsConnected] = useState(false);
-  const [sseConnected, setSseConnected] = useState(false);
-
-  // Usar el store con el hook de Remix
-  const state = useJods(dashboardStore);
-
-  // Inicializar el store con datos del servidor
-  useEffect(() => {
-    if (!isHydrated) {
-      dashboardStore.stats = initialData.stats;
-      dashboardStore.alerts = initialData.alerts;
-      dashboardStore.isDataStale = false;
-      setIsHydrated(true);
-    }
-  }, [initialData]);
-
-  // Configurar SSE para actualizaciones de estadísticas en tiempo real
-  useEffect(() => {
-    if (!isHydrated) return;
-
-    const eventSource = new EventSource("/api/dashboard-stats/sse");
-
-    eventSource.onopen = () => {
-      setSseConnected(true);
-    };
-
-    eventSource.onerror = () => {
-      setSseConnected(false);
-    };
-
-    // Escuchar actualizaciones de estadísticas
-    eventSource.addEventListener("stats-update", (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        dashboardStore.stats = {
-          ...dashboardStore.stats,
-          ...data,
-          lastUpdated: new Date().toISOString(),
-        };
-        dashboardStore.isDataStale = false;
-      } catch (error) {
-        console.error("Error parsing SSE data:", error);
-      }
-    });
-
-    // Limpiar
-    return () => {
-      eventSource.close();
-      setSseConnected(false);
-    };
-  }, [isHydrated]);
-
-  // Configurar WebSocket para alertas y funciones interactivas
-  useEffect(() => {
-    if (!isHydrated) return;
-
-    const socket = new WebSocket("wss://dashboard-api.example.com/alerts");
-
-    socket.addEventListener("open", () => {
-      setWsConnected(true);
-    });
-
-    socket.addEventListener("close", () => {
-      setWsConnected(false);
-    });
-
-    // Configurar sync para comunicación bidireccional
-    let stopSync: (() => void) | null = null;
-
-    socket.addEventListener("open", () => {
-      stopSync = sync(socket, dashboardStore, {
-        // Sincronizar solo las alertas, no las estadísticas (esas llegan por SSE)
-        allowKeys: ["alerts"],
-      });
-    });
-
-    // Tras 60 segundos sin actualizaciones SSE, marcar los datos como obsoletos
-    const staleDataCheck = setInterval(() => {
-      const lastUpdateTime = new Date(
-        dashboardStore.stats.lastUpdated
-      ).getTime();
-      const now = Date.now();
-      const timeSinceUpdate = now - lastUpdateTime;
-
-      if (timeSinceUpdate > 60000) {
-        // 60 segundos
-        dashboardStore.isDataStale = true;
-      }
-    }, 10000); // Comprobar cada 10 segundos
-
-    // Limpiar
-    return () => {
-      if (stopSync) stopSync();
-      socket.close();
-      clearInterval(staleDataCheck);
-    };
-  }, [isHydrated]);
-
-  // Manejador del botón de actualización manual
-  const refreshData = () => {
-    fetcher.load("/dashboard?fresh=1");
-
-    // Cuando vuelvan los datos, actualizar nuestro store
-    if (fetcher.data) {
-      dashboardStore.stats = fetcher.data.stats;
-      dashboardStore.alerts = fetcher.data.alerts;
-      dashboardStore.isDataStale = false;
-    }
-  };
-
-  // Descartar una alerta
-  const dismissAlert = (alertId: string) => {
-    dashboardStore.alerts = dashboardStore.alerts.filter(
-      (alert) => alert.id !== alertId
-    );
-  };
-
-  return (
-    <div className="dashboard">
-      <header className="dashboard-header">
-        <h1>Panel en tiempo real</h1>
-
-        <div className="connection-status">
-          <div
-            className={`sse-status ${
-              sseConnected ? "connected" : "disconnected"
-            }`}
-          >
-            Estadísticas: {sseConnected ? "En directo" : "Sin conexión"}
-          </div>
-          <div
-            className={`ws-status ${
-              wsConnected ? "connected" : "disconnected"
-            }`}
-          >
-            Alertas: {wsConnected ? "En directo" : "Sin conexión"}
-          </div>
-        </div>
-
-        <button
-          className="refresh-button"
-          onClick={refreshData}
-          disabled={fetcher.state === "loading"}
-        >
-          {fetcher.state === "loading" ? "Actualizando..." : "Actualizar"}
-        </button>
-      </header>
-
-      <div className="dashboard-content">
-        <div className="stats-panel">
-          <h2>
-            Estadísticas en directo
-            {state.isDataStale && <span className="stale-badge">Obsoletas</span>}
-          </h2>
-
-          <div className="stats-grid">
-            <div className="stat-card">
-              <h3>Usuarios activos</h3>
-              <div className="stat-value">{state.stats.activeUsers}</div>
-            </div>
-
-            <div className="stat-card">
-              <h3>Ventas totales</h3>
-              <div className="stat-value">
-                ${state.stats.totalSales.toLocaleString()}
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <h3>Tasa de conversión</h3>
-              <div className="stat-value">{state.stats.conversionRate}%</div>
-            </div>
-
-            <div className="stat-card">
-              <h3>Vistas de página</h3>
-              <div className="stat-value">
-                {state.stats.pageViews.toLocaleString()}
-              </div>
-            </div>
-          </div>
-
-          <div className="last-updated">
-            Última actualización: {new Date(state.stats.lastUpdated).toLocaleString()}
-          </div>
-        </div>
-
-        <div className="alerts-panel">
-          <h2>Alertas ({state.alerts.length})</h2>
-
-          {state.alerts.length === 0 ? (
-            <div className="no-alerts">No hay alertas en este momento</div>
-          ) : (
-            <ul className="alerts-list">
-              {state.alerts.map((alert) => (
-                <li key={alert.id} className={`alert alert-${alert.type}`}>
-                  <span className="alert-message">{alert.message}</span>
-                  <span className="alert-time">
-                    {new Date(alert.timestamp).toLocaleTimeString()}
-                  </span>
-                  <button
-                    className="dismiss-alert"
-                    onClick={() => dismissAlert(alert.id)}
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-```
-
-### Personalizar el comportamiento de sync
-
-Estos ejemplos muestran la integración básica, pero la API de sync ofrece muchas opciones de personalización:
-
-#### Seguridad y sincronización selectiva
-
-```tsx
-// Sincronizar solo propiedades concretas
-const stopSync = sync(socket, store, {
-  // Sincronizar solo estas claves de primer nivel
-  allowKeys: ["publicData", "sharedSettings"],
-
-  // Bloquear estas rutas concretas
-  sensitiveKeys: ["user.password", "user.email", "paymentInfo"],
-
-  // Validar frente al esquema
-  validateSchema: mySchema,
-});
-```
-
-#### Optimización del rendimiento
-
-```tsx
-// Limitar las actualizaciones para un mejor rendimiento
-const stopSync = sync(socket, store, {
-  // Enviar actualizaciones como máximo cada 500 ms
-  throttleMs: 500,
-
-  // Limitar el tamaño del mensaje
-  maxMessageSize: 100 * 1024, // 100 kB
-
-  // Filtro personalizado para evitar actualizaciones innecesarias
-  filter: (changes) => {
-    // Sincronizar solo si los cambios cumplen ciertos criterios
-    if (Object.keys(changes).length === 0) return false;
-    if (changes.debugData) return false;
-    return true;
-  },
-});
-```
-
-#### Transformaciones personalizadas
-
-```tsx
-// Transformar los datos antes de enviarlos o recibirlos
-const stopSync = sync(socket, store, {
-  // Transformar los patches salientes
-  mapToPatch: (changes) => {
-    // Añadir metadatos
-    return {
-      ...changes,
-      _meta: {
-        clientVersion: "1.2.3",
-        timestamp: Date.now(),
-      },
-    };
-  },
-
-  // Transformar los patches entrantes
-  mapFromPatch: (changes) => {
-    // Extraer y usar los metadatos
-    const { _meta, ...actualChanges } = changes;
-    console.log("Received update from version:", _meta?.clientVersion);
-    return actualChanges;
-  },
-});
-```
-
-#### Depuración y supervisión
-
-```tsx
-// Añadir callbacks para depuración
-const stopSync = sync(socket, store, {
-  onDiffSend: (message) => {
-    console.log("Sending update:", message);
-  },
-
-  onPatchReceive: (message) => {
-    console.log("Received update:", message);
-  },
-
-  onError: (error) => {
-    console.error("Sync error:", error);
-  },
-});
-```
-
----
-
-## Integración con frameworks
-
-La API `sync` está diseñada para funcionar de forma fluida con todas las integraciones de frameworks de jods. Esta página muestra cómo integrar la API de sync con React, Preact y Remix.
-
-### Integración con React
-
-#### Integración básica a nivel de componente
-
-En una aplicación React, lo habitual es configurar la conexión de sync cuando el componente se monta y limpiarla cuando se desmonta:
-
-```tsx
-import React, { useEffect, useState } from "react";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/react";
-
-// Crear tu store
-const counterStore = store({
-  count: 0,
-  user: {
-    name: "User",
-    status: "online",
-  },
-});
-
-function Counter() {
-  const state = useJods(counterStore);
-  const [syncActive, setSyncActive] = useState(false);
-  const [socket, setSocket] = useState(null);
-
-  // Configurar WebSocket y sync al montar
-  useEffect(() => {
-    // Crear la conexión WebSocket
-    const ws = new WebSocket("wss://yourapidomain.com/counters");
-
-    // Esperar a que se abra la conexión
-    ws.addEventListener("open", () => {
-      // Configurar sync y obtener la función de limpieza
-      const stopSync = sync(ws, counterStore, {
-        // Sincronizar solo count, no la información del usuario
-        allowKeys: ["count"],
-        // Limitar las actualizaciones para reducir el tráfico de red
-        throttleMs: 300,
-      });
-
-      // Guardar el socket para más tarde y marcar sync como activo
-      setSocket(ws);
-      setSyncActive(true);
-
-      // Devolver la función de limpieza para useEffect
-      return () => {
-        stopSync();
-        ws.close();
-        setSyncActive(false);
-      };
-    });
-
-    // Manejar el cierre del socket
-    ws.addEventListener("close", () => {
-      setSyncActive(false);
-    });
-
-    // Limpiar al desmontar
-    return () => {
-      if (ws) ws.close();
-    };
-  }, []);
-
-  return (
-    <div>
-      <div>{syncActive ? "Conectado" : "Desconectado"}</div>
-      <h1>Count: {state.count}</h1>
-      <button onClick={() => counterStore.count++}>Incrementar</button>
-      <p>
-        Usuario: {state.user.name} ({state.user.status})
-      </p>
-    </div>
-  );
-}
-```
-
-#### Patrón de hook personalizado
-
-Para reutilizar la funcionalidad de sync entre componentes, crea un hook personalizado:
-
-```tsx
-import { useEffect, useState } from "react";
-import { Store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/react";
-
-// Hook personalizado para sincronizar un store con un WebSocket
-function useSyncedStore<T>(store: T & Store<T>, url: string, options = {}) {
-  const storeValue = useJods(store);
-  const [isConnected, setIsConnected] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    let stopSync: (() => void) | null = null;
-    const socket = new WebSocket(url);
-
-    socket.addEventListener("open", () => {
-      stopSync = sync(socket, store, {
-        ...options,
-        onError: (err) => {
-          setError(err);
-          if (options.onError) options.onError(err);
-        },
-      });
-      setIsConnected(true);
-    });
-
-    socket.addEventListener("close", () => {
-      setIsConnected(false);
-    });
-
-    socket.addEventListener("error", (event) => {
-      setError(new Error("WebSocket error"));
-      setIsConnected(false);
-    });
-
-    return () => {
-      if (stopSync) stopSync();
-      socket.close();
-    };
-  }, [store, url, options]);
-
-  return { value: storeValue, isConnected, error };
-}
-
-// Uso en un componente
-function ChatApp() {
-  const chatStore = store({
-    messages: [],
-    activeUsers: [],
-  });
-
-  const { value, isConnected } = useSyncedStore(
-    chatStore,
-    "wss://example.com/chat",
-    { allowKeys: ["messages", "activeUsers"] }
-  );
-
-  return (
-    <div>
-      <div className={isConnected ? "status-connected" : "status-disconnected"}>
-        {isConnected ? "Conectado" : "Desconectado"}
-      </div>
-
-      <ul>
-        {value.messages.map((msg, i) => (
-          <li key={i}>{msg.text}</li>
-        ))}
-      </ul>
-
-      <div>
-        <h3>Usuarios activos ({value.activeUsers.length})</h3>
-        <ul>
-          {value.activeUsers.map((user) => (
-            <li key={user.id}>{user.name}</li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-```
-
-#### Sincronización entre pestañas
-
-Sincroniza el estado entre varias pestañas del mismo navegador con BroadcastChannel:
-
-```tsx
-import { useEffect } from "react";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/react";
-
-// Crear un store con datos iniciales
-const appStore = store({
-  theme: "light",
-  sidebarOpen: true,
-  notifications: [],
-});
-
-function AppSettings() {
-  const state = useJods(appStore);
-
-  // Configurar sync entre pestañas al montar
-  useEffect(() => {
-    // Crear un canal con un nombre único para tu app
-    const channel = new BroadcastChannel("app-state-sync");
-
-    // Empezar a sincronizar
-    const stopSync = sync(channel, appStore);
-
-    // Limpiar al desmontar
-    return () => {
-      stopSync();
-      channel.close();
-    };
-  }, []);
-
-  return (
-    <div>
-      <h1>Ajustes</h1>
-      <div>
-        <label>
-          Tema:
-          <select
-            value={state.theme}
-            onChange={(e) => {
-              appStore.theme = e.target.value;
-            }}
-          >
-            <option value="light">Claro</option>
-            <option value="dark">Oscuro</option>
-            <option value="system">Sistema</option>
-          </select>
-        </label>
-      </div>
-
-      <button onClick={() => (appStore.sidebarOpen = !state.sidebarOpen)}>
-        {state.sidebarOpen ? "Ocultar" : "Mostrar"} barra lateral
-      </button>
-
-      <div>
-        <h3>Notificaciones ({state.notifications.length})</h3>
-        <button
-          onClick={() => {
-            appStore.notifications.push({
-              id: Date.now(),
-              text: "Nueva notificación a las " + new Date().toLocaleTimeString(),
-            });
-          }}
-        >
-          Añadir notificación
-        </button>
-      </div>
-    </div>
-  );
-}
-```
-
-### Integración con Preact
-
-La integración con Preact sigue los mismos patrones que React, pero usa los hooks y componentes de Preact.
-
-#### Ejemplo básico de componente
-
-```tsx
-import { h } from "preact";
-import { useEffect, useState } from "preact/hooks";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/preact";
-
-// Crear el store
-const taskStore = store({
-  tasks: [],
-  filter: "all",
-});
-
-function TaskList() {
-  const state = useJods(taskStore);
-  const [isConnected, setIsConnected] = useState(false);
-
-  // Configurar sync al montar
-  useEffect(() => {
-    const socket = new WebSocket("wss://tasks-api.example.com");
-
-    socket.addEventListener("open", () => {
-      const stopSync = sync(socket, taskStore);
-      setIsConnected(true);
-
-      return () => {
-        stopSync();
-        setIsConnected(false);
-      };
-    });
-
-    socket.addEventListener("close", () => {
-      setIsConnected(false);
-    });
-
-    return () => {
-      socket.close();
-    };
-  }, []);
-
-  // Filtrar tareas según el filtro actual
-  const filteredTasks = state.tasks.filter((task) => {
-    if (state.filter === "all") return true;
-    if (state.filter === "active") return !task.completed;
-    if (state.filter === "completed") return task.completed;
-    return true;
-  });
-
-  return (
-    <div>
-      <div class={isConnected ? "connected" : "disconnected"}>
-        {isConnected ? "Conectado" : "Desconectado"}
-      </div>
-
-      <h1>Tareas</h1>
-
-      <div class="filters">
-        <button
-          class={state.filter === "all" ? "active" : ""}
-          onClick={() => (taskStore.filter = "all")}
-        >
-          Todas
-        </button>
-        <button
-          class={state.filter === "active" ? "active" : ""}
-          onClick={() => (taskStore.filter = "active")}
-        >
-          Activas
-        </button>
-        <button
-          class={state.filter === "completed" ? "active" : ""}
-          onClick={() => (taskStore.filter = "completed")}
-        >
-          Completadas
-        </button>
-      </div>
-
-      <ul class="task-list">
-        {filteredTasks.map((task) => (
-          <li key={task.id} class={task.completed ? "completed" : ""}>
-            <input
-              type="checkbox"
-              checked={task.completed}
-              onChange={() => {
-                const t = taskStore.tasks.find((t) => t.id === task.id);
-                if (t) t.completed = !t.completed;
-              }}
-            />
-            <span>{task.text}</span>
-          </li>
-        ))}
-      </ul>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const input = e.currentTarget.elements.namedItem(
-            "task"
-          ) as HTMLInputElement;
-          if (input?.value) {
-            taskStore.tasks.push({
-              id: Date.now().toString(),
-              text: input.value,
-              completed: false,
-            });
-            input.value = "";
-          }
-        }}
-      >
-        <input name="task" placeholder="Añadir una tarea" />
-        <button type="submit">Añadir</button>
-      </form>
-    </div>
-  );
-}
-```
-
-#### Hook personalizado para Preact
-
-Similar al hook personalizado de React, pero usando los hooks de Preact:
-
-```tsx
-import { useEffect, useState } from "preact/hooks";
-import { Store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/preact";
-
-// Hook personalizado para sincronizar un store con un WebSocket en Preact
-function useSyncedStore<T>(store: T & Store<T>, url: string, options = {}) {
-  const storeValue = useJods(store);
-  const [isConnected, setIsConnected] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    let stopSync: (() => void) | null = null;
-    const socket = new WebSocket(url);
-
-    socket.addEventListener("open", () => {
-      stopSync = sync(socket, store, {
-        ...options,
-        onError: (err) => {
-          setError(err);
-          if (options.onError) options.onError(err);
-        },
-      });
-      setIsConnected(true);
-    });
-
-    socket.addEventListener("close", () => {
-      setIsConnected(false);
-    });
-
-    socket.addEventListener("error", (event) => {
-      setError(new Error("WebSocket error"));
-      setIsConnected(false);
-    });
-
-    return () => {
-      if (stopSync) stopSync();
-      socket.close();
-    };
-  }, [store, url, options]);
-
-  return { value: storeValue, isConnected, error };
-}
-```
-
-### Integración con Remix
-
-Remix requiere un tratamiento especial por su renderizado en el servidor (SSR) y el proceso de hidratación. La clave es activar sync solo cuando la hidratación haya terminado.
-
-#### Integración básica con Remix
-
-```tsx
-import { useEffect, useState } from "react";
-import { json } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/remix";
-
-// Loader del servidor
-export async function loader() {
-  // Obtener datos iniciales de la API/base de datos
-  const todos = await fetchTodosFromDatabase();
-
-  return json({ todos });
-}
-
-// Store del cliente - créalo fuera del componente
-const todoStore = store({
-  todos: [],
-  filter: "all",
-});
-
-export default function TodoApp() {
-  // Obtener datos iniciales del loader
-  const initialData = useLoaderData();
-
-  // Seguir el estado de hidratación
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  // Seguir el estado de sync
-  const [isConnected, setIsConnected] = useState(false);
-
-  // Usar el store con el hook useJods de Remix
-  const state = useJods(todoStore);
-
-  // Inicializar el store con datos del servidor al montar
-  useEffect(() => {
-    // Hacer esto solo una vez en la carga inicial
-    if (!isHydrated) {
-      // Rellenar el store con datos del servidor
-      todoStore.todos = initialData.todos;
-      todoStore.filter = "all";
-
-      // Marcar como hidratado
-      setIsHydrated(true);
-    }
-  }, [initialData]);
-
-  // Configurar sync SOLO DESPUÉS de que termine la hidratación
-  useEffect(() => {
-    // Omitir si aún no está hidratado
-    if (!isHydrated) return;
-
-    // Ahora es seguro configurar WebSocket y sync
-    const socket = new WebSocket("wss://remix-todos-api.example.com");
-
-    socket.addEventListener("open", () => {
-      const stopSync = sync(socket, todoStore, {
-        // Opciones de sync aquí
-        throttleMs: 100,
-      });
-
-      setIsConnected(true);
-
-      return () => {
-        stopSync();
-        socket.close();
-        setIsConnected(false);
-      };
-    });
-
-    socket.addEventListener("close", () => {
-      setIsConnected(false);
-    });
-
-    return () => {
-      socket.close();
-    };
-  }, [isHydrated]); // Ejecutar solo cuando cambie el estado de hidratación
-
-  return (
-    <div>
-      <div className="status">
-        {!isHydrated
-          ? "Hidratando..."
-          : isConnected
-          ? "Conectado"
-          : "Desconectado"}
-      </div>
-
-      <h1>Lista de tareas</h1>
-
-      <ul>
-        {state.todos.map((todo) => (
-          <li key={todo.id}>
-            <input
-              type="checkbox"
-              checked={todo.completed}
-              onChange={() => {
-                const t = todoStore.todos.find((t) => t.id === todo.id);
-                if (t) t.completed = !t.completed;
-              }}
-            />
-            <span>{todo.text}</span>
-          </li>
-        ))}
-      </ul>
-
-      {/* Formulario para añadir tareas */}
-      <form
-        method="post"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const formData = new FormData(e.currentTarget);
-          const text = formData.get("text") as string;
-
-          // Actualizar el store local
-          todoStore.todos.push({
-            id: Date.now().toString(),
-            text,
-            completed: false,
-          });
-
-          // Reiniciar el formulario
-          e.currentTarget.reset();
-        }}
-      >
-        <input name="text" placeholder="¿Qué hay que hacer?" />
-        <button type="submit">Añadir tarea</button>
-      </form>
-    </div>
-  );
-}
-```
-
-#### Integración con acciones de formulario de Remix
-
-Para una integración más completa con las acciones de formulario de Remix:
-
-```tsx
-import { useEffect, useState } from "react";
-import { json, redirect } from "@remix-run/node";
-import { useLoaderData, useActionData, Form } from "@remix-run/react";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/remix";
-
-// Loader del servidor
-export async function loader() {
-  // Obtener tareas de la base de datos
-  const todos = await fetchTodosFromDatabase();
-
-  return json({ todos });
-}
-
-// Manejador de acciones del servidor
-export async function action({ request }) {
-  const formData = await request.formData();
-  const intent = formData.get("intent");
-
-  if (intent === "add-todo") {
-    const text = formData.get("text");
-
-    // Crear en la base de datos
-    const newTodo = await createTodoInDatabase({
-      text,
-      completed: false,
-    });
-
-    return json({ success: true, todo: newTodo });
+  ondisconnect() {
+    this.stop();
+    this.socket.close();
   }
-
-  if (intent === "toggle-todo") {
-    const id = formData.get("id");
-    const completed = formData.get("completed") === "true";
-
-    // Actualizar en la base de datos
-    await updateTodoInDatabase(id, { completed: !completed });
-
-    return json({ success: true });
+  render() {
+    return html`<ul>
+      ${board.tasks.map((task) => html`<li key=${task.id}>${task.text}</li>`)}
+    </ul>`;
   }
-
-  return json({ success: false, error: "Unknown intent" });
 }
-
-// Store del cliente
-const todoStore = store({
-  todos: [],
-  filter: "all",
-});
-
-export default function TodoApp() {
-  const loaderData = useLoaderData();
-  const actionData = useActionData();
-
-  const [isHydrated, setIsHydrated] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
-
-  // Usar el store con el hook useJods de Remix
-  const state = useJods(todoStore);
-
-  // Inicializar el store con datos del servidor al montar
-  useEffect(() => {
-    if (!isHydrated) {
-      todoStore.todos = loaderData.todos;
-      setIsHydrated(true);
-    }
-  }, [loaderData]);
-
-  // Manejar actualizaciones de los datos de la acción
-  useEffect(() => {
-    if (actionData?.success && actionData?.todo) {
-      // Comprobar si la tarea ya existe (para evitar duplicados de sync)
-      const exists = todoStore.todos.some((t) => t.id === actionData.todo.id);
-
-      if (!exists) {
-        todoStore.todos.push(actionData.todo);
-      }
-    }
-  }, [actionData]);
-
-  // Configurar sync DESPUÉS de la hidratación
-  useEffect(() => {
-    if (!isHydrated) return;
-
-    const socket = new WebSocket("wss://remix-todos-api.example.com");
-
-    socket.addEventListener("open", () => {
-      const stopSync = sync(socket, todoStore);
-      setIsConnected(true);
-
-      return () => {
-        stopSync();
-        socket.close();
-        setIsConnected(false);
-      };
-    });
-
-    socket.addEventListener("close", () => {
-      setIsConnected(false);
-    });
-
-    return () => {
-      socket.close();
-    };
-  }, [isHydrated]);
-
-  return (
-    <div>
-      <div className="status">
-        {!isHydrated
-          ? "Hidratando..."
-          : isConnected
-          ? "Conectado"
-          : "Desconectado"}
-      </div>
-
-      <h1>Lista de tareas</h1>
-
-      <ul>
-        {state.todos.map((todo) => (
-          <li key={todo.id}>
-            <Form method="post" className="inline-form">
-              <input type="hidden" name="intent" value="toggle-todo" />
-              <input type="hidden" name="id" value={todo.id} />
-              <input
-                type="hidden"
-                name="completed"
-                value={String(todo.completed)}
-              />
-              <button
-                type="submit"
-                className={todo.completed ? "completed" : ""}
-                onClick={(e) => {
-                  // Actualización optimista de la UI
-                  e.preventDefault();
-
-                  // Actualizar el estado local de inmediato
-                  const t = todoStore.todos.find((t) => t.id === todo.id);
-                  if (t) t.completed = !t.completed;
-
-                  // Luego enviar el formulario de forma programática
-                  e.currentTarget.form.submit();
-                }}
-              >
-                {todo.completed ? "✓" : "○"}
-              </button>
-            </Form>
-            <span>{todo.text}</span>
-          </li>
-        ))}
-      </ul>
-
-      <Form method="post" className="add-form">
-        <input type="hidden" name="intent" value="add-todo" />
-        <input name="text" placeholder="¿Qué hay que hacer?" required />
-        <button type="submit">Añadir tarea</button>
-      </Form>
-    </div>
-  );
-}
+TaskBoard.define("task-board");
 ```
 
-### Mejores prácticas
+### Elige qué se puede compartir
 
-#### Gestión de la conexión
+Indica las claves que se pueden enviar y recibir. Lo demás se queda en local:
 
-1. **Limpia siempre las conexiones** cuando los componentes se desmontan:
+```js
+sync(socket, board, {
+  allowKeys: ["tasks", "title"],
+});
+```
 
-   ```jsx
-   useEffect(() => {
-     const socket = new WebSocket(url);
-     const stopSync = sync(socket, store);
+`allowPaths` hace lo mismo con valores anidados. Comprueba los datos que llegan con `validateSchema`. Tu servidor también debe comprobar quién puede leer y cambiar cada cosa, porque cualquiera puede enviarle un mensaje.
 
-     return () => {
-       stopSync(); // Primero detener la sincronización
-       socket.close(); // Luego cerrar el socket
-     };
-   }, []);
-   ```
+### Muestra la conexión
 
-2. **Maneja los errores de conexión y la reconexión**:
-   ```jsx
-   useEffect(() => {
-     let socket = null;
-     let stopSync = null;
-     let reconnectTimer = null;
+Guarda el estado en su propio store, para que no se sincronice también:
 
-     const connect = () => {
-       socket = new WebSocket(url);
+```js
+const connection = store({ status: "disconnected" });
 
-       socket.addEventListener("open", () => {
-         stopSync = sync(socket, store);
-         setIsConnected(true);
-       });
-
-       socket.addEventListener("close", () => {
-         setIsConnected(false);
-         // Intentar reconectar a los 3 segundos
-         reconnectTimer = setTimeout(connect, 3000);
-       });
-
-       socket.addEventListener("error", () => {
-         socket.close();
-       });
-     };
-
-     connect();
-
-     return () => {
-       if (stopSync) stopSync();
-       if (socket) socket.close();
-       if (reconnectTimer) clearTimeout(reconnectTimer);
-     };
-   }, [url]);
-   ```
-
-#### Mejores prácticas de seguridad
-
-1. **Sincroniza solo los datos necesarios** con la opción `allowKeys`:
-
-   ```jsx
-   const stopSync = sync(socket, userStore, {
-     // Sincronizar solo estas propiedades
-     allowKeys: ["preferences", "publicProfile"],
-     // Nunca sincronizar propiedades sensibles
-     sensitiveKeys: ["password", "authTokens", "personalData.ssn"],
-   });
-   ```
-
-2. **Usa el modo `receiveOnly`** para fuentes no confiables:
-
-   ```jsx
-   // Para pantallas públicas que nunca deben devolver datos
-   const stopSync = sync(publicSocket, displayStore, {
-     receiveOnly: true,
-   });
-   ```
-
-3. **Valida los datos entrantes**:
-   ```jsx
-   const stopSync = sync(socket, store, {
-     // Comprueba el estado que producirían los cambios y rechaza los no válidos
-     validateSchema: mySchema,
-     onError: (error) => console.error("Sync error:", error),
-   });
-   ```
-
-#### Optimización del rendimiento
-
-1. **Ajusta el throttling** según las necesidades de tu aplicación:
-
-   ```jsx
-   // Para edición colaborativa en tiempo real, usa un throttle bajo
-   const stopSync = sync(socket, documentStore, {
-     throttleMs: 50, // Enviar actualizaciones con rapidez
-   });
-
-   // Para actualizaciones menos críticas, usa un throttle más alto
-   const stopSync = sync(socket, analyticsStore, {
-     throttleMs: 1000, // Enviar solo cada segundo
-   });
-   ```
-
-2. **Filtra los cambios innecesarios**:
-   ```jsx
-   const stopSync = sync(socket, store, {
-     filter: (changes) => {
-       // Sincronizar solo si los cambios son significativos
-       return Object.keys(changes).some(
-         (key) =>
-           key === "important" ||
-           (changes[key] &&
-             typeof changes[key] === "object" &&
-             Object.keys(changes[key]).length > 0)
-       );
-     },
-   });
-   ```
-
-#### Recomendaciones específicas por framework
-
-1. **Para React/Preact**: Crea hooks personalizados reutilizables para la funcionalidad de sync.
-
-2. **Para Remix**:
-
-   - Espera siempre a que termine la hidratación antes de activar sync
-   - Coordina con los envíos de formularios para evitar actualizaciones duplicadas
-   - Considera actualizaciones optimistas de la UI para una mejor experiencia
-
-3. **Para todos los frameworks**:
-   - Mantén la lógica del socket y de sync en componentes de nivel superior
-   - Usa el estado de la conexión para dar información visual a los usuarios
-   - Implementa un manejo de errores y una lógica de reconexión adecuados
-
-### Consejos de depuración
-
-Para ayudar a depurar problemas de sync, usa los callbacks `onDiffSend` y `onPatchReceive`:
-
-```jsx
-const stopSync = sync(socket, store, {
-  onDiffSend: (message) => {
-    console.log("Sending:", message);
+sync(socket, board, {
+  onConnectionStatusChange: (status) => {
+    connection.status = status;
   },
-  onPatchReceive: (message) => {
-    console.log("Received:", message);
+  onError: (error) => console.error(error),
+});
+```
+
+### Cuando se pierde la conexión
+
+Los cambios hechos con el socket cerrado se envían cuando se abre de nuevo. Un `WebSocket` del navegador no se reabre solo. Usa un socket que sí lo haga, como el paquete `reconnecting-websocket`, y pásalo a `sync` de la misma forma.
+
+### Cuando dos personas cambian el mismo valor
+
+jods no combina textos ni resuelve conflictos. Gana el último cambio en llegar, y dos personas que escriben a la vez pueden quedarse cada una con el valor de la otra. Si eso importa, deja que un servidor guarde el estado final y lo envíe a todos.
+
+### Otros transportes
+
+Sirve cualquier cosa que envíe texto y entregue eventos `message`. Por ejemplo, un shared worker:
+
+```js
+const port = worker.port; // from new SharedWorker("board.js")
+port.start();
+
+sync(
+  {
+    send: (message) => port.postMessage(message),
+    addEventListener: (type, fn) => port.addEventListener(type, fn),
+    removeEventListener: (type, fn) => port.removeEventListener(type, fn),
   },
-  onError: (error) => {
-    console.error("Sync error:", error);
-  },
-});
+  board
+);
 ```
 
-Para una depuración más avanzada, activa el registro de depuración de jods:
-
-```jsx
-import { debug } from "jods";
-
-// Activar el registro de depuración para las operaciones de sync
-debug.configure({
-  enabled: true,
-  categories: ["sync"],
-});
-```
-
-### Siguientes pasos
-
-- Consulta la [referencia de la API de sync](https://jods.run/es/sync/api-reference.md) para ver todas las opciones disponibles
-- Consulta la [referencia de la API de sync](https://jods.run/es/sync/api-reference.md) para las opciones de transporte y la configuración
-- Prefiere canales autenticados y tokens con el mínimo privilegio al sincronizar con servidores remotos
-
----
-
-## Integración con frameworks (Sync)
-
-Esta guía muestra cómo usar la API `sync` de jods con los frameworks React, Preact y Remix.
-
-### Integración con React
-
-Las aplicaciones React pueden aprovechar la API de sync de jods para crear experiencias colaborativas en tiempo real y sincronización entre pestañas.
-
-#### Configuración básica de React
-
-```jsx
-import { useEffect, useState } from "react";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/react";
-
-// Crear un store
-const chatStore = store({
-  messages: [],
-  users: [],
-  status: "disconnected",
-});
-
-function ChatApp() {
-  const state = useJods(chatStore);
-  const [syncActive, setSyncActive] = useState(false);
-
-  // Configurar la conexión WebSocket y sync
-  useEffect(() => {
-    // Crear la conexión WebSocket
-    const socket = new WebSocket("wss://chat-server.example.com");
-
-    // Empezar a sincronizar cuando el socket esté conectado
-    const stopSync = sync(socket, chatStore, {
-      // Sync segura al permitir solo propiedades concretas
-      allowKeys: ["messages", "users", "status"],
-      // Reducir el tráfico de red limitando las actualizaciones
-      throttleMs: 300,
-      // Manejo de errores
-      onError: (err) => console.error("Sync error:", err),
-    });
-
-    setSyncActive(true);
-
-    // Actualizar el estado de conexión según el estado del socket
-    socket.addEventListener("open", () => {
-      chatStore.status = "connected";
-    });
-
-    socket.addEventListener("close", () => {
-      chatStore.status = "disconnected";
-    });
-
-    // Limpiar al desmontar el componente
-    return () => {
-      stopSync();
-      socket.close();
-      setSyncActive(false);
-    };
-  }, []);
-
-  return (
-    <div>
-      <div className={`status ${state.status}`}>
-        {state.status === "connected" ? "Conectado" : "Desconectado"}
-        {syncActive && " (Sync activo)"}
-      </div>
-
-      <div className="messages">
-        {state.messages.map((msg) => (
-          <div key={msg.id} className="message">
-            <strong>{msg.user}:</strong> {msg.text}
-          </div>
-        ))}
-      </div>
-
-      <button
-        onClick={() => {
-          chatStore.messages.push({
-            id: Date.now(),
-            user: "Local User",
-            text: `Mensaje a las ${new Date().toLocaleTimeString()}`,
-          });
-        }}
-      >
-        Enviar mensaje
-      </button>
-    </div>
-  );
-}
-```
-
-#### Hook de estado de conexión
-
-Para gestionar de forma reutilizable el estado de la conexión, puedes crear un hook personalizado:
-
-```jsx
-function useSyncConnection(store, socketUrl, options = {}) {
-  const [status, setStatus] = useState("disconnected");
-
-  useEffect(() => {
-    const socket = new WebSocket(socketUrl);
-    let stopSync = null;
-
-    const handleOpen = () => {
-      setStatus("connected");
-      store.connectionStatus = "connected";
-
-      // Empezar sync cuando esté conectado
-      stopSync = sync(socket, store, options);
-    };
-
-    const handleClose = () => {
-      setStatus("disconnected");
-      store.connectionStatus = "disconnected";
-    };
-
-    socket.addEventListener("open", handleOpen);
-    socket.addEventListener("close", handleClose);
-
-    // Si ya está abierto, manejarlo de inmediato
-    if (socket.readyState === WebSocket.OPEN) {
-      handleOpen();
-    }
-
-    return () => {
-      if (stopSync) stopSync();
-      socket.removeEventListener("open", handleOpen);
-      socket.removeEventListener("close", handleClose);
-      socket.close();
-    };
-  }, [store, socketUrl, options]);
-
-  return status;
-}
-```
-
-### Integración con Preact
-
-La integración con Preact es muy similar a React, con diferencias menores en las importaciones y el uso de hooks.
-
-```jsx
-import { useEffect, useState } from "preact/hooks";
-import { store } from "jods";
-import { sync } from "jods/sync";
-import { useJods } from "jods/preact";
-
-// Crear un store
-const todoStore = store({
-  todos: [],
-  filter: "all",
-  syncStatus: "inactive",
-});
-
-function TodoApp() {
-  const state = useJods(todoStore);
-
-  // Configurar sync con BroadcastChannel para sincronización entre pestañas
-  useEffect(() => {
-    // Crear un canal con un nombre único para esta app
-    const channel = new BroadcastChannel("todo-app-sync");
-
-    // Empezar a sincronizar entre pestañas
-    const stopSync = sync(channel, todoStore, {
-      throttleMs: 100,
-      onError: (err) => {
-        console.error("Sync error:", err);
-        todoStore.syncStatus = "error";
-      },
-    });
-
-    todoStore.syncStatus = "active";
-
-    return () => {
-      stopSync();
-      channel.close();
-      todoStore.syncStatus = "inactive";
-    };
-  }, []);
-
-  return (
-    <div>
-      <div class="sync-status">
-        Estado de sync: {state.syncStatus}
-        {state.syncStatus === "active" && (
-          <span> (Los cambios se sincronizan entre pestañas del navegador)</span>
-        )}
-      </div>
-
-      <ul>
-        {state.todos
-          .filter((todo) => {
-            if (state.filter === "completed") return todo.completed;
-            if (state.filter === "active") return !todo.completed;
-            return true; // filtro 'all'
-          })
-          .map((todo) => (
-            <li key={todo.id}>
-              <input
-                type="checkbox"
-                checked={todo.completed}
-                onChange={() => {
-                  todo.completed = !todo.completed;
-                }}
-              />
-              <span
-                style={{
-                  textDecoration: todo.completed ? "line-through" : "none",
-                }}
-              >
-                {todo.text}
-              </span>
-            </li>
-          ))}
-      </ul>
-
-      <div class="filters">
-        <button onClick={() => (todoStore.filter = "all")}>Todas</button>
-        <button onClick={() => (todoStore.filter = "active")}>Activas</button>
-        <button onClick={() => (todoStore.filter = "completed")}>
-          Completadas
-        </button>
-      </div>
-    </div>
-  );
-}
-```
-
-### Integración con Remix
-
-Remix tiene consideraciones especiales por el renderizado en el servidor (SSR) y la hidratación del cliente. La API de sync solo debe activarse cuando la hidratación haya terminado.
-
-#### Configurar sync en Remix
-
-```jsx
-import { useEffect, useState } from "react";
-import { json } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
-import { defineStore } from "jods/remix";
-import { useJodsStore } from "jods/remix";
-import { sync } from "jods/sync";
-
-// Definir un store de jods para Remix
-export const chatStore = defineStore({
-  name: "chat",
-  schema: z.object({
-    messages: z.array(
-      z.object({
-        id: z.string(),
-        text: z.string(),
-        user: z.string(),
-        timestamp: z.number(),
-      })
-    ),
-    users: z.array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        status: z.enum(["online", "offline"]),
-      })
-    ),
-    syncStatus: z.enum(["connected", "disconnected", "error"]).optional(),
-  }),
-  // Cargar datos iniciales desde el servidor
-  loader: async () => {
-    return {
-      messages: await loadMessagesFromDb(),
-      users: await loadUsersFromDb(),
-    };
-  },
-  // Manejar envíos de formularios
-  handlers: {
-    async addMessage({ current, form }) {
-      const text = form.get("message");
-      if (!text || typeof text !== "string") {
-        return current;
-      }
-
-      const newMessage = {
-        id: crypto.randomUUID(),
-        text,
-        user: "Current User",
-        timestamp: Date.now(),
-      };
-
-      return {
-        ...current,
-        messages: [...current.messages, newMessage],
-      };
-    },
-  },
-});
-
-export async function loader() {
-  return json(await chatStore.loader());
-}
-
-export async function action({ request }) {
-  const form = await request.formData();
-  return json(await chatStore.actions.addMessage({ form }));
-}
-
-export default function ChatRoute() {
-  const initialData = useLoaderData();
-  const state = useJodsStore(chatStore);
-  const [isHydrated, setIsHydrated] = useState(false);
-  const [syncActive, setSyncActive] = useState(false);
-
-  // Detectar la hidratación en el cliente
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  // Configurar sync SOLO DESPUÉS de que termine la hidratación
-  useEffect(() => {
-    if (!isHydrated) return;
-
-    const socket = new WebSocket("wss://chat-server.example.com");
-
-    const stopSync = sync(socket, chatStore, {
-      // No sincronizar la propiedad syncStatus con el servidor
-      allowKeys: ["messages", "users"],
-      throttleMs: 300,
-      onError: (err) => {
-        console.error("Sync error:", err);
-        chatStore.syncStatus = "error";
-      },
-    });
-
-    socket.addEventListener("open", () => {
-      chatStore.syncStatus = "connected";
-      setSyncActive(true);
-    });
-
-    socket.addEventListener("close", () => {
-      chatStore.syncStatus = "disconnected";
-      setSyncActive(false);
-    });
-
-    return () => {
-      stopSync();
-      socket.close();
-    };
-  }, [isHydrated]);
-
-  return (
-    <div>
-      <div className="hydration-status">
-        {isHydrated ? "Cliente hidratado" : "Renderizado en el servidor"}
-      </div>
-
-      <div className="sync-status">
-        {syncActive ? "Sync en tiempo real activo" : "Sync inactivo"}
-        {state.syncStatus && ` (${state.syncStatus})`}
-      </div>
-
-      <div className="messages">
-        {state.messages.map((msg) => (
-          <div key={msg.id} className="message">
-            <strong>{msg.user}:</strong> {msg.text}
-            <span className="timestamp">
-              {new Date(msg.timestamp).toLocaleTimeString()}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <form method="post">
-        <input name="message" placeholder="Escribe un mensaje..." />
-        <button type="submit">Enviar</button>
-      </form>
-    </div>
-  );
-}
-```
-
-#### Integración con Remix y varios stores sincronizados
-
-Para aplicaciones Remix más complejas, puede que necesites sincronizar varios stores con distintos sockets o canales:
-
-```jsx
-// En tu componente de ruta
-export default function Dashboard() {
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  // Detectar la hidratación del cliente
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  return (
-    <div>
-      <h1>Panel</h1>
-
-      {/* Cada componente gestiona su propio sync */}
-      <UserList isHydrated={isHydrated} />
-      <ChatPanel isHydrated={isHydrated} />
-      <NotificationCenter isHydrated={isHydrated} />
-    </div>
-  );
-}
-
-// Componente de lista de usuarios con sync
-function UserList({ isHydrated }) {
-  const state = useJodsStore(userStore);
-
-  // Configurar sync solo después de la hidratación
-  useEffect(() => {
-    if (!isHydrated) return;
-
-    const socket = new WebSocket('wss://users-api.example.com');
-    const stopSync = sync(socket, userStore, {
-      allowKeys: ['users', 'filter'],
-      prefix: 'users', // Usar prefix para multiplexar
-    });
-
-    return () => {
-      stopSync();
-      socket.close();
-    };
-  }, [isHydrated]);
-
-  return (/* JSX del componente */);
-}
-```
-
-### Mejores prácticas
-
-#### Consideraciones de seguridad
-
-1. **Usa siempre la opción `allowKeys`** para limitar qué propiedades se pueden sincronizar:
-
-```jsx
-const stopSync = sync(socket, store, {
-  allowKeys: ["publicData", "sharedSettings"],
-  // No sincronizar estas aunque estén anidadas bajo allowKeys
-  sensitiveKeys: ["publicData.apiKeys", "sharedSettings.tokens"],
-});
-```
-
-2. **Nunca sincronices datos sensibles** como tokens de autenticación, contraseñas o información personal.
-
-3. **Valida los datos entrantes** antes de aplicar los cambios:
-
-```jsx
-const stopSync = sync(socket, store, {
-  // Comprueba el estado que producirían los cambios y rechaza los no válidos
-  validateSchema: MySchema,
-  onError: (error) => console.error("Sync error:", error),
-});
-```
-
-#### Optimización del rendimiento
-
-1. **Usa throttling** para reducir el tráfico de red:
-
-```jsx
-const stopSync = sync(socket, store, {
-  throttleMs: 300, // Enviar actualizaciones como máximo cada 300 ms
-});
-```
-
-2. **Sincroniza solo lo necesario** para minimizar el tamaño de la carga útil:
-
-```jsx
-// Para un control detallado de lo que se sincroniza
-const stopSync = sync(socket, store, {
-  filter: (changes) => {
-    // Sincronizar solo los cambios que cumplan ciertos criterios
-    if (changes.hugeDataArray) {
-      // No sincronizar el array completo, solo un resumen
-      changes.hugeDataSummary = summarizeData(changes.hugeDataArray);
-      delete changes.hugeDataArray;
-    }
-    return changes;
-  },
-});
-```
-
-3. **Considera sincronizar el estado por separado** de los datos para interfaces más receptivas:
-
-```jsx
-// Stores separados para datos y estado
-const dataStore = store({
-  /* ... */
-});
-const statusStore = store({
-  connected: false,
-  lastSync: null,
-});
-
-// En el componente
-useEffect(() => {
-  const socket = new WebSocket("wss://example.com");
-
-  socket.addEventListener("open", () => {
-    statusStore.connected = true;
-    statusStore.lastSync = Date.now();
-  });
-
-  const stopSync = sync(socket, dataStore, {
-    onDiffSend: () => {
-      statusStore.lastSync = Date.now();
-    },
-    onPatchReceive: () => {
-      statusStore.lastSync = Date.now();
-    },
-  });
-
-  return () => {
-    stopSync();
-    socket.close();
-  };
-}, []);
-```
-
-#### Manejo de errores y reconexión
-
-Para un manejo de errores robusto y reconexión automática:
-
-```jsx
-function ChatApp() {
-  const state = useJods(chatStore);
-  const [socket, setSocket] = useState(null);
-  const [stopSyncFn, setStopSyncFn] = useState(null);
-
-  // Conectar y configurar sync
-  const connectAndSync = useCallback(() => {
-    if (socket) {
-      socket.close();
-    }
-
-    if (stopSyncFn) {
-      stopSyncFn();
-    }
-
-    const newSocket = new WebSocket('wss://chat-server.example.com');
-    setSocket(newSocket);
-
-    newSocket.addEventListener('open', () => {
-      chatStore.status = 'connected';
-      const stopSync = sync(newSocket, chatStore, {
-        allowKeys: ['messages', 'users', 'status'],
-        onError: (err) => {
-          console.error('Sync error:', err);
-          chatStore.status = 'error';
-        }
-      });
-      setStopSyncFn(() => stopSync);
-    });
-
-    newSocket.addEventListener('close', () => {
-      chatStore.status = 'disconnected';
-      // Intentar reconectar tras un retraso
-      setTimeout(connectAndSync, 3000);
-    });
-
-    newSocket.addEventListener('error', (err) => {
-      console.error('Socket error:', err);
-      chatStore.status = 'error';
-      // El socket se cerrará automáticamente tras el error
-    });
-  }, [socket, stopSyncFn]);
-
-  // Conexión inicial
-  useEffect(() => {
-    connectAndSync();
-
-    return () => {
-      if (stopSyncFn) stopSyncFn();
-      if (socket) socket.close();
-    };
-  }, []);
-
-  return (/* JSX del componente */);
-}
-```
-
-### Adaptadores de transporte personalizados
-
-Puedes crear adaptadores personalizados para distintos mecanismos de transporte:
-
-```jsx
-// Adaptador de Socket.io
-function createSocketIOAdapter(socket) {
-  return {
-    send: (message) => {
-      socket.emit("jods-sync", message);
-    },
-    // Configurar el listener de eventos
-    addEventListener: (type, listener) => {
-      if (type === "message") {
-        socket.on("jods-sync", (data) => {
-          listener({ data: JSON.stringify(data) });
-        });
-      }
-    },
-    removeEventListener: (type, listener) => {
-      if (type === "message") {
-        socket.off("jods-sync");
-      }
-    },
-  };
-}
-
-// Uso
-const socket = io("https://example.com");
-const socketAdapter = createSocketIOAdapter(socket);
-const stopSync = sync(socketAdapter, store);
-```
+Consulta la [Referencia de la API de sync](https://jods.run/es/sync/api-reference.md) para ver todas las opciones. Para enviar con menos frecuencia, ajusta `throttleMs`; por defecto es 100.
 
 ---
 
@@ -8836,42 +6082,9 @@ export function advanceToNextStep(stepData) {
 }
 ```
 
-### Lotes e integración con frameworks
+### Agrupar en componentes
 
-React y Preact ya agrupan las actualizaciones de estado dentro de los manejadores de eventos. El agrupamiento de jods lo complementa al fusionar las notificaciones a los suscriptores del store.
-
-#### Ejemplo con React
-
-```jsx
-import { store } from "jods";
-import { batch } from "jods/batch";
-import { useStore } from "jods/react";
-
-const todoStore = store({
-  todos: [],
-  filter: "all",
-  loading: false,
-});
-
-export function addTodo(text) {
-  batch(todoStore, () => {
-    todoStore.loading = true;
-    todoStore.todos = [
-      ...todoStore.todos,
-      { id: Date.now(), text, completed: false },
-    ];
-    todoStore.loading = false;
-  });
-}
-
-export function toggleTodo(id) {
-  batch(todoStore, () => {
-    todoStore.todos = todoStore.todos.map((todo) =>
-      todo.id === id ? { ...todo, completed: !todo.completed } : todo
-    );
-  });
-}
-```
+React, Preact y `jods/element` ya renderizan una sola vez cuando hay varias escrituras en un mismo evento. Usa `batch()` ahí solo si `onUpdate`, `history` o `sync` también escucha el store.
 
 ### Uso avanzado
 
@@ -9159,412 +6372,120 @@ Un `store.subscribe(fn)` plano que no lee una ruta anidada concreta (un suscript
 
 ---
 
-## Patrones de estado complejo
+## Organiza tu estado
 
-### Introducción
+Un store es un objeto normal. Estos hábitos lo mantienen fácil de seguir cuando la aplicación crece.
 
-A medida que las aplicaciones crecen en complejidad, gestionar el estado se vuelve cada vez más difícil. Esta guía recorre patrones óptimos para estructurar y gestionar estado complejo en jods, ayudándote a evitar errores habituales y a aprovechar los puntos fuertes de la biblioteca.
+### Un store por tema
 
-### Estructurar el estado complejo
-
-#### Organización por dominio
-
-Organiza el estado según conceptos del dominio en lugar de componentes de UI:
+Pon cada tema en su propio archivo: `cart.js`, `user.js`, `users.js`. Importa el que necesites. No hace falta un único store grande para toda la aplicación.
 
 ```js
-import { store } from "jods";
+import { computed, store } from "jods";
 
-// ✅ Organización por dominio
-const appStore = store({
-  users: {
-    current: null,
-    list: [],
-    online: [],
-  },
-  products: {
-    items: [],
-    categories: [],
-    featured: [],
-  },
-  cart: {
-    items: [],
-    discounts: [],
-    summary: {},
-  },
-  ui: {
-    theme: "light",
-    sidebar: "expanded",
-    modals: {},
-  },
+export const cart = store({
+  items: [{ id: 1, name: "Acorn", price: 2, quantity: 3 }],
+  taxRate: 0.08,
 });
+
+cart.subtotal = computed(() =>
+  cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+);
+cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 ```
 
-Este enfoque hace que el estado sea más navegable y conceptualmente claro.
+Divide un store cuando sus partes tienen vidas distintas. Por ejemplo, guarda en su propio store lo que se puede deshacer, porque `history` y `sync` trabajan con el store completo que les das.
 
-#### Estado normalizado
+### Deriva, no copies
 
-Para datos relacionales complejos, considera un enfoque normalizado:
+Si un valor depende de otros, usa `computed()`. Se actualiza solo y no puede quedar desfasado. Un `computed()` puede leer varios stores:
 
 ```js
-// ❌ Anidado y redundante
-const messyStore = store({
-  posts: [
-    {
-      id: 1,
-      title: "First Post",
-      author: { id: 101, name: "Alice", bio: "..." },
-      comments: [
-        { id: 201, text: "Great post!", author: { id: 102, name: "Bob" } },
-      ],
-    },
-  ],
-});
+import { computed } from "jods";
+import { cart } from "./cart";
+import { user } from "./user";
 
-// ✅ Normalizado
-const normalizedStore = store({
-  entities: {
-    users: {
-      101: { id: 101, name: "Alice", bio: "..." },
-      102: { id: 102, name: "Bob", bio: "..." },
-    },
-    posts: {
-      1: { id: 1, title: "First Post", authorId: 101, commentIds: [201] },
-    },
-    comments: {
-      201: { id: 201, text: "Great post!", authorId: 102, postId: 1 },
-    },
-  },
-  ui: {
-    currentPostId: 1,
-  },
-});
+export const canCheckOut = computed(
+  () => user.signedIn && cart.items.length > 0
+);
+
+canCheckOut(); // true or false
 ```
 
-Ventajas de la normalización:
+### Pon los cambios en funciones
 
-- Elimina la duplicación de datos
-- Hace que las actualizaciones sean más predecibles
-- Mejora el rendimiento con conjuntos de datos grandes
-
-#### Porciones de estado para aplicaciones grandes
-
-Para aplicaciones muy grandes, considera dividir el estado en porciones lógicas:
+Cambia el store directamente y dale un nombre a cada cambio. Así cualquier componente o prueba puede llamarlo.
 
 ```js
-import { store } from "jods";
-
-const userStore = store({
-  current: null,
-  preferences: {},
-  permissions: {},
-  history: [],
-});
-
-const productStore = store({
-  catalog: [],
-  featured: [],
-  filters: {},
-});
-
-const cartStore = store({
-  items: [],
-  shipping: {},
-  payment: {},
-});
-
-// Conectar stores cuando haga falta
-userStore.subscribe(() => {
-  if (userStore.current && userStore.current.cart) {
-    cartStore.hydrate(userStore.current.cart);
-  }
-});
-```
-
-### Gestionar actualizaciones de estado complejas
-
-#### Propiedades calculadas para estado derivado
-
-Usa propiedades calculadas para cualquier estado que pueda derivarse de otro estado:
-
-```js
-import { store, computed } from "jods";
-
-const appStore = store({
-  cart: {
-    items: [],
-    taxRate: 0.08,
-  },
-});
-
-// Añadir propiedades calculadas para valores derivados
-appStore.cart.subtotal = computed(() => {
-  return appStore.cart.items.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
-});
-
-appStore.cart.tax = computed(() => {
-  return appStore.cart.subtotal * appStore.cart.taxRate;
-});
-
-appStore.cart.total = computed(() => {
-  return appStore.cart.subtotal + appStore.cart.tax;
-});
-```
-
-#### Mutaciones de estado con funciones auxiliares
-
-Para mutaciones complejas, crea funciones auxiliares:
-
-```js
-function addToCart(productId, quantity = 1) {
-  const product = appStore.products.items.find((p) => p.id === productId);
-  if (!product) return false;
-
-  const existingItem = appStore.cart.items.find(
-    (item) => item.id === productId
-  );
-
-  if (existingItem) {
-    // Actualizar el artículo existente
-    const index = appStore.cart.items.indexOf(existingItem);
-    appStore.cart.items[index] = {
-      ...existingItem,
-      quantity: existingItem.quantity + quantity,
-    };
-  } else {
-    // Añadir un artículo nuevo
-    appStore.cart.items.push({
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      quantity: quantity,
-    });
-  }
-
-  return true;
+export function addToCart(product) {
+  const line = cart.items.find((item) => item.id === product.id);
+  if (line) line.quantity++;
+  else cart.items.push({ ...product, quantity: 1 });
 }
 ```
 
-#### Gestionar actualizaciones asíncronas
+### Carga datos
 
-Patrón para gestionar operaciones asíncronas:
+Guarda el estado de carga junto a los datos:
 
 ```js
-import { store } from "jods";
+export const users = store({ list: [], loading: false, error: "" });
 
-const appStore = store({
-  users: {
-    list: [],
-    loading: false,
-    error: null,
-  },
-});
-
-async function fetchUsers() {
-  // Activar el estado de carga
-  appStore.users.loading = true;
-  appStore.users.error = null;
-
+export async function loadUsers() {
+  users.loading = true;
+  users.error = "";
   try {
     const response = await fetch("/api/users");
-    if (!response.ok) throw new Error("Failed to fetch users");
-
-    const data = await response.json();
-    // Actualizar el store con los datos obtenidos
-    appStore.users.list = data;
-    appStore.users.loading = false;
-  } catch (err) {
-    // Gestionar el estado de error
-    appStore.users.error = err.message;
-    appStore.users.loading = false;
-  }
-}
-```
-
-### Gestionar casos límite
-
-#### Objetos profundos con referencias circulares
-
-jods gestiona correctamente las referencias circulares:
-
-```js
-const teamStore = store({
-  members: [],
-});
-
-// Crear una referencia circular
-const alice = { id: 1, name: "Alice" };
-const bob = { id: 2, name: "Bob", manager: alice };
-alice.reports = [bob];
-
-// jods lo gestiona correctamente
-teamStore.members = [alice, bob];
-
-// Incluso las instantáneas funcionan bien
-const snapshot = teamStore.json();
-// Las referencias circulares se conservan con un marcado especial
-```
-
-#### Colecciones grandes
-
-Para colecciones grandes, considera estrategias de paginación o virtualización:
-
-```js
-const dataStore = store({
-  allItems: [], // Conjunto de datos completo (pueden ser miles de elementos)
-  pagination: {
-    pageSize: 20,
-    currentPage: 1,
-  },
-  // Propiedad calculada para los elementos de la página actual
-  currentPageItems: computed(() => {
-    const { pageSize, currentPage } = dataStore.pagination;
-    const startIndex = (currentPage - 1) * pageSize;
-    return dataStore.allItems.slice(startIndex, startIndex + pageSize);
-  }),
-});
-```
-
-### Patrones del mundo real
-
-#### Gestión del estado de formularios
-
-```js
-const formStore = store({
-  values: {
-    username: "",
-    email: "",
-    password: "",
-  },
-  touched: {
-    username: false,
-    email: false,
-    password: false,
-  },
-  errors: {},
-});
-
-// Validación calculada
-formStore.errors = computed(() => {
-  const errors = {};
-  const { username, email, password } = formStore.values;
-
-  if (!username) errors.username = "Username is required";
-  if (!email) errors.email = "Email is required";
-  else if (!/\S+@\S+\.\S+/.test(email)) errors.email = "Email is invalid";
-  if (!password) errors.password = "Password is required";
-  else if (password.length < 8)
-    errors.password = "Password must be at least 8 characters";
-
-  return errors;
-});
-
-formStore.isValid = computed(() => {
-  return Object.keys(formStore.errors).length === 0;
-});
-
-// Función de actualización de campos
-function updateField(field, value) {
-  formStore.values[field] = value;
-  formStore.touched[field] = true;
-}
-```
-
-#### Estado de autenticación
-
-```js
-const authStore = store({
-  user: null,
-  token: null,
-  loading: false,
-  error: null,
-});
-
-authStore.isAuthenticated = computed(() => {
-  return !!authStore.token && !!authStore.user;
-});
-
-// Operaciones de autenticación
-async function login(credentials) {
-  authStore.loading = true;
-  authStore.error = null;
-
-  try {
-    const response = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(credentials),
-    });
-
-    if (!response.ok) throw new Error("Login failed");
-
-    const data = await response.json();
-    authStore.user = data.user;
-    authStore.token = data.token;
-    localStorage.setItem("auth_token", data.token);
-  } catch (err) {
-    authStore.error = err.message;
+    if (!response.ok) throw new Error("Could not load users");
+    users.list = await response.json();
+  } catch (error) {
+    users.error = error.message;
   } finally {
-    authStore.loading = false;
+    users.loading = false;
   }
 }
 ```
 
-### Probar estado complejo
+### Guarda cada cosa una sola vez
 
-Crear estructuras de estado que se puedan probar:
+Cuando varios sitios se refieren a la misma persona, guárdala en un solo lugar y usa su id:
 
 ```js
-import { store } from "jods";
+const board = store({
+  people: { 101: { name: "Alice" }, 102: { name: "Bob" } },
+  tasks: [{ id: 1, text: "Collect acorns", owner: 101 }],
+});
 
-// Crear una función fábrica para inicializar el store de forma consistente
-function createAppStore(initialState = {}) {
-  return store({
-    users: { list: [], current: null },
-    products: { items: [] },
-    ...initialState,
-  });
-}
+board.people[101].name = "Alicia"; // correct everywhere at once
+```
 
-// En las pruebas
-describe("App Store", () => {
-  let testStore;
+### Valida un formulario
 
-  beforeEach(() => {
-    testStore = createAppStore({
-      users: {
-        list: [{ id: 1, name: "Test User" }],
-      },
-    });
-  });
+```js
+const form = store({ email: "", password: "", sent: false });
 
-  test("should add a product to store", () => {
-    const newProduct = { id: 1, name: "Test Product" };
-    testStore.products.items.push(newProduct);
-    expect(testStore.products.items).toContainEqual(newProduct);
-  });
+form.errors = computed(() => ({
+  email: form.email.includes("@") ? "" : "Enter an email address",
+  password: form.password.length < 8 ? "Use at least 8 characters" : "",
+}));
+form.valid = computed(() => !form.errors.email && !form.errors.password);
+```
+
+### Pruébalo
+
+Exporta una función que cree el store, para que cada prueba empiece de cero:
+
+```js
+export const createCart = () => store({ items: [], taxRate: 0.08 });
+
+test("adds a line", () => {
+  const cart = createCart();
+  cart.items.push({ id: 1, price: 2, quantity: 1 });
+  expect(cart.items.length).toBe(1);
 });
 ```
 
-### Conclusión
-
-Construir aplicaciones complejas con jods es sencillo si se siguen estos patrones. Recuerda que:
-
-1. La organización del estado debe reflejar tu dominio
-2. Las propiedades calculadas deben encargarse del estado derivado
-3. El estado normalizado mejora el mantenimiento de datos relacionales
-4. Las funciones auxiliares pueden encapsular transiciones de estado complejas
-5. Patrones claros para operaciones asíncronas mantienen el código predecible
-
-Si sigues estas pautas, puedes construir aplicaciones robustas y mantenibles de cualquier complejidad, aprovechando las capacidades reactivas de jods.
-
-### Véase también
-
-- [Qué herramienta usar](https://jods.run/es/guides/performance-best-practices.md)
-- [Referencia de la API](https://jods.run/es/api-reference.md)
-- [Reactividad de grano fino](https://jods.run/es/fine-grained-reactivity.md)
+Consulta también: [Qué herramienta usar](https://jods.run/es/guides/performance-best-practices.md) y la [Referencia de la API](https://jods.run/es/api-reference.md).
 
 ---
 
@@ -10120,341 +7041,68 @@ Consulta también: [Reactividad granular](https://jods.run/es/fine-grained-react
 
 ---
 
-## Flujo de actualización de estado
+## Qué pasa cuando escribes
 
-Esta guía ofrece una explicación visual de cómo jods procesa las actualizaciones de estado, para ayudarte a entender la mecánica interna de la biblioteca.
+Escribes en un store como en cualquier objeto. Esta página muestra lo que jods hace después.
 
-### Flujo básico de actualización de estado
-
-Cuando actualizas un valor en un store de jods, ocurren varios pasos en secuencia:
-
-```
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Asignación     │         │  El manejador   │         │  Procesamiento  │
-│  de propiedad   │────────▶│  de proxy       │────────▶│  de la          │
-│                 │         │  intercepta     │         │  actualización  │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-                                                                │
-                                                                │
-                                                                ▼
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Notificaciones │◀────────│  Seguimiento    │◀────────│  Detección de   │
-│  a suscriptores │         │  de dependencias│         │  cambio de valor│
-│                 │         │                 │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
+```text
+user.name = "Alice";
+  │
+  ├─ same value as before? stop here
+  ├─ store the new value
+  ├─ mark every computed() that read user.name as out of date
+  ├─ run onUpdate callbacks that read user.name        (now)
+  └─ ask components that read user.name to render      (soon, once)
 ```
 
-#### 1. Asignación de propiedad
+### Solo se avisa a quien lee
 
-Todo empieza cuando asignas un valor a una propiedad de tu store:
+jods anota qué valores lee cada callback, `computed()` o componente. Una escritura avisa solo a quienes leen ese valor.
 
 ```js
-store.user.name = "Alice";
+const user = store({ first: "Pip", last: "Hazel", clicks: 0 });
+user.full = computed(() => `${user.first} ${user.last}`);
+
+onUpdate(user, () => console.log(user.full)); // logs "Pip Hazel"
+
+user.first = "Ash"; // logs "Ash Hazel"
+user.clicks++; //      logs nothing: the callback does not read clicks
 ```
 
-#### 2. El manejador de proxy intercepta
+Lo que se lee puede cambiar de una ejecución a otra. jods actualiza sus notas cada vez.
 
-El manejador de proxy de jods intercepta esta operación de asignación:
+### Los valores anidados funcionan igual
 
 ```js
-// Dentro del manejador de proxy de jods
-set(target, prop, value, receiver) {
-  // Comprobar si el valor realmente cambia
-  const currentVal = Reflect.get(target, prop, receiver);
-  const valueActuallyChanged = !Object.is(currentVal, value);
-
-  // Continuar con la actualización si el valor cambia
-  if (valueActuallyChanged) {
-    // ...el procesamiento continúa
-  }
-
-  return true;
-}
+store.user.address.city = "Oslo"; // tells readers of city
+store.user.address = { city: "Oslo" }; // tells readers of anything in address
 ```
 
-#### 3. Procesamiento de la actualización de estado
+Así que cambia la parte más pequeña posible. Consulta [Qué herramienta usar](https://jods.run/es/guides/performance-best-practices.md).
 
-jods procesa la actualización y gestiona casos especiales como:
+### Los valores calculados esperan a que alguien los lea
 
-- Propiedades calculadas
-- Referencias circulares
-- Cambios de tipo (por ejemplo, de objeto a primitivo)
+Una escritura solo marca el `computed()` como desactualizado. Se ejecuta de nuevo cuando algo lo lee, y guarda el resultado hasta que cambie una de sus entradas.
 
-#### 4. Detección de cambio de valor
+### Ahora o enseguida
 
-La biblioteca determina si el valor realmente cambió:
+- `onUpdate`, `history` y `sync` se enteran de cada escritura al instante.
+- Los componentes se renderizan una vez, cuando termina el código actual. Diez escrituras en un clic son un solo render.
+
+Para que `onUpdate` reciba varias escrituras como una sola, usa [`batch`](https://jods.run/es/batch.md):
 
 ```js
-// Solo si el valor realmente cambió (y no es solo la misma referencia)
-// se procede a notificar a los suscriptores
-if (valueActuallyChanged) {
-  notifySubscribers(path);
-}
+batch(user, () => {
+  user.first = "Pip";
+  user.last = "Oak";
+}); // logs "Pip Oak" once
 ```
 
-#### 5. Seguimiento de dependencias
+### Objetos que se contienen a sí mismos
 
-jods identifica qué propiedades calculadas y qué suscriptores dependen del valor que cambió:
+Un store puede tener un objeto que se refiere a sí mismo. `json()` y `diff()` se detienen en la repetición y la marcan, en lugar de repetir sin fin.
 
-```
-┌───────────────────┐
-│ store.user.name   │──────┐
-└───────────────────┘      │
-                           │  depende de
-┌───────────────────┐      │
-│ store.displayName │◀─────┘
-└───────────────────┘
-```
-
-#### 6. Notificaciones a suscriptores
-
-Por último, se notifica el cambio a todos los suscriptores afectados:
-
-```js
-// Pseudocódigo de la notificación
-function notifySubscribers(path) {
-  for (const subscriber of subscribers) {
-    if (subscriber.watchesPath(path)) {
-      subscriber.callback(currentState);
-    }
-  }
-}
-```
-
-### Flujo de las propiedades calculadas
-
-Las propiedades calculadas añaden otra capa al flujo de actualización:
-
-```
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  El valor de    │         │  Se dispara la  │         │  Sistema de     │
-│  estado cambia  │────────▶│  propiedad      │────────▶│  seguimiento de │
-│                 │         │  calculada      │         │  dependencias   │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-                                                                │
-                                                                │
-                                                                ▼
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Notificaciones │◀────────│  Caché del      │◀────────│  Recálculo del  │
-│  a suscriptores │         │  valor calculado│         │  valor calculado│
-│                 │         │                 │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-```
-
-Cuando cambian las dependencias de una propiedad calculada:
-
-1. El sistema de seguimiento de dependencias identifica las propiedades calculadas afectadas
-2. jods recalcula el valor calculado solo si cambiaron las dependencias
-3. El nuevo valor calculado se guarda en caché
-4. Se notifica a los suscriptores de la propiedad calculada
-
-### Actualizaciones anidadas
-
-En las actualizaciones anidadas, el flujo es similar, pero incluye el seguimiento de la ruta:
-
-```
-store.user.contact.address.city = 'New York';
-
-Ruta: ['user', 'contact', 'address', 'city']
-```
-
-Esto genera varias rutas de actualización:
-
-```
-['user', 'contact', 'address', 'city']
-['user', 'contact', 'address']
-['user', 'contact']
-['user']
-```
-
-Cada ruta se procesa para el seguimiento de dependencias.
-
-### Gestión de referencias circulares
-
-jods gestiona las referencias circulares con un seguimiento especial:
-
-```
-┌─────────────────┐                  ┌─────────────────┐
-│                 │                  │                 │
-│  Objeto A       │                  │  Objeto B       │
-│                 │──────────────────▶                 │
-│                 │                  │                 │
-└─────────────────┘                  └─────────────────┘
-         ▲                                    │
-         │                                    │
-         └────────────────────────────────────┘
-```
-
-Durante operaciones como `json()` o `diff()`, jods detecta ciclos. `diff()`
-recorre pares de ancestros, así que una propiedad circular se informa como
-`{ __circular: true }` bajo cualquier nombre de clave, mientras que las
-referencias compartidas no cíclicas siguen comparándose en cada ruta:
-
-```js
-// Pseudocódigo simplificado para diff()
-function walk(a, b, ancestorsA = new WeakMap(), ancestorsB = new WeakSet()) {
-  if (a === b) return undefined;
-  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) {
-    return { __old: a, __new: b };
-  }
-
-  // Ciclo por pares de ancestros: detener bajo cualquier nombre de clave
-  if (ancestorsA.has(a) || ancestorsB.has(b)) {
-    return { __circular: true };
-  }
-
-  ancestorsA.set(a, b);
-  ancestorsB.add(b);
-
-  // Comparar claves / construir el objeto diff
-  // ...
-
-  ancestorsA.delete(a);
-  ancestorsB.delete(b);
-}
-```
-
-### Flujo de actualización agrupada (próximamente)
-
-La función de agrupación que llegará cambiará un poco el flujo:
-
-```
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Varias         │         │  Contexto       │         │  Recoger todos  │
-│  actualizaciones│────────▶│  de agrupación  │────────▶│  los cambios    │
-│  de estado      │         │                 │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-                                                                │
-                                                                │
-                                                                ▼
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Notificaciones │◀────────│  Aplicar todos  │◀────────│  Optimizar      │
-│  a suscriptores │         │  los cambios    │         │  los cambios    │
-│  (una sola vez) │         │  de una vez     │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-```
-
-Este patrón:
-
-1. Recogerá varios cambios en una cola
-2. Optimizará los cambios (por ejemplo, eliminará operaciones redundantes)
-3. Aplicará todos los cambios en una sola operación
-4. Notificará a los suscriptores una sola vez, después de aplicar todos los cambios
-
-### Diagrama completo del flujo interno
-
-Este diagrama más detallado muestra el flujo interno completo:
-
-```
-┌───────────────────────────────────────────────────────────────┐
-│                                                               │
-│                      Código de usuario                        │
-│                                                               │
-│   store.user.name = 'Alice';     console.log(store.fullName)  │
-│         │                                  │                  │
-└─────────┼──────────────────────────────────┼──────────────────┘
-          ▼                                  ▼
-┌─────────────────────┐             ┌──────────────────────┐
-│                     │             │                      │
-│  Manejador set      │             │  Manejador get       │
-│  del proxy          │             │  del proxy           │
-│                     │             │                      │
-└─────────┬───────────┘             └──────────┬───────────┘
-          │                                    │
-          ▼                                    ▼
-┌─────────────────────┐             ┌──────────────────────┐
-│                     │             │                      │
-│  Detección de       │             │  Rastreador de       │
-│  cambio de valor    │             │  señales             │
-│                     │             │                      │
-└─────────┬───────────┘             └──────────┬───────────┘
-          │                                    │
-          ▼                                    │
-┌─────────────────────┐                        │
-│                     │                        │
-│  Sistema de         │◀───────────────────────┘
-│  seguimiento de     │
-│  dependencias       │
-└─────────┬───────────┘
-          │
-          ▼
-┌─────────────────────┐             ┌──────────────────────┐
-│                     │             │                      │
-│  Propiedades        │────────────▶│  Calcular valor      │
-│  calculadas         │             │                      │
-│  afectadas          │             │                      │
-└─────────┬───────────┘             └──────────┬───────────┘
-          │                                    │
-          ▼                                    │
-┌─────────────────────┐                        │
-│                     │◀───────────────────────┘
-│  Sistema de         │
-│  suscripciones      │
-│                     │
-└─────────┬───────────┘
-          │
-          ▼
-┌───────────────────────────────────────────────────────────────┐
-│                                                               │
-│                 Devoluciones de llamada de suscriptores       │
-│                                                               │
-│   Actualizaciones   Efectos secundarios   Otros cálculos      │
-│   de UI                                                       │
-│                                                               │
-└───────────────────────────────────────────────────────────────┘
-```
-
-### Ideas clave
-
-Entender este flujo te ayuda a optimizar el uso de jods:
-
-1. **Detección de cambio de valor**: jods solo dispara actualizaciones cuando los valores realmente cambian
-2. **Eficiencia de las propiedades calculadas**: las propiedades calculadas solo se recalculan cuando cambian las dependencias
-3. **Suscripciones basadas en rutas**: suscríbete a rutas concretas para actualizaciones más eficientes
-4. **Seguridad ante referencias circulares**: las referencias circulares se gestionan con elegancia
-5. **Actualizaciones agrupadas (próximamente)**: agruparán cambios para un procesamiento más eficiente
-
-### Flujo de integración con frameworks
-
-Al usar jods con React, Preact u otros frameworks, el flujo de actualización se extiende:
-
-```
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│                 │         │                 │         │                 │
-│  Actualización  │         │  Hook de        │         │  Re-renderizado │
-│  del store      │────────▶│  integración    │────────▶│  del componente │
-│  jods           │         │  del framework  │         │                 │
-└─────────────────┘         └─────────────────┘         └─────────────────┘
-```
-
-Por ejemplo, con React:
-
-```jsx
-import { useStore } from "jods/react";
-
-function UserProfile() {
-  // Suscribir el componente a los cambios del store
-  const store = useStore(userStore);
-
-  // El componente se vuelve a renderizar cuando cambian las partes relevantes del store
-  return <div>{store.user.name}</div>;
-}
-```
-
-### Lectura adicional
-
-Para entender más sobre los internos de jods:
-
-- [Referencia de la API](https://jods.run/es/api-reference.md)
-- [Qué herramienta usar](https://jods.run/es/guides/performance-best-practices.md)
-- [Patrones de estado complejo](https://jods.run/es/guides/complex-state-patterns.md)
-- [Reactividad de grano fino](https://jods.run/es/fine-grained-reactivity.md)
+Consulta también: [Reactividad granular](https://jods.run/es/fine-grained-reactivity.md) para más detalle.
 
 ---
 
@@ -11257,20 +7905,14 @@ Estas se quedan en tu componente, no en `jods/element`.
 
 ##### Programación con `requestAnimationFrame`
 
-El batching por microtarea es el valor por defecto. Prefiere rAF cuando quieras alinearte con el pintado (p. ej. UI ligada al scroll).
-`update()` es el punto de override admitido; los campos de abajo son detalles de implementación de `JodsElement`
-y pueden cambiar. Prefiere copiar esta receta con cuidado, o abre un issue si necesitas un hook público de scheduler.
-Un `update()` sobrescrito debe llamar a `this._paint()` (no a `this.render()`) para que las lecturas condicionales en `render()` se vuelvan a rastrear:
+Por defecto, los renders se agrupan en una microtarea. Sobrescribe `update()` para esperar al siguiente frame, por ejemplo en una interfaz ligada al scroll. Es un método público, y llamar a `super.update()` mantiene el seguimiento y la limpieza:
 
 ```js
-// in a subclass: replace update's microtask with rAF
+// in a subclass
 update() {
-  if (this._queued || !this._subs) return;
-  this._queued = true;
-  requestAnimationFrame(() => {
-    if (!this._queued) return;
-    this._queued = false;
-    if (this._subs) this._paint();
+  this.frame ||= requestAnimationFrame(() => {
+    this.frame = 0;
+    super.update();
   });
 }
 ```
@@ -11753,118 +8395,6 @@ function TodoList() {
 }
 ```
 
-### 🔋 Lotes con Remix
-
-Al usar jods con Remix, conviene organizar las operaciones por lotes de forma que separe los componentes de UI de la lógica del store. Este patrón encaja especialmente bien con la arquitectura basada en formularios de Remix.
-
-#### 📦 Patrón de actions del store
-
-El patrón recomendado es crear un módulo con actions del store que usen lotes, y luego importarlas en tus componentes de ruta de Remix.
-
-```tsx
-// app/jods/todo.jods.js
-import { defineStore } from "jods/remix";
-import { batch } from "jods/batch";
-import { z } from "zod";
-
-export const todo = defineStore({
-  name: "todo",
-  schema: z.object({
-    items: z.array(
-      z.object({
-        id: z.string(),
-        text: z.string(),
-        completed: z.boolean(),
-      })
-    ),
-    filter: z.enum(["all", "active", "completed"]).default("all"),
-    loading: z.boolean().default(false),
-  }),
-  defaults: {
-    items: [],
-    filter: "all",
-    loading: false,
-  },
-  // Handler para envíos de formularios
-  handlers: {
-    async addTodo({ current, form }) {
-      const text = form.get("text")?.toString() || "";
-
-      // Usar lotes para actualizaciones de estado consistentes
-      batch(current.store, () => {
-        current.loading = true;
-        current.items = [
-          ...current.items,
-          { id: crypto.randomUUID(), text, completed: false },
-        ];
-        current.loading = false;
-      });
-
-      return current;
-    },
-  },
-});
-
-// Actions del lado del cliente que usan lotes
-export function toggleTodo(id) {
-  batch(todo.store, () => {
-    const items = [...todo.store.items];
-    const index = items.findIndex((item) => item.id === id);
-    if (index !== -1) {
-      items[index] = { ...items[index], completed: !items[index].completed };
-      todo.store.items = items;
-    }
-  });
-}
-
-export function clearCompleted() {
-  batch(todo.store, () => {
-    todo.store.items = todo.store.items.filter((item) => !item.completed);
-  });
-}
-```
-
-Este enfoque mantiene los componentes limpios y centrados en la UI:
-
-```tsx
-// app/routes/todos.tsx
-import { useJodsStore, useJodsForm } from "jods/remix";
-import { todo, toggleTodo, clearCompleted } from "~/jods/todo.jods";
-
-export default function TodosRoute() {
-  // Obtener el estado actual
-  const todoState = useJodsStore(todo);
-  // Crear enlaces de formulario para el handler addTodo
-  const { Form } = useJodsForm(todo, "addTodo");
-
-  return (
-    <div>
-      <Form>
-        <input name="text" />
-        <button type="submit" disabled={todoState.loading}>
-          Add Todo
-        </button>
-      </Form>
-
-      <ul>
-        {todoState.items.map((item) => (
-          <li key={item.id}>
-            <input
-              type="checkbox"
-              checked={item.completed}
-              onChange={() => toggleTodo(item.id)}
-            />
-            {item.text}
-          </li>
-        ))}
-      </ul>
-
-      <button onClick={clearCompleted}>Clear Completed</button>
-    </div>
-  );
-}
-```
-
 ### 🔄 Integración con Remix
 
 #### 🔗 `withJods(stores, loaderFn?)` {#withjodsstores-loaderfn}
@@ -12109,43 +8639,6 @@ const existingAction = async ({ request }) => {
 export const action = connectActionToJods(user, existingAction);
 ```
 
-#### 🔒 `setJodsCacheControl(headers, options)`
-
-Utilidad para establecer cabeceras de control de caché en los loaders de stores de jods.
-
-**Parámetros:**
-
-| Nombre                         | Tipo      | Descripción                                              |
-| ------------------------------ | --------- | -------------------------------------------------------- |
-| `headers`                      | `Headers` | El objeto headers del loader                             |
-| `options`                      | `Object`  | Opciones de configuración de caché                       |
-| `options.maxAge`               | `number`  | Edad máxima en segundos (por defecto: 0)                 |
-| `options.staleWhileRevalidate` | `number`  | Tiempo stale-while-revalidate en segundos (por defecto: 0) |
-| `options.private`              | `boolean` | Si la respuesta es privada (por defecto: true)           |
-
-**Ejemplo:**
-
-```typescript
-import { setJodsCacheControl } from "jods/remix";
-
-export const products = defineStore({
-  name: "products",
-  // ...
-  loader: async ({ request }) => {
-    const headers = new Headers();
-
-    // Establecer caché de 5 minutos
-    setJodsCacheControl(headers, {
-      maxAge: 300,
-      staleWhileRevalidate: 600,
-      private: false,
-    });
-
-    return getProducts();
-  },
-});
-```
-
 ### 🧠 Técnicas avanzadas
 
 #### 🔍 Acceder a los datos iniciales del servidor mediante `useLoaderData()`
@@ -12190,31 +8683,6 @@ export default function DebugComponent() {
 ```
 
 ### 🧰 Utilidades internas
-
-#### 🔄 `parseFormData(formData)`
-
-Convierte un objeto FormData en un objeto JavaScript estructurado.
-
-**Parámetros:**
-
-| Nombre     | Tipo       | Descripción                         |
-| ---------- | ---------- | ----------------------------------- |
-| `formData` | `FormData` | El objeto FormData a analizar       |
-
-**Devuelve:** Objeto JavaScript analizado
-
-**Ejemplo:**
-
-```typescript
-import { parseFormData } from "jods/remix";
-
-const form = new FormData();
-form.append("user.name", "Pip Hazel");
-form.append("user.email", "pip.hazel@acorn.cache");
-
-const parsed = parseFormData(form);
-// Resultado: { user: { name: "Pip Hazel", email: "pip.hazel@acorn.cache" } }
-```
 
 ---
 
@@ -12512,36 +8980,6 @@ function SubmitButton() {
     </>
   );
 }
-```
-
-### 💾 Estrategias de caché
-
-Usar las utilidades de control de caché:
-
-```typescript
-import { setJodsCacheControl } from "jods/remix";
-
-export const products = defineStore({
-  name: "products",
-  schema: productsSchema,
-  loader: async ({ request }) => {
-    // Obtener cabeceras de la petición
-    const url = new URL(request.url);
-    const headers = new Headers();
-
-    // Obtener datos de productos
-    const products = await getProducts();
-
-    // Establecer cabeceras de control de caché - caché de 5 minutos
-    setJodsCacheControl(headers, {
-      maxAge: 300,
-      staleWhileRevalidate: 600,
-      private: false,
-    });
-
-    return products;
-  },
-});
 ```
 
 ### 📝 Envíos secuenciales de formularios
@@ -13248,82 +9686,6 @@ export default function Profile() {
 
 Esta guía ofrece consejos y técnicas para optimizar el rendimiento al usar jods con aplicaciones Remix.
 
-### 💧 Hidratación selectiva
-
-Hidrata solo los stores necesarios para la ruta actual:
-
-```tsx
-// En root.tsx
-import { RehydrateJodsStores } from "jods/remix";
-
-export default function App() {
-  return (
-    <html>
-      <head>{/* ... */}</head>
-      <body>
-        {/* Hidratar solo los stores relevantes para la ruta actual */}
-        <RehydrateJodsStores hydrate={["user", "settings"]} />
-        <Outlet />
-        <Scripts />
-      </body>
-    </html>
-  );
-}
-```
-
-Puedes hacer la hidratación dinámica según la ruta:
-
-```tsx
-// En root.tsx
-export default function App() {
-  const location = useLocation();
-  const storesForRoute = useCallback(() => {
-    // Determinar qué stores hidratar según la ruta
-    if (location.pathname.startsWith("/admin")) {
-      return ["user", "adminSettings", "permissions"];
-    } else if (location.pathname.startsWith("/shop")) {
-      return ["user", "cart", "products"];
-    }
-
-    // Stores por defecto a hidratar
-    return ["user", "settings"];
-  }, [location.pathname]);
-
-  return (
-    <html>
-      <head>{/* ... */}</head>
-      <body>
-        <RehydrateJodsStores hydrate={storesForRoute()} />
-        <Outlet />
-        <Scripts />
-      </body>
-    </html>
-  );
-}
-```
-
-### 🦥 Carga diferida de stores
-
-Importa stores de forma dinámica solo cuando se necesiten:
-
-```tsx
-// Carga diferida de componentes que usan stores de jods
-import { lazy, Suspense } from "react";
-
-const AdminDashboard = lazy(() => import("./AdminDashboard"));
-
-export default function AdminRoute() {
-  return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <AdminDashboard />
-    </Suspense>
-  );
-}
-
-// En AdminDashboard.tsx, importar el store
-import { adminStore } from "~/jods/admin.jods";
-```
-
 ### 🗜️ Minimizar el tamaño del estado
 
 Mantén el estado del store ligero para optimizar el rendimiento:
@@ -13423,76 +9785,6 @@ import { user } from "~/jods/user.jods";
 // No hace falta importar el store cart en la ruta del perfil de usuario
 ```
 
-### 💾 Estrategias de caché
-
-Implementa un caché adecuado para tus datos:
-
-```typescript
-export const productCatalog = defineStore({
-  name: "productCatalog",
-  schema: productCatalogSchema,
-  loader: async ({ request }) => {
-    const url = new URL(request.url);
-    const headers = new Headers();
-
-    // Añadir cabeceras de caché para datos estáticos que rara vez cambian
-    setJodsCacheControl(headers, {
-      maxAge: 3600, // 1 hora
-      staleWhileRevalidate: 86400, // 1 día
-      private: false, // Puede cachearse en CDNs
-    });
-
-    return getProductCatalog();
-  },
-});
-
-export const userCart = defineStore({
-  name: "userCart",
-  schema: userCartSchema,
-  loader: async ({ request }) => {
-    const headers = new Headers();
-
-    // Para datos dinámicos específicos del usuario
-    setJodsCacheControl(headers, {
-      maxAge: 0, // No cachear
-      private: true, // Datos específicos del usuario
-    });
-
-    return getUserCart(request);
-  },
-});
-```
-
-### 🔮 Precarga de datos
-
-Precarga datos de rutas que el usuario probablemente visitará a continuación:
-
-```tsx
-import { prefetchJodsRoutes } from "jods/remix";
-
-function ProductPage() {
-  const { products } = useJodsStore(productStore);
-
-  // Precargar datos para páginas de detalle de producto
-  const prefetchProduct = (productId) => {
-    prefetchJodsRoutes(`/products/${productId}`);
-  };
-
-  return (
-    <div>
-      <h1>Products</h1>
-      <ul>
-        {products.map((product) => (
-          <li key={product.id} onMouseEnter={() => prefetchProduct(product.id)}>
-            <Link to={`/products/${product.id}`}>{product.name}</Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-```
-
 ### 📝 Optimizar envíos de formularios
 
 Reduce envíos innecesarios de formularios:
@@ -13532,77 +9824,6 @@ function ProfileForm() {
   );
 }
 ```
-
-### ⏱️ Debounce y throttle
-
-Para búsqueda o filtrado en tiempo real, implementa debounce:
-
-```tsx
-import { useCallback, useState } from "react";
-import { useJodsStore } from "jods/remix";
-import { debounce } from "~/utils/debounce";
-
-function SearchBar() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const searchStore = useJodsStore(search);
-
-  // Aplicar debounce a la función de búsqueda para evitar demasiadas peticiones
-  const debouncedSearch = useCallback(
-    debounce((term) => {
-      search.actions.search(term);
-    }, 300),
-    []
-  );
-
-  const handleChange = (e) => {
-    const term = e.target.value;
-    setSearchTerm(term);
-    debouncedSearch(term);
-  };
-
-  return (
-    <div>
-      <input
-        type="search"
-        value={searchTerm}
-        onChange={handleChange}
-        placeholder="Search..."
-      />
-      {searchStore.loading && <LoadingIndicator />}
-      <SearchResults results={searchStore.results} />
-    </div>
-  );
-}
-```
-
-### 📊 Monitorización del rendimiento
-
-Añade monitorización para identificar cuellos de botella:
-
-```tsx
-import { onUpdate } from "jods/remix";
-
-// Monitorizar el rendimiento de las actualizaciones del store
-onUpdate(userStore, (newState, oldState) => {
-  const updateTime = performance.now();
-
-  // Registrar cambios de estado grandes
-  const stateSize = JSON.stringify(newState).length;
-  if (stateSize > 10000) {
-    console.warn(`Large state update: ${stateSize} bytes`);
-  }
-
-  // Comprobar actualizaciones costosas
-  const endTime = performance.now();
-  const duration = endTime - updateTime;
-
-  if (duration > 50) {
-    console.warn(`Slow state update: ${duration}ms`);
-  }
-});
-```
-
-Al aplicar estas técnicas de optimización del rendimiento, puedes asegurar que tu aplicación Remix con jods siga siendo rápida y receptiva, incluso a medida que crece en complejidad.
 
 ---
 
@@ -13992,7 +10213,7 @@ Hay dos formas de usar Zod con jods:
 La forma más directa y **recomendada para la funcionalidad completa** es importar el `z` de Zod directamente:
 
 ```typescript
-import { store } from "jods";
+import { json, store } from "jods";
 import { z } from "zod";
 
 // Define tu esquema con Zod
@@ -14011,7 +10232,7 @@ const todoStore = store({
 
 // Validar los datos cuando haga falta
 function validateTodo() {
-  const todoData = todoStore.json();
+  const todoData = json(todoStore);
   return TodoSchema.parse(todoData);
 }
 ```
@@ -14360,6 +10581,7 @@ Para el contexto competitivo de rendimiento y tamaño, consulta [Benchmarks](htt
 | `jods/h` | `jods/h` | 398 B | - |
 | `jods/html` | `jods/html` | 3.05 kB | - |
 | `jods/list` | `jods/list` | 554 B | - |
+| `jods/i18n` | `jods/i18n` | 624 B | - |
 | `jods/history` | `jods/history` | 3.36 kB | - |
 | `jods/persist` | `jods/persist` | 4.50 kB | - |
 | `jods/persist/local` | `jods/persist/local` | 747 B | - |
@@ -14426,7 +10648,7 @@ import { defineStore, useJods } from "jods/react-router";
 import { defineStore, useJods } from "jods/remix";
 ```
 
-**14.01 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync`, `jods/stream` o `jods/batch` solo cuando esas funciones aparezcan en el grafo de importaciones.
+**13.97 kB** gzip para la entrada de React Router (peers del framework excluidos). Añade `jods/persist`, `jods/sync`, `jods/stream` o `jods/batch` solo cuando esas funciones aparezcan en el grafo de importaciones.
 
 ### 🛠️ Cómo volver a medir
 
@@ -14872,27 +11094,19 @@ Los días de la gestión de estado compleja están llegando a su fin. 🎬
 
 ---
 
-## 🌍 Localization (`jods/i18n`)
+## 🌍 Localización (`jods/i18n`)
 
-## 🌍 Localization (`jods/i18n`)
+## 🌍 Localización (`jods/i18n`)
 
-Opt-in localization for jods apps. Locale and message dictionaries live in an **ordinary jods store** (plain JSON-serializable state). Helpers wrap built-in `Intl` APIs. Unused apps pay **0 B** on the main `jods` entry.
+Traduce tu aplicación con un store normal: guarda el idioma y los mensajes, y llama a `t()` al renderizar. Los formatos usan las APIs `Intl` del navegador. Si no lo importas, no añade nada.
 
 ```js
 import { i18n } from "jods/i18n";
 ```
 
-### Why a store?
+### Configuración
 
-jods is a plain-object state primitive. Keeping `locale` and `messages` in a store means:
-
-- Components that call `t(...)` during render re-read translations when the locale changes
-- `json(i18nStore)` snapshots cleanly for SSR, persist, or sync
-- Message catalogs stay ordinary JSON files per locale (`en.json`, `es.json`, `fr.json`)
-
-### Setup
-
-Load JSON catalogs and put them on a store. Bundlers such as Vite import JSON as shown:
+Carga catálogos JSON y ponlos en un store. Los bundlers como Vite importan JSON así:
 
 `locales/en.json`:
 
@@ -14937,9 +11151,9 @@ export const i18nStore = store({
 export const t = i18n(i18nStore);
 ```
 
-In TypeScript, write `store<I18nState>({ ... })` if you add locales later.
+En TypeScript, escribe `store<I18nState>({ ... })` si añades idiomas después.
 
-Switch language by writing the store:
+Para cambiar de idioma, escribe en el store:
 
 ```js
 i18nStore.locale = "es";
@@ -14947,33 +11161,29 @@ i18nStore.locale = "es";
 
 ### API
 
-#### `i18n(state)`
-
-Returns a callable translator bound to `state.locale`, `state.fallback`, and `state.messages`.
-
-| Method | Description |
+| Método | Descripción |
 | --- | --- |
-| `t(key, values?)` | Look up a dotted key, interpolate `{name}` tokens, resolve plurals via `values.count` |
+| `t(key, values?)` | Busca una clave con puntos, rellena `{name}` y elige el plural con `values.count` |
 | `t.number(value, options?)` | `Intl.NumberFormat` |
-| `t.currency(value, currency, options?)` | Currency `NumberFormat` |
+| `t.currency(value, currency, options?)` | `NumberFormat` de moneda |
 | `t.date(value, options?)` | `Intl.DateTimeFormat` |
 | `t.relativeTime(value, unit, options?)` | `Intl.RelativeTimeFormat` |
 | `t.list(values, options?)` | `Intl.ListFormat` |
 
-Missing keys try `fallback`, then return the key string.
+Una clave que falta se busca en `fallback`; si tampoco está, se devuelve la propia clave.
 
-Name locales with tags that `Intl` knows, such as `en` or `pt-BR`, not `pt_BR`. An object with a text `other` is read as plural forms, so do not name an ordinary message `other` inside a group.
+Nombra los idiomas con etiquetas que `Intl` conozca, como `en` o `pt-BR`, no `pt_BR`. Un objeto con un texto `other` se lee como formas de plural, así que no llames `other` a un mensaje normal dentro de un grupo.
 
-#### Plurals
+#### Plurales
 
-Store plural forms as a JSON object with `Intl.PluralRules` categories. Pass `count` in the values object:
+Guarda las formas de plural con las categorías de `Intl.PluralRules` y pasa `count`:
 
 ```js
 t("cart.items", { count: 1 }); // "1 item"
 t("cart.items", { count: 3 }); // "3 items"
 ```
 
-#### Formatting
+#### Formatos
 
 ```js
 t.number(1234.5);
@@ -14983,9 +11193,9 @@ t.relativeTime(-1, "day");
 t.list(["Ada", "Grace"]);
 ```
 
-### Reactive reads
+### Lee al renderizar
 
-Call `t` (and the format helpers) **while rendering** so the active locale is read on the live store proxy.
+Llama a `t` mientras renderizas, para que el componente se entere cuando cambia el idioma.
 
 #### Web Components
 
@@ -15006,11 +11216,9 @@ class XGreeting extends JodsElement {
 XGreeting.define("x-greeting");
 ```
 
-`JodsElement` auto-tracks store reads during `render()`, so changing `i18nStore.locale` repaints translated text. Prefer translating in `render()` (or another tracked update path), not as a one-shot write in `build()`.
-
 #### React / Preact
 
-Subscribe to the i18n store so the component re-renders when `locale` changes, then call the module-level `t`:
+Suscríbete al store y llama a `t`:
 
 ```jsx
 import { useJods } from "jods/react";
@@ -15022,15 +11230,9 @@ function Greeting({ name }) {
 }
 ```
 
-Or bind `i18n` to the snapshot from `useJods(i18nStore)` each render.
+### Datos de los mensajes
 
-### Message data
-
-Keep UI copy in locale JSON. Keep domain state as keys or structured data, and translate at render time with `t(...)`, so a locale switch does not leave English (or any single language) frozen inside other stores.
-
-### Bundle size
-
-`jods/i18n` is a separate entry. Importing it does not change the main `{ store }` budget. See [Bundle size](https://jods.run/es/bundle-size.md).
+Guarda los textos en JSON y los datos como claves o valores. Traduce al renderizar. Así ningún idioma queda guardado dentro de otros stores.
 
 ---
 

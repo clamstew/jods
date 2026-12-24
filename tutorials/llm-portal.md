@@ -198,7 +198,7 @@ export async function sendPrompt(prompt: string) {
     content: "",
   };
 
-  thread.messages = [...thread.messages, userMessage, assistantMessage];
+  thread.messages.push(userMessage, assistantMessage);
   chat.draft = "";
   chat.generating = true;
 

@@ -799,20 +799,14 @@ Celles-ci restent dans votre composant, pas dans `jods/element`.
 
 #### Planification `requestAnimationFrame`
 
-Le regroupement en microtâche est le défaut. Préférez rAF lorsque vous voulez vous aligner sur le paint (par ex. UI liée au scroll).
-`update()` est le point de surcharge pris en charge ; les champs ci-dessous sont des détails d'implémentation de `JodsElement`
-et peuvent changer. Préférez copier cette recette avec soin, ou ouvrir une issue si vous avez besoin d'un hook de planification public.
-Un `update()` surchargé doit appeler `this._paint()` (pas `this.render()`) pour que les lectures conditionnelles dans `render()` soient re-suivies :
+Par défaut, les rendus sont regroupés dans une microtâche. Redéfinissez `update()` pour attendre la prochaine image, par exemple pour une interface liée au défilement. C'est une méthode publique, et l'appel à `super.update()` conserve le suivi et le nettoyage :
 
 ```js
-// in a subclass: replace update's microtask with rAF
+// in a subclass
 update() {
-  if (this._queued || !this._subs) return;
-  this._queued = true;
-  requestAnimationFrame(() => {
-    if (!this._queued) return;
-    this._queued = false;
-    if (this._subs) this._paint();
+  this.frame ||= requestAnimationFrame(() => {
+    this.frame = 0;
+    super.update();
   });
 }
 ```

@@ -42,7 +42,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 
 ## Table of Contents
 
-- [🐿️ 🦆 Introduction to jods](https://jods.run/intro.md): > Set it and forget it!
+- [🐿️ 🦆 Introduction to jods](https://jods.run/intro.md): **Your state is a plain object. Change it, and the page follows.**
 - [About jods](https://jods.run/about.md): History and motivation behind the jods library
 - [Quickstart - Acorn Counter](https://jods.run/tutorials/quickstart.md): Build a reactive acorn counter with store, JodsElement, jods/html, and computed in 5-10 minutes
 - [Build an LLM Chat Portal](https://jods.run/tutorials/llm-portal.md): Build a ChatGPT-style portal with stores, static props, jods/list, mocked streaming, and persist in about 30 minutes
@@ -53,15 +53,13 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - [💾 State Persistence](https://jods.run/state-persistence.md): jods includes built-in persistence capabilities. You can save and restore state across page reloads, browser sessions, or devices.
 - [🗄️ Storage Adapters](https://jods.run/storage-adapters.md): jods persistence works with any storage mechanism that implements the standard storage interface. This document covers the various storage adapters...
 - [API Reference](https://jods.run/sync/api-reference.md): Complete reference for the jods sync API
-- [Framework Integration Examples](https://jods.run/sync/framework-examples.md): This page provides practical, ready-to-use examples of the `sync` API with different frameworks. Each example demonstrates a common use case that y...
-- [Framework Integration](https://jods.run/sync/framework-integration.md): The `sync` API is designed to work seamlessly with all jods framework integrations. This page shows how to integrate the sync API with React, Preac...
-- [Framework Integration](https://jods.run/sync/framework-usage.md): Using the sync API with React, Preact, and Remix
+- [Sync a Store](https://jods.run/sync/framework-integration.md): Keep a store the same in several browsers, tabs or devices
 - [🔋 Batch Updates](https://jods.run/batch.md): Batching groups multiple state updates and defers subscriber notifications until the batch ends. Import the helpers from optional `jods/batch` so a...
 - [🧬 Fine-grained Reactivity](https://jods.run/fine-grained-reactivity.md): JODS uses a signal-based reactive system to provide efficient, fine-grained updates to subscribers. This optimization ensures that subscribers are ...
-- [Complex State Patterns](https://jods.run/guides/complex-state-patterns.md): Best practices for managing complex state structures in jods
+- [Organize Your State](https://jods.run/guides/complex-state-patterns.md): How to split, derive, change and test state in a larger app
 - [Framework Integrations Guide](https://jods.run/guides/framework-integrations.md): This guide documents how jods integrates with popular frontend frameworks and provides best practices for using these integrations.
 - [Which Tool When](https://jods.run/guides/performance-best-practices.md): One readable default for each job, and the point where a sharper tool pays off
-- [State Update Flow](https://jods.run/guides/state-update-flow.md): Visual guide to understanding how jods handles state updates
+- [What Happens When You Write](https://jods.run/guides/state-update-flow.md): From an assignment to an updated page, in one page
 - [Using jods with Web Components](https://jods.run/guides/web-components.md): Plain custom elements with a jods store. Zero helper, JodsElement, or shadow
 - [API Reference](https://jods.run/remix/api-reference.md): Complete API documentation for jods/remix
 - [Common Patterns](https://jods.run/remix/common-patterns.md): Best practices and common patterns for using jods with Remix
@@ -74,7 +72,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp). Tools: get_jods_api, get_jo
 - [Bundle Size](https://jods.run/bundle-size.md): Measured gzipped sizes for every jods entry point, and how to mix and match subpath imports
 - [Comparison](https://jods.run/comparison.md): How jods compares to other state management and reactivity libraries
 - [What is a Dynamics System?](https://jods.run/dynamics-system.md): Understanding jods as a JavaScript Object Dynamics System
-- [🌍 Localization (`jods/i18n`)](https://jods.run/i18n.md): Opt-in localization for jods apps. Locale and message dictionaries live in an **ordinary jods store** (plain JSON-serializable state). Helpers wrap...
+- [🌍 Localization (`jods/i18n`)](https://jods.run/i18n.md): Translate your app with an ordinary store: keep the language and the messages in it, and call `t()` while rendering. Formats use the browser's...
 - [Maintainer's Guide](https://jods.run/maintainers-guide.md): This guide outlines all the places that need to be updated when adding a new feature to jods.
 - [Migrating to 2.0](https://jods.run/migration-2.0.md): Breaking import-path changes and new features in jods 2.0
 - [The Philosophy Behind Remixing Remix](https://jods.run/philosophy/remix-philosophy.md): How jods brings Rails-like conventions to Remix for a more seamless full-stack experience
