@@ -330,6 +330,6 @@ function UserProfile() {
 To understand more about jods internals:
 
 - [API Reference](https://jods.run/api-reference.md)
-- [Performance Best Practices](https://jods.run/guides/performance-best-practices.md)
+- [Which Tool When](https://jods.run/guides/performance-best-practices.md)
 - [Complex State Patterns](https://jods.run/guides/complex-state-patterns.md)
 - [Fine-Grained Reactivity](https://jods.run/fine-grained-reactivity.md)

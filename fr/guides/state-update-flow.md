@@ -332,6 +332,6 @@ function UserProfile() {
 Pour en savoir plus sur les mécanismes internes de jods :
 
 - [Référence de l'API](https://jods.run/fr/api-reference.md)
-- [Bonnes pratiques de performance](https://jods.run/fr/guides/performance-best-practices.md)
+- [Quel outil choisir](https://jods.run/fr/guides/performance-best-practices.md)
 - [Motifs d'état complexe](https://jods.run/fr/guides/complex-state-patterns.md)
 - [Réactivité à grain fin](https://jods.run/fr/fine-grained-reactivity.md)

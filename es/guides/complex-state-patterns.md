@@ -403,6 +403,6 @@ Si sigues estas pautas, puedes construir aplicaciones robustas y mantenibles de 
 
 ## Véase también
 
-- [Mejores prácticas de rendimiento](https://jods.run/es/guides/performance-best-practices.md)
+- [Qué herramienta usar](https://jods.run/es/guides/performance-best-practices.md)
 - [Referencia de la API](https://jods.run/es/api-reference.md)
 - [Reactividad de grano fino](https://jods.run/es/fine-grained-reactivity.md)
