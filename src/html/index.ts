@@ -175,6 +175,17 @@ const make = (v, end) => {
   return c;
 };
 const content = (at, value) => {
+  const g = value?._g, old = at;
+  at = fill(at, value);
+  // The rows of a list from a store: each can change alone, if one hole shows them all and nothing else.
+  if (g) {
+    if (g.at && g.at !== old) g.x = 1;
+    g.at = value.length === g.rows.length && value.every((v, i) => v instanceof Result && v === g.rows[i].v) && at;
+  }
+  at.row = (i, v) => at.c[i] && same(at.c[i], v, keyOf(v)) && update(at.c[i], v);
+  return at;
+};
+const fill = (at, value) => {
   let end = at.end || at;
   if (at === end) {
     if (value == null || typeof value !== "object") return (end.data = value === true ? "" : text(value)), at;
@@ -182,6 +193,7 @@ const content = (at, value) => {
     at = { end, c: [] };
   }
   let list = flat(value, []), keys = list.map(keyOf), old = at.c, a = 0, b = old.length, d = list.length - b;
+  for (const v of list) if (v._r && v._r !== value._g) v._r.x = 1; // a row that is shown elsewhere too
   const head = [], tail = [], parent = end.parentNode;
   // What is the same at the start and at the end stays where it is.
   while (a < b && a < b + d && same(old[a], list[a], keys[a])) head.push(update(old[a], list[a++]));

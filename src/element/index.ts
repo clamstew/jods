@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { watch, stop, changed } from "../core/store/engine";
+import { watch, stop, changed, cur } from "../core/store/engine";
 
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
@@ -159,6 +159,45 @@ function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
   return sheet;
 }
 
+/** Rows of `w`, a drawing or a row itself, are thrown away. */
+const drop = (w) => {
+  for (const row of w.kids || []) drop(row), stop(row);
+  w.kids = [];
+};
+/** `map` of a store's list during render(): each row remembers what it read, and can be drawn alone. */
+function mapRows(fn, self) {
+  const w = cur, out = [], group = { rows: [] }, list = this;
+  if (!w?.m) return Array.prototype.map.call([...this], fn, self);
+  out._g = group;
+  Array.from(this).forEach((item, i) => {
+    const row = { on: 1, a: 1, l: [], m: mapRows, top: w.top, f: () => (row.top.late.add(row), row.top.f()), make() {
+      const v = watch(row, () => fn.call(self, item, i, list));
+      if (v?.strings) v._r = group; // _r: read by jods/html
+      return v;
+    } };
+    w.kids.push(row);
+    // Draws the row again. False: its list did not go into the page as it is, or rows are not independent.
+    row.r = () => {
+      const above = group.rows[i - 1];
+      if (!group.at || group.x || (above && !changed(above) && !alike(above.v, above.make()))) return;
+      drop(row);
+      row.v = row.make();
+      return alike(row.v, row.make()) && group.at.row(i, (out[i] = row.v));
+    };
+    group.rows.push(row);
+    drop(row);
+    out[i] = row.v = row.make();
+  });
+  return out;
+}
+mapRows.list = class extends Array {};
+mapRows.list.prototype.map = mapRows;
+/** Would these two show the same? */
+const alike = (a, b) =>
+  Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((v, i) => alike(v, b[i]))
+  : a?.strings ? a.strings === b?.strings && alike(a.values, b.values)
+  : typeof a == "function" || a?.nodeType || Object.is(a, b);
+
 export class JodsElement extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
@@ -306,7 +345,7 @@ export class JodsElement extends HTMLElement {
   _end() {
     const s = this._s;
     this._s = this._subs = null;
-    if (s) stop(s), s.u.forEach((u) => u());
+    if (s) drop(s), stop(s), s.u.forEach((u) => u());
   }
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
@@ -346,7 +385,10 @@ export class JodsElement extends HTMLElement {
       this.build?.(this.root);
     }
     // s: this connection. a: called at once after a write, l: what render() read, u: to unsubscribe, n: painted
-    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write
+    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } });
+    s.top = s;
+    s.late = new Set(); // late: rows to look at
+    s.m = mapRows; // r: only because of a write
     const paint = (f?) => this._paint(f);
     try {
       // jods' own stores are followed by reading them.
@@ -377,7 +419,14 @@ export class JodsElement extends HTMLElement {
     queueMicrotask(() => {
       if (!s.t) return;
       s.t = 0;
-      if (this._s === s && (s.o || changed(s))) this._paint();
+      let all = s.o || changed(s);
+      try {
+        all ||= [...s.late].some((row) => row.on && changed(row) && !row.r());
+      } catch {
+        all = 1; // the full drawing reports the error, if it is still there
+      }
+      s.late.clear();
+      if (this._s === s && all) this._paint();
     });
   }
   _paint(f?: any): void | number {
@@ -388,6 +437,7 @@ export class JodsElement extends HTMLElement {
       return (s.p = 0);
     }
     s.o = 0;
+    drop(s);
     try {
       watch(s, () => {
         const v = this.render?.(this);

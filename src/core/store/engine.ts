@@ -8,7 +8,8 @@ const NODE = Symbol.for("jods.n"), KEYS = Symbol();
 const isPlain = (v, p = Object.getPrototypeOf(v)) => Array.isArray(v) || !p || p === Object.prototype;
 export const raw = (v) => (v && v[NODE]?.o) || v;
 
-let cur, gen = 0, hold = 0, running;
+export let cur;
+let gen = 0, hold = 0, running;
 const queue = new Set();
 
 /** Runs `fn` and writes down on `w` what it reads. Without `w` nothing is written down. */
@@ -111,6 +112,8 @@ class Node {
     if (this.s.x === this && k in api && !(k in o)) return (...args) => api[k](this.s, ...args);
     const v = raw(Reflect.get(o, k, me));
     if (typeof v === "function") {
+      // While an element draws, lists make rows that can be drawn alone, also after filter() and the like.
+      if (cur?.m && Array.isArray(o) && (k === "map" || k === "constructor")) return k === "map" ? cur.m : cur.m.list;
       if (v[COMPUTED_SYMBOL]) return cur?.l.push(this, k, v), v.call(this.s.x.x);
       if (Array.isArray(o) && mutators.includes(k))
         return (...args) => {
