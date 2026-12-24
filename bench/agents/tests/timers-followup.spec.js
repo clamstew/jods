@@ -3,10 +3,11 @@ const { test, expect, expectValues } = require("./helpers.js");
 const part = (page, at, id) => page.getByTestId("timer").nth(at).getByTestId(id);
 
 async function start(page, name, minutes) {
+  const count = await page.getByTestId("timer").count();
   await page.getByTestId("new-name").fill(name);
   await page.getByTestId("new-minutes").fill(String(minutes));
   await page.getByTestId("start").click();
-  await expect(page.getByTestId("new-name")).toHaveValue("");
+  await expect(page.getByTestId("timer")).toHaveCount(count + 1);
 }
 // The clock of the page runs on while the test does its work.
 let opened = 0;
@@ -45,7 +46,7 @@ test("adds a minute to running and paused timers [repaint]", async ({ page }) =>
 });
 
 test("a done timer starts again with one minute", async ({ page }) => {
-  await start(page, "Tea", 0.1);
+  await start(page, "Tea", 0.5);
   await page.clock.runFor(60_000);
   await expect(part(page, 0, "done")).toBeVisible();
   await part(page, 0, "plus").click();
@@ -94,11 +95,11 @@ test("resume all works after a reload, and leaves out what is gone", async ({ pa
 
 test("sorts once by time left", async ({ page }) => {
   await start(page, "Rice", 12);
-  await start(page, "Tea", 0.1);
+  await start(page, "Tea", 0.5);
   await start(page, "Soup", 8);
   await start(page, "Eggs", 5);
   await part(page, 3, "pause").click();
-  await page.clock.runFor(10_000);
+  await page.clock.runFor(35_000);
   await page.getByTestId("sort").click();
   await expectValues(page, "name", ["Tea", "Eggs", "Soup", "Rice"]);
   await part(page, 3, "up").click();

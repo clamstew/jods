@@ -47,8 +47,10 @@ function prove() {
     );
     for (const id of planted(version)) {
       const { failedTests } = run([id]);
+      // A list that is overwritten here is gone in the other tab too.
+      const others = failedTests.filter((name) => !name.startsWith(`[${id}]`) && !(id === "overwrite" && name.startsWith("[repaint]")));
       report(
-        failedTests.length === 1 && failedTests[0].startsWith(`[${id}]`),
+        failedTests.some((name) => name.startsWith(`[${id}]`)) && !others.length,
         `${version}, only [${id}]: ${failedTests.join("; ") || "nothing fails"}`
       );
     }

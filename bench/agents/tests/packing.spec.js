@@ -6,9 +6,10 @@ const long = "Blanket ".repeat(40).trim();
 
 async function add(page, ...names) {
   for (const name of names) {
+    const count = await page.getByTestId("item").count();
     await page.getByTestId("new-item").fill(name);
     await page.getByTestId("add").click();
-    await expect(page.getByTestId("new-item")).toHaveValue("");
+    await expect(page.getByTestId("item")).toHaveCount(count + 1);
   }
 }
 const row = (page, at) => page.getByTestId("item").nth(at);
@@ -28,6 +29,7 @@ test.beforeEach(({ page, site }) => page.goto(site));
 
 test("adds with the button and with Enter, ready for the next one", async ({ page }) => {
   await add(page, "Tent");
+  await expect(page.getByTestId("new-item")).toHaveValue("");
   await page.getByTestId("new-item").pressSequentially("  Soap ");
   await page.keyboard.press("Enter");
   await expectValues(page, "name", ["Tent", "Soap"]);

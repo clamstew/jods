@@ -6,10 +6,11 @@ const row = (page, at) => page.getByTestId("timer").nth(at);
 const part = (page, at, id) => row(page, at).getByTestId(id);
 
 async function start(page, name, minutes) {
+  const count = await page.getByTestId("timer").count();
   await page.getByTestId("new-name").fill(name);
   await page.getByTestId("new-minutes").fill(String(minutes));
   await page.getByTestId("start").click();
-  await expect(page.getByTestId("new-name")).toHaveValue("");
+  await expect(page.getByTestId("timer")).toHaveCount(count + 1);
 }
 
 const seconds = (text) => {
@@ -51,6 +52,8 @@ test("starts timers with the button and with Enter, and counts down [repaint]", 
   await page.getByTestId("new-minutes").fill("0.5");
   await page.getByTestId("new-minutes").press("Enter");
   await expectValues(page, "name", ["Rice", "Eggs"]);
+  await expect(page.getByTestId("new-name")).toHaveValue("");
+  await expect(page.getByTestId("new-minutes")).toHaveValue("");
   await timeLeft(page, 0, 12 * 60);
   await timeLeft(page, 1, 30);
   await page.clock.runFor(10_000);
@@ -86,22 +89,22 @@ test("shows the real time after the computer slept", async ({ page }) => {
 });
 
 test("is done at 0:00 while others go on [repaint]", async ({ page }) => {
-  await start(page, "Tea", 0.1);
+  await start(page, "Tea", 0.5);
   await start(page, "Rice", 2);
   await expect(page.getByTestId("done")).toHaveCount(0);
-  await page.clock.runFor(8_000);
+  await page.clock.runFor(32_000);
   await expect(part(page, 0, "done")).toBeVisible();
   await expect(part(page, 0, "time-left")).toHaveText("0:00");
   await expect(part(page, 0, "pause")).toHaveCount(0);
   await page.clock.runFor(5_000);
   await expect(part(page, 0, "time-left")).toHaveText("0:00");
-  await timeLeft(page, 1, 2 * 60 - 13);
+  await timeLeft(page, 1, 2 * 60 - 37);
   await expect(part(page, 1, "done")).toHaveCount(0);
 });
 
 test("goes on ticking after all timers were done", async ({ page }) => {
-  await start(page, "Tea", 0.1);
-  await page.clock.runFor(8_000);
+  await start(page, "Tea", 0.5);
+  await page.clock.runFor(32_000);
   await expect(part(page, 0, "done")).toBeVisible();
   await start(page, "Rice", 2);
   await page.clock.runFor(20_000);
@@ -144,13 +147,13 @@ test("names the next timer, also after a pause and a remove [repaint]", async ({
 
 test("names the next one when a timer gets done [repaint]", async ({ page }) => {
   const next = page.getByTestId("next");
-  await start(page, "Tea", 0.1);
-  await start(page, "Rice", 0.5);
+  await start(page, "Tea", 0.5);
+  await start(page, "Rice", 1.5);
   await expect(next).toContainText("Tea");
-  await page.clock.runFor(8_000);
-  await expectText(next, /^Next: Rice in 0:2\d$/);
-  await near(next, 22);
-  await page.clock.runFor(30_000);
+  await page.clock.runFor(32_000);
+  await expectText(next, /^Next: Rice in (0:[45]\d|1:00)$/);
+  await near(next, 58);
+  await page.clock.runFor(65_000);
   await expect(next).toHaveText("Nothing is running");
 });
 

@@ -78,10 +78,10 @@ A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 b
 
 ## Is it fair?
 
-**The tests can be passed.** [solutions/](./solutions) has apps that pass everything, with no type or console errors. **The tests can fail.** [broken.mjs](./broken.mjs) has common mistakes, and for each the test that notices it.
+**The tests can be passed.** [solutions/](./solutions) has apps that pass everything, with no type or console errors. **The tests can fail.** [broken.mjs](./broken.mjs) has common mistakes, and for each the test that notices it. One mistake fails at most six tests, so none counts far too much.
 
 ```bash
-node bench/agents/prove.mjs                  # all of it, a few minutes
+node bench/agents/prove.mjs                  # all of it, about ten minutes
 node bench/agents/prove.mjs preact/packing   # one, with its mistakes
 ```
 
@@ -144,7 +144,7 @@ node bench/agents/review.mjs summary
 
 Five reviews for each version are 20 reviewers and 20 short judges. Give all judges the same model, run them in the folder of the review, and read their answers: a real bug that nobody planted is no false alarm.
 
-`node bench/agents/review.mjs prove` shows that the correct app passes all tests, and that each planted bug breaks its own test and no other one of the review tests.
+`node bench/agents/review.mjs prove` shows that the correct app passes all tests, and that each planted bug breaks its own test and leaves the others alone. Only the overwritten list also breaks the test for two tabs.
 
 ## Third part: how does the code grow?
 

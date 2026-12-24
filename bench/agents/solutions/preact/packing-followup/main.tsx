@@ -1,4 +1,4 @@
-import { render, type TargetedMouseEvent } from "preact";
+import { render } from "preact";
 import { useRef, useState } from "preact/hooks";
 import {
   add, edit, future, left, move, onlyLeft, past, redo, remove, removePacked, saveFailed, undo, visible,
@@ -12,13 +12,6 @@ function Row({ item }: { item: Item }) {
   function finish() {
     if (draft !== null && draft !== item.name) edit(item.id, { name: draft });
     setDraft(null);
-  }
-
-  function moveBy(event: TargetedMouseEvent<HTMLButtonElement>, by: 1 | -1) {
-    const button = event.currentTarget;
-    move(item.id, by);
-    // A row that moves in the page loses the focus.
-    setTimeout(() => button.focus());
   }
 
   return (
@@ -37,8 +30,8 @@ function Row({ item }: { item: Item }) {
         onInput={(event) => setDraft(event.currentTarget.value)}
         onBlur={finish}
       />
-      <button data-testid="up" onClick={(event) => moveBy(event, -1)}>Up</button>
-      <button data-testid="down" onClick={(event) => moveBy(event, 1)}>Down</button>
+      <button data-testid="up" onClick={() => move(item.id, -1)}>Up</button>
+      <button data-testid="down" onClick={() => move(item.id, 1)}>Down</button>
       <button data-testid="remove" onClick={() => remove(item.id)}>Remove</button>
     </li>
   );

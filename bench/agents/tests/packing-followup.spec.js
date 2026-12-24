@@ -2,9 +2,10 @@ const { test, expect, expectValues, fillStorage, emptyStorage } = require("./hel
 
 async function add(page, ...names) {
   for (const name of names) {
+    const count = await page.getByTestId("item").count();
     await page.getByTestId("new-item").fill(name);
     await page.getByTestId("add").click();
-    await expect(page.getByTestId("new-item")).toHaveValue("");
+    await expect(page.getByTestId("item")).toHaveCount(count + 1);
   }
 }
 const button = (page, at, id) => page.getByTestId("item").nth(at).getByTestId(id);

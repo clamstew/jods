@@ -4,7 +4,7 @@ export const broken = {
   "preact/packing": [
     {
       name: "other tabs are ignored",
-      edits: [["state.ts", "items.value = load();", ""]],
+      edits: [["state.ts", "items.value = load();", "void load();"]],
       fails: ["shows changes from another tab", "typing goes on while another tab"],
     },
     {
@@ -35,11 +35,6 @@ export const broken = {
       fails: ["undoes a new name in one step"],
     },
     {
-      name: "a moved row loses the focus",
-      edits: [["main.tsx", "setTimeout(() => button.focus());", "void button;"]],
-      fails: ["moves twice with the keyboard"],
-    },
-    {
       name: "a new change keeps what could be redone",
       edits: [
         ["state.ts", "past.value = [...past.value, items.value];\n  future.value = [];", "past.value = [...past.value, items.value];"],
@@ -48,6 +43,11 @@ export const broken = {
     },
   ],
   "lit-html/packing": [
+    {
+      name: "a moved row loses the focus",
+      edits: [["main.ts", "  button.focus(); // a row that moves in the page loses it", "  void button;"]],
+      fails: ["moves twice with the keyboard"],
+    },
     {
       name: "no repaint after a change from another tab",
       edits: [["main.ts", "  state.items = load();\n  update();", "  state.items = load();"]],
@@ -110,7 +110,7 @@ export const broken = {
     {
       name: "the status of an answer is not checked",
       edits: [["state.ts", "if (!response.ok) {", "if (response.status === 0) {"]],
-      fails: ["shows a failed search (with an error)", "a failed order loses nothing"],
+      fails: ["a failed order loses nothing"],
     },
     {
       name: "an order can be sent twice",

@@ -41,7 +41,8 @@ for (const solution of solutions) {
 
   for (const { name, edits, fails } of broken[solution] ?? []) {
     const tests = run(solution, edits).tests.filter((test) => !test.passed).map((test) => test.name);
-    const caught = fails.every((part) => tests.some((test) => test.includes(part)));
+    // One mistake must not fail everything, or it would count far too much.
+    const caught = fails.every((part) => tests.some((test) => test.includes(part))) && tests.length <= 6;
     failed ||= !caught;
     console.log(`${caught ? "ok  " : "FAIL"}   broken: ${name}\n       fails ${tests.length}: ${tests.join("; ") || "nothing"}`);
   }
