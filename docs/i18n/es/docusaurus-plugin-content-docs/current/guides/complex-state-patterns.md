@@ -28,7 +28,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Divide un store cuando sus partes tienen vidas distintas. Por ejemplo, guarda en su propio store lo que se puede deshacer, porque `history` y `sync` trabajan con el store completo que les das.
 
-Un store también puede contener otro store: `const app = store({ cart, page: 1 })`. Desde la 4.6, todo lo que lee `app.cart.items` ve un cambio hecho con `cart.items.push(…)`. Pero deshaz, guarda y sincroniza el propio `cart`: `history`, `persist/local` y `sync` en `app` no notan ese cambio, y al deshacer en `app`, o al cargarlo con `jods/persist`, una copia normal ocupa el lugar de `cart`.
+Un store también puede contener otro store: `const app = store({ cart, page: 1 })`. Desde la 4.6.1, todo lo que lee `app.cart.items` ve un cambio hecho con `cart.items.push(…)`. Pero deshaz, guarda y sincroniza el propio `cart`: `history`, `persist/local` y `sync` en `app` no notan ese cambio, y al deshacer en `app`, o al cargarlo con `jods/persist`, una copia normal ocupa el lugar de `cart`. `json(app)` lee todo `cart` de nuevo en cada llamada, así que guarda las listas grandes en un solo store.
 
 ## Deriva, no copies
 

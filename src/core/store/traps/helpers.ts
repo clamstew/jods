@@ -21,7 +21,7 @@ export const isPlainObject = (value: unknown): value is Record<string, any> => {
 };
 
 export const arrayMutatorMethods =
-  /*#__PURE__*/ "push,pop,shift,unshift,splice,sort,reverse".split(",");
+  "push,pop,shift,unshift,splice,sort,reverse".split(",");
 
 /** Record `key` as a dependency when `sub` tracks this store. */
 export function trackOwn(

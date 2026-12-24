@@ -70,19 +70,19 @@ function walk(
   s.add(b);
 
   const diff: DiffResult = {};
-  const list = Array.isArray(a) && Array.isArray(b);
-  const keys: Iterable<any> = list
-    ? (a.length > b.length ? a : b).keys()
-    : new Set([...Object.keys(a), ...Object.keys(b)]);
-  const has = (of: any, key: any) => (list ? key < of.length : key in of);
-  for (const key of keys) {
-    if (!has(a, key)) diff[key] = { __added: b[key] };
-    else if (!has(b, key)) diff[key] = { __removed: a[key] };
+  const at = (key: any, inA: boolean, inB: boolean) => {
+    if (!inA) diff[key] = { __added: b[key] };
+    else if (!inB) diff[key] = { __removed: a[key] };
     else if (!eq(a[key], b[key])) {
       const inner = walk(a[key], b[key], p, s);
       if (Object.keys(inner).length) diff[key] = inner;
     }
-  }
+  };
+  if (Array.isArray(a) && Array.isArray(b))
+    for (let i = 0; i < a.length || i < b.length; i++) at(i, i < a.length, i < b.length);
+  else
+    for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
+      at(key, key in a, key in b);
 
   p.delete(a);
   s.delete(b);

@@ -7,7 +7,7 @@ import {
   holdReaders,
 } from "./signal";
 import type { SubscriptionContext } from "./subscription";
-import { STORE_CTX, STORE_NESTED } from "./store-meta";
+import { STORE_CTX, STORE_NESTED, STORE_OWN } from "./store-meta";
 import {
   getRawValue,
   isPlainObject,
@@ -160,9 +160,8 @@ export function createProxyHandler<T extends StoreState>(
         // target is rawValue
         if (prop === "__raw" || prop === "__isProxy") // __raw: raw nested value; __isProxy: nested proxy marker
           return prop === "__raw" ? getRawValue(target) : true;
-
-        // __own: context of the store that holds the raw value, for json()
-        if (prop === "__own") return value === rawValue ? sc : value.__own;
+        // For json(). `target` may belong to another store: then so does this.
+        if (prop === STORE_OWN) return target[STORE_OWN] || sc;
 
         const own = target[prop as any];
         if (prop === STORE_CTX) return own; // `target` is a store, and json() asks for it
