@@ -8,7 +8,9 @@ const counter = store({ count: 0 });
 class MyCounter extends JodsElement {
   render() {
     return html\`
-      <button @click=\${() => counter.count++}>+</button>
+      <button @click=\${() => counter.count++}>
+        +
+      </button>
       <b>\${counter.count}</b>
     \`;
   }

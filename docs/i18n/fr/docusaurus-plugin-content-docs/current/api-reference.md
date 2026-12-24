@@ -628,7 +628,7 @@ Voir [Utiliser jods avec les Web Components](/guides/web-components).
 
 ### 🧷 `h` (`jods/h`)
 
-Petit utilitaire hyperscript. Mesuré à **398 B** gzip. Importez-le depuis `jods/h`. Éléments HTML uniquement.
+Petit utilitaire hyperscript. Importez-le depuis `jods/h`. Éléments HTML uniquement.
 
 ```js
 import { h } from "jods/h";
@@ -646,7 +646,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Markup par templates étiquetés avec mises à jour sur place. Mesuré à **3.20 kB** gzip. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
+Markup par templates étiquetés avec mises à jour sur place. Importez-le depuis `jods/html`. `JodsElement.render()` peut retourner un résultat de `html\`...\``. L'élément le monte dans `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -664,7 +664,7 @@ render(document.body, view());
 
 ### `reconcileList` (`jods/list`)
 
-Utilitaire facultatif de listes avec clé. Mesuré à **554 B** gzip. Importez-le depuis `jods/list`.
+Utilitaire facultatif de listes avec clé. Importez-le depuis `jods/list`.
 
 ```js
 import { reconcileList } from "jods/list";

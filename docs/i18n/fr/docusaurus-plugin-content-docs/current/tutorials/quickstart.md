@@ -3,9 +3,13 @@ title: Démarrage rapide - Compteur de glands
 description: Construisez un compteur réactif de glands avec store, JodsElement, jods/html et computed en 5-10 minutes
 ---
 
+import AcornJar from "@site/src/components/AcornJar";
+
 # ⚡ Démarrage rapide - Compteur de glands (5-10 min)
 
-Construisez un petit compteur d'écureuil avec jods. Vous créerez un store, un Web Component et une ligne d'état calculée.
+Voici ce que vous allez construire. Il fonctionne déjà ici, alors remplissez le bocal :
+
+<AcornJar />
 
 **Exemple exécutable :** [`examples/tutorials/acorn-counter`](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter) · [Ouvrir dans StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/acorn-counter)
 
@@ -53,26 +57,13 @@ Créez `src/stores/acorns.ts` avec ce fichier complet :
 // src/stores/acorns.ts
 import { store, computed } from "jods";
 
-export const acorns = store({
-  count: 0,
-  goal: 10,
-});
+export const acorns = store({ count: 0, goal: 10 });
 
 export const status = computed(() =>
-  acorns.count >= acorns.goal ? "Full jar!" : "Keep going"
+  acorns.count === acorns.goal
+    ? "Full jar!"
+    : "Keep going"
 );
-
-export function addAcorn() {
-  acorns.count += 1;
-}
-
-export function removeAcorn() {
-  if (acorns.count > 0) acorns.count -= 1;
-}
-
-export function resetAcorns() {
-  acorns.count = 0;
-}
 ```
 
 Les valeurs `computed()` autonomes sont des fonctions. Appelez `status()` pour lire la chaîne actuelle. Quand un computed est assigné à une propriété du store, vous le lisez comme une propriété.
@@ -87,26 +78,32 @@ Créez `src/components/acorn-counter.ts` :
 // src/components/acorn-counter.ts
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import {
-  acorns,
-  status,
-  addAcorn,
-  removeAcorn,
-  resetAcorns,
-} from "../stores/acorns";
+import { acorns, status } from "../stores/acorns";
 
 class AcornCounter extends JodsElement {
   render() {
+    const { count, goal } = acorns;
     return html`
-      <p class="count">${acorns.count} / ${acorns.goal} acorns</p>
+      <p class="jar" aria-hidden="true">
+        ${"🌰".repeat(count)}
+      </p>
+      <p class="count">${count} / ${goal}</p>
       <p class="status">${status()}</p>
       <div class="row">
-        <button type="button" @click=${() => removeAcorn()}>Remove</button>
-        <button type="button" @click=${() => addAcorn()}>Add</button>
         <button
-          type="button"
-          class="secondary"
-          @click=${() => resetAcorns()}
+          ?disabled=${count === 0}
+          @click=${() => acorns.count--}
+        >
+          Remove
+        </button>
+        <button
+          ?disabled=${count === goal}
+          @click=${() => acorns.count++}
+        >
+          Add
+        </button>
+        <button
+          @click=${() => (acorns.count = 0)}
         >
           Reset
         </button>
@@ -117,6 +114,8 @@ class AcornCounter extends JodsElement {
 
 AcornCounter.define("acorn-counter");
 ```
+
+Les boutons changent l'objet directement. Il n'y a ni actions ni setters à écrire.
 
 Idiomes dans ce fichier (détail complet dans le [guide Web Components](../guides/web-components-reference#shared-idioms)) :
 

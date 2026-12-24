@@ -3,10 +3,12 @@ import Link from "@docusaurus/Link";
 import Translate from "@docusaurus/Translate";
 import CodeCard from "../CodeCard";
 import { example } from "./example";
+import { sizes, useFormatSize } from "../../sizes";
 import styles from "./JodsElement.module.css";
 import TwoCounters from "./TwoCounters";
 
 export default function JodsElement(): React.ReactElement {
+  const formatSize = useFormatSize();
   return (
     <section
       id="web-components"
@@ -83,8 +85,8 @@ export default function JodsElement(): React.ReactElement {
             </Link>
           </div>
           <p className={styles.facts}>
-            <Translate id="homepage.element.size" description="Gzipped size, under the Web Components buttons">
-              9.63 kB gzipped, with the store.
+            <Translate id="homepage.element.size" description="Gzipped size, under the Web Components buttons" values={{ size: formatSize(sizes.apps["store + jods/element + jods/html"]) }}>
+              {"{size} gzipped, with the store."}
             </Translate>
           </p>
         </div>

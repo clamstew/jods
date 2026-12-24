@@ -681,7 +681,7 @@ See [Using jods with Web Components](/guides/web-components).
 
 ### 🧷 `h` (`jods/h`)
 
-Tiny hyperscript helper. Measured **398 B** gzip. Import from `jods/h`. HTML elements only.
+Tiny hyperscript helper. Import from `jods/h`. HTML elements only.
 
 ```js
 import { h } from "jods/h";
@@ -699,7 +699,7 @@ const sel = h(
 
 ### 📄 `html` / `render` (`jods/html`)
 
-Tagged-template markup with in-place updates. Measured **3.20 kB** gzip. Import from `jods/html`. `JodsElement.render()` may return an `html\`...\`` result. The element mounts it into `this.root`.
+Tagged-template markup with in-place updates. Import from `jods/html`. `JodsElement.render()` may return an `html\`...\`` result. The element mounts it into `this.root`.
 
 ```js
 import { html, render } from "jods/html";
@@ -717,7 +717,7 @@ render(document.body, view());
 
 ### `reconcileList` (`jods/list`)
 
-Optional keyed-list helper. Measured **554 B** gzip. Import from `jods/list`.
+Optional keyed-list helper. Import from `jods/list`.
 
 ```js
 import { reconcileList } from "jods/list";

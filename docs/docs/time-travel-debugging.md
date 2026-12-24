@@ -189,7 +189,9 @@ import { history } from "jods/history";
 import { html } from "jods/html";
 
 const note = store({ text: "" });
-const undo = history(note, { throttleMs: 300 });
+const noteHistory = history(note, {
+  throttleMs: 300,
+});
 
 class NoteEditor extends JodsElement {
   render() {
@@ -197,10 +199,20 @@ class NoteEditor extends JodsElement {
       <textarea
         .value=${note.text}
         @input=${(event) => (note.text = event.target.value)}
-        @blur=${() => undo.flush()}
+        @blur=${() => noteHistory.flush()}
       ></textarea>
-      <button ?disabled=${!undo.canBack} @click=${() => undo.back()}>Undo</button>
-      <button ?disabled=${!undo.canForward} @click=${() => undo.forward()}>Redo</button>
+      <button
+        ?disabled=${!noteHistory.canBack}
+        @click=${() => noteHistory.back()}
+      >
+        Undo
+      </button>
+      <button
+        ?disabled=${!noteHistory.canForward}
+        @click=${() => noteHistory.forward()}
+      >
+        Redo
+      </button>
     `;
   }
 }

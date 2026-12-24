@@ -90,7 +90,7 @@ const snapshot = json(myStore);
 const changes = diff(oldState, newState);
 
 // 🕰️ Voyage dans le temps
-const history = history(myStore);
+const myHistory = history(myStore);
 
 // 👂 Abonnement
 onUpdate(myStore, (state) => console.log("Store mis à jour"));

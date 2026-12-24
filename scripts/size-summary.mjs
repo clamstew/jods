@@ -5,13 +5,9 @@
  * from the first CLI argument path.
  */
 import { readFileSync, appendFileSync } from "node:fs";
+import { formatSize } from "./sizes/text.mjs";
 
-function formatBytes(n) {
-  if (n == null) return "—";
-  // size-limit reports decimal kilobytes (1000 bytes)
-  if (n < 1000) return `${n} B`;
-  return `${(n / 1000).toFixed(2)} kB`;
-}
+const formatBytes = (n) => (n == null ? "—" : formatSize(n));
 
 function loadResults() {
   const arg = process.argv[2];
