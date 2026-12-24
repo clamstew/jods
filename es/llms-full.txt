@@ -2514,6 +2514,7 @@ Una escritura tuya llega al otro lado si se cumple todo esto:
 - **No se hace mientras se aplica un cambio remoto.** Cuando un suscriptor escribe en el store como respuesta a un cambio remoto, esa escritura no envía un mensaje propio, para que los dos lados no se respondan sin fin. Puede salir con una escritura posterior, o no salir nunca, así que no cuentes con que llegue al otro lado.
 - **El mensaje no supera `maxMessageSize`** y `filter` lo acepta. Si no, se descarta.
 - **Una lista sigue siendo una lista.** Sustituir una lista por un objeto, o un objeto por una lista, no se transmite. Usa una clave distinta para cada uno.
+- **`undefined` llega como en JSON** (desde la 4.6). Una clave puesta a `undefined` no existe en el otro lado, y un elemento de una lista es `null` allí. Si el lado que escribe tiene la 4.5 o una anterior, una clave o un elemento nuevo puesto a `undefined` llega como `{}`.
 
 ### Mensajes {#syncmessage}
 

@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.46b4caf7.css">
-<script src="/assets/js/runtime~main.2fe7a22e.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.44470abd.js" defer="defer"></script>
 <script src="/assets/js/main.8a8988a3.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -69,6 +69,7 @@
 <li><strong>It is not made while a remote change is being applied.</strong> When a subscriber writes to the store in response to a remote change, that write does not send a message of its own, so that two sides cannot answer each other forever. It may go out with a later write, or not at all, so don&#x27;t rely on it reaching the other side.</li>
 <li><strong>The message is not larger than <code>maxMessageSize</code>,</strong> and <code>filter</code> accepts it. Otherwise it is dropped.</li>
 <li><strong>A list stays a list.</strong> Replacing a list with an object, or an object with a list, is not carried over. Use a different key for each.</li>
+<li><strong><code>undefined</code> arrives as in JSON</strong> (from 4.6 on). A key set to <code>undefined</code> is missing on the other side, and a list item is <code>null</code> there. When the side that writes has 4.5 or older, a new key or item set to <code>undefined</code> arrives as <code>{}</code>.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="syncmessage">Messages<a href="#syncmessage" class="hash-link" aria-label="Direct link to Messages" title="Direct link to Messages">​</a></h2>
 <p><code>send</code> gets this as JSON text, and incoming <code>event.data</code> must look the same:</p>

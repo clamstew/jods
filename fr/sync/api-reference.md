@@ -117,6 +117,7 @@ Une écriture de votre part arrive de l'autre côté si toutes ces conditions so
 - **Elle n'est pas faite pendant l'application d'un changement distant.** Quand un abonné écrit dans le store en réponse à un changement distant, cette écriture n'envoie pas de message à elle seule, pour que les deux côtés ne se répondent pas sans fin. Elle peut partir avec une écriture suivante, ou jamais : ne comptez pas sur son arrivée de l'autre côté.
 - **Le message ne dépasse pas `maxMessageSize`** et `filter` l'accepte. Sinon, il est abandonné.
 - **Une liste reste une liste.** Remplacer une liste par un objet, ou un objet par une liste, n'est pas transmis. Utilisez une clé différente pour chacun.
+- **`undefined` arrive comme en JSON** (à partir de la 4.6). Une clé mise à `undefined` n'existe pas de l'autre côté, et un élément de liste y vaut `null`. Si le côté qui écrit est en 4.5 ou avant, une nouvelle clé ou un nouvel élément mis à `undefined` arrive sous la forme `{}`.
 
 ## Messages {#syncmessage}
 

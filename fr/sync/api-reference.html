@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.96343670.css">
-<script src="/fr/assets/js/runtime~main.8c763c8c.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.fa8066ca.js" defer="defer"></script>
 <script src="/fr/assets/js/main.5e7ae397.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -69,6 +69,7 @@
 <li><strong>Elle n&#x27;est pas faite pendant l&#x27;application d&#x27;un changement distant.</strong> Quand un abonné écrit dans le store en réponse à un changement distant, cette écriture n&#x27;envoie pas de message à elle seule, pour que les deux côtés ne se répondent pas sans fin. Elle peut partir avec une écriture suivante, ou jamais : ne comptez pas sur son arrivée de l&#x27;autre côté.</li>
 <li><strong>Le message ne dépasse pas <code>maxMessageSize</code></strong> et <code>filter</code> l&#x27;accepte. Sinon, il est abandonné.</li>
 <li><strong>Une liste reste une liste.</strong> Remplacer une liste par un objet, ou un objet par une liste, n&#x27;est pas transmis. Utilisez une clé différente pour chacun.</li>
+<li><strong><code>undefined</code> arrive comme en JSON</strong> (à partir de la 4.6). Une clé mise à <code>undefined</code> n&#x27;existe pas de l&#x27;autre côté, et un élément de liste y vaut <code>null</code>. Si le côté qui écrit est en 4.5 ou avant, une nouvelle clé ou un nouvel élément mis à <code>undefined</code> arrive sous la forme <code>{}</code>.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="syncmessage">Messages<a href="#syncmessage" class="hash-link" aria-label="Lien direct vers Messages" title="Lien direct vers Messages">​</a></h2>
 <p><code>send</code> reçoit ceci sous forme de texte JSON, et le <code>event.data</code> qui arrive doit avoir la même forme :</p>

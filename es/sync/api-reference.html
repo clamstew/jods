@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.778e3bb9.css">
-<script src="/es/assets/js/runtime~main.a2004a30.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.6fc88f9c.js" defer="defer"></script>
 <script src="/es/assets/js/main.5355e79f.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -69,6 +69,7 @@
 <li><strong>No se hace mientras se aplica un cambio remoto.</strong> Cuando un suscriptor escribe en el store como respuesta a un cambio remoto, esa escritura no envía un mensaje propio, para que los dos lados no se respondan sin fin. Puede salir con una escritura posterior, o no salir nunca, así que no cuentes con que llegue al otro lado.</li>
 <li><strong>El mensaje no supera <code>maxMessageSize</code></strong> y <code>filter</code> lo acepta. Si no, se descarta.</li>
 <li><strong>Una lista sigue siendo una lista.</strong> Sustituir una lista por un objeto, o un objeto por una lista, no se transmite. Usa una clave distinta para cada uno.</li>
+<li><strong><code>undefined</code> llega como en JSON</strong> (desde la 4.6). Una clave puesta a <code>undefined</code> no existe en el otro lado, y un elemento de una lista es <code>null</code> allí. Si el lado que escribe tiene la 4.5 o una anterior, una clave o un elemento nuevo puesto a <code>undefined</code> llega como <code>{}</code>.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="syncmessage">Mensajes<a href="#syncmessage" class="hash-link" aria-label="Enlace directo al Mensajes" title="Enlace directo al Mensajes">​</a></h2>
 <p><code>send</code> recibe esto como texto JSON, y el <code>event.data</code> que llega debe tener la misma forma:</p>
