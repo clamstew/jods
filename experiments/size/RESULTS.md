@@ -23,7 +23,7 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [15](15-no-string-prop-in-the-traps.patch) | No `String(prop)` in the traps | -6 | not worth the change | `07cdac248` |
 | [16](16-bind-the-traps-in-a-loop.patch) | Bind the traps in a loop | +7 | larger | `07cdac248` |
 | [17](17-setstate-with-one-more-set.patch) | `setState()` with one more Set | -9 | the shared `deliver()` in the winners is better | `07cdac248` |
-| [18](18-one-set-per-notification.patch) | One Set per notification | -11 | every write with one subscriber makes a Set: slower | `07cdac248` |
+| [18](18-one-set-per-notification.patch) | One Set per notification | -11 | every write with one subscriber would make a Set | `07cdac248` |
 | [19](19-firsterror-without-a-const.patch) | `firstError ??=` without a const | +22 | larger, and it would skip calls | `07cdac248` |
 | [20](20-getstate-subscribe-in-one-object-per-store.patch) | `getState`, `subscribe`, … in one object per store | +2 | larger | `07cdac248` |
 | [21](21-html-results-of-functions-in-one-path.patch) | html(): results of functions in one path | 0 | no gain | `07cdac248` |
@@ -59,3 +59,58 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [51](51-html-node-list-with-for-of.patch) | html: node list with `for..of` | +4 | larger | `c3ac2a575` |
 | [52](52-html-boolean-and-normal-attributes-in-one-path.patch) | html: boolean and normal attributes in one path | 0 | no gain | `c3ac2a575` |
 | [53](53-html-shorter-issvgcontext.patch) | html: shorter `isSvgContext` | 0 | no gain | `c3ac2a575` |
+
+## Without a patch
+
+| Idea | Bytes | Why not |
+|---|---:|---|
+| Short names for internal fields (`signals`, `subscribers`, `holes`, …) by a fixed table in esbuild (`mangleProps`) | about -100 | each short name could collide with other fields, tests and formal checks read the long names in `dist`; only 1 % |
+| Terser after esbuild | store +2 kB | it drops the `PURE` marks, so bundlers keep code that is not used |
+
+## What each feature costs
+
+Each piece was removed alone, at commit `07cdac248` (app: 9652 bytes). The numbers do not add up: pieces share code.
+
+| Feature | Bytes |
+|---|---:|
+| Store: `subscribe()` and its notifications | 1014 |
+| Store: nested objects and arrays react | 889 |
+| Store: `setState()` | 224 |
+| Store: hooks for `batch()` | 169 |
+| Store: array methods in one step | 147 |
+| Store: property descriptors | 93 |
+| Store: `getState()` and `toJSON()` | 79 |
+| Store: find out if a subscriber takes `(state, previous)` | 71 |
+| Store: key lists of nested objects are tracked | 59 |
+| Store: deleted keys | 34 |
+| Store: `skipInitialCall` | 32 |
+| Store: an error in one reader does not stop the others | 7 |
+| Element: `static props` | 406 |
+| Element: `store` and `stores` fields | 324 |
+| Element: `static shadow` and `static styles` | 127 (styles alone 87) |
+| Element: `static hydrate` | 81 |
+| Element: plain nodes and lists from `render()` | 58 |
+| Element: `signal` | 37 |
+| html: template reader | 599 |
+| html: caret stays in place | 171 |
+| html: node order, focus, `moveBefore` | 131 |
+| html: keys | 119 |
+| html: SVG | 95 |
+| html: several values in one attribute | 80 |
+| html: forms do not reload the page | 70 |
+| html: properties before a component is in the page | 57 |
+| html: `render()` of a container that is drawing | 52 |
+| html: `DocumentFragment` values | 39 |
+| html: nodes that move between places | 15 |
+
+## Only with a breaking change
+
+Measured at commit `df197423c` (app: 9100 bytes in this measurement).
+
+| Change | Bytes |
+|---|---:|
+| Subscribers get no `(state, previous)` | -594 |
+| The same, and no `setState()` | -775 |
+| The same, and no `toJSON()` and `skipInitialCall` | -807 |
+
+These are builds to measure with, not finished code.
