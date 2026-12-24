@@ -20,3 +20,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [12](12-plain-field-names-for-all-four.patch) | Plain field names for all four | -30 | `STORE_QUIET` is also looked up on values that come from users | `c3ac2a575` |
 | [13](13-one-regex-for-the-style-of-a-subscriber.patch) | One regex for the style of a subscriber | +2 | larger | `07cdac248` |
 | [14](14-no-isproxy-only-raw.patch) | No `__isProxy`, only `__raw` | -25 | data with its own `__raw` key would be read wrongly | `07cdac248` |
+| [15](15-no-string-prop-in-the-traps.patch) | No `String(prop)` in the traps | -6 | not worth the change | `07cdac248` |

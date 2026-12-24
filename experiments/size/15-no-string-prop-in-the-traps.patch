@@ -1,0 +1,48 @@
+diff --git a/src/core/store/traps/delete.ts b/src/core/store/traps/delete.ts
+index 6519a85..cf4e4e4 100644
+--- a/src/core/store/traps/delete.ts
++++ b/src/core/store/traps/delete.ts
+@@ -14,7 +14,7 @@ export function deletePropertyTrap<T extends StoreState>(
+   prop: string | symbol
+ ): boolean {
+   const { signals, ck, sc } = context;
+-  const key = String(prop);
++  const key = prop as string;
+   const signal = signals.get(key);
+   const read = signal?.[0] as any;
+   const done = Reflect.deleteProperty(target, prop);
+diff --git a/src/core/store/traps/other.ts b/src/core/store/traps/other.ts
+index 0ca7ec6..3295e17 100644
+--- a/src/core/store/traps/other.ts
++++ b/src/core/store/traps/other.ts
+@@ -9,7 +9,7 @@ export function hasTrap<T extends StoreState>(
+   prop: string | symbol
+ ): boolean {
+   const { signals, ck } = context;
+-  const key = String(prop);
++  const key = prop as string;
+ 
+   if (typeof prop === "string") trackKey(context.sc, key);
+   if (ck.has(key) || Reflect.has(target, prop)) return true;
+@@ -41,7 +41,7 @@ export function getOwnPropertyDescriptorTrap<T extends StoreState>(
+   prop: string | symbol
+ ): PropertyDescriptor | undefined {
+   const { signals, ck, inst } = context;
+-  const key = String(prop);
++  const key = prop as string;
+ 
+   trackKeys(context.sc);
+   const signal = signals.get(key);
+diff --git a/src/core/store/traps/set.ts b/src/core/store/traps/set.ts
+index 28b93c7..5968415 100644
+--- a/src/core/store/traps/set.ts
++++ b/src/core/store/traps/set.ts
+@@ -18,7 +18,7 @@ export function setTrap<T extends StoreState>(
+   _receiver: any
+ ): boolean {
+   const { ck, inst, sc } = context;
+-  const key = String(prop);
++  const key = prop as string;
+   const raw = getRawValue(value);
+   const batching = isBatchingStore(sc);
+ 
