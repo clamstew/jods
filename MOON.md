@@ -6,4 +6,4 @@
 
 **Result.** +343 B (7,534 instead of 7,191 for the table app), no difference in speed. 21 of 22 Chrome cases.
 
-**What is missing.** The case with `static hydrate`: text that was typed before the first change is lost. The three rules of today fail there too on this core. The test "keeps key on non-root elements" fails on purpose.
+**What is missing.** The case with `static hydrate`: text that was typed before the first change is lost. jods 4.5 loses it too. The test "keeps key on non-root elements" fails on purpose.
