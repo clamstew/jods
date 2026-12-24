@@ -14,26 +14,6 @@ import {
 } from "./utils";
 
 /**
- * Save state to storage with error handling
- */
-export function saveStateToStorage<T>(
-  storage: PersistStorage,
-  key: string,
-  state: VersionedState<T>,
-  serialize: (state: VersionedState<T>) => string,
-  handleError: (err: Error, op: PersistOperation) => void
-): void {
-  try {
-    debug.log("persist", `Saving data to key: ${key}`);
-    const result = storage.setItem(key, serialize(state));
-    if (result instanceof Promise)
-      result.catch((err: Error) => handleError(err, "save"));
-  } catch (err) {
-    handleError(err as Error, "save");
-  }
-}
-
-/**
  * Put a stored value into the stores. Returns false when there was a value
  * but it could not be parsed, migrated or validated.
  */
@@ -67,12 +47,16 @@ export function loadStored<T>(
       const result = options.validate(state);
       if (!(typeof result === "boolean" ? result : result.valid))
         throw new Error(
-          (typeof result === "object" && result.message) || "Validation failed"
+          (result as { message?: string }).message || "Validation failed"
         );
     }
 
     state = clonePersistedValue(state); // deserialize() may return a shared object
-    applyLoadedData(early ? keepWrites(early, state, stores) : state, stores);
+    applyLoadedData(
+      early ? keepWrites(early, state, stores) : state,
+      stores,
+      options.version !== undefined
+    );
     return true;
   } catch (err) {
     handleError(err as Error, "load");

@@ -42,7 +42,8 @@ let left = 0;
  */
 function same(obj: any, prev: any, depth: number): boolean {
   if (obj === null || typeof obj !== "object") return Object.is(obj, prev) && !isComputed(obj);
-  if (!prev || typeof prev !== "object" || --left < 0) return false;
+  // A date has no keys, so it would look like `{}`. Its snapshot is a string.
+  if (!prev || typeof prev !== "object" || obj instanceof Date || --left < 0) return false;
   if (depth > 199) return !!(left = 0);
   if (Array.isArray(obj)) {
     let i = obj.length;
@@ -71,6 +72,8 @@ function deepClone(
   prev?: any // prev: last snapshot of the same slot
 ): any {
   if (obj === null || typeof obj !== "object") return obj;
+  // As in JSON.stringify(). A date has no keys, so a copy would be `{}`.
+  if (obj instanceof Date) return obj.toJSON();
   if (vis.has(obj)) return vis.get(obj);
   const arr = Array.isArray(obj);
   const out: any = arr ? [] : {}; // out: cloned object

@@ -54,6 +54,19 @@ export function persist<T extends Record<string, any>>(
   // Convert single store to array for consistent handling
   const stores = Array.isArray(storeOrStores) ? storeOrStores : [storeOrStores];
 
+  // Each persist entry takes its arguments in its own order. Saving nothing, or
+  // under another key, would go unnoticed. Only a real mix-up throws: on a server the
+  // storage can be missing, or an empty object (`localStorage` in Node 25).
+  if (
+    typeof storage === "string" ||
+    ((storage as any)?.subscribe && !storage.getItem) ||
+    !stores.every((store) => store?.subscribe) ||
+    typeof options === "string"
+  )
+    throw new TypeError(
+      "Use persist(storage, store, { key }). jods/persist/local takes (store, key)"
+    );
+
   // Mark stores as being persisted
   markStoresAsPersisted(stores, key, storage);
 

@@ -39,7 +39,9 @@ counter.count = 5; // planifie une sauvegarde : pas d'appel persist manuel
 cleanup(); // se désabonner et arrêter la sauvegarde
 ```
 
-Avec `localStorage` et `sessionStorage`, la dernière écriture est aussi enregistrée à la fermeture de la page. Les autres stockages peuvent ne pas finir à temps.
+Avec `localStorage` et `sessionStorage`, la dernière écriture est aussi enregistrée à la fermeture de la page. Le `jods/persist` complet enregistre aussi quand la page est masquée, car un téléphone peut arrêter une page masquée sans la fermer. `jods/persist/indexeddb` commence sa dernière sauvegarde à la fermeture de la page. Les autres stockages peuvent ne pas finir à temps.
+
+Les valeurs sont enregistrées en JSON. Une `Date` revient sous forme de chaîne ISO, `NaN` devient `null`, et une `Map` ou un `Set` devient `{}`. Une clé supprimée ou `undefined` n'est pas enregistrée : après un rechargement, elle retrouve sa valeur initiale. Utilisez `null` pour « rien ».
 
 ## Helpers légers local et session
 
@@ -280,7 +282,7 @@ persist(localStorage, myStore, {
   },
 
   // Options de performance
-  debounceMs: 200, // Différer les écritures (ms) ; ou utilisez throttleMs à la place
+  debounceMs: 200, // Attend 200 ms sans écriture ; throttleMs enregistre toutes les 200 ms
 
   // Options de mode
   loadOnlyMode: false, // Charger uniquement, sans sauvegarder les changements
@@ -464,7 +466,9 @@ La fonction renvoyée par `persist` arrête les enregistrements. Elle enregistre
 
 Avec un stockage asynchrone, ce que l'app écrit pendant le chargement est réappliqué par-dessus la valeur stockée. Un objet est fusionné clé par clé, et les éléments ajoutés à la fin d'une liste vont après ceux stockés. Si l'app modifie une liste autrement, ou la remplace, la liste stockée reste et cette modification est perdue. Il en va de même pour une nouvelle liste dans une clé qui était vide. Pour toute autre valeur, celle de l'app l'emporte, dans le stockage aussi. Ne mettez donc pas de valeur provisoire comme « Chargement… » dans un store persisté : attendez d'abord `persist()`, ou gardez-la dans un autre store. Une seule sauvegarde s'exécute à la fois, puis le dernier état est envoyé. Une sauvegarde non terminée après 30 secondes ne bloque plus la suivante, mais si elle se termine plus tard, elle peut écraser des données plus récentes. Passez `timeout` à `createAPIStorage` pour l'arrêter plus tôt.
 
-Quand deux onglets modifient la même clé, le dernier enregistrement l'emporte pour toute la clé, pas pour chaque propriété.
+Quand deux onglets modifient la même clé, le dernier enregistrement l'emporte pour toute la clé, pas pour chaque propriété. Pour garder les onglets ouverts identiques, appelez aussi `syncWithBroadcastChannel(store, "my-channel")` de [`jods/sync`](./sync/framework-integration.md).
+
+Avec `history`, appelez d'abord `persist()`, avec `await` si le stockage est asynchrone. Sinon, le chargement compte comme un changement : annuler peut revenir aux valeurs initiales vides, et elles sont enregistrées.
 
 ## Plusieurs stores
 
@@ -567,7 +571,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Clair</option>
         <option value="dark">Sombre</option>
@@ -576,6 +580,10 @@ function SettingsComponent() {
   );
 }
 ```
+
+La valeur de `useJods` sert à lire. Écrivez dans le store lui-même : `settings.theme = "dark"`.
+
+Appelez `usePersist` dans un composant qui reste sur la page, comme la racine de l'app. Les changements faits après son retrait ne sont pas enregistrés, et à son retour il charge par-dessus la valeur stockée, plus ancienne.
 
 ### Preact
 
@@ -602,7 +610,7 @@ function SettingsComponent() {
     <div>
       <select
         value={state.theme}
-        onChange={(e) => (state.theme = e.target.value)}
+        onChange={(e) => (settings.theme = e.target.value)}
       >
         <option value="light">Clair</option>
         <option value="dark">Sombre</option>

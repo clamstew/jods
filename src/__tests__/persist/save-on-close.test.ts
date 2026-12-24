@@ -64,3 +64,11 @@ it("jods/persist/local saves a write made while it saves", () => {
   vi.advanceTimersByTime(1000);
   expect(JSON.parse(localStorage.getItem("k")!).a).toBe(3);
 });
+
+it("jods/persist saves when the page is hidden: a phone may end it without `pagehide`", () => {
+  const s = store({ text: "" });
+  persist(localStorage, s, { key: "k", debounceMs: 2000 });
+  s.text = "last";
+  document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+  expect(JSON.parse(localStorage.getItem("k")!).text).toBe("last");
+});

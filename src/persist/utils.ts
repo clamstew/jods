@@ -12,12 +12,7 @@ import type {
   PersistOperation,
   PersistMeta,
 } from "./types";
-import {
-  applySecurityFiltering,
-  filterValue,
-  shouldPersistProperty,
-} from "./security";
-import { saveStateToStorage } from "./storage"; // Import from local storage.ts
+import { applySecurityFiltering } from "./security";
 
 /**
  * Symbol used to track which stores are being persisted.
@@ -45,9 +40,9 @@ export function defaultErrorHandler(
   debug.error("persist", `Error during ${operation} operation:`, error);
 }
 
-/** Skip prototype-mutating keys when rehydrating untrusted persisted JSON. */
+/** Skip our old metadata key, and keys that would change a prototype. */
 function isUnsafePersistKey(key: string): boolean {
-  return key === "__proto__" || key === "constructor" || key === "prototype";
+  return key === LEGACY_META_KEY || key === "__proto__" || key === "constructor" || key === "prototype";
 }
 
 function isComputedKey(target: any, key: string): boolean {
@@ -114,7 +109,7 @@ function omitComputedFromSnapshot(snapshot: any, raw: any): any {
   const result: Record<string, any> = {};
   const rawObj = getRawValue(raw);
   for (const key of Object.keys(snapshot)) {
-    if (key === LEGACY_META_KEY || isUnsafePersistKey(key)) continue;
+    if (isUnsafePersistKey(key)) continue;
     if (isComputed(rawObj?.[key])) continue;
     result[key] = omitComputedFromSnapshot(snapshot[key], rawObj?.[key]);
   }
@@ -150,12 +145,14 @@ function each<T>(list: T[], fn: (item: T, i: number) => void): void {
 /**
  * Write `next` to `live[key]`. An object or list that holds `computed()` values
  * is updated in place, so those survive; anything else is replaced.
+ * List items match by position only, so an item keeps none of its old plain keys.
  */
 function assign(
   live: any,
   key: string | number,
   next: any,
-  memo: WeakMap<object, boolean> | undefined
+  memo: WeakMap<object, boolean> | undefined,
+  inList?: boolean
 ): void {
   const current = live[key];
   if (
@@ -166,9 +163,21 @@ function assign(
     liveHasComputed(current, memo)
   ) {
     if (Array.isArray(next)) {
-      each(next, (item, i) => assign(current, i, item, memo));
+      each(next, (item, i) => assign(current, i, item, memo, true));
       if (current.length > next.length) current.length = next.length;
-    } else assignKeys(current, next, memo);
+    } else {
+      if (inList) {
+        const raw = getRawValue(current);
+        for (const k in raw)
+          if (
+            !(k in next) &&
+            typeof raw[k] !== "function" && // a method is never saved
+            !hasComputedInRaw(raw[k])
+          )
+            delete current[k];
+      }
+      assignKeys(current, next, memo, undefined, inList);
+    }
   } else live[key] = next;
 }
 
@@ -176,26 +185,27 @@ function assignKeys(
   live: any,
   data: Record<string, any>,
   memo: WeakMap<object, boolean> | undefined, // memo: computed flags, or none when nothing is computed
-  skip?: (key: string) => boolean
+  skip?: (key: string) => boolean,
+  inList?: boolean
 ): void {
   each(Object.keys(data), (key) => {
     if (
-      key !== LEGACY_META_KEY &&
       !isUnsafePersistKey(key) &&
       !skip?.(key) &&
       !(memo && isComputedKey(live, key))
     )
-      assign(live, key, data[key], memo);
+      assign(live, key, data[key], memo, inList);
   });
 }
 
 /**
  * Apply loaded data to stores. With several, each key goes to the first store
- * that has it.
+ * that has it. `versioned`: `version` in the data is persist's own, not the app's.
  */
 export function applyLoadedData<T>(
   data: VersionedState<T>,
-  stores: Store<any>[]
+  stores: Store<any>[],
+  versioned: boolean
 ): void {
   if (!data || typeof data !== "object") return;
   const memo = stores.some(storeHasComputed)
@@ -208,7 +218,8 @@ export function applyLoadedData<T>(
       data,
       memo,
       (key) =>
-        key === "version" ||
+        (key === "version" &&
+          (versioned || !stores.some((s) => key in s))) ||
         (stores.length > 1 && stores.find((s) => key in s) !== store)
     )
   );
@@ -303,28 +314,9 @@ export function keepWrites(
  * Get combined state from all stores
  */
 export function getCombinedState<T>(stores: Store<any>[]): T {
-  // For a single store, just use its state
-  if (stores.length === 1) {
-    return snapshotStoreState(stores[0]);
-  }
-
-  // For multiple stores, combine their states
-  const combinedState: Record<string, any> = {};
-  for (const storeItem of stores) {
-    const storeState = snapshotStoreState(storeItem);
-    // Check for property name collisions
-    for (const key in storeState) {
-      if (key in combinedState) {
-        debug.warn(
-          "persist",
-          `Property "${key}" exists in multiple stores and may be overwritten`
-        );
-      }
-    }
-    Object.assign(combinedState, storeState);
-  }
-
-  return combinedState as unknown as T;
+  const states = stores.map(snapshotStoreState);
+  // A single store's own snapshot: json() reuses the parts that did not change
+  return states[1] ? Object.assign({}, ...states) : states[0];
 }
 
 /**
@@ -344,29 +336,20 @@ export function createDebouncedSave<T>(
 
   // Runs once per save, not once per write
   const prepare = (state: VersionedState<T>): VersionedState<T> => {
-    // For single store, use it for security filtering
-    if (stores.length === 1) {
-      state = applySecurityFiltering(state, options, stores[0]);
-    } else {
-      // Each key is filtered by the rules of the store that owns it
-      const filteredState: Record<string, any> = {};
-      const lastFirst = [...stores].reverse();
-      for (const key of Object.keys(state)) {
-        const ownerStore = lastFirst.find((store) => key in store);
-        if (key === "version") filteredState[key] = state[key];
-        else if (
-          shouldPersistProperty(key, state[key], [], options, ownerStore)
+    // With several stores, each key is filtered by the rules of the store that owns it
+    const lastFirst = [...stores].reverse();
+    state = stores[1]
+      ? Object.assign(
+          {},
+          ...Object.keys(state).map((key) =>
+            applySecurityFiltering(
+              { [key]: state[key] },
+              options,
+              lastFirst.find((store) => key in store)
+            )
+          )
         )
-          filteredState[key] = filterValue(
-            state[key],
-            [key],
-            options,
-            ownerStore
-          );
-      }
-
-      state = filteredState as VersionedState<T>;
-    }
+      : applySecurityFiltering(state, options, stores[0]);
 
     // Apply partial selector if provided
     if (options.partial) {
@@ -379,29 +362,36 @@ export function createDebouncedSave<T>(
       : { ...state, version: options.version };
   };
 
+  // The page may close before the timer fires. A phone can also end a page it
+  // has hidden without `pagehide`, so save when it is hidden too.
+  const onLeave = (call: "addEventListener" | "removeEventListener"): void => {
+    globalThis[call]?.("pagehide", flush);
+    globalThis[call]?.("visibilitychange", flush);
+  };
+
   const flush = (): void => {
     clearTimeout(saveTimer);
-    globalThis.removeEventListener?.("pagehide", flush);
+    saveTimer = undefined;
+    onLeave("removeEventListener");
     if (pendingState === null) return;
 
     const state = pendingState;
     pendingState = null;
-    saveStateToStorage(
-      storage,
-      key,
-      state,
-      (state) => serialize(prepare(state)),
-      handleError
-    );
+    try {
+      storage.setItem(key, serialize(prepare(state)));
+    } catch (err) {
+      handleError(err as Error, "save");
+    }
   };
 
   const schedule = (state: VersionedState<T>): void => {
     pendingState = state;
 
+    // A throttle keeps the first timer, so steady writes can't put off the save
+    if (saveTimer && options.throttleMs === debounceMs) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, debounceMs);
-    // The page may close before the timer fires
-    globalThis.addEventListener?.("pagehide", flush);
+    onLeave("addEventListener");
   };
 
   return Object.assign(schedule, { flush });

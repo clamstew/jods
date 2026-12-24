@@ -59,7 +59,7 @@ function UserProfile() {
       <h1>{user.fullName}</h1> {/* Propriété calculée résolue automatiquement */}
       <input
         value={user.firstName}
-        onChange={(e) => (user.firstName = e.target.value)}
+        onChange={(e) => (userStore.firstName = e.target.value)}
       />
     </div>
   );

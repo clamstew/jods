@@ -14,41 +14,39 @@ export interface WebPersistOptions<T = any> {
   migrate?: (stored: any) => any;
 }
 
-const cv = /*#__PURE__*/ Symbol.for("jods.cv"); // cv: computed
-
 // bad: unsafe prototype key
 export function bad(k: string): boolean {
   return k == "__proto__" || k == "constructor" || k == "prototype";
 }
 
-const rec = (d: any) => d && typeof d == "object" && !Array.isArray(d); // rec: is a plain record
+// shape: 1 for an object, 2 for a list, falsy for null and primitives
+const shape = (d: any) => d && typeof d == "object" && (Array.isArray(d) ? 2 : 1);
 
-// t: live target, d: stored data
-export function merge(t: any, d: any, drop?: (k: string) => boolean | undefined): void {
+// t: live target, d: stored data, exact: drop t's keys that d does not have,
+// but not functions, which are never saved: methods and computed().
+// List items match by position only, so an old item must not lend its keys to a new one.
+export function merge(
+  t: any,
+  d: any,
+  exact?: boolean,
+  drop?: (k: string) => boolean | undefined
+): void {
+  const raw = t.__raw || t; // raw: nested proxy target; jods.cv marks a computed
+  for (const k in exact && raw)
+    if (!(k in d) && typeof raw[k] != "function") delete t[k];
   for (const k in d) {
-    if (!bad(k) && !drop?.(k)) put(t, k, d[k]);
-  }
-  if (Array.isArray(d) && Array.isArray(t)) t.length = d.length;
-}
-
-function put(t: any, k: string | number, v: any): void {
-  try {
-    if ((t.__raw || t)[k]?.[cv]) return; // __raw: nested proxy target
-    const c = t[k]; // c: current live value
-    if (
-      v &&
-      typeof v == "object" &&
-      c &&
-      typeof c == "object" &&
-      Array.isArray(v) == Array.isArray(c)
-    ) {
-      merge(c, v);
-    } else {
-      t[k] = v;
+    try {
+      if (bad(k) || drop?.(k) || raw[k]?.[Symbol.for("jods.cv")]) continue;
+      const c = t[k]; // c: current live value
+      const v = d[k]; // v: stored value
+      const type = shape(v);
+      if (type && type == shape(c)) merge(c, v, exact || type > 1);
+      else t[k] = v;
+    } catch {
+      /* skip read-only computed() keys */
     }
-  } catch {
-    /* skip read-only computed() keys */
   }
+  if (shape(d) > 1) t.length = d.length;
 }
 
 export function persistWebStorage<T extends object>(
@@ -57,8 +55,7 @@ export function persistWebStorage<T extends object>(
   keyOrOptions?: string | WebPersistOptions<T>,
   maybeOptions?: WebPersistOptions<T>
 ): () => void {
-  const o: WebPersistOptions<T> =
-    typeof keyOrOptions == "string" ? maybeOptions || {} : keyOrOptions || {}; // o: persist options
+  const o: WebPersistOptions<T> = maybeOptions || Object(keyOrOptions); // o: persist options
   const key = typeof keyOrOptions == "string" ? keyOrOptions : o.key || "jods";
 
   const g: any = globalThis;
@@ -74,20 +71,18 @@ export function persistWebStorage<T extends object>(
   const drop = (k: string): boolean | undefined =>
     (o.include && !o.include.includes(k)) ||
     o.exclude?.includes(k) ||
-    (ver !== undefined && k == "version"); // drop: skip top-level key
+    (ver != undefined && k == "version"); // drop: skip top-level key
 
   let lost: string | null = null; // lost: stored value that could not be loaded
   try {
-    const raw = (lost = s.getItem(key)); // raw: stored JSON string
-    if (raw) {
-      let data: any = JSON.parse(raw); // data: parsed snapshot
-      if (rec(data)) {
-        if (ver !== undefined && data.version !== ver)
-          data = o.migrate ? o.migrate(data) : (lost = null); // no migrate: start fresh
-        if (rec(data)) {
-          merge(store, data, drop);
-          lost = null;
-        }
+    lost = s.getItem(key);
+    let data: any = JSON.parse(lost!); // data: parsed snapshot
+    if (shape(data) == 1) {
+      if (ver != undefined && data.version !== ver)
+        data = o.migrate ? o.migrate(data) : (lost = null); // no migrate: start fresh
+      if (shape(data) == 1) {
+        merge(store, data, false, drop);
+        lost = null;
       }
     }
   } catch {
@@ -98,9 +93,9 @@ export function persistWebStorage<T extends object>(
     try {
       const snap = JSON.parse(JSON.stringify(store)); // snap: JSON snapshot
       for (const k in snap) {
-        if (bad(k) || drop(k)) delete snap[k];
+        if (drop(k)) delete snap[k];
       }
-      if (ver !== undefined) snap.version = ver;
+      snap.version = ver ?? snap.version;
       if (lost) {
         const bak = key + ".backup"; // bak: backup key, never overwritten
         if (!s!.getItem(bak)) s!.setItem(bak, lost);
