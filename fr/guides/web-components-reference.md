@@ -205,7 +205,26 @@ badge.user = { name: "Pip Hazel" };
 badge.onSelect = (id) => console.log(id);
 ```
 
-En TypeScript, ajoutez des champs `declare` correspondants sur la sous-classe (`declare label: string`). Les propriétés directes correspondent aux éléments natifs, donc les liaisons ci-dessus restent naturelles.
+En TypeScript, `render({ label }: typeof XBadge.props)` suffit pour le composant lui-même. Si un autre code définit ses props, comme ci-dessus, ajoutez deux lignes sous la classe. Elles donnent leurs types à `badge.label` et `this.label`, vous n'avez donc pas besoin de champs `declare` :
+
+```ts
+export class XBadge extends JodsElement {
+  static props = {
+    label: "",
+    maxItems: 10,
+    user: null as { name: string } | null,
+    onSelect: (_id: number): void => {},
+  };
+  render({ label, user }: Props) {
+    return html`${label}: ${user?.name}`;
+  }
+}
+
+type Props = typeof XBadge.props;
+export interface XBadge extends Props {}
+```
+
+Les valeurs par défaut portent les types : écrivez-les pour les listes, les objets et les fonctions. Avec typescript-eslint, désactivez `no-unsafe-declaration-merging` et `no-empty-object-type` dans les fichiers qui font cela.
 
 Coercion pour les primitifs observés :
 
