@@ -77,6 +77,8 @@ export const row = (fn) => {
 const draw = (fn, only, item, i) => {
   const s = cur;
   if (!s?.d) return fn(item, i); // not in render() of an element
+  // A row that changes is no reason to draw the element, also when it has `store`.
+  if (!s.x && s.deep) (s.deep = 0), (s.l = s.l.filter((_, i, l) => !l[i - (i % 3)].in));
   const x = (s.x ||= new Rows(s)), last = x.last.get(fn);
   let now = x.now.get(fn);
   if (!now) x.now.set(fn, (now = new Map()));

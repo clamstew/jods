@@ -120,7 +120,7 @@ export function persist(
       busy = 1;
       // Subscribers run once, when every value is complete.
       try {
-        batch(() => {
+        batch(store, () => {
           for (const k in { ...now, ...out })
             if (!(k in kept || drop(k)) && text(out[k]) != text(seen[k])) {
               seen[k] = parse("", out[k]); // a copy, because the store may change `out[k]`

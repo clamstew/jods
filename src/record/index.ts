@@ -25,7 +25,7 @@ export const record = (s, fn) => {
   end.quietly = (fn) => {
     quiet = 1;
     try {
-      batch(fn);
+      batch(s, fn);
     } finally {
       quiet = 0;
     }
@@ -60,7 +60,7 @@ export const history = (s, { limit = 100, throttleMs = 0 } = {}) => {
     steps.length = nav.at;
     steps.push(step);
     if (steps.length > limit) steps.shift();
-    batch(() => (nav.at = nav.end = steps.length));
+    batch(nav, () => (nav.at = nav.end = steps.length));
     if (throttleMs) (open = 1), (timer = setTimeout(flush, throttleMs));
   });
   return {
@@ -71,7 +71,7 @@ export const history = (s, { limit = 100, throttleMs = 0 } = {}) => {
     get index() { return nav.at; },
     get canUndo() { return nav.at > 0; },
     get canRedo() { return nav.at < nav.end; },
-    clear: () => (flush(), (steps.length = 0), batch(() => (nav.at = nav.end = 0))),
+    clear: () => (flush(), (steps.length = 0), batch(nav, () => (nav.at = nav.end = 0))),
     destroy: () => (flush(), stop()),
   };
 };

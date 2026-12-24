@@ -4,7 +4,7 @@
 import { checkStoreStateSerializable } from "./serializable";
 import { COMPUTED_SYMBOL } from "../computed-value";
 
-const NODE = Symbol.for("jods.n"), KEYS = Symbol(), ALL = Symbol();
+const NODE = Symbol.for("jods.n"), KEYS = Symbol(), ALL = Symbol(), MOVED = Symbol();
 const isPlain = (v, p = Object.getPrototypeOf(v)) => Array.isArray(v) || !p || p === Object.prototype;
 /** The store itself, when `v` is one. */
 export const storeOf = (v) => {
@@ -23,8 +23,7 @@ export const untracked = (fn) => watch(0, fn);
 
 export let cur;
 export let gen = 0;
-let hold = 0, running;
-const queue = new Set();
+let running;
 
 /** Runs `fn` and writes down on `w` what it reads. Without `w` nothing is written down. */
 export const watch = (w, fn) => {
@@ -54,7 +53,8 @@ const on = (from, w) => {
   from.w.add(w);
   if (from.fn && from.w.size < 2) (from.z = gen), each(from.l, (f) => on(f, from));
 };
-const off = (from, w) => from.w.delete(w) && from.fn && !from.w.size && each(from.l, (f) => off(f, from));
+const off = (from, w) => from.w.delete(w) && !from.w.size && (from.fn ? each(from.l, (f) => off(f, from)) : from.in && drop(from));
+const drop = (slot) => slot.s.k.forEach((x, k, all) => x === slot && all.delete(k));
 const each = (log, fn) => {
   for (let i = 0; i < log.length; i += 3) if (log[i] !== log[i - 3]) fn(log[i]);
 };
@@ -81,64 +81,178 @@ export const changed = (w, y) => {
   for (let i = 0; i < l.length; i += 3) if (!(l[i].t <= w.g || (y && l[i].fn)) && !Object.is(peek(l[i], l[i + 1]), l[i + 2])) return true;
   if (!y) w.g = at;
 };
-export const flush = () => {
-  if (hold || running || !queue.size) return;
-  let error, failed;
-  const runs = new Map(), more = (w) => w.on && changed(w) && (runs.set(w, (runs.get(w) || 0) + 1), runs.get(w) < 100 || console.error("[jods] A subscriber changes what it reads. Stopped after 100 times."));
-  running = new Set();
-  for (const w of queue) {
-    queue.delete(w);
-    if (more(w))
-      try {
-        // One that changes what it read runs again before the others hear of it.
-        do w.f();
-        while (more(w));
-        queue.delete(w);
-      } catch (e) {
-        failed ||= ((error = e), 1);
-      }
+/** Runs a subscriber. If it changed what it read, it runs once more, and then waits for the next write. */
+const run = (w) => {
+  if (w.b) return; // b: it is running
+  w.b = 1;
+  try {
+    w.f();
+    if (w.on && gen !== w.g && changed(w)) {
+      w.f();
+      if (process.env.NODE_ENV !== "production" && !w.said && w.on && gen !== w.g && changed(w))
+        (w.said = 1), console.warn("[jods] A subscriber changes what it reads, each time it runs. It ran twice and stopped, so it has not seen its last change.");
+    }
+  } finally {
+    settle(w);
+    w.b = 0;
   }
-  for (const s of running) for (const w of s.w) w.p = now(s);
-  running = 0;
-  if (failed) throw error;
 };
-/** What was written during a batch. Its readers hear of it once, at the end. */
-const dirty = new Set();
-const wake = (n) => {
-  n.t = n.s.t = ++gen;
-  n.s.n++;
-  hold ? dirty.add(n).add(n.s) : news([n, n.s]);
+/** What `w` changed itself is no reason to run again. */
+export const settle = (w, only) => {
+  if (gen === w.g) return;
+  const { l } = w;
+  for (let i = 0; i < l.length; i += 3) if (!only || only.has(l[i])) l[i + 2] = peek(l[i], l[i + 1]);
+  if (!only) w.g = gen;
+};
+/** The open batches, and what was written meanwhile: store -> objects. Its readers hear of it once, at the end. */
+const batches = [], dirty = new Map();
+const wake = (n, v, key) => {
+  const { s } = n, from = [n, s];
+  from.k = key;
+  n.t = s.t = ++gen;
+  s.n++;
+  s.k?.forEach((slot, k) => {
+    if (!holds(slot, n, k)) return;
+    slot.add(v);
+    from.push(slot);
+  });
+  s.up?.forEach((slot) => (slot.add(v), from.push(slot)));
+  for (const f of from) if (f.in) (f.t = gen), f.n++;
+  if (cur?.b && cur.a) from.forEach((f) => (cur.own ||= new Set()).add(f)); // own: an element writes while it draws
+  if (!batches.includes(s)) return news(from);
+  if (!dirty.has(s)) dirty.set(s, new Set());
+  from.forEach((f) => dirty.get(s).add(f));
 };
 const news = (from) => {
-  const now = []; // elements: they look at once, but not before all computed values know
-  for (const n of from) dirty.delete(n), tell(n, now);
+  // now: elements. They look at once, but not before all computed values know. late: subscribers that hear of it through a computed value
+  const now = [], subs = new Set(), late = new Set();
+  for (const n of from) tell(n, now, subs, late);
+  for (const w of late) subs.add(w);
   // c: it read something that is different now. That stays so if the value goes back: a field may show other text meanwhile.
   // y: a computed value it read may be different. To ask can take long, so it asks once, when it is about to draw.
-  for (const w of now) if (!w.t) {
+  for (const w of now) if (!w.t && !w.b) {
     const y = w.y === gen;
     if ((w.c ||= changed(w, y)) || y) w.f();
   }
-  flush();
+  const outer = running;
+  let error, failed;
+  running ||= new Set();
+  for (const f of from) f.s && running.add(f.s);
+  // They run inside of the write. If one writes, others hear of that before it goes on.
+  // i: how many writes it still has to hear of. For one of those before, it waits, unless this one is about something it read.
+  for (const w of subs) w.i && outer && !late.has(w) && !reads(w, from) ? subs.delete(w) : (w.i = -~w.i);
+  for (const w of subs)
+    try {
+      w.i--;
+      if (w.on && !w.b && changed(w)) run(w);
+    } catch (e) {
+      failed ||= ((error = e), 1);
+    }
+  if (!outer) {
+    for (const s of running) for (const w of s.looks) w.p = state(s);
+    running = 0;
+  }
+  if (failed) throw error;
 };
-const tell = (from, now, y) => {
+const reads = ({ l }, from) => from.k === undefined || l.some((f, i) => i % 3 < 1 && from.includes(f) && (f !== from[0] || l[i + 1] === from.k || l[i + 1] === ALL));
+const tell = (from, now, subs, late) => {
   for (const w of from.w)
     // z: when a computed value heard of a write
-    if (w.fn) w.z !== gen && ((w.z = gen), tell(w, now, 1));
-    else w.on ? (w.a ? (y && (w.y = gen), now.push(w)) : queue.add(w)) : from.w.delete(w);
+    if (w.fn) w.z !== gen && ((w.z = gen), tell(w, now, late || subs));
+    else w.on ? (w.a ? (late || (w.y = gen), now.push(w)) : subs.add(w)) : from.w.delete(w);
 };
-export const isOpen = () => hold > 0;
-export const open = () => hold++;
+export const isOpen = (x) => (x ? batches.includes(x[NODE].s) && !x[NODE].s.f : batches.length > 0);
+/** copy: of the state, for `previous` */
+export const open = (x, copy) => {
+  const { s } = x[NODE];
+  if (!batches.includes(s)) s.q = copy;
+  batches.push(s);
+};
+const deliver = (s) => {
+  const from = dirty.get(s);
+  dirty.delete(s);
+  s.f = 1; // f: its readers hear of the batch
+  try {
+    if (from) news([...from]);
+  } finally {
+    s.f = 0;
+    if (!batches.includes(s)) s.q = 0;
+  }
+};
+/** Before a write. During a batch `previous` gets its own copy of what is inside, see jods/batch. */
+const before = (s, o) => {
+  s.r?.(o); // r: someone keeps a record, see jods/record
+  if (s.q && s.looks.size && o !== s.x.o) {
+    const copies = new Map();
+    for (const w of s.looks) {
+      if (!copies.has(w.p)) copies.set(w.p, s.q(w.p));
+      w.p = copies.get(w.p);
+    }
+    s.q = 0;
+  }
+};
+/** Ends the batch that was opened last. */
 export const close = () => {
-  if (hold) --hold;
-  hold || (dirty.size ? news(dirty) : flush());
+  const s = batches.pop();
+  if (s && !batches.includes(s)) deliver(s);
 };
-export const batch = (fn) => {
-  hold++;
+/** The subscribers of the store `x` hear once of the writes in `fn`. */
+export const batch = (x, fn, copy) => {
+  const { s } = x[NODE], at = batches.length, inside = batches.includes(s);
+  open(x, copy);
   try {
     return fn();
+  } catch (e) {
+    // What `fn` opened on this store and did not end.
+    for (let i = batches.length; --i > at; ) if (batches[i] === s) batches.splice(i, 1);
+    throw e;
   } finally {
-    close();
+    const i = batches.lastIndexOf(s);
+    if (i >= 0) batches.splice(i, 1);
+    if (!inside) deliver(s); // also when `fn` left a beginBatch() open
   }
+};
+
+/** All objects below one root key, for subscribers: code that is right in 4.6 may take a list now and read it later. */
+class Slot {
+  constructor(s) {
+    this.s = s;
+    this.w = new Set();
+    this.in = new WeakSet();
+    this.n = 0;
+    this.t = gen;
+  }
+  v() {
+    return this.n;
+  }
+  add(v) {
+    const todo = [v];
+    while (todo.length) {
+      v = todo.pop();
+      if (typeof v !== "object" || !v) continue;
+      const n = v[NODE], inner = n && n.s.x === n;
+      if (inner) (n.s.up ||= new Set()).add(this); // a store inside tells it too
+      v = n ? n.o : v;
+      if (this.in.has(v) || !isPlain(v)) continue;
+      this.in.add(v);
+      if (Array.isArray(v)) for (const x of v) typeof x === "object" && todo.push(x);
+      else for (const k of Object.keys(v)) todo.push(Object.getOwnPropertyDescriptor(v, k).value);
+    }
+  }
+}
+/** Is `n` below the root key `k`? One that was put there behind the back of the store is found by where it was read. */
+const holds = (slot, n, k) => {
+  if (slot.in.has(n.o)) return true;
+  const { up } = n;
+  if (!up || !(up === n.s.x ? n.at === k : holds(slot, up, k))) return;
+  slot.add(n.o);
+  return true;
+};
+const slot = (s, k, v) => {
+  const all = (s.k ||= new Map());
+  let at = all.get(k);
+  if (!at) all.set(k, (at = new Slot(s))), at.add(v);
+  if (at.l !== cur.l) (at.l = cur.l), cur.l.push(at, 0, at.n);
 };
 
 /** The same key twice in a row counts once. Of a long list, one note is enough: when it was written last. */
@@ -153,16 +267,19 @@ const read = (n, k, v) => {
 
 /** What one object of one store needs. It is also the handler of its proxy. */
 class Node {
-  constructor(o, s) {
+  constructor(o, s, up, at) {
     this.o = o;
     this.s = s;
+    this.up = up; // up, at: where it was read first
+    this.at = at;
     this.w = new Set(); // w: who read from it
     this.t = gen; // t: when it was written last
     this.k = 0; // k: changes with the list of keys
+    this.u = 0; // u: changes with each call of push(), sort() and so on
     this.x = new Proxy(o, this);
   }
   v(k) {
-    return k === KEYS ? this.k : k === ALL ? this.t : raw(Reflect.get(this.o, k, this.x));
+    return k === KEYS ? this.k : k === MOVED ? this.u : k === ALL ? this.t : raw(Reflect.get(this.o, k, this.x));
   }
   get(o, k, me) {
     if (k === NODE) return this;
@@ -174,17 +291,28 @@ class Node {
         return (...args) => {
           args = args.map(raw);
           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
-          this.s.r?.(o);
+          before(this.s, o);
           const out = v.apply(o, args);
           this.k++;
-          wake(this);
+          this.u++;
+          wake(this, args);
           return out === o ? this.x : out;
         };
       return v;
     }
     if (typeof k === "symbol") return v;
     if (cur) read(this, k, v);
-    return typeof v === "object" && v ? this.s.wrap(v) : v;
+    if (typeof v !== "object" || !v) return v;
+    const x = this.s.wrap(v, this, k);
+    if (cur && this.s.x === this) {
+      if (cur.deep?.includes(this.s)) slot(this.s, k, v);
+      // 4.6: who reads a list under a root key hears of push(), sort() and so on, whatever it reads of it.
+      else if (Array.isArray(v)) {
+        const n = x[NODE];
+        if (n && n.q !== cur.l) (n.q = cur.l), cur.l.push(n, MOVED, n.u);
+      }
+    }
+    return x;
   }
   set(o, k, v) {
     v = raw(v);
@@ -193,15 +321,16 @@ class Node {
     const c = old?.value; // a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
     if (old && !old.get && Object.is(old.value, v)) return true;
-    this.s.r?.(o); // r: someone keeps a record, see jods/record
+    before(this.s, o);
     if (!Reflect.set(o, k, v)) return false;
-    if (!old || o.length !== size) this.k++;
-    wake(this);
+    const keys = !old || o.length !== size;
+    if (keys) this.k++;
+    wake(this, v, keys ? undefined : k);
     return true;
   }
   deleteProperty(o, k) {
     const had = Object.hasOwn(o, k);
-    if (had) this.s.r?.(o);
+    if (had) before(this.s, o);
     if (!Reflect.deleteProperty(o, k)) return false;
     if (had) this.k++, wake(this);
     return true;
@@ -223,22 +352,23 @@ class Node {
 const mutators = ["push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill", "copyWithin"];
 
 /** The state as subscribers get it: the values of computed keys, the objects themselves. */
-const state = (s) => watch(0, () => {
+const copyOf = (s) => watch(0, () => {
   const { o, x } = s.x, out = { ...o };
   for (const k in out) if (out[k]?.[COMPUTED_SYMBOL]) try { out[k] = x[k]; } catch {}
   return out;
 });
-const now = (s) => (s.g !== gen && ((s.g = gen), (s.now = state(s))), s.now);
+const state = (s) => (s.g !== gen && ((s.g = gen), (s.now = copyOf(s))), s.now);
 
-/** `w` hears of every change in the store, and in stores that are values of its keys. */
-const whole = (w, s, n = s.n, seen = new Set()) => {
-  if (seen.has(s)) return;
-  seen.add(s);
+/** `w` hears of every change in the store, and in stores inside. */
+const whole = (w, s, n = s.n) => {
+  const { o } = s.x, was = cur;
+  cur = w;
   w.l.push(s, 0, n);
-  for (const k in s.x.o) {
-    const v = Object.getOwnPropertyDescriptor(s.x.o, k)?.value, inner = storeOf(v);
-    if (inner) whole(w, inner, inner.n, seen);
+  for (const k in o) {
+    const v = Object.getOwnPropertyDescriptor(o, k)?.value;
+    if (typeof v === "object" && v) slot(s, k, v);
   }
+  cur = was;
 };
 /** Development: where in the store is this object? Asked only for a warning. */
 const path = (s, o, k) => ({ toString() {
@@ -259,7 +389,7 @@ const api = {
   toJSON: (s) => api.getState(s),
   setState(s, partial) {
     const { o, x } = s.x, prevState = { ...o }, changedKeys = new Set();
-    batch(() => {
+    batch(s.x.x, () => {
       for (const [k, v] of Object.entries(partial || {})) {
         const old = o[k];
         if (old?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) {
@@ -271,10 +401,10 @@ const api = {
   },
   subscribe(s, fn, options) {
     const takes = fn.length || /^[^(]*\([^)]*(\.\.\.|=)/.test("" + fn); // it is given the state: also `(...args)` and `(state = {})`
-    const w = { on: 1, l: [], p: now(s), f() {
-      const old = w.l, is = now(s), was = w.p, { n } = s;
+    const looks = takes || /arguments|native code|bytecode/.test("" + fn); // could it look at the state? When unsure, yes
+    const w = { on: 1, l: [], deep: [s], p: looks && state(s), f() {
+      const old = w.l, is = looks && state(s), was = w.p, { n } = s;
       w.p = is;
-      running && running.add(s);
       watch(w, () => {
         fn(is, was);
         // It read nothing, now or before: it wants to know about everything.
@@ -288,26 +418,32 @@ const api = {
         else if (takes && w.l.every((from, i) => i % 3 || from.s !== s)) whole(w, s, n);
       });
     } };
+    if (looks) s.looks.add(w);
+    const end = () => (s.looks.delete(w), stop(w));
     if (options?.skipInitialCall) watch(w, () => whole(w, s));
     else
       try {
+        w.b = 1;
         w.f();
+        settle(w); // what it writes in the first call does not call it again
       } catch (e) {
-        stop(w);
+        end();
         throw e;
       }
-    return () => stop(w);
+    w.b = 0;
+    return end;
   },
 };
 
 export function createStore(initial) {
   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
-  const nodes = new WeakMap(), s = { w: new Set(), n: 0, t: gen, v: () => s.n, wrap(o) {
+  const nodes = new WeakMap(), s = { w: new Set(), looks: new Set(), n: 0, t: gen, v: () => s.n, wrap(o, up, at) {
     if (o[NODE] || !isPlain(o)) return o;
     let n = nodes.get(o);
-    if (!n) nodes.set(o, (n = new Node(o, s)));
+    if (!n) nodes.set(o, (n = new Node(o, s, up, at)));
     return n.x;
   } };
+  s.s = s;
   s.x = new Node(Object.defineProperties({}, Object.getOwnPropertyDescriptors(initial)), s);
   return s.x.x;
 }
@@ -319,24 +455,28 @@ export function computed(fn) {
     if (c.on) return c.r; // on: it is running, and reads itself
     c.me = me;
     try {
-      return c.v();
+      return c.u();
     } finally {
-      cur?.l.push(c, 0, c.r);
+      cur?.l.push(c, 0, is());
     }
   };
   c.fn = fn;
   c.l = [];
   c.w = new Set();
   c.by = c;
-  c.v = () => {
+  // h: new each time it ran. It can give the same list, with something else in it.
+  const is = () => (typeof c.r === "object" && c.r && !c.e ? c.h : c.r);
+  c.v = () => (c.u(), is());
+  c.u = () => {
     if (c.by !== c.me || (c.q !== gen && !(c.w.size && c.z <= c.q && !dirty.size) && changed(c))) {
-      const old = c.l;
+      const old = c.l, was = c.r, other = c.by !== c.me;
       c.by = c.me;
       c.on = 1;
       c.e = 0;
       // e: it threw, and c.r is the error. Who reads it gets the same error until something changes.
       const w = { l: [] };
       try { c.r = watch(w, () => fn.call(c.me)); } catch (e) { (c.r = e), (c.e = 1); }
+      if (!other || was !== c.r) c.h = {};
       c.l = w.l;
       c.g = w.g;
       if (c.w.size) relink(c, old);

@@ -163,7 +163,7 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   /** Records what was written since the last entry. Inside `batch()` the store is half way, so that waits. */
   private commitLive(): void {
-    if (!this.active || this.isTimeTraveling || !this.unsubscribe || this.throttleMs > 0 || isOpen() || this.at === gen)
+    if (!this.active || this.isTimeTraveling || !this.unsubscribe || this.throttleMs > 0 || isOpen(this.store) || this.at === gen)
       return;
     this.at = gen; // nothing was written since: nothing to look for
     untracked(() => {

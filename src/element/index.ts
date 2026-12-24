@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { watch, stop, changed } from "../core/store/engine";
+import { watch, stop, changed, storeOf, settle } from "../core/store/engine";
 import { checkClass, checkForms, checkResult } from "./hints";
 
 export type JodsStoreLike = {
@@ -355,7 +355,10 @@ class JodsElementBase extends HTMLElement {
       this.build?.(this.root);
     }
     // s: this connection. a: called at once after a write, l: what render() read, u: to unsubscribe, n: painted
-    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write. x: rows that are drawn alone, see row() in jods/html
+    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.n = 0; s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write. x: rows that are drawn alone, see row() in jods/html
+    // With `store` it hears of everything below the keys it reads, as in 4.6. Without, only of what it reads.
+    s.deep = [this.store, this.stores].flat().map(storeOf);
+    s.n = first; // n: what render() writes itself is no reason to draw again
     const paint = (f?) => this._paint(f);
     try {
       // jods' own stores are followed by reading them.
@@ -402,7 +405,9 @@ class JodsElementBase extends HTMLElement {
     s.all = s.o; // update() was called: something changed that no row can know
     s.o = 0;
     s.x?.begin();
-    s.d = 1; // in render()
+    const mine = s.n, queued = (this as any)._queued; // _queued: an own update() waits for the next frame
+    s.d = s.b = 1; // d: in render(). b: drawing
+    s.n = 0;
     try {
       watch(s, () => {
         const v = this.render?.(this);
@@ -421,18 +426,21 @@ class JodsElementBase extends HTMLElement {
             r.replaceChildren(...ns);
           }
         }
-        s.d = 0;
+        s.d = s.b = 0;
         if (this._s === s) (this._subs = s), this.onrender?.();
         if (process.env.NODE_ENV !== "production") checkResult(this, v);
       });
     } catch (e) {
       console.error(e);
     }
+    s.d = s.b = 0;
     s.x?.end();
+    if (mine && s.own) settle(s, s.own);
+    s.own = 0;
     if (this._s === s) this._subs = s;
     if (process.env.NODE_ENV !== "production") s.x?.check(this);
-    if (s.on && (s.again || changed(s))) (s.again = 0), this.update();
-    if (!s.t) s.p = 0;
+    if (s.on && (s.again || changed(s))) (s.again = 0), (s.n = 1), this.update();
+    if (!s.t && (queued || !(this as any)._queued)) s.p = 0;
   }
 }
 
