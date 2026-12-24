@@ -1,5 +1,11 @@
 # jods
 
+## 4.5.0
+
+### Minor Changes
+
+- [#417](https://github.com/clamstew/jods/pull/417) [`9cc75dc`](https://github.com/clamstew/jods/commit/9cc75dceb6c4cbe490358037c3cecdd575859f8e) Thanks [@clamstew](https://github.com/clamstew)! - New option in `jods/persist/local`: `validate`. It gets the saved data and says if your app can use it, for example `validate: (data) => Array.isArray(data.items)`. When it returns false or throws, nothing is loaded. The store keeps its own values, and the next save copies the old data to `<key>.backup`, unless there is a backup already.
+
 ## 4.4.1
 
 ### Patch Changes
