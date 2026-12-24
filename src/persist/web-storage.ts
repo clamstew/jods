@@ -31,7 +31,7 @@ export function merge(
   exact?: boolean,
   drop?: (k: string) => boolean | undefined
 ): void {
-  const raw = t.__raw || t; // raw: nested proxy target; jods.cv marks a computed
+  const raw = t[Symbol.for("jods.n")]?.o || t; // raw: nested proxy target; jods.cv marks a computed
   for (const k in exact && raw)
     if (!(k in d) && typeof raw[k] != "function") delete t[k];
   for (const k in d) {
