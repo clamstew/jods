@@ -4,114 +4,27 @@ sidebar_position: 6
 
 # Guía del mantenedor
 
-Esta guía enumera todos los sitios que hay que actualizar al añadir una función nueva a jods.
+Cómo trabajar en jods. Tres archivos del repositorio lo explican todo, así que esta página solo apunta a ellos:
 
-## Lista de comprobación para añadir funciones nuevas
+- [CONTRIBUTING.md](https://github.com/clamstew/jods/blob/main/CONTRIBUTING.md): cómo proponer, probar y revisar un cambio
+- [AGENTS.md](https://github.com/clamstew/jods/blob/main/AGENTS.md): las carpetas, los comandos y las listas de comprobación para una función nueva y [después de una versión](https://github.com/clamstew/jods/blob/main/AGENTS.md#after-a-release)
+- [CONSTITUTION.md](https://github.com/clamstew/jods/blob/main/CONSTITUTION.md): para qué es jods, y qué va primero
 
-Cuando añadas una función nueva a jods, asegúrate de actualizar todos estos componentes:
+## Versiones
 
-### 1. Implementación núcleo
+Nadie cambia la versión a mano. Lo hace [Changesets](https://github.com/changesets/changesets):
 
-- [ ] Añadir la implementación de la función en `src/`
-- [ ] Exportar la función en `src/index.ts`
-- [ ] Añadir las definiciones de tipos de la función
+1. Un pull request que cambia el paquete añade un changeset con `pnpm changeset`.
+2. Después del merge, el workflow **Release** abre un pull request **Version Packages**.
+3. Cuando el mantenedor lo fusiona, la CI prueba, compila y publica en npm.
 
-### 2. Pruebas
+npm confía en el archivo `release.yml` del workflow mediante [trusted publishing](https://docs.npmjs.com/trusted-publishers), y como alternativa se usa el secreto `NPM_TOKEN`. En los ajustes de GitHub, los workflows necesitan permiso de lectura y escritura.
 
-- [ ] Añadir pruebas unitarias en `src/__tests__/`
-- [ ] Actualizar las pruebas existentes si la función cambia el comportamiento actual
+## Sitio de la documentación
 
-### 3. Documentación
+```bash
+pnpm docs:dev   # míralo mientras escribes
+pnpm docs:build # la misma comprobación que en la CI
+```
 
-- [ ] Actualizar README.md:
-
-  - Añadir la función a la sección "Features"
-  - Añadir la función a la sección "API"
-  - Añadir un ejemplo si procede
-  - Actualizar la sección Roadmap si la función estaba listada allí
-
-- [ ] Actualizar o crear páginas de documentación:
-  - Añadir una página de documentación dedicada para funciones significativas
-  - Actualizar la página de referencia de la API
-  - Añadir ejemplos que muestren la función en acción
-
-### 4. Ejemplos
-
-- [ ] Añadir un archivo de ejemplo en el directorio `examples/`
-- [ ] Asegurarse de que el ejemplo esté bien comentado y muestre buenas prácticas
-
-### 5. Integración con frameworks
-
-Si la función interactúa con frameworks:
-
-- [ ] Actualizar la integración con React en `src/frameworks/react/`
-- [ ] Actualizar la integración con Preact en `src/frameworks/preact/`
-- [ ] Añadir ejemplos que muestren la integración con frameworks
-
-## Trampas habituales
-
-- Al añadir una exportación nueva, asegúrate de que esté incluida tanto en las compilaciones ESM como CJS
-- No olvides actualizar los tipos e interfaces de TypeScript
-- Mantén el tamaño del bundle al mínimo; valora si la función debe vivir en el núcleo o en un módulo aparte
-
-## Actualizaciones del sitio de documentación
-
-Después de hacer cambios locales en la documentación:
-
-1. Ejecuta el servidor de desarrollo para probar en local:
-
-   ```bash
-   pnpm run docs:dev
-   ```
-
-2. Las compilaciones de producción (`pnpm run docs:build`) regeneran `llms.txt` y `llms-full.txt` mediante `docusaurus-plugin-llms`, incluido un mapa compacto de importaciones de la API pública a partir de los exports del paquete. No hace falta editar esos archivos a mano.
-
-3. La GitHub Action desplegará de forma automática la documentación actualizada cuando los cambios se envíen a la rama main.
-
-## Subida de versión / Releases
-
-Los releases se automatizan con Changesets. **No** edites a mano la versión de `package.json` ni publiques en local en un release normal.
-
-1. En cada PR visible para usuarios, añade un changeset: `pnpm changeset` (patch / minor / major).
-2. Tras el merge a `main`, el flujo **Release** abre o actualiza un PR **Version Packages** (changelog + subida de versión).
-3. Fusiona el PR Version Packages. CI ejecuta lint, pruebas, `pnpm build` de producción (con `vite.strip-debug.js`) y `pnpm size`, luego `changeset publish` a npm y crea un GitHub Release/tag.
-4. Después sigue la lista [After a release](https://github.com/clamstew/jods/blob/main/AGENTS.md#after-a-release) de `AGENTS.md`: las aplicaciones de ejemplo, las comprobaciones formales, los benchmarks y la documentación.
-
-**Configuración única (npm + GitHub):**
-
-- Prefiere [npm trusted publishing](https://docs.npmjs.com/trusted-publishers): en npmjs.com → paquete `jods` → Access → Trusted Publisher → GitHub Actions, con el repositorio `clamstew/jods` y el nombre de flujo `release.yml`.
-- O añade un `NPM_TOKEN` de automatización clásico como secreto del repositorio (alternativa).
-- GitHub → Settings → Actions → General → Workflow permissions: permite lectura y escritura (para que la action pueda abrir el PR Version Packages y crear releases).
-
-# Regla de implementación de funciones de jods
-
-Estás ayudando a añadir una función nueva a jods (JSON Dynamics System), una biblioteca de estado reactiva mínima. Cuando implementes una función nueva:
-
-## Actualizaciones requeridas
-
-1. Añadir la implementación núcleo en el directorio src/
-2. Exportar la función desde src/index.ts
-3. Añadir tipos e interfaces de TypeScript
-4. Añadir pruebas en src/**tests**/
-5. Actualizar README.md:
-   - Sección Features
-   - Sección API
-   - Ejemplos (si procede)
-   - Actualizar el roadmap
-6. Añadir documentación:
-   - Crear una página markdown dedicada para funciones significativas
-   - Actualizar la referencia de la API
-7. Añadir ejemplos en el directorio examples/
-8. Para integración con frameworks:
-   - Actualizar src/frameworks/ (si procede)
-
-## Directrices de estilo
-
-- Mantén la funcionalidad núcleo pequeña y enfocada
-- Conserva cero dependencias
-- Sigue los patrones existentes de reactividad
-- Asegúrate de que los tipos sean exhaustivos
-- Los ejemplos deben estar bien comentados
-- Las pruebas deben cubrir casos límite
-
-Consulta la maintainers-guide.md existente para ver todos los detalles.
+La compilación también escribe `llms.txt` y `llms-full.txt`. Un merge en `main` publica el sitio.
