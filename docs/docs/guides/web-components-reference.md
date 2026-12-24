@@ -103,28 +103,42 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  declare b: HTMLElement;
-
-  // Runs once, so the buttons keep their focus.
-  build(root: ParentNode) {
-    this.b = h("b");
-    root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
-      " ",
-      this.b,
-      " ",
-      h("button", { onclick: () => counter.count++ }, "+")
-    );
-  }
-
   render() {
-    this.b.textContent = String(counter.count);
+    return [
+      h("button", { onclick: () => counter.count-- }, "-"),
+      h("b", null, () => counter.count),
+      h("button", { onclick: () => counter.count++ }, "+"),
+    ];
   }
 }
 XCounter.define("x-counter");
 ```
 
-`JodsElement.render()` may return a `Node` or `Node[]`. The element mounts that value into `this.root` with `replaceChildren(...)`. `null` / `false` clear children. Returning `undefined` (the default for an imperative `render()`) leaves the DOM as `render()` mutated it. Returning a fresh `h(...)` tree remounts those nodes, so keep focused `<input>` / `<textarea>` / `<select>` in `build(root)` and patch them in `render()`, or use `jods/html`. Returning `Node` / `Node[]` also replaces style nodes that `build(root)` appended. Use `adoptedStyleSheets`, or return the style node in the array.
+### Live values {#h-live}
+
+**Put `() =>` before everything that changes.** jods runs that function again when the store changes, and changes only that part of the page. `render()` runs once, so buttons and inputs keep their focus.
+
+```js
+render() {
+  return [
+    h("input", { ".value": () => form.name, oninput: (e) => (form.name = e.target.value) }),
+    h("button", { disabled: () => !form.name }, "Send"),
+    h("div", null, () => form.sent && h("p", null, "Thanks")),
+    h("ul", null, () => form.tags.map((tag) => h("li", null, () => tag.text))),
+  ];
+}
+```
+
+- **Without `() =>`** the value still updates, but `render()` runs again and makes every element new. The focused input or button loses its focus, and development builds warn.
+- **Where it works:** in `render()`, as a child, as an attribute, and for a `.prop` that holds text, a number or a boolean, such as `.value`. Functions for `on*` and for other `.prop` keys are passed on as callbacks.
+- **Always inside `h(...)`.** A bare function in the list that `render()` returns is not live. Development builds warn, and TypeScript refuses it.
+- **Outside `render()`** it throws, because nothing would stop it. That includes `build()` and event handlers.
+- **Lists:** a change inside a row touches only that row. Adding, removing or moving a row makes all the rows new, so a focused input in a row loses its focus. Use `jods/html` with `key=${id}`, or `jods/list`, when rows hold inputs.
+- **Removed and put back:** all live functions stop when the element leaves the page. When it comes back, `render()` starts again with new elements.
+- **An error** in one function is logged, and the others go on.
+- **`static hydrate`** keeps the server's HTML, so live functions have nothing to change. Development builds warn.
+
+`JodsElement.render()` may return a `Node` or `Node[]`. The element mounts that value into `this.root` with `replaceChildren(...)`. `null` / `false` clear children. Returning `undefined` (the default for an imperative `render()`) leaves the DOM as `render()` mutated it. When `render()` runs again, a fresh `h(...)` tree replaces the old one. Returning `Node` / `Node[]` also replaces style nodes that `build(root)` appended. Use `adoptedStyleSheets`, or return the style node in the array.
 
 `h(tag, props?, ...children)`:
 
@@ -138,7 +152,7 @@ XCounter.define("x-counter");
 
 ## Plain `jods/element` {#element}
 
-Same counter with raw DOM and no markup helper. `build(root)` runs **once** per instance; listeners live on the buttons; cache the `<b>`. Registration: [Shared idioms](#shared-idioms).
+Same counter with raw DOM and no markup helper. **`build()` makes the elements, once. `render()` puts the values in, on every change.** You need both only here: `jods/html` and `jods/h` do this split for you. Registration: [Shared idioms](#shared-idioms).
 
 ```js
 // counter-card.ts

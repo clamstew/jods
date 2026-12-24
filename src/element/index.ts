@@ -42,7 +42,17 @@ type PropsCtor = {
 };
 
 const hop = Object.hasOwn; // hop: has own property
-const rs: any[] = []; // rs: render subscriber stack
+
+/** Run `fn` with `sub` as the current subscriber. */
+function track(sub: any, fn: () => void): void {
+  const prev = getCurrentSubscriber(); // prev: outer subscriber
+  setCurrentSubscriber(sub);
+  try {
+    fn();
+  } finally {
+    setCurrentSubscriber(prev);
+  }
+}
 
 function kebab(name: string): string {
   // kebab: camelCase to kebab-case
@@ -323,7 +333,8 @@ export class JodsElement extends HTMLElement {
         ? this.shadowRoot || this.attachShadow(o == 1 ? { mode: "open" } : o)
         : this;
       f = this.root.firstElementChild;
-      this.build?.(this.root);
+      // A parent that is rendering must not track what build() reads.
+      track(null, () => this.build?.(this.root));
     }
     const ss = this.stores || ([].concat as any)(this.store || []); // ss: stores
     const s = (this._s = []) as any; // s: subscriber bag
@@ -391,16 +402,36 @@ export class JodsElement extends HTMLElement {
       s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
       try {
         const v: any = this.render?.(); // v: render result
+        if (
+          process.env.NODE_ENV !== "production" &&
+          f && (this.constructor as any).hydrate && !this._hd &&
+          // jods/h marks each live function with a set that has its own delete()
+          [...((getCurrentSubscriber() as any)?._fx || [])].some((x) => hop(x, "delete"))
+        )
+          console.warn(
+            "[jods/element] static hydrate keeps the HTML that is already there, so live functions from jods/h change nothing. Remove static hydrate, or use plain values."
+          );
         if (!(f && (this.constructor as any).hydrate && !this._hd)) {
           const r: any = this.root, // r: render root
             fn = v?.[Symbol.for("jods.render")], // fn: html commit
             ns: any[] = []; // ns: mountable children
+          const had: any = // had: focused element before this paint
+            process.env.NODE_ENV !== "production" &&
+            v && typeof fn != "function" &&
+            [r.getRootNode?.().activeElement].find((x) => x && r != x && r.contains(x));
           const add = (x: any) => {
             // x: child; add: collect a Node or string child
             if (x == null || typeof x == "boolean") return;
             if (Array.isArray(x)) x.forEach(add);
             else ns.push(x.nodeType ? x : x + "");
           };
+          if (
+            process.env.NODE_ENV !== "production" &&
+            [v].flat(9).some((x) => typeof x == "function")
+          )
+            console.warn(
+              "[jods/element] render() returned a function, which is not live there. Put it inside an element: h(\"span\", null, () => counter.count)."
+            );
           if (typeof fn == "function") fn.call(v, r);
           else if (v === null || v === false) r.replaceChildren();
           else if (v?.nodeType) r.replaceChildren(v); // Node / DocumentFragment / Text
@@ -408,6 +439,17 @@ export class JodsElement extends HTMLElement {
             add(v);
             r.replaceChildren(...ns);
           }
+          if (
+            process.env.NODE_ENV !== "production" &&
+            had &&
+            !had.isConnected &&
+            [...r.querySelectorAll(had.localName)].some((x) => x.outerHTML == had.outerHTML)
+          )
+            console.warn(
+              "[jods/element] render() replaced the focused <" +
+                had.localName +
+                "> with a new copy, so it lost focus. In jods/h, read the store in a function: h(\"b\", null, () => counter.count). Or use jods/html."
+            );
         }
       } catch (e) {
         console.error(e);
@@ -420,15 +462,9 @@ export class JodsElement extends HTMLElement {
     if (a) {
       for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
       a._fx = 0;
-      rs.push(getCurrentSubscriber());
-      setCurrentSubscriber(a);
-    }
-    try {
-      if (list.length) runWithSubscriberBag(list, paint);
-      else paint();
-    } finally {
-      if (a) setCurrentSubscriber(rs.pop());
-    }
+      track(a, paint);
+    } else if (list.length) runWithSubscriberBag(list, paint);
+    else paint();
     if (this._s === s) this._subs = s;
     if (s.o && !hold) {
       s.n = 1;

@@ -681,7 +681,7 @@ See [Using jods with Web Components](/guides/web-components).
 
 ### 🧷 `h` (`jods/h`)
 
-Tiny hyperscript helper. Measured **398 B** gzip. Import from `jods/h`. HTML elements only.
+Tiny hyperscript helper. Measured **988 B** gzip. Import from `jods/h`. HTML elements only.
 
 ```js
 import { h } from "jods/h";
@@ -696,6 +696,8 @@ const sel = h(
 ```
 
 `h(tag, props?, ...children)`: pass `null` for props when you only have children. Known HTML tags infer their element type (`h("button")` is `HTMLButtonElement`). Custom elements declared on `HTMLElementTagNameMap` infer that class. Other string tags return `HTMLElement`. `on*` + function → listener (lowercase names: `onclick`, not `onClick`); `.prop` is applied after children; other keys are attributes, including string-only `style`. Skips `null` / `undefined` / `false` / `true` children. Do not pass untrusted strings to `onclick` or `.innerHTML`. `JodsElement.render()` may return the created `Node` (or a `Node[]`); the element mounts it into `this.root`.
+
+Inside `render()`, a function is live: `h("b", null, () => counter.count)`. See the [rules](/guides/web-components-reference#h-live).
 
 ### 📄 `html` / `render` (`jods/html`)
 

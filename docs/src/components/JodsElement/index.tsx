@@ -51,7 +51,7 @@ class XCounter extends JodsElement {
   render() {
     return [
       h("button", { onclick: () => counter.count-- }, "-"),
-      h("b", null, String(counter.count)),
+      h("b", null, () => counter.count),
       h("button", { onclick: () => counter.count++ }, "+"),
     ];
   }

@@ -52,3 +52,27 @@ it("jods/h appends nodes and text on linkedom", async () => {
   const el = h("p", null, "a", h("b", null, 1), [" ", document.createTextNode("c")]);
   expect(el.innerHTML).toBe("a<b>1</b> c");
 });
+
+it("jods/h live functions update on linkedom", async () => {
+  const { h } = await import("../../h");
+  const { JodsElement } = await import("../../element");
+  const s = store({ n: 1, open: true, rows: ["a"] });
+  class Live extends JodsElement {
+    render() {
+      return h("p", { hidden: () => !s.open }, "n ", () => s.n, () => s.rows.map((r) => h("i", null, r)));
+    }
+  }
+  Live.define("x-linkedom-live");
+  const el = document.createElement("x-linkedom-live");
+  document.body.append(el);
+  expect(el.innerHTML).toBe("<p>n 1<i>a</i></p>");
+  s.n = 2;
+  s.open = false;
+  s.rows.push("b");
+  await Promise.resolve();
+  expect(el.innerHTML).toBe("<p hidden>n 2<i>a</i><i>b</i></p>");
+  el.remove();
+  s.n = 3;
+  await Promise.resolve();
+  expect(el.textContent).toBe("n 2ab");
+});

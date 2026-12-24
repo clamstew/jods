@@ -110,7 +110,7 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-#### 2. `jods/h` - smaller drop-in swap (**398 B** alone, **2.23 kB** with `jods/element`)
+#### 2. `jods/h` - smaller drop-in swap (**988 B** alone, **2.8 kB** with `jods/element`)
 
 ```js
 // counter-card.ts
@@ -123,7 +123,7 @@ class XCounter extends JodsElement {
     return [
       h("button", { onclick: () => counter.count-- }, "-"),
       " ",
-      h("b", null, String(counter.count)),
+      h("b", null, () => counter.count),
       " ",
       h("button", { onclick: () => counter.count++ }, "+"),
     ];
@@ -132,9 +132,11 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-`render()` may return a `Node` or `Node[]`. `JodsElement` mounts that value into `this.root`. Returning `undefined` keeps an imperative paint.
+Wrap what changes in a function: `() => counter.count`. Then `render()` runs once and only that text changes, so buttons and inputs keep their focus.
 
 #### 3. Plain `jods/element` - raw DOM (**1.99 kB**)
+
+`build()` makes the elements, once. `render()` puts the values in, on every change.
 
 ```js
 // counter-card.ts
@@ -177,7 +179,7 @@ Full detail: [Bundle size](https://jods.run/bundle-size) · [API reference](http
 | `jods/i18n` | `i18n` | **624 B** | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define` | **1.99 kB** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | **3.10 kB** | [Web Components](https://jods.run/guides/web-components) |
-| `jods/h` | `h` | **398 B** | [Web Components](https://jods.run/guides/web-components) |
+| `jods/h` | `h` | **988 B** | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | **554 B** | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | **3.36 kB** | [Time-travel](https://jods.run/time-travel-debugging) |
 | `jods/persist` | `persist` | **4.50 kB** | [Persistence](https://jods.run/state-persistence) |

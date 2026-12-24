@@ -1,8 +1,9 @@
 /**
  * Optional `jods/h` hyperscript + `jods/element`.
  *
- * Return a `Node` or `Node[]` from `render()`. `JodsElement` mounts that
- * value into `this.root`. Returning `undefined` keeps an imperative paint.
+ * Return a `Node` or `Node[]` from `render()`. A function, such as
+ * `() => counter.count`, is live: only that text changes, so `render()` runs
+ * once and the buttons keep their focus.
  *
  * Run in a browser after building:
  *   import from "../dist/index.js", "../dist/element.js", and "../dist/h.js"
@@ -17,7 +18,7 @@ class XCounter extends JodsElement {
   render() {
     return [
       h("button", { onclick: () => counter.count-- }, "-"),
-      h("b", null, String(counter.count)),
+      h("b", null, () => counter.count),
       h("button", { onclick: () => counter.count++ }, "+"),
     ];
   }
