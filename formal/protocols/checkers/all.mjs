@@ -12,7 +12,10 @@ const parts = [
   ["replay SyncPeers against the build", "replay-sync.mjs", self],
   ["replay SyncList against the build", "replay-list.mjs", self],
   ["replay PersistTabs against the build", "replay-persist.mjs", self],
+  ["replay PersistSync against the build", "replay-persist-sync.mjs", self],
+  ["replay PersistVersions against the build", "replay-versions.mjs", self],
   ["replay LazyCore against @preact/signals-core", "replay-core.mjs", self],
+  ["every order of a delete and edits, on the real sync()", "every-order.mjs", []],
   ["random test of jods/stream (not a model)", "random-stream.mjs", []],
 ];
 let failed = 0;

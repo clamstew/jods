@@ -45,6 +45,8 @@ import { spawnSync } from "node:child_process";
 
 const SELF = fileURLToPath(import.meta.url);
 const ENTRIES = ["index.js", "batch.js", "history.js", "element.js"];
+// The two names of each step in jods/history. Programs mix them until 5.0 drops the old ones.
+const UNDO = ["undo", "back"], REDO = ["redo", "forward"], CAN_UNDO = ["canUndo", "canBack"], CAN_REDO = ["canRedo", "canForward"];
 
 // ---------------------------------------------------------------------------
 // PRNG
@@ -639,7 +641,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [0.4, () => `${s}.${ok(s)} === ${s}.${R.pick(["o", "p"])}`],
       [0.3, () => `Object.getOwnPropertyDescriptor(${s}, "${R.pick(["a", "o", "ca"])}")?.value`],
       [0.3, () => `Object.entries(${s}.${ok(s)})`],
-      [histNames.length ? 1.2 : 0, () => { const h = R.pick(histNames); return R.pick([`${h}?.canBack`, `${h}?.canForward`, `${h}?.currentIndex`, `${h}?.entries.length`, `${h}?.getCurrentIndex()`]); }],
+      [histNames.length ? 1.2 : 0, () => { const h = R.pick(histNames); return R.pick([`${h}?.${R.pick(CAN_UNDO)}`, `${h}?.${R.pick(CAN_REDO)}`, `${h}?.currentIndex`, `${h}?.entries.length`, `${h}?.getCurrentIndex()`]); }],
     ])();
   const condExpr = (s) =>
     R.w([
@@ -767,7 +769,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [re ? 3 : 1.5, () => (R.chance(0.6) ? `${anyHandle()}?.()` : { k: "if", cond: R.chance(0.5) ? `n === ${R.range(1, 3)}` : condExpr(s), then: [`${anyHandle()}?.()`], else: [] })],
       [re ? 2.5 : 1, () => { const h = R.pick(dynHandles); const g = R.pick(fnNames); return R.chance(0.8) ? { k: "if", cond: `!${h}`, then: [`${h} = ${s}.subscribe(${g}${R.chance(0.25) ? ", { skipInitialCall: true }" : ""})`], else: [] } : `${h} = ${s}.subscribe(${g})`; }],
       [useBatch && depth < 2 ? 1 : 0, () => ({ k: "batch", store: s, body: [writeStmt(s, true), writeStmt(R.chance(0.7) ? s : otherStore(s), true)] })],
-      [histNames.length ? 0.4 : 0, () => `${R.pick(histNames)}?.${R.pick(["back", "forward"])}()`],
+      [histNames.length ? 0.4 : 0, () => `${R.pick(histNames)}?.${R.pick([...UNDO, ...REDO])}()`],
     ])();
   };
   for (const f of fnNames) {
@@ -802,7 +804,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
         [0.4, () => `Object.keys(${base}).length`],
         [0.6, () => `${s}.getState().${pk(s)}`],
         [1, () => `json(${s}).${pk(s)}`],
-        [histNames.length && !safe ? 0.8 : 0, () => `${R.pick(histNames)}?.canBack`],
+        [histNames.length && !safe ? 0.8 : 0, () => `${R.pick(histNames)}?.${R.pick(CAN_UNDO)}`],
         [ci > 0 ? 0.6 : 0, () => { const k = compNames[R.int(ci)]; return safe && compUseThis[k] ? `${home}.${pk(home)}` : `${k}()`; }],
       ])();
     };
@@ -865,7 +867,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
           [depth < 2 ? 0.9 : 0, () => ({ k: "try", body: [{ k: "batch", store: R.chance(0.7) ? s : otherStore(s), body: batchBody(t, depth + 1) }] })],
           [0.25, () => `beginBatch(${t})`],
           [0.3, () => `commitBatch()`],
-          [histNames.length ? 0.6 : 0, () => `${R.pick(histNames)}?.back()`],
+          [histNames.length ? 0.6 : 0, () => `${R.pick(histNames)}?.${R.pick(UNDO)}()`],
         ])()
       );
     }
@@ -886,7 +888,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [useBatch ? 0.8 : 0, () => ({ k: "try", body: [{ k: "batch", store: s, body: batchBody(s, 0) }, writeStmt(s, false)] })],
       [useBatch ? 1 : 0, () => `beginBatch(${s})`],
       [useBatch ? 1.2 : 0, () => `commitBatch()`],
-      [histNames.length ? (is("history") ? 9 : 4) : 0, () => { const h = R.pick(histNames); return R.w([[5, `${h}?.back()`], [3, `${h}?.forward()`], [2, `${h}?.travelTo(${R.int(4)})`], [2, `log(() => [${h}?.getCurrentIndex(), ${h}?.canBack, ${h}?.canForward])`], [2, `log(() => ${h}?.getEntries().map((e) => [e.state, e.diff]))`], [0.5, `${h}?.clear()`], [0.4, `${h}?.destroy()`]]); }],
+      [histNames.length ? (is("history") ? 9 : 4) : 0, () => { const h = R.pick(histNames); return R.w([[5, `${h}?.${R.pick(UNDO)}()`], [3, `${h}?.${R.pick(REDO)}()`], [2, `${h}?.travelTo(${R.int(4)})`], [2, `log(() => [${h}?.getCurrentIndex(), ${h}?.${R.pick(CAN_UNDO)}, ${h}?.${R.pick(CAN_REDO)}])`], [2, `log(() => ${h}?.getEntries().map((e) => [e.state, e.diff]))`], [0.5, `${h}?.clear()`], [0.4, `${h}?.destroy()`]]); }],
       [liveElems.length ? (is("element") ? 8 : 3) : 0, () => { const e = R.pick(liveElems); return R.w([[6, `tick()`], [1, `${e}.update()`], [1, `${e}.disconnectedCallback()`], [1, `${e}.connectedCallback()`]]); }],
     ])();
     P.main.push(stmt);
@@ -1156,6 +1158,19 @@ class Build {
   }
 }
 
+// A build that has only one of the two names gets the other one, so that it can
+// be compared with a build that has both.
+function bothNames(history) {
+  return history && ((...args) => {
+    const h = history(...args);
+    const proto = h && Object.getPrototypeOf(h);
+    for (const [a, b] of proto ? [UNDO, REDO, CAN_UNDO, CAN_REDO] : [])
+      for (const [have, need] of [[a, b], [b, a]])
+        if (have in proto && !(need in proto)) Object.defineProperty(proto, need, Object.getOwnPropertyDescriptor(proto, have));
+    return h;
+  });
+}
+
 function libFrom(M, api) {
   const idx = M["index.js"] || {};
   const b = M["batch.js"] || {};
@@ -1165,7 +1180,7 @@ function libFrom(M, api) {
     store: idx.store, json: idx.json, computed: idx.computed, onUpdate: idx.onUpdate,
     isBatchActive: b.isBatchActive, isComputed: idx.isComputed, diff: idx.diff,
     batch: b.batch, beginBatch: b.beginBatch, commitBatch: b.commitBatch,
-    history: h.history, JodsElement: el.JodsElement,
+    history: bothNames(h.history), JodsElement: el.JodsElement,
     ...api,
   };
 }
