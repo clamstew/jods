@@ -155,8 +155,10 @@ function followPointer(host: HTMLElement, camera: Camera, targets: { pip: Object
     // A finger that starts up or down scrolls the page. Once it spins, it may go anywhere.
     if (!spinning) {
       spinning = pulled > 4 && pulled > Math.abs(event.clientY - start.clientY);
-      last = event.clientX;
-      return;
+      if (!spinning) {
+        last = event.clientX;
+        return;
+      }
     }
     state.wheel.pull((event.clientX - last) / PIXELS);
     last = event.clientX;

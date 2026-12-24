@@ -74,3 +74,15 @@ test("a slow device sees the same spin", () => {
   for (let i = 0; i < 30; i++) slow.step(1 / 10);
   expect(slow.angle).toBeCloseTo(fast.angle, 1);
 });
+
+test("one still frame before the hand lets go does not end a flick on a slow device", () => {
+  const wheel = new Wheel();
+  wheel.hold();
+  for (let i = 0; i < 3; i++) {
+    wheel.pull(1);
+    wheel.step(0.1);
+  }
+  wheel.step(0.1);
+  wheel.release();
+  expect(wheel.speed).toBeGreaterThan(3);
+});

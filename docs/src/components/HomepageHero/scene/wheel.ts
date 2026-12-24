@@ -30,7 +30,7 @@ export class Wheel {
     if (this.held || this.pulled) {
       // The speed of the last moments: who stops first and then lets go does not flick.
       const speed = this.pulled / seconds;
-      this.speed += (speed - this.speed) * Math.min(1, seconds * 20);
+      this.speed += (speed - this.speed) * Math.min(0.5, seconds * 20);
       this.speed = Math.max(-TOP_SPEED, Math.min(TOP_SPEED, this.speed));
       this.pulled = 0;
       // The front that is nearest to where it would come to rest.
