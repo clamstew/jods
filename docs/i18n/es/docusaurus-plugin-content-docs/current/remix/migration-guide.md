@@ -97,7 +97,10 @@ import { redirect } from "@remix-run/node";
 
 export const accountServer = defineStore({
   ...account,
-  loader: async ({ request }) => (await findUser(request)) ?? account.defaults,
+  loader: async ({ request }) => {
+    const user = await findUser(request);
+    return user ? { name: user.name } : account.defaults;
+  },
   handlers: {
     async create({ form }) {
       const user = await createUser(String(form.get("name")));
@@ -118,3 +121,15 @@ export async function loader({ request }) {
 ```
 
 No en el loader de un store. La ruta raíz lo llama para todas las páginas, también para `/login`, y el redirect no terminaría nunca. El loader de un store devuelve los valores iniciales si nadie ha iniciado sesión.
+
+Comprueba el inicio de sesión también en cada manejador, porque un formulario se puede enviar sin abrir la página:
+
+```ts
+async rename({ current, form, request }) {
+  const me = await findUser(request);
+  if (!me) throw redirect("/login");
+  const name = String(form.get("name"));
+  await saveName(me.id, name);
+  return { ...current, name };
+},
+```

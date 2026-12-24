@@ -97,7 +97,10 @@ import { redirect } from "@remix-run/node";
 
 export const accountServer = defineStore({
   ...account,
-  loader: async ({ request }) => (await findUser(request)) ?? account.defaults,
+  loader: async ({ request }) => {
+    const user = await findUser(request);
+    return user ? { name: user.name } : account.defaults;
+  },
   handlers: {
     async create({ form }) {
       const user = await createUser(String(form.get("name")));
@@ -118,3 +121,15 @@ export async function loader({ request }) {
 ```
 
 Pas dans le loader d'un store. La route racine l'appelle pour toutes les pages, donc aussi pour `/login`, et le redirect ne finirait jamais. Le loader d'un store retourne les valeurs de départ si personne n'est connecté.
+
+Vérifiez aussi la connexion dans chaque gestionnaire, car un formulaire peut être envoyé sans ouvrir la page :
+
+```ts
+async rename({ current, form, request }) {
+  const me = await findUser(request);
+  if (!me) throw redirect("/login");
+  const name = String(form.get("name"));
+  await saveName(me.id, name);
+  return { ...current, name };
+},
+```

@@ -97,7 +97,10 @@ import { redirect } from "@remix-run/node";
 
 export const accountServer = defineStore({
   ...account,
-  loader: async ({ request }) => (await findUser(request)) ?? account.defaults,
+  loader: async ({ request }) => {
+    const user = await findUser(request);
+    return user ? { name: user.name } : account.defaults;
+  },
   handlers: {
     async create({ form }) {
       const user = await createUser(String(form.get("name")));
@@ -118,3 +121,15 @@ export async function loader({ request }) {
 ```
 
 Not in the loader of a store. The root route calls that one for every page, so for `/login` too, and the redirect would never end. A store's loader returns the start values if nobody is logged in.
+
+Check the login in each handler too, because a form can be sent without opening the page:
+
+```ts
+async rename({ current, form, request }) {
+  const me = await findUser(request);
+  if (!me) throw redirect("/login");
+  const name = String(form.get("name"));
+  await saveName(me.id, name);
+  return { ...current, name };
+},
+```
