@@ -65,6 +65,8 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | Idea | Bytes | Why not |
 |---|---:|---|
 | Short names for internal fields (`signals`, `subscribers`, `holes`, …) by a fixed table in esbuild (`mangleProps`) | about -100 | each short name could collide with other fields, tests and formal checks read the long names in `dist`; only 1 % |
+| ES2022 instead of ES2020 output | about -65 | Node 14, webpack 5 with acorn 8.0.4, Rollup 1.32 and Terser 5.2 work with 4.5.0 and could not read it |
+| Array methods: one rule for all signals of an array | -10 | key-list readers run in another order |
 | Terser after esbuild | store +2 kB | it drops the `PURE` marks, so bundlers keep code that is not used |
 
 ## What each feature costs
