@@ -1,0 +1,9 @@
+# Size experiments that are not in jods
+
+Each idea was built and measured alone: gzip bytes of an app with `store`, `jods/element` and `jods/html`, after bundling. Changes below about 5 bytes are noise of gzip.
+
+Each row has a patch in this folder. To try one: check out the commit in the last column, then `git apply <patch>`. These are quick tests, most of them without a run of the unit tests. The ideas that paid are on the branch `claude/smaller`.
+
+| No. | Idea | Bytes | Why not | Commit |
+|---|---|---:|---|---|
+| [1](01-tag-every-signal-when-it-is-made-no-deferral-for.patch) | Tag every signal when it is made, no deferral for untagged signals | -13 | changes what a signal made outside a store does | `07cdac248` |

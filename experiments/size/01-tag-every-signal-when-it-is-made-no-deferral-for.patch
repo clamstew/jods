@@ -1,0 +1,15 @@
+diff --git a/src/core/store/signal.ts b/src/core/store/signal.ts
+index 4b8a966..7d5c95e 100644
+--- a/src/core/store/signal.ts
++++ b/src/core/store/signal.ts
+@@ -190,9 +190,7 @@ export function createSignal<T>(initialValue: T, sc?: object): Signal<T> { // sc
+     try {
+       const pending =
+         storeQ?.p ||
+-        (signalDeferral.d && !owner
+-          ? signalDeferral.p
+-          : signalDeferral.h && (signalDeferral.h.s ||= new Set())); // h: hold in progress; s: held readers
++        (signalDeferral.h && (signalDeferral.h.s ||= new Set())); // h: hold in progress; s: held readers
+       if (pending) {
+         // Mid-batch: branded markDirty (__m) cascade now; others stay queued.
+         for (const callback of subscribers) {
