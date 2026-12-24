@@ -18,6 +18,8 @@ test("components come right after the header, then frameworks, then cards", asyn
   await openHome(page);
   const order = await page.locator("section").evaluateAll((all) => all.map((one) => one.id));
   expect(order.slice(1, 6)).toEqual(["web-components", "framework-showcase", "features", "try-jods-live", "compare"]);
+  // Screen readers and reader views look for the main part of the page.
+  await expect(page.locator("main > section")).toHaveCount(order.length);
   await expect(page.locator("#remix-integration")).toHaveCount(0);
   await expect(components(page).getByRole("tab")).toHaveCount(0);
   await expect(components(page).locator("pre")).toHaveCount(1);
