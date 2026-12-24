@@ -49,7 +49,9 @@ class AcornStash extends JodsElement {
   render() {
     return html`
       <b>${stash.acorns}</b>
-      <button @click=${() => stash.acorns++}>Add an acorn</button>
+      <button @click=${() => stash.acorns++}>
+        Add an acorn
+      </button>
     `;
   }
 }
