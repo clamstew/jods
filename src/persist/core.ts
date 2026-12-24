@@ -7,7 +7,6 @@ import {
   createDebouncedSave,
   findLists,
   getCombinedState,
-  isPersistStorage,
   same,
   setupSubscriptions,
   markStoresAsPersisted,
@@ -56,9 +55,11 @@ export function persist<T extends Record<string, any>>(
   const stores = Array.isArray(storeOrStores) ? storeOrStores : [storeOrStores];
 
   // Each persist entry takes its arguments in its own order. Saving nothing, or
-  // under another key, would go unnoticed. No storage (on a server) is fine.
+  // under another key, would go unnoticed. Only a real mix-up throws: on a server the
+  // storage can be missing, or an empty object (`localStorage` in Node 25).
   if (
-    (storage && !isPersistStorage(storage)) ||
+    typeof storage === "string" ||
+    ((storage as any)?.subscribe && !storage.getItem) ||
     !stores.every((store) => store?.subscribe) ||
     typeof options === "string"
   )

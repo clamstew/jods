@@ -25,3 +25,20 @@ it("accepts no storage, as on a server", () => {
   state.n = 1;
   expect(state.n).toBe(1);
 });
+
+it.each([
+  ["an empty object, like localStorage in Node 25", {}, {}],
+  ["read-only storage", { getItem: () => `{"n":5}` }, { loadOnlyMode: true }],
+  [
+    "storage that has its own subscribe()",
+    { getItem: () => `{"n":5}`, setItem() {}, subscribe() {} },
+    {},
+  ],
+] as [string, any, any][])("accepts %s", (_, storage, options) => {
+  const state = s();
+  const stop = persist(storage, state, options) as () => void;
+  expect(state.n).toBe(storage.getItem ? 5 : 0);
+  state.n = 1;
+  expect(stop).not.toThrow();
+  expect(state.n).toBe(1);
+});
