@@ -3,6 +3,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as main from "../index";
+import * as local from "../persist/local";
+import * as devLocal from "../persist-local.dev";
 import { html } from "../html";
 
 type Dev = typeof import("../index.dev");
@@ -130,6 +132,49 @@ describe("calls from other libraries", () => {
     expect(jodsHints()).toEqual([
       expect.stringMatching(/needs a class.*extends JodsElement.*MyApp\.define\("dev-hint-fn"\)/),
     ]);
+  });
+});
+
+describe("persist() of jods/persist/local", () => {
+  const s = () => main.store({ a: 1 });
+
+  it("exports the same names as the published one", () => {
+    expect(Object.keys(devLocal)).toEqual(Object.keys(local));
+  });
+
+  it.each([
+    [() => ["todos", s()], 'persist(store, "todos")'],
+    [() => [localStorage, s(), { key: "mine" }], 'persist(store, "mine")'],
+    [() => [null], 'persist(store, "jods")'],
+  ] as [() => any[], string][])("arguments in the wrong order throw as before, and the hint has the line", (args, line) => {
+    const errors = [local, devLocal].map(({ persist }) => {
+      try {
+        return (persist as any)(...args());
+      } catch (err) {
+        return String(err);
+      }
+    });
+    expect(errors[1]).toMatch(/^TypeError/);
+    expect(errors[1]).toBe(errors[0]);
+    expect(jodsHints()).toEqual([expect.stringContaining(line)]);
+  });
+
+  it("is quiet for calls that work, and for an error of the app", () => {
+    const state = s();
+    const stop = devLocal.persist(state, "dev-hint", { debounceMs: 0 });
+    state.a = 2;
+    stop();
+    expect(localStorage.getItem("dev-hint")).toBe('{"a":2}');
+    devLocal.persist(s())();
+    devLocal.persist(s(), { key: "dev-hint" })();
+    const options = {
+      get key(): string {
+        throw new Error("the app");
+      },
+    };
+    expect(() => devLocal.persist(s(), options)).toThrow("the app");
+    localStorage.clear();
+    expect(jodsHints()).toEqual([]);
   });
 });
 
@@ -398,7 +443,10 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
       import { batch } from "jods/batch";
       import { store as reactStore } from "jods/react";
       console.warn = (text) => console.log("hint", text.slice(0, 24));
-      const cjs = createRequire(import.meta.url)("jods");
+      import { persist } from "jods/persist/local";
+      const require = createRequire(import.meta.url), cjs = require("jods");
+      for (const save of [persist, require("jods/persist/local").persist])
+        try { save("todos", store({ a: 1 })); } catch { console.log("threw"); }
       for (const make of [store, cjs.store]) make([1]);
       // Stores work across all entries, whichever build each one is
       for (const s of [store({ a: { b: 1 } }), reactStore({ a: { b: 1 } })]) {
@@ -412,12 +460,13 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
 
   it("gives hints with the development condition", () => {
     expect(run(["-C", "development"])).toEqual([
+      ...Array(2).fill(["hint [jods] persist() of jods", "threw"]).flat(),
       ...Array(2).fill("hint [jods] store() got an ar"),
       ...works,
     ]);
   });
 
   it("has none without it", () => {
-    expect(run([])).toEqual(works);
+    expect(run([])).toEqual(["threw", "threw", ...works]);
   });
 });
