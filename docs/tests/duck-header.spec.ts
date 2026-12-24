@@ -164,7 +164,7 @@ test("3D: a tap feeds Pip, a drag does not, and a lost graphics card brings the 
   await page.waitForTimeout(3000);
   await expect(objects(page)).toContainText("acorns: 3");
   // The hint stays until somebody turns them.
-  const hint = page.getByText("Drag to turn us");
+  const hint = page.getByText("Give us a spin");
   await expect(hint).toBeVisible();
   await page.mouse.move(pip.x, pip.y);
   await page.mouse.down();
