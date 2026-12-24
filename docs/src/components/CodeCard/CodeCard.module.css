@@ -1,0 +1,51 @@
+.card {
+  min-width: 0;
+  overflow: hidden;
+  border: 2px solid var(--outline);
+  border-radius: 20px;
+  background: var(--code-bg);
+  color: var(--code-text);
+  box-shadow: 5px 5px 0 var(--offset);
+}
+
+.file {
+  margin: 0;
+  padding: 10px 18px 0;
+  color: var(--muted);
+  font: 700 0.86rem var(--jods-mono);
+}
+
+/* The card is the frame, so the code block brings none of its own. */
+.card .code {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.card .code pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none;
+}
+
+.card .code code {
+  padding: 8px 18px 14px;
+  font-size: 0.92rem;
+  font-variant-ligatures: none;
+  line-height: 1.55;
+}
+
+@media (max-width: 520px) {
+  .file {
+    padding-inline: 14px;
+  }
+
+  .card .code code {
+    padding-inline: 14px;
+    font-size: 0.72rem;
+  }
+}

@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useAnimationState } from "../AnimationPauseControl";
 import { createDemo, show, type Request } from "./demo";
 import DuckDesk from "./DuckDesk";
 import DuckStage from "./DuckStage";
-import { useStillPicture } from "./useStillPicture";
 import styles from "./DuckDemo.module.css";
 
 interface Props {
@@ -11,37 +11,59 @@ interface Props {
 
 export default function DuckDemo({ announce }: Props): React.ReactElement {
   const [demo] = useState(createDemo);
-  const still = useStillPicture();
-  const [asked, setAsked] = useState(false);
+  const { isPaused: still } = useAnimationState();
+  /** The visitor asked for something. Until then, a screen reader hears nothing. */
+  const asked = useRef(false);
+  const [begun, setBegun] = useState(false);
+  const line = useRef<HTMLParagraphElement>(null);
 
   useEffect(
     () =>
-      demo.start({
+      demo.set({
         instant: still,
-        idle: (code) => announce(`${code} pip ${show(demo.pip)}, duck ${show(demo.duck)}`),
+        idle: (code) => {
+          if (asked.current) announce(`${code} pip ${show(demo.pip)}, duck ${show(demo.duck)}`);
+        },
       }),
     [demo, still, announce]
   );
+  useEffect(() => demo.stop, [demo]);
 
   const ask = useCallback(
     (request: Request) => {
-      setAsked(true);
+      asked.current = true;
+      setBegun(true);
       demo.ask(request);
     },
     [demo]
   );
 
-  // The duck does one line by itself, so the header shows what it is for.
+  // The duck does one line by itself, so the header shows what it is for. On a phone the line
+  // is below the first screen, so the duck waits until it can be seen.
   useEffect(() => {
-    if (asked || still) return undefined;
-    const timer = setTimeout(() => ask("feed"), 2200);
-    return () => clearTimeout(timer);
-  }, [ask, asked, still]);
+    if (begun || still || !line.current) return undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The bar at the bottom of a phone's browser lies over the page.
+    const bar = window.matchMedia("(pointer: coarse)").matches ? 90 : 0;
+    const observer = new IntersectionObserver((entries) => {
+      clearTimeout(timer);
+      if (!entries[entries.length - 1].isIntersecting) return;
+      timer = setTimeout(() => {
+        setBegun(true);
+        demo.ask("feed");
+      }, 2200);
+    }, { rootMargin: `0px 0px -${bar}px 0px`, threshold: 1 });
+    observer.observe(line.current);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [demo, begun, still]);
 
   return (
     <div className={styles.demo}>
       <DuckStage demo={demo} still={still} ask={ask} />
-      <DuckDesk demo={demo} ask={ask} />
+      <DuckDesk demo={demo} ask={ask} line={line} />
     </div>
   );
 }

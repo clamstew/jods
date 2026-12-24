@@ -1,5 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, SphereGeometry, TorusGeometry } from "three";
 import { Actor, Eye, Spring, clamp } from "./actor";
+import { JODS } from "./letters";
 import { INK, box, egg, flat, group, painting, solid, toon, tube } from "./shapes";
 
 const SIDES = [-1, 1];
@@ -59,6 +60,10 @@ export class Duck extends Actor {
   type() {
     this.typing = 0.3;
   }
+  override settle() {
+    super.settle();
+    this.hoodUp.settle();
+  }
   override step(seconds: number) {
     super.step(seconds);
     this.typing = Math.max(0, this.typing - seconds);
@@ -91,9 +96,7 @@ function laptop(): Group {
   const metal = toon(0x4a5266);
   const map = painting(440, 280, (pen) => {
     pen.fillStyle = "#fff1dc";
-    pen.font = '800 118px "Baloo 2", sans-serif';
-    pen.textAlign = "center";
-    pen.fillText("JODS", 220, 180);
+    pen.fill(new Path2D(JODS));
   });
   const name = new Mesh(new PlaneGeometry(1.1, 0.7), new MeshBasicMaterial({ map, transparent: true }));
   name.position.set(0, 0.42, 0.075);

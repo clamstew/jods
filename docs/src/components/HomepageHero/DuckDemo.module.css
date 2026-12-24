@@ -24,53 +24,79 @@ html[data-theme="dark"] .stage::before {
   opacity: 0.35;
 }
 
-.picture {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: calc(100% - 44px);
-  overflow: visible;
-  transition: opacity 0.25s;
-}
-
-/* The canvas is wider than the box and goes behind the desk. */
+/* The picture and the canvas have exactly the same box. It goes behind the desk. */
+.picture,
 .canvas {
   position: absolute;
-  inset: 0 -5% -26px;
-  touch-action: pan-y;
-  opacity: 0;
-  transition: opacity 0.25s;
+  inset: 0 -10% -26px;
+  overflow: hidden;
+  /* Both are layers of their own, so both land on the same whole pixel. */
+  will-change: transform;
 }
 
+.picture svg,
 .canvas canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
 
+.canvas {
+  touch-action: pan-y;
+  opacity: 0;
+}
+
+/* No fade: half of one and half of the other would let the page shine through.
+   The picture stays a moment behind the first frame, which looks the same. */
 .live .canvas {
   opacity: 1;
+  cursor: grab;
+  user-select: none;
 }
 
 .live .picture {
   opacity: 0;
+  transition: opacity 0s 0.2s;
 }
 
-.zoom {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: hop 0.4s ease-out;
+.live .canvas:active {
+  cursor: grabbing;
 }
 
-@keyframes hop {
-  40% {
-    transform: translateY(-14px) scale(1.02);
+/* On the front of the stump, for a few seconds after the first turn. */
+.hint {
+  position: absolute;
+  z-index: 1;
+  bottom: 4px;
+  left: 50%;
+  margin: 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(31, 25, 22, 0.82);
+  color: #fff6ea;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: hint 7s 2.4s both;
+}
+
+.hint::before {
+  content: "↔ ";
+}
+
+@keyframes hint {
+  0%,
+  100% {
+    opacity: 0;
   }
-}
 
-.tint {
-  mix-blend-mode: color;
+  6%,
+  94% {
+    opacity: 1;
+  }
 }
 
 .bubble {
@@ -120,19 +146,16 @@ html[data-theme="dark"] .stage::before {
     height: clamp(236px, 46vw, 400px);
   }
 
+  /* Beside the laptop, not on it. */
+  .hint {
+    right: 0;
+    left: auto;
+    font-size: 0.78rem;
+    transform: none;
+  }
+
   .bubble {
     top: 0;
     font-size: 0.85rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .zoom {
-    animation: none;
-  }
-
-  .picture,
-  .canvas {
-    transition: none;
   }
 }

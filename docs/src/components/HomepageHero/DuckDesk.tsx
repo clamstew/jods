@@ -13,10 +13,12 @@ const DECLARATIONS = [
 interface Props {
   demo: Demo;
   ask: (request: Request) => void;
+  /** The line the duck types. */
+  line: React.Ref<HTMLParagraphElement>;
 }
 
 /** What to ask for, the line the duck types, and the objects after it. */
-export default function DuckDesk({ demo, ask }: Props): React.ReactElement {
+export default function DuckDesk({ demo, ask, line }: Props): React.ReactElement {
   const pip = useStore(demo.pip);
   const duck = useStore(demo.duck);
   const { typed } = useStore(demo.screen);
@@ -63,11 +65,11 @@ export default function DuckDesk({ demo, ask }: Props): React.ReactElement {
         </button>
       </div>
       <div className={styles.code}>
-        {DECLARATIONS.map((line) => (
-          <span key={line}>{line}</span>
+        {DECLARATIONS.map((code) => (
+          <span key={code}>{code}</span>
         ))}
       </div>
-      <p className={styles.typed} data-testid="duck-line">
+      <p ref={line} className={styles.typed} data-testid="duck-line">
         <span aria-hidden="true">› </span>
         {typed}
         <i aria-hidden="true" />

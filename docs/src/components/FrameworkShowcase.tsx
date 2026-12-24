@@ -1,206 +1,134 @@
-import React, { useState } from "react";
-import CodeBlock from "@theme/CodeBlock";
-import Translate from "@docusaurus/Translate";
+import React, { useRef, useState } from "react";
+import Link from "@docusaurus/Link";
+import Translate, { translate } from "@docusaurus/Translate";
+import CodeCard from "./CodeCard";
+import { PreactLogo, ReactLogo, ReactRouterLogo, RemixLogo } from "./FrameworkLogos";
+import { oneByOne, samples } from "./FrameworkShowcaseCodeSamples";
 import styles from "./FrameworkShowcase.module.css";
-import featureStyles from "./FeatureHighlights.module.css";
-import useIsBrowser from "@docusaurus/useIsBrowser";
-import { translate } from "@docusaurus/Translate";
-import {
-  preactCodeSample,
-  reactCodeSample,
-  remixCodeSample,
-} from "./FrameworkShowcaseCodeSamples";
-import { ReactLogo, PreactLogo, RemixLogo } from "./FrameworkLogos";
+
+const FRAMEWORKS = [
+  { id: "react", name: "React", Logo: ReactLogo, guide: "/guides/framework-integrations#react-integration" },
+  { id: "preact", name: "Preact", Logo: PreactLogo, guide: "/guides/framework-integrations#preact-integration" },
+  { id: "remix", name: "Remix", Logo: RemixLogo, guide: "/remix" },
+  { id: "reactRouter", name: "React Router", Logo: ReactRouterLogo, guide: "/react-router" },
+] as const;
 
 export default function FrameworkShowcase(): React.ReactElement {
-  const [activeFramework, setActiveFramework] = useState("react");
-  const isBrowser = useIsBrowser();
+  const [active, setActive] = useState(0);
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const { id, name, guide } = FRAMEWORKS[active];
 
-  const frameworkLogos = {
-    react: ReactLogo,
-    preact: PreactLogo,
-    remix: RemixLogo,
-  };
-
-  // Get translations for code examples
-  const counterReact = translate({
-    id: "homepage.frameworks.react.code.counter",
-    message: "counter",
-    description: "French translation for counter in React example",
-  });
-
-  const countReact = translate({
-    id: "homepage.frameworks.react.code.count",
-    message: "Count",
-    description: "French translation for Count in React example",
-  });
-
-  const counterPreact = translate({
-    id: "homepage.frameworks.preact.code.counter",
-    message: "counter",
-    description: "French translation for counter in Preact example",
-  });
-
-  const countPreact = translate({
-    id: "homepage.frameworks.preact.code.count",
-    message: "Count",
-    description: "French translation for Count in Preact example",
-  });
-
-  // Get translation for property name
-  const countProperty = translate({
-    id: "homepage.frameworks.code.property.count",
-    message: "count",
-    description: "Translation for the count property name in the store object",
-  });
-
-  const frameworks = {
-    react: {
-      title: (
-        <Translate
-          id="homepage.frameworks.react.title"
-          description="React framework title"
-        >
-          React
-        </Translate>
-      ),
-      description: (
-        <Translate
-          id="homepage.frameworks.react.description"
-          description="React framework description"
-        >
-          Seamless integration with React's component lifecycle
-        </Translate>
-      ),
-      code: reactCodeSample(counterReact, countProperty, countReact),
-    },
-    preact: {
-      title: (
-        <Translate
-          id="homepage.frameworks.preact.title"
-          description="Preact framework title"
-        >
-          Preact
-        </Translate>
-      ),
-      description: (
-        <Translate
-          id="homepage.frameworks.preact.description"
-          description="Preact framework description"
-        >
-          Lightweight integration for Preact applications
-        </Translate>
-      ),
-      code: preactCodeSample(counterPreact, countProperty, countPreact),
-    },
-    remix: {
-      title: (
-        <Translate
-          id="homepage.frameworks.remix.title"
-          description="Remix framework title"
-        >
-          Remix
-        </Translate>
-      ),
-      description: (
-        <Translate
-          id="homepage.frameworks.remix.description"
-          description="Remix framework description"
-        >
-          Specialized integration for Remix applications
-        </Translate>
-      ),
-      code: remixCodeSample(counterPreact, countProperty),
-    },
-  };
+  function onKeyDown(event: React.KeyboardEvent) {
+    const last = FRAMEWORKS.length - 1;
+    const next = {
+      ArrowRight: active === last ? 0 : active + 1,
+      ArrowLeft: active === 0 ? last : active - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setActive(next);
+    tabs.current[next]?.focus();
+  }
 
   return (
-    <>
-      <section
-        className={`${featureStyles.featuresContainer} ${styles.frameworkSection}`}
-        id="framework-showcase"
-        data-testid="jods-framework-section"
-      >
-        <div className="container">
-          <h2 className="section-title">
-            <span aria-hidden="true">🔌</span>{" "}
-            <Translate id="homepage.frameworks.title.prefix">
-              {"Works with your "}
-            </Translate>
-            <span className={featureStyles.accentText}>
-              <Translate id="homepage.frameworks.title.gradient">
-                {"favorite frameworks 🧩"}
+    <section
+      id="framework-showcase"
+      className={styles.section}
+      aria-labelledby="framework-title"
+      data-testid="jods-framework-section"
+    >
+      <div className="container">
+        <h2 id="framework-title" className={styles.title}>
+          <Translate id="homepage.frameworks.title" description="Title of the frameworks section">
+            Already have an app?
+          </Translate>
+        </h2>
+        <p className={styles.lead}>
+          <Translate id="homepage.frameworks.lead" description="Line under the frameworks title">
+            Use only the store, and move over step by step.
+          </Translate>
+        </p>
+
+        <div className={styles.steps}>
+          <div className={styles.step}>
+            <h3>
+              <span className={styles.number}>1</span>
+              <Translate id="homepage.frameworks.store.title" description="Step 1 of moving an app to jods">
+                Put your state in a store
               </Translate>
-            </span>
-          </h2>
-          <p className={styles.sectionLead}>
-            <Translate
-              id="homepage.frameworks.description"
-              description="Framework showcase section description"
-            >
-              Seamlessly integrate jods with React, Preact, and Remix using
-              dedicated adapters
-            </Translate>
-          </p>
-
-          <div className={styles.frameworkTabsContainer}>
+            </h3>
+            <p>
+              <Translate id="homepage.frameworks.store.text" description="Step 1, text">
+                Your components stay as they are, and read it with one hook.
+              </Translate>
+            </p>
             <div
-              className={styles.frameworkTabs}
+              className={styles.tabs}
               role="tablist"
-              aria-label="Frameworks"
+              aria-label={translate({ id: "homepage.frameworks.tabs", message: "Framework", description: "Name of the framework tabs, for screen readers" })}
+              onKeyDown={onKeyDown}
             >
-              {Object.entries(frameworks).map(([key, framework]) => {
-                const isActive = activeFramework === key;
-                const Logo = frameworkLogos[key as keyof typeof frameworkLogos];
-
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    id={`fwtab-${key}`}
-                    aria-controls={`fwpanel-${key}`}
-                    aria-selected={isActive}
-                    tabIndex={isActive ? 0 : -1}
-                    className={`${styles.frameworkTab} ${
-                      isActive ? styles.frameworkTabActive : ""
-                    }`}
-                    onClick={() => setActiveFramework(key)}
-                  >
-                    <span className={styles.frameworkTabLogo} aria-hidden="true">
-                      <Logo />
-                    </span>
-                    <span className={styles.frameworkTitle}>
-                      {framework.title}
-                    </span>
-                    <span className={styles.frameworkDescription}>
-                      {framework.description}
-                    </span>
-                  </button>
-                );
-              })}
+              {FRAMEWORKS.map((framework, index) => (
+                <button
+                  key={framework.id}
+                  type="button"
+                  role="tab"
+                  id={`fwtab-${framework.id}`}
+                  aria-controls="fwpanel"
+                  aria-selected={index === active}
+                  tabIndex={index === active ? 0 : -1}
+                  ref={(button) => {
+                    tabs.current[index] = button;
+                  }}
+                  onClick={() => setActive(index)}
+                >
+                  <span className={styles.logo} aria-hidden="true">
+                    <framework.Logo />
+                  </span>
+                  {framework.name}
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel" id="fwpanel" aria-labelledby={`fwtab-${id}`}>
+              <CodeCard {...samples[id]} language="jsx" />
+              <Link className={styles.guide} to={guide}>
+                <Translate id="homepage.frameworks.guide" description="Link to the guide of the chosen framework" values={{ name }}>
+                  {"{name} guide"}
+                </Translate>
+              </Link>
             </div>
           </div>
 
-          <div
-            className={styles.codeContainerWrapper}
-            role="tabpanel"
-            id={`fwpanel-${activeFramework}`}
-            aria-labelledby={`fwtab-${activeFramework}`}
-          >
-            <div className={styles.codeContainer}>
-              {isBrowser && (
-                <span className={styles.frameworkBadge}>
-                  {frameworks[activeFramework].title}
-                </span>
-              )}
-              <CodeBlock language="jsx" className="w-100">
-                {frameworks[activeFramework].code}
-              </CodeBlock>
-            </div>
+          <div className={styles.step}>
+            <h3>
+              <span className={styles.number}>2</span>
+              <Translate id="homepage.frameworks.element.title" description="Step 2 of moving an app to jods">
+                Replace one component at a time
+              </Translate>
+            </h3>
+            <p>
+              <Translate id="homepage.frameworks.element.text" description="Step 2, text">
+                A custom element is a normal tag in your framework. Let it import the same store, and old and new stay in step.
+              </Translate>
+            </p>
+            <CodeCard file="sidebar.jsx" language="jsx" code={oneByOne} />
+            <p className={styles.note}>
+              <Translate id="homepage.frameworks.element.here" description="Under the step 2 example. This page is a React app with two counters">
+                This page is a React app, and the two counters above run in it.
+              </Translate>{" "}
+              <Translate
+                id="homepage.frameworks.element.server"
+                description="Note for apps with server rendering"
+                values={{ code: <span className={styles.code}>{'useEffect(() => { import("./my-counter.js") }, [])'}</span> }}
+              >
+                {"Does a server render your pages? Then load the element in the browser: {code}"}
+              </Translate>
+            </p>
           </div>
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }

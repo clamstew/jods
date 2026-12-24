@@ -126,22 +126,15 @@ export function tube(points: [x: number, y: number, z: number, radius: number][]
   return shape;
 }
 
-/** A small painting to put on a surface. Paints again when the web font is there. */
+/** A small painting to put on a surface. */
 export function painting(width: number, height: number, paint: (pen: CanvasRenderingContext2D) => void): CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
+  const pen = canvas.getContext("2d");
+  if (pen) paint(pen);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
-  const repaint = () => {
-    const pen = canvas.getContext("2d");
-    if (!pen) return;
-    pen.clearRect(0, 0, width, height);
-    paint(pen);
-    texture.needsUpdate = true;
-  };
-  repaint();
-  document.fonts?.ready.then(repaint);
   return texture;
 }

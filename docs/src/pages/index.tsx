@@ -2,11 +2,10 @@ import React from "react";
 import Layout from "@theme/Layout";
 import { translate } from "@docusaurus/Translate";
 import HomepageHero from "@site/src/components/HomepageHero";
+import JodsElement from "@site/src/components/JodsElement";
+import FrameworkShowcase from "@site/src/components/FrameworkShowcase";
 import FeatureHighlights from "@site/src/components/FeatureHighlights";
 import InteractiveDemo from "@site/src/components/InteractiveDemo";
-import FrameworkShowcase from "@site/src/components/FrameworkShowcase";
-import JodsElement from "@site/src/components/JodsElement";
-import RemixIntegration from "@site/src/components/RemixIntegration";
 import ComparisonTable from "@site/src/components/ComparisonTable";
 
 export default function Home(): React.ReactElement {
@@ -24,11 +23,10 @@ export default function Home(): React.ReactElement {
   return (
     <Layout title={layoutTitle} description={layoutDescription}>
       <HomepageHero />
+      <JodsElement />
+      <FrameworkShowcase />
       <FeatureHighlights />
       <InteractiveDemo />
-      <FrameworkShowcase />
-      <JodsElement />
-      <RemixIntegration />
       <ComparisonTable />
     </Layout>
   );
