@@ -64,6 +64,8 @@ To show only a list, put it in a template: return `` html`${rows}` ``.
 
 Text is always shown as text, so user input cannot add HTML.
 
+To show HTML that you trust, such as your own rendered Markdown, set the property: `` html`<div .innerHTML=${article.html}></div>` ``. Text from other people must first go through a cleaner such as [DOMPurify](https://github.com/cure53/DOMPurify).
+
 ## Pass data in {#props}
 
 List the inputs and their defaults in `static props`:
@@ -140,6 +142,27 @@ TodoEdit.define("todo-edit");
 This works while `render()` reads only `todo.text`. Each render sets `.value` again, so if the component also shows something that changes, the typed text would be lost. Then keep the draft in a store.
 
 In a list, give each row a `key`, so typed text stays with its row.
+
+### Tell the page that something happened {#events}
+
+Often you can change the store, and everyone sees it. For an element that others use without your store, send an event:
+
+```js
+class ColorPick extends JodsElement {
+  pick(color) {
+    this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true }));
+  }
+  render() {
+    return html`<button @click=${() => this.pick("red")}>Red</button>`;
+  }
+}
+ColorPick.define("color-pick");
+
+// in another component
+html`<color-pick @pick=${e => theme.color = e.detail}></color-pick>`;
+```
+
+Outside jods, `element.addEventListener("pick", …)` hears it too. If the element is inside a shadow root, add `composed: true`, so that the event gets out of it.
 
 ## Lists and inputs {#lists-and-inputs}
 
@@ -360,6 +383,13 @@ Lines depend on how you count: by hand with or without a small base class of you
 **What you get is less code and fewer mistakes.** jods handles these for you: user text cannot become HTML, a property set before the element exists still works, several changes give one render, and store subscriptions end when the element is removed.
 
 **By hand is smaller and faster.** For one small widget on someone else's page, it is the better choice. It can also mirror properties to attributes, which jods does not do.
+
+## Nothing shows up? {#nothing-shows}
+
+1. Is the file imported? `import "./user-card.js"` must run on the page.
+2. Is `UserCard.define("user-card")` there, after the class? The name needs a hyphen, and must be the one in your HTML.
+3. Does `render()` return the template? `return` followed by a line break returns nothing.
+4. Does the console show an error, for example because data is still `null`? Write `user?.name`, or show something else until it is there.
 
 ## More
 

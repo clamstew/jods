@@ -21,12 +21,14 @@ const Contact = j.object({
   message: j.string().min(10, "Escribe al menos 10 caracteres"),
 });
 
+const State = j.object({
+  errors: j.record(j.string(), j.array(j.string())),
+  sent: j.boolean(),
+});
+
 export const contact = defineStore({
   name: "contact",
-  schema: j.object({
-    errors: j.record(j.string(), j.array(j.string())),
-    sent: j.boolean(),
-  }),
+  schema: State,
   defaults: { errors: {}, sent: false },
   handlers: {
     async submit({ form }) {
@@ -42,7 +44,8 @@ export const contact = defineStore({
 
 export function ContactForm() {
   const { Form, fetcher } = useJodsForm(contact, "submit");
-  const result = (fetcher.data as any)?.contact;
+  const data = fetcher.data as { contact: j.infer<typeof State> } | undefined;
+  const result = data?.contact;
   return (
     <Form>
       <input name="email" />

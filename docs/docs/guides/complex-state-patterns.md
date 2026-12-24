@@ -56,26 +56,35 @@ export function addToCart(product) {
 }
 ```
 
-## Load data
+## Load data {#load-data}
 
-Keep the loading state next to the data:
+Keep the loading state next to the data. When someone switches quickly, an old answer can arrive after a newer one, so stop the old request:
 
 ```js
-export const users = store({ list: [], loading: false, error: "" });
+import { onUpdate, store } from "jods";
 
-export async function loadUsers() {
-  users.loading = true;
-  users.error = "";
+export const page = store({ userId: 1, user: null, loading: false, error: "" });
+let request;
+
+export async function loadUser(id) {
+  request?.abort(); // Only the newest answer counts
+  const { signal } = (request = new AbortController());
+  page.loading = true;
+  page.error = "";
   try {
-    const response = await fetch("/api/users");
-    if (!response.ok) throw new Error("Could not load users");
-    users.list = await response.json();
+    const response = await fetch(`/api/users/${id}`, { signal });
+    if (!response.ok) throw new Error("Could not load the user");
+    const user = await response.json();
+    if (!signal.aborted) page.user = user;
   } catch (error) {
-    users.error = error.message;
+    if (!signal.aborted) page.error = error.message;
   } finally {
-    users.loading = false;
+    if (!signal.aborted) page.loading = false;
   }
 }
+
+// Loads now, and again when userId changes
+onUpdate(page, () => loadUser(page.userId));
 ```
 
 ## Store each thing once

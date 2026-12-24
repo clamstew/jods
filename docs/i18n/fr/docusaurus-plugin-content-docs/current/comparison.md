@@ -42,6 +42,10 @@ Chaque [Preact Signal](https://github.com/preactjs/signals) contient une valeur,
 
 [Zustand](https://github.com/pmndrs/zustand) est minuscule et marche aussi sans React. Vous remplacez l'état avec `set()`, en copiant ce qui a changé, et vous choisissez les valeurs avec des sélecteurs. Il a un middleware pour la sauvegarde, et pour le voyage dans le temps avec les Redux DevTools. Avec jods, vous modifiez l'objet lui-même, et il y a un import pour les boutons d'annulation de votre app.
 
+### Lit
+
+[Lit](https://lit.dev) sert à créer des composants, comme `jods/element` avec `jods/html`, et les templates se ressemblent. Lit est plus petit, a un écosystème plus large, et peut faire le rendu sur un serveur et refléter les propriétés dans les attributs. Dans Lit, vous déclarez chaque propriété qui déclenche un rendu, et vous apportez votre propre store pour l'état partagé. Dans jods, les composants suivent tout store qu'ils lisent. Vous pouvez aussi [utiliser un store jods dans Lit](./guides/web-components-reference#lit).
+
 ## Autres
 
 | Bibliothèque | Comment elle fonctionne | Face à jods |

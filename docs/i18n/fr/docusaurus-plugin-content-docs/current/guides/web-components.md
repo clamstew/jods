@@ -64,6 +64,8 @@ Pour n'afficher qu'une liste, mettez-la dans un template : renvoyez `` html`${ro
 
 Le texte est toujours affiché comme du texte : une saisie ne peut pas ajouter de HTML.
 
+Pour afficher du HTML de confiance, comme votre propre Markdown converti, utilisez la propriété : `` html`<div .innerHTML=${article.html}></div>` ``. Le texte d'autres personnes doit d'abord passer par un nettoyeur comme [DOMPurify](https://github.com/cure53/DOMPurify).
+
 ## Passer des données {#props}
 
 Listez les entrées et leurs valeurs par défaut dans `static props` :
@@ -140,6 +142,27 @@ TodoEdit.define("todo-edit");
 Cela marche tant que `render()` ne lit que `todo.text`. Chaque rendu remet `.value` : si le composant affiche aussi quelque chose qui change, le texte saisi serait perdu. Gardez alors le brouillon dans un store.
 
 Dans une liste, donnez une `key` à chaque ligne : le texte saisi reste ainsi avec elle.
+
+### Prévenir la page que quelque chose s'est passé {#events}
+
+Souvent, il suffit de modifier le store, et tout le monde le voit. Pour un élément que d'autres utilisent sans votre store, envoyez un événement :
+
+```js
+class ColorPick extends JodsElement {
+  pick(color) {
+    this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true }));
+  }
+  render() {
+    return html`<button @click=${() => this.pick("red")}>Red</button>`;
+  }
+}
+ColorPick.define("color-pick");
+
+// in another component
+html`<color-pick @pick=${e => theme.color = e.detail}></color-pick>`;
+```
+
+Hors de jods, `element.addEventListener("pick", …)` l'entend aussi. Si l'élément se trouve dans un shadow root, ajoutez `composed: true` pour que l'événement en sorte.
 
 ## Listes et inputs {#lists-and-inputs}
 
@@ -360,6 +383,13 @@ Le nombre de lignes dépend de la façon de compter : à la main, avec ou sans p
 **Vous y gagnez moins de code et moins d'erreurs.** jods s'occupe de ceci : le texte de l'utilisateur ne peut pas devenir du HTML, une propriété définie avant l'existence de l'élément fonctionne quand même, plusieurs changements donnent un seul rendu et les abonnements au store s'arrêtent quand l'élément est retiré.
 
 **À la main, c'est plus petit et plus rapide.** Pour un seul petit widget sur la page de quelqu'un d'autre, c'est le meilleur choix. Cela permet aussi de refléter les propriétés dans les attributs, ce que jods ne fait pas.
+
+## Rien ne s'affiche ? {#nothing-shows}
+
+1. Le fichier est-il importé ? `import "./user-card.js"` doit s'exécuter dans la page.
+2. `UserCard.define("user-card")` est-il là, après la classe ? Le nom a besoin d'un tiret, et doit être celui de votre HTML.
+3. `render()` retourne-t-il le template ? Un `return` suivi d'un saut de ligne ne retourne rien.
+4. Y a-t-il une erreur dans la console, par exemple parce qu'une donnée est encore `null` ? Écrivez `user?.name`, ou affichez autre chose en attendant.
 
 ## Pour aller plus loin
 

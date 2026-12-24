@@ -33,7 +33,7 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 
 **Cuidado con el orden:** las pequeñas reciben primero el store. La completa recibe primero el almacenamiento. Mira [cuánto añade cada una a tu app](./bundle-size#adds).
 
-## Qué se guarda
+## Qué se guarda {#what-is-saved}
 
 - **Los valores se guardan como JSON.** Un `Date` vuelve como texto, `NaN` como `null`, y un `Map` o `Set` como `{}`.
 - **Los valores `computed()` no se guardan.** Se vuelven a calcular.
@@ -295,6 +295,6 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 });
 ```
 
-El servidor genera la página con tus valores iniciales, y los guardados aparecen un momento después. Con `usePersist`, el primer render en el navegador coincide con el HTML del servidor. Con `persist()` junto al store, puede que no.
+El servidor genera la página con tus valores iniciales, y los guardados aparecen un momento después. Con `usePersist`, el primer render en el navegador coincide con el HTML del servidor. Con `persist()` junto al store, puede que no, y React avisa de un problema de hidratación (hydration): usa ahí `usePersist`. Una fecha o un número aleatorio en el primer render da el mismo aviso.
 
 **Nunca pongas los datos de un visitante en un store creado en un módulo del servidor.** Todos los visitantes comparten ese store. En [Remix](./remix/index.md) y [React Router](./react-router/index.md), `defineStore` los mantiene separados.

@@ -93,3 +93,16 @@ it("the clock stops when it is removed", async () => {
   expect(vi.getTimerCount()).toBe(0);
   vi.useRealTimers();
 });
+
+it("an element can send an event, and .innerHTML shows trusted HTML", async () => {
+  run("ColorPick.define");
+  const theme = store({ color: "" });
+  const box = document.createElement("div");
+  document.body.append(box);
+  render(box, html`<color-pick @pick=${(e: CustomEvent) => (theme.color = e.detail)}></color-pick>`);
+  await paint();
+  box.querySelector("button")!.click();
+  expect(theme.color).toBe("red");
+  render(box, html`<div .innerHTML=${"<b>hi</b>"}></div>`);
+  expect(box.querySelector("b")!.textContent).toBe("hi");
+});

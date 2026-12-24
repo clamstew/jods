@@ -42,6 +42,10 @@ Valtio is smaller. jods adds components, undo, saving and sync, and [in our test
 
 [Zustand](https://github.com/pmndrs/zustand) is tiny and also works without React. You replace state with `set()`, copying what changed, and pick values with selectors. It has middleware for saving, and for time travel in the Redux DevTools. In jods you change the object itself, and there is an import for undo buttons in your app.
 
+### Lit
+
+[Lit](https://lit.dev) is for components, like `jods/element` with `jods/html`, and the templates look alike. Lit is smaller, has a larger ecosystem, and can render on a server and mirror properties to attributes. In Lit you name each property that triggers a render, and bring your own store for shared state. In jods, components follow any store they read. You can also [use a jods store in Lit](./guides/web-components-reference#lit).
+
 ## Others
 
 | Library | How it works | Compared with jods |

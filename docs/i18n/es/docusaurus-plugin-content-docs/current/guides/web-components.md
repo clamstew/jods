@@ -64,6 +64,8 @@ Para mostrar solo una lista, ponla en una plantilla: devuelve `` html`${rows}` `
 
 El texto siempre se muestra como texto, así que lo que escribe un usuario no puede añadir HTML.
 
+Para mostrar HTML en el que confías, como tu propio Markdown ya convertido, usa la propiedad: `` html`<div .innerHTML=${article.html}></div>` ``. El texto de otras personas tiene que pasar antes por un limpiador como [DOMPurify](https://github.com/cure53/DOMPurify).
+
 ## Pasa datos {#props}
 
 Escribe las entradas y sus valores por defecto en `static props`:
@@ -140,6 +142,27 @@ TodoEdit.define("todo-edit");
 Esto funciona mientras `render()` lea solo `todo.text`. Cada render vuelve a poner `.value`, así que si el componente muestra además algo que cambia, se perdería el texto escrito. En ese caso, guarda el borrador en un store.
 
 En una lista, pon un `key` a cada fila para que el texto escrito se quede con ella.
+
+### Avisa a la página de que pasó algo {#events}
+
+Muchas veces basta con cambiar el store, y todos lo ven. Para un elemento que otros usan sin tu store, envía un evento:
+
+```js
+class ColorPick extends JodsElement {
+  pick(color) {
+    this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true }));
+  }
+  render() {
+    return html`<button @click=${() => this.pick("red")}>Red</button>`;
+  }
+}
+ColorPick.define("color-pick");
+
+// in another component
+html`<color-pick @pick=${e => theme.color = e.detail}></color-pick>`;
+```
+
+Fuera de jods también se oye con `element.addEventListener("pick", …)`. Si el elemento está dentro de un shadow root, añade `composed: true` para que el evento salga de él.
 
 ## Listas e inputs {#lists-and-inputs}
 
@@ -360,6 +383,13 @@ Las líneas dependen de cómo se cuenten: a mano, con o sin una pequeña clase b
 **Lo que ganas es menos código y menos errores.** jods se encarga de esto: el texto del usuario no puede convertirse en HTML, una propiedad asignada antes de que exista el elemento sigue funcionando, varios cambios dan un solo render y las suscripciones al store terminan cuando se quita el elemento.
 
 **A mano es más pequeño y más rápido.** Para un único widget pequeño en la página de otra persona, es la mejor opción. También permite reflejar propiedades en atributos, algo que jods no hace.
+
+## ¿No se ve nada? {#nothing-shows}
+
+1. ¿Se importa el archivo? `import "./user-card.js"` tiene que ejecutarse en la página.
+2. ¿Está `UserCard.define("user-card")` después de la clase? El nombre necesita un guion, y tiene que ser el mismo que en tu HTML.
+3. ¿Devuelve `render()` la plantilla? Un `return` seguido de un salto de línea no devuelve nada.
+4. ¿Hay un error en la consola, por ejemplo porque un dato todavía es `null`? Escribe `user?.name`, o muestra otra cosa hasta que llegue.
 
 ## Más
 

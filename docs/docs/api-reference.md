@@ -33,6 +33,8 @@ counter.tags.push("even");
 counter.note = "Keys can be added later";
 ```
 
+**Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and [survive saving](/state-persistence#what-is-saved) better.
+
 Three more methods are on the store:
 
 | Method | What it does |

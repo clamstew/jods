@@ -239,3 +239,22 @@ const stop = stream(source, store, options);
 // ...
 stop();
 ```
+
+**Un bouton Arrêter** pour une réponse encore en cours doit aussi terminer la requête. `stop()` ne termine que la lecture :
+
+```javascript
+import { store } from "jods";
+import { stream, fromLineStream } from "jods/stream";
+
+const chat = store({ answer: "" });
+const request = new AbortController();
+const response = await fetch("/api/chat", { signal: request.signal });
+const stop = stream(fromLineStream(response.body), chat, {
+  into: (event, state) => state.answer += event.text,
+});
+
+function cancel() {
+  stop();
+  request.abort();
+}
+```

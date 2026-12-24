@@ -33,6 +33,8 @@ counter.tags.push("even");
 counter.note = "Se pueden añadir claves después";
 ```
 
+**Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y [se guardan mejor](/state-persistence#what-is-saved).
+
 El store tiene además tres métodos:
 
 | Método | Qué hace |

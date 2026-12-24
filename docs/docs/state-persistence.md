@@ -33,7 +33,7 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 
 **Mind the order:** the small ones take the store first. The full one takes the storage first. See [what each one adds to your app](./bundle-size#adds).
 
-## What is saved
+## What is saved {#what-is-saved}
 
 - **Values are saved as JSON.** A `Date` comes back as text, `NaN` as `null`, and a `Map` or `Set` as `{}`.
 - **`computed()` values are not saved.** They are worked out again.
@@ -295,6 +295,6 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 });
 ```
 
-The server draws the page with your start values, and the saved ones appear a moment later. With `usePersist`, the first render in the browser matches the server's HTML. With `persist()` next to the store, it may not.
+The server draws the page with your start values, and the saved ones appear a moment later. With `usePersist`, the first render in the browser matches the server's HTML. With `persist()` next to the store, it may not, and React warns about hydration: use `usePersist` there. A date or a random number in the first render gives the same warning.
 
 **Never put one visitor's data into a store that is made in a module on the server.** All visitors share that store. In [Remix](./remix/index.md) and [React Router](./react-router/index.md), `defineStore` keeps them apart.
