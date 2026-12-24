@@ -77,6 +77,7 @@ export const ROWS = [
   row("M2x", "PersistTabs", "can-fail", "fail", "same, a stored value replaces an unsaved one", { ...local, KeepUnsaved: false }, ["LastSaveWins"]),
   row("M3", "PersistTabs", "limit", "fail", "persist/local, different keys, two saves overlap (no lock)", { ...local, WritersOf: "disjoint", Locked: false }, ["NoLostKey"], "persist-7"),
   row("M4", "PersistTabs", "holds", "pass", "same as M3, but the tabs show the same in the end", { ...local, WritersOf: "disjoint", Locked: false }, ["Agree"]),
+  row("M4x", "PersistTabs", "can-fail", "fail", "same as M4, a stored value replaces an unsaved one", { ...local, WritersOf: "disjoint", Locked: false, KeepUnsaved: false }, ["Agree"]),
   row("M5", "PersistTabs", "holds", "pass", "persist/local, a subscriber in each tab writes its own value to b", { ...local, OldData: false, Stamp: ["b"] }, ["NoAnswers", "NoLostKey"]),
   row("M5x", "PersistTabs", "can-fail", "fail", "same, that value counts as a change of this tab", { ...local, OldData: false, Stamp: ["b"], AbsorbAnswers: false }, ["NoAnswers"]),
   // ---- LazyCore: the future core ----------------------------------------

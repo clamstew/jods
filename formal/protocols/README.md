@@ -76,7 +76,7 @@ only another tab changed. The rows `M1` to `M5x` say, for two tabs:
 - The same key: the last save wins, and both tabs show it in the end (`M2`).
 - `localStorage` has no lock. If a tab saves between the read and the write
   of another tab's save, its change is lost (`M3`, a limit), but both tabs
-  still show the same (`M4`). `Locked` turns this off for the other rows.
+  still show the same (`M4`, and `M4x` where they do not). `Locked` turns this off for the other rows.
 - A subscriber in each tab may write its own value on every change, as with
   `updatedAt = Date.now()`. The tabs do not answer each other (`M5`): a tab
   only saves after something else was written in it. This is only about a
@@ -146,7 +146,8 @@ caching policy differs from Preact's.
   not modelled. Neither are `receiveOnly` and a change of the socket object.
 - For `jods/persist/local`: nested values, deleted keys, `include` and
   `exclude`, `version`, `debounceMs: 0`, clearing the storage, `pagehide` and
-  `pageshow`. The tests in `src/__tests__/persist` cover them. The replay runs
+  `pageshow`, and that a tab skips a value it has already seen. The tests in
+  `src/__tests__/persist` cover them. The replay runs
   each save whole, because one process cannot stop a save halfway; for that,
   see `persist-7` in `repro.mjs`.
 - Time is order only. `PersistTabs` keeps debounce timers in arming order
