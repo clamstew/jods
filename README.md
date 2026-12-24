@@ -258,7 +258,7 @@ Local stdio MCP server for agents that write jods apps. It reads installed decla
 It is not on npm yet. Build it from this repo:
 
 ```bash
-git clone https://github.com/clamstew/jods && cd jods && pnpm install
+git clone https://github.com/clamstew/jods && cd jods && pnpm install && pnpm build
 cd packages/mcp && pnpm install && pnpm build
 ```
 

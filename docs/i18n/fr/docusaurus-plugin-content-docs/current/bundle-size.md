@@ -60,11 +60,11 @@ import { store } from "jods";
 import { define } from "jods/element";
 // choisissez un helper de markup seulement si vous en avez besoin :
 // import { h } from "jods/h";       // +398 B
-// import { html } from "jods/html"; // +3.07 kB
+// import { html } from "jods/html"; // +3.10 kB
 // import { reconcileList } from "jods/list"; // +554 B
 ```
 
-Store cœur + **1.96 kB** pour `jods/element`. Ajoutez `jods/h` (**398 B**) pour l'hyperscript ou `jods/html` (**3.10 kB**) pour les tagged templates. Ajoutez `jods/list` (**554 B**) pour les lignes avec clé.
+Store cœur + **1.99 kB** pour `jods/element`. Ajoutez `jods/h` (**398 B**) pour l'hyperscript ou `jods/html` (**3.10 kB**) pour les tagged templates. Ajoutez `jods/list` (**554 B**) pour les lignes avec clé.
 
 `JodsElement.render()` peut renvoyer un résultat `html\`...\``, ou un `Node` / `Node[]` depuis `h(...)`. L'élément monte `html` via `Symbol.for("jods.render")` et monte les nœuds avec `replaceChildren`. Importer `jods/element` n'entraîne ni `jods/html` ni `jods/list`.
 
