@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { computed, diff, json, onUpdate, store } from "../../index";
 import { batch } from "../../batch";
@@ -63,4 +64,40 @@ it("json() and diff() stop at an object that contains itself", () => {
   const before = json(s);
   s.n = 1;
   expect(diff(before, json(s))).toHaveProperty("n");
+});
+
+it("the load example loads again for a new id and ignores the older answer", async () => {
+  const text = readFileSync("docs/docs/guides/complex-state-patterns.md", "utf8");
+  const code = [...text.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]).find((c) => c.includes("loadUser"))!;
+  const answers: Record<string, (user: unknown) => void> = {};
+  // This fetch ignores the signal, so the older answer really arrives late
+  const fetch = (url: string) =>
+    new Promise((done) => (answers[url] = (user) => done({ ok: true, json: async () => user })));
+  const page = new Function(
+    "store",
+    "onUpdate",
+    "fetch",
+    `${code.replace(/^import .*$/gm, "").replaceAll("export ", "")}\nreturn page;`
+  )(store, onUpdate, fetch);
+  page.userId = 2;
+  answers["/api/users/2"]({ name: "Bob" });
+  await vi.waitFor(() => expect(page.loading).toBe(false));
+  answers["/api/users/1"]({ name: "Alice" });
+  await new Promise((r) => setTimeout(r, 10));
+  expect([page.user.name, page.loading, page.error]).toEqual(["Bob", false, ""]);
+});
+
+it("plain values are copies, and sets need a new one", () => {
+  const app: any = store({ count: 0, user: { name: "Pip" }, tags: new Set(["a"]) });
+  const { count, user } = app;
+  const runs = vi.fn(() => void app.tags);
+  onUpdate(app, runs);
+  runs.mockClear();
+  app.count++;
+  app.user.name = "Ash";
+  expect([count, user.name]).toEqual([0, "Ash"]);
+  app.tags.add("b");
+  expect(runs).not.toHaveBeenCalled();
+  app.tags = new Set([...app.tags, "c"]);
+  expect(runs).toHaveBeenCalledTimes(1);
 });
