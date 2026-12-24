@@ -18,54 +18,71 @@ const dirs = {
 };
 type Entry = { id: string; question: string; answer: string; code: string[] };
 
-const read = (dir: string, file: string) => readFileSync(join(root, dir, file), "utf8");
+const read = (dir: string, file: string) =>
+  readFileSync(join(root, dir, file), "utf8");
 const parse = (page: string): Entry[] =>
   page
     .split(/^(?=###? )/m)
     .filter((part) => part.startsWith("### "))
     .map((part) => {
-      const [, question, id, answer] = /^### (.*?) \{#([\w-]+)\}\n([^]*)$/.exec(part) ?? [];
+      const [, question, id, answer] =
+        /^### (.*?) \{#([\w-]+)\}\n([^]*)$/.exec(part) ?? [];
       return {
         id,
         question,
         answer: answer?.trim(),
-        code: [...(answer ?? "").matchAll(/^```\w+\n([^]*?)^```/gm)].map((m) => m[1]),
+        code: [...(answer ?? "").matchAll(/^```\w+\n([^]*?)^```/gm)].map(
+          (m) => m[1],
+        ),
       };
     });
 const pages = Object.fromEntries(
-  Object.entries(dirs).map(([lang, dir]) => [lang, parse(read(dir, "faq.md"))])
+  Object.entries(dirs).map(([lang, dir]) => [lang, parse(read(dir, "faq.md"))]),
 );
-const block = (id: string) => pages.en.find((entry) => entry.id === id)!.code[0];
+const block = (id: string) =>
+  pages.en.find((entry) => entry.id === id)!.code[0];
 
-describe.each(Object.entries(dirs))("questions and answers: %s", (lang, dir) => {
-  it("has the same entries and the same code as the English page", () => {
-    const code = (entry: Entry) => entry.code.map((text) => text.replace(/\/\/.*/g, "//"));
-    expect(pages[lang].map((entry) => entry.id)).toEqual(pages.en.map((entry) => entry.id));
-    expect(pages[lang].map(code)).toEqual(pages.en.map(code));
-  });
+describe.each(Object.entries(dirs))(
+  "questions and answers: %s",
+  (lang, dir) => {
+    it("has the same entries and the same code as the English page", () => {
+      const code = (entry: Entry) =>
+        entry.code.map((text) => text.replace(/\/\/.*/g, "//"));
+      expect(pages[lang].map((entry) => entry.id)).toEqual(
+        pages.en.map((entry) => entry.id),
+      );
+      expect(pages[lang].map(code)).toEqual(pages.en.map(code));
+    });
 
-  it("has short entries, each with its own anchor", () => {
-    const ids = pages[lang].map((entry) => entry.id);
-    expect(ids.length).toBeGreaterThan(50);
-    expect(ids.length).toBeLessThanOrEqual(80);
-    expect(new Set(ids).size).toBe(ids.length);
-    // About 200 tokens. Spanish and French need more letters, code counts too.
-    const max = lang === "en" ? 900 : 1100;
-    const wrong = pages[lang].filter((e) => !e.question || !e.answer || e.answer.length > max);
-    expect(wrong.map((e) => `${e.id}: ${e.answer?.length}`)).toEqual([]);
-  });
+    it("has short entries, each with its own anchor", () => {
+      const ids = pages[lang].map((entry) => entry.id);
+      expect(ids.length).toBeGreaterThan(50);
+      expect(ids.length).toBeLessThanOrEqual(80);
+      expect(new Set(ids).size).toBe(ids.length);
+      // About 200 tokens. Spanish and French need more letters, code counts too.
+      const max = lang === "en" ? 900 : 1100;
+      const wrong = pages[lang].filter(
+        (e) => !e.question || !e.answer || e.answer.length > max,
+      );
+      expect(wrong.map((e) => `${e.id}: ${e.answer?.length}`)).toEqual([]);
+    });
 
-  it("links only to pages and anchors that exist", () => {
-    const broken = [...read(dir, "faq.md").matchAll(/\]\((\.[^)#]*)?(#[^)]+)?\)/g)]
-      .filter(([, path = "./faq", anchor]) => {
-        const file = [`${path}.md`, path].find((f) => f.endsWith(".md") && existsSync(join(root, dir, f)));
-        // Only anchors that are written down: others change with the language
-        return !file || (anchor && !read(dir, file).includes(`{${anchor}}`));
-      })
-      .map(([link]) => link);
-    expect(broken).toEqual([]);
-  });
-});
+    it("links only to pages and anchors that exist", () => {
+      const broken = [
+        ...read(dir, "faq.md").matchAll(/\]\((\.[^)#]*)?(#[^)]+)?\)/g),
+      ]
+        .filter(([, path = "./faq", anchor]) => {
+          const file = [`${path}.md`, path].find(
+            (f) => f.endsWith(".md") && existsSync(join(root, dir, f)),
+          );
+          // Only anchors that are written down: others change with the language
+          return !file || (anchor && !read(dir, file).includes(`{${anchor}}`));
+        })
+        .map(([link]) => link);
+      expect(broken).toEqual([]);
+    });
+  },
+);
 
 it("the code compiles", () => {
   const known = `
@@ -73,11 +90,13 @@ it("the code compiles", () => {
     import { JodsElement } from "jods/element";
     import { html } from "jods/html";
     type Card = { id: number; title: string };
-    declare const cart: any, form: any, page: any, settings: any, todos: any, loadUser: any;
+    declare const cart: any, form: any, page: any, settings: any, todo: any, todos: any, loadUser: any;
   `;
   const file = (i: number) => join(root, `src/faq-block-${i}.ts`);
   const blocks = new Map(
-    pages.en.flatMap((entry) => entry.code).map((code, i) => [file(i), `${known}\n${code}`])
+    pages.en
+      .flatMap((entry) => entry.code)
+      .map((code, i) => [file(i), `${known}\n${code}`]),
   );
   const options: ts.CompilerOptions = {
     noEmit: true,
@@ -102,8 +121,11 @@ it("the code compiles", () => {
   const program = ts.createProgram([...blocks.keys()], options, host);
   const errors = [...blocks.keys()].flatMap((name) => {
     const source = program.getSourceFile(name)!;
-    return [...program.getSyntacticDiagnostics(source), ...program.getSemanticDiagnostics(source)].map(
-      (d) => `${name}: ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`
+    return [
+      ...program.getSyntacticDiagnostics(source),
+      ...program.getSemanticDiagnostics(source),
+    ].map(
+      (d) => `${name}: ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`,
     );
   });
   expect(blocks.size).toBeGreaterThan(5);
@@ -114,10 +136,21 @@ it("the code compiles", () => {
 function run(id: string, values: Record<string, unknown>, result: string) {
   const code = block(id).replace(/^import .*$/gm, "");
   const { outputText } = ts.transpileModule(code, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+    },
   });
-  const all: Record<string, unknown> = { ...jods, batch, html, JodsElement, ...values };
-  return new Function(...Object.keys(all), `${outputText}\nreturn ${result}`)(...Object.values(all));
+  const all: Record<string, unknown> = {
+    ...jods,
+    batch,
+    html,
+    JodsElement,
+    ...values,
+  };
+  return new Function(...Object.keys(all), `${outputText}\nreturn ${result}`)(
+    ...Object.values(all),
+  );
 }
 const paint = () => Promise.resolve();
 
@@ -125,9 +158,15 @@ describe("the answers are true", () => {
   afterEach(() => document.body.replaceChildren());
 
   it("a dropped row is one undo step", () => {
-    const todos = jods.store({ items: [1, 2, 3].map((id) => ({ id, text: `${id}` })) });
+    const todos = jods.store({
+      items: [1, 2, 3].map((id) => ({ id, text: `${id}` })),
+    });
     const past = history(todos);
-    const drop = run("drag-and-drop", { todos }, "(id, index) => { dragged = id; drop(index); }");
+    const drop = run(
+      "drag-and-drop",
+      { todos },
+      "(id, index) => { dragged = id; drop(index); }",
+    );
     drop(1, 2);
     expect(todos.items.map((item) => item.id)).toEqual([2, 3, 1]);
     past.undo();
@@ -137,7 +176,9 @@ describe("the answers are true", () => {
   it("the new field gets the focus", async () => {
     const form = jods.store({ editing: false, name: "Pip" });
     run("focus-new-field", { form }, "NameField").define("faq-name-field");
-    const el = document.body.appendChild(document.createElement("faq-name-field"));
+    const el = document.body.appendChild(
+      document.createElement("faq-name-field"),
+    );
     el.querySelector("button")!.click();
     await paint();
     await paint();
@@ -145,10 +186,14 @@ describe("the answers are true", () => {
     expect(el.querySelector("input")!.value).toBe("Pip");
   });
 
-  it("typed text stays when the form renders again, and is saved", () => {
+  it("typed text stays until it is saved, and then the field follows the store", () => {
     const settings = jods.store({ name: "Pip" });
     // The page's template at one call site, as in a component
-    const template = new Function("settings", "html", `return ${block("save-button")}`);
+    const template = new Function(
+      "settings",
+      "html",
+      block("save-button").replace("html`<form", "return html`<form"),
+    );
     const box = document.body.appendChild(document.createElement("div"));
     render(box, template(settings, html));
     const input = box.querySelector("input")!;
@@ -156,8 +201,14 @@ describe("the answers are true", () => {
     settings.name = "Other";
     render(box, template(settings, html));
     expect(input.value).toBe("Dewey");
-    box.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    box
+      .querySelector("form")!
+      .dispatchEvent(new Event("submit", { cancelable: true }));
     expect(settings.name).toBe("Dewey");
+    render(box, template(settings, html));
+    settings.name = "Theirs";
+    render(box, template(settings, html));
+    expect(input.value).toBe("Theirs");
   });
 
   it("an effect that writes what it does not read ends", async () => {
@@ -198,7 +249,9 @@ describe("the answers are true", () => {
     }
     List.define("faq-list");
     const todos = jods.store({ items: [1] });
-    const el = document.body.appendChild(document.createElement("faq-list")) as List;
+    const el = document.body.appendChild(
+      document.createElement("faq-list"),
+    ) as List;
     el.items = todos.items;
     el.items.push(2);
     el.items = [...el.items, 3];
@@ -207,12 +260,21 @@ describe("the answers are true", () => {
 
   it("an aria attribute needs a text", () => {
     const box = document.createElement("div");
-    render(box, html`<i aria-expanded=${false}></i><b aria-expanded=${String(false)}></b>`);
-    expect(Array.from(box.children, (el) => el.getAttribute("aria-expanded"))).toEqual([null, "false"]);
+    render(
+      box,
+      html`<i aria-expanded=${false}></i
+        ><b aria-expanded=${String(false)}></b>`,
+    );
+    expect(
+      Array.from(box.children, (el) => el.getAttribute("aria-expanded")),
+    ).toEqual([null, "false"]);
   });
 
   it("an undo makes new objects, and turns a Map into an empty object", () => {
-    const app = jods.store({ user: { name: "Pip" }, tags: new Map([["a", 1]]) as object });
+    const app = jods.store({
+      user: { name: "Pip" },
+      tags: new Map([["a", 1]]) as object,
+    });
     const past = history(app);
     const user = app.user;
     app.user.name = "Ash";

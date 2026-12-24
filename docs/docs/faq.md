@@ -72,6 +72,16 @@ A template always shows text as text. For HTML that you trust, set the property:
 
 `.value=${...}` sets the field again at each render. Either write each letter to the store, with `` @input=${e => form.name = e.target.value} ``, or set only the start value and read the field on submit. For that, use `value=` on an input and `.defaultValue=` on a textarea. [More](./guides/web-components#form-fields)
 
+### Text typed for one item is saved into another. Why? {#wrong-item}
+
+The same field now shows another item, and it kept what was typed. Give the element a `key`, in a list and also when one place shows first one item, then another:
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+[More](./guides/web-components#props-or-state)
+
 ### My input loses focus, or my rows get mixed up. Why? {#focus-lost}
 
 Give each row a key: `` html`<li key=${item.id}>...</li>` ``. Use an id, not the position. Keep a template in one place too: two templates that look the same are different ones, and changing between them makes new elements. With `jods/h`, make inputs in `build()`. [More](./guides/web-components#lists-and-inputs)
@@ -289,13 +299,18 @@ Look for copied objects and lists first, because everything that reads them rend
 Set the start values with `value=`, and read the fields on submit. What someone types stays, also when the form renders again:
 
 ```js
-html`<form @submit=${e => settings.name = e.target.elements.name.value}>
+function save(event) {
+  settings.name = event.target.elements.name.value;
+  event.target.reset();
+}
+
+html`<form @submit=${save}>
   <input name="name" value=${settings.name} />
   <button>Save</button>
 </form>`;
 ```
 
-On a `<textarea>`, use `.defaultValue=`, because it has no `value` attribute. [Also with a select](./guides/web-components#form-fields)
+After `reset()`, the field shows later changes from the store again. On a `<textarea>`, use `.defaultValue=`, because it has no `value` attribute. [Also with a select](./guides/web-components#form-fields)
 
 ### How do I check a form and show errors? {#form-errors}
 
@@ -355,7 +370,7 @@ With `jods/persist/local`, both changes stay if they are in different top-level 
 
 ### Another tab changes something while I type in a form: is my text lost? {#typing-and-tabs}
 
-Not if you set the start value with `value=` and read the field on submit. Then your text stays, also when the other tab changes, moves or deletes other items, or the same one. If the item itself is deleted, its row goes away with your text. With `.value=`, the text can be replaced at each render. [More](./guides/web-components#form-fields)
+Not if you set the start value with `value=` and read the field on submit. Then your text stays, also when the other tab changes, moves or deletes other items, or the same one. Give each row a `key`. If the item itself is deleted, its row goes away with your text. With `.value=`, the text can be replaced at each render. [More](./guides/web-components#form-fields)
 
 ### How do I save only some fields, or keep secrets out? {#save-some}
 

@@ -72,6 +72,16 @@ Una plantilla siempre muestra el texto como texto. Para HTML en el que confías,
 
 `.value=${...}` vuelve a poner el valor del campo en cada render. Hay dos soluciones: guarda cada letra en el store, con `` @input=${e => form.name = e.target.value} ``, o pon solo el valor inicial y lee el campo al enviar. Para eso, usa `value=` en un input y `.defaultValue=` en un textarea. [Más](./guides/web-components#form-fields)
 
+### El texto escrito para un elemento se guarda en otro. ¿Por qué? {#wrong-item}
+
+El mismo campo muestra ahora otro elemento, y ha conservado lo escrito. Pon un `key`, en una lista y también cuando un mismo sitio muestra primero un elemento y luego otro:
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+[Más](./guides/web-components#props-or-state)
+
 ### Mi campo pierde el foco, o mis filas se mezclan. ¿Por qué? {#focus-lost}
 
 Da a cada fila una clave: `` html`<li key=${item.id}>...</li>` ``. Usa un id, no la posición. Deja también cada plantilla en un solo lugar: dos plantillas que parecen iguales son distintas, y cambiar de una a otra crea elementos nuevos. Con `jods/h`, crea los campos en `build()`. [Más](./guides/web-components#lists-and-inputs)
@@ -289,13 +299,18 @@ Busca primero objetos y listas copiados, porque todo lo que los lee se renderiza
 Pon los valores iniciales con `value=`, y lee los campos al enviar. Lo que alguien escribe se queda, también cuando el formulario vuelve a renderizar:
 
 ```js
-html`<form @submit=${e => settings.name = e.target.elements.name.value}>
+function save(event) {
+  settings.name = event.target.elements.name.value;
+  event.target.reset();
+}
+
+html`<form @submit=${save}>
   <input name="name" value=${settings.name} />
   <button>Save</button>
 </form>`;
 ```
 
-En un `<textarea>`, usa `.defaultValue=`, porque no tiene atributo `value`. [También con un select](./guides/web-components#form-fields)
+Tras `reset()`, el campo vuelve a mostrar los cambios posteriores del store. En un `<textarea>`, usa `.defaultValue=`, porque no tiene atributo `value`. [También con un select](./guides/web-components#form-fields)
 
 ### ¿Cómo reviso un formulario y muestro errores? {#form-errors}
 
@@ -355,7 +370,7 @@ Con `jods/persist/local`, los dos cambios se quedan si están en claves de prime
 
 ### Otra pestaña cambia algo mientras escribo en un formulario: ¿se pierde mi texto? {#typing-and-tabs}
 
-No, si pones el valor inicial con `value=` y lees el campo al enviar. Entonces tu texto se queda, también cuando la otra pestaña cambia, mueve o borra otros elementos, o cambia el mismo. Si se borra el propio elemento, su fila desaparece con tu texto. Con `.value=`, el texto puede reemplazarse en cada render. [Más](./guides/web-components#form-fields)
+No, si pones el valor inicial con `value=` y lees el campo al enviar. Entonces tu texto se queda, también cuando la otra pestaña cambia, mueve o borra otros elementos, o cambia el mismo. Pon un `key` a cada fila. Si se borra el propio elemento, su fila desaparece con tu texto. Con `.value=`, el texto puede reemplazarse en cada render. [Más](./guides/web-components#form-fields)
 
 ### ¿Cómo guardo solo algunos campos, o dejo fuera los secretos? {#save-some}
 

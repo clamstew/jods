@@ -72,6 +72,16 @@ Un template affiche toujours le texte comme du texte. Pour du HTML de confiance,
 
 `.value=${...}` remet la valeur du champ à chaque rendu. Deux solutions : écrivez chaque lettre dans le store, avec `` @input=${e => form.name = e.target.value} ``, ou ne donnez que la valeur de départ et lisez le champ à l'envoi. Pour cela, utilisez `value=` sur un input et `.defaultValue=` sur un textarea. [Plus](./guides/web-components#form-fields)
 
+### Le texte tapé pour un élément est enregistré dans un autre. Pourquoi ? {#wrong-item}
+
+Le même champ affiche maintenant un autre élément, et il a gardé ce qui a été tapé. Donnez une `key`, dans une liste et aussi quand un même endroit affiche d'abord un élément, puis un autre :
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+[Plus](./guides/web-components#props-or-state)
+
 ### Mon champ perd le focus, ou mes lignes se mélangent. Pourquoi ? {#focus-lost}
 
 Donnez une clé à chaque ligne : `` html`<li key=${item.id}>...</li>` ``. Utilisez un id, pas la position. Gardez aussi chaque template à un seul endroit : deux templates d'apparence identique sont différents, et passer de l'un à l'autre crée de nouveaux éléments. Avec `jods/h`, créez les champs dans `build()`. [Plus](./guides/web-components#lists-and-inputs)
@@ -289,13 +299,18 @@ Cherchez d'abord les objets et listes copiés, car tout ce qui les lit refait un
 Donnez les valeurs de départ avec `value=`, et lisez les champs à l'envoi. Le texte tapé reste, même quand le formulaire refait un rendu :
 
 ```js
-html`<form @submit=${e => settings.name = e.target.elements.name.value}>
+function save(event) {
+  settings.name = event.target.elements.name.value;
+  event.target.reset();
+}
+
+html`<form @submit=${save}>
   <input name="name" value=${settings.name} />
   <button>Save</button>
 </form>`;
 ```
 
-Sur un `<textarea>`, utilisez `.defaultValue=`, car il n'a pas d'attribut `value`. [Aussi avec un select](./guides/web-components#form-fields)
+Après `reset()`, le champ affiche de nouveau les changements suivants du store. Sur un `<textarea>`, utilisez `.defaultValue=`, car il n'a pas d'attribut `value`. [Aussi avec un select](./guides/web-components#form-fields)
 
 ### Comment vérifier un formulaire et afficher les erreurs ? {#form-errors}
 
@@ -355,7 +370,7 @@ Avec `jods/persist/local`, les deux changements restent s'ils sont dans des clé
 
 ### Un autre onglet change quelque chose pendant que je tape dans un formulaire : mon texte est-il perdu ? {#typing-and-tabs}
 
-Non, si vous donnez la valeur de départ avec `value=` et lisez le champ à l'envoi. Votre texte reste alors, même quand l'autre onglet change, déplace ou supprime d'autres éléments, ou change le même. Si l'élément lui-même est supprimé, sa ligne disparaît avec votre texte. Avec `.value=`, le texte peut être remplacé à chaque rendu. [Plus](./guides/web-components#form-fields)
+Non, si vous donnez la valeur de départ avec `value=` et lisez le champ à l'envoi. Votre texte reste alors, même quand l'autre onglet change, déplace ou supprime d'autres éléments, ou change le même. Donnez une `key` à chaque ligne. Si l'élément lui-même est supprimé, sa ligne disparaît avec votre texte. Avec `.value=`, le texte peut être remplacé à chaque rendu. [Plus](./guides/web-components#form-fields)
 
 ### Comment n'enregistrer que certains champs, ou laisser les secrets dehors ? {#save-some}
 
