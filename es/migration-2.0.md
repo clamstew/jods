@@ -4,6 +4,12 @@
 
 # Migración a jods 2.0
 
+:::note
+
+Esta página trata de una versión antigua. Para actualizar una aplicación hoy, consulta [Actualizar a la versión 4](https://jods.run/es/upgrading.md).
+
+:::
+
 jods **2.0.0** es una versión incompatible respecto a **1.1.6**. Las APIs opcionales salieron de la entrada principal `jods` hacia importaciones por subruta, de modo que las apps típicas solo pagan por lo que usan. El comportamiento de `history`, `persist` y `sync` permanece igual. Solo cambiaron las rutas de importación.
 
 ## Cambios en las rutas de importación

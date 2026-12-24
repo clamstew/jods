@@ -4,6 +4,12 @@
 
 # Migrating to jods 2.0
 
+:::note
+
+This page is about an old version. To update an app today, see [Upgrading to version 4](https://jods.run/upgrading.md).
+
+:::
+
 jods **2.0.0** is a breaking release relative to **1.1.6**. Optional APIs moved out of the main `jods` entry into subpath imports so typical apps only pay for what they use. Behavior of `history`, `persist`, and `sync` is otherwise the same. Only the import paths changed.
 
 ## Import path changes

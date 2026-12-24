@@ -1,0 +1,60 @@
+# Upgrading to version 4
+
+> What to change when you move an app to jods 4
+
+```bash
+npm install jods@4
+```
+
+Version 4 is the first one we recommend for production. If you use `store()`, `computed()`, `onUpdate()` and `json()`, you probably have nothing to change.
+
+**Did you use `sync` with `sensitiveKeys`, `allowPaths` or `validateSchema`?** Before version 4 they were ignored, so private keys may have been sent. If a password or token was in such a store, change it. [Details](https://github.com/clamstew/jods/issues/340)
+
+## From version 3
+
+Look for what you use:
+
+| You use | What changed |
+| --- | --- |
+| `persist` | Nothing is saved until the app changes the store. The first load no longer writes the defaults. |
+| `persist` with async storage | What the app writes while loading is merged into the stored value. If you show placeholder values, `await persist()` first. |
+| `persist` with `allowList`, `denyList`, `sensitiveKeys` or `persistenceFilter` | They also apply inside arrays. A filter that lists the keys to keep must check `path` too. |
+| `createAPIStorage`, `createEncryptedStorage`, `createFallbackStorage` | A read that fails throws, and no longer returns `null`. `persist()` passes the error to `onError`. |
+| `jods/remix` or `jods/react-router` | On the server, each request has its own state. `getState()`, `setState()` and `store.store` throw there, and in tests without a DOM. Use what the loader or action returns. |
+| An `action` in `jods/remix` or `jods/react-router` | What it sets is gone at the next request. Save it in the handler, and return it from the `loader`. |
+| A route that adds data to a loader's result | Keep the whole result: `{ ...(await user.loader(args)), posts }`. If you pick single stores out of it, the page shows the defaults. |
+| `j` or `jod` from `jods/remix` or `jods/react-router` | Import them from `jods/zod`. |
+| `jods/zod` | It now really checks data in ES modules, so it can reject data that passed before. Zod must be installed. |
+| `JodsElement` with your own `signal` | Rename it. `this.signal` is now an `AbortSignal` that ends when the element leaves the page. |
+| Your own elements in a `jods/html` template | They get their props before `connectedCallback()` runs, not after. |
+| `sync` with `throttleMs` | It now works. Before, it was ignored. |
+| `isBatchActive` from `jods` | Import it from `jods/batch`. |
+| A name as the last argument of `batch()` or `beginBatch()` | Leave it out. It did nothing. |
+
+Some internal functions are no longer exported. The [changelog](https://github.com/clamstew/jods/blob/main/CHANGELOG.md) lists those, and everything else.
+
+## From version 2
+
+Do the steps for version 3, and import `batch` from `jods/batch`. It is no longer a method of the store.
+
+```js
+// Before
+cart.batch(() => {
+  cart.items = [];
+  cart.coupon = "";
+});
+
+// Now
+import { batch } from "jods/batch";
+
+batch(cart, () => {
+  cart.items = [];
+  cart.coupon = "";
+});
+```
+
+`cart.beginBatch()` and `cart.commitBatch()` become `beginBatch(cart)` and `commitBatch()`, from the same place.
+
+## From version 1
+
+`history`, `persist` and `sync` moved to `jods/history`, `jods/persist` and `jods/sync`. See [the old page about version 2](https://jods.run/migration-2.0.md), then do the steps above.

@@ -79,3 +79,4 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [La filosofía detrás de Remixing Remix](https://jods.run/es/philosophy/remix-philosophy.md): Cómo jods aporta convenciones al estilo Rails a Remix para una experiencia full-stack más fluida
 - [Referencia de la API de React Router](https://jods.run/es/react-router/api-reference.md): Todas las exportaciones están disponibles desde `jods/react-router`.
 - [Integración con React Router](https://jods.run/es/react-router.md): `jods/react-router` conecta stores de jods a apps de React Router en modo framework: loaders, actions, hidratación del cliente y formularios fetcher.
+- [Actualizar a la versión 4](https://jods.run/es/upgrading.md): Qué cambiar al pasar una aplicación a jods 4
