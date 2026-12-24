@@ -38,9 +38,11 @@ const parse = (strings, svg) => {
         if (!value.includes(M)) return a;
         const end = /^["']/.test(value) ? "" : /\/?$/.exec(value)[0], bits = value.replace(/^["']|["']$|\/$/g, "").split(MARK);
         const holes = bits.filter((_, i) => i % 2).map(Number);
+        const whole = bits.join("") === "" + holes[0];
+        // On the first element it is the key of the template. Further inside, a changed key makes the element again.
         if (/^key$/i.test(name) && holes.length < 2 && !n) return (key = holes[0]), end;
-        const kind = ".?@".indexOf(name[0]) + 2; // 1 attribute, 2 property, 3 boolean, 4 event
-        parts.push({ i: holes[0], t: kind, el: "e" + n, n: kind > 1 ? name.slice(1) : name, b: bits.join("") !== "" + holes[0] && bits });
+        const kind = /^key$/i.test(name) && whole ? 5 : ".?@".indexOf(name[0]) + 2; // 1 attribute, 2 property, 3 boolean, 4 event
+        parts.push({ i: holes[0], t: kind, el: "e" + n, n: kind > 1 ? name.slice(1) : name, b: !whole && bits });
         return end;
       });
       return `<${tag} ${M}=e${n}${attrs}>`;
@@ -72,6 +74,21 @@ const template = (s, svg) => {
 const inSvg = (el) => el.namespaceURI?.endsWith("svg") && el.localName !== "foreignObject";
 const keyOf = (v) => (v instanceof Result ? v.values[template(v.strings, false).key] ?? undefined : undefined);
 
+const find = (t, root) =>
+  t.parts.map((p) => p.at.reduce((n, i) => {
+    for (n = n.firstChild; i--; ) n = n.nextSibling;
+    return n;
+  }, root));
+/** After the nodes are found: an element may add children of its own then. */
+const upgrade = (t, root) => {
+  if (!t.up || !doc.adoptNode) return;
+  doc.adoptNode(root);
+  customElements.initialize?.(root);
+  customElements.upgrade(root);
+};
+/** What a person types into. */
+const FIELD = /^(input|textarea|select)$/;
+
 class Inst {
   constructor(result, svg) {
     const t = (this.t = template(result.strings, !!svg)), root = (this.root = t.root.cloneNode(true));
@@ -80,16 +97,8 @@ class Inst {
     this.v = [];
     this.a = root.firstChild;
     this.z = root.lastChild;
-    this.at = t.parts.map((p) => p.at.reduce((n, i) => {
-      for (n = n.firstChild; i--; ) n = n.nextSibling;
-      return n;
-    }, root));
-    // Upgrade after the nodes are found: an element may add children of its own then.
-    if (t.up && doc.adoptNode) {
-      doc.adoptNode(root);
-      customElements.initialize?.(root);
-      customElements.upgrade(root);
-    }
+    this.at = find(t, root);
+    upgrade(t, root);
     this.set(result.values, 1);
   }
   // One listener for all its events, which calls the function of the last drawing.
@@ -98,26 +107,45 @@ class Inst {
     call(this.v[this.t.parts.find((p, i) => p.t === 4 && this.at[i] === el && p.n === e.type).i], el, e);
   }
   set(v, first) {
-    const old = this.v, { parts } = this.t;
+    const old = this.v, { parts } = this.t, fresh = new Set(), swaps = [];
     this.v = v;
+    if (!first)
+      parts.forEach(({ t, i: hole }, i) => {
+        if (t !== 5 || fresh.has(i) || Object.is(v[hole], old[hole])) return;
+        const was = this.at[i], at = find(this.t, this.t.root.cloneNode(true)), el = at[i];
+        el.remove();
+        upgrade(this.t, el);
+        this.at.forEach((x, k) => was.contains(x.end || x) && ((this.at[k] = at[k]), fresh.add(k)));
+        for (const k of ["a", "z"]) if (this[k] === was) this[k] = el;
+        this.n = this.n?.map((n) => (n === was ? el : n));
+        swaps.push([was, el]);
+      });
     // Properties go last: `.value` of a <select> needs its options.
     for (let late = 0; late < 2; late++)
       for (let i = 0; i < parts.length; i++) {
-        const { t, n, b, i: hole } = parts[i], x = v[hole], el = this.at[i];
-        if (late !== +(t === 2)) continue;
-        if (late) {
+        const { t, n, b, i: hole } = parts[i], x = v[hole], el = this.at[i], field = t === 1 && n === "value" && FIELD.test(el.localName);
+        const start = first || fresh.has(i), was = start ? undefined : old[hole];
+        if (t === 5 || late !== +(t === 2 || field)) continue;
+        if (late && !field) {
           if (el[n] !== x) n === "value" ? setValue(el, x) : (el[n] = x);
         } else if (b) {
-          if (first || b.some((h, i) => i % 2 && v[h] !== old[h])) el.setAttribute(n, b.map((s, i) => (i % 2 ? text(v[s]) : s)).join(""));
+          if (start || b.some((h, i) => i % 2 && v[h] !== old[h])) el.setAttribute(n, b.map((s, i) => (i % 2 ? text(v[s]) : s)).join(""));
         } else if (t === 4) {
           const is = typeof x === "function";
-          if (is !== (typeof old[hole] === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
-        } else if (first || x !== old[hole]) {
+          if (is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
+        } else if (start || x !== was) {
           if (!t) this.at[i] = content(el, x);
           else if (x == null || x === false || (t > 2 && !x)) el.removeAttribute(n);
           else el.setAttribute(n, t > 2 || x === true ? "" : x);
+          // What the field shows follows the store until someone types. It does again when the store has that text.
+          if (field && (start || el.value === "" + text(was))) {
+            if (el.localName === "textarea") el.defaultValue = text(x);
+            if (el.value !== "" + text(x)) setValue(el, text(x));
+          } else if ((n === "checked" || n === "selected") && t === 3 && (start || el[n] === !!was)) el[n] = !!x;
         }
       }
+    // Now a component has its props before it is on the page.
+    for (const [was, el] of swaps) was.replaceWith(el);
   }
 }
 const txt = (v) => doc.createTextNode(v);
@@ -248,12 +276,12 @@ export const render = (root, result) => {
   busy.set(root, 0);
   try {
     const at = roots.get(root);
-    if (at && at.i.s === result.strings && (at.n[0] ? at.n.every((n) => n.parentNode === root) : !root.firstChild)) at.i.set(result.values);
+    if (at?.s === result.strings && Object.is(at.k, keyOf(result)) && (at.n[0] ? at.n.every((n) => n.parentNode === root) : !root.firstChild)) at.set(result.values);
     else {
       roots.delete(root);
-      const i = new Inst(result, inSvg(root)), n = [...i.root.childNodes];
+      const i = new Inst(result, inSvg(root)), n = (i.n = [...i.root.childNodes]);
       // A setter may have asked for another template meanwhile: do not show this one first.
-      if ((busy.get(root) || result).strings === result.strings) roots.set(root, { i, n }), root.replaceChildren(...n), (i.root = 0);
+      if ((busy.get(root) || result).strings === result.strings) roots.set(root, i), root.replaceChildren(...n), (i.root = 0);
     }
   } finally {
     const next = busy.get(root);
