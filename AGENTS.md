@@ -150,6 +150,7 @@ Full detail: [CONTRIBUTING.md](./CONTRIBUTING.md). Keep this summary aligned wit
 
 ### Docs and changesets
 
+- In examples, name a history after its store: `const counterHistory = history(counter)`. For `counterStore`, leave out `Store`. A small button changes the store directly (`counter.count++`); give a change a function only when it has several steps or several callers.
 - Changeset **required** when published behavior, API, types, or published package output change (`pnpm changeset`).
 - Changeset **optional** for docs-only, CI-only, test-only, and internal chore changes.
 - If public behavior/APIs change, update Docusaurus under `docs/` (and README if needed) in the same PR.

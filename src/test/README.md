@@ -126,7 +126,7 @@ Configures a history instance for specific tests.
 import { adaptHistoryForTest, HistoryTestMode } from "../test/historyTestUtils";
 
 // Configure history instance for a specific test
-adaptHistoryForTest(historyInstance, HistoryTestMode.MAX_ENTRIES);
+adaptHistoryForTest(storeHistory, HistoryTestMode.MAX_ENTRIES);
 ```
 
 ## Test Code Extraction Strategy
@@ -170,7 +170,7 @@ describe("History functionality", () => {
     const { store, triggerUpdate } = createTestEnvironment({ count: 0 });
 
     // Create history instance (will use test mode)
-    const historyInstance = history(store);
+    const storeHistory = history(store);
 
     // Test code...
 

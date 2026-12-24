@@ -55,9 +55,9 @@ const stop = onUpdate(counter, (state, prev) => {
   void before;
 });
 
-const historyApi = history(counter);
-historyApi.back();
-const historyIndex: number = historyApi.getCurrentIndex();
+const counterHistory = history(counter);
+counterHistory.back();
+const historyIndex: number = counterHistory.getCurrentIndex();
 
 const memory = createMemoryStorage();
 const persisted = persist(memory, counter);

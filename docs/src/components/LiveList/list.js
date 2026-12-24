@@ -6,4 +6,4 @@ export const list = store({
   left: computed(() => list.todos.filter((todo) => !todo.done).length),
 });
 
-export const steps = history(list);
+export const listHistory = history(list);
