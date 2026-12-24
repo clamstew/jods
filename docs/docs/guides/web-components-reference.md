@@ -474,11 +474,29 @@ If the host already has a `shadowRoot` (from SSR / `<template shadowrootmode="op
 
 Set `static shadow = true` when you intend to render into that shadow root. In development (`process.env.NODE_ENV !== "production"`), if `connectedCallback` finds an open `shadowRoot` and `static shadow` is unset, `jods/element` warns that `render()` is targeting Light DOM while the Declarative Shadow DOM root hides it. Production builds strip the warning.
 
-### Static-first hydrate {#static-hydrate}
+### HTML from a server {#static-hydrate}
 
-Opt in with `static hydrate = true` (default `false`) so the browser can show existing Light DOM or open Declarative Shadow DOM before `jods/element` commits `html`. Environment- and renderer-agnostic: the same flag works with static HTML or any server, SSG, or edge renderer.
+**Is the HTML already right, and you only change parts of it? Then you do not need this option.** Change the elements that are there. They keep their focus and their listeners:
 
-On the first connect, when the render root already has a `firstElementChild` before `build()` runs, no `html` template has been committed yet, and connect is not dirty, `render()` still runs so auto-tracking records store reads, but the returned `html` result is not committed. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, `onconnect()` attribute, prop, or store updates, and any reconnect commit fresh DOM. Listener-only `onconnect()` keeps the static tree. The first later paint (`store` mutation, prop or attribute change, or `this.update()`) commits `html` once, then later updates patch in place. Without `static hydrate = true`, connect still replaces static markup immediately.
+```js
+class NavLinks extends JodsElement {
+  render() {
+    for (const link of this.querySelectorAll("a")) {
+      link.ariaCurrent = link.getAttribute("href") === site.page ? "page" : null;
+    }
+  }
+}
+NavLinks.define("nav-links");
+```
+
+`static hydrate = true` is for the other case: `render()` returns a template, and you want the server's HTML to stay visible until something changes. **It keeps the old HTML and later replaces it. It does not connect the template to it.** So, until the first change:
+
+- **An `@click` in the template does nothing.** If that click is the only thing that changes the store, the button never works.
+- **Wrong HTML stays.** If the server wrote "Guest" and the store says "Ada", the page says "Guest".
+
+The first change then replaces all the elements, so focus is lost.
+
+**The exact rules.** On the first connect, when the render root already has a `firstElementChild` before `build()` runs, no `html` template has been committed yet, and connect is not dirty, `render()` still runs so auto-tracking records store reads, but the returned `html` result is not committed. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, `onconnect()` attribute, prop, or store updates, and any reconnect commit fresh DOM. Listener-only `onconnect()` keeps the static tree. The first later paint (`store` mutation, prop or attribute change, or `this.update()`) commits `html` once, then later updates patch in place. Without `static hydrate = true`, connect still replaces static markup immediately.
 
 Light DOM:
 
