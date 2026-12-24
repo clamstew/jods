@@ -1,0 +1,48 @@
+diff --git a/src/element/index.ts b/src/element/index.ts
+index ebdeee4..c5322e3 100644
+--- a/src/element/index.ts
++++ b/src/element/index.ts
+@@ -378,14 +378,14 @@ export class JodsElement extends HTMLElement {
+         }
+       });
+     } catch (e) {
+-      this._paint(f);
++      this._paint(f && (this.constructor as any).hydrate && !this._hd);
+       this._q()?.abort();
+       throw e;
+     }
+     // Track before onconnect so auto-tracked store writes there can dirty the skip.
+     const hyd = !!(f && (this.constructor as any).hydrate && !this._hd); // hyd: hydrate skip candidate
+     if (hyd) {
+-      this._paint(f);
++      this._paint(1);
+       this.onconnect?.();
+       const bag = this._subs as any; // bag: committed subscriber bag
+       if (this._hd || bag?.t) { // t: update scheduled
+@@ -394,7 +394,7 @@ export class JodsElement extends HTMLElement {
+       }
+     } else {
+       this.onconnect?.();
+-      this._paint(f);
++      this._paint();
+     }
+   }
+   update(): void {
+@@ -411,7 +411,7 @@ export class JodsElement extends HTMLElement {
+       this._paint();
+     });
+   }
+-  _paint(f?: any): void | number {
++  _paint(hyd?: any): void | number {
+     // f: first-connect static child
+     const s: any = this._s || []; // s: subscriber bag
+     if ((this._n = -~this._n!) > 8) {
+@@ -424,7 +424,7 @@ export class JodsElement extends HTMLElement {
+       s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
+       try {
+         const v: any = this.render?.(this); // v: render result
+-        if (!(f && (this.constructor as any).hydrate && !this._hd)) {
++        if (!hyd) {
+           const r: any = this.root, // r: render root
+             fn = v?.[Symbol.for("jods.render")], // fn: html commit
+             ns: any[] = []; // ns: mountable children
