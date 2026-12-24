@@ -2,7 +2,7 @@
 
 > Comparaciones reproducibles de rendimiento en ejecución y de tamaño de bundle de **jods** frente a **Valtio** (el par más cercano: proxies profundos mutables), con **Zustand** y **Preact signals** como puntos de referencia más ligeros.
 
-Estas cifras son **medianas de 5 ejecuciones** de `pnpm bench:runtime` en la máquina descrita más abajo (más una pasada de `pnpm bench:size` / `pnpm size`), medidas en la cima de la pila de rendimiento #88→#90→#91→#89→#92. Las correcciones de revisión en #97/#99/#100 (incluida la corrección de notificación solo por computed en lotes) cambian el camino rápido de notificación solo global por corrección. Espera valores más bajos en shallow/fan-out/deep que en las puntas anteriores a esas correcciones; las ganancias de batch/`json()` se mantienen. Las tablas de abajo se actualizan cuando esta punta se vuelve a medir tras rebase sobre main actual. Vuelve a ejecutarlas antes de fiarte en otro host: las microbenchmarks varían.
+Estas cifras son **medianas de 5 ejecuciones** de `pnpm bench:runtime` en la máquina descrita más abajo, medidas en la cima de la pila de rendimiento #88→#90→#91→#89→#92. Las correcciones de revisión en #97/#99/#100 (incluida la corrección de notificación solo por computed en lotes) cambian el camino rápido de notificación solo global por corrección. Espera valores más bajos en shallow/fan-out/deep que en las puntas anteriores a esas correcciones; las ganancias de batch/`json()` se mantienen. Las tablas de abajo se actualizan cuando esta punta se vuelve a medir tras rebase sobre main actual. Vuelve a ejecutarlas antes de fiarte en otro host: las microbenchmarks varían.
 
 Para una visión narrativa de competidores, consulta la página de [Comparación](https://jods.run/es/comparison.md).
 
@@ -149,26 +149,21 @@ Escritura + lectura computed memoizada. Compara solo motores que cachean y sigue
 
 **Conclusión:** entre pares con proxy, **jods supera a Valtio** en fan-out. Zustand sigue liderando la fila entre las bibliotecas de referencia.
 
-## Tamaño de bundle
+## Tamaño de bundle {#size}
 
-Medido con el **mismo** método para cada biblioteca (`bench/bundle-size.mjs`):
+Lo que importas para crear un store de la forma habitual (2026-12-24), minificado y comprimido con [size-limit](https://github.com/ai/size-limit). En Redux Toolkit es `configureStore` con `createSlice`. `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
 
-1. Una entrada ESM mínima que importa solo el símbolo store/create.
-2. `esbuild --bundle --minify --format=esm --platform=browser`.
-3. `zlib.gzipSync(buffer, { level: 9 })`.
+| Biblioteca | Versión | Importación | Gzip |
+| --- | --- | --- | ---: |
+| jods | 4.1.1 | `{ store }` | 4,95 kB |
+| valtio | 2.3.2 | `{ proxy }` | 964 B |
+| zustand | 5.1.0 | `{ createStore }` | 209 B |
+| @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 kB |
+| @reduxjs/toolkit | 2.17.0 | `{ configureStore, createSlice }` | 8,98 kB |
 
-jods se empaqueta desde `dist/index.js`. Los competidores usan las entradas de su paquete vanilla / núcleo (`valtio/vanilla`, `zustand/vanilla`, `@preact/signals-core`).
+**Conclusión:** jods es más grande que Zustand, Valtio y Preact Signals, y más pequeño que Redux Toolkit en su uso habitual. Solo `configureStore` son 2,44 kB, menos que jods. La mayor parte de `store` es el código que sigue objetos y arrays anidados, y avisa solo a quienes leen lo que cambió. Valtio también sigue objetos anidados, con mucho menos código.
 
-| Biblioteca | Importación | Minificado | Gzip |
-| --- | --- | ---: | ---: |
-| jods | `{ store }` | 11.22 kB | 4.63 kB |
-| valtio | `{ proxy }` | 2.05 kB | **1.01 kB** |
-| zustand | `{ createStore }` | 340 B | **260 B** |
-| @preact/signals-core | `{ signal }` | 4.55 kB | 1.64 kB |
-
-`pnpm size` (size-limit) mide la misma importación jods `{ store }` frente al límite de CI de **5 kB** (subido en main vía #126). La tabla de arriba es el método entre bibliotecas de `bench:size`. Vuelve a ejecutar `pnpm size` / `pnpm bench:size` en esta punta para el recuento exacto de bytes después del rebase y las correcciones de revisión.
-
-**Conclusión:** en el tamaño mínimo de importación del núcleo, **Valtio, Zustand y Preact signals siguen siendo más pequeños** que jods. El árbol `{ store }` de jods arrastra un runtime reactivo más grande (señales, suscripción, helpers de lote, `json` con compartición estructural, etc.) y se mantiene bajo el límite de CI de gzip ≤ 5 kB.
+[Tamaño del bundle](https://jods.run/es/bundle-size.md) muestra lo que añade cada función de jods.
 
 ## Resumen destacado
 

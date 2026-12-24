@@ -39,7 +39,7 @@ Redux está probado en producción y es capaz de SSR, pero no es reactivo (sin p
 **Descripción:** La forma oficial y recomendada de usar Redux. Incluye `createSlice`, Immer, thunks y más. 🚀
 
 **Análisis competitivo:**
-Mejor DX que Redux vanilla, pero sigue sin ser reactivo por proxies ni impulsado por señales. No te da de serie las mutaciones directas de jods + instantáneas `json()` + la ergonomía de `jods/batch`.
+Mejor DX que Redux vanilla, pero sigue sin ser reactivo por proxies ni impulsado por señales. El estado son datos simples, y lo cambias en reducers. jods te deja cambiar el store desde cualquier sitio, y tiene `diff()`.
 
 ---
 
@@ -65,7 +65,7 @@ Relay es excelente para GraphQL, pero no cubre el estado local general, la sincr
 **Descripción:** Estado global mínimo con hooks. Muy simple, sin boilerplate. 🪶
 
 **Análisis competitivo:**
-Gran DX y rerenderizados eficientes. Pero no tiene instantáneas JSON de primera clase, diff, history ni primitivas de streaming. jods cubre esos huecos y se mantiene igual de abordable.
+Gran DX, rerenderizados eficientes, y también funciona sin React. `getState()` da datos simples, y el middleware `devtools` añade viajes en el tiempo con la extensión Redux DevTools. No incluye diff, deshacer dentro de tu aplicación ni streaming. jods sí, y es más grande.
 
 ---
 

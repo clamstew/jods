@@ -211,10 +211,10 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **9.55 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **6.95 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **6.70 kB** | You change the page yourself. |
-| `jods/list` | **+554 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
+| `jods/html` | **9.50 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **6.90 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **6.65 kB** | You change the page yourself. |
+| `jods/list` | **+389 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 
@@ -276,7 +276,8 @@ We wrote three components both ways (a counter, a todo list and a user card) and
 | --- | ---: | ---: |
 | Lines of code | 227 to 252 | **93 to 109** |
 | Size (gzip), all three | **1.8 kB** | 10.7 kB |
-| Change one of 1,000 rows | **0.7 ms** | 3 to 6 ms, or **0.6 ms** if each row is its own element |
+| Change one of 1,000 rows | **0.7 ms** | 3 to 6 ms |
+| The same, when each row is its own element | - | **0.6 ms** |
 
 Lines depend on how you count: by hand with or without a small base class of your own, jods with or without Prettier splitting the templates.
 

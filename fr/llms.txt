@@ -2,14 +2,14 @@
 
 > Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React/Preact/Remix integrations.
 
-Optional modules are separate import paths so unused features add 0 bytes.
-Web Components markup: use jods/html (3.12 kB gzip) by default. Use jods/h (398 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (1.99 kB gzip) for hand-written DOM.
+Optional modules are separate import paths so unused features add 0 bytes. store is 4.95 kB gzip. What a feature adds to it: https://jods.run/bundle-size
+Web Components markup: use jods/html (adds 2.89 kB gzip) by default. Use jods/h (adds 260 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (adds 1.70 kB gzip) for hand-written DOM.
 JodsElement.signal is a lazy connect-scoped AbortSignal. It aborts on disconnect and a reconnect gets a fresh signal. Read it in onconnect() or an event handler.
 JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.
 JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.
 Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed. Both return the subclass constructor (no-op if already registered).
 Optional static hydrate = true keeps existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it.
-Optional keyed lists: import reconcileList from jods/list (554 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.
+Optional keyed lists: import reconcileList from jods/list (adds 389 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.
 jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canBack, canForward, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).
 JodsElement supports plain-object static props for parent-to-child fields and observed attributes.
 Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/
@@ -70,7 +70,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [useJods - Le hook unifié](https://jods.run/fr/remix/useJods.md): Combinez l'accès aux données du store et les handlers de formulaires dans un seul hook élégant
 - [🧪 Intégration Zod](https://jods.run/fr/zod-integration.md): Zod vérifie que les données ont la forme attendue. `jods/zod` vous donne Zod sous un nom assorti à jods : **`j` est le `z` de Zod**, avec tout ce q...
 - [Benchmarks](https://jods.run/fr/benchmarks.md): Comparaisons reproductibles de runtime et de taille de bundle de **jods** face à **Valtio** (le pair le plus proche : proxies profonds mutables), a...
-- [Taille du bundle](https://jods.run/fr/bundle-size.md): Tailles gzip mesurées pour chaque point d'entrée de jods, et comment combiner les imports par sous-chemin
+- [Taille du bundle](https://jods.run/fr/bundle-size.md): Ce que votre application paie pour jods, fonction par fonction, et la taille de chaque point d'entrée
 - [Comparaison](https://jods.run/fr/comparison.md): Comment jods se compare aux autres bibliothèques de gestion d'état et de réactivité
 - [Qu'est-ce qu'un système dynamique ?](https://jods.run/fr/dynamics-system.md): L'unique idée derrière jods, en un exemple
 - [🌍 Localisation (`jods/i18n`)](https://jods.run/fr/i18n.md): Traduisez votre application avec un store ordinaire : gardez-y la langue et les messages, et appelez `t()` pendant le rendu. Les formats utilisent ...
