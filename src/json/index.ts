@@ -86,7 +86,7 @@ function deepClone(
   if (obj === null || typeof obj !== "object") return obj;
   // As in JSON.stringify(). A date has no keys, so a copy would be `{}`.
   if (obj instanceof Date) return obj.toJSON();
-  if (prev && same(obj, prev, 0)) return prev;
+  if (same(obj, prev, 0)) return prev;
   if (cp && isStore(obj)) cp.held = true;
   obj = obj[STORE_CTX]?.proxy || obj; // a store read through two others is two proxies
   if (vis.has(obj)) return vis.get(obj);

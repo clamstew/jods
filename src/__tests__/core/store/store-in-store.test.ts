@@ -250,6 +250,24 @@ describe("a store inside a store", () => {
     expect(json(root)).toBe(snap);
   });
 
+  it("json() makes one copy of a store that many others hold", () => {
+    const root: any = store({ n: 0, rows: [] });
+    root.rows = Array.from({ length: 30 }, (_, i) => store({ i, root }));
+    const seen = new Set<object>();
+    const walk = (value: any): void => {
+      if (value === null || typeof value !== "object" || seen.has(value)) return;
+      seen.add(value);
+      Object.values(value).forEach(walk);
+    };
+    const first: any = json(root);
+    walk(first);
+    // Not one copy of the whole tree for each row.
+    expect(seen.size).toBeLessThan(100);
+    expect(json(root)).toBe(first);
+    root.n = 1;
+    expect((json(root) as any).rows[29].root.n).toBe(1);
+  });
+
   it("json() keeps the parts that did not change when a computed value does", () => {
     const other: any = store({ n: 1 });
     const s: any = store({ c: computed(() => other.n), o: { d: computed(() => 1) } });
