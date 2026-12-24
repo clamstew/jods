@@ -521,6 +521,7 @@ It is not on npm yet. Point the client at `packages/mcp/dist/index.js`.
 | --- | --- |
 | `get_jods_api` | Exact TypeScript exports from `dist/*.d.ts` |
 | `get_jods_example` | Short jods 4 examples |
+| `get_jods_faq` | Without an id: a list of questions. With an id: one short answer |
 | `recommend_jods_pattern` | Role-based helper choice and bundle impact |
 | `plan_jods_setup` | Setup questions, imports, gzip budget, starter snippet |
 | `check_jods_usage` | Structured snippet findings |

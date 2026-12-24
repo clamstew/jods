@@ -43,6 +43,7 @@ Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/
 | Tool | Purpose |
 | --- | --- |
 | `get_jods_example` | Working code for one job. Without a topic: a small app with a form, a list, saved state and undo |
+| `get_jods_faq` | Without an id: a list of questions. With an id: one short answer, from the [docs page](../../docs/docs/faq.md) |
 | `recommend_jods_pattern` | Which part of jods to use for one kind of component, and the rules for it |
 | `check_jods_usage` | Finds common mistakes in code |
 | `plan_jods_setup` | Setup questions, or starter code for the answers |

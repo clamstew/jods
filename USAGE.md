@@ -67,3 +67,4 @@ TodoApp.define("todo-app");
 - Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.
 - Other entries, with their types in `dist`: jods/h, jods/list, jods/persist, jods/persist/adapters, jods/persist/session, jods/persist/indexeddb, jods/sync, jods/stream, jods/batch, jods/i18n, jods/react, jods/preact, jods/react-router, jods/remix, jods/zod.
 - Without a bundler: https://jods.run/tutorials/quickstart#no-build-html-note. Guides: https://jods.run
+- A question, or something does not work: https://jods.run/faq.md, or the tool get_jods_faq of the jods MCP server.

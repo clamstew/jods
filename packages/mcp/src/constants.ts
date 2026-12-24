@@ -77,7 +77,8 @@ export const SUBPATH_JS: Record<JodsSubpath, string> = {
 export const INSTRUCTIONS = `jods is a small state library for the browser, with its own Web Components. It is not like React or Lit in the details, so do not write it from memory.
 1. New app: get_jods_example without a topic (a form, a list, saved state, undo). Other jobs: the topics of that tool. The code is TypeScript; in JavaScript, leave out the types: e => form.name = e.target.value.
 2. Rules for one kind of component: recommend_jods_pattern.
-3. Before you finish: run check_jods_usage on each file, and fix what it finds.`;
+3. A question, or something does not work: get_jods_faq.
+4. Before you finish: run check_jods_usage on each file, and fix what it finds.`;
 
 /** For every component. People get the same rules, with reasons, in the "Which Tool When" guide. */
 export const RULES = [

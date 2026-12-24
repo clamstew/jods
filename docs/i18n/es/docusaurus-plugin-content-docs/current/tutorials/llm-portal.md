@@ -521,6 +521,7 @@ Todavía no está en npm. Apunta el cliente a `packages/mcp/dist/index.js`.
 | --- | --- |
 | `get_jods_api` | Exportaciones TypeScript exactas desde `dist/*.d.ts` |
 | `get_jods_example` | Ejemplos cortos de jods 4 |
+| `get_jods_faq` | Sin id: una lista de preguntas. Con un id: una respuesta corta |
 | `recommend_jods_pattern` | Elección de ayudante según el rol e impacto en el bundle |
 | `plan_jods_setup` | Preguntas de configuración, imports, presupuesto gzip, snippet de inicio |
 | `check_jods_usage` | Hallazgos estructurados en snippets |

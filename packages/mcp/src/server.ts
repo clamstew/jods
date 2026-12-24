@@ -5,6 +5,7 @@ import { checkJodsUsage } from "./check.js";
 import { compareMigrationSize } from "./compare.js";
 import { INSTRUCTIONS, MCP_NAME, MCP_VERSION, SUBPATHS } from "./constants.js";
 import { EXAMPLE_TOPICS, getJodsExample } from "./examples.js";
+import { getJodsFaq } from "./faq.js";
 import { codeResult, jsonResult, textResult } from "./format.js";
 import { LLMS_URI, readLlmsResource } from "./llms.js";
 import { recommendJodsPattern, ROLES } from "./pattern.js";
@@ -68,6 +69,24 @@ export function createServer(): McpServer {
     async (args) => {
       try {
         return codeResult(getJodsExample(args));
+      } catch (error) {
+        return toolError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "get_jods_faq",
+    {
+      description:
+        "Short answers about jods. Call it when something does not work as expected (nothing shows, the page does not update, typed text or saved data is lost, a type error), and before you decide how forms, undo, several tabs, saving, sync or a server work. Without an id: the list of questions. Then call it with the id that fits.",
+      inputSchema: {
+        id: z.string().optional().describe("From the list, such as typed-text-gone"),
+      },
+    },
+    async (args) => {
+      try {
+        return textResult(getJodsFaq(args));
       } catch (error) {
         return toolError(error);
       }

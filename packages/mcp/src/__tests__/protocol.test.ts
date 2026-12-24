@@ -17,7 +17,7 @@ async function withClient<T>(fn: (client: Client) => Promise<T>): Promise<T> {
 }
 
 describe("MCP protocol wiring", () => {
-  it("lists all seven tools and the llms resource", async () => {
+  it("lists all eight tools and the llms resource", async () => {
     await withClient(async (client) => {
       const tools = await client.listTools();
       expect(tools.tools.map((tool) => tool.name).sort()).toEqual(
@@ -27,6 +27,7 @@ describe("MCP protocol wiring", () => {
           "estimate_bundle_size",
           "get_jods_api",
           "get_jods_example",
+          "get_jods_faq",
           "plan_jods_setup",
           "recommend_jods_pattern",
         ].sort()

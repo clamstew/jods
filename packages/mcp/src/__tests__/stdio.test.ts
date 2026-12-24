@@ -27,7 +27,7 @@ describe("stdio smoke", () => {
     const entry = resolve(process.cwd(), "dist/index.js");
     await withStdioClient(entry, async (client) => {
       const tools = await client.listTools();
-      expect(tools.tools.length).toBe(7);
+      expect(tools.tools.length).toBe(8);
     });
   });
 
@@ -41,7 +41,7 @@ describe("stdio smoke", () => {
         expect(tools.tools.map((tool) => tool.name)).toEqual(
           expect.arrayContaining(["get_jods_api", "estimate_bundle_size"])
         );
-        expect(tools.tools.length).toBe(7);
+        expect(tools.tools.length).toBe(8);
       });
     } finally {
       rmSync(dir, { recursive: true, force: true });

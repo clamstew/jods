@@ -22,5 +22,6 @@ ${notes
   .join("\n")}
 - Other entries, with their types in \`dist\`: ${other.join(", ")}.
 - Without a bundler: https://jods.run/tutorials/quickstart#no-build-html-note. Guides: https://jods.run
+- A question, or something does not work: https://jods.run/faq.md, or the tool get_jods_faq of the jods MCP server.
 `;
 }
