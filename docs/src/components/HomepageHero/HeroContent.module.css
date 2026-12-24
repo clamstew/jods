@@ -1,240 +1,155 @@
-.heroCopy {
-  text-align: left;
-  position: relative;
-  z-index: 2;
-}
-
-.eyebrow {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  background: var(--surface);
-  border: 2px solid var(--outline);
-  border-radius: 999px;
-  padding: 6px 16px;
-  font-weight: 800;
-  font-size: 1rem;
-  color: var(--text);
-  box-shadow: 3px 3px 0 var(--offset), 0 8px 18px -8px var(--soft);
-  margin: 0 0 22px;
-}
-
-.heroLogo {
+.title {
   margin: 0;
   font-family: var(--jods-font-display);
-  font-size: clamp(2.75rem, 8vw, 6.6rem);
+  font-size: clamp(2.5rem, 4.7vw, 4.4rem);
   font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1.05;
+  line-height: 1;
   color: var(--hero-text);
+  text-wrap: balance;
 }
 
-.brace {
+.follows {
   color: var(--brace);
 }
 
-.tagline {
-  display: inline-block;
-  margin: 14px 0 0;
-  font-family: var(--jods-font-display);
-  font-weight: 800;
-  font-size: clamp(1.35rem, 2.6vw, 2.1rem);
-  background: var(--tagline-bg);
-  color: var(--tagline-text);
-  padding: 4px 22px 8px;
-  border-radius: 16px;
-  border: 2px solid var(--outline);
-  box-shadow: 4px 4px 0 var(--offset), 0 12px 26px -10px var(--soft);
-  transform: rotate(-1.5deg);
+.lead {
+  max-width: 32em;
+  margin: 18px 0 24px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
-.chips {
+.links {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 10px;
-  margin: 26px 0 0;
-  padding: 0;
-  list-style: none;
+  gap: 12px;
 }
 
-.chips li {
-  background: var(--surface);
-  border: 2px solid var(--outline);
-  border-radius: 999px;
-  padding: 4px 14px;
-  font-weight: 800;
-  box-shadow: 3px 3px 0 var(--offset), 0 8px 18px -8px var(--soft);
-}
-
-.cta {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  gap: 14px;
-  margin-top: 32px;
-}
-
-.btn {
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 48px;
   padding: 0 22px;
-  border-radius: var(--btn-radius);
   border: 2px solid var(--outline);
+  border-radius: var(--btn-radius);
+  box-shadow: 4px 4px 0 var(--offset);
   font-weight: 800;
-  font-size: 1rem;
   text-decoration: none;
   white-space: nowrap;
-  cursor: pointer;
-  box-shadow: 4px 4px 0 var(--offset), 0 12px 24px -10px var(--soft);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-.btn:hover {
-  text-decoration: none;
+.button:hover {
   transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 var(--offset), 0 8px 16px -8px var(--soft);
-  color: inherit;
+  box-shadow: 2px 2px 0 var(--offset);
+  text-decoration: none;
 }
 
-.btn:active {
-  transform: translate(4px, 4px);
-  box-shadow: 0 0 0 var(--offset);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn,
-  .btn:hover,
-  .btn:active {
-    transition: none;
-    transform: none;
-  }
-}
-
-.btnPrimary {
+.primary,
+.primary:hover {
   background: var(--primary);
   color: var(--on-primary);
 }
 
-.btnPrimary:hover {
-  background: var(--primary-hover);
-  color: var(--on-primary);
-}
-
-.btnRemix {
+.second,
+.second:hover {
   background: var(--remix-btn);
   color: var(--on-remix-btn);
 }
 
-.btnRemix:hover {
-  background: var(--remix-btn-hover);
-  color: var(--on-remix-btn);
-}
-
 .install {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
   width: fit-content;
-  margin-top: 22px;
-  background: var(--install-bg);
+  margin-top: 18px;
+  overflow: hidden;
   border: 2px solid var(--outline);
   border-radius: 14px;
-  padding: 0 4px 0 0;
-  box-shadow: 3px 3px 0 var(--offset), 0 12px 24px -10px var(--soft);
+  background: var(--install-bg);
+  color: var(--install-text);
 }
 
-.install code {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+.command {
+  padding: 9px 16px;
   font-family: var(--jods-mono);
-  font-size: 1.08rem;
+  font-size: 1.05rem;
   font-weight: 600;
-  padding: 7px 12px 7px 16px;
-  color: var(--install-text);
-  background: transparent;
-  border: 0;
 }
 
-.installPrompt {
+.prompt {
   color: var(--install-prompt);
-  font-weight: 700;
 }
 
-.installCopy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--install-text);
-  font-size: 0.9rem;
-  font-weight: 700;
-  padding: 6px 12px;
-  margin: 0;
+.install button {
+  min-width: 78px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 0;
-  border-left: 1.5px solid rgba(255, 246, 234, 0.3);
-  border-radius: 0 9px 9px 0;
-  background: transparent;
+  border-left: 1px solid rgba(255, 246, 234, 0.3);
+  background: none;
+  color: inherit;
+  font: 700 0.95rem var(--jods-font);
   cursor: pointer;
 }
 
-.installCopy:hover {
-  color: #ffffff;
-  background: rgba(255, 246, 234, 0.12);
+.install button:hover {
+  background: rgba(255, 246, 234, 0.14);
 }
 
-.installCopy:focus-visible {
-  outline: 2px solid var(--install-prompt);
-  outline-offset: 1px;
+.install button:focus-visible {
+  border-radius: 0 11px 11px 0;
+  outline: 3px solid var(--install-prompt);
+  outline-offset: -4px;
 }
 
-.isCopied {
-  color: #bef264;
+.button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
-.isFailed {
-  color: #fca5a5;
+.facts {
+  margin: 10px 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
 }
 
 @media (max-width: 960px) {
-  .heroCopy {
-    text-align: center;
+  .title {
+    font-size: clamp(2.05rem, 10.2vw, 3.4rem);
   }
 
-  .chips,
-  .cta {
-    justify-content: center;
+  .lead {
+    margin: 8px 0 14px;
+    font-size: 1.02rem;
+    line-height: 1.4;
   }
 
   .install {
-    margin-inline: auto;
+    margin-top: 12px;
+  }
+
+  .facts {
+    margin-top: 6px;
+    font-size: 0.86rem;
   }
 }
 
-@media (max-width: 720px) {
-  .eyebrow {
-    font-size: 0.9rem;
-    padding: 5px 12px;
-  }
-
-  .install code {
-    font-size: 1rem;
-  }
-}
-
-@media (max-width: 360px) {
-  .cta {
-    flex-wrap: nowrap;
+@media (max-width: 400px) {
+  .links {
     gap: 8px;
-    width: 100%;
   }
 
-  .btn {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 48px;
-    padding: 0 8px;
-    font-size: 0.78rem;
+  .button {
+    padding: 0 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button:hover {
+    transition: none;
+    transform: none;
   }
 }

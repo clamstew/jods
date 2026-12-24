@@ -13,12 +13,8 @@ const userStore = store({
   firstName: "Pip",
   lastName: "Hazel",
   mood: "curious",
+  fullName: computed((): string => `${userStore.firstName} ${userStore.lastName}`),
 });
-
-// Add computed property
-userStore.fullName = computed(
-  () => `${userStore.firstName} ${userStore.lastName}`
-);
 
 // TODO: Replace with jods built-in persistence when available
 // Custom utility for store persistence

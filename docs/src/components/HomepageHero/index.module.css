@@ -6,26 +6,31 @@
   border-bottom: 2px solid var(--outline);
 }
 
-.heroGrid {
+.grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  gap: 40px;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 48px;
   align-items: center;
-  padding-block: 64px 70px;
-  position: relative;
-  z-index: 1;
+  min-height: min(800px, calc(100svh - var(--ifm-navbar-height)));
+  padding-block: 20px 28px;
+}
+
+/* For screen readers only. */
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (max-width: 960px) {
-  .heroGrid {
-    grid-template-columns: 1fr;
-    gap: 34px;
-    padding-block: 48px 56px;
-  }
-}
-
-@media (max-width: 720px) {
-  .heroGrid {
-    padding-block: 32px 40px;
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    min-height: 0;
+    padding-block: 18px 32px;
   }
 }

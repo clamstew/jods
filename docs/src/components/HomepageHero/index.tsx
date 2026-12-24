@@ -1,21 +1,23 @@
-import React from "react";
+import React, { useState } from "react";
 import HeroContent from "./HeroContent";
-import Mascots from "./Mascots";
-import FloatingJson from "./FloatingJson";
+import DuckDemo from "./DuckDemo";
 import styles from "./index.module.css";
 
 export default function HomepageHero(): React.ReactElement {
+  const [status, setStatus] = useState("");
   return (
     <section
       className={styles.hero}
       aria-labelledby="hero-title"
       data-testid="jods-hero-section"
     >
-      <FloatingJson />
-      <div className={`container ${styles.heroGrid}`}>
-        <HeroContent />
-        <Mascots />
+      <div className={`container ${styles.grid}`}>
+        <HeroContent announce={setStatus} />
+        <DuckDemo announce={setStatus} />
       </div>
+      <p className={styles.status} role="status">
+        {status}
+      </p>
     </section>
   );
 }
