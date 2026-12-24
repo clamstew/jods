@@ -34,3 +34,12 @@ it("commits a waiting write before the page is gone", async () => {
   window.dispatchEvent(new Event("pagehide"));
   expect(commit).toHaveBeenCalledTimes(calls);
 });
+
+it("commits a waiting write when the page is hidden", async () => {
+  const s = store({ text: "" });
+  await persist(s, "k", { debounceMs: 5000 });
+  s.text = "last";
+  const commit = vi.spyOn(IDBTransaction.prototype as any, "commit");
+  document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+  expect(commit).toHaveBeenCalledTimes(1);
+});

@@ -208,7 +208,26 @@ badge.user = { name: "Pip Hazel" };
 badge.onSelect = (id) => console.log(id);
 ```
 
-En TypeScript, ajoutez des champs `declare` correspondants sur la sous-classe (`declare label: string`). Les propriétés directes correspondent aux éléments natifs, donc les liaisons ci-dessus restent naturelles.
+En TypeScript, `render({ label }: typeof XBadge.props)` suffit pour le composant lui-même. Si un autre code définit ses props, comme ci-dessus, ajoutez deux lignes sous la classe. Elles donnent leurs types à `badge.label` et `this.label`, vous n'avez donc pas besoin de champs `declare` :
+
+```ts
+export class XBadge extends JodsElement {
+  static props = {
+    label: "",
+    maxItems: 10,
+    user: null as { name: string } | null,
+    onSelect: (_id: number): void => {},
+  };
+  render({ label, user }: Props) {
+    return html`${label}: ${user?.name}`;
+  }
+}
+
+type Props = typeof XBadge.props;
+export interface XBadge extends Props {}
+```
+
+Les valeurs par défaut portent les types : écrivez-les pour les listes, les objets et les fonctions. Avec typescript-eslint, désactivez `no-unsafe-declaration-merging` et `no-empty-object-type` dans les fichiers qui font cela.
 
 Coercion pour les primitifs observés :
 
@@ -279,21 +298,20 @@ a.items = [...a.items, "x"]; // reactive replace
 
 Utilisez le **Shadow DOM** (`static shadow = true`) lorsque vous avez besoin d'une encapsulation sans collision pour des widgets embarquables ou portables. Les styles scopés restent à l'intérieur. Préférez de vrais fichiers `.css` aux chaînes `<style>` en ligne.
 
+`static styles` accepte du texte CSS, une `CSSStyleSheet` (par exemple avec `import sheet from "./x.css" with { type: "css" }`) ou une liste : `static styles = [baseStyles, counterStyles]`. Les éléments qui ont le même texte partagent une feuille de styles. `@import` dans le texte ne fonctionne pas : c'est une règle du navigateur. Une sous-classe complète la liste avec `static styles = [...Base.styles, more]` ; en TypeScript, donnez à la première liste le type `(string | CSSStyleSheet)[]`. Le navigateur retire ces styles si vous déplacez un élément dans un autre document, comme une iframe.
+
 `true` signifie `{ mode: "open" }`. Passez un `ShadowRootInit` complet pour le mode fermé. Un `shadowRoot` existant (shadow DOM déclaratif) est réutilisé.
 
 ```js
 // x-counter.js
 import { JodsElement } from "jods/element";
 import { counter } from "./stores";
-import styles from "./counter.css?inline";
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import counterStyles from "./counter.css?inline";
 
 class XCounter extends JodsElement {
   static shadow = true;
+  static styles = counterStyles;
   build(root) {
-    root.adoptedStyleSheets = [sheet];
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";

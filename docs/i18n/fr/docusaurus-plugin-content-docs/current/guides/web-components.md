@@ -219,16 +219,12 @@ Les composants utilisent le CSS normal de la page : vos feuilles de style, thèm
 Pour un widget destiné aux pages d'autres personnes, utilisez Shadow DOM. Les styles de la page n'entrent pas, et les vôtres ne sortent pas :
 
 ```js
-import styles from "./my-widget.css?inline"; // Vite
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import widgetStyles from "./my-widget.css?inline"; // Vite
 
 class MyWidget extends JodsElement {
   static shadow = true;
-  build(root) {
-    root.adoptedStyleSheets = [sheet];
-  }
+  static styles = widgetStyles;
+
   render() {
     return html`<p>Page styles do not reach me.</p>`;
   }
@@ -268,9 +264,9 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **9,54 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
-| `jods/h` | **6,90 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
-| `jods/element` | **6,65 ko** | Vous modifiez la page vous-même. |
+| `jods/html` | **9,67 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/h` | **7,00 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
+| `jods/element` | **6,75 ko** | Vous modifiez la page vous-même. |
 | `jods/list` | **+389 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
 
 **Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.

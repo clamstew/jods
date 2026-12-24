@@ -219,16 +219,12 @@ Los componentes usan el CSS normal de la página, así que tus hojas de estilo, 
 Para un widget que va en páginas de otros, usa Shadow DOM. Los estilos de la página no entran y los tuyos no salen:
 
 ```js
-import styles from "./my-widget.css?inline"; // Vite
-
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(styles);
+import widgetStyles from "./my-widget.css?inline"; // Vite
 
 class MyWidget extends JodsElement {
   static shadow = true;
-  build(root) {
-    root.adoptedStyleSheets = [sheet];
-  }
+  static styles = widgetStyles;
+
   render() {
     return html`<p>Page styles do not reach me.</p>`;
   }
@@ -268,9 +264,9 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **9,54 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
-| `jods/h` | **6,90 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
-| `jods/element` | **6,65 kB** | Cambias la página tú mismo. |
+| `jods/html` | **9,67 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/h` | **7,00 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
+| `jods/element` | **6,75 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+389 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
 
 **¿Por qué algunos componentes tienen `build()`?** `jods/html` actualiza los elementos en su sitio, así que basta con `render()`. Con los otros dos, conservas tú los elementos: `build(root)` se ejecuta una vez y los crea, y `render()` se ejecuta con cada cambio y los actualiza.

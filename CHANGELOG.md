@@ -1,5 +1,19 @@
 # jods
 
+## 4.4.0
+
+### Minor Changes
+
+- [#409](https://github.com/clamstew/jods/pull/409) [`78f7286`](https://github.com/clamstew/jods/commit/78f728651bb2a400743ac79fc9364f30437d6f98) Thanks [@clamstew](https://github.com/clamstew)! - New in `jods/element`: `static styles` for elements with `static shadow = true`. Give it CSS text, a stylesheet, or a list of them. All elements share one stylesheet for the same text, and you no longer need a `build()` for it.
+  
+  If a component of yours already has a `static styles` for something else, rename it: jods now reads that name.
+
+## 4.3.1
+
+### Patch Changes
+
+- [#407](https://github.com/clamstew/jods/pull/407) [`39b2f59`](https://github.com/clamstew/jods/commit/39b2f593d9c18dad6f45577cca0cc653db10de41) Thanks [@clamstew](https://github.com/clamstew)! - Changing the order of a keyed list in `jods/html` moves far fewer rows in most cases. Swapping two rows far apart in a list of 1,000 moved every row between them. Now it takes 3 moves.
+
 ## 4.3.0
 
 ### Minor Changes
