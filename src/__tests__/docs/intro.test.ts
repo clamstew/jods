@@ -10,15 +10,10 @@ beforeEach(() => localStorage.clear());
 // The examples in docs/docs/intro.md, in order.
 it("the introduction works as written", async () => {
   const stash: any = store({ acorns: [] as string[], goal: 3 });
-  stash.acorns.push("oak");
-  stash.missing = computed(() => stash.goal - stash.acorns.length);
-  expect(stash.missing).toBe(2);
-  expect(json(stash)).toEqual({ acorns: ["oak"], goal: 3, missing: 2 });
-
   class AcornStash extends JodsElement {
     render() {
       return html`
-        <p>${stash.missing} to go</p>
+        <p>${stash.acorns.length} of ${stash.goal}</p>
         <button @click=${() => stash.acorns.push("oak")}>Add an acorn</button>
       `;
     }
@@ -26,10 +21,15 @@ it("the introduction works as written", async () => {
   AcornStash.define("acorn-stash");
   const el = document.createElement("acorn-stash");
   document.body.append(el);
-  expect(el.querySelector("p")!.textContent).toBe("2 to go");
+  expect(el.querySelector("p")!.textContent).toBe("0 of 3");
+
+  stash.missing = computed(() => stash.goal - stash.acorns.length);
+  expect(stash.missing).toBe(3);
   el.querySelector("button")!.click();
+  expect(stash.missing).toBe(2);
   await Promise.resolve();
-  expect(el.querySelector("p")!.textContent).toBe("1 to go");
+  expect(el.querySelector("p")!.textContent).toBe("1 of 3");
+  expect(json(stash)).toEqual({ acorns: ["oak"], goal: 3, missing: 2 });
   el.remove();
 
   const log = vi.fn();
@@ -37,7 +37,30 @@ it("the introduction works as written", async () => {
   persist(stash, "stash");
   const undo = history(stash);
   stash.goal = 10;
-  expect(log.mock.calls.flat()).toEqual([1, 8]);
+  expect(log.mock.calls.flat()).toEqual([2, 9]);
   undo.back();
   expect(stash.goal).toBe(3);
+});
+
+// docs/docs/dynamics-system.md
+it("the page about the idea works as written", async () => {
+  const stash: any = store({ acorns: 0, goal: 10 });
+  stash.missing = computed(() => Math.max(0, stash.goal - stash.acorns));
+  stash.full = computed(() => stash.missing === 0);
+  class IdeaStash extends JodsElement {
+    render() {
+      return html`<p>${stash.full ? "Full!" : `${stash.missing} to go`}</p>`;
+    }
+  }
+  IdeaStash.define("idea-stash");
+  const el = document.createElement("idea-stash");
+  document.body.append(el);
+  onUpdate(stash, () => {
+    document.title = stash.full ? "Full!" : "Gathering";
+  });
+  expect([el.textContent, document.title]).toEqual(["10 to go", "Gathering"]);
+  stash.acorns = 10;
+  await Promise.resolve();
+  expect([stash.missing, el.textContent, document.title]).toEqual([0, "Full!", "Full!"]);
+  el.remove();
 });

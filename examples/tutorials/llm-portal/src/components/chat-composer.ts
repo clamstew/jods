@@ -1,9 +1,10 @@
 // src/components/chat-composer.ts
-import { JodsElement, define } from "jods/element";
+import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 import { chat, sendPrompt } from "../stores/chat";
 
 class ChatComposer extends JodsElement {
+
   declare textarea: HTMLTextAreaElement;
   declare sendBtn: HTMLButtonElement;
 
@@ -55,10 +56,9 @@ class ChatComposer extends JodsElement {
     if (this.textarea.value !== chat.draft) {
       this.textarea.value = chat.draft;
     }
-    this.textarea.disabled = chat.generating;
     this.sendBtn.disabled = chat.generating || !chat.draft.trim();
     this.sendBtn.textContent = chat.generating ? "Thinking..." : "Send";
   }
 }
 
-define("chat-composer", ChatComposer);
+ChatComposer.define("chat-composer");

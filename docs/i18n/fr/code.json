@@ -197,12 +197,12 @@
     "description": "Footer link to npm package"
   },
   "footer.mascots.duck.title": {
-    "message": "Cliquez pour vous faire ami avec le canard!",
-    "description": "Title for duck mascot"
+    "message": "Dites bonjour à Dewey le canard",
+    "description": "Label of the duck button in the footer"
   },
   "footer.mascots.squirrel.title": {
-    "message": "Cliquez pour vous faire ami avec l'écureuil!",
-    "description": "Title for squirrel mascot"
+    "message": "Dites bonjour à Pip l'écureuil",
+    "description": "Label of the squirrel button in the footer"
   },
   "homepage.layout.title": {
     "message": "JSON Dynamics System",
