@@ -189,7 +189,7 @@ test("the counter counts", async () => {
 });
 ```
 
-Utilisez un vrai navigateur pour le focus, la mise en page et les animations. `linkedom` ne les a pas.
+Utilisez un vrai navigateur pour le focus, la mise en page et les animations. `linkedom` ne les a pas. Il ne peut pas non plus définir `.value` sur un `<select>` ; `jsdom` le peut.
 
 ## Quand utiliser quoi {#when-to-use-which}
 

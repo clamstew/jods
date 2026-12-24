@@ -189,7 +189,7 @@ test("the counter counts", async () => {
 });
 ```
 
-Usa un navegador real para el foco, el diseño y las animaciones. `linkedom` no los tiene.
+Usa un navegador real para el foco, el diseño y las animaciones. `linkedom` no los tiene. Tampoco puede asignar `.value` a un `<select>`; `jsdom` sí.
 
 ## Cuándo usar cuál {#when-to-use-which}
 

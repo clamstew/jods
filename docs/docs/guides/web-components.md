@@ -189,7 +189,7 @@ test("the counter counts", async () => {
 });
 ```
 
-Use a real browser for focus, layout and animation. `linkedom` does not have them.
+Use a real browser for focus, layout and animation. `linkedom` does not have them. It also cannot set `.value` on a `<select>`; `jsdom` can.
 
 ## When to use which {#when-to-use-which}
 
