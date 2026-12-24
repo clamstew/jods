@@ -97,6 +97,7 @@ import { redirect } from "@remix-run/node";
 
 export const accountServer = defineStore({
   ...account,
+  loader: async ({ request }) => (await findUser(request)) ?? account.defaults,
   handlers: {
     async create({ form }) {
       const user = await createUser(String(form.get("name")));

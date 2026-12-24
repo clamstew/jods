@@ -8,7 +8,7 @@ description: Errores, comprobación de formularios, estados de espera y pasos co
 
 También funcionan en React Router, con `jods/react-router`.
 
-Para que sean cortos, los ejemplos muestran el store en una sola pieza. En tu app, `loader` y `handlers` van en un archivo `.server`, como en [el paso 1](/remix#define).
+Para que sean cortos, los ejemplos muestran el store en una sola pieza. En tu app, `loader` y `handlers` van en un archivo `.server`, como en [el paso 1](/remix#define). Si el store no tiene `loader`, escribe `loader: undefined` después de la línea con `...`. Si no, el store del servidor toma el loader ya terminado del otro, y los tipos no encajan.
 
 ## ✅ Comprobar un formulario y mostrar errores {#-form-validation}
 
@@ -61,7 +61,7 @@ export function ContactForm() {
 }
 ```
 
-Si hay un error, la página se renderiza de nuevo y los campos quedan vacíos. Para conservar el texto, consulta el [paso 2](/remix#use).
+Si hay un error, la página se renderiza de nuevo y los campos quedan vacíos. Para conservar el texto, usa `<fetcher.Form>` de `useFetcher()`, como en el [paso 2](/remix#use). Su `fetcher.data` tiene los mismos errores.
 
 Si un manejador devuelve algo que no encaja en el esquema, o lanza un error, Remix muestra la página de error de la ruta.
 
@@ -142,7 +142,7 @@ export const profile = defineStore({
 
 ## 📝 Un formulario en varios pasos {#-sequential-form-submissions}
 
-Mantén todos los pasos en un solo `<Form>` del propio Remix, no de jods, y oculta los que no están abiertos. El navegador recuerda lo que se escribió, y lo envías una sola vez:
+Mantén todos los pasos en un solo `<Form>` del propio Remix, no de jods, y oculta los que no están abiertos. El navegador recuerda lo que se escribió, y lo envías una sola vez. `disabled` evita que la tecla Intro envíe el formulario demasiado pronto en el primer paso:
 
 ```tsx
 import { Form } from "@remix-run/react";
@@ -156,7 +156,7 @@ function SignUp() {
         <input name="name" />
         <button type="button" onClick={() => setStep(2)}>Siguiente</button>
       </fieldset>
-      <fieldset hidden={step !== 2}>
+      <fieldset hidden={step !== 2} disabled={step !== 2}>
         <input name="email" type="email" />
         <button type="button" onClick={() => setStep(1)}>Atrás</button>
         <button type="submit">Crear cuenta</button>

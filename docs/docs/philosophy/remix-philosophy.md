@@ -8,7 +8,7 @@ sidebar_position: 3
 
 Remix brought back what worked on the early web: the server sends a page, and a form changes data. Rails showed how much code you can leave out when the usual case has a fixed place.
 
-`jods/remix` puts the two together. Everything about one kind of data is in one file:
+`jods/remix` puts the two together. Everything about one kind of data has its place in `defineStore()`:
 
 | Question | In `defineStore()` |
 | --- | --- |

@@ -90,7 +90,7 @@ El navegador tiene su propia copia del store. Llénala con lo que envió el load
 ```tsx
 // app/root.tsx
 import { useEffect } from "react";
-import { Outlet, Scripts, useLoaderData } from "react-router";
+import { Links, Meta, Outlet, Scripts, useLoaderData } from "react-router";
 import { rehydrateClient, withJods } from "jods/react-router";
 import { todoStore } from "./stores/todos";
 import { todoServer } from "./stores/todos.server";
@@ -106,6 +106,10 @@ export default function Root() {
   const json = JSON.stringify(data.__jods).replace(/</g, "\\u003c");
   return (
     <html lang="en">
+      <head>
+        <Meta />
+        <Links />
+      </head>
       <body>
         <Outlet />
         <script
