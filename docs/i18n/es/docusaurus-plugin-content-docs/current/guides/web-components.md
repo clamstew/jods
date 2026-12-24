@@ -96,6 +96,61 @@ class UserCard extends JodsElement {
 
 Los objetos, listas y funciones se pasan con un punto: `.user=${...}`. Los textos, números e interruptores también pueden ser atributos normales. Para cambiar una lista recibida, asigna una nueva: `this.items = [...this.items, x]`.
 
+### ¿Las props pasan al estado? {#props-or-state}
+
+Normalmente no. Pasa el propio objeto del store y cámbialo ahí mismo. Todo lo que lo muestra se actualiza:
+
+```js
+class TodoRow extends JodsElement {
+  static props = { todo: null };
+  render({ todo }) {
+    return html`
+      <button @click=${() => (todo.done = !todo.done)}>
+        ${todo.done ? "✅" : "⬜"} ${todo.text}
+      </button>
+    `;
+  }
+}
+TodoRow.define("todo-row");
+```
+
+```js
+html`<todo-row .todo=${list.todos[0]}></todo-row>`;
+```
+
+Los valores simples, como `size` o una etiqueta, también son props. El padre los cambia y el elemento se renderiza de nuevo.
+
+**Copia una prop al estado solo cuando el usuario edita un borrador**, por ejemplo un formulario con un botón Guardar. Así el original no cambia hasta que guarda:
+
+```js
+class TodoEdit extends JodsElement {
+  static props = { todo: null };
+  draft = store({ text: "" });
+  copied = null;
+
+  render({ todo }) {
+    const { draft } = this;
+    // Another todo: start a new draft.
+    if (this.copied !== todo) {
+      this.copied = todo;
+      draft.text = todo.text;
+    }
+    return html`
+      <input
+        .value=${draft.text}
+        @input=${(e) => (draft.text = e.target.value)}
+      />
+      <button @click=${() => (todo.text = draft.text)}>
+        Save
+      </button>
+    `;
+  }
+}
+TodoEdit.define("todo-edit");
+```
+
+En una lista, pon un `key` a cada fila para que el borrador se quede con ella.
+
 ## Listas e inputs {#lists-and-inputs}
 
 ```js
