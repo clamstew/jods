@@ -442,7 +442,7 @@ export class JodsElement extends HTMLElement {
       if (!s.t) return;
       s.t = 0;
       if (this._s !== s) return;
-      let all = s.o || changed(s);
+      let all = s.o || changed(s) || this.onrender;
       for (const row of s.late)
         try {
           const old = row.v;
@@ -466,6 +466,7 @@ export class JodsElement extends HTMLElement {
     s.o = 0;
     const last = (s.last = s.rows || new Map());
     s.rows = new Map();
+    s.m = mapRows;
     try {
       watch(s, () => {
         const v = this.render?.(this);
@@ -488,6 +489,8 @@ export class JodsElement extends HTMLElement {
             r.replaceChildren(...ns);
           }
         }
+        s.m = 0; // rows belong to render()
+        if (this._s === s) (this._subs = s), this.onrender?.();
       });
     } catch (e) {
       console.error(e);
