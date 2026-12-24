@@ -91,11 +91,12 @@ A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 b
 - A builder that stops half way, also at a time limit, counts as it is. Its tokens are then added up from its messages. Run it again only when the machine or the network failed, and write that down
 - Do not change tasks, guides, tests or the pass line after the first run. If a test turns out to be wrong, say so, fix it, and score **all** kept apps again
 - Report every run, also the bad ones
+- **Do not start a round again.** That happened twice at the beginning, see below, and must not happen again: who repeats a round until nothing goes wrong can also repeat it until the right version wins. The prompt is final. A builder that stumbles counts as it is, for every version. Only a single run may be done again, and only when the machine or the network failed
 
 **Builders stay blind.** They must not know that libraries are compared, or that tests exist. The command above lets them read files outside of their folder too, so keep `AGENT_BENCH_DIR` and the clone of this repository out of `/tmp`, or on another machine:
 
 - The folder is outside of the repository and called `app-` with random letters. The prompt ([prompt.md](./prompt.md), [prompt-followup.md](./prompt-followup.md)) differs only in folder and library
-- The prompt says which shell commands work, and that they still work after another one was denied. Without that, builders tried `ls && cat ...`, were denied, took the whole shell for closed, and never ran the type check or the build. The first round was stopped for this after four builders. In the second, one of twelve still did it. Both were started again from zero, before anything was scored
+- The prompt says which shell commands work, and that they still work after another one was denied. Without that, builders tried `ls && cat ...`, were denied, took the whole shell for closed, and never ran the type check or the build. The first round was stopped for this after four builders. In the second, one of twelve still did it. Both were started again from zero, before anything was scored. That one built with jods. So the twelve of the second round are scored too, after the real ones and with the same script, and their table is published next to the real one, with that run marked. They do not count for the verdict, but everybody can see whether starting again helped jods
 - Use `claude -p` as above. A subagent of a longer session may get messages of that session, and these talk about jods
 - `summary.mjs` lists runs whose tool calls name other folders, and packages that were added. Read these transcripts, and leave out a run that has seen the repository or another app
 
