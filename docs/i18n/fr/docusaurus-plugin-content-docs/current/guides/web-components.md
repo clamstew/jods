@@ -157,14 +157,13 @@ Dans une liste, donnez une `key` à chaque ligne : le brouillon reste ainsi avec
 const todos = store({ items: [{ id: 1, text: "Try jods", done: false }], draft: "" });
 
 class TodoList extends JodsElement {
-  add(event) {
-    event.preventDefault();
+  add() {
     todos.items.push({ id: Date.now(), text: todos.draft, done: false });
     todos.draft = "";
   }
   render() {
     return html`
-      <form @submit=${(event) => this.add(event)}>
+      <form @submit=${() => this.add()}>
         <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
       </form>
       <ul>
@@ -182,6 +181,8 @@ TodoList.define("todo-list");
 ```
 
 `push()` et `item.done = ...` mettent la page à jour. Avec `key`, une ligne garde son focus et son texte quand d'autres sont ajoutées ou déplacées.
+
+La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `method` appelle `preventDefault()` pour vous. Un bouton qui ne doit pas envoyer le formulaire a besoin de `type="button"`.
 
 ## Démarrer et arrêter le reste
 
@@ -267,7 +268,7 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **9,50 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/html` | **9,56 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
 | `jods/h` | **6,90 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
 | `jods/element` | **6,65 ko** | Vous modifiez la page vous-même. |
 | `jods/list` | **+389 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |

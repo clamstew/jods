@@ -627,6 +627,15 @@ function commitChild(part: PartInst, value: unknown): void {
 }
 
 function onEvent(this: PartInst, e: Event): void {
+  // A form that does not say where or how to send would only load the page again.
+  // Only a real submit event has a `submitter`, and it can be null.
+  const by = (e as SubmitEvent).submitter;
+  if (
+    by !== undefined &&
+    e.target == this.el &&
+    !["action", "method"].some((a) => this.el!.hasAttribute(a) || by?.hasAttribute("form" + a))
+  )
+    e.preventDefault();
   this.handler!.call(this.el, e);
 }
 

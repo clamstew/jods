@@ -157,14 +157,13 @@ In a list, give each row a `key`, so a draft stays with its row.
 const todos = store({ items: [{ id: 1, text: "Try jods", done: false }], draft: "" });
 
 class TodoList extends JodsElement {
-  add(event) {
-    event.preventDefault();
+  add() {
     todos.items.push({ id: Date.now(), text: todos.draft, done: false });
     todos.draft = "";
   }
   render() {
     return html`
-      <form @submit=${(event) => this.add(event)}>
+      <form @submit=${() => this.add()}>
         <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
       </form>
       <ul>
@@ -182,6 +181,8 @@ TodoList.define("todo-list");
 ```
 
 `push()` and `item.done = ...` update the page. With `key`, a row keeps its focus and typed text when others are added or moved.
+
+The page does not reload: `@submit` on a form without `action` or `method` calls `preventDefault()` for you. A button that should not send the form needs `type="button"`.
 
 ## Start and stop other things
 
@@ -267,7 +268,7 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **9.50 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/html` | **9.56 kB** | You want normal HTML. The best choice for most apps. |
 | `jods/h` | **6.90 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
 | `jods/element` | **6.65 kB** | You change the page yourself. |
 | `jods/list` | **+389 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
