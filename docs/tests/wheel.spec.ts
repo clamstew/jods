@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { Wheel } from "../../../docs/src/components/HomepageHero/scene/wheel";
+import { expect, test } from "@playwright/test";
+import { Wheel } from "../src/components/HomepageHero/scene/wheel";
 
 const FULL = Math.PI * 2;
 const FRAME = 1 / 60;
@@ -18,7 +18,7 @@ function flick(speed: number, seconds = 0.15) {
   return wheel;
 }
 
-it("follows the hand without a limit", () => {
+test("follows the hand without a limit", () => {
   const wheel = new Wheel();
   wheel.hold();
   wheel.pull(20);
@@ -27,7 +27,7 @@ it("follows the hand without a limit", () => {
   expect(wheel.angle).toBe(20);
 });
 
-it.each([18, -18])("a flick at %d spins on, more than once round, and stops with the front to you", (speed) => {
+for (const speed of [18, -18]) test(`a flick at ${speed} spins on, more than once round, and stops with the front to you`, () => {
   const wheel = flick(speed);
   const start = wheel.angle;
   run(wheel, 12);
@@ -36,7 +36,7 @@ it.each([18, -18])("a flick at %d spins on, more than once round, and stops with
   expect(Math.abs(wheel.angle / FULL - Math.round(wheel.angle / FULL))).toBeLessThan(0.001);
 });
 
-it("does not jump when it is let go", () => {
+test("does not jump when it is let go", () => {
   const wheel = flick(15);
   let before = wheel.speed;
   for (let i = 0; i < 300; i++) {
@@ -46,7 +46,7 @@ it("does not jump when it is let go", () => {
   }
 });
 
-it("a hand that rests before it lets go does not flick", () => {
+test("a hand that rests before it lets go does not flick", () => {
   const wheel = new Wheel();
   wheel.hold();
   wheel.pull(1.5);
@@ -56,7 +56,7 @@ it("a hand that rests before it lets go does not flick", () => {
   expect(Math.abs(wheel.angle)).toBeLessThan(0.001);
 });
 
-it("a flick between two frames counts, and a hand stops a wheel that spins", () => {
+test("a flick between two frames counts, and a hand stops a wheel that spins", () => {
   const wheel = new Wheel();
   wheel.hold();
   wheel.pull(0.5);
