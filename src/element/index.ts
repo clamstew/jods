@@ -264,7 +264,7 @@ export class JodsElement extends HTMLElement {
     return this;
   }
   get signal(): AbortSignal {
-    if (this._subs) return (this._subs.ac ||= new AbortController()).signal;
+    if (this._s) return (this._s.ac ||= new AbortController()).signal;
     if (process.env.NODE_ENV !== "production")
       console.warn(
         "[jods/element] this.signal read while disconnected (or inside build()). Read it in onconnect() or an event handler so listeners survive reconnects."
@@ -288,33 +288,31 @@ export class JodsElement extends HTMLElement {
         pv[key] = next;
       }
     }
-    if (this._subs) this.update();
+    if (this._s) this.update();
   }
   setAttribute(name: string, value: string): void {
     super.setAttribute(name, value);
-    if (!this._subs) this._hd = 1;
+    if (!this._s) this._hd = 1;
   }
   disconnectedCallback(): void {
-    const s = this._subs;
-    if (!s) return;
+    const s = this._s;
     this._end();
     try {
       this.ondisconnect?.();
     } finally {
-      s.ac?.abort();
+      s?.ac?.abort();
     }
   }
   _end() {
-    const s = this._subs;
-    this._subs = null;
-    stop(s);
-    s.u.forEach((u) => u());
+    const s = this._s;
+    this._s = this._subs = null;
+    if (s) stop(s), s.u.forEach((u) => u());
   }
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
   }
   connectedCallback(): void {
-    if (this._subs) return;
+    if (this._s) return;
     initProps(this);
     if (
       process.env.NODE_ENV !== "production" &&
@@ -348,30 +346,30 @@ export class JodsElement extends HTMLElement {
       this.build?.(this.root);
     }
     // s: this connection. a: called at once after a write, l: what render() read, u: to unsubscribe, n: painted
-    const s = (this._subs = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write
+    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write
     const paint = (f?) => this._paint(f);
     try {
       // jods' own stores are followed by reading them.
       for (const x of [this.store, this.stores].flat()) if (x && !x[Symbol.for("jods.n")]) {
-        const u = x.subscribe(() => (s.n ? this.update() : (s.again = s.c)));
-        this._subs === s ? s.u.push(u) : u();
+        const u = x.subscribe(() => (this._subs ? this.update() : (s.again = s.c)));
+        this._s === s ? s.u.push(u) : u();
       }
     } catch (e) {
       paint(f);
-      if (this._subs === s) this._end();
+      if (this._s === s) this._end();
       throw e;
     }
     if (f && this.constructor.hydrate && !this._hd) {
       paint(f);
       this.onconnect?.();
-      if (this._subs === s && (this._hd || s.o || changed(s))) (s.o = 0), paint();
+      if (this._s === s && (this._hd || s.o || changed(s))) (s.o = 0), paint();
     } else {
       this.onconnect?.();
-      if (this._subs === s) paint(f);
+      if (this._s === s) paint(f);
     }
   }
   update(): void {
-    const s = this._subs;
+    const s = this._subs; // from the first drawing on
     if (!s) return void (this._hd = 1);
     s.o ||= !s.r; // o: draw, whatever it read
     if (s.t) return; // t: update scheduled
@@ -379,12 +377,12 @@ export class JodsElement extends HTMLElement {
     queueMicrotask(() => {
       if (!s.t) return;
       s.t = 0;
-      if (this._subs === s && (s.o || changed(s))) this._paint();
+      if (this._s === s && (s.o || changed(s))) this._paint();
     });
   }
   _paint(f?: any): void | number {
     // f: first-connect static child
-    const s = this._subs || { l: [] };
+    const s = this._s || { l: [] };
     if ((s.c = -~s.c) > 8) {
       if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
       return (s.c = 0);
@@ -416,8 +414,7 @@ export class JodsElement extends HTMLElement {
     } catch (e) {
       console.error(e);
     }
-    if (!s.n) s.t = s.o = 0; // the first drawing cannot ask for another one
-    s.n = 1;
+    if (this._s === s) this._subs = s;
     if (s.on && (s.again || changed(s))) (s.again = 0), this.update();
     if (!s.t) s.c = 0;
   }

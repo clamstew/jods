@@ -69,7 +69,7 @@ export const flush = () => {
         failed ||= ((error = e), 1);
       }
   }
-  for (const s of running) for (const w of s.w) w.p = s.now;
+  for (const s of running) for (const w of s.w) w.p = now(s);
   running = 0;
   if (failed) throw error;
 };
