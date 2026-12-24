@@ -43,6 +43,8 @@ export default function DuckDemo({ announce }: Props): React.ReactElement {
   useEffect(() => {
     if (begun || still || !line.current) return undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // The bar at the bottom of a phone's browser lies over the page.
+    const bar = window.matchMedia("(pointer: coarse)").matches ? 90 : 0;
     const observer = new IntersectionObserver((entries) => {
       clearTimeout(timer);
       if (!entries[entries.length - 1].isIntersecting) return;
@@ -50,7 +52,7 @@ export default function DuckDemo({ announce }: Props): React.ReactElement {
         setBegun(true);
         demo.ask("feed");
       }, 2200);
-    });
+    }, { rootMargin: `0px 0px -${bar}px 0px`, threshold: 1 });
     observer.observe(line.current);
     return () => {
       clearTimeout(timer);

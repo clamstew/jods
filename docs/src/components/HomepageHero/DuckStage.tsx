@@ -33,8 +33,12 @@ export default function DuckStage({ demo, still, ask }: Props): React.ReactEleme
       try {
         const { startScene } = await import(/* webpackChunkName: "duck-scene" */ "./scene");
         if (left || !host.current) return;
-        stop = startScene(host.current, demo, { ask, lost, turned: () => setTurned(true) });
-        setLive(true);
+        stop = startScene(host.current, demo, {
+          ask,
+          lost,
+          shown: () => setLive(true),
+          turned: () => setTurned(true),
+        });
       } catch {
         // The picture stays, and it follows the same stores.
       }
@@ -52,7 +56,7 @@ export default function DuckStage({ demo, still, ask }: Props): React.ReactEleme
 
   return (
     <div className={`${styles.stage} ${live ? styles.live : ""}`} data-scene={live ? "3d" : "flat"}>
-      <FlatPicture demo={demo} />
+      <FlatPicture demo={demo} covered={live} />
       <div ref={host} className={styles.canvas} aria-hidden="true" />
       {live && !turned && (
         <p className={styles.hint} aria-hidden="true">

@@ -15,6 +15,11 @@ export class Spring {
     this.speed += ((this.goal - this.value) * this.stiffness - this.speed * this.damping) * seconds;
     return (this.value += this.speed * seconds);
   }
+  /** Is at its goal at once, and still. */
+  settle() {
+    this.value = this.goal;
+    this.speed = 0;
+  }
 }
 
 /** A mood is a few numbers. The springs do the acting. */
@@ -29,7 +34,8 @@ export type Mood = keyof typeof MOODS;
 export class Actor {
   root = new Group();
   protected body = new Group();
-  protected time = Math.random() * 9;
+  /** Starts at 0: the first frame is always the same, and the picture before it shows that frame. */
+  protected time = 0;
   protected talking = 0;
   protected face = {
     lid: new Spring(1, 200, 18),
@@ -73,6 +79,10 @@ export class Actor {
   }
   talk(seconds = 0.8) {
     this.talking = seconds;
+  }
+  /** Takes on the mood at once, without acting. */
+  settle() {
+    for (const spring of Object.values(this.face)) spring.settle();
   }
   step(seconds: number) {
     this.time += seconds;

@@ -59,7 +59,7 @@ test("without WebGL the picture follows, and no 3D code loads", async ({ page })
   const before = await picture.innerHTML();
   await button(page, "Nap time").click();
   await expect(button(page, "Wake up")).toBeVisible();
-  expect(await picture.innerHTML()).not.toBe(before);
+  await expect.poll(() => picture.innerHTML()).not.toBe(before);
   await expect(stage(page)).toHaveAttribute("data-scene", "flat");
   expect(scripts.filter((url) => url.includes("duck-scene"))).toEqual([]);
 });
