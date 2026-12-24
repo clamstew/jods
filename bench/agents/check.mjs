@@ -3,9 +3,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, extname, join } from "node:path";
+import { delimiter, dirname, extname, join, relative } from "node:path";
 import { gzipSync } from "node:zlib";
-import { cache, here, readJson } from "./lib.mjs";
+import { cache, here, readJson, tasks, writeTemplate } from "./lib.mjs";
 
 // Playwright is not a dependency of this repository. A global one is found too.
 function findPlaywright() {
@@ -30,14 +30,42 @@ const filesIn = (folder) =>
  * Lines that are not empty, all characters without indentation, and tokens: words and signs,
  * which is close to what a model has to read and does not depend on how lines are broken.
  */
+const tokensOf = (text) => text.match(/\w+|[^\w\s]/g)?.length ?? 0;
+const linesOf = (text) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+
+/** Code that the builder has put next to src/, for example into lib/. Files of the template count only for what was added. */
+function codeOutsideSrc(folder, version) {
+  const given = mkdtempSync(join(tmpdir(), "given-"));
+  try {
+    writeTemplate(version, given);
+    const known = (path) =>
+      [given, ...tasks.map((task) => join(here, "tasks", task, "files"))]
+        .map((from) => join(from, path))
+        .filter(existsSync)
+        .map((file) => readFileSync(file, "utf8"));
+    return readdirSync(folder, { withFileTypes: true })
+      .filter(({ name }) => !["src", "dist", "node_modules"].includes(name))
+      .flatMap((entry) => (entry.isDirectory() ? filesIn(join(folder, entry.name)) : [join(folder, entry.name)]))
+      .filter((file) => /\.[cm]?[jt]sx?$/.test(file))
+      .map((file) => ({ path: relative(folder, file), text: readFileSync(file, "utf8") }))
+      .filter(({ path, text }) => !known(path).includes(text))
+      .map(({ path, text }) => {
+        const more = (count) => Math.max(0, count(text) - Math.max(0, ...known(path).map(count)));
+        return { path, lines: more((t) => linesOf(t).length), tokens: more((t) => tokensOf(linesOf(t).join("\n"))) };
+      });
+  } finally {
+    rmSync(given, { recursive: true, force: true });
+  }
+}
+
 export function measureSource(folder) {
   const count = { codeLines: 0, codeChars: 0, codeTokens: 0, cssLines: 0 };
   for (const file of filesIn(join(folder, "src"))) {
-    const lines = readFileSync(file, "utf8").split("\n").map((line) => line.trim()).filter(Boolean);
+    const lines = linesOf(readFileSync(file, "utf8"));
     if (/\.[cm]?[jt]sx?$/.test(file)) {
       count.codeLines += lines.length;
       count.codeChars += lines.join("\n").length;
-      count.codeTokens += lines.join("\n").match(/\w+|[^\w\s]/g)?.length ?? 0;
+      count.codeTokens += tokensOf(lines.join("\n"));
     } else if (extname(file) === ".css") count.cssLines += lines.length;
   }
   return count;
@@ -84,8 +112,15 @@ export function check(folder, version, specs) {
     const build = run(bin("vite"), ["build", "--outDir", dist, "--emptyOutDir"], { cwd: folder });
     const wanted = readJson(join(cache, version, "package.json"));
     const got = readJson(join(folder, "package.json"));
+    const source = measureSource(folder);
+    const extra = codeOutsideSrc(folder, version);
+    for (const { lines, tokens } of extra) {
+      source.codeLines += lines;
+      source.codeTokens += tokens;
+    }
     const result = {
-      ...measureSource(folder),
+      ...source,
+      outsideSrc: extra.map(({ path }) => path),
       typeErrors,
       addedPackages: Object.keys({ ...got.dependencies, ...got.devDependencies }).filter(
         (name) => !(name in { ...wanted.dependencies, ...wanted.devDependencies })

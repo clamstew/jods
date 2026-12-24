@@ -1,5 +1,5 @@
 // Shared by the scripts in this folder.
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, rmdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, rmdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -29,13 +29,6 @@ export function writeTemplate(version, folder) {
   cpSync(shared, folder, { recursive: true });
   if (base) cpSync(join(here, "templates", base), folder, { recursive: true });
   cpSync(join(here, "templates", version), folder, { recursive: true });
-
-  // The same guide with one more part, so that the two cannot drift apart.
-  const more = join(folder, "GUIDE-more.md");
-  if (existsSync(more)) {
-    appendFileSync(join(folder, "GUIDE.md"), readFileSync(more));
-    rmSync(more);
-  }
 
   const index = join(folder, "index.html");
   writeFileSync(index, readFileSync(index, "utf8").replace("MAIN", main));

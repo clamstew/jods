@@ -90,3 +90,65 @@ They do not count, see the README. The run with ⚠ took the shell for closed af
 | react | packing | 17/17 | 19,867 | 170,133 | 248 | 85 |
 | react | orders | 17/17 | 25,408 | 150,680 | 301 | 104 |
 | react | timers | 17/17 | 20,814 | 155,759 | 263 | 87 |
+
+## jods against jods, 2026-12-24
+
+Does a short form, ``define("todo-app", () => html`...`)``, help agents? 30 builders with the same smaller model: 2 versions, 3 tasks, 5 runs, no changes. The rules and the pass line are in [README.md](./README.md#jods-against-jods-does-a-short-form-help).
+
+| | Tests passed | Output tokens | All tokens | Lines | Tokens of code |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `jods`, classes only | 98.4% | 27,308 | 449,872 | 191 | 2,026 |
+| `jods-both`, with the short form | 97.3% | 24,513 | 415,128 | 177 | 1,990 |
+
+**`summary.mjs --short` says: do not merge the short form for now.** It is close:
+
+- Tests: 1.2 points lower (90% range 2.7 lower to 0.4 higher). At most 1 was allowed, so this line is missed
+- Output tokens: 10.2% fewer (1.7 to 18.0). This line is passed
+- Tokens of code: 1.7% fewer (4.5% more to 7.5% fewer), so no clear difference
+
+The tests differ by three: 4 failed with classes only, 7 with the short form, of 255 each.
+
+### What happened
+
+- **13 of 15 builders with the short form used it,** for the whole page. The other two wrote one class for the whole page. Nobody used both in one app, and only one app has more than one component. So this round says little about small components that only show something, which the short form was meant for
+- **All failures are in "packing".** Two apps with the short form move a row with two `splice()` calls and no `batch()`, so one undo takes back only half of the move. That fails two tests each. That code would look the same in a class, so this may be chance, but five runs of a task cannot show it. The 90% range of the difference in tests includes 0
+- "Typing goes on while another tab changes the list" fails in 4 of 5 apps with classes only and in 3 of 5 with the short form, as in the small round
+- With classes only, 2 of 15 builders named a method `remove`, which clashes with the element's own. With the short form this happened to none
+- All apps build, with no type or console errors. Nobody read outside of the own folder or put code next to `src/`
+
+The round was started again once before anything was scored, see the README. The ten runs from before are kept and not scored.
+
+### Every run of jods against jods
+
+| Version | Task | Written as | Tests passed | Output tokens | Lines | Tokens of code | Seconds |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| jods | packing | class | 17/17 | 24,586 | 120 | 1,544 | 105 |
+| jods | packing | class | 16/17 | 36,339 | 161 | 1,731 | 160 |
+| jods | packing | class | 16/17 | 23,802 | 136 | 1,600 | 104 |
+| jods | packing | class | 16/17 | 31,363 | 112 | 1,498 | 141 |
+| jods | packing | class | 16/17 | 21,883 | 108 | 1,249 | 96 |
+| jods | orders | class | 17/17 | 27,637 | 272 | 2,456 | 117 |
+| jods | orders | class | 17/17 | 23,781 | 257 | 2,805 | 101 |
+| jods | orders | class | 17/17 | 28,608 | 241 | 2,505 | 120 |
+| jods | orders | class | 17/17 | 28,984 | 275 | 2,608 | 122 |
+| jods | orders | class | 17/17 | 30,896 | 237 | 2,332 | 128 |
+| jods | timers | class | 17/17 | 32,184 | 152 | 1,912 | 134 |
+| jods | timers | class | 17/17 | 26,707 | 192 | 2,009 | 113 |
+| jods | timers | class | 17/17 | 23,599 | 180 | 1,973 | 99 |
+| jods | timers | class | 17/17 | 21,492 | 205 | 2,020 | 93 |
+| jods | timers | class | 17/17 | 27,756 | 215 | 2,145 | 118 |
+| jods-both | packing | short form | 16/17 | 17,165 | 110 | 1,280 | 73 |
+| jods-both | packing | class | 16/17 | 31,247 | 184 | 1,968 | 134 |
+| jods-both | packing | short form | 14/17 | 24,308 | 156 | 1,480 | 105 |
+| jods-both | packing | short form | 15/17 | 24,444 | 108 | 1,314 | 106 |
+| jods-both | packing | short form | 17/17 | 21,789 | 97 | 1,253 | 95 |
+| jods-both | orders | short form | 17/17 | 29,917 | 298 | 2,983 | 132 |
+| jods-both | orders | short form | 17/17 | 30,261 | 205 | 2,361 | 126 |
+| jods-both | orders | short form | 17/17 | 20,761 | 212 | 2,259 | 84 |
+| jods-both | orders | short form | 17/17 | 27,305 | 165 | 2,321 | 115 |
+| jods-both | orders | class | 17/17 | 23,488 | 253 | 2,771 | 101 |
+| jods-both | timers | short form | 17/17 | 21,394 | 152 | 1,709 | 92 |
+| jods-both | timers | short form | 17/17 | 21,586 | 194 | 1,918 | 91 |
+| jods-both | timers | short form | 17/17 | 26,969 | 204 | 2,314 | 111 |
+| jods-both | timers | short form | 17/17 | 22,311 | 172 | 1,917 | 95 |
+| jods-both | timers | short form | 17/17 | 24,750 | 150 | 2,008 | 106 |
