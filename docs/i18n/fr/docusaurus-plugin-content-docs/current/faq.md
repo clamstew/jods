@@ -80,7 +80,7 @@ Le même champ affiche maintenant un autre élément, et il a gardé ce qui a é
 html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
 ```
 
-[Plus](./guides/web-components#props-or-state)
+Ici, la `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}`, comme ci-dessus. [Plus](./guides/web-components#props-or-state)
 
 ### Mon champ perd le focus, ou mes lignes se mélangent. Pourquoi ? {#focus-lost}
 
@@ -310,7 +310,7 @@ html`<form @submit=${save}>
 </form>`;
 ```
 
-Après `reset()`, le champ affiche de nouveau les changements suivants du store. Sur un `<textarea>`, utilisez `.defaultValue=`, car il n'a pas d'attribut `value`. [Aussi avec un select](./guides/web-components#form-fields)
+Après `reset()`, le champ affiche de nouveau les changements suivants du store. Il réinitialise tous les champs du formulaire : enregistrez-les donc tous avant. Sur un `<textarea>`, utilisez `.defaultValue=`, car il n'a pas d'attribut `value`. [Aussi avec un select](./guides/web-components#form-fields)
 
 ### Comment vérifier un formulaire et afficher les erreurs ? {#form-errors}
 

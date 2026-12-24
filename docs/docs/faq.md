@@ -80,7 +80,7 @@ The same field now shows another item, and it kept what was typed. Give the elem
 html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
 ```
 
-[More](./guides/web-components#props-or-state)
+Here the `key` only works in its own `` html`…` `` inside `${…}`, as above. [More](./guides/web-components#props-or-state)
 
 ### My input loses focus, or my rows get mixed up. Why? {#focus-lost}
 
@@ -310,7 +310,7 @@ html`<form @submit=${save}>
 </form>`;
 ```
 
-After `reset()`, the field shows later changes from the store again. On a `<textarea>`, use `.defaultValue=`, because it has no `value` attribute. [Also with a select](./guides/web-components#form-fields)
+After `reset()`, the field shows later changes from the store again. It resets every field in the form, so save all of them first. On a `<textarea>`, use `.defaultValue=`, because it has no `value` attribute. [Also with a select](./guides/web-components#form-fields)
 
 ### How do I check a form and show errors? {#form-errors}
 
