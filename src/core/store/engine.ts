@@ -224,6 +224,7 @@ export function createStore(initial) {
 export function computed(fn) {
   const c = function (inst) {
     const me = this !== undefined && this !== globalThis ? this : inst || c.me;
+    if (c.on) return c.r; // on: it is running, and reads itself
     c.me = me;
     c.v();
     cur?.l.push(c, 0, c.r);
@@ -231,14 +232,14 @@ export function computed(fn) {
   };
   c.fn = fn;
   c.l = [];
-  c.by = c.r = c;
+  c.by = c;
   c.v = () => {
     if (c.g !== gen || c.by !== c.me) {
       if (c.by !== c.me || changed(c)) {
         c.by = c.me;
-        c.g = gen;
+        c.on = 1;
         const w = { l: [] };
-        try { c.r = watch(w, () => fn.call(c.me)); } catch (e) { c.by = c; throw e; } finally { c.l = w.l; }
+        try { c.r = watch(w, () => fn.call(c.me)); } catch (e) { c.by = c; throw e; } finally { c.l = w.l; c.on = 0; }
       }
       c.g = gen;
     }
