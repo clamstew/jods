@@ -663,7 +663,7 @@ render(document.body, view());
 
 `html` retourne `{ strings, values }` (`HtmlResult`). `render(container, result)` monte une fois et met à jour les zones d'insertion lorsque le même template du site d'appel est réutilisé. Prend en charge les trous d'enfants, les attributs de valeur entière et partiels, `?boolean`, `.property` et `@event`. Les tableaux d'enfants sont positionnels, sauf si le premier élément du template de la ligne a `key=${id}` : chaque ligne garde alors ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression. Navigateur uniquement. Voir le [guide Web Components](/guides/web-components) pour les mises en garde (éléments de texte brut, contenu de `<template>`, marqueurs de commentaire, Trusted Types).
 
-Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeScript (à partir de la 4.6) : `@input=${(event) => (form.name = event.target.value)}`. Ce que vous lisez dans `event.target` n'est pas vérifié. Donnez un type à l'événement quand il vous faut plus que l'essentiel : `(event: KeyboardEvent) => …`.
+Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeScript (à partir de la 4.6) : `@input=${(event) => (form.name = event.target.value)}`. Ce que vous lisez dans l'événement n'est pas vérifié, sauf si vous lui donnez un type : `(event: KeyboardEvent) => …`. Une fonction pour une propriété, comme `.format=${…}`, a besoin de ses propres types.
 
 ### `reconcileList` (`jods/list`)
 

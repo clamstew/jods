@@ -14,11 +14,14 @@ describe("html: types of event handlers", () => {
     expect(s.draft).toBe("acorn");
   });
 
-  it("knows the event itself", () => {
-    void html`<form @submit=${(e) => e.preventDefault()}></form>`;
-    // @ts-expect-error a typo
-    void html`<form @submit=${(e) => e.preventDefalt()}></form>`;
-    void html`<p @x=${(e) => expectTypeOf(e).toMatchTypeOf<Event>()}></p>`;
+  it("knows the event, and what special events add to it", () => {
+    void html`<form
+      @submit=${(e) => e.preventDefault()}
+      @keydown=${(e) => e.key === "Enter"}
+      @pointerdown=${({ clientX }) => clientX + 1}
+      @pick=${(e) => e.detail.id}
+      @x=${(e) => expectTypeOf(e.preventDefault).toEqualTypeOf<() => void>()}
+    ></form>`;
   });
 
   it("still takes handlers with a type, and handlers without an event", () => {
@@ -35,6 +38,7 @@ describe("html: types of event handlers", () => {
 
   it("still takes every other value", () => {
     const some: unknown = 1;
+    const nothing = (): void => {};
     const inner = <T>(value: T) => html`<b>${value}</b>`;
     void html`<x-chart
       .format=${(n: number, unit: string) => n + unit}
@@ -42,7 +46,9 @@ describe("html: types of event handlers", () => {
       ?hidden=${false}
       title=${null}
     >
-      ${some}${undefined}${inner(1)}${[1, 2].map((n) => html`<i>${n}</i>`)}
+      ${some}${nothing()}${undefined}${inner(1)}${[1, 2].map(
+        (n) => html`<i>${n}</i>`,
+      )}
     </x-chart>`;
   });
 });

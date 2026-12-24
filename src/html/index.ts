@@ -10,16 +10,17 @@
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
 /**
- * Anything can go into a template. A function is an event handler here, so
- * `(event) => (state.draft = event.target.value)` needs no types.
+ * Anything can go into a template. An event handler needs no types:
+ * `(event) => (state.draft = event.target.value)`, `(event) => event.key`.
  */
 export type HtmlValue =
-  | ((event: Event & { target: any; currentTarget: any }) => unknown)
-  // `{} | null | undefined` is `unknown`, but keeps the type of `event`.
+  | ((event: Event & { [key: string]: any; target: any; currentTarget: any }) => unknown)
+  // The rest is `unknown`, spelled so that it keeps the type of `event`.
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   | {}
   | null
-  | undefined;
+  | undefined
+  | void;
 
 export type HtmlResult = {
   readonly strings: TemplateStringsArray;
