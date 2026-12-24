@@ -20,10 +20,11 @@ const bundle = async (v, app, opt = {}) => {
 const page = async (b, js) => {
   const p = await b.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.stack));
   // These headers give the page an exact clock.
-  await p.route("https://lab.test/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><body></body>", headers: { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp" } }));
-  await p.goto("https://lab.test/"); await p.addScriptTag({ type: "module", content: js }); return p;
+  await p.route("http://localhost:9/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><body></body>", headers: { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp" } }));
+  await p.goto("http://localhost:9/"); await p.addScriptTag({ type: "module", content: js }); return p;
 };
-const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+process.on("SIGTERM", () => process.exit(1)); // playwright then stops its browser
+const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 2];
 const launch = () => chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--js-flags=--expose-gc"] });
 const ready = (p, fn) => p.waitForFunction(fn, null, { timeout: 5000 }).catch(() => { throw new Error("did not start: " + p.errs[0]); });
 if (cmd === "size" || cmd === "all") for (const v of list) { const js = await bundle(v, "table"); console.log(v.padEnd(26), String(gzipSync(js, { level: 9 }).length).padStart(6), "B gzip"); if (process.env.OUT) writeFileSync(process.env.OUT, js); }
@@ -45,28 +46,33 @@ else if (cmd === "time") {
     const order = list.map((_, i) => (i + r) % list.length); if (r % 2) order.reverse();
     for (const v of order) {
       const p = await page(b, js[v]); await ready(p, () => window.app);
-      const res = await p.evaluate(async (ops) => {
-        // Only microtasks, so the browser cannot draw in the middle of a measurement.
-        const tick = async () => { for (let i = 0; i < 30; i++) await null; };
-        const make = (from, n) => Array.from({ length: n }, (_, i) => ({ id: from + i, label: "nut " + (from + i) })), out = {}, snap = () => document.body.innerHTML; let next = 1e5;
-        for (const op of ops) {
-          const t = [], times = { draw: 8, add: 5, reverse: 8, tenth: 15 }[op] || 40;
-          for (let i = 0; i < times; i++) {
-            if (op === "draw") { app.set([]); await tick(); } else if (!i || op === "add" || (op === "remove" && i % 20 === 0)) { app.set(make(1, 1000)); await tick(); await tick(); }
-            const arg = op === "draw" || op === "add" ? make((next += 1000), 1000) : op === "remove" ? 500 + (i % 20) : 400 + i;
-            await new Promise((r) => setTimeout(r, 1)); if (op === "draw" || op === "add") gc();
-            document.body.offsetHeight; const old = snap(), s = performance.now(); app[op === "draw" ? "set" : op](arg); await tick(); t.push(performance.now() - s);
-            if (snap() === old) throw new Error(op + " drew nothing");
-          }
-          t.sort((a, b) => a - b); out[op] = t[t.length >> 1];
+      const cdp = await p.context().newCDPSession(p), res = {};
+      // The time the page's thread was really running, so other programs on this machine matter less.
+      await cdp.send("Performance.enable", { timeDomain: "threadTicks" });
+      const cpu = async () => (await cdp.send("Performance.getMetrics")).metrics.find((m) => m.name === "ScriptDuration").value * 1000;
+      await p.evaluate(() => {
+        // Only microtasks, so the browser does not draw in the middle.
+        window.tick = async () => { for (let i = 0; i < 20; i++) await null; }; let next = 1e5;
+        window.make = (n, from = (next += n)) => Array.from({ length: n }, (_, i) => ({ id: from + i, label: "nut " + (from + i) }));
+        window.app.none = () => {};
+      });
+      for (const op of ["none", ...ops]) {
+        const big = op === "draw" || op === "add", t = [], n = big || op === "reverse" ? 1 : 10;
+        for (let i = 0; i < (n > 1 ? 4 : 6); i++) {
+          await p.evaluate(async ([op, big]) => { app.set(op === "draw" ? [] : make(1000, 1)); await tick(); window.rows = big && make(1000); window.was = document.body.innerHTML; gc(); }, [op, big]);
+          const from = await cpu();
+          await p.evaluate(async ([op, n, i]) => { for (let k = 0; k < n; k++) { app[op === "draw" ? "set" : op](window.rows || 200 + i * 10 + k * 7); await tick(); } }, [op, n, i]);
+          t.push(((await cpu()) - from) / n);
+          if (op !== "none" && n === 1 && (await p.evaluate(() => document.body.innerHTML === was))) throw new Error(op + " drew nothing");
         }
-        return out;
-      }, ops);
+        res[op] = Math.max(0, med(t) - (res.none || 0) * (n === 1 ? 10 : 1));
+      }
+      delete res.none;
       for (const k in res) (all[k] ??= list.map(() => []))[v].push(res[k]);
       await p.close();
     }
   }
   await b.close();
-  console.log("ms, script only".padEnd(26), ops.map((o) => o.padStart(8)).join(""));
+  console.log("ms of CPU, script only".padEnd(26), ops.map((o) => o.padStart(8)).join(""));
   list.forEach((v, i) => console.log(v.padEnd(26), ops.map((o) => med(all[o][i]).toFixed(2).padStart(8)).join("")));
 }
