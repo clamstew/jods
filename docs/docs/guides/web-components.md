@@ -227,7 +227,7 @@ const state = store({ open: false });
 class HelpDialog extends JodsElement {
   render() {
     return html`
-      <dialog @close=${() => (state.open = false)}>
+      <dialog @close=${() => state.open = false}>
         <form method="dialog"><button>Close</button></form>
       </dialog>
     `;
