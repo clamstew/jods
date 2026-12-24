@@ -16,13 +16,13 @@ const sidebars: SidebarsConfig = {
   jodsSidebar: [
     {
       type: "doc",
-      id: "about",
-      label: "✨ About jods",
+      id: "intro",
+      label: "🚀 Introduction",
     },
     {
       type: "doc",
-      id: "intro",
-      label: "🚀 Introduction",
+      id: "dynamics-system",
+      label: "🌀 The Idea",
     },
     {
       type: "doc",
@@ -97,11 +97,6 @@ const sidebars: SidebarsConfig = {
       type: "doc",
       id: "i18n",
       label: "🌍 Localization",
-    },
-    {
-      type: "doc",
-      id: "dynamics-system",
-      label: "🌀 Dynamics System",
     },
     {
       type: "doc",
@@ -228,6 +223,11 @@ const sidebars: SidebarsConfig = {
       type: "doc",
       id: "upgrading",
       label: "⬆️ Upgrading to Version 4",
+    },
+    {
+      type: "doc",
+      id: "about",
+      label: "✨ About jods",
     },
   ],
 };

@@ -4,17 +4,31 @@ sidebar_position: 1
 
 # 🐿️ 🦆 Introducción a jods
 
-**Tu estado es un objeto normal. Cámbialo y la página se actualiza.**
+**jods es estado y Web Components para JavaScript.** Tu estado es un objeto normal. Cámbialo y se actualiza cada componente que lo muestra.
 
 ```js
 import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 const stash = store({ acorns: [], goal: 3 });
 
-stash.acorns.push("oak"); // everything that shows the acorns updates
+class AcornStash extends JodsElement {
+  render() {
+    return html`
+      <p>${stash.acorns.length} of ${stash.goal}</p>
+      <button @click=${() => stash.acorns.push("oak")}>Add an acorn</button>
+    `;
+  }
+}
+AcornStash.define("acorn-stash");
 ```
 
-No hay acciones, reducers ni setters que aprender. Lees y escribes un store como cualquier otro objeto, a cualquier profundidad.
+```html
+<acorn-stash></acorn-stash>
+```
+
+Eso es un componente completo. Pulsa el botón y solo cambia el número. No hay acciones, reducers ni setters que aprender, y no tienes que suscribirte ni limpiar nada.
 
 ## Instalación
 
@@ -22,37 +36,26 @@ No hay acciones, reducers ni setters que aprender. Lees y escribes un store como
 npm install jods
 ```
 
+Para probarlo en un proyecto real, sigue el [inicio rápido](./tutorials/quickstart). Se tarda entre 5 y 10 minutos.
+
 ## Valores que dependen de otros
 
 ```js
 import { computed } from "jods";
 
 stash.missing = computed(() => stash.goal - stash.acorns.length);
+stash.missing; // 3
+stash.acorns.push("oak");
 stash.missing; // 2
 ```
 
-Un `computed()` se actualiza solo, y se ejecuta de nuevo únicamente cuando cambia algo que lee. En TypeScript, ponlo en el store desde el principio, con un tipo de retorno: `missing: computed((): number => ...)`. Un getter normal (`get missing()`) no se actualiza.
+Úsalo en `render()` como cualquier otro valor. Un `computed()` se actualiza solo, y se ejecuta de nuevo únicamente cuando cambia algo que lee.
 
-## Muéstralo
+En TypeScript, ponlo en el store desde el principio, con un tipo de retorno: `missing: computed((): number => ...)`. Un getter normal (`get missing()`) no se actualiza.
 
-Con un Web Component:
+## ¿Ya usas React o Preact?
 
-```js
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-
-class AcornStash extends JodsElement {
-  render() {
-    return html`
-      <p>${stash.missing} to go</p>
-      <button @click=${() => stash.acorns.push("oak")}>Add an acorn</button>
-    `;
-  }
-}
-AcornStash.define("acorn-stash"); // now use <acorn-stash></acorn-stash>
-```
-
-**¿Ya usas React o Preact?** Usa solo el store. Más adelante puedes pasar los componentes uno a uno, o no hacerlo:
+Usa solo el store. Más adelante puedes pasar los componentes uno a uno, o no hacerlo:
 
 ```jsx
 import { useJods } from "jods/react"; // or "jods/preact"
@@ -63,7 +66,7 @@ function AcornStash() {
 }
 ```
 
-El componente se renderiza de nuevo cuando cambia el store. No te suscribes y no hay nada que limpiar.
+El componente se renderiza de nuevo cuando cambia el store.
 
 ## Haz más con el mismo objeto
 
@@ -98,6 +101,8 @@ El núcleo no tiene dependencias. Consulta los [tamaños exactos](./bundle-size)
 ## Siguiente paso
 
 - [⚡ Inicio rápido: un contador de bellotas](./tutorials/quickstart) (5-10 minutos)
+- [🌀 La idea de jods](./dynamics-system), en un ejemplo
+- [🌀 La idea de jods](./dynamics-system), en un ejemplo
 - [🧩 Organiza tu estado](./guides/complex-state-patterns) cuando la aplicación crezca
 - [⚡ Qué herramienta usar](./guides/performance-best-practices), en una página
 - [🧠 Crea un portal de chat con LLM](./tutorials/llm-portal) (30 minutos)
