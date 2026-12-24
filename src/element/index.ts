@@ -180,16 +180,46 @@ function mapRows(fn, self) {
   return map.call([...list], (item, i) => {
     let row = last.by.get(item)?.find((row) => !row.n && (any || (row.i === i && row.list === list)));
     if (row) row.n = 1; // n: taken
-    if (!row || s.all || changed(row)) {
+    if (!row || s.all || row.e || changed(row)) {
       if (row) stop(row);
-      row = { on: 1, a: 1, l: [], k: item, i, list, f: () => (s.late.add(row), s.f()), d: () => (row.v = watch(row, () => fn(item, i, list))) };
+      row = { on: 1, a: 1, l: [], k: item, i, list, f: () => (s.late.add(row), s.f()), d: () => ((row.e = 1), (row.v = watch(row, () => fn(item, i, list))), (row.e = 0), row.v) }; // e: it threw
       now.push(row);
-      return row.d();
+      try {
+        return row.d();
+      } catch {
+        return fn(item, i, list); // it throws again, and now the element knows what it read
+      }
     }
     now.push(row);
     return row.v;
   });
 }
+const hinted = new WeakSet();
+const differ = (a, b) => {
+  if (a?.strings) return a.strings !== b?.strings || a.values.some((v, i) => differ(v, b.values[i]));
+  if (Array.isArray(a)) return !Array.isArray(b) || a.length !== b.length || a.some((v, i) => differ(v, b[i]));
+  return typeof a !== typeof b || !(Object.is(a, b) || typeof a === "function" || (a && b && typeof a === "object"));
+};
+/** Development only: calls the row functions once more. A row that would look different now reads something that no store has. */
+const checkRows = (el, s) => {
+  for (const [fn, rows] of s.rows)
+    for (const row of rows) {
+      if (hinted.has(fn)) break;
+      if (!row.on || row.e || changed(row)) continue;
+      const w = { on: 1, a: 1, l: [], f() {} };
+      try {
+        if (!differ(row.v, watch(w, () => fn(row.k, row.i, row.list)))) continue;
+        hinted.add(fn);
+        console.warn(
+          `[jods/element] <${el.localName}>: the row function ${fn.name || String(fn).slice(0, 60)} gives another result for the same data, so its rows can show old values. It uses something that is not in a store, such as a counter outside of the row. Put that into a store, or write the function inside render().`
+        );
+      } catch {
+        /* the next drawing reports it */
+      } finally {
+        stop(w);
+      }
+    }
+};
 mapRows.list = class extends Array {};
 mapRows.list.prototype.map = mapRows;
 
@@ -422,6 +452,7 @@ export class JodsElement extends HTMLElement {
         }
       s.late.clear();
       if (all) this._paint();
+      else if (process.env.NODE_ENV !== "production") checkRows(this, s);
     });
   }
   _paint(f?: any): void | number {
@@ -463,6 +494,7 @@ export class JodsElement extends HTMLElement {
     }
     last.forEach((rows) => rows.forEach((row) => row.n ? (row.n = 0) : stop(row)));
     if (this._s === s) this._subs = s;
+    if (process.env.NODE_ENV !== "production" && s.rows) checkRows(this, s);
     if (s.on && (s.again || changed(s))) (s.again = 0), this.update();
     if (!s.t) s.p = 0;
   }
