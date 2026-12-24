@@ -1,0 +1,163 @@
+diff --git a/src/batch/index.ts b/src/batch/index.ts
+index 26906db..092b2d1 100644
+--- a/src/batch/index.ts
++++ b/src/batch/index.ts
+@@ -175,7 +175,7 @@ function finishFrame(frame: Frame, outer?: boolean): void {
+   // Subscribers may write too, and later ones still need `previous`. After a
+   // nested write in the batch it is a copy already.
+   const undo =
+-    (shared || ck.size) && keepState(sc, sc[STORE_SNAP], "previous");
++    (shared || ck.size) && keepState(sc, sc.ss, "previous");
+   try {
+     const readerError = callReaders(queues.p); // p: readers and trackers
+     firstError ??= readerError;
+diff --git a/src/core/store/proxy.ts b/src/core/store/proxy.ts
+index bb70c20..d8ae181 100644
+--- a/src/core/store/proxy.ts
++++ b/src/core/store/proxy.ts
+@@ -72,8 +72,8 @@ export function createProxyHandler<T extends StoreState>(
+ 
+     // Nested root for json() structural sharing. Accumulate when multiple
+     // roots are dirtied so a later json() rebuilds each (not only the last).
+-    const prevNested = sc[STORE_NESTED];
+-    sc[STORE_NESTED] =
++    const prevNested = sc.sn;
++    sc.sn =
+       prevNested && prevNested !== rootKey ? true : rootKey;
+ 
+     // Own `._j` trackers stay off nested/root signals; in a batch this queues
+diff --git a/src/core/store/store-meta.ts b/src/core/store/store-meta.ts
+index c4c640d..612e690 100644
+--- a/src/core/store/store-meta.ts
++++ b/src/core/store/store-meta.ts
+@@ -21,6 +21,6 @@ export const STORE_QUIET = /*#__PURE__*/ Symbol.for("jods.sq"); // sq: storeQuie
+ export const STORE_QUIET0 = /*#__PURE__*/ Symbol.for("jods.sq0"); // sq0: storeQuiet0
+ 
+ /** Bump notify generation (json cache epoch + subscriber self-dedupe). */
+-export function bumpStoreGen(ctx: { [STORE_GEN]?: number }): void {
+-  ctx[STORE_GEN] = (ctx[STORE_GEN] ?? 0) + 1;
++export function bumpStoreGen(ctx: { sg?: number }): void {
++  ctx.sg = (ctx.sg ?? 0) + 1;
+ }
+diff --git a/src/core/store/subscription.ts b/src/core/store/subscription.ts
+index c6ef020..9289e04 100644
+--- a/src/core/store/subscription.ts
++++ b/src/core/store/subscription.ts
+@@ -60,9 +60,9 @@ export interface SubscriptionContext<T extends StoreState> {
+   active: Set<Subscriber<T>>; // active: activeSubscriptions
+   [STORE_QUIET]?: boolean;
+   [STORE_QUIET0]?: boolean;
+-  [STORE_SNAP]?: Wave<T>;
+-  [STORE_GEN]?: number;
+-  [STORE_NESTED]?: string | true;
++  ss?: Wave<T>;
++  sg?: number;
++  sn?: string | true;
+ }
+ 
+ /**
+@@ -86,16 +86,16 @@ export function openWave<T extends StoreState>(
+   pe: T | null | undefined = context.pe, // pe: previous evaluated snapshot
+ ): () => void {
+   const { ck } = context;
+-  const o = context[STORE_SNAP];
+-  const wave: Wave<T> = (context[STORE_SNAP] = {
++  const o = context.ss;
++  const wave: Wave<T> = (context.ss = {
+     current,
+     previous: (ck.size && pe) || snapshotForSubscriber(previous, context),
+     o,
+-    g: context[STORE_GEN] ?? 0,
++    g: context.sg ?? 0,
+   });
+   return () => {
+     if (o) o.current = evaluated(context, wave).current;
+-    context[STORE_SNAP] = o;
++    context.ss = o;
+   };
+ }
+ 
+@@ -140,7 +140,7 @@ export const subscribe_impl = <T extends StoreState>(
+   const looks = takesState(subscriber as any);
+   if (looks && !context.active.has(subscriber)) {
+     // Added during a wave that skipped building its state: build it now.
+-    const wave = context[STORE_SNAP];
++    const wave = context.ss;
+     if (wave && isUnseen(context))
+       wave.current = getState_impl<T>(context.signals);
+     context.vw = (context.vw || 0) + 1;
+@@ -233,8 +233,8 @@ export const subscribe_impl = <T extends StoreState>(
+       return;
+     }
+     tc.__pc = 0; // __pc: pending computed store tracker
+-    const gen = context[STORE_GEN] ?? 0;
+-    const outer = context[STORE_SNAP];
++    const gen = context.sg ?? 0;
++    const outer = context.ss;
+     const again = tc.__rq; // __rq: requeue during busy subscribe
+     tc.__rq = 0; // __rq: requeue during busy subscribe
+     const ran = tc.__gen; // __gen: notify generation
+@@ -257,7 +257,7 @@ export const subscribe_impl = <T extends StoreState>(
+         base,
+       );
+     try {
+-      let wave: Wave<T> | undefined = evaluated(context, context[STORE_SNAP]!);
++      let wave: Wave<T> | undefined = evaluated(context, context.ss!);
+       const { current } = wave;
+       let { previous } = wave;
+       // Not told about the outer change yet: this run covers both.
+@@ -270,7 +270,7 @@ export const subscribe_impl = <T extends StoreState>(
+       // one, so those still waiting are given the newer state.
+       if (tc.__rq && !again) trackingCallback(); // __rq: requeue during busy subscribe
+       tc.__rq = 0; // __rq: requeue during busy subscribe
+-      tc.__gen = context[STORE_GEN] ?? gen; // __gen: notify generation
++      tc.__gen = context.sg ?? gen; // __gen: notify generation
+     }
+   };
+   (trackingCallback as any).k = context; // k: subscriptionContext
+@@ -330,8 +330,8 @@ export const subscribe_impl = <T extends StoreState>(
+       const close = openWave(context, current, previous, null);
+       try {
+         retrack(
+-          evaluated(context, context[STORE_SNAP]!).current,
+-          context[STORE_SNAP]!.previous,
++          evaluated(context, context.ss!).current,
++          context.ss!.previous,
+         );
+       } finally {
+         close();
+diff --git a/src/json/index.ts b/src/json/index.ts
+index 7974de8..cf1ac78 100644
+--- a/src/json/index.ts
++++ b/src/json/index.ts
+@@ -7,8 +7,8 @@ import {
+ import { STORE_CTX, STORE_GEN, STORE_NESTED, STORE_QUIET } from "../core/store/store-meta";
+ 
+ type Ctx = { // Ctx: store subscription context
+-  [STORE_GEN]?: number;
+-  [STORE_NESTED]?: string | true;
++  sg?: number;
++  sn?: string | true;
+   [STORE_QUIET]?: boolean;
+   signals: Map<string, { 0: () => any }>;
+   ck: Set<string>; // ck: definedComputedKeys
+@@ -122,8 +122,8 @@ function refreshComputed(proxy: any, cached: Snap): any {
+ 
+ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp: Path[]): any {
+   const { signals, ck, proxy } = ctx;
+-  const nested = ctx[STORE_NESTED];
+-  ctx[STORE_NESTED] = undefined;
++  const nested = ctx.sn;
++  ctx.sn = undefined;
+   const seen = lastRaws.get(proxy); // seen: raw top-level values of the last build
+   const raws = new Map<string, any>();
+   lastRaws.set(proxy, raws);
+@@ -187,7 +187,7 @@ export function json<T extends StoreState>(
+       }
+     }
+     const storeRef = storeOrState as object;
+-    const gen = ctx[STORE_GEN] ?? 0;
++    const gen = ctx.sg ?? 0;
+     const cached = storeSnapshots.get(storeRef);
+     if (!ctx[STORE_QUIET] && cached && cached.gen === gen) {
+       if (c) for (const signal of ctx.signals.values()) signal[0]();
