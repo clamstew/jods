@@ -250,9 +250,9 @@ const DEV_ELEMENT_FILES = new Set([
   "dist/element.dev.js",
   "dist/element.dev.cjs",
 ]);
-/** Development builds with hints. Nothing of them may be in, or loaded by, a published build. */
-const DEV_FILE = /^dist\/([\w-]+\.dev|dev-hints-[\w-]+)\.c?js$/;
-const HINT_PREFIX = /\[jods\] |\[jods\/element\] <|dev-hints-|\.dev\.c?js/;
+/** The main entry with hints. Its texts must not be in any published build. */
+const DEV_MAIN_FILES = new Set(["dist/index.dev.js", "dist/index.dev.cjs"]);
+const HINT_PREFIX = /\[jods\] |\[jods\/element\] </;
 const FREEZE_WARN = "shared mutable default";
 
 function isDevElementFile(rel) {
@@ -285,7 +285,7 @@ function main() {
     const rel = relative(root, file);
 
     // Development element builds keep the static-props freeze and warning.
-    if (isDevElementFile(rel) || DEV_FILE.test(rel.replace(/\\/g, "/"))) continue;
+    if (isDevElementFile(rel) || DEV_MAIN_FILES.has(rel.replace(/\\/g, "/"))) continue;
 
     if (HINT_PREFIX.test(code)) {
       leaks.push({

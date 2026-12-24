@@ -89,7 +89,8 @@ export interface SyncOptions<T extends StoreState> {
   /**
    * Called when a patch is received from the remote, before it is applied.
    * Return a message to apply its changes instead, `null` to block the patch,
-   * or nothing to apply it as received. Throwing also blocks it.
+   * or nothing to apply it as received. Throwing also blocks it. An `async`
+   * function cannot block: jods does not wait for its promise.
    */
   onPatchReceive?: (
     message: SyncMessage<T>

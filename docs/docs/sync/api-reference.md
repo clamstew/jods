@@ -119,6 +119,7 @@ A write you make reaches the other side when all of these hold:
 - **It is not made while a remote change is being applied.** When a subscriber writes to the store in response to a remote change, that write does not send a message of its own, so that two sides cannot answer each other forever. It may go out with a later write, or not at all, so don't rely on it reaching the other side.
 - **The message is not larger than `maxMessageSize`,** and `filter` accepts it. Otherwise it is dropped.
 - **A list stays a list.** Replacing a list with an object, or an object with a list, is not carried over. Use a different key for each.
+- **`undefined` arrives as in JSON** (from 4.6 on). A key set to `undefined` is missing on the other side, and a list item is `null` there. When the side that writes has 4.5 or older, a new key or item set to `undefined` arrives as `{}`.
 
 ## Messages {#syncmessage}
 

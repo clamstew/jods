@@ -85,18 +85,18 @@ html`<user-card .user=${team.lead} size="64"></user-card>`;
 
 The element is passed to `render()`, so you can take out the props you need. Take out values, not methods: call a method as `this.save()`.
 
-In TypeScript, `static props` also gives you the types:
+In TypeScript, name the props once more after `extends` (from 4.6 on). `this.size`, `render()` and `card.size = 64` from other code are then checked:
 
 ```ts
-class UserCard extends JodsElement {
+class UserCard extends JodsElement<typeof UserCard.props> {
   static props = { user: null as User | null, size: 40 };
-  render({ user, size }: typeof UserCard.props) {
+  render({ user, size }: UserCard) {
     return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
   }
 }
 ```
 
-Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. To change a list you received, assign a new one: `this.items = [...this.items, x]`.
+Objects, lists and functions go in with a dot: `.user=${...}`. Text, numbers and switches can also be plain attributes. Change a list from a store directly: `this.items.push(x)`. If you assign a new one, `this.items = [...]`, the store does not get it.
 
 ### Do props go into state? {#props-or-state}
 
@@ -128,9 +128,13 @@ Plain values, like `size` or a label, are props too. The parent changes them, an
 class TodoEdit extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
+    const save = event => {
+      todo.text = event.target.elements.text.value;
+      event.target.reset();
+    };
     return html`
-      <form @submit=${e => todo.text = e.target.elements.text.value}>
-        <input name="text" .value=${todo.text} />
+      <form @submit=${save}>
+        <input name="text" value=${todo.text} />
         <button>Save</button>
       </form>
     `;
@@ -139,9 +143,21 @@ class TodoEdit extends JodsElement {
 TodoEdit.define("todo-edit");
 ```
 
-This works while `render()` reads only `todo.text`. Each render sets `.value` again, so if the component also shows something that changes, the typed text would be lost. Then keep the draft in a store.
+`value=` is only the start value, so a render does not replace typed text. `reset()` after saving matters: without it, a field someone typed in no longer shows later changes from the store.
 
-In a list, give each row a `key`, so typed text stays with its row.
+Give the element a `key`, so typed text stays with its item:
+
+```js
+html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
+```
+
+Do the same when one place shows first one item, then another. There, a `key` only works in its own `` html`…` `` inside `${…}`:
+
+```js
+html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+```
+
+With `<todo-edit>` written straight into `<main>`, the `key` does nothing, and text typed for the first item is saved into the second.
 
 ### Tell the page that something happened {#events}
 
@@ -209,6 +225,7 @@ function save(event) {
   const { name, size } = event.target.elements;
   settings.name = name.value;
   settings.size = size.value;
+  event.target.reset();
 }
 
 class SettingsForm extends JodsElement {
@@ -228,6 +245,12 @@ class SettingsForm extends JodsElement {
 }
 SettingsForm.define("settings-form");
 ```
+
+A `<textarea>` has no `value` attribute. Set its start value with `.defaultValue=`.
+
+`reset()` after saving lets the fields follow the store again. It resets every field in the form, so save all of them first. Text in a field you did not save is lost.
+
+Browsers ignore `autofocus` when something on the page already has the focus. To focus a field that has just appeared, see [Do something after a render](#after-render).
 
 ## Start and stop other things
 
@@ -251,6 +274,45 @@ class LiveClock extends JodsElement {
 ```
 
 For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
+
+## Do something after a render {#after-render}
+
+From 4.6 on, `onrender()` runs after each render. Use it when you need the real elements, for example to open a `<dialog>`. Any code can open this one with `state.open = true`:
+
+```js
+const state = store({ open: false });
+
+class HelpDialog extends JodsElement {
+  render() {
+    return html`
+      <dialog @cancel=${() => state.open = false}>
+        <button @click=${() => state.open = false}>Close</button>
+      </dialog>
+    `;
+  }
+  onrender() {
+    const dialog = this.querySelector("dialog");
+    if (state.open && !dialog.open) dialog.showModal();
+    if (!state.open) dialog.close();
+  }
+}
+```
+
+A store value you read in it renders the element again, as in `render()`. It runs often, so check first if there is something to do.
+
+Do not make it `async`. Store values read after an `await` are not tracked, errors are not logged, and a store write after an `await` on every call can freeze the page.
+
+To focus a field once, after a click, you do not need it. Wait for the render in the handler:
+
+```js
+html`<button @click=${async () => {
+  state.editing = true;
+  await null;
+  this.querySelector("input").focus();
+}}>Edit</button>`;
+```
+
+This works when the field is in the same component. If it is in a child component, use `onrender()` there.
 
 ## Styling {#styling}
 

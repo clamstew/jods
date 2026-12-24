@@ -165,7 +165,7 @@ function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
   return sheet;
 }
 
-export class JodsElement extends HTMLElement {
+class JodsElementBase extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
   declare _subs?: any; // _subs: committed subscriber bag
@@ -195,6 +195,13 @@ export class JodsElement extends HTMLElement {
   build?(root: ShadowRoot | HTMLElement): void;
   onconnect?(): void;
   ondisconnect?(): void;
+  /**
+   * Runs after each render, the first one too, when the new elements are in
+   * the page. Use it for `showModal()`, `focus()`, or to measure something.
+   * A store value it reads renders the element again, as in `render()`.
+   * Not for `async`: what comes after an `await` is not tracked or caught.
+   */
+  onrender?(): void;
   /**
    * Patch the live DOM, or return a value `_paint()` mounts into `this.root`.
    *
@@ -275,7 +282,7 @@ export class JodsElement extends HTMLElement {
   }
   _q(): any {
     // _q: teardown subscriptions; returns the connect AbortController
-    const bag = this._s as any, a = bag?.a; // bag: subscriber bag; a: auto-tracker
+    const bag = this._s as any, a = bag?.u; // bag: subscriber bag; a: auto-tracker
     for (const set of a?._fx || []) set.delete(a); // _fx: foreign subscription sets
     for (const u of bag || []) u();
     this._s = this._subs = null;
@@ -364,13 +371,13 @@ export class JodsElement extends HTMLElement {
     const s = (this._s = []) as any; // s: subscriber bag
     s.n = first; // n: paint pending
     s.u = () => { // u: on store notify
-      if (!s.c) s.n = 0;
-      else if (s.s) s.o = 1; // s: painting; o: paint again
+      if (s.s) s.o = 1; // s: painting; o: paint again
       else {
         s.n = 0;
-        this.update();
+        if (s.c) this.update();
       }
     };
+    s.u._j = 1; // _j: jods store tracker
     try {
       s.c = withSubscriberBag(() => { // c: subscriber callbacks
         for (const x of ss) {
@@ -428,25 +435,26 @@ export class JodsElement extends HTMLElement {
         const v: any = this.render?.(this); // v: render result
         if (!(f && (this.constructor as any).hydrate && !this._hd)) {
           const r: any = this.root, // r: render root
-            fn = v?.[Symbol.for("jods.render")], // fn: html commit
-            ns: any[] = []; // ns: mountable children
-          const add = (x: any) => {
-            // x: child; add: collect a Node or string child
-            if (x == null || typeof x == "boolean") return;
-            if (Array.isArray(x)) x.forEach(add);
-            else ns.push(x.nodeType ? x : x + "");
-          };
+            fn = v?.[Symbol.for("jods.render")]; // fn: html commit
           if (typeof fn == "function") fn.call(v, r);
-          else if (v === null || v === false) r.replaceChildren();
-          else if (v?.nodeType) r.replaceChildren(v); // Node / DocumentFragment / Text
-          else if (Array.isArray(v)) {
-            add(v);
-            r.replaceChildren(...ns);
+          else if (v === null || v === false || v?.nodeType || Array.isArray(v)) {
+            r.replaceChildren(
+              ...[v]
+                .flat(1 / 0)
+                .filter((x) => x != null && typeof x != "boolean")
+                .map((x) => (x.nodeType ? x : x + "")) // Node / DocumentFragment / Text, or text
+            );
           }
-          // Not an `if`: inside this `try`, the published build would keep its shell.
-          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          process.env.NODE_ENV !== "production" && checkResult(this, v, r);
         }
+        if (this._s === s) {
+          s.s = 0; // a write from here on is a normal one: it plans the next render
+          this._subs = s;
+          this.onrender?.();
+        }
+        // After onrender(), which can still change what shows.
+        // Not an `if`: inside this `try`, the published build would keep its shell.
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        process.env.NODE_ENV !== "production" && checkResult(this, v);
       } catch (e) {
         console.error(e);
       } finally {
@@ -454,7 +462,7 @@ export class JodsElement extends HTMLElement {
       }
     };
     // Auto-track jods reads when no explicit trackingCallbacks (empty runWithSubscriberBag would wipe _fx).
-    let a = !list.length && this._s && (s.a || ((s.a = s.u)._j = 1, s.u)); // a: auto-tracker; _j: jods store tracker
+    const a = !list.length && s.u; // a: auto-tracker
     if (a) {
       for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
       a._fx = 0;
@@ -474,6 +482,29 @@ export class JodsElement extends HTMLElement {
     } else if (!(s.t || (!q0 && this._queued))) this._n = 0;
   }
 }
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface JodsElement extends JodsElementBase {}
+
+type Statics = Pick<typeof JodsElementBase, keyof typeof JodsElementBase>;
+export interface JodsElementConstructor extends Statics {
+  new (): JodsElement;
+  // The default is for JavaScript with checked types, which has no `<P>`.
+  new <P extends object = JodsElement>(): JodsElement & P;
+}
+
+/**
+ * Base class for a component. In TypeScript, `static props` can also type
+ * `this.size`, `render()` and `element.size` from outside:
+ *
+ * ```ts
+ * class UserCard extends JodsElement<typeof UserCard.props> {
+ *   static props = { user: null as User | null, size: 40 };
+ *   render({ user, size }: UserCard) { ... }
+ * }
+ * ```
+ */
+export const JodsElement = JodsElementBase as JodsElementConstructor;
 
 export function define(name: string, ctor: CustomElementConstructor): void {
   if (process.env.NODE_ENV !== "production") checkClass(name, ctor);

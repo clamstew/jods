@@ -230,6 +230,31 @@ export interface XBadge extends Props {}
 
 The defaults carry the types, so write them out for lists, objects and functions. If you use typescript-eslint, switch off `no-unsafe-declaration-merging` and `no-empty-object-type` in files that do this.
 
+From 4.6 on, there is a shorter way for a class that extends `JodsElement` directly. It needs no lines below the class and no lint exception:
+
+```ts
+export class XBadge extends JodsElement<typeof XBadge.props> {
+  static props = { label: "", maxItems: 10 };
+  render({ label }: XBadge) {
+    return html`${label}`;
+  }
+}
+```
+
+In JavaScript with type checking (`// @ts-check`), write it as a comment above the class: `/** @extends {JodsElement<typeof XBadge.props>} */`.
+
+TypeScript says "Base constructor return type 'never'"? Then a prop has the name of a built-in property but another type, such as `hidden: ""`. With `title: 5` there is no message, but `this.title` has the type `never`. Give the prop another name.
+
+In both ways, `document.querySelector("x-badge")` knows the type when you add the tag to `HTMLElementTagNameMap`:
+
+```ts
+declare global {
+  interface HTMLElementTagNameMap {
+    "x-badge": XBadge;
+  }
+}
+```
+
 Coercion for observed primitives:
 
 | Default type | Attribute behavior |
@@ -251,6 +276,8 @@ this.items.push(x);
 // Prefer: immutable replace triggers update()
 this.items = [...this.items, x];
 ```
+
+This is about the default list. A list that comes from a store is different: change it directly with `this.items.push(x)`.
 
 For mutable collections or per-instance reactive state, prefer `store()`:
 
@@ -383,6 +410,8 @@ store change:   schedule → render (one microtask)
 disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
+
+From 4.6 on, `onrender()` runs right after each render, before the browser paints. It is skipped when `render()` throws, an error in it is logged, and a loop of store writes in it stops after 8 renders. [Example](./web-components#after-render).
 
 ## Several stores {#several-stores}
 
@@ -528,6 +557,8 @@ NavLinks.define("nav-links");
 - **Wrong HTML stays.** If the server wrote "Guest" and the store says "Ada", the page says "Guest".
 
 The first change then replaces all the elements, so focus is lost.
+
+With this option, `onrender()` (from 4.6 on) first runs before `onconnect()`, and it then sees the server's HTML.
 
 **The exact rules.** On the first connect, when the render root already has a `firstElementChild` before `build()` runs, no `html` template has been committed yet, and connect is not dirty, `render()` still runs so auto-tracking records store reads, but the returned `html` result is not committed. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, `onconnect()` attribute, prop, or store updates, and any reconnect commit fresh DOM. Listener-only `onconnect()` keeps the static tree. The first later paint (`store` mutation, prop or attribute change, or `this.update()`) commits `html` once, then later updates patch in place. Without `static hydrate = true`, connect still replaces static markup immediately.
 

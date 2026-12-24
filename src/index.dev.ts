@@ -16,10 +16,34 @@ import {
   onUpdate as onUpdate0,
   store as store0,
 } from "./index";
-import { hint, untracked } from "./dev/hint";
+import {
+  getCurrentSubscriber,
+  setCurrentSubscriber,
+} from "./core/store/subscriber-bag";
 
 export { diff, isComputed, json } from "./index";
 export type * from "./index";
+
+const said = new Set<string>();
+/** Say it once, not once per render. */
+function hint(text: string): void {
+  if (said.has(text)) return;
+  said.add(text);
+  console.warn("[jods] " + text);
+}
+
+/** Look at a value without making the running reader follow it. */
+function untracked(check: () => void): void {
+  const reader = getCurrentSubscriber();
+  setCurrentSubscriber(null);
+  try {
+    check();
+  } catch {
+    // A value that cannot be looked at gets no hint
+  } finally {
+    setCurrentSubscriber(reader);
+  }
+}
 
 function checkRoot(value: any): void {
   if (Array.isArray(value))

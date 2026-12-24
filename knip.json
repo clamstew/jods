@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": [
     "src/index.ts",
-    "src/*.dev.ts",
+    "src/index.dev.ts",
     "src/react-integration.ts",
     "src/preact-integration.ts",
     "src/remix-integration.ts",

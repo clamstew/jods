@@ -1,0 +1,144 @@
+/* Code blocks and inline code. The colors are in tokens.css.
+   They come from CSS and not from Prism: Prism writes them into the HTML, and that HTML is
+   the same for everyone, so a dark-theme visitor saw light blocks until React was there. */
+
+/* Later rules win, so the last one that fits a token should be the most exact. */
+.token.tag,
+.token.selector {
+  color: var(--code-tag);
+}
+
+.token.script,
+.token.script .token {
+  color: inherit;
+}
+
+.token.attr-value {
+  color: var(--code-attribute-value);
+}
+
+.token.attr-name,
+.token.variable,
+.token.entity {
+  color: var(--code-name);
+}
+
+.token.comment,
+.token.prolog,
+.token.doctype,
+.token.cdata {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.token.property,
+.token.number,
+.token.constant,
+.token.symbol,
+.token.regex,
+.token.builtin,
+.token.inserted {
+  color: var(--code-value);
+}
+
+.token.function,
+.token.function-variable,
+.token.class-name,
+.token.boolean {
+  color: var(--code-name);
+  font-weight: 700;
+}
+
+.token.string,
+.token.char,
+.token.url {
+  color: var(--code-string);
+}
+
+.token.operator {
+  color: var(--code-keyword);
+}
+
+.token.keyword,
+.token.atrule,
+.token.important {
+  color: var(--code-keyword);
+  font-weight: 700;
+}
+
+.token.punctuation {
+  color: var(--code-punctuation);
+}
+
+html[data-theme="dark"] .token:is(.keyword, .function, .class-name, .string, .number, .boolean) {
+  text-shadow: 0 0 8px color-mix(in srgb, currentColor 50%, transparent);
+}
+
+/* Blocks */
+/* The theme reads these variables. Its own rules come later and would win over ours. */
+.theme-code-block {
+  --ifm-global-shadow-lw: none;
+  --ifm-code-border-radius: 8px;
+}
+
+/* A shadow at the right edge while a line goes on there. The first layer moves with the code
+   and covers the shadow at the end of the line. */
+.markdown .theme-code-block pre {
+  background:
+    linear-gradient(to left, var(--code-block-bg) 50%, transparent) right / 48px 100% no-repeat local,
+    linear-gradient(to left, var(--code-edge), transparent) right / 14px 100% no-repeat scroll,
+    var(--code-block-bg);
+}
+
+html[data-theme="dark"] button[class*="copyButton"] {
+  background-color: #2f4350;
+  color: #61dafb;
+}
+
+html[data-theme="dark"] :not(pre) > code {
+  padding: 0.2em 0.4em;
+  border: 1px solid rgba(97, 218, 251, 0.2);
+  border-radius: 4px;
+  background: rgba(30, 30, 50, 0.8);
+  color: #a5f3fc;
+  font-weight: 500;
+}
+
+/* On the dark header of a table, code is only text. White on its own light box was unreadable. */
+.markdown table th code,
+html[data-theme="dark"] .markdown table th code {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: none;
+  color: inherit;
+}
+
+/* A table too wide for the page fades out at the right until it is scrolled to its end. A table
+   that fits has nothing to scroll, so nothing happens there, and neither in a browser without this. */
+@property --table-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes table-fade {
+  from,
+  90% {
+    --table-fade: 48px;
+  }
+  to {
+    --table-fade: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .markdown table {
+    mask-image: linear-gradient(to left, transparent, #000 var(--table-fade));
+    animation: table-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+
+  /* It follows the finger, so Pause leaves it alone. */
+  html[data-animations-paused] .markdown table {
+    animation-play-state: running !important;
+  }
+}

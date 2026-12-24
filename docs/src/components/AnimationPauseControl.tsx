@@ -41,7 +41,8 @@ export function AnimationProvider({ children }) {
   };
 
   useEffect(() => {
-    document.documentElement.classList.toggle("animations-paused", isPaused);
+    // Not a class: Docusaurus writes its own list of classes over it on docs pages.
+    document.documentElement.toggleAttribute("data-animations-paused", isPaused);
   }, [isPaused]);
 
   useEffect(() => {

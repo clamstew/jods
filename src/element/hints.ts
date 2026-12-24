@@ -57,12 +57,13 @@ function checkValues(el: Element, v: any, r: Node): void {
 }
 
 /** What render() returned is not shown. */
-export function checkResult(el: Element, v: any, r: ParentNode): void {
+export function checkResult(el: Element, v: any): void {
+  const r: ParentNode = (el as any)._root; // r: render root
   // The element must not follow what only these checks read
   const reader = getCurrentSubscriber();
   setCurrentSubscriber(null);
   try {
-    if (Array.isArray(v) && v.flat(9).some(isView))
+    if (Array.isArray(v) && v.flat(9).some(isView) && r.textContent!.includes("[object Object]"))
       hint(
         el,
         "render() returned a list of html templates, which shows as [object Object]. Return html`${list}` instead."

@@ -18,7 +18,7 @@ A difference is not always a bug: it can be the new build fixing one. The defaul
 
 ## What it covers
 
-Stores, nested objects and arrays, `setState`, `batch`, `computed`, subscribers of every style, `history`, and when `JodsElement` renders and subscribes, with a stub DOM.
+Stores, nested objects and arrays, `setState`, `batch`, `computed`, subscribers of every style, `history` (with its new and old names mixed: `undo` and `back`, `redo` and `forward`), and when `JodsElement` renders and subscribes, with a stub DOM.
 
 It does not cover what `JodsElement` puts in the DOM, `persist`, `sync`, `stream`, the framework bindings, `h`, `html`, `list`, or real timers.
 

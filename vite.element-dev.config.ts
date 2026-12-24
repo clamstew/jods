@@ -77,13 +77,9 @@ function esmExportAliases(): Record<string, string> {
   return aliases;
 }
 
-// The entries whose development build is a thin layer over the published file:
-// what `src/<name>.dev.ts` imports, and the published file for it.
-const LAYERS: Record<string, string> = {
-  "./index": "index",
-  "./sync": "sync",
-  "./persist/local": "persist-local",
-};
+function isMainEntry(id: string): boolean {
+  return /(^|\/)index$/.test(id);
+}
 
 // Development `jods/element` build. Production `vite build` bakes
 // NODE_ENV to "production" and strips the static-props freeze. This
@@ -93,7 +89,6 @@ const LAYERS: Record<string, string> = {
 //
 // `jods` gets dist/index.dev.js the same way, but as a thin layer over
 // dist/index.js: the core stays one copy, whichever build an entry comes from.
-// So do the other entries in LAYERS.
 export default defineConfig({
   define: {
     "process.env.NODE_ENV": JSON.stringify("development"),
@@ -106,22 +101,14 @@ export default defineConfig({
     lib: {
       entry: {
         "element.dev": resolve(__dirname, "src/element/index.ts"),
-        ...Object.fromEntries(
-          Object.values(LAYERS).map((name) => [
-            name + ".dev",
-            resolve(__dirname, `src/${name}.dev.ts`),
-          ])
-        ),
+        "index.dev": resolve(__dirname, "src/index.dev.ts"),
       },
       formats: ["es", "cjs"],
     },
     rollupOptions: {
-      external: isSubscriberBag,
+      external: (id) => isSubscriberBag(id) || (!id.startsWith("/") && isMainEntry(id)),
       output: {
         exports: "named",
-        // What the layers share goes into one file, dist/dev-hints-<hash>.js
-        manualChunks: (id) =>
-          /\/src\/(dev\/|core\/store\/store-meta)/.test(id.replace(/\\/g, "/")) ? "dev-hints" : undefined,
       },
     },
     sourcemap: true,
@@ -132,14 +119,6 @@ export default defineConfig({
   },
   plugins: [
     stripDebugCalls(),
-    {
-      name: "jods-dev-layers",
-      enforce: "pre",
-      resolveId(id, importer) {
-        if (importer?.endsWith(".dev.ts") && LAYERS[id])
-          return { id: "jods-published:" + LAYERS[id], external: true };
-      },
-    },
     {
       name: "jods-element-dev-subscriber-bag",
       generateBundle(options, bundle) {
@@ -163,8 +142,8 @@ export default defineConfig({
               `require("${target}")`
             )
             .replace(
-              /jods-published:([\w-]+)/g,
-              `./$1.${options.format === "es" ? "js" : "cjs"}`
+              /(from\s*|require\(\s*)["'][^"']*\/index["']/g,
+              `$1"./index.${options.format === "es" ? "js" : "cjs"}"`
             );
           if (options.format === "es") {
             file.code = file.code.replace(
