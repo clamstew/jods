@@ -128,9 +128,13 @@ Plain values, like `size` or a label, are props too. The parent changes them, an
 class TodoEdit extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
+    const save = event => {
+      todo.text = event.target.elements.text.value;
+      event.target.reset();
+    };
     return html`
-      <form @submit=${e => todo.text = e.target.elements.text.value}>
-        <input name="text" .value=${todo.text} />
+      <form @submit=${save}>
+        <input name="text" value=${todo.text} />
         <button>Save</button>
       </form>
     `;
@@ -139,9 +143,15 @@ class TodoEdit extends JodsElement {
 TodoEdit.define("todo-edit");
 ```
 
-This works while `render()` reads only `todo.text`. Each render sets `.value` again, so if the component also shows something that changes, the typed text would be lost. Then keep the draft in a store.
+`value=` is only the start value, so a render does not replace typed text. `reset()` after saving matters: without it, a field someone typed in no longer shows later changes from the store.
 
-In a list, give each row a `key`, so typed text stays with its row.
+Give the element a `key`, so typed text stays with its item:
+
+```js
+html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
+```
+
+Do the same when one place shows first one item, then another: `` ${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`} ``. Without the `key`, text typed for the first item would be saved into the second.
 
 ### Tell the page that something happened {#events}
 
@@ -209,6 +219,7 @@ function save(event) {
   const { name, size } = event.target.elements;
   settings.name = name.value;
   settings.size = size.value;
+  event.target.reset();
 }
 
 class SettingsForm extends JodsElement {
@@ -228,6 +239,30 @@ class SettingsForm extends JodsElement {
 }
 SettingsForm.define("settings-form");
 ```
+
+A `<textarea>` has no `value` attribute. Set its start value with `.defaultValue=`.
+
+`reset()` after saving lets the fields follow the store again.
+
+### Focus a field that has just appeared {#focus-new-field}
+
+Change the store, and focus when the render is done:
+
+```js
+class NameField extends JodsElement {
+  edit() {
+    settings.editing = true;
+    queueMicrotask(() => this.querySelector("input").focus());
+  }
+  render() {
+    return settings.editing
+      ? html`<input value=${settings.name} />`
+      : html`<button @click=${() => this.edit()}>${settings.name}</button>`;
+  }
+}
+```
+
+With `static shadow`, use `this.root.querySelector()`. The `autofocus` attribute is not enough: browsers ignore it when something on the page already has the focus.
 
 ## Start and stop other things
 
