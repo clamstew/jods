@@ -7,13 +7,13 @@ import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 
-const stash = store({ acorns: [], goal: 3 });
+const stash = store({ acorns: 0, goal: 3 });
 
 class AcornStash extends JodsElement {
   render() {
     return html`
-      <p>${stash.acorns.length} of ${stash.goal}</p>
-      <button @click=${() => stash.acorns.push("oak")}>
+      <p>${stash.acorns} of ${stash.goal}</p>
+      <button @click=${() => stash.acorns++}>
         Add an acorn
       </button>
     `;
@@ -41,27 +41,30 @@ Para probarlo en un proyecto real, sigue el [inicio rápido](https://jods.run/es
 ```js
 import { computed } from "jods";
 
-stash.missing = computed(() => stash.goal - stash.acorns.length);
+stash.missing = computed(
+  () => stash.goal - stash.acorns
+);
 stash.missing; // 3
-stash.acorns.push("oak");
+stash.acorns++;
 stash.missing; // 2
 ```
 
 Úsalo en `render()` como cualquier otro valor. Un `computed()` se actualiza solo, y se ejecuta de nuevo únicamente cuando cambia algo que lee.
 
-En TypeScript, ponlo en el store desde el principio, con un tipo de retorno: `missing: computed((): number => ...)`. Dale también su tipo a una lista vacía: `acorns: [] as string[]`. Un getter normal (`get missing()`) no se actualiza.
+En TypeScript, ponlo en el store desde el principio, con un tipo de retorno: `missing: computed((): number => ...)`. Dale también su tipo a una lista vacía: `names: [] as string[]`. Un getter normal (`get missing()`) no se actualiza.
 
 ## ¿Ya usas React o Preact?
 
 Usa solo el store. Más adelante puedes pasar los componentes uno a uno, o no hacerlo:
 
 ```jsx
-import { useJods } from "jods/react"; // or "jods/preact"
+// or from "jods/preact"
+import { useJods } from "jods/react";
 
 function AcornStash() {
   const { missing } = useJods(stash);
   return (
-    <button onClick={() => stash.acorns.push("oak")}>
+    <button onClick={() => stash.acorns++}>
       {missing} to go
     </button>
   );
@@ -77,13 +80,20 @@ import { json, onUpdate } from "jods";
 import { history } from "jods/history";
 import { persist } from "jods/persist/local";
 
-onUpdate(stash, () => console.log(stash.missing)); // now, and on change
-json(stash); // { acorns: ["oak"], goal: 3, missing: 2 }
+// Runs now, and after every change
+onUpdate(stash, () => {
+  console.log(stash.missing);
+});
 
-persist(stash, "stash"); // still there after a reload
-const undo = history(stash);
+// { acorns: 1, goal: 3, missing: 2 }
+json(stash);
+
+// Still there after a reload
+persist(stash, "stash");
+
+const stashHistory = history(stash);
 stash.goal = 10;
-undo.back(); // goal is 3 again
+stashHistory.back(); // goal is 3 again
 ```
 
 Cada extra se importa por separado, así que solo envías lo que usas:

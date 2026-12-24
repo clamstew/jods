@@ -56,10 +56,12 @@ batch(form, () => {
 `history(store)` records every write, so typing "hello" makes five undo steps. With `throttleMs`, it makes one.
 
 ```js
-const undo = history(note, { throttleMs: 300 });
+const noteHistory = history(note, {
+  throttleMs: 300,
+});
 ```
 
-Call `undo.flush()` when a field loses focus to end the step there.
+Call `noteHistory.flush()` when a field loses focus to end the step there.
 
 ## Do not call `json(store)` in `render()`
 
