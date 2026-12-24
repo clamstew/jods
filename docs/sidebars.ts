@@ -226,8 +226,8 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
-      id: "migration-2.0",
-      label: "📦 Migrating to 2.0",
+      id: "upgrading",
+      label: "⬆️ Upgrading to Version 4",
     },
   ],
 };
