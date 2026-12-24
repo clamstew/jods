@@ -10,13 +10,17 @@ Un tableur fonctionne de la même façon. Vous tapez un nombre dans une cellule,
 
 ## Trois parties
 
+D'abord, vos outils :
+
+```js
+import { store, computed, onUpdate } from "jods"; // faits, règles, réactions
+import { JodsElement } from "jods/element"; // un composant
+import { html } from "jods/html"; // ce qu'il affiche
+```
+
 **1. Les faits.** Ce que vous savez, dans un objet ordinaire :
 
 ```js
-import { store, computed, onUpdate } from "jods";
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-
 const stash = store({ acorns: 0, goal: 10 });
 ```
 

@@ -45,7 +45,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [🐿️ 🦆 Introduction to jods](https://jods.run/intro.md): **jods keeps your page in step with your data.** Your data, or state, is a plain JavaScript object. Change it, and every component that shows it up...
 - [About jods](https://jods.run/about.md): Why jods exists, what it puts first, and where it came from
 - [Quickstart - Acorn Counter](https://jods.run/tutorials/quickstart.md): Build a reactive acorn counter with store, JodsElement, jods/html, and computed in 5-10 minutes
-- [Build an LLM Chat Portal](https://jods.run/tutorials/llm-portal.md): Build a ChatGPT-style portal with stores, static props, jods/list, mocked streaming, and persist in about 30 minutes
+- [Build an LLM Chat Portal](https://jods.run/tutorials/llm-portal.md): Build a ChatGPT-style chat with a store, five small components, streamed replies and saving, in about 30 minutes
 - [📚 🐿️ 🦆 API Reference](https://jods.run/api-reference.md): jods provides a small but powerful API for state management.
 - [📚 Examples 💡 🐿️ 🦆](https://jods.run/examples.md): Here are some practical examples showing how to use jods in different contexts.
 - [Streaming](https://jods.run/streaming.md): One-way event streaming from async sources into a jods store with stream() from jods/stream

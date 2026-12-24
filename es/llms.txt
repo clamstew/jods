@@ -45,7 +45,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [🐿️ 🦆 Introducción a jods](https://jods.run/es/intro.md): **jods mantiene tu página al día con tus datos.** Tus datos, o estado, son un objeto normal de JavaScript. Cámbialo y se actualiza cada componente ...
 - [Acerca de jods](https://jods.run/es/about.md): Por qué existe jods, qué pone primero y de dónde viene
 - [Inicio rápido - Contador de bellotas](https://jods.run/es/tutorials/quickstart.md): Construye un contador reactivo de bellotas con store, JodsElement, jods/html y computed en 5-10 minutos
-- [Construye un portal de chat LLM](https://jods.run/es/tutorials/llm-portal.md): Construye un portal al estilo ChatGPT con stores, static props, jods/list, streaming simulado y persist en unos 30 minutos
+- [Construye un portal de chat LLM](https://jods.run/es/tutorials/llm-portal.md): Construye un chat al estilo ChatGPT con un store, cinco componentes pequeños, respuestas en streaming y guardado, en unos 30 minutos
 - [📚 🐿️ 🦆 Referencia de la API](https://jods.run/es/api-reference.md): jods proporciona una API pequeña pero potente para la gestión de estado.
 - [📚 Ejemplos 💡 🐿️ 🦆](https://jods.run/es/examples.md): Aquí tienes algunos ejemplos prácticos que muestran cómo usar jods en distintos contextos.
 - [Streaming](https://jods.run/es/streaming.md): Streaming unidireccional de eventos desde fuentes asíncronas hacia un store de jods con stream() de jods/stream
