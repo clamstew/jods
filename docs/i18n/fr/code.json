@@ -924,7 +924,7 @@
     "description": "Web Components point 4, link to the comparison with code written by hand"
   },
   "homepage.element.size": {
-    "message": "9,53 ko avec gzip, store compris.",
+    "message": "9,55 ko avec gzip, store compris.",
     "description": "Gzipped size, under the Web Components buttons"
   }
 }
