@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import {
   persist,
   clearPersisted,
@@ -51,7 +51,6 @@ export function usePersist<T extends Record<string, any>>(
 } {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const cleanupRef = useRef<(() => void) | null>(null);
 
   // Enhanced error handler that updates React state
   const enhancedOptions: PersistOptions<T> = {
@@ -75,6 +74,8 @@ export function usePersist<T extends Record<string, any>>(
       return () => {}; // Return empty cleanup function for SSR
     }
 
+    let stop: (() => void) | undefined;
+    let gone = false;
     const result = Array.isArray(storeOrStores)
       ? persist(storage, storeOrStores, enhancedOptions)
       : persist(storage, storeOrStores, enhancedOptions);
@@ -83,7 +84,9 @@ export function usePersist<T extends Record<string, any>>(
       // Handle async storage
       result
         .then((cleanup) => {
-          cleanupRef.current = cleanup;
+          // Unmounted while the store was loading
+          if (gone) return cleanup();
+          stop = cleanup;
           setIsLoading(false);
         })
         .catch((err) => {
@@ -92,14 +95,14 @@ export function usePersist<T extends Record<string, any>>(
         });
     } else {
       // Handle sync storage
-      cleanupRef.current = result;
+      stop = result;
       setIsLoading(false);
     }
 
     // Cleanup on unmount
     return () => {
-      cleanupRef.current?.();
-      cleanupRef.current = null;
+      gone = true;
+      stop?.();
     };
   }, [storage, storeOrStores]);
 

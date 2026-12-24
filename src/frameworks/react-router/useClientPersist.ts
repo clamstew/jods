@@ -29,7 +29,6 @@ export function useClientPersist<T extends StoreState>(
 } {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const cleanupRef = useRef<(() => void) | null>(null);
   const isHydrated = useRef(false);
 
   // Enhanced error handler that updates React state
@@ -72,6 +71,8 @@ export function useClientPersist<T extends StoreState>(
     // enhancedOptions includes the user's options and our custom onError.
     // It is of type PersistOptions<T>.
 
+    let stop: (() => void) | undefined;
+    let gone = false;
     const result = Array.isArray(storeOrStores)
       ? persist(storage, storeOrStores, enhancedOptions)
       : persist(storage, storeOrStores, enhancedOptions);
@@ -79,7 +80,9 @@ export function useClientPersist<T extends StoreState>(
     if (result instanceof Promise) {
       result
         .then((cleanup) => {
-          cleanupRef.current = cleanup;
+          // Unmounted while the store was loading
+          if (gone) return cleanup();
+          stop = cleanup;
           isHydrated.current = true;
           setIsLoading(false);
         })
@@ -96,15 +99,15 @@ export function useClientPersist<T extends StoreState>(
         });
     } else {
       // Synchronous case
-      cleanupRef.current = result;
+      stop = result;
       isHydrated.current = true;
       setIsLoading(false);
     }
 
     return () => {
       debug.log("persist", "Cleaning up client-side persistence in React Router");
-      cleanupRef.current?.();
-      cleanupRef.current = null;
+      gone = true;
+      stop?.();
     };
   }, [storage, storeOrStores]);
 

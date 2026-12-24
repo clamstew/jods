@@ -381,6 +381,7 @@ export function createDebouncedSave<T>(
 
   const flush = (): void => {
     clearTimeout(saveTimer);
+    globalThis.removeEventListener?.("pagehide", flush);
     if (pendingState === null) return;
 
     const state = pendingState;
@@ -399,6 +400,8 @@ export function createDebouncedSave<T>(
 
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, debounceMs);
+    // The page may close before the timer fires
+    globalThis.addEventListener?.("pagehide", flush);
   };
 
   return Object.assign(schedule, { flush });

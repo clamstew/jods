@@ -1,0 +1,66 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { store } from "../../index";
+import { persist } from "../../persist";
+import { persist as persistLocal } from "../../persist/local";
+import { persist as persistSession } from "../../persist/session";
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+const leave = () => window.dispatchEvent(new Event("pagehide"));
+
+it.each([
+  ["jods/persist", localStorage, (s: any) => persist(localStorage, s, { key: "k" })],
+  ["jods/persist/local", localStorage, (s: any) => persistLocal(s, "k")],
+  ["jods/persist/session", sessionStorage, (s: any) => persistSession(s, "k")],
+] as const)("%s keeps a write made just before the page closes", (_, storage, start) => {
+  const s = store({ text: "" });
+  const stop = start(s) as () => void;
+  s.text = "last";
+  expect(storage.getItem("k") ?? "").not.toContain("last");
+  leave();
+  expect(JSON.parse(storage.getItem("k")!).text).toBe("last");
+
+  // Nothing is waiting: another tab's newer value stays
+  storage.setItem("k", `{"text":"other tab"}`);
+  leave();
+  vi.advanceTimersByTime(1000);
+  expect(storage.getItem("k")).toContain("other tab");
+
+  // After stop() the listener is gone
+  stop();
+  s.text = "after";
+  leave();
+  expect(storage.getItem("k")).not.toContain("after");
+});
+
+it.each([
+  ["jods/persist", (s: any) => persist(localStorage, s, { key: "k" })],
+  ["jods/persist/local", (s: any) => persistLocal(s, "k")],
+] as const)("%s holds the page's listener only while a write waits", (_, start) => {
+  const add = vi.spyOn(window, "addEventListener");
+  const remove = vi.spyOn(window, "removeEventListener");
+  const calls = (spy: { mock: { calls: any[][] } }) => spy.mock.calls.filter(([type]) => type === "pagehide").length;
+  const s = store({ text: "" });
+  start(s); // never stopped, so a listener would keep the store in memory
+  expect(calls(add)).toBe(0);
+  s.text = "a";
+  expect(calls(add)).toBe(1);
+  const before = calls(remove);
+  vi.advanceTimersByTime(100);
+  expect(calls(remove)).toBe(before + 1);
+  vi.restoreAllMocks();
+});
+
+it("jods/persist/local saves a write made while it saves", () => {
+  const s: any = store({ a: 0 });
+  s.meta = { toJSON: () => (s.a < 3 && s.a++, "m") };
+  persistLocal(s, "k");
+  s.a = 1;
+  vi.advanceTimersByTime(1000);
+  expect(JSON.parse(localStorage.getItem("k")!).a).toBe(3);
+});
