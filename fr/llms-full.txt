@@ -1315,6 +1315,7 @@ Helpers Web Storage légers pour les apps qui n'ont besoin que de `localStorage`
 | `options.exclude` | `string[]` | Clés de premier niveau à omettre |
 | `options.version` | `string` ou `number` | Version de schéma stockée avec l'instantané |
 | `options.migrate` | `Function` | `(stored) => next` lorsque la version stockée diffère |
+| `options.validate` | `Function` | Seulement `jods/persist/local` : `(stored) => boolean` ou `{ valid }`. `false` ou une erreur ne charge rien |
 
 **Retourne :** Fonction de nettoyage qui se désabonne, efface tout minuteur en attente et vide une sauvegarde en attente une fois.
 
@@ -3123,7 +3124,24 @@ counter.count = 5;
 cleanup(); // se désabonner, effacer le minuteur de debounce, vider une sauvegarde en attente
 ```
 
-Options : `key` (par défaut `"jods"`), `debounceMs` (par défaut `100`), `include` / `exclude` de premier niveau, et `version` / `migrate`. Utilisez le `jods/persist` complet pour les adaptateurs personnalisés, les clés multi-store, la validation et les filtres imbriqués.
+Options : `key` (par défaut `"jods"`), `debounceMs` (par défaut `100`), `include` / `exclude` de premier niveau, `version` / `migrate`, et [`validate`](#validate-local) dans `jods/persist/local`. Utilisez le `jods/persist` complet pour les adaptateurs personnalisés, les clés multi-store et les filtres imbriqués.
+
+#### Vérifier ce qui a été enregistré {#validate-local}
+
+Les données enregistrées peuvent être plus anciennes que votre app, ou abîmées. Une liste peut alors devenir un texte, et `render()` échoue. Avec `validate`, `jods/persist/local` ne charge que ce que votre app peut utiliser :
+
+```js
+persist(todos, "todos", {
+  validate: (data) => Array.isArray(data.items),
+});
+```
+
+Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le store garde ses propres valeurs. L'enregistrement suivant copie les anciennes données dans `<key>.backup`, sauf s'il existe déjà une copie. Avec zod : `validate: (data) => Schema.safeParse(data).success`.
+
+- **Nouveaux champs :** rendez-les optionnels dans la vérification, ou ajoutez-les dans `migrate`. Sinon, toutes les anciennes données sont rejetées
+- **La vérification reçoit le JSON enregistré.** Une date y est du texte, et `version` en fait partie
+- **Regardez seulement les données.** Ne les modifiez pas dans `validate`, ni le store
+- **La copie a besoin de place.** Si elle ne tient pas dans le stockage, les nouveaux changements ne sont pas enregistrés non plus
 
 #### Deux onglets avec `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
@@ -6706,7 +6724,7 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](https://jods.run/fr/api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
 | Plusieurs écritures | des écritures simples | [`batch(store, fn)`](https://jods.run/fr/batch.md) | `onUpdate` ou `history` écoute |
 | Annuler | [`history(store, { throttleMs: 300 })`](https://jods.run/fr/time-travel-debugging.md) | un petit store à part pour ce qui peut être annulé | le store contient plus de 1 000 objets |
-| Enregistrer | [`jods/persist/local`](https://jods.run/fr/state-persistence.md) | [`jods/persist`](https://jods.run/fr/storage-adapters.md) | il vous faut un adaptateur asynchrone ou une validation |
+| Enregistrer | [`jods/persist/local`](https://jods.run/fr/state-persistence.md) | [`jods/persist`](https://jods.run/fr/storage-adapters.md) | il vous faut un adaptateur asynchrone |
 
 C'est à partir de 1 000 que nous avons mesuré une différence ; ce n'est pas une limite stricte. Si l'application est rapide, gardez le choix par défaut.
 

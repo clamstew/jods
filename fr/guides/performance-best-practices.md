@@ -12,7 +12,7 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](https://jods.run/fr/api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
 | Plusieurs écritures | des écritures simples | [`batch(store, fn)`](https://jods.run/fr/batch.md) | `onUpdate` ou `history` écoute |
 | Annuler | [`history(store, { throttleMs: 300 })`](https://jods.run/fr/time-travel-debugging.md) | un petit store à part pour ce qui peut être annulé | le store contient plus de 1 000 objets |
-| Enregistrer | [`jods/persist/local`](https://jods.run/fr/state-persistence.md) | [`jods/persist`](https://jods.run/fr/storage-adapters.md) | il vous faut un adaptateur asynchrone ou une validation |
+| Enregistrer | [`jods/persist/local`](https://jods.run/fr/state-persistence.md) | [`jods/persist`](https://jods.run/fr/storage-adapters.md) | il vous faut un adaptateur asynchrone |
 
 C'est à partir de 1 000 que nous avons mesuré une différence ; ce n'est pas une limite stricte. Si l'application est rapide, gardez le choix par défaut.
 

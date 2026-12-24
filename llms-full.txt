@@ -1351,6 +1351,7 @@ Lean Web Storage helpers for apps that only need `localStorage` or `sessionStora
 | `options.exclude` | `string[]` | Top-level keys to skip |
 | `options.version` | `string` or `number` | Schema version stored with the snapshot |
 | `options.migrate` | `Function` | `(stored) => next` when the stored version differs |
+| `options.validate` | `Function` | `jods/persist/local` only: `(stored) => boolean` or `{ valid }`. `false` or an error loads nothing |
 
 **Returns:** Cleanup function that unsubscribes, clears any pending timer, and flushes a pending save once.
 
@@ -3202,7 +3203,24 @@ counter.count = 5;
 cleanup(); // unsubscribe, clear the debounce timer, flush a pending save
 ```
 
-Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, and `version` / `migrate`. Use full `jods/persist` for custom adapters, multi-store keys, validation, and nested filters.
+Options: `key` (default `"jods"`), `debounceMs` (default `100`), top-level `include` / `exclude`, `version` / `migrate`, and [`validate`](#validate-local) in `jods/persist/local`. Use full `jods/persist` for custom adapters, multi-store keys, and nested filters.
+
+#### Check what was saved {#validate-local}
+
+Saved data can be older than your app, or damaged. Then a list can suddenly be a text, and `render()` breaks. With `validate`, `jods/persist/local` loads only what your app can use:
+
+```js
+persist(todos, "todos", {
+  validate: (data) => Array.isArray(data.items),
+});
+```
+
+If it returns `false` or throws, nothing is loaded and the store keeps its own values. The next save copies the old data to `<key>.backup`, unless there is a backup already. With zod: `validate: (data) => Schema.safeParse(data).success`.
+
+- **New fields:** make them optional in the check, or add them in `migrate`. Otherwise all older data is rejected
+- **The check gets the saved JSON.** A date is text there, and `version` is in it too
+- **Only look at the data.** Do not change it or the store in `validate`
+- **The backup needs room.** If the storage is too full for it, new changes are not saved either
 
 #### Two tabs with `jods/persist/local`
 
@@ -6793,7 +6811,7 @@ Start with the default in each row. Move to the sharper tool only when the last 
 | Derived value | `computed()` | loop over [`json(store).list`](https://jods.run/api-reference.md) inside it | it has 1,000 rows or more, and the rest of the store changes less often than the list |
 | Several writes | plain writes | [`batch(store, fn)`](https://jods.run/batch.md) | `onUpdate` or `history` is listening |
 | Undo | [`history(store, { throttleMs: 300 })`](https://jods.run/time-travel-debugging.md) | a separate small store for what can be undone | the store holds over 1,000 objects |
-| Save | [`jods/persist/local`](https://jods.run/state-persistence.md) | [`jods/persist`](https://jods.run/storage-adapters.md) | you need an async adapter or validation |
+| Save | [`jods/persist/local`](https://jods.run/state-persistence.md) | [`jods/persist`](https://jods.run/storage-adapters.md) | you need an async adapter |
 
 The sizes 1,000 and up are where we measured a difference, not hard limits. If the app feels fast, keep the default.
 
@@ -10216,7 +10234,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/html` | 3.20 kB | 3.2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
-| `jods/persist/local` | 1.12 kB | 1.12 kB |
+| `jods/persist/local` | 1.12 kB | 1.17 kB |
 | `jods/persist/session` | 769 B | 770 B |
 | `jods/persist/indexeddb` | 1.21 kB | 1.21 kB |
 | `jods/persist` | 4.56 kB | 5 kB |

@@ -1315,6 +1315,7 @@ Helpers ligeros de Web Storage para apps que solo necesitan `localStorage` o `se
 | `options.exclude` | `string[]` | Claves de primer nivel a omitir |
 | `options.version` | `string` o `number` | Versión de esquema almacenada con la instantánea |
 | `options.migrate` | `Function` | `(stored) => next` cuando la versión almacenada difiere |
+| `options.validate` | `Function` | Solo `jods/persist/local`: `(stored) => boolean` o `{ valid }`. Con `false` o un error no se carga nada |
 
 **Devuelve:** Función de limpieza que cancela la suscripción, limpia cualquier temporizador pendiente y vuelca un guardado pendiente una vez.
 
@@ -3123,7 +3124,24 @@ counter.count = 5;
 cleanup(); // cancelar la suscripción, limpiar el temporizador de debounce, volcar un guardado pendiente
 ```
 
-Opciones: `key` (por defecto `"jods"`), `debounceMs` (por defecto `100`), `include` / `exclude` de primer nivel, y `version` / `migrate`. Usa el `jods/persist` completo para adaptadores personalizados, claves multi-store, validación y filtros anidados.
+Opciones: `key` (por defecto `"jods"`), `debounceMs` (por defecto `100`), `include` / `exclude` de primer nivel, `version` / `migrate`, y [`validate`](#validate-local) en `jods/persist/local`. Usa el `jods/persist` completo para adaptadores personalizados, claves multi-store y filtros anidados.
+
+#### Revisa lo que se guardó {#validate-local}
+
+Los datos guardados pueden ser más antiguos que tu app, o estar dañados. Entonces una lista puede ser de pronto un texto, y `render()` falla. Con `validate`, `jods/persist/local` carga solo lo que tu app puede usar:
+
+```js
+persist(todos, "todos", {
+  validate: (data) => Array.isArray(data.items),
+});
+```
+
+Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus propios valores. El siguiente guardado copia los datos anteriores a `<key>.backup`, salvo que ya haya una copia. Con zod: `validate: (data) => Schema.safeParse(data).success`.
+
+- **Campos nuevos:** hazlos opcionales en la revisión, o añádelos en `migrate`. Si no, se rechazan todos los datos anteriores
+- **La revisión recibe el JSON guardado.** Ahí una fecha es texto, y `version` también está incluida
+- **Solo mira los datos.** No los cambies en `validate`, y tampoco el store
+- **La copia necesita espacio.** Si no cabe en el almacenamiento, tampoco se guardan los cambios nuevos
 
 #### Dos pestañas con `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
@@ -6706,7 +6724,7 @@ Empieza con la opción por defecto de cada fila. Pasa a la más precisa solo cua
 | Valor derivado | `computed()` | recorrer [`json(store).list`](https://jods.run/es/api-reference.md) dentro | tiene 1.000 filas o más, y el resto del store cambia menos que la lista |
 | Varias escrituras | escrituras normales | [`batch(store, fn)`](https://jods.run/es/batch.md) | `onUpdate` o `history` están escuchando |
 | Deshacer | [`history(store, { throttleMs: 300 })`](https://jods.run/es/time-travel-debugging.md) | un store pequeño aparte para lo que se puede deshacer | el store tiene más de 1.000 objetos |
-| Guardar | [`jods/persist/local`](https://jods.run/es/state-persistence.md) | [`jods/persist`](https://jods.run/es/storage-adapters.md) | necesitas un adaptador asíncrono o validación |
+| Guardar | [`jods/persist/local`](https://jods.run/es/state-persistence.md) | [`jods/persist`](https://jods.run/es/storage-adapters.md) | necesitas un adaptador asíncrono |
 
 A partir de 1.000 es donde medimos una diferencia; no es un límite estricto. Si la aplicación va rápida, quédate con la opción por defecto.
 

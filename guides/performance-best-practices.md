@@ -12,7 +12,7 @@ Start with the default in each row. Move to the sharper tool only when the last 
 | Derived value | `computed()` | loop over [`json(store).list`](https://jods.run/api-reference.md) inside it | it has 1,000 rows or more, and the rest of the store changes less often than the list |
 | Several writes | plain writes | [`batch(store, fn)`](https://jods.run/batch.md) | `onUpdate` or `history` is listening |
 | Undo | [`history(store, { throttleMs: 300 })`](https://jods.run/time-travel-debugging.md) | a separate small store for what can be undone | the store holds over 1,000 objects |
-| Save | [`jods/persist/local`](https://jods.run/state-persistence.md) | [`jods/persist`](https://jods.run/storage-adapters.md) | you need an async adapter or validation |
+| Save | [`jods/persist/local`](https://jods.run/state-persistence.md) | [`jods/persist`](https://jods.run/storage-adapters.md) | you need an async adapter |
 
 The sizes 1,000 and up are where we measured a difference, not hard limits. If the app feels fast, keep the default.
 

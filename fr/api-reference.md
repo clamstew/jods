@@ -367,6 +367,7 @@ Helpers Web Storage légers pour les apps qui n'ont besoin que de `localStorage`
 | `options.exclude` | `string[]` | Clés de premier niveau à omettre |
 | `options.version` | `string` ou `number` | Version de schéma stockée avec l'instantané |
 | `options.migrate` | `Function` | `(stored) => next` lorsque la version stockée diffère |
+| `options.validate` | `Function` | Seulement `jods/persist/local` : `(stored) => boolean` ou `{ valid }`. `false` ou une erreur ne charge rien |
 
 **Retourne :** Fonction de nettoyage qui se désabonne, efface tout minuteur en attente et vide une sauvegarde en attente une fois.
 
