@@ -379,7 +379,7 @@ export class JodsElement extends HTMLElement {
       s.t = 0;
       if (this._s !== s) return;
       // onrender() runs after every drawing, so with it no row is drawn alone.
-      if (s.o || changed(s) || s.x?.draw(this.onrender && [...s.x.late].some(changed))) this._paint();
+      if (s.o || s.c || changed(s) || s.x?.draw(this.onrender)) this._paint();
       else if (process.env.NODE_ENV !== "production") s.x?.check(this);
     });
   }

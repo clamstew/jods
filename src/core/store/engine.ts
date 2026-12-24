@@ -16,7 +16,7 @@ const queue = new Set();
 export const watch = (w, fn) => {
   const before = cur, old = w?.l;
   cur = w || null;
-  if (w) (w.l = []), (w.g = gen);
+  if (w) (w.l = []), (w.g = gen), (w.c = 0);
   let ok;
   try {
     const out = fn();
@@ -61,11 +61,11 @@ const peek = (n, k) => {
   }
 };
 /** Is a value that `w` read different now? */
-export const changed = (w) => {
+export const changed = (w, y) => {
   const { l } = w, at = gen;
   // An object that was not written since `w` looked last has the same values. A computed value (without t) is asked.
-  for (let i = 0; i < l.length; i += 3) if (!(l[i].t <= w.g) && !Object.is(peek(l[i], l[i + 1]), l[i + 2])) return true;
-  w.g = at;
+  for (let i = 0; i < l.length; i += 3) if (!(l[i].t <= w.g || (y && l[i].fn)) && !Object.is(peek(l[i], l[i + 1]), l[i + 2])) return true;
+  if (!y) w.g = at;
 };
 export const flush = () => {
   if (hold || running || !queue.size) return;
@@ -98,8 +98,12 @@ const wake = (n) => {
 const news = (from) => {
   const now = []; // elements: they look at once, but not before all computed values know
   for (const n of from) dirty.delete(n), tell(n, now);
-  // To look can take long after many reads or for a computed value (y). Then the element looks once, when it is about to draw.
-  for (const w of now) w.t || ((w.y === gen || w.l.length > 99 || changed(w)) && w.f());
+  // c: it read something that is different now. That stays so if the value goes back: a field may show other text meanwhile.
+  // y: a computed value it read may be different. To ask can take long, so it asks once, when it is about to draw.
+  for (const w of now) if (!w.t) {
+    const y = w.y === gen;
+    if ((w.c ||= changed(w, y)) || y) w.f();
+  }
   flush();
 };
 const tell = (from, now, y) => {

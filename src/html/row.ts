@@ -31,11 +31,12 @@ class Rows {
     this.each(this.now, stop);
   }
   /** Draws the rows that changed. True: that is not enough, the element has to draw. */
-  draw(all) {
+  draw(el) {
+    let all; // el: the element has onrender(), which runs after a drawing of the element
     for (const row of this.late)
       try {
         const old = row.v;
-        all ||= row.on && changed(row) && !row.d()?._d?.(old);
+        if (!all && row.on && (row.c || changed(row))) all = el || !row.d()?._d?.(old);
       } catch {
         all = 1; // the full drawing reports the error, if it is still there
       }
@@ -83,7 +84,7 @@ const draw = (fn, only, item, i) => {
   if (!last) return fn(item, i);
   let r = last.get(item)?.find((r) => !r.n && (only || r.i === i));
   if (r) r.n = 1; // n: taken
-  if (!r || s.all || r.e || changed(r)) {
+  if (!r || s.all || r.e || r.c || changed(r)) {
     if (r) stop(r);
     r = { on: 1, a: 1, l: [], k: item, i, f: () => (x.late.add(r), s.f()), d: () => ((r.e = 1), (r.v = watch(r, () => fn(item, i))), (r.e = 0), r.v) }; // e: it threw
   }

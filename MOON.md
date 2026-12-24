@@ -1,20 +1,26 @@
-# next: everything that held, together
+# next: the base for 5.0
 
-The small core (`claude/moon-five`), rows by a row function (`claude/moon-rowfn`), the edit form with `value=` and `key` (`claude/moon-edit-core`), and `onrender()` of 4.6. Undo, sync and saving are not in it: `claude/moon-items`.
+The small core (`claude/moon-five`), the edit form with `value=` and `key` (`claude/moon-edit-core`), `onrender()` of 4.6, and rows that are drawn alone with `row()`. The page with a table has 7,236 B; with 4.6.0 it has 9,558.
 
-**Run:** as in `experiments/lab/RESULTS.md`. The page with a table has 7,652 B, with 4.5 it has 10,110.
+**Run:** `experiments/lab/README.md`. Many writes at once: `cd experiments/lab/check && node build.mjs && node burst.mjs`. Row functions: `node rowfn.mjs`, and `ROW=1 node rowfn.mjs`.
 
-**Not in it:** the hints for developers of 4.6, options of `jods/history` and `jods/sync` that are not in `src/record`, types (`@ts-nocheck`).
+## Done
 
-**Many writes at once** (`experiments/lab/check`: `node build.mjs && node burst.mjs`). An element that delays its own `update()` to the next frame was slow in the first version: each write asked the computed values and compared a long list of reads. Three changes in `src/core/store/engine.ts`: during `batch()` the readers hear once, at the end; an element that heard through a computed value does not compare after each write; `raw()` looks at objects only.
+- A field next to a hole of the outermost template stays when the first content of the hole leaves (`first-hole.test.ts`)
+- `subscribe(st => st.a + other.total)` hears of `a`. The same with a key of another store, which 4.6 misses (`subscribe-other-store.test.ts`)
+- `json()` has the order of the keys of now
+- No warning from `setState()` for a computed value with a setter
+- An element with `onrender()` and a computed value is not drawn for a write that does not change what it shows
+- A handler that writes a text and then a part of it corrects the field (`write-and-back.test.ts`). The store is as before then, but the page is not
+- During `batch()` the readers hear once, at the end
 
-| One step: 1,200 writes, two computed sums, two elements | jods 4.5 | small core before | small core now |
-|---|---:|---:|---:|
-| with `batch()` | 1.33 ms | 0.91 ms | 0.72 ms |
-| without | 1.13 ms | 0.90 ms | 0.86 ms |
+## Decisions
 
-This small page does not show how slow the first version was in a larger page: there it used about twice the script time of 4.6 without `batch()`.
+- **`row()`, not a guess.** `.map(line)` always draws all rows, so code that is right in 4.6 stays right. `const line = row((todo) => html...)` from `jods/html` draws rows alone. Its function may use its item, the index and stores; development names one that uses something else. It adds 710 B, only to an app that uses it, and one label costs 0.01 instead of 0.65 ms. The name is open.
+- Undo, sync and saving that name items are not in it: `claude/moon-items`
 
-**Slower than 4.5:** many elements that each read one key of a store. A write that nobody reads costs 0.08 ms with 10,000 elements, in 4.5 nothing.
+## Missing
 
-**Tests:** batch 17 of 17, core 805 of 876, element 247 of 259, html 176 of 178, list 16 of 16, stream 31 of 31, onrender 14 of 14; 3,000 random programs right. The list of failing tests was not sorted again for this branch.
+- `batch`, history, persist and sync on this core
+- The hints for developers of 4.6, types (`@ts-nocheck`)
+- Slower than 4.6: 1,000 elements that all read one key (1.94 ms, 4.6: 1.41, measured before `row()`)
