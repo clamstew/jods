@@ -8,7 +8,7 @@ description: Pourquoi jods existe, ce qu'il met en premier et d'où il vient
 
 **jods vous aide à créer des applications web correctes avec moins de code**, qu'il soit écrit par vous, par un agent de code ou par les deux.
 
-Le nom vient de JavaScript Object [Dynamics System](./dynamics-system) : modifiez un objet ordinaire, et la page suit.
+Le nom vient de JSON [Dynamics System](./dynamics-system) : modifiez un objet ordinaire, et la page suit.
 
 ## Pourquoi une bibliothèque de plus ?
 
