@@ -1,0 +1,13 @@
+diff --git a/src/core/store/traps/get.ts b/src/core/store/traps/get.ts
+index eca81e0..6963f76 100644
+--- a/src/core/store/traps/get.ts
++++ b/src/core/store/traps/get.ts
+@@ -61,7 +61,7 @@ export function getTrap<T extends StoreState>(
+     return (subscriber: any, options: any) =>
+       subscribe_impl(subscriber, sc, options);
+ 
+-  if (key === "setState")
++  if (key == "setState")
+     return (partialState: any) => setState_impl(partialState, sc, target);
+ 
+   if (key === "toJSON")
