@@ -430,14 +430,19 @@ function parse(c: Compiled, svg: boolean): Proto {
 }
 
 /**
- * Clone a parsed call site and bind its parts. The clone is made inside the
- * template's inert document so custom elements still upgrade on insertion.
+ * Clone a parsed call site, bind its parts and set its values, then hand the
+ * nodes to `insert`. importNode() upgrades custom elements, so their setters
+ * run and their first render already has its props.
  */
-function mountInst(result: HtmlResult, svg: boolean): Inst {
+function mountInst(
+  result: HtmlResult,
+  svg: boolean,
+  insert: (...nodes: Node[]) => void
+): Inst {
   const c = getCompiled(result.strings);
   const cache = c.tpl || (c.tpl = []);
   const proto = cache[+svg] || (cache[+svg] = parse(c, svg));
-  const root = proto.root.cloneNode(true);
+  const root = document.importNode(proto.root, true);
   const found: (Node | null)[] = []; // found: clone nodes by position
   const w = walkFrom(root);
   for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
@@ -466,7 +471,11 @@ function mountInst(result: HtmlResult, svg: boolean): Inst {
       (tops ||= new Map()).set(node!, inst);
     }
   }
-  return { strings: result.strings, nodes, parts, tops };
+  const inst = { strings: result.strings, nodes, parts, tops };
+  commitInst(inst, result.values);
+  // An SVG template is parsed inside an <svg>; any other root is a fragment.
+  insert(...(root.nodeType === 1 ? Array.from(root.childNodes) : [root]));
+  return inst;
 }
 
 /** By shape, so it works for nodes of another window and without a global `Node`. */
@@ -575,12 +584,10 @@ function commitChild(part: PartInst, value: unknown): void {
     let slot = match[i];
     if (isHtmlResult(item)) {
       if (!slot) {
-        const inst = mountInst(item, svg);
+        const inst = mountInst(item, svg, (...nodes) => end.before(...nodes));
         inst.key = keyOf(item);
-        for (const n of inst.nodes) parent.insertBefore(n, end);
         slot = { k: 2, inst };
-      }
-      commitInst(slot.inst, item.values);
+      } else commitInst(slot.inst, item.values);
     } else if (isNode(item)) {
       slot ||= { k: 1, n: item };
     } else {
@@ -721,10 +728,11 @@ export function render(container: ParentNode, result: HtmlResult): void {
       : container.childNodes.length);
 
   if (!inst || inst.strings !== result.strings || detached) {
-    const svg = isSvgContext(container as Node);
-    inst = mountInst(result, svg);
-    container.replaceChildren(...inst.nodes);
-    views.set(container as Node, inst);
-  }
-  commitInst(inst, result.values);
+    views.set(
+      container as Node,
+      mountInst(result, isSvgContext(container as Node), (...nodes) =>
+        container.replaceChildren(...nodes)
+      )
+    );
+  } else commitInst(inst, result.values);
 }

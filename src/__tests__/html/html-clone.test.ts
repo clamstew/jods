@@ -1,9 +1,10 @@
 /**
  * `jods/html` clones one parsed template per call site. These pin what a
  * clone must keep: independent instances, namespaces, table fragments, and
- * the point where custom elements inside a template upgrade.
+ * custom elements inside a template getting their values before they connect.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { JodsElement } from "../../element";
 import { html, render } from "../../html";
 
 let root: HTMLElement;
@@ -158,6 +159,31 @@ describe("jods/html template clones", () => {
     }
   });
 
+  it("nested templates at the root of an SVG template are SVG", () => {
+    const dot = (x: number) => html`<circle cx=${x}></circle>`;
+    const group = (xs: number[]) => html`${xs.map(dot)}<g>${xs.map(dot)}</g>`;
+    const view = (xs: number[]) => html`<svg>${group(xs)}</svg>`;
+    render(root, view([1, 2]));
+    render(root, view([1, 2, 3]));
+    const circles = Array.from(root.querySelectorAll("circle"));
+    expect(circles.map((c) => c.namespaceURI)).toEqual(Array(6).fill(SVG));
+  });
+
+  it("a JodsElement renders once when it is added, with its props", () => {
+    const seen: unknown[] = [];
+    class Child extends JodsElement {
+      static props = { user: null as null | { name: string }, size: 1 };
+      declare user: { name: string };
+      declare size: number;
+      render() {
+        seen.push([this.user.name, this.size]);
+      }
+    }
+    Child.define("props-first-child");
+    render(root, html`<props-first-child .user=${{ name: "Pip" }} size=${3}></props-first-child>`);
+    expect(seen).toEqual([["Pip", 3]]);
+  });
+
   describe("custom elements inside a template", () => {
     function defineProbe() {
       const log: string[] = [];
@@ -193,14 +219,14 @@ describe("jods/html template clones", () => {
       return (a: string, v: unknown) => html(strings, a, v);
     }
 
-    it("upgrades on insertion into a connected container, then binds", () => {
+    it("sets attributes and properties before the element connects", () => {
       const { log, tag } = defineProbe();
       const view = probeView(tag);
       render(root, view("one", 1));
       expect(log).toEqual([
-        "construct connected=true own=false attr=null",
-        "connected attr=null",
+        "construct connected=false own=false attr=null",
         "set v=1",
+        "connected attr=one",
       ]);
       const el = root.firstElementChild as HTMLElement & { v: unknown };
       expect(el.getAttribute("data-a")).toBe("one");
@@ -212,36 +238,27 @@ describe("jods/html template clones", () => {
       expect(log).toEqual(["set v=2"]);
     });
 
-    it("does not upgrade inside a detached container until it connects", () => {
+    it("uses the element's own setter inside a detached container too", () => {
       const { log, tag } = defineProbe();
-      const view = probeView(tag);
       const detached = document.createElement("div");
-      render(detached, view("one", 1));
-      expect(log).toEqual([]);
-      const el = detached.firstElementChild as HTMLElement & { v: unknown };
-      // Bound before upgrade: attribute set, property is a plain own value.
-      expect(el.getAttribute("data-a")).toBe("one");
-      expect(Object.prototype.hasOwnProperty.call(el, "v")).toBe(true);
-
+      render(detached, probeView(tag)("one", 1));
+      expect(log).toEqual(["construct connected=false own=false attr=null", "set v=1"]);
       root.appendChild(detached);
-      expect(log).toEqual([
-        "construct connected=true own=true attr=one",
-        "connected attr=one",
-      ]);
+      expect(log.slice(2)).toEqual(["connected attr=one"]);
     });
 
-    it("upgrades every row of a nested list at its own insertion", () => {
+    it("sets every row of a nested list before any of them connects", () => {
       const { log, tag } = defineProbe();
       const item = probeView(tag);
       const view = (ns: number[]) => html`<div>${ns.map((n) => item("a" + n, n))}</div>`;
       render(root, view([1, 2]));
       expect(log).toEqual([
-        "construct connected=true own=false attr=null",
-        "connected attr=null",
+        "construct connected=false own=false attr=null",
         "set v=1",
-        "construct connected=true own=false attr=null",
-        "connected attr=null",
+        "construct connected=false own=false attr=null",
         "set v=2",
+        "connected attr=a1",
+        "connected attr=a2",
       ]);
     });
   });
