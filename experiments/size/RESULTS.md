@@ -50,3 +50,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [42](42-html-two-regexes-fourth-form.patch) | html: two regexes, fourth form | -63 | same | `07cdac248` |
 | [43](43-look-at-the-subscriber-style-once.patch) | Look at the subscriber style once | +2 | larger | `c3ac2a575` |
 | [44](44-one-test-for-computed-keys-fewer.patch) | One test for computed keys fewer | +3 | larger | `c3ac2a575` |
+| [45](45-no-short-path-for-a-read-by-a-known-subscriber.patch) | No short path for a read by a known subscriber | -17 | one more Map lookup in every read inside a subscriber; speed not measured | `c3ac2a575` |

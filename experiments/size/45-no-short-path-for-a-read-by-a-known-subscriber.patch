@@ -1,0 +1,35 @@
+diff --git a/src/core/store/subscription.ts b/src/core/store/subscription.ts
+index c6ef020..b1cc00c 100644
+--- a/src/core/store/subscription.ts
++++ b/src/core/store/subscription.ts
+@@ -176,7 +176,7 @@ export const subscribe_impl = <T extends StoreState>(
+   const retrack = (current: T, previous: T) => {
+     const tc = trackingCallback as any; // tc: trackingCallback
+     const prev = context.sd.get(subscriber) || new Set<string>();
+-    const deps = (tc.dp = new Set<string>()); // dp: live dependency set
++    const deps = new Set<string>(); // dp: live dependency set
+     context.sd.set(subscriber, deps);
+     const prevFx = tc._fx?.size ? ([...tc._fx] as Set<() => void>[]) : null; // _fx: foreign subscription sets
+     const wasGlobal = context.globals.delete(subscriber);
+diff --git a/src/core/store/traps/helpers.ts b/src/core/store/traps/helpers.ts
+index b754b2b..251f999 100644
+--- a/src/core/store/traps/helpers.ts
++++ b/src/core/store/traps/helpers.ts
+@@ -31,13 +31,10 @@ export function trackOwn(
+ ): boolean {
+   // k: subscriptionContext of a plain tracker; dp: its live dependency set.
+   // Element bags track several stores, so they go through cbMap.
+-  let deps = sub.k === sc && sub.dp;
+-  if (!deps) {
+-    const subscriber = sc.cbMap.get(sub);
+-    if (!subscriber) return false;
+-    deps = sc.sd.get(subscriber);
+-    if (!deps) sc.sd.set(subscriber, (deps = new Set<string>()));
+-  }
++  const subscriber = sc.cbMap.get(sub);
++  if (!subscriber) return false;
++  let deps = sc.sd.get(subscriber);
++  if (!deps) sc.sd.set(subscriber, (deps = new Set<string>()));
+   deps.add(key);
+   sub.rec = 1; // rec: recorded own-store dependency
+   return true;
