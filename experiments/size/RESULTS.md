@@ -7,3 +7,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | No. | Idea | Bytes | Why not | Commit |
 |---|---|---:|---|---|
 | [1](01-tag-every-signal-when-it-is-made-no-deferral-for.patch) | Tag every signal when it is made, no deferral for untagged signals | -13 | changes what a signal made outside a store does | `07cdac248` |
+| [2](02-key-list-from-one-set-of-three-lists.patch) | Key list from one Set of three lists | +9 | larger | `07cdac248` |
