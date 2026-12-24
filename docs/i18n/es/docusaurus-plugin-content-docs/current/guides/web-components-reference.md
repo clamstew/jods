@@ -279,7 +279,7 @@ a.items = [...a.items, "x"]; // reactive replace
 
 Usa **Shadow DOM** (`static shadow = true`) cuando necesites encapsulación sin choques para widgets embebibles o portables. Los estilos con alcance se quedan dentro. Prefiere archivos `.css` reales sobre cadenas `<style>` inline.
 
-`static styles` acepta texto CSS, un `CSSStyleSheet` (por ejemplo de `import sheet from "./x.css" with { type: "css" }`) o una lista: `static styles = [baseStyles, counterStyles]`. Los elementos con el mismo texto comparten una hoja de estilos. `@import` dentro del texto no funciona: es una regla del navegador.
+`static styles` acepta texto CSS, un `CSSStyleSheet` (por ejemplo de `import sheet from "./x.css" with { type: "css" }`) o una lista: `static styles = [baseStyles, counterStyles]`. Los elementos con el mismo texto comparten una hoja de estilos. `@import` dentro del texto no funciona: es una regla del navegador. Una subclase amplía la lista con `static styles = [...Base.styles, more]`; en TypeScript, da a la primera lista el tipo `(string | CSSStyleSheet)[]`. El navegador quita estos estilos si mueves un elemento a otro documento, como un iframe.
 
 `true` significa `{ mode: "open" }`. Pasa un `ShadowRootInit` completo para modo closed. Se reutiliza un `shadowRoot` existente (shadow DOM declarativo).
 

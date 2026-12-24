@@ -16,7 +16,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `json` | +830 o | Une copie simple du store | `json` |
 | `jods/react` | +197 o | React | `useJods` |
 | `jods/preact` | +116 o | Preact | `useJods` |
-| `jods/element` | +1,79 ko | Web Components | `JodsElement` |
+| `jods/element` | +1,80 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,97 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +858 o | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +3,62 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
@@ -52,8 +52,8 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | Votre application utilise | Total (gzip) |
 | --- | ---: |
 | `store` + `jods/element` | 6,75 ko |
-| `store` + `jods/element` + `jods/h` | 6,99 ko |
-| `store` + `jods/element` + `jods/html` | 9,66 ko |
+| `store` + `jods/element` + `jods/h` | 7,00 ko |
+| `store` + `jods/element` + `jods/html` | 9,67 ko |
 | `store` + `jods/react` | 5,15 ko |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 11,56 ko |
 
@@ -81,7 +81,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/preact` | 9,97 ko | 10 ko |
 | `jods/react-router` | 13,02 ko | 15 ko |
 | `jods/remix` | 12,99 ko | aucune |
-| `jods/element` | 2,09 ko | 2,1 ko |
+| `jods/element` | 2,10 ko | 2,1 ko |
 | `jods/html` | 3,20 ko | 3,2 ko |
 | `jods/h` | 398 o | 500 o |
 | `jods/list` | 554 o | 600 o |
@@ -101,7 +101,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ## Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 4.3.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 4.3.1, 2026-12-24). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 

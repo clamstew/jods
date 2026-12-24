@@ -76,4 +76,57 @@ describe("static styles", () => {
     );
     expect(replaceSync).not.toHaveBeenCalled();
   });
+
+  it("flattens a list inside a list", () => {
+    class One extends JodsElement {
+      static shadow = true;
+      static styles: (string | CSSStyleSheet)[] = ["u { color: red }"];
+    }
+    class Two extends One {
+      static styles = [One.styles, "s { color: red }"] as any;
+    }
+    expect(sheetsOf(mount(Two))).toHaveLength(2);
+  });
+
+  it("still renders when the browser refuses the styles", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    class Box extends JodsElement {
+      static shadow = true;
+      static styles = { box: "a-class-name" } as any;
+      render() {
+        return document.createTextNode("here");
+      }
+    }
+    // Browsers throw when the list holds something else. jsdom takes anything.
+    Object.defineProperty(ShadowRoot.prototype, "adoptedStyleSheets", {
+      configurable: true,
+      set() {
+        throw new TypeError("Failed to convert value to 'CSSStyleSheet'.");
+      },
+    });
+    try {
+      expect(mount(Box).shadowRoot!.textContent).toBe("here");
+    } finally {
+      delete (ShadowRoot.prototype as any).adoptedStyleSheets;
+    }
+    expect(error).toHaveBeenCalledOnce();
+  });
+
+  it("still renders without a global CSSStyleSheet, as in linkedom", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("CSSStyleSheet", undefined);
+    class Box extends JodsElement {
+      static shadow = true;
+      static styles = "q { color: red }";
+      render() {
+        return document.createTextNode("here");
+      }
+    }
+    try {
+      expect(mount(Box).shadowRoot!.textContent).toBe("here");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(error).toHaveBeenCalledOnce();
+  });
 });

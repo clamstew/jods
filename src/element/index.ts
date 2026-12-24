@@ -344,7 +344,12 @@ export class JodsElement extends HTMLElement {
         : this;
       const css = (this.constructor as typeof JodsElement).styles; // css: static styles
       if (css) {
-        if (o) (this._root as ShadowRoot).adoptedStyleSheets = [css].flat().map(toSheet);
+        if (o)
+          try {
+            (this._root as ShadowRoot).adoptedStyleSheets = ([css] as any[]).flat(9).map(toSheet);
+          } catch (e) {
+            console.error(e); // not a stylesheet, or one of another document: render without it
+          }
         else if (process.env.NODE_ENV !== "production")
           console.warn(
             "[jods/element] static styles needs static shadow = true. Without a shadow root, use the page's CSS."
