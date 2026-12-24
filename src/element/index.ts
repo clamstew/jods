@@ -42,7 +42,6 @@ type PropsCtor = {
 };
 
 const hop = Object.hasOwn; // hop: has own property
-const rs: any[] = []; // rs: render subscriber stack
 
 function kebab(name: string): string {
   // kebab: camelCase to kebab-case
@@ -58,12 +57,10 @@ function prim(def: unknown): boolean {
 function coerce(def: unknown, attr: string | null): unknown {
   // coerce: coerce attribute to prop type
   if (typeof def == "boolean") return attr != null;
-  if (attr == null || (typeof def == "number" && attr.trim() == "")) return def;
-  if (typeof def == "number") {
-    const n = Number(attr); // n: numeric attribute
-    return n != n ? def : n;
-  }
-  return attr;
+  if (attr == null) return def;
+  if (typeof def != "number") return attr;
+  const n = attr.trim() ? Number(attr) : def; // n: numeric attribute
+  return n != n ? def : n;
 }
 
 function frz(v: unknown, seen: WeakSet<object>): void {
@@ -457,17 +454,17 @@ export class JodsElement extends HTMLElement {
     };
     // Auto-track jods reads when no explicit trackingCallbacks (empty runWithSubscriberBag would wipe _fx).
     let a = !list.length && this._s && (s.a || ((s.a = s.u)._j = 1, s.u)); // a: auto-tracker; _j: jods store tracker
+    const outer = getCurrentSubscriber(); // outer: who is reading around this paint
     if (a) {
       for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
       a._fx = 0;
-      rs.push(getCurrentSubscriber());
       setCurrentSubscriber(a);
     }
     try {
       if (list.length) runWithSubscriberBag(list, paint);
       else paint();
     } finally {
-      if (a) setCurrentSubscriber(rs.pop());
+      if (a) setCurrentSubscriber(outer);
     }
     if (this._s === s) this._subs = s;
     if (s.o && !hold) {
