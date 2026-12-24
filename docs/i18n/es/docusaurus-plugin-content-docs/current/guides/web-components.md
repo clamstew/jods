@@ -79,7 +79,7 @@ class UserCard extends JodsElement {
 }
 UserCard.define("user-card");
 
-// in another component
+// en otro componente
 html`<user-card .user=${team.lead} size="64"></user-card>`;
 ```
 
@@ -174,7 +174,7 @@ class ColorPick extends JodsElement {
 }
 ColorPick.define("color-pick");
 
-// in another component
+// en otro componente
 html`<color-pick @pick=${e => theme.color = e.detail}></color-pick>`;
 ```
 

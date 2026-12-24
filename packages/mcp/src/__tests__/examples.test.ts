@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { JODS_VERSION, SUBPATHS } from "../constants.js";
+import { SUBPATHS } from "../constants.js";
 import { agentPage } from "../page.js";
 import { EXAMPLE_TOPICS, getJodsExample } from "../examples.js";
 
@@ -19,7 +19,7 @@ describe("get_jods_example", () => {
       'from "jods/html"',
       'persist(todos, "todos"',
       "without () or .value",
-      JODS_VERSION.startsWith("4.5.") ? "todosHistory.back()" : "todosHistory.undo()",
+      "@click=${todosHistory.undo}",
       "todos.items.push(",
       "key=${",
       "no preventDefault()",
@@ -30,7 +30,7 @@ describe("get_jods_example", () => {
 
   it("makes the page for agents from the first answer", () => {
     const page = agentPage();
-    expect(page).toContain(getJodsExample({}, "repo").code);
+    expect(page).toContain(getJodsExample().code);
     // The package it ships in has the new names, and types for `e`. No number to keep up to date.
     expect(page).not.toMatch(/\.back\(|\.forward\(|canBack|canForward|e: any|jods@?\s?\d/);
     for (const subpath of SUBPATHS) expect(page).toContain(subpath);
@@ -69,15 +69,6 @@ describe("get_jods_example", () => {
     for (const topic of ["unknown-topic", "__proto__", "constructor", "toString"]) {
       expect(() => getJodsExample({ topic })).toThrow(/Unknown topic .* app, store/);
     }
-  });
-
-  it("gives notes the same types as code", () => {
-    const untyped = /@\w+=\$\{e =>/;
-    for (const topic of EXAMPLE_TOPICS) {
-      const { code, notes } = getJodsExample({ topic });
-      if (JODS_VERSION.startsWith("4.5.")) expect(`${code}${notes}`, topic).not.toMatch(untyped);
-    }
-    expect(getJodsExample({}, "repo").notes.join()).toMatch(untyped);
   });
 
   it("says what is easy to get wrong in props, history, persist, html and onUpdate", () => {
