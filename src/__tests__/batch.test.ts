@@ -1066,15 +1066,4 @@ describe("batch operations", () => {
     // Nothing is left that would copy the store on later nested writes.
     expect((s as any)[Symbol.for("jods.sc")].bd).toBeUndefined();
   });
-
-  it("should support named batches for debugging", () => {
-    // This is more for debugging support but we can verify it doesn't break
-    const testStore = store({ count: 0 });
-
-    batch(testStore, () => {
-      testStore.count = 42;
-    }, "update-count");
-
-    expect(testStore.count).toBe(42);
-  });
 });

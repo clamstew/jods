@@ -465,7 +465,7 @@ function makeHarness(env) {
 }
 
 const API_NAMES =
-  "store, json, computed, onUpdate, markComputedDirty, isBatchActive, isComputed, diff, " +
+  "store, json, computed, onUpdate, isBatchActive, isComputed, diff, " +
   "batch, beginBatch, commitBatch, history, JodsElement, step, show, log, T, C, tick, name, oracle";
 
 // ---------------------------------------------------------------------------
@@ -690,7 +690,6 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [compNames.length ? (lite ? 0.4 : 2.5) : 0, () => { const c = R.pick(compNames); return `${safe ? compHome[c] : s}.${safe ? fixedKey(c) : R.pick(["ca", "cb", "cc"])} = ${c}`; }],
       [compNames.length && !safe ? (lite ? 0.2 : 1) : 0, () => `${s}.${ok(s)}.cx = ${R.pick(compNames)}`],
       [compNames.length ? 1.2 : 0.1, () => `${s}.${ck(s)} = ${prim()}`],
-      [compNames.length ? (lite ? 0.2 : 0.8) : 0, () => `markComputedDirty(${R.pick(compNames)})`],
       [compNames.length ? (lite ? 0.2 : 0.8) : 0, () => `log(() => ${R.pick(compNames)}())`],
       [lite ? 0.3 : 1, () => `${s}.d = ${prim()}`],
       [lite ? 0.2 : 0.8, () => `r1 = ${s}.${ok(s)}`],
@@ -1164,7 +1163,7 @@ function libFrom(M, api) {
   const el = M["element.js"] || {};
   return {
     store: idx.store, json: idx.json, computed: idx.computed, onUpdate: idx.onUpdate,
-    markComputedDirty: idx.markComputedDirty, isBatchActive: idx.isBatchActive, isComputed: idx.isComputed, diff: idx.diff,
+    isBatchActive: b.isBatchActive, isComputed: idx.isComputed, diff: idx.diff,
     batch: b.batch, beginBatch: b.beginBatch, commitBatch: b.commitBatch,
     history: h.history, JodsElement: el.JodsElement,
     ...api,
@@ -1427,9 +1426,9 @@ async function isolationCheck(oldB, newB) {
   if (a.M["batch.js"] && b.M["batch.js"]) {
     const sa = a.M["index.js"].store(vm.runInContext("({x:1})", a.ctx));
     a.M["batch.js"].beginBatch(sa);
-    if (!a.M["index.js"].isBatchActive()) problems.push("beginBatch did not open a batch (probe broken)");
+    if (!a.M["batch.js"].isBatchActive()) problems.push("beginBatch did not open a batch (probe broken)");
     for (const r of [b, c]) {
-      if (r.M["index.js"].isBatchActive()) problems.push("open batch leaked across realms");
+      if (r.M["batch.js"].isBatchActive()) problems.push("open batch leaked across realms");
       const s2 = r.M["index.js"].store(vm.runInContext("({x:1})", r.ctx));
       let n = 0;
       s2.subscribe(vm.runInContext("(f)=>()=>f()", r.ctx)(() => n++), { skipInitialCall: true });

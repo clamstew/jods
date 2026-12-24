@@ -250,7 +250,7 @@ console.log(json(counter)); // { count: 3 }
 
 Para más detalles sobre la depuración con viaje en el tiempo, consulta la página [Depuración con viaje en el tiempo](/time-travel-debugging).
 
-### 🔋 `batch(store, fn, batchName?)` (`jods/batch`)
+### 🔋 `batch(store, fn)` (`jods/batch`)
 
 Ejecuta una función que realiza varias actualizaciones del store, tratándolas como una única actualización atómica. Los suscriptores se notifican una sola vez cuando todos los cambios han terminado. Impórtalo desde `jods/batch` para que las apps que no lo usan paguen 0 bytes en la entrada principal.
 
@@ -260,7 +260,6 @@ Ejecuta una función que realiza varias actualizaciones del store, tratándolas 
 | ----------- | ---------- | -------------------------------------------------- |
 | `store`     | `Store`    | Store cuyas escrituras deben coalescerse           |
 | `fn`        | `Function` | Función que contiene varias actualizaciones del store |
-| `batchName` | `string`   | Nombre opcional para depuración (por defecto: sin nombre) |
 
 **Devuelve:** El valor de retorno de la función proporcionada
 

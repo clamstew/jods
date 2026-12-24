@@ -80,13 +80,6 @@ export interface Store<T extends StoreState> {
   ): Unsubscribe;
 }
 
-/**
- * Options for store context/framework detection
- */
-export interface StoreContextOptions {
-  context?: "react" | "remix" | "preact" | null;
-}
-
 // No need for a separate export type { StoreState } if defined with export type directly.
 
 // Added ProxyContext
