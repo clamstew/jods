@@ -40,3 +40,4 @@ Each row has a patch in this folder. To try one: check out the commit in the las
 | [32](32-element-test-for-simple-values-as-a-regex.patch) | element: test for simple values as a regex | -6 | not worth the change | `07cdac248` |
 | [33](33-element-style-sheets-with-has-get.patch) | element: style sheets with has/get | +11 | larger | `07cdac248` |
 | [34](34-element-define-asks-customelements-first.patch) | element: `define()` asks customElements first | -1 | not worth the change | `07cdac248` |
+| [35](35-element-only-the-kebab-case-name-of-an-attribute.patch) | element: only the kebab-case name of an attribute | -5 | camel-case attributes in HTML stop working | `07cdac248` |

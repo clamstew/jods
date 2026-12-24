@@ -1,0 +1,13 @@
+diff --git a/src/element/index.ts b/src/element/index.ts
+index ebdeee4..55770ac 100644
+--- a/src/element/index.ts
++++ b/src/element/index.ts
+@@ -141,7 +141,7 @@ function initProps(el: JodsElement): void {
+     if (anyEl._pa?.[key] || !prim(props[key])) continue;
+     pv[key] = coerce(
+       props[key],
+-      el.getAttribute(kebab(key)) ?? el.getAttribute(key)
++      el.getAttribute(kebab(key))
+     );
+   }
+   for (const key in props) {
