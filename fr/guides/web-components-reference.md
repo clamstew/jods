@@ -6,7 +6,7 @@ Les détails. Vous débutez ? Commencez par [Créer des Web Components](https://
 
 ## Idiomes partagés {#shared-idioms}
 
-Énoncez-les une fois et réutilisez-les partout :
+Ils valent pour chaque composant :
 
 - **Fichiers dédiés.** Gardez chaque classe `JodsElement` dans son propre fichier.
 - **Ordre de définition.** Préférez `MyEl.define("x-tag")` après le corps de la classe (zéro piège d'ordre). `define("x-tag", MyEl)` fonctionne aussi. Si vous enregistrez dans le corps de la classe, placez `static { this.define("x-tag"); }` **sous** `static props` et `static shadow`. Inverser cet ordre casse les props réactives (et peut ignorer le shadow pour des nœuds DOM déjà dans le document). En développement (`process.env.NODE_ENV !== "production"`), `jods/element` journalise un avertissement. `MyEl.define(tag)` et `static { this.define(tag); }` renvoient le constructeur de la sous-classe et ne font rien lorsque la balise est déjà enregistrée.
@@ -26,13 +26,13 @@ export const todos = store({
   nextId: 2,
 });
 todos.left = computed(
-  () => todos.items.filter((item) => !item.done).length
+  () => todos.items.filter(item => !item.done).length
 );
 ```
 
 ## `jods/html` {#html}
 
-Défaut recommandé pour les humains. Templates étiquetés style Lit. Voir [Quand utiliser quoi](https://jods.run/fr/guides/web-components.md#when-to-use-which) pour les tailles.
+Le choix par défaut : du HTML dans un template. Voir [Quand utiliser quoi](https://jods.run/fr/guides/web-components.md#when-to-use-which) pour les tailles.
 
 ```js
 // counter-card.ts
@@ -71,7 +71,7 @@ Les tableaux enfants se réconcilient **par position**, sauf si le template de l
 
 ```js
 html`<ul>
-  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+  ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)}
 </ul>`;
 ```
 
@@ -94,7 +94,7 @@ html`<ul>
 
 ## `jods/h` {#h}
 
-Remplacement plus petit lorsque vous ou un agent de code voulez le bundle le plus petit possible. Voir [Quand utiliser quoi](https://jods.run/fr/guides/web-components.md#when-to-use-which) pour les tailles. Gardez les classes dans leurs propres fichiers ([Idiomes partagés](#shared-idioms)).
+Plus petit que `jods/html`, et plus de travail à écrire : vous créez les éléments dans `build()` et les modifiez dans `render()`. Voir [Quand utiliser quoi](https://jods.run/fr/guides/web-components.md#when-to-use-which) pour les tailles. Gardez les classes dans leurs propres fichiers ([Idiomes partagés](#shared-idioms)).
 
 ```js
 // counter-card.ts
@@ -170,6 +170,7 @@ Déclarez les props par instance avec un objet simple de valeurs par défaut. Le
 ```js
 // badge-card.ts
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XBadge extends JodsElement {
   static shadow = true;
@@ -183,8 +184,8 @@ class XBadge extends JodsElement {
     user: null,
   };
 
-  render() {
-    this.root.textContent = `${this.label} (${this.maxItems})`;
+  render({ label, maxItems }) {
+    return html`${label} (${maxItems})`;
   }
 }
 XBadge.define("x-badge");
@@ -202,7 +203,7 @@ const badge = document.createElement("x-badge") as XBadge;
 badge.label = "Orders";
 badge.maxItems = 20;
 badge.user = { name: "Pip Hazel" };
-badge.onSelect = (id) => console.log(id);
+badge.onSelect = id => console.log(id);
 ```
 
 En TypeScript, `render({ label }: typeof XBadge.props)` suffit pour le composant lui-même. Si un autre code définit ses props, comme ci-dessus, ajoutez deux lignes sous la classe. Elles donnent leurs types à `badge.label` et `this.label`, vous n'avez donc pas besoin de champs `declare` :
@@ -254,11 +255,12 @@ Pour des collections mutables ou un état réactif par instance, préférez `sto
 // list-card.ts
 import { store } from "jods";
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
 class XList extends JodsElement {
   state = store({ items: [] });
-  render() {
-    this.root.textContent = this.state.items.join(",");
+  render({ state }) {
+    return html`${state.items.join(",")}`;
   }
 }
 XList.define("x-list");
@@ -279,8 +281,8 @@ XList.define("x-list");
 ```js
 class XItems extends JodsElement {
   static props = { items: [] };
-  render() {
-    this.root.textContent = this.items.join(",");
+  render({ items }) {
+    return html`${items.join(",")}`;
   }
 }
 const a = new XItems();
@@ -364,8 +366,8 @@ Pour un thème intentionnel à travers une frontière shadow, utilisez des propr
 ```js
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
-  render() {
-    this.root.textContent = String(this.state.count);
+  render({ state }) {
+    return html`${state.count}`;
   }
 }
 ```
@@ -383,11 +385,12 @@ reconnect:      onconnect → subscribe → render (sync)   // build skipped
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```
@@ -400,12 +403,13 @@ Les `store` / `stores` explicites restent pris en charge :
 
 ```js
 import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 import { counter, todos } from "./stores";
 
 class Summary extends JodsElement {
   stores = [counter, todos];
   render() {
-    this.textContent = `${counter.count} / ${todos.left}`;
+    return html`${counter.count} / ${todos.left}`;
   }
 }
 ```

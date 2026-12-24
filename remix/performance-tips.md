@@ -1,145 +1,23 @@
 # Performance Tips
 
-> Optimize your Remix application with jods
+> Keep a Remix app with jods quick
 
-# 🚀 Performance Optimization
+# 🚀 Performance Tips
 
-This guide provides tips and techniques for optimizing performance when using jods with Remix applications.
+**Send less.** Everything in a store goes into the page as text. Load a list in parts, and leave out fields that the page does not show.
 
-## 🗜️ Minimizing State Size
+**Make several small stores.** A component with `useJods(store)` renders on every change to that store. Put what changes often, such as a search text, in its own store.
 
-Keep your store state lean to optimize performance:
+**Load a store where it is used.** Put it into `withJods([...])` of that route, not of the root. Then other pages do not wait for it.
 
-```typescript
-export const userStore = defineStore({
-  name: "user",
-  schema: z.object({
-    // Include only what you need
-    id: z.string(),
-    name: z.string(),
-    email: z.string().email(),
-    // Avoid including large blobs of data
-    // avatar: z.string(), // Don't include large base64 encoded images
-    // preferences: z.object({ ... }) // Split into separate store if large
-  }),
-  // ...
-});
-
-// Create separate stores for related but less frequently used data
-export const userPreferencesStore = defineStore({
-  name: "userPreferences",
-  schema: z.object({
-    userId: z.string(),
-    theme: z.enum(["light", "dark", "system"]),
-    notifications: z.boolean(),
-    // ... other preferences
-  }),
-  // ...
-});
-```
-
-## ⚡ Optimizing Computed Values
-
-Use computed values efficiently:
-
-```typescript
-export const cart = defineStore({
-  name: "cart",
-  schema: z.object({
-    items: z.array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        price: z.number(),
-        quantity: z.number(),
-      })
-    ),
-  }),
-  // ...
-});
-
-// Define computed values outside the component to avoid recreation
-cart.itemCount = computed(() => cart.items.length);
-
-// For expensive calculations, add memoization
-cart.totalPrice = computed(() => {
-  return cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-});
-
-// In your component
-function CartSummary() {
-  const cartData = useJodsStore(cart);
-
-  return (
-    <div>
-      <span>{cartData.itemCount} items</span>
-      <span>Total: ${cartData.totalPrice.toFixed(2)}</span>
-    </div>
-  );
-}
-```
-
-## 📦 Optimizing Bundle Size
-
-Split your jods configuration to minimize bundle size:
-
-```typescript
-// Instead of one large file with all stores
-// Split into domain-specific files
-
-// user.jods.ts
-export const user = defineStore({
-  name: "user",
-  // ...
-});
-
-// cart.jods.ts
-export const cart = defineStore({
-  name: "cart",
-  // ...
-});
-
-// Only import the stores you need in each route
-import { user } from "~/jods/user.jods";
-// No need to import cart store in user profile route
-```
-
-## 📝 Optimizing Form Submissions
-
-Reduce unnecessary form submissions:
+**Work values out where you show them.** A `defineStore()` store holds data from the server, so calculate in the component or in a function:
 
 ```tsx
-function ProfileForm() {
-  const userData = useJodsStore(user);
-  const { Form } = useJodsForm(user, "updateProfile");
-  const { isSubmitting } = useJodsFetchers("user.updateProfile");
-
-  // Track form state to prevent unnecessary submissions
-  const [formState, setFormState] = useState({
-    name: userData.name,
-    email: userData.email,
-  });
-
-  // Only enable submit if values have changed
-  const hasChanges =
-    formState.name !== userData.name || formState.email !== userData.email;
-
-  return (
-    <Form>
-      <input
-        name="name"
-        value={formState.name}
-        onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-      />
-      <input
-        name="email"
-        value={formState.email}
-        onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-      />
-      <button type="submit" disabled={isSubmitting || !hasChanges}>
-        Update Profile
-      </button>
-    </Form>
-  );
+export function CartTotal() {
+  const { items } = useJodsStore<CartState>(cart);
+  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return <b>{total.toFixed(2)}</b>;
 }
 ```
+
+More in [Which tool when](https://jods.run/guides/performance-best-practices.md).

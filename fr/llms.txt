@@ -46,37 +46,37 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [À propos de jods](https://jods.run/fr/about.md): Pourquoi jods existe, ce qu'il met en premier et d'où il vient
 - [Démarrage rapide - Compteur de glands](https://jods.run/fr/tutorials/quickstart.md): Construisez un compteur réactif de glands avec store, JodsElement, jods/html et computed en 5-10 minutes
 - [Construire un portail de chat LLM](https://jods.run/fr/tutorials/llm-portal.md): Construisez un chat à la ChatGPT avec un store, cinq petits composants, des réponses en streaming et la sauvegarde, en 30 minutes environ
-- [📚 🐿️ 🦆 Référence de l'API](https://jods.run/fr/api-reference.md): jods fournit une API petite mais puissante pour la gestion d'état.
-- [📚 Exemples 💡 🐿️ 🦆](https://jods.run/fr/examples.md): Voici quelques exemples pratiques qui montrent comment utiliser jods dans différents contextes.
+- [📚 🐿️ 🦆 Référence de l'API](https://jods.run/fr/api-reference.md): Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez par le démarrage rapide.
+- [📚 Exemples 💡 🐿️ 🦆](https://jods.run/fr/examples.md): De petits morceaux complets à copier. Pour des apps entières, voir le démarrage rapide et le tutoriel du chat.
 - [Streaming](https://jods.run/fr/streaming.md): Streaming d'événements unidirectionnel depuis des sources asynchrones vers un store jods avec stream() de jods/stream
-- [🕰️ Débogage par voyage dans le temps avec jods](https://jods.run/fr/time-travel-debugging.md): jods fournit le débogage par voyage dans le temps via l'entrée optionnelle `jods/history`. Importer `history()` active l'enregistrement pour que vo...
-- [💾 Persistance d'état](https://jods.run/fr/state-persistence.md): jods inclut des capacités de persistance intégrées. Vous pouvez sauvegarder et restaurer l'état entre les rechargements de page, les sessions du na...
-- [🗄️ Adaptateurs de stockage](https://jods.run/fr/storage-adapters.md): La persistance de jods fonctionne avec tout mécanisme de stockage qui implémente l'interface de stockage standard. Ce document couvre les différent...
-- [Référence de l'API](https://jods.run/fr/sync/api-reference.md): Référence complète de l'API sync de jods
+- [🕰️ Annuler et voyager dans le temps](https://jods.run/fr/time-travel-debugging.md): `history()` enregistre les changements d'un store. Utilisez-le pour des boutons annuler et rétablir, ou pour regarder chaque étape pendant le débog...
+- [💾 Persistance de l'état](https://jods.run/fr/state-persistence.md): `persist()` garde un store après un rechargement. Il charge ce qui a été enregistré, puis enregistre après chaque changement. Vous n'appelez jamais...
+- [🗄️ Adaptateurs de stockage](https://jods.run/fr/storage-adapters.md): Le `jods/persist` complet peut enregistrer dans tout ce qui a ces trois méthodes, synchrones ou asynchrones :
+- [Référence de l'API](https://jods.run/fr/sync/api-reference.md): Toutes les options de jods/sync, et ce qu'il garantit
 - [Synchroniser un store](https://jods.run/fr/sync/framework-integration.md): Gardez un store identique dans plusieurs navigateurs, onglets ou appareils
-- [🔋 Mises à jour par lots](https://jods.run/fr/batch.md): Le regroupement par lots rassemble plusieurs mises à jour d'état et reporte les notifications aux abonnés jusqu'à la fin du lot. Importez les fonct...
-- [🧬 Réactivité fine](https://jods.run/fr/fine-grained-reactivity.md): JODS utilise un système réactif basé sur les signaux pour fournir des mises à jour efficaces et fines aux abonnés. Cette optimisation garantit que ...
+- [🔋 Mises à jour par lots](https://jods.run/fr/batch.md): Avec `batch()`, plusieurs écritures comptent comme une seule. Les callbacks de `onUpdate` s'exécutent une fois, et `history` enregistre une seule é...
+- [🧬 Réactivité fine](https://jods.run/fr/fine-grained-reactivity.md): jods note quelles valeurs chaque lecteur utilise. Quand une valeur change, seuls ses lecteurs s'exécutent. Vous n'écrivez pas de sélecteurs.
 - [Organiser votre état](https://jods.run/fr/guides/complex-state-patterns.md): Comment découper, dériver, modifier et tester l'état d'une grande application
-- [Guide des intégrations de frameworks](https://jods.run/fr/guides/framework-integrations.md): Ce guide documente la façon dont jods s'intègre aux frameworks frontend populaires et propose des bonnes pratiques pour utiliser ces intégrations.
+- [Utiliser jods dans un framework](https://jods.run/fr/guides/framework-integrations.md): Votre état est un store. Chaque framework a un hook qui le lit, et vous modifiez le store lui-même.
 - [Quel outil choisir](https://jods.run/fr/guides/performance-best-practices.md): Un choix simple pour chaque tâche, et le moment où un outil plus précis devient utile
 - [Ce qui se passe quand vous écrivez](https://jods.run/fr/guides/state-update-flow.md): D'une affectation à la page à jour, en une seule page
 - [Référence des Web Components](https://jods.run/fr/guides/web-components-reference.md): Règles, détails et cas limites de jods/element, jods/html et jods/h
 - [Web Components](https://jods.run/fr/guides/web-components.md): Créer des composants avec un store jods, sans framework
-- [Référence de l'API](https://jods.run/fr/remix/api-reference.md): Documentation complète de l'API de jods/remix
-- [Motifs courants](https://jods.run/fr/remix/common-patterns.md): Bonnes pratiques et motifs courants pour utiliser jods avec Remix
-- [Aperçu de l'intégration Remix](https://jods.run/fr/remix.md): Guide complet pour utiliser jods avec Remix
-- [Migrer vers jods](https://jods.run/fr/remix/migration-guide.md): Guide étape par étape pour migrer des loaders/actions Remix vers jods
-- [Conseils de performance](https://jods.run/fr/remix/performance-tips.md): Optimisez votre application Remix avec jods
-- [useJods - Le hook unifié](https://jods.run/fr/remix/useJods.md): Combinez l'accès aux données du store et les handlers de formulaires dans un seul hook élégant
+- [Référence de l'API](https://jods.run/fr/remix/api-reference.md): Toutes les fonctions de jods/remix
+- [Motifs courants](https://jods.run/fr/remix/common-patterns.md): Erreurs, vérification de formulaires, états d'attente et étapes avec jods et Remix
+- [Aperçu de l'intégration Remix](https://jods.run/fr/remix.md): Utiliser un store jods avec les loaders, actions et formulaires de Remix
+- [Migrer vers jods](https://jods.run/fr/remix/migration-guide.md): Passer une app Remix aux stores jods, route par route
+- [Conseils de performance](https://jods.run/fr/remix/performance-tips.md): Garder une app Remix avec jods rapide
+- [useJods - Le hook unifié](https://jods.run/fr/remix/useJods.md): Lire un store et obtenir ses formulaires avec un seul hook
 - [🧪 Intégration Zod](https://jods.run/fr/zod-integration.md): Zod vérifie que les données ont la forme attendue. `jods/zod` vous donne Zod sous un nom assorti à jods : **`j` est le `z` de Zod**, avec tout ce q...
 - [Benchmarks](https://jods.run/fr/benchmarks.md): Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 - [Taille du bundle](https://jods.run/fr/bundle-size.md): Ce que votre application paie pour jods, fonction par fonction, et la taille de chaque point d'entrée
-- [Comparaison](https://jods.run/fr/comparison.md): Comment jods se compare aux autres bibliothèques de gestion d'état et de réactivité
+- [Comparaison](https://jods.run/fr/comparison.md): jods face aux autres bibliothèques d'état, et quand en choisir une autre
 - [Qu'est-ce qu'un système dynamique ?](https://jods.run/fr/dynamics-system.md): L'unique idée derrière jods, en un exemple
 - [🌍 Localisation (`jods/i18n`)](https://jods.run/fr/i18n.md): Traduisez votre application avec un store ordinaire : gardez-y la langue et les messages, et appelez `t()` pendant le rendu. Les formats utilisent ...
-- [Guide du mainteneur](https://jods.run/fr/maintainers-guide.md): Ce guide recense tous les endroits à mettre à jour lors de l'ajout d'une nouvelle fonctionnalité à jods.
+- [Guide du mainteneur](https://jods.run/fr/maintainers-guide.md): Comment travailler sur jods. Trois fichiers du dépôt disent tout, cette page ne fait donc que les indiquer :
 - [Migration vers 2.0](https://jods.run/fr/migration-2.0.md): Changements incompatibles des chemins d'import et nouvelles fonctionnalités de jods 2.0
-- [La philosophie derrière Remixing Remix](https://jods.run/fr/philosophy/remix-philosophy.md): Comment jods apporte des conventions de type Rails à Remix pour une expérience full-stack plus fluide
-- [Référence de l'API React Router](https://jods.run/fr/react-router/api-reference.md): Tous les exports sont disponibles depuis `jods/react-router`.
-- [Intégration React Router](https://jods.run/fr/react-router.md): `jods/react-router` relie les stores jods aux apps React Router en mode framework : loaders, actions, hydratation client et formulaires fetcher.
+- [La philosophie derrière Remixing Remix](https://jods.run/fr/philosophy/remix-philosophy.md): Ce qu'un store jods apporte aux loaders, actions et formulaires
+- [Référence de l'API React Router](https://jods.run/fr/react-router/api-reference.md): Tout ce qui est ici vient de `jods/react-router`. `jods/remix` a les mêmes fonctions, avec deux différences.
+- [React Router](https://jods.run/fr/react-router.md): `jods/react-router` est pour les apps React Router avec des loaders et des actions. Une seule définition contient les valeurs de départ d'un store,...
 - [Passer à la version 4](https://jods.run/fr/upgrading.md): Ce qu'il faut changer pour passer une application à jods 4

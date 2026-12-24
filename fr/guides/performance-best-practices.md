@@ -8,11 +8,11 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | --- | --- | --- | --- |
 | Afficher une liste | `.map()` dans `html` | `key=${id}` sur la ligne | les lignes se déplacent, ou contiennent des champs ou des composants |
 | Grand tableau | un composant | [un composant par ligne](#rows) | il y a plus de 1 000 lignes et les cellules changent plusieurs fois par seconde |
-| Formulaire | `.value=${s.x}` avec `@input` | des champs `name=`, lus avec `FormData` à l'envoi | rien d'autre n'a besoin du brouillon pendant la saisie |
+| Formulaire | `.value=${s.x}` avec `@input` | [des champs `name=`](https://jods.run/fr/guides/web-components.md#form-fields), lus à l'envoi | rien d'autre n'a besoin du brouillon pendant la saisie |
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](https://jods.run/fr/api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
 | Plusieurs écritures | des écritures simples | [`batch(store, fn)`](https://jods.run/fr/batch.md) | `onUpdate` ou `history` écoute |
 | Annuler | [`history(store, { throttleMs: 300 })`](https://jods.run/fr/time-travel-debugging.md) | un petit store à part pour ce qui peut être annulé | le store contient plus de 1 000 objets |
-| Enregistrer | [`jods/persist/local`](https://jods.run/fr/state-persistence.md) | [`jods/persist`](https://jods.run/fr/storage-adapters.md) | il vous faut un adaptateur asynchrone |
+| Enregistrer | [`jods/persist/local`](https://jods.run/fr/state-persistence.md) | [`jods/persist`](https://jods.run/fr/storage-adapters.md) | vous enregistrez sur un serveur, ou il vous faut des clés imbriquées ou `onError` |
 
 C'est à partir de 1 000 que nous avons mesuré une différence ; ce n'est pas une limite stricte. Si l'application est rapide, gardez le choix par défaut.
 
@@ -41,7 +41,7 @@ class TodoRow extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
     return html`
-      <input type="checkbox" .checked=${todo.done} @change=${() => (todo.done = !todo.done)} />
+      <input type="checkbox" .checked=${todo.done} @change=${() => todo.done = !todo.done} />
       ${todo.title}
     `;
   }
@@ -51,7 +51,7 @@ TodoRow.define("todo-row");
 class TodoList extends JodsElement {
   render() {
     return html`${app.todos.map(
-      (todo) => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
+      todo => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
     )}`;
   }
 }
@@ -86,9 +86,9 @@ batch(form, () => {
 }); // sendToServer s'exécute une fois
 ```
 
-## Annuler par pause, pas par touche
+## Annuler des mots, pas des lettres {#undo}
 
-`history(store)` enregistre chaque écriture : taper "hello" crée cinq étapes. Avec `throttleMs`, il en crée une.
+`history(store)` enregistre chaque écriture : taper "hello" crée cinq étapes. Avec `throttleMs: 300`, tout ce qui suit la première lettre dans les 300 ms forme une seule étape.
 
 ```js
 const noteHistory = history(note, {

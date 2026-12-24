@@ -10,11 +10,10 @@ Vas a construir este contador de bellotas. Aquí ya funciona, así que llena el 
 
 ## 📋 Aprenderás
 
-- Crear un `store()` reactivo y mutarlo como un objeto plano
-- Mantener cada clase `JodsElement` en su propio archivo
-- Leer `acorns` en `render()` para que el elemento haga auto-seguimiento de los cambios y vuelva a pintar
-- Devolver markup al estilo Lit desde `render()` con `jods/html`
-- Derivar texto de UI con `computed()` independiente
+- Guardar el estado en un `store()` y cambiarlo como cualquier objeto
+- Mostrarlo con un componente propio, `<acorn-counter>`
+- Dejar que la página siga cada cambio por sí sola
+- Calcular un texto a partir del estado con `computed()`
 
 ## Árbol de archivos objetivo
 
@@ -40,7 +39,7 @@ pnpm add jods
 pnpm dev
 ```
 
-Sustituye los archivos de inicio a medida que avances. Conserva el tooling por defecto de Vite.
+Irás sustituyendo los archivos de inicio.
 
 **Punto de control:** la página de Vite carga en tu navegador.
 
@@ -61,9 +60,9 @@ export const status = computed(() =>
 );
 ```
 
-Los valores `computed()` independientes son funciones. Llama a `status()` para leer la cadena actual. Cuando un computed se asigna a una propiedad del store, lo lees como propiedad.
+Aquí `status` es una función: `status()` da el texto actual. Un `computed()` dentro de un store se lee como cualquier otra clave, sin `()`.
 
-**Punto de control:** importa el store en la consola del navegador o con un `console.log(acorns.count)` temporal y confirma que es `0`.
+Todavía no hay nada que ver. Ahora viene el componente.
 
 ## 👉 Paso 3. Construir el componente con `jods/html`
 
@@ -112,20 +111,15 @@ AcornCounter.define("acorn-counter");
 
 Los botones cambian el objeto directamente. No hay acciones ni setters que escribir.
 
-Convenciones en este archivo (detalle completo en la [guía de Web Components](https://jods.run/es/guides/web-components-reference.md#shared-idioms)):
-
-- Una clase `JodsElement` por archivo; leer `acorns` en `render()` hace auto-seguimiento de ese store
-- Prefiere `AcornCounter.define(tag)` después del cuerpo de la clase; mantén la plantilla `html` en un solo punto de llamada
+`render()` lee `acorns`, así que se ejecuta otra vez cuando `acorns` cambia. Pon cada componente en su propio archivo, y llama a `define()` después de la clase. [Por qué](https://jods.run/es/guides/web-components-reference.md#shared-idioms)
 
 :::tip 🪶 Sustitución con bundle más pequeño
-¿Quieres el ayudante de markup más pequeño posible? Sustituye `jods/html` por `jods/h`. Consulta la [guía de Web Components](https://jods.run/es/guides/web-components-reference.md#h) y [Cuándo usar cuál](https://jods.run/es/guides/web-components.md#when-to-use-which) para los tamaños. Con `jods/h`, crea los elementos en `build(root)` y cámbialos en `render()`: un árbol devuelto por `render()` se reemplaza en cada actualización, y el botón que pulsaste pierde el foco.
+`jods/h` es más pequeño que `jods/html`, y da más trabajo al escribir. Consulta la [guía de Web Components](https://jods.run/es/guides/web-components-reference.md#h) y [Cuándo usar cuál](https://jods.run/es/guides/web-components.md#when-to-use-which) para los tamaños. Con `jods/h`, crea los elementos en `build(root)` y cámbialos en `render()`: un árbol devuelto por `render()` se reemplaza en cada actualización, y el botón que pulsaste pierde el foco.
 :::
 
 :::note 🛠️ HTML sin build
-Prefiere Vite para los tutoriales. Para una demo rápida sin bundler, usa un [import map con jods@4.5.0](#no-build-html-note) al final de esta página.
+Para probarlo en un solo archivo HTML sin Vite, usa el [import map con jods@4.5.0](#no-build-html-note) del final de esta página.
 :::
-
-**Punto de control:** tras el siguiente paso de montaje, Add / Remove cambian el contador.
 
 ## 👉 Paso 4. Montar el componente
 
@@ -157,25 +151,25 @@ import "./components/acorn-counter";
 </html>
 ```
 
-El CSS de inicio opcional está en la [app de ejemplo](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter/src/style.css). Light DOM más un import estándar de `.css` es la historia de estilos por defecto para apps; consulta [Estilos](https://jods.run/es/guides/web-components.md#styling).
+Tu CSS normal funciona dentro del componente. Copia los [estilos del ejemplo](https://github.com/clamstew/jods/tree/main/examples/tutorials/acorn-counter/src/style.css) en `src/style.css`, o escribe los tuyos. Más sobre [estilos](https://jods.run/es/guides/web-components.md#styling).
 
-**Punto de control:** el contador aparece en la página y los botones actualizan el valor.
+**Punto de control:** el contador está en la página, y los botones lo cambian.
 
-## 👉 Paso 5. Observar el estado computed
+## 👉 Paso 5. Mira cómo cambia el texto
 
 Haz clic en **Add** hasta que el contador llegue a `10`.
 
-**Punto de control:** el estado pasa de `Keep going` a `Full jar!`. Reset lo devuelve.
+**Punto de control:** el texto pasa de `Keep going` a `Full jar!`. Con **Reset** vuelve.
 
 ## Siguientes pasos
 
-- Nivel 2: [Construye un portal de chat LLM](https://jods.run/es/tutorials/llm-portal.md) (~30 min)
-- Referencia: [Guía de Web Components](https://jods.run/es/guides/web-components.md) (incluye [Estilos](https://jods.run/es/guides/web-components.md#styling))
-- Referencia: [Referencia de la API](https://jods.run/es/api-reference.md)
+- [Construye un portal de chat LLM](https://jods.run/es/tutorials/llm-portal.md), en unos 30 minutos
+- [Web Components](https://jods.run/es/guides/web-components.md): props, listas, formularios y estilos
+- [Referencia de la API](https://jods.run/es/api-reference.md)
 
 ## Nota de HTML sin build {#no-build-html-note}
 
-Prefiere Vite para los tutoriales. Para una demo rápida sin bundler, usa un import map:
+Guarda esto como archivo `.html` y ábrelo:
 
 ```html
 <!doctype html>

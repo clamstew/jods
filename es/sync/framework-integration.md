@@ -48,7 +48,7 @@ export function Board() {
     };
   }, []);
 
-  return <ul>{tasks.map((task) => <li key={task.id}>{task.text}</li>)}</ul>;
+  return <ul>{tasks.map(task => <li key={task.id}>{task.text}</li>)}</ul>;
 }
 ```
 
@@ -59,16 +59,17 @@ En Remix y React Router el código es el mismo. Los efectos solo se ejecutan en 
 ```js
 class TaskBoard extends JodsElement {
   onconnect() {
-    this.socket = new WebSocket("wss://example.com/board");
-    this.stop = sync(this.socket, board);
-  }
-  ondisconnect() {
-    this.stop();
-    this.socket.close();
+    const socket = new WebSocket("wss://example.com/board");
+    const stop = sync(socket, board);
+    // La señal termina cuando el elemento sale de la página
+    this.signal.addEventListener("abort", () => {
+      stop();
+      socket.close();
+    });
   }
   render() {
     return html`<ul>
-      ${board.tasks.map((task) => html`<li key=${task.id}>${task.text}</li>`)}
+      ${board.tasks.map(task => html`<li key=${task.id}>${task.text}</li>`)}
     </ul>`;
   }
 }
@@ -95,10 +96,10 @@ Guarda el estado en su propio store, para que no se sincronice también:
 const connection = store({ status: "disconnected" });
 
 sync(socket, board, {
-  onConnectionStatusChange: (status) => {
+  onConnectionStatusChange: status => {
     connection.status = status;
   },
-  onError: (error) => console.error(error),
+  onError: error => console.error(error),
 });
 ```
 
@@ -120,7 +121,7 @@ port.start();
 
 sync(
   {
-    send: (message) => port.postMessage(message),
+    send: message => port.postMessage(message),
     addEventListener: (type, fn) => port.addEventListener(type, fn),
     removeEventListener: (type, fn) => port.removeEventListener(type, fn),
   },

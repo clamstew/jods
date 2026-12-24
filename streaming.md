@@ -4,22 +4,7 @@
 
 # 📡 Streaming with `stream()`
 
-`stream()` is a one-way, append-only transport. It is **not WebSocket-only**. Any supported source can push events into a jods store by **mutating the store proxy directly**.
-
-Supported sources include `WebSocket`, `EventSource` (SSE), `BroadcastChannel`, DOM `EventTarget`, Node `EventEmitter`, `ReadableStream`, `AsyncIterable`, and a plain callback function.
-
-It ships as a **separate entry** so apps that never stream pay nothing:
-
-```javascript
-import { store } from "jods";
-import { stream } from "jods/stream";
-```
-
-It complements the other transport primitives:
-
-- **`stream()`** - receives only. Append-only and transformable. Great for chat feeds, telemetry, file chunks, and multi-tab fan-out.
-- **`sync()`** - bidirectional. Detects local changes and sends them while applying remote ones.
-- **`persist()`** - snapshots and restores full state to storage.
+`stream()` puts messages from outside into a store, for example chat messages or measurements. It only receives. To also send your own changes, use [`sync()`](https://jods.run/sync/framework-integration.md).
 
 ```javascript
 import { store } from "jods";
@@ -30,7 +15,7 @@ const socket = new WebSocket("wss://chat.example.com");
 
 const stop = stream(socket, chat, {
   into: "messages",
-  transform: (m) => JSON.parse(m.data),
+  transform: m => JSON.parse(m.data),
 });
 
 // later, when you're done:
@@ -141,14 +126,14 @@ const shared = store({ tabState: null });
 // Convenience helper (opens and closes the channel for you)
 const stop = streamFromBroadcastChannel(shared, "tabs", {
   into: "tabState",
-  transform: (event) => event.data,
+  transform: event => event.data,
 });
 
 // Or wire the channel yourself
 const channel = new BroadcastChannel("tabs");
 stream(channel, shared, {
   into: "tabState",
-  transform: (event) => event.data,
+  transform: event => event.data,
 });
 ```
 
@@ -221,7 +206,7 @@ stream(socket, telemetry, {
   into: (msg, store) => {
     store.readings[msg.id] = msg;
   },
-  onError: (err) => console.warn("dropped bad reading", err),
+  onError: err => console.warn("dropped bad reading", err),
 });
 ```
 
@@ -233,7 +218,7 @@ High-volume streams can overwhelm the UI. Use `throttleMs` to queue events and a
 stream(socket, store, {
   into: "messages",
   throttleMs: 200,
-  transform: (m) => JSON.parse(m.data),
+  transform: m => JSON.parse(m.data),
 });
 ```
 
@@ -251,4 +236,23 @@ Queued events are **not** dropped - they are applied together on the next flush,
 const stop = stream(source, store, options);
 // ...
 stop();
+```
+
+**A Stop button** for an answer that is still coming in must also end the request. `stop()` only ends the reading:
+
+```javascript
+import { store } from "jods";
+import { stream, fromLineStream } from "jods/stream";
+
+const chat = store({ answer: "" });
+const request = new AbortController();
+const response = await fetch("/api/chat", { signal: request.signal });
+const stop = stream(fromLineStream(response.body), chat, {
+  into: (event, state) => state.answer += event.text,
+});
+
+function cancel() {
+  stop();
+  request.abort();
+}
 ```

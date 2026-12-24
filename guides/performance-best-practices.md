@@ -8,11 +8,11 @@ Start with the default in each row. Move to the sharper tool only when the last 
 | --- | --- | --- | --- |
 | Show a list | `.map()` inside `html` | `key=${id}` on the row | rows move, or contain inputs or components |
 | Large table | one component | [one component per row](#rows) | over 1,000 rows, and cells change several times a second |
-| Form | `.value=${s.x}` with `@input` | `name=` fields, read with `FormData` on submit | nothing else needs the draft while the person types |
+| Form | `.value=${s.x}` with `@input` | [`name=` fields](https://jods.run/guides/web-components.md#form-fields), read on submit | nothing else needs the draft while the person types |
 | Derived value | `computed()` | loop over [`json(store).list`](https://jods.run/api-reference.md) inside it | it has 1,000 rows or more, and the rest of the store changes less often than the list |
 | Several writes | plain writes | [`batch(store, fn)`](https://jods.run/batch.md) | `onUpdate` or `history` is listening |
 | Undo | [`history(store, { throttleMs: 300 })`](https://jods.run/time-travel-debugging.md) | a separate small store for what can be undone | the store holds over 1,000 objects |
-| Save | [`jods/persist/local`](https://jods.run/state-persistence.md) | [`jods/persist`](https://jods.run/storage-adapters.md) | you need an async adapter |
+| Save | [`jods/persist/local`](https://jods.run/state-persistence.md) | [`jods/persist`](https://jods.run/storage-adapters.md) | you save on a server, or need nested keys or `onError` |
 
 The sizes 1,000 and up are where we measured a difference, not hard limits. If the app feels fast, keep the default.
 
@@ -41,7 +41,7 @@ class TodoRow extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
     return html`
-      <input type="checkbox" .checked=${todo.done} @change=${() => (todo.done = !todo.done)} />
+      <input type="checkbox" .checked=${todo.done} @change=${() => todo.done = !todo.done} />
       ${todo.title}
     `;
   }
@@ -51,7 +51,7 @@ TodoRow.define("todo-row");
 class TodoList extends JodsElement {
   render() {
     return html`${app.todos.map(
-      (todo) => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
+      todo => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
     )}`;
   }
 }
@@ -86,9 +86,9 @@ batch(form, () => {
 }); // sendToServer runs once
 ```
 
-## Undo by pause, not by key
+## Undo words, not single letters {#undo}
 
-`history(store)` records every write, so typing "hello" makes five undo steps. With `throttleMs`, it makes one.
+`history(store)` records every write, so typing "hello" makes five undo steps. With `throttleMs: 300`, everything within 300 ms of the first letter is one step.
 
 ```js
 const noteHistory = history(note, {

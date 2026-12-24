@@ -35,13 +35,13 @@ Pas d'abonnement ni de nettoyage. Plusieurs changements dans un événement donn
 
 ## L'état d'un composant ou de plusieurs {#state-for-one-component-or-for-many}
 
-Un store hors de la classe, comme ci-dessus, est partagé par tous les `<my-counter>`. Pour un état propre à chaque élément, faites du store un champ :
+Un store hors de la classe, comme ci-dessus, est partagé par tous les `<my-counter>`. Pour un état propre à chaque élément, faites du store un champ. `render()` reçoit l'élément, prenez-le donc là :
 
 ```js
 class MyCounter extends JodsElement {
   state = store({ count: 0 });
-  render() {
-    return html`<button @click=${() => this.state.count++}>${this.state.count}</button>`;
+  render({ state }) {
+    return html`<button @click=${() => state.count++}>${state.count}</button>`;
   }
 }
 ```
@@ -62,6 +62,8 @@ Dans `` html`...` `` :
 Pour n'afficher qu'une liste, mettez-la dans un template : renvoyez `` html`${rows}` ``.
 
 Le texte est toujours affiché comme du texte : une saisie ne peut pas ajouter de HTML.
+
+Pour afficher du HTML de confiance, comme votre propre Markdown converti, utilisez la propriété : `` html`<div .innerHTML=${article.html}></div>` ``. Le texte d'autres personnes doit d'abord passer par un nettoyeur comme [DOMPurify](https://github.com/cure53/DOMPurify).
 
 ## Passer des données {#props}
 
@@ -104,7 +106,7 @@ class TodoRow extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
     return html`
-      <button @click=${() => (todo.done = !todo.done)}>
+      <button @click=${() => todo.done = !todo.done}>
         ${todo.done ? "✅" : "⬜"} ${todo.text}
       </button>
     `;
@@ -119,56 +121,68 @@ html`<todo-row .todo=${list.todos[0]}></todo-row>`;
 
 Les valeurs simples, comme `size` ou un libellé, sont aussi des props. Le parent les modifie, et l'élément se redessine.
 
-**Copiez une prop dans le state seulement quand l'utilisateur modifie un brouillon**, par exemple un formulaire avec un bouton Enregistrer. L'original ne change alors qu'à l'enregistrement :
+**Un formulaire avec un bouton Enregistrer n'a pas besoin de copie non plus.** Le champ garde ce qui est saisi jusqu'à l'enregistrement :
 
 ```js
 class TodoEdit extends JodsElement {
   static props = { todo: null };
-  draft = store({ text: "" });
-  copied = null;
-
   render({ todo }) {
-    const { draft } = this;
-    // Another todo: start a new draft.
-    if (this.copied !== todo) {
-      this.copied = todo;
-      draft.text = todo.text;
-    }
     return html`
-      <input
-        .value=${draft.text}
-        @input=${(e) => (draft.text = e.target.value)}
-      />
-      <button @click=${() => (todo.text = draft.text)}>
-        Save
-      </button>
+      <form @submit=${e => todo.text = e.target.elements.text.value}>
+        <input name="text" .value=${todo.text} />
+        <button>Save</button>
+      </form>
     `;
   }
 }
 TodoEdit.define("todo-edit");
 ```
 
-Dans une liste, donnez une `key` à chaque ligne : le brouillon reste ainsi avec elle.
+Cela marche tant que `render()` ne lit que `todo.text`. Chaque rendu remet `.value` : si le composant affiche aussi quelque chose qui change, le texte saisi serait perdu. Gardez alors le brouillon dans un store.
+
+Dans une liste, donnez une `key` à chaque ligne : le texte saisi reste ainsi avec elle.
+
+### Prévenir la page que quelque chose s'est passé {#events}
+
+Souvent, il suffit de modifier le store, et tout le monde le voit. Pour un élément que d'autres utilisent sans votre store, envoyez un événement :
+
+```js
+class ColorPick extends JodsElement {
+  pick(color) {
+    this.dispatchEvent(new CustomEvent("pick", { detail: color, bubbles: true }));
+  }
+  render() {
+    return html`<button @click=${() => this.pick("red")}>Red</button>`;
+  }
+}
+ColorPick.define("color-pick");
+
+// in another component
+html`<color-pick @pick=${e => theme.color = e.detail}></color-pick>`;
+```
+
+Hors de jods, `element.addEventListener("pick", …)` l'entend aussi. Si l'élément se trouve dans un shadow root, ajoutez `composed: true` pour que l'événement en sorte.
 
 ## Listes et inputs {#lists-and-inputs}
 
 ```js
 const todos = store({ items: [{ id: 1, text: "Try jods", done: false }], draft: "" });
 
+function add() {
+  todos.items.push({ id: Date.now(), text: todos.draft, done: false });
+  todos.draft = "";
+}
+
 class TodoList extends JodsElement {
-  add() {
-    todos.items.push({ id: Date.now(), text: todos.draft, done: false });
-    todos.draft = "";
-  }
   render() {
     return html`
-      <form @submit=${() => this.add()}>
-        <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
+      <form @submit=${add}>
+        <input .value=${todos.draft} @input=${event => todos.draft = event.target.value} />
       </form>
       <ul>
         ${todos.items.map(
-          (item) => html`<li key=${item.id}>
-            <input type="checkbox" .checked=${item.done} @change=${() => (item.done = !item.done)} />
+          item => html`<li key=${item.id}>
+            <input type="checkbox" .checked=${item.done} @change=${() => item.done = !item.done} />
             ${item.text}
           </li>`
         )}
@@ -183,27 +197,59 @@ TodoList.define("todo-list");
 
 La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `method` appelle `preventDefault()` pour vous. Un bouton qui ne doit pas envoyer le formulaire a besoin de `type="button"`.
 
+### Les champs lus seulement à l'envoi {#form-fields}
+
+`.value=` remet la valeur du champ à chaque rendu. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix.
+
+Pour un formulaire avec un bouton Enregistrer, ne donnez que la valeur de départ, avec `value=` et `?selected=`, et lisez les champs à l'envoi. Le formulaire peut alors aussi afficher d'autres choses qui changent :
+
+```js
+function save(event) {
+  const { name, size } = event.target.elements;
+  settings.name = name.value;
+  settings.size = size.value;
+}
+
+class SettingsForm extends JodsElement {
+  render() {
+    return html`
+      <form @submit=${save}>
+        <input name="name" value=${settings.name} />
+        <select name="size">
+          ${["small", "large"].map(
+            size => html`<option ?selected=${size === settings.size}>${size}</option>`
+          )}
+        </select>
+        <button>Save</button>
+      </form>
+    `;
+  }
+}
+SettingsForm.define("settings-form");
+```
+
 ## Démarrer et arrêter le reste
 
 Utilisez `onconnect()` pour les minuteurs, les événements de la page et les requêtes. Passez `this.signal`, et ils s'arrêtent quand l'élément est retiré :
 
 ```js
+const clock = store({ now: "" });
+const tick = () => clock.now = new Date().toLocaleTimeString();
+
 class LiveClock extends JodsElement {
-  state = store({ now: new Date().toLocaleTimeString() });
   onconnect() {
-    this.timer = setInterval(() => (this.state.now = new Date().toLocaleTimeString()), 1000);
-    window.addEventListener("focus", () => this.update(), { signal: this.signal });
-  }
-  ondisconnect() {
-    clearInterval(this.timer);
+    tick();
+    const timer = setInterval(tick, 1000);
+    this.signal.addEventListener("abort", () => clearInterval(timer));
+    window.addEventListener("focus", tick, { signal: this.signal });
   }
   render() {
-    return html`<time>${this.state.now}</time>`;
+    return html`<time>${clock.now}</time>`;
   }
 }
 ```
 
-Pour ce qui n'accepte pas de signal, nettoyez dans `ondisconnect()`.
+Ce qui n'accepte pas de signal, nettoyez-le quand celui-ci prend fin, comme le minuteur ici. `ondisconnect()` marche aussi.
 
 ## Styles {#styling}
 
@@ -336,6 +382,13 @@ Le nombre de lignes dépend de la façon de compter : à la main, avec ou sans p
 **Vous y gagnez moins de code et moins d'erreurs.** jods s'occupe de ceci : le texte de l'utilisateur ne peut pas devenir du HTML, une propriété définie avant l'existence de l'élément fonctionne quand même, plusieurs changements donnent un seul rendu et les abonnements au store s'arrêtent quand l'élément est retiré.
 
 **À la main, c'est plus petit et plus rapide.** Pour un seul petit widget sur la page de quelqu'un d'autre, c'est le meilleur choix. Cela permet aussi de refléter les propriétés dans les attributs, ce que jods ne fait pas.
+
+## Rien ne s'affiche ? {#nothing-shows}
+
+1. Le fichier est-il importé ? `import "./user-card.js"` doit s'exécuter dans la page.
+2. `UserCard.define("user-card")` est-il là, après la classe ? Le nom a besoin d'un tiret, et doit être celui de votre HTML.
+3. `render()` retourne-t-il le template ? Un `return` suivi d'un saut de ligne ne retourne rien.
+4. Y a-t-il une erreur dans la console, par exemple parce qu'une donnée est encore `null` ? Écrivez `user?.name`, ou affichez autre chose en attendant.
 
 ## Pour aller plus loin
 

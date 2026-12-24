@@ -1,67 +1,64 @@
 # Référence de l'API React Router
 
-> Tous les exports sont disponibles depuis `jods/react-router`.
+> Tout ce qui est ici vient de `jods/react-router`. `jods/remix` a les mêmes fonctions, avec [deux différences](https://jods.run/fr/remix/api-reference.md#differences).
 
 ## `defineStore(config)`
 
-Crée un store nommé avec validation de schéma, handlers facultatifs et méthodes `loader` / `action` de style Remix/RR.
+| Champ | Ce que c'est |
+| --- | --- |
+| `name` | Un nom qu'aucun autre store ne porte |
+| `defaults` | Les valeurs de départ |
+| `schema` | Un schéma [Zod](https://jods.run/fr/zod-integration.md), ou tout objet avec `parse()`. Nécessaire si vous avez des gestionnaires |
+| `loader` | `({ request }) => state` |
+| `handlers` | `({ current, form, request }) => state`, un par formulaire |
 
-```ts
-const user = defineStore({
-  name: "user",
-  schema: j.object({ name: j.string() }),
-  defaults: { name: "" },
-  handlers: {
-    rename({ current, form }) {
-      return { ...current, name: String(form.get("name") || "") };
-    },
-  },
-  async loader({ request }) {
-    return { name: "Ada" };
-  },
-});
+Vous recevez le même objet, avec `loader` et `action` prêts à être exportés depuis une route, et pour le navigateur `store`, `getState()` et `setState(part)`.
 
-export const loader = user.loader;
-export const action = user.action;
-```
-
-`action` lit `_jods_handler` depuis `FormData`, exécute le handler nommé, valide avec `schema.parse` et retourne `{ [name]: json(store) }`. Sur le serveur, chaque appel a son propre état : voir [État sur le serveur](https://jods.run/fr/react-router.md#state-on-the-server).
+`action` trouve le gestionnaire grâce au champ caché `_jods_handler`, vérifie ce qu'il retourne avec `schema`, et répond `{ [name]: state }`. Pour aller à une autre page, lancez un `redirect()` dans le gestionnaire. Voir aussi [État sur le serveur](https://jods.run/fr/react-router.md#state-on-the-server).
 
 ## `withJods(stores, loaderFn?)`
 
-Loader d'ordre supérieur qui exécute le `loader` de chaque store, puis fusionne les données du loader utilisateur avec `__jods` :
+Un loader pour plusieurs stores, avec vos propres données à côté :
 
 ```ts
-export const loader = withJods([user, cart], async ({ request }) => {
-  return { locale: "en" };
-});
-// => { locale: "en", __jods: { user: {...}, cart: {...} } }
+export const loader = withJods([user, cart], async ({ request }) => ({
+  locale: getLocale(request),
+}));
+// { locale: "en", __jods: { user: {…}, cart: {…} } }
 ```
+
+Le loader de chaque store ne reçoit que `{ request }`, sans `params` ni les données des autres stores.
 
 ## `rehydrateClient(snapshot, stores)`
 
-Applique les données d'instantané `__jods` sur les wrappers `defineStore` client via `Object.assign(store.store, snap)`.
+Place les données du loader dans les stores du navigateur. Voir [où l'appeler](https://jods.run/fr/react-router.md#hydration).
 
-## `useJods(storeOrStores, handlers?)`
+## `useJods(store, handlers?)`
 
 Retourne `{ stores, actions, loaderData }`.
 
-- Un seul store : `stores` est l'état réactif + les méthodes du store ; `actions[handler]` est `{ fetcher, Form }` depuis `useJodsForm`.
-- Plusieurs stores : passez une carte de handlers `{ [storeName]: string[] }`.
+| | Un store | Plusieurs stores |
+| --- | --- | --- |
+| Appel | `useJods(user, ["rename"])` | `useJods([user, todos], { user: ["rename"], todos: ["add"] })` |
+| Lire | `stores.name` | `stores.user.name` |
+| Formulaire | `<actions.rename.Form>` | `<actions.user.rename.Form>` |
 
-## Formulaires et UI en attente
+Chaque action a aussi le `fetcher` : `actions.rename.fetcher.state !== "idle"` signifie que le formulaire est en cours d'envoi. `loaderData` est ce que le loader de cette route a retourné.
 
-- `useJodsForm(store, handler)` - `Form` fetcher avec `_jods_handler` et `__jods_action` (`${store.name}.${handler}`).
-- `useJodsFetchers(actionId)` - filtre `useFetchers()` par `__jods_action`.
-- `useJodsTransition(actionId?)` - filtre `useNavigation()` de la même façon.
-- `useOptimisticUpdate(store, actionName, optimisticData)` - état optimiste pendant que les fetchers correspondants soumettent.
+`useJodsStore(store)` ne donne que l'état, et `useJodsForm(store, handler)` que `{ Form, fetcher }`.
 
-## Persistance
+## Pendant l'envoi d'un formulaire
 
-- `createCookieStorage({ cookie, request, limits? })` - `PersistStorage` adossé à un `Cookie` React Router (`createCookie` depuis `react-router`).
-- `createPersistedStore(options)` - aides requête/réponse autour d'un store jods. Sur le serveur, `getState(request)` renvoie un nouveau store à chaque appel.
-- `useClientPersist(storage, store, options?)` - hook de persistance uniquement navigateur (sûr pour le SSR).
+- `useJodsFetchers("user.rename")` retourne `{ isSubmitting, isComplete, count, fetchers }` pour ce gestionnaire, depuis n'importe quel composant.
+- `useOptimisticUpdate(store, handler, (current) => part)` retourne l'état avec `part` pendant l'envoi du formulaire.
+- `useJodsTransition(id?)` suit la navigation normale entre les pages. Il ne voit pas les formulaires de `useJods()`, car ils ne naviguent pas.
 
-## Réexports principaux
+## Enregistrer
 
-`store`, `computed`, `json`, `diff`, les aides persist et `j` / `jod` sont réexportés par commodité. Préférez importer les APIs principales depuis `jods` / `jods/zod` lorsque vous voulez le maximum de tree-shaking du code framework inutilisé.
+- `createCookieStorage({ cookie, request, limits? })` : voir [Enregistrer dans un cookie](https://jods.run/fr/remix/api-reference.md#cookie-storage)
+- `createPersistedStore({ initialState, key?, storage? })` : `getState(request)` et `persistState(response, state)`, avec votre propre code pour lire et écrire
+- `useClientPersist(storage, store, options?)` : comme [`usePersist`](https://jods.run/fr/state-persistence.md#framework-integration)
+
+## Le reste
+
+`getJodsSnapshot(stores)` retourne l'état de plusieurs stores, dans le navigateur seulement. `store`, `computed`, `json`, `diff` et les fonctions de persist sont aussi exportés ici. Importez-les plutôt depuis `jods` et `jods/persist`.

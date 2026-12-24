@@ -1,312 +1,141 @@
 # Remix Integration Overview
 
-> Complete guide to using jods with Remix
+> Use a jods store with Remix loaders, actions and forms
 
-# 💿 🐿️ 🦆 Remix Integration Guide
+# 💿 🐿️ 🦆 Remix
 
-## 🌟 Overview
-
-The jods Remix 💿 integration provides a seamless way to manage your application state across server and client, replacing traditional loaders and actions with reactive stores.
-
-## 🚀 Getting Started
-
-### 📦 Installation
+`jods/remix` is for Remix 2. One definition holds a store's start values, its loader, its form handlers and the check of its data. A new app? Remix 2 lives on as React Router, so take [`jods/react-router`](https://jods.run/react-router.md).
 
 ```bash
-pnpm install jods zod
+npm install jods zod
 ```
 
-### 🔌 Basic Setup
+## 1. Define the store
 
-1. Create a jods directory in your app root
-2. Define your stores using `defineStore`
-3. Use the `useJods` hook in your components
-
-## 💭 Core Concepts
-
-### 📦 Defining Stores
-
-```typescript
+```ts
 // app/jods/user.jods.ts
 import { defineStore } from "jods/remix";
 import { j } from "jods/zod";
+import { getUser, saveUser } from "~/db.server";
 
 export const user = defineStore({
   name: "user",
-  schema: j.object({
-    name: j.string(),
-    email: j.string().email(),
-    preferences: j.object({
-      theme: j.enum(["light", "dark", "system"]).default("system"),
-    }),
-  }),
-  defaults: {
-    name: "",
-    email: "",
-    preferences: { theme: "system" },
-  },
+  schema: j.object({ name: j.string(), email: j.string() }),
+  defaults: { name: "", email: "" },
+  loader: async ({ request }) => getUser(request),
   handlers: {
-    async updateProfile({ current, form }) {
-      return {
+    async updateProfile({ current, form, request }) {
+      const next = {
         ...current,
-        name: form.get("name"),
-        email: form.get("email"),
+        name: String(form.get("name")),
+        email: String(form.get("email")),
       };
+      await saveUser(request, next);
+      return next;
     },
-  },
-  loader: async ({ request }) => {
-    // Load user data from database
-    return {
-      name: "Pip Hazel",
-      email: "pip.hazel@acorn.cache",
-      preferences: { theme: "light" },
-    };
   },
 });
 ```
 
-### 🛣️ Using in Routes
+**Save in the handler.** The server forgets everything else after the request.
+
+## 2. Use it in a route
 
 ```tsx
 // app/routes/profile.tsx
 import { useJods } from "jods/remix";
 import { user } from "~/jods/user.jods";
 
+export const action = user.action;
+
 export default function Profile() {
-  const { stores, actions } = useJods(user, ["updateProfile"]);
-
-  return (
-    <div>
-      <h1>Profile</h1>
-      <actions.updateProfile.Form>
-        <div>
-          <label htmlFor="name">Name</label>
-          <input id="name" name="name" defaultValue={stores.name} />
-        </div>
-        <div>
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" defaultValue={stores.email} />
-        </div>
-        <button type="submit">Update Profile</button>
-      </actions.updateProfile.Form>
-    </div>
-  );
-}
-```
-
-## 🔄 Direct Mutations - The jods Way
-
-One of the most powerful features of jods is the ability to directly mutate your store properties:
-
-```tsx
-import { useJods } from "jods/remix";
-import { user } from "~/jods/user.jods";
-
-function ThemeToggle() {
-  const { stores } = useJods(user);
-
-  return (
-    <button
-      onClick={() => {
-        // Direct property mutation! 🪄
-        stores.preferences.theme =
-          stores.preferences.theme === "dark" ? "light" : "dark";
-      }}
-    >
-      Switch to {stores.preferences.theme === "dark" ? "Light" : "Dark"} mode
-    </button>
-  );
-}
-```
-
-## 🔧 Advanced Usage
-
-### ⚡ Optimistic UI
-
-```tsx
-import { useOptimisticUpdate, useJods } from "jods/remix";
-import { cart } from "~/jods/cart.jods";
-
-export function AddToCartButton({ productId, productName }) {
-  const optimisticCart = useOptimisticUpdate(
-    cart,
-    "addItem",
-    (currentCart) => ({
-      items: [
-        ...currentCart.items,
-        { id: productId, name: productName, quantity: 1 },
-      ],
-    })
-  );
-
-  const { actions } = useJods(cart, ["addItem"]);
-
+  const { stores, actions } = useJods(user, "updateProfile");
   return (
     <>
-      <div className="cart-preview">
-        {optimisticCart.items.length} items in cart
-      </div>
-      <actions.addItem.Form>
-        <input type="hidden" name="productId" value={productId} />
-        <button type="submit">Add to Cart</button>
-      </actions.addItem.Form>
+      <h1>Hello, {stores.name}</h1>
+      <actions.updateProfile.Form>
+        <input name="name" defaultValue={stores.name} />
+        <input name="email" type="email" defaultValue={stores.email} />
+        <button type="submit">Save</button>
+      </actions.updateProfile.Form>
     </>
   );
 }
 ```
 
-### 📊 Tracking Submission State
+## 3. Bring the data into the browser {#hydration}
+
+The browser has its own copy of the store. Fill it with what the loader sent, once at the start and again after each form:
 
 ```tsx
-import { useJodsFetchers } from "jods/remix";
+// app/root.tsx
+import { useEffect } from "react";
+import { Outlet, Scripts, useLoaderData } from "@remix-run/react";
+import { rehydrateClient, withJods } from "jods/remix";
+import { user } from "./jods/user.jods";
 
-function SubmitButton() {
-  const { isSubmitting } = useJodsFetchers("cart.addItem");
+export const loader = withJods([user]);
 
+export default function App() {
+  const data = useLoaderData<any>();
+  // After a form, Remix loads again. Put the new data into the store
+  useEffect(() => rehydrateClient(data.__jods, [user]), [data]);
+
+  // "<" is escaped, so that a text with "</script>" cannot break out
+  const json = JSON.stringify(data.__jods).replace(/</g, "\\u003c");
   return (
-    <button type="submit" disabled={isSubmitting}>
-      {isSubmitting ? "Adding..." : "Add to Cart"}
-    </button>
+    <html lang="en">
+      <body>
+        <Outlet />
+        <script
+          dangerouslySetInnerHTML={{ __html: `window.__JODS_DATA__ = ${json}` }}
+        />
+        <Scripts />
+      </body>
+    </html>
   );
 }
 ```
 
-### 🔄 Form Transition States
-
 ```tsx
-import { useJodsTransition } from "jods/remix";
+// app/entry.client.tsx
+import { RemixBrowser } from "@remix-run/react";
+import { rehydrateClient } from "jods/remix";
+import { hydrateRoot } from "react-dom/client";
+import { user } from "./jods/user.jods";
 
-function FormStatus() {
-  const { isPending } = useJodsTransition("user.updateProfile");
-
-  if (isPending) {
-    return <div className="status">Saving changes...</div>;
-  }
-
-  return null;
-}
+rehydrateClient((window as any).__JODS_DATA__, [user]);
+hydrateRoot(document, <RemixBrowser />);
 ```
 
-### 👴 Individual Hooks (Legacy Approach)
+Without the last file, React first draws the start values and warns that the page is different. Without the `useEffect`, a sent form does not show on the page.
 
-While `useJods` is the recommended way to access jods data and actions, you can still use the individual hooks for specialized cases:
+:::danger Everything in the store goes to the browser
 
-```tsx
-// Legacy approach with separate hooks
-import { useJodsStore, useJodsForm } from "jods/remix";
-import { user } from "~/jods/user.jods";
+Leave secret fields out of the store, or take them out in the `loader`:
 
-export default function ProfileLegacy() {
-  const userData = useJodsStore(user);
-  const form = useJodsForm(user, "updateProfile");
-
-  return (
-    <div>
-      <h1>Profile</h1>
-      <form.Form>
-        <div>
-          <label htmlFor="name">Name</label>
-          <input id="name" name="name" defaultValue={userData.name} />
-        </div>
-        <div>
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" defaultValue={userData.email} />
-        </div>
-        <button type="submit">Update Profile</button>
-      </form.Form>
-    </div>
-  );
-}
+```ts
+loader: async ({ request }) => {
+  const { passwordHash, ...safe } = await getUser(request);
+  return safe;
+},
 ```
 
-## ✨ Key Features
-
-- **🔄 Server-Client Synchronization**: State is automatically hydrated from server to client
-- **📝 Form Handling**: Built-in form utilities with validation
-- **🛡️ Type Safety**: Full TypeScript and schema support with `j`/`jod` aliases
-- **⚡ Optimistic Updates**: Manage pending state with useJodsFetchers
-- **✏️ Direct Mutations**: Update your state naturally with direct property assignments
-
-## 🔐 Privacy Considerations
-
-When using jods with Remix, it's important to understand how data flows between server and client:
-
-```typescript
-// app/jods/user.jods.ts
-import { defineStore } from "jods/remix";
-import { j } from "jods/zod";
-
-export const user = defineStore({
-  name: "user",
-  schema: j.object({
-    name: j.string(),
-    email: j.string().email(),
-    // Sensitive data that shouldn't be exposed to client
-    role: j.string(),
-    securityKey: j.string().optional(),
-  }),
-  // ...
-});
-```
-
-:::danger Security Warning
-By default, all store data loaded on the server is hydrated to the client. This means any sensitive data in your store will be available in client-side JavaScript.
 :::
 
-### Handling Sensitive Data
+## Change it in the browser
 
-To protect sensitive information:
+Write to `.store`. The page follows, but the server does not know about it:
 
-1. **Server-only properties**: Consider using a separate store for server-only data
-2. **Data filtering**: Filter sensitive data before returning it from loaders
-3. **Use jods persist** (coming in future release, see issue #57): Will allow specifying which properties should be persisted to client
-
-```typescript
-// Example: Filtering sensitive data in loader
-loader: async ({ request }) => {
-  const userData = await getUserData();
-
-  // Don't send sensitive fields to client
-  const { securityKey, internalNotes, ...safeUserData } = userData;
-
-  return safeUserData;
-};
+```tsx
+<button onClick={() => user.store.name = "Pip"}>Call me Pip</button>
 ```
 
-## 📚 API Reference
+`stores` from `useJods()` is for reading.
 
-### 🔌 `useJods`
+## Next
 
-The recommended unified hook for accessing both store data and actions. [Read more](/remix/useJods)
-
-### 📦 `defineStore`
-
-Creates a jods store with server-side handlers and loaders. [Read more](/remix/api-reference#definestoreoptions)
-
-### 🔗 `withJods`
-
-Higher-order function to integrate jods with Remix 💿 loaders and actions. [Read more](/remix/api-reference#withjodsstores-loaderfn)
-
-### 💧 `rehydrateClient`
-
-Component to rehydrate jods stores on the client from server state. [Read more](/remix/api-reference#rehydrateclientjodssnapshot-stores)
-
-### 🏪 `useJodsStore`
-
-React hook to access the current state of a jods store. [Read more](/remix/api-reference#usejodsstorestore)
-
-### 📋 `useJodsForm`
-
-React hook to create form bindings for a jods store action. [Read more](/remix/api-reference#usejodsformstore-handlername)
-
-### 🔍 `useJodsFetchers`
-
-React hook to track the state of all fetchers for a specific jods store action. [Read more](/remix/api-reference#usejodsfetchersactionid)
-
-### 🚦 `useJodsTransition`
-
-React hook to track transition state for jods action submissions. [Read more](/remix/api-reference#usejodstransitionactionid)
-
-### 🚀 `useOptimisticUpdate`
-
-React hook for implementing optimistic UI updates with jods stores. [Read more](/remix/api-reference#useoptimisticupdatestore-actionname-optimisticdatafn)
+- [`useJods`](/remix/useJods): one hook for state and forms
+- [Common patterns](/remix/common-patterns): errors, checks, steps
+- [Move an app over](/remix/migration-guide), one route at a time
+- [State on the server](/remix/api-reference#state-on-the-server), and [every function](/remix/api-reference)

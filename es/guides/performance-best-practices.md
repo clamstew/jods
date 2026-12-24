@@ -8,11 +8,11 @@ Empieza con la opción por defecto de cada fila. Pasa a la más precisa solo cua
 | --- | --- | --- | --- |
 | Mostrar una lista | `.map()` dentro de `html` | `key=${id}` en la fila | las filas se mueven, o contienen campos o componentes |
 | Tabla grande | un componente | [un componente por fila](#rows) | hay más de 1.000 filas y las celdas cambian varias veces por segundo |
-| Formulario | `.value=${s.x}` con `@input` | campos con `name=`, leídos con `FormData` al enviar | nada más necesita el borrador mientras la persona escribe |
+| Formulario | `.value=${s.x}` con `@input` | [campos con `name=`](https://jods.run/es/guides/web-components.md#form-fields), leídos al enviar | nada más necesita el borrador mientras la persona escribe |
 | Valor derivado | `computed()` | recorrer [`json(store).list`](https://jods.run/es/api-reference.md) dentro | tiene 1.000 filas o más, y el resto del store cambia menos que la lista |
 | Varias escrituras | escrituras normales | [`batch(store, fn)`](https://jods.run/es/batch.md) | `onUpdate` o `history` están escuchando |
 | Deshacer | [`history(store, { throttleMs: 300 })`](https://jods.run/es/time-travel-debugging.md) | un store pequeño aparte para lo que se puede deshacer | el store tiene más de 1.000 objetos |
-| Guardar | [`jods/persist/local`](https://jods.run/es/state-persistence.md) | [`jods/persist`](https://jods.run/es/storage-adapters.md) | necesitas un adaptador asíncrono |
+| Guardar | [`jods/persist/local`](https://jods.run/es/state-persistence.md) | [`jods/persist`](https://jods.run/es/storage-adapters.md) | guardas en un servidor, o necesitas claves anidadas u `onError` |
 
 A partir de 1.000 es donde medimos una diferencia; no es un límite estricto. Si la aplicación va rápida, quédate con la opción por defecto.
 
@@ -41,7 +41,7 @@ class TodoRow extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
     return html`
-      <input type="checkbox" .checked=${todo.done} @change=${() => (todo.done = !todo.done)} />
+      <input type="checkbox" .checked=${todo.done} @change=${() => todo.done = !todo.done} />
       ${todo.title}
     `;
   }
@@ -51,7 +51,7 @@ TodoRow.define("todo-row");
 class TodoList extends JodsElement {
   render() {
     return html`${app.todos.map(
-      (todo) => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
+      todo => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
     )}`;
   }
 }
@@ -86,9 +86,9 @@ batch(form, () => {
 }); // sendToServer se ejecuta una vez
 ```
 
-## Deshacer por pausas, no por teclas
+## Deshacer palabras, no letras sueltas {#undo}
 
-`history(store)` registra cada escritura, así que escribir "hello" crea cinco pasos. Con `throttleMs` crea uno.
+`history(store)` registra cada escritura, así que escribir "hello" crea cinco pasos. Con `throttleMs: 300`, todo lo que ocurre en los 300 ms que siguen a la primera letra es un solo paso.
 
 ```js
 const noteHistory = history(note, {

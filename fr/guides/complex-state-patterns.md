@@ -46,32 +46,41 @@ Modifiez le store directement et donnez un nom à chaque changement. Tout compos
 
 ```js
 export function addToCart(product) {
-  const line = cart.items.find((item) => item.id === product.id);
+  const line = cart.items.find(item => item.id === product.id);
   if (line) line.quantity++;
   else cart.items.push({ ...product, quantity: 1 });
 }
 ```
 
-## Charger des données
+## Charger des données {#load-data}
 
-Gardez l'état de chargement à côté des données :
+Gardez l'état de chargement à côté des données. Si quelqu'un change vite, une ancienne réponse peut arriver après une plus récente : arrêtez donc la requête précédente :
 
 ```js
-export const users = store({ list: [], loading: false, error: "" });
+import { onUpdate, store } from "jods";
 
-export async function loadUsers() {
-  users.loading = true;
-  users.error = "";
+export const page = store({ userId: 1, user: null, loading: false, error: "" });
+let request;
+
+export async function loadUser(id) {
+  request?.abort(); // Seule la réponse la plus récente compte
+  const { signal } = (request = new AbortController());
+  page.loading = true;
+  page.error = "";
   try {
-    const response = await fetch("/api/users");
-    if (!response.ok) throw new Error("Could not load users");
-    users.list = await response.json();
+    const response = await fetch(`/api/users/${id}`, { signal });
+    if (!response.ok) throw new Error("Could not load the user");
+    const user = await response.json();
+    if (!signal.aborted) page.user = user;
   } catch (error) {
-    users.error = error.message;
+    if (!signal.aborted) page.error = error.message;
   } finally {
-    users.loading = false;
+    if (!signal.aborted) page.loading = false;
   }
 }
+
+// Charge maintenant, puis quand userId change
+onUpdate(page, () => loadUser(page.userId));
 ```
 
 ## Enregistrez chaque chose une seule fois
