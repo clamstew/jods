@@ -136,6 +136,8 @@ const config: Config = {
   ],
 
   plugins: [
+    // Gives the phone menu the docs list on every page.
+    ["./plugins/docs-list.ts", { sidebarId: "jodsSidebar" }],
     [
       "docusaurus-plugin-llms",
       {
