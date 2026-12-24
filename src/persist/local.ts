@@ -13,6 +13,16 @@ import { bad, merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
 
+export interface LocalPersistOptions<T = any> extends WebPersistOptions<T> {
+  /**
+   * Can the app use what is stored? Runs after `migrate`, at the start and each time
+   * jods looks at the storage again. When it returns false or throws, nothing is
+   * loaded: the store keeps its own values, and the next save replaces what was
+   * stored. What was there at the start goes to `<key>.backup` first.
+   */
+  validate?: (stored: any) => boolean;
+}
+
 const text = JSON.stringify;
 // STORE_QUIET of core/store/store-meta.ts: no subscriber of the store runs.
 // By name, because importing that file costs more bytes.
@@ -28,19 +38,19 @@ const parse = (raw?: string | null, value?: unknown): any => {
 
 export function persist<T extends object>(
   store: T,
-  options?: WebPersistOptions<T>
+  options?: LocalPersistOptions<T>
 ): () => void;
 export function persist<T extends object>(
   store: T,
   key: string,
-  options?: WebPersistOptions<T>
+  options?: LocalPersistOptions<T>
 ): () => void;
 export function persist(
   store: any,
-  keyOrOptions?: string | WebPersistOptions,
-  maybeOptions?: WebPersistOptions
+  keyOrOptions?: string | LocalPersistOptions,
+  maybeOptions?: LocalPersistOptions
 ): () => void {
-  const o: WebPersistOptions = maybeOptions || Object(keyOrOptions); // o: persist options
+  const o: LocalPersistOptions = maybeOptions || Object(keyOrOptions); // o: persist options
   const key = typeof keyOrOptions == "string" ? keyOrOptions : o.key || "jods";
 
   const g: any = globalThis;
@@ -51,6 +61,14 @@ export function persist(
     o.exclude?.includes(k) ||
     (ver != undefined && k == "version"); // drop: skip top-level key
 
+  // valid: can the app use the stored value? A throw here must not stop a save.
+  const valid = (data: any) => {
+    try {
+      return shape(data) == 1 && (!o.validate || o.validate(data));
+    } catch {
+      /* no */
+    }
+  };
   // read: a copy of the store's values that are saved, or undefined when JSON cannot write one
   const read = () => {
     const data = parse("", store);
@@ -74,8 +92,7 @@ export function persist(
       s = localStorage;
       const first: any = !seen;
       let now = read(); // now: the store's values
-      const raw = s.getItem(key);
-      let out: any = parse(raw); // out: what is stored, later what is written
+      let out: any = s.getItem(key); // out: what is stored, later what is written
       let dirty: boolean | undefined; // dirty: this tab has something to save
       const kept: any = { __proto__: null }; // kept: `base` of the keys this tab changed
       // When `now` is missing this throws, or `base` is empty too
@@ -86,16 +103,17 @@ export function persist(
         }
 
       if (first) {
-        lost = raw;
+        lost = out;
         seen = {};
       }
+      out = parse(out);
       // Saved by another version of the app: load it with migrate, or start fresh
       if (shape(out) == 1 && ver != undefined && out.version !== ver)
         out = first && (o.migrate ? o.migrate(out) : (lost = null));
-      if (shape(out) == 1) {
+      if (valid(out)) {
         if (first) lost = null;
       }
-      // That version, cleared or cut off. It stays until this tab changes
+      // That version, cleared, cut off or not valid. It stays until this tab changes
       // something, and then this tab's values replace it.
       else out = seen = {};
 
@@ -113,11 +131,7 @@ export function persist(
             seen[k] = parse("", out[k]); // a copy, because the store may change `out[k]`
             const live = store[k];
             const type = shape(out[k]);
-            // A list or an object in the store, and something else stored: damaged, or
-            // from an older version of the app. Keep the store's value, which render()
-            // can use, and what was stored goes into the backup. null can mean "none".
-            if (first && shape(live) && out[k] != null && type != shape(live)) lost = raw;
-            else if (type && type == shape(live) && now[k]) {
+            if (type && type == shape(live) && now[k]) {
               // Subscribers run once, when the value is complete. One that rewrites
               // a half merged list would leave holes in it.
               const quiet = sc[QUIET]; // on while a batch is open

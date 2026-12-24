@@ -58,9 +58,19 @@ counter.count = 5;
 cleanup(); // se désabonner, effacer le minuteur de debounce, vider une sauvegarde en attente
 ```
 
-Options : `key` (par défaut `"jods"`), `debounceMs` (par défaut `100`), `include` / `exclude` de premier niveau, et `version` / `migrate`. Utilisez le `jods/persist` complet pour les adaptateurs personnalisés, les clés multi-store, la validation et les filtres imbriqués.
+Options : `key` (par défaut `"jods"`), `debounceMs` (par défaut `100`), `include` / `exclude` de premier niveau, `version` / `migrate`, et [`validate`](#validate-local) dans `jods/persist/local`. Utilisez le `jods/persist` complet pour les adaptateurs personnalisés, les clés multi-store et les filtres imbriqués.
 
-`jods/persist/local` vérifie aussi les listes et les objets. Si le store a une liste et que la valeur enregistrée est autre chose, comme un texte d'une ancienne version de votre app, le store garde sa propre liste. Le premier enregistrement copie les anciennes données dans `<key>.backup`. Un `null` enregistré est bien chargé. Cela vaut pour les clés de premier niveau du store. Pour aller plus loin, utilisez `validate` du `jods/persist` complet.
+### Vérifier ce qui a été enregistré {#validate-local}
+
+Les données enregistrées peuvent être plus anciennes que votre app, ou abîmées. Une liste peut alors devenir un texte, et `render()` échoue. Avec `validate`, `jods/persist/local` ne charge que ce que votre app peut utiliser :
+
+```js
+persist(todos, "todos", {
+  validate: (data) => Array.isArray(data.items),
+});
+```
+
+Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le store garde ses propres valeurs. Le premier enregistrement copie les anciennes données dans `<key>.backup`, sauf s'il existe déjà une copie. Avec zod : `validate: (data) => Schema.safeParse(data).success`.
 
 ### Deux onglets avec `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
