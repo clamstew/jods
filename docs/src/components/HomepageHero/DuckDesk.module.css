@@ -1,0 +1,165 @@
+.desk {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  border: 2px solid var(--outline);
+  border-radius: 20px;
+  background: var(--code-bg);
+  color: var(--code-text);
+  box-shadow: 5px 5px 0 var(--offset);
+}
+
+.requests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+}
+
+.requests strong {
+  margin-right: 4px;
+  font: 800 1.1rem/1 var(--jods-font-display);
+}
+
+.requests button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 800 0.95rem var(--jods-font);
+  cursor: pointer;
+}
+
+.requests button:hover {
+  background: var(--remix-btn);
+  color: var(--on-remix-btn);
+}
+
+.requests button:active {
+  transform: translateY(2px);
+}
+
+.requests button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* No ligatures: ++ and => should look the way you type them. */
+.code,
+.typed,
+.now {
+  font-family: var(--jods-mono);
+  font-variant-ligatures: none;
+}
+
+.code {
+  padding: 0 18px 10px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+/* A line that wraps on a phone goes on two spaces further in. */
+.code span {
+  display: block;
+  padding-left: 2ch;
+  text-indent: -2ch;
+}
+
+.typed {
+  margin: 0;
+  padding: 8px 18px;
+  background: var(--install-bg);
+  color: var(--install-text);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.typed span {
+  color: var(--install-prompt);
+}
+
+.typed i {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  background: var(--install-prompt);
+  vertical-align: -0.18em;
+}
+
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 26px;
+  padding: 9px 18px 2px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.now b {
+  color: var(--code-fn);
+}
+
+/* A changed object is a new element, so it lights up once. */
+.now span {
+  border-radius: 5px;
+  animation: changed 0.9s ease-out;
+}
+
+@keyframes changed {
+  from {
+    background: #ffd166;
+    color: #3b2a05;
+  }
+}
+
+.note {
+  margin: 0;
+  padding: 0 18px 9px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .requests {
+    gap: 7px;
+    padding: 10px 12px;
+  }
+
+  .requests button {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .requests {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .requests strong {
+    display: none;
+  }
+
+  .code,
+  .now {
+    font-size: 0.76rem;
+  }
+
+  .code,
+  .typed,
+  .now,
+  .note {
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .now span {
+    animation: none;
+  }
+}
