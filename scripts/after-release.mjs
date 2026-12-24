@@ -1,5 +1,5 @@
 // Lists places that still name an older version of jods. Run it after a release:
-//   pnpm after-release
+//   node scripts/after-release.mjs
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
