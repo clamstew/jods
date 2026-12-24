@@ -30,6 +30,8 @@ html[data-theme="dark"] .stage::before {
   position: absolute;
   inset: 0 -10% -26px;
   overflow: hidden;
+  /* Both are layers of their own, so both land on the same whole pixel. */
+  will-change: transform;
 }
 
 .picture svg,
@@ -61,7 +63,7 @@ html[data-theme="dark"] .stage::before {
   cursor: grabbing;
 }
 
-/* On the front of the stump, after the first turn. */
+/* On the front of the stump, for a few seconds after the first turn. */
 .hint {
   position: absolute;
   z-index: 1;
@@ -78,16 +80,22 @@ html[data-theme="dark"] .stage::before {
   white-space: nowrap;
   pointer-events: none;
   transform: translateX(-50%);
-  animation: appear 0.4s 2.4s backwards;
+  animation: hint 7s 2.4s both;
 }
 
 .hint::before {
   content: "↔ ";
 }
 
-@keyframes appear {
-  from {
+@keyframes hint {
+  0%,
+  100% {
     opacity: 0;
+  }
+
+  6%,
+  94% {
+    opacity: 1;
   }
 }
 

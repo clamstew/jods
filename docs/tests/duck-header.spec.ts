@@ -171,8 +171,11 @@ test("3D: a tap feeds Pip, a drag does not, and a lost graphics card brings the 
   await page.mouse.move(pip.x + 90, pip.y);
   await page.mouse.up();
   await expect(hint).toHaveCount(0);
-  await page.mouse.click(pip.x, pip.y);
-  await expect(objects(page)).toContainText("acorns: 4", { timeout: 20000 });
+  // He may still be turning. Tap until he is there.
+  await expect(async () => {
+    await page.mouse.click(pip.x, pip.y);
+    await expect(objects(page)).toContainText("acorns: 4", { timeout: 2500 });
+  }).toPass({ timeout: 60_000 });
   await canvas.evaluate((element: HTMLCanvasElement) =>
     element.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext()
   );
