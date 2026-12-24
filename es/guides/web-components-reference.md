@@ -471,11 +471,29 @@ Si el host ya tiene un `shadowRoot` (de SSR / `<template shadowrootmode="open">`
 
 Establece `static shadow = true` cuando pretendas renderizar en ese shadow root. En desarrollo (`process.env.NODE_ENV !== "production"`), si `connectedCallback` encuentra un `shadowRoot` abierto y `static shadow` no está definido, `jods/element` advierte que `render()` apunta al Light DOM mientras el Shadow DOM declarativo lo oculta. Las builds de producción eliminan la advertencia.
 
-### Hidratación static-first {#static-hydrate}
+### HTML de un servidor {#static-hydrate}
 
-Actívala con `static hydrate = true` (por defecto `false`) para que el navegador muestre el Light DOM o el Shadow DOM declarativo abierto existente antes de que `jods/element` confirme el `html`. Independiente del entorno y del renderizador: la misma bandera funciona con HTML estático o con cualquier servidor, SSG o edge.
+**¿El HTML ya es correcto y solo cambias partes? Entonces no necesitas esta opción.** Cambia los elementos que ya están. Conservan el foco y sus listeners:
 
-En la primera conexión, cuando el root de renderizado ya tiene un `firstElementChild` antes de que corra `build()`, aún no se ha confirmado ninguna plantilla `html` y la conexión no está sucia, `render()` sigue ejecutándose para que el auto-seguimiento registre lecturas del store, pero el resultado `html` no se confirma. Los shells vacíos solo con espacios en blanco siguen renderizando de inmediato, incluso si `build()` añade un hijo. Los atributos del parser y de `innerHTML` no ensucian la hidratación. Las escrituras de props antes de conectar, `setAttribute()` programático, actualizaciones de atributo, prop o store en `onconnect()`, y cualquier reconexión confirman DOM fresco. Un `onconnect()` solo de listeners mantiene el árbol estático. El siguiente pintado (mutación del `store`, cambio de prop o atributo, o `this.update()`) confirma el `html` una vez; luego las actualizaciones parchean in situ. Sin `static hydrate = true`, la conexión sigue reemplazando el markup estático de inmediato.
+```js
+class NavLinks extends JodsElement {
+  render() {
+    for (const link of this.querySelectorAll("a")) {
+      link.ariaCurrent = link.getAttribute("href") === site.page ? "page" : null;
+    }
+  }
+}
+NavLinks.define("nav-links");
+```
+
+`static hydrate = true` es para el otro caso: `render()` devuelve una plantilla y quieres que el HTML del servidor siga visible hasta que algo cambie. **Conserva el HTML antiguo y después lo reemplaza. No conecta la plantilla con él.** Por eso, hasta el primer cambio:
+
+- **Un `@click` de la plantilla no hace nada.** Si ese clic es lo único que cambia el store, el botón nunca funciona.
+- **El HTML incorrecto se queda.** Si el servidor escribió "Invitado" y el store dice "Ada", la página dice "Invitado".
+
+El primer cambio reemplaza todos los elementos, así que se pierde el foco.
+
+**Las reglas exactas.** En la primera conexión, cuando el root de renderizado ya tiene un `firstElementChild` antes de que corra `build()`, aún no se ha confirmado ninguna plantilla `html` y la conexión no está sucia, `render()` sigue ejecutándose para que el auto-seguimiento registre lecturas del store, pero el resultado `html` no se confirma. Los shells vacíos solo con espacios en blanco siguen renderizando de inmediato, incluso si `build()` añade un hijo. Los atributos del parser y de `innerHTML` no ensucian la hidratación. Las escrituras de props antes de conectar, `setAttribute()` programático, actualizaciones de atributo, prop o store en `onconnect()`, y cualquier reconexión confirman DOM fresco. Un `onconnect()` solo de listeners mantiene el árbol estático. El siguiente pintado (mutación del `store`, cambio de prop o atributo, o `this.update()`) confirma el `html` una vez; luego las actualizaciones parchean in situ. Sin `static hydrate = true`, la conexión sigue reemplazando el markup estático de inmediato.
 
 Light DOM:
 

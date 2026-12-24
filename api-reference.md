@@ -641,7 +641,7 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | --- | --- |
 | `store` / `stores` | Optional explicit subscriptions. `render()` already auto-tracks jods store reads. |
 | `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit`. Reuses an existing open Declarative Shadow DOM `shadowRoot`. |
-| `static hydrate` | Opt-in (`true`). On first connect, keep existing Light DOM or open DSD until the first update when the root already has a child and connect is clean. Default `false`. |
+| `static hydrate` | Opt-in (`true`). On first connect, keep existing Light DOM or open DSD until the first update when the root already has a child and connect is clean. Default `false`. Until then, events in the template do nothing. [When to use it](https://jods.run/guides/web-components-reference.md#static-hydrate). |
 | `static props` | Plain object of default values. Primitives become instance fields and kebab-case observed attributes. Objects stay JS-only. |
 | `observedAttributes` | Derived from primitive `static props` keys unless the subclass overrides it |
 | `root` | Shadow root when shadowed, otherwise the host. TypeScript types this as `ShadowRoot \| this`. |

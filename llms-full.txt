@@ -1929,7 +1929,7 @@ Prefer `XCounter.define("x-counter")` after the class body (zero ordering footgu
 | --- | --- |
 | `store` / `stores` | Optional explicit subscriptions. `render()` already auto-tracks jods store reads. |
 | `static shadow` | `true` → `{ mode: "open" }`, or a `ShadowRootInit`. Reuses an existing open Declarative Shadow DOM `shadowRoot`. |
-| `static hydrate` | Opt-in (`true`). On first connect, keep existing Light DOM or open DSD until the first update when the root already has a child and connect is clean. Default `false`. |
+| `static hydrate` | Opt-in (`true`). On first connect, keep existing Light DOM or open DSD until the first update when the root already has a child and connect is clean. Default `false`. Until then, events in the template do nothing. [When to use it](https://jods.run/guides/web-components-reference.md#static-hydrate). |
 | `static props` | Plain object of default values. Primitives become instance fields and kebab-case observed attributes. Objects stay JS-only. |
 | `observedAttributes` | Derived from primitive `static props` keys unless the subclass overrides it |
 | `root` | Shadow root when shadowed, otherwise the host. TypeScript types this as `ShadowRoot \| this`. |
@@ -7665,11 +7665,29 @@ If the host already has a `shadowRoot` (from SSR / `<template shadowrootmode="op
 
 Set `static shadow = true` when you intend to render into that shadow root. In development (`process.env.NODE_ENV !== "production"`), if `connectedCallback` finds an open `shadowRoot` and `static shadow` is unset, `jods/element` warns that `render()` is targeting Light DOM while the Declarative Shadow DOM root hides it. Production builds strip the warning.
 
-#### Static-first hydrate {#static-hydrate}
+#### HTML from a server {#static-hydrate}
 
-Opt in with `static hydrate = true` (default `false`) so the browser can show existing Light DOM or open Declarative Shadow DOM before `jods/element` commits `html`. Environment- and renderer-agnostic: the same flag works with static HTML or any server, SSG, or edge renderer.
+**Is the HTML already right, and you only change parts of it? Then you do not need this option.** Change the elements that are there. They keep their focus and their listeners:
 
-On the first connect, when the render root already has a `firstElementChild` before `build()` runs, no `html` template has been committed yet, and connect is not dirty, `render()` still runs so auto-tracking records store reads, but the returned `html` result is not committed. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, `onconnect()` attribute, prop, or store updates, and any reconnect commit fresh DOM. Listener-only `onconnect()` keeps the static tree. The first later paint (`store` mutation, prop or attribute change, or `this.update()`) commits `html` once, then later updates patch in place. Without `static hydrate = true`, connect still replaces static markup immediately.
+```js
+class NavLinks extends JodsElement {
+  render() {
+    for (const link of this.querySelectorAll("a")) {
+      link.ariaCurrent = link.getAttribute("href") === site.page ? "page" : null;
+    }
+  }
+}
+NavLinks.define("nav-links");
+```
+
+`static hydrate = true` is for the other case: `render()` returns a template, and you want the server's HTML to stay visible until something changes. **It keeps the old HTML and later replaces it. It does not connect the template to it.** So, until the first change:
+
+- **An `@click` in the template does nothing.** If that click is the only thing that changes the store, the button never works.
+- **Wrong HTML stays.** If the server wrote "Guest" and the store says "Ada", the page says "Guest".
+
+The first change then replaces all the elements, so focus is lost.
+
+**The exact rules.** On the first connect, when the render root already has a `firstElementChild` before `build()` runs, no `html` template has been committed yet, and connect is not dirty, `render()` still runs so auto-tracking records store reads, but the returned `html` result is not committed. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, `onconnect()` attribute, prop, or store updates, and any reconnect commit fresh DOM. Listener-only `onconnect()` keeps the static tree. The first later paint (`store` mutation, prop or attribute change, or `this.update()`) commits `html` once, then later updates patch in place. Without `static hydrate = true`, connect still replaces static markup immediately.
 
 Light DOM:
 
@@ -7961,17 +7979,17 @@ test("the counter counts", async () => {
 });
 ```
 
-Use a real browser for focus, layout and animation. `linkedom` does not have them.
+Use a real browser for focus, layout and animation. `linkedom` does not have them. It also cannot set `.value` on a `<select>`; `jsdom` can.
 
 ### When to use which {#when-to-use-which}
 
 Start with `jods/html`. The others are for when size matters more.
 
-| Choice | Size (gzip), with `jods/element` | Use when |
+| Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **4.86 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **2.23 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs in `build()`. |
-| `jods/element` | **1.99 kB** | You change the page yourself. |
+| `jods/html` | **9.53 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **6.95 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **6.70 kB** | You change the page yourself. |
 | `jods/list` | **+554 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 Do you use Lit already? Keep it: call `this.requestUpdate()` from `store.subscribe()`. See [Lit](https://jods.run/guides/web-components-reference.md#lit).

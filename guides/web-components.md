@@ -188,17 +188,17 @@ test("the counter counts", async () => {
 });
 ```
 
-Use a real browser for focus, layout and animation. `linkedom` does not have them.
+Use a real browser for focus, layout and animation. `linkedom` does not have them. It also cannot set `.value` on a `<select>`; `jsdom` can.
 
 ## When to use which {#when-to-use-which}
 
 Start with `jods/html`. The others are for when size matters more.
 
-| Choice | Size (gzip), with `jods/element` | Use when |
+| Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **4.86 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **2.23 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs in `build()`. |
-| `jods/element` | **1.99 kB** | You change the page yourself. |
+| `jods/html` | **9.53 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **6.95 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **6.70 kB** | You change the page yourself. |
 | `jods/list` | **+554 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 Do you use Lit already? Keep it: call `this.requestUpdate()` from `store.subscribe()`. See [Lit](https://jods.run/guides/web-components-reference.md#lit).
