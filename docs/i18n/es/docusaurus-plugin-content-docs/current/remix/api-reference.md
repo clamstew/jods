@@ -100,7 +100,7 @@ En el componente que tiene el formulario, `fetcher.state` es más sencillo.
 Devuelve el estado con tu cambio incluido mientras se envía el formulario, y después el estado normal. En Remix, el formulario necesita el mismo campo `__jods_action`.
 
 ```tsx
-const { items } = useOptimisticUpdate(cart, "addItem", (current) => ({
+const { items } = useOptimisticUpdate(cart, "addItem", current => ({
   items: [...current.items, newItem],
 }));
 ```

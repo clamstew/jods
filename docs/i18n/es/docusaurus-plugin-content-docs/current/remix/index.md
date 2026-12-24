@@ -130,7 +130,7 @@ loader: async ({ request }) => {
 Escribe en `.store`. La página lo sigue, pero el servidor no se entera:
 
 ```tsx
-<button onClick={() => (user.store.name = "Pip")}>Call me Pip</button>
+<button onClick={() => user.store.name = "Pip"}>Call me Pip</button>
 ```
 
 `stores` de `useJods()` es para leer.

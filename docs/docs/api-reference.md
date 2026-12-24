@@ -375,7 +375,7 @@ import { reconcileList } from "jods/list";
 reconcileList(
   ul,
   todos.items,
-  (item) => item.id,
+  item => item.id,
   (item, _index, node) => {
     const li = node ?? document.createElement("li");
     if (li.textContent !== item.text) li.textContent = item.text;
@@ -427,7 +427,7 @@ import { fromLineStream, stream } from "jods/stream";
 const chat = store({ messages: [] });
 const stop = stream(new WebSocket("wss://chat.example.com"), chat, {
   into: "messages",
-  transform: (event) => JSON.parse(event.data),
+  transform: event => JSON.parse(event.data),
 });
 
 // One JSON object per line, from fetch()

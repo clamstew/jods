@@ -52,7 +52,7 @@ export function Board() {
     };
   }, []);
 
-  return <ul>{tasks.map((task) => <li key={task.id}>{task.text}</li>)}</ul>;
+  return <ul>{tasks.map(task => <li key={task.id}>{task.text}</li>)}</ul>;
 }
 ```
 
@@ -73,7 +73,7 @@ class TaskBoard extends JodsElement {
   }
   render() {
     return html`<ul>
-      ${board.tasks.map((task) => html`<li key=${task.id}>${task.text}</li>`)}
+      ${board.tasks.map(task => html`<li key=${task.id}>${task.text}</li>`)}
     </ul>`;
   }
 }
@@ -100,10 +100,10 @@ Keep the status in its own store, so that it is not synced too:
 const connection = store({ status: "disconnected" });
 
 sync(socket, board, {
-  onConnectionStatusChange: (status) => {
+  onConnectionStatusChange: status => {
     connection.status = status;
   },
-  onError: (error) => console.error(error),
+  onError: error => console.error(error),
 });
 ```
 
@@ -125,7 +125,7 @@ port.start();
 
 sync(
   {
-    send: (message) => port.postMessage(message),
+    send: message => port.postMessage(message),
     addEventListener: (type, fn) => port.addEventListener(type, fn),
     removeEventListener: (type, fn) => port.removeEventListener(type, fn),
   },

@@ -101,7 +101,7 @@ A function gets the changes themselves. Return `true` to accept them:
 
 ```js
 sync(socket, board, {
-  validateSchema: (changes) => !("role" in changes),
+  validateSchema: changes => !("role" in changes),
 });
 ```
 
@@ -185,7 +185,7 @@ const worker = new Worker("/board-worker.js");
 
 const stopSync = sync(
   {
-    send: (text) => worker.postMessage(text),
+    send: text => worker.postMessage(text),
     addEventListener: (type, fn) => worker.addEventListener(type, fn),
     removeEventListener: (type, fn) => worker.removeEventListener(type, fn),
   },
@@ -204,7 +204,7 @@ const source = new EventSource("/api/board/events");
 
 const stopSync = sync(
   {
-    send: (text) => {
+    send: text => {
       fetch("/api/board", { method: "POST", body: text });
     },
     addEventListener: (type, fn) => source.addEventListener(type, fn),
@@ -227,13 +227,13 @@ let receive;
 
 const stopSync = sync(
   {
-    send: (text) => socket.emit("board", text),
+    send: text => socket.emit("board", text),
     addEventListener: (type, fn) => {
       if (type !== "message") return;
-      receive = (text) => fn({ data: text });
+      receive = text => fn({ data: text });
       socket.on("board", receive);
     },
-    removeEventListener: (type) => {
+    removeEventListener: type => {
       if (type === "message") socket.off("board", receive);
     },
   },
@@ -252,15 +252,15 @@ let receive;
 
 const stopSync = sync(
   {
-    send: (text) => frame.contentWindow.postMessage(text, origin),
+    send: text => frame.contentWindow.postMessage(text, origin),
     addEventListener: (type, fn) => {
       if (type !== "message") return;
-      receive = (event) => {
+      receive = event => {
         if (event.origin === origin && event.source === frame.contentWindow) fn(event);
       };
       window.addEventListener("message", receive);
     },
-    removeEventListener: (type) => {
+    removeEventListener: type => {
       if (type === "message") window.removeEventListener("message", receive);
     },
   },

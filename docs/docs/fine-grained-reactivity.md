@@ -26,7 +26,7 @@ A callback can take the new and the old state as arguments. Those are plain copi
 
 ```js
 // Runs after every change to the store
-onUpdate(app, (state) => console.log(state.count));
+onUpdate(app, state => console.log(state.count));
 
 // Runs only when count changes
 onUpdate(app, () => console.log(app.count));

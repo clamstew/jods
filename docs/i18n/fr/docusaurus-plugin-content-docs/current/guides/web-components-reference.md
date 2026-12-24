@@ -29,7 +29,7 @@ export const todos = store({
   nextId: 2,
 });
 todos.left = computed(
-  () => todos.items.filter((item) => !item.done).length
+  () => todos.items.filter(item => !item.done).length
 );
 ```
 
@@ -74,7 +74,7 @@ Les tableaux enfants se réconcilient **par position**, sauf si le template de l
 
 ```js
 html`<ul>
-  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+  ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)}
 </ul>`;
 ```
 
@@ -206,7 +206,7 @@ const badge = document.createElement("x-badge") as XBadge;
 badge.label = "Orders";
 badge.maxItems = 20;
 badge.user = { name: "Pip Hazel" };
-badge.onSelect = (id) => console.log(id);
+badge.onSelect = id => console.log(id);
 ```
 
 En TypeScript, `render({ label }: typeof XBadge.props)` suffit pour le composant lui-même. Si un autre code définit ses props, comme ci-dessus, ajoutez deux lignes sous la classe. Elles donnent leurs types à `badge.label` et `this.label`, vous n'avez donc pas besoin de champs `declare` :

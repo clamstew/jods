@@ -33,7 +33,7 @@ export function Profile() {
       {full}
       <input
         value={first}
-        onChange={(event) => (user.first = event.target.value)}
+        onChange={event => user.first = event.target.value}
       />
     </label>
   );

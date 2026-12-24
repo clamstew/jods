@@ -100,7 +100,7 @@ In the component that has the form, `fetcher.state` is simpler.
 Returns the state with your change in it while the form is being sent, and then the normal state. In Remix, the form needs the same `__jods_action` field.
 
 ```tsx
-const { items } = useOptimisticUpdate(cart, "addItem", (current) => ({
+const { items } = useOptimisticUpdate(cart, "addItem", current => ({
   items: [...current.items, newItem],
 }));
 ```

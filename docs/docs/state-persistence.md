@@ -64,7 +64,7 @@ The full `jods/persist` replaces the whole object, so here `position` would be `
 persist(settings, "app-settings", {
   exclude: ["draft"],
   version: 2,
-  migrate: (old) => ({ ...old, fontSize: old.textSize ?? 16 }),
+  migrate: old => ({ ...old, fontSize: old.textSize ?? 16 }),
 });
 ```
 
@@ -84,11 +84,11 @@ Saved data can be older than your app, or damaged. Then a list can suddenly be a
 
 ```js
 persist(todos, "todos", {
-  validate: (data) => Array.isArray(data.items),
+  validate: data => Array.isArray(data.items),
 });
 ```
 
-If it returns `false` or throws, nothing is loaded and the store keeps its own values. The next save copies the old data to `<key>.backup`, unless there is a backup already. With zod: `validate: (data) => Schema.safeParse(data).success`.
+If it returns `false` or throws, nothing is loaded and the store keeps its own values. The next save copies the old data to `<key>.backup`, unless there is a backup already. With zod: `validate: data => Schema.safeParse(data).success`.
 
 - **New fields:** make them optional in the check, or add them in `migrate`. Otherwise all older data is rejected
 - **The check gets the saved JSON.** A date is text there, and `version` is in it too
@@ -186,7 +186,7 @@ Raise `version`, and turn old data into the new shape step by step:
 persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
-  migrate: (old) => {
+  migrate: old => {
     const from = old.version ?? 1; // none when you saved without a version
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
@@ -208,7 +208,7 @@ const Settings = j.object({
 
 persist(localStorage, settings, {
   key: "app-settings",
-  validate: (state) => Settings.safeParse(state).success,
+  validate: state => Settings.safeParse(state).success,
 });
 ```
 
@@ -276,7 +276,7 @@ function App() {
   });
   if (isLoading) return <p>Loading…</p>;
   return (
-    <button onClick={() => (settings.theme = "dark")}>
+    <button onClick={() => settings.theme = "dark"}>
       {error ? "Not saved" : theme}
     </button>
   );

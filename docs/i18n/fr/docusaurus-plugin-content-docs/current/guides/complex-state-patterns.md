@@ -50,7 +50,7 @@ Modifiez le store directement et donnez un nom à chaque changement. Tout compos
 
 ```js
 export function addToCart(product) {
-  const line = cart.items.find((item) => item.id === product.id);
+  const line = cart.items.find(item => item.id === product.id);
   if (line) line.quantity++;
   else cart.items.push({ ...product, quantity: 1 });
 }

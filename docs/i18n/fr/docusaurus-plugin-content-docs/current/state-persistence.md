@@ -64,7 +64,7 @@ Le `jods/persist` complet remplace tout l'objet : ici, `position` vaudrait `{ y:
 persist(settings, "app-settings", {
   exclude: ["draft"],
   version: 2,
-  migrate: (old) => ({ ...old, fontSize: old.textSize ?? 16 }),
+  migrate: old => ({ ...old, fontSize: old.textSize ?? 16 }),
 });
 ```
 
@@ -84,11 +84,11 @@ Les données enregistrées peuvent être plus anciennes que votre app, ou abîm�
 
 ```js
 persist(todos, "todos", {
-  validate: (data) => Array.isArray(data.items),
+  validate: data => Array.isArray(data.items),
 });
 ```
 
-Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le store garde ses propres valeurs. L'enregistrement suivant copie les anciennes données dans `<key>.backup`, sauf s'il existe déjà une copie. Avec zod : `validate: (data) => Schema.safeParse(data).success`.
+Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le store garde ses propres valeurs. L'enregistrement suivant copie les anciennes données dans `<key>.backup`, sauf s'il existe déjà une copie. Avec zod : `validate: data => Schema.safeParse(data).success`.
 
 - **Nouveaux champs :** rendez-les optionnels dans la vérification, ou ajoutez-les dans `migrate`. Sinon, toutes les anciennes données sont rejetées
 - **La vérification reçoit le JSON enregistré.** Une date y est du texte, et `version` en fait partie
@@ -186,7 +186,7 @@ Augmentez `version` et convertissez les anciennes données pas à pas :
 persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
-  migrate: (old) => {
+  migrate: old => {
     const from = old.version ?? 1; // absente si vous avez enregistré sans version
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
@@ -208,7 +208,7 @@ const Settings = j.object({
 
 persist(localStorage, settings, {
   key: "app-settings",
-  validate: (state) => Settings.safeParse(state).success,
+  validate: state => Settings.safeParse(state).success,
 });
 ```
 
@@ -276,7 +276,7 @@ function App() {
   });
   if (isLoading) return <p>Chargement…</p>;
   return (
-    <button onClick={() => (settings.theme = "dark")}>
+    <button onClick={() => settings.theme = "dark"}>
       {error ? "Non enregistré" : theme}
     </button>
   );

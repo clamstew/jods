@@ -64,7 +64,7 @@ El `jods/persist` completo reemplaza todo el objeto, así que aquí `position` s
 persist(settings, "app-settings", {
   exclude: ["draft"],
   version: 2,
-  migrate: (old) => ({ ...old, fontSize: old.textSize ?? 16 }),
+  migrate: old => ({ ...old, fontSize: old.textSize ?? 16 }),
 });
 ```
 
@@ -84,11 +84,11 @@ Los datos guardados pueden ser más antiguos que tu app, o estar dañados. Enton
 
 ```js
 persist(todos, "todos", {
-  validate: (data) => Array.isArray(data.items),
+  validate: data => Array.isArray(data.items),
 });
 ```
 
-Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus propios valores. El siguiente guardado copia los datos anteriores a `<key>.backup`, salvo que ya haya una copia. Con zod: `validate: (data) => Schema.safeParse(data).success`.
+Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus propios valores. El siguiente guardado copia los datos anteriores a `<key>.backup`, salvo que ya haya una copia. Con zod: `validate: data => Schema.safeParse(data).success`.
 
 - **Campos nuevos:** hazlos opcionales en la revisión, o añádelos en `migrate`. Si no, se rechazan todos los datos anteriores
 - **La revisión recibe el JSON guardado.** Ahí una fecha es texto, y `version` también está incluida
@@ -186,7 +186,7 @@ Sube `version` y convierte los datos antiguos paso a paso:
 persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
-  migrate: (old) => {
+  migrate: old => {
     const from = old.version ?? 1; // no hay ninguna si guardaste sin versión
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
@@ -208,7 +208,7 @@ const Settings = j.object({
 
 persist(localStorage, settings, {
   key: "app-settings",
-  validate: (state) => Settings.safeParse(state).success,
+  validate: state => Settings.safeParse(state).success,
 });
 ```
 
@@ -276,7 +276,7 @@ function App() {
   });
   if (isLoading) return <p>Cargando…</p>;
   return (
-    <button onClick={() => (settings.theme = "dark")}>
+    <button onClick={() => settings.theme = "dark"}>
       {error ? "Sin guardar" : theme}
     </button>
   );

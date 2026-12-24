@@ -17,7 +17,7 @@ const socket = new WebSocket("wss://chat.example.com");
 
 const stop = stream(socket, chat, {
   into: "messages",
-  transform: (m) => JSON.parse(m.data),
+  transform: m => JSON.parse(m.data),
 });
 
 // later, when you're done:
@@ -128,14 +128,14 @@ const shared = store({ tabState: null });
 // Convenience helper (opens and closes the channel for you)
 const stop = streamFromBroadcastChannel(shared, "tabs", {
   into: "tabState",
-  transform: (event) => event.data,
+  transform: event => event.data,
 });
 
 // Or wire the channel yourself
 const channel = new BroadcastChannel("tabs");
 stream(channel, shared, {
   into: "tabState",
-  transform: (event) => event.data,
+  transform: event => event.data,
 });
 ```
 
@@ -208,7 +208,7 @@ stream(socket, telemetry, {
   into: (msg, store) => {
     store.readings[msg.id] = msg;
   },
-  onError: (err) => console.warn("dropped bad reading", err),
+  onError: err => console.warn("dropped bad reading", err),
 });
 ```
 
@@ -220,7 +220,7 @@ High-volume streams can overwhelm the UI. Use `throttleMs` to queue events and a
 stream(socket, store, {
   into: "messages",
   throttleMs: 200,
-  transform: (m) => JSON.parse(m.data),
+  transform: m => JSON.parse(m.data),
 });
 ```
 

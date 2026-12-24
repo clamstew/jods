@@ -29,7 +29,7 @@ export const todos = store({
   nextId: 2,
 });
 todos.left = computed(
-  () => todos.items.filter((item) => !item.done).length
+  () => todos.items.filter(item => !item.done).length
 );
 ```
 
@@ -74,7 +74,7 @@ Los arrays hijos se reconcilian **por posición**, salvo que la plantilla de la 
 
 ```js
 html`<ul>
-  ${todos.items.map((item) => html`<li key=${item.id}>${item.text}</li>`)}
+  ${todos.items.map(item => html`<li key=${item.id}>${item.text}</li>`)}
 </ul>`;
 ```
 
@@ -206,7 +206,7 @@ const badge = document.createElement("x-badge") as XBadge;
 badge.label = "Orders";
 badge.maxItems = 20;
 badge.user = { name: "Pip Hazel" };
-badge.onSelect = (id) => console.log(id);
+badge.onSelect = id => console.log(id);
 ```
 
 En TypeScript, `render({ label }: typeof XBadge.props)` es todo lo que un componente necesita para sí mismo. Si otro código asigna sus props, como arriba, añade dos líneas debajo de la clase. Dan sus tipos a `badge.label` y `this.label`, así que no necesitas campos `declare`:

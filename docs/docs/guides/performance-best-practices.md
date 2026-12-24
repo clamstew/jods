@@ -45,7 +45,7 @@ class TodoRow extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
     return html`
-      <input type="checkbox" .checked=${todo.done} @change=${() => (todo.done = !todo.done)} />
+      <input type="checkbox" .checked=${todo.done} @change=${() => todo.done = !todo.done} />
       ${todo.title}
     `;
   }
@@ -55,7 +55,7 @@ TodoRow.define("todo-row");
 class TodoList extends JodsElement {
   render() {
     return html`${app.todos.map(
-      (todo) => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
+      todo => html`<todo-row key=${todo.id} .todo=${todo}></todo-row>`
     )}`;
   }
 }

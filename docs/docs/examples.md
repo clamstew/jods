@@ -66,9 +66,9 @@ export function Scout() {
     <section>
       <input
         value={name}
-        onChange={(event) => (scout.name = event.target.value)}
+        onChange={event => scout.name = event.target.value}
       />
-      <button onClick={() => (scout.foraging = !scout.foraging)}>
+      <button onClick={() => scout.foraging = !scout.foraging}>
         {foraging ? "Pause" : "Go foraging"}
       </button>
       <button onClick={() => scout.skills.push("caching")}>Learn</button>
@@ -95,7 +95,7 @@ cart.total = computed(() =>
 );
 
 function addToCart(product) {
-  const line = cart.items.find((item) => item.id === product.id);
+  const line = cart.items.find(item => item.id === product.id);
   if (line) line.quantity++;
   else cart.items.push({ ...product, quantity: 1 });
 }
@@ -104,13 +104,13 @@ export function Cart({ products }) {
   const { items, coupon, total } = useJods(cart);
   return (
     <div>
-      {products.map((product) => (
+      {products.map(product => (
         <button key={product.id} onClick={() => addToCart(product)}>
           Add {product.name}
         </button>
       ))}
       <ul>
-        {items.map((item) => (
+        {items.map(item => (
           <li key={item.id}>
             {item.name} x {item.quantity}
           </li>
@@ -119,7 +119,7 @@ export function Cart({ products }) {
       <input
         value={coupon}
         placeholder="Coupon"
-        onInput={(event) => (cart.coupon = event.currentTarget.value)}
+        onInput={event => cart.coupon = event.currentTarget.value}
       />
       <p>Total: ${total.toFixed(2)}</p>
     </div>
@@ -135,7 +135,7 @@ import { onUpdate, store } from "jods";
 const todos = store({ items: [{ id: 1, title: "Learn jods", done: false }] });
 
 onUpdate(todos, () => {
-  const left = todos.items.filter((item) => !item.done).length;
+  const left = todos.items.filter(item => !item.done).length;
   document.title = `${left} to do`;
 });
 

@@ -105,7 +105,7 @@ class TodoRow extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
     return html`
-      <button @click=${() => (todo.done = !todo.done)}>
+      <button @click=${() => todo.done = !todo.done}>
         ${todo.done ? "✅" : "⬜"} ${todo.text}
       </button>
     `;
@@ -127,7 +127,7 @@ class TodoEdit extends JodsElement {
   static props = { todo: null };
   render({ todo }) {
     return html`
-      <form @submit=${(e) => (todo.text = e.target.elements.text.value)}>
+      <form @submit=${e => todo.text = e.target.elements.text.value}>
         <input name="text" .value=${todo.text} />
         <button>Save</button>
       </form>
@@ -155,12 +155,12 @@ class TodoList extends JodsElement {
   render() {
     return html`
       <form @submit=${add}>
-        <input .value=${todos.draft} @input=${(event) => (todos.draft = event.target.value)} />
+        <input .value=${todos.draft} @input=${event => todos.draft = event.target.value} />
       </form>
       <ul>
         ${todos.items.map(
-          (item) => html`<li key=${item.id}>
-            <input type="checkbox" .checked=${item.done} @change=${() => (item.done = !item.done)} />
+          item => html`<li key=${item.id}>
+            <input type="checkbox" .checked=${item.done} @change=${() => item.done = !item.done} />
             ${item.text}
           </li>`
         )}
@@ -195,7 +195,7 @@ class SettingsForm extends JodsElement {
         <input name="name" value=${settings.name} />
         <select name="size">
           ${["small", "large"].map(
-            (size) => html`<option ?selected=${size === settings.size}>${size}</option>`
+            size => html`<option ?selected=${size === settings.size}>${size}</option>`
           )}
         </select>
         <button>Save</button>
@@ -212,7 +212,7 @@ Utilisez `onconnect()` pour les minuteurs, les événements de la page et les re
 
 ```js
 const clock = store({ now: "" });
-const tick = () => (clock.now = new Date().toLocaleTimeString());
+const tick = () => clock.now = new Date().toLocaleTimeString();
 
 class LiveClock extends JodsElement {
   onconnect() {

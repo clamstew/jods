@@ -26,7 +26,7 @@ Un callback puede recibir como argumentos el estado nuevo y el anterior. Son cop
 
 ```js
 // Se ejecuta después de cada cambio del store
-onUpdate(app, (state) => console.log(state.count));
+onUpdate(app, state => console.log(state.count));
 
 // Solo se ejecuta cuando cambia count
 onUpdate(app, () => console.log(app.count));

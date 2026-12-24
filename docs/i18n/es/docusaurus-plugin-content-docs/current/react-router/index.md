@@ -126,7 +126,7 @@ Deja los campos secretos fuera del store, o quítalos en el `loader`.
 Escribe en `.store`. La página lo sigue, pero el servidor no se entera:
 
 ```tsx
-<button onClick={() => (todoStore.store.items = [])}>Ocultar todo</button>
+<button onClick={() => todoStore.store.items = []}>Ocultar todo</button>
 ```
 
 `stores` de `useJods()` es para leer.

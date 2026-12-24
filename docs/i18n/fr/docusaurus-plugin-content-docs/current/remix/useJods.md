@@ -64,7 +64,7 @@ Les noms sont le `name` de chaque `defineStore()`, pas ceux de vos variables.
 **Pour ce qui ne concerne que cette page,** comme un menu ouvert, écrivez dans le store du navigateur :
 
 ```tsx
-<button onClick={() => (uiStore.store.menuOpen = true)}>Menu</button>
+<button onClick={() => uiStore.store.menuOpen = true}>Menu</button>
 ```
 
 N'écrivez pas dans le `stores` du hook. `stores.name = "Pip"` ne change qu'une copie, et la page ne suit pas.

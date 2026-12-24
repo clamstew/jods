@@ -41,7 +41,7 @@ class NoteEditor extends JodsElement {
     return html`
       <textarea
         .value=${note.text}
-        @input=${(event) => (note.text = event.target.value)}
+        @input=${event => note.text = event.target.value}
         @blur=${() => noteHistory.flush()}
       ></textarea>
       <button
