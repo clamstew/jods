@@ -250,6 +250,76 @@ describe("a store inside a store", () => {
     expect(json(root)).toBe(snap);
   });
 
+  it("json() is fast again after the inner store is gone", () => {
+    let reads = 0;
+    const plain = { get seen() { return (reads++, 1); } };
+    const box: any = store({ a: 1 });
+    const s: any = store({ box, plain });
+    json(s);
+    reads = 0;
+    json(s);
+    expect(reads).toBeGreaterThan(0);
+    delete s.box;
+    const { plain: old } = json(s) as any;
+    const last = json(s);
+    expect((last as any).plain).toBe(old);
+    reads = 0;
+    expect(json(s)).toBe(last);
+    expect(reads).toBe(0);
+  });
+
+  it("json() with a store inside leaves a Date, a Map and an element of a computed value alone", () => {
+    const date = new Date(0);
+    const map = new Map([[1, 2]]);
+    const element = document.createElement("div");
+    const box: any = store({ a: 1 });
+    const s: any = store({ box, o: {} });
+    s.o.date = computed(() => date);
+    s.map = computed(() => map);
+    s.in = computed(() => ({ element }));
+    const first: any = json(s);
+    expect(first.o.date).toBe(date);
+    expect(first.map).toBe(map);
+    expect(first.in.element).toBe(element);
+    expect(json(s)).toBe(first);
+    box.a = 2;
+    const next: any = json(s);
+    expect(next.box.a).toBe(2);
+    expect(next.o).toBe(first.o);
+  });
+
+  it("json() sees a store that a computed value shows first", () => {
+    const box: any = store({ n: 1 });
+    const shared = { in: box };
+    const s: any = store({ o: { shown: computed(() => shared), shared } });
+    json(s);
+    json(s);
+    box.n = 2;
+    expect((json(s) as any).o.shared.in.n).toBe(2);
+  });
+
+  it("json() after the inner store is gone, with a computed value that becomes null", () => {
+    const other: any = store({ on: true });
+    const value = { deep: computed(() => 1) };
+    const s: any = store({ box: other });
+    s.shown = computed(() => (other.on ? value : null));
+    json(s);
+    delete s.box;
+    json(s);
+    other.on = false;
+    expect(json(s)).toEqual({ shown: null });
+  });
+
+  it("json() sees a part of another store among the store's own rows", () => {
+    const box: any = store({ row: { n: 1 } });
+    const s: any = store({ items: [{ id: 1 }, { id: 2 }] });
+    s.items = [...s.items, box.row];
+    s.items = s.items.filter((row: any) => row.id !== 1);
+    json(s);
+    box.row.n = 2;
+    expect(json(s)).toEqual({ items: [{ id: 2 }, { n: 2 }] });
+  });
+
   it("json() makes one copy of a store that many others hold", () => {
     const root: any = store({ n: 0, rows: [] });
     root.rows = Array.from({ length: 30 }, (_, i) => store({ i, root }));

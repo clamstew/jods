@@ -1,17 +1,13 @@
 import { json } from "../json";
 import { isComputed } from "../core/computed-value";
 import { STORE_CTX } from "../core/store/store-meta";
+import { getRawValue as raw, isPlainObject as isPlain } from "../core/store/traps/helpers";
+import { isObj } from "../diff/walk";
 import type { StoreState } from "../core/store";
 
 export type Memo = WeakMap<object, boolean>; // Memo: cached subtree computed flags
 
-const raw = (value: any): any => (value?.__isProxy ? value.__raw : value); // __isProxy: nested proxy marker; __raw: raw nested value
-
-export function isPlain(value: any): value is Record<string, any> {
-  if (!isObject(value)) return false;
-  const proto = Object.getPrototypeOf(value); // proto: object prototype
-  return proto === Object.prototype || proto === null;
-}
+export { isObj, isPlain };
 
 export function isComputedKey(target: any, key: string): boolean {
   const ctx = target?.[STORE_CTX]; // ctx: store subscription context
@@ -29,7 +25,7 @@ export function hasComputed(
   memo?: Memo,
 ): boolean {
   if (isComputed(value)) return true;
-  if (!value || typeof value !== "object") return false;
+  if (!isObj(value)) return false;
   const target = (value as any).__raw ?? value; // __raw: raw nested value
   if (seen.has(target)) return false;
   const cached = memo?.get(target);
@@ -49,9 +45,6 @@ function treeHasComputed(target: any): boolean {
   }
   return hasComputed(target);
 }
-
-export const isObj = (v: any): v is Record<string, any> =>
-  !!v && typeof v === "object";
 
 export const isObject = (v: unknown): v is Record<string, any> =>
   isObj(v) && !Array.isArray(v);

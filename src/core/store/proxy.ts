@@ -161,6 +161,9 @@ export function createProxyHandler<T extends StoreState>(
         if (prop === "__raw" || prop === "__isProxy") // __raw: raw nested value; __isProxy: nested proxy marker
           return prop === "__raw" ? getRawValue(target) : true;
 
+        // __own: context of the store that holds the raw value, for json()
+        if (prop === "__own") return value === rawValue ? sc : value.__own;
+
         const own = target[prop as any];
         if (prop === STORE_CTX) return own; // `target` is a store, and json() asks for it
         if (
