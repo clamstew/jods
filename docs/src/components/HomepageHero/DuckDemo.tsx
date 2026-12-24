@@ -38,6 +38,14 @@ export default function DuckDemo({ announce }: Props): React.ReactElement {
     [demo]
   );
 
+  // Taps from before React was there. plugins/before-paint.ts kept them.
+  useEffect(() => {
+    const page = window as { earlyTaps?: HTMLElement[] };
+    const taps = page.earlyTaps ?? [];
+    page.earlyTaps = undefined;
+    for (const tapped of taps) tapped.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  }, []);
+
   // The duck does one line by itself, so the header shows what it is for. On a phone the line
   // is below the first screen, so the duck waits until it can be seen.
   useEffect(() => {

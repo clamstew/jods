@@ -136,6 +136,7 @@ const config: Config = {
   ],
 
   plugins: [
+    "./plugins/before-paint.ts",
     // Gives the phone menu the docs list on every page.
     ["./plugins/docs-list.ts", { sidebarId: "jodsSidebar" }],
     [

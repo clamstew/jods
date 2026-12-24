@@ -41,15 +41,22 @@ html[data-theme="dark"] .stage::before {
   height: 100%;
 }
 
+.picture image[data-early] {
+  cursor: pointer;
+}
+
+/* Until 3D is there, taps go to the picture under it. */
 .canvas {
   touch-action: pan-y;
   opacity: 0;
+  pointer-events: none;
 }
 
 /* No fade: half of one and half of the other would let the page shine through.
    The picture stays a moment behind the first frame, which looks the same. */
 .live .canvas {
   opacity: 1;
+  pointer-events: auto;
   cursor: grab;
   user-select: none;
 }
@@ -61,10 +68,6 @@ html[data-theme="dark"] .stage::before {
 .live .picture {
   opacity: 0;
   transition: opacity 0s 0.2s;
-}
-
-.live .canvas:active {
-  cursor: grabbing;
 }
 
 /* On the front of the stump, for a few seconds after the first turn. */
