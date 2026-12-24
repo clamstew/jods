@@ -159,70 +159,6 @@ function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
   return sheet;
 }
 
-const { map } = Array.prototype;
-/** One parameter that is only the item: `row => ...`. Then the place in the list does not matter. */
-const only = (fn) => /^\(?[^,=.()]*\)?\s*=>/.test(fn);
-/**
- * `map()` of a store's list during render(). A function that is the same object as in the last drawing cannot
- * see variables of this drawing. Its rows remember what they read and are drawn alone, or kept.
- * An arrow function inside render() is a new one each time: map() as always.
- */
-function mapRows(fn, self) {
-  const s = cur, list = this, last = s?.last?.get(fn);
-  if (!s?.m || self) return map.call([...list], fn, self);
-  if (!s.rows.has(fn)) s.rows.set(fn, []);
-  if (!last) return map.call([...list], (item, i) => fn(item, i, list));
-  const now = s.rows.get(fn), any = only(fn);
-  if (!last.by) {
-    last.by = new Map();
-    for (const row of last) last.by.has(row.k) ? last.by.get(row.k).push(row) : last.by.set(row.k, [row]);
-  }
-  return map.call([...list], (item, i) => {
-    let row = last.by.get(item)?.find((row) => !row.n && (any || (row.i === i && row.list === list)));
-    if (row) row.n = 1; // n: taken
-    if (!row || s.all || row.e || changed(row)) {
-      if (row) stop(row);
-      row = { on: 1, a: 1, l: [], k: item, i, list, f: () => (s.late.add(row), s.f()), d: () => ((row.e = 1), (row.v = watch(row, () => fn(item, i, list))), (row.e = 0), row.v) }; // e: it threw
-      now.push(row);
-      try {
-        return row.d();
-      } catch {
-        return fn(item, i, list); // it throws again, and now the element knows what it read
-      }
-    }
-    now.push(row);
-    return row.v;
-  });
-}
-const hinted = new WeakSet();
-const differ = (a, b) => {
-  if (a?.strings) return a.strings !== b?.strings || a.values.some((v, i) => differ(v, b.values[i]));
-  if (Array.isArray(a)) return !Array.isArray(b) || a.length !== b.length || a.some((v, i) => differ(v, b[i]));
-  return typeof a !== typeof b || !(Object.is(a, b) || typeof a === "function" || (a && b && typeof a === "object"));
-};
-/** Development only: calls the row functions once more. A row that would look different now reads something that no store has. */
-const checkRows = (el, s) => {
-  for (const [fn, rows] of s.rows)
-    for (const row of rows) {
-      if (hinted.has(fn)) break;
-      if (!row.on || row.e || changed(row)) continue;
-      const w = { on: 1, a: 1, l: [], f() {} };
-      try {
-        if (!differ(row.v, watch(w, () => fn(row.k, row.i, row.list)))) continue;
-        hinted.add(fn);
-        console.warn(
-          `[jods/element] <${el.localName}>: the row function ${fn.name || String(fn).slice(0, 60)} gives another result for the same data, so its rows can show old values. It uses something that is not in a store, such as a counter outside of the row. Put that into a store, or write the function inside render().`
-        );
-      } catch {
-        /* the next drawing reports it */
-      } finally {
-        stop(w);
-      }
-    }
-};
-mapRows.list = class extends Array {};
-mapRows.list.prototype.map = mapRows;
-
 export class JodsElement extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
@@ -370,7 +306,7 @@ export class JodsElement extends HTMLElement {
   _end() {
     const s = this._s;
     this._s = this._subs = null;
-    if (s) stop(s), s.rows.forEach((rows) => rows.forEach(stop)), s.u.forEach((u) => u());
+    if (s) stop(s), s.x?.stop(), s.u.forEach((u) => u());
   }
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
@@ -410,7 +346,7 @@ export class JodsElement extends HTMLElement {
       this.build?.(this.root);
     }
     // s: this connection. a: called at once after a write, l: what render() read, u: to unsubscribe, n: painted
-    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; }, m: mapRows, late: new Set(), rows: new Map() }); // m, late, rows: see mapRows() // r: only because of a write
+    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write. x: rows that are drawn alone, see row() in jods/html
     const paint = (f?) => this._paint(f);
     try {
       // jods' own stores are followed by reading them.
@@ -442,17 +378,9 @@ export class JodsElement extends HTMLElement {
       if (!s.t) return;
       s.t = 0;
       if (this._s !== s) return;
-      let all = s.o || changed(s) || this.onrender;
-      for (const row of s.late)
-        try {
-          const old = row.v;
-          all ||= row.on && changed(row) && !row.d()?._d?.(old);
-        } catch {
-          all = 1; // the full drawing reports the error, if it is still there
-        }
-      s.late.clear();
-      if (all) this._paint();
-      else if (process.env.NODE_ENV !== "production") checkRows(this, s);
+      // onrender() runs after every drawing, so with it no row is drawn alone.
+      if (s.o || changed(s) || s.x?.draw(this.onrender && [...s.x.late].some(changed))) this._paint();
+      else if (process.env.NODE_ENV !== "production") s.x?.check(this);
     });
   }
   _paint(f?: any): void | number {
@@ -464,9 +392,8 @@ export class JodsElement extends HTMLElement {
     }
     s.all = s.o; // update() was called: something changed that no row can know
     s.o = 0;
-    const last = (s.last = s.rows || new Map());
-    s.rows = new Map();
-    s.m = mapRows;
+    s.x?.begin();
+    s.d = 1; // in render()
     try {
       watch(s, () => {
         const v = this.render?.(this);
@@ -489,15 +416,15 @@ export class JodsElement extends HTMLElement {
             r.replaceChildren(...ns);
           }
         }
-        s.m = 0; // rows belong to render()
+        s.d = 0;
         if (this._s === s) (this._subs = s), this.onrender?.();
       });
     } catch (e) {
       console.error(e);
     }
-    last.forEach((rows) => rows.forEach((row) => row.n ? (row.n = 0) : stop(row)));
+    s.x?.end();
     if (this._s === s) this._subs = s;
-    if (process.env.NODE_ENV !== "production" && s.rows) checkRows(this, s);
+    if (process.env.NODE_ENV !== "production") s.x?.check(this);
     if (s.on && (s.again || changed(s))) (s.again = 0), this.update();
     if (!s.t) s.p = 0;
   }

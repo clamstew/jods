@@ -1,6 +1,7 @@
 // @ts-nocheck
 // Tagged templates. Each call site is parsed once, then cloned. A hole in the content becomes one
 // empty text node: it shows a text itself, and anything else stands in front of it.
+export { row } from "./row";
 const RENDER = Symbol.for("jods.render"), doc = document;
 const M = "j" + Math.random().toString(36).slice(2, 8), MARK = new RegExp(M + "(\\d+)_", "g");
 const templates = new WeakMap(), roots = new WeakMap(), pieces = new WeakMap(), homes = new WeakMap(), busy = new Map();

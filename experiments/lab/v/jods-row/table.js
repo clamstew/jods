@@ -1,8 +1,8 @@
-// The benchmark table with its row function outside of the drawing: for claude/moon-rowfn.
-import { store, html, mount } from "lib";
+// The benchmark table with its row function in row() of jods/html.
+import { store, html, mount, alone } from "lib";
 const s = store({ rows: [], selected: 0 });
-const line = (row) => html`<tr key=${row.id} class=${row.id === s.selected ? "on" : ""}>
-      <td>${row.id}</td><td>${row.label}</td><td><button @click=${() => app.remove(row.id)}>x</button></td></tr>`;
+const line = alone((row) => html`<tr key=${row.id} class=${row.id === s.selected ? "on" : ""}>
+      <td>${row.id}</td><td>${row.label}</td><td><button @click=${() => app.remove(row.id)}>x</button></td></tr>`);
 mount(document.body, () => html`<table>${s.rows.map(line)}</table>`);
 const app = (window.app = {
   set: (rows) => { s.rows = rows; },
