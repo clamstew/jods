@@ -7,7 +7,6 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { URLSearchParams } from "node:url";
 import { useState } from "react";
 import { createMemoryRouter, redirect, RouterProvider } from "react-router";
 import {
@@ -93,8 +92,13 @@ export function testForms({ defineStore, useJods, useJodsForm }: any) {
     };
   };
 
-  // The Request of Node does not take the URLSearchParams of jsdom
-  beforeAll(() => void vi.stubGlobal("URLSearchParams", URLSearchParams));
+  // The Request of Node does not take the URLSearchParams of jsdom, but a text
+  class TextRequest extends Request {
+    constructor(url: string, { body, ...init }: RequestInit = {}) {
+      super(url, body ? { ...init, body: String(body) } : init);
+    }
+  }
+  beforeAll(() => void vi.stubGlobal("Request", TextRequest));
   afterAll(() => void vi.unstubAllGlobals());
   afterEach(cleanup);
 
