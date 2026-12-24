@@ -1,4 +1,3 @@
-import { StoreState, ProxyContext } from "../types";
 import {
   notifySubscribersForProxySet,
   queueStoreTrackersForKey,
@@ -9,18 +8,6 @@ import { createSignal, getCurrentSubscriber } from "../signal";
 import { isComputed } from "../../computed-value";
 import { registerComputedDefinition } from "../../computed-hooks";
 import type { Signal } from "../../../types";
-
-// Extended context with shared state and functionality
-export interface ExtendedProxyContext<T extends StoreState>
-  extends ProxyContext<T> {
-  sc: SubscriptionContext<T>; // sc: subscriptionContext
-  seenProxy: (value: object, key: string) => any;
-  makeReactive: (
-    value: any,
-    notifyParent?: () => void,
-    currentPath?: string
-  ) => any;
-}
 
 // Helper function to get raw value from a potentially proxied value
 export function getRawValue(value: any): any {
@@ -140,11 +127,11 @@ export function pruneIdleTombstones(
 export function announce(
   sc: SubscriptionContext<any>, // sc: subscriptionContext
   key: string,
-  batching?: boolean,
   held?: Set<() => void> // held: other readers, from holdReaders()
 ): void {
   // A batch also leaves STORE_GEN to its single flush (#90).
-  if (batching) return queueStoreTrackersForKey(sc, key);
+  // bq: batchQueues; r: record, set while this store is batching.
+  if (sc.bq?.r) return queueStoreTrackersForKey(sc, key);
   bumpStoreGen(sc);
   notifySubscribersForProxySet(sc, key, held);
 }

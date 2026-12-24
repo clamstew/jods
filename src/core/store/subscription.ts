@@ -11,7 +11,6 @@ import {
   queuePendingCallback,
 } from "./signal";
 import { subscriberBag, installBag } from "./subscriber-bag";
-import { activeTestHooks } from "../../utils/core/store.test-hook-harness";
 import { getState_impl, snapshotForSubscriber } from "./state";
 import { pruneIdleTombstones } from "./traps/helpers";
 import {
@@ -36,11 +35,22 @@ export interface SubscriptionContext<T extends StoreState> {
   ck: Set<string>; // ck: definedComputedKeys
   ks?: Signal<any>; // ks: keysSignal, written when a root key comes or goes
   proxy: T & Store<T>;
+  /** The proxy that a nested object has already. Set by createProxyHandler(). */
+  seenProxy?: (value: object, key: string) => any;
+  /** A nested object's proxy, made when it has none. Set by createProxyHandler(). */
+  makeReactive?: (value: any, notifyParent?: () => void, key?: string) => any;
   pb: { value: T }; // pb: previousStateContainer
   pe?: T; // pe: previous evaluated snapshot
   ow?: typeof openWave; // ow: for jods/batch, which cannot import it for free
   po?: T; // po: previous state object no subscriber has seen
   vw?: number; // vw: active subscribers that take (state, previous)
+  /** bq: batchQueues, while a batch is open: p, c as in signal.ts. */
+  bq?: {
+    p: Set<() => void>;
+    c: Set<() => void>;
+    r?: (key: string, value: any) => void; // r: record a write to a settable computed
+    u?: () => boolean; // u: undo, ends keepState()
+  };
   bd?: () => void; // bd: batchDetach, copies earlier state before a nested write
   sd: Map<Subscriber<T>, Set<string>>; // sd: subscriberDeps
   globals: Set<Subscriber<T>>; // globals: allSubscribers
@@ -75,11 +85,11 @@ export function openWave<T extends StoreState>(
   previous: T,
   pe: T | null | undefined = context.pe, // pe: previous evaluated snapshot
 ): () => void {
-  const { ck, proxy } = context;
+  const { ck } = context;
   const o = context[STORE_SNAP];
   const wave: Wave<T> = (context[STORE_SNAP] = {
     current,
-    previous: (ck.size && pe) || snapshotForSubscriber(previous, proxy, ck),
+    previous: (ck.size && pe) || snapshotForSubscriber(previous, context),
     o,
     g: context[STORE_GEN] ?? 0,
   });
@@ -95,11 +105,7 @@ function evaluated<T extends StoreState>(
   wave: Wave<T>,
 ): Wave<T> {
   if (!wave.e) {
-    context.pe = wave.current = snapshotForSubscriber(
-      wave.current,
-      context.proxy,
-      context.ck,
-    );
+    context.pe = wave.current = snapshotForSubscriber(wave.current, context);
     wave.e = 1;
   }
   return wave;
@@ -114,18 +120,13 @@ function isSnapshotStyleSubscriber(fn: (...args: any[]) => unknown): boolean {
 const takesState = (fn: (...args: any[]) => unknown): boolean =>
   isSnapshotStyleSubscriber(fn) || /arguments|native code|bytecode/.test("" + fn);
 
-/** Remove this tracker (or its foreign wrapper) from a signal subscriber set. */
-function detachFx(
-  callback: () => void,
-  fx: Set<Set<() => void>> | undefined,
-): void {
-  if (!fx) return;
-  const wrap = ((callback as any).__fw as (() => void) | undefined) || callback; // __fw: foreign wrapper
-  for (const subs of fx) {
-    subs.delete(wrap);
+/** Remove this tracker (or its foreign wrapper) from each signal it is on. */
+function detachFx(callback: any): void {
+  callback._fx?.forEach((subs: Set<() => void>) => { // _fx: foreign subscription sets
+    subs.delete(callback.__fw); // __fw: foreign wrapper
     subs.delete(callback);
-  }
-  fx.clear();
+  });
+  callback._fx?.clear();
 }
 
 /**
@@ -141,7 +142,7 @@ export const subscribe_impl = <T extends StoreState>(
     // Added during a wave that skipped building its state: build it now.
     const wave = context[STORE_SNAP];
     if (wave && isUnseen(context))
-      wave.current = getState_impl(context.signals, context.ck, context.proxy);
+      wave.current = getState_impl<T>(context.signals);
     context.vw = (context.vw || 0) + 1;
     context.po = undefined;
   }
@@ -158,7 +159,6 @@ export const subscribe_impl = <T extends StoreState>(
   const restorePrev = (
     deps: Set<string>,
     prev: Set<string>,
-    fx: Set<Set<() => void>> | undefined,
     prevFx: Set<() => void>[] | null,
   ) => {
     // Foreign-only subscribers have no prev deps but prevFx set — must restore
@@ -169,7 +169,7 @@ export const subscribe_impl = <T extends StoreState>(
       subs.add(
         (subs as any)._c ? trackingCallback : (trackingCallback as any).__fw,
       ); // _c: computed subscriber-set tag; __fw: foreign wrapper
-      fx!.add(subs);
+      (trackingCallback as any)._fx.add(subs); // _fx: foreign subscription sets
     }
   };
 
@@ -181,7 +181,7 @@ export const subscribe_impl = <T extends StoreState>(
     const prevFx = tc._fx?.size ? ([...tc._fx] as Set<() => void>[]) : null; // _fx: foreign subscription sets
     const wasGlobal = context.globals.delete(subscriber);
     tc.__g = 0; // __g: global dependency flag
-    if (prevFx) detachFx(trackingCallback, tc._fx);
+    if (prevFx) detachFx(tc);
     // Nest-safe: a subscribe() inside `run` must not clobber the outer tracker.
     const prevSub = getCurrentSubscriber();
     setCurrentSubscriber(trackingCallback);
@@ -191,8 +191,8 @@ export const subscribe_impl = <T extends StoreState>(
       // Partial or empty read then throw — drop the incomplete new set and
       // restore the previous own + foreign dependency snapshot.
       deps.clear();
-      detachFx(trackingCallback, tc._fx);
-      restorePrev(deps, prev, tc._fx, prevFx);
+      detachFx(tc);
+      restorePrev(deps, prev, prevFx);
       if (wasGlobal) context.globals.add(subscriber);
       throw err;
     } finally {
@@ -215,7 +215,7 @@ export const subscribe_impl = <T extends StoreState>(
       let hasForeign = 0;
       if (fx) for (const subs of fx) if (!(subs as any)._c) hasForeign = 1; // _c: computed subscriber-set tag
       if (!hasForeign) {
-        if (!fx?.size) restorePrev(deps, prev, fx, prevFx);
+        if (!fx?.size) restorePrev(deps, prev, prevFx);
         else if (prev.size) for (const k of prev) deps.add(k);
         else if (
           isSnapshotStyleSubscriber(subscriber as (...args: any[]) => unknown)
@@ -253,7 +253,7 @@ export const subscribe_impl = <T extends StoreState>(
         context,
         isUnseen(context)
           ? base
-          : getState_impl(context.signals, context.ck, context.proxy),
+          : getState_impl<T>(context.signals),
         base,
       );
     try {
@@ -297,19 +297,7 @@ export const subscribe_impl = <T extends StoreState>(
     const callback = context.cbs.get(subscriber);
     if (callback) {
       context.cbMap.delete(callback);
-
-      for (const signal of context.signals.values()) {
-        const signalSubscribers = (signal[0] as any).subscribers;
-        if (!signalSubscribers) continue;
-        signalSubscribers.delete(callback);
-        signalSubscribers.delete((callback as any).__fw); // __fw: foreign wrapper
-      }
-
-      // _fx: foreign subscription sets
-      detachFx(
-        callback,
-        (callback as any)._fx as Set<Set<() => void>> | undefined,
-      );
+      detachFx(callback);
     }
 
     context.sd.delete(subscriber);
@@ -330,7 +318,6 @@ export const subscribe_impl = <T extends StoreState>(
     return unsubscribe;
   }
 
-  let initialError: unknown;
   try {
     if (!options?.skipInitialCall) {
       // Snapshot via signals WITHOUT registering trackingCallback on them.
@@ -339,7 +326,7 @@ export const subscribe_impl = <T extends StoreState>(
       // the subscriber reads the live proxy. Delivered snaps evaluate computed()
       // keys; getState() itself stays raw.
       const previous = context.pb.value;
-      const current = getState_impl(context.signals, context.ck, context.proxy);
+      const current = getState_impl<T>(context.signals);
       const close = openWave(context, current, previous, null);
       try {
         retrack(
@@ -359,128 +346,103 @@ export const subscribe_impl = <T extends StoreState>(
     } else {
       // No tracking run yet — treat as global so later writes notify.
       // Still freeze the subscribe-time snap so the first prev is stable.
-      const initial = getState_impl(context.signals, context.ck, context.proxy);
-      context.pe = context.ck.size
-        ? snapshotForSubscriber(initial, context.proxy, context.ck)
-        : initial;
+      const initial = getState_impl<T>(context.signals);
+      context.pe = snapshotForSubscriber(initial, context);
       context.globals.add(subscriber);
     }
   } catch (err) {
-    initialError = err;
+    unsubscribe();
+    throw err;
   } finally {
     context.busy.delete(subscriber);
-  }
-
-  // A write during the initial subscribe call does not re-enter, matching main.
-  (trackingCallback as any).__rq = 0; // __rq: requeue during busy subscribe
-
-  if (initialError !== undefined) {
-    unsubscribe();
-    throw initialError;
+    // A write during the first call does not call the subscriber again.
+    (trackingCallback as any).__rq = 0; // __rq: requeue during busy subscribe
   }
 
   return unsubscribe;
 };
+
+/**
+ * Tell everyone about one change: first the other readers, then the subscribers
+ * whose reads `concerns` accepts and those that want every change. Every one
+ * runs. The first error is thrown after that.
+ */
+export function deliver<T extends StoreState>(
+  context: SubscriptionContext<T>,
+  current: T,
+  previous: T,
+  concerns: (deps: Set<string>) => boolean,
+  held?: Set<() => void>, // held: other readers, from holdReaders()
+  wave: unknown = true, // wave: falsy when there are no subscribers
+): void {
+  // Without subscribers, a computed of another store can still need its flush.
+  const close = wave ? openWave(context, current, previous) : undefined;
+  let firstError: unknown;
+  try {
+    firstError = callReaders(held);
+    // The first subscriber needs no Set: most waves only have one.
+    let first: Subscriber<T> | undefined;
+    let notified: Set<Subscriber<T>> | undefined;
+    const notifyOne = (sub: Subscriber<T>) => {
+      if (sub === first || notified?.has(sub) || !context.active.has(sub))
+        return;
+      if (first) (notified ||= new Set()).add(sub);
+      else first = sub;
+      try {
+        // An element that is drawing has no callback: it is called itself.
+        ((context.cbs.get(sub) || sub) as any)(current, previous);
+      } catch (e) {
+        firstError ??= e;
+      }
+    };
+    if (close) {
+      context.sd.forEach((deps, sub) => {
+        if (concerns(deps)) notifyOne(sub);
+      });
+      context.globals.forEach(notifyOne);
+    }
+
+    const error = flushPendingComputedSubscribers();
+    firstError ??= error;
+  } finally {
+    if (close) close();
+  }
+  if (firstError !== undefined) throw firstError;
+}
 
 export const notifySubscribersForProxySet = <T extends StoreState>(
   context: SubscriptionContext<T>,
   changedKey: string,
   held?: Set<() => void>, // held: other readers, from holdReaders()
 ) => {
-  // Every subscriber runs. The first error is thrown after that.
-  let firstError: unknown;
-  if (context[STORE_QUIET]) firstError = callReaders(held);
-  else {
-    const previous = context.pb.value;
-    const read = context.signals.get(changedKey)?.[0] as any;
-    const unseen = isUnseen(context);
-    let current: T;
-    // `po` marks a base that no subscriber has seen, so it can be updated in
-    // place. Otherwise every write would copy every root key.
-    const value = read?.();
-    if (unseen && context.po === previous)
-      (current = previous as any)[changedKey] = value;
-    else current = { ...(previous as object), [changedKey]: value } as T;
-    if (read?.__del) delete (current as any)[changedKey]; // __del: deleted tombstone
-    for (const k of context.ck)
-      if (!(k in current)) {
-        const sig = context.signals.get(k);
-        (current as any)[k] = sig ? sig[0]() : (context.proxy as any)[k];
-      }
-
-    // Advance pb before anyone runs, so a write they make builds on it. Keep
-    // the stored base private from subscribers (#88).
-    context.pb.value = current;
-    if (unseen) context.po = current;
-
-    // No local subscribers — still flush cross-store computed trackers flagged
-    // during this write (shared pending set).
-    if (!context.active.size) {
-      firstError = callReaders(held);
-      const error = flushPendingComputedSubscribers();
-      firstError ??= error;
-    } else {
-      const delivered = unseen ? current : ({ ...(current as object) } as T);
-      const close = openWave(context, delivered, previous);
-
-      try {
-        firstError = callReaders(held);
-        // The first subscriber needs no Set: most waves only have one.
-        let first: Subscriber<T> | undefined;
-        let notified: Set<Subscriber<T>> | undefined;
-        const notifyOne = (sub: Subscriber<T>) => {
-          if (sub === first || notified?.has(sub) || !context.active.has(sub))
-            return;
-
-          if (
-            process.env.NODE_ENV !== "production" &&
-            activeTestHooks?.filterSubscriberNotification
-          ) {
-            const hookDecision = activeTestHooks.filterSubscriberNotification(
-              sub,
-              {
-                key: changedKey,
-                currentState: delivered,
-                previousState: previous,
-                isGlobal: context.globals.has(sub),
-                deps: context.sd.get(sub),
-              },
-              {
-                isTestSubscriber: () => false,
-                getTestDependencies: (s) => {
-                  const sd = context.sd.get(s);
-                  return sd ? Array.from(sd) : undefined;
-                },
-                StoreTestModeEnum: null,
-              },
-            );
-            if (hookDecision.skip) return;
-          }
-
-          if (first) (notified ||= new Set()).add(sub);
-          else first = sub;
-          const callback = context.cbs.get(sub);
-          try {
-            if (callback) callback();
-            else if (typeof sub === "function") sub(delivered, previous);
-          } catch (e) {
-            firstError ??= e;
-          }
-        };
-
-        context.sd.forEach((deps, sub) => {
-          if (deps.has(changedKey)) notifyOne(sub);
-        });
-        context.globals.forEach(notifyOne);
-
-        const error = flushPendingComputedSubscribers();
-        firstError ??= error;
-      } finally {
-        close();
-      }
-    }
+  if (context[STORE_QUIET]) {
+    const error = callReaders(held);
+    if (error !== undefined) throw error;
+    return;
   }
-  if (firstError !== undefined) throw firstError;
+  const previous = context.pb.value;
+  const read = context.signals.get(changedKey)?.[0] as any;
+  const unseen = isUnseen(context);
+  let current: T;
+  // `po` marks a base that no subscriber has seen, so it can be updated in
+  // place. Otherwise every write would copy every root key.
+  const value = read?.();
+  if (unseen && context.po === previous)
+    (current = previous as any)[changedKey] = value;
+  else current = { ...(previous as object), [changedKey]: value } as T;
+  if (read?.__del) delete (current as any)[changedKey]; // __del: deleted tombstone
+  // Missing only when jods/history threw while the key was being added.
+  for (const k of context.ck)
+    if (!(k in current)) (current as any)[k] = context.signals.get(k)![0]();
+
+  // Advance pb before anyone runs, so a write they make builds on it. Keep
+  // the stored base private from subscribers (#88).
+  context.pb.value = current;
+  if (unseen) context.po = current;
+  const wave = context.active.size;
+  if (wave && !unseen) current = { ...current };
+
+  deliver(context, current, previous, (deps) => deps.has(changedKey), held, wave);
 };
 
 /**

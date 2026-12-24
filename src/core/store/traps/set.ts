@@ -1,9 +1,8 @@
 import { StoreState } from "../types";
 import { holdReaders } from "../signal";
 import { isComputed } from "../../computed-value";
-import { isBatchingStore, recordBatchChange } from "../../batch-hook";
+import type { SubscriptionContext } from "../subscription";
 import {
-  ExtendedProxyContext,
   announce,
   getRawValue,
   writeKey,
@@ -11,16 +10,15 @@ import {
 import { checkStoreStateSerializable } from "../serializable";
 
 export function setTrap<T extends StoreState>(
-  context: ExtendedProxyContext<T>,
+  sc: SubscriptionContext<T>, // sc: subscriptionContext
   target: T,
   prop: string | symbol,
   value: any,
-  _receiver: any
+  receiver: any
 ): boolean {
-  const { ck, inst, sc } = context;
+  const { ck } = sc;
   const key = String(prop);
   const raw = getRawValue(value);
-  const batching = isBatchingStore(sc);
 
   if (
     process.env.NODE_ENV !== "production" &&
@@ -30,11 +28,12 @@ export function setTrap<T extends StoreState>(
   }
 
   if (ck.has(key) && !isComputed(value)) {
-    const def: any = Reflect.get(target, prop, _receiver);
+    const def: any = Reflect.get(target, prop, receiver);
     if (typeof def?.set !== "function") return false;
-    if (batching) recordBatchChange(sc, key, raw);
+    const record = sc.bq?.r; // bq: batchQueues; r: record, set while this store is batching
+    if (record) record(key, raw);
     // The setter's own writes notify like any other.
-    else announce(sc, key, false, new Set([() => def.set.call(inst, raw)]));
+    else announce(sc, key, new Set([() => def.set.call(receiver, raw)]));
     return true;
   }
 
@@ -43,6 +42,6 @@ export function setTrap<T extends StoreState>(
     changed = writeKey(sc, target, key, raw);
   });
 
-  if (changed) announce(sc, key, batching, held);
+  if (changed) announce(sc, key, held);
   return true;
 }

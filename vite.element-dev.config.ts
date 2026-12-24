@@ -89,7 +89,7 @@ export default defineConfig({
     "process.env.DEBUG": "undefined",
   },
   build: {
-    target: "es2020",
+    target: "es2022",
     emptyOutDir: false,
     lib: {
       entry: resolve(__dirname, "src/element/index.ts"),
@@ -107,7 +107,7 @@ export default defineConfig({
     minify: "esbuild",
   },
   esbuild: {
-    target: "es2020",
+    target: "es2022",
   },
   plugins: [
     stripDebugCalls(),

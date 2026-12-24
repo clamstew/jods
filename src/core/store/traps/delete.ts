@@ -1,19 +1,18 @@
 import { StoreState } from "../types";
-import { isBatchingStore } from "../../batch-hook";
 import { holdReaders } from "../signal";
+import type { SubscriptionContext } from "../subscription";
 import {
-  ExtendedProxyContext,
   announce,
   bumpKeys,
   pruneIdleTombstones,
 } from "./helpers";
 
 export function deletePropertyTrap<T extends StoreState>(
-  context: ExtendedProxyContext<T>,
+  sc: SubscriptionContext<T>, // sc: subscriptionContext
   target: T,
   prop: string | symbol
 ): boolean {
-  const { signals, ck, sc } = context;
+  const { signals, ck } = sc;
   const key = String(prop);
   const signal = signals.get(key);
   const read = signal?.[0] as any;
@@ -29,7 +28,7 @@ export function deletePropertyTrap<T extends StoreState>(
     read.subscribers.forEach((cb: any) => cb.tk?.add(read)); // tk: tombstones held
     bumpKeys(sc.ks); // ks: keysSignal
   });
-  announce(sc, key, isBatchingStore(sc), held);
+  announce(sc, key, held);
   // A subscriber may have added the key again by now.
   if (read.__del) pruneIdleTombstones(sc, read.__del); // __del: tombstone, [key]
   return true;

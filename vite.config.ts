@@ -22,9 +22,9 @@ export default defineConfig(({ command }) => ({
         }
       : undefined,
   build: {
-    // Keep optional chaining / nullish coalescing native so entries (esp.
-    // jods/element) stay small — no esbuild downlevel helpers for `?.`.
-    target: "es2020",
+    // Nothing older can run jods: it calls Object.hasOwn(), which is ES2022 and
+    // is not converted. An older target only turns `a ||= b` into longer code.
+    target: "es2022",
     lib: {
       entry: {
         index: resolve(__dirname, "src/index.ts"),
@@ -78,7 +78,7 @@ export default defineConfig(({ command }) => ({
     minify: "esbuild",
   },
   esbuild: {
-    target: "es2020",
+    target: "es2022",
     jsx: "automatic",
     jsxImportSource: "react",
   },
