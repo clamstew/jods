@@ -2,8 +2,8 @@
 
 const REPLIES = [
   "Jods keeps shared state in a store and lets Web Components paint from it.",
-  "Build the DOM once in build(root). Update text and lists in render().",
-  "Use reconcileList so message rows keep focus while tokens stream in.",
+  "Write render(). Only what changed on the page is touched.",
+  "Give each row a key, and it keeps its element and its focus.",
   "Persist saves through the proxy. You do not call save after every edit.",
 ];
 

@@ -1,28 +1,17 @@
 ---
 title: Build an LLM Chat Portal
-description: Build a ChatGPT-style portal with stores, static props, jods/list, mocked streaming, and persist in about 30 minutes
+description: Build a ChatGPT-style chat with a store, five small components, streamed replies and saving, in about 30 minutes
 ---
 
 # 🧠 Build an LLM Chat Portal (~30 min)
 
-Build a ChatGPT-style chat shell in TypeScript. Replies are mocked and streamed locally, so you need zero API keys.
+Build a chat app like ChatGPT in TypeScript: several chats, answers that stream in word by word, and everything still there after a reload. The answers are made up on your machine, so you need no API key.
 
-**Runnable example:** [`examples/tutorials/llm-portal`](https://github.com/clamstew/jods/tree/main/examples/tutorials/llm-portal) · [Open in StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/llm-portal)
+**The finished app:** [`examples/tutorials/llm-portal`](https://github.com/clamstew/jods/tree/main/examples/tutorials/llm-portal) · [Open in StackBlitz](https://stackblitz.com/github/clamstew/jods/tree/main/examples/tutorials/llm-portal)
 
-This tutorial teaches by building. It links out to reference pages instead of repeating their tables.
+You will make one store for all the data, a stand-in for the AI, and five small components. The components only say what the page looks like. jods keeps it up to date.
 
-## 📋 You will learn
-
-1. Domain store layout under `src/stores/`
-2. App shell and composer with `jods/h`
-3. Derived state with `computed()`
-4. Child components with `static props`
-5. Keyed lists with `jods/list`
-6. Mocked streaming assistant replies
-7. Auto-save with `jods/persist`
-8. Optional undo/redo with `jods/history`
-
-## 1. Setup and target file tree
+## 1. Set up
 
 ```bash
 pnpm create vite@latest llm-portal --template vanilla-ts
@@ -31,27 +20,24 @@ pnpm add jods
 pnpm dev
 ```
 
-Target tree:
+You will create these files in `src`:
 
 ```text
-llm-portal/
-├── index.html
-├── package.json
-└── src/
-    ├── main.ts
-    ├── style.css
-    ├── mock-llm.ts
-    ├── stores/
-    │   └── chat.ts
-    └── components/
-        ├── chat-app.ts
-        ├── thread-sidebar.ts
-        ├── thread-row.ts
-        ├── message-bubble.ts
-        └── chat-composer.ts
+src/
+├── main.ts
+├── style.css
+├── mock-llm.ts
+├── stores/
+│   └── chat.ts
+└── components/
+    ├── message-bubble.ts
+    ├── thread-row.ts
+    ├── thread-sidebar.ts
+    ├── chat-composer.ts
+    └── chat-app.ts
 ```
 
-`index.html`:
+Replace `index.html`:
 
 ```html
 <!doctype html>
@@ -69,20 +55,11 @@ llm-portal/
 </html>
 ```
 
-Copy the finished CSS from [`examples/tutorials/llm-portal/src/style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) so the shell looks good while you build. This tutorial stays on Light DOM with a standard stylesheet (no styling library). For Shadow DOM widgets and Vite `?inline` / `?url` patterns, see [Styling](../guides/web-components#styling).
+Copy [`style.css`](https://github.com/clamstew/jods/blob/main/examples/tutorials/llm-portal/src/style.css) from the finished app, and delete the other files that Vite made in `src`.
 
-**Checkpoint:** Vite serves a blank page that will host `<chat-app>`.
+## 2. All the data in one store
 
-## 2. Domain store
-
-👉 Create `src/stores/chat.ts` with threads, selection, filter, generating flag, and action functions.
-
-Roadmap for this file:
-
-1. Types for messages and threads
-2. The `chat` store plus `persist`
-3. Derived fields via standalone `export const x = computed(...)`
-4. Action helpers (`createThread`, `selectThread`, `deleteThread`, `sendPrompt`)
+Create `src/stores/chat.ts`. It has four parts: the types, the stores, the values that follow from them, and the functions that change them.
 
 ```ts
 // src/stores/chat.ts
@@ -109,15 +86,14 @@ export const chat = store({
   threads: [] as ChatThread[],
   activeThreadId: "" as string,
   filter: "",
-  generating: false,
   draft: "",
   nextId: 1,
 });
 
-persist(localStorage, chat, {
-  key: "jods-llm-portal",
-  denyList: ["generating"],
-});
+persist(localStorage, chat, { key: "jods-llm-portal" });
+
+// Only true right now, so it is not saved with the chats
+export const status = store({ generating: false });
 
 export const activeThread = computed(
   () => chat.threads.find((thread) => thread.id === chat.activeThreadId) ?? null
@@ -151,7 +127,7 @@ function uid(prefix: string) {
 }
 
 export function createThread(title = "New chat"): ChatThread | undefined {
-  if (chat.generating) return;
+  if (status.generating) return;
   const thread: ChatThread = {
     id: uid("thread"),
     title,
@@ -160,18 +136,19 @@ export function createThread(title = "New chat"): ChatThread | undefined {
   };
   chat.threads = [thread, ...chat.threads];
   chat.activeThreadId = thread.id;
+  chat.filter = "";
   chat.draft = "";
   return thread;
 }
 
 export function selectThread(threadId: string) {
-  if (chat.generating) return;
+  if (status.generating) return;
   chat.activeThreadId = threadId;
   chat.draft = "";
 }
 
 export function deleteThread(threadId: string) {
-  if (chat.generating) return;
+  if (status.generating) return;
   chat.threads = chat.threads.filter((thread) => thread.id !== threadId);
   if (chat.activeThreadId === threadId) {
     chat.activeThreadId = chat.threads[0]?.id ?? "";
@@ -180,7 +157,7 @@ export function deleteThread(threadId: string) {
 
 export async function sendPrompt(prompt: string) {
   const text = prompt.trim();
-  if (!text || chat.generating) return;
+  if (!text || status.generating) return;
 
   let thread = activeThread();
   if (!thread) {
@@ -204,7 +181,7 @@ export async function sendPrompt(prompt: string) {
 
   thread.messages.push(userMessage, assistantMessage);
   chat.draft = "";
-  chat.generating = true;
+  status.generating = true;
 
   try {
     for await (const chunk of streamMockReply(text)) {
@@ -217,28 +194,26 @@ export async function sendPrompt(prompt: string) {
       target.content += chunk;
     }
   } finally {
-    chat.generating = false;
+    status.generating = false;
   }
 }
 ```
 
-List data lives in the domain store. Child rows get plain display props later.
+- **`persist`** saves the store after each change and loads it when the page opens. `status` is a store of its own, because "an answer is on its way" is not true any more after a reload. More in [State Persistence](../state-persistence).
+- **`computed`** values update by themselves. Read one by calling it: `activeThread()`.
+- **To change data, just change it:** `target.content += chunk` is all it takes to show the next word.
 
-**Checkpoint:** this module type-checks. Persistence is already wired through `persist(localStorage, chat)`. `denyList` keeps `generating` out of the saved data, so a reload in the middle of an answer does not leave the app waiting forever.
+## 3. A stand-in for the AI
 
-**Learn more:** [API Reference](../api-reference), [Complex State Patterns](../guides/complex-state-patterns), [State Persistence](../state-persistence)
-
-## 3. Mocked streaming replies
-
-👉 Create `src/mock-llm.ts`:
+Create `src/mock-llm.ts`. It gives back an answer one word at a time:
 
 ```ts
 // src/mock-llm.ts
 
 const REPLIES = [
   "Jods keeps shared state in a store and lets Web Components paint from it.",
-  "Build the DOM once in build(root). Update text and lists in render().",
-  "Use reconcileList so message rows keep focus while tokens stream in.",
+  "Write render(). Only what changed on the page is touched.",
+  "Give each row a key, and it keeps its element and its focus.",
   "Persist saves through the proxy. You do not call save after every edit.",
 ];
 
@@ -273,500 +248,243 @@ export async function* streamMockReply(
 }
 ```
 
-A real backend can replace `streamMockReply` with `jods/stream` over SSE or a `fetch` `ReadableStream`. See [Streaming](../streaming).
+For a real model, replace `streamMockReply` with your own API. [Streaming](../streaming) shows how.
 
-**Checkpoint:** importing `streamMockReply` and logging a few yielded tokens works in the browser console.
+## 4. The two smallest components
 
-## 4. Child components with `static props`
-
-Primitive `static props` become observed HTML attributes. Object, `null`, `undefined`, and function defaults stay JS-only. Props do not reflect back to attributes by default. Setting `el.content = "..."` updates the instance and schedules `render()`, but it does not call `setAttribute`.
-
-### Array props: replace, do not mutate
-
-```ts
-// Avoid: mutates the shared default and skips update()
-this.items.push(item);
-
-// Prefer: immutable replace triggers update()
-this.items = [...this.items, item];
-```
-
-For mutable collections or per-instance reactive state, prefer `store()` on the element or keep list data in `src/stores/chat.ts`. Each row gets plain display props.
-
-### `message-bubble`
-
-👉 `src/components/message-bubble.ts`:
+A message. Create `src/components/message-bubble.ts`:
 
 ```ts
 // src/components/message-bubble.ts
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
+import { html } from "jods/html";
+import { status, type ChatMessage } from "../stores/chat";
 
 class MessageBubble extends JodsElement {
-  static props = {
-    role: "assistant",
-    content: "",
-  };
+  static props = { message: null as ChatMessage | null };
 
-  declare role: string;
-  declare content: string;
-  declare roleEl: HTMLElement;
-  declare bodyEl: HTMLElement;
-
-  build(root: ParentNode) {
-    this.roleEl = h("span", { class: "bubble-role" });
-    this.bodyEl = h("div", { class: "bubble-body" });
-    root.append(h("article", { class: "bubble" }, this.roleEl, this.bodyEl));
-  }
-
-  render() {
-    const article = this.root.querySelector(".bubble") as HTMLElement | null;
-    article?.setAttribute("data-role", this.role);
-    this.roleEl.textContent = this.role;
-    this.bodyEl.textContent =
-      this.content || (this.role === "assistant" ? "..." : "");
+  render({ message }: typeof MessageBubble.props) {
+    if (!message) return null;
+    const text = message.content || (status.generating ? "..." : "No answer");
+    return html`
+      <article class="bubble" data-role=${message.role}>
+        <span class="bubble-role">${message.role}</span>
+        <div class="bubble-body">${text}</div>
+      </article>
+    `;
   }
 }
 
 MessageBubble.define("message-bubble");
 ```
 
-### `thread-row`
+- `static props` lists what the component gets, with the value to start from. In TypeScript, `typeof MessageBubble.props` turns that same list into the types.
+- `render()` returns the HTML. When the message grows, only its text on the page changes.
 
-👉 `src/components/thread-row.ts`:
+A chat in the sidebar. Create `src/components/thread-row.ts`:
 
 ```ts
 // src/components/thread-row.ts
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
-import { deleteThread, selectThread } from "../stores/chat";
+import { html } from "jods/html";
+import { chat, deleteThread, selectThread, status, type ChatThread } from "../stores/chat";
 
 class ThreadRow extends JodsElement {
-  static props = {
-    threadId: "",
-    title: "",
-    active: false,
-    messageCount: 0,
-  };
+  static props = { thread: null as ChatThread | null };
 
-  declare threadId: string;
-  declare title: string;
-  declare active: boolean;
-  declare messageCount: number;
-
-  declare titleEl: HTMLElement;
-  declare metaEl: HTMLElement;
-
-  build(root: ParentNode) {
-    this.titleEl = h("strong", { class: "thread-title" });
-    this.metaEl = h("span", { class: "thread-meta" });
-
-    const open = h(
-      "button",
-      {
-        type: "button",
-        class: "thread-open",
-        onclick: () => selectThread(this.threadId),
-      },
-      this.titleEl,
-      this.metaEl
-    );
-
-    const remove = h(
-      "button",
-      {
-        type: "button",
-        class: "thread-delete",
-        onclick: (event: Event) => {
-          event.stopPropagation();
-          deleteThread(this.threadId);
-        },
-      },
-      "Delete"
-    );
-
-    root.append(h("div", { class: "thread-row" }, open, remove));
-  }
-
-  render() {
-    const row = this.root.querySelector(".thread-row") as HTMLElement | null;
-    row?.classList.toggle("is-active", this.active);
-    this.titleEl.textContent = this.title || "Untitled";
-    this.metaEl.textContent = `${this.messageCount} messages`;
+  render({ thread }: typeof ThreadRow.props) {
+    if (!thread) return null;
+    const { id, title, messages } = thread;
+    return html`
+      <div class=${id === chat.activeThreadId ? "thread-row is-active" : "thread-row"}>
+        <button
+          class="thread-open"
+          ?disabled=${status.generating}
+          @click=${() => selectThread(id)}
+        >
+          <strong class="thread-title">${title}</strong>
+          <span class="thread-meta">${messages.length} messages</span>
+        </button>
+        <button
+          class="thread-delete"
+          ?disabled=${status.generating}
+          @click=${() => deleteThread(id)}
+        >
+          Delete
+        </button>
+      </div>
+    `;
   }
 }
 
 ThreadRow.define("thread-row");
 ```
 
-You can also set primitives from HTML, for example `<message-bubble role="user" content="Hi">`. Those attributes are observed and parsed. JS property writes still do not reflect back to attributes by default.
+The row reads `chat.activeThreadId` straight from the store, so it knows when it is the open one. Nobody has to tell it.
 
-**Checkpoint:** the child files define cleanly. Parents will pass props in the next steps.
+## 5. The sidebar and the text box
 
-**Learn more:** [Web Components guide](../guides/web-components)
-
-## 5. App shell, sidebar, and composer
-
-Wire the composer, sidebar list, and shell. Each file below is one `JodsElement` class.
-
-### `chat-composer`
-
-Draft input and send button. Read `chat.draft` / `chat.generating` in `render()`.
-
-👉 `src/components/chat-composer.ts`:
-
-```ts
-// src/components/chat-composer.ts
-import { JodsElement } from "jods/element";
-import { h } from "jods/h";
-import { chat, sendPrompt } from "../stores/chat";
-
-class ChatComposer extends JodsElement {
-
-  declare textarea: HTMLTextAreaElement;
-  declare sendBtn: HTMLButtonElement;
-
-  build(root: ParentNode) {
-    this.textarea = h("textarea", {
-      class: "composer-input",
-      rows: "3",
-      placeholder: "Ask the mock assistant...",
-      oninput: () => {
-        chat.draft = this.textarea.value;
-      },
-      onkeydown: (event: KeyboardEvent) => {
-        if (event.key === "Enter" && !event.shiftKey) {
-          event.preventDefault();
-          void sendPrompt(chat.draft);
-        }
-      },
-    });
-
-    this.sendBtn = h(
-      "button",
-      {
-        type: "button",
-        class: "composer-send",
-        onclick: () => {
-          void sendPrompt(chat.draft);
-        },
-      },
-      "Send"
-    );
-
-    root.append(
-      h(
-        "form",
-        {
-          class: "composer",
-          onsubmit: (event: Event) => {
-            event.preventDefault();
-            void sendPrompt(chat.draft);
-          },
-        },
-        this.textarea,
-        this.sendBtn
-      )
-    );
-  }
-
-  render() {
-    if (this.textarea.value !== chat.draft) {
-      this.textarea.value = chat.draft;
-    }
-    this.sendBtn.disabled = chat.generating || !chat.draft.trim();
-    this.sendBtn.textContent = chat.generating ? "Thinking..." : "Send";
-  }
-}
-
-ChatComposer.define("chat-composer");
-```
-
-### `thread-sidebar`
-
-Search filter plus keyed `thread-row` list via `jods/list`.
-
-👉 `src/components/thread-sidebar.ts`:
+Create `src/components/thread-sidebar.ts`:
 
 ```ts
 // src/components/thread-sidebar.ts
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
-import { reconcileList } from "jods/list";
-import { chat, createThread, filteredThreads } from "../stores/chat";
+import { html } from "jods/html";
+import { chat, createThread, filteredThreads, status } from "../stores/chat";
+import "./thread-row";
 
 class ThreadSidebar extends JodsElement {
-
-  declare filterInput: HTMLInputElement;
-  declare listEl: HTMLElement;
-
-  build(root: ParentNode) {
-    this.filterInput = h("input", {
-      type: "search",
-      class: "sidebar-filter",
-      placeholder: "Search threads",
-      oninput: () => {
-        chat.filter = this.filterInput.value;
-      },
-    });
-
-    this.listEl = h("div", { class: "thread-list" });
-
-    root.append(
-      h(
-        "aside",
-        { class: "sidebar" },
-        h(
-          "div",
-          { class: "sidebar-toolbar" },
-          h(
-            "button",
-            {
-              type: "button",
-              class: "new-thread",
-              onclick: () => createThread(),
-            },
-            "New chat"
-          ),
-          this.filterInput
-        ),
-        this.listEl
-      )
-    );
-  }
-
   render() {
-    if (this.filterInput.value !== chat.filter) {
-      this.filterInput.value = chat.filter;
-    }
-
-    const threads = filteredThreads();
-    reconcileList(
-      this.listEl,
-      threads,
-      (thread) => thread.id,
-      (thread, _index, node: HTMLElement | undefined) => {
-        type RowEl = HTMLElement & {
-          threadId: string;
-          title: string;
-          active: boolean;
-          messageCount: number;
-        };
-        const row = (node ?? h("thread-row")) as RowEl;
-        row.threadId = thread.id;
-        row.title = thread.title;
-        row.active = thread.id === chat.activeThreadId;
-        row.messageCount = thread.messages.length;
-        return row;
-      }
-    );
+    return html`
+      <aside class="sidebar">
+        <div class="sidebar-toolbar">
+          <button
+            class="new-thread"
+            ?disabled=${status.generating}
+            @click=${() => createThread()}
+          >
+            New chat
+          </button>
+          <input
+            type="search"
+            class="sidebar-filter"
+            placeholder="Search threads"
+            .value=${chat.filter}
+            @input=${(event: Event) => {
+              chat.filter = (event.target as HTMLInputElement).value;
+            }}
+          />
+        </div>
+        <div class="thread-list">
+          ${filteredThreads().map(
+            (thread) => html`<thread-row key=${thread.id} .thread=${thread}></thread-row>`
+          )}
+        </div>
+      </aside>
+    `;
   }
 }
 
 ThreadSidebar.define("thread-sidebar");
 ```
 
-### `chat-app`
+- `.thread=${thread}` hands the whole chat to the row. The dot means "pass this object", not text.
+- `key` tells jods which row is which, so a row keeps its element when the list changes.
 
-Shell layout: sidebar, header stats, keyed message feed, and composer.
+Create `src/components/chat-composer.ts`:
 
-👉 `src/components/chat-app.ts`:
+```ts
+// src/components/chat-composer.ts
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { chat, sendPrompt, status } from "../stores/chat";
+
+class ChatComposer extends JodsElement {
+  send(event: Event) {
+    event.preventDefault();
+    sendPrompt(chat.draft);
+  }
+
+  render() {
+    return html`
+      <form class="composer" @submit=${(event: Event) => this.send(event)}>
+        <textarea
+          class="composer-input"
+          rows="3"
+          placeholder="Ask the mock assistant..."
+          .value=${chat.draft}
+          @input=${(event: Event) => {
+            chat.draft = (event.target as HTMLTextAreaElement).value;
+          }}
+          @keydown=${(event: KeyboardEvent) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) this.send(event);
+          }}
+        ></textarea>
+        <button class="composer-send" ?disabled=${status.generating || !chat.draft.trim()}>
+          ${status.generating ? "Thinking..." : "Send"}
+        </button>
+      </form>
+    `;
+  }
+}
+
+ChatComposer.define("chat-composer");
+```
+
+You can keep typing while an answer streams in. The text box keeps its focus and your text.
+
+## 6. Put it together
+
+Create `src/components/chat-app.ts`:
 
 ```ts
 // src/components/chat-app.ts
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
-import { reconcileList } from "jods/list";
-import {
-  activeThread,
-  chat,
-  estimatedTokens,
-  messageCount,
-} from "../stores/chat";
+import { html } from "jods/html";
+import { activeThread, estimatedTokens, messageCount } from "../stores/chat";
 import "./thread-sidebar";
-import "./thread-row";
 import "./message-bubble";
 import "./chat-composer";
 
 class ChatApp extends JodsElement {
-
-  declare titleEl: HTMLElement;
-  declare statsEl: HTMLElement;
-  declare feedEl: HTMLElement;
-  declare emptyEl: HTMLElement;
-
-  build(root: ParentNode) {
-    this.titleEl = h("h1", { class: "chat-title" }, "LLM Portal");
-    this.statsEl = h("p", { class: "chat-stats" });
-    this.feedEl = h("div", { class: "message-feed" });
-    this.emptyEl = h(
-      "p",
-      { class: "empty-state" },
-      "Start a chat from the sidebar, then send a prompt. Replies are mocked locally."
-    );
-
-    root.append(
-      h(
-        "div",
-        { class: "app-shell" },
-        h("thread-sidebar"),
-        h(
-          "section",
-          { class: "chat-pane" },
-          h("header", { class: "chat-header" }, this.titleEl, this.statsEl),
-          this.emptyEl,
-          this.feedEl,
-          h("chat-composer")
-        )
-      )
-    );
-  }
-
   render() {
     const thread = activeThread();
-    this.titleEl.textContent = thread?.title || "LLM Portal";
-    this.statsEl.textContent = thread
-      ? `${messageCount()} messages · ~${estimatedTokens()} tokens${
-          chat.generating ? " · streaming" : ""
-        }`
-      : "No active thread";
-
-    this.emptyEl.hidden = Boolean(thread);
-    this.feedEl.hidden = !thread;
-
-    reconcileList(
-      this.feedEl,
-      thread?.messages ?? [],
-      (message) => message.id,
-      (message, _index, node: HTMLElement | undefined) => {
-        type BubbleEl = HTMLElement & { role: string; content: string };
-        const bubble = (node ?? h("message-bubble")) as BubbleEl;
-        bubble.role = message.role;
-        bubble.content = message.content;
-        return bubble;
-      }
-    );
-
-    if (chat.generating) {
-      this.feedEl.lastElementChild?.scrollIntoView({ block: "end" });
-    }
+    return html`
+      <div class="app-shell">
+        <thread-sidebar></thread-sidebar>
+        <section class="chat-pane">
+          <header class="chat-header">
+            <h1 class="chat-title">${thread?.title ?? "LLM Portal"}</h1>
+            <p class="chat-stats">
+              ${thread
+                ? `${messageCount()} messages · ~${estimatedTokens()} tokens`
+                : "No active thread"}
+            </p>
+          </header>
+          <div class="message-feed">
+            <div class="messages">
+              ${thread
+                ? thread.messages.map(
+                    (message) =>
+                      html`<message-bubble key=${message.id} .message=${message}></message-bubble>`
+                  )
+                : html`<p class="empty-state">Send a prompt. Replies are mocked locally.</p>`}
+            </div>
+          </div>
+          <chat-composer></chat-composer>
+        </section>
+      </div>
+    `;
   }
 }
 
 ChatApp.define("chat-app");
 ```
 
-### `main.ts`
-
-Import the shell so custom elements register.
-
-👉 `src/main.ts`:
+And `src/main.ts`:
 
 ```ts
 // src/main.ts
 import "./components/chat-app";
 ```
 
-**Checkpoint:** create a chat, send a prompt, and watch the assistant message stream token by token. Reload the page and confirm threads come back from `localStorage`.
+**Try it.** Send a message and watch the answer arrive. Start a second chat, search for the first, and reload the page: it is all still there.
 
-**Learn more:** [Web Components guide](../guides/web-components), [State Persistence](../state-persistence), [Storage Adapters](../storage-adapters)
+## 7. One step further: undo
 
-## 6. Why `jods/list` matters here
-
-`reconcileList(parent, items, keyOf, render)` reuses row nodes across insert, reorder, and delete. That keeps message DOM identity (and anything focused inside a row) intact while tokens stream into the active assistant bubble.
-
-Without keyed reconcile, a full rebuild can steal focus and remount every bubble on each chunk.
-
-**Learn more:** [Lists and inputs](../guides/web-components#lists-and-inputs)
-
-## 7. Optional stretch goal: undo/redo with `jods/history`
-
-Add this beside the store if you want undo and redo for prompt or thread edits:
+Add this to `src/stores/chat.ts`:
 
 ```ts
-// optional addition in src/stores/chat.ts
 import { history } from "jods/history";
 
 export const chatHistory = history(chat, { throttleMs: 300 });
 
-// later, from toolbar buttons:
+// from a button:
 // chatHistory.back();
 // chatHistory.forward();
 ```
 
-`throttleMs: 300` coalesces rapid keystrokes into one trailing history entry per window.
-
-**Learn more:** [Time-Travel Debugging](../time-travel-debugging)
-
-## 8. Markup choices
-
-This portal leads with `jods/h` so the shell stays small. All three paths work; pick by tradeoff:
-
-1. `jods/h` - used here (the smallest markup helper). Create the elements once in `build(root)` and change them in `render()`, as every component in this tutorial does. `render()` can also return a new `h(...)` tree, but then the component's elements are replaced on every update: an input or a button in it loses the focus, and typed text is lost. Return a tree only when the component has nothing to keep.
-2. `jods/html` - familiar Lit-style tagged templates when you prefer HTML in `render()`
-3. Plain `jods/element` - manual DOM bindings, no markup helper
-
-Quickstart, the Web Components guide, and the README lead with `jods/html` for humans. Exact sizes: [When to use which](../guides/web-components#when-to-use-which) and [Bundle Size](../bundle-size).
-
-`jods/list` is a list helper, not a markup helper. It does not change that order.
-
-Tiny `message-bubble` comparison:
-
-```ts
-// jods/h: a returned tree is replaced on every update
-render() {
-  return h(
-    "article",
-    { class: "bubble", "data-role": this.role },
-    h("span", { class: "bubble-role" }, this.role),
-    h(
-      "div",
-      { class: "bubble-body" },
-      this.content || (this.role === "assistant" ? "..." : "")
-    )
-  );
-}
-```
-
-```ts
-// jods/html (tagged HTML in render)
-import { html } from "jods/html";
-render() {
-  return html`<article class="bubble" data-role=${this.role}>
-    <span class="bubble-role">${this.role}</span>
-    <div class="bubble-body">${this.content}</div>
-  </article>`;
-}
-```
-
-```ts
-// plain jods/element (manual DOM)
-build(root) {
-  this.roleEl = document.createElement("span");
-  this.bodyEl = document.createElement("div");
-  const article = document.createElement("article");
-  article.append(this.roleEl, this.bodyEl);
-  root.append(article);
-}
-```
-
-**Learn more:** [Bundle Size](../bundle-size), [Web Components guide](../guides/web-components)
-
-## 9. Jods idioms
-
-High-signal rules. Safe to quote in `llms.txt` / `llms-full.txt`.
-
-- Put shared state in `src/stores/`. Put each `JodsElement` class in its own file under `src/components/`.
-- Read jods stores in `render()`. `JodsElement` auto-tracks those reads and repaints on change. Explicit `store = myStore` / `stores` remain supported.
-- With `jods/h`, create the elements in `build(root)` and change them in `render()`, which returns nothing. If `render()` returns `h(...)` or a `Node[]`, the component's content is replaced on every update, so inputs and buttons lose the focus. To return markup from `render()`, use `jods/html`: it changes only what is different.
-- Build DOM once in `build(root)`. Update in `render()`.
-- Prefer `MyEl.define(tag)` after the class body. Full `define` order notes: [Shared idioms](../guides/web-components-reference#shared-idioms).
-- This tutorial prefers `jods/h`. Use `jods/html` when you want tagged HTML. Plain `jods/element` is fine for tiny nodes. Sizes: [When to use which](../guides/web-components#when-to-use-which).
-- Primitive `static props` are observed attributes. Props do not reflect back to attributes by default.
-- Replace arrays and objects passed through `static props`. Do not mutate them in place.
-- Use `store()` for mutable collections and per-instance state.
-- Use `reconcileList` from `jods/list` when rows contain inputs or must keep focus.
-- Add `jods/persist` (**4.58 kB**) for auto-save, `jods/persist/local` when you only need `localStorage`, or `jods/persist/indexeddb` for lean IndexedDB persistence. Add `jods/history` (**3.36 kB**) for undo and redo.
+`throttleMs: 300` turns fast typing into a few steps instead of one per key. `status` is not in this history, so going back never brings back "Thinking...". More in [Time-Travel Debugging](../time-travel-debugging).
 
 ## 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
@@ -808,8 +526,6 @@ It is not on npm yet. Point the client at `packages/mcp/dist/index.js`.
 | `compare_migration_size` | Before/after gzip + LOC, jods sizes, optional versioned production baseline |
 
 Resource: `jods://llms.txt` returns the repo `llms.txt` when present (also published at https://jods.run/llms.txt).
-
-This tutorial uses `jods/h` to stay small. For your own app, start with `jods/html`: it keeps the focus when the page updates.
 
 See [`packages/mcp/README.md`](https://github.com/clamstew/jods/blob/main/packages/mcp/README.md) for full setup notes.
 
