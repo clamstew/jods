@@ -302,12 +302,13 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `render(element)` | Retourne `html`, un nœud DOM ou une liste de nœuds. Il reçoit l'élément lui-même : vous pouvez donc écrire `render({ label })`. Avec `null` ou `false`, rien n'est affiché. Avec `undefined`, la page reste telle quelle : pour du code qui modifie lui-même le DOM |
 | `build(root)` | S'exécute une fois, avant le premier `render()`, pour créer le DOM à la main |
 | `onconnect()`, `ondisconnect()` | S'exécutent quand l'élément arrive dans la page ou la quitte |
+| `onrender()` | S'exécute après chaque rendu, quand les nouveaux éléments sont dans la page. [Exemple](https://jods.run/fr/guides/web-components.md#after-render). À partir de la 4.6 |
 
 **Ce que vous pouvez régler**
 
 | Membre | Ce qu'il fait |
 | --- | --- |
-| `static props` | Les props avec leurs valeurs de départ. Les textes, nombres et booléens peuvent aussi être des attributs : `maxItems` devient `max-items` |
+| `static props` | Les props avec leurs valeurs de départ. Les textes, nombres et booléens peuvent aussi être des attributs : `maxItems` devient `max-items`. Pour les types, à partir de la 4.6 : `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | Avec `true`, utilise un shadow root : les styles de la page n'y entrent pas. Accepte aussi les options de `attachShadow()` |
 | `static styles` | Le CSS du shadow root : du texte, un `CSSStyleSheet`, ou une liste des deux. Nécessite `static shadow` |
 | `static hydrate` | Avec `true`, garde le HTML déjà présent dans l'élément jusqu'au premier changement. [Quand l'utiliser](https://jods.run/fr/guides/web-components-reference.md#static-hydrate) |

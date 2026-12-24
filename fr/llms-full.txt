@@ -1246,12 +1246,13 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `render(element)` | Retourne `html`, un nœud DOM ou une liste de nœuds. Il reçoit l'élément lui-même : vous pouvez donc écrire `render({ label })`. Avec `null` ou `false`, rien n'est affiché. Avec `undefined`, la page reste telle quelle : pour du code qui modifie lui-même le DOM |
 | `build(root)` | S'exécute une fois, avant le premier `render()`, pour créer le DOM à la main |
 | `onconnect()`, `ondisconnect()` | S'exécutent quand l'élément arrive dans la page ou la quitte |
+| `onrender()` | S'exécute après chaque rendu, quand les nouveaux éléments sont dans la page. [Exemple](https://jods.run/fr/guides/web-components.md#after-render). À partir de la 4.6 |
 
 **Ce que vous pouvez régler**
 
 | Membre | Ce qu'il fait |
 | --- | --- |
-| `static props` | Les props avec leurs valeurs de départ. Les textes, nombres et booléens peuvent aussi être des attributs : `maxItems` devient `max-items` |
+| `static props` | Les props avec leurs valeurs de départ. Les textes, nombres et booléens peuvent aussi être des attributs : `maxItems` devient `max-items`. Pour les types, à partir de la 4.6 : `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | Avec `true`, utilise un shadow root : les styles de la page n'y entrent pas. Accepte aussi les options de `attachShadow()` |
 | `static styles` | Le CSS du shadow root : du texte, un `CSSStyleSheet`, ou une liste des deux. Nécessite `static shadow` |
 | `static hydrate` | Avec `true`, garde le HTML déjà présent dans l'élément jusqu'au premier changement. [Quand l'utiliser](https://jods.run/fr/guides/web-components-reference.md#static-hydrate) |
@@ -3584,6 +3585,31 @@ export interface XBadge extends Props {}
 
 Les valeurs par défaut portent les types : écrivez-les pour les listes, les objets et les fonctions. Avec typescript-eslint, désactivez `no-unsafe-declaration-merging` et `no-empty-object-type` dans les fichiers qui font cela.
 
+À partir de la 4.6, il existe une forme plus courte pour une classe qui étend directement `JodsElement`. Elle ne demande ni lignes sous la classe, ni exception de lint :
+
+```ts
+export class XBadge extends JodsElement<typeof XBadge.props> {
+  static props = { label: "", maxItems: 10 };
+  render({ label }: XBadge) {
+    return html`${label}`;
+  }
+}
+```
+
+En JavaScript avec vérification des types (`// @ts-check`), écrivez-le en commentaire au-dessus de la classe : `/** @extends {JodsElement<typeof XBadge.props>} */`.
+
+TypeScript affiche « Base constructor return type 'never' » ? Une prop porte alors le nom d'une propriété du navigateur, mais avec un autre type, comme `hidden: ""`. Avec `title: 5`, il n'y a pas de message, mais `this.title` a le type `never`. Donnez un autre nom à la prop.
+
+Avec les deux formes, `document.querySelector("x-badge")` connaît le type si vous ajoutez la balise à `HTMLElementTagNameMap` :
+
+```ts
+declare global {
+  interface HTMLElementTagNameMap {
+    "x-badge": XBadge;
+  }
+}
+```
+
 Coercion pour les primitifs observés :
 
 | Type du défaut | Comportement de l'attribut |
@@ -3738,6 +3764,8 @@ disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
+À partir de la 4.6, `onrender()` s'exécute juste après chaque rendu, avant que le navigateur n'affiche la page. Elle est ignorée si `render()` lève une erreur, une erreur dans cette méthode est affichée dans la console, et une boucle d'écritures dans le store s'arrête après 8 rendus. [Exemple](https://jods.run/fr/guides/web-components.md#after-render).
+
 ### Plusieurs stores {#several-stores}
 
 ```js
@@ -3882,6 +3910,8 @@ NavLinks.define("nav-links");
 - **Un HTML faux reste affiché.** Si le serveur a écrit « Invité » et que le store dit « Ada », la page dit « Invité ».
 
 Le premier changement remplace tous les éléments : le focus est perdu.
+
+Avec cette option, `onrender()` (à partir de la 4.6) s'exécute la première fois avant `onconnect()`, et voit alors le HTML du serveur.
 
 **Les règles exactes.** À la première connexion, lorsque la racine de rendu a déjà un `firstElementChild` avant que `build()` ne s'exécute, qu'aucune template `html` n'a encore été validée et que la connexion n'est pas sale, `render()` s'exécute tout de même pour que le suivi automatique enregistre les lectures du store, mais le résultat `html` n'est pas validé. Les coquilles vides ne contenant que des espaces s'affichent toujours immédiatement, même si `build()` ajoute un enfant. Les attributs du parseur et de `innerHTML` ne salissent pas l'hydratation. Les écritures de props avant la connexion, `setAttribute()` programmatique, les mises à jour d'attribut, de prop ou de store dans `onconnect()`, et toute reconnexion valident un DOM frais. Un `onconnect()` limité aux écouteurs conserve l'arbre statique. Le prochain rendu (mutation du `store`, changement de prop ou d'attribut, ou `this.update()`) valide le `html` une fois ; les mises à jour suivantes patchent sur place. Sans `static hydrate = true`, la connexion remplace toujours immédiatement le markup statique.
 
@@ -4071,12 +4101,12 @@ html`<user-card .user=${team.lead} size="64"></user-card>`;
 
 L'élément est passé à `render()`, vous pouvez donc en extraire les props voulues. Extrayez des valeurs, pas des méthodes : appelez une méthode avec `this.save()`.
 
-En TypeScript, `static props` donne aussi les types :
+En TypeScript, nommez encore une fois les props après `extends` (à partir de la 4.6). `this.size`, `render()` et `card.size = 64` depuis un autre code sont alors vérifiés :
 
 ```ts
-class UserCard extends JodsElement {
+class UserCard extends JodsElement<typeof UserCard.props> {
   static props = { user: null as User | null, size: 40 };
-  render({ user, size }: typeof UserCard.props) {
+  render({ user, size }: UserCard) {
     return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
   }
 }
@@ -4237,6 +4267,45 @@ class LiveClock extends JodsElement {
 ```
 
 Ce qui n'accepte pas de signal, nettoyez-le quand celui-ci prend fin, comme le minuteur ici. `ondisconnect()` marche aussi.
+
+### Agir après un rendu {#after-render}
+
+À partir de la 4.6, `onrender()` s'exécute après chaque rendu. Utilisez-la quand il vous faut les vrais éléments, par exemple pour ouvrir un `<dialog>`. N'importe quel code peut ouvrir celui-ci avec `state.open = true` :
+
+```js
+const state = store({ open: false });
+
+class HelpDialog extends JodsElement {
+  render() {
+    return html`
+      <dialog @close=${e => state.open = e.target.open}>
+        <form method="dialog"><button>Fermer</button></form>
+      </dialog>
+    `;
+  }
+  onrender() {
+    const dialog = this.querySelector("dialog");
+    if (state.open && !dialog.open) dialog.showModal();
+    if (!state.open) dialog.close();
+  }
+}
+```
+
+Une valeur du store lue dans cette méthode relance le rendu de l'élément, comme dans `render()`. Elle s'exécute souvent : vérifiez d'abord s'il y a quelque chose à faire.
+
+Ne la rendez pas `async`. Les valeurs du store lues après un `await` ne sont pas suivies, les erreurs ne sont pas affichées, et une écriture dans le store après un `await` à chaque appel peut bloquer la page.
+
+Pour donner le focus à un champ une seule fois, après un clic, vous n'en avez pas besoin. Attendez le rendu dans le gestionnaire :
+
+```js
+html`<button @click=${async () => {
+  state.editing = true;
+  await null;
+  this.querySelector("input").focus();
+}}>Modifier</button>`;
+```
+
+Cela fonctionne quand le champ est dans le même composant. S'il est dans un composant enfant, utilisez-y `onrender()`.
 
 ### Styles {#styling}
 

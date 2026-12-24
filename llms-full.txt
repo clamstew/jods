@@ -1246,12 +1246,13 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `render(element)` | Returns `html`, a DOM node or a list of nodes. It gets the element itself, so you can write `render({ label })`. `null` or `false` shows nothing. With `undefined`, the page stays as it is: for code that changes the DOM itself |
 | `build(root)` | Runs once, before the first `render()`, to make the DOM by hand |
 | `onconnect()`, `ondisconnect()` | Run when the element comes into the page or leaves it |
+| `onrender()` | Runs after each render, when the new elements are in the page. [Example](https://jods.run/guides/web-components.md#after-render). From 4.6 on |
 
 **What you can set**
 
 | Member | What it does |
 | --- | --- |
-| `static props` | The props with their start values. Text, numbers and booleans can also be set as attributes: `maxItems` is `max-items` |
+| `static props` | The props with their start values. Text, numbers and booleans can also be set as attributes: `maxItems` is `max-items`. For types, from 4.6 on: `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | `true` uses a shadow root, so page styles do not get in. Or give the options of `attachShadow()` |
 | `static styles` | CSS for the shadow root: text, a `CSSStyleSheet`, or a list of them. Needs `static shadow` |
 | `static hydrate` | `true` keeps the HTML that is already in the element until the first change. [When to use it](https://jods.run/guides/web-components-reference.md#static-hydrate) |
@@ -3584,6 +3585,31 @@ export interface XBadge extends Props {}
 
 The defaults carry the types, so write them out for lists, objects and functions. If you use typescript-eslint, switch off `no-unsafe-declaration-merging` and `no-empty-object-type` in files that do this.
 
+From 4.6 on, there is a shorter way for a class that extends `JodsElement` directly. It needs no lines below the class and no lint exception:
+
+```ts
+export class XBadge extends JodsElement<typeof XBadge.props> {
+  static props = { label: "", maxItems: 10 };
+  render({ label }: XBadge) {
+    return html`${label}`;
+  }
+}
+```
+
+In JavaScript with type checking (`// @ts-check`), write it as a comment above the class: `/** @extends {JodsElement<typeof XBadge.props>} */`.
+
+TypeScript says "Base constructor return type 'never'"? Then a prop has the name of a built-in property but another type, such as `hidden: ""`. With `title: 5` there is no message, but `this.title` has the type `never`. Give the prop another name.
+
+In both ways, `document.querySelector("x-badge")` knows the type when you add the tag to `HTMLElementTagNameMap`:
+
+```ts
+declare global {
+  interface HTMLElementTagNameMap {
+    "x-badge": XBadge;
+  }
+}
+```
+
 Coercion for observed primitives:
 
 | Default type | Attribute behavior |
@@ -3738,6 +3764,8 @@ disconnect:     unsubscribe → ondisconnect → abort this.signal
 reconnect:      onconnect → subscribe → render (sync)   // build skipped
 ```
 
+From 4.6 on, `onrender()` runs right after each render, before the browser paints. It is skipped when `render()` throws, an error in it is logged, and a loop of store writes in it stops after 8 renders. [Example](https://jods.run/guides/web-components.md#after-render).
+
 ### Several stores {#several-stores}
 
 ```js
@@ -3882,6 +3910,8 @@ NavLinks.define("nav-links");
 - **Wrong HTML stays.** If the server wrote "Guest" and the store says "Ada", the page says "Guest".
 
 The first change then replaces all the elements, so focus is lost.
+
+With this option, `onrender()` (from 4.6 on) first runs before `onconnect()`, and it then sees the server's HTML.
 
 **The exact rules.** On the first connect, when the render root already has a `firstElementChild` before `build()` runs, no `html` template has been committed yet, and connect is not dirty, `render()` still runs so auto-tracking records store reads, but the returned `html` result is not committed. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, `onconnect()` attribute, prop, or store updates, and any reconnect commit fresh DOM. Listener-only `onconnect()` keeps the static tree. The first later paint (`store` mutation, prop or attribute change, or `this.update()`) commits `html` once, then later updates patch in place. Without `static hydrate = true`, connect still replaces static markup immediately.
 
@@ -4071,12 +4101,12 @@ html`<user-card .user=${team.lead} size="64"></user-card>`;
 
 The element is passed to `render()`, so you can take out the props you need. Take out values, not methods: call a method as `this.save()`.
 
-In TypeScript, `static props` also gives you the types:
+In TypeScript, name the props once more after `extends` (from 4.6 on). `this.size`, `render()` and `card.size = 64` from other code are then checked:
 
 ```ts
-class UserCard extends JodsElement {
+class UserCard extends JodsElement<typeof UserCard.props> {
   static props = { user: null as User | null, size: 40 };
-  render({ user, size }: typeof UserCard.props) {
+  render({ user, size }: UserCard) {
     return html`<img width=${size} src=${user?.photo} /> ${user?.name}`;
   }
 }
@@ -4237,6 +4267,45 @@ class LiveClock extends JodsElement {
 ```
 
 For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
+
+### Do something after a render {#after-render}
+
+From 4.6 on, `onrender()` runs after each render. Use it when you need the real elements, for example to open a `<dialog>`. Any code can open this one with `state.open = true`:
+
+```js
+const state = store({ open: false });
+
+class HelpDialog extends JodsElement {
+  render() {
+    return html`
+      <dialog @close=${e => state.open = e.target.open}>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+    `;
+  }
+  onrender() {
+    const dialog = this.querySelector("dialog");
+    if (state.open && !dialog.open) dialog.showModal();
+    if (!state.open) dialog.close();
+  }
+}
+```
+
+A store value you read in it renders the element again, as in `render()`. It runs often, so check first if there is something to do.
+
+Do not make it `async`. Store values read after an `await` are not tracked, errors are not logged, and a store write after an `await` on every call can freeze the page.
+
+To focus a field once, after a click, you do not need it. Wait for the render in the handler:
+
+```js
+html`<button @click=${async () => {
+  state.editing = true;
+  await null;
+  this.querySelector("input").focus();
+}}>Edit</button>`;
+```
+
+This works when the field is in the same component. If it is in a child component, use `onrender()` there.
 
 ### Styling {#styling}
 
