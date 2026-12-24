@@ -70,7 +70,7 @@ persist(todos, "todos", {
 });
 ```
 
-If it returns `false` or throws, nothing is loaded and the store keeps its own values. The first save copies the old data to `<key>.backup`, unless there is a backup already. With zod: `validate: (data) => Schema.safeParse(data).success`.
+If it returns `false` or throws, nothing is loaded and the store keeps its own values. The next save copies the old data to `<key>.backup`, unless there is a backup already. With zod: `validate: (data) => Schema.safeParse(data).success`.
 
 - **New fields:** make them optional in the check, or add them in `migrate`. Otherwise all older data is rejected
 - **The check gets the saved JSON.** A date is text there, and `version` is in it too

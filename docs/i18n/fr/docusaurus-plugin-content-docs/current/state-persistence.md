@@ -70,7 +70,7 @@ persist(todos, "todos", {
 });
 ```
 
-Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le store garde ses propres valeurs. Le premier enregistrement copie les anciennes données dans `<key>.backup`, sauf s'il existe déjà une copie. Avec zod : `validate: (data) => Schema.safeParse(data).success`.
+Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le store garde ses propres valeurs. L'enregistrement suivant copie les anciennes données dans `<key>.backup`, sauf s'il existe déjà une copie. Avec zod : `validate: (data) => Schema.safeParse(data).success`.
 
 - **Nouveaux champs :** rendez-les optionnels dans la vérification, ou ajoutez-les dans `migrate`. Sinon, toutes les anciennes données sont rejetées
 - **La vérification reçoit le JSON enregistré.** Une date y est du texte, et `version` en fait partie

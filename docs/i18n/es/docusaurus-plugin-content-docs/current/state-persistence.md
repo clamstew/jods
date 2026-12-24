@@ -70,7 +70,7 @@ persist(todos, "todos", {
 });
 ```
 
-Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus propios valores. El primer guardado copia los datos anteriores a `<key>.backup`, salvo que ya haya una copia. Con zod: `validate: (data) => Schema.safeParse(data).success`.
+Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus propios valores. El siguiente guardado copia los datos anteriores a `<key>.backup`, salvo que ya haya una copia. Con zod: `validate: (data) => Schema.safeParse(data).success`.
 
 - **Campos nuevos:** hazlos opcionales en la revisión, o añádelos en `migrate`. Si no, se rechazan todos los datos anteriores
 - **La revisión recibe el JSON guardado.** Ahí una fecha es texto, y `version` también está incluida
