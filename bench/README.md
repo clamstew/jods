@@ -6,7 +6,8 @@ These files compare jods with Valtio, Zustand, Preact, Preact signals, Lit and c
 node bench/run.mjs      # 7 rounds, about 10 minutes, writes bench/results.json
 node bench/run.mjs 15   # about 20 minutes, for the numbers on the page
 node bench/run.mjs 1    # one round, to try it
-node bench/run.mjs 21 --next   # only the page: this repository's own build (run `pnpm build` first), next to jods 4.7.1 and Preact with signals. Writes bench/next.json
+node bench/run.mjs 21 --next   # only the page: this repository's own build (run `pnpm build` first), next to jods 4.9.1 and Preact with signals. Writes bench/next.json
+node bench/listeners.mjs .     # how long one write takes with 1,000 rows, in this build
 ```
 
 - Everything comes from npm, so it is what people install. The packages go into a temporary folder, not into this repository.

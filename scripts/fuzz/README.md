@@ -25,3 +25,8 @@ It does not cover what `JodsElement` puts in the DOM, `persist`, `sync`, `stream
 `--dev` is for the hints in `src/index.dev.ts` and `src/element/hints.ts`: a development build may say more in the console, and do nothing else differently. It builds `dist` again.
 
 `node scripts/fuzz/fuzz.mjs dist --oracle` looks for missed notifications and stale values in a single build. Check what it reports by hand before filing it.
+
+Two smaller ones take a folder that has a `dist`, such as `.` or an unpacked version from npm:
+
+- `node scripts/fuzz/json.mjs . 60`: `json()`, and what those who read it hear, against a slow and simple copy. It prints `{}` when nothing is wrong
+- `node scripts/fuzz/undo.mjs .`: `undo()`, `redo()` and `clear()`, also in subscribers. It prints one line for each program. Run it for two versions and compare with `diff`

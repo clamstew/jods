@@ -1,4 +1,4 @@
-// node undo.mjs <folder with dist> [programs]: undo(), redo() and clear() also in subscribers, next to a `get` with a `set`.
+// node scripts/fuzz/undo.mjs <folder with dist> [programs]: undo(), redo() and clear() also in subscribers, next to a `get` with a `set`.
 // Prints one line for each program: the state, the steps and the index after each write. Compare two versions with diff.
 import { pathToFileURL } from "node:url";
 const [, , dir, count = 3000] = process.argv, d = pathToFileURL(dir + "/dist/");

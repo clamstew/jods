@@ -1,4 +1,4 @@
-// node json.mjs <folder with dist> [seconds] [first program]
+// node scripts/fuzz/json.mjs <folder with dist> [seconds] [first program]
 // Random programs for json(): every copy must equal the data of now, also inside subscribers, and each change must be heard.
 import { pathToFileURL } from "node:url";
 const d = pathToFileURL(process.argv[2] + "/dist/"); const { store, json, computed } = await import(d + "index.js"); const { batch } = await import(d + "batch.js");

@@ -1,4 +1,4 @@
-// node listeners.mjs <folder with dist>: microseconds for one write, 1,000 rows, with somebody who reads everything
+// node bench/listeners.mjs <folder with dist>: microseconds for one write, 1,000 rows, with somebody who reads everything
 import { pathToFileURL } from "node:url";
 const d = pathToFileURL(process.argv[2] + "/dist/"); const { store, json, onUpdate, computed } = await import(d + "index.js"); const { persist } = await import(d + "persist.js"); const { persist: local } = await import(d + "persist-local.js"); const { history } = await import(d + "history.js"); const { sync } = await import(d + "sync.js");
 const out = {}; let sink = 0; const n = 1000;

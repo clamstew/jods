@@ -1,4 +1,4 @@
-// The whole store. Every read is written down as [source, key, value]. After a write, whoever read from that
+// The whole store. README.md says how it works. Every read is written down as [source, key, value]. After a write, whoever read from that
 // object compares, and runs again if a value is different now.
 import { checkStoreStateSerializable } from "./serializable";
 import { COMPUTED_SYMBOL, type ComputedValue } from "../computed-value";
@@ -7,18 +7,18 @@ import type { ComputeFunction } from "../../types";
 /** [source, key, value], one after the other in one flat list. */
 type Log = any[] & { k?: Source; o?: Set<Watcher> }; // k: whose list of keys was read last. o: runs of computed values that it read before they were done
 
-/** Someone who reads: a subscriber, an element, a row of a list, or a computed value while it runs. */
+/** Someone who reads: a subscriber, an element, or a computed value while it runs. */
 export interface Watcher {
   l: Log; // l: what it read
   f(): void; // f: runs when something it read is different
   on?: number; // on: it did not stop
-  a?: number; // a: an element or a row. It is told at once and draws later
+  a?: number; // a: an element. It is told at once and draws later
   b?: number; // b: it is running, or drawing
   g?: number; // g: the number of the last write it knows of
   c?: any; // c: something it read is different, whatever comes later
   t?: number; // t: a drawing is planned
   y?: number; // y: the write that may have changed a computed value it read
-  n?: any; // n: used by elements and rows
+  n?: any; // n: used by elements
   at?: number; // at: the write it last ran for
   deep?: any[]; // deep: of these stores, it hears of everything below a root key it read
   own?: Set<Source> | 0; // own: what an element writes while it draws

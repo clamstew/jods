@@ -48,7 +48,7 @@ import { spawnSync } from "node:child_process";
 
 const SELF = fileURLToPath(import.meta.url);
 const ENTRIES = ["index.js", "batch.js", "history.js", "element.js"];
-// The two names of each step in jods/history. Programs mix them until 5.0 drops the old ones.
+// The two names of each step in jods/history. 5.0 has only the first, so bothNames() adds the other, to compare it with older versions.
 const UNDO = ["undo", "back"], REDO = ["redo", "forward"], CAN_UNDO = ["canUndo", "canBack"], CAN_REDO = ["canRedo", "canForward"];
 
 // ---------------------------------------------------------------------------
