@@ -42,4 +42,4 @@ writeFileSync(
 const table = (results, value) => console.table(Object.fromEntries(Object.entries(results).map(([name, tests]) => [name, Object.fromEntries(Object.entries(tests).map(([test, result]) => [test, result[value]]))])));
 if (!next) table(store, "perSecond");
 table(page, "ms");
-console.table(Object.fromEntries(Object.keys(page).map((name) => [name, { "page, bytes": bytes[name], "1,000 rows, kB": kilobytes[name].kB }])));
+console.table(Object.fromEntries(Object.keys(page).map((name) => [name, { "page, bytes": bytes[name], "1,000 rows, kB of JavaScript": kilobytes[name].script, "kB of elements": kilobytes[name].elements }])));

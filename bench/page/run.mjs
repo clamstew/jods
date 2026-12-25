@@ -51,13 +51,13 @@ async function inPage() {
   return result;
 }
 
-/** Kilobytes that 1,000 rows need, their data too, after one was edited. In a page of its own. */
+/** Kilobytes that 1,000 rows need after one was edited: of JavaScript, with the data, and of the browser for the elements. In a page of its own. */
 async function memory(page) {
   const session = await page.context().newCDPSession(page);
   const used = async () => {
     for (let i = 0; i < 3; i++) await session.send("HeapProfiler.collectGarbage");
     const { usedSize, embedderHeapUsedSize = 0 } = await session.send("Runtime.getHeapUsage");
-    return usedSize + embedderHeapUsedSize; // JavaScript, and the elements of the page
+    return { script: usedSize / 1024, elements: embedderHeapUsedSize / 1024 };
   };
   const step = (change) => page.evaluate(async (change) => {
     if (change === "set") window.app.set(Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, label: "acorn " + (i + 1) })));
@@ -68,7 +68,8 @@ async function memory(page) {
   const before = await used();
   await step("set");
   await step("edit");
-  return (await used() - before) / 1024;
+  const after = await used();
+  return Object.fromEntries(Object.keys(after).map((k) => [k, Math.round(after[k] - before[k])]));
 }
 
 export async function runPages(rounds = 5, only = Object.keys(versions)) {
@@ -104,13 +105,13 @@ export async function runPages(rounds = 5, only = Object.keys(versions)) {
       for (const [test, ms] of Object.entries(result)) (all[name][test] ??= []).push(Math.round(ms * 10) / 10);
       await page.close();
       const other = await open();
-      (kilobytes[name] ??= []).push(Math.round(await memory(other)));
+      for (const [part, kB] of Object.entries(await memory(other))) ((kilobytes[name] ??= {})[part] ??= []).push(kB);
       await other.close();
     }
   }
   const version = browser.version();
   await browser.close();
-  return { chrome: version, bytes, kilobytes: Object.fromEntries(Object.entries(kilobytes).map(([name, all]) => [name, { kB: median(all), from: Math.min(...all), to: Math.max(...all) }])), results: Object.fromEntries(only.map((name) => [name, Object.fromEntries(Object.entries(all[name]).map(([test, times]) => [test, { ms: median(times), from: Math.min(...times), to: Math.max(...times) }]))])) };
+  return { chrome: version, bytes, kilobytes: Object.fromEntries(Object.entries(kilobytes).map(([name, parts]) => [name, Object.fromEntries(Object.entries(parts).map(([part, all]) => [part, median(all)]))])), results: Object.fromEntries(only.map((name) => [name, Object.fromEntries(Object.entries(all[name]).map(([test, times]) => [test, { ms: median(times), from: Math.min(...times), to: Math.max(...times) }]))])) };
 }
 
 if (process.argv[1] === import.meta.filename) {
