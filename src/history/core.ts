@@ -1,5 +1,5 @@
 import { Store, StoreState } from "../core/store";
-import { assign, bare, computed, G, isOpen, later, untracked } from "../core/store/engine";
+import { assign, bare, G, isOpen, later, NODE, untracked } from "../core/store/engine";
 import { isComputed } from "../core/computed-value";
 import { diffSnapshots, isObj } from "../diff/walk";
 import { bump as bumpPulse, pulse, track } from "./pulse";
@@ -96,16 +96,13 @@ export class History<T extends StoreState> {
   private open = false; // open: the last entry is of a write whose subscribers still run
   private half = false; // half: someone read canUndo or the like in a batch, before its writes were recorded
   private places = new WeakMap<object, Place[]>(); // places: computed values at the time of an entry
-  // moved: pulse cell (not createStore) so standalone history can drop Node/Proxy.
-  private moved = pulse();
-  // What others read. Each records a new write first, so a reader never sees an old index.
-  // As computed values, they tell a reader only when the answer is different.
-  private seen: any = computed(() => {
-    track(this.moved);
-    if (this.unsubscribe) this.store.getState(); // every write counts
-    this.commitLive();
-    if (isOpen(this.store)) this.half = true;
-    return [this.idx, this.ents.length, this.ents[this.idx], this.count];
+  // moved: pulse cell. v(key) is canUndo / canRedo / currentIndex / count.
+  // Not createStore + computed: keeps Node/Proxy and the computed factory off the history graph.
+  private moved = pulse({
+    u: () => !!this.ents[this.idx - 1],
+    r: () => !!this.ents[this.idx + 1],
+    i: () => this.idx,
+    c: () => this.count,
   });
   private bump = () =>
     untracked(() => {
@@ -118,9 +115,6 @@ export class History<T extends StoreState> {
   private typed: HistoryEntry<T> | null = null; // typed: the step that typing can still change
   private last = 0; // last: number of the input event that changed it last
   private was: any = null; // was: the state before that event, or before the letters that were deleted
-  private index: any = computed(() => (this.seen(), this.idx));
-  private before: any = computed(() => (this.seen(), !!this.ents[this.idx - 1]));
-  private after: any = computed(() => (this.seen(), !!this.ents[this.idx + 1]));
 
   constructor(store: T & Store<T>, options: HistoryOptions = {}) {
     this.hideInternals();
@@ -164,10 +158,9 @@ export class History<T extends StoreState> {
           this.commitLive();
           // Before `open` ends: what a reader of canUndo writes belongs to this step
           try {
-            if (this.half) {
-              this.half = false;
-              this.bump();
-            }
+            this.half = false;
+            this.open = false; // bump can run readers that write; that is a new step
+            this.bump();
           } finally {
             this.open = false; // also when such a reader throws
           }
@@ -200,7 +193,7 @@ export class History<T extends StoreState> {
     ]) {
       const value = (this as any)[key];
       Object.defineProperty(this, key, {
-        value: typeof value === "function" && !isComputed(value) ? (value as any).bind(this) : value,
+        value: typeof value === "function" ? (value as any).bind(this) : value,
         writable: true,
         enumerable: false,
         configurable: true,
@@ -523,7 +516,7 @@ export class History<T extends StoreState> {
    * Get the current index in history
    */
   getCurrentIndex(): number {
-    return this.active ? this.index() : this.idx;
+    return this.active ? this.look(2) : this.idx;
   }
 
   get entries(): HistoryEntry<T>[] {
@@ -535,17 +528,33 @@ export class History<T extends StoreState> {
   }
 
   get canUndo(): boolean {
-    return this.before();
+    this.look(0);
+    return !!this.ents[this.idx - 1];
   }
 
   get canRedo(): boolean {
-    return this.after();
+    this.look(1);
+    return !!this.ents[this.idx + 1];
   }
 
-  /** The list stays the same object, so a reader hears of every change. */
-  private look(): void {
-    if (G.cur) this.seen();
-    else this.commitLive();
+  /**
+   * Record a live write first so a reader never sees an old index.
+   * A tracked reader notes the pulse key; changed() peeks that key only.
+   * rec() bumps the pulse after each write, so a reader on another store
+   * still hears this one.
+   */
+  private look(key = 3): number {
+    this.commitLive();
+    if (isOpen(this.store)) this.half = true;
+    // computed() runs with a watcher that has no deep/a. Track the store so
+    // a write invalidates the computed before a subscriber reads it.
+    const cur = G.cur;
+    if (cur?.l && this.unsubscribe && !cur.deep && !cur.a) {
+      const src = (this.store as any)[NODE].s;
+      cur.l.push(src, 0, src.n);
+    }
+    if (cur) track(this.moved, key);
+    return this.idx;
   }
 
   /**

@@ -28,7 +28,7 @@
     "path": "dist/history.js",
     "import": "*",
     "gzip": true,
-    "limit": "5.8 kB"
+    "limit": "5.2 kB"
   },
   {
     "name": "persist entry",

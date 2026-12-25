@@ -1,33 +1,62 @@
 /**
- * Tiny reactive cell for history navigation (canUndo / canRedo / currentIndex).
- * Replaces createStore({ n: 0 }) so standalone jods/history can tree-shake the
- * Node/Proxy store factory out of the engine bundle.
+ * One reactive cell for history navigation.
+ * Replaces createStore({ n: 0 }) + computed() so standalone jods/history
+ * does not pull the store factory or the computed factory.
  *
- * Speaks the engine Source protocol: readers push onto G.cur.l, and bump()
- * notifies through deliver() (same path as a store write).
+ * Keys: 0 canUndo, 1 canRedo, 2 currentIndex, 3 entry count.
+ * changed() peeks v(key), so a canUndo-only reader does not re-run when
+ * only the index moved and canUndo stayed true.
  */
 import { deliver, G } from "../core/store/engine";
 import type { Source, StoreSource } from "../core/store/engine";
 
-export type Pulse = Source & { n: number };
+export type Pulse = Source & {
+  n: number;
+  u: () => boolean; // u: canUndo
+  r: () => boolean; // r: canRedo
+  i: () => number; // i: currentIndex
+  c: () => number; // c: entry count
+};
 
-/** pulse: one-field reactive cell (track while reading; bump after history-only change). */
-export function pulse(): Pulse {
-  const cell: Pulse = { w: new Set(), n: 0, t: 0, v: () => cell.n };
+/** pulse: cell whose v(key) is the live navigation value. */
+export function pulse(read: {
+  u: () => boolean;
+  r: () => boolean;
+  i: () => number;
+  c: () => number;
+}): Pulse {
+  const cell = {
+    w: new Set(),
+    n: 0,
+    t: 0,
+    ...read,
+    v: (k: number) => (k === 0 ? cell.u() : k === 1 ? cell.r() : k === 2 ? cell.i() : cell.c()),
+  } as Pulse;
   return cell;
 }
 
-/** Note this cell on the current reader (computed, onUpdate, or render). */
-export function track(cell: Pulse): void {
+/** Note one navigation value on the current reader. */
+export function track(cell: Pulse, key: number): void {
   const w = G.cur;
-  if (w?.l) w.l.push(cell, 0, cell.n);
+  if (w?.l) w.l.push(cell, key, cell.v(key));
 }
 
-/** Wake everyone who tracked this cell. */
+/** Wake readers. changed() keeps those whose peeked value is the same. */
 export function bump(cell: Pulse): void {
   cell.n++;
   cell.t = ++G.gen;
-  // deliver() only needs dirty + f — reuse the engine notify path without a real store.
-  G.dirty.set(cell as StoreSource, new Map([[cell, new Set([undefined])]]));
-  deliver(cell as StoreSource);
+  // deliver() re-runs a subscriber when dirty keys are set, even if the
+  // peeked value is the same (4.6 batch rule). A same-store reader already
+  // ran for this write, so mark at ahead of G.gen for this notify only.
+  const saved: [any, number | undefined][] = [];
+  for (const w of cell.w) {
+    saved.push([w, w.at]);
+    w.at = 1e15;
+  }
+  G.dirty.set(cell as unknown as StoreSource, new Map([[cell, new Set([undefined])]]));
+  try {
+    deliver(cell as unknown as StoreSource);
+  } finally {
+    for (const [w, at] of saved) w.at = at;
+  }
 }

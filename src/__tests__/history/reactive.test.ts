@@ -52,8 +52,8 @@ describe("jods/history reactive navigation", () => {
     const keys = Object.keys(h);
     // Only what is public: `store`, `maxEntries` and so on were there in 4.x too.
     const json = JSON.parse(JSON.stringify(h));
-    // Internals stay hidden. 6.0: `moved` is a pulse cell, not createStore({ n: 0 }).
-    for (const name of ["ents", "idx", "open", "places", "moved", "bump", "seen", "count", "at", "typed", "last", "was", "index", "before", "after"]) {
+    // Internals stay hidden. 6.0: `moved` is a pulse cell; seen/index/before/after are gone.
+    for (const name of ["ents", "idx", "open", "places", "moved", "bump", "count", "at", "typed", "last", "was"]) {
       expect(name in h).toBe(true);
       expect(keys).not.toContain(name);
       expect(json).not.toHaveProperty(name);
