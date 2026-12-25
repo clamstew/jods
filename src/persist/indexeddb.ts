@@ -11,11 +11,11 @@ export interface IndexedDBPersistOptions<T = any> extends WebPersistOptions<T> {
 
 const noop = (): void => {};
 
-// r: IndexedDB request
-function done<T>(r: IDBRequest<T>): Promise<T> {
+// r: IndexedDB request, or a transaction
+function done(r: any): Promise<any> {
   return new Promise((ok, fail) => {
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => fail(r.error);
+    r.onsuccess = r.oncomplete = () => ok(r.result);
+    r.onerror = r.onabort = (event: any) => fail(event.target.error);
   });
 }
 
@@ -97,6 +97,7 @@ export async function persist<T extends object>(
     (!!exc && exc.indexOf(k) >= 0) ||
     (ver !== undefined && k == "version");
 
+  let say = o.onError || console.error; // say: tells the app about an error, or the console once
   let lost = true; // lost: stored value could not be loaded
   try {
     // raw: stored value
@@ -113,8 +114,8 @@ export async function persist<T extends object>(
         }
       }
     }
-  } catch {
-    /* ignore missing or corrupt storage */
+  } catch (err) {
+    say(err); // cut off, or `migrate` threw
   }
 
   let pending: Promise<void> | 0 = 0; // pending: in-flight save
@@ -134,12 +135,14 @@ export async function persist<T extends object>(
           const old = await done(t.get(key)); // old: value about to be replaced
           if (old && !(await done(t.get(bak)))) await done(t.put(old, bak));
         }
-        const r = t.put(JSON.stringify(snap), key); // r: write request
+        t.put(JSON.stringify(snap), key);
         t.transaction.commit?.(); // a closing page drops writes not committed yet
-        await done(r);
+        // The transaction, not only the `put`: with a full storage, the `put` still works
+        await done(t.transaction);
         lost = false;
-      } catch {
-        /* quota / transaction / serialization errors */
+      } catch (err) {
+        say?.(err);
+        say = o.onError!; // the console only once
       }
     })());
 
