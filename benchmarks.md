@@ -3,7 +3,7 @@
 > How fast is jods next to Preact, Lit, Valtio and Zustand?
 
 - **On the page,** jods draws 1,000 rows in 33 ms, Preact in 39 ms and Lit in 42 ms. The rounds of one library differ by more than that. In small changes, jods takes at most 1.1 ms more than the fastest of the others. When every tenth row changes it takes 3 ms more, and adding 1,000 rows 8 ms more.
-- **In the store,** jods is 3.7 times as fast as Valtio at copying and at computed values, and about as fast at plain changes. Valtio is 1.4 times as fast at changes deep inside. With 100 subscribers on one store, jods is the slowest of the four, and Valtio is 6 times as fast.
+- **In the store,** jods is 3.7 times as fast as Valtio at copying and at computed values, and about as fast at plain changes. Valtio is 1.4 times as fast at changes deep inside. With 100 subscribers on one store, jods is the slowest of the four, and Valtio is 6 times as fast. Preact signals are the fastest at computed values, 13 times as fast as jods, and in a batch, 6 times.
 - **Zustand and Preact signals** are faster still at plain changes. They do less: they do not follow what you change inside an object.
 - **On size and memory,** the table below needs 8.7 kB of code with jods, as much as with Preact and signals. Plain Preact needs 5.8 kB and Lit 7.1 kB. While it is open, jods and Lit take the least memory of the libraries.
 
@@ -67,6 +67,7 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 | Turn the order around (ms) | 31 | 36 | 38 | 34 |
 | Remove a row (ms) | 23 | 6.1 | 6.8 | 4.9 |
 | JavaScript memory with 1,000 rows | 2.2 MB | 2.3 MB | 2.3 MB | 0.8 MB |
+| Create a store (per second) | 220,000 | 170,000 | 270,000 | 230,000 |
 | Create a store and read everything in it (per second) | 10,000 | 5,900 | 7,800 | 8,700 |
 | Change a value (per second) | 1.2 million | 1.9 million | 2.0 million | 2.7 million |
 | Change a value four levels deep (per second) | 530,000 | 1.1 million | 1.1 million | 1.1 million |
@@ -77,7 +78,9 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 
 **Version 5 has a new core.** Next to 4.10, it selects a row in less than half of the time, needs about a third of the JavaScript memory, and is almost twice as fast with 100 subscribers. Drawing 1,000 rows, changing one and removing one took about a quarter less time, and plain changes are 1.4 times as fast.
 
-**Two things are slower than in 4.10:** changing a value and copying the store, by 21%, and 1,000 changes in a batch, by 24%. The rounds of one version differ by more than that, but we saw both when we measured them alone too. Copying was fastest in 3.4: it is 40% slower now.
+**Slower than in 4.10:** changing a value and copying the store, by 21%, and 1,000 changes in a batch, by 24%. Measured alone, each in its own process, it was more: copying was about half as fast, and the batch about a third slower. Creating a store took 13% longer, which can be chance. Copying was fastest in 3.4.
+
+Take these differences as a direction, the better and the worse ones. The rounds of one version differ so much that some of its rounds are like some of the other version. Only when selecting a row was each round of version 5 faster than each one of 4.10.
 
 Swapping was slow in 4.0, and 4.3.1 fixed that.
 
@@ -112,7 +115,7 @@ What you import to make a store the usual way (2026-12-25), minified and gzipped
 - Everything comes from npm, in the version that people install. Only Valtio is held at 2.x: npm already gives an alpha of version 3, and `valtio-reactive` does not run with it.
 - The numbers move from round to round: the highest value is often almost twice the lowest. Take differences of less than a third as equal. The machine is not always equally quiet, so do not compare these numbers with an older version of this page. The lowest and highest values are in [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
 - Memory is what JavaScript holds after a cleanup, without the elements of the page. Those take about 8 MB with every library.
-- The row with 100 subscribers was wrong until December 25, 2026. Our test added the same function 100 times, and jods and Zustand keep a function only once, so they had much less to do. Now each library gets 100 different functions.
+- The row with 100 subscribers was wrong until December 25, 2026. Our test added the same function 100 times, and jods 4 and Zustand keep a function only once, so they had much less to do. Now each library gets 100 different functions.
 - We wrote these tests ourselves. If one is unfair to a library, [tell us](https://github.com/clamstew/jods/issues).
 
 Run them yourself, in about 20 minutes. You need Google Chrome, or set `CHROME` to the path of a Chromium:

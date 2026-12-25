@@ -3,7 +3,7 @@
 > Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 
 - **Sur la page,** jods dessine 1 000 lignes en 33 ms, Preact en 39 ms et Lit en 42 ms. Les tours d'une même bibliothèque diffèrent de plus que cela. Pour les petits changements, jods prend au plus 1,1 ms de plus que le plus rapide des autres. Quand une ligne sur dix change, il prend 3 ms de plus, et 8 ms de plus pour ajouter 1 000 lignes.
-- **Dans le store,** jods est 3,7 fois plus rapide que Valtio pour copier et pour les valeurs calculées, et à peu près aussi rapide pour les changements simples. Valtio est 1,4 fois plus rapide pour les changements en profondeur. Avec 100 abonnés sur un store, jods est le plus lent des quatre, et Valtio est 6 fois plus rapide.
+- **Dans le store,** jods est 3,7 fois plus rapide que Valtio pour copier et pour les valeurs calculées, et à peu près aussi rapide pour les changements simples. Valtio est 1,4 fois plus rapide pour les changements en profondeur. Avec 100 abonnés sur un store, jods est le plus lent des quatre, et Valtio est 6 fois plus rapide. Preact signals est le plus rapide pour les valeurs calculées, 13 fois plus que jods, et dans un batch, 6 fois plus.
 - **Zustand et Preact signals** sont encore plus rapides pour les changements simples. Ils en font moins : ils ne suivent pas ce que vous changez dans un objet.
 - **En taille et en mémoire,** le tableau ci-dessous demande 8,7 ko de code avec jods, autant qu'avec Preact et signals. Preact seul demande 5,8 ko et Lit 7,1 ko. Quand il est ouvert, jods et Lit sont les bibliothèques qui prennent le moins de mémoire.
 
@@ -67,6 +67,7 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 | Inverser l’ordre (ms) | 31 | 36 | 38 | 34 |
 | Retirer une ligne (ms) | 23 | 6,1 | 6,8 | 4,9 |
 | Mémoire JavaScript avec 1 000 lignes | 2,2 Mo | 2,3 Mo | 2,3 Mo | 0,8 Mo |
+| Créer un store (par seconde) | 220 000 | 170 000 | 270 000 | 230 000 |
 | Créer un store et lire tout son contenu (par seconde) | 10 000 | 5 900 | 7 800 | 8 700 |
 | Changer une valeur (par seconde) | 1,2 M | 1,9 M | 2,0 M | 2,7 M |
 | Changer une valeur à quatre niveaux (par seconde) | 530 000 | 1,1 M | 1,1 M | 1,1 M |
@@ -77,7 +78,9 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 
 **La version 5 a un nouveau cœur.** Par rapport à la 4.10, elle sélectionne une ligne en moins de la moitié du temps, prend environ un tiers de la mémoire JavaScript, et est presque deux fois plus rapide avec 100 abonnés. Dessiner 1 000 lignes, en changer une et en retirer une a pris environ un quart de temps en moins, et les changements simples sont 1,4 fois plus rapides.
 
-**Deux choses sont plus lentes qu'en 4.10 :** changer une valeur et copier le store, de 21 %, et 1 000 changements dans un batch, de 24 %. Les tours d'une même version diffèrent de plus que cela, mais nous avons aussi vu les deux en les mesurant seules. Copier était le plus rapide en 3.4 : c'est 40 % plus lent maintenant.
+**Plus lent qu'en 4.10 :** changer une valeur et copier le store, de 21 %, et 1 000 changements dans un batch, de 24 %. Mesuré seul, chacun dans son propre processus, c'était plus : copier allait environ deux fois moins vite, et le batch était plus lent d'environ un tiers. Créer un store a pris 13 % de temps en plus, ce qui peut être un hasard. Copier était le plus rapide en 3.4.
+
+Prenez ces écarts comme une tendance, les bons comme les mauvais. Les tours d'une même version diffèrent tellement que certains ressemblent à ceux de l'autre version. Seulement pour sélectionner une ligne, chaque tour de la version 5 a été plus rapide que chacun de la 4.10.
 
 Échanger des lignes était lent en 4.0, et la 4.3.1 l'a corrigé.
 
@@ -112,7 +115,7 @@ Ce que vous importez pour créer un store de la façon habituelle (2026-12-25), 
 - Tout vient de npm, dans la version que les gens installent. Seul Valtio reste en 2.x : npm donne déjà une alpha de la version 3, et `valtio-reactive` ne fonctionne pas avec elle.
 - Les nombres varient d'un tour à l'autre : la valeur la plus haute est souvent presque le double de la plus basse. Considérez comme égales les différences de moins d'un tiers. La machine n'est pas toujours aussi calme : ne comparez donc pas ces nombres avec une ancienne version de cette page. Les valeurs les plus basses et les plus hautes sont dans [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
 - La mémoire est ce que JavaScript garde après un nettoyage, sans les éléments de la page. Ceux-ci prennent environ 8 Mo avec chaque bibliothèque.
-- La ligne avec 100 abonnés était fausse jusqu'au 25 décembre 2026. Notre test ajoutait 100 fois la même fonction, et jods et Zustand ne gardent une fonction qu'une seule fois, ils avaient donc beaucoup moins à faire. Maintenant, chaque bibliothèque reçoit 100 fonctions différentes.
+- La ligne avec 100 abonnés était fausse jusqu'au 25 décembre 2026. Notre test ajoutait 100 fois la même fonction, et jods 4 et Zustand ne gardent une fonction qu'une seule fois, ils avaient donc beaucoup moins à faire. Maintenant, chaque bibliothèque reçoit 100 fonctions différentes.
 - Nous avons écrit ces tests nous-mêmes. Si l'un d'eux est injuste envers une bibliothèque, [dites-le-nous](https://github.com/clamstew/jods/issues).
 
 Lancez-les vous-même, en 20 minutes environ. Il vous faut Google Chrome, ou mettez dans `CHROME` le chemin d'un Chromium :
