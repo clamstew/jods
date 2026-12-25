@@ -1,25 +1,25 @@
 {
-  "commit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",
+  "commit": "9ebb87513679ca3db7c1401221b523697d392171",
   "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
   "specHashes": {
-    "tla/StoreCore.tla": "08218faa49d4f04f9ca5cec4ad17fdf6060d0a760b881541d043f978ea68b0c7",
+    "tla/StoreCore.tla": "955cf73466c703258c04bd253b92ea8b8b5becdb6ec0013062c2caedf6476b30",
     "tla/StoreCore.cfg": "b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae",
-    "tla/ComputedCore.tla": "17f56bdf7f97fb77d36b51c088b2c5ace57164ce2e935c542380ad2b6e81e9c7",
+    "tla/ComputedCore.tla": "e26273a615e083d2bd02f5560e9501af1dc3ba1b21b54767c97d443d19f5bc14",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
-    "tla/MultiStoreBatch.tla": "f913e157af840b5be0e25a8b0af98065387ee4c901a664744bd7a851f75d3614",
+    "tla/MultiStoreBatch.tla": "aea598c19366e35ca6f521fa4bab70e51e1f6901715df6dfb4b4af225bf68a43",
     "tla/MultiStoreBatch.cfg": "6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2",
-    "tla/NestedAndNotify.tla": "d0375e2d38d927fa10bbca8eb6dc03f034d01ef42d93b40e2b27466b057c806e",
+    "tla/NestedAndNotify.tla": "94be90ff363758d184a00350c1c0d629ad007ed33f4f175e851129fbd190b0ac",
     "tla/NestedAndNotify.cfg": "5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990",
-    "tla/DynamicDeps.tla": "b4b632a57233cf12afef29c986a433e8499f0240253983b6edbdeb392c1daa5d",
+    "tla/DynamicDeps.tla": "5270278a99a708a5d674bec27d7672a040aab9f6831029e71161b41da032d5c7",
     "tla/DynamicDeps.cfg": "43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c",
-    "tla/ComputedEdgeCases.tla": "b1183494aeffea22eab7daff4843b96984178e091e3787ebf5c3e583bde20c79",
+    "tla/ComputedEdgeCases.tla": "7555196cedbbf0acad669bf2f1d006de473bac7203f62bb8505d0df40ea6630c",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
-    "tla/ElementBinding.tla": "b90d66a5916ec832ba0d44c83767e1bf81c4f5abf2c32f48f3f096ade34dcad6",
+    "tla/ElementBinding.tla": "aca91e976aaa8df1d0d9ad345f5d2a3f7f268e99f053bc2daca14b382857da9e",
     "tla/ElementBinding.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
     "tla/MultiStoreBatchTrace.tla": "417b0dd6491e95d6663227206f85e4b9f0341c6b752079d8d50caff0f103f25c",
-    "tla/HistoryCore.tla": "aa58114bfa088c0eb2f356e00cc103bdce161962af2f4c8868dcf285967fbbe1",
+    "tla/HistoryCore.tla": "941e19329dc47c39d3b494d8eaf7c410cb606b4795695a7088b46135edd5aec5",
     "tla/HistoryCore.cfg": "51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a",
     "tla/HistoryCoreTrace.tla": "1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba"
   },
@@ -1798,7 +1798,7 @@
     {
       "module": "element",
       "count": 4,
-      "status": "ELEM-110 partly covered by ElementBinding (connectedCallback 292-351, _paint 366-422); update/disconnect, static props + dev-only deep-freeze (lines 47-153), PR #190/#225 static define() (lines 203-253), PR #217 (#213) zero-config auto-tracking fallback (_paint 403-416, _q 254-261), and jods@3.4.0 static hydrate + DSD warning (281-284, 295-302, 338-350, 352-365, 379) and Node/Node[] render mounting (378-396) not modeled"
+      "status": "ELEM-110 partly covered by ElementBinding (connectedCallback 338-410, _paint 426-500); update/disconnect, static props + dev-only deep-freeze (lines 47-153), PR #190/#225 static define() (lines 203-253), PR #217 (#213) zero-config auto-tracking fallback (_paint 403-416, _q 254-261), and jods@3.4.0 static hydrate + DSD warning (281-284, 295-302, 338-350, 352-365, 379) and Node/Node[] render mounting (378-396) not modeled"
     },
     {
       "module": "persist / sync / stream / frameworks",
@@ -1950,7 +1950,7 @@
     {
       "model": "ElementBinding.tla",
       "permutation": "Connect -> SwitchToHome -> WriteDetail",
-      "source": "src/element/index.ts:292-351, 366-422 (connectedCallback, _paint)",
+      "source": "src/element/index.ts:338-410, 366-422 (connectedCallback, _paint)",
       "property": "SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main)",
       "bugRef": "ISSUE-105-ELEMENT-PAINT"
     },
@@ -1962,7 +1962,7 @@
       "bugRef": "FV-CE-14"
     }
   ],
-  "previousCommit": "97921d84fc8cecf845b551f5a428f7b668e7d680",
+  "previousCommit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",
   "historyItems": [
     {
       "id": "HIST-081",
@@ -2293,11 +2293,11 @@
       ],
       "status": "partial",
       "notes": "Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints.",
-      "source": "src/element/index.ts:292-422 (connectedCallback 292-351, _paint 366-422, _q 254-261, static define 203-253, static hydrate + DSD warning 281-284/295-302/338-350/352-365/379, Node/Node[] mount 378-396, auto-tracking fallback 403-416); src/core/store/subscriber-bag.ts:32-41, 43-65; src/core/store/subscription.ts:284-289"
+      "source": "src/element/index.ts:338-500 (connectedCallback 338-410, _paint 426-500, _q 254-261, static define 203-253, static hydrate + DSD warning 281-284/295-302/338-350/352-365/379, Node/Node[] mount 378-396, auto-tracking fallback 403-416); src/core/store/subscriber-bag.ts:32-41, 43-65; src/core/store/subscription.ts:284-289"
     }
   ],
-  "lineRefCommit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",
-  "tlcModeMain": "models main @ 6cd65753a (jods@4.9.1): CE-1, CE-8, BUG-95-2, and HIST-11 fixed; historical mode main_97921d84 preserved for comparison",
+  "lineRefCommit": "9ebb87513679ca3db7c1401221b523697d392171",
+  "tlcModeMain": "models main @ 9ebb87513 (jods@4.10.0): CE-1, CE-8, BUG-95-2, and HIST-11 fixed; historical mode main_97921d84 preserved for comparison",
   "specKinds": {
     "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
   },
@@ -2338,5 +2338,18 @@
       "#448/#491/#495 sync server fanout, BroadcastChannel, list-to-object patch",
       "#459 core/element/html size and perf refactor"
     ]
+  },
+  "updatesAt9ebb87513": {
+    "commit": "9ebb87513679ca3db7c1401221b523697d392171",
+    "release": "jods@4.10.0",
+    "releasePR": "#539",
+    "summary": "Re-pinned formal/ to jods@4.10.0 (9ebb87513). Zero changes in src/core/, src/batch/, or src/history/; refreshed src/element/index.ts line refs (connectedCallback 338-410, _paint 426-500, PR #537 SSR hydrate adoption 439-454) and all 20 pinned spec SHA-256 hashes.",
+    "verification": {
+      "tlc": "152 checks (102 pass, 50 expected counterexamples)",
+      "traces": "36/36 admitted (158 JS transitions), 0 diverged",
+      "propertyTests": "24/27 pass, 3 fail (PBT-3, PBT-H3, PBT-H4)",
+      "reproBugs": "2/18 reproduce (CE-6 partial, CE-7 documented behavior)",
+      "reproHistory": "6/13 reproduce (+2 controls)"
+    }
   }
 }

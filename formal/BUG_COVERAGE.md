@@ -1,14 +1,23 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `97921d84fc8cecf845b551f5a428f7b668e7d680` (`97921d84`, `jods@3.4.0`, Release PR #256 on 2026-12-21; previous pin `cdc267c0` / `jods@3.3.0`); previous baselines `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
-- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, `json`, `state.ts`/`traps/get.ts`, and `ElementBinding` source lines are refreshed for `97921d84` (`jods@3.4.0`).
+- **Pinned Commit:** `9ebb87513679ca3db7c1401221b523697d392171` (`9ebb87513`, `jods@4.10.0`, Release PR #539 on 2026-12-25; previous pin `6cd65753a` / `jods@4.9.1`); previous baselines `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, `json`, `state.ts`/`traps/get.ts`, and `ElementBinding` source lines are refreshed for `9ebb87513` (`jods@4.10.0`).
 - **Total tracked bugs & findings:** 35
   - **Covered by TLA+ models:** 20
   - **Partly covered:** 4
   - **Uncovered (modelable runtime bugs):** 2
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
+
+## Status on main @ 9ebb87513679ca3db7c1401221b523697d392171 (`jods@4.10.0`)
+
+- **Core bug reproductions (`repro-bugs.mjs`):** **2/18 reproduce** (unchanged from `6cd65753a`): `CE-6` (partial: global subscriber only) and `CE-7` (documented behavior, not a bug). Zero regressions or status changes in `4.10.0`.
+- **History reproductions (`repro-history.mjs`):** **6/13 reproduce** (+2 controls, unchanged from `6cd65753a`): `HIST-2`..`HIST-7` still reproduce.
+- **TLC (`run-all.mjs`):** 152 checks (102 pass, 50 expected counterexamples). `src/core/`, `src/batch/`, and `src/history/` were untouched in `4.10.0`; no TLA+ spec needed semantic changes.
+- **Trace validation (`trace-validator.mjs`):** 36/36 traces admitted (158 JS transitions), 0 diverged.
+- **Property-based tests (`property-tests.mjs`):** 24/27 pass, 3 fail (`PBT-3`, `PBT-H3`, `PBT-H4`; 200 runs each).
+- **4.10.0 changes outside legacy `formal/tla/` reactive-core models:** `jods/html/hydrate` SSR node adoption (#537/#545/#546), `jods/persist` IndexedDB WebKit `pagehide` spill and cross-tab/Back-button preservation (#543/#544), symbol key / `isPersistStorage` fixes (#535 / #317), `sync` open-socket reconnect guard (#540), `patch()` array guard and cookie-key guards (#531), `aria-*` boolean text fix (#533), and React `usePersist` SSR `isLoading` alignment (#532).
 
 ## Status on main @ 6cd65753af95eee1eff18648b6a2286ed634f6b3 (`jods@4.9.1`)
 

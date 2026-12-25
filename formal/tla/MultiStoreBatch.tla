@@ -4,9 +4,9 @@
  * global batchStack and per-store batch frames.
  *
  * Baseline e857da1: clamstew/jods main commit e857da1c60b65a0c162b9392ff926ccb59dcca8e.
- * Current main:    clamstew/jods main commit 6cd65753af95eee1eff18648b6a2286ed634f6b3 (jods@4.9.1).
+ * Current main:    clamstew/jods main commit 9ebb87513679ca3db7c1401221b523697d392171 (jods@4.10.0).
  *
- * Mode = "main" (main @ 6cd65753a, jods@4.9.1; after commits e3965a5f and 19e47849):
+ * Mode = "main" (main @ 9ebb87513, jods@4.10.0; after commits e3965a5f and 19e47849):
  *   - Batching is scoped per store: isOuterBatch = !frameFor(context)
  *     (src/batch/index.ts:195, 229, 241). Each store saves its own prevQuiet
  *     when its own outer batch opens and restores it when its own outer batch
@@ -38,7 +38,7 @@ CONSTANTS
     Vals,
     MaxStackDepth,
     MaxOps,
-    Mode        \* "main" (= main @ 6cd65753a), "main_97921d84", "main_40597ec", or "main_e857da1"
+    Mode        \* "main" (= main @ 9ebb87513), "main_97921d84", "main_40597ec", or "main_e857da1"
 
 MainF4 == Mode \in {"main", "main_97921d84", "main_40597ec"}
 

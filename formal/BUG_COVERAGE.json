@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",
+  "pinnedCommit": "9ebb87513679ca3db7c1401221b523697d392171",
   "summary": {
     "total": 35,
     "covered": 20,
@@ -962,7 +962,7 @@
       "explanation": "Documentation site content and Docusaurus build."
     }
   ],
-  "previousPinnedCommit": "97921d84fc8cecf845b551f5a428f7b668e7d680",
+  "previousPinnedCommit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1211,7 +1211,7 @@
     "ISSUE213": "SHIPPED on main @ 81a06e9c (PR #217, commit 36c5088d): zero-config automatic store tracking in JodsElement.render() (src/element/index.ts:264-277, teardown in _q 163-170) when no explicit store/stores are declared. ElementBinding.tla line refs refreshed (connectedCallback 197-234, _paint 245-283); auto-tracking fallback is documented as outside current ElementBinding model scope.",
     "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:60-112) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
   },
-  "commit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",
+  "commit": "9ebb87513679ca3db7c1401221b523697d392171",
   "statusAtCdc267c0": {
     "commit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
     "release": "jods@3.3.0 (Release PR #226)",
@@ -1248,5 +1248,15 @@
     "tlc": "152 checks (102 pass, 50 expected CE; main mode passes NoStuckQuietFlag, AllStoresNotifiedWhenIdle, NoNotifyInsideBatch, NewKeyNotifiesSubscriber; historical mode main_97921d84 preserves pre-fix CEs).",
     "protocolsSuite": "formal/protocols/ (PRs #295, #361, #406, #437, #512) covers jods/sync, jods/persist, jods/persist/local, and LazyCore via CI-replayed TLC state graphs, random-tabs (3600 programs), every-order, and random-stream (3000 runs).",
     "releases460To491": "Covers #424/#455 undo/redo (PBT-H11), #444 store-in-store (PBT-13), #499 global subscriber retention (PBT-14), #528 batch queue cleanup (PBT-15), #494 Date/Map/Set undo (PBT-H12), plus #501/#522 persist/local list merge & Back-button, #473/#476 typing undo coalescing, #448/#491/#495 sync fixes, and #459 core perf/size refactor (outside legacy TLA+ scope)."
+  },
+  "statusAt9ebb87513": {
+    "commit": "9ebb87513679ca3db7c1401221b523697d392171",
+    "release": "jods@4.10.0 (Release PR #539)",
+    "coreReproductions": "2/18 reproduce (unchanged from 6cd65753a): CE-6 partial (global sub only), CE-7 documented behavior. Zero regressions in 4.10.0.",
+    "historyReproductions": "6/13 reproduce (+2 controls, unchanged from 6cd65753a): HIST-2..HIST-7 still reproduce.",
+    "propertyTests": "24/27 pass, 3 fail (PBT-3, PBT-H3, PBT-H4; 200 runs each).",
+    "traces": "36/36 admitted (158 JS transitions), 0 diverged, 0 vacuous.",
+    "tlc": "152 checks (102 pass, 50 expected CE; identical matrix to 6cd65753a).",
+    "release4100": "Zero changes in src/core/, src/batch/, or src/history/. Outside legacy formal/tla/ scope: #537/#545/#546 jods/html/hydrate SSR node adoption, #543/#544 IndexedDB WebKit pagehide spill and cross-tab/Back-button preservation, #535 (#317) persist symbol keys & isPersistStorage, #540 sync open-socket reconnect guard, #531 patch() array guard & cookie-key guards, #533 aria-* boolean text fix, #532 React usePersist SSR isLoading alignment."
   }
 }
