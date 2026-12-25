@@ -39,6 +39,7 @@ const FEATURES = {
   "jods/remix": "{ defineStore, useJods }",
   "jods/element": "{ JodsElement }",
   "jods/html": "{ html }",
+  "jods/html/hydrate": "{ html }",
   "jods/h": "{ h }",
   "jods/list": "{ reconcileList }",
   "jods/persist/local": "{ persist }",
