@@ -76,22 +76,27 @@ export function trackKeys(sc: SubscriptionContext<any>): void { // sc: subscript
   if (sub) observe((sc.ks ||= createSignal<any>(0, sc)), sub); // ks: keysSignal
 }
 
-/** The running reader depends on everything in this store: json() or getState(). */
-export function trackAll(sc: SubscriptionContext<any>): void { // sc: subscriptionContext
+/**
+ * The running reader depends on everything in this store: json() or getState().
+ * A subscriber of another store then also follows all of its own one. 5.0 ends
+ * that, but until then an app may count on it.
+ */
+export function trackAll(
+  sc: SubscriptionContext<any>, // sc: subscriptionContext
+  quiet?: unknown // 1 when jods reads for itself: no reason to call another store's reader
+): void {
   const sub: any = getCurrentSubscriber();
   if (!sub) return;
-  if (sub.k === sc) sub.__g = 1; // k: subscriptionContext; __g: global dependency flag
-  else if (!sub._j) { // _j: jods store tracker. A computed() is not one
-    sub.__g = 1; // __g: global dependency flag
-    trackKeys(sc);
-  } else if (sc.cbMap.has(sub)) {
+  sub.__g = 1; // __g: global dependency flag
+  if (sub.k === sc) return; // k: subscriptionContext
+  if (!sub._j) trackKeys(sc); // a computed(). _j: jods store tracker
+  else if (sc.cbMap.has(sub)) {
     // The bag of an element that declares this store: it maps to itself.
-    sub.__g = sub.rec = 1; // __g: global dependency flag; rec: recorded own-store dependency
+    sub.rec = 1; // rec: recorded own-store dependency
     sc.globals.add(sub);
-  } else {
+  } else if (quiet !== 1 && !sub.so?.has(sc)) { // so: stores it subscribed to in this run
     // Another store's tracker. Every write of this store calls it.
     const readers = (sc.al ||= new Set()); // al: allReaders
-    sub.ao = 1; // ao: read all of another store
     readers.add(sub.__fw || sub); // __fw: foreign wrapper
     (sub._fx ||= new Set()).add(readers); // _fx: foreign subscription sets
   }

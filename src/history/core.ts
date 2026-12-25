@@ -130,7 +130,7 @@ export class History<T extends StoreState> implements IHistory<T> {
         globalThis.addEventListener?.(name, onInput, true);
 
       // Record initial state immediately
-      const initialState = store.getState();
+      const initialState = (store as any).getState(1); // 1: quiet, see trackAll()
       this.lastProcessedState = snapshot(initialState);
 
       // Debug log
@@ -366,7 +366,7 @@ export class History<T extends StoreState> implements IHistory<T> {
   // Capture the current state and add it to history if it's different
   // `snap` is a snapshot the caller already took of the current state.
   private captureCurrentState(pre = false, snap?: any): void {
-    const currentState = snap ?? this.store.getState();
+    const currentState = snap ?? (this.store as any).getState(1); // 1: quiet, see trackAll()
 
     if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
       debug.log("history", "Capturing state:", currentState);
@@ -548,7 +548,7 @@ export class History<T extends StoreState> implements IHistory<T> {
 
       // Snapshot after restore so later comparisons match the live store,
       // including computed keys that JSON snapshots omit as functions.
-      this.lastProcessedState = snapshot(this.store.getState(), targetEntry.state);
+      this.lastProcessedState = snapshot((this.store as any).getState(1), targetEntry.state); // 1: quiet, see trackAll()
       if (failed) throw failed[0];
     } catch (error) {
       debug.error("history", "Travel error:", error);

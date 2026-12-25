@@ -14,8 +14,8 @@ const install = (t: any, c: any, s: any, d: any) => { // t: trackingCallback; c:
     [...(c.sd.get(x || s) || [])],
     [...((x ? x._fx : t._fx) || [])],
     // json() of another store alone does not let go of a declared one.
-    // ao: read all of another store; rec: recorded own-store dependency
-    c.globals.has(x || s) || (x?.ao && !x.rec),
+    // __g: global dependency flag; rec: recorded own-store dependency
+    c.globals.has(x || s) || (x?.__g && !x.rec),
   ];
   t.c = (p: any) => { // c: restore deps; p: snapshot
     if (!c.active.has(s)) return;

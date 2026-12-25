@@ -726,7 +726,7 @@ describe("JodsElement zero-config auto-track", () => {
       expect(el.textContent).toBe('{"a":2,"deep":{"n":2},"extra":3}');
       expect(renders()).toBe(3);
 
-      // It reads nothing of this one. Declared, it renders as before
+      // It reads nothing of this one. Declared, it still renders, as before
       mine.m++;
       await tick();
       expect(renders()).toBe(declared ? 4 : 3);
