@@ -19,7 +19,7 @@ const packages = next ? {
   jods: "npm:jods@latest",
   "jods-3.4": "npm:jods@3.4.0",
   "jods-4.0": "npm:jods@4.0.1",
-  "jods-4.4": "npm:jods@4.4.0",
+  "jods-4.10": "npm:jods@4.10.0",
   // valtio-reactive 0.2.0 does not run with the alpha of Valtio 3.
   valtio: "^2.3.2",
   "valtio-reactive": "latest",

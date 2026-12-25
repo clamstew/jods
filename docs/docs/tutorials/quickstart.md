@@ -123,7 +123,7 @@ The buttons change the object directly. There are no actions or setters to write
 :::
 
 :::note 🛠️ No-build HTML
-To try it in one HTML file without Vite, use the [import map with jods@5.0.0](#no-build-html-note) at the end of this page.
+To try it in one HTML file without Vite, use the [import map with jods@5.0.2](#no-build-html-note) at the end of this page.
 :::
 
 ## 👉 Step 4. Mount the component
@@ -185,9 +185,9 @@ Save this as an `.html` file and open it:
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@5.0.0/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@5.0.0/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@5.0.0/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@5.0.2/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@5.0.2/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@5.0.2/dist/html.js"
         }
       }
     </script>
