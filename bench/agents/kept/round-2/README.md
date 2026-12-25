@@ -3,7 +3,7 @@
 The 160 apps as their builders left them, without `node_modules`. They are kept so that they can be scored again when a test turns out to be wrong. This branch is only for keeping them: do not merge it.
 
 - `results/<id>/app`: one app
-- `runs.json`: version, task, order and times of each run, the tokens of its builder, and its score if it had one when the file was written
+- `runs.json`: version, task, order and times of each run, the tokens of its builder, and its score by the test as it was before the first run
 - Not here: the logs of the builders. They name the model
 
 To score them again:
