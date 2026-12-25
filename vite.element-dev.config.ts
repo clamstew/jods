@@ -77,7 +77,7 @@ function esmExportAliases(): Record<string, string> {
   return aliases;
 }
 
-/** What src/index.dev.ts and src/persist-local.dev.ts are a layer over. */
+/** What src/index.dev.ts, src/persist.dev.ts and src/persist-local.dev.ts are a layer over. */
 function isPublished(id: string): boolean {
   return /(^|\/)(index|persist\/local)$/.test(id);
 }
@@ -90,7 +90,7 @@ function isPublished(id: string): boolean {
 //
 // `jods` gets dist/index.dev.js the same way, but as a thin layer over
 // dist/index.js: the core stays one copy, whichever build an entry comes from.
-// So does `jods/persist/local`.
+// So do `jods/persist` and `jods/persist/local`.
 export default defineConfig({
   define: {
     "process.env.NODE_ENV": JSON.stringify("development"),
@@ -104,6 +104,7 @@ export default defineConfig({
       entry: {
         "element.dev": resolve(__dirname, "src/element/index.ts"),
         "index.dev": resolve(__dirname, "src/index.dev.ts"),
+        "persist.dev": resolve(__dirname, "src/persist.dev.ts"),
         "persist-local.dev": resolve(__dirname, "src/persist-local.dev.ts"),
       },
       formats: ["es", "cjs"],
@@ -143,6 +144,10 @@ export default defineConfig({
             .replace(
               /require\(\s*["'][^"']*subscriber-bag[^"']*["']\s*\)/g,
               `require("${target}")`
+            )
+            .replace(
+              /(from\s*|require\(\s*)["'][^"']*\/persist\/index["']/g,
+              `$1"./persist.${options.format === "es" ? "js" : "cjs"}"`
             )
             .replace(
               /(from\s*|require\(\s*)["'][^"']*\/index["']/g,
